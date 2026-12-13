@@ -8,7 +8,7 @@
 
 ## Installieren
 
-1. Die Setup-Datei herunterladen. Warnt der Browser, sie werde selten heruntergeladen: in Edge in der Download-Liste **…** → **Beibehalten** → **Mehr anzeigen** → **Trotzdem beibehalten**, in Chrome **Behalten**.
+1. Die Setup-Datei herunterladen. Warnt der Browser: in Edge in der Download-Liste **…** → **Beibehalten** → **Mehr anzeigen** → **Trotzdem beibehalten**, in Chrome **Behalten**.
 2. Die Setup-Datei doppelklicken.
 3. Zeigt Windows „Der Computer wurde durch Windows geschützt“: **Weitere Informationen**, dann **Trotzdem ausführen**. Beide Meldungen kommen, weil die Datei nicht kostenpflichtig signiert ist.
 4. **Sprache wählen** (Deutsch oder English).

@@ -3,7 +3,7 @@
 ## Was man braucht
 
 - Windows 10 oder 11 und etwa 5 Minuten. Administratorrechte braucht es nicht, das Programm kostet nichts.
-- **`EEG-Framework-Installer.exe`** (blaues Symbol mit Pulslinie), direkt: https://github.com/JulianVulpius/eeg-framework/releases/latest/download/EEG-Framework-Installer.exe – alle Dateien: https://github.com/JulianVulpius/eeg-framework/releases/latest. Sie lädt das Programm bei der Installation herunter; der Rechner braucht dafür Internet.
+- **`EEG-Framework-Installer.exe`** (blaues Symbol mit Pulslinie), direkt: https://github.com/JulianVulpius/eeg-framework/releases/latest/download/EEG-Framework-Installer.exe – alle Dateien: https://github.com/JulianVulpius/eeg-framework/releases/latest. Es lädt das Programm bei der Installation herunter; der Rechner braucht dafür Internet.
 - Ohne Internet: **`EEG-Framework-Offline-Installer.exe`** (etwa 50 MB, alles darin).
 
 ## Installieren

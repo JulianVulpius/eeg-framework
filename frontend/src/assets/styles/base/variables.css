@@ -1,0 +1,159 @@
+:root, [data-force-theme="light"] {
+  color-scheme: light;
+
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --surface-3: #eef2f6;
+  --overlay: rgba(15, 23, 42, 0.45);
+
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  --text: #0f172a;
+  --text-2: #334155;
+  --text-muted: #586579;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23586579' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  --text-faint: #626f84;
+  --on-accent: #ffffff;
+
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-text: #1d4ed8;
+  --accent-subtle: #eff6ff;
+  --accent-border: #bfdbfe;
+
+  --success: #15803d;
+  --success-hover: #166534;
+  --success-text: #15803d;
+  --success-subtle: #f0fdf4;
+  --success-border: #bbf7d0;
+
+  --warning: #b45309;
+  --warning-hover: #92400e;
+  --warning-text: #b45309;
+  --warning-subtle: #fffbeb;
+  --warning-border: #fde68a;
+
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
+  --danger-text: #b91c1c;
+  --danger-subtle: #fef2f2;
+  --danger-border: #fecaca;
+
+  --violet: #7c3aed;
+  --violet-text: #6d28d9;
+
+  --terminal-bg: #0f172a;
+  --terminal-header: #020617;
+  --terminal-line: #1e293b;
+  --terminal-text: #e2e8f0;
+  --terminal-muted: #8492a6;
+  --terminal-time: #fbbf24;
+  --terminal-ok: #4ade80;
+  --terminal-error: #f87171;
+
+  --focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.28);
+  --focus-ring-danger: 0 0 0 3px rgba(220, 38, 38, 0.22);
+
+  --font-sans: 'Inter Variable', 'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'Cascadia Mono', Consolas, 'SFMono-Regular', Menlo, monospace;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-base: 0.875rem;
+  --fs-md: 0.9375rem;
+  --fs-lg: 1.0625rem;
+  --fs-xl: 1.25rem;
+  --fs-2xl: 1.5rem;
+  --fs-3xl: 2rem;
+  --fw-normal: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 10px;
+  --radius-full: 999px;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.18);
+
+  --control-height: 36px;
+  --control-height-sm: 30px;
+  --sidebar-width: 248px;
+  --help-width: min(440px, 38vw);
+  --topbar-height: 56px;
+  --page-pad: 32px;
+
+  --transition: 0.15s ease;
+}
+
+@media (max-width: 1400px) { :root { --page-pad: 24px; } }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0b1017;
+  --surface: #121821;
+  --surface-2: #171e28;
+  --surface-3: #1f2834;
+  --overlay: rgba(0, 0, 0, 0.6);
+
+  --border: #253040;
+  --border-strong: #354255;
+
+  --text: #e6edf5;
+  --text-2: #c2ccd8;
+  --text-muted: #8a97a8;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a97a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  --text-faint: #7d8a9b;
+  --on-accent: #ffffff;
+
+  --accent: #2a64d6;
+  --accent-hover: #2f6fe4;
+  --accent-text: #7aa7ff;
+  --accent-subtle: rgba(59, 130, 246, 0.14);
+  --accent-border: rgba(59, 130, 246, 0.38);
+
+  --success: #187d42;
+  --success-hover: #198546;
+  --success-text: #4ade80;
+  --success-subtle: rgba(34, 197, 94, 0.13);
+  --success-border: rgba(34, 197, 94, 0.35);
+
+  --warning: #a85a06;
+  --warning-hover: #b05f07;
+  --warning-text: #fbbf24;
+  --warning-subtle: rgba(245, 158, 11, 0.13);
+  --warning-border: rgba(245, 158, 11, 0.35);
+
+  --danger: #c62b2b;
+  --danger-hover: #d32f2f;
+  --danger-text: #f87171;
+  --danger-subtle: rgba(239, 68, 68, 0.13);
+  --danger-border: rgba(239, 68, 68, 0.38);
+
+  --violet: #7445d3;
+  --violet-text: #b79cf5;
+
+  --terminal-bg: #070b11;
+  --terminal-header: #03060a;
+  --terminal-line: #161e2a;
+
+  --focus-ring: 0 0 0 3px rgba(96, 150, 255, 0.4);
+  --focus-ring-danger: 0 0 0 3px rgba(248, 113, 113, 0.35);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.6);
+}

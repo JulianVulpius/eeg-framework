@@ -1,0 +1,99 @@
+.btn, .btn-primary, .btn-secondary, .btn-ghost, .btn-success, .btn-warning, .btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-family: inherit;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--transition), border-color var(--transition), color var(--transition), box-shadow var(--transition);
+}
+.btn:disabled, .btn-primary:disabled, .btn-secondary:disabled, .btn-ghost:disabled,
+.btn-success:disabled, .btn-warning:disabled, .btn-danger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary { background-color: var(--accent); color: var(--on-accent); box-shadow: var(--shadow-sm); }
+.btn-primary:hover:not(:disabled) { background-color: var(--accent-hover); }
+
+.btn-secondary { background-color: var(--surface); color: var(--text-2); border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+.btn-secondary:hover:not(:disabled) { background-color: var(--surface-2); color: var(--text); border-color: var(--text-faint); }
+
+.btn-ghost { background-color: transparent; color: var(--text-2); }
+.btn-ghost:hover:not(:disabled) { background-color: var(--surface-3); color: var(--text); }
+
+.btn-success { background-color: var(--success); color: var(--on-accent); box-shadow: var(--shadow-sm); }
+.btn-success:hover:not(:disabled) { background-color: var(--success-hover); }
+
+.btn-warning { background-color: var(--warning); color: var(--on-accent); box-shadow: var(--shadow-sm); }
+.btn-warning:hover:not(:disabled) { background-color: var(--warning-hover); }
+
+.btn-danger { background-color: var(--danger); color: var(--on-accent); box-shadow: var(--shadow-sm); }
+.btn-danger:hover:not(:disabled) { background-color: var(--danger-hover); }
+
+.btn-sm, .btn-small { min-height: var(--control-height-sm); padding: 0 var(--space-3); font-size: var(--fs-sm); }
+.btn-lg { min-height: 44px; padding: 0 var(--space-6); font-size: var(--fs-md); }
+.btn-block { width: 100%; }
+
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 var(--space-1);
+  background: none;
+  border: none;
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  font-size: var(--fs-lg);
+  cursor: pointer;
+  transition: background-color var(--transition), color var(--transition);
+}
+.btn-icon:hover:not(:disabled) { background-color: var(--surface-3); color: var(--text); }
+.btn-icon:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.btn-shuffle, .btn-order {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text-2);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-base);
+  cursor: pointer;
+  transition: background-color var(--transition), border-color var(--transition);
+}
+.btn-shuffle:hover:not(:disabled), .btn-order:hover:not(:disabled) { background: var(--surface-3); border-color: var(--text-faint); }
+.btn-shuffle:disabled, .btn-order:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.clear-btn {
+  background: none;
+  border: none;
+  color: var(--text-faint);
+  cursor: pointer;
+  font-size: var(--fs-sm);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  line-height: 1;
+}
+.clear-btn:hover { color: var(--danger-text); }
+
+.btn-link {
+  background: none; border: none; padding: 0 2px; color: var(--accent-text); text-decoration: underline;
+  cursor: pointer; font: inherit; font-size: var(--fs-sm);
+}
+.btn-link:hover:not(:disabled) { text-decoration-thickness: 2px; }
+.btn-link:disabled { color: var(--text-muted); text-decoration: none; cursor: not-allowed; }

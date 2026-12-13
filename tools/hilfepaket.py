@@ -1,0 +1,315 @@
+import os
+import platform
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import zipfile
+from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import paket  # noqa: E402
+import run_tests as rt  # noqa: E402
+
+ROOT = rt.ROOT
+LOG_LIMIT = 400_000
+PORTS = (8000, 8001, 5173)
+FORBIDDEN_NAMES = ('.env', '.secret_key', 'db.sqlite3')
+FORBIDDEN_SUFFIXES = ('.sqlite3', '.sqlite3-wal', '.sqlite3-shm', '.xdf', '.eml', '.zip', '.pem', '.key')
+MAIL = re.compile(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}')
+SECRET = re.compile(r'(?i)\b(passwor[dt]|kennwort|secret|token|api[_-]?key|sessionid|csrftoken|authorization)\b(\s*[=:]\s*)\S+')
+LONG_KEY = re.compile(r'[A-Za-z0-9_-]{32,}')
+DATE = re.compile(r'\d{4}-\d{2}-\d{2}')
+
+README_GERMAN = """EEG Framework - Hilfe-Paket
+===========================
+
+Dieses Paket hilft der Person, die das EEG Framework betreut, einen Fehler zu finden.
+Bitte vor dem Verschicken einmal hineinsehen - es sind nur Textdateien.
+
+Was drin ist
+  uebersicht.txt   Version, Ordner, Windows, freier Speicher, welche Teile gerade laufen
+  datenbank.txt    Zustand der Datenbank und wie viele Einträge jede Tabelle hat (nur Zahlen)
+  pakete_*.txt     Versionen der mitgelieferten Bausteine
+  logs/            Protokolle der letzten Starts (jeweils das Ende), letzter Testlauf
+
+Was NICHT drin ist
+  die Datenbank, Antworten, Medien, Aufnahmen, Sicherungen, E-Mails aus dem Postausgang,
+  Kennwörter, der Schlüssel der Installation, die Werte der Einstellungen (.env).
+
+Was drin sein KANN
+  Protokolle nennen, was getan wurde - darin können Kontonamen, Kennungen von Probanden
+  (z. B. P-007), Namen von Studien und Adressen von Geräten im Labornetz vorkommen.
+  E-Mail-Adressen wurden durch <E-Mail> ersetzt. Wer das nicht weitergeben möchte,
+  löscht den Ordner logs aus dem Paket und schickt den Rest.
+"""
+
+README_ENGLISH = """EEG Framework - help package
+============================
+
+This package helps the person who looks after the EEG Framework to find an error. It holds text files
+only: versions, folders, the state of the database (numbers only) and the logs of the last starts.
+It never holds the database, answers, media, recordings, backups, e-mails, passwords or the values of
+settings. Logs may mention account names, subject identifiers and study names; e-mail addresses were
+replaced by <E-Mail>. Have a look before you send it.
+
+What is inside
+  uebersicht.txt   version, folders, Windows, free space, which parts are running
+  datenbank.txt    state of the database and how many entries every table has (numbers only)
+  pakete_*.txt     versions of the building blocks
+  logs/            logs of the last starts (the end of each), the last test run
+
+Who does not want to pass on account names or subject identifiers deletes the folder
+logs from the package and sends the rest.
+"""
+
+SEPARATOR = "\n" + "-" * 87 + "\n"
+
+
+def T(german, english):
+    return english if paket.language() == 'en' else german
+
+
+def readme(root=ROOT, env=None):
+    if paket.language(root, env) == 'en':
+        return 'README.txt', README_ENGLISH + SEPARATOR + README_GERMAN
+    return 'LIESMICH.txt', README_GERMAN + SEPARATOR + README_ENGLISH
+
+
+def _hide_key(match):
+    text = match.group(0)
+    if sum(char.isdigit() for char in text) < 5 or DATE.search(text):
+        return text
+    return '<...>'
+
+
+def clean(text):
+    text = SECRET.sub(lambda match: f'{match.group(1)}{match.group(2)}<...>', text)
+    text = MAIL.sub('<E-Mail>', text)
+    return LONG_KEY.sub(_hide_key, text)
+
+
+def allowed(name):
+    lower = Path(name).name.lower()
+    return not (lower in FORBIDDEN_NAMES or lower.startswith('.env') or lower.endswith(FORBIDDEN_SUFFIXES))
+
+
+def log_tail(path, limit=LOG_LIMIT):
+    try:
+        with open(path, 'rb') as file:
+            file.seek(0, os.SEEK_END)
+            size = file.tell()
+            file.seek(max(0, size - limit))
+            raw = file.read()
+    except OSError:
+        return ''
+    text = raw.decode('utf-8', errors='replace')
+    if size > limit:
+        text = f'[... der Anfang fehlt: {size - limit} Bytes ...]\n' + text.split('\n', 1)[-1]
+    return clean(text)
+
+
+def size_text(path):
+    path = Path(path)
+    try:
+        if path.is_file():
+            total = path.stat().st_size
+        elif path.is_dir():
+            total = sum(file.stat().st_size for file in path.rglob('*') if file.is_file())
+        else:
+            return '-'
+    except OSError:
+        return '?'
+    return f'{total / 1e6:.1f} MB'
+
+
+def setting_names(path):
+    try:
+        lines = Path(path).read_text(encoding='utf-8', errors='replace').splitlines()
+    except OSError:
+        return []
+    return sorted({line.split('=', 1)[0].strip() for line in lines
+                   if '=' in line and not line.lstrip().startswith('#') and line.split('=', 1)[0].strip()})
+
+
+def port_answers(port):
+    try:
+        with socket.create_connection(('localhost', port), timeout=0.3):
+            return True
+    except OSError:
+        return False
+
+
+def overview(root=ROOT, env=None, now=None):
+    env = os.environ if env is None else env
+    root = Path(root)
+    data = rt.data_dir(env, root)
+    place = data if data is not None else root / 'backend'
+    logs = (data / 'logs') if data is not None else root / 'logs'
+    lines = [f'EEG Framework - Hilfe-Paket vom {(now or datetime.now()):%d.%m.%Y %H:%M}', '',
+             f'Version des Programms:   {paket.program_version(root) or "?"}',
+             f'Installierte Fassung:    {"ja" if rt.installation(root) else "nein (Projektordner)"}',
+             f'Programmordner:          {root}',
+             f'Datenordner:             {data if data is not None else "(keiner - die Daten liegen im Projektordner)"}',
+             f'Version laut Datenordner: {paket.data_version(data) or "(keine Notiz)" if data is not None else "-"}',
+             f'Protokolle:              {logs}', '',
+             f'Windows / System:        {platform.platform()}',
+             f'Rechnerart:              {platform.machine()}',
+             f'Python dieses Werkzeugs: {sys.version.split()[0]} ({sys.executable})',
+             f'Sprache des Systems:     {env.get("LANG") or env.get("LC_ALL") or "-"}',
+             f'Sprache laut Setup:      {paket.language(root, env) or "(keine gewählt)"}']
+    try:
+        usage = shutil.disk_usage(place if Path(place).exists() else root)
+        lines.append(f'Freier Speicher:         {usage.free / 1e9:.1f} GB von {usage.total / 1e9:.1f} GB')
+    except OSError:
+        lines.append('Freier Speicher:         ?')
+    lines += ['', 'Größen (nur Zahlen):',
+              f'  Datenbank:     {size_text(Path(place) / "db.sqlite3")}',
+              f'  Medien:        {size_text(Path(place) / "media")}',
+              f'  Sicherungen:   {size_text((data / "backups") if data is not None else root / "backups")}',
+              f'  LSL-Aufnahmen: {size_text(Path(place) / "lsl_recordings")}', '',
+              'Antwortet gerade etwas auf den Ports des EEG Frameworks?']
+    lines += [f'  Port {port}: {"ja" if port_answers(port) else "nein"}' for port in PORTS]
+    for title, file in (('Einstellungen im Datenordner (.env) - nur die Namen:', (data / '.env') if data is not None else None),
+                        ('Einstellungen des Backends (backend/.env) - nur die Namen:', root / 'backend' / '.env')):
+        if file is not None:
+            names = setting_names(file)
+            lines += ['', title, '  ' + (', '.join(names) if names else '(keine)')]
+    if data is not None and Path(data).is_dir():
+        lines += ['', 'Was im Datenordner liegt (Name und Größe):']
+        try:
+            for entry in sorted(Path(data).iterdir(), key=lambda item: item.name.lower()):
+                lines.append(f'  {entry.name}{"/" if entry.is_dir() else ""}   {size_text(entry)}')
+        except OSError:
+            lines.append('  (nicht lesbar)')
+    return '\n'.join(lines) + '\n'
+
+
+def run_text(command, cwd, env, timeout=90):
+    try:
+        done = subprocess.run([str(part) for part in command], cwd=str(cwd), env=env, capture_output=True, timeout=timeout,
+                              stdin=subprocess.DEVNULL, **({'creationflags': 0x08000000} if os.name == 'nt' else {}))
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return f'Konnte nicht ausgeführt werden: {type(exc).__name__}: {exc}\n'
+    text = (done.stdout + done.stderr).decode('utf-8', errors='replace')
+    return clean(text) + ('' if done.returncode == 0 else f'\n(Ende mit Code {done.returncode})\n')
+
+
+def package_versions(python, cwd, env):
+    code = ("import importlib.metadata as m; "
+            "print('\\n'.join(sorted({f'{d.metadata[\"Name\"]}=={d.version}' for d in m.distributions()}, key=str.lower)))")
+    return run_text([python, '-c', code], cwd, env, 60)
+
+
+def log_files(root=ROOT, env=None):
+    root = Path(root)
+    data = rt.data_dir(os.environ if env is None else env, root)
+    found = []
+    for label, folder in (('logs', (data / 'logs') if data is not None else root / 'logs'),
+                          ('logs/backend', None if data is not None else root / 'backend' / 'logs')):
+        if folder is not None and folder.is_dir():
+            found += [(f'{label}/{file.name}', file) for file in sorted(folder.glob('*.log')) if allowed(file.name)]
+    for name in ('letzter-lauf.txt', 'einrichtung.log', 'installer/bericht.txt'):
+        file = root / 'test-results' / name
+        if file.is_file():
+            found.append((f'logs/test-results/{name}', file))
+    return found
+
+
+def target_folder(env=None, wanted=''):
+    env = os.environ if env is None else env
+    if wanted:
+        return Path(wanted)
+    home = Path(env.get('USERPROFILE') or env.get('HOME') or Path.home())
+    for folder in (home / 'Desktop', home / 'OneDrive' / 'Desktop', home / 'Schreibtisch'):
+        if folder.is_dir():
+            return folder
+    return home
+
+
+def build(root=ROOT, env=None, target=None, now=None, out=print, with_programs=True):
+    env = dict(os.environ if env is None else env)
+    root, now = Path(root), now or datetime.now()
+    folder = Path(target) if target else target_folder(env)
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f'EEG-Framework-Hilfepaket_{now:%Y-%m-%d_%H-%M}.zip'
+    child = {**env, 'PYTHONIOENCODING': 'utf-8', 'PYTHONUTF8': '1'}
+    child.update(rt.data_env(rt.data_dir(env, root)) if rt.data_dir(env, root) is not None else {})
+    members = dict([readme(root, env), ('uebersicht.txt', overview(root, env, now))])
+    out(T(' [OK]  Übersicht', ' [OK]  Overview'))
+    if with_programs:
+        backend_python = root / 'backend' / 'venv' / ('Scripts' if os.name == 'nt' else 'bin') / ('python.exe' if os.name == 'nt' else 'python')
+        engine_python = root / 'engine' / 'venv' / ('Scripts' if os.name == 'nt' else 'bin') / ('python.exe' if os.name == 'nt' else 'python')
+        members['datenbank.txt'] = run_text([backend_python, 'manage.py', 'support_info'], root / 'backend', child)
+        out(T(' [OK]  Zustand der Datenbank (nur Zahlen)', ' [OK]  State of the database (numbers only)'))
+        members['pakete_backend.txt'] = package_versions(backend_python, root / 'backend', child)
+        members['pakete_engine.txt'] = package_versions(engine_python, root / 'engine', child)
+        out(T(' [OK]  Versionen der Bausteine', ' [OK]  Versions of the building blocks'))
+    count = 0
+    for name, file in log_files(root, env):
+        text = log_tail(file)
+        if text:
+            members[name] = text
+            count += 1
+    out(T(f' [OK]  {count} Protokolle (ohne E-Mail-Adressen und Schlüssel)',
+          f' [OK]  {count} logs (without e-mail addresses and keys)'))
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as archive:
+        for name, text in members.items():
+            archive.writestr(name, text)
+    return path
+
+
+def dialog(text, error=False, windows=None):
+    if not (os.name == 'nt' if windows is None else windows):
+        return False
+    try:
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(None, text, 'EEG Framework', (0x10 if error else 0x40) | 0x10000 | 0x40000)
+        return True
+    except Exception:
+        return False
+
+
+def main(argv, show=dialog):
+    no_console = sys.stdout is None
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(errors='replace')
+    words = [word for word in argv]
+    target = next((word.split('=', 1)[1] for word in words if word.lower().startswith('nach=')), '')
+    quiet = any(word.lower().lstrip('-') == 'still' for word in words)
+    if paket.language() == 'en' and os.name == 'nt':
+        try:
+            import ctypes
+            ctypes.windll.kernel32.SetConsoleTitleW('EEG Framework - help package')
+        except Exception:
+            pass
+    print(T('\n EEG Framework - Hilfe-Paket\n ', '\n EEG Framework - help package\n ') + '=' * 60)
+    print(T(' Sammelt Protokolle und technische Angaben in EINE Datei für die Betreuung.',
+            ' Collects logs and technical details in ONE file for the person who looks after the framework.'))
+    print(T(' Nicht dabei: Datenbank, Antworten, Medien, Aufnahmen, Kennwörter, Einstellungen.\n',
+            ' Not included: database, answers, media, recordings, passwords, settings.\n'))
+    try:
+        path = build(target=target or None)
+    except OSError as exc:
+        print(T(f' [FEHLER] Das Paket konnte nicht geschrieben werden: {exc}', f' [ERROR] The package could not be written: {exc}'))
+        if no_console:
+            show(T(f'Das Hilfe-Paket konnte nicht geschrieben werden:\n\n{exc}',
+                   f'The help package could not be written:\n\n{exc}'), True)
+        return 1
+    print(T(f'\n Fertig: {path}  ({path.stat().st_size / 1000:.0f} KB)', f'\n Done: {path}  ({path.stat().st_size / 1000:.0f} KB)'))
+    print(T(' Bitte einmal hineinsehen (LIESMICH.txt) und die Datei dann der Betreuung schicken.',
+            ' Please have a look inside (README.txt), then send the file to the person who looks after the framework.'))
+    if not quiet and os.name == 'nt':
+        subprocess.Popen(['explorer', f'/select,{path}'])
+    if no_console:
+        show(T(f'Das Hilfe-Paket ist fertig:\n{path}\n\nBitte einmal hineinsehen (LIESMICH.txt) und die Datei dann der '
+               'Person schicken, die das EEG Framework betreut.',
+               f'The help package is ready:\n{path}\n\nPlease have a look inside (README.txt), then send the file to the '
+               'person who looks after the EEG Framework.'), False)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,287 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import MainLayout from '@/layouts/MainLayout.vue'
+import HomeView from '@/views/HomeView.vue'
+import { useAuth } from '@/composables/useAuth'
+import { isSubjectPath } from '@/utils/permissions'
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: [
+    {
+      path: '/login',
+      name: 'login',
+      component: () => import('@/views/auth/LoginView.vue'),
+      meta: { public: true }
+    },
+    {
+      path: '/change-password',
+      name: 'change-password',
+      component: () => import('@/views/auth/ChangePasswordView.vue')
+    },
+    {
+      path: '/',
+      component: MainLayout,
+      children: [
+        { 
+          path: '', 
+          name: 'home', 
+          component: HomeView 
+        },
+        { 
+          path: 'events', 
+          component: () => import('@/views/events/EventManagementView.vue') 
+        },
+        {
+          path: 'events/templates',
+          redirect: '/events/page-groups'
+        },
+        {
+          path: 'events/assistant',
+          redirect: '/events'
+        },
+        { 
+          path: 'events/page-groups', 
+          component: () => import('@/views/events/PageGroupView.vue') 
+        },
+        { 
+          path: 'events/pages', 
+          component: () => import('@/views/events/PageManagerView.vue') 
+        },
+        { 
+          path: 'events/components', 
+          component: () => import('@/views/events/ComponentManagerView.vue') 
+        },
+        { 
+          path: 'events/:id', 
+          component: () => import('@/views/events/EventDetailView.vue') 
+        },
+        { 
+          path: 'stimuli/playlists', 
+          component: () => import('@/views/stimuli/PlaylistView.vue') 
+        },
+        { 
+          path: 'stimuli/items', 
+          component: () => import('@/views/stimuli/StimulusView.vue') 
+        },
+        { 
+          path: 'triggers/groups', 
+          component: () => import('@/views/triggers/TriggerGroupView.vue') 
+        },
+        { 
+          path: 'triggers/pairs', 
+          component: () => import('@/views/triggers/TriggerPairView.vue') 
+        },
+        { 
+          path: 'triggers/definitions', 
+          component: () => import('@/views/triggers/TriggerDefinitionView.vue') 
+        },
+        { 
+          path: 'metadata/registry', 
+          component: () => import('@/views/metadata/MetaDataRegistryView.vue') 
+        },
+        { 
+          path: 'metadata/groups', 
+          component: () => import('@/views/metadata/MetaDataGroupView.vue') 
+        },
+        { 
+          path: 'metadata/definitions', 
+          component: () => import('@/views/metadata/MetaDataDefinitionView.vue') 
+        },
+        { 
+          path: 'masterdata/subjects', 
+          component: () => import('@/views/masterdata/SubjectProfileView.vue') 
+        },
+        { 
+          path: 'masterdata/locations', 
+          component: () => import('@/views/masterdata/LocationView.vue') 
+        },
+        { 
+          path: 'masterdata/device-models', 
+          component: () => import('@/views/masterdata/DeviceModelView.vue') 
+        },
+        { 
+          path: 'masterdata/manufacturers', 
+          component: () => import('@/views/masterdata/ManufacturerView.vue') 
+        },
+        { 
+          path: 'masterdata/frequency-bands', 
+          component: () => import('@/views/masterdata/FrequencyBandView.vue') 
+        },
+        { 
+          path: 'masterdata/eeg-channels', 
+          component: () => import('@/views/masterdata/EEGChannelView.vue') 
+        },
+        {
+          path: 'masterdata/modalities',
+          component: () => import('@/views/masterdata/ModalityView.vue')
+        },
+        { 
+          path: 'masterdata/component-types', 
+          component: () => import('@/views/masterdata/ComponentTypeView.vue') 
+        },
+        { 
+          path: 'categories/:categoryType', 
+          component: () => import('@/views/categories/CategoryManagerView.vue'),
+          props: true 
+        },
+        { 
+          path: 'sessions/launcher', 
+          component: () => import('@/views/session/SessionLauncherView.vue') 
+        },
+        { 
+          path: 'sessions/runner', 
+          component: () => import('@/views/session/SessionRunnerView.vue') 
+        },
+        { 
+          path: 'sessions/control', 
+          component: () => import('@/views/session/SessionControlView.vue') 
+        },
+        { 
+          path: 'sessions/heartrate', 
+          component: () => import('@/views/session/SessionHeartRateView.vue') 
+        },
+        {
+          path: 'sessions/lsl',
+          component: () => import('@/views/session/BiosignalLslView.vue')
+        },
+        { 
+          path: 'sessions/history', 
+          component: () => import('@/views/session/SessionHistoryView.vue') 
+        },
+        {
+          path: 'sessions/export',
+          component: () => import('@/views/session/SessionExportView.vue')
+        },
+        {
+          path: 'sessions/import',
+          component: () => import('@/views/session/DataImportView.vue')
+        },
+        {
+          path: 'sessions/take-home',
+          component: () => import('@/views/session/TakeHomeView.vue')
+        },
+        {
+          path: 'sessions/analysis',
+          component: () => import('@/views/session/StudyAnalysisView.vue')
+        },
+        {
+          path: 'sessions/analysis/builder',
+          component: () => import('@/views/analysis/AnalysisBuilderListView.vue')
+        },
+        {
+          path: 'sessions/analysis/builder/:id(\\d+)',
+          component: () => import('@/views/analysis/AnalysisBuilderView.vue')
+        },
+        { 
+          path: 'sessions/reports/single', 
+          component: () => import('@/views/session/SingleSessionReportView.vue') 
+        },
+        { 
+          path: 'sessions/reports/combined', 
+          component: () => import('@/views/session/CombinedReportView.vue') 
+        },
+        { 
+          path: 'sessions/reports/page-groups', 
+          component: () => import('@/views/session/PageGroupReportView.vue') 
+        },
+        {
+          path: 'account',
+          component: () => import('@/views/auth/AccountView.vue')
+        },
+        {
+          path: 'admin/users',
+          component: () => import('@/views/admin/UserManagementView.vue')
+        },
+        {
+          path: 'admin/roles',
+          component: () => import('@/views/admin/RoleManagementView.vue')
+        },
+        {
+          path: 'admin/audit-log',
+          component: () => import('@/views/admin/AuditLogView.vue')
+        },
+        {
+          path: 'admin/mail',
+          component: () => import('@/views/admin/MailView.vue')
+        },
+        {
+          path: 'admin/settings',
+          component: () => import('@/views/admin/SystemSettingsView.vue')
+        },
+        {
+          path: 'admin/areas',
+          component: () => import('@/views/admin/AreasView.vue')
+        },
+        {
+          path: 'admin/tests',
+          component: () => import('@/views/admin/TestCentreView.vue')
+        },
+        {
+          path: 'admin/backups',
+          component: () => import('@/views/admin/BackupView.vue')
+        },
+        {
+          path: 'my-data',
+          component: () => import('@/views/auth/MyDataView.vue')
+        },
+        {
+          path: 'my-data/fill',
+          component: () => import('@/views/session/SessionRunnerView.vue')
+        },
+        {
+          path: 'help',
+          component: () => import('@/views/HandbookView.vue')
+        },
+        {
+          path: 'guides',
+          component: () => import('@/views/GuidesView.vue')
+        },
+        {
+          path: 'guides/:id',
+          component: () => import('@/views/GuidesView.vue')
+        },
+        {
+          path: 'forbidden',
+          name: 'forbidden',
+          component: () => import('@/views/auth/ForbiddenView.vue')
+        },
+        {
+          path: ':pathMatch(.*)*',
+          name: 'not-found',
+          component: () => import('@/views/NotFoundView.vue')
+        }
+      ]
+    }
+  ]
+})
+
+router.beforeEach(async (to) => {
+  const auth = useAuth()
+  await auth.ensureLoaded()
+
+  if (!auth.isLoggedIn.value) {
+    if (to.meta.public) return true
+    return { name: 'login', query: to.fullPath !== '/' ? { next: to.fullPath } : {} }
+  }
+  const user = auth.user.value
+  if (to.name === 'login') return '/'
+  if (user.must_change_password) return to.name === 'change-password' ? true : { name: 'change-password' }
+
+  if (user.kiosk_session) {
+    const inRunner = to.path === '/sessions/runner' && String(to.query.sessionId) === String(user.kiosk_session)
+    if (inRunner) return true
+    let scope = 'ALL'
+    try { scope = sessionStorage.getItem('kiosk-scope') || 'ALL' } catch {}
+    return { path: '/sessions/runner', query: { sessionId: user.kiosk_session, scope, kiosk: '1' } }
+  }
+
+  if (user.subject_only) {
+    return isSubjectPath(to.path) ? true : '/my-data'
+  }
+  if (to.path.startsWith('/my-data') && !user.subject) return '/'
+
+  if (!auth.canOpen(to.path)) return { name: 'forbidden', query: { from: to.fullPath } }
+  return true
+})
+
+export default router

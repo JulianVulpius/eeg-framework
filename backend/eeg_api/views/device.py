@@ -1,0 +1,54 @@
+from django.db.models import Count
+from django.contrib.contenttypes.models import ContentType
+
+from eeg_api.models import DeviceModel, DeviceInstance
+from eeg_api.models.metadata import MetaDataGroupInstance
+from eeg_api.query_params import filter_by_ids
+from eeg_api.services.snapshots import build_device_snapshot
+from eeg_api.services.utils import clone_metadata_group_instance, upsert_metadata_values
+from eeg_api.serializers.device import DeviceModelSerializer, DeviceInstanceSerializer
+from eeg_api.views.base import AtomicModelViewSet
+
+
+class DeviceModelViewSet(AtomicModelViewSet):
+    serializer_class = DeviceModelSerializer
+
+    def get_queryset(self):
+        queryset = DeviceModel.objects.annotate(in_use=Count('instances', distinct=True)).order_by('name')
+        active = self.request.query_params.get('active')
+        if active is not None:
+            queryset = queryset.filter(is_active=str(active).lower() in ('1', 'true', 'yes'))
+        return queryset
+
+
+class DeviceInstanceViewSet(AtomicModelViewSet):
+    serializer_class = DeviceInstanceSerializer
+
+    def get_queryset(self):
+        queryset = DeviceInstance.objects.select_related('device_model').order_by('created_at', 'id')
+        return filter_by_ids(queryset, self.request.query_params, {'session': 'session_id'})
+
+    def perform_create(self, serializer):
+        metadata_overwrite_values = self.request.data.get('metadata_overwrite_values', None)
+        instance = serializer.save()
+        instance.device_snapshot = build_device_snapshot(instance.device_model, instance.phase_config)
+
+        if instance.phase_config and instance.phase_config.metadata_instance:
+            source_instance = instance.phase_config.metadata_instance
+
+            if metadata_overwrite_values is not None:
+                cloned_metadata = MetaDataGroupInstance.objects.create(
+                    group=source_instance.group,
+                    creation_source=MetaDataGroupInstance.CreationSource.DEVICE_INSTANCE,
+                    content_type=ContentType.objects.get_for_model(DeviceInstance),
+                    object_id=instance.id
+                )
+                upsert_metadata_values(cloned_metadata, metadata_overwrite_values)
+            else:
+                cloned_metadata = clone_metadata_group_instance(
+                    source_instance, instance,
+                    creation_source=MetaDataGroupInstance.CreationSource.DEVICE_INSTANCE,
+                )
+
+            instance.metadata_overwrite_instance = cloned_metadata
+        instance.save()

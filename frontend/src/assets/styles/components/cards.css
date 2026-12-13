@@ -1,0 +1,93 @@
+.card {
+  background: var(--surface);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: var(--space-5);
+}
+.card > h2:first-child, .card > h3:first-child, .card > h4:first-child { margin-top: 0; }
+
+.meta-card { background: var(--surface-2); border-left: 3px solid var(--accent); }
+
+.meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); }
+.meta-grid label {
+  display: block; margin-bottom: var(--space-1);
+  font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.04em;
+}
+.meta-grid .val { font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--text); }
+
+.group-card h3 { margin-top: 0; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: var(--space-3); margin-bottom: var(--space-4); }
+
+.metric-card { text-align: center; padding: var(--space-6) var(--space-5); }
+.metric-label {
+  display: block; margin-bottom: var(--space-2);
+  font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+.metric-value { font-size: 3rem; font-weight: var(--fw-bold); color: var(--text); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+
+.panel {
+  background: var(--surface);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  min-height: 400px;
+}
+.panel-header {
+  display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap;
+  margin-bottom: var(--space-4); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border);
+}
+.panel-header h3 { margin: 0; color: var(--text); }
+
+.inset-box { background: var(--surface-2); padding: var(--space-4) var(--space-5); border: 1px solid var(--border); border-radius: var(--radius); }
+.dashed-box, .placeholder-text {
+  padding: var(--space-8) var(--space-5); text-align: center;
+  background: var(--surface-2); border: 1px dashed var(--border-strong); border-radius: var(--radius);
+  color: var(--text-muted);
+}
+
+.tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.tab-btn {
+  background: transparent; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  padding: 10px var(--space-4);
+  font-family: inherit; font-size: var(--fs-base); font-weight: var(--fw-semibold);
+  color: var(--text-muted); cursor: pointer;
+  transition: color var(--transition), border-color var(--transition);
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--accent-text); border-bottom-color: var(--accent); }
+
+.terminal-card {
+  background: var(--terminal-bg);
+  color: var(--terminal-text);
+  border: 1px solid var(--terminal-line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-sm);
+}
+.terminal-header {
+  display: flex; justify-content: space-between; align-items: center; gap: var(--space-3);
+  background: var(--terminal-header); padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--terminal-line);
+}
+.terminal-header h3 { margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--terminal-text); }
+.terminal-body {
+  padding: var(--space-3) var(--space-4);
+  height: 250px;
+  flex-grow: 1;
+  overflow-y: auto;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.terminal-line { border-bottom: 1px solid var(--terminal-line); padding: 2px 0 3px; display: flex; gap: var(--space-3); }
+.terminal-time { color: var(--terminal-time); min-width: 80px; font-variant-numeric: tabular-nums; }
+.terminal-msg { color: var(--terminal-ok); word-break: break-all; }
+.terminal-empty { color: var(--terminal-muted); text-align: center; padding-top: 80px; font-style: italic; }

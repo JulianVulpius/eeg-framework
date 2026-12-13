@@ -1,0 +1,171 @@
+from django.contrib.auth import get_user_model
+from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
+from rest_framework.response import Response
+
+from eeg_api.models import Role
+from eeg_api.permissions import is_admin, role_within
+from eeg_api.serializers.auth import RoleSerializer, UserSerializer
+from eeg_api.services.accounts import active_admin_count, generate_password, get_profile
+from eeg_api.services.audit_log import log_action
+from eeg_api.services.notifications import entry_summary, notify
+from eeg_api.views.auth import _denied, _truthy
+from eeg_api.views.base import AtomicModelViewSet
+
+User = get_user_model()
+
+
+class UserViewSet(AtomicModelViewSet):
+    serializer_class = UserSerializer
+    http_method_names = ['get', 'post', 'put', 'patch', 'head', 'options']
+
+    def get_queryset(self):
+        return User.objects.all().select_related('profile').order_by('username')
+
+    def _check_roles(self, roles, target=None):
+        actor = self.request.user
+        actor_is_admin = is_admin(actor)
+        current = set(get_profile(target).roles.all()) if target is not None else set()
+        wanted = set(roles)
+        if (current ^ wanted) and target is not None and target.pk == actor.pk and not actor_is_admin:
+            raise _denied('PERMISSION_DENIED', 'Only administrators may change their own roles.')
+        touches_admin = any(r.is_admin for r in current ^ wanted)
+        if touches_admin and not actor_is_admin:
+            raise _denied('PERMISSION_DENIED', 'Only administrators may give or take the administrator role.')
+        for role in current ^ wanted:
+            area = role_within(actor, role.permissions)
+            if area is not None:
+                raise _denied('PERMISSION_DENIED', f"You cannot give or take the role '{role.name}': it reaches "
+                                                   f"further than your own rights ({area}).")
+
+    def _save_valid_until(self, user, roles, until):
+        if until is None:
+            return
+        keep = {str(role.pk) for role in roles}
+        profile = get_profile(user)
+        profile.role_valid_until = {key: value.isoformat() for key, value in until.items()
+                                    if key in keep and value is not None}
+        profile.save(update_fields=['role_valid_until'])
+
+    def perform_create(self, serializer):
+        roles = serializer.validated_data.pop('roles', [])
+        until = serializer.validated_data.pop('role_valid_until', None)
+        self._check_roles(roles)
+        password = generate_password()
+        user = serializer.save()
+        user.set_password(password)
+        user.save(update_fields=['password'])
+        profile = get_profile(user)
+        profile.must_change_password = True
+        profile.save(update_fields=['must_change_password'])
+        profile.roles.set(roles)
+        self._save_valid_until(user, roles, until)
+        self._initial_password = password
+        self._created_user = user
+        log_action(self.request, 'user_created', target=user, details={'roles': sorted(r.name for r in roles)})
+
+    def create(self, request, *args, **kwargs):
+        response = super().create(request, *args, **kwargs)
+        response.data['initial_password'] = self._initial_password
+        if _truthy(request.data.get('notify')):
+            entry = notify(self._created_user, 'account_created', {'is_subject': False}, request=request)
+            response.data['mail'] = entry_summary(entry)
+        return response
+
+    def perform_update(self, serializer):
+        target = serializer.instance
+        roles = serializer.validated_data.pop('roles', None)
+        until = serializer.validated_data.pop('role_valid_until', None)
+        if roles is not None:
+            self._check_roles(roles, target)
+        deactivating = serializer.validated_data.get('is_active') is False and target.is_active
+        if deactivating and target.pk == self.request.user.pk:
+            raise ValidationError({'is_active': ['You cannot deactivate your own account.']})
+        losing_admin = is_admin(target) and (
+            deactivating or (roles is not None and not target.is_superuser and not any(r.is_admin for r in roles))
+        )
+        if losing_admin and active_admin_count(exclude_user_id=target.pk) == 0:
+            raise ValidationError({'detail': 'The last administrator cannot lose the administrator rights.'})
+        before_roles = sorted(r.name for r in get_profile(target).roles.all())
+        before_active = target.is_active
+        user = serializer.save()
+        if roles is not None:
+            get_profile(user).roles.set(roles)
+        self._save_valid_until(user, roles if roles is not None else get_profile(user).roles.all(), until)
+        details = {}
+        after_roles = sorted(r.name for r in get_profile(user).roles.all())
+        if after_roles != before_roles:
+            details['roles'] = {'before': before_roles, 'after': after_roles}
+        if user.is_active != before_active:
+            details['is_active'] = user.is_active
+        if details:
+            log_action(self.request, 'user_changed', target=user, details=details)
+
+    @action(detail=True, methods=['get'])
+    def rights(self, request, pk=None):
+        from eeg_api.permissions import active_roles, effective_permissions
+        from eeg_api.serializers.auth import _grants_payload
+        target = User.objects.select_related('profile').get(pk=self.get_object().pk)
+        profile = get_profile(target)
+        active = {role.pk for role in active_roles(profile)}
+        until = profile.role_valid_until or {}
+        perms = effective_permissions(target)
+        return Response({
+            'is_admin': perms['is_admin'],
+            'roles': [{'id': role.pk, 'name': role.name, 'valid_until': until.get(str(role.pk)),
+                       'active': role.pk in active} for role in profile.roles.all()],
+            'levels': perms['levels'], 'own': perms.get('own', []),
+            'study_grants': _grants_payload(target),
+        })
+
+    @action(detail=True, methods=['post'], url_path='reset-password')
+    def reset_password(self, request, pk=None):
+        user = self.get_object()
+        if is_admin(user) and not is_admin(request.user):
+            raise _denied('PERMISSION_DENIED', 'Only administrators may reset an administrator password.')
+        password = generate_password()
+        user.set_password(password)
+        user.save(update_fields=['password'])
+        profile = get_profile(user)
+        profile.must_change_password = True
+        profile.failed_logins = 0
+        profile.locked_until = None
+        profile.save(update_fields=['must_change_password', 'failed_logins', 'locked_until'])
+        log_action(request, 'password_reset', target=user)
+        data = {'initial_password': password}
+        if user.email:
+            data['mail'] = entry_summary(notify(user, 'password_reset', request=request))
+        return Response(data)
+
+
+class RoleViewSet(AtomicModelViewSet):
+    serializer_class = RoleSerializer
+    queryset = Role.objects.all()
+
+    def _require_within(self, permissions):
+        area = role_within(self.request.user, permissions)
+        if area is not None:
+            raise _denied('PERMISSION_DENIED', f"You cannot give more than you have yourself ({area}).")
+
+    def perform_create(self, serializer):
+        self._require_within(serializer.validated_data.get('permissions', {}))
+        role = serializer.save()
+        log_action(self.request, 'role_created', target=role, details={'permissions': role.permissions})
+
+    def perform_update(self, serializer):
+        self._require_within(serializer.instance.permissions or {})
+        self._require_within(serializer.validated_data.get('permissions', serializer.instance.permissions or {}))
+        before = dict(serializer.instance.permissions or {})
+        role = serializer.save()
+        log_action(self.request, 'role_changed', target=role,
+                   details={'before': before, 'after': role.permissions})
+
+    def get_delete_blockers(self, instance):
+        users = [p.user for p in instance.profiles.select_related('user')]
+        return [(User, users)] if users else []
+
+    def perform_destroy(self, instance):
+        self._require_within(instance.permissions or {})
+        if instance.is_admin:
+            raise ValidationError({'detail': 'The administrator role cannot be deleted.'})
+        super().perform_destroy(instance)

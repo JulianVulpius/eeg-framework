@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schieberegler (VAS)</title>
+<script type="application/json" id="eeg-addon">
+{
+  "name": "Visuelle Analogskala",
+  "version": "1.0",
+  "description": "Eine Frage mit einer Linie von 0 bis 100: die Person klickt oder tippt auf die passende Stelle und bestätigt.",
+  "outputs": [
+    {"key": "vas_value", "label": "Wert auf der Skala (0-100)", "type": "number"},
+    {"key": "response_time_ms", "label": "Antwortzeit (ms)", "type": "number"}
+  ],
+  "settings": [
+    {"key": "question", "label": "Frage", "type": "text", "default": "Wie angespannt fühlen Sie sich gerade?"},
+    {"key": "left_label", "label": "Beschriftung links", "type": "text", "default": "gar nicht"},
+    {"key": "right_label", "label": "Beschriftung rechts", "type": "text", "default": "extrem"},
+    {"key": "show_value", "label": "Zahl anzeigen", "type": "boolean", "default": false}
+  ],
+  "triggers": [],
+  "height": 360
+}
+</script>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; background: #f5f6f8; color: #1d2330;
+         display: flex; align-items: center; justify-content: center; }
+  .screen { width: 100%; max-width: 720px; padding: 24px; text-align: center; box-sizing: border-box; }
+  h1 { font-size: 26px; font-weight: 600; margin: 0 0 32px; }
+  .scale { position: relative; height: 56px; margin: 0 16px; cursor: pointer; touch-action: none; }
+  .scale:focus-visible { outline: 3px solid #1e3a8a; outline-offset: 6px; border-radius: 6px; }
+  .line { position: absolute; left: 0; right: 0; top: 26px; height: 4px; background: #334155; border-radius: 2px; }
+  .tick { position: absolute; top: 14px; width: 4px; height: 28px; background: #334155; }
+  .marker { position: absolute; top: 6px; width: 8px; height: 44px; margin-left: -4px; background: #dc2626; border-radius: 4px; }
+  .labels { display: flex; justify-content: space-between; font-size: 18px; color: #475569; margin: 8px 0 28px; }
+  .value { font-size: 20px; min-height: 28px; margin-bottom: 12px; }
+  button { font-size: 20px; padding: 12px 32px; border: 0; border-radius: 10px; background: #2563eb; color: #fff; cursor: pointer; }
+  button:disabled { background: #94a3b8; cursor: default; }
+  button:focus-visible { outline: 3px solid #1e3a8a; outline-offset: 3px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div id="ask" class="screen">
+    <h1 id="question"></h1>
+    <div id="scale" class="scale" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100">
+      <div class="line"></div>
+      <div class="tick" style="left: 0"></div>
+      <div class="tick" style="right: 0"></div>
+      <div id="marker" class="marker hidden"></div>
+    </div>
+    <div class="labels"><span id="left"></span><span id="right"></span></div>
+    <div id="value" class="value"></div>
+    <button id="confirm" type="button" disabled>Bestätigen</button>
+  </div>
+  <div id="done" class="screen hidden">
+    <h1>Danke!</h1>
+    <p>Bitte unten auf „Weiter“ klicken.</p>
+  </div>
+<script>
+'use strict';
+var question = eeg.settings.question || 'Wie angespannt fühlen Sie sich gerade?';
+var showValue = eeg.settings.show_value === true;
+var scale = document.getElementById('scale');
+var marker = document.getElementById('marker');
+var confirmButton = document.getElementById('confirm');
+var value = null;
+var dragging = false;
+var startedAt = performance.now();
+
+document.getElementById('question').textContent = question;
+document.getElementById('left').textContent = eeg.settings.left_label || 'gar nicht';
+document.getElementById('right').textContent = eeg.settings.right_label || 'extrem';
+scale.setAttribute('aria-label', question);
+
+function setValue(newValue) {
+  value = Math.round(Math.min(100, Math.max(0, newValue)) * 10) / 10;
+  marker.style.left = value + '%';
+  marker.classList.remove('hidden');
+  confirmButton.disabled = false;
+  scale.setAttribute('aria-valuenow', String(Math.round(value)));
+  document.getElementById('value').textContent = showValue ? String(Math.round(value)) : '';
+}
+
+function setFromPointer(event) {
+  var box = scale.getBoundingClientRect();
+  setValue((event.clientX - box.left) / box.width * 100);
+}
+
+scale.addEventListener('pointerdown', function (event) {
+  dragging = true;
+  scale.setPointerCapture(event.pointerId);
+  setFromPointer(event);
+});
+scale.addEventListener('pointermove', function (event) {
+  if (dragging) {
+    setFromPointer(event);
+  }
+});
+scale.addEventListener('pointerup', function () {
+  dragging = false;
+});
+
+scale.addEventListener('keydown', function (event) {
+  var start = value === null ? 50 : value;
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
+    event.preventDefault();
+    setValue(start - 1);
+  } else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    setValue(start + 1);
+  }
+});
+
+confirmButton.addEventListener('click', function () {
+  if (value === null) {
+    return;
+  }
+  document.getElementById('ask').classList.add('hidden');
+  document.getElementById('done').classList.remove('hidden');
+  eeg.complete({ vas_value: value, response_time_ms: Math.round(performance.now() - startedAt) });
+});
+</script>
+</body>
+</html>

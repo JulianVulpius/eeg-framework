@@ -1,0 +1,393 @@
+import re
+
+from django.utils import translation
+
+GERMAN = {
+    "'{0}' allows at most {1} characters.": "„{0}“ erlaubt höchstens {1} Zeichen.",
+    "'{0}' expects a date (YYYY-MM-DD or DD.MM.YYYY), got '{1}'.":
+        "„{0}“ erwartet ein Datum (TT.MM.JJJJ oder JJJJ-MM-TT), eingegeben: „{1}“.",
+    "'{0}' expects a date and time (YYYY-MM-DD HH:MM), got '{1}'.":
+        "„{0}“ erwartet Datum und Uhrzeit (JJJJ-MM-TT HH:MM), eingegeben: „{1}“.",
+    "'{0}' expects a finite number, got '{1}'.": "„{0}“ erwartet eine endliche Zahl, eingegeben: „{1}“.",
+    "'{0}' expects a list of options.": "„{0}“ erwartet eine Liste von Antwortmöglichkeiten.",
+    "'{0}' expects a number, got '{1}'.": "„{0}“ erwartet eine Zahl, eingegeben: „{1}“.",
+    "'{0}' expects a ranking (list of all options).": "„{0}“ erwartet eine Rangfolge (alle Antwortmöglichkeiten).",
+    "'{0}' expects a whole number from {1} to {2}, got '{3}'.":
+        "„{0}“ erwartet eine ganze Zahl von {1} bis {2}, eingegeben: „{3}“.",
+    "'{0}' expects a whole number, got '{1}'.": "„{0}“ erwartet eine ganze Zahl, eingegeben: „{1}“.",
+    "'{0}' expects one of: {1}.": "„{0}“ erwartet eine dieser Antworten: {1}.",
+    "'{0}' expects options out of: {1} (unknown: {2}).":
+        "„{0}“ erwartet Antworten aus: {1} (unbekannt: {2}).",
+    "'{0}' expects true/false, got '{1}'.": "„{0}“ erwartet Ja oder Nein, eingegeben: „{1}“.",
+    "'{0}' expects valid JSON.": "„{0}“ erwartet gültiges JSON.",
+    "'{0}' must be at least {1}.": "„{0}“ muss mindestens {1} sein.",
+    "'{0}' must be at most {1}.": "„{0}“ darf höchstens {1} sein.",
+    "'{0}' must rank every option exactly once: {1}.":
+        "„{0}“: Jede Antwortmöglichkeit muss genau einmal einen Rang bekommen: {1}.",
+    "'{0}': choose at least {1} option(s).": "„{0}“: Bitte mindestens {1} auswählen.",
+    "'{0}': choose at most {1} option(s).": "„{0}“: Bitte höchstens {1} auswählen.",
+    "Value must be a finite number.": "Der Wert muss eine endliche Zahl sein.",
+    "Every value needs a numeric '{0}'.": "Jeder Wert braucht eine Nummer in „{0}“.",
+    "Expected a list of values.": "Erwartet wird eine Liste von Werten.",
+    "Unknown metadata definition(s): {0}.": "Unbekannte Frage(n): {0}.",
+    "A MetaDataGroup must have at least one filled value to be saved.":
+        "Ein Formular braucht mindestens eine Antwort, damit es gespeichert wird.",
+
+    "A Metadata Group with this name already exists.": "Ein Formular mit diesem Namen gibt es schon.",
+    "A question can only be used once per form.": "Eine Frage kann in einem Formular nur einmal vorkommen.",
+    "A scale has at most {0} points.": "Eine Skala hat höchstens {0} Punkte.",
+    "A scale needs at least two points.": "Eine Skala braucht mindestens zwei Punkte.",
+    "A scale needs whole numbers as ends.": "Anfang und Ende einer Skala müssen ganze Zahlen sein.",
+    "At least two options are needed.": "Es braucht mindestens zwei Antwortmöglichkeiten.",
+    "Every option may appear only once.": "Jede Antwortmöglichkeit darf nur einmal vorkommen.",
+    "Enter a whole number of options (0 or more).": "Bitte eine ganze Zahl eingeben (0 oder mehr).",
+    "There are fewer options than that.": "So viele Antwortmöglichkeiten gibt es nicht.",
+    "The maximum must not be smaller than the minimum.": "Das Maximum darf nicht kleiner als das Minimum sein.",
+    "Expected a list of options.": "Erwartet wird eine Liste von Antwortmöglichkeiten.",
+    "Form '{0}' is not allowed for this table (see Metadata -> Registry).":
+        "Das Formular „{0}“ ist hier nicht vorgesehen (siehe Fragen & Formulare → Register).",
+    "Forms can only be registered for: {0}.": "Formulare lassen sich nur hier zuordnen: {0}.",
+    "Metadata can only be attached to tables of this app.":
+        "Zusatzangaben lassen sich nur an Einträge dieser App hängen.",
+    "Unknown table.": "Unbekannte Tabelle.",
+    "Every rule needs a numeric 'definition'.": "Jede Bedingung braucht eine Frage (Nummer in „definition“).",
+    "Conditions from the forms of subjects need the right to read them (\"subjects\").":
+        "Bedingungen aus Formularen von Probanden brauchen das Recht, sie zu lesen („Probanden“).",
+    "content_type and a list of object_ids are required": "content_type und eine Liste von object_ids fehlen.",
+    "content_type query parameter is required": "Der Parameter content_type fehlt.",
+    "content_type required": "content_type fehlt.",
+
+    "A study named '{0}' already exists.": "Eine Studie mit dem Namen „{0}“ gibt es schon.",
+    "A study with this name already exists.": "Eine Studie mit diesem Namen gibt es schon.",
+    "A phase can only be added once per group.": "Ein Termin kann in einer Gruppe nur einmal vorkommen.",
+    "The group belongs to a different study.": "Die Gruppe gehört zu einer anderen Studie.",
+    "The phase belongs to a different group.": "Der Termin gehört zu einer anderen Gruppe.",
+    "This group belongs to a different event.": "Diese Gruppe gehört zu einer anderen Studie.",
+    "This group does not belong to the selected event.": "Diese Gruppe gehört nicht zur gewählten Studie.",
+    "This page group is not part of the study.": "Dieser Termin gehört nicht zur Studie.",
+    "This phase is not part of the selected group.": "Dieser Termin gehört nicht zur gewählten Gruppe.",
+    "Not part of the study's page groups: {0}.": "Gehört nicht zu den Terminen der Studie: {0}.",
+    "Unknown event group.": "Unbekannte Gruppe.",
+    "Unknown page group.": "Unbekannter Termin.",
+    "The subject is already enrolled in this event.": "Der Proband ist schon in dieser Studie.",
+    "The subject is already in this group.": "Der Proband ist schon in dieser Gruppe.",
+    "The subject is not assigned to the selected group.": "Der Proband ist nicht in der gewählten Gruppe.",
+    "The practice study of the tours cannot be copied.":
+        "Die Übungsstudie der Rundgänge lässt sich nicht kopieren.",
+    "Copying a study creates a new study: the right \"studies: edit\" is needed.":
+        "Eine Kopie ist eine neue Studie: Dafür braucht es das Recht „Studien: bearbeiten“.",
+    "Subject accounts have no practice study.": "Konten von Probanden haben keine Übungsstudie.",
+    "A gallery can only show images of the media library.":
+        "Eine Galerie zeigt nur Bilder aus der Mediathek.",
+    "At most {0} images.": "Höchstens {0} Bilder.",
+    "Choose at least one image from the media library.": "Bitte mindestens ein Bild aus der Mediathek wählen.",
+    "The list must contain every file of this gallery exactly once.":
+        "Die Liste muss jede Datei dieser Galerie genau einmal enthalten.",
+    "Send 'event' and 'order' (list of gallery ids).":
+        "Bitte „event“ und „order“ (Reihenfolge der Galerie) senden.",
+    "media_asset_ids must be a list.": "media_asset_ids muss eine Liste sein.",
+    "media_asset_ids must contain ids.": "media_asset_ids muss Nummern enthalten.",
+
+    "A study role can only give rights for {0}.": "Eine Studienrolle gibt nur Rechte für {0}.",
+    "Expected {{area: level}}.": "Erwartet wird {{Bereich: Stufe}}.",
+    "Unknown area '{0}'.": "Unbekannter Bereich „{0}“.",
+    "Unknown level '{0}' (allowed: {1}).": "Unbekannte Stufe „{0}“ (möglich: {1}).",
+    "Unknown level '{0}'.": "Unbekannte Stufe „{0}“.",
+    "You cannot give '{0}: {1}' - your own level in this study is '{2}'.":
+        "Sie können „{0}: {1}“ nicht vergeben – Ihre eigene Stufe in dieser Studie ist „{2}“.",
+    "This account already has this role here.": "Dieses Konto hat diese Rolle hier schon.",
+    "Unknown role.": "Unbekannte Rolle.",
+
+    "A role with this name already exists.": "Eine Rolle mit diesem Namen gibt es schon.",
+    "An administrator account cannot be a subject account.":
+        "Ein Konto mit Administratorrechten kann kein Probandenkonto sein.",
+    "The administrator role cannot be changed.": "Die Rolle „Administrator“ lässt sich nicht ändern.",
+    "The administrator role cannot be deleted.": "Die Rolle „Administrator“ lässt sich nicht löschen.",
+    "The administrator role is what you already see.": "Die Rolle „Administrator“ sehen Sie schon.",
+    "The last administrator cannot lose the administrator rights.":
+        "Das letzte Konto mit Administratorrechten kann diese Rechte nicht verlieren.",
+    "You cannot deactivate your own account.": "Sie können Ihr eigenes Konto nicht deaktivieren.",
+    "This account is deactivated.": "Dieses Konto ist deaktiviert.",
+    "This account is already linked to another subject.": "Dieses Konto gehört schon zu einem anderen Probanden.",
+    "This user name is already taken.": "Diesen Benutzernamen gibt es schon.",
+    "The name is too long (at most 150 characters).": "Der Name ist zu lang (höchstens 150 Zeichen).",
+    "The current password is wrong.": "Das aktuelle Passwort stimmt nicht.",
+    "The new password must differ from the old one.": "Das neue Passwort muss sich vom alten unterscheiden.",
+    "The password is wrong.": "Das Passwort stimmt nicht.",
+    "The PIN must have 4 to 8 digits.": "Die PIN muss 4 bis 8 Ziffern haben.",
+    "Unknown language.": "Unbekannte Sprache.",
+    "Enter a valid e-mail address.": "Bitte eine gültige E-Mail-Adresse eingeben.",
+    "Enter an address or add one to your account first.":
+        "Bitte eine Adresse eingeben oder zuerst eine in Ihrem Konto hinterlegen.",
+    "Unknown mail template {0}": "Unbekannte E-Mail-Vorlage {0}",
+
+    "The subject has no account.": "Der Proband hat kein Konto.",
+    "This subject already has an account.": "Dieser Proband hat schon ein Konto.",
+    "This subject has no account.": "Dieser Proband hat kein Konto.",
+    "This session is not released for self entry.": "Diese Sitzung ist nicht zum Selbstausfüllen freigegeben.",
+
+    "Choose a session.": "Bitte eine Sitzung wählen.",
+    "Unknown session.": "Unbekannte Sitzung.",
+    "Type the subject identifier to confirm deleting this session.":
+        "Bitte zur Bestätigung die Kennung des Probanden eingeben, um diese Sitzung zu löschen.",
+    "Use 'COMPLETED' or 'STOPPED'.": "Erlaubt sind „COMPLETED“ (abgeschlossen) oder „STOPPED“ (abgebrochen).",
+    "Provide 'phase' or 'event_group' and 'page_group'.": "Bitte einen Termin angeben (oder Gruppe und Termin).",
+    "Provide 'phase' or both 'event_group_id' and 'target_page_group_id'.":
+        "Bitte einen Termin angeben (oder Gruppe und Termin).",
+    "This add-on is not part of the session.": "Dieses Add-on gehört nicht zu dieser Sitzung.",
+    "This component is not an upload slot.": "Dieser Baustein ist kein Platz für eine Aufnahme.",
+    "This upload slot is not part of the session's phase.":
+        "Dieser Platz für eine Aufnahme gehört nicht zum Termin dieser Sitzung.",
+    "This document is confirmed by the study team.": "Dieses Dokument bestätigt das Studienteam.",
+    "This document is not part of the session.": "Dieses Dokument gehört nicht zu dieser Sitzung.",
+    "This form component is not part of the session.": "Dieses Formular gehört nicht zu dieser Sitzung.",
+    "This form is filled in by the study team.": "Dieses Formular füllt das Studienteam aus.",
+    "Expected a component id.": "Erwartet wird die Nummer eines Bausteins.",
+    "Expected 'new' or 'link'.": "Erwartet wird „new“ (neu) oder „link“ (verknüpfen).",
+
+    "A device setup needs its planned device configuration.":
+        "Ein Geräte-Setup braucht die geplante Einstellung des Geräts.",
+    "Device already assigned.": "Dieses Gerät ist schon zugeordnet.",
+    "Device is not in Device-Pool.": "Dieses Gerät gehört nicht zu den Geräten der Studie.",
+    "Device pool entry belongs to a different event.": "Dieses Gerät ist einer anderen Studie zugeordnet.",
+    "Provide 'device_from_pool' or 'master_device_id' (with 'event_group_id').":
+        "Bitte ein Gerät der Studie angeben (oder ein Gerät mit seiner Gruppe).",
+    "This device configuration belongs to a different phase than the session.":
+        "Diese Geräte-Einstellung gehört zu einem anderen Termin als die Sitzung.",
+    "This device setup belongs to a different session.": "Dieses Geräte-Setup gehört zu einer anderen Sitzung.",
+    "This device setup belongs to another session.": "Dieses Geräte-Setup gehört zu einer anderen Sitzung.",
+
+    "A document needs a category.": "Ein Dokument braucht eine Kategorie.",
+    "Choose a document (e.g. a PDF) from the media library.":
+        "Bitte ein Dokument (z. B. ein PDF) aus der Mediathek wählen.",
+    "Choose an image, audio or video file from the media library.":
+        "Bitte ein Bild, eine Audio- oder Videodatei aus der Mediathek wählen.",
+    "Only images, audio and video can be shown in the runner.":
+        "In der Sitzung lassen sich nur Bilder, Audio und Video zeigen.",
+    "Invalid JSON format for parameters.": "Die Einstellungen sind kein gültiges JSON.",
+    "Cannot delete {0}: still referenced.": "{0} lässt sich nicht löschen: Es wird noch verwendet.",
+    "Locked by: {0}": "Gesperrt durch: {0}",
+    "{0} #{1} does not exist.": "{0} Nr. {1} gibt es nicht.",
+
+    "A playlist needs at least one stimulus.": "Eine Playlist braucht mindestens einen Stimulus.",
+    "Duration cannot be negative.": "Die Dauer kann nicht negativ sein.",
+    "Expected {{role: marker id}}.": "Erwartet wird {{Rolle: Marker}}.",
+    "Role '{0}' needs a marker id.": "Die Rolle „{0}“ braucht einen Marker.",
+    "Role(s) {0} use a marker that is not part of this group.":
+        "Rolle(n) {0} verwenden einen Marker, der nicht zu dieser Gruppe gehört.",
+    "Marker '{0}' is not part of marker group '{1}'.": "Der Marker „{0}“ gehört nicht zur Marker-Gruppe „{1}“.",
+    "Marker value '{0}' is used twice ('{1}' and '{2}'). The recording could not tell them apart.":
+        "Der Marker-Wert „{0}“ kommt zweimal vor („{1}“ und „{2}“). Die Aufnahme könnte sie nicht unterscheiden.",
+    "Unknown role '{0}'. Roles: {1}.": "Unbekannte Rolle „{0}“. Möglich: {1}.",
+    "Value '{0}' is already used by '{1}' in marker group '{2}'.":
+        "Der Wert „{0}“ gehört schon zu „{1}“ in der Marker-Gruppe „{2}“.",
+
+    "'{0}' is not in the LSL folder (any more).": "„{0}“ liegt nicht (mehr) im LSL-Ordner.",
+    "Only .xdf files can be imported.": "Es lassen sich nur .xdf-Dateien übernehmen.",
+    "Only a file name from the list is allowed.": "Erlaubt ist nur ein Dateiname aus der Liste.",
+    "The file cannot be read as XDF: {0}": "Die Datei lässt sich nicht als XDF lesen: {0}",
+    "The file is still being written (is LabRecorder still recording?).":
+        "Die Datei wird noch geschrieben (nimmt LabRecorder noch auf?).",
+    "This recording has been stopped.": "Diese Aufnahme ist beendet.",
+    "This recording has no file.": "Zu dieser Aufnahme gibt es keine Datei.",
+    "This recording is not an XDF file.": "Diese Aufnahme ist keine XDF-Datei.",
+    "The file of this recording was not found.": "Die Datei dieser Aufnahme wurde nicht gefunden.",
+    "At most {0} samples per request.": "Höchstens {0} Messwerte auf einmal.",
+    "Expected a list of samples.": "Erwartet wird eine Liste von Messwerten.",
+    "The file has no marker column (e.g. TRIG).": "Die Datei hat keine Marker-Spalte (z. B. TRIG).",
+    "The file is empty.": "Die Datei ist leer.",
+    "Sampling rate must be between 1 and 100000 Hz.": "Die Abtastrate muss zwischen 1 und 100000 Hz liegen.",
+    "Tolerance must be between 1 and 5000 ms.": "Die Toleranz muss zwischen 1 und 5000 ms liegen.",
+    "Choose a study.": "Bitte eine Studie wählen.",
+    "channel must be a number.": "Der Kanal muss eine Zahl sein.",
+    "unknown measure or band.": "Unbekanntes Maß oder Frequenzband.",
+    "This frequency band does not exist (any more) - choose another one.":
+        "Dieses Frequenzband gibt es nicht (mehr) – bitte ein anderes wählen.",
+    "min_seconds must be a whole number.": "min_seconds muss eine ganze Zahl sein.",
+    "a marker stream has no values": "Ein Marker-Stream hat keine Messwerte.",
+    "a marker stream has no values to draw": "Ein Marker-Stream hat keine Werte zum Zeichnen.",
+    "at most {0} channels at once": "Höchstens {0} Kanäle auf einmal.",
+    "band power needs a regularly sampled stream with at least {0} Hz (this one: {1} Hz)":
+        "Die Bandleistung braucht einen gleichmäßig abgetasteten Stream mit mindestens {0} Hz (dieser: {1} Hz).",
+    "channel {0} does not exist (the stream has {1})": "Den Kanal {0} gibt es nicht (der Stream hat {1}).",
+    "choose a stream": "Bitte einen Stream wählen.",
+    "invalid channel '{0}'": "Ungültiger Kanal „{0}“.",
+    "invalid marker stream '{0}'": "Ungültiger Marker-Stream „{0}“.",
+    "invalid window length '{0}'": "Ungültige Fensterlänge „{0}“.",
+    "invalid {0} '{1}'": "Ungültiger Wert für {0}: „{1}“.",
+    "stream {0} is not a marker stream of this file": "Stream {0} ist kein Marker-Stream dieser Datei.",
+    "stream {0} is not in the file": "Stream {0} ist nicht in der Datei.",
+    "stream {0}: EEG without a fixed sampling rate cannot be exported":
+        "Stream {0}: EEG ohne feste Abtastrate lässt sich nicht exportieren.",
+    "stream {0}: format {1} cannot be exported as numbers":
+        "Stream {0}: Das Format {1} lässt sich nicht als Zahlen exportieren.",
+    "stream {0}: no samples": "Stream {0}: keine Messwerte.",
+    "the end of the time window must be after its start": "Das Ende des Zeitfensters muss nach seinem Anfang liegen.",
+    "the stream has no channels": "Der Stream hat keine Kanäle.",
+    "the stream is too long for the band power here (more than {0} samples); use the analysis script":
+        "Der Stream ist für die Bandleistung hier zu lang (mehr als {0} Messwerte); bitte das Auswertungsskript "
+        "verwenden.",
+    "the window length must be 1, 2 or 4 seconds": "Die Fensterlänge muss 1, 2 oder 4 Sekunden sein.",
+    "numpy is not installed (folder backend: venv\\Scripts\\python.exe -m pip install -r requirements.txt)":
+        "numpy ist nicht installiert (im Ordner backend: venv\\Scripts\\python.exe -m pip install -r "
+        "requirements.txt).",
+    "not an XDF file": "Keine XDF-Datei.",
+    "not an XDF file (the file does not start with 'XDF:')":
+        "Keine XDF-Datei (die Datei beginnt nicht mit „XDF:“).",
+    "file ends inside a chunk header": "Die Datei endet mitten in einem Abschnitt (beschädigt oder unvollständig).",
+    "invalid chunk length field ({0}) at byte {1}": "Ungültige Abschnittslänge ({0}) bei Byte {1}.",
+    "invalid length field ({0})": "Ungültiges Längenfeld ({0}).",
+    "invalid timestamp field ({0})": "Ungültiges Zeitstempel-Feld ({0}).",
+    "truncated length field": "Abgeschnittenes Längenfeld (Datei unvollständig).",
+    "truncated samples chunk": "Abgeschnittene Messwerte (Datei unvollständig).",
+    "unknown channel format {0}": "Unbekanntes Kanalformat {0}.",
+
+    "There is no backup with this name.": "Eine Sicherung mit diesem Namen gibt es nicht.",
+    "Backups in the app need the SQLite database.": "Sicherungen in der App brauchen die SQLite-Datenbank.",
+    "Not enough free disk space for the backup.": "Für die Sicherung ist nicht genug Platz auf dem Laufwerk.",
+    "A backup is being written right now. Please wait a moment.":
+        "Gerade wird eine Sicherung geschrieben. Bitte einen Moment warten.",
+    "The backup could not be written: {0}": "Die Sicherung ließ sich nicht schreiben: {0}",
+    "Only backups made by hand can be deleted here.": "Hier lassen sich nur von Hand erstellte Sicherungen löschen.",
+    "This backup is ordered for restore. Cancel the order first.":
+        "Diese Sicherung ist zur Wiederherstellung bestellt. Bitte zuerst die Bestellung zurücknehmen.",
+    "Type the name of the backup to confirm the restore.":
+        "Bitte zur Bestätigung den Namen der Sicherung eintippen.",
+
+    "Choose a CSV file.": "Bitte eine CSV-Datei wählen.",
+    "Unknown import.": "Unbekannter Import.",
+    "Choose one of: {0}.": "Bitte eines davon wählen: {0}.",
+    "Expected a list of ids.": "Erwartet wird eine Liste von Nummern.",
+    "Expected a whole number.": "Erwartet wird eine ganze Zahl.",
+    "{0} must be a whole number.": "{0} muss eine ganze Zahl sein.",
+    "\"{0}\" must be {1}, not \"{2}\".": "„{0}“ muss {1} sein, nicht „{2}“.",
+
+    "The password needs at least {0} characters.": "Das Passwort braucht mindestens {0} Zeichen.",
+    "The password needs at least one digit.": "Das Passwort braucht mindestens eine Ziffer.",
+    "The password needs upper and lower case letters.": "Das Passwort braucht Groß- und Kleinbuchstaben.",
+    "The password needs at least one special character (e.g. ! ? # %).":
+        "Das Passwort braucht mindestens ein Sonderzeichen (z. B. ! ? # %).",
+    "The user name needs at least {0} characters.": "Der Benutzername braucht mindestens {0} Zeichen.",
+    "Expected an object of settings.": "Erwartet werden Einstellungen als Objekt.",
+    "Unknown setting.": "Unbekannte Einstellung.",
+    "Allowed: {0}.": "Möglich: {0}.",
+    "'{0}': '{1}' cannot be combined with other options.": "„{0}“: „{1}“ lässt sich nicht mit anderen Antworten kombinieren.",
+    "Not an option of this question: {0}.": "Keine Antwort dieser Frage: {0}.",
+    "At least one option must stay combinable.": "Mindestens eine Antwort muss mit anderen kombinierbar bleiben.",
+    "This is not a form file of the EEG Framework.": "Das ist keine Formular-Datei des EEG Frameworks.",
+    "This form file comes from a newer version of the EEG Framework - update first.":
+        "Diese Formular-Datei stammt aus einer neueren Version des EEG Frameworks – bitte zuerst aktualisieren.",
+    "The form in the file has no name.": "Das Formular in der Datei hat keinen Namen.",
+    "The form in the file has no questions.": "Das Formular in der Datei hat keine Fragen.",
+    "A form file holds at most {0} questions.": "Eine Formular-Datei enthält höchstens {0} Fragen.",
+    "Questions that cannot be taken over: {0}": "Fragen, die sich nicht übernehmen lassen: {0}",
+    "A form file has at most 2 MB.": "Eine Formular-Datei ist höchstens 2 MB groß.",
+    "Form not found.": "Formular nicht gefunden.",
+    "Allowed: {0}-{1}.": "Möglich: {0} bis {1}.",
+    "Expected a version like 0.29.0.": "Erwartet wird eine Versionsnummer wie 0.29.0.",
+    "Expected a list of tour ids.": "Erwartet wird eine Liste von Rundgängen.",
+    "Choose one or more of: {0}.": "Bitte eine oder mehrere davon wählen: {0}.",
+    "Unknown template '{0}'.": "Unbekannte Vorlage „{0}“.",
+    "the buffer around a disturbance must be a number of seconds": "Der Puffer um eine Störung muss eine Zahl in Sekunden sein.",
+    "the buffer around a disturbance must lie between 0 and {0} seconds":
+        "Der Puffer um eine Störung muss zwischen 0 und {0} Sekunden liegen.",
+    "Unknown experiment '{0}'.": "Unbekanntes Experiment „{0}“.",
+    "The code of the task '{0}' is missing.": "Der Code der Aufgabe „{0}“ fehlt.",
+    "The task '{0}' is no valid add-on: {1}": "Die Aufgabe „{0}“ ist kein gültiges Add-on: {1}",
+    "Missing right to edit the areas of these templates.":
+        "Für diese Vorlagen fehlt das Recht zum Bearbeiten der jeweiligen Bereiche.",
+    "An experiment needs the rights to edit studies and forms.":
+        "Für ein Experiment braucht es die Rechte, Studien und Formulare zu bearbeiten.",
+    "The component type {0} is missing (migration 0031).": "Der Bausteintyp {0} fehlt (Migration 0031).",
+    "A name is required.": "Bitte einen Namen eingeben.",
+    "The steps must be a list.": "Die Bausteine müssen eine Liste sein.",
+    "At most {0} building blocks.": "Höchstens {0} Bausteine.",
+    "The analysis is too large.": "Die Analyse ist zu groß.",
+    "Building block {0}: unknown type.": "Baustein {0}: unbekannte Art.",
+    "The data source comes first, and only once.": "Die Datenquelle kommt zuerst, und nur einmal.",
+    "Only the author changes or deletes this - make a copy instead.":
+        "Nur wer es angelegt hat, kann es ändern oder löschen – legen Sie stattdessen eine Kopie an.",
+    "A title is required.": "Bitte einen Titel eingeben.",
+    "The guide has no text yet.": "Die Anleitung hat noch keinen Text.",
+    "The guide is too long: at most {0} characters.": "Die Anleitung ist zu lang: höchstens {0} Zeichen.",
+    "At most {0} guides.": "Höchstens {0} Anleitungen.",
+    "Only administrators may use the test centre.": "Nur Administratoren können das Testzentrum benutzen.",
+    "The tests can only be started at the computer the EEG Framework runs on.":
+        "Die Tests lassen sich nur an dem Rechner starten, auf dem das EEG Framework läuft.",
+    "This copy brings no tests - they belong to the project folder.":
+        "Diese Fassung enthält keine Tests – sie gehören zum Projektordner.",
+    "The test page did not start.": "Die Testseite ließ sich nicht starten.",
+    "tools/hilfepaket.py is missing in this copy.": "In dieser Fassung fehlt tools/hilfepaket.py.",
+    "action must be create, reset or delete.": "action muss create, reset oder delete sein.",
+    "The demo study exists already.": "Die Beispielstudie gibt es schon.",
+}
+
+NOT_TEXT = frozenset({'error_code', 'code', 'params', 'blocking_models', 'field', 'fields'})
+_PLACEHOLDER = re.compile(r'\{\{|\}\}|\{(\d+)\}')
+
+
+def _pattern(template):
+    parts, last = [], 0
+    for match in _PLACEHOLDER.finditer(template):
+        parts.append(re.escape(template[last:match.start()]))
+        token = match.group(0)
+        parts.append(re.escape(token[0]) if token in ('{{', '}}') else '(.*?)')
+        last = match.end()
+    parts.append(re.escape(template[last:]))
+    return re.compile('^' + ''.join(parts) + '$', re.DOTALL)
+
+
+def fill(template, values):
+    return _PLACEHOLDER.sub(lambda m: m.group(0)[0] if m.group(1) is None else values[int(m.group(1))], template)
+
+
+_EXACT = {fill(english, []): fill(german, []) for english, german in GERMAN.items()
+          if not re.search(r'\{\d+\}', english)}
+_TEMPLATES = sorted(((_pattern(english), german) for english, german in GERMAN.items()
+                     if re.search(r'\{\d+\}', english)), key=lambda item: -len(item[0].pattern))
+
+
+def german_text(text, depth=0):
+    if not isinstance(text, str) or depth > 3:
+        return text
+    stripped = text.strip()
+    if stripped in _EXACT:
+        return _EXACT[stripped]
+    for pattern, german in _TEMPLATES:
+        match = pattern.match(stripped)
+        if match:
+            return fill(german, [german_text(value, depth + 1) for value in match.groups()])
+    return text
+
+
+def translate(data, language=None):
+    language = language or translation.get_language() or ''
+    if not language.lower().startswith('de'):
+        return data
+    return _walk(data)
+
+
+def _walk(value, key=None):
+    if key in NOT_TEXT:
+        return value
+    if isinstance(value, str):
+        return german_text(str(value))
+    if isinstance(value, list):
+        return [_walk(item) for item in value]
+    if isinstance(value, dict):
+        return {name: _walk(item, name) for name, item in value.items()}
+    return value
+
+
+class ServerMessageMiddleware:
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        return self.get_response(request)
+
+    def process_template_response(self, request, response):
+        if getattr(response, 'status_code', 200) >= 400 and hasattr(response, 'data') and response.data is not None:
+            response.data = translate(response.data)
+        return response

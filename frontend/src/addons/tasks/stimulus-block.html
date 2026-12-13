@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reize bewerten und ordnen</title>
+<script type="application/json" id="eeg-addon">
+{
+  "name": "Reize bewerten und ordnen",
+  "version": "1.0",
+  "description": "Zeigt die zugeordneten Bilder und spielt die Töne nacheinander – gemischt, wie zugeordnet oder reihum. Nach jedem Reiz eine Bewertung (und bis zu drei weitere Fragen), am Ende eine Rangliste zum Ziehen. Marker mit dem Namen des Reizes; gespielte Reihenfolge, Bewertungen und Ränge werden gespeichert.",
+  "outputs": [
+    {"key": "block_stimuli", "label": "Reize: Anzahl", "type": "integer"},
+    {"key": "block_order", "label": "Reize: gespielte Reihenfolge", "type": "text"},
+    {"key": "block_mean_rating", "label": "Reize: mittlere Bewertung", "type": "number"},
+    {"key": "block_ranking", "label": "Reize: Rangliste (bester zuerst)", "type": "text"},
+    {"key": "block_entries", "label": "Reize: Einzelwerte", "type": "json"}
+  ],
+  "settings": [
+    {"key": "order", "label": "Reihenfolge", "type": "choice", "options": ["zufällig", "wie zugeordnet", "reihum (jede Sitzung beginnt einen Reiz später)"], "default": "zufällig"},
+    {"key": "image_seconds", "label": "Anzeigedauer eines Bildes (s)", "type": "number", "default": 10, "min": 0.5, "max": 600},
+    {"key": "audio_max_seconds", "label": "Töne höchstens so lange spielen (s, 0 = ganz)", "type": "number", "default": 0, "min": 0, "max": 1800},
+    {"key": "gap_seconds", "label": "Pause vor jedem Reiz (s)", "type": "number", "default": 3, "min": 0, "max": 120},
+    {"key": "rest_seconds", "label": "Ruhemessung am Anfang (s, 0 = keine)", "type": "integer", "default": 0, "min": 0, "max": 900},
+    {"key": "rate", "label": "Nach jedem Reiz bewerten", "type": "boolean", "default": true},
+    {"key": "question", "label": "Frage zur Bewertung", "type": "text", "default": "Wie hat Ihnen das gefallen?"},
+    {"key": "points", "label": "Anzahl Stufen (ab 1)", "type": "integer", "default": 10, "min": 2, "max": 11},
+    {"key": "left_label", "label": "Beschriftung links", "type": "text", "default": "gar nicht"},
+    {"key": "right_label", "label": "Beschriftung rechts", "type": "text", "default": "sehr"},
+    {"key": "extra_1", "label": "Weitere Frage 1 (leer = keine)", "type": "text", "default": ""},
+    {"key": "extra_2", "label": "Weitere Frage 2 (leer = keine)", "type": "text", "default": ""},
+    {"key": "extra_3", "label": "Weitere Frage 3 (leer = keine)", "type": "text", "default": ""},
+    {"key": "ranking", "label": "Am Ende eine Rangliste", "type": "boolean", "default": true},
+    {"key": "ranking_question", "label": "Frage zur Rangliste", "type": "text", "default": "Bitte ordnen Sie: oben, was Ihnen am besten gefallen hat."},
+    {"key": "rank_rest", "label": "Die Ruhemessung steht mit in der Rangliste", "type": "boolean", "default": false},
+    {"key": "show_names", "label": "Namen der Dateien in der Rangliste zeigen", "type": "boolean", "default": false}
+  ],
+  "triggers": [
+    {"code": "80", "label": "Ruhe"},
+    {"code": "81", "label": "Reiz beginnt (mit Namen)"},
+    {"code": "82", "label": "Reiz endet"},
+    {"code": "83", "label": "Bewertung abgegeben"},
+    {"code": "84", "label": "Rangliste beginnt"},
+    {"code": "89", "label": "Reize Ende"}
+  ],
+  "height": 700
+}
+</script>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; background: #f5f6f8; color: #1d2330;
+         display: flex; align-items: center; justify-content: center; }
+  .screen { width: 100%; max-width: 860px; padding: 20px; text-align: center; box-sizing: border-box; }
+  h1 { font-size: 26px; margin: 0 0 12px; }
+  p { font-size: 20px; line-height: 1.5; margin: 0 0 16px; }
+  .small { font-size: 17px; color: #475569; }
+  .stage { height: 420px; display: flex; align-items: center; justify-content: center; }
+  .picture { max-width: 100%; max-height: 420px; border-radius: 8px; }
+  .cross { font-size: 96px; font-weight: 300; line-height: 1; }
+  .note { font-size: 110px; line-height: 1; color: #2563eb; }
+  .question { font-size: 20px; margin: 18px 0 8px; font-weight: 600; }
+  .points { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+  .points button { min-width: 46px; padding: 9px 0; font-size: 19px; border: 2px solid #2563eb; border-radius: 8px;
+                   background: #fff; color: #1d4ed8; cursor: pointer; }
+  .points button[aria-pressed=true] { background: #2563eb; color: #fff; }
+  .labels { display: flex; justify-content: space-between; max-width: 600px; margin: 4px auto 0; font-size: 15px; color: #475569; }
+  .start { font-size: 20px; padding: 12px 32px; border: 0; border-radius: 10px; background: #2563eb; color: #fff; cursor: pointer; margin-top: 18px; }
+  .start:disabled { background: #94a3b8; cursor: default; }
+  .rank-list { list-style: none; margin: 0 auto 6px; padding: 0; max-width: 620px; text-align: left; }
+  .rank-item { display: flex; align-items: center; gap: 12px; padding: 8px 10px; margin-bottom: 8px; background: #fff;
+               border: 2px solid #cbd5e1; border-radius: 10px; touch-action: none; }
+  .rank-item.dragging { border-color: #2563eb; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18); }
+  .rank-pos { font-weight: 700; min-width: 30px; font-size: 20px; text-align: right; font-variant-numeric: tabular-nums; }
+  .rank-grip { cursor: grab; font-size: 22px; color: #64748b; padding: 4px 6px; user-select: none; }
+  .rank-thumb { width: 84px; height: 60px; object-fit: cover; border-radius: 6px; background: #e2e8f0; }
+  .rank-name { flex: 1; font-size: 18px; overflow-wrap: anywhere; }
+  .rank-item button { min-width: 42px; min-height: 42px; font-size: 18px; border: 1px solid #94a3b8; border-radius: 8px; background: #fff; cursor: pointer; }
+  .rank-item button:disabled { opacity: 0.35; cursor: default; }
+  button:focus-visible { outline: 3px solid #1e3a8a; outline-offset: 3px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div id="intro" class="screen">
+    <h1 id="t-title"></h1>
+    <p id="t-intro"></p>
+    <p id="t-plan" class="small"></p>
+    <button id="start" class="start" type="button">Start</button>
+  </div>
+  <div id="show" class="screen hidden">
+    <div class="stage">
+      <div id="cross" class="cross" aria-hidden="true">+</div>
+      <img id="picture" class="picture hidden" alt="">
+      <div id="note" class="note hidden" aria-hidden="true"></div>
+    </div>
+    <p id="status" class="small" aria-live="polite"></p>
+  </div>
+  <div id="rating" class="screen hidden">
+    <div id="questions"></div>
+    <button id="rated" class="start" type="button" disabled></button>
+  </div>
+  <div id="rank" class="screen hidden">
+    <p id="t-rank"></p>
+    <p id="t-rank-help" class="small"></p>
+    <ol id="rank-list" class="rank-list"></ol>
+    <button id="ranked" class="start" type="button"></button>
+  </div>
+  <div id="done" class="screen hidden">
+    <h1 id="t-thanks"></h1>
+    <p id="t-done"></p>
+  </div>
+<script>
+'use strict';
+var ICON_PATHS = {
+  play: ['M8 5.5v13l10.5-6.5z'], up: ['M6 15l6-6 6 6'], down: ['M6 9l6 6 6-6'], grip: ['M5 8h14', 'M5 12h14', 'M5 16h14'],
+  note: ['M9 18V5.5l11-2V16', 'M6.5 15.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5z', 'M17.5 13.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5z']
+};
+function iconOf(name, size) {
+  var ns = 'http://www.w3.org/2000/svg';
+  var svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', size || 18); svg.setAttribute('height', size || 18);
+  svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round'); svg.setAttribute('aria-hidden', 'true');
+  svg.style.verticalAlign = '-0.15em';
+  (ICON_PATHS[name] || []).forEach(function (d) {
+    var path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', d);
+    svg.appendChild(path);
+  });
+  return svg;
+}
+var english = eeg.language === 'en';
+var TEXT = english ? {
+  title: 'Look, listen and rate',
+  intro: 'You will see pictures or hear sounds one after the other. Please sit relaxed and look at the screen.',
+  planRate: 'After each one you answer a short question.', planRank: 'At the end you put them in order.',
+  empty: 'No pictures or sounds are assigned (choose them under "Media" in the add-on).',
+  rest: 'Rest', restText: 'Please sit still and look at the cross.', pause: 'Pause', listening: 'Please listen.', next: 'Next',
+  rankHelp: 'Drag an entry by the handle (three lines) or use the arrows. The triangle plays a sound again.', confirm: 'Confirm the order',
+  restEntry: 'Rest (nothing shown)', up: 'up', down: 'down', play: 'play', handle: 'move', stimulus: 'Stimulus {n}',
+  rated: 'Rating', ranking: 'Ranking', end: 'Stimuli end', thanks: 'Thank you!', done: 'Finished. Please click "Next" below.'
+} : {
+  title: 'Ansehen, anhören und bewerten',
+  intro: 'Sie sehen gleich nacheinander Bilder oder hören Töne. Bitte sitzen Sie entspannt und schauen Sie auf den Bildschirm.',
+  planRate: 'Nach jedem beantworten Sie eine kurze Frage.', planRank: 'Am Ende bringen Sie alle in eine Reihenfolge.',
+  empty: 'Es sind keine Bilder oder Töne zugeordnet (im Add-on unter „Medien“ auswählen).',
+  rest: 'Ruhe', restText: 'Bitte ruhig sitzen und auf das Kreuz schauen.', pause: 'Pause', listening: 'Bitte zuhören.', next: 'Weiter',
+  rankHelp: 'Einen Eintrag am Griff (drei Striche) ziehen oder die Pfeile benutzen. Das Dreieck spielt einen Ton noch einmal.', confirm: 'Reihenfolge bestätigen',
+  restEntry: 'Ruhe (ohne Reiz)', up: 'nach oben', down: 'nach unten', play: 'abspielen', handle: 'verschieben', stimulus: 'Reiz {n}',
+  rated: 'Bewertung', ranking: 'Rangliste', end: 'Reize Ende', thanks: 'Danke!', done: 'Fertig. Bitte unten auf „Weiter“ klicken.'
+};
+function byId(id) { return document.getElementById(id); }
+function show(id) {
+  ['intro', 'show', 'rating', 'rank', 'done'].forEach(function (name) { byId(name).classList.toggle('hidden', name !== id); });
+}
+function number(key, fallback) { var value = Number(eeg.settings[key]); return isFinite(value) && value >= 0 ? value : fallback; }
+function text(key) { return String(eeg.settings[key] == null ? '' : eeg.settings[key]).trim(); }
+function shuffle(list) {
+  for (var i = list.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var swap = list[i]; list[i] = list[j]; list[j] = swap;
+  }
+  return list;
+}
+function stage(what) {
+  byId('cross').classList.toggle('hidden', what !== 'cross');
+  byId('picture').classList.toggle('hidden', what !== 'picture');
+  if (!byId('note').firstChild) byId('note').appendChild(iconOf('note', 110));
+  byId('note').classList.toggle('hidden', what !== 'note');
+}
+
+var imageMs = Math.max(200, number('image_seconds', 10) * 1000);
+var audioMaxMs = number('audio_max_seconds', 0) * 1000;
+var gapMs = number('gap_seconds', 3) * 1000;
+var restMs = number('rest_seconds', 0) * 1000;
+var withRating = eeg.settings.rate !== false;
+var withRanking = eeg.settings.ranking !== false;
+var rankRest = eeg.settings.rank_rest === true && restMs > 0;
+var showNames = eeg.settings.show_names === true;
+var points = Math.min(11, Math.max(2, Math.round(number('points', 10))));
+var questions = [text('question') || (english ? 'How did you like it?' : 'Wie hat Ihnen das gefallen?')]
+  .concat([text('extra_1'), text('extra_2'), text('extra_3')].filter(function (question) { return question; }));
+
+var stimuli = eeg.media.filter(function (file) { return file.type === 'image' || file.type === 'audio'; }).slice();
+var orderMode = text('order');
+if (orderMode.indexOf('reihum') === 0 && stimuli.length) {
+  var offset = (Math.max(0, Math.round(Number(eeg.session) || 0))) % stimuli.length;
+  stimuli = stimuli.slice(offset).concat(stimuli.slice(0, offset));
+} else if (orderMode !== 'wie zugeordnet') {
+  shuffle(stimuli);
+}
+
+var entries = [];
+var index = -1;
+var player = null;
+var endTimer = null;
+
+byId('t-title').textContent = TEXT.title;
+byId('t-intro').textContent = stimuli.length ? TEXT.intro : TEXT.empty;
+byId('t-plan').textContent = stimuli.length ? [withRating ? TEXT.planRate : '', withRanking && stimuli.length > 1 ? TEXT.planRank : ''].join(' ') : '';
+byId('rated').textContent = TEXT.next;
+byId('t-rank').textContent = text('ranking_question') || TEXT.ranking;
+byId('t-rank-help').textContent = TEXT.rankHelp;
+byId('ranked').textContent = TEXT.confirm;
+byId('t-thanks').textContent = TEXT.thanks;
+byId('t-done').textContent = TEXT.done;
+
+function startRest() {
+  show('show');
+  stage('cross');
+  byId('status').textContent = TEXT.restText;
+  entries.push({ stimulus: TEXT.rest, kind: 'rest', position: 0, rating: null, rank: null });
+  eeg.trigger('80', TEXT.rest);
+  setTimeout(function () {
+    eeg.trigger('82', TEXT.pause);
+    nextStimulus();
+  }, restMs);
+}
+
+function nextStimulus() {
+  index += 1;
+  if (index >= stimuli.length) { afterStimuli(); return; }
+  show('show');
+  stage('cross');
+  byId('status').textContent = '';
+  setTimeout(present, gapMs);
+}
+
+function present() {
+  var item = stimuli[index];
+  var entry = { stimulus: item.name, kind: item.type, position: index + 1, rating: null, rank: null };
+  entries.push(entry);
+  if (item.type === 'image') {
+    var picture = byId('picture');
+    picture.onload = function () {
+      stage('picture');
+      requestAnimationFrame(function () {
+        eeg.trigger('81', item.name);
+        endTimer = setTimeout(endStimulus, imageMs);
+      });
+    };
+    picture.onerror = function () { eeg.log('Bild lässt sich nicht zeigen: ' + item.name); endStimulus(); };
+    picture.src = item.url;
+    return;
+  }
+  stage('note');
+  byId('status').textContent = TEXT.listening;
+  player = new Audio(item.url);
+  player.onended = endStimulus;
+  player.onerror = function () { eeg.log('Ton lässt sich nicht spielen: ' + item.name); endStimulus(); };
+  player.onplaying = function () {
+    player.onplaying = null;
+    eeg.trigger('81', item.name);
+    if (audioMaxMs > 0) { endTimer = setTimeout(endStimulus, audioMaxMs); }
+  };
+  var started = player.play();
+  if (started && started.catch) { started.catch(function (error) { eeg.log('Ton startet nicht: ' + error.message); endStimulus(); }); }
+}
+
+function endStimulus() {
+  clearTimeout(endTimer);
+  if (index >= stimuli.length || entries[entries.length - 1].ended) { return; }
+  entries[entries.length - 1].ended = true;
+  if (player) { player.onended = null; player.onerror = null; player.pause(); player = null; }
+  eeg.trigger('82', TEXT.pause);
+  stage('cross');
+  byId('status').textContent = '';
+  if (withRating) { askRating(); } else { saveProgress(); nextStimulus(); }
+}
+
+var answers = [];
+var askedAt = 0;
+function askRating() {
+  var box = byId('questions');
+  box.textContent = '';
+  answers = questions.map(function () { return null; });
+  questions.forEach(function (question, q) {
+    var title = document.createElement('div');
+    title.className = 'question';
+    title.id = 'q' + q;
+    title.textContent = question;
+    var row = document.createElement('div');
+    row.className = 'points';
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-labelledby', 'q' + q);
+    for (var point = 1; point <= points; point++) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = String(point);
+      button.setAttribute('aria-pressed', 'false');
+      button.addEventListener('click', choose.bind(null, q, point, row, button));
+      row.appendChild(button);
+    }
+    var labels = document.createElement('div');
+    labels.className = 'labels';
+    var left = document.createElement('span');
+    var right = document.createElement('span');
+    left.textContent = text('left_label');
+    right.textContent = text('right_label');
+    labels.appendChild(left); labels.appendChild(right);
+    box.appendChild(title); box.appendChild(row); box.appendChild(labels);
+  });
+  byId('rated').disabled = true;
+  show('rating');
+  askedAt = performance.now();
+}
+function choose(q, point, row, button) {
+  answers[q] = point;
+  Array.prototype.forEach.call(row.children, function (other) { other.setAttribute('aria-pressed', other === button ? 'true' : 'false'); });
+  byId('rated').disabled = answers.some(function (answer) { return answer === null; });
+}
+byId('rated').addEventListener('click', function () {
+  if (answers.some(function (answer) { return answer === null; })) { return; }
+  var entry = entries[entries.length - 1];
+  entry.rating = answers[0];
+  for (var extra = 1; extra < answers.length; extra++) { entry['extra_' + extra] = answers[extra]; }
+  entry.rt_ms = Math.round(performance.now() - askedAt);
+  eeg.trigger('83', TEXT.rated + ' ' + answers[0]);
+  saveProgress();
+  nextStimulus();
+});
+
+function cleanEntries() {
+  return entries.map(function (entry) {
+    var copy = {};
+    Object.keys(entry).forEach(function (key) { if (key !== 'ended') { copy[key] = entry[key]; } });
+    return copy;
+  });
+}
+function saveProgress() { eeg.save({ block_entries: cleanEntries() }); }
+
+var ranked = [];
+function afterStimuli() {
+  ranked = entries.filter(function (entry) { return entry.kind !== 'rest' || rankRest; });
+  if (!withRanking || ranked.length < 2) { finish(); return; }
+  shuffle(ranked);
+  eeg.trigger('84', TEXT.ranking);
+  drawRanking();
+  show('rank');
+}
+function mediaOf(entry) {
+  for (var m = 0; m < stimuli.length; m++) { if (stimuli[m].name === entry.stimulus && stimuli[m].type === entry.kind) { return stimuli[m]; } }
+  return null;
+}
+var snippet = null;
+function playSnippet(url) {
+  if (snippet) { snippet.pause(); }
+  snippet = new Audio(url);
+  var started = snippet.play();
+  if (started && started.catch) { started.catch(function () {}); }
+}
+function drawRanking(focus) {
+  var list = byId('rank-list');
+  list.textContent = '';
+  ranked.forEach(function (entry, position) {
+    var item = document.createElement('li');
+    item.className = 'rank-item';
+    var place = document.createElement('span');
+    place.className = 'rank-pos';
+    place.textContent = (position + 1) + '.';
+    var grip = document.createElement('span');
+    grip.className = 'rank-grip';
+    grip.appendChild(iconOf('grip', 22));
+    grip.title = TEXT.handle;
+    grip.addEventListener('pointerdown', dragStart.bind(null, position, item));
+    item.appendChild(place); item.appendChild(grip);
+    var media = mediaOf(entry);
+    var label = entry.kind === 'rest' ? TEXT.restEntry : showNames ? entry.stimulus : TEXT.stimulus.replace('{n}', entry.position);
+    if (media && media.type === 'image') {
+      var thumb = document.createElement('img');
+      thumb.className = 'rank-thumb';
+      thumb.alt = label;
+      thumb.src = media.url;
+      item.appendChild(thumb);
+    } else if (media) {
+      var play = document.createElement('button');
+      play.type = 'button';
+      play.appendChild(iconOf('play'));
+      play.setAttribute('aria-label', TEXT.play + ': ' + label);
+      play.addEventListener('click', playSnippet.bind(null, media.url));
+      item.appendChild(play);
+    }
+    var name = document.createElement('span');
+    name.className = 'rank-name';
+    name.textContent = label;
+    item.appendChild(name);
+    [['up', -1, TEXT.up], ['down', 1, TEXT.down]].forEach(function (arrow) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.appendChild(iconOf(arrow[0]));
+      button.setAttribute('aria-label', label + ' ' + arrow[2]);
+      button.disabled = position + arrow[1] < 0 || position + arrow[1] >= ranked.length;
+      button.addEventListener('click', function () { move(position, position + arrow[1], arrow[1]); });
+      item.appendChild(button);
+    });
+    list.appendChild(item);
+    if (focus && focus.position === position) {
+      var buttons = item.querySelectorAll('button');
+      var wanted = focus.step < 0 ? buttons[buttons.length - 2] : buttons[buttons.length - 1];
+      (wanted.disabled ? buttons[buttons.length - (focus.step < 0 ? 1 : 2)] : wanted).focus();
+    }
+  });
+}
+function move(from, to, step) {
+  if (to < 0 || to >= ranked.length) { return; }
+  var entry = ranked.splice(from, 1)[0];
+  ranked.splice(to, 0, entry);
+  drawRanking(step ? { position: to, step: step } : null);
+}
+function dragStart(from, item, event) {
+  event.preventDefault();
+  item.classList.add('dragging');
+  var list = byId('rank-list');
+  function target(y) {
+    var items = list.children;
+    for (var i = 0; i < items.length; i++) {
+      if (i === from) { continue; }
+      var box = items[i].getBoundingClientRect();
+      if (y < box.top + box.height / 2) { return i > from ? i - 1 : i; }
+    }
+    return items.length - 1;
+  }
+  function onMove(moveEvent) { item.style.transform = 'translateY(' + (moveEvent.clientY - event.clientY) + 'px)'; }
+  function onUp(upEvent) {
+    document.removeEventListener('pointermove', onMove);
+    document.removeEventListener('pointerup', onUp);
+    document.removeEventListener('pointercancel', onUp);
+    move(from, upEvent.type === 'pointercancel' ? from : target(upEvent.clientY), 0);
+  }
+  document.addEventListener('pointermove', onMove);
+  document.addEventListener('pointerup', onUp);
+  document.addEventListener('pointercancel', onUp);
+}
+byId('ranked').addEventListener('click', function () {
+  if (snippet) { snippet.pause(); }
+  ranked.forEach(function (entry, position) { entry.rank = position + 1; });
+  finish();
+});
+
+function finish() {
+  var shown = entries.filter(function (entry) { return entry.kind !== 'rest'; });
+  var rated = shown.filter(function (entry) { return entry.rating !== null; });
+  var mean = rated.length ? Math.round(rated.reduce(function (sum, entry) { return sum + entry.rating; }, 0) / rated.length * 100) / 100 : null;
+  var order = shown.map(function (entry) { return entry.stimulus; }).join(' | ');
+  var ranking = entries.filter(function (entry) { return entry.rank !== null; }).sort(function (a, b) { return a.rank - b.rank; })
+    .map(function (entry) { return entry.stimulus; }).join(' > ');
+  eeg.trigger('89', TEXT.end);
+  show('done');
+  eeg.complete({ block_stimuli: shown.length, block_order: order, block_mean_rating: mean, block_ranking: ranking, block_entries: cleanEntries() });
+}
+
+byId('start').addEventListener('click', function () {
+  if (!stimuli.length) { finish(); return; }
+  if (restMs > 0) { startRest(); } else { nextStimulus(); }
+});
+</script>
+</body>
+</html>

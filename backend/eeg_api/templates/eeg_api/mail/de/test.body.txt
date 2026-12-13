@@ -1,0 +1,8 @@
+{% autoescape off %}Guten Tag,
+
+dies ist eine Test-E-Mail{% if sender %} von {{ sender }}{% endif %}. Wenn Sie sie lesen, funktioniert der E-Mail-Versand.
+
+Adresse der App: {{ app_url }}
+
+--
+Diese Nachricht wurde automatisch erstellt.{% endautoescape %}

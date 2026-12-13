@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruhephase</title>
+<script type="application/json" id="eeg-addon">
+{
+  "name": "Ruhephase mit Countdown",
+  "version": "1.0",
+  "description": "Eine Pause oder Ruhemessung: Fixationskreuz und Restzeit, Marker am Anfang und am Ende.",
+  "outputs": [],
+  "settings": [
+    {"key": "seconds", "label": "Dauer (Sekunden)", "type": "integer", "default": 60, "min": 5, "max": 3600},
+    {"key": "message", "label": "Text vor dem Start", "type": "text", "default": "Bitte entspannen Sie sich, bewegen Sie sich möglichst wenig und schauen Sie auf das Kreuz."},
+    {"key": "show_time", "label": "Restzeit anzeigen", "type": "boolean", "default": true},
+    {"key": "send_triggers", "label": "Marker senden", "type": "boolean", "default": true}
+  ],
+  "triggers": [
+    {"code": "20", "label": "Ruhephase beginnt"},
+    {"code": "21", "label": "Ruhephase endet"}
+  ],
+  "height": 420
+}
+</script>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; background: #f5f6f8; color: #1d2330;
+         display: flex; align-items: center; justify-content: center; }
+  .screen { text-align: center; max-width: 640px; padding: 24px; }
+  p { font-size: 20px; line-height: 1.5; margin: 0 0 20px; }
+  .cross { font-size: 72px; color: #334155; line-height: 1; }
+  .time { font-size: 22px; color: #64748b; margin-top: 24px; font-variant-numeric: tabular-nums; }
+  button { font-size: 20px; padding: 12px 32px; border: 0; border-radius: 10px; background: #2563eb; color: #fff; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #1e3a8a; outline-offset: 3px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div id="intro" class="screen">
+    <p id="message"></p>
+    <button id="start" type="button">Start</button>
+  </div>
+  <div id="rest" class="screen hidden">
+    <div class="cross" aria-hidden="true">+</div>
+    <div id="time" class="time"></div>
+  </div>
+  <div id="done" class="screen hidden">
+    <p>Die Ruhephase ist vorbei.<br>Bitte unten auf „Weiter“ klicken.</p>
+  </div>
+<script>
+'use strict';
+var seconds = Number(eeg.settings.seconds) || 60;
+var showTime = eeg.settings.show_time !== false;
+var sendTriggers = eeg.settings.send_triggers !== false;
+var startedAt = 0;
+var timer = null;
+
+document.getElementById('message').textContent = eeg.settings.message || 'Bitte entspannen Sie sich.';
+
+function show(id) {
+  ['intro', 'rest', 'done'].forEach(function (name) {
+    document.getElementById(name).classList.toggle('hidden', name !== id);
+  });
+}
+
+function format(totalSeconds) {
+  var minutes = Math.floor(totalSeconds / 60);
+  var rest = totalSeconds % 60;
+  return minutes + ':' + (rest < 10 ? '0' : '') + rest;
+}
+
+function tick() {
+  var left = Math.max(0, seconds - (performance.now() - startedAt) / 1000);
+  document.getElementById('time').textContent = showTime ? 'noch ' + format(Math.ceil(left)) : '';
+  if (left <= 0) {
+    clearInterval(timer);
+    if (sendTriggers) {
+      eeg.trigger('21', 'Ruhephase endet');
+    }
+    show('done');
+    eeg.complete({});
+  }
+}
+
+document.getElementById('start').addEventListener('click', function () {
+  show('rest');
+  startedAt = performance.now();
+  if (sendTriggers) {
+    eeg.trigger('20', 'Ruhephase beginnt');
+  }
+  tick();
+  timer = setInterval(tick, 200);
+});
+</script>
+</body>
+</html>

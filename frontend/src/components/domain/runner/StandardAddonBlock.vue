@@ -1,0 +1,298 @@
+<template>
+  <div class="addon-block">
+    <div class="addon-toolbar">
+      <strong class="addon-title">{{ title }}</strong>
+      <span v-if="usesTriggers" class="badge" :class="engineConnected ? 'badge-success' : 'badge-warning'"
+            :title="$t('addons.runner.engine_hint')">
+        {{ engineConnected ? $t('addons.runner.engine_on') : $t('addons.runner.engine_off') }}
+      </span>
+      <span v-if="state === 'completed'" class="badge badge-success"><AppIcon name="check" /> {{ $t('addons.runner.completed') }}</span>
+      <span class="toolbar-spacer"></span>
+      <template v-if="showFrame">
+        <button type="button" class="btn-secondary btn-sm" @click="frame?.requestFullscreen()"><AppIcon name="expand" /> {{ $t('addons.runner.fullscreen') }}</button>
+        <button type="button" class="btn-secondary btn-sm" @click="restart"><AppIcon name="refresh" /> {{ $t('addons.runner.restart') }}</button>
+      </template>
+    </div>
+
+    <p v-if="loadingMedia" class="hint">{{ $t('addons.runner.loading_media') }}</p>
+    <div v-else-if="state === 'completed' && !showFrame" class="addon-done">
+      <p class="note note-success"><AppIcon name="check" /> {{ $t('addons.runner.done_at', { time: completedAt || '–' }) }}</p>
+      <button type="button" class="btn-secondary" @click="runAgain">{{ $t('addons.runner.run_again') }}</button>
+    </div>
+
+    <AddonFrame
+      v-if="showFrame"
+      ref="frame"
+      :code="parameters.html || ''"
+      :settings="parameters.settings || {}"
+      :media="loadedMedia"
+      :height="manifest.height || 480"
+      :title="title"
+      :language="locale"
+      :session="Number(sessionId) || 0"
+      @save="onSave"
+      @complete="onComplete"
+      @trigger="onTrigger"
+      @next="emit('next')"
+      @error="onFrameError"
+      @stalled="onStalled"
+      @recovered="stalled = false"
+    />
+
+    <p v-if="showFrame && stalled" class="note note-warning stalled-note" role="alert">
+      <span>{{ $t('addons.runner.stalled') }}</span>
+      <button type="button" class="btn-secondary btn-sm" @click="restart"><AppIcon name="refresh" /> {{ $t('addons.runner.restart') }}</button>
+    </p>
+
+    <p v-if="skippedMedia.length" class="note note-warning">{{ $t('addons.runner.media_skipped', { names: skippedMedia.join(', ') }) }}</p>
+    <p v-if="blockedMessage" class="note note-warning" role="alert">{{ blockedMessage }}</p>
+    <p v-if="saveError" class="note note-danger" role="alert">{{ saveError }}</p>
+    <p v-if="frameError" class="note note-danger">{{ frameError }}</p>
+    <p v-if="logError" class="note note-warning">{{ $t('addons.runner.log_failed') }}</p>
+  </div>
+</template>
+
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import { useI18n } from 'vue-i18n'
+import api, { apiErrorMessage } from '@/services/api'
+import { connectEngineWS, disconnectEngineWS, engineConnection, sendWSTrigger } from '@/services/engineApi'
+import AddonFrame from '@/components/domain/addon/AddonFrame.vue'
+import { useAddonMedia } from '@/composables/useAddonMedia'
+import {
+  COMPLETED_KEY, DURATION_KEY, localTimestamp, outputPayload, triggerStatus
+} from '@/utils/addons'
+import { toTriggerEventPayload } from '@/utils/presentation'
+
+const props = defineProps({
+  parameters: { type: Object, required: true },
+  form: { type: Object, default: null },
+  componentId: { type: [Number, String], required: true },
+  componentName: { type: String, default: '' },
+  sessionId: { type: [Number, String], required: true },
+  media: { type: Array, default: () => [] },
+  active: { type: Boolean, default: false },
+  selfMode: { type: Boolean, default: false }
+})
+const emit = defineEmits(['next', 'completed'])
+
+const { t, locale } = useI18n()
+const { loadAddonMedia } = useAddonMedia()
+const QUIET = { hideToast: true, silentErrors: true }
+const SAVE_DELAY_MS = 800
+
+const manifest = computed(() => props.parameters.manifest || {})
+const title = computed(() => props.componentName || manifest.value.name || '')
+const outputsMap = computed(() => props.parameters.outputs_map || {})
+const groupId = computed(() => props.form?.group_id || props.parameters.metadata_group_id)
+const requireComplete = computed(() => props.parameters.require_complete !== false)
+const usesTriggers = computed(() => !props.selfMode && (manifest.value.triggers || []).length > 0)
+const engineConnected = computed(() => engineConnection.value === 'connected')
+
+const frame = ref(null)
+const state = ref('waiting')
+const showFrame = ref(false)
+const completedAt = ref('')
+const loadingMedia = ref(false)
+const mediaLoaded = ref(false)
+const loadedMedia = ref([])
+const skippedMedia = ref([])
+const blockedMessage = ref('')
+const saveError = ref('')
+const frameError = ref('')
+const logError = ref(false)
+const stalled = ref(false)
+
+let pending = {}
+let saveTimer = null
+let saving = Promise.resolve()
+let connectedHere = false
+let run = null
+
+const flushSave = () => {
+  clearTimeout(saveTimer)
+  saveTimer = null
+  saving = saving.then(async () => {
+    const values = pending
+    pending = {}
+    const payload = outputPayload(values, manifest.value.outputs, outputsMap.value)
+    if (payload.rejected.length) console.warn('[add-on] values not saved (unknown key or wrong type):', payload.rejected)
+    if (!payload.values.length || !groupId.value) return
+    try {
+      await api.post(`sessions/${props.sessionId}/save_metadata/`, {
+        group_id: groupId.value, component_id: props.componentId, values: payload.values
+      }, QUIET)
+      saveError.value = ''
+    } catch (error) {
+      pending = { ...values, ...pending }
+      saveError.value = `${t('addons.runner.save_failed')} ${apiErrorMessage(error) || ''}`.trim()
+    }
+  })
+  return saving
+}
+
+const onSave = ({ values }) => {
+  pending = { ...pending, ...values }
+  clearTimeout(saveTimer)
+  saveTimer = setTimeout(flushSave, SAVE_DELAY_MS)
+}
+
+const onComplete = async ({ values, duration_s: duration }) => {
+  const stamp = localTimestamp()
+  pending = { ...pending, ...values, [COMPLETED_KEY]: stamp, ...(duration !== null ? { [DURATION_KEY]: duration } : {}) }
+  await flushSave()
+  if (saveError.value) return
+  state.value = 'completed'
+  completedAt.value = stamp
+  blockedMessage.value = ''
+  logEvents([{ kind: 'event', msg: t('addons.runner.log_completed') }], 'COMPLETED')
+  emit('completed')
+}
+
+const newRun = () => ({
+  id: null, sequence: 0, startedAt: performance.now(), chain: Promise.resolve(), unsent: [], started: false, finished: false
+})
+
+const entry = (fields) => {
+  run.sequence += 1
+  return {
+    sequence: run.sequence, kind: 'event', iso: new Date().toISOString(),
+    runElapsedS: Math.round((performance.now() - run.startedAt)) / 1000, status: '', ...fields
+  }
+}
+
+const logEvents = (fields, finish = '') => {
+  if (!run || run.finished) return
+  if (!run.started && !fields.some(f => f.kind === 'trigger')) return
+  run.started = true
+  run.unsent.push(...fields.map(entry))
+  if (finish) run.finished = true
+  const current = run
+  current.chain = current.chain.then(async () => {
+    const events = current.unsent.splice(0)
+    try {
+      const response = await api.post(`sessions/${props.sessionId}/addon-events/`, {
+        component_id: props.componentId, run_id: current.id, events: events.map(toTriggerEventPayload), finish: finish || null
+      }, QUIET)
+      current.id = response.data.run_id
+      logError.value = false
+    } catch {
+      current.unsent.unshift(...events)
+      logError.value = true
+    }
+  })
+}
+
+const onTrigger = async ({ id, code, label }) => {
+  if (!usesTriggers.value) {
+    frame.value?.sendTriggerResult(id, { ok: false, sent: false })
+    return
+  }
+  const result = await sendWSTrigger(code, label || '')
+  frame.value?.sendTriggerResult(id, { ok: !!result.ok, sent: !!result.sent, lslTime: result.lslTime ?? null })
+  logEvents([{
+    kind: 'trigger', code, msg: label || code, status: triggerStatus(result), roundTripMs: result.roundTripMs ?? null,
+    engineWallNs: result.engineWallNs ?? null, lslTime: result.lslTime ?? null, error: result.error || ''
+  }])
+}
+
+const onFrameError = ({ message, line }) => {
+  frameError.value = t('addons.runner.frame_error', { message, line: line || '?' })
+}
+
+const onStalled = () => {
+  stalled.value = true
+  logEvents([{ kind: 'event', msg: t('addons.runner.log_stalled') }])
+}
+
+const start = async () => {
+  if (!mediaLoaded.value && props.media.length) {
+    loadingMedia.value = true
+    const loaded = await loadAddonMedia(props.media)
+    loadedMedia.value = loaded.media
+    skippedMedia.value = loaded.skipped
+    loadingMedia.value = false
+  }
+  mediaLoaded.value = true
+  if (!props.active) return
+  if (usesTriggers.value && engineConnection.value !== 'connected') {
+    connectEngineWS()
+    connectedHere = true
+  }
+  run = newRun()
+  frameError.value = ''
+  stalled.value = false
+  state.value = state.value === 'completed' ? 'completed' : 'running'
+  showFrame.value = true
+}
+
+const stop = async () => {
+  showFrame.value = false
+  await flushSave()
+  if (run?.started && !run.finished) logEvents([{ kind: 'event', msg: t('addons.runner.log_left') }], 'STOPPED')
+  if (connectedHere) {
+    disconnectEngineWS()
+    connectedHere = false
+  }
+}
+
+const runAgain = () => {
+  state.value = 'running'
+  start()
+}
+
+const restart = () => {
+  if (run?.started && !run.finished) logEvents([{ kind: 'event', msg: t('addons.runner.log_restarted') }], 'STOPPED')
+  run = newRun()
+  frameError.value = ''
+  stalled.value = false
+  frame.value?.restart()
+}
+
+watch(() => props.active, (active) => {
+  if (active && state.value !== 'completed') start()
+  else if (!active && (showFrame.value || connectedHere)) stop()
+})
+
+const submit = async () => {
+  await flushSave()
+  if (saveError.value) throw new Error('add-on results not saved')
+  if (requireComplete.value && state.value !== 'completed') {
+    blockedMessage.value = t('addons.runner.not_completed')
+    throw new Error('add-on not completed')
+  }
+}
+
+onMounted(async () => {
+  if (groupId.value) {
+    try {
+      const saved = (await api.get(`sessions/${props.sessionId}/saved_metadata/`, {
+        params: { group: groupId.value, component: props.componentId }
+      })).data || {}
+      const stamp = saved[outputsMap.value[COMPLETED_KEY]]
+      if (stamp) {
+        state.value = 'completed'
+        completedAt.value = stamp
+      }
+    } catch {}
+  }
+  if (props.active && state.value !== 'completed') start()
+})
+
+onBeforeUnmount(() => {
+  if (showFrame.value || connectedHere) stop()
+})
+
+defineExpose({ submit })
+</script>
+
+<style scoped>
+.addon-block { display: flex; flex-direction: column; gap: var(--space-2); }
+.addon-toolbar { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.addon-title { font-size: var(--fs-md); }
+.toolbar-spacer { flex: 1; }
+.addon-done { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.addon-done .note { margin: 0; }
+.stalled-note { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+</style>

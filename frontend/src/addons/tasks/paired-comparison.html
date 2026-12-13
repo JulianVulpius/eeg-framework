@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paarvergleich</title>
+<script type="application/json" id="eeg-addon">
+{
+  "name": "Paarvergleich",
+  "version": "1.0",
+  "description": "Jeder zugeordnete Reiz (Bild oder Ton) wird mit jedem anderen verglichen: Welcher gefällt besser? Daraus entsteht eine Rangliste – genauer als eine einzelne Reihung, und sie zeigt, wie widerspruchsfrei jemand urteilt. Höchstens 12 Reize (66 Paare).",
+  "outputs": [
+    {"key": "pairs_stimuli", "label": "Paarvergleich: Reize", "type": "integer"},
+    {"key": "pairs_ranking", "label": "Paarvergleich: Rangliste (bester zuerst)", "type": "text"},
+    {"key": "pairs_circular", "label": "Paarvergleich: Zirkel (A vor B vor C vor A)", "type": "integer"},
+    {"key": "pairs_consistency", "label": "Paarvergleich: Konsistenz (0–1)", "type": "number"},
+    {"key": "pairs_entries", "label": "Paarvergleich: Einzelwerte je Reiz", "type": "json"},
+    {"key": "pairs_choices", "label": "Paarvergleich: alle Entscheidungen", "type": "json"}
+  ],
+  "settings": [
+    {"key": "question", "label": "Frage", "type": "text", "default": "Was gefällt Ihnen besser?"},
+    {"key": "listen_first", "label": "Töne: erst beide anhören, dann wählen", "type": "boolean", "default": true},
+    {"key": "show_names", "label": "Namen der Dateien zeigen", "type": "boolean", "default": false}
+  ],
+  "triggers": [
+    {"code": "85", "label": "Paar erscheint"},
+    {"code": "86", "label": "Entscheidung"}
+  ],
+  "height": 620
+}
+</script>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; background: #f5f6f8; color: #1d2330;
+         display: flex; align-items: center; justify-content: center; }
+  .screen { width: 100%; max-width: 900px; padding: 20px; text-align: center; box-sizing: border-box; }
+  h1 { font-size: 26px; margin: 0 0 12px; }
+  p { font-size: 20px; line-height: 1.5; margin: 0 0 16px; }
+  .small { font-size: 17px; color: #475569; }
+  .pair { display: flex; gap: 20px; justify-content: center; align-items: stretch; }
+  .side { flex: 1; max-width: 400px; background: #fff; border: 2px solid #cbd5e1; border-radius: 12px; padding: 14px; display: flex;
+          flex-direction: column; gap: 12px; align-items: center; justify-content: space-between; }
+  .side img { max-width: 100%; max-height: 280px; border-radius: 8px; }
+  .side .name { font-size: 18px; overflow-wrap: anywhere; }
+  #hint { min-height: 26px; margin-top: 12px; }
+  .play { font-size: 44px; width: 110px; height: 110px; border-radius: 50%; border: 2px solid #2563eb; background: #eff6ff; color: #1d4ed8; cursor: pointer; }
+  .play.heard { background: #dbeafe; }
+  .choose { font-size: 19px; padding: 12px 22px; border: 0; border-radius: 10px; background: #2563eb; color: #fff; cursor: pointer; width: 100%; }
+  .choose:disabled { background: #94a3b8; cursor: default; }
+  .start { font-size: 20px; padding: 12px 32px; border: 0; border-radius: 10px; background: #2563eb; color: #fff; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #1e3a8a; outline-offset: 3px; }
+  .hidden { display: none !important; }
+  @media (max-width: 620px) { .pair { flex-direction: column; align-items: center; } .side { width: 100%; } }
+</style>
+</head>
+<body>
+  <div id="intro" class="screen">
+    <h1 id="t-title"></h1>
+    <p id="t-intro"></p>
+    <p id="t-plan" class="small"></p>
+    <button id="start" class="start" type="button">Start</button>
+  </div>
+  <div id="task" class="screen hidden">
+    <p id="progress" class="small"></p>
+    <p id="question"></p>
+    <div id="pair" class="pair"></div>
+    <p id="hint" class="small" aria-live="polite"></p>
+  </div>
+  <div id="done" class="screen hidden">
+    <h1 id="t-thanks"></h1>
+    <p id="t-done"></p>
+  </div>
+<script>
+'use strict';
+var ICON_PATHS = {
+  play: ['M8 5.5v13l10.5-6.5z'], up: ['M6 15l6-6 6 6'], down: ['M6 9l6 6 6-6'], grip: ['M5 8h14', 'M5 12h14', 'M5 16h14'],
+  note: ['M9 18V5.5l11-2V16', 'M6.5 15.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5z', 'M17.5 13.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5z']
+};
+function iconOf(name, size) {
+  var ns = 'http://www.w3.org/2000/svg';
+  var svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', size || 18); svg.setAttribute('height', size || 18);
+  svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round'); svg.setAttribute('aria-hidden', 'true');
+  svg.style.verticalAlign = '-0.15em';
+  (ICON_PATHS[name] || []).forEach(function (d) {
+    var path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', d);
+    svg.appendChild(path);
+  });
+  return svg;
+}
+var english = eeg.language === 'en';
+var TEXT = english ? {
+  title: 'Which one do you like better?',
+  intro: 'You always get two things at a time. Choose the one you like better – there is no right or wrong.',
+  plan: '{n} pairs.', empty: 'At least two pictures or sounds are needed (choose them under "Media" in the add-on).',
+  progress: 'Pair {n} of {total}', choose: 'This one', listenBoth: 'Please listen to both first.', play: 'play',
+  left: 'left', right: 'right', pair: 'Pair', decision: 'Decision', thanks: 'Thank you!', done: 'Finished. Please click "Next" below.'
+} : {
+  title: 'Was gefällt Ihnen besser?',
+  intro: 'Sie bekommen immer zwei Dinge zugleich. Wählen Sie das, was Ihnen besser gefällt – es gibt kein Richtig oder Falsch.',
+  plan: '{n} Paare.', empty: 'Es braucht mindestens zwei Bilder oder Töne (im Add-on unter „Medien“ auswählen).',
+  progress: 'Paar {n} von {total}', choose: 'Dieses', listenBoth: 'Bitte zuerst beide anhören.', play: 'abspielen',
+  left: 'links', right: 'rechts', pair: 'Paar', decision: 'Entscheidung', thanks: 'Danke!', done: 'Fertig. Bitte unten auf „Weiter“ klicken.'
+};
+var MAX_STIMULI = 12;
+function byId(id) { return document.getElementById(id); }
+function show(id) { ['intro', 'task', 'done'].forEach(function (name) { byId(name).classList.toggle('hidden', name !== id); }); }
+function shuffle(list) {
+  for (var i = list.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var swap = list[i]; list[i] = list[j]; list[j] = swap;
+  }
+  return list;
+}
+
+var stimuli = eeg.media.filter(function (file) { return file.type === 'image' || file.type === 'audio'; }).slice(0, MAX_STIMULI);
+if (eeg.media.length > MAX_STIMULI) { eeg.log('Nur die ersten ' + MAX_STIMULI + ' Reize werden verglichen.'); }
+var listenFirst = eeg.settings.listen_first !== false;
+var showNames = eeg.settings.show_names === true;
+
+var pairs = [];
+for (var a = 0; a < stimuli.length; a++) {
+  for (var b = a + 1; b < stimuli.length; b++) { pairs.push(Math.random() < 0.5 ? [a, b] : [b, a]); }
+}
+shuffle(pairs);
+
+var choices = [];
+var beats = stimuli.map(function () { return stimuli.map(function () { return false; }); });
+var index = -1;
+var shownAt = 0;
+var players = [];
+
+byId('t-title').textContent = TEXT.title;
+byId('t-intro').textContent = stimuli.length >= 2 ? TEXT.intro : TEXT.empty;
+byId('t-plan').textContent = stimuli.length >= 2 ? TEXT.plan.replace('{n}', pairs.length) : '';
+byId('question').textContent = String(eeg.settings.question || '').trim() || TEXT.title;
+byId('t-thanks').textContent = TEXT.thanks;
+byId('t-done').textContent = TEXT.done;
+
+function stopPlayers() { players.forEach(function (player) { player.pause(); }); }
+
+function nextPair() {
+  stopPlayers();
+  players = [];
+  index += 1;
+  if (index >= pairs.length) { finish(); return; }
+  var box = byId('pair');
+  box.textContent = '';
+  byId('progress').textContent = TEXT.progress.replace('{n}', index + 1).replace('{total}', pairs.length);
+  var heard = [false, false];
+  var buttons = [];
+  var needsListening = false;
+  pairs[index].forEach(function (stimulus, side) {
+    var item = stimuli[stimulus];
+    var column = document.createElement('div');
+    column.className = 'side';
+    if (item.type === 'image') {
+      var picture = document.createElement('img');
+      picture.alt = (side === 0 ? TEXT.left : TEXT.right);
+      picture.src = item.url;
+      column.appendChild(picture);
+      heard[side] = true;
+    } else {
+      needsListening = true;
+      var player = new Audio(item.url);
+      players.push(player);
+      var play = document.createElement('button');
+      play.type = 'button';
+      play.className = 'play';
+      play.appendChild(iconOf('play'));
+      play.setAttribute('aria-label', TEXT.play + ' (' + (side === 0 ? TEXT.left : TEXT.right) + ')');
+      play.addEventListener('click', function () {
+        stopPlayers();
+        player.currentTime = 0;
+        var started = player.play();
+        if (started && started.catch) { started.catch(function (error) { eeg.log('Ton startet nicht: ' + error.message); }); }
+        heard[side] = true;
+        play.classList.add('heard');
+        buttons.forEach(function (button) { button.disabled = listenFirst && !(heard[0] && heard[1]); });
+        byId('hint').textContent = listenFirst && !(heard[0] && heard[1]) ? TEXT.listenBoth : '';
+      });
+      column.appendChild(play);
+    }
+    if (showNames) {
+      var name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = item.name;
+      column.appendChild(name);
+    }
+    var choose = document.createElement('button');
+    choose.type = 'button';
+    choose.className = 'choose';
+    choose.textContent = TEXT.choose;
+    choose.addEventListener('click', function () { decide(side); });
+    buttons.push(choose);
+    column.appendChild(choose);
+    box.appendChild(column);
+  });
+  buttons.forEach(function (button) { button.disabled = listenFirst && needsListening && !(heard[0] && heard[1]); });
+  byId('hint').textContent = listenFirst && needsListening && !(heard[0] && heard[1]) ? TEXT.listenBoth : '';
+  requestAnimationFrame(function () {
+    shownAt = performance.now();
+    eeg.trigger('85', TEXT.pair + ' ' + (index + 1));
+  });
+}
+
+function decide(side) {
+  var pair = pairs[index];
+  var winner = pair[side];
+  var loser = pair[1 - side];
+  beats[winner][loser] = true;
+  choices.push({ nr: index + 1, left: stimuli[pair[0]].name, right: stimuli[pair[1]].name, chosen: stimuli[winner].name,
+                 rt_ms: Math.round(performance.now() - shownAt) });
+  eeg.trigger('86', TEXT.decision);
+  eeg.save({ pairs_choices: choices });
+  nextPair();
+}
+
+function finish() {
+  stopPlayers();
+  var n = stimuli.length;
+  var wins = stimuli.map(function (unused, i) { return beats[i].filter(Boolean).length; });
+  var circular = 0;
+  for (var i = 0; i < n; i++) {
+    for (var j = i + 1; j < n; j++) {
+      for (var k = j + 1; k < n; k++) {
+        if ((beats[i][j] && beats[j][k] && beats[k][i]) || (beats[j][i] && beats[k][j] && beats[i][k])) { circular += 1; }
+      }
+    }
+  }
+  var most = n < 3 ? 0 : (n % 2 ? (n * n * n - n) / 24 : (n * n * n - 4 * n) / 24);
+  var consistency = most ? Math.round((1 - circular / most) * 1000) / 1000 : null;
+  var entries = stimuli.map(function (item, i) { return { stimulus: item.name, wins: wins[i], rank: null }; });
+  entries.forEach(function (entry) {
+    var better = entries.filter(function (other) { return other.wins > entry.wins; }).length;
+    var same = entries.filter(function (other) { return other.wins === entry.wins; }).length;
+    entry.rank = better + (same + 1) / 2;
+  });
+  var ranking = entries.slice().sort(function (x, y) { return x.rank - y.rank; }).map(function (entry) { return entry.stimulus; }).join(' > ');
+  show('done');
+  eeg.complete({ pairs_stimuli: n, pairs_ranking: n >= 2 ? ranking : '', pairs_circular: n >= 3 ? circular : null, pairs_consistency: consistency,
+                 pairs_entries: entries, pairs_choices: choices });
+}
+
+byId('start').addEventListener('click', function () {
+  if (stimuli.length < 2) { finish(); return; }
+  show('task');
+  nextPair();
+});
+</script>
+</body>
+</html>

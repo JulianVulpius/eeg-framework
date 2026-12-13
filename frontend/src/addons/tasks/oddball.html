@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oddball</title>
+<script type="application/json" id="eeg-addon">
+{
+  "name": "Oddball (Töne)",
+  "version": "1.0",
+  "description": "Auditives Oddball-Paradigma (P300): häufige und seltene Töne. Die Person drückt beim seltenen Ton die Leertaste oder zählt still mit. Ein Marker bei jedem Ton.",
+  "outputs": [
+    {"key": "oddball_targets", "label": "Oddball: seltene Töne", "type": "integer"},
+    {"key": "oddball_hits", "label": "Oddball: Treffer", "type": "integer"},
+    {"key": "oddball_misses", "label": "Oddball: verpasst", "type": "integer"},
+    {"key": "oddball_false_alarms", "label": "Oddball: falsche Reaktionen", "type": "integer"},
+    {"key": "oddball_rt_mean", "label": "Oddball: mittlere Reaktionszeit (ms)", "type": "number"},
+    {"key": "oddball_counted", "label": "Oddball: gezählte seltene Töne", "type": "integer"},
+    {"key": "oddball_trials", "label": "Oddball: Einzelwerte", "type": "json"}
+  ],
+  "settings": [
+    {"key": "trials", "label": "Anzahl Töne", "type": "integer", "default": 100, "min": 10, "max": 600},
+    {"key": "target_percent", "label": "Anteil seltener Töne (%)", "type": "integer", "default": 20, "min": 5, "max": 40},
+    {"key": "interval_ms", "label": "Abstand von Ton zu Ton (ms)", "type": "integer", "default": 1200, "min": 500, "max": 5000},
+    {"key": "jitter_ms", "label": "Zufällige Schwankung des Abstands (± ms)", "type": "integer", "default": 150, "min": 0, "max": 1000},
+    {"key": "standard_hz", "label": "Häufiger Ton (Hz)", "type": "integer", "default": 1000, "min": 200, "max": 4000},
+    {"key": "target_hz", "label": "Seltener Ton (Hz)", "type": "integer", "default": 1500, "min": 200, "max": 4000},
+    {"key": "tone_ms", "label": "Dauer eines Tons (ms)", "type": "integer", "default": 100, "min": 30, "max": 500},
+    {"key": "volume", "label": "Lautstärke (%)", "type": "integer", "default": 30, "min": 1, "max": 100},
+    {"key": "respond", "label": "Beim seltenen Ton die Leertaste drücken (aus = still mitzählen)", "type": "boolean", "default": true}
+  ],
+  "triggers": [
+    {"code": "31", "label": "Häufiger Ton"},
+    {"code": "32", "label": "Seltener Ton"},
+    {"code": "33", "label": "Reaktion"}
+  ],
+  "height": 520
+}
+</script>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; background: #f5f6f8; color: #1d2330;
+         display: flex; align-items: center; justify-content: center; }
+  .screen { width: 100%; max-width: 760px; padding: 20px; text-align: center; box-sizing: border-box; }
+  h1 { font-size: 26px; margin: 0 0 12px; }
+  p { font-size: 20px; line-height: 1.5; margin: 0 0 18px; }
+  .cross { font-size: 96px; line-height: 1; font-weight: 300; }
+  .small { font-size: 17px; color: #475569; }
+  .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 18px; }
+  .start, .plain { font-size: 20px; padding: 12px 28px; border-radius: 10px; cursor: pointer; }
+  .start { border: 0; background: #2563eb; color: #fff; }
+  .plain { border: 2px solid #2563eb; background: #fff; color: #1d4ed8; }
+  .big { display: block; margin: 28px auto 0; font-size: 20px; padding: 18px 44px; }
+  input[type=number] { font-size: 22px; width: 7em; padding: 8px; text-align: center; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1e3a8a; outline-offset: 3px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div id="intro" class="screen">
+    <h1 id="t-title"></h1>
+    <p id="t-intro"></p>
+    <div class="row">
+      <button id="hear-standard" class="plain" type="button"></button>
+      <button id="hear-target" class="plain" type="button"></button>
+    </div>
+    <button id="start" class="start" type="button">Start</button>
+  </div>
+  <div id="task" class="screen hidden">
+    <div class="cross" aria-hidden="true">+</div>
+    <p id="t-task" class="small"></p>
+    <button id="press" class="plain big hidden" type="button"></button>
+  </div>
+  <div id="count" class="screen hidden">
+    <p><label id="t-count" for="counted"></label></p>
+    <p><input id="counted" type="number" min="0" max="600" inputmode="numeric"></p>
+    <button id="count-ok" class="start" type="button">OK</button>
+  </div>
+  <div id="done" class="screen hidden">
+    <h1 id="t-thanks"></h1>
+    <p id="t-done"></p>
+  </div>
+<script>
+'use strict';
+var ICON_PATHS = {
+  play: ['M8 5.5v13l10.5-6.5z'], up: ['M6 15l6-6 6 6'], down: ['M6 9l6 6 6-6'], grip: ['M5 8h14', 'M5 12h14', 'M5 16h14'],
+  note: ['M9 18V5.5l11-2V16', 'M6.5 15.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5z', 'M17.5 13.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5z']
+};
+function iconOf(name, size) {
+  var ns = 'http://www.w3.org/2000/svg';
+  var svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', size || 18); svg.setAttribute('height', size || 18);
+  svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round'); svg.setAttribute('aria-hidden', 'true');
+  svg.style.verticalAlign = '-0.15em';
+  (ICON_PATHS[name] || []).forEach(function (d) {
+    var path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', d);
+    svg.appendChild(path);
+  });
+  return svg;
+}
+var english = eeg.language === 'en';
+var respond = eeg.settings.respond !== false;
+var TEXT = english ? {
+  title: 'Listening to tones',
+  introPress: 'You will hear many tones: a frequent one and, now and then, a different rare one. Press the space bar (or the button) as quickly as you can whenever you hear the RARE tone. Please look at the cross and sit still.',
+  introCount: 'You will hear many tones: a frequent one and, now and then, a different rare one. Silently count the RARE tones. Please look at the cross and sit still.',
+  frequent: 'frequent tone', rare: 'rare tone', task: 'Rare tone: space bar', taskCount: 'Count the rare tones', press: 'Rare tone',
+  count: 'How many rare tones did you count?', thanks: 'Thank you!', done: 'Finished. Please click "Next" below.',
+  standard: 'Frequent tone', target: 'Rare tone', response: 'Response'
+} : {
+  title: 'Töne hören',
+  introPress: 'Sie hören gleich viele Töne: einen häufigen und ab und zu einen anderen, seltenen. Drücken Sie so schnell wie möglich die Leertaste (oder den Knopf), sobald Sie den SELTENEN Ton hören. Bitte schauen Sie auf das Kreuz und sitzen Sie ruhig.',
+  introCount: 'Sie hören gleich viele Töne: einen häufigen und ab und zu einen anderen, seltenen. Zählen Sie still die SELTENEN Töne. Bitte schauen Sie auf das Kreuz und sitzen Sie ruhig.',
+  frequent: 'häufiger Ton', rare: 'seltener Ton', task: 'Seltener Ton: Leertaste', taskCount: 'Seltene Töne mitzählen', press: 'Seltener Ton',
+  count: 'Wie viele seltene Töne haben Sie gezählt?', thanks: 'Danke!', done: 'Fertig. Bitte unten auf „Weiter“ klicken.',
+  standard: 'Häufiger Ton', target: 'Seltener Ton', response: 'Reaktion'
+};
+function byId(id) { return document.getElementById(id); }
+function show(id) {
+  ['intro', 'task', 'count', 'done'].forEach(function (name) { byId(name).classList.toggle('hidden', name !== id); });
+}
+function setting(key, fallback) { var value = Number(eeg.settings[key]); return isFinite(value) && value > 0 ? value : fallback; }
+
+var total = setting('trials', 100);
+var interval = setting('interval_ms', 1200);
+var jitter = Math.max(0, Number(eeg.settings.jitter_ms) || 0);
+var toneMs = setting('tone_ms', 100);
+var volume = Math.min(1, setting('volume', 30) / 100);
+var hz = { standard: setting('standard_hz', 1000), target: setting('target_hz', 1500) };
+
+byId('t-title').textContent = TEXT.title;
+byId('t-intro').textContent = respond ? TEXT.introPress : TEXT.introCount;
+byId('hear-standard').replaceChildren(iconOf('play'), ' ' + TEXT.frequent);
+byId('hear-target').replaceChildren(iconOf('play'), ' ' + TEXT.rare);
+byId('t-task').textContent = respond ? TEXT.task : TEXT.taskCount;
+byId('press').textContent = TEXT.press;
+byId('press').classList.toggle('hidden', !respond);
+byId('t-count').textContent = TEXT.count;
+byId('t-thanks').textContent = TEXT.thanks;
+byId('t-done').textContent = TEXT.done;
+
+function makeSequence() {
+  var targets = Math.max(1, Math.round(total * setting('target_percent', 20) / 100));
+  var standards = total - targets;
+  if (targets > standards - 1) { targets = Math.max(1, standards - 1); standards = total - targets; }
+  var gaps = [];
+  for (var g = 2; g <= standards; g++) { gaps.push(g); }
+  for (var i = gaps.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var swap = gaps[i]; gaps[i] = gaps[j]; gaps[j] = swap;
+  }
+  var chosen = {};
+  gaps.slice(0, targets).forEach(function (gap) { chosen[gap] = true; });
+  var sequence = [];
+  for (var s = 1; s <= standards; s++) {
+    sequence.push('standard');
+    if (chosen[s]) { sequence.push('target'); }
+  }
+  return sequence;
+}
+
+var audio = null;
+function play(kind) {
+  if (!audio) { return; }
+  var oscillator = audio.createOscillator();
+  var gain = audio.createGain();
+  var now = audio.currentTime;
+  oscillator.frequency.value = hz[kind];
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+  gain.gain.setValueAtTime(volume, now + Math.max(0.01, toneMs / 1000 - 0.01));
+  gain.gain.linearRampToValueAtTime(0.0001, now + toneMs / 1000);
+  oscillator.connect(gain); gain.connect(audio.destination);
+  oscillator.start(now); oscillator.stop(now + toneMs / 1000 + 0.02);
+}
+function openAudio() {
+  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (error) { eeg.log('Kein Ton möglich: ' + error.message); } }
+}
+byId('hear-standard').addEventListener('click', function () { openAudio(); play('standard'); });
+byId('hear-target').addEventListener('click', function () { openAudio(); play('target'); });
+
+var sequence = [];
+var trials = [];
+var index = -1;
+var running = false;
+
+function nextTone() {
+  index += 1;
+  if (index >= sequence.length) { running = false; setTimeout(afterTones, interval); return; }
+  var kind = sequence[index];
+  play(kind);
+  trials.push({ nr: index + 1, tone: kind === 'target' ? TEXT.target : TEXT.standard, target: kind === 'target' ? 1 : 0, pressed: 0, rt_ms: null,
+                at: performance.now() });
+  eeg.trigger(kind === 'target' ? '32' : '31', kind === 'target' ? TEXT.target : TEXT.standard);
+  setTimeout(nextTone, interval + (jitter ? Math.round((Math.random() * 2 - 1) * jitter) : 0));
+}
+
+function react() {
+  if (!running || !respond || !trials.length) { return; }
+  var trial = trials[trials.length - 1];
+  if (trial.pressed) { return; }
+  trial.pressed = 1;
+  trial.rt_ms = Math.round(performance.now() - trial.at);
+  eeg.trigger('33', TEXT.response);
+}
+document.addEventListener('keydown', function (event) {
+  if (event.code === 'Space' || event.key === ' ') { event.preventDefault(); if (!event.repeat) { react(); } }
+});
+byId('press').addEventListener('click', react);
+
+function afterTones() {
+  if (respond) { finish(null); return; }
+  show('count');
+  byId('counted').focus();
+}
+byId('count-ok').addEventListener('click', function () {
+  var value = byId('counted').value;
+  if (value === '' || !isFinite(Number(value))) { byId('counted').focus(); return; }
+  finish(Math.round(Number(value)));
+});
+
+function finish(counted) {
+  var rows = trials.map(function (trial) { return { nr: trial.nr, tone: trial.tone, target: trial.target, pressed: trial.pressed, rt_ms: trial.rt_ms }; });
+  var targets = rows.filter(function (row) { return row.target; });
+  var hits = targets.filter(function (row) { return row.pressed; });
+  var falseAlarms = rows.filter(function (row) { return !row.target && row.pressed; }).length;
+  var mean = hits.length ? Math.round(hits.reduce(function (sum, row) { return sum + row.rt_ms; }, 0) / hits.length) : null;
+  show('done');
+  eeg.complete({ oddball_targets: targets.length, oddball_hits: respond ? hits.length : null, oddball_misses: respond ? targets.length - hits.length : null,
+                 oddball_false_alarms: respond ? falseAlarms : null, oddball_rt_mean: mean, oddball_counted: counted, oddball_trials: rows });
+}
+
+byId('start').addEventListener('click', function () {
+  openAudio();
+  sequence = makeSequence();
+  running = true;
+  show('task');
+  setTimeout(nextTone, 1500);
+});
+</script>
+</body>
+</html>

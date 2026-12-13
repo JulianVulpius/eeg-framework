@@ -1,0 +1,23 @@
+:root[data-font-scale="large"] { font-size: 112.5%; }
+:root[data-font-scale="larger"] { font-size: 125%; }
+
+:root[data-density="compact"] {
+  --space-3: 9px;
+  --space-4: 12px;
+  --space-5: 15px;
+  --space-6: 18px;
+  --space-8: 24px;
+  --control-height: 32px;
+  --control-height-sm: 28px;
+}
+:root[data-density="compact"] .data-table td,
+:root[data-density="compact"] .data-table th { padding-top: 6px; padding-bottom: 6px; }
+
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

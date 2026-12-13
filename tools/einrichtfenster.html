@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico">
+<title>EEG Framework</title>
+<style>
+  :root {
+    --bg: #f4f6f9; --surface: #ffffff; --border: #e2e8f0; --border-strong: #cbd5e1;
+    --text: #0f172a; --text-muted: #55647a; --accent: #2563eb; --accent-hover: #1d4ed8; --accent-subtle: #eff6ff;
+    --accent-border: #bfdbfe; --on-accent: #ffffff;
+    --ok: #15803d; --ok-bg: #f0fdf4; --ok-border: #bbf7d0;
+    --bad: #b91c1c; --bad-bg: #fef2f2; --bad-border: #fecaca;
+    --warn: #b45309; --warn-bg: #fffbeb; --warn-border: #fde68a;
+    --idle: #55647a; --idle-bg: #f1f5f9; --idle-border: #cbd5e1;
+    --terminal-bg: #0f172a; --terminal-text: #e2e8f0;
+    --focus: 0 0 0 3px rgba(37, 99, 235, 0.35);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1220; --surface: #111a2c; --border: #24314a; --border-strong: #35476a;
+      --text: #e6ecf5; --text-muted: #9fb0c8; --accent: #5b8def; --accent-hover: #7aa3f5; --accent-subtle: #16233d;
+      --accent-border: #2c4577; --on-accent: #0b1220;
+      --ok: #4ade80; --ok-bg: #0f2a1c; --ok-border: #1f5a37;
+      --bad: #f87171; --bad-bg: #331517; --bad-border: #6b2428;
+      --warn: #fbbf24; --warn-bg: #33270d; --warn-border: #6b521a;
+      --idle: #9fb0c8; --idle-bg: #18233a; --idle-border: #35476a;
+      --terminal-bg: #060b15; --terminal-text: #dbe4f0;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; }
+  header.top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 18px 24px;
+               background: var(--surface); border-bottom: 1px solid var(--border); }
+  header.top h1 { font-size: 20px; margin: 0; font-weight: 600; }
+  main { max-width: 900px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; }
+  h2 { font-size: 17px; margin: 0 0 12px; font-weight: 600; }
+  .hint { color: var(--text-muted); margin: 0 0 4px; }
+  button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--border-strong);
+           background: var(--surface); color: var(--text); cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  button:disabled { opacity: 0.55; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600;
+                   padding: 10px 18px; }
+  button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover);
+                                        color: var(--on-accent); }
+  :focus-visible { outline: none; box-shadow: var(--focus); }
+  .chip { display: inline-block; min-width: 96px; text-align: center; padding: 1px 8px; border-radius: 999px;
+          font-size: 12px; font-weight: 700; letter-spacing: 0.03em; border: 1px solid var(--idle-border);
+          background: var(--idle-bg); color: var(--idle); white-space: nowrap; }
+  .chip.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); }
+  .chip.fehler { background: var(--bad-bg); border-color: var(--bad-border); color: var(--bad); }
+  .chip.hinweis { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn); }
+  .chip.laeuft { background: var(--accent-subtle); border-color: var(--accent-border); color: var(--accent); }
+  .pill { margin-left: auto; }
+  .verdict { padding: 12px 14px; border-radius: 8px; border: 1px solid var(--idle-border); background: var(--idle-bg);
+             font-weight: 600; margin-bottom: 14px; }
+  .verdict.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); }
+  .verdict.fehler { background: var(--bad-bg); border-color: var(--bad-border); color: var(--bad); }
+  .verdict.hinweis { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn); }
+  .verdict.laeuft { background: var(--accent-subtle); border-color: var(--accent-border); color: var(--accent); }
+  .verdict small { display: block; font-weight: 400; color: var(--text); margin-top: 2px; }
+  .question { border: 2px solid var(--accent); background: var(--accent-subtle); border-radius: 8px; padding: 12px 14px;
+              margin-bottom: 14px; }
+  .question p { margin: 0 0 10px; font-weight: 600; }
+  .question .buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+  ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  ol.steps li { display: grid; grid-template-columns: 2.2em 1fr auto; gap: 2px 10px; align-items: start;
+                padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; }
+  ol.steps li.laeuft { border-color: var(--accent-border); background: var(--accent-subtle); }
+  .number { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .detail { grid-column: 2 / 4; color: var(--text-muted); font-size: 13.5px; }
+  details { margin-top: 4px; }
+  summary { cursor: pointer; color: var(--accent); }
+  pre.output { background: var(--terminal-bg); color: var(--terminal-text); border-radius: 8px; padding: 12px;
+               max-height: 360px; overflow: auto; font: 12.5px/1.45 Consolas, 'Cascadia Mono', monospace;
+               white-space: pre-wrap; word-break: break-word; margin: 10px 0 0; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .chip.laeuft { animation: pulse 1.6s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: 0.55; } }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 data-t="title"></h1>
+  <span id="overall" class="chip pill laeuft" role="status"></span>
+</header>
+<main>
+  <section class="card" aria-labelledby="now-title">
+    <h2 id="now-title" data-t="now"></h2>
+    <div id="verdict" class="verdict laeuft" role="status" aria-live="polite"></div>
+    <div id="question" class="question" hidden role="alertdialog" aria-labelledby="question-text">
+      <p id="question-text"></p>
+      <div class="buttons">
+        <button type="button" class="primary" id="answer-yes" data-t="yes"></button>
+        <button type="button" id="answer-no" data-t="no"></button>
+      </div>
+    </div>
+    <ol id="steps" class="steps"></ol>
+    <div class="actions">
+      <button type="button" class="primary" id="start-app" hidden data-t="start"></button>
+      <button type="button" id="close" hidden data-t="close"></button>
+    </div>
+    <p class="hint" id="close-hint" data-t="keep_open"></p>
+  </section>
+  <section class="card" aria-labelledby="output-title">
+    <h2 id="output-title" data-t="output"></h2>
+    <p class="hint"><span data-t="output_hint"></span> <code>test-results\einrichtung.log</code>.</p>
+    <details id="output-box">
+      <summary data-t="show_output"></summary>
+      <pre id="output" class="output" tabindex="0"></pre>
+    </details>
+  </section>
+</main>
+<script>
+  const KEY = '__KEY__'
+  const LANG = '__LANG__' === 'en' ? 'en' : 'de'
+  const START_AFTER = __START_AFTER__
+  const TEXTS = {
+    de: {
+      page: 'EEG Framework – Einrichten', title: 'EEG Framework einrichten', now: 'Was gerade passiert',
+      yes: 'Ja', no: 'Nein', start: 'EEG Framework starten', close: 'Schließen', steps: 'Schritte der Einrichtung',
+      keep_open: 'Dieses Fenster offen lassen, bis die Einrichtung fertig ist. Wer es vorher schließt, bricht sie ab – beim nächsten Mal geht sie dort weiter.',
+      output: 'Was die Programme ausgeben', output_hint: 'Nur bei Problemen nötig. Alles steht auch in', show_output: 'Ausgabe zeigen',
+      start_failed: 'Starten hat nicht geklappt – bitte das Symbol auf dem Desktop nehmen',
+      states: { OK: 'OK', FEHLT: 'fehlt', FEHLER: 'Fehler', HINWEIS: 'Hinweis', OFFEN: 'offen', LAEUFT: 'läuft' },
+      verdicts: {
+        laeuft: ['Das EEG Framework wird eingerichtet …', 'Beim ersten Mal dauert das 5 bis 15 Minuten und braucht Internet. Danach sind es Sekunden.', 'läuft'],
+        fertig: ['Alles Nötige ist eingerichtet.', 'Starten: der Knopf unten oder das Symbol „EEG Framework“ auf dem Desktop.', 'fertig'],
+        startet: ['Alles Nötige ist eingerichtet – das EEG Framework startet jetzt.', 'Dieses Fenster schließt sich gleich.', 'fertig'],
+        fehler: ['Etwas hat nicht geklappt.', 'Der rote Schritt nennt, was zu tun ist. Danach das Symbol auf dem Desktop (oder setup.bat) noch einmal starten – was schon da ist, wird übersprungen. Hilfe: docs\\DEVELOPER.md, Abschnitt 9.', 'Fehler'],
+        neustart: ['Node.js ist installiert – Windows findet es erst beim nächsten Start.', 'Bitte dieses Fenster schließen und das Symbol auf dem Desktop (oder setup.bat) noch einmal starten.', 'neu starten']
+      }
+    },
+    en: {
+      page: 'EEG Framework – Setup', title: 'Set up the EEG Framework', now: 'What is happening',
+      yes: 'Yes', no: 'No', start: 'Start the EEG Framework', close: 'Close', steps: 'Steps of the setup',
+      keep_open: 'Keep this window open until the setup is finished. Closing it earlier stops the setup – next time it goes on from there.',
+      output: 'What the programs print', output_hint: 'Only needed for problems. Everything is also in', show_output: 'Show output',
+      start_failed: 'Starting did not work – please use the symbol on the desktop',
+      states: { OK: 'OK', FEHLT: 'missing', FEHLER: 'failed', HINWEIS: 'note', OFFEN: 'waiting', LAEUFT: 'running' },
+      verdicts: {
+        laeuft: ['The EEG Framework is being set up …', 'The first time this takes 5 to 15 minutes and needs the internet. After that it takes seconds.', 'running'],
+        fertig: ['Everything needed is set up.', 'Start: the button below or the symbol “EEG Framework” on the desktop.', 'done'],
+        startet: ['Everything needed is set up – the EEG Framework starts now.', 'This window closes in a moment.', 'done'],
+        fehler: ['Something did not work.', 'The red step says what to do. Then start the symbol on the desktop (or setup.bat) again – what is already there is skipped. Help: docs\\DEVELOPER.md, section 9.', 'failed'],
+        neustart: ['Node.js is installed – Windows finds it only at the next start.', 'Please close this window and start the symbol on the desktop (or setup.bat) again.', 'restart']
+      }
+    }
+  }
+  const T = TEXTS[LANG]
+  const CLASSES = { OK: 'ok', FEHLT: 'fehler', FEHLER: 'fehler', HINWEIS: 'hinweis', OFFEN: '', LAEUFT: 'laeuft' }
+  const VERDICT_CLASS = { laeuft: 'laeuft', fertig: 'ok', startet: 'ok', fehler: 'fehler', neustart: 'hinweis' }
+  let next = 0
+  let questionId = null
+  let done = false
+
+  document.documentElement.lang = LANG
+  document.title = T.page
+  document.querySelectorAll('[data-t]').forEach(node => { node.textContent = T[node.dataset.t] })
+  document.getElementById('steps').setAttribute('aria-label', T.steps)
+
+  const api = (path, body) => fetch(path, body === undefined
+    ? { headers: { 'X-EEG-Key': KEY } }
+    : { method: 'POST', headers: { 'X-EEG-Key': KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+
+  const element = (tag, text, cls) => {
+    const node = document.createElement(tag)
+    if (text !== undefined) node.textContent = text
+    if (cls) node.className = cls
+    return node
+  }
+
+  function showSteps (steps) {
+    const list = document.getElementById('steps')
+    list.replaceChildren(...steps.map((step, index) => {
+      const cls = CLASSES[step.status] ?? ''
+      const word = T.states[step.status] || step.status
+      const item = element('li', undefined, cls === 'laeuft' ? 'laeuft' : '')
+      item.append(element('span', `${index + 1}.`, 'number'), element('span', step.title),
+                  element('span', word + (step.seconds >= 1 ? ` · ${step.seconds} s` : ''), `chip ${cls}`))
+      if (step.detail) item.append(element('span', step.detail, 'detail'))
+      return item
+    }))
+  }
+
+  function showVerdict (state) {
+    const shown = state === 'fertig' && START_AFTER ? 'startet' : state
+    const [title, small, word] = T.verdicts[shown] || T.verdicts.laeuft
+    const cls = VERDICT_CLASS[shown] || 'laeuft'
+    const box = document.getElementById('verdict')
+    const overall = document.getElementById('overall')
+    box.className = `verdict ${cls}`
+    box.replaceChildren(document.createTextNode(title), element('small', small))
+    overall.className = `chip pill ${cls}`
+    overall.textContent = word
+  }
+
+  function showQuestion (question) {
+    const box = document.getElementById('question')
+    if (!question) { box.hidden = true; questionId = null; return }
+    if (questionId === question.id) return
+    questionId = question.id
+    document.getElementById('question-text').textContent = question.text
+    box.hidden = false
+    document.getElementById('answer-yes').focus()
+  }
+
+  async function answer (yes) {
+    if (questionId === null) return
+    await api('/api/answer', { id: questionId, yes })
+    document.getElementById('question').hidden = true
+  }
+
+  async function poll () {
+    try {
+      const response = await api(`/api/state?since=${next}`)
+      if (!response.ok) throw new Error(response.status)
+      const state = await response.json()
+      showSteps(state.steps)
+      showVerdict(state.state)
+      showQuestion(state.question)
+      if (state.lines.length) {
+        const output = document.getElementById('output')
+        const atEnd = output.scrollTop + output.clientHeight >= output.scrollHeight - 8
+        output.textContent += state.lines.join('\n') + '\n'
+        if (atEnd) output.scrollTop = output.scrollHeight
+      }
+      next = state.next
+      if (['fertig', 'fehler', 'neustart'].includes(state.state)) {
+        done = true
+        const starting = state.state === 'fertig' && START_AFTER
+        document.getElementById('start-app').hidden = state.state !== 'fertig' || starting
+        document.getElementById('close').hidden = starting
+        document.getElementById('close-hint').hidden = true
+        if (state.state === 'fehler') document.getElementById('output-box').open = true
+        return
+      }
+    } catch (error) {
+      if (done) return
+    }
+    setTimeout(poll, 700)
+  }
+
+  document.getElementById('answer-yes').addEventListener('click', () => answer(true))
+  document.getElementById('answer-no').addEventListener('click', () => answer(false))
+  document.getElementById('start-app').addEventListener('click', async (event) => {
+    event.target.disabled = true
+    const response = await api('/api/start-app', {})
+    const result = response.ok ? await response.json() : {}
+    if (result.started) {
+      await api('/api/quit', {})
+      window.close()
+    } else {
+      event.target.disabled = false
+      event.target.textContent = T.start_failed
+    }
+  })
+  document.getElementById('close').addEventListener('click', async () => {
+    await api('/api/quit', {})
+    window.close()
+  })
+  poll()
+</script>
+</body>
+</html>

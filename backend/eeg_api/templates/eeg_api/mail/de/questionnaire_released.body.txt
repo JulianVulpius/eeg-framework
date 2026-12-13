@@ -1,0 +1,15 @@
+{% autoescape off %}Guten Tag{% if name %} {{ name }}{% endif %},
+
+für Ihren Termin {{ appointment }} in der Studie „{{ study }}“ ist ein Fragebogen freigegeben.
+
+So geht es:
+1. {{ my_data_url }} öffnen und mit Ihrem Benutzernamen „{{ username }}“ anmelden.
+2. Unter „Meine Daten“ bei dem Termin auf „Ausfüllen“ klicken.
+
+Sie können zwischendurch aufhören; Ihre Antworten bleiben gespeichert.
+
+Viele Grüße
+Ihr Studienteam
+
+--
+Diese Nachricht wurde automatisch erstellt.{% endautoescape %}

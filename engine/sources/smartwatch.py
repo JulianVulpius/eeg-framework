@@ -1,0 +1,312 @@
+from __future__ import annotations
+
+import asyncio
+import collections
+import hmac
+import itertools
+import secrets
+import socket
+import time
+
+import lsl_support
+
+from .base import BiomarkerSource, SourceError, StreamSpec
+
+PING_INTERVAL_S = 5.0
+MAX_AGE_S = 120.0
+MAX_WRONG_CODES = 5
+
+
+def now_ms() -> float:
+    return time.time() * 1000.0
+
+
+def to_ms(raw) -> float | None:
+    if raw is None or raw == "" or isinstance(raw, bool):
+        return None
+    try:
+        number = float(raw)
+    except (TypeError, ValueError):
+        return None
+    if number != number or number <= 0:
+        return None
+    return number if number > 1e11 else number * 1000.0
+
+
+class ClockSync:
+
+    def __init__(self, keep: int = 8):
+        self.measurements: collections.deque = collections.deque(maxlen=keep)
+
+    def add(self, t0: float, t1: float, t2: float) -> bool:
+        rtt = t2 - t0
+        if rtt < 0 or rtt > 10000:
+            return False
+        self.measurements.append((rtt, t1 - (t0 + t2) / 2.0))
+        return True
+
+    @property
+    def synced(self) -> bool:
+        return bool(self.measurements)
+
+    def best(self) -> tuple[float, float] | None:
+        return min(self.measurements) if self.measurements else None
+
+    @property
+    def offset_ms(self) -> float | None:
+        best = self.best()
+        return best[1] if best else None
+
+    @property
+    def rtt_ms(self) -> float | None:
+        best = self.best()
+        return best[0] if best else None
+
+    def to_engine_ms(self, device_ms: float) -> float:
+        return device_ms - (self.offset_ms or 0.0)
+
+
+def parse_items(msg: dict) -> list[tuple[list, float | None]]:
+    items = msg.get("items") if msg.get("type") == "samples" else [msg]
+    result = []
+    for item in items or []:
+        if not isinstance(item, dict):
+            continue
+        values = item.get("values")
+        if values is None:
+            for key in ("value", "bpm", "heart_rate", "hr"):
+                if item.get(key) is not None:
+                    values = [item[key]]
+                    break
+        if not isinstance(values, (list, tuple)) or not values:
+            continue
+        device = None
+        for key in ("ts", "timestamp", "time"):
+            if item.get(key) is not None:
+                device = to_ms(item[key])
+                break
+        result.append((list(values), device))
+    return result
+
+
+class WatchConnection:
+    _ids = itertools.count(1)
+
+    def __init__(self, address: str = "", legacy: bool = False):
+        self.id = next(self._ids)
+        self.address = address
+        self.legacy = legacy
+        self.device = ""
+        self.connected_at = time.time()
+        self.last_seen: float | None = None
+        self.samples = 0
+        self.rejected = 0
+        self.clock = ClockSync()
+        self.timing = "arrival"
+        self.paired = False
+
+    def lsl_time(self, device_ms: float | None, arrival_ms: float, arrival_lsl: float) -> float:
+        if device_ms is not None and self.clock.synced:
+            engine_ms = self.clock.to_engine_ms(device_ms)
+            age_s = (arrival_ms - engine_ms) / 1000.0
+            if -0.5 <= age_s <= MAX_AGE_S:
+                self.timing = "device"
+                return arrival_lsl - max(age_s, 0.0)
+        self.timing = "arrival"
+        delay = (self.clock.rtt_ms or 0.0) / 2000.0
+        return arrival_lsl - delay
+
+    def status(self) -> dict:
+        return {
+            "id": self.id, "address": self.address, "device": self.device, "legacy": self.legacy,
+            "connected_s": round(time.time() - self.connected_at),
+            "seconds_since_last": round(time.time() - self.last_seen, 1) if self.last_seen else None,
+            "samples": self.samples, "rejected": self.rejected, "timing": self.timing,
+            "offset_ms": round(self.clock.offset_ms, 1) if self.clock.synced else None,
+            "rtt_ms": round(self.clock.rtt_ms, 1) if self.clock.synced else None,
+            "paired": self.paired,
+        }
+
+
+class WatchBridge:
+
+    def __init__(self):
+        self.connections: dict[int, WatchConnection] = {}
+        self.source: "SmartwatchSource | None" = None
+        self.legacy_connection: WatchConnection | None = None
+        self.pairing_code: str | None = None
+        self.wrong_codes: dict[str, int] = {}
+
+    @property
+    def active(self) -> bool:
+        return self.source is not None and self.source.emit_fn is not None
+
+    @property
+    def pairing_required(self) -> bool:
+        return self.pairing_code is not None
+
+    def set_pairing(self, required: bool) -> str | None:
+        self.pairing_code = f"{secrets.randbelow(10 ** 6):06d}" if required else None
+        self.wrong_codes = {}
+        return self.pairing_code
+
+    def pairing_status(self) -> dict:
+        return {"required": self.pairing_required, "code": self.pairing_code}
+
+    def _check_code(self, conn: WatchConnection, code: str) -> dict | None:
+        if self.wrong_codes.get(conn.address, 0) >= MAX_WRONG_CODES:
+            return {"type": "error", "code": "TOO_MANY_ATTEMPTS",
+                    "error": "too many wrong pairing codes from this address; generate a new code"}
+        if hmac.compare_digest(code, self.pairing_code or ""):
+            conn.paired = True
+            return None
+        self.wrong_codes[conn.address] = self.wrong_codes.get(conn.address, 0) + 1
+        return {"type": "error", "code": "WRONG_CODE", "error": "wrong pairing code"}
+
+    def connect(self, address: str = "") -> WatchConnection:
+        conn = WatchConnection(address)
+        self.connections[conn.id] = conn
+        return conn
+
+    def disconnect(self, conn: WatchConnection) -> None:
+        self.connections.pop(conn.id, None)
+
+    def handle(self, conn: WatchConnection, msg: dict, arrival_ms: float | None = None,
+               arrival_lsl: float | None = None) -> tuple[list[dict], list[tuple[list, float]]]:
+        arrival_ms = now_ms() if arrival_ms is None else arrival_ms
+        arrival_lsl = lsl_support.local_clock() if arrival_lsl is None else arrival_lsl
+        conn.last_seen = time.time()
+        kind = msg.get("type")
+        if kind == "hello":
+            conn.device = str(msg.get("device") or "")[:80]
+            code = str(msg.get("code") or msg.get("pairing_code") or "").strip()
+            if self.pairing_required and code and not conn.paired:
+                problem = self._check_code(conn, code)
+                if problem is not None:
+                    return [problem], []
+            return [{"type": "welcome", "bridge_active": self.active, "engine_ms": now_ms(),
+                     "pairing_required": self.pairing_required, "paired": conn.paired}], []
+        if kind == "pong":
+            t0, t1 = msg.get("t0"), to_ms(msg.get("t1"))
+            if isinstance(t0, (int, float)) and t1 is not None:
+                conn.clock.add(float(t0), t1, arrival_ms)
+            return [], []
+        if kind == "ping":
+            return [{"type": "pong", "t0": msg.get("t0"), "t1": arrival_ms, "t2": now_ms()}], []
+        if kind not in ("sample", "samples", None):
+            return [{"type": "error", "error": f"unknown message type '{kind}'"}], []
+        items = parse_items(msg)
+        if not items:
+            return ([{"type": "error", "error": "no value in message"}] if kind else []), []
+        if self.pairing_required and not conn.paired:
+            conn.rejected += len(items)
+            return [{"type": "error", "code": "PAIRING_REQUIRED",
+                     "error": "pairing required: send {\"type\": \"hello\", \"code\": ...} with the code "
+                              "shown on the recording laptop"}], []
+        if not self.active:
+            return [], []
+        accepted = []
+        for values, device_ms in items:
+            accepted.append((values, conn.lsl_time(device_ms, arrival_ms, arrival_lsl)))
+        count = self.source.accept(accepted)
+        conn.samples += count
+        conn.rejected += len(accepted) - count
+        if count < len(accepted):
+            expected = self.source.spec.channel_count if self.source.spec else "?"
+            return [{"type": "error", "error": f"expected {expected} value(s) per sample"}], accepted
+        return [], accepted
+
+    def handle_legacy(self, address: str, msg: dict) -> list[tuple[list, float]]:
+        if not isinstance(msg, dict) or msg.get("action") or msg.get("source") == "bridge":
+            return []
+        if self.legacy_connection is None or self.legacy_connection.id not in self.connections:
+            self.legacy_connection = WatchConnection(address, legacy=True)
+            self.connections[self.legacy_connection.id] = self.legacy_connection
+        msg = {k: v for k, v in msg.items() if k != "type"}
+        _replies, accepted = self.handle(self.legacy_connection, msg)
+        return accepted
+
+    def status(self) -> list[dict]:
+        now = time.time()
+        for conn in list(self.connections.values()):
+            if conn.legacy and conn.last_seen and now - conn.last_seen > 60:
+                self.connections.pop(conn.id, None)
+        return [c.status() for c in self.connections.values()]
+
+
+bridge = WatchBridge()
+
+
+class SmartwatchSource(BiomarkerSource):
+    kind = "smartwatch"
+    label = "Smartwatch (über die Engine)"
+    modality = "HR"
+    description = ("Uhr oder Handy-App sendet Werte per WebSocket an die Engine (/ws/biomarker, auch das alte "
+                   "/ws/heartrate). Die Engine macht daraus einen LSL-Stream, den LabRecorder mit aufzeichnet.")
+    needs_lsl = False
+    config_fields = [
+        {"key": "stream_name", "label": "Stream-Name", "type": "text", "default": "Smartwatch-HR"},
+        {"key": "channels", "label": "Kanäle (durch Komma getrennt)", "type": "text", "default": "heart_rate"},
+        {"key": "unit", "label": "Einheit", "type": "text", "default": "bpm"},
+        {"key": "lsl_type", "label": "LSL-Typ", "type": "select", "default": "HeartRate",
+         "options": [{"value": v, "label": v} for v in ("HeartRate", "PPG", "EDA", "ECG", "Other")]},
+        {"key": "pairing", "label": "Kopplungscode verlangen", "type": "select", "default": "off",
+         "options": [{"value": "off", "label": "Nein - jedes Gerät im Netz darf senden"},
+                     {"value": "code", "label": "Ja - Gerät muss den 6-stelligen Code senden"}]},
+    ]
+
+    def __init__(self, config=None):
+        super().__init__(config)
+        self.emit_fn = None
+        self._stopped: asyncio.Event | None = None
+
+    @classmethod
+    def clean_config(cls, config):
+        result = super().clean_config(config)
+        result["stream_name"] = str(result.get("stream_name") or "Smartwatch-HR").strip()[:80]
+        labels = [c.strip() for c in str(result.get("channels") or "heart_rate").split(",") if c.strip()]
+        if not labels or len(labels) > 16:
+            raise SourceError("1-16 channels")
+        result["channels"] = ",".join(labels)
+        result["unit"] = str(result.get("unit") or "").strip()[:20]
+        result["pairing"] = "code" if result.get("pairing") == "code" else "off"
+        return result
+
+    @classmethod
+    def discover(cls) -> list[dict]:
+        return bridge.status()
+
+    def stream_spec(self) -> StreamSpec:
+        labels = self.config["channels"].split(",")
+        return StreamSpec(
+            name=self.config["stream_name"], type=self.config["lsl_type"],
+            channels=[{"label": label, "unit": self.config["unit"]} for label in labels],
+            nominal_srate=0.0, source_id=f"eegframework-smartwatch-{socket.gethostname()}",
+            manufacturer="EEG Framework bridge",
+        )
+
+    async def prepare(self) -> None:
+        await super().prepare()
+        bridge.set_pairing(self.config.get("pairing") == "code")
+
+    async def run(self, emit) -> None:
+        self._stopped = asyncio.Event()
+        self.emit_fn = emit
+        bridge.source = self
+        await self._stopped.wait()
+
+    def accept(self, items: list[tuple[list, float]]) -> int:
+        if self.emit_fn is None or not items:
+            return 0
+        return self.emit_fn([values for values, _ in items], [ts for _, ts in items])
+
+    async def close(self) -> None:
+        self.emit_fn = None
+        if bridge.source is self:
+            bridge.source = None
+            bridge.set_pairing(False)
+        if self._stopped is not None:
+            self._stopped.set()
+
+    def info(self) -> dict:
+        return {"connections": bridge.status(), "path": "/ws/biomarker", "pairing": bridge.pairing_status()}

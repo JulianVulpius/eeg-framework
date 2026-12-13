@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>n-back</title>
+<script type="application/json" id="eeg-addon">
+{
+  "name": "n-back (Buchstaben)",
+  "version": "1.0",
+  "description": "Arbeitsgedächtnis: Buchstaben erscheinen nacheinander; die Person drückt die Leertaste, wenn der Buchstabe derselbe ist wie n Schritte zuvor. Marker bei jedem Buchstaben und jeder Reaktion.",
+  "outputs": [
+    {"key": "nback_n", "label": "n-back: n", "type": "integer"},
+    {"key": "nback_hits", "label": "n-back: Treffer", "type": "integer"},
+    {"key": "nback_misses", "label": "n-back: verpasst", "type": "integer"},
+    {"key": "nback_false_alarms", "label": "n-back: falsche Reaktionen", "type": "integer"},
+    {"key": "nback_correct_rejections", "label": "n-back: richtig nicht gedrückt", "type": "integer"},
+    {"key": "nback_accuracy", "label": "n-back: richtig (%)", "type": "number"},
+    {"key": "nback_rt_mean", "label": "n-back: mittlere Reaktionszeit der Treffer (ms)", "type": "number"},
+    {"key": "nback_trials", "label": "n-back: Einzelwerte", "type": "json"}
+  ],
+  "settings": [
+    {"key": "n", "label": "n (wie viele Schritte zurück)", "type": "integer", "default": 2, "min": 1, "max": 3},
+    {"key": "trials", "label": "Anzahl Buchstaben", "type": "integer", "default": 40, "min": 10, "max": 300},
+    {"key": "target_percent", "label": "Anteil Treffer-Buchstaben (%)", "type": "integer", "default": 30, "min": 10, "max": 50},
+    {"key": "stimulus_ms", "label": "Anzeigedauer eines Buchstabens (ms)", "type": "integer", "default": 500, "min": 200, "max": 3000},
+    {"key": "pause_ms", "label": "Pause bis zum nächsten Buchstaben (ms)", "type": "integer", "default": 2000, "min": 500, "max": 5000},
+    {"key": "practice", "label": "Übungsbuchstaben mit Rückmeldung", "type": "integer", "default": 12, "min": 0, "max": 40}
+  ],
+  "triggers": [
+    {"code": "61", "label": "Treffer-Buchstabe"},
+    {"code": "62", "label": "anderer Buchstabe"},
+    {"code": "63", "label": "Reaktion"}
+  ],
+  "height": 560
+}
+</script>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; background: #f5f6f8; color: #1d2330;
+         display: flex; align-items: center; justify-content: center; }
+  .screen { width: 100%; max-width: 760px; padding: 20px; text-align: center; box-sizing: border-box; }
+  h1 { font-size: 26px; margin: 0 0 12px; }
+  p { font-size: 20px; line-height: 1.5; margin: 0 0 18px; }
+  .stage { height: 200px; display: flex; align-items: center; justify-content: center; }
+  .letter { font-size: 130px; font-weight: 700; line-height: 1; font-family: "Segoe UI", Arial, sans-serif; }
+  .cross { font-size: 64px; font-weight: 300; color: #64748b; }
+  .example { font-size: 24px; letter-spacing: 6px; font-weight: 600; }
+  .example b { color: #1d4ed8; text-decoration: underline; }
+  .feedback { min-height: 30px; font-size: 20px; font-weight: 600; }
+  .start, .plain { font-size: 20px; padding: 12px 32px; border-radius: 10px; cursor: pointer; }
+  .start { border: 0; background: #2563eb; color: #fff; }
+  .plain { border: 2px solid #2563eb; background: #fff; color: #1d4ed8; padding: 16px 44px; }
+  button:focus-visible { outline: 3px solid #1e3a8a; outline-offset: 3px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div id="intro" class="screen">
+    <h1 id="t-title"></h1>
+    <p id="t-intro"></p>
+    <p id="example" class="example"></p>
+    <button id="start" class="start" type="button">Start</button>
+  </div>
+  <div id="between" class="screen hidden">
+    <p id="t-between"></p>
+    <button id="go-on" class="start" type="button"></button>
+  </div>
+  <div id="task" class="screen hidden">
+    <div class="stage"><div id="letter" class="cross">+</div></div>
+    <p id="feedback" class="feedback" aria-live="polite"></p>
+    <button id="press" class="plain" type="button"></button>
+  </div>
+  <div id="done" class="screen hidden">
+    <h1 id="t-thanks"></h1>
+    <p id="t-done"></p>
+  </div>
+<script>
+'use strict';
+var english = eeg.language === 'en';
+var back = Math.min(3, Math.max(1, Math.round(Number(eeg.settings.n) || 2)));
+var TEXT = english ? {
+  title: back + '-back',
+  intro: 'Letters appear one after the other. Press the space bar (or the button) whenever the letter is the SAME as the one {n} step(s) before. Otherwise do not press.',
+  practice: 'First some letters to practise.', between: 'Practice is over. Now it counts – without feedback.', goOn: 'Continue',
+  press: 'Same', right: 'Right', missed: 'Missed', wrong: 'Not the same', thanks: 'Thank you!', done: 'Finished. Please click "Next" below.',
+  target: 'Target letter', other: 'Other letter', response: 'Response'
+} : {
+  title: back + '-back',
+  intro: 'Nacheinander erscheinen Buchstaben. Drücken Sie die Leertaste (oder den Knopf) immer dann, wenn der Buchstabe DERSELBE ist wie {n} Schritt(e) zuvor. Sonst drücken Sie nicht.',
+  practice: 'Zuerst einige Buchstaben zum Üben.', between: 'Die Übung ist vorbei. Jetzt zählt es – ohne Rückmeldung.', goOn: 'Weiter',
+  press: 'Derselbe', right: 'Richtig', missed: 'Verpasst', wrong: 'Nicht derselbe', thanks: 'Danke!', done: 'Fertig. Bitte unten auf „Weiter“ klicken.',
+  target: 'Treffer-Buchstabe', other: 'anderer Buchstabe', response: 'Reaktion'
+};
+var LETTERS = 'BCDFGHJKLMNPQRSTVWXZ';
+function byId(id) { return document.getElementById(id); }
+function show(id) {
+  ['intro', 'between', 'task', 'done'].forEach(function (name) { byId(name).classList.toggle('hidden', name !== id); });
+}
+function setting(key, fallback) { var value = Number(eeg.settings[key]); return isFinite(value) && value >= 0 ? value : fallback; }
+function pick(max) { return Math.floor(Math.random() * max); }
+
+var total = Math.max(back + 2, setting('trials', 40));
+var targetShare = setting('target_percent', 30) / 100;
+var stimulusMs = Math.max(100, setting('stimulus_ms', 500));
+var pauseMs = Math.max(200, setting('pause_ms', 2000));
+var practice = setting('practice', 12);
+
+byId('t-title').textContent = TEXT.title;
+byId('t-intro').textContent = TEXT.intro.replace('{n}', back) + (practice ? ' ' + TEXT.practice : '');
+byId('t-between').textContent = TEXT.between;
+byId('go-on').textContent = TEXT.goOn;
+byId('press').textContent = TEXT.press;
+byId('t-thanks').textContent = TEXT.thanks;
+byId('t-done').textContent = TEXT.done;
+(function () {
+  var letters = ['K', 'T', 'R', 'M'].slice(0, back + 1);
+  var example = byId('example');
+  letters.forEach(function (letter) { example.appendChild(document.createTextNode(letter + ' ')); });
+  var hit = document.createElement('b');
+  hit.textContent = letters[1];
+  example.appendChild(hit);
+})();
+
+function makeSequence(count) {
+  var positions = [];
+  for (var p = back; p < count; p++) { positions.push(p); }
+  for (var i = positions.length - 1; i > 0; i--) {
+    var j = pick(i + 1);
+    var swap = positions[i]; positions[i] = positions[j]; positions[j] = swap;
+  }
+  var isTarget = {};
+  positions.slice(0, Math.max(1, Math.round(positions.length * targetShare))).forEach(function (position) { isTarget[position] = true; });
+  var list = [];
+  for (var n = 0; n < count; n++) {
+    var letter;
+    if (isTarget[n]) { letter = list[n - back].letter; }
+    else { do { letter = LETTERS.charAt(pick(LETTERS.length)); } while (n >= back && letter === list[n - back].letter); }
+    list.push({ letter: letter, target: Boolean(isTarget[n]) });
+  }
+  return list;
+}
+
+var sequence = [];
+var trials = [];
+var index = -1;
+var current = null;
+var practising = false;
+
+function showLetter(text) {
+  var node = byId('letter');
+  node.className = text ? 'letter' : 'cross';
+  node.textContent = text || '+';
+}
+
+function nextTrial() {
+  if (current) { closeTrial(); }
+  index += 1;
+  if (index >= sequence.length) { practising ? show('between') : finish(); return; }
+  var item = sequence[index];
+  byId('feedback').textContent = '';
+  showLetter(item.letter);
+  requestAnimationFrame(function () {
+    current = { nr: index + 1, letter: item.letter, target: item.target, pressed: 0, rt_ms: null, at: performance.now() };
+    if (!practising) { eeg.trigger(item.target ? '61' : '62', item.target ? TEXT.target : TEXT.other); }
+    setTimeout(function () { showLetter(''); }, stimulusMs);
+    setTimeout(nextTrial, stimulusMs + pauseMs);
+  });
+}
+
+function closeTrial() {
+  var trial = current;
+  current = null;
+  if (practising) {
+    if (trial.target && !trial.pressed) { byId('feedback').textContent = TEXT.missed; }
+    return;
+  }
+  trials.push({ nr: trial.nr, letter: trial.letter, target: trial.target ? 1 : 0, pressed: trial.pressed, rt_ms: trial.rt_ms,
+                correct: trial.target === Boolean(trial.pressed) ? 1 : 0 });
+}
+
+function react() {
+  if (!current || current.pressed) { return; }
+  current.pressed = 1;
+  current.rt_ms = Math.round(performance.now() - current.at);
+  if (practising) { byId('feedback').textContent = current.target ? TEXT.right : TEXT.wrong; return; }
+  eeg.trigger('63', TEXT.response);
+}
+document.addEventListener('keydown', function (event) {
+  if (event.code === 'Space' || event.key === ' ') { event.preventDefault(); if (!event.repeat) { react(); } }
+});
+byId('press').addEventListener('click', react);
+
+function begin(count, isPractice) {
+  practising = isPractice;
+  sequence = makeSequence(Math.max(back + 2, count));
+  index = -1;
+  show('task');
+  showLetter('');
+  setTimeout(nextTrial, 1200);
+}
+byId('go-on').addEventListener('click', function () { begin(total, false); });
+
+function finish() {
+  var targets = trials.filter(function (trial) { return trial.target; });
+  var hits = targets.filter(function (trial) { return trial.pressed; });
+  var falseAlarms = trials.filter(function (trial) { return !trial.target && trial.pressed; }).length;
+  var right = trials.filter(function (trial) { return trial.correct; }).length;
+  show('done');
+  eeg.complete({ nback_n: back, nback_hits: hits.length, nback_misses: targets.length - hits.length, nback_false_alarms: falseAlarms,
+                 nback_correct_rejections: trials.length - targets.length - falseAlarms,
+                 nback_accuracy: trials.length ? Math.round(right / trials.length * 1000) / 10 : null,
+                 nback_rt_mean: hits.length ? Math.round(hits.reduce(function (sum, trial) { return sum + trial.rt_ms; }, 0) / hits.length) : null,
+                 nback_trials: trials });
+}
+
+byId('start').addEventListener('click', function () {
+  if (practice > 0) { begin(practice, true); } else { begin(total, false); }
+});
+</script>
+</body>
+</html>

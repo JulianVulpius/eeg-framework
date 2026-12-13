@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Lernpfad: Verdoppeln</title>
+<script type="application/json" id="eeg-analysis">
+{
+  "name": "Lernpfad: Verdoppeln",
+  "description": "Übungs-Add-on: nimmt eine Spalte mit Zahlen mal einen Faktor.",
+  "kind": "step",
+  "version": "1",
+  "settings": [
+    {"key": "spalte", "label": "Welche Spalte?", "type": "column", "numbers": true},
+    {"key": "faktor", "label": "Mal wie viel?", "type": "number", "default": 2}
+  ]
+}
+</script>
+</head>
+<body>
+<p>Dieses Add-on rechnet im Hintergrund und zeigt nichts an.</p>
+<script>
+eeg.analysis(function (input) {
+  var table = input.table
+  var settings = input.settings || {}
+  if (!table || !settings.spalte) throw new Error('Bitte bei „Welche Spalte?“ eine Spalte wählen.')
+  var faktor = Number(settings.faktor)
+  if (!isFinite(faktor)) faktor = 2
+  var rows = table.rows.map(function (row) {
+    var copy = Object.assign({}, row)
+    var value = row[settings.spalte]
+    copy.mal_faktor = (typeof value === 'number' && isFinite(value)) ? value * faktor : null
+    return copy
+  })
+  return {
+    columns: table.columns.concat([{ key: 'mal_faktor', label: 'Mal ' + faktor, type: 'number' }]),
+    rows: rows
+  }
+})
+</script>
+</body>
+</html>

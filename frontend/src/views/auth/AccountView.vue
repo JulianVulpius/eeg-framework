@@ -1,0 +1,183 @@
+<template>
+  <div class="account-view">
+    <h1 class="page-title">{{ $t('auth.account_title') }}</h1>
+
+    <div class="account-grid">
+      <PreferencesCard />
+      <section class="card" data-tour="account-profile">
+        <h2 class="card-title">{{ $t('auth.profile') }}</h2>
+        <form @submit.prevent="saveProfile">
+          <div class="form-group">
+            <label for="acc-user">{{ $t('auth.username') }}</label>
+            <input id="acc-user" :value="user?.username" class="form-control" disabled />
+          </div>
+          <div class="form-row form-columns">
+            <div class="form-group">
+              <label for="acc-first">{{ $t('auth.first_name') }}</label>
+              <input id="acc-first" v-model="profile.first_name" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="acc-last">{{ $t('auth.last_name') }}</label>
+              <input id="acc-last" v-model="profile.last_name" class="form-control" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="acc-email">{{ $t('mail.address') }}</label>
+            <input id="acc-email" v-model="profile.email" type="email" class="form-control" autocomplete="email" />
+            <small class="hint">{{ $t('mail.own_address_hint') }}</small>
+          </div>
+          <div class="form-group">
+            <label for="acc-lang">{{ $t('auth.language') }}</label>
+            <select id="acc-lang" v-model="profile.language" class="form-control">
+              <option value="de">Deutsch</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+          <button type="submit" class="btn-primary" :disabled="savingProfile">{{ $t('actions.save') }}</button>
+        </form>
+      </section>
+
+      <section class="card" data-tour="account-password">
+        <h2 class="card-title">{{ $t('auth.change_title') }}</h2>
+        <PasswordChangeForm />
+      </section>
+
+      <section v-if="!user?.subject_only" class="card" data-tour="account-pin">
+        <h2 class="card-title">{{ $t('auth.pin_title') }}</h2>
+        <p class="hint">{{ $t('auth.pin_hint') }}</p>
+        <p class="pin-state">{{ user?.has_pin ? $t('auth.pin_set') : $t('auth.pin_not_set') }}</p>
+        <form @submit.prevent="savePin">
+          <div class="form-group">
+            <label for="acc-pin">{{ $t('auth.pin_new') }}</label>
+            <input id="acc-pin" v-model="pin" inputmode="numeric" maxlength="8" class="form-control" autocomplete="off"
+                   :placeholder="$t('auth.pin_placeholder')" />
+          </div>
+          <div class="form-group">
+            <label for="acc-pin-pw">{{ $t('auth.current_password') }}</label>
+            <PasswordInput id="acc-pin-pw" v-model="pinPassword" autocomplete="current-password" />
+          </div>
+          <BaseInputError :message="pinError" />
+          <div class="pin-actions">
+            <button type="submit" class="btn-primary" :disabled="!pin || !pinPassword">{{ $t('auth.pin_save') }}</button>
+            <button v-if="user?.has_pin" type="button" class="btn-secondary" :disabled="!pinPassword" @click="removePin">{{ $t('auth.pin_remove') }}</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card" data-tour="account-rights">
+        <h2 class="card-title">{{ $t('auth.my_rights') }}</h2>
+        <p v-if="user?.is_admin" class="admin-note">{{ $t('auth.admin_all') }}</p>
+        <p class="roles-line"><strong>{{ $t('auth.roles') }}:</strong> {{ roleNames || '–' }}</p>
+        <p v-for="item in roleEnds" :key="item.name" class="roles-line" data-testid="account-role-until">
+          {{ item.name }}: {{ $t('admin.until', { day: item.day }) }}
+        </p>
+        <table class="report-table rights-table">
+          <tbody>
+            <tr v-for="area in AREAS" :key="area">
+              <td>{{ $t(`auth.areas.${areaKey(area)}`) }}</td>
+              <td>
+                <span class="badge" :class="levelClass(levelOf(area))">{{ $t(`auth.levels.${levelOf(area)}`) }}</span>
+                <small v-if="(user?.own || []).includes(area)" class="own-note">{{ $t('admin.only_own') }}</small>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <template v-if="user?.study_grants?.length">
+          <h3 class="sub-title">{{ $t('study_roles.my_study_roles') }}</h3>
+          <ul class="grant-list">
+            <li v-for="(g, i) in user.study_grants" :key="i">
+              <strong>{{ g.event_name }}</strong><span v-if="g.group_name"> · {{ g.group_name }}</span> – {{ g.role }}:
+              <span v-for="(level, area) in g.levels" :key="area" class="badge badge-accent grant-badge">{{ $t(`auth.areas.${areaKey(area)}`) }}: {{ $t(`auth.levels.${level}`) }}</span>
+            </li>
+          </ul>
+        </template>
+      </section>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import PasswordInput from '@/components/auth/PasswordInput.vue'
+import { computed, reactive, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import BaseInputError from '@/components/ui/BaseInputError.vue'
+import PasswordChangeForm from '@/components/auth/PasswordChangeForm.vue'
+import PreferencesCard from '@/components/auth/PreferencesCard.vue'
+import { useAuth } from '@/composables/useAuth'
+import { useToast } from '@/composables/useToast'
+import { AREAS, areaKey } from '@/utils/permissions'
+import { useFormatters } from '@/composables/useFormatters'
+
+const { t } = useI18n()
+const { formatDay } = useFormatters()
+const auth = useAuth()
+const { showToast } = useToast()
+const user = auth.user
+
+const profile = reactive({ first_name: '', last_name: '', email: '', language: 'de' })
+const savingProfile = ref(false)
+const pin = ref('')
+const pinPassword = ref('')
+const pinError = ref('')
+
+watch(user, (u) => {
+  if (!u) return
+  profile.first_name = u.first_name
+  profile.last_name = u.last_name
+  profile.email = u.email || ''
+  profile.language = u.language
+}, { immediate: true })
+
+const roleNames = computed(() => (user.value?.roles || []).map(r => r.name).join(', '))
+const roleEnds = computed(() => (user.value?.roles || [])
+  .filter(r => user.value?.role_valid_until?.[r.id])
+  .map(r => ({ name: r.name, day: formatDay(user.value.role_valid_until[r.id]) })))
+const levelOf = (area) => (user.value?.is_admin ? 'delete' : (user.value?.levels?.[area] || 'none'))
+const levelClass = (level) => ({ none: 'badge-neutral', view: 'badge-accent', edit: 'badge-warning', delete: 'badge-danger' }[level])
+
+const saveProfile = async () => {
+  savingProfile.value = true
+  try {
+    await auth.updateMe({ ...profile })
+    showToast(t('toast.updated'), 'success')
+  } catch (error) {
+    const emailError = error.response?.data?.email
+    showToast(emailError ? [].concat(emailError).join(' ') : t('errors.save_failed'), 'error')
+  } finally {
+    savingProfile.value = false
+  }
+}
+
+const sendPin = async (value) => {
+  pinError.value = ''
+  try {
+    await auth.setPin(pinPassword.value, value)
+    pin.value = ''
+    pinPassword.value = ''
+    showToast(t(value ? 'auth.pin_saved' : 'auth.pin_removed'), 'success')
+  } catch (error) {
+    const data = error.response?.data || {}
+    pinError.value = [].concat(data.pin || data.password || t('errors.save_failed')).join(' ')
+  }
+}
+const savePin = () => sendPin(pin.value.trim())
+const removePin = () => sendPin('')
+</script>
+
+<style scoped>
+.account-view { max-width: 1100px; }
+.account-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-5); }
+.card-title { font-size: var(--fs-lg); margin: 0 0 var(--space-4); }
+.form-columns { display: flex; gap: var(--space-3); }
+.hint { font-size: var(--fs-sm); color: var(--text-2); margin: 0 0 var(--space-2); }
+.pin-state { font-size: var(--fs-sm); font-weight: var(--fw-semibold); margin: 0 0 var(--space-3); }
+.pin-actions { display: flex; gap: var(--space-3); }
+.admin-note { color: var(--accent-text); font-weight: var(--fw-semibold); }
+.roles-line { font-size: var(--fs-sm); }
+.rights-table td { padding: 4px 8px; }
+.sub-title { font-size: var(--fs-base); margin: var(--space-4) 0 var(--space-2); }
+.grant-list { margin: 0; padding-left: 1.2em; font-size: var(--fs-sm); }
+.grant-list li { margin-bottom: 6px; }
+.grant-badge { margin-left: 4px; }
+.own-note { margin-left: 6px; color: var(--text-muted); font-size: var(--fs-xs); }
+</style>

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>LabChart-Text einlesen</title>
+<script type="application/json" id="eeg-analysis">
+{
+  "name": "LabChart-Text einlesen",
+  "description": "Liest Text-Exporte von LabChart und LabChart Lightning (.txt, z. B. aus dem EMG-Praktikum) und rechnet pro Datei, Abschnitt und Kanal Mittelwert, RMS, Maximum und Minimum.",
+  "kind": "source",
+  "version": "2",
+  "accept": ".txt",
+  "settings": [
+    {"key": "sections", "label": "Abschnitte", "type": "choice",
+     "options": ["Blöcke und Kommentare", "nur Blöcke", "nur Kommentare", "ganze Datei"], "default": "Blöcke und Kommentare",
+     "help": "Ein neuer Abschnitt beginnt bei jedem LabChart-Block und/oder bei jedem Kommentar."},
+    {"key": "channels", "label": "Nur diese Kanäle (durch Komma getrennt, leer = alle)", "type": "text", "default": ""},
+    {"key": "skip_s", "label": "Am Anfang jedes Abschnitts weglassen (Sekunden)", "type": "number", "default": 0, "min": 0, "max": 60},
+    {"key": "curve", "label": "Kurve zeigen", "type": "choice",
+     "options": ["erster Kanal", "alle Kanäle (höchstens 6)", "keine"], "default": "erster Kanal",
+     "help": "Die Messkurve der ersten Datei über der Tabelle. Sie ist verdichtet: pro Zeitabschnitt der Wert mit dem größten Ausschlag."}
+  ]
+}
+</script>
+</head>
+<body>
+<p>Dieses Add-on rechnet im Hintergrund und zeigt nichts an.</p>
+<script>
+function number (text) {
+  if (text === undefined || text === null) return NaN
+  var value = String(text).trim()
+  if (!value) return NaN
+  return Number(value.replace(',', '.'))
+}
+
+function round (value) {
+  return Math.round(value * 10000) / 10000
+}
+
+function unitOf (range) {
+  var match = /([A-Za-zµ°%]+)\s*$/.exec(String(range || '').trim())
+  return match && !/^range$/i.test(match[1]) ? match[1] : ''
+}
+
+var POINTS = 1000
+
+function curveOf (samples, channels, units, wanted, mode, name) {
+  if (mode === 'keine' || !samples.length) return null
+  var picked = []
+  channels.forEach(function (channel, k) {
+    if (wanted.length && wanted.indexOf(channel.toLowerCase()) < 0) return
+    if (picked.length < (mode === 'erster Kanal' ? 1 : 6)) picked.push(k)
+  })
+  if (!picked.length) return null
+  var size = Math.max(1, Math.ceil(samples.length / POINTS))
+  var x = []
+  var series = picked.map(function (k) { return { label: channels[k] + (units[k] ? ' (' + units[k] + ')' : ''), values: [] } })
+  for (var begin = 0; begin < samples.length; begin += size) {
+    var slice = samples.slice(begin, begin + size)
+    x.push(round(slice[0][0]))
+    picked.forEach(function (k, position) {
+      var best = null
+      slice.forEach(function (sample) {
+        var value = sample[k + 1]
+        if (isFinite(value) && (best === null || Math.abs(value) > Math.abs(best))) best = value
+      })
+      series[position].values.push(best)
+    })
+  }
+  return { kind: 'line', title: name, x: x, xLabel: 'Zeit (s)', yLabel: picked.length === 1 ? series[0].label : '', series: series }
+}
+
+function readFile (file, settings, rows, warnings, charts) {
+  var mode = settings.sections || 'Blöcke und Kommentare'
+  var byBlock = mode === 'Blöcke und Kommentare' || mode === 'nur Blöcke'
+  var byComment = mode === 'Blöcke und Kommentare' || mode === 'nur Kommentare'
+  var skip = Math.max(0, Number(settings.skip_s) || 0)
+  var wanted = String(settings.channels || '').split(',').map(function (c) { return c.trim().toLowerCase() }).filter(Boolean)
+  var lines = String(file.text || '').split(/\r?\n/)
+  var channels = []
+  var units = []
+  var block = 0
+  var segments = []
+  var current = null
+  var newBlock = false
+  var samples = []
+  var wantCurve = charts && !charts.length && (settings.curve || 'erster Kanal') !== 'keine'
+
+  function start (time, label) {
+    current = { block: block, start: time, end: time, label: label || '', stats: channels.map(function () {
+      return { n: 0, sum: 0, squares: 0, min: Infinity, max: -Infinity }
+    }) }
+    segments.push(current)
+  }
+
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i]
+    if (!line) continue
+    var cells = line.split('\t')
+    var head = /^([A-Za-z][A-Za-z ]*)=$/.exec(cells[0].trim())
+    if (head) {
+      var key = head[1]
+      if (key === 'Interval') { block += 1; newBlock = true }
+      if (key === 'ChannelTitle') channels = cells.slice(1).map(function (c) { return c.trim() })
+      if (key === 'Range') units = cells.slice(1).map(unitOf)
+      if (key === 'UnitName') {
+        cells.slice(1).forEach(function (u, k) { if (u.trim() && u.trim() !== '*') units[k] = u.trim() })
+      }
+      continue
+    }
+    var time = number(cells[0])
+    if (isNaN(time) || !channels.length) continue
+    if (block === 0) block = 1
+    var extra = cells.slice(channels.length + 1).join(' ').trim()
+    var comment = extra ? extra.replace(/^#\S*\s*/, '').trim() : ''
+    if (!current || (newBlock && byBlock)) {
+      start(time, comment)
+    } else if (comment && byComment) {
+      start(time, comment)
+    } else if (comment) {
+      current.label = current.label ? current.label + ' | ' + comment : comment
+    }
+    newBlock = false
+    current.end = time
+    if (wantCurve) {
+      samples.push([time].concat(channels.map(function (channel, k) { return number(cells[k + 1]) })))
+    }
+    if (time - current.start < skip) continue
+    for (var k = 0; k < channels.length; k++) {
+      var value = number(cells[k + 1])
+      if (!isFinite(value)) continue
+      var s = current.stats[k]
+      s.n += 1; s.sum += value; s.squares += value * value
+      if (value < s.min) s.min = value
+      if (value > s.max) s.max = value
+    }
+  }
+  if (!segments.length) {
+    warnings.push(file.name + ': keine Messwerte gefunden – ist das ein Text-Export von LabChart?')
+    return
+  }
+  if (wantCurve) {
+    var curve = curveOf(samples, channels, units, wanted, settings.curve || 'erster Kanal', file.name)
+    if (curve) charts.push(curve)
+  }
+  segments.forEach(function (segment, index) {
+    channels.forEach(function (channel, k) {
+      if (wanted.length && wanted.indexOf(channel.toLowerCase()) < 0) return
+      var s = segment.stats[k]
+      if (!s.n) return
+      rows.push({
+        file: file.name, block: segment.block, section: index + 1, comment: segment.label,
+        start_s: round(segment.start), end_s: round(segment.end), duration_s: round(segment.end - segment.start),
+        channel: channel, unit: units[k] || '', n: s.n, mean: s.sum / s.n, rms: Math.sqrt(s.squares / s.n),
+        max: s.max, min: s.min
+      })
+    })
+  })
+}
+
+eeg.analysis(function (input) {
+  var rows = []
+  var warnings = []
+  var charts = []
+  ;(input.files || []).forEach(function (file) { readFile(file, input.settings || {}, rows, warnings, charts) })
+  return {
+    chart: charts[0] || null,
+    columns: [
+      { key: 'file', label: 'Datei', type: 'text' },
+      { key: 'block', label: 'Block', type: 'number' },
+      { key: 'section', label: 'Abschnitt', type: 'number' },
+      { key: 'comment', label: 'Kommentar', type: 'text' },
+      { key: 'start_s', label: 'von (s)', type: 'number' },
+      { key: 'end_s', label: 'bis (s)', type: 'number' },
+      { key: 'duration_s', label: 'Dauer (s)', type: 'number' },
+      { key: 'channel', label: 'Kanal', type: 'text' },
+      { key: 'unit', label: 'Einheit', type: 'text' },
+      { key: 'n', label: 'Messwerte', type: 'number' },
+      { key: 'mean', label: 'Mittelwert', type: 'number' },
+      { key: 'rms', label: 'RMS', type: 'number' },
+      { key: 'max', label: 'Maximum', type: 'number' },
+      { key: 'min', label: 'Minimum', type: 'number' }
+    ],
+    rows: rows,
+    warnings: warnings
+  }
+})
+</script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+import json
+import os
+import sys
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+from django.conf import settings
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
+
+from eeg_api.management.commands.backup_data import backup_folder, free_space, list_backups
+
+GB = 1024 ** 3
+FREE_WARN = 1 * GB
+FREE_ERROR = 100 * 1024 ** 2
+_LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+def _item(key, state, **params):
+    return {'key': key, 'state': state, 'params': params}
+
+
+def check_program():
+    return _item('program', 'ok', version=settings.EEG_VERSION, installed=bool(settings.EEG_INSTALLED),
+                 python='.'.join(str(part) for part in sys.version_info[:3]))
+
+
+def check_database():
+    path = Path(str(connection.settings_dict.get('NAME') or ''))
+    size_mb = round(path.stat().st_size / 1024 ** 2, 1) if path.is_file() else None
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute('PRAGMA quick_check')
+            answer = cursor.fetchone()[0]
+    except Exception as error:
+        return _item('database', 'error', size_mb=size_mb, detail=str(error)[:200])
+    return _item('database', 'ok' if answer == 'ok' else 'error', size_mb=size_mb, detail='' if answer == 'ok' else str(answer)[:200])
+
+
+def check_migrations():
+    executor = MigrationExecutor(connection)
+    plan = executor.migration_plan(executor.loader.graph.leaf_nodes())
+    return _item('migrations', 'ok' if not plan else 'warn', open=len(plan))
+
+
+def data_folder():
+    return Path(settings.DATA_DIR) if getattr(settings, 'DATA_DIR', None) else Path(settings.BASE_DIR).parent
+
+
+def check_data_folder(folder=None):
+    folder = Path(folder) if folder else data_folder()
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=folder, prefix='.eeg-systempruefung-', delete=True) as probe:
+            probe.write(b'ok')
+            probe.flush()
+    except OSError as error:
+        return _item('data_folder', 'error', path=str(folder), detail=str(error)[:200])
+    return _item('data_folder', 'ok', path=str(folder))
+
+
+def check_free_space(folder=None):
+    free = free_space(Path(folder) if folder else data_folder())
+    if free is None:
+        return _item('free_space', 'note', gb=None)
+    state = 'error' if free < FREE_ERROR else 'warn' if free < FREE_WARN else 'ok'
+    return _item('free_space', state, gb=round(free / GB, 1))
+
+
+def check_backups(folder=None, now=None):
+    from eeg_api.services.backups import reminder_days
+    entries = list_backups(folder or backup_folder())
+    if not entries:
+        return _item('backups', 'warn', count=0, days=None, limit=reminder_days())
+    days = int(((now or time.time()) - entries[0]['mtime']) // 86400)
+    limit = reminder_days()
+    return _item('backups', 'warn' if days > limit else 'ok', count=len(entries), days=days, limit=limit)
+
+
+def engine_health(port=None, opener=None):
+    port = port or getattr(settings, 'EEG_ENGINE_PORT', 8001)
+    try:
+        with (opener or _LOCAL).open(f'http://127.0.0.1:{port}/health', timeout=1.5) as response:
+            return json.loads(response.read().decode('utf-8'))
+    except (OSError, ValueError):
+        return None
+
+
+def check_engine(health):
+    if not health or health.get('status') != 'ok':
+        return _item('engine', 'error', port=getattr(settings, 'EEG_ENGINE_PORT', 8001))
+    return _item('engine', 'ok', port=getattr(settings, 'EEG_ENGINE_PORT', 8001))
+
+
+def check_lsl(health, hidden=False):
+    if hidden:
+        return _item('lsl', 'skipped')
+    if not health:
+        return _item('lsl', 'note')
+    return _item('lsl', 'ok' if (health.get('lsl') or {}).get('available') else 'warn')
+
+
+def labrecorder_paths(base=None):
+    base = Path(base) if base else Path(settings.BASE_DIR).parent
+    explicit = [os.environ.get(name, '') for name in ('ENGINE_LABRECORDER', 'LABRECORDER_EXE')]
+    return [Path(path) for path in explicit if path] + [base / 'tools' / 'LabRecorder' / 'LabRecorder.exe']
+
+
+def check_labrecorder(hidden=False, base=None):
+    if hidden:
+        return _item('labrecorder', 'skipped')
+    found = next((path for path in labrecorder_paths(base) if path.is_file()), None)
+    return _item('labrecorder', 'ok', path=str(found)) if found else _item('labrecorder', 'note')
+
+
+def run(hidden_modules=()):
+    hidden = 'biosignals' in (hidden_modules or ())
+    health = engine_health()
+    checks = [check_program(), check_database(), check_migrations(), check_data_folder(), check_free_space(), check_backups(),
+              check_engine(health), check_lsl(health, hidden), check_labrecorder(hidden)]
+    worst = 'error' if any(item['state'] == 'error' for item in checks) else 'warn' if any(item['state'] == 'warn' for item in checks) else 'ok'
+    return {'checks': checks, 'result': worst}

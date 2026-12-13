@@ -1,0 +1,189 @@
+<template>
+  <div class="metadata-form-card">
+    <h2 v-if="groupData && showTitle">{{ groupData.name }}</h2>
+    <p v-if="groupData && groupData.description" class="group-desc">{{ groupData.description }}</p>
+    <p v-if="hasRequired && !isLoading" class="required-hint">{{ $t('views.runner.required_hint') }}</p>
+
+    <div v-if="isLoading" class="loading">{{ $t('common.loading') }}</div>
+
+    <form v-else @submit.prevent>
+      <template v-for="(block, bIndex) in blocks" :key="block.kind === 'matrix' ? `m${bIndex}` : block.def.id">
+        <ScaleMatrix
+          v-if="block.kind === 'matrix'"
+          :defs="block.defs"
+          :points="block.points"
+          :min-label="block.minLabel"
+          :max-label="block.maxLabel"
+          :model-value="formValues"
+          :errors="fieldErrors"
+          :is-required="isRequired"
+          :id-prefix="componentId || 'f'"
+          @select="selectScale"
+        />
+        <template v-else>
+        <div v-for="def in [block.def]" :key="def.id" class="form-group mb-15">
+          <label :id="`ql-${componentId || 'f'}-${def.id}`" :for="`q-${componentId || 'f'}-${def.id}`">{{ def.name }}<span v-if="isRequired(def)" class="required-mark" :title="$t('views.runner.required_title')"> *</span></label>
+          <p v-if="def.description" class="def-desc">{{ def.description }}</p>
+        
+          <MetadataValueInput
+            :def="def"
+            v-model="formValues[def.id]"
+            :required="isRequired(def)"
+            :invalid="!!fieldErrors[def.id]"
+            :input-id="`q-${componentId || 'f'}-${def.id}`"
+            :label-id="`ql-${componentId || 'f'}-${def.id}`"
+            @input="clearError(def.id)"
+          />
+
+          <p v-if="limitText(def)" class="def-desc">{{ limitText(def) }}</p>
+          <BaseInputError :message="fieldErrors[def.id]" />
+        </div>
+        </template>
+      </template>
+    </form>
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import api, { apiErrorMessage } from '@/services/api'
+import BaseInputError from '@/components/ui/BaseInputError.vue'
+import MetadataValueInput from '@/components/ui/MetadataValueInput.vue'
+import ScaleMatrix from '@/components/domain/runner/ScaleMatrix.vue'
+import { emptyFormValue, groupScaleBlocks, toApiValue, toFormValue, validateValue } from '@/utils/metadataValues'
+import { useGlobalModal } from '@/composables/useGlobalModal'
+
+const props = defineProps({
+  parameters: { type: Object, required: true },
+  sessionId: { type: [String, Number], required: true },
+  form: { type: Object, default: null },
+  componentId: { type: [String, Number], default: null },
+  preview: { type: Boolean, default: false }
+})
+
+const { t } = useI18n()
+const { showWarning } = useGlobalModal()
+
+const isLoading = ref(true)
+const groupData = ref(null)
+const activeDefinitions = ref([])
+
+const formValues = ref({})
+const fieldErrors = ref({})
+
+const showTitle = computed(() => {
+  if (props.parameters && props.parameters.show_title !== undefined) {
+    return props.parameters.show_title
+  }
+  return true 
+})
+
+const blocks = computed(() => groupScaleBlocks(activeDefinitions.value, props.parameters?.scale_matrix !== false))
+
+const selectScale = (defId, point) => {
+  formValues.value[defId] = point
+  clearError(defId)
+}
+
+const isRequired = (def) => def.is_required !== false
+const hasRequired = computed(() => activeDefinitions.value.some(def => isRequired(def) && !['BOOLEAN', 'RANKING'].includes(def.expected_data_type)))
+
+const limitText = (def) => {
+  if (['SCALE', 'CHOICE', 'MULTI_CHOICE', 'RANKING', 'BOOLEAN', 'DATE', 'DATETIME'].includes(def.expected_data_type)) return ''
+  const hasMin = def.min_value !== null && def.min_value !== undefined
+  const hasMax = def.max_value !== null && def.max_value !== undefined
+  if (hasMin && hasMax) return t('views.runner.limit_between', { min: def.min_value, max: def.max_value })
+  if (hasMin) return t('views.runner.limit_min', { min: def.min_value })
+  if (hasMax) return t('views.runner.limit_max', { max: def.max_value })
+  if (def.max_length) return t('views.runner.limit_length', { max: def.max_length })
+  return ''
+}
+
+const validate = (def, val) => validateValue(def, val, isRequired(def), t)
+
+const clearError = (id) => {
+  if (fieldErrors.value[id]) fieldErrors.value[id] = ''
+}
+
+const loadFormDefinition = async () => {
+  try {
+    const groupId = props.form?.group_id || props.parameters.metadata_group_id
+    if (!groupId) return
+
+    const params = props.componentId ? { group: groupId, component: props.componentId } : { group: groupId }
+    const savedRequest = props.preview ? Promise.resolve({ data: {} }) : api.get(`sessions/${props.sessionId}/saved_metadata/`, { params })
+
+    if (props.form) {
+      groupData.value = { name: props.form.group_name, description: props.form.group_description || '' }
+      activeDefinitions.value = props.form.definitions || []
+      if (props.form.group_description === undefined) {
+        api.get(`metadata/groups/${groupId}/`)
+          .then(res => { groupData.value = { ...groupData.value, description: res.data.description || '' } })
+          .catch(() => {})
+      }
+    } else {
+      const groupRes = await api.get(`metadata/groups/${groupId}/`)
+      groupData.value = groupRes.data
+      activeDefinitions.value = groupRes.data.full_definitions || []
+    }
+    const savedData = (await savedRequest).data || {}
+
+    activeDefinitions.value.forEach(def => {
+      fieldErrors.value[def.id] = ''
+      formValues.value[def.id] = savedData[def.id] !== undefined ? toFormValue(def, savedData[def.id]) : emptyFormValue(def)
+    })
+  } catch (error) {
+    console.error('loading the form failed', error)
+    showWarning(t('common.error_loading'), t('common.error'))
+  } finally {
+    isLoading.value = false
+  }
+}
+
+const submit = async () => {
+  let hasErrors = false
+  
+  for (const def of activeDefinitions.value) {
+    const error = validate(def, formValues.value[def.id])
+    fieldErrors.value[def.id] = error
+    if (error) hasErrors = true
+  }
+
+  if (hasErrors) {
+    throw new Error("Validation failed")
+  }
+
+  try {
+    const valuesArray = activeDefinitions.value.map(def => ({
+      definition_id: def.id,
+      value: toApiValue(def, formValues.value[def.id])
+    }))
+
+    await api.post(`sessions/${props.sessionId}/save_metadata/`, {
+      group_id: props.form?.group_id || props.parameters.metadata_group_id,
+      component_id: props.componentId || null,
+      values: valuesArray
+    })
+    
+  } catch (error) {
+    const detail = error.response?.status === 400 ? apiErrorMessage(error) : ''
+    showWarning(detail || t('common.error_saving'), t('common.error'))
+    throw error 
+  }
+}
+
+defineExpose({ submit })
+
+onMounted(loadFormDefinition)
+</script>
+
+<style scoped>
+.metadata-form-card { background: var(--surface); padding: 30px; border-radius: var(--radius-lg); box-shadow: var(--shadow-md); }
+.group-desc { color: var(--text-muted); margin-bottom: 20px; white-space: pre-wrap; }
+.required-hint { font-size: var(--fs-sm); color: var(--text-muted); margin: 0 0 var(--space-4); }
+.required-mark { color: var(--danger-text); }
+.def-desc { font-size: var(--fs-sm); color: var(--text-muted); margin: 2px 0 6px; }
+.checkbox-label { display: flex; align-items: center; gap: 10px; font-weight: normal; cursor: pointer; }
+.loading { text-align: center; color: var(--text-muted); padding: 20px; }
+</style>

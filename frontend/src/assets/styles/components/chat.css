@@ -1,0 +1,112 @@
+.chat-layout {
+  display: flex;
+  flex-direction: column;
+  height: 60vh;
+  position: relative;
+}
+
+.chat-layout .filter-section {
+  padding-right: 30px;
+  margin-bottom: var(--space-3);
+}
+
+.chat-history {
+  flex: 1;
+  overflow-y: auto;
+  background-color: var(--surface-2);
+  border: 1px solid var(--border);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  scroll-behavior: smooth;
+}
+
+.chat-bubble {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 10px var(--space-3);
+  padding-right: 26px;
+  position: relative;
+  max-width: 90%;
+  align-self: flex-start;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  transition: background-color var(--transition), border-color var(--transition);
+}
+
+.chat-bubble.is-deleting {
+  background-color: var(--danger-subtle);
+  border-color: var(--danger-border);
+  border-left-color: var(--danger);
+}
+
+.delete-bubble-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.35;
+  transition: opacity var(--transition), background-color var(--transition), color var(--transition);
+}
+.delete-bubble-btn:hover { opacity: 1; color: var(--danger-text); background-color: var(--danger-subtle); }
+
+.chat-bubble .inline-confirm { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-1) 0; }
+.chat-bubble .inline-confirm p { margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--danger-text); }
+.inline-confirm-actions { display: flex; gap: var(--space-2); }
+
+.btn-cancel-sm, .btn-delete-sm {
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 5px 10px;
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  transition: background-color var(--transition);
+}
+.btn-cancel-sm { background: var(--surface); color: var(--text-2); border-color: var(--border-strong); }
+.btn-cancel-sm:hover { background: var(--surface-3); }
+.btn-delete-sm { background: var(--danger); color: var(--on-accent); }
+.btn-delete-sm:hover { background: var(--danger-hover); }
+
+.bubble-header { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: baseline; margin-bottom: var(--space-1); }
+.bubble-category { color: var(--accent-text); font-size: var(--fs-xs); font-weight: var(--fw-bold); text-transform: uppercase; letter-spacing: 0.04em; }
+.bubble-body { color: var(--text); font-size: var(--fs-base); line-height: 1.45; white-space: pre-wrap; }
+.bubble-footer { text-align: right; font-size: var(--fs-xs); color: var(--text-muted); margin-top: var(--space-1); }
+
+.chat-input-area {
+  background: var(--surface);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.chat-input-area .input-row { display: flex; gap: var(--space-2); }
+.chat-input-area .align-end { align-items: flex-end; }
+.chat-input-area .category-select { width: 150px; }
+.chat-input-area .title-input { flex: 1; }
+.chat-input-area .send-btn { height: var(--control-height); }
+
+.chat-history .empty-state { margin: auto; padding: var(--space-4) !important; }

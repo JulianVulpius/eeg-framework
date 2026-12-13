@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bildbewertung</title>
+<script type="application/json" id="eeg-addon">
+{
+  "name": "Bildbewertung",
+  "version": "1.0",
+  "description": "Zeigt die zugeordneten Bilder nacheinander; die Person bewertet jedes auf einer Skala (z. B. 1-9).",
+  "outputs": [
+    {"key": "mean_rating", "label": "Mittlere Bewertung", "type": "number"},
+    {"key": "images", "label": "Bewertete Bilder", "type": "integer"},
+    {"key": "ratings", "label": "Einzelbewertungen", "type": "json"}
+  ],
+  "settings": [
+    {"key": "question", "label": "Frage", "type": "text", "default": "Wie angenehm finden Sie dieses Bild?"},
+    {"key": "points", "label": "Anzahl Stufen", "type": "integer", "default": 9, "min": 3, "max": 11},
+    {"key": "left_label", "label": "Beschriftung links", "type": "text", "default": "sehr unangenehm"},
+    {"key": "right_label", "label": "Beschriftung rechts", "type": "text", "default": "sehr angenehm"},
+    {"key": "min_view_ms", "label": "Mindestzeit je Bild (ms)", "type": "integer", "default": 1000, "min": 0, "max": 30000},
+    {"key": "shuffle", "label": "Zufällige Reihenfolge", "type": "boolean", "default": true}
+  ],
+  "triggers": [
+    {"code": "10", "label": "Bild erscheint"},
+    {"code": "11", "label": "Bewertung abgegeben"}
+  ],
+  "height": 620
+}
+</script>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; background: #f5f6f8; color: #1d2330;
+         display: flex; align-items: center; justify-content: center; }
+  .screen { width: 100%; max-width: 820px; padding: 20px; text-align: center; box-sizing: border-box; }
+  h1 { font-size: 26px; margin: 0 0 12px; }
+  p { font-size: 20px; line-height: 1.5; margin: 0 0 18px; }
+  .picture { max-width: 100%; max-height: 340px; border-radius: 8px; background: #e2e8f0; }
+  .question { font-size: 20px; margin: 16px 0 10px; }
+  .points { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+  .points button { min-width: 48px; padding: 10px 0; font-size: 20px; border: 2px solid #2563eb; border-radius: 8px;
+                   background: #fff; color: #1d4ed8; cursor: pointer; }
+  .points button:hover { background: #dbeafe; }
+  .labels { display: flex; justify-content: space-between; max-width: 620px; margin: 6px auto 0; font-size: 16px; color: #475569; }
+  .start { font-size: 20px; padding: 12px 32px; border: 0; border-radius: 10px; background: #2563eb; color: #fff; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #1e3a8a; outline-offset: 3px; }
+  .progress { font-size: 16px; color: #64748b; margin-bottom: 8px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div id="intro" class="screen">
+    <h1>Bilder bewerten</h1>
+    <p>Sie sehen gleich nacheinander einige Bilder.<br>Bewerten Sie jedes Bild mit einem Klick auf eine Zahl.</p>
+    <button id="start" class="start" type="button">Start</button>
+  </div>
+  <div id="task" class="screen hidden">
+    <div id="progress" class="progress"></div>
+    <img id="picture" class="picture" alt="">
+    <div id="ask" class="hidden">
+      <div id="question" class="question"></div>
+      <div id="points" class="points"></div>
+      <div class="labels"><span id="left"></span><span id="right"></span></div>
+    </div>
+  </div>
+  <div id="done" class="screen hidden">
+    <h1>Danke!</h1>
+    <p id="summary"></p>
+    <p>Bitte unten auf „Weiter“ klicken.</p>
+  </div>
+<script>
+'use strict';
+var points = Number(eeg.settings.points) || 9;
+var minView = Number(eeg.settings.min_view_ms) || 0;
+var images = eeg.media.filter(function (file) { return file.type === 'image'; });
+var ratings = [];
+var index = -1;
+var shownAt = 0;
+
+document.getElementById('question').textContent = eeg.settings.question || 'Wie angenehm finden Sie dieses Bild?';
+document.getElementById('left').textContent = eeg.settings.left_label || '';
+document.getElementById('right').textContent = eeg.settings.right_label || '';
+
+if (eeg.settings.shuffle !== false) {
+  for (var i = images.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var swap = images[i]; images[i] = images[j]; images[j] = swap;
+  }
+}
+
+for (var point = 1; point <= points; point++) {
+  var button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = String(point);
+  button.addEventListener('click', rate.bind(null, point));
+  document.getElementById('points').appendChild(button);
+}
+
+function show(id) {
+  ['intro', 'task', 'done'].forEach(function (name) {
+    document.getElementById(name).classList.toggle('hidden', name !== id);
+  });
+}
+
+function nextImage() {
+  index += 1;
+  if (index >= images.length) {
+    finish();
+    return;
+  }
+  document.getElementById('ask').classList.add('hidden');
+  document.getElementById('progress').textContent = 'Bild ' + (index + 1) + ' von ' + images.length;
+  var picture = document.getElementById('picture');
+  picture.onload = function () {
+    shownAt = performance.now();
+    eeg.trigger('10', 'Bild erscheint: ' + images[index].name);
+    setTimeout(function () { document.getElementById('ask').classList.remove('hidden'); }, minView);
+  };
+  picture.src = images[index].url;
+}
+
+function rate(value) {
+  if (index < 0 || index >= images.length || document.getElementById('ask').classList.contains('hidden')) {
+    return;
+  }
+  eeg.trigger('11', 'Bewertung ' + value);
+  ratings.push({ image: images[index].name, rating: value, rt_ms: Math.round(performance.now() - shownAt) });
+  eeg.save({ ratings: ratings });
+  nextImage();
+}
+
+function finish() {
+  var sum = ratings.reduce(function (total, r) { return total + r.rating; }, 0);
+  var mean = ratings.length ? Math.round(sum / ratings.length * 100) / 100 : null;
+  document.getElementById('summary').textContent = ratings.length
+    ? ratings.length + ' Bilder bewertet.'
+    : 'Es sind keine Bilder zugeordnet (im Add-on unter „Medien“ Bilder auswählen).';
+  show('done');
+  eeg.complete({ mean_rating: mean, images: ratings.length, ratings: ratings });
+}
+
+document.getElementById('start').addEventListener('click', function () {
+  show('task');
+  nextImage();
+});
+</script>
+</body>
+</html>

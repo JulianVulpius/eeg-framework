@@ -1,0 +1,21 @@
+#!/bin/sh
+ROOT="$(git rev-parse --show-toplevel)" || exit 1
+PY="$ROOT/backend/venv/Scripts/python.exe"
+[ -x "$PY" ] || PY="$ROOT/backend/venv/bin/python"
+[ -x "$PY" ] || PY="$(command -v python3 || command -v python || command -v py)"
+if [ -z "$PY" ]; then
+  echo "pre-commit: Python nicht gefunden - Projektpruefungen uebersprungen (setup.bat ausfuehren)."
+  exit 0
+fi
+echo "pre-commit: Projektpruefungen laufen ..."
+output="$("$PY" "$ROOT/tools/project_checks.py" 2>&1)"
+status=$?
+if [ $status -ne 0 ]; then
+  printf '%s\n' "$output"
+  echo ""
+  echo "Commit abgebrochen: die Projektpruefungen sind rot (Meldungen oben). Beheben und erneut committen."
+  echo "Nur in Ausnahmefaellen ohne Pruefung: git commit --no-verify"
+else
+  echo "pre-commit: Projektpruefungen gruen."
+fi
+exit $status

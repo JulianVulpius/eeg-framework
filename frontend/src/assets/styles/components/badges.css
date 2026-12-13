@@ -1,0 +1,60 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  line-height: 1.5;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.badge-container { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+
+.badge-accent, .badge-info, .category-badge {
+  background: var(--accent-subtle); color: var(--accent-text); border-color: var(--accent-border);
+}
+.badge-success, .badge-yes, .success-badge, .badge-active {
+  background: var(--success-subtle); color: var(--success-text); border-color: var(--success-border);
+}
+.badge-warning, .warning-badge {
+  background: var(--warning-subtle); color: var(--warning-text); border-color: var(--warning-border);
+}
+.badge-danger, .badge-no, .danger-badge {
+  background: var(--danger-subtle); color: var(--danger-text); border-color: var(--danger-border);
+}
+.badge-neutral, .secondary-badge, .default-badge, .badge-idle, .location-badge {
+  background: var(--surface-3); color: var(--text-2); border-color: var(--border);
+}
+.badge-active::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--success); animation: pulse 2s infinite;
+}
+
+.status-block {
+  display: flex; align-items: center; justify-content: center; gap: var(--space-2);
+  padding: 10px var(--space-3);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  text-align: center;
+}
+.status-block::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.status-block.is-accent { background: var(--accent-subtle); color: var(--accent-text); border-color: var(--accent-border); }
+.status-block.is-success { background: var(--success-subtle); color: var(--success-text); border-color: var(--success-border); }
+.status-block.is-warning { background: var(--warning-subtle); color: var(--warning-text); border-color: var(--warning-border); }
+.status-block.is-danger { background: var(--danger-subtle); color: var(--danger-text); border-color: var(--danger-border); }
+.status-block.is-violet { background: color-mix(in srgb, var(--violet) 12%, transparent); color: var(--violet-text); border-color: color-mix(in srgb, var(--violet) 35%, transparent); }
+.status-block.is-live::before { animation: pulse 1.5s infinite; }
+
+@keyframes pulse {
+  0% { opacity: 1; }
+  50% { opacity: 0.4; }
+  100% { opacity: 1; }
+}

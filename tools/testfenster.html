@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico">
+<title>EEG Framework – Tests</title>
+<style>
+  :root {
+    --bg: #f4f6f9; --surface: #ffffff; --border: #e2e8f0; --border-strong: #cbd5e1;
+    --text: #0f172a; --text-muted: #55647a; --accent: #2563eb; --accent-hover: #1d4ed8; --accent-subtle: #eff6ff;
+    --accent-border: #bfdbfe; --on-accent: #ffffff;
+    --ok: #15803d; --ok-bg: #f0fdf4; --ok-border: #bbf7d0;
+    --bad: #b91c1c; --bad-bg: #fef2f2; --bad-border: #fecaca;
+    --warn: #b45309; --warn-bg: #fffbeb; --warn-border: #fde68a;
+    --idle: #55647a; --idle-bg: #f1f5f9; --idle-border: #cbd5e1;
+    --terminal-bg: #0f172a; --terminal-text: #e2e8f0;
+    --focus: 0 0 0 3px rgba(37, 99, 235, 0.35);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1220; --surface: #111a2c; --border: #24314a; --border-strong: #35476a;
+      --text: #e6ecf5; --text-muted: #9fb0c8; --accent: #5b8def; --accent-hover: #7aa3f5; --accent-subtle: #16233d;
+      --accent-border: #2c4577; --on-accent: #0b1220;
+      --ok: #4ade80; --ok-bg: #0f2a1c; --ok-border: #1f5a37;
+      --bad: #f87171; --bad-bg: #331517; --bad-border: #6b2428;
+      --warn: #fbbf24; --warn-bg: #33270d; --warn-border: #6b521a;
+      --idle: #9fb0c8; --idle-bg: #18233a; --idle-border: #35476a;
+      --terminal-bg: #060b15; --terminal-text: #dbe4f0;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; }
+  header.top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 18px 24px;
+               background: var(--surface); border-bottom: 1px solid var(--border); }
+  header.top h1 { font-size: 20px; margin: 0; font-weight: 600; }
+  main { max-width: 1040px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; }
+  h2 { font-size: 17px; margin: 0 0 12px; font-weight: 600; }
+  h3 { font-size: 13px; margin: 16px 0 8px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;
+       letter-spacing: 0.04em; }
+  .hint { color: var(--text-muted); margin: 0 0 4px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 4px; }
+  .suites { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+  label.suite { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 10px 12px; cursor: pointer;
+                border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); }
+  label.suite:hover { border-color: var(--accent); }
+  label.suite.checked { border-color: var(--accent); background: var(--accent-subtle); }
+  label.suite.off { cursor: default; opacity: 0.6; }
+  label.suite input { width: 18px; height: 18px; margin: 3px 0 0; grid-row: span 2; accent-color: var(--accent); }
+  .suite-title { font-weight: 600; }
+  .suite-title small { font-weight: 400; color: var(--text-muted); margin-left: 6px; }
+  .suite-text { color: var(--text-muted); font-size: 13.5px; grid-column: 2; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+  button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--border-strong);
+           background: var(--surface); color: var(--text); cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  button:disabled { opacity: 0.55; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600;
+                   padding: 10px 18px; }
+  button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover);
+                                        color: var(--on-accent); }
+  button.danger { border-color: var(--bad-border); color: var(--bad); }
+  button.link { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; }
+  :focus-visible { outline: none; box-shadow: var(--focus); }
+  .chip { display: inline-block; min-width: 118px; text-align: center; padding: 1px 8px; border-radius: 999px;
+          font-size: 12px; font-weight: 700; letter-spacing: 0.03em; border: 1px solid var(--idle-border);
+          background: var(--idle-bg); color: var(--idle); white-space: nowrap; }
+  .chip.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); }
+  .chip.fehler { background: var(--bad-bg); border-color: var(--bad-border); color: var(--bad); }
+  .chip.uebersprungen, .chip.hinweis { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn); }
+  .chip.laeuft { background: var(--accent-subtle); border-color: var(--accent-border); color: var(--accent); }
+  .pill { margin-left: auto; }
+  .verdict { padding: 12px 14px; border-radius: 8px; border: 1px solid var(--idle-border); background: var(--idle-bg);
+             font-weight: 600; margin-bottom: 14px; }
+  .verdict.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); }
+  .verdict.fehler { background: var(--bad-bg); border-color: var(--bad-border); color: var(--bad); }
+  .verdict.uebersprungen { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn); }
+  .verdict.laeuft { background: var(--accent-subtle); border-color: var(--accent-border); color: var(--accent); }
+  .verdict small { display: block; font-weight: 400; color: var(--text); margin-top: 2px; }
+  .result { border-top: 1px solid var(--border); padding: 10px 0; }
+  .result:first-child { border-top: 0; padding-top: 0; }
+  .result-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font-weight: 600; }
+  .result-head .time { color: var(--text-muted); font-weight: 400; margin-left: auto; }
+  ol.steps { list-style: none; margin: 8px 0 0 18px; padding: 0; display: grid; gap: 4px; }
+  ol.steps li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: baseline; }
+  ol.steps .time { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  ol.steps .why { grid-column: 2 / 4; color: var(--text-muted); font-size: 13.5px; }
+  summary { cursor: pointer; font-weight: 600; }
+  pre { margin: 12px 0 0; padding: 12px; max-height: 360px; overflow: auto; border-radius: 8px;
+        background: var(--terminal-bg); color: var(--terminal-text); white-space: pre-wrap; word-break: break-word;
+        font: 12.5px/1.45 'Cascadia Mono', Consolas, monospace; }
+  .banner { padding: 12px 14px; border-radius: 8px; background: var(--bad-bg); border: 1px solid var(--bad-border);
+            color: var(--bad); font-weight: 600; }
+  .foot { color: var(--text-muted); font-size: 13.5px; margin: 0; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 data-t="title"></h1>
+  <span id="pill" class="chip pill" role="status" aria-live="polite"></span>
+</header>
+<main>
+  <div id="lost" class="banner" role="alert" hidden data-t="lost"></div>
+
+  <section class="card" aria-labelledby="choose-title">
+    <h2 id="choose-title" data-t="choose"></h2>
+    <p class="hint" data-t="choose_hint"></p>
+    <div class="presets" role="group">
+      <span class="hint" data-t="presets"></span>
+      <button type="button" data-preset="schnell" data-t="preset_quick"></button>
+      <button type="button" data-preset="alles" data-t="preset_all"></button>
+      <button type="button" data-preset="alles,selbsttest" data-t="preset_all_self"></button>
+      <button type="button" data-preset="" data-t="preset_none"></button>
+    </div>
+    <div id="groups"></div>
+    <div class="actions">
+      <button type="button" id="start" class="primary" data-t="start"></button>
+      <button type="button" id="cancel" class="danger" hidden data-t="cancel"></button>
+      <span id="chosen" class="hint" aria-live="polite"></span>
+    </div>
+  </section>
+
+  <section class="card" id="result-card" aria-labelledby="result-title" hidden>
+    <h2 id="result-title" data-t="result"></h2>
+    <div id="verdict" class="verdict" role="status" aria-live="polite"></div>
+    <div id="results"></div>
+    <div class="actions">
+      <button type="button" id="open-run" data-t="open_run"></button>
+      <button type="button" id="open-all" data-t="open_all"></button>
+    </div>
+  </section>
+
+  <section class="card" id="output-card" hidden>
+    <details id="output-details">
+      <summary data-t="output"></summary>
+      <pre id="output" tabindex="0"></pre>
+    </details>
+  </section>
+
+  <p class="foot"><span data-t="foot_before"></span>
+    <button type="button" id="quit" class="link" data-t="quit"></button><span data-t="foot_after"></span>
+    <code>docs\TESTS.md</code>.</p>
+</main>
+
+<script>
+(function () {
+  'use strict'
+  const KEY = '__KEY__'
+  const LANG = '__LANG__' === 'en' ? 'en' : 'de'
+  const GROUPS = __SUITES__
+  const TEXTS = {
+    de: {
+      title: 'EEG Framework – Tests', ready: 'Bereit', running_pill: 'Tests laufen …', done: 'Fertig', ended: 'Beendet',
+      lost: 'Die Testseite antwortet nicht mehr – sie wurde beendet. Neu öffnen: in der App im Testzentrum (Verwaltung) „Testseite öffnen“ oder tools\\testen.bat.',
+      choose: '1. Was soll geprüft werden?',
+      choose_hint: 'Ankreuzen, was laufen soll. Nach einer kleinen Änderung genügt der Schnelltest; vor einem Update im Labor „Alles“. Die App darf dabei laufen – nur die Startprobe braucht sie beendet.',
+      presets: 'Schnellwahl:', presets_label: 'Schnellwahl', preset_quick: 'Nur Schnelltest', preset_all: 'Alles',
+      preset_all_self: 'Alles + Selbsttest', preset_none: 'Nichts', start: 'Ausgewählte Tests starten', cancel: 'Abbrechen',
+      result: '2. Ergebnis', open_run: 'Protokolle dieses Laufs öffnen', open_all: 'Ordner aller Ergebnisse öffnen',
+      output: 'Ausgabe der Tests (läuft mit)', output_label: 'Ausgabe der Tests',
+      foot_before: 'Wenn Sie fertig sind:', quit: 'Testseite beenden',
+      foot_after: ' oder dieses Fenster schließen. Was jeder Test prüft und was zu tun ist, wenn einer rot wird:',
+      labels: { ok: 'OK', fehler: 'FEHLER', uebersprungen: 'ÜBERSPRUNGEN', hinweis: 'HINWEIS', laeuft: 'läuft …',
+                abgebrochen: 'ABGEBROCHEN', wartet: 'wartet' },
+      covered: 'In „Alles“ enthalten', nothing: 'Noch nichts ausgewählt.',
+      chosen: (n, names) => n + (n === 1 ? ' Test ausgewählt: ' : ' Tests ausgewählt: ') + names,
+      all_fine: 'Alles in Ordnung.', cancelling: 'Wird abgebrochen …', running: 'Läuft: ',
+      step: (step) => 'Schritt ' + step.number + ' von ' + step.of + ': ' + step.title,
+      wait: 'Bitte warten – die ersten Zeilen kommen gleich.', cancelled: 'Abgebrochen.', cancelled_more: 'Was bis dahin lief, steht unten.',
+      failed: (bad, all) => bad + ' von ' + all + (all === 1 ? ' Test' : ' Tests') + (bad === 1 ? ' ist' : ' sind') + ' fehlgeschlagen.',
+      failed_more: 'Nichts ignorieren: ein roter Test heißt, dass etwas nicht mehr so funktioniert wie geprüft. Was tun? docs\\TESTS.md, Abschnitt „Wenn ein Test rot ist“.',
+      skipped: 'Keine Fehler, aber nicht alles konnte laufen.',
+      skipped_more: 'Bei den gelben Zeilen steht, was fehlt. Meist hilft setup.bat im Projektordner.',
+      running_title: 'Läuft – ', start_failed: 'Konnte nicht starten: ',
+      folder_failed: 'Der Ordner ließ sich nicht öffnen – er liegt im Projektordner unter test-results.',
+      quit_done: 'Die Testseite ist beendet. Sie können dieses Fenster schließen.'
+    },
+    en: {
+      title: 'EEG Framework – Tests', ready: 'Ready', running_pill: 'Tests running …', done: 'Done', ended: 'Ended',
+      lost: 'The test page does not answer any more – it was closed. Open it again: in the app in the test centre (administration) "Open test page", or tools\\testen.bat.',
+      choose: '1. What should be checked?',
+      choose_hint: 'Tick what should run. After a small change the quick test is enough; before an update in the lab "All". The app may keep running – only the start probe needs it closed.',
+      presets: 'Quick choice:', presets_label: 'Quick choice', preset_quick: 'Quick test only', preset_all: 'All',
+      preset_all_self: 'All + self-test', preset_none: 'Nothing', start: 'Start the chosen tests', cancel: 'Cancel',
+      result: '2. Result', open_run: 'Open the logs of this run', open_all: 'Open the folder of all results',
+      output: 'Output of the tests (live)', output_label: 'Output of the tests',
+      foot_before: 'When you are done:', quit: 'end the test page',
+      foot_after: ' or close this window. What every test checks and what to do when one turns red:',
+      labels: { ok: 'OK', fehler: 'FAILED', uebersprungen: 'SKIPPED', hinweis: 'NOTE', laeuft: 'running …',
+                abgebrochen: 'CANCELLED', wartet: 'waiting' },
+      covered: 'Part of "All"', nothing: 'Nothing chosen yet.',
+      chosen: (n, names) => n + (n === 1 ? ' test chosen: ' : ' tests chosen: ') + names,
+      all_fine: 'Everything is fine.', cancelling: 'Cancelling …', running: 'Running: ',
+      step: (step) => 'Step ' + step.number + ' of ' + step.of + ': ' + step.title,
+      wait: 'Please wait – the first lines come in a moment.', cancelled: 'Cancelled.', cancelled_more: 'What ran until then is shown below.',
+      failed: (bad, all) => bad + ' of ' + all + (all === 1 ? ' test' : ' tests') + ' failed.',
+      failed_more: 'Ignore nothing: a red test means something no longer works as checked. What to do? docs\\TESTS.md, section "Wenn ein Test rot ist".',
+      skipped: 'No errors, but not everything could run.',
+      skipped_more: 'The yellow lines say what is missing. Usually setup.bat in the project folder helps.',
+      running_title: 'Running – ', start_failed: 'Could not start: ',
+      folder_failed: 'The folder could not be opened – it is in the project folder under test-results.',
+      quit_done: 'The test page has ended. You can close this window.'
+    }
+  }
+  const T = TEXTS[LANG]
+  const LABEL = T.labels
+  const SUITES = {}
+  GROUPS.forEach(group => group.suites.forEach(suite => { SUITES[suite.key] = suite }))
+  const $ = (id) => document.getElementById(id)
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag)
+    if (className) node.className = className
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  let nextLine = 0
+  let running = false
+  let lost = false
+  let timer = null
+
+  document.documentElement.lang = LANG
+  document.title = T.title
+  document.querySelectorAll('[data-t]').forEach(node => { node.textContent = T[node.dataset.t] })
+  document.querySelector('.presets').setAttribute('aria-label', T.presets_label)
+  $('output').setAttribute('aria-label', T.output_label)
+  $('pill').textContent = T.ready
+
+  async function call(path, body) {
+    const options = { headers: { 'X-EEG-Key': KEY }, cache: 'no-store' }
+    if (body !== undefined) {
+      options.method = 'POST'
+      options.headers['Content-Type'] = 'application/json'
+      options.body = JSON.stringify(body)
+    }
+    const response = await fetch(path, options)
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status))
+    return data
+  }
+
+  function buildSuites() {
+    const groups = $('groups')
+    GROUPS.forEach(group => {
+      groups.appendChild(el('h3', '', group.title))
+      const grid = el('div', 'suites')
+      group.suites.forEach(suite => {
+        const label = el('label', 'suite')
+        const box = el('input')
+        box.type = 'checkbox'
+        box.value = suite.key
+        box.id = 'suite-' + suite.key
+        box.addEventListener('change', () => { refreshChoice(); remember() })
+        const title = el('span', 'suite-title', suite.title)
+        if (suite.duration) title.appendChild(el('small', '', suite.duration))
+        label.append(box, title, el('span', 'suite-text', suite.description))
+        grid.appendChild(label)
+      })
+      groups.appendChild(grid)
+    })
+  }
+  const boxes = () => Array.from(document.querySelectorAll('#groups input[type=checkbox]'))
+  const chosen = () => boxes().filter(box => box.checked && !box.disabled).map(box => box.value)
+
+  function refreshChoice() {
+    const covered = new Set()
+    boxes().forEach(box => { if (box.checked) (SUITES[box.value].covers || []).forEach(key => covered.add(key)) })
+    boxes().forEach(box => {
+      const isCovered = covered.has(box.value)
+      if (isCovered) box.checked = false
+      box.disabled = isCovered || running
+      const label = box.closest('label')
+      label.classList.toggle('checked', box.checked)
+      label.classList.toggle('off', box.disabled)
+      label.title = isCovered ? T.covered : ''
+    })
+    const keys = chosen()
+    $('start').disabled = running || lost || keys.length === 0
+    $('chosen').textContent = running ? '' : (keys.length === 0 ? T.nothing
+      : T.chosen(keys.length, keys.map(key => SUITES[key].title).join(', ')))
+    document.querySelectorAll('.presets button').forEach(button => { button.disabled = running })
+  }
+  function remember() {
+    try { localStorage.setItem('eeg-tests', JSON.stringify(boxes().filter(box => box.checked).map(box => box.value))) } catch (error) {}
+  }
+  function recall() {
+    let keys = ['schnell']
+    try { keys = JSON.parse(localStorage.getItem('eeg-tests')) || keys } catch (error) {}
+    boxes().forEach(box => { box.checked = Array.isArray(keys) && keys.includes(box.value) })
+  }
+
+  const chip = (status) => el('span', 'chip ' + status, LABEL[status] || status)
+  const seconds = (value) => value >= 60 ? Math.floor(value / 60) + ' min ' + (value % 60) + ' s' : value + ' s'
+
+  function showResults(state) {
+    const box = $('results')
+    box.replaceChildren()
+    const started = new Set(state.results.map(result => result.key))
+    const rows = state.results.concat(state.running ? state.queue.filter(key => !started.has(key)).map(key =>
+      ({ key, title: (SUITES[key] || { title: key }).title, status: 'wartet', steps: [], seconds: 0 })) : [])
+    rows.forEach(result => {
+      const block = el('div', 'result')
+      const head = el('div', 'result-head')
+      head.append(chip(result.status), el('span', '', (SUITES[result.key] || result).title))
+      if (result.seconds) head.appendChild(el('span', 'time', seconds(result.seconds)))
+      block.appendChild(head)
+      if (result.steps.length) {
+        const list = el('ol', 'steps')
+        result.steps.forEach(step => {
+          const item = el('li')
+          item.append(chip(step.status), el('span', '', step.title), el('span', 'time', step.seconds ? seconds(step.seconds) : ''))
+          if (step.why) item.appendChild(el('span', 'why', step.why))
+          list.appendChild(item)
+        })
+        block.appendChild(list)
+      }
+      box.appendChild(block)
+    })
+  }
+
+  function showVerdict(state) {
+    const verdict = $('verdict')
+    const pill = $('pill')
+    const count = (status) => state.results.filter(result => result.status === status).length
+    let kind = 'ok'
+    let text = T.all_fine
+    let more = ''
+    if (state.running) {
+      const now = state.results[state.results.length - 1]
+      const step = now && now.steps.length ? now.steps[now.steps.length - 1] : null
+      kind = 'laeuft'
+      text = state.cancelled ? T.cancelling : T.running + (now ? (SUITES[now.key] || now).title : '…')
+      more = step ? T.step(step) : T.wait
+    } else if (count('abgebrochen')) {
+      kind = 'abgebrochen'
+      text = T.cancelled
+      more = T.cancelled_more
+    } else if (count('fehler')) {
+      kind = 'fehler'
+      text = T.failed(count('fehler'), state.results.length)
+      more = T.failed_more
+    } else if (count('uebersprungen')) {
+      kind = 'uebersprungen'
+      text = T.skipped
+      more = T.skipped_more
+    }
+    verdict.className = 'verdict ' + kind
+    verdict.replaceChildren(document.createTextNode(text))
+    if (more) verdict.appendChild(el('small', '', more))
+    pill.className = 'chip pill ' + (state.running ? 'laeuft' : state.results.length ? kind : '')
+    pill.textContent = state.running ? T.running_pill : state.results.length ? (LABEL[kind] || T.done) : T.ready
+    document.title = (state.running ? T.running_title : '') + T.title
+  }
+
+  function showLines(state) {
+    if (!state.lines.length) return
+    const output = $('output')
+    const atEnd = output.scrollHeight - output.scrollTop - output.clientHeight < 40
+    output.appendChild(document.createTextNode(state.lines.join('\n') + '\n'))
+    if (atEnd) output.scrollTop = output.scrollHeight
+  }
+
+  function show(state) {
+    const wasRunning = running
+    running = state.running
+    nextLine = state.next
+    const any = state.running || state.results.length > 0
+    $('result-card').hidden = !any
+    $('output-card').hidden = !any
+    $('cancel').hidden = !state.running
+    $('cancel').disabled = state.cancelled
+    $('open-run').disabled = !state.results.some(result => result.run_dir)
+    if (any) { showResults(state); showVerdict(state) }
+    showLines(state)
+    if (wasRunning !== running) refreshChoice()
+  }
+
+  async function poll() {
+    clearTimeout(timer)
+    try {
+      show(await call('/api/state?since=' + nextLine))
+      if (lost) { lost = false; $('lost').hidden = true; refreshChoice() }
+    } catch (error) {
+      if (!lost) { lost = true; running = false; $('lost').hidden = false; $('cancel').hidden = true; refreshChoice() }
+    }
+    timer = setTimeout(poll, running ? 1000 : 4000)
+  }
+
+  $('start').addEventListener('click', async () => {
+    const keys = chosen()
+    if (!keys.length) return
+    $('start').disabled = true
+    $('output').replaceChildren()
+    nextLine = 0
+    try {
+      await call('/api/run', { suites: keys })
+      $('output-details').open = true
+    } catch (error) {
+      $('chosen').textContent = T.start_failed + error.message
+    }
+    poll()
+  })
+  $('cancel').addEventListener('click', async () => {
+    $('cancel').disabled = true
+    try { await call('/api/cancel', {}) } catch (error) {}
+    poll()
+  })
+  const openFolder = (what) => async () => {
+    try {
+      const answer = await call('/api/open', { what })
+      if (!answer.opened) $('chosen').textContent = T.folder_failed
+    } catch (error) {}
+  }
+  $('open-run').addEventListener('click', openFolder('run'))
+  $('open-all').addEventListener('click', openFolder('all'))
+  $('quit').addEventListener('click', async () => {
+    clearTimeout(timer)
+    try { await call('/api/quit', {}) } catch (error) {}
+    document.querySelector('main').replaceChildren(el('div', 'card', T.quit_done))
+    $('pill').textContent = T.ended
+    $('pill').className = 'chip pill'
+  })
+  document.querySelectorAll('.presets button').forEach(button => button.addEventListener('click', () => {
+    const keys = button.dataset.preset ? button.dataset.preset.split(',') : []
+    boxes().forEach(box => { box.checked = keys.includes(box.value) })
+    refreshChoice()
+    remember()
+  }))
+
+  buildSuites()
+  recall()
+  refreshChoice()
+  poll()
+})()
+</script>
+</body>
+</html>

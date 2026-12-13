@@ -1,0 +1,119 @@
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import validate_email
+from django.db import transaction
+from django.shortcuts import get_object_or_404
+from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.response import Response
+
+from eeg_api.models.subject import SubjectProfile, SubjectProfileInfo
+from eeg_api.password_policy import username_problems
+from eeg_api.permissions import is_admin, user_can
+from eeg_api.query_params import body_id, body_text, filter_by_ids
+from eeg_api.serializers.subject import (
+    SubjectProfileSerializer,
+    SubjectProfileInfoSerializer
+)
+from eeg_api.services.accounts import generate_password, get_profile
+from eeg_api.services.audit_log import log_action
+from eeg_api.services.notifications import entry_summary, notify
+from eeg_api.views.base import AtomicModelViewSet
+
+User = get_user_model()
+
+
+def _denied(message):
+    exc = PermissionDenied(message)
+    exc.error_code = 'PERMISSION_DENIED'
+    return exc
+
+
+class SubjectProfileViewSet(AtomicModelViewSet):
+    queryset = SubjectProfile.objects.all().select_related('user').order_by('id')
+
+    def get_queryset(self):
+        from eeg_api.permissions import visible_subjects
+        return visible_subjects(super().get_queryset(), self.request.user)
+    serializer_class = SubjectProfileSerializer
+
+    def _require_user_management(self):
+        if not user_can(self.request.user, 'users', 'edit'):
+            raise _denied('Linking login accounts needs the right "users: edit".')
+
+    @action(detail=True, methods=['post'], url_path='account')
+    def account(self, request, pk=None):
+        subject = self.get_object()
+        self._require_user_management()
+        if subject.user_id:
+            raise ValidationError({'detail': 'This subject already has an account.'})
+        mode = request.data.get('mode') or 'new'
+        email = body_text(request.data, 'email').strip()
+        if email:
+            try:
+                validate_email(email)
+            except DjangoValidationError:
+                raise ValidationError({'email': ['Enter a valid e-mail address.']})
+        password = None
+        with transaction.atomic():
+            if mode == 'link':
+                user = get_object_or_404(User, pk=body_id(request.data, 'user', required=True))
+                if SubjectProfile.objects.filter(user=user).exists():
+                    raise ValidationError({'user': ['This account is already linked to another subject.']})
+                if is_admin(user):
+                    raise ValidationError({'user': ['An administrator account cannot be a subject account.']})
+                action_name = 'subject_account_linked'
+            elif mode == 'new':
+                username = (body_text(request.data, 'username') or subject.identifier).strip()
+                if not username:
+                    raise ValidationError({'username': ['Required.']})
+                if User.objects.filter(username__iexact=username).exists():
+                    raise ValidationError({'username': ['This user name is already taken.']})
+                if username_problems(username):
+                    raise ValidationError({'username': username_problems(username)})
+                password = generate_password()
+                user = User.objects.create_user(username=username, password=password)
+                profile = get_profile(user)
+                profile.must_change_password = True
+                profile.save(update_fields=['must_change_password'])
+                action_name = 'subject_account_created'
+            else:
+                raise ValidationError({'mode': ["Expected 'new' or 'link'."]})
+            if email:
+                user.email = email[:254]
+                user.save(update_fields=['email'])
+            subject.user = user
+            subject.save(update_fields=['user', 'changed_by', 'changed_at'])
+        log_action(request, action_name, target=subject, details={'account': user.username})
+        data = {'subject': self.get_serializer(subject).data}
+        if password:
+            data['initial_password'] = password
+        if str(request.data.get('notify', '')).lower() in ('1', 'true', 'yes'):
+            data['mail'] = entry_summary(notify(user, 'account_created', {'is_subject': True}, request=request))
+        return Response(data)
+
+    @action(detail=True, methods=['post'], url_path='account/unlink')
+    def account_unlink(self, request, pk=None):
+        subject = self.get_object()
+        self._require_user_management()
+        user = subject.user
+        if user is None:
+            raise ValidationError({'detail': 'This subject has no account.'})
+        deactivate = str(request.data.get('deactivate', '')).lower() in ('1', 'true', 'yes')
+        with transaction.atomic():
+            subject.user = None
+            subject.save(update_fields=['user', 'changed_by', 'changed_at'])
+            if deactivate and user.pk != request.user.pk:
+                user.is_active = False
+                user.save(update_fields=['is_active'])
+        log_action(request, 'subject_account_unlinked', target=subject,
+                   details={'account': user.username, 'deactivated': deactivate})
+        return Response({'subject': self.get_serializer(subject).data})
+
+
+class SubjectProfileInfoViewSet(AtomicModelViewSet):
+    serializer_class = SubjectProfileInfoSerializer
+
+    def get_queryset(self):
+        queryset = SubjectProfileInfo.objects.all().order_by('created_at')
+        return filter_by_ids(queryset, self.request.query_params, {'subject': 'subject_id'})

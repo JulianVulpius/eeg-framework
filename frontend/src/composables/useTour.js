@@ -1,0 +1,251 @@
+import { computed, reactive, ref } from 'vue'
+import api from '@/services/api'
+import { useAuth } from '@/composables/useAuth'
+import {
+  ADMIN_PATH, TOURS, availableTours, nextInPath, pageTour, pathProgress, recommendedTour, routeMatches, shouldAdvance, stepRoute, targetSelector,
+  waitDone
+} from '@/utils/tours'
+
+let saveChain = Promise.resolve()
+const state = reactive({
+  tour: null,
+  index: 0,
+  status: 'idle',
+  target: null,
+  missing: false,
+  practice: null,
+  practiceLoaded: false,
+  satisfied: false,
+  busy: false,
+  refresh: 0
+})
+const menuOpen = ref(false)
+const welcomeOpen = ref(false)
+const hintNow = ref(false)
+let router = null
+let watcher = null
+let runId = 0
+
+const FIND_TIMEOUT_MS = 5000
+const POLL_MS = 250
+
+const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
+
+function stopWatching () {
+  if (watcher) {
+    clearInterval(watcher)
+    watcher = null
+  }
+}
+
+async function findTarget (step, id) {
+  const selector = targetSelector(step.target)
+  if (!selector) return null
+  const until = Date.now() + FIND_TIMEOUT_MS
+  while (Date.now() < until) {
+    if (id !== runId) return null
+    const element = document.querySelector(selector)
+    if (element && element.getClientRects().length) return element
+    await sleep(POLL_MS)
+  }
+  return null
+}
+
+export function useTour () {
+  const auth = useAuth()
+  const tours = computed(() => availableTours(auth, TOURS))
+  const done = computed(() => auth.user.value?.tutorial?.done || [])
+  const step = computed(() => (state.tour ? state.tour.steps[state.index] : null))
+  const active = computed(() => Boolean(state.tour))
+  const ctx = () => ({ practice: state.practice })
+
+  const setRouter = (value) => { router = value }
+
+  const saveState = (payload) => {
+    saveChain = saveChain.then(async () => {
+      try {
+        const res = await api.patch('tutorial/', payload, { hideToast: true })
+        if (auth.user.value) auth.user.value.tutorial = { ...auth.user.value.tutorial, ...res.data.tutorial }
+        state.practice = res.data.practice
+        state.practiceLoaded = true
+      } catch {
+      }
+    })
+    return saveChain
+  }
+
+  const loadState = async () => {
+    try {
+      const res = await api.get('tutorial/', { hideToast: true })
+      state.practice = res.data.practice
+      return res.data
+    } catch {
+      return null
+    } finally {
+      state.practiceLoaded = true
+    }
+  }
+
+  const createPractice = async () => {
+    state.busy = true
+    try {
+      const res = await api.post('tutorial/practice/')
+      state.practice = res.data.practice
+      state.practiceLoaded = true
+      if (auth.user.value) auth.user.value.tutorial = { ...auth.user.value.tutorial, has_practice: true }
+      return state.practice
+    } finally {
+      state.busy = false
+    }
+  }
+
+  const deletePractice = async () => {
+    state.busy = true
+    try {
+      const res = await api.delete('tutorial/practice/')
+      state.practice = null
+      state.practiceLoaded = true
+      if (auth.user.value) auth.user.value.tutorial = { ...auth.user.value.tutorial, has_practice: false }
+      return res.data.kept || []
+    } finally {
+      state.busy = false
+    }
+  }
+
+  const showStep = async () => {
+    stopWatching()
+    const id = ++runId
+    const current = step.value
+    if (!current) return
+    state.status = 'moving'
+    state.target = null
+    state.missing = false
+    state.satisfied = false
+    const wanted = stepRoute(current, ctx())
+    if (wanted && router && !routeMatches(router.currentRoute.value.path, router.currentRoute.value.query, wanted)) {
+      try { await router.push(wanted) } catch {}
+    }
+    const element = current.target ? await findTarget(current, id) : null
+    if (id !== runId) return
+    if (current.target && !element && current.optional) {
+      next()
+      return
+    }
+    state.target = element
+    state.missing = Boolean(current.target && !element)
+    if (element) element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' })
+    state.status = 'showing'
+    if (current.waitFor) {
+      const check = () => waitDone(current.waitFor, document, router ? router.currentRoute.value.path : '')
+      state.satisfied = check()
+      watcher = setInterval(() => {
+        if (id !== runId) return stopWatching()
+        const now = check()
+        if (shouldAdvance(state.satisfied, now)) {
+          stopWatching()
+          next()
+          return
+        }
+        state.satisfied = now
+      }, POLL_MS)
+    }
+  }
+
+  const start = async (tourId) => {
+    const tour = TOURS.find(t => t.id === tourId)
+    if (!tour) return
+    menuOpen.value = false
+    welcomeOpen.value = false
+    if (tour.practice && !state.practice) {
+      await loadState()
+      try {
+        if (!state.practice) {
+          await createPractice()
+          state.refresh++
+        }
+      } catch {
+        return
+      }
+    }
+    state.tour = tour
+    state.index = 0
+    await showStep()
+  }
+
+  const finish = async (completed = true) => {
+    const tour = state.tour
+    stopWatching()
+    runId++
+    state.tour = null
+    state.index = 0
+    state.status = 'idle'
+    state.target = null
+    hintNow.value = true
+    if (tour && completed) await saveState({ done: [tour.id] })
+  }
+
+  function next () {
+    if (!state.tour) return
+    if (state.index >= state.tour.steps.length - 1) {
+      finish(true)
+      return
+    }
+    state.index++
+    showStep()
+  }
+
+  const back = () => {
+    if (!state.tour || state.index === 0) return
+    state.index--
+    showStep()
+  }
+
+  const dismissWelcome = (forever = false) => {
+    welcomeOpen.value = false
+    hintNow.value = true
+    if (auth.user.value) auth.user.value.tutorial = { ...auth.user.value.tutorial, welcome_seen: true }
+    saveState({ welcome_seen: true, ...(forever ? { dismissed: true } : {}) })
+  }
+
+  const nextAfter = (id) => nextInPath(tours.value, done.value, id)
+  const progress = computed(() => pathProgress(tours.value, done.value))
+  const adminProgress = computed(() => pathProgress(tours.value, done.value, ADMIN_PATH))
+  const forPage = (path) => pageTour(tours.value, path)
+  const finishAndStart = async (id) => {
+    await finish(true)
+    await start(id)
+  }
+  const showHelpCallout = computed(() => hintNow.value && showHelpHint.value)
+  const hideHelpCallout = () => { hintNow.value = false }
+  const showHelpHint = computed(() => {
+    const tutorial = auth.user.value?.tutorial
+    if (!tutorial || tutorial.help_hint_seen || auth.kioskSession.value || state.tour || welcomeOpen.value) return false
+    return Boolean(tutorial.welcome_seen || tutorial.dismissed || (tutorial.done || []).length)
+  })
+  const helpHintSeen = () => {
+    if (auth.user.value?.tutorial?.help_hint_seen) return
+    if (auth.user.value) auth.user.value.tutorial = { ...auth.user.value.tutorial, help_hint_seen: true }
+    saveState({ help_hint_seen: true })
+  }
+
+  const maybeWelcome = () => {
+    const tutorial = auth.user.value?.tutorial
+    if (!tutorial || tutorial.welcome_seen || tutorial.dismissed || auth.kioskSession.value || state.tour) return
+    if (!tours.value.length) return
+    welcomeOpen.value = true
+  }
+
+  const resetProgress = () => saveState({ reset: true, done: [], welcome_seen: false, dismissed: false })
+
+  return {
+    state, menuOpen, welcomeOpen, tours, done, step, active,
+    setRouter, start, next, back, finish, loadState, createPractice, deletePractice, dismissWelcome,
+    maybeWelcome, resetProgress,
+    suggested: computed(() => recommendedTour(tours.value, done.value)),
+    suggestedAdmin: computed(() => recommendedTour(tours.value, done.value, ADMIN_PATH)),
+    nextAfter, progress, adminProgress, forPage, finishAndStart, showHelpHint, showHelpCallout, hideHelpCallout,
+    helpHintSeen,
+    practice: computed(() => state.practice),
+    practiceLoaded: computed(() => state.practiceLoaded)
+  }
+}

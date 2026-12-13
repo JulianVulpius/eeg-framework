@@ -1,0 +1,41 @@
+from rest_framework import serializers
+from eeg_api.models import Recording
+from eeg_api.services.snapshots import snapshot_component
+
+
+class RecordingSerializer(serializers.ModelSerializer):
+    file_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Recording
+        fields = [
+            'id', 'session', 'component', 'slot_label', 'recording_type', 'category',
+            'device_instance', 'trigger_group', 'file', 'file_name', 'description', 'created_at', 'metadata',
+        ]
+        read_only_fields = ['slot_label', 'created_at', 'metadata']
+
+    def get_file_name(self, obj):
+        return obj.file.name.rsplit('/', 1)[-1] if obj.file and obj.file.name else ''
+
+    def validate(self, attrs):
+        session = attrs.get('session', getattr(self.instance, 'session', None))
+        component = attrs.get('component', getattr(self.instance, 'component', None))
+        device_instance = attrs.get('device_instance', getattr(self.instance, 'device_instance', None))
+        recording_type = attrs.get('recording_type', getattr(self.instance, 'recording_type', Recording.RecordingType.EEG))
+        category = attrs.get('category', getattr(self.instance, 'category', None))
+
+        if device_instance is not None and session is not None and device_instance.session_id != session.id:
+            raise serializers.ValidationError({"device_instance": "This device setup belongs to a different session."})
+
+        if recording_type == Recording.RecordingType.GENERIC and category is None:
+            raise serializers.ValidationError({"category": "A document needs a category."})
+        if recording_type != Recording.RecordingType.GENERIC and category is not None:
+            attrs['category'] = None
+
+        if component is not None:
+            if component.component_type.identifier != 'RECORDING_UPLOAD':
+                raise serializers.ValidationError({"component": "This component is not an upload slot."})
+            if session is not None and session.snapshot and snapshot_component(session.snapshot, component.id) is None:
+                raise serializers.ValidationError({"component": "This upload slot is not part of the session's phase."})
+            attrs['slot_label'] = component.name
+        return attrs

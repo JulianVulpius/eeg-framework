@@ -1,0 +1,126 @@
+import { expect, test } from '@playwright/test'
+import { api, QUIET_TUTORIAL } from './helpers.mjs'
+
+test.beforeEach(async ({ page }) => {
+  await api(page, 'PATCH', '/api/tutorial/', QUIET_TUTORIAL)
+})
+
+test('the eye shows an appointment page by page as in the session and saves nothing', async ({ page }) => {
+  await page.goto('/events/page-groups')
+  await page.locator('tbody tr', { hasText: 'Termin Emotion' }).getByTestId('row-preview').click()
+  const preview = page.getByTestId('runner-preview')
+  await expect(preview.getByTestId('preview-page-name')).toContainText('Seite 1 von 3')
+  await expect(preview.locator('[data-preview-type="TEXT_BLOCK"]')).toBeVisible()
+  await preview.getByTestId('preview-next').click()
+  await expect(preview.getByTestId('preview-page-name')).toContainText('Seite 2 von 3')
+  const form = preview.locator('[data-preview-type="METADATA_FORM"]')
+  await expect(form).toBeVisible()
+  await form.locator('input').first().fill('7')
+  await page.keyboard.press('Escape')
+  await expect(preview).toHaveCount(0)
+  await expect(page.getByTestId('discard-bar')).toHaveCount(0)
+
+  await page.goto('/events/components')
+  await page.locator('tbody tr').first().getByTestId('row-preview').click()
+  await expect(page.getByTestId('runner-preview').locator('[data-preview-type]')).toHaveCount(1)
+})
+
+test('an appointment is built from top to bottom: page, component, order, preview', async ({ page }) => {
+  const stamp = Date.now()
+  const group = await api(page, 'POST', '/api/page-groups/', { name: `E2E Aufbau ${stamp}`, category: null, description: '', pages: [] })
+  await page.goto(`/events/page-groups?build=${group.id}`)
+  const flow = page.getByTestId('flow-builder')
+  await expect(flow.getByTestId('flow-empty')).toBeVisible()
+
+  await flow.getByTestId('flow-new-page-name').fill(`E2E Seite A ${stamp}`)
+  await flow.getByTestId('flow-new-page').click()
+  await expect(flow.locator('.flow-page')).toHaveCount(1)
+  await flow.getByTestId('flow-new-page-name').fill(`E2E Seite B ${stamp}`)
+  await flow.getByTestId('flow-new-page').click()
+  await expect(flow.locator('.flow-page')).toHaveCount(2)
+
+  const second = flow.locator('.flow-page').nth(1)
+  await second.getByTestId('flow-new-component').click()
+  const dialog = page.getByTestId('flow-new-form')
+  await expect(page.getByTestId('flow-new-save')).toBeDisabled()
+  await dialog.locator('#flow-new-name').fill(`E2E Dank ${stamp}`)
+  await dialog.locator('#flow-new-text').fill('Vielen Dank!\n\nBis zum nächsten Mal.')
+  await page.getByTestId('flow-new-save').click()
+  await expect(second.locator('.flow-comp-name')).toHaveText([`E2E Dank ${stamp}`])
+  await expect(flow.getByTestId('flow-preview')).toContainText('Bis zum nächsten Mal.')
+  await expect(flow.getByTestId('flow-preview').locator('p')).toHaveCount(2)
+
+  await page.getByRole('button', { name: `Nach oben: E2E Seite B ${stamp}`, exact: true }).click()
+  await expect(flow.locator('.flow-page').first()).toHaveAttribute('data-page', `E2E Seite B ${stamp}`)
+  const saved = await api(page, 'GET', `/api/preview/?page_group=${group.id}`)
+  expect(saved.pages.map(p => p.name)).toEqual([`E2E Seite B ${stamp}`, `E2E Seite A ${stamp}`])
+  expect(saved.pages[0].components.map(c => c.name)).toEqual([`E2E Dank ${stamp}`])
+
+  await flow.locator('.flow-page').first().getByTestId('flow-remove-component').click()
+  await expect(flow.locator('.flow-page').first().locator('.flow-comp-name')).toHaveCount(0)
+  await flow.getByTestId('flow-done').click()
+  await expect(flow).toHaveCount(0)
+  await expect(page).toHaveURL(/\/events\/page-groups$/)
+
+  const pages = (await api(page, 'GET', '/api/pages/')).filter(p => p.name.endsWith(String(stamp)))
+  const components = (await api(page, 'GET', '/api/components/')).filter(c => c.name.endsWith(String(stamp)))
+  expect(pages).toHaveLength(2)
+  expect(components).toHaveLength(1)
+  await api(page, 'DELETE', `/api/page-groups/${group.id}/`)
+  for (const entry of pages) await api(page, 'DELETE', `/api/pages/${entry.id}/`)
+  for (const entry of components) await api(page, 'DELETE', `/api/components/${entry.id}/`)
+})
+
+test('the schedule tab shows every group with its appointments and the pre-check only what is missing', async ({ page }) => {
+  const studies = await api(page, 'GET', '/api/events/')
+  const study = studies.find(s => s.name === 'Emotionsstudie 2026')
+  await page.goto(`/events/${study.id}`)
+  await page.getByRole('tab', { name: 'Ablauf je Gruppe' }).click()
+  const board = page.getByTestId('group-board')
+  await expect(board.locator('.group-card')).toHaveCount(2)
+  await expect(board.locator('.group-card.active')).toHaveCount(1)
+  await expect(board.locator('.group-card', { hasText: 'Gruppe B' }).locator('li')).toHaveText(['Termin Neutral', 'Termin Emotion'])
+  await board.locator('.group-card', { hasText: 'Gruppe B' }).click()
+  await expect(page.locator('.phase-card h4').first()).toHaveText('Termin Neutral')
+  await page.getByTestId('phase-preview').first().click()
+  await expect(page.getByTestId('runner-preview')).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  await page.goto('/sessions/control')
+  const open = page.getByTestId('preflight-open')
+  await expect(open.locator('[data-check="playlist"]')).toHaveText('Playlist wählen')
+  await expect(open.locator('[data-check="media"]')).toHaveCount(0)
+  await expect(page.getByTestId('control-options')).not.toHaveAttribute('open', '')
+})
+
+test('the live page shows and names every signal that arrives, the presentation folds the LSL recording', async ({ page }) => {
+  let hub = null
+  await page.routeWebSocket(/:8001\/ws\/heartrate/, (socket) => { hub = socket })
+  await page.goto('/sessions/heartrate')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Puls & Signale live')
+  await expect.poll(() => hub !== null).toBe(true)
+  await expect(page.getByTestId('hr-signals')).toHaveCount(0)
+
+  hub.send(JSON.stringify({ bpm: 71.6 }))
+  await expect(page.getByTestId('hr-live-value')).toContainText('72')
+  await expect(page.getByTestId('hr-live-value')).toContainText('BPM')
+  await expect(page.getByTestId('hr-signals')).toHaveCount(0)
+
+  hub.send(JSON.stringify({ kind: 'e2esig', value: 3.14159 }))
+  const chips = page.getByTestId('hr-signals')
+  await expect(chips.locator('.signal-chip')).toHaveCount(2)
+  await expect(page.getByTestId('hr-live-value')).toContainText('72')
+  await chips.locator('[data-kind="E2ESIG"]').click()
+  await expect(page.getByTestId('hr-live-label')).toContainText('E2ESIG')
+  await expect(page.getByTestId('hr-live-value')).toContainText('3.14')
+  await expect(page.getByTestId('hr-unknown-kind')).toContainText('E2ESIG')
+  await chips.locator('[data-kind="HR"]').click()
+  await expect(page.getByTestId('hr-unknown-kind')).toHaveCount(0)
+
+  await page.goto('/sessions/control')
+  await expect(page.getByTestId('control-way')).toContainText('Unicorn Recorder')
+  await expect(page.getByTestId('lsl-card')).not.toHaveAttribute('open', '')
+  await page.getByTestId('lsl-card').locator('summary').click()
+  await expect(page.getByTestId('lsl-needs-engine')).toBeVisible()
+})
+

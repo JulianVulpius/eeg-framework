@@ -1,0 +1,8 @@
+{% autoescape off %}Hello,
+
+this is a test e-mail{% if sender %} from {{ sender }}{% endif %}. If you can read it, sending e-mail works.
+
+App address: {{ app_url }}
+
+--
+This message was created automatically.{% endautoescape %}

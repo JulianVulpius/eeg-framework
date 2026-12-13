@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stroop</title>
+<script type="application/json" id="eeg-addon">
+{
+  "name": "Stroop (Farbe und Wort)",
+  "version": "1.0",
+  "description": "Farbwörter in passender oder unpassender Schriftfarbe; die Person gibt mit einer Taste die SCHRIFTFARBE an. Gespeichert werden die Reaktionszeiten, die Fehler und der Stroop-Effekt. Nicht geeignet bei Farbfehlsichtigkeit.",
+  "outputs": [
+    {"key": "stroop_rt_congruent", "label": "Stroop: Reaktionszeit passend (ms)", "type": "number"},
+    {"key": "stroop_rt_incongruent", "label": "Stroop: Reaktionszeit unpassend (ms)", "type": "number"},
+    {"key": "stroop_effect", "label": "Stroop: Effekt unpassend − passend (ms)", "type": "number"},
+    {"key": "stroop_accuracy", "label": "Stroop: richtig (%)", "type": "number"},
+    {"key": "stroop_errors", "label": "Stroop: Fehler", "type": "integer"},
+    {"key": "stroop_timeouts", "label": "Stroop: keine Antwort", "type": "integer"},
+    {"key": "stroop_trials", "label": "Stroop: Einzelwerte", "type": "json"}
+  ],
+  "settings": [
+    {"key": "trials", "label": "Anzahl Durchgänge", "type": "integer", "default": 48, "min": 8, "max": 400},
+    {"key": "congruent_percent", "label": "Anteil passender Durchgänge (%)", "type": "integer", "default": 50, "min": 0, "max": 100},
+    {"key": "timeout_ms", "label": "Zeit für die Antwort (ms)", "type": "integer", "default": 3000, "min": 500, "max": 10000},
+    {"key": "pause_ms", "label": "Pause vor dem nächsten Wort (ms)", "type": "integer", "default": 600, "min": 200, "max": 3000},
+    {"key": "practice", "label": "Übungsdurchgänge mit Rückmeldung", "type": "integer", "default": 8, "min": 0, "max": 30}
+  ],
+  "triggers": [
+    {"code": "51", "label": "Wort passend"},
+    {"code": "52", "label": "Wort unpassend"},
+    {"code": "53", "label": "Antwort richtig"},
+    {"code": "54", "label": "Antwort falsch"}
+  ],
+  "height": 600
+}
+</script>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; background: #111827; color: #f3f4f6;
+         display: flex; align-items: center; justify-content: center; }
+  .screen { width: 100%; max-width: 780px; padding: 20px; text-align: center; box-sizing: border-box; }
+  h1 { font-size: 26px; margin: 0 0 12px; }
+  p { font-size: 20px; line-height: 1.5; margin: 0 0 18px; }
+  .stage { height: 170px; display: flex; align-items: center; justify-content: center; }
+  .word { font-size: 84px; font-weight: 700; letter-spacing: 1px; }
+  .cross { font-size: 64px; font-weight: 300; color: #9ca3af; }
+  .keys { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .keys button { min-width: 130px; padding: 12px 10px; font-size: 19px; border-radius: 10px; border: 2px solid #4b5563;
+                 background: #1f2937; color: #f3f4f6; cursor: pointer; }
+  .keys kbd { display: block; font-size: 15px; color: #9ca3af; font-family: inherit; margin-top: 2px; }
+  .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; }
+  .feedback { min-height: 30px; font-size: 20px; font-weight: 600; }
+  .start { font-size: 20px; padding: 12px 32px; border: 0; border-radius: 10px; background: #3b82f6; color: #fff; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div id="intro" class="screen">
+    <h1 id="t-title"></h1>
+    <p id="t-intro"></p>
+    <p id="t-keys"></p>
+    <button id="start" class="start" type="button">Start</button>
+  </div>
+  <div id="between" class="screen hidden">
+    <p id="t-between"></p>
+    <button id="go-on" class="start" type="button"></button>
+  </div>
+  <div id="task" class="screen hidden">
+    <div class="stage"><div id="word" class="cross">+</div></div>
+    <p id="feedback" class="feedback" aria-live="polite"></p>
+    <div id="keys" class="keys"></div>
+  </div>
+  <div id="done" class="screen hidden">
+    <h1 id="t-thanks"></h1>
+    <p id="t-done"></p>
+  </div>
+<script>
+'use strict';
+var english = eeg.language === 'en';
+var TEXT = english ? {
+  title: 'Name the colour of the writing',
+  intro: 'Colour words appear one after the other. Say in which COLOUR the word is WRITTEN – not what the word says. Answer as quickly and as correctly as you can.',
+  keys: 'Keys: D = red, F = green, J = blue, K = yellow (or click the buttons).',
+  practice: 'First a few rounds to practise.', between: 'Practice is over. Now it counts – without feedback.', goOn: 'Continue',
+  right: 'Right', wrong: 'Wrong', slow: 'Too slow', thanks: 'Thank you!', done: 'Finished. Please click "Next" below.',
+  congruent: 'Word matches', incongruent: 'Word does not match', correct: 'Answer right', error: 'Answer wrong'
+} : {
+  title: 'Die Farbe der Schrift nennen',
+  intro: 'Nacheinander erscheinen Farbwörter. Geben Sie an, in welcher FARBE das Wort GESCHRIEBEN ist – nicht, was das Wort sagt. Antworten Sie so schnell und so richtig wie möglich.',
+  keys: 'Tasten: D = rot, F = grün, J = blau, K = gelb (oder die Knöpfe anklicken).',
+  practice: 'Zuerst einige Durchgänge zum Üben.', between: 'Die Übung ist vorbei. Jetzt zählt es – ohne Rückmeldung.', goOn: 'Weiter',
+  right: 'Richtig', wrong: 'Falsch', slow: 'Zu langsam', thanks: 'Danke!', done: 'Fertig. Bitte unten auf „Weiter“ klicken.',
+  congruent: 'Wort passend', incongruent: 'Wort unpassend', correct: 'Antwort richtig', error: 'Antwort falsch'
+};
+var COLOURS = [
+  { key: 'd', name: english ? 'RED' : 'ROT', value: '#f87171' },
+  { key: 'f', name: english ? 'GREEN' : 'GRÜN', value: '#4ade80' },
+  { key: 'j', name: english ? 'BLUE' : 'BLAU', value: '#60a5fa' },
+  { key: 'k', name: english ? 'YELLOW' : 'GELB', value: '#facc15' }
+];
+function byId(id) { return document.getElementById(id); }
+function show(id) {
+  ['intro', 'between', 'task', 'done'].forEach(function (name) { byId(name).classList.toggle('hidden', name !== id); });
+}
+function setting(key, fallback) { var value = Number(eeg.settings[key]); return isFinite(value) && value >= 0 ? value : fallback; }
+function pick(max) { return Math.floor(Math.random() * max); }
+
+var total = Math.max(1, setting('trials', 48));
+var congruentShare = Math.min(1, setting('congruent_percent', 50) / 100);
+var timeoutMs = Math.max(300, setting('timeout_ms', 3000));
+var pauseMs = Math.max(100, setting('pause_ms', 600));
+var practice = setting('practice', 8);
+
+byId('t-title').textContent = TEXT.title;
+byId('t-intro').textContent = TEXT.intro + (practice ? ' ' + TEXT.practice : '');
+byId('t-keys').textContent = TEXT.keys;
+byId('t-between').textContent = TEXT.between;
+byId('go-on').textContent = TEXT.goOn;
+byId('t-thanks').textContent = TEXT.thanks;
+byId('t-done').textContent = TEXT.done;
+
+COLOURS.forEach(function (colour, number) {
+  var button = document.createElement('button');
+  button.type = 'button';
+  var dot = document.createElement('span');
+  dot.className = 'dot';
+  dot.style.background = colour.value;
+  var label = document.createElement('kbd');
+  label.textContent = colour.key.toUpperCase();
+  button.appendChild(dot);
+  button.appendChild(document.createTextNode(colour.name.toLowerCase()));
+  button.appendChild(label);
+  button.addEventListener('click', function () { answer(number); });
+  byId('keys').appendChild(button);
+});
+
+function makeSequence(count) {
+  var congruent = Math.round(count * congruentShare);
+  var list = [];
+  for (var n = 0; n < count; n++) {
+    var ink = n % COLOURS.length;
+    var word = ink;
+    if (n >= congruent) { word = (ink + 1 + pick(COLOURS.length - 1)) % COLOURS.length; }
+    list.push({ ink: ink, word: word });
+  }
+  for (var i = list.length - 1; i > 0; i--) {
+    var j = pick(i + 1);
+    var swap = list[i]; list[i] = list[j]; list[j] = swap;
+  }
+  return list;
+}
+
+var sequence = [];
+var trials = [];
+var index = -1;
+var current = null;
+var timer = null;
+var practising = false;
+
+function nextTrial() {
+  index += 1;
+  if (index >= sequence.length) { practising ? show('between') : finish(); return; }
+  var item = sequence[index];
+  var word = byId('word');
+  byId('feedback').textContent = '';
+  word.className = 'word';
+  word.style.color = COLOURS[item.ink].value;
+  word.textContent = COLOURS[item.word].name;
+  requestAnimationFrame(function () {
+    current = { nr: index + 1, ink: item.ink, word: item.word, congruent: item.ink === item.word, at: performance.now() };
+    if (!practising) { eeg.trigger(current.congruent ? '51' : '52', current.congruent ? TEXT.congruent : TEXT.incongruent); }
+    timer = setTimeout(function () { answer(-1); }, timeoutMs);
+  });
+}
+
+function answer(number) {
+  if (!current) { return; }
+  var trial = current;
+  current = null;
+  clearTimeout(timer);
+  var rt = number < 0 ? null : Math.round(performance.now() - trial.at);
+  var correct = number === trial.ink;
+  var word = byId('word');
+  word.className = 'cross';
+  word.style.color = '';
+  word.textContent = '+';
+  if (practising) {
+    byId('feedback').textContent = number < 0 ? TEXT.slow : correct ? TEXT.right : TEXT.wrong;
+  } else {
+    if (number >= 0) { eeg.trigger(correct ? '53' : '54', correct ? TEXT.correct : TEXT.error); }
+    trials.push({ nr: trial.nr, word: COLOURS[trial.word].name, ink: COLOURS[trial.ink].name, congruent: trial.congruent ? 1 : 0,
+                  answer: number < 0 ? '' : COLOURS[number].name, correct: correct ? 1 : 0, rt_ms: rt });
+  }
+  setTimeout(nextTrial, pauseMs + (practising ? 500 : 0));
+}
+document.addEventListener('keydown', function (event) {
+  if (event.repeat) { return; }
+  var key = String(event.key || '').toLowerCase();
+  for (var n = 0; n < COLOURS.length; n++) { if (COLOURS[n].key === key) { event.preventDefault(); answer(n); } }
+});
+
+function begin(count, isPractice) {
+  practising = isPractice;
+  sequence = makeSequence(count);
+  index = -1;
+  show('task');
+  setTimeout(nextTrial, 1000);
+}
+byId('go-on').addEventListener('click', function () { begin(total, false); });
+
+function meanOf(rows) {
+  return rows.length ? Math.round(rows.reduce(function (sum, row) { return sum + row.rt_ms; }, 0) / rows.length) : null;
+}
+function finish() {
+  var right = trials.filter(function (trial) { return trial.correct; });
+  var congruent = meanOf(right.filter(function (trial) { return trial.congruent; }));
+  var incongruent = meanOf(right.filter(function (trial) { return !trial.congruent; }));
+  var timeouts = trials.filter(function (trial) { return trial.rt_ms === null; }).length;
+  show('done');
+  eeg.complete({ stroop_rt_congruent: congruent, stroop_rt_incongruent: incongruent,
+                 stroop_effect: congruent === null || incongruent === null ? null : incongruent - congruent,
+                 stroop_accuracy: trials.length ? Math.round(right.length / trials.length * 1000) / 10 : null,
+                 stroop_errors: trials.length - right.length - timeouts, stroop_timeouts: timeouts, stroop_trials: trials });
+}
+
+byId('start').addEventListener('click', function () {
+  if (practice > 0) { begin(practice, true); } else { begin(total, false); }
+});
+</script>
+</body>
+</html>

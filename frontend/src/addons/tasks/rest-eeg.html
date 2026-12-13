@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruhe-EEG</title>
+<script type="application/json" id="eeg-addon">
+{
+  "name": "Ruhe-EEG (Augen auf / Augen zu)",
+  "version": "1.0",
+  "description": "Ruhemessung mit Fixationskreuz: Abschnitte mit offenen und geschlossenen Augen im Wechsel, ein Ton am Wechsel, die Marker kommen automatisch.",
+  "outputs": [
+    {"key": "rest_sections", "label": "Ruhe-EEG: Abschnitte", "type": "integer"},
+    {"key": "rest_seconds", "label": "Ruhe-EEG: Sekunden je Abschnitt", "type": "number"},
+    {"key": "rest_order", "label": "Ruhe-EEG: Reihenfolge", "type": "text"},
+    {"key": "rest_timeline", "label": "Ruhe-EEG: Zeitverlauf", "type": "json"}
+  ],
+  "settings": [
+    {"key": "seconds", "label": "Sekunden je Abschnitt", "type": "integer", "default": 60, "min": 5, "max": 600},
+    {"key": "repeats", "label": "Wie oft jede Bedingung (auf und zu)", "type": "integer", "default": 2, "min": 1, "max": 10},
+    {"key": "first", "label": "Beginn mit", "type": "choice", "options": ["Augen auf", "Augen zu"], "default": "Augen auf"},
+    {"key": "tone", "label": "Ton am Wechsel", "type": "boolean", "default": true},
+    {"key": "countdown", "label": "Sekunden Vorlauf nach dem Start", "type": "integer", "default": 5, "min": 0, "max": 30}
+  ],
+  "triggers": [
+    {"code": "21", "label": "Augen auf"},
+    {"code": "22", "label": "Augen zu"},
+    {"code": "29", "label": "Ruhe-EEG Ende"}
+  ],
+  "height": 560
+}
+</script>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; background: #f5f6f8; color: #1d2330;
+         display: flex; align-items: center; justify-content: center; }
+  body.measuring { background: #6b7280; color: #f9fafb; }
+  .screen { width: 100%; max-width: 760px; padding: 20px; text-align: center; box-sizing: border-box; }
+  h1 { font-size: 26px; margin: 0 0 12px; }
+  p { font-size: 20px; line-height: 1.5; margin: 0 0 18px; }
+  .cross { font-size: 110px; line-height: 1; font-weight: 300; color: #111827; }
+  .word { font-size: 34px; margin: 0; }
+  .small { font-size: 17px; opacity: 0.85; }
+  .start { font-size: 20px; padding: 12px 32px; border: 0; border-radius: 10px; background: #2563eb; color: #fff; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #1e3a8a; outline-offset: 3px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div id="intro" class="screen">
+    <h1 id="t-title"></h1>
+    <p id="t-intro"></p>
+    <p id="t-plan" class="small"></p>
+    <button id="start" class="start" type="button">Start</button>
+  </div>
+  <div id="task" class="screen hidden" aria-live="polite">
+    <div id="cross" class="cross hidden" aria-hidden="true">+</div>
+    <p id="word" class="word"></p>
+    <p id="hint" class="small"></p>
+  </div>
+  <div id="done" class="screen hidden">
+    <h1 id="t-thanks"></h1>
+    <p id="t-done"></p>
+  </div>
+<script>
+'use strict';
+var english = eeg.language === 'en';
+var TEXT = english ? {
+  title: 'Resting measurement',
+  intro: 'Please sit relaxed and move as little as possible. With your eyes open, look at the cross in the middle. With your eyes closed, keep them closed until you hear the tone or the experimenter tells you.',
+  plan: '{n} sections of {s} seconds each, starting with: {first}.',
+  open: 'Eyes open', closed: 'Eyes closed', closeNow: 'Please close your eyes', openNow: 'Please open your eyes',
+  keepClosed: 'Keep your eyes closed until the tone.', lookAt: 'Look at the cross.', ready: 'It starts in {n} …',
+  end: 'End of the resting measurement', thanks: 'Thank you!', done: 'The resting measurement is finished. Please click "Next" below.'
+} : {
+  title: 'Ruhemessung',
+  intro: 'Bitte sitzen Sie entspannt und bewegen Sie sich möglichst wenig. Bei offenen Augen schauen Sie auf das Kreuz in der Mitte. Bei geschlossenen Augen lassen Sie die Augen zu, bis der Ton kommt oder die Versuchsleitung es sagt.',
+  plan: '{n} Abschnitte von je {s} Sekunden, Beginn mit: {first}.',
+  open: 'Augen auf', closed: 'Augen zu', closeNow: 'Bitte die Augen schließen', openNow: 'Bitte die Augen öffnen',
+  keepClosed: 'Augen geschlossen halten, bis der Ton kommt.', lookAt: 'Auf das Kreuz schauen.', ready: 'Es beginnt in {n} …',
+  end: 'Ruhe-EEG Ende', thanks: 'Danke!', done: 'Die Ruhemessung ist beendet. Bitte unten auf „Weiter“ klicken.'
+};
+function fill(text, values) { return text.replace(/\{(\w+)\}/g, function (all, key) { return values[key]; }); }
+function byId(id) { return document.getElementById(id); }
+function show(id) {
+  ['intro', 'task', 'done'].forEach(function (name) { byId(name).classList.toggle('hidden', name !== id); });
+}
+
+var seconds = Math.max(1, Number(eeg.settings.seconds) || 60);
+var repeats = Math.max(1, Number(eeg.settings.repeats) || 2);
+var closedFirst = eeg.settings.first === 'Augen zu';
+var withTone = eeg.settings.tone !== false;
+var countdown = Math.max(0, Number(eeg.settings.countdown) || 0);
+
+var sections = [];
+for (var r = 0; r < repeats * 2; r++) { sections.push((r % 2 === 0) !== closedFirst ? 'open' : 'closed'); }
+var timeline = [];
+var startedAt = 0;
+
+byId('t-title').textContent = TEXT.title;
+byId('t-intro').textContent = TEXT.intro;
+byId('t-plan').textContent = fill(TEXT.plan, { n: sections.length, s: seconds, first: closedFirst ? TEXT.closed : TEXT.open });
+byId('t-thanks').textContent = TEXT.thanks;
+byId('t-done').textContent = TEXT.done;
+
+var audio = null;
+function tone(frequency, ms) {
+  if (!withTone || !audio) { return; }
+  try {
+    var oscillator = audio.createOscillator();
+    var gain = audio.createGain();
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.0001, audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.25, audio.currentTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + ms / 1000);
+    oscillator.connect(gain); gain.connect(audio.destination);
+    oscillator.start(); oscillator.stop(audio.currentTime + ms / 1000 + 0.05);
+  } catch (error) { eeg.log('Ton nicht möglich: ' + error.message); }
+}
+
+function runSection(index) {
+  if (index >= sections.length) { finish(); return; }
+  var open = sections[index] === 'open';
+  byId('cross').classList.toggle('hidden', !open);
+  byId('word').textContent = open ? '' : TEXT.closeNow;
+  byId('hint').textContent = open ? TEXT.lookAt : TEXT.keepClosed;
+  tone(open ? 880 : 440, 350);
+  var begin = performance.now();
+  eeg.trigger(open ? '21' : '22', open ? TEXT.open : TEXT.closed);
+  if (!open) { setTimeout(function () { byId('word').textContent = ''; }, 2000); }
+  setTimeout(function () {
+    timeline.push({ condition: open ? TEXT.open : TEXT.closed, start_s: Math.round((begin - startedAt) / 10) / 100,
+                    end_s: Math.round((performance.now() - startedAt) / 10) / 100 });
+    eeg.save({ rest_timeline: timeline });
+    runSection(index + 1);
+  }, seconds * 1000);
+}
+
+function finish() {
+  tone(660, 600);
+  eeg.trigger('29', TEXT.end);
+  document.body.classList.remove('measuring');
+  show('done');
+  eeg.complete({ rest_sections: timeline.length, rest_seconds: seconds,
+                 rest_order: timeline.map(function (entry) { return entry.condition; }).join(', '), rest_timeline: timeline });
+}
+
+function countDown(left) {
+  if (left <= 0) { byId('hint').textContent = ''; startedAt = performance.now(); runSection(0); return; }
+  byId('word').textContent = fill(TEXT.ready, { n: left });
+  byId('hint').textContent = sections[0] === 'open' ? TEXT.openNow : TEXT.closeNow;
+  setTimeout(function () { countDown(left - 1); }, 1000);
+}
+
+byId('start').addEventListener('click', function () {
+  try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (error) { audio = null; }
+  document.body.classList.add('measuring');
+  show('task');
+  countDown(countdown);
+});
+</script>
+</body>
+</html>

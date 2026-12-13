@@ -1,0 +1,15 @@
+{% autoescape off %}Hello{% if name %} {{ name }}{% endif %},
+
+a questionnaire has been released for your appointment {{ appointment }} in the study "{{ study }}".
+
+How it works:
+1. Open {{ my_data_url }} and log in with your user name "{{ username }}".
+2. Under "My data", click "Fill in" next to the appointment.
+
+You can stop in between; your answers are saved.
+
+Best regards
+Your study team
+
+--
+This message was created automatically.{% endautoescape %}

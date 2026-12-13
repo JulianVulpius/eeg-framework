@@ -1,0 +1,225 @@
+import os
+import shutil
+import sqlite3
+import tempfile
+import time
+import zipfile
+from datetime import datetime
+from pathlib import Path
+
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
+
+
+def open_database(db_path):
+    name = str(db_path)
+    return sqlite3.connect(':memory:') if name.startswith('file:') else sqlite3.connect(name)
+
+
+def write_backup(target, db_path, media_root=None, lsl_root=None):
+    file_count = 0
+    lsl_count = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        db_copy = Path(tmp) / 'db.sqlite3'
+        source = open_database(db_path)
+        destination = sqlite3.connect(db_copy)
+        try:
+            source.backup(destination)
+        finally:
+            destination.close()
+            source.close()
+
+        with zipfile.ZipFile(target, 'w', compression=zipfile.ZIP_DEFLATED, allowZip64=True) as archive:
+            archive.write(db_copy, 'backend/db.sqlite3')
+            if media_root is not None and Path(media_root).is_dir():
+                media_root = Path(media_root)
+                for path in media_root.rglob('*'):
+                    if path.is_file():
+                        archive.write(path, Path('media') / path.relative_to(media_root),
+                                      compress_type=zipfile.ZIP_STORED)
+                        file_count += 1
+            if lsl_root is not None and Path(lsl_root).is_dir():
+                lsl_root = Path(lsl_root)
+                for path in lsl_root.rglob('*.xdf'):
+                    if path.is_file():
+                        archive.write(path, Path('lsl_recordings') / path.relative_to(lsl_root))
+                        lsl_count += 1
+    return file_count, lsl_count
+
+
+AUTO_PREFIX = 'eeg_backup_auto_'
+UPDATE_PREFIX = 'eeg_backup_vor_update_'
+
+
+def update_prefix(version):
+    safe = ''.join(char for char in str(version) if char.isalnum() or char in '.-')[:20] or 'unbekannt'
+    return f'{UPDATE_PREFIX}von_{safe}_'
+RESERVE_BYTES = 500 * 1024 ** 2
+
+
+def format_size(size):
+    if size is None:
+        return '?'
+    if size >= 1024 ** 3:
+        return f"{size / 1024 ** 3:.1f} GB"
+    return f"{size / 1024 ** 2:.1f} MB"
+
+
+def tree_size(folder, pattern='*'):
+    folder = Path(folder)
+    if not folder.is_dir():
+        return 0
+    total = 0
+    for path in folder.rglob(pattern):
+        try:
+            if path.is_file():
+                total += path.stat().st_size
+        except OSError:
+            pass
+    return total
+
+
+def estimated_size(db_path, media_root=None, lsl_root=None):
+    size = 0
+    for suffix in ('', '-wal'):
+        try:
+            size += Path(f'{db_path}{suffix}').stat().st_size
+        except OSError:
+            pass
+    if media_root is not None:
+        size += tree_size(media_root)
+    if lsl_root is not None:
+        size += tree_size(lsl_root, '*.xdf')
+    return size
+
+
+def free_space(folder):
+    path = Path(folder).absolute()
+    while not path.exists() and path.parent != path:
+        path = path.parent
+    try:
+        return shutil.disk_usage(path).free
+    except OSError:
+        return None
+
+
+def space_problem(folder, needed, reserve=RESERVE_BYTES):
+    free = free_space(folder)
+    if free is None or free >= needed + reserve:
+        return None
+    return (f"Not enough free disk space for the backup: about {format_size(needed)} are needed plus "
+            f"{format_size(reserve)} reserve, but only {format_size(free)} are free on the drive of {folder}. "
+            f"Delete old backups there, switch off 'Medien und XDF-Dateien mitsichern' "
+            f"(Administration -> Einstellungen) or choose another folder (backup.bat --output <folder>).")
+
+
+def backup_folder():
+    return Path(getattr(settings, 'EEG_BACKUP_DIR', '') or Path(settings.BASE_DIR).parent / 'backups')
+
+
+def list_backups(folder=None):
+    folder = Path(folder or backup_folder())
+    if not folder.is_dir():
+        return []
+    entries = []
+    for path in folder.glob('eeg_backup_*.zip'):
+        try:
+            stat = path.stat()
+        except OSError:
+            continue
+        entries.append({'name': path.name, 'size': stat.st_size, 'mtime': stat.st_mtime,
+                        'auto': path.name.startswith(AUTO_PREFIX)})
+    return sorted(entries, key=lambda e: e['mtime'], reverse=True)
+
+
+def prune_auto_backups(folder, keep):
+    removed = 0
+    for entry in [e for e in list_backups(folder) if e['auto']][max(keep, 1):]:
+        try:
+            (Path(folder) / entry['name']).unlink()
+            removed += 1
+        except OSError:
+            pass
+    return removed
+
+
+def auto_backup_due(folder, days, now=None):
+    autos = [e for e in list_backups(folder) if e['auto']]
+    if not autos:
+        return True
+    return (now or time.time()) - autos[0]['mtime'] >= days * 86400 - 60
+
+
+class Command(BaseCommand):
+    help = "Backs up the database and the media folder into a zip file."
+
+    def add_arguments(self, parser):
+        parser.add_argument('--no-media', action='store_true', help="Only back up the database.")
+        parser.add_argument('--output', default=None, help="Target folder (default: <project>/backups).")
+        parser.add_argument('--auto', action='store_true',
+                            help="Automatic backup (start.bat): only when switched on in the settings and due.")
+        parser.add_argument('--before-update', default='', metavar='VERSION',
+                            help="Backup of the database before a newer program version changes it (the start does "
+                                 "this by itself; VERSION = the version that used the data last). Database only - "
+                                 "fast, kept for good; a missing database is no error.")
+
+    def handle(self, *args, **options):
+        db_settings = settings.DATABASES['default']
+        if 'sqlite3' not in db_settings['ENGINE']:
+            raise CommandError("backup_data only supports the SQLite database.")
+
+        output_dir = Path(options['output']) if options['output'] else backup_folder()
+        with_media = not options['no_media']
+        prefix = 'eeg_backup_'
+        keep = None
+        if options.get('before_update'):
+            if not Path(db_settings['NAME']).is_file():
+                self.stdout.write("No database yet - nothing to back up before the update.")
+                return
+            prefix, with_media = update_prefix(options['before_update']), False
+            self.stdout.write("Backup of the database before the update ...")
+        if options['auto']:
+            from django.db.utils import OperationalError, ProgrammingError
+            from eeg_api.models import SystemSettings
+            try:
+                system = SystemSettings.load()
+            except (OperationalError, ProgrammingError):
+                self.stdout.write("Automatic backup skipped: the database is not migrated yet.")
+                return
+            if not system.auto_backup:
+                self.stdout.write("Automatic backup is switched off (Administration -> Einstellungen).")
+                return
+            if not auto_backup_due(output_dir, system.auto_backup_days):
+                self.stdout.write(f"Automatic backup: the last one is younger than {system.auto_backup_days} day(s).")
+                return
+            prefix, keep, with_media = AUTO_PREFIX, system.auto_backup_keep, system.auto_backup_media
+            self.stdout.write("Automatic backup is being written (this may take a moment) ...")
+        lsl_setting = getattr(settings, 'EEG_LSL_INCOMING_DIR', '')
+        media_root = Path(settings.MEDIA_ROOT) if with_media else None
+        lsl_root = Path(lsl_setting) if with_media and lsl_setting else None
+        problem = space_problem(output_dir, estimated_size(db_settings['NAME'], media_root, lsl_root))
+        if problem:
+            if options['auto']:
+                self.stderr.write(f"Automatic backup skipped. {problem}")
+                return
+            raise CommandError(problem)
+
+        output_dir.mkdir(parents=True, exist_ok=True)
+        target = output_dir / f"{prefix}{datetime.now():%Y-%m-%d_%H-%M-%S}.zip"
+        try:
+            file_count, lsl_count = write_backup(target, Path(db_settings['NAME']), media_root=media_root, lsl_root=lsl_root)
+        except (OSError, sqlite3.Error) as exc:
+            if target.exists():
+                target.unlink()
+            if options['auto']:
+                self.stderr.write(f"Automatic backup failed: {exc}")
+                return
+            raise CommandError(f"Backup failed: {exc}")
+
+        media_info = "without media" if not with_media else f"{file_count} media files, {lsl_count} XDF files"
+        self.stdout.write(self.style.SUCCESS(
+            f"Backup written: {target} ({format_size(os.path.getsize(target))}, database + {media_info})"))
+        if keep:
+            removed = prune_auto_backups(output_dir, keep)
+            if removed:
+                self.stdout.write(f"{removed} older automatic backup(s) removed (the newest {keep} are kept).")

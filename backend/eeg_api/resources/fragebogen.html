@@ -1,0 +1,1198 @@
+<!doctype html>
+<html lang="de" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Fragebogen</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f4f6f9; --surface: #ffffff; --surface-2: #f8fafc; --border: #dbe3ee; --border-strong: #b6c2d4;
+    --text: #0f172a; --text-muted: #51607a; --accent: #1d4ed8; --accent-soft: #e8efff; --on-accent: #ffffff;
+    --ok: #166534; --ok-soft: #e9f8ee; --bad: #b91c1c; --bad-soft: #fef2f2; --bad-border: #f3b8b8;
+    --focus: #f59e0b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1220; --surface: #111a2c; --surface-2: #162238; --border: #26344e; --border-strong: #3d5073;
+      --text: #e6ecf5; --text-muted: #a3b3ca; --accent: #7aa2f7; --accent-soft: #1b2a4a; --on-accent: #0b1220;
+      --ok: #6ee7a0; --ok-soft: #12301f; --bad: #fca5a5; --bad-soft: #36171a; --bad-border: #7a2d33;
+      --focus: #fbbf24;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 17px/1.55 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif; }
+  .wrap { max-width: 780px; margin: 0 auto; padding: 0 16px 56px; }
+  header.top { display: flex; align-items: center; gap: 14px; padding: 22px 0 14px; }
+  .mark { width: 44px; height: 44px; border-radius: 11px; background: #1d4ed8; color: #ffffff; display: grid;
+          place-items: center; flex: none; }
+  .top-text { flex: 1; min-width: 0; }
+  .top-text strong { display: block; font-size: 19px; font-weight: 600; letter-spacing: -0.01em;
+                     overflow-wrap: anywhere; }
+  .top-text span { color: var(--text-muted); font-size: 14.5px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .btn { border: 1px solid var(--border-strong); background: var(--surface); border-radius: 10px;
+         padding: 10px 18px; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center;
+         color: var(--text); text-decoration: none; }
+  .btn:hover { border-color: var(--accent); }
+  .btn-primary, .btn-primary:visited { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-small { padding: 6px 12px; min-height: 36px; font-weight: 500; font-size: 14.5px; }
+  .btn-link { border: none; background: none; padding: 4px 2px; color: var(--accent); text-decoration: underline;
+              font-size: 15px; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .progress { height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; margin: 2px 0 18px; }
+  .progress > span { display: block; height: 100%; background: var(--accent); border-radius: 99px;
+                     transition: width 0.25s ease; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 26px 28px;
+          margin-bottom: 16px; }
+  h1 { font-size: 26px; line-height: 1.25; margin: 0 0 10px; font-weight: 650; letter-spacing: -0.015em; }
+  h1:focus { outline: none; }
+  h2 { font-size: 20px; line-height: 1.3; margin: 0 0 6px; font-weight: 600; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--text-muted); }
+  .small { font-size: 14.5px; }
+  .steps-list { margin: 14px 0 6px; padding-left: 22px; }
+  .steps-list li { margin-bottom: 8px; padding-left: 4px; }
+  .note-box { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0;
+              padding: 12px 16px; margin: 16px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .note-box strong { display: block; font-size: 14.5px; margin-bottom: 2px; }
+  .warn-box { border: 1px solid var(--bad-border); background: var(--bad-soft); border-radius: 10px;
+              padding: 12px 16px; margin: 0 0 16px; }
+  .ok-box { border: 1px solid var(--ok); background: var(--ok-soft); color: var(--ok); border-radius: 10px;
+            padding: 10px 14px; margin: 12px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 18px; }
+  .actions .spacer { flex: 1; }
+  .privacy { color: var(--text-muted); font-size: 14px; margin: 18px 0 0; }
+
+  .text { overflow-wrap: anywhere; counter-reset: list-0 list-1 list-2 list-3; }
+  .text > :last-child { margin-bottom: 0; }
+  .text h2, .text h3, .text h4, .text h5 { margin: 0 0 8px; font-weight: 600; line-height: 1.3; }
+  .text .as-h1 { font-size: 24px; } .text .as-h2 { font-size: 21px; } .text .as-h3 { font-size: 18.5px; }
+  .text .as-h4 { font-size: 17px; }
+  .text p, .text h2, .text h3, .text h4, .text h5 { counter-reset: list-0 list-1 list-2 list-3; }
+  .text ol { margin: 0 0 12px; padding-left: 1.6em; }
+  .text li { list-style-type: none; position: relative; counter-reset: list-1 list-2 list-3; }
+  .text li.ql-indent-1 { counter-reset: list-2 list-3; }
+  .text li.ql-indent-2 { counter-reset: list-3; }
+  .text li.ql-indent-3 { counter-reset: none; }
+  .text li::before { display: inline-block; width: 1.3em; margin-left: -1.6em; margin-right: 0.3em;
+                     text-align: right; white-space: nowrap; }
+  .text li[data-list="bullet"]::before { content: '\2022'; }
+  .text li[data-list="checked"]::before { content: '\2611'; }
+  .text li[data-list="unchecked"]::before { content: '\2610'; }
+  .text li[data-list="ordered"] { counter-increment: list-0; }
+  .text li[data-list="ordered"]::before { content: counter(list-0, decimal) '.'; }
+  .text li[data-list="ordered"].ql-indent-1 { counter-increment: list-1; }
+  .text li[data-list="ordered"].ql-indent-1::before { content: counter(list-1, lower-alpha) '.'; }
+  .text li[data-list="ordered"].ql-indent-2 { counter-increment: list-2; }
+  .text li[data-list="ordered"].ql-indent-2::before { content: counter(list-2, lower-roman) '.'; }
+  .text li[data-list="ordered"].ql-indent-3 { counter-increment: list-3; }
+  .text li[data-list="ordered"].ql-indent-3::before { content: counter(list-3, decimal) '.'; }
+  .text .ql-align-center { text-align: center; } .text .ql-align-right { text-align: right; }
+  .text .ql-align-justify { text-align: justify; }
+  .text .ql-indent-1 { padding-left: 3em; } .text .ql-indent-2 { padding-left: 6em; }
+  .text .ql-indent-3 { padding-left: 9em; }
+  .text .ql-size-small { font-size: 0.8em; } .text .ql-size-large { font-size: 1.35em; }
+  .text .ql-size-huge { font-size: 1.9em; }
+  .text blockquote { margin: 0 0 12px; padding-left: 14px; border-left: 4px solid var(--border-strong);
+                     color: var(--text-muted); }
+  .text pre { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+              white-space: pre-wrap; font: 14.5px/1.5 'Cascadia Mono', Consolas, Menlo, monospace; }
+  .text a { color: var(--accent); }
+  .text img { max-width: 100%; height: auto; border-radius: 8px; }
+
+  .form-desc { color: var(--text-muted); white-space: pre-wrap; margin-bottom: 14px; }
+  .required-hint { color: var(--text-muted); font-size: 14.5px; margin: 0 0 16px; }
+  .question { padding: 16px 0; border-top: 1px solid var(--border); }
+  .question:first-of-type { border-top: none; padding-top: 4px; }
+  .question:last-child { padding-bottom: 0; }
+  .q-label { display: block; font-weight: 600; margin-bottom: 4px; overflow-wrap: anywhere; }
+  .star { color: var(--bad); }
+  .q-desc { color: var(--text-muted); font-size: 15px; margin: 0 0 8px; white-space: pre-wrap; }
+  .q-limit { color: var(--text-muted); font-size: 14px; margin: 6px 0 0; }
+  .q-error { color: var(--bad); font-size: 15px; font-weight: 600; margin: 8px 0 0; }
+  .has-error { border-left: 4px solid var(--bad); padding-left: 14px; margin-left: -18px; }
+  input[type="text"], input[type="date"], input[type="datetime-local"], textarea {
+    font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong);
+    border-radius: 9px; padding: 9px 12px; width: 100%; max-width: 100%; min-height: 44px; }
+  input.number { max-width: 220px; }
+  input[type="date"] { max-width: 220px; } input[type="datetime-local"] { max-width: 290px; }
+  textarea { min-height: 96px; resize: vertical; }
+  textarea.json { font: 14.5px/1.5 'Cascadia Mono', Consolas, Menlo, monospace; }
+  [aria-invalid="true"] { border-color: var(--bad) !important; }
+  input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--accent);
+                                                flex: none; }
+  .option { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; border: 1px solid var(--border);
+            border-radius: 10px; margin-top: 8px; cursor: pointer; overflow-wrap: anywhere; }
+  .option input { margin-top: 3px; }
+  .option:hover { border-color: var(--border-strong); background: var(--surface-2); }
+  .scale { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+  .scale-end { color: var(--text-muted); font-size: 14.5px; max-width: 160px; }
+  .scale-point { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 44px;
+                 padding: 8px 6px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+  .scale-point:hover { border-color: var(--border-strong); background: var(--surface-2); }
+  .scale-point span { font-size: 14.5px; font-variant-numeric: tabular-nums; }
+  .slider { margin-top: 6px; }
+  .slider-row { display: flex; align-items: center; gap: 10px; }
+  .slider-row input[type=range] { flex: 1; min-width: 120px; height: 32px; accent-color: var(--accent); }
+  .slider.is-empty input[type=range] { opacity: 0.55; }
+  .slider-value { min-width: 2.6em; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .slider-hint { margin: 4px 0 0; color: var(--text-muted); font-size: 14.5px; }
+  .matrix { margin-top: 4px; }
+  .matrix-ends { display: flex; justify-content: space-between; gap: 16px; color: var(--text-muted);
+                 font-size: 14.5px; margin: 0 0 6px; }
+  .matrix-head, .matrix-row { display: grid; align-items: center; column-gap: 4px; }
+  .matrix-head { color: var(--text-muted); font-size: 14px; font-variant-numeric: tabular-nums;
+                 padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  .matrix-head span { text-align: center; }
+  .matrix-row { padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .matrix-row:last-child { border-bottom: none; }
+  .matrix-q { padding-right: 10px; overflow-wrap: anywhere; }
+  .matrix-point { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0;
+                  border-radius: 8px; cursor: pointer; }
+  .matrix-point:hover { background: var(--surface-2); }
+  .matrix-point span { display: none; font-size: 13.5px; color: var(--text-muted); }
+  .matrix-row.has-error { margin-left: -18px; }
+  .ranking { list-style: none; margin: 8px 0 0; padding: 0; }
+  .ranking li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid var(--border);
+                border-radius: 10px; margin-top: 6px; }
+  .ranking .pos { min-width: 26px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .ranking .name { flex: 1; overflow-wrap: anywhere; }
+  .ranking button { width: 40px; height: 40px; border: 1px solid var(--border-strong); background: var(--surface);
+                    border-radius: 9px; }
+  .ranking button:disabled { opacity: 0.35; cursor: default; }
+  .check-line { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; padding: 6px 0; }
+
+  .end-step { display: grid; grid-template-columns: 40px 1fr; gap: 14px; padding: 18px 0;
+              border-top: 1px solid var(--border); }
+  .end-step:first-of-type { border-top: none; }
+  .end-number { width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+                display: grid; place-items: center; font-weight: 700; }
+  .address { font-weight: 600; overflow-wrap: anywhere; }
+  details { margin-top: 14px; border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
+  summary { cursor: pointer; font-weight: 600; }
+  textarea.code { margin-top: 10px; min-height: 130px; font: 13px/1.45 'Cascadia Mono', Consolas, Menlo, monospace;
+                  word-break: break-all; }
+  noscript p, #broken { max-width: 640px; margin: 60px auto; padding: 22px 26px; background: #ffffff; color: #0f172a;
+                        border: 1px solid #f3b8b8; border-radius: 14px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 640px) {
+    body { font-size: 16.5px; }
+    .card { padding: 20px 18px; }
+    h1 { font-size: 23px; }
+    .has-error { margin-left: -12px; padding-left: 9px; }
+    .matrix-head { display: none; }
+    .matrix-row { display: block; padding: 12px 0; }
+    .matrix-row.has-error { margin-left: -12px; }
+    .matrix-q { display: block; margin-bottom: 6px; font-weight: 600; }
+    .matrix-points { display: flex; flex-wrap: wrap; gap: 6px; }
+    .matrix-point { min-width: 44px; border: 1px solid var(--border); padding: 8px 6px; }
+    .matrix-point span { display: block; }
+  }
+  @media (min-width: 641px) { .matrix-points { display: contents; } }
+  @media (prefers-reduced-motion: reduce) { .progress > span { transition: none; } }
+</style>
+</head>
+<body>
+<noscript>
+  <p><strong>Dieser Fragebogen braucht einen Browser mit JavaScript.</strong> Bitte die Datei auf einem Computer mit
+  Firefox, Chrome, Edge oder Safari öffnen (Rechtsklick auf die Datei, dann „Öffnen mit“).<br><br>
+  <strong>This questionnaire needs a browser with JavaScript.</strong> Please open the file on a computer with
+  Firefox, Chrome, Edge or Safari (right-click the file, then "Open with").</p>
+</noscript>
+<div id="broken" hidden></div>
+<div class="wrap" id="app" hidden>
+  <header class="top">
+    <span class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="28" height="28"><path d="M2 12h3.5l2-5 3 10 3-14 3 13 2-4H22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </span>
+    <div class="top-text"><strong id="study"></strong><span id="meta"></span></div>
+    <button type="button" class="btn btn-small" id="language"></button>
+  </header>
+  <div class="progress" id="progress" aria-hidden="true" hidden><span id="progress-bar"></span></div>
+  <main id="screen"></main>
+</div>
+<script id="daten" type="application/json">/*EEG-DATEN*/</script>
+<script id="logik">
+var EEGLogik = (function () {
+  'use strict'
+  var ANSWER_FORMAT = 'eeg-framework-antwort'
+  var CODE_START = 'EEG-ANTWORT:'
+  var CODE_END = ':ENDE'
+
+  function isEmpty (value) {
+    return value === '' || value === null || value === undefined || (typeof value === 'number' && isNaN(value))
+  }
+  function hasLimit (value) { return value !== null && value !== undefined && value !== '' && isFinite(Number(value)) }
+  function scaleRange (question) {
+    return { min: hasLimit(question.min) ? Math.round(Number(question.min)) : 1,
+             max: hasLimit(question.max) ? Math.round(Number(question.max)) : 5 }
+  }
+  function scalePoints (question) {
+    var range = scaleRange(question)
+    var points = []
+    for (var point = range.min; point <= range.max && points.length < 21; point++) points.push(point)
+    return points
+  }
+  var SLIDER_FROM_POINTS = 12
+  function isSlider (question) {
+    var range = scaleRange(question)
+    return question.type === 'SCALE' && range.max - range.min + 1 >= SLIDER_FROM_POINTS
+  }
+  function choicesOf (question) {
+    var list = []
+    var choices = question && question.choices instanceof Array ? question.choices : []
+    for (var i = 0; i < choices.length; i++) if (!isEmpty(choices[i])) list.push(String(choices[i]))
+    return list
+  }
+  function emptyValue (question) {
+    if (question.type === 'BOOLEAN') return false
+    if (question.type === 'RANKING') return choicesOf(question)
+    if (question.type === 'MULTI_CHOICE') return []
+    return ''
+  }
+  function dateParts (text) {
+    var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text)
+    var parts = match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null
+    if (!parts) {
+      match = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(text)
+      parts = match ? [Number(match[3]), Number(match[2]), Number(match[1])] : null
+    }
+    if (!parts || parts[0] < 1 || parts[0] > 9999) return null
+    var day = new Date(Date.UTC(2000, parts[1] - 1, parts[2]))
+    day.setUTCFullYear(parts[0])
+    return day.getUTCMonth() === parts[1] - 1 && day.getUTCDate() === parts[2] ? parts : null
+  }
+  function dateTimeOk (text) {
+    var match = /^(\S+)[T ](\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(text)
+    return !!match && !!dateParts(match[1]) && Number(match[2]) < 24 && Number(match[3]) < 60 &&
+      (match[4] === undefined || Number(match[4]) < 60)
+  }
+  var NUMBER = /^[+-]?(\d+([.,]\d*)?|[.,]\d+)$/
+  function toNumber (value) {
+    var text = String(value).replace(/^\s+|\s+$/g, '')
+    return NUMBER.test(text) ? Number(text.replace(',', '.')) : NaN
+  }
+
+  function validate (question, value) {
+    var type = question.type
+    var required = question.required !== false
+    if (type === 'BOOLEAN' || type === 'RANKING') return null
+    if (type === 'MULTI_CHOICE') {
+      var ticked = value instanceof Array ? value.length : 0
+      if (!ticked) return required ? { key: 'required' } : null
+      if (hasLimit(question.min) && ticked < Number(question.min)) return { key: 'multi_min', min: question.min }
+      if (hasLimit(question.max) && ticked > Number(question.max)) return { key: 'multi_max', max: question.max }
+      return null
+    }
+    if (isEmpty(value) || (typeof value === 'string' && value.replace(/^\s+|\s+$/g, '') === '')) {
+      return required ? { key: 'required' } : null
+    }
+    var text = String(value).replace(/^\s+|\s+$/g, '')
+    if (type === 'DATE') return dateParts(text) ? null : { key: 'date' }
+    if (type === 'DATETIME') return dateTimeOk(text) ? null : { key: 'datetime' }
+    if (type === 'INTEGER' || type === 'FLOAT') {
+      var number = toNumber(text)
+      if (isNaN(number) || !isFinite(number)) return { key: 'number' }
+      if (type === 'INTEGER' && Math.floor(number) !== number) return { key: 'integer' }
+      if (hasLimit(question.min) && number < Number(question.min)) return { key: 'min', min: question.min }
+      if (hasLimit(question.max) && number > Number(question.max)) return { key: 'max', max: question.max }
+      return null
+    }
+    if (type === 'SCALE') {
+      var range = scaleRange(question)
+      var point = Number(value)
+      if (Math.floor(point) !== point || point < range.min || point > range.max) {
+        return { key: 'between', min: range.min, max: range.max }
+      }
+      return null
+    }
+    if (type === 'CHOICE') return choicesOf(question).indexOf(String(value)) >= 0 ? null : { key: 'required' }
+    if (type === 'JSON') {
+      try { JSON.parse(text) } catch (error) { return { key: 'json' } }
+      return null
+    }
+    if (hasLimit(question.max_length) && Number(question.max_length) > 0 && text.length > Number(question.max_length)) {
+      return { key: 'length', max: question.max_length }
+    }
+    return null
+  }
+
+  function apiValue (question, value) {
+    var type = question.type
+    if (type === 'BOOLEAN') return value ? 'true' : 'false'
+    if (type === 'RANKING' || type === 'MULTI_CHOICE') return value instanceof Array ? value.slice() : []
+    if (isEmpty(value)) return ''
+    if (type === 'INTEGER' || type === 'FLOAT') return String(value).replace(/^\s+|\s+$/g, '').replace(',', '.')
+    if (type === 'SCALE') return Number(value)
+    return String(value).replace(/^\s+|\s+$/g, '')
+  }
+
+  function blocks (questions, matrix) {
+    var result = []
+    var run = []
+    function key (question) {
+      var range = scaleRange(question)
+      return range.min + '|' + range.max + '|' + (question.min_label || '') + '|' + (question.max_label || '')
+    }
+    function flush () {
+      if (run.length >= 2) {
+        result.push({ kind: 'matrix', questions: run, points: scalePoints(run[0]),
+                      minLabel: run[0].min_label || '', maxLabel: run[0].max_label || '' })
+      } else {
+        for (var i = 0; i < run.length; i++) result.push({ kind: 'single', question: run[i] })
+      }
+      run = []
+    }
+    for (var index = 0; index < (questions || []).length; index++) {
+      var question = questions[index]
+      var likert = question.type === 'SCALE' && !isSlider(question)
+      if (matrix && likert && (!run.length || key(run[0]) === key(question))) {
+        run.push(question)
+        continue
+      }
+      flush()
+      if (matrix && likert) run.push(question)
+      else result.push({ kind: 'single', question: question })
+    }
+    flush()
+    return result
+  }
+
+  function forms (data) {
+    var list = []
+    for (var p = 0; p < data.pages.length; p++) {
+      var components = data.pages[p].components
+      for (var c = 0; c < components.length; c++) if (components[c].type === 'form') list.push(components[c])
+    }
+    return list
+  }
+
+  function restore (data, saved) {
+    var values = {}
+    var list = forms(data)
+    for (var f = 0; f < list.length; f++) {
+      var form = list[f]
+      var old = saved && typeof saved === 'object' && saved[form.id] && typeof saved[form.id] === 'object' ? saved[form.id] : {}
+      values[form.id] = {}
+      for (var q = 0; q < form.questions.length; q++) {
+        var question = form.questions[q]
+        var value = old[question.id]
+        var empty = emptyValue(question)
+        if (value === undefined || value === null) value = empty
+        else if (question.type === 'BOOLEAN') value = value === true
+        else if (question.type === 'RANKING') value = sameItems(value, empty) ? value.slice() : empty
+        else if (question.type === 'MULTI_CHOICE') value = value instanceof Array ? ordered(value, choicesOf(question)) : empty
+        else if (question.type === 'SCALE') value = typeof value === 'number' ? value : ''
+        else if (typeof value !== 'string') value = ''
+        values[form.id][question.id] = value
+      }
+    }
+    return values
+  }
+  function sameItems (list, choices) {
+    if (!(list instanceof Array) || list.length !== choices.length) return false
+    var sorted = list.slice().sort()
+    var expected = choices.slice().sort()
+    for (var i = 0; i < sorted.length; i++) if (sorted[i] !== expected[i]) return false
+    return true
+  }
+  function ordered (list, choices) {
+    var result = []
+    for (var i = 0; i < choices.length; i++) if (list.indexOf(choices[i]) >= 0) result.push(choices[i])
+    return result
+  }
+  function toggle (list, option, choices, exclusive) {
+    var next = list instanceof Array ? list.slice() : []
+    var alone = exclusive instanceof Array ? exclusive : []
+    var at = next.indexOf(option)
+    if (at >= 0) next.splice(at, 1)
+    else if (alone.indexOf(option) >= 0) next = [option]
+    else {
+      next = next.filter(function (item) { return alone.indexOf(item) < 0 })
+      next.push(option)
+    }
+    return ordered(next, choices)
+  }
+  function move (list, index, step) {
+    var target = index + step
+    if (target < 0 || target >= list.length) return list
+    var copy = list.slice()
+    var item = copy.splice(index, 1)[0]
+    copy.splice(target, 0, item)
+    return copy
+  }
+
+  function pageErrors (page, values) {
+    var errors = []
+    for (var c = 0; c < page.components.length; c++) {
+      var form = page.components[c]
+      if (form.type !== 'form') continue
+      for (var q = 0; q < form.questions.length; q++) {
+        var question = form.questions[q]
+        var error = validate(question, (values[form.id] || {})[question.id])
+        if (error) errors.push({ form: form.id, question: question.id, error: error })
+      }
+    }
+    return errors
+  }
+
+  function answer (data, values, filledAt, language) {
+    var answers = {}
+    var list = forms(data)
+    for (var f = 0; f < list.length; f++) {
+      var form = list[f]
+      answers[form.id] = {}
+      for (var q = 0; q < form.questions.length; q++) {
+        var question = form.questions[q]
+        answers[form.id][question.id] = apiValue(question, (values[form.id] || {})[question.id])
+      }
+    }
+    return { format: ANSWER_FORMAT, version: 1, session: data.session, key: data.key, identifier: data.identifier,
+             study: data.study, appointment: data.appointment, filled_at: filledAt, language: language,
+             answers: answers }
+  }
+
+  function code (answerObject) {
+    var bytes = unescape(encodeURIComponent(JSON.stringify(answerObject)))
+    var packed = btoa(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+    var lines = []
+    for (var at = 0; at < packed.length; at += 64) lines.push(packed.substr(at, 64))
+    return CODE_START + '\n' + lines.join('\n') + '\n' + CODE_END
+  }
+
+  function fileName (prefix, data, extension) {
+    var identifier = String(data.identifier || '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^[._]+|[._]+$/g, '') || 'Proband'
+    return prefix + '_' + identifier + '_Termin' + data.appointment + '.' + extension
+  }
+
+  return { scaleRange: scaleRange, scalePoints: scalePoints, isSlider: isSlider, choicesOf: choicesOf, emptyValue: emptyValue,
+           validate: validate, apiValue: apiValue, blocks: blocks, forms: forms, restore: restore, toggle: toggle,
+           move: move, pageErrors: pageErrors, answer: answer, code: code, fileName: fileName, hasLimit: hasLimit,
+           dateParts: dateParts, toNumber: toNumber }
+})()
+</script>
+<script>
+(function () {
+  'use strict'
+  var L = EEGLogik
+  var TEXTS = {
+    de: {
+      title: 'Fragebogen', meta: 'Kennung {id} · Termin {n}', other: 'English', otherLabel: 'Switch to English',
+      introTitle: 'Willkommen zum Fragebogen',
+      introLead: 'Vielen Dank für die Teilnahme an der Studie „{study}“.',
+      how: [
+        'Die Fragen bitte der Reihe nach beantworten. „Weiter“ führt zur nächsten Seite, mit „Zurück“ lässt sich alles noch ändern.',
+        'Eine Pause ist jederzeit möglich: Die Eingaben bleiben in diesem Browser gespeichert. Zum Weitermachen einfach dieselbe Datei wieder öffnen.',
+        'Am Ende entsteht eine Antwortdatei. Bitte per E-Mail zurückschicken – erst dann kommen die Antworten bei der Studienleitung an.'
+      ],
+      privacy: 'Diese Datei arbeitet nur auf diesem Gerät. Sie lädt nichts aus dem Internet und sendet nichts dorthin.',
+      noteTitle: 'Hinweis der Studienleitung',
+      noStorage: 'Dieser Browser kann die Eingaben nicht zwischenspeichern. Bitte den Fragebogen in einem Durchgang ausfüllen.',
+      restored: 'Die bisherigen Eingaben sind wieder da.',
+      restart: 'Neu beginnen', restartSure: 'Wirklich alle Eingaben löschen?', restartYes: 'Ja, alles löschen', restartNo: 'Abbrechen',
+      start: 'Los geht’s', resume: 'Weitermachen', back: 'Zurück', next: 'Weiter', toEnd: 'Weiter zum Abschluss',
+      pageOf: 'Seite {n} von {total}',
+      requiredHint: 'Fragen mit * sind Pflichtfragen.', requiredMark: 'Pflichtfrage', yes: 'Ja',
+      sliderHint: 'Bitte den Regler bewegen oder anklicken.',
+      fixOne: 'Eine Frage braucht noch eine Antwort.', fixMany: '{n} Fragen brauchen noch eine Antwort.',
+      error: {
+        required: 'Bitte diese Frage beantworten.', number: 'Bitte eine Zahl eingeben.',
+        integer: 'Bitte eine ganze Zahl eingeben.', min: 'Mindestens {min}.', max: 'Höchstens {max}.',
+        between: 'Bitte einen Wert von {min} bis {max} wählen.', length: 'Höchstens {max} Zeichen.',
+        multi_min: 'Bitte mindestens {min} Option(en) wählen.', multi_max: 'Bitte höchstens {max} Option(en) wählen.',
+        date: 'Bitte ein gültiges Datum eingeben (TT.MM.JJJJ).',
+        datetime: 'Bitte Datum und Uhrzeit eingeben (TT.MM.JJJJ HH:MM).', json: 'Das ist kein gültiges JSON.'
+      },
+      limit: { between: 'Erlaubt: {min} bis {max}', min: 'Mindestens {min}', max: 'Höchstens {max}',
+               length: 'Höchstens {max} Zeichen', multiBetween: '{min} bis {max} Option(en) wählen',
+               multiMin: 'Mindestens {min} Option(en) wählen', multiMax: 'Höchstens {max} Option(en) wählen' },
+      rankHint: 'Mit den Pfeilen in die gewünschte Reihenfolge bringen. Oben steht Platz 1.',
+      rankUp: '{item} nach oben', rankDown: '{item} nach unten',
+      endTitle: 'Fast geschafft', endLead: 'Alle Fragen sind beantwortet. Jetzt fehlen noch zwei Schritte.',
+      step1: 'Antwortdatei speichern',
+      step1Text: 'Die Datei „{file}“ wird im Ordner für Downloads abgelegt.',
+      save: 'Antwortdatei speichern', saveAgain: 'Noch einmal speichern', saved: 'Gespeichert: {file}',
+      step2: 'Antwortdatei per E-Mail zurückschicken',
+      step2To: 'Bitte die Antwortdatei als Anhang senden an:',
+      step2Reply: 'Bitte die Antwortdatei als Anhang an die Studienleitung senden – am einfachsten als Antwort auf die E-Mail, mit der dieser Fragebogen kam.',
+      mail: 'E-Mail vorbereiten', mailHint: 'Der Anhang muss in der E-Mail von Hand hinzugefügt werden.',
+      mailSubject: 'Antwort zum Fragebogen: {id}, Termin {n}',
+      mailBody: 'Guten Tag,\n\nim Anhang ist meine Antwortdatei „{file}“.\n\nViele Grüße',
+      codeTitle: 'Der Anhang funktioniert nicht?',
+      codeText: 'Dann diesen Antwort-Code vollständig kopieren und in die E-Mail einfügen. Er enthält dieselben Antworten.',
+      codeLabel: 'Antwort-Code', copy: 'Code kopieren', copied: 'Kopiert', copyManual: 'Bitte den Code markieren und von Hand kopieren.',
+      done: 'Danach kann dieses Fenster geschlossen werden. Vielen Dank!',
+      review: 'Antworten noch einmal ansehen',
+      broken: 'Diese Datei ist beschädigt und kann nicht angezeigt werden. Bitte die Studienleitung um eine neue Datei bitten.'
+    },
+    en: {
+      title: 'Questionnaire', meta: 'ID {id} · appointment {n}', other: 'Deutsch', otherLabel: 'Auf Deutsch umschalten',
+      introTitle: 'Welcome to the questionnaire',
+      introLead: 'Thank you for taking part in the study "{study}".',
+      how: [
+        'Please answer the questions one after the other. "Next" leads to the next page; with "Back" everything can still be changed.',
+        'You can take a break at any time: your entries stay saved in this browser. To go on, simply open the same file again.',
+        'At the end you get an answer file. Please send it back by e-mail – only then do your answers reach the study team.'
+      ],
+      privacy: 'This file works on this device only. It loads nothing from the internet and sends nothing to it.',
+      noteTitle: 'Note from the study team',
+      noStorage: 'This browser cannot keep your entries. Please fill in the questionnaire in one go.',
+      restored: 'Your earlier entries are back.',
+      restart: 'Start over', restartSure: 'Really delete all entries?', restartYes: 'Yes, delete everything', restartNo: 'Cancel',
+      start: 'Let’s go', resume: 'Continue', back: 'Back', next: 'Next', toEnd: 'Go to the last step',
+      pageOf: 'Page {n} of {total}',
+      requiredHint: 'Questions with * must be answered.', requiredMark: 'required', yes: 'Yes',
+      sliderHint: 'Please move or click the slider.',
+      fixOne: 'One question still needs an answer.', fixMany: '{n} questions still need an answer.',
+      error: {
+        required: 'Please answer this question.', number: 'Please enter a number.',
+        integer: 'Please enter a whole number.', min: 'At least {min}.', max: 'At most {max}.',
+        between: 'Please choose a value from {min} to {max}.', length: 'At most {max} characters.',
+        multi_min: 'Please choose at least {min} option(s).', multi_max: 'Please choose at most {max} option(s).',
+        date: 'Please enter a valid date (DD.MM.YYYY).',
+        datetime: 'Please enter date and time (DD.MM.YYYY HH:MM).', json: 'This is not valid JSON.'
+      },
+      limit: { between: 'Allowed: {min} to {max}', min: 'At least {min}', max: 'At most {max}',
+               length: 'At most {max} characters', multiBetween: 'Choose {min} to {max} option(s)',
+               multiMin: 'Choose at least {min} option(s)', multiMax: 'Choose at most {max} option(s)' },
+      rankHint: 'Use the arrows to bring the items into your order. The top one is rank 1.',
+      rankUp: 'Move {item} up', rankDown: 'Move {item} down',
+      endTitle: 'Almost done', endLead: 'All questions are answered. Two steps are left.',
+      step1: 'Save the answer file',
+      step1Text: 'The file "{file}" is put into your downloads folder.',
+      save: 'Save answer file', saveAgain: 'Save again', saved: 'Saved: {file}',
+      step2: 'Send the answer file back by e-mail',
+      step2To: 'Please send the answer file as an attachment to:',
+      step2Reply: 'Please send the answer file as an attachment to the study team – the easiest way is to reply to the e-mail this questionnaire came with.',
+      mail: 'Prepare e-mail', mailHint: 'You have to add the attachment to the e-mail yourself.',
+      mailSubject: 'Answer to the questionnaire: {id}, appointment {n}',
+      mailBody: 'Hello,\n\nattached is my answer file "{file}".\n\nKind regards',
+      codeTitle: 'The attachment does not work?',
+      codeText: 'Then copy this answer code completely and paste it into the e-mail. It holds the same answers.',
+      codeLabel: 'Answer code', copy: 'Copy code', copied: 'Copied', copyManual: 'Please select the code and copy it by hand.',
+      done: 'After that you can close this window. Thank you!',
+      review: 'Look at the answers again',
+      broken: 'This file is damaged and cannot be shown. Please ask the study team for a new file.'
+    }
+  }
+
+  function byId (id) { return document.getElementById(id) }
+  var data
+  try {
+    data = JSON.parse(byId('daten').textContent)
+    if (!data || data.format !== 'eeg-framework-fragebogen' || !(data.pages instanceof Array)) throw new Error('format')
+  } catch (error) {
+    var german = (navigator.language || 'de').toLowerCase().indexOf('de') === 0
+    byId('broken').textContent = TEXTS[german ? 'de' : 'en'].broken
+    byId('broken').hidden = false
+    return
+  }
+
+  var storageKey = 'eeg-fragebogen-' + data.draft
+  var storageWorks = true
+  function readDraft () {
+    try {
+      var probe = storageKey + '-probe'
+      window.localStorage.setItem(probe, '1')
+      window.localStorage.removeItem(probe)
+      var text = window.localStorage.getItem(storageKey)
+      var draft = text ? JSON.parse(text) : null
+      return draft && typeof draft === 'object' ? draft : null
+    } catch (error) {
+      storageWorks = false
+      return null
+    }
+  }
+  var draft = readDraft()
+  var lang = draft && TEXTS[draft.lang] ? draft.lang
+    : ((navigator.language || 'de').toLowerCase().indexOf('de') === 0 ? 'de' : 'en')
+  var values = L.restore(data, draft && draft.values)
+  var hadDraft = !!(draft && draft.touched)
+  var touched = hadDraft
+  var screen = 'intro'
+  var reached = draft ? draft.screen : null
+  var savedFile = ''
+  var shownErrors = {}
+  var controls = {}
+
+  function keep () {
+    if (!storageWorks) return
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify({ values: values, lang: lang, touched: touched,
+                                                               screen: reached }))
+    } catch (error) { storageWorks = false }
+  }
+  function forget () {
+    try { window.localStorage.removeItem(storageKey) } catch (error) {}
+  }
+  window.addEventListener('beforeunload', function (event) {
+    if (storageWorks || !touched || savedFile) return
+    event.preventDefault()
+    event.returnValue = ''
+  })
+
+  function T () { return TEXTS[lang] }
+  function fill (text, params) {
+    return String(text).replace(/\{(\w+)\}/g, function (all, name) {
+      return params && params[name] !== undefined && params[name] !== null ? String(params[name]) : all
+    })
+  }
+  function el (tag, attributes, children) {
+    var node = document.createElement(tag)
+    for (var name in attributes || {}) {
+      if (!Object.prototype.hasOwnProperty.call(attributes, name)) continue
+      var value = attributes[name]
+      if (value === null || value === undefined || value === false) continue
+      if (name === 'class') node.className = value
+      else if (name === 'text') node.textContent = value
+      else if (name.indexOf('on') === 0) node.addEventListener(name.slice(2), value)
+      else if (value === true) node.setAttribute(name, '')
+      else node.setAttribute(name, String(value))
+    }
+    var list = children instanceof Array ? children : (children === undefined || children === null ? [] : [children])
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] === null || list[i] === undefined || list[i] === false) continue
+      node.appendChild(typeof list[i] === 'string' ? document.createTextNode(list[i]) : list[i])
+    }
+    return node
+  }
+  function clear (node) { while (node.firstChild) node.removeChild(node.firstChild) }
+  function arrow (up) {
+    var ns = 'http://www.w3.org/2000/svg'
+    var svg = document.createElementNS(ns, 'svg')
+    var attributes = { viewBox: '0 0 24 24', width: '18', height: '18', fill: 'none', stroke: 'currentColor', 'stroke-width': '2',
+                       'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }
+    for (var name in attributes) svg.setAttribute(name, attributes[name])
+    var path = document.createElementNS(ns, 'path')
+    path.setAttribute('d', up ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6')
+    svg.appendChild(path)
+    return svg
+  }
+  function formatLimit (value) {
+    if (value === null || value === undefined || value === '') return ''
+    var text = String(Number(value))
+    return lang === 'de' ? text.replace('.', ',') : text
+  }
+
+  var TEXT_TAGS = { p: 1, br: 1, strong: 1, b: 1, em: 1, i: 1, u: 1, s: 1, h1: 1, h2: 1, h3: 1, h4: 1, ol: 1, li: 1,
+                    blockquote: 1, a: 1, span: 1, sub: 1, sup: 1, pre: 1, code: 1, img: 1 }
+  var TEXT_CLASS = /^ql-(align-(center|right|justify)|indent-[1-8]|direction-rtl|size-(small|large|huge))$/
+  var LIST_KINDS = { bullet: 1, ordered: 1, checked: 1, unchecked: 1 }
+  function textNode (node, depth) {
+    if (typeof node === 'string') return document.createTextNode(node)
+    if (!node || typeof node !== 'object' || !TEXT_TAGS.hasOwnProperty(node.t) || depth > 60) return null
+    var tag = { h1: 'h2', h2: 'h3', h3: 'h4', h4: 'h5' }[node.t] || node.t
+    var result = document.createElement(tag)
+    if (tag !== node.t) result.className = 'as-' + node.t
+    var classes = typeof node.k === 'string' ? node.k.split(' ') : []
+    for (var i = 0; i < classes.length; i++) if (TEXT_CLASS.test(classes[i])) result.classList.add(classes[i])
+    if (node.t === 'li' && LIST_KINDS.hasOwnProperty(node.l)) result.setAttribute('data-list', node.l)
+    if (node.t === 'a' && typeof node.h === 'string' && /^(https?:\/\/|mailto:)/i.test(node.h)) {
+      result.setAttribute('href', node.h)
+      result.setAttribute('target', '_blank')
+      result.setAttribute('rel', 'noopener noreferrer')
+    }
+    if (node.t === 'img') {
+      if (typeof node.s !== 'string' || !/^data:image\/(png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+\/=]+$/.test(node.s)) return null
+      result.setAttribute('src', node.s)
+      result.setAttribute('alt', typeof node.a === 'string' ? node.a : '')
+      return result
+    }
+    var children = node.c instanceof Array ? node.c : []
+    for (var c = 0; c < children.length; c++) {
+      var child = textNode(children[c], depth + 1)
+      if (child) result.appendChild(child)
+    }
+    return result
+  }
+  function textBlock (component) {
+    var box = el('div', { 'class': 'card text' })
+    var nodes = component.nodes instanceof Array ? component.nodes : []
+    for (var i = 0; i < nodes.length; i++) {
+      var node = textNode(nodes[i], 0)
+      if (node) box.appendChild(node)
+    }
+    return box
+  }
+
+  function keyOf (form, question) { return form.id + ':' + question.id }
+  function idOf (form, question) { return 'q-' + form.id + '-' + question.id }
+  function setValue (form, question, value) {
+    values[form.id][question.id] = value
+    touched = true
+    savedFile = ''
+    keep()
+    var key = keyOf(form, question)
+    if (shownErrors[key]) showError(form, question, L.validate(question, value))
+  }
+  function errorText (error) {
+    if (!error) return ''
+    return fill(T().error[error.key] || T().error.required, { min: formatLimit(error.min), max: formatLimit(error.max) })
+  }
+  function showError (form, question, error) {
+    var key = keyOf(form, question)
+    var control = controls[key]
+    if (error) shownErrors[key] = error
+    else delete shownErrors[key]
+    if (!control) return
+    control.errorLine.textContent = errorText(error)
+    control.errorLine.hidden = !error
+    if (error) control.box.classList.add('has-error')
+    else control.box.classList.remove('has-error')
+    for (var i = 0; i < control.marks.length; i++) {
+      if (error) control.marks[i].setAttribute('aria-invalid', 'true')
+      else control.marks[i].removeAttribute('aria-invalid')
+    }
+  }
+  function limitText (question) {
+    var type = question.type
+    var hasMin = L.hasLimit(question.min)
+    var hasMax = L.hasLimit(question.max)
+    var params = { min: formatLimit(question.min), max: formatLimit(question.max) }
+    if (type === 'MULTI_CHOICE') {
+      if (hasMin && hasMax) return fill(T().limit.multiBetween, params)
+      if (hasMin) return fill(T().limit.multiMin, params)
+      if (hasMax) return fill(T().limit.multiMax, params)
+      return ''
+    }
+    if (type === 'INTEGER' || type === 'FLOAT') {
+      if (hasMin && hasMax) return fill(T().limit.between, params)
+      if (hasMin) return fill(T().limit.min, params)
+      if (hasMax) return fill(T().limit.max, params)
+      return ''
+    }
+    if (type === 'STRING' && L.hasLimit(question.max_length) && Number(question.max_length) > 0) {
+      return fill(T().limit.length, { max: question.max_length })
+    }
+    return ''
+  }
+  function star (question) {
+    if (question.required === false || question.type === 'BOOLEAN' || question.type === 'RANKING') return null
+    return el('span', { 'class': 'star', title: T().requiredMark, 'aria-label': T().requiredMark }, ' *')
+  }
+
+  function inputOf (form, question, labelId, describedBy) {
+    var type = question.type
+    var id = idOf(form, question)
+    var value = values[form.id][question.id]
+    var marks = []
+    var node
+    function plain (tag, attributes) {
+      attributes.id = id
+      attributes['aria-describedby'] = describedBy
+      attributes.oninput = function (event) { setValue(form, question, event.target.value) }
+      node = el(tag, attributes)
+      node.value = value
+      marks.push(node)
+      return node
+    }
+    if (type === 'INTEGER' || type === 'FLOAT') {
+      plain('input', { type: 'text', 'class': 'number', inputmode: type === 'INTEGER' ? 'numeric' : 'decimal',
+                       autocomplete: 'off' })
+    } else if (type === 'DATE' || type === 'DATETIME') {
+      plain('input', { type: type === 'DATE' ? 'date' : 'datetime-local' })
+    } else if (type === 'BOOLEAN') {
+      var box = el('input', { type: 'checkbox', id: id, 'aria-describedby': describedBy,
+                              onchange: function (event) { setValue(form, question, event.target.checked) } })
+      box.checked = value === true
+      node = el('label', { 'class': 'check-line' }, [box, T().yes])
+    } else if (type === 'SCALE' && L.isSlider(question)) {
+      var range = L.scaleRange(question)
+      var answered = typeof value === 'number'
+      var shown = el('output', { 'class': 'slider-value', 'aria-hidden': 'true', text: answered ? String(value) : '–' })
+      var hint = el('p', { 'class': 'slider-hint', text: T().sliderHint })
+      hint.hidden = answered
+      var pick = function (event) {
+        var chosen = Number(event.target.value)
+        shown.textContent = String(chosen)
+        hint.hidden = true
+        node.className = 'slider'
+        setValue(form, question, chosen)
+      }
+      var bar = el('input', { type: 'range', id: id, min: range.min, max: range.max, step: 1, 'aria-labelledby': labelId,
+                              'aria-describedby': describedBy, oninput: pick, onclick: pick })
+      bar.value = answered ? value : Math.round((range.min + range.max) / 2)
+      marks.push(bar)
+      node = el('div', { 'class': answered ? 'slider' : 'slider is-empty' }, [
+        el('div', { 'class': 'slider-row' }, [
+          el('span', { 'class': 'scale-end', text: question.min_label || String(range.min) }), bar,
+          el('span', { 'class': 'scale-end', text: question.max_label || String(range.max) }), shown]),
+        hint])
+    } else if (type === 'SCALE') {
+      node = el('div', { 'class': 'scale', role: 'radiogroup', 'aria-labelledby': labelId, 'aria-describedby': describedBy })
+      if (question.min_label) node.appendChild(el('span', { 'class': 'scale-end', text: question.min_label }))
+      var points = L.scalePoints(question)
+      for (var p = 0; p < points.length; p++) node.appendChild(scalePoint(form, question, points[p], 'scale-point', id, marks))
+      if (question.max_label) node.appendChild(el('span', { 'class': 'scale-end', text: question.max_label }))
+    } else if (type === 'CHOICE' || type === 'MULTI_CHOICE') {
+      var single = type === 'CHOICE'
+      var choices = L.choicesOf(question)
+      node = el('div', { role: single ? 'radiogroup' : 'group', 'aria-labelledby': labelId, 'aria-describedby': describedBy })
+      for (var c = 0; c < choices.length; c++) node.appendChild(option(form, question, choices[c], single, id + '-' + c, id, marks))
+    } else if (type === 'RANKING') {
+      node = el('ol', { 'class': 'ranking', 'aria-labelledby': labelId })
+      fillRanking(node, form, question)
+    } else if (type === 'JSON') {
+      plain('textarea', { 'class': 'json', rows: '4', spellcheck: 'false' })
+    } else {
+      var limit = L.hasLimit(question.max_length) && Number(question.max_length) > 0 ? Number(question.max_length) : 0
+      if (limit && limit <= 150) plain('input', { type: 'text', maxlength: limit })
+      else plain('textarea', { rows: '3', maxlength: limit || null })
+    }
+    return { node: node, marks: marks }
+  }
+  function scalePoint (form, question, point, className, name, marks) {
+    var radio = el('input', { type: 'radio', name: name, value: point, 'aria-label': String(point),
+                              onchange: function () { setValue(form, question, point) } })
+    radio.checked = values[form.id][question.id] === point
+    marks.push(radio)
+    return el('label', { 'class': className }, [radio, el('span', { text: String(point), 'aria-hidden': 'true' })])
+  }
+  function option (form, question, choice, single, id, name, marks) {
+    var value = values[form.id][question.id]
+    var input = el('input', { type: single ? 'radio' : 'checkbox', id: id, name: single ? name : null, onchange: function () {
+      if (single) return setValue(form, question, choice)
+      var next = L.toggle(values[form.id][question.id], choice, L.choicesOf(question), question.exclusive)
+      setValue(form, question, next)
+      for (var i = 0; i < marks.length; i++) marks[i].checked = next.indexOf(marks[i].value) >= 0
+    } })
+    input.value = choice
+    input.checked = single ? value === choice : (value instanceof Array && value.indexOf(choice) >= 0)
+    marks.push(input)
+    return el('label', { 'class': 'option' }, [input, el('span', { text: choice })])
+  }
+  function fillRanking (list, form, question, focusIndex, focusStep) {
+    clear(list)
+    var order = values[form.id][question.id]
+    function mover (index, step) {
+      return function () {
+        setValue(form, question, L.move(values[form.id][question.id], index, step))
+        fillRanking(list, form, question, index + step, step)
+      }
+    }
+    for (var i = 0; i < order.length; i++) {
+      var up = el('button', { type: 'button', disabled: i === 0, 'aria-label': fill(T().rankUp, { item: order[i] }),
+                              onclick: mover(i, -1) }, arrow(true))
+      var down = el('button', { type: 'button', disabled: i === order.length - 1,
+                                'aria-label': fill(T().rankDown, { item: order[i] }), onclick: mover(i, 1) }, arrow(false))
+      list.appendChild(el('li', null, [el('span', { 'class': 'pos', text: (i + 1) + '.' }),
+                                       el('span', { 'class': 'name', text: order[i] }), up, down]))
+      if (i === focusIndex) {
+        var target = focusStep < 0 ? (up.disabled ? down : up) : (down.disabled ? up : down)
+        target.focus()
+      }
+    }
+  }
+
+  function questionBox (form, question) {
+    var id = idOf(form, question)
+    var labelId = id + '-label'
+    var describedBy = id + '-error'
+    var grouped = { SCALE: 1, CHOICE: 1, MULTI_CHOICE: 1, RANKING: 1 }.hasOwnProperty(question.type)
+    var label = el(grouped ? 'div' : 'label', { 'class': 'q-label', id: labelId, 'for': grouped ? null : id },
+                   [question.name, star(question)])
+    var input = inputOf(form, question, labelId, describedBy)
+    var errorLine = el('p', { 'class': 'q-error', id: describedBy, role: 'alert', hidden: true })
+    var limit = limitText(question)
+    var box = el('div', { 'class': 'question' }, [
+      label,
+      question.description ? el('p', { 'class': 'q-desc', text: question.description }) : null,
+      question.type === 'RANKING' ? el('p', { 'class': 'q-desc', text: T().rankHint }) : null,
+      input.node,
+      limit ? el('p', { 'class': 'q-limit', text: limit }) : null,
+      errorLine
+    ])
+    controls[keyOf(form, question)] = { box: box, errorLine: errorLine, marks: input.marks,
+                                        focus: input.marks[0] || input.node.querySelector('input, button') }
+    return box
+  }
+
+  function matrixBox (form, block) {
+    var columns = 'minmax(170px, 1fr) repeat(' + block.points.length + ', minmax(40px, 56px))'
+    var box = el('div', { 'class': 'question matrix' })
+    if (block.minLabel || block.maxLabel) {
+      box.appendChild(el('p', { 'class': 'matrix-ends' }, [
+        el('span', { text: block.points[0] + ' = ' + (block.minLabel || '') }),
+        el('span', { text: block.points[block.points.length - 1] + ' = ' + (block.maxLabel || '') })
+      ]))
+    }
+    var head = el('div', { 'class': 'matrix-head', 'aria-hidden': 'true' }, [el('span')])
+    head.style.gridTemplateColumns = columns
+    for (var p = 0; p < block.points.length; p++) head.appendChild(el('span', { text: String(block.points[p]) }))
+    box.appendChild(head)
+    for (var q = 0; q < block.questions.length; q++) {
+      var question = block.questions[q]
+      var id = idOf(form, question)
+      var marks = []
+      var errorLine = el('p', { 'class': 'q-error', id: id + '-error', role: 'alert', hidden: true })
+      var points = el('div', { 'class': 'matrix-points' })
+      for (var i = 0; i < block.points.length; i++) points.appendChild(scalePoint(form, question, block.points[i], 'matrix-point', id, marks))
+      var row = el('div', { 'class': 'matrix-row', role: 'radiogroup', 'aria-labelledby': id + '-label',
+                            'aria-describedby': id + '-error' }, [
+        el('span', { 'class': 'matrix-q', id: id + '-label' }, [question.name, star(question),
+          question.description ? el('span', { 'class': 'q-desc', text: ' ' + question.description }) : null]),
+        points
+      ])
+      row.style.gridTemplateColumns = columns
+      errorLine.style.gridColumn = '1 / -1'
+      row.appendChild(errorLine)
+      box.appendChild(row)
+      controls[keyOf(form, question)] = { box: row, errorLine: errorLine, marks: marks, focus: marks[0] }
+    }
+    return box
+  }
+
+  function formBlock (form) {
+    var box = el('div', { 'class': 'card' })
+    if (form.title) box.appendChild(el('h2', { text: form.title }))
+    if (form.description) box.appendChild(el('p', { 'class': 'form-desc', text: form.description }))
+    var needsHint = false
+    for (var q = 0; q < form.questions.length; q++) {
+      var question = form.questions[q]
+      if (question.required !== false && question.type !== 'BOOLEAN' && question.type !== 'RANKING') needsHint = true
+    }
+    if (needsHint) box.appendChild(el('p', { 'class': 'required-hint', text: T().requiredHint }))
+    var blocks = L.blocks(form.questions, form.matrix !== false)
+    for (var b = 0; b < blocks.length; b++) {
+      box.appendChild(blocks[b].kind === 'matrix' ? matrixBox(form, blocks[b]) : questionBox(form, blocks[b].question))
+    }
+    return box
+  }
+
+  var answerName = L.fileName('Antwort', data, 'json')
+  function heading (text) { return el('h1', { tabindex: '-1', text: text }) }
+
+  function introScreen () {
+    var t = T()
+    var steps = el('ol', { 'class': 'steps-list' })
+    for (var i = 0; i < t.how.length; i++) steps.appendChild(el('li', { text: t.how[i] }))
+    var buttons = el('div', { 'class': 'actions' }, [
+      el('button', { type: 'button', 'class': 'btn btn-primary', id: 'start', onclick: function () { go(resumeAt()) } },
+         hadDraft ? t.resume : t.start)
+    ])
+    if (hadDraft) {
+      buttons.appendChild(el('button', { type: 'button', 'class': 'btn-link', id: 'restart', onclick: askRestart }, t.restart))
+    }
+    return el('div', { 'class': 'card' }, [
+      heading(t.introTitle),
+      el('p', { text: fill(t.introLead, { study: data.study }) }),
+      data.note ? el('div', { 'class': 'note-box' }, [el('strong', { text: t.noteTitle }), data.note]) : null,
+      hadDraft ? el('p', { 'class': 'ok-box', id: 'restored', text: t.restored }) : null,
+      steps,
+      storageWorks ? null : el('p', { 'class': 'warn-box', id: 'no-storage', text: t.noStorage }),
+      buttons,
+      el('p', { 'class': 'privacy', text: t.privacy })
+    ])
+  }
+  function resumeAt () {
+    if (hadDraft && reached === 'end') return 'end'
+    if (hadDraft && typeof reached === 'number' && reached >= 0 && reached < data.pages.length) return Math.floor(reached)
+    return 0
+  }
+  function askRestart (event) {
+    var t = T()
+    var line = event.target.parentNode
+    clear(line)
+    line.appendChild(el('span', { text: t.restartSure }))
+    line.appendChild(el('button', { type: 'button', 'class': 'btn btn-small', id: 'restart-yes', onclick: function () {
+      forget()
+      values = L.restore(data, null)
+      draft = reached = null
+      hadDraft = touched = false
+      savedFile = ''
+      go('intro')
+    } }, t.restartYes))
+    line.appendChild(el('button', { type: 'button', 'class': 'btn btn-small', onclick: function () { go('intro') } }, t.restartNo))
+    line.querySelector('button').focus()
+  }
+
+  function pageScreen (index) {
+    var t = T()
+    var page = data.pages[index]
+    var box = el('div')
+    box.appendChild(heading(fill(t.pageOf, { n: index + 1, total: data.pages.length })))
+    var alertBox = el('p', { 'class': 'warn-box', id: 'page-problem', role: 'alert', hidden: true })
+    box.appendChild(alertBox)
+    for (var c = 0; c < page.components.length; c++) {
+      var component = page.components[c]
+      box.appendChild(component.type === 'form' ? formBlock(component) : textBlock(component))
+    }
+    var last = index === data.pages.length - 1
+    box.appendChild(el('div', { 'class': 'actions' }, [
+      el('button', { type: 'button', 'class': 'btn', id: 'back', onclick: function () { go(index === 0 ? 'intro' : index - 1) } }, t.back),
+      el('span', { 'class': 'spacer' }),
+      el('button', { type: 'button', 'class': 'btn btn-primary', id: 'next', onclick: function () {
+        var errors = L.pageErrors(page, values)
+        if (!errors.length) return go(last ? 'end' : index + 1)
+        shownErrors = {}
+        for (var key in controls) if (controls.hasOwnProperty(key)) {
+          var parts = key.split(':')
+          showError({ id: parts[0] }, { id: parts[1] }, null)
+        }
+        for (var e = 0; e < errors.length; e++) showError({ id: errors[e].form }, { id: errors[e].question }, errors[e].error)
+        alertBox.textContent = errors.length === 1 ? t.fixOne : fill(t.fixMany, { n: errors.length })
+        alertBox.hidden = false
+        var first = controls[errors[0].form + ':' + errors[0].question]
+        if (first && first.focus) first.focus.focus()
+        if (first && first.box.scrollIntoView) first.box.scrollIntoView({ block: 'center' })
+      } }, last ? t.toEnd : t.next)
+    ]))
+    return box
+  }
+
+  function firstProblemPage () {
+    for (var index = 0; index < data.pages.length; index++) {
+      if (L.pageErrors(data.pages[index], values).length) return index
+    }
+    return -1
+  }
+
+  function endScreen () {
+    var t = T()
+    var answer = L.answer(data, values, new Date().toISOString(), lang)
+    var savedLine = el('p', { 'class': 'ok-box', id: 'saved', role: 'status', hidden: !savedFile,
+                              text: savedFile ? fill(t.saved, { file: savedFile }) : '' })
+    var saveButton = el('button', { type: 'button', 'class': 'btn btn-primary', id: 'save', onclick: function () {
+      answer = L.answer(data, values, new Date().toISOString(), lang)
+      download(answerName, JSON.stringify(answer, null, 1))
+      savedFile = answerName
+      savedLine.textContent = fill(t.saved, { file: answerName })
+      savedLine.hidden = false
+      saveButton.textContent = t.saveAgain
+    } }, savedFile ? t.saveAgain : t.save)
+
+    var subject = fill(t.mailSubject, { id: data.identifier, n: data.appointment })
+    var body = fill(t.mailBody, { file: answerName })
+    var mailLink = 'mailto:' + encodeURIComponent(data.reply_to || '').replace(/%40/g, '@') +
+      '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body)
+    var codeArea = el('textarea', { 'class': 'code', id: 'code', readonly: true, rows: '6', 'aria-label': t.codeLabel,
+                                    spellcheck: 'false', onfocus: function (event) { event.target.select() } })
+    codeArea.value = L.code(answer)
+    var copyNote = el('span', { 'class': 'small muted', id: 'copy-note', role: 'status' })
+    var details = el('details', { id: 'code-box', ontoggle: function () {
+      if (details.open) codeArea.value = L.code(L.answer(data, values, new Date().toISOString(), lang))
+    } }, [
+      el('summary', { text: t.codeTitle }),
+      el('p', { 'class': 'small', text: t.codeText }),
+      codeArea,
+      el('div', { 'class': 'actions' }, [
+        el('button', { type: 'button', 'class': 'btn btn-small', id: 'copy', onclick: function () {
+          copy(codeArea, function (worked) { copyNote.textContent = worked ? t.copied : t.copyManual })
+        } }, t.copy),
+        copyNote
+      ])
+    ])
+    return el('div', { 'class': 'card' }, [
+      heading(t.endTitle),
+      el('p', { text: t.endLead }),
+      el('div', { 'class': 'end-step' }, [
+        el('span', { 'class': 'end-number', 'aria-hidden': 'true', text: '1' }),
+        el('div', null, [
+          el('h2', { text: t.step1 }),
+          el('p', { 'class': 'muted', text: fill(t.step1Text, { file: answerName }) }),
+          saveButton, savedLine
+        ])
+      ]),
+      el('div', { 'class': 'end-step' }, [
+        el('span', { 'class': 'end-number', 'aria-hidden': 'true', text: '2' }),
+        el('div', null, [
+          el('h2', { text: t.step2 }),
+          data.reply_to
+            ? el('p', null, [t.step2To + ' ', el('span', { 'class': 'address', id: 'reply-to', text: data.reply_to })])
+            : el('p', { text: t.step2Reply }),
+          data.reply_to ? el('a', { 'class': 'btn', id: 'mail', href: mailLink }, t.mail) : null,
+          data.reply_to ? el('p', { 'class': 'small muted', text: t.mailHint }) : null,
+          details
+        ])
+      ]),
+      el('p', { 'class': 'muted', text: t.done }),
+      el('div', { 'class': 'actions' }, [
+        el('button', { type: 'button', 'class': 'btn-link', id: 'review', onclick: function () { go(0) } }, t.review)
+      ])
+    ])
+  }
+
+  function download (name, text) {
+    var blob = new Blob([text], { type: 'application/json' })
+    if (window.navigator && window.navigator.msSaveBlob) return window.navigator.msSaveBlob(blob, name)
+    var address = (window.URL || window.webkitURL).createObjectURL(blob)
+    var link = el('a', { href: address, download: name })
+    link.style.display = 'none'
+    document.body.appendChild(link)
+    link.click()
+    window.setTimeout(function () {
+      document.body.removeChild(link)
+      ;(window.URL || window.webkitURL).revokeObjectURL(address)
+    }, 2000)
+  }
+  function copy (area, done) {
+    function byHand () {
+      var worked = false
+      try {
+        area.focus()
+        area.select()
+        worked = document.execCommand('copy')
+      } catch (error) { worked = false }
+      done(worked)
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(area.value).then(function () { done(true) }, byHand)
+    } else byHand()
+  }
+
+  function header () {
+    var t = T()
+    document.documentElement.lang = lang
+    document.title = t.title + ' – ' + data.study
+    byId('study').textContent = data.study
+    byId('meta').textContent = fill(t.meta, { id: data.identifier, n: data.appointment })
+    var button = byId('language')
+    button.textContent = t.other
+    button.setAttribute('aria-label', t.otherLabel)
+    button.setAttribute('lang', lang === 'de' ? 'en' : 'de')
+  }
+
+  function go (target, keepFocus) {
+    if (target === 'end') {
+      var problem = firstProblemPage()
+      if (problem >= 0) target = problem
+    }
+    screen = target
+    if (screen !== 'intro') reached = screen
+    controls = {}
+    shownErrors = {}
+    header()
+    var total = data.pages.length + 1
+    byId('progress').hidden = screen === 'intro'
+    if (screen !== 'intro') {
+      byId('progress-bar').style.width = Math.round(100 * (screen === 'end' ? total : screen + 1) / total) + '%'
+    }
+    var main = byId('screen')
+    clear(main)
+    main.appendChild(screen === 'intro' ? introScreen() : screen === 'end' ? endScreen() : pageScreen(screen))
+    keep()
+    if (!keepFocus) {
+      window.scrollTo(0, 0)
+      var title = main.querySelector('h1')
+      if (title) title.focus()
+    }
+  }
+
+  byId('language').addEventListener('click', function () {
+    lang = lang === 'de' ? 'en' : 'de'
+    go(screen, true)
+    byId('language').focus()
+  })
+  byId('app').hidden = false
+  go('intro', true)
+})()
+</script>
+</body>
+</html>

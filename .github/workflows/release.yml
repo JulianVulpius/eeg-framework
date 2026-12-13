@@ -1,0 +1,70 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: The tag names the version of the file VERSION
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          if ("${{ github.ref_name }}" -ne "v$version") { throw "Tag ${{ github.ref_name }} does not match VERSION $version" }
+
+      - name: Set up the project (environments, packages, database)
+        shell: pwsh
+        run: python tools/einrichten.py ja ohne-symbole ohne-testbrowser
+
+      - name: Fetch Inno Setup and LabRecorder (checked by their SHA-256)
+        shell: pwsh
+        run: |
+          python tools/installer_bauen.py werkzeug
+          python tools/installer_bauen.py labrecorder
+
+      - name: Build the release
+        shell: pwsh
+        env:
+          EEG_REPO: ${{ github.repository }}
+        run: backend/venv/Scripts/python.exe tools/installer_bauen.py release
+
+      - name: Report
+        if: always()
+        shell: pwsh
+        run: Get-Content test-results/installer/bericht.txt -ErrorAction SilentlyContinue
+
+      - name: Put the files on the release page
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = Get-ChildItem build/release -File | ForEach-Object FullName
+          gh release view "${{ github.ref_name }}" 2>$null
+          if ($LASTEXITCODE -ne 0) { gh release create "${{ github.ref_name }}" --title "EEG Framework ${{ github.ref_name }}" --generate-notes }
+          gh release upload "${{ github.ref_name }}" $files --clobber
+
+      - name: Keep the files of a run started by hand
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: build/release/

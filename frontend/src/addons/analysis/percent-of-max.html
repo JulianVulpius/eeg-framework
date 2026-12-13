@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prozent vom Maximum</title>
+<script type="application/json" id="eeg-analysis">
+{
+  "name": "Prozent vom Maximum",
+  "description": "Rechnet eine Spalte in Prozent ihres Maximums um – z. B. EMG in % der maximalen Willkürkontraktion (% MVC), auf Wunsch je Proband oder je Datei.",
+  "kind": "step",
+  "version": "1",
+  "settings": [
+    {"key": "value", "label": "Welche Spalte?", "type": "column", "numbers": true},
+    {"key": "per", "label": "Maximum getrennt je (leer = über alle Zeilen)", "type": "column", "optional": true},
+    {"key": "name", "label": "Name der neuen Spalte", "type": "text", "default": "% vom Maximum"}
+  ]
+}
+</script>
+</head>
+<body>
+<p>Dieses Add-on rechnet im Hintergrund und zeigt nichts an.</p>
+<script>
+eeg.analysis(function (input) {
+  var table = input.table
+  var settings = input.settings || {}
+  if (!table || !settings.value) throw new Error('Bitte bei „Welche Spalte?“ eine Spalte wählen.')
+  var groupOf = function (row) { return settings.per ? String(row[settings.per]) : 'alle' }
+  var maxima = {}
+  table.rows.forEach(function (row) {
+    var value = row[settings.value]
+    if (typeof value !== 'number' || !isFinite(value)) return
+    var group = groupOf(row)
+    if (!(group in maxima) || value > maxima[group]) maxima[group] = value
+  })
+  var key = 'pct_max'
+  while (table.columns.some(function (c) { return c.key === key })) key += '_'
+  var rows = table.rows.map(function (row) {
+    var value = row[settings.value]
+    var max = maxima[groupOf(row)]
+    var copy = Object.assign({}, row)
+    copy[key] = (typeof value === 'number' && isFinite(value) && max > 0) ? value / max * 100 : null
+    return copy
+  })
+  return {
+    columns: table.columns.concat([{ key: key, label: settings.name || '% vom Maximum', type: 'number' }]),
+    rows: rows
+  }
+})
+</script>
+</body>
+</html>

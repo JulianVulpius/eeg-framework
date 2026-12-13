@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="de" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EEG Framework</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+  :root {
+    --bg: #f4f6f9; --surface: #ffffff; --border: #e2e8f0; --border-strong: #cbd5e1;
+    --text: #0f172a; --text-muted: #55647a; --accent: #2563eb; --on-accent: #ffffff;
+    --ok: #15803d; --bad: #b91c1c; --bad-bg: #fef2f2; --bad-border: #fecaca;
+    --terminal-bg: #0f172a; --terminal-text: #e2e8f0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1220; --surface: #111a2c; --border: #24314a; --border-strong: #35476a;
+      --text: #e6ecf5; --text-muted: #9fb0c8; --accent: #5b8def; --on-accent: #0b1220;
+      --ok: #4ade80; --bad: #f87171; --bad-bg: #331517; --bad-border: #6b2428;
+      --terminal-bg: #060b15; --terminal-text: #dbe4f0;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); display: grid; place-items: center; padding: 24px 16px;
+         font: 16px/1.5 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; }
+  main { width: min(560px, 100%); background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+         padding: 32px 32px 26px; }
+  .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+  .mark { width: 48px; height: 48px; border-radius: 11px; background: #2563eb; color: #ffffff; display: grid;
+          place-items: center; flex: none; }
+  h1 { font-size: 24px; margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+  #headline { margin: 0 0 22px 62px; color: var(--text-muted); }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  li { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 10px; padding: 7px 0;
+       border-top: 1px solid var(--border); }
+  li:first-child { border-top: none; }
+  .sign { width: 22px; height: 22px; display: grid; place-items: center; font-weight: 700; font-size: 15px; }
+  .wartet .sign::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); }
+  .laeuft .sign::before { content: ''; width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid var(--border-strong);
+                          border-top-color: var(--accent); animation: turn 0.9s linear infinite; }
+  .ok .sign { color: var(--ok); }
+  .fehler .sign { color: var(--bad); }
+  .uebersprungen .sign, .wartet .step-title { color: var(--text-muted); }
+  .laeuft .step-title { font-weight: 600; }
+  .note { color: var(--text-muted); font-size: 13.5px; }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .laeuft .sign::before { animation: none; border-top-color: var(--border-strong); border-right-color: var(--accent); } }
+  #problem { margin-top: 20px; padding: 14px 16px; border: 1px solid var(--bad-border); background: var(--bad-bg);
+             border-radius: 10px; }
+  #problem h2 { font-size: 17px; margin: 0 0 6px; font-weight: 600; color: var(--bad); }
+  #problem p { margin: 6px 0 0; }
+  pre { margin: 10px 0 0; padding: 10px 12px; background: var(--terminal-bg); color: var(--terminal-text); border-radius: 8px;
+        font: 12.5px/1.45 'Cascadia Mono', Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere;
+        max-height: 220px; overflow: auto; }
+  code { font: 13px 'Cascadia Mono', Consolas, monospace; overflow-wrap: anywhere; }
+  #foot { margin: 18px 0 0; color: var(--text-muted); font-size: 13.5px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">
+    <span class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="30" height="30"><path d="M2 12h3.5l2-5 3 10 3-14 3 13 2-4H22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </span>
+    <h1>EEG Framework</h1>
+  </div>
+  <p id="headline" role="status" aria-live="polite"></p>
+  <ol id="steps"></ol>
+  <section id="problem" hidden role="alert">
+    <h2 id="problem-title"></h2>
+    <p id="problem-step"></p>
+    <pre id="problem-lines" hidden></pre>
+    <p id="problem-log" hidden></p>
+    <p id="problem-advice"></p>
+  </section>
+  <p id="foot"></p>
+</main>
+<script>
+(function () {
+  'use strict'
+  var chosen = (/[?&]lang=(de|en)(&|$)/.exec(window.location.search) || [])[1]
+  var german = chosen ? chosen === 'de' : (navigator.language || 'de').toLowerCase().indexOf('de') === 0
+  var T = german ? {
+    starting: 'wird gestartet …',
+    opening: 'Alles läuft – die App wird geöffnet …',
+    foot: 'Nach einem Update dauert der erste Start etwas länger. Dieses Fenster schließen beendet das EEG Framework.',
+    states: { uebersprungen: 'übersprungen', fehler: 'fehlgeschlagen' },
+    failedHead: 'konnte nicht gestartet werden.',
+    failedTitle: 'Der Start hat nicht geklappt',
+    failedStep: 'Nicht geklappt hat: ',
+    log: 'Alles dazu steht in: ',
+    advice: 'Dieses Fenster schließen und das EEG Framework erneut starten. Bleibt der Fehler, diese Meldung und die genannte Datei an die Betreuung geben.',
+    lostHead: 'antwortet nicht mehr.',
+    lostTitle: 'Das Startprogramm antwortet nicht mehr',
+    lostAdvice: 'Bitte dieses Fenster schließen und das EEG Framework erneut starten.'
+  } : {
+    starting: 'is starting …',
+    opening: 'Everything is running – opening the app …',
+    foot: 'After an update the first start takes a little longer. Closing this window stops the EEG Framework.',
+    states: { uebersprungen: 'skipped', fehler: 'failed' },
+    failedHead: 'could not be started.',
+    failedTitle: 'The start did not work',
+    failedStep: 'What failed: ',
+    log: 'Everything about it is in: ',
+    advice: 'Close this window and start the EEG Framework again. If the error stays, pass this message and the file named above to your supervisor.',
+    lostHead: 'does not answer any more.',
+    lostTitle: 'The start program does not answer any more',
+    lostAdvice: 'Please close this window and start the EEG Framework again.'
+  }
+  var SIGNS = { ok: ['M5 12.5l4.5 4.5L19 7.5'], fehler: ['M6.5 6.5l11 11', 'M17.5 6.5l-11 11'], uebersprungen: ['M6 12h12'] }
+  function signOf (state) {
+    var ns = 'http://www.w3.org/2000/svg'
+    var svg = document.createElementNS(ns, 'svg')
+    var attributes = { viewBox: '0 0 24 24', width: '16', height: '16', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.5',
+      'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }
+    for (var name in attributes) svg.setAttribute(name, attributes[name])
+    ;(SIGNS[state] || []).forEach(function (d) {
+      var path = document.createElementNS(ns, 'path')
+      path.setAttribute('d', d)
+      svg.appendChild(path)
+    })
+    return svg
+  }
+  var el = function (id) { return document.getElementById(id) }
+  var misses = 0
+  var done = false
+  document.documentElement.lang = german ? 'de' : 'en'
+  el('headline').textContent = T.starting
+  el('foot').textContent = T.foot
+
+  function showSteps (steps) {
+    var list = el('steps')
+    while (list.firstChild) list.removeChild(list.firstChild)
+    steps.forEach(function (step) {
+      var item = document.createElement('li')
+      var known = ['wartet', 'laeuft', 'ok', 'uebersprungen', 'fehler'].indexOf(step.state) >= 0
+      item.className = known ? step.state : 'wartet'
+      var sign = document.createElement('span')
+      sign.className = 'sign'
+      sign.setAttribute('aria-hidden', 'true')
+      sign.textContent = ''
+      if (SIGNS[step.state]) sign.appendChild(signOf(step.state))
+      var title = document.createElement('span')
+      title.className = 'step-title'
+      title.textContent = german ? step.title : (step.title_en || step.title)
+      var note = document.createElement('span')
+      note.className = 'note'
+      note.textContent = T.states[step.state] || ''
+      item.appendChild(sign); item.appendChild(title); item.appendChild(note)
+      list.appendChild(item)
+    })
+  }
+
+  function showProblem (title, head, stepText, lines, log, advice) {
+    done = true
+    el('headline').textContent = head
+    el('problem-title').textContent = title
+    el('problem-step').textContent = stepText
+    el('problem-step').hidden = !stepText
+    el('problem-lines').textContent = (lines || []).join('\n')
+    el('problem-lines').hidden = !(lines && lines.length)
+    var logLine = el('problem-log')
+    while (logLine.firstChild) logLine.removeChild(logLine.firstChild)
+    if (log) {
+      logLine.appendChild(document.createTextNode(T.log))
+      var path = document.createElement('code')
+      path.textContent = log
+      logLine.appendChild(path)
+    }
+    logLine.hidden = !log
+    el('problem-advice').textContent = advice
+    el('problem').hidden = false
+    el('foot').hidden = true
+  }
+
+  function local (url) { return /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(String(url || '')) }
+
+  function tick () {
+    if (done) return
+    fetch('/status', { cache: 'no-store' }).then(function (response) { return response.json() }).then(function (state) {
+      misses = 0
+      showSteps(state.steps || [])
+      if (state.state === 'bereit' && local(state.url)) {
+        done = true
+        el('headline').textContent = T.opening
+        window.location.replace(state.url)
+        return
+      }
+      if (state.state === 'fehler') {
+        var error = state.error || {}
+        var name = german ? error.title : (error.title_en || error.title)
+        showProblem(T.failedTitle, T.failedHead, name ? T.failedStep + name : '', error.lines, error.log, T.advice)
+        return
+      }
+      window.setTimeout(tick, 400)
+    }).catch(function () {
+      misses += 1
+      if (misses > 8) showProblem(T.lostTitle, T.lostHead, '', [], '', T.lostAdvice)
+      else window.setTimeout(tick, 500)
+    })
+  }
+  tick()
+})()
+</script>
+</body>
+</html>

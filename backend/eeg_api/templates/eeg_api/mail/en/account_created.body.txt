@@ -1,0 +1,16 @@
+{% autoescape off %}Hello{% if name %} {{ name }}{% endif %},
+
+an account for the EEG Framework has been created for you.
+
+User name: {{ username }}
+Address: {{ login_url }}
+
+The study team gives you the start password in person (for security reasons never by e-mail). At the first login you choose your own password.
+{% if is_subject %}
+Under "My data" you can then see your details and fill in questionnaires released for you.
+{% endif %}
+Best regards
+Your study team
+
+--
+This message was created automatically.{% endautoescape %}

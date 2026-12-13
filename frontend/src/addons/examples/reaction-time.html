@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reaktionstest</title>
+<script type="application/json" id="eeg-addon">
+{
+  "name": "Reaktionstest",
+  "version": "1.0",
+  "description": "Nach einer zufälligen Wartezeit erscheint ein roter Kreis; die Person drückt so schnell wie möglich die Leertaste oder tippt auf den Bildschirm.",
+  "outputs": [
+    {"key": "rt_mean_ms", "label": "Mittlere Reaktionszeit (ms)", "type": "number"},
+    {"key": "rt_median_ms", "label": "Median der Reaktionszeit (ms)", "type": "number"},
+    {"key": "misses", "label": "Verpasste Kreise", "type": "integer"},
+    {"key": "false_starts", "label": "Zu frühe Tastendrücke", "type": "integer"},
+    {"key": "trials", "label": "Einzelne Durchgänge", "type": "json"}
+  ],
+  "settings": [
+    {"key": "trials", "label": "Anzahl Durchgänge", "type": "integer", "default": 10, "min": 1, "max": 100},
+    {"key": "min_wait_ms", "label": "Kürzeste Wartezeit (ms)", "type": "integer", "default": 1000, "min": 200, "max": 10000},
+    {"key": "max_wait_ms", "label": "Längste Wartezeit (ms)", "type": "integer", "default": 3000, "min": 200, "max": 10000},
+    {"key": "timeout_ms", "label": "Zeit bis „verpasst“ (ms)", "type": "integer", "default": 1500, "min": 300, "max": 10000}
+  ],
+  "triggers": [
+    {"code": "1", "label": "Kreis erscheint"},
+    {"code": "2", "label": "Tastendruck"}
+  ],
+  "height": 480
+}
+</script>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; background: #f5f6f8; color: #1d2330;
+         display: flex; align-items: center; justify-content: center; user-select: none; }
+  .screen { text-align: center; max-width: 640px; padding: 24px; }
+  h1 { font-size: 28px; margin: 0 0 12px; }
+  p { font-size: 20px; line-height: 1.5; margin: 0 0 20px; }
+  button { font-size: 20px; padding: 12px 32px; border: 0; border-radius: 10px; background: #2563eb; color: #fff; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #1e3a8a; outline-offset: 3px; }
+  #stage { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; touch-action: none; }
+  .cross { font-size: 64px; color: #475569; }
+  .dot { width: 120px; height: 120px; border-radius: 50%; background: #dc2626; }
+  .hint { font-size: 18px; color: #475569; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div id="intro" class="screen">
+    <h1>Reaktionstest</h1>
+    <p>Gleich erscheint in der Mitte ein roter Kreis.<br>
+       Drücke dann so schnell wie möglich die <strong>Leertaste</strong> oder tippe auf den Bildschirm.</p>
+    <button id="start" type="button">Start</button>
+  </div>
+  <div id="stage" class="hidden">
+    <span id="cross" class="cross">+</span>
+    <div id="dot" class="dot hidden"></div>
+  </div>
+  <div id="done" class="screen hidden">
+    <h1>Fertig!</h1>
+    <p id="summary"></p>
+    <p class="hint">Bitte unten auf „Weiter“ klicken.</p>
+  </div>
+<script>
+'use strict';
+var totalTrials = Number(eeg.settings.trials) || 10;
+var minWait = Number(eeg.settings.min_wait_ms) || 1000;
+var maxWait = Math.max(minWait, Number(eeg.settings.max_wait_ms) || 3000);
+var timeoutMs = Number(eeg.settings.timeout_ms) || 1500;
+
+var results = [];
+var falseStarts = 0;
+var trial = 0;
+var state = 'intro';
+var shownAt = 0;
+var missTimer = null;
+
+function show(id) {
+  ['intro', 'stage', 'done'].forEach(function (name) {
+    document.getElementById(name).classList.toggle('hidden', name !== id);
+  });
+}
+
+function round1(value) {
+  return Math.round(value * 10) / 10;
+}
+
+function nextTrial() {
+  if (trial >= totalTrials) {
+    finish();
+    return;
+  }
+  trial += 1;
+  state = 'waiting';
+  document.getElementById('dot').classList.add('hidden');
+  document.getElementById('cross').classList.remove('hidden');
+  var wait = minWait + Math.random() * (maxWait - minWait);
+  setTimeout(showDot, wait);
+}
+
+function showDot() {
+  state = 'showing';
+  document.getElementById('cross').classList.add('hidden');
+  document.getElementById('dot').classList.remove('hidden');
+  shownAt = performance.now();
+  eeg.trigger('1', 'Kreis erscheint');
+  missTimer = setTimeout(function () {
+    results.push({ trial: trial, rt_ms: null, missed: true });
+    nextTrial();
+  }, timeoutMs);
+}
+
+function respond() {
+  if (state === 'waiting') {
+    falseStarts += 1;
+    return;
+  }
+  if (state !== 'showing') {
+    return;
+  }
+  var rt = performance.now() - shownAt;
+  clearTimeout(missTimer);
+  eeg.trigger('2', 'Tastendruck');
+  results.push({ trial: trial, rt_ms: round1(rt), missed: false });
+  eeg.save({ trials: results });
+  state = 'between';
+  setTimeout(nextTrial, 300);
+}
+
+function median(values) {
+  var sorted = values.slice().sort(function (a, b) { return a - b; });
+  var middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+function finish() {
+  state = 'done';
+  var times = results.filter(function (r) { return !r.missed; }).map(function (r) { return r.rt_ms; });
+  var mean = times.length ? times.reduce(function (sum, t) { return sum + t; }, 0) / times.length : null;
+  document.getElementById('summary').textContent = mean === null
+    ? 'Diesmal wurde kein Kreis rechtzeitig erwischt.'
+    : 'Deine mittlere Reaktionszeit: ' + Math.round(mean) + ' ms';
+  show('done');
+  eeg.complete({
+    rt_mean_ms: mean === null ? null : round1(mean),
+    rt_median_ms: times.length ? round1(median(times)) : null,
+    misses: results.length - times.length,
+    false_starts: falseStarts,
+    trials: results
+  });
+}
+
+document.getElementById('start').addEventListener('click', function () {
+  show('stage');
+  setTimeout(nextTrial, 500);
+});
+
+document.addEventListener('keydown', function (event) {
+  if (state === 'intro' || state === 'done') {
+    return;
+  }
+  if (event.code === 'Space' || event.key === ' ') {
+    event.preventDefault();
+    respond();
+  }
+});
+
+document.getElementById('stage').addEventListener('pointerdown', respond);
+</script>
+</body>
+</html>

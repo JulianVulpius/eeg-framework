@@ -42,7 +42,7 @@
               type="text" 
               :value="hotkeyMap[t.id]" 
               @input="updateHotkey(t.id, $event.target.value)"
-              :placeholder="$t('views.triggers.key_placeholder')" 
+              :placeholder="$t('views.triggers.key_short')"
               maxlength="10"
               class="hotkey-input"
             />

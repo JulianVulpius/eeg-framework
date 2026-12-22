@@ -212,7 +212,7 @@ class InstallerTests(unittest.TestCase):
         self.assertIn(f'AppMutex={paket.RUNNING_MARK}', script, 'das Setup erkennt nicht, dass das EEG Framework läuft')
         self.assertEqual(installer_bauen.DATA_DIR, '%LOCALAPPDATA%\\EEG Framework\\Daten')
         self.assertIn('{localappdata}\\EEG Framework\\Daten', script, 'Setup und Programm nennen verschiedene Datenordner')
-        self.assertIn('uninsneveruninstall', script, 'die Deinstallation darf den Datenordner nie entfernen')
+        self.assertIn('uninsneveruninstall', script, 'die Deinstallation darf den Datenordner nie von selbst entfernen')
         self.assertNotIn('Daten"; Flags: uninsalwaysuninstall', script)
         for language in ('de', 'en'):
             for message in ('DataFolder', 'Preparing', 'DataStays'):
@@ -440,6 +440,27 @@ class ReleaseTests(unittest.TestCase):
         unpack = (ROOT / 'tools' / 'installer' / 'entpacken.ps1').read_text(encoding='utf-8-sig')
         self.assertIn('Unsafe entry', unpack, 'kein Eintrag des Zips darf außerhalb des Programmordners landen')
         self.assertIn('ExtractToFile($entry, $path, $true)', unpack)
+
+    def test_removing_the_program_deletes_data_only_after_a_tick_and_a_second_question(self):
+        part = ROOT / 'tools' / 'installer' / 'entfernen.iss'
+        self.assertTrue(part.read_bytes().startswith(b'\xef\xbb\xbf'), 'entfernen.iss braucht die UTF-8-Marke (Umlaute)')
+        text = installer_bauen.script_text(part)
+        for script in (installer_bauen.script_text(), installer_bauen.script_text(installer_bauen.WEB_SCRIPT)):
+            self.assertIn('[RemoveSure', script.replace("CustomMessage('", '['), 'beide Setups fragen nach den Daten')
+            self.assertEqual(script.count('procedure CurUninstallStepChanged'), 1)
+        self.assertIn('Box.Checked := False;', text, 'das Häkchen darf nie von selbst gesetzt sein')
+        self.assertNotIn('Checked := True', text)
+        self.assertIn('MB_YESNO or MB_DEFBUTTON2', text, 'die zweite Frage steht auf Nein')
+        self.assertEqual(text.count('DelTree('), 1)
+        self.assertIn('DelTree(DataFolder,', text, 'gelöscht wird nur der Datenordner dieses Rechners')
+        self.assertIn("{localappdata}\\EEG Framework\\Daten", text)
+        for name in ('InitializeUninstallProgressForm', 'CurUninstallStepChanged'):
+            body = text.split(f'procedure {name}')[1].split('\nend;')[0]
+            self.assertIn('UninstallSilent', body, f'{name}: ohne Fenster bleiben die Daten immer')
+        for message in ('RemoveTitle', 'RemoveHeading', 'RemoveIntro', 'RemoveCheck', 'RemoveFolder', 'RemoveServer',
+                        'RemoveNext', 'RemoveSure', 'DataGone', 'DataLeft'):
+            for language in ('de', 'en'):
+                self.assertIn(f'{language}.{message}=', text)
 
     def test_the_developer_setup_installs_the_free_tools_and_runs_the_setup_of_the_project(self):
         dev = installer_bauen.script_text(installer_bauen.DEV_SCRIPT)

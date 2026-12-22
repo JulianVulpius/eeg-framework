@@ -6,6 +6,10 @@ import { BACKEND, SRC, flatten, loadPlainModule, isFile, parseLocale, pythonList
 const routes = routerPaths()
 const vueSources = walk(SRC, ['.vue']).map(file => ({ file, source: read(file) }))
 const dataTours = new Set(vueSources.flatMap(({ source }) => [...source.matchAll(/\bdata-tour="([^"]+)"/g)].map(m => m[1])))
+for (const { source } of vueSources.filter(({ source }) => source.includes('<PanelDock'))) {
+  for (const m of source.matchAll(/\{ id: '([a-z]+)', icon: '/g)) dataTours.add(`dock-${m[1]}`)
+}
+for (const { id } of loadPlainModule('frontend/src/config/menuConfig.js').menuStructure) dataTours.add(`menu-${id}`)
 const de = flatten(parseLocale('de').data || {})
 const en = flatten(parseLocale('en').data || {})
 const FAKE_PRACTICE = { practice: { event: { id: 1, name: 'Übung' }, subjects: [{ id: 1, identifier: 'P-1' }], groups: [] } }
@@ -14,7 +18,7 @@ const tourNames = (selector) => [...String(selector).matchAll(/\[data-tour="([^"
 
 describe('pages and menu', () => {
   it('the router has its pages', () => {
-    for (const page of ['/', '/sessions/launcher', '/sessions/history', '/admin/users', '/login']) {
+    for (const page of ['/', '/sessions/list', '/sessions/launcher', '/sessions/history', '/admin/users', '/login']) {
       expect(routeExists(page, routes), `Seite ${page} fehlt in src/router/index.js`).toBe(true)
     }
   })
@@ -34,7 +38,8 @@ describe('pages and menu', () => {
       for (const key of [group.titleKey, group.descKey].filter(Boolean)) {
         if (!(key in de) || !(key in en)) problems.push(`Menügruppe ${group.id}: Text ${key} fehlt`)
       }
-      for (const item of group.items) {
+      const pagesOf = (item) => [item, ...(item.pages || []).flatMap(pagesOf)]
+      for (const item of group.items.flatMap(pagesOf)) {
         if (!routeExists(item.route, routes)) problems.push(`${item.route}: keine Seite im Router (Tippfehler?)`)
         if (!areaForPath(item.route)) problems.push(`${item.route}: kein Rechte-Bereich (PATH_AREAS in utils/permissions.js)`)
         if (!(item.labelKey in de) || !(item.labelKey in en)) problems.push(`${item.route}: Text ${item.labelKey} fehlt`)

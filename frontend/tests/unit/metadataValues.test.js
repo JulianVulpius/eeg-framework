@@ -19,11 +19,15 @@ describe('metadata values', () => {
     expect(toFormValue({ expected_data_type: 'BOOLEAN' }, 'true')).toBe(true)
     expect(toFormValue(scale, '4')).toBe(4)
     expect(toFormValue(ranking, '["C","A"]')).toEqual(['C', 'A', 'B'])
-    expect(emptyFormValue(ranking)).toEqual(['A', 'B', 'C'])
+    expect(emptyFormValue(ranking)).toBe('')
+    expect(emptyFormValue({ expected_data_type: 'BOOLEAN' })).toBe('')
+    expect(toFormValue({ expected_data_type: 'BOOLEAN' }, '')).toBe('')
   })
 
   it('converts widget values for the API', () => {
     expect(toApiValue({ expected_data_type: 'BOOLEAN' }, false)).toBe('false')
+    expect(toApiValue({ expected_data_type: 'BOOLEAN' }, '')).toBe('')
+    expect(toApiValue(ranking, '')).toEqual([])
     expect(toApiValue(ranking, ['B', 'A', 'C'])).toEqual(['B', 'A', 'C'])
     expect(toApiValue(scale, '')).toBe('')
   })
@@ -31,6 +35,11 @@ describe('metadata values', () => {
   it('validates like the API', () => {
     expect(validateValue(scale, '', true, t)).toBe('errors.required_field')
     expect(validateValue(scale, '', false, t)).toBe('')
+    for (const def of [{ expected_data_type: 'BOOLEAN' }, ranking]) {
+      expect(validateValue(def, '', true, t)).toBe('errors.required_field')
+      expect(validateValue(def, '', false, t)).toBe('')
+    }
+    expect(validateValue({ expected_data_type: 'BOOLEAN' }, false, true, t)).toBe('')
     expect(validateValue(scale, 8, true, t)).toContain('limit_between')
     expect(validateValue(choice, 'blue', true, t)).toBe('errors.required_field')
     expect(validateValue(choice, 'red', true, t)).toBe('')

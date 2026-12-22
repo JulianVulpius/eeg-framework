@@ -12,52 +12,37 @@
 
     <p class="page-lead" data-testid="masterdata-hint">{{ $t('masterdata_hints.device_models') }}</p>
 
+    <ListBar :list="list" />
     <div class="table-container">
       <table class="data-table">
         <thead>
           <tr>
             <th v-if="crud.showIdColumn.value" class="id-column">{{ $t('common.id') }}</th>
-            <th class="col-20">
-              <ColumnHeaderFilter :title="$t('common.name')" v-model="columnFilters.name" :placeholder="$t('common.search')" />
-            </th>
-            <th class="col-15">
-              <ColumnHeaderFilter :title="$t('master_data.manufacturer')" v-model="columnFilters.manufacturer" :placeholder="$t('common.search')" />
-            </th>
-            <th class="col-15">
-              <ColumnHeaderFilter :title="$t('master_data.category')" v-model="columnFilters.category" :placeholder="$t('common.search')" />
-            </th>
-            <th class="col-15">
-              <ColumnHeaderMultiFilter 
-                :title="$t('common.eeg_channel')" 
-                v-model="columnFilters.channels" 
-                :options="channels"
-                :placeholder="$t('common.search')" 
-                :filterTitle="$t('common.must_include')" 
-              />
-            </th> 
+            <SortHeader class="col-20" :list="list" column="name" :title="$t('common.name')" />
+            <SortHeader v-if="list.has('manufacturer')" class="col-15" :list="list" column="manufacturer" :title="$t('master_data.manufacturer')" />
+            <SortHeader v-if="list.has('category')" class="col-15" :list="list" column="category" :title="$t('master_data.category')" />
+            <SortHeader v-if="list.has('channels')" class="col-15" :list="list" column="channels" :title="$t('common.eeg_channel')" /> 
             <th class="col-10">{{ $t('common.status') }}</th>
             <th class="actions-column col-15">{{ $t('actions.actions') }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="filteredItems.length === 0">
-            <td :colspan="crud.showIdColumn.value ? 7 : 6" class="empty-state">{{ $t('common.no_data') }}</td>
-          </tr>
           <tr 
-            v-for="item in filteredItems" 
+            v-for="item in list.rows.value" 
             :key="item.id"
             :style="!item.is_active ? 'opacity: 0.6; background-color: var(--surface-2);' : ''"
           >
             <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
             <td>
-              <strong>{{ item.name }}</strong>
-              <span v-if="item.in_use" class="badge" style="margin-left: 8px;" :title="$t('master_data.in_use_hint')">{{ $t('master_data.in_use', { count: item.in_use }) }}</span>
+              <RowName :name="item.name" @open="crud.openEditDialog(item.id, () => populateForm(item))" />
+              <span v-if="item.in_use" class="badge" style="margin-left: 8px;" :title="$t('master_data.in_use_hint')">{{ $t('master_data.in_use', { count: item.in_use }, item.in_use) }}</span>
             </td>
-            <td>{{ getManufacturerName(item.manufacturer) }}</td>
-            <td><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span><span v-else class="text-faint">-</span></td>
+            <td v-if="list.has('manufacturer')">{{ getManufacturerName(item.manufacturer) }}</td>
+            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span><span v-else class="text-faint">-</span></td>
             
-            <td class="channels-cell" :title="item.channel_names">
-              <span class="badge secondary-badge">{{ item.channel_names || '-' }}</span>
+            <td v-if="list.has('channels')" class="channels-cell">
+              <span v-if="item.channel_names?.length" :title="item.channel_names.join(', ')">{{ item.channel_names.slice(0, SHOWN_CHANNELS).join(', ') }}<span v-if="item.channel_names.length > SHOWN_CHANNELS" class="text-muted"> +{{ item.channel_names.length - SHOWN_CHANNELS }}</span></span>
+              <span v-else class="text-faint">-</span>
             </td>
 
             <td>
@@ -65,24 +50,14 @@
               <span v-else class="badge success-badge">{{ $t('common.active') }}</span>
             </td>
             
-            <td class="actions-column">
-              <div style="display: flex; gap: 8px; justify-content: flex-end;">
-                <button 
-                  type="button" 
-                  class="btn-icon" 
-                  style="cursor: pointer; background: none; border: none; font-size: var(--fs-lg);"
-                  :title="$t('master_data.edit_metadata')" 
-                  @click="openMetadataTabs(item)"
-                >
-                  <AppIcon name="tag" />
-                </button>
-                <TableActionButtons 
-                  @edit="crud.openEditDialog(item.id, () => populateForm(item))" 
-                  @delete="confirmAndDelete(item.id)" 
-                />
-              </div>
+            <td class="actions-cell">
+              <TableActionButtons
+                :item="item" :extra="[{ key: 'metadata', icon: 'form', label: $t('master_data.edit_metadata'), run: () => openMetadataTabs(item) }]"
+                @edit="crud.openEditDialog(item.id, () => populateForm(item))" @delete="confirmAndDelete(item.id)"
+              />
             </td>
           </tr>
+          <ListEnd :list="list" />
         </tbody>
       </table>
     </div>
@@ -112,7 +87,7 @@
           <div class="form-group flex-1">
             <label>{{ $t('master_data.category') }}</label>
             <BaseSearchSelect 
-              v-model="formData.category" category
+              v-model="formData.category" category="device-model"
               :options="categories"
               :nullLabel="$t('master_data.none')"
               :error="crud.fieldErrors.value?.category"
@@ -188,9 +163,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
 import api, { reportApiError } from '@/services/api'
 import { useCrud } from '@/composables/useCrud'
 import { useGlobalModal } from '@/composables/useGlobalModal'
@@ -201,9 +174,12 @@ import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import BaseTransferList from '@/components/ui/BaseTransferList.vue'
 import CrudHeader from '@/components/ui/CrudHeader.vue'
 
-import ColumnHeaderFilter from '@/components/table/ColumnHeaderFilter.vue'
-import ColumnHeaderMultiFilter from '@/components/table/ColumnHeaderMultiFilter.vue'
+import ListBar from '@/components/table/ListBar.vue'
+import ListEnd from '@/components/table/ListEnd.vue'
+import RowName from '@/components/table/RowName.vue'
+import SortHeader from '@/components/table/SortHeader.vue'
 import TableActionButtons from '@/components/table/TableActionButtons.vue'
+import { useList } from '@/composables/useList'
 import DeviceMetadataManagerModal from '@/components/domain/DeviceMetadataManagerModal.vue'
 
 const { t } = useI18n()
@@ -221,40 +197,21 @@ const showInactive = ref(false)
 const showMetadataTabsModal = ref(false)
 const activeDeviceForMetadata = ref(null)
 
-const route = useRoute()
-const columnFilters = ref({
-  name: typeof route.query.search === 'string' ? route.query.search : '',
-  manufacturer: '',
-  category: '',
-  channels: [] 
-})
-
 const activeItemInUse = computed(() => {
   if (!crud.isEditing.value) return false
   const item = items.value.find(i => i.id === crud.editingId.value)
   return item ? item.in_use > 0 : false
 })
 
-const filteredItems = computed(() => {
-  return items.value.filter(item => {
-    if (!showInactive.value && !item.is_active) return false
-
-    if (columnFilters.value.name && !item.name.toLowerCase().includes(columnFilters.value.name.toLowerCase())) return false
-    if (columnFilters.value.manufacturer) {
-      const mName = getManufacturerName(item.manufacturer).toLowerCase()
-      if (!mName.includes(columnFilters.value.manufacturer.toLowerCase())) return false
-    }
-    if (columnFilters.value.category) {
-      const cName = getCategoryName(item.category).toLowerCase()
-      if (!cName.includes(columnFilters.value.category.toLowerCase())) return false
-    }
-    if (columnFilters.value.channels && columnFilters.value.channels.length > 0) {
-      const itemChannels = item.channels || []
-      const hasAllRequired = columnFilters.value.channels.every(reqId => itemChannels.includes(reqId))
-      if (!hasAllRequired) return false
-    }
-    return true
-  })
+const SHOWN_CHANNELS = 8
+const list = useList(computed(() => items.value.filter(item => showInactive.value || item.is_active)), {
+  columns: {
+    name: item => item.name,
+    manufacturer: item => item.manufacturer ? getManufacturerName(item.manufacturer) : null,
+    category: item => item.category ? getCategoryName(item.category) : null,
+    channels: item => item.channel_names
+  },
+  facets: { category: 'master_data.category', manufacturer: 'master_data.manufacturer' }
 })
 
 const formData = ref({ 

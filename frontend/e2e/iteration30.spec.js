@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { api } from './helpers.mjs'
+import { api, rowAction } from './helpers.mjs'
 
 test('"Nichts davon" stands alone - in the editor of a question and in its preview', async ({ page }) => {
   await page.goto('/metadata/definitions')
@@ -25,15 +25,15 @@ test('"Nichts davon" stands alone - in the editor of a question and in its previ
 
 test('the lab standard moves the messages of an account that chose nothing', async ({ page }) => {
   await page.goto('/')
-  await api(page, 'PATCH', '/api/auth/me/', { preferences: { toast_position: 'top-right' } })
+  await api(page, 'PATCH', '/api/auth/me/', { preferences: { toast_position: 'bottom-center' } })
   await page.goto('/admin/settings')
   const section = page.getByTestId('settings-display')
   await expect(section).toBeVisible()
   try {
-    await section.getByTestId('display-toast_position').selectOption('bottom-center')
-    await page.getByRole('button', { name: 'Speichern' }).last().click()
-    await expect(page.getByTestId('toasts')).toHaveClass(/toast-bottom/)
-    await expect(page.getByTestId('toasts')).toHaveClass(/toast-center/)
+    await section.getByTestId('display-toast_position').selectOption('top-left')
+    await page.getByTestId('save-bar-save').click()
+    await expect(page.getByTestId('toasts')).toHaveClass(/toast-top/)
+    await expect(page.getByTestId('toasts')).toHaveClass(/toast-left/)
     await page.goto('/account')
     await expect(page.getByTestId('prefs-lab-hint')).toBeVisible()
   } finally {
@@ -78,7 +78,7 @@ test('a form as a file: save it, take it over again with a preview, nothing doub
   const source = forms.find(form => (form.assigned_definitions || []).length) || forms[0]
   test.skip(!source, 'no form in this database')
   const download = page.waitForEvent('download')
-  await page.getByRole('row').filter({ hasText: source.name }).first().getByTestId('form-export').click()
+  await rowAction(page.getByRole('row').filter({ hasText: source.name }).first(), 'form-export')
   const file = await download
   expect(file.suggestedFilename()).toMatch(/\.eeg-form\.json$/)
   const content = JSON.parse(await (await page.request.get(`/api/metadata/groups/${source.id}/export/`)).text())

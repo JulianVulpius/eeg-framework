@@ -7,7 +7,7 @@ import {
   describe as summary, newStep, runSteps, sourceParams, tableToCsv, templateSteps, toNumber
 } from '@/utils/analysisBuilder'
 import { LEARNING_PATH, TOURS, stepKeys } from '@/utils/tours'
-import { quickActions } from '@/config/menuConfig'
+import { menuRoutes } from './menuPages'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const read = (...parts) => fs.readFileSync(path.resolve(HERE, '..', '..', ...parts), 'utf8')
@@ -107,8 +107,8 @@ describe('the building blocks (iteration 35)', () => {
 })
 
 describe('page, tours and texts (iteration 35)', () => {
-  it('the builder is a quick action with its own help chapter, a tour of its page and one on the learning path', () => {
-    expect(quickActions.some(item => item.route === '/sessions/analysis/builder')).toBe(true)
+  it('the builder is in the menu with its own help chapter, a tour of its page and one on the learning path', () => {
+    expect(menuRoutes).toContain('/sessions/analysis/builder')
     expect(read('src', 'config', 'helpTopics.js')).toMatch(/'\/sessions\/analysis\/builder', '7a-analyse-baukasten'/)
     expect(TOURS.find(t => t.id === 'builder').pages).toContain('/sessions/analysis/builder')
     expect(LEARNING_PATH).toContain('build_analysis')

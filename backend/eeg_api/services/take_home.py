@@ -18,6 +18,7 @@ from eeg_api.server_messages import translate
 from eeg_api.services.accounts import display_name
 from eeg_api.services.session_service import ensure_snapshot, form_instance, session_statuses
 from eeg_api.services.snapshots import build_session_snapshot
+from eeg_api.services.templates import plain_name
 from eeg_api.services.utils import normalize_metadata_value, upsert_metadata_values
 
 FILE_FORMAT = 'eeg-framework-fragebogen'
@@ -201,7 +202,7 @@ def home_content(snapshot):
                 definitions = form['definitions']
                 components.append({
                     'id': comp['id'], 'type': 'form',
-                    'title': (form.get('group_name') or '') if params.get('show_title', True) else '',
+                    'title': plain_name(form.get('group_name')) if params.get('show_title', True) else '',
                     'description': form.get('group_description') or '',
                     'matrix': params.get('scale_matrix') is not False,
                     'questions': [_question(definition) for definition in definitions],
@@ -388,7 +389,7 @@ def plan_answer(user, data, mode='fill'):
             if entry['state'] != 'invalid':
                 value = entry['value']
                 if value == '':
-                    required = frozen.get('is_required', True) is not False and entry['type'] != 'BOOLEAN'
+                    required = frozen.get('is_required', True) is not False
                     entry['state'] = 'missing' if required else 'empty'
                 elif entry['old'] == value:
                     entry['state'] = 'same'

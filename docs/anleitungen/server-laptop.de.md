@@ -51,9 +51,9 @@ Probanden füllen Fragebögen am eigenen Handy aus, ohne ins Labornetz zu kommen
 1. Auch den Server-Laptop selbst verbinden: Adresse `localhost`, Ordner `C:\EEG-Medien`, **Nur verbinden**.
 2. Dort unter *Verwaltung → Einstellungen → Zugang im Labornetz* die Netze des Labors eintragen und **Eigener Eingang für Teilnehmer** einschalten. Danach das EEG Framework über den Startmenü-Eintrag für das Labornetz neu starten und offen lassen.
 3. Im Router ein Gäste-WLAN einrichten, das nur den Server-Laptop mit Port 8002 erreicht. Nicht jeder Router kann das; trennt er das Gäste-WLAN ganz ab, geht es damit nicht.
-4. An jedem Laborrechner bei *Sitzung starten* **Proband füllt am eigenen Handy aus** ankreuzen. Der QR-Code öffnet genau diesen Fragebogen auf dem Server-Laptop.
+4. An jedem Laborrechner unter *Sitzungen* bei *Wer füllt aus?* **Mit dem Handy** wählen. Der QR-Code öffnet genau diesen Fragebogen auf dem Server-Laptop.
 
-Für das Team empfiehlt sich dazu der zweite Faktor: *Verwaltung → Rollen → Zweiten Faktor verlangen*.
+Für das Team empfiehlt sich dazu der zweite Faktor: *Verwaltung → Konten & Rollen → Rollen → Zweiten Faktor verlangen*.
 
 ## Wenn etwas nicht klappt
 

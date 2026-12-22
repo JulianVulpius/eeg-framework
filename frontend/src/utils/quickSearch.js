@@ -36,7 +36,7 @@ export function searchEntries (entries, query, limit = 12) {
     .map(hit => hit.entry)
 }
 
-export function pageEntries ({ menu = [], quickActions = [], extraPages = [], t, canOpen = () => true }) {
+export function pageEntries ({ menu = [], extraPages = [], t, canOpen = () => true }) {
   const entries = []
   const seen = new Set()
   const add = (route, labelKey, context, also = '') => {
@@ -44,13 +44,17 @@ export function pageEntries ({ menu = [], quickActions = [], extraPages = [], t,
     seen.add(route)
     entries.push({ kind: 'page', label: t(labelKey), context, route, ...(also ? { also } : {}) })
   }
-  for (const action of quickActions) add(action.route, action.labelKey, '', action.also)
-  for (const section of menu) {
-    for (const item of section.items) {
-      add(item.route, item.labelKey, t(section.titleKey), item.also)
-      for (const page of item.pages || []) add(page.route, page.labelKey, t(item.labelKey))
-    }
+  const addItem = (item, context) => {
+    if (!item.pages) return add(item.route, item.labelKey, context, item.also)
+    const here = t(item.labelKey)
+    if (item.match) add(item.route, item.labelKey, context, item.also)
+    item.pages.forEach((page, i) => {
+      const same = page.labelKey === item.labelKey
+      const also = i || item.match ? page.also : [page.also, item.also].filter(Boolean).join(' ')
+      addItem({ ...page, also }, same ? context : here)
+    })
   }
+  for (const section of menu) section.items.forEach(item => addItem(item, t(section.titleKey)))
   for (const page of extraPages) add(page.route, page.labelKey, '', page.also)
   return entries
 }

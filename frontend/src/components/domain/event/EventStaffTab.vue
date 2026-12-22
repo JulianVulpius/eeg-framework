@@ -4,33 +4,36 @@
       <h3>{{ $t('views.events.tab_staff') }}</h3>
       <button v-if="canEdit" type="button" class="btn-primary" :disabled="!roles.length" @click="openModal"><AppIcon name="plus" /> {{ $t('study_roles.add_staff') }}</button>
     </div>
-    <p class="info">{{ roles.length ? $t('study_roles.staff_hint') : $t('study_roles.staff_needs_role') }}</p>
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th><ColumnHeaderFilter :title="$t('views.events.user')" v-model="filters.user" :placeholder="$t('common.search')" /></th>
-          <th><ColumnHeaderFilter :title="$t('views.events.role')" v-model="filters.role" :placeholder="$t('common.search')" /></th>
-          <th><ColumnHeaderFilter :title="$t('views.events.target_group')" v-model="filters.group" :placeholder="$t('common.search')" /></th>
-          <th>{{ $t('study_roles.valid_until') }}</th>
-          <th class="actions-column">{{ $t('actions.actions') }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="staff in filteredStaff" :key="staff.id">
-          <td><strong>{{ staff.user_name }}</strong> <small v-if="staff.username && staff.username !== staff.user_name" class="text-muted">({{ staff.username }})</small></td>
-          <td :title="roleDescription(staff.role)">{{ roleName(staff.role) }}<small v-if="roleRights(staff.role)" class="text-muted d-block">{{ roleRights(staff.role) }}</small></td>
-          <td>{{ groupName(staff.event_group) }}</td>
-          <td :class="{ 'text-muted': !staff.valid_until }">{{ staff.valid_until ? formatDay(staff.valid_until) : $t('study_roles.no_end') }}</td>
-          <td class="actions-cell">
-            <TableActionButtons
-              v-if="canEdit" area="studies.staff" :showEdit="false" :itemLabel="staff.user_name"
-              :scope="{ event: eventId, group: staff.event_group }" @delete="removeStaff(staff)"
-            />
-          </td>
-        </tr>
-        <tr v-if="!filteredStaff.length"><td colspan="5" class="text-center">{{ $t('common.no_data') }}</td></tr>
-      </tbody>
-    </table>
+    <p v-if="canEdit" class="info">{{ roles.length ? $t('study_roles.staff_hint') : $t('study_roles.staff_needs_role') }}</p>
+    <ListBar v-if="staffAssignments.length > 8" :list="list" />
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <SortHeader :list="list" column="user" :title="$t('views.events.user')" />
+            <SortHeader :list="list" column="role" :title="$t('views.events.role')" />
+            <SortHeader :list="list" column="group" :title="$t('views.events.target_group')" />
+            <th>{{ $t('study_roles.valid_until') }}</th>
+            <th class="actions-column">{{ $t('actions.actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="staff in list.rows.value" :key="staff.id">
+            <td><strong>{{ staff.user_name }}</strong> <small v-if="staff.username && staff.username !== staff.user_name" class="text-muted">({{ staff.username }})</small></td>
+            <td :title="roleDescription(staff.role)">{{ roleName(staff.role) }}<small v-if="roleRights(staff.role)" class="text-muted d-block">{{ roleRights(staff.role) }}</small></td>
+            <td>{{ groupName(staff.event_group) }}</td>
+            <td :class="{ 'text-muted': !staff.valid_until }">{{ staff.valid_until ? formatDay(staff.valid_until) : $t('study_roles.no_end') }}</td>
+            <td class="actions-cell">
+              <TableActionButtons
+                v-if="canEdit" area="studies.staff" :showEdit="false" :itemLabel="staff.user_name"
+                :scope="{ event: eventId, group: staff.event_group }" @delete="removeStaff(staff)"
+              />
+            </td>
+          </tr>
+          <ListEnd :list="list" />
+        </tbody>
+      </table>
+    </div>
 
     <BaseModal :isOpen="isModalOpen" :title="$t('study_roles.add_staff')" @close="isModalOpen = false">
       <form @submit.prevent="saveStaff">
@@ -58,7 +61,7 @@
         </div>
         <div class="form-group">
           <label for="staff-until">{{ $t('study_roles.valid_until') }}</label>
-          <input id="staff-until" v-model="form.valid_until" type="date" class="form-control" data-testid="staff-valid-until" />
+          <DateInput id="staff-until" v-model="form.valid_until" data-testid="staff-valid-until" />
           <small class="hint">{{ $t('study_roles.valid_until_hint') }}</small>
         </div>
         <BaseInputError :message="error" />
@@ -73,8 +76,9 @@
 
 <script setup>
 import { standardDescription } from '@/utils/standardTexts'
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import DateInput from '@/components/ui/DateInput.vue'
 import { useI18n } from 'vue-i18n'
 import api, { apiErrorMessage } from '@/services/api'
 import { useGlobalModal } from '@/composables/useGlobalModal'
@@ -82,7 +86,10 @@ import { STUDY_AREAS, areaKey } from '@/utils/permissions'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import TableActionButtons from '@/components/table/TableActionButtons.vue'
-import ColumnHeaderFilter from '@/components/table/ColumnHeaderFilter.vue'
+import ListBar from '@/components/table/ListBar.vue'
+import ListEnd from '@/components/table/ListEnd.vue'
+import SortHeader from '@/components/table/SortHeader.vue'
+import { useList } from '@/composables/useList'
 import { useFormatters } from '@/composables/useFormatters'
 
 const props = defineProps({
@@ -97,7 +104,6 @@ const { requireConfirmation } = useGlobalModal()
 const staffAssignments = ref([])
 const roles = ref([])
 const directory = ref([])
-const filters = ref({ user: '', role: '', group: '' })
 const isModalOpen = ref(false)
 const saving = ref(false)
 const error = ref('')
@@ -115,11 +121,10 @@ const roleRights = (id) => {
 }
 const groupName = (id) => id ? (props.eventGroups.find(g => g.id === id)?.name ?? id) : t('views.events.global_all_groups')
 
-const filteredStaff = computed(() => {
-  const contains = (value, query) => !query || String(value ?? '').toLowerCase().includes(query.toLowerCase())
-  return staffAssignments.value.filter(s =>
-    contains(s.user_name, filters.value.user) && contains(roleName(s.role), filters.value.role) && contains(groupName(s.event_group), filters.value.group)
-  )
+const list = useList(staffAssignments, {
+  key: `study-${props.eventId}-staff`,
+  sort: 'user',
+  columns: { user: staff => staff.user_name, role: staff => roleName(staff.role), group: staff => groupName(staff.event_group) }
 })
 
 const loadStaff = async () => {

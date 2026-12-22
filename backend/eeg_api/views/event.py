@@ -21,6 +21,7 @@ from eeg_api.serializers.event import (
 from eeg_api.query_params import body_id, filter_by_ids, parse_id
 from eeg_api.views.base import AtomicModelViewSet
 from eeg_api.services.audit_log import log_action, target_label
+from eeg_api.services import my_studies
 from eeg_api.services.roadmap import roadmap
 
 
@@ -72,6 +73,10 @@ class EventViewSet(AtomicModelViewSet):
                                                            .values_list('device_model_id', flat=True)),
                              })
         super().perform_update(serializer)
+
+    @action(detail=False, methods=['get'])
+    def mine(self, request):
+        return Response(my_studies.overview(self.get_queryset(), request.user))
 
     @action(detail=True, methods=['get'])
     def roadmap(self, request, pk=None):

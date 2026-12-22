@@ -10,7 +10,7 @@
 
       <ul class="hotkey-list">
         <li v-for="hk in hotkeys" :key="hk.id" :class="{ inactive: !enabled }">
-          <kbd>{{ hk.key_code.toUpperCase() }}</kbd> <AppIcon name="arrowRight" :size="14" /> {{ hk.triggerName }} (Value: {{ hk.triggerChar }})
+          <kbd>{{ hk.key_code.toUpperCase() }}</kbd> <AppIcon name="arrowRight" :size="14" /> {{ hk.triggerName }} ({{ hk.triggerChar }})
         </li>
       </ul>
     </template>

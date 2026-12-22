@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 COPY_IGNORE = shutil.ignore_patterns(
     'node_modules', 'venv', '.venv', '__pycache__', '.git', 'dist', 'test-results', 'media', 'backups', 'outbox',
-    'lsl_recordings', 'cache', 'logs', 'report', 'results', '.data', '.auth', 'coverage', 'htmlcov', 'Claude outputs',
+    'lsl_recordings', 'cache', 'python-paket', 'logs', 'report', 'results', '.data', '.auth', 'coverage', 'htmlcov', 'Claude outputs',
     'LabRecorder', 'build', '*.sqlite3', '*.sqlite3-*', '.secret_key', '.env', 'media_before_restore_*', '*.zip', '*.xdf')
 
 
@@ -138,8 +138,8 @@ PROBES = [
     Probe('Eine Komponente wird umbenannt', 'frontend',
           ('frontend/src/components/ui/BaseInputError.vue', 'frontend/src/components/ui/BaseInputFehler.vue'),
           rename('frontend/src/components/ui/BaseInputError.vue', 'BaseInputFehler.vue'), 'BaseInputError'),
-    Probe('Eine Tour-Markierung (data-tour) wird entfernt', 'frontend', ('frontend/src/views/session/SessionLauncherView.vue',),
-          replace('frontend/src/views/session/SessionLauncherView.vue', ' data-tour="launcher-event"', ''), 'launcher-event'),
+    Probe('Eine Tour-Markierung (data-tour) wird entfernt', 'frontend', ('frontend/src/components/domain/session/SessionStartCard.vue',),
+          replace('frontend/src/components/domain/session/SessionStartCard.vue', ' data-tour="launcher-event"', ''), 'launcher-event'),
     Probe('Ein Menüeintrag bekommt einen Tippfehler', 'frontend', ('frontend/src/config/menuConfig.js',),
           replace('frontend/src/config/menuConfig.js', "route: '/stimuli/items'", "route: '/stimuli/item'"), '/stimuli/item'),
     Probe('Eine API-Adresse im Frontend wird vertippt', 'frontend', ('frontend/src/views/admin/SystemSettingsView.vue',),
@@ -464,6 +464,16 @@ PROBES = [
           replace('backend/core/settings.py', "    'script-src': [CSP.SELF, CSP.UNSAFE_INLINE],",
                   "    'script-src': [CSP.SELF, CSP.UNSAFE_INLINE, CSP.UNSAFE_EVAL],"),
           'test_the_policy_of_the_app', ('eeg_api.tests.test_iteration28',)),
+    Probe('Der Rahmen der Add-ons darf ins Internet', 'backend', ('backend/core/urls.py',),
+          replace('backend/core/urls.py', "'connect-src': [CSP.NONE], 'form-action'", "'connect-src': ['*'], 'form-action'"),
+          'test_the_page_for_addons_is_sealed_and_the_app_stays_without_eval', ('eeg_api.tests.test_iteration73',)),
+    Probe('Add-ons bekommen Aufnahmen ohne das eigene Recht', 'backend', ('backend/eeg_api/views/analysis_builder.py',),
+          replace('backend/eeg_api/views/analysis_builder.py', "class AnalysisRecordingDataView(APIView):\n    permission_area = RECORDING_AREA",
+                  "class AnalysisRecordingDataView(APIView):\n    permission_area = 'analyses'"),
+          'test_the_right_follows_the_analysis_builder_and_can_be_set_apart', ('eeg_api.tests.test_iteration73',)),
+    Probe('Das Python-Paket nimmt auch veränderte Dateien', 'backend', ('backend/eeg_api/services/python_pack.py',),
+          replace('backend/eeg_api/services/python_pack.py', "digest.hexdigest() != entry['sha256']", 'False'),
+          'test_a_changed_file_is_never_taken', ('eeg_api.tests.test_iteration73',)),
     Probe('Hochgeladene HTML-Dateien laufen wieder als Seite der App', 'backend', ('backend/core/urls.py',),
           replace('backend/core/urls.py', 'response._csp_config = MEDIA_SANDBOX if kind in ACTIVE_CONTENT else {}',
                   'response._csp_config = {}'),
@@ -724,7 +734,7 @@ def make_copy(target):
     target.mkdir(parents=True)
     for entry in ROOT.iterdir():
         if entry.name in ('test-results', 'node_modules', '.git', 'media', 'backups', 'outbox', 'lsl_recordings',
-                          'Claude outputs', 'cache', 'build') or entry.name.startswith('media_before_restore'):
+                          'python-paket', 'Claude outputs', 'cache', 'build') or entry.name.startswith('media_before_restore'):
             continue
         if entry.is_dir():
             shutil.copytree(entry, target / entry.name, ignore=COPY_IGNORE)

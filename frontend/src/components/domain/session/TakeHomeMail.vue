@@ -2,7 +2,7 @@
   <div class="mail-box" data-testid="take-home-mail">
     <div class="form-group">
       <label for="mail-deadline">{{ $t('take_home.mail_deadline') }}</label>
-      <input id="mail-deadline" v-model="deadline" type="date" class="form-control narrow" :min="today" />
+      <DateInput id="mail-deadline" v-model="deadline" class="narrow" :min="today" />
     </div>
     <div class="form-group">
       <label for="mail-subject">{{ $t('take_home.mail_subject') }}</label>
@@ -24,6 +24,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import DateInput from '@/components/ui/DateInput.vue'
 import { useFormatters } from '@/composables/useFormatters'
 import { useToast } from '@/composables/useToast'
 import { copyText } from '@/utils/clipboard'

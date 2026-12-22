@@ -18,9 +18,12 @@
       </div>
       <ul class="transfer-list">
         <li v-for="s in filteredAvailable" :key="s.id" role="button" tabindex="0" @keydown.enter.self.prevent="addStimulus(s.id)" @keydown.space.self.prevent="addStimulus(s.id)" @click="addStimulus(s.id)">
-          <span class="item-text">
-            <span>{{ s.name }}</span>
-            <small class="item-meta">{{ itemMeta(s) }}</small>
+          <span class="item-label">
+            <StimulusThumb :stimulus="s" small />
+            <span class="item-text">
+              <span>{{ s.name }}</span>
+              <small class="item-meta">{{ itemMeta(s) }}</small>
+            </span>
           </span>
           <span class="add-btn">+</span>
         </li>
@@ -60,12 +63,13 @@
             @click="removeStimulus(item.originalIndex)">
           <div class="item-label">
             <span class="drag-handle" @click.stop><AppIcon name="grip" /></span>
+            <StimulusThumb :stimulus="item" small />
             <span class="item-text">
               <span>{{ item.originalIndex + 1 }}. {{ item.name }}</span>
               <small class="item-meta">{{ itemMeta(item) }}</small>
             </span>
           </div>
-          <AppIcon name="x" class="remove-btn" />
+          <AppIcon name="x" class="remove-btn" :size="16" />
         </li>
         <li v-if="modelValue.length === 0" class="transfer-empty">-</li>
       </ul>
@@ -75,6 +79,7 @@
 
 <script setup>
 import AppIcon from '@/components/ui/AppIcon.vue'
+import StimulusThumb from '@/components/domain/StimulusThumb.vue'
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseSearchSelect from '../ui/BaseSearchSelect.vue'
@@ -135,6 +140,7 @@ const mappedSelected = computed(() => {
       name: s ? s.name : t('views.playlist.unknown_stimulus', { id }),
       category: s ? s.category : null,
       type: s ? s.type : '',
+      file: s ? s.file : null,
       duration: s ? s.duration : null
     }
   })
@@ -154,7 +160,7 @@ const hasDuration = (item) => item.duration !== null && item.duration !== undefi
 
 const itemMeta = (item) => {
   const length = hasDuration(item) ? formatDuration(item.duration) : t('views.playlist.untimed')
-  return item.type ? `${item.type} · ${length}` : length
+  return item.type ? `${t(`views.stimulus.type_${item.type.toLowerCase()}`)} · ${length}` : length
 }
 
 const totalDurationText = computed(() => {

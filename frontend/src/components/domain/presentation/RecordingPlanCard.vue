@@ -1,7 +1,5 @@
 <template>
   <section class="card plan-card" data-tour="control-plan" data-testid="recording-plan">
-    <h3 class="plan-title">{{ $t('plan.title') }}</h3>
-
     <div class="plan-row" data-plan="recorder">
       <label class="plan-head">
         <input type="checkbox" :checked="udpOn" :disabled="locked || !connected || !canChange || switching" data-testid="plan-recorder" @change="switchRecorder" />
@@ -18,7 +16,7 @@
         <span><strong>{{ $t('plan.pulse.title') }}</strong><small>{{ $t('plan.pulse.desc') }}</small></span>
       </label>
       <PulseRecordingRow v-if="pulse" ref="pulseRow" v-model:live="live" class="plan-body" :session-id="sessionId" :playlist="task"
-                         :offers-page="auth.offers('/sessions/heartrate')" />
+                         :offers-page="auth.offers('/sessions/devices')" />
     </div>
 
     <div v-if="lslOffered" class="plan-row" data-plan="lsl" data-tour="control-lsl">
@@ -27,9 +25,8 @@
         <span><strong>{{ $t('plan.lsl.title') }}</strong><small>{{ $t('plan.lsl.desc') }}</small></span>
       </label>
       <div v-if="lsl" class="plan-body">
-        <LslRecordingCard ref="lslCard" plain quiet :session-id="sessionId" :participant="participant" :task="task"
-                          :locked="locked" :log-busy="logBusy" />
-        <router-link v-if="auth.offers('/sessions/lsl')" class="small-link" to="/sessions/lsl">{{ $t('plan.lsl.set_up') }}</router-link>
+        <LslRecordingCard ref="lslCard" :session-id="sessionId" :participant="participant" :task="task" :log-busy="logBusy" />
+        <router-link v-if="auth.offers('/sessions/devices')" class="small-link" to="/sessions/devices">{{ $t('plan.lsl.set_up') }}</router-link>
       </div>
     </div>
 
@@ -92,21 +89,18 @@ const switchRecorder = async (event) => {
   }
 }
 
-const switchLsl = () => {
-  saveFlag(PLAN_KEYS.lsl, lsl.value)
-  saveFlag(LSL_AUTO_KEY, lsl.value)
-}
+const switchLsl = () => saveFlag(PLAN_KEYS.lsl, lsl.value)
 
 const start = async () => {
-  if (lsl.value && lslCard.value && !(await lslCard.value.startForPresentation())) return { ok: false, reason: 'lsl' }
+  if (lsl.value && lslCard.value && !(await lslCard.value.startChecked())) return { ok: false, reason: 'lsl' }
   if (pulse.value && pulseRow.value && !(await pulseRow.value.start())) {
-    lslCard.value?.stopForPresentation()
+    lslCard.value?.stopSoon()
     return { ok: false, reason: 'pulse' }
   }
   return { ok: true }
 }
 const stop = () => {
-  lslCard.value?.stopForPresentation()
+  lslCard.value?.stopSoon()
   pulseRow.value?.stop()
 }
 
@@ -114,9 +108,8 @@ defineExpose({ start, stop })
 </script>
 
 <style scoped>
-.plan-title { margin: 0 0 var(--space-3); }
 .plan-row { padding: var(--space-3) 0; border-top: 1px solid var(--border); }
-.plan-row:first-of-type { border-top: none; padding-top: 0; }
+.plan-row:first-of-type { border-top: none; padding-top: var(--space-1); }
 .plan-head { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-weight: normal; margin: 0; }
 .plan-head input { margin-top: 3px; }
 .plan-head small { display: block; color: var(--text-2); font-size: var(--fs-sm); }

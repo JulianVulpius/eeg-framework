@@ -26,6 +26,15 @@
           <div class="dialog-message-text"><p class="m-0">{{ $t('admin.admin_role_text') }}</p></div>
         </div>
 
+        <div v-if="mayChange && draft.id" class="editor-actions">
+          <button type="button" class="btn-secondary btn-sm" @click="copyRole">{{ $t('admin.copy_role') }}</button>
+          <button
+            v-if="!readOnly && auth.realIsAdmin.value" type="button" class="btn-secondary btn-sm"
+            :title="$t('admin.view_as_hint')" @click="viewAs"
+          ><AppIcon name="eye" /> {{ $t('admin.view_as') }}</button>
+          <button v-if="!readOnly" type="button" class="btn-secondary btn-sm delete-role" @click="removeRole"><AppIcon name="trash" /> {{ $t('actions.delete') }}</button>
+        </div>
+
         <form @submit.prevent="save">
           <div class="form-row form-columns">
             <div class="form-group">
@@ -62,20 +71,8 @@
           </fieldset>
 
           <BaseInputError :message="errors.general" />
-          <div v-if="!readOnly" class="editor-actions">
-            <button type="submit" class="btn-primary" :disabled="saving">{{ $t('actions.save') }}</button>
-            <button v-if="draft.id" type="button" class="btn-secondary" @click="copyRole">{{ $t('admin.copy_role') }}</button>
-            <button v-if="draft.id" type="button" class="btn-danger" @click="removeRole">{{ $t('actions.delete') }}</button>
-            <button
-              v-if="draft.id && auth.realIsAdmin.value" type="button" class="btn-secondary view-as-btn"
-              :title="$t('admin.view_as_hint')" @click="viewAs"
-            ><AppIcon name="eye" /> {{ $t('admin.view_as') }}</button>
-          </div>
-          <div v-else-if="mayChange && draft.is_admin" class="editor-actions">
-            <button v-if="mayChangeAccess" type="submit" class="btn-primary" :disabled="saving" data-testid="save-admin-access">{{ $t('actions.save') }}</button>
-            <button type="button" class="btn-secondary" @click="copyRole">{{ $t('admin.copy_role') }}</button>
-          </div>
         </form>
+        <SaveBar :dirty="dirty" :saving="saving" @save="save" @reset="reset" />
       </section>
       <section v-else class="role-editor card text-muted">{{ $t('admin.choose_role') }}</section>
     </div>
@@ -91,7 +88,10 @@ import api, { apiErrorMessage, reportApiError } from '@/services/api'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useGlobalModal } from '@/composables/useGlobalModal'
+import SaveBar from '@/components/ui/SaveBar.vue'
+import { askBeforeLeaving, useDraft } from '@/composables/useUnsaved'
 import RightsMatrix from '@/components/domain/RightsMatrix.vue'
+import { standardDescription } from '@/utils/standardTexts'
 import { ADMIN_AREAS, ALL_AREAS, AREAS, CONTENT_AREAS, LEVEL_RANK, OWN_AREAS, TAB_AREAS, compactLevels, completeLevels, roleLevel } from '@/utils/permissions'
 
 const { t } = useI18n()
@@ -117,21 +117,26 @@ const readOnly = computed(() => !mayChange.value || !!draft.value?.is_admin)
 const mayChangeAccess = computed(() => mayChange.value && (!draft.value?.is_admin || auth.isAdmin.value))
 
 const toDraft = (role) => ({
-  id: role.id, name: role.name, description: role.description || '', is_admin: role.is_admin,
+  id: role.id, name: role.name, description: standardDescription('roles', role.key, role.description || '', t), is_admin: role.is_admin,
   permissions: completeLevels(role.permissions),
   login_place: role.login_place || 'anywhere', require_two_factor: !!role.require_two_factor
 })
 
-const select = (role) => {
+const { dirty, keep, reset } = useDraft(() => draft.value, { save: () => save(), apply: value => { draft.value = value } })
+
+const show = (role, next) => {
   selected.value = role
-  draft.value = toDraft(role)
+  draft.value = next
   errors.name = ''; errors.general = ''
+  keep()
 }
 
-const startNew = () => {
-  selected.value = null
-  draft.value = toDraft({ id: null, name: '', description: '', is_admin: false, permissions: {} })
-  errors.name = ''; errors.general = ''
+const select = async (role) => {
+  if (await askBeforeLeaving()) show(role, toDraft(role))
+}
+
+const startNew = async () => {
+  if (await askBeforeLeaving()) show(null, toDraft({ id: null, name: '', description: '', is_admin: false, permissions: {} }))
 }
 
 const withinOwn = (permissions) => {
@@ -149,9 +154,10 @@ const withinOwn = (permissions) => {
   return result
 }
 
-const copyRole = () => {
+const copyRole = async () => {
+  if (!(await askBeforeLeaving())) return
   const source = draft.value
-  selected.value = null
+  show(null, toDraft({ id: null, name: '', description: '', is_admin: false, permissions: {} }))
   const permissions = source.is_admin ? Object.fromEntries(ALL_AREAS.map(a => [a, 'delete'])) : { ...source.permissions }
   draft.value = toDraft({ id: null, name: `${source.name} (${t('admin.copy_suffix')})`, description: source.description,
     is_admin: false, permissions: withinOwn(completeLevels(permissions)), login_place: source.login_place,
@@ -164,7 +170,7 @@ const load = async (keepId = null) => {
     roles.value = r.data
     implied.value = meta.data.implied_read || {}
     const again = roles.value.find(x => x.id === keepId)
-    if (again) select(again)
+    if (again) show(again, toDraft(again))
   } catch (error) { reportApiError(error) }
 }
 
@@ -202,8 +208,7 @@ const removeRole = () => {
   requireConfirmation(async () => {
     try {
       await api.delete(`roles/${id}/`)
-      draft.value = null
-      selected.value = null
+      show(null, null)
       load()
     } catch (error) { reportApiError(error) }
   }, { previewUrl: `roles/${id}/delete-preview/` })
@@ -227,11 +232,16 @@ onMounted(() => load())
 .form-columns { display: flex; gap: var(--space-3); }
 .flex-2 { flex: 2; }
 .hint { font-size: var(--fs-xs); color: var(--text-muted); margin: var(--space-2) 0 var(--space-3); }
-.editor-actions { display: flex; gap: var(--space-3); margin-top: var(--space-3); flex-wrap: wrap; }
+.editor-actions { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); flex-wrap: wrap; justify-content: flex-end; }
+.delete-role { color: var(--danger-text); }
 .access { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-3) var(--space-4); margin: 0 0 var(--space-3); }
 .access legend { font-weight: var(--fw-semibold); padding: 0 var(--space-2); }
 .access input[type="checkbox"] { margin-top: 4px; }
 .access .form-group { margin-bottom: var(--space-3); }
 .narrow { max-width: 22rem; }
-.view-as-btn { margin-left: auto; }
+@media (max-width: 860px) {
+  .role-layout { grid-template-columns: minmax(0, 1fr); }
+  .role-list { flex-direction: row; flex-wrap: wrap; }
+  .form-columns { flex-wrap: wrap; }
+}
 </style>

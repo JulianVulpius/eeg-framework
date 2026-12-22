@@ -30,10 +30,28 @@
       @input="updateNumber($event.target.value)"
     />
 
-    <label v-else-if="type === 'BOOLEAN'" class="checkbox-label inline-check">
-      <input :id="inputId" type="checkbox" :checked="!!modelValue" :disabled="disabled" @change="update($event.target.checked)" />
-      {{ $t('common.yes') }}
-    </label>
+    <div
+      v-else-if="type === 'BOOLEAN'"
+      :id="inputId || null"
+      class="yes-no"
+      role="radiogroup"
+      :aria-labelledby="labelId || null"
+      :class="{ 'is-invalid': invalid }"
+      data-testid="yes-no"
+    >
+      <label v-for="option in [true, false]" :key="String(option)" class="yes-no-option" :class="{ 'is-selected': modelValue === option, 'is-disabled': disabled }">
+        <input
+          type="radio"
+          class="tile-input"
+          :name="groupName"
+          :checked="modelValue === option"
+          :disabled="disabled"
+          @click="clearAgain(option)"
+          @change="update(option)"
+        />
+        {{ $t(option ? 'common.yes' : 'common.no') }}
+      </label>
+    </div>
 
     <div v-else-if="type === 'SCALE' && slider" class="slider" :class="{ 'is-invalid': invalid, 'is-empty': !answered }" data-testid="scale-slider">
       <div class="slider-row">
@@ -65,12 +83,14 @@
       class="scale"
       role="radiogroup"
       :aria-labelledby="labelId || null"
-      :class="{ 'is-invalid': invalid }"
+      :class="{ 'is-invalid': invalid, 'is-long': points.length > 7 }"
+      :style="{ '--points': points.length, '--half': Math.ceil(points.length / 2), '--rest': Math.ceil(points.length / 2) + 1 }"
     >
       <span v-if="def.scale_min_label" class="scale-end">{{ def.scale_min_label }}</span>
       <label v-for="point in points" :key="point" class="scale-point" :class="{ 'is-selected': Number(modelValue) === point }">
         <input
           type="radio"
+          class="tile-input"
           :name="groupName"
           :value="point"
           :checked="Number(modelValue) === point"
@@ -79,7 +99,7 @@
         />
         <span>{{ point }}</span>
       </label>
-      <span v-if="def.scale_max_label" class="scale-end">{{ def.scale_max_label }}</span>
+      <span v-if="def.scale_max_label" class="scale-end is-last">{{ def.scale_max_label }}</span>
     </div>
 
     <div
@@ -89,7 +109,7 @@
       :aria-labelledby="labelId || null"
       :class="{ 'is-invalid': invalid }"
     >
-      <label v-for="choice in choices" :key="choice" class="choice-option">
+      <label v-for="choice in choices" :key="choice" class="choice-option" :class="{ 'is-selected': modelValue === choice }">
         <input
           type="radio"
           :name="groupName"
@@ -109,7 +129,7 @@
       :aria-labelledby="labelId || null"
       :class="{ 'is-invalid': invalid }"
     >
-      <label v-for="choice in choices" :key="choice" class="choice-option" :class="{ 'choice-exclusive': isExclusive(choice) }">
+      <label v-for="choice in choices" :key="choice" class="choice-option" :class="{ 'choice-exclusive': isExclusive(choice), 'is-selected': multiValue.includes(choice) }">
         <input
           type="checkbox"
           :value="choice"
@@ -122,20 +142,23 @@
       <small v-if="multiHint" class="multi-hint">{{ multiHint }}</small>
     </div>
 
-    <input
+    <DateInput
       v-else-if="type === 'DATE' || type === 'DATETIME'"
       :id="inputId"
-      :type="type === 'DATE' ? 'date' : 'datetime-local'"
-      :value="modelValue"
+      :kind="type === 'DATE' ? 'date' : 'datetime'"
+      :model-value="modelValue"
       :required="required"
       :disabled="disabled"
-      class="form-control date-input"
+      keep-text
+      :hint="!invalid"
+      class="date-input"
       :class="{ 'input-invalid': invalid }"
       :aria-invalid="invalid ? 'true' : null"
-      @input="update($event.target.value)"
+      @update:model-value="update"
     />
 
-    <ol v-else-if="type === 'RANKING'" class="ranking-list" :aria-labelledby="labelId || null">
+    <div v-else-if="type === 'RANKING'" class="ranking" :class="{ 'is-invalid': invalid, 'is-empty': !answered }">
+    <ol class="ranking-list" :aria-labelledby="labelId || null">
       <li v-for="(choice, index) in rankingValue" :key="choice" class="ranking-item">
         <span class="ranking-pos">{{ index + 1 }}.</span>
         <span class="ranking-label">{{ choice }}</span>
@@ -151,6 +174,11 @@
         ><AppIcon name="chevronDown" /></button>
       </li>
     </ol>
+    <p v-if="!answered && !disabled && choices.length" class="ranking-hint">
+      {{ $t('views.runner.rank_hint') }}
+      <button type="button" class="btn-secondary btn-sm" data-testid="ranking-keep" @click="update([...choices])">{{ $t('views.runner.rank_keep') }}</button>
+    </p>
+    </div>
 
     <textarea
       v-else
@@ -168,6 +196,7 @@
 <script setup>
 import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import DateInput from '@/components/ui/DateInput.vue'
 import { useI18n } from 'vue-i18n'
 import { choicesOf, isExclusiveChoice, isSliderScale, moveRanking, scalePoints, scaleRange, sliderStart, toggleMulti } from '@/utils/metadataValues'
 
@@ -209,21 +238,42 @@ const update = (value) => {
   emit('update:modelValue', value)
   emit('input')
 }
+const clearAgain = (option) => { if (!props.required && props.modelValue === option) update('') }
 const updateNumber = (raw) => update(raw === '' ? '' : Number(raw))
 </script>
 
 <style scoped>
-.inline-check { display: flex; align-items: center; gap: 8px; font-weight: normal; cursor: pointer; margin-top: 4px; }
-.scale { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.yes-no { display: grid; grid-template-columns: repeat(2, minmax(5.5rem, 9rem)); gap: var(--space-2); }
+.yes-no-option {
+  position: relative; display: flex; align-items: center; justify-content: center; min-height: var(--answer-height, 38px); padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); cursor: pointer; font-weight: normal;
+}
+.yes-no-option:hover { background: var(--surface-2); }
+.yes-no-option:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.yes-no-option.is-selected { border-color: var(--accent); background: var(--accent-subtle); color: var(--accent-text); font-weight: var(--fw-semibold); }
+.yes-no-option.is-disabled { cursor: default; opacity: 0.6; }
+.yes-no.is-invalid .yes-no-option, .ranking.is-invalid .ranking-item { border-color: var(--danger-text); }
+.ranking.is-empty .ranking-pos { color: var(--text-muted); }
+.ranking-hint { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.scale { display: grid; grid-template-columns: repeat(var(--points), minmax(0, 1fr)); gap: 6px; max-width: calc(var(--points) * 84px); }
 .scale.is-invalid .scale-point, .choice-list.is-invalid .choice-option { border-color: var(--danger-text); }
 .scale-end { font-size: var(--fs-sm); color: var(--text-muted); }
+.scale .scale-end { grid-row: 2; grid-column: 1 / span var(--half); }
+.scale .scale-end.is-last { grid-column: var(--rest) / -1; text-align: right; }
 .scale-point {
-  display: inline-flex; flex-direction: column; align-items: center; gap: 2px;
-  min-width: 44px; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius);
-  cursor: pointer; font-weight: normal;
+  position: relative; display: flex; align-items: center; justify-content: center;
+  min-height: var(--answer-height, 38px); padding: 0 4px; border: 1px solid var(--border-strong); border-radius: var(--radius);
+  background: var(--surface); cursor: pointer; font-weight: normal; font-variant-numeric: tabular-nums;
 }
-.scale-point.is-selected { border-color: var(--accent); background: var(--accent-subtle); }
-.scale-point input { margin: 0; }
+.scale-point:hover, .choice-option:hover { background: var(--surface-2); }
+.scale-point:focus-within, .choice-option:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.scale-point.is-selected, .choice-option.is-selected { border-color: var(--accent); background: var(--accent-subtle); color: var(--accent-text); }
+.scale-point.is-selected { font-weight: var(--fw-semibold); }
+@media (max-width: 560px) {
+  .scale.is-long { grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: none; }
+  .scale.is-long .scale-end { grid-row: auto; grid-column: 1 / -1; }
+  .scale.is-long .scale-end.is-last { text-align: left; }
+}
 .slider-row { display: flex; align-items: center; gap: var(--space-3); }
 .slider-input { flex: 1; min-width: 8rem; accent-color: var(--accent); height: 2rem; }
 .slider.is-empty .slider-input { opacity: 0.55; }
@@ -231,7 +281,7 @@ const updateNumber = (raw) => update(raw === '' ? '' : Number(raw))
 .slider-value { min-width: 2.5rem; text-align: right; font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
 .slider-hint { margin: var(--space-1) 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
 .choice-list { display: flex; flex-direction: column; gap: 6px; }
-.choice-option { display: flex; align-items: center; gap: 8px; font-weight: normal; cursor: pointer; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--radius); }
+.choice-option { display: flex; align-items: center; gap: 8px; font-weight: normal; cursor: pointer; min-height: var(--answer-height, 34px); padding: 4px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .ranking-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .ranking-item {
   display: flex; align-items: center; gap: var(--space-2);
@@ -239,7 +289,7 @@ const updateNumber = (raw) => update(raw === '' ? '' : Number(raw))
 }
 .ranking-pos { font-weight: var(--fw-semibold); min-width: 24px; }
 .multi-hint { color: var(--text-muted); font-size: var(--fs-xs); }
-.choice-option:not(.choice-exclusive) + .choice-exclusive { border-top: 1px dashed var(--border); padding-top: var(--space-2); }
+.choice-option:not(.choice-exclusive) + .choice-exclusive { margin-top: var(--space-2); }
 .date-input { max-width: 260px; }
 .ranking-label { flex: 1; }
 </style>

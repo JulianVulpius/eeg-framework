@@ -48,7 +48,7 @@ describe('pictures in the documents', () => {
   it('the app shows a picture only from docs/bilder - everything else stays text', () => {
     const image = name => `/assets/${name}`
     expect(renderInline('![Die Startseite](bilder/de/startseite.png)', { image }))
-      .toBe('<img class="md-image" src="/assets/de/startseite.png" alt="Die Startseite" loading="lazy">')
+      .toBe('<img class="md-image" src="/assets/de/startseite.png" alt="Die Startseite" width="1280" height="800" loading="lazy">')
     expect(renderInline('![Start](../bilder/en/startseite.png)', { image })).toContain('src="/assets/en/startseite.png"')
     for (const target of ['https://example.org/x.png', 'bilder/de/../../x.png', 'javascript:alert', 'bilder/fr/x.png',
       'data:image/png;base64,AAAA', '/etc/passwd']) {

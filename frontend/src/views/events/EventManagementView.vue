@@ -7,53 +7,31 @@
       <MetadataHeaderActions :meta="meta" />
     </CrudHeader>
 
+    <ListBar :list="list" />
     <div class="table-container">
       <table class="data-table">
         <thead>
           <tr>
             <th v-if="crud.showIdColumn.value" class="id-column">{{ $t('common.id') }}</th>
-            <th class="col-12">
-              <ColumnHeaderFilter :title="$t('common.name')" v-model="columnFilters.name" :placeholder="$t('common.search')" />
-            </th>
-            <th class="col-12">
-              <ColumnHeaderDateFilter :title="$t('views.events.start')" v-model="columnFilters.event_start" />
-            </th>
-            <th class="col-12">
-              <ColumnHeaderDateFilter :title="$t('views.events.end')" v-model="columnFilters.event_end" />
-            </th>
-            <th class="col-12">
-              <ColumnHeaderFilter :title="$t('nav.locations')" v-model="columnFilters.location" :placeholder="$t('common.search')" />
-            </th>
-            <th class="col-15">
-              <ColumnHeaderMultiFilter 
-                :title="$t('views.events.session_locations')"
-                v-model="columnFilters.session_locations"
-                :options="locations"
-                :placeholder="$t('common.search')"
-                :filterTitle="$t('views.events.session_locations')"
-              />
-            </th>
-            <th class="col-12">
-              <ColumnHeaderFilter :title="$t('master_data.category')" v-model="columnFilters.category" :placeholder="$t('common.search')" />
-            </th>
-            <th v-if="showCreator" class="col-12">
-              <ColumnHeaderFilter :title="$t('common.creator')" v-model="columnFilters.creator" :placeholder="$t('common.search')" />
-            </th>
+            <SortHeader class="col-12" :list="list" column="name" :title="$t('common.name')" />
+            <SortHeader v-if="list.has('event_start')" class="col-12" :list="list" column="event_start" :title="$t('views.events.start')" />
+            <SortHeader v-if="list.has('event_end')" class="col-12" :list="list" column="event_end" :title="$t('views.events.end')" />
+            <SortHeader v-if="list.has('location')" class="col-12" :list="list" column="location" :title="$t('master_data.location')" />
+            <SortHeader v-if="list.has('session_locations')" class="col-15 col-extra" :list="list" column="session_locations" :title="$t('views.events.session_locations')" />
+            <SortHeader v-if="list.has('category')" class="col-12" :list="list" column="category" :title="$t('master_data.category')" />
+            <SortHeader v-if="showCreator" class="col-12" :list="list" column="creator" :title="$t('common.creator')" />
             <th class="actions-column">{{ $t('actions.actions') }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="visibleItems.length === 0">
-            <td :colspan="(crud.showIdColumn.value ? 9 : 8) - (showCreator ? 0 : 1)" class="empty-state">{{ $t('common.no_data') }}</td>
-          </tr>
-          <tr v-for="item in visibleItems" :key="item.id">
+          <tr v-for="item in list.rows.value" :key="item.id">
             <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
-            <td><strong>{{ item.name }}</strong> <span v-if="item.is_practice" class="badge badge-neutral" :title="$t('tour.practice_badge_title')">{{ $t('tour.practice_badge') }}</span></td>
-            <td class="nowrap">{{ formatDisplayDate(item.event_start) }}</td>
-            <td class="nowrap">{{ formatDisplayDate(item.event_end) }}</td>
-            <td>{{ getLocationName(item.location) }}</td>
-            <td>{{ getSessionLocationsText(item) }}</td>
-            <td><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span><span v-else class="text-faint">-</span></td>
+            <td><router-link :to="`/events/${item.id}`" class="name-link">{{ item.name }}</router-link> <span v-if="item.is_practice" class="badge badge-neutral" :title="$t('tour.practice_badge_title')">{{ $t('tour.practice_badge') }}</span></td>
+            <td v-if="list.has('event_start')" class="nowrap">{{ formatDisplayDate(item.event_start) }}</td>
+            <td v-if="list.has('event_end')" class="nowrap">{{ formatDisplayDate(item.event_end) }}</td>
+            <td v-if="list.has('location')">{{ getLocationName(item.location) }}</td>
+            <td v-if="list.has('session_locations')" class="col-extra">{{ getSessionLocationsText(item) }}</td>
+            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span><span v-else class="text-faint">-</span></td>
             <td v-if="showCreator">{{ item.creator || '-' }}</td>
             <td class="actions-cell">
               <TableActionButtons
@@ -71,6 +49,7 @@
               />
             </td>
           </tr>
+          <ListEnd :list="list" />
         </tbody>
       </table>
     </div>
@@ -90,7 +69,7 @@
           </div>
           <div class="form-group flex-1">
             <label>{{ $t('master_data.category') }}</label>
-            <BaseSearchSelect v-model="formData.category" category :options="categories" :placeholder="$t('views.events.select_category')" :nullLabel="$t('master_data.none')" :error="crud.fieldErrors.value.category" />
+            <BaseSearchSelect v-model="formData.category" category="event" :options="categories" :placeholder="$t('views.events.select_category')" :nullLabel="$t('master_data.none')" :error="crud.fieldErrors.value.category" />
           </div>
         </div>
 
@@ -103,15 +82,13 @@
           <div class="form-group flex-1 date-time">
             <label>{{ $t('views.events.start') }}</label>
             <div class="flex-gap-10">
-              <input type="date" v-model="formData.event_start" :aria-label="`${$t('views.events.start')} – ${$t('common.date')}`" class="form-control" />
-              <input 
+              <DateInput v-model="formData.event_start" :aria-label="`${$t('views.events.start')} – ${$t('common.date')}`" />
+              <DateInput
                 v-if="formData.event_start" 
-                type="time" 
+                kind="time" keep-text :hint="false"
                 v-model="formData.event_start_time" :aria-label="`${$t('views.events.start')} – ${$t('common.time')}`" 
-                class="form-control max-w-130" 
                 :title="$t('common.time_optional')"
                 :class="{ 'input-invalid': timeErrors.start_time || crud.fieldErrors.value.event_start_time }"
-                @focus="initializeTimeField(formData, 'event_start_time')"
                 @blur="validateTimeField(formData.event_start_time, 'start_time', $t('errors.invalid_time', 'Enter valid time'))"
               />
             </div>
@@ -120,15 +97,13 @@
           <div class="form-group flex-1 date-time">
             <label>{{ $t('views.events.end') }}</label>
             <div class="flex-gap-10">
-              <input type="date" v-model="formData.event_end" :aria-label="`${$t('views.events.end')} – ${$t('common.date')}`" class="form-control" />
-              <input 
+              <DateInput v-model="formData.event_end" :aria-label="`${$t('views.events.end')} – ${$t('common.date')}`" />
+              <DateInput
                 v-if="formData.event_end" 
-                type="time" 
+                kind="time" keep-text :hint="false"
                 v-model="formData.event_end_time" :aria-label="`${$t('views.events.end')} – ${$t('common.time')}`" 
-                class="form-control max-w-130" 
                 :title="$t('common.time_optional')"
                 :class="{ 'input-invalid': timeErrors.end_time || crud.fieldErrors.value.event_end_time }"
-                @focus="initializeTimeField(formData, 'event_end_time')"
                 @blur="validateTimeField(formData.event_end_time, 'end_time', $t('errors.invalid_time', 'Enter valid time'))"
               />
             </div>
@@ -183,14 +158,16 @@ import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useTimeInput } from '@/composables/useTimeInput'
 
 import BaseModal from '@/components/ui/BaseModal.vue'
+import DateInput from '@/components/ui/DateInput.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import CrudHeader from '@/components/ui/CrudHeader.vue'
 
-import ColumnHeaderFilter from '@/components/table/ColumnHeaderFilter.vue'
-import ColumnHeaderDateFilter from '@/components/table/ColumnHeaderDateFilter.vue'
-import ColumnHeaderMultiFilter from '@/components/table/ColumnHeaderMultiFilter.vue'
+import ListBar from '@/components/table/ListBar.vue'
+import ListEnd from '@/components/table/ListEnd.vue'
+import SortHeader from '@/components/table/SortHeader.vue'
 import TableActionButtons from '@/components/table/TableActionButtons.vue'
+import { useList } from '@/composables/useList'
 import MetadataHeaderActions from '@/components/domain/metadata/MetadataHeaderActions.vue'
 import MetadataModals from '@/components/domain/metadata/MetadataModals.vue'
 import { useManualMetadata } from '@/composables/useManualMetadata'
@@ -201,7 +178,7 @@ const { formatDate, formatDay } = useFormatters()
 const crud = useCrud()
 const router = useRouter()
 const { requireConfirmation } = useGlobalModal()
-const { initializeTime, validateTime, buildApiPayload } = useTimeInput()
+const { validateTime, buildApiPayload } = useTimeInput()
 
 const items = ref([])
 const showCreator = computed(() => hasSeveralCreators(items.value))
@@ -225,7 +202,7 @@ const copyStudy = async () => {
     const response = await api.post(`events/${copyState.source.id}/copy/`, { name: copyState.name }, { hideToast: true })
     copyState.source = null
     showToast(t('copies.done', { name: response.data.name }), 'success')
-    router.push(`/events/${response.data.id}`)
+    router.push(`/events/${response.data.id}?tab=design`)
   } catch (error) {
     if (error.response?.status === 400) {
       copyState.error = error.response.data?.error_code === 'NAME_EXISTS'
@@ -238,20 +215,10 @@ const copyStudy = async () => {
   }
 }
 
-const columnFilters = ref({
-  name: '', event_start: '', event_end: '', location: '', category: '', creator: '', session_locations: []
-})
-
 const timeErrors = reactive({
   start_time: '',
   end_time: ''
 })
-
-const initializeTimeField = (dataObj, key) => {
-  const tempRef = ref(dataObj[key])
-  initializeTime(tempRef, '00:00')
-  dataObj[key] = tempRef.value
-}
 
 const validateTimeField = (val, key, errorMsg) => {
   timeErrors[key] = ''
@@ -281,34 +248,20 @@ const getSessionLocationsText = (item) => {
   return item.session_locations.map(id => getLocationName(id)).filter(name => name !== '-').join(', ')
 }
 
-const filteredItems = computed(() => {
-  return items.value.filter(item => {
-    if (columnFilters.value.name && !item.name.toLowerCase().includes(columnFilters.value.name.toLowerCase())) return false
-    if (columnFilters.value.event_start && (!item.event_start || !item.event_start.startsWith(columnFilters.value.event_start))) return false
-    if (columnFilters.value.event_end && (!item.event_end || !item.event_end.startsWith(columnFilters.value.event_end))) return false
-    if (columnFilters.value.location) {
-      const locName = getLocationName(item.location).toLowerCase()
-      if (!locName.includes(columnFilters.value.location.toLowerCase())) return false
-    }
-    if (columnFilters.value.category) {
-      const catName = getCategoryName(item.category).toLowerCase()
-      if (!catName.includes(columnFilters.value.category.toLowerCase())) return false
-    }
-    if (columnFilters.value.creator) {
-      const creatorName = item.creator ? item.creator.toLowerCase() : ''
-      if (!creatorName.includes(columnFilters.value.creator.toLowerCase())) return false
-    }
-    if (columnFilters.value.session_locations && columnFilters.value.session_locations.length > 0) {
-      const itemLocs = item.session_locations || []
-      const hasAll = columnFilters.value.session_locations.every(selectedId => itemLocs.includes(selectedId))
-      if (!hasAll) return false
-    }
-    return true
-  })
-})
-
 const meta = useManualMetadata('event', items)
-const visibleItems = computed(() => meta.applyFilter(filteredItems.value))
+const list = useList(computed(() => meta.applyFilter(items.value)), {
+  columns: {
+    name: item => item.name,
+    event_start: item => item.event_start,
+    event_end: item => item.event_end,
+    location: item => item.location ? getLocationName(item.location) : null,
+    session_locations: item => (item.session_locations || []).length ? getSessionLocationsText(item) : null,
+    category: item => item.category ? getCategoryName(item.category) : null,
+    creator: item => item.creator
+  },
+  facets: { category: 'master_data.category' },
+  narrowed: () => meta.filterState.value.isActive || meta.onlyIncomplete.value
+})
 
 const formData = ref({
   name: '', category: null, description: '', location: null,
@@ -399,7 +352,7 @@ const saveRecord = async () => {
     } else {
       const res = await api.post('events/', payload)
       closeManagerDialog()
-      router.push(`/events/${res.data.id}`)
+      router.push(`/events/${res.data.id}?tab=design`)
     }
   } catch (error) {
     crud.handleFormError(error, t)

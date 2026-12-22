@@ -1,12 +1,13 @@
 <template>
-  <div v-if="kioskSession || auth.isInvited.value" class="kiosk-wrapper">
+  <div v-if="kioskSession || auth.isInvited.value" class="kiosk-wrapper" :class="{ 'is-calm': calm }">
     <router-view :key="$route.fullPath" />
   </div>
 
   <div v-else class="layout-wrapper">
-    <a href="#main-content" class="skip-link" @click.prevent="focusMain">{{ $t('nav.skip_to_content') }}</a>
+    <a v-if="!calm" href="#main-content" class="skip-link" @click.prevent="focusMain">{{ $t('nav.skip_to_content') }}</a>
 
-    <aside :class="['sidebar', { 'sidebar-closed': !isSidebarOpen }]" :aria-label="$t('nav.menu')">
+    <div v-if="over" class="sidebar-backdrop" data-testid="sidebar-backdrop" @click="isSidebarOpen = false"></div>
+    <aside v-if="!calm" :class="['sidebar', { 'sidebar-closed': !isSidebarOpen && !fills, 'sidebar-rail': rail, 'sidebar-over': over }]" :aria-label="$t('nav.menu')" @keydown.esc="over && toggleSidebar()">
       <div class="sidebar-header">
         <router-link to="/" class="app-brand-link">
           <span class="brand-mark" aria-hidden="true">
@@ -16,52 +17,38 @@
           </span>
           <span class="brand-name">{{ $t('nav.title') }}</span>
         </router-link>
+        <button v-if="over" type="button" class="btn-icon sidebar-close" :title="$t('actions.close')" :aria-label="$t('actions.close')" @click="toggleSidebar"><AppIcon name="x" :size="18" /></button>
       </div>
 
       <nav class="sidebar-nav" data-tour="nav-menu">
-        <div v-if="auth.subject.value" class="quick-actions">
-          <router-link to="/my-data" class="quick-action" active-class="is-active">
-            <span class="qa-icon" aria-hidden="true"><AppIcon name="user" :size="15" /></span>
-            <span>{{ $t('nav.my_data') }}</span>
+        <div v-if="auth.subject.value" class="nav-section">
+          <router-link to="/my-data" class="nav-link" active-class="active-nav-link">
+            <AppIcon name="user" :size="17" /> <span>{{ $t('nav.my_data') }}</span>
           </router-link>
         </div>
-
-        <div v-if="visibleQuickActions.length" class="quick-actions" data-tour="quick-start">
-          <template v-for="group in quickGroups" :key="group.id">
-            <div class="nav-caption" :data-testid="`quick-group-${group.id}`">{{ $t(`nav.quick_${group.id}`) }}</div>
-            <router-link
-              v-for="qa in group.items" :key="qa.route"
-              :to="qa.route" class="quick-action" active-class="is-active"
-            >
-              <span class="qa-icon" aria-hidden="true"><AppIcon :name="qa.icon" :size="15" /></span>
-              <span>{{ $t(qa.labelKey) }}</span>
-            </router-link>
-          </template>
+        <div v-if="visibleMenu.length" class="nav-section">
+          <router-link to="/" class="nav-link" exact-active-class="active-nav-link" :title="rail ? $t('search.home') : null">
+            <AppIcon name="home" :size="17" /> <span>{{ $t('search.home') }}</span>
+          </router-link>
         </div>
-
-        <div class="nav-section" v-for="section in visibleMenu" :key="section.id">
-          <button class="section-toggle" :aria-expanded="!!openSections[section.id]" @click="toggleSection(section.id)">
+        <div v-for="section in visibleMenu" :key="section.id" class="nav-section" :data-tour="`menu-${section.id}`" :data-section="section.id">
+          <button v-if="section.folds" type="button" class="nav-caption section-toggle" :aria-expanded="adminOpen ? 'true' : 'false'" :data-testid="`menu-toggle-${section.id}`" @click="adminOpen = !adminOpen">
             <span>{{ $t(section.titleKey) }}</span>
-            <AppIcon name="chevronRight" class="chevron" :class="{ 'is-open': openSections[section.id] }" :size="14" />
+            <AppIcon name="chevronRight" class="chevron" :class="{ 'is-open': adminOpen }" :size="14" />
           </button>
-
-          <div class="section-links" v-show="openSections[section.id]">
+          <div v-else class="nav-caption">{{ $t(section.titleKey) }}</div>
+          <template v-if="!section.folds || adminOpen">
             <router-link
-              v-for="item in section.items"
-              :key="item.route"
-              :to="item.route"
-              class="nav-link" :class="{ 'active-nav-link': item.match && underRoute(route.path, item.match) }"
-              active-class="active-nav-link"
-            >
-              {{ $t(item.labelKey) }}
-            </router-link>
-          </div>
+              v-for="item in section.items" :key="item.route" :to="item.route" class="nav-link" :class="{ 'active-nav-link': here?.item === item }" active-class=""
+              :aria-current="here?.item === item ? 'page' : null" :title="rail ? $t(item.labelKey) : null"
+            ><AppIcon :name="item.icon" :size="17" /> <span>{{ $t(item.labelKey) }}</span></router-link>
+          </template>
         </div>
       </nav>
     </aside>
 
     <div class="main-content">
-      <header class="top-bar">
+      <header v-if="!calm" class="top-bar">
         <button type="button" @click="toggleSidebar" class="btn-icon hamburger-btn" :title="$t('nav.toggle_sidebar')"
                 :aria-label="$t('nav.toggle_sidebar')" :aria-expanded="isSidebarOpen ? 'true' : 'false'">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -69,7 +56,7 @@
           </svg>
         </button>
         <div class="header-actions">
-          <QuickSearch v-if="visibleMenu.length || visibleQuickActions.length" :menu="visibleMenu" :quick-actions="visibleQuickActions" />
+          <QuickSearch v-if="visibleMenu.length" :menu="visibleMenu" />
           <LabNetworkButton />
           <TourMenu />
           <FullscreenButton />
@@ -89,8 +76,9 @@
         <router-link v-if="auth.can('areas', 'edit')" to="/admin/areas">{{ $t('modules.hidden_banner_link') }}</router-link>
       </div>
 
-      <main id="main-content" class="page-container" tabindex="-1">
-        <router-view :key="`${$route.fullPath.split('#')[0]}|${tour.state.refresh}`" />
+      <main id="main-content" class="page-container" :class="{ 'is-fill': fills, 'is-calm': calm }" tabindex="-1">
+        <SectionTabs v-if="siblings.length" :pages="siblings" :labelKey="here.item.labelKey" />
+        <router-view :key="`${$route.meta.keep ? $route.path : $route.fullPath.split('#')[0]}|${tour.state.refresh}`" />
       </main>
     </div>
     <HelpDrawer v-if="help.open.value" />
@@ -100,11 +88,12 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, defineAsyncComponent, onBeforeUnmount, onMounted, watch } from 'vue'
+import { ref, computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { QUICK_GROUPS, menuFor, menuStructure, quickActions, underRoute } from '@/config/menuConfig.js'
+import { menuFor, placeInMenu, siblingPages } from '@/config/menuConfig.js'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import QuickSearch from '@/components/ui/QuickSearch.vue'
+import SectionTabs from '@/components/ui/SectionTabs.vue'
 import LanguageSwitcher from '@/components/ui/LanguageSwitcher.vue'
 import UserMenu from '@/components/auth/UserMenu.vue'
 import TourMenu from '@/components/tour/TourMenu.vue'
@@ -126,16 +115,10 @@ const help = useHelpDrawer()
 const HelpDrawer = defineAsyncComponent(() => import('@/components/help/HelpDrawer.vue'))
 tour.setRouter(router)
 watch(() => tour.active.value, (running) => { if (running) help.closeHelp() })
-watch(() => tour.active.value, (running) => { if (running) isSidebarOpen.value = true })
 onBeforeUnmount(() => help.closeHelp())
 
 const focusMain = () => document.getElementById('main-content')?.focus()
 const kioskSession = auth.kioskSession
-
-const visibleQuickActions = computed(() => quickActions.filter(qa => auth.offers(qa.route)))
-const quickGroups = computed(() => QUICK_GROUPS
-  .map(id => ({ id, items: visibleQuickActions.value.filter(qa => qa.group === id) }))
-  .filter(group => group.items.length))
 
 const endViewAs = async () => {
   try {
@@ -157,45 +140,60 @@ useIdleLogout({
 
 const route = useRoute()
 const hiddenHere = computed(() => auth.isHidden(route.path))
+const here = computed(() => placeInMenu(visibleMenu.value, route.path))
+const siblings = computed(() => (here.value && !route.meta.fill && !route.meta.calm ? siblingPages(here.value.item, route.path) : []))
 const isSidebarOpen = ref(sidebarStartsOpen(globalThis.innerWidth))
+const narrow = ref(!isSidebarOpen.value)
+const onResize = () => { narrow.value = !sidebarStartsOpen(globalThis.innerWidth) }
+const fills = computed(() => !!route.meta.fill)
+const calm = computed(() => !!route.meta.calm)
+const rail = computed(() => fills.value && !isSidebarOpen.value)
+const over = computed(() => narrow.value && isSidebarOpen.value && !calm.value)
+let openElsewhere = null
+watch(fills, (now) => {
+  if (now) {
+    openElsewhere = isSidebarOpen.value
+    if (!tour.active.value) isSidebarOpen.value = false
+  } else if (openElsewhere !== null) {
+    isSidebarOpen.value = openElsewhere
+    openElsewhere = null
+  }
+}, { immediate: true })
 
-const initialSections = {}
-menuStructure.forEach(sec => initialSections[sec.id] = false)
-const openSections = reactive(initialSections)
+const adminOpen = ref(false)
+watch(() => here.value?.section.folds, (inside) => { if (inside) adminOpen.value = true }, { immediate: true })
+watch(() => here.value?.item.labelKey, () => nextTick(() => document.querySelector('.sidebar .active-nav-link')?.scrollIntoView({ block: 'nearest' })), { flush: 'post' })
 
 const toggleSidebar = () => { isSidebarOpen.value = !isSidebarOpen.value }
-const toggleSection = (sectionId) => { openSections[sectionId] = !openSections[sectionId] }
-
-const openActiveSection = () => {
-  menuStructure.forEach(section => {
-    const hasActiveItem = section.items.some(item => route.path.startsWith(item.match || item.route))
-    if (hasActiveItem) {
-      openSections[section.id] = true
-    }
-  })
-}
+watch(narrow, (now) => { if (now || !fills.value) isSidebarOpen.value = !now })
+watch(() => route.fullPath, () => { if (narrow.value) isSidebarOpen.value = false })
+watch(() => [tour.active.value, tour.step.value?.target], ([running, target]) => {
+  if (running) isSidebarOpen.value = !narrow.value || /^(nav-menu|menu-)/.test(target || '')
+})
 
 const onShortcutKey = (event) => {
-  if (!isShortcutKey(event) || tour.active.value || (globalThis.__eegModalStack || []).length || auth.isSubjectOnly.value) return
+  if (!isShortcutKey(event) || calm.value || tour.active.value || (globalThis.__eegModalStack || []).length || auth.isSubjectOnly.value) return
   event.preventDefault()
   router.push({ path: '/guides', query: { tab: 'keys' } })
 }
 
 onMounted(() => {
-  openActiveSection()
   setTimeout(() => {
     tour.maybeWelcome()
   }, 800)
   window.addEventListener('keydown', onShortcutKey)
+  window.addEventListener('resize', onResize)
 })
-onBeforeUnmount(() => window.removeEventListener('keydown', onShortcutKey))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onShortcutKey)
+  window.removeEventListener('resize', onResize)
+})
 watch(() => [auth.isLoggedIn.value, auth.kioskSession.value], ([loggedIn, kiosk]) => {
   if ((!loggedIn || kiosk) && tour.active.value) tour.finish(false)
   if (!loggedIn || kiosk) help.closeHelp()
 })
 
 watch(() => route.path, (path) => {
-  openActiveSection()
   if (path === '/help') help.closeHelp()
 })
 </script>
@@ -230,6 +228,9 @@ watch(() => route.path, (path) => {
   transition: width 0.25s ease, opacity 0.2s ease, visibility 0s 0.25s;
 }
 
+.sidebar-over { position: fixed; inset: 0 auto 0 0; z-index: 910; width: min(var(--sidebar-width), 85vw); box-shadow: var(--shadow-lg); }
+.sidebar-backdrop { position: fixed; inset: 0; z-index: 900; background: var(--overlay); }
+.sidebar-close { margin-left: auto; }
 .sidebar-header { height: var(--topbar-height); display: flex; align-items: center; padding: 0 var(--space-4); border-bottom: 1px solid var(--border); flex-shrink: 0; }
 .app-brand-link { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
 .brand-mark { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: var(--radius); background: var(--accent); color: var(--on-accent); }
@@ -237,43 +238,25 @@ watch(() => route.path, (path) => {
 .app-brand-link:hover .brand-name { color: var(--accent-text); }
 .sidebar-nav { flex-grow: 1; padding: var(--space-3) 0 var(--space-5); overflow-y: auto; overflow-x: hidden; }
 
-.nav-caption, .section-toggle {
-  font-size: var(--fs-xs); font-weight: var(--fw-semibold); letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted);
-}
-.nav-caption { padding: var(--space-1) var(--space-4) var(--space-2); }
-.quick-actions .nav-caption:not(:first-child) { margin-top: var(--space-3); }
-
-.quick-actions { display: flex; flex-direction: column; gap: 2px; padding: 0 var(--space-2) var(--space-3); margin-bottom: var(--space-2); border-bottom: 1px solid var(--border); }
-.quick-action {
-  display: flex; align-items: center; gap: 10px;
-  padding: 6px var(--space-2); border-radius: var(--radius);
-  color: var(--text-2); text-decoration: none; font-weight: var(--fw-medium);
-  transition: background-color var(--transition), color var(--transition);
-}
-.quick-action:hover { background: var(--surface-3); color: var(--text); }
-.quick-action.is-active { background: var(--accent-subtle); color: var(--accent-text); font-weight: var(--fw-semibold); }
-.qa-icon { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: var(--radius-sm); font-size: var(--fs-xs); background: var(--surface-3); color: var(--text-2); flex-shrink: 0; }
-.quick-action.is-active .qa-icon { background: transparent; color: var(--accent-text); }
-
 .nav-section { padding: 0 var(--space-2); }
+.nav-section + .nav-section { margin-top: var(--space-3); }
+.nav-caption { padding: 4px 10px; font-size: var(--fs-xs); font-weight: var(--fw-semibold); letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); }
 .section-toggle {
-  width: 100%; display: flex; justify-content: space-between; align-items: center;
-  padding: 10px var(--space-2) 6px; background: none; border: none; cursor: pointer; font-family: inherit;
-  border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 32px; border: none; background: none;
+  border-radius: var(--radius-sm); cursor: pointer; font-family: inherit;
 }
 .section-toggle:hover { color: var(--text); }
 .chevron { transition: transform var(--transition); }
 .chevron.is-open { transform: rotate(90deg); }
-
-.section-links { display: flex; flex-direction: column; gap: 1px; padding-bottom: var(--space-1); }
 .nav-link {
-  display: block; padding: 6px var(--space-3) 6px 14px; border-radius: var(--radius);
-  color: var(--text-2); text-decoration: none; font-size: var(--fs-base);
-  overflow: hidden; text-overflow: ellipsis;
-  transition: background-color var(--transition), color var(--transition);
+  display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 5px 10px; border-radius: var(--radius);
+  color: var(--text-2); text-decoration: none; font-weight: var(--fw-medium); transition: background-color var(--transition), color var(--transition);
 }
+.nav-link > .app-icon { flex: none; color: var(--text-muted); }
+.nav-link > span { overflow: hidden; text-overflow: ellipsis; }
 .nav-link:hover { background-color: var(--surface-3); color: var(--text); }
 .active-nav-link { background-color: var(--accent-subtle); color: var(--accent-text); font-weight: var(--fw-semibold); }
+.active-nav-link > .app-icon { color: inherit; }
 
 .main-content { flex-grow: 1; display: flex; flex-direction: column; background-color: var(--bg); min-width: 0; }
 .top-bar {
@@ -286,5 +269,22 @@ watch(() => route.path, (path) => {
 .header-actions { display: flex; gap: var(--space-3); align-items: center; }
 .kiosk-wrapper { min-height: 100vh; background: var(--bg); padding: var(--space-5) var(--page-pad); overflow-y: auto; }
 
-.page-container { padding: var(--space-6) var(--page-pad); flex-grow: 1; overflow-y: auto; }
+.page-container { padding: var(--space-6) var(--page-pad); flex-grow: 1; min-height: 0; overflow-y: auto; }
+.page-container.is-fill, .page-container.is-calm { padding: 0; }
+.kiosk-wrapper.is-calm { padding: 0; height: 100vh; }
+
+.sidebar-rail { width: 60px; }
+.sidebar-rail .brand-name, .sidebar-rail .nav-caption, .sidebar-rail [data-section="admin"] { display: none; }
+.sidebar-rail .sidebar-header { padding: 0; justify-content: center; }
+.sidebar-rail .nav-section + .nav-section { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border); }
+.sidebar-rail .nav-link { justify-content: center; height: 38px; padding: 0; }
+.sidebar-rail .nav-link > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+@media (max-width: 700px) { .sidebar-rail { display: none; } }
+@media (max-width: 640px) {
+  .top-bar { padding: 0 var(--space-2); }
+  .header-actions { gap: var(--space-1); }
+  .top-bar :deep(.fullscreen-button) { display: none; }
+  .top-bar :deep(.lab-network-button .label), .top-bar :deep(.switcher-btn .lang-name), .top-bar :deep(.user-name), .top-bar :deep(.caret) { display: none; }
+  .top-bar :deep(.user-button) { padding: 3px; border-radius: var(--radius-full); }
+}
 </style>

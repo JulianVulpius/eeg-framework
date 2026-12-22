@@ -441,7 +441,7 @@ class StableServerTests(SimpleTestCase):
             (dist / 'assets').mkdir()
             (dist / 'index.html').write_text('<div id="app"></div>', encoding='utf-8')
             (dist / 'assets' / 'app.js').write_text('console.log(1)', encoding='utf-8')
-            page = frontend(factory.get('/sessions/launcher'), 'sessions/launcher')
+            page = frontend(factory.get('/sessions/list'), 'sessions/list')
             self.assertEqual(b''.join(page.streaming_content), b'<div id="app"></div>')
             self.assertEqual(page['Cache-Control'], 'no-cache')
             page.close()

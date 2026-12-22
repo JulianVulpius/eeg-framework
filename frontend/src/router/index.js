@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import MainLayout from '@/layouts/MainLayout.vue'
 import HomeView from '@/views/HomeView.vue'
 import { useAuth } from '@/composables/useAuth'
+import { askBeforeLeaving, hasUnsaved } from '@/composables/useUnsaved'
 import { isSubjectPath } from '@/utils/permissions'
 import { invitedMayOpen } from '@/utils/invitation'
 
@@ -63,8 +64,17 @@ const router = createRouter({
           path: 'events/components', 
           component: () => import('@/views/events/ComponentManagerView.vue') 
         },
+        {
+          path: 'events/page-groups/:id',
+          component: () => import('@/views/events/AppointmentView.vue')
+        },
+        {
+          path: 'events/pages/:id',
+          component: () => import('@/views/events/PageView.vue')
+        },
         { 
           path: 'events/:id', 
+          meta: { keep: true },
           component: () => import('@/views/events/EventDetailView.vue') 
         },
         { 
@@ -94,6 +104,10 @@ const router = createRouter({
         { 
           path: 'metadata/groups', 
           component: () => import('@/views/metadata/MetaDataGroupView.vue') 
+        },
+        {
+          path: 'metadata/groups/:id',
+          component: () => import('@/views/metadata/FormView.vue')
         },
         { 
           path: 'metadata/definitions', 
@@ -128,37 +142,48 @@ const router = createRouter({
           component: () => import('@/views/masterdata/ModalityView.vue')
         },
         { 
-          path: 'masterdata/component-types', 
-          component: () => import('@/views/masterdata/ComponentTypeView.vue') 
+          path: 'masterdata/component-types',
+          redirect: '/events/components'
         },
         { 
           path: 'categories/:categoryType', 
           component: () => import('@/views/categories/CategoryManagerView.vue'),
           props: true 
         },
-        { 
-          path: 'sessions/launcher', 
-          component: () => import('@/views/session/SessionLauncherView.vue') 
+        {
+          path: 'sessions/list',
+          component: () => import('@/views/session/SessionsView.vue')
+        },
+        {
+          path: 'sessions/launcher',
+          redirect: (to) => ({ path: '/sessions/list', query: to.query })
         },
         { 
           path: 'sessions/runner', 
+          meta: { calm: true },
           component: () => import('@/views/session/SessionRunnerView.vue') 
         },
         { 
           path: 'sessions/control', 
+          meta: { fill: true },
           component: () => import('@/views/session/SessionControlView.vue') 
         },
-        { 
-          path: 'sessions/heartrate', 
-          component: () => import('@/views/session/SessionHeartRateView.vue') 
+        {
+          path: 'sessions/devices',
+          meta: { fill: true },
+          component: () => import('@/views/session/DevicesView.vue')
+        },
+        {
+          path: 'sessions/heartrate',
+          redirect: (to) => ({ path: '/sessions/devices', query: { ...to.query, signal: 'pulse' } })
         },
         {
           path: 'sessions/lsl',
-          component: () => import('@/views/session/BiosignalLslView.vue')
+          redirect: (to) => ({ path: '/sessions/devices', query: to.query })
         },
-        { 
-          path: 'sessions/history', 
-          component: () => import('@/views/session/SessionHistoryView.vue') 
+        {
+          path: 'sessions/history',
+          redirect: (to) => ({ path: '/sessions/list', query: to.query })
         },
         {
           path: 'sessions/export',
@@ -242,6 +267,7 @@ const router = createRouter({
         },
         {
           path: 'my-data/fill',
+          meta: { calm: true },
           component: () => import('@/views/session/SessionRunnerView.vue')
         },
         {
@@ -271,8 +297,9 @@ const router = createRouter({
   ]
 })
 
-router.beforeEach(async (to) => {
+router.beforeEach(async (to, from) => {
   const auth = useAuth()
+  if (to.path !== from.path && auth.isLoggedIn.value && hasUnsaved() && !(await askBeforeLeaving())) return false
   await auth.ensureLoaded()
 
   if (!auth.isLoggedIn.value) {

@@ -6,10 +6,15 @@ let toastId = 0
 const timers = new Map()
 const preferences = ref(withDefaults())
 const MAX_VISIBLE = 4
+const quiet = ref(false)
 export const TOAST_TYPES = Object.freeze(['success', 'info', 'warning', 'error', 'deleted'])
 
 export function setToastPreferences (value) {
   preferences.value = withDefaults(value)
+}
+
+export function setQuietToasts (value) {
+  quiet.value = !!value
 }
 
 export function useToast () {
@@ -48,6 +53,7 @@ export function useToast () {
   }
 
   const showToast = (message, type = 'success') => {
+    if (quiet.value && type === 'success') return
     const kind = TOAST_TYPES.includes(type) ? type : 'info'
     const existing = toasts.value.find(t => t.message === message && t.type === kind)
     if (existing) {

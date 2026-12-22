@@ -8,37 +8,27 @@
       <MetadataHeaderActions :meta="meta" />
     </CrudHeader>
 
+    <ListBar :list="list" />
     <div class="table-container">
       <table class="data-table">
         <thead>
           <tr>
             <th v-if="crud.showIdColumn.value" class="id-column">{{ $t('common.id') }}</th>
-            <th class="col-20">
-              <ColumnHeaderFilter :title="$t('common.name')" v-model="columnFilters.name" :placeholder="$t('common.search')" />
-            </th>
-            <th class="col-15">
-              <ColumnHeaderFilter :title="$t('master_data.category')" v-model="columnFilters.category" :placeholder="$t('common.search')" />
-            </th>
-            <th class="col-25">
-              <ColumnHeaderFilter :title="$t('common.description')" v-model="columnFilters.description" :placeholder="$t('common.search')" />
-            </th>
-            <th class="col-15">Triggers & Hotkeys</th>
-            <th v-if="showCreator" class="col-15">
-              <ColumnHeaderFilter :title="$t('common.creator')" v-model="columnFilters.creator" :placeholder="$t('common.search')" />
-            </th>
+            <SortHeader class="col-20" :list="list" column="name" :title="$t('common.name')" />
+            <SortHeader v-if="list.has('category')" class="col-15" :list="list" column="category" :title="$t('master_data.category')" />
+            <SortHeader v-if="list.has('description')" class="col-25" :list="list" column="description" :title="$t('common.description')" />
+            <SortHeader class="col-15" :list="list" column="triggers" :title="$t('views.triggers.markers_and_keys')" />
+            <SortHeader v-if="showCreator" class="col-15" :list="list" column="creator" :title="$t('common.creator')" />
             <th class="actions-column">{{ $t('actions.actions') }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="visibleItems.length === 0">
-            <td :colspan="(crud.showIdColumn.value ? 7 : 6) - (showCreator ? 0 : 1)" class="empty-state">{{ $t('common.no_data') }}</td>
-          </tr>
-          <tr v-for="item in visibleItems" :key="item.id">
+          <tr v-for="item in list.rows.value" :key="item.id">
             <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
-            <td><strong>{{ item.name }}</strong></td>
-            <td><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span><span v-else class="text-faint">-</span></td>
-            <td>{{ item.description }}</td>
-            <td>{{ item.triggers ? item.triggers.length : 0 }} Assigned</td>
+            <td><RowName :name="item.name" @open="crud.openEditDialog(item.id, () => populateForm(item))" /></td>
+            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span><span v-else class="text-faint">-</span></td>
+            <td v-if="list.has('description')">{{ item.description }}</td>
+            <td>{{ $t('views.triggers.count', { n: (item.triggers || []).length }, (item.triggers || []).length) }}</td>
             <td v-if="showCreator">{{ item.creator || '-' }}</td>
             <td class="actions-cell">
               <TableActionButtons
@@ -49,6 +39,7 @@
                 @edit-metadata="meta.openEdit(item)" @edit="crud.openEditDialog(item.id, () => populateForm(item))" @delete="confirmAndDelete(item.id)" />
             </td>
           </tr>
+          <ListEnd :list="list" />
         </tbody>
       </table>
     </div>
@@ -67,7 +58,7 @@
         </div>
         
         <BaseSearchSelect 
-          v-model="formData.category" category
+          v-model="formData.category" category="trigger-group"
           :options="categories"
           :label="$t('master_data.category')"
           :nullLabel="$t('master_data.none')"
@@ -84,6 +75,7 @@
           <div class="info-banner" style="margin-bottom: 15px; font-size: var(--fs-base);">
             <AppIcon name="info" /> {{ $t('views.triggers.hotkey_info') }}
           </div>
+          <button type="button" class="btn-secondary btn-sm new-marker" data-testid="group-new-marker" @click="newMarker = true"><AppIcon name="plus" /> {{ $t('records.marker_definition.new') }}</button>
           <TriggerShuffle 
             :allOptions="allTriggerDefs"
             :triggerPairs="allTriggerPairs"
@@ -117,6 +109,8 @@
       </form>
     </BaseModal>
 
+    <MarkerDialog v-if="newMarker" :definitions="allTriggerDefs" @close="newMarker = false" @saved="takeMarker" />
+
     <WarningModal 
       :isOpen="isWarningOpen" 
       :title="$t('common.warning')"
@@ -146,12 +140,17 @@ import TemplatePicker from '@/components/domain/TemplatePicker.vue'
 import CrudHeader from '@/components/ui/CrudHeader.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 
-import ColumnHeaderFilter from '@/components/table/ColumnHeaderFilter.vue'
+import ListBar from '@/components/table/ListBar.vue'
+import ListEnd from '@/components/table/ListEnd.vue'
+import RowName from '@/components/table/RowName.vue'
+import SortHeader from '@/components/table/SortHeader.vue'
 import TableActionButtons from '@/components/table/TableActionButtons.vue'
+import { useList } from '@/composables/useList'
 import MetadataHeaderActions from '@/components/domain/metadata/MetadataHeaderActions.vue'
 import MetadataModals from '@/components/domain/metadata/MetadataModals.vue'
 import { useManualMetadata } from '@/composables/useManualMetadata'
 
+import MarkerDialog from '@/components/domain/trigger/MarkerDialog.vue'
 import TriggerShuffle from '@/components/domain/TriggerShuffle.vue'
 
 const { t } = useI18n()
@@ -164,35 +163,23 @@ const allHotkeys = ref([])
 const crud = useCrud()
 const { requireConfirmation, showWarning } = useGlobalModal()
 
-const columnFilters = ref({ name: '', category: '', description: '', creator: '' })
-
 const getCategoryName = (id) => {
   const cat = categories.value.find(c => c.id === id)
   return cat ? cat.name : '-'
 }
 
-const filteredItems = computed(() => {
-  return items.value.filter(item => {
-    if (columnFilters.value.name && !item.name.toLowerCase().includes(columnFilters.value.name.toLowerCase())) return false
-    
-    if (columnFilters.value.category) {
-      const cName = getCategoryName(item.category).toLowerCase()
-      if (!cName.includes(columnFilters.value.category.toLowerCase())) return false
-    }
-
-    if (columnFilters.value.description && (!item.description || !item.description.toLowerCase().includes(columnFilters.value.description.toLowerCase()))) return false
-    
-    if (columnFilters.value.creator) {
-      const creatorName = item.creator ? item.creator.toLowerCase() : ''
-      if (!creatorName.includes(columnFilters.value.creator.toLowerCase())) return false
-    }
-    
-    return true
-  })
-})
-
 const meta = useManualMetadata('triggergroup', items)
-const visibleItems = computed(() => meta.applyFilter(filteredItems.value))
+const list = useList(computed(() => meta.applyFilter(items.value)), {
+  columns: {
+    name: item => item.name,
+    category: item => item.category ? getCategoryName(item.category) : null,
+    description: item => item.description,
+    triggers: item => (item.triggers || []).length,
+    creator: item => item.creator
+  },
+  facets: { category: 'master_data.category' },
+  narrowed: () => meta.filterState.value.isActive || meta.onlyIncomplete.value
+})
 
 const formData = ref({ name: '', category: null, description: '', triggers: [], hotkeys: {}, default_roles: {} })
 
@@ -208,6 +195,13 @@ const groupTriggerOptions = computed(() => allTriggerDefs.value
   .filter(d => formData.value.triggers.includes(d.id))
   .map(d => ({ id: d.id, name: `${d.name} (${d.trigger_character})` })))
 const isWarningOpen = ref(false)
+const newMarker = ref(false)
+const takeMarker = ({ definitions, pair }) => {
+  newMarker.value = false
+  allTriggerDefs.value = [...allTriggerDefs.value, ...definitions]
+  if (pair) allTriggerPairs.value = [...allTriggerPairs.value, pair]
+  formData.value.triggers = [...formData.value.triggers, ...definitions.map(entry => entry.id)]
+}
 
 const sanitizeHotkeys = (newMap) => {
   for (const triggerId in newMap) {
@@ -347,6 +341,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.new-marker { margin-bottom: var(--space-3); }
 .default-roles { margin-top: var(--space-4); }
 .roles-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .roles-grid :deep(.form-group) { margin-bottom: 0; }

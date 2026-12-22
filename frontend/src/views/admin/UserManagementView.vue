@@ -3,26 +3,24 @@
     <CrudHeader :title="$t('nav.users')" @add="openCreate" />
     <p class="page-lead">{{ $t('admin.users_hint') }}</p>
 
+    <ListBar :list="list" />
     <div class="table-container">
       <table class="data-table">
         <thead>
           <tr>
             <th v-if="showId" class="id-column">{{ $t('common.id') }}</th>
-            <th class="col-20">
-              <ColumnHeaderFilter :title="$t('auth.username')" v-model="filter" :placeholder="$t('common.search')" />
-            </th>
-            <th class="col-20">{{ $t('common.name') }}</th>
-            <th class="col-25">{{ $t('auth.roles') }}</th>
-            <th class="col-15">{{ $t('admin.status') }}</th>
-            <th class="col-15">{{ $t('admin.last_login') }}</th>
+            <SortHeader class="col-20" :list="list" column="username" :title="$t('auth.username')" />
+            <SortHeader class="col-20" :list="list" column="name" :title="$t('common.name')" />
+            <SortHeader class="col-25" :list="list" column="roles" :title="$t('auth.roles')" />
+            <SortHeader class="col-15" :list="list" column="status" :title="$t('admin.status')" />
+            <SortHeader class="col-15" :list="list" column="last_login" :title="$t('admin.last_login')" />
             <th class="actions-column">{{ $t('actions.actions') }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="!visibleUsers.length"><td :colspan="showId ? 7 : 6" class="empty-state">{{ $t('common.no_data') }}</td></tr>
-          <tr v-for="u in visibleUsers" :key="u.id" :class="{ 'row-inactive': !u.is_active }">
+          <tr v-for="u in list.rows.value" :key="u.id" :class="{ 'row-inactive': !u.is_active }">
             <td v-if="showId" class="id-column">{{ u.id }}</td>
-            <td><strong>{{ u.username }}</strong><span v-if="u.id === me?.id" class="you"> ({{ $t('admin.you') }})</span></td>
+            <td><RowName :name="u.username" @open="openEdit(u)" /><span v-if="u.id === me?.id" class="you"> ({{ $t('admin.you') }})</span></td>
             <td>{{ fullName(u) || '–' }}<small v-if="u.email" class="text-muted d-block"><AppIcon name="mail" :size="13" /> {{ u.email }}</small></td>
             <td>
               <span v-for="rid in u.roles" :key="rid" class="badge role-badge"
@@ -35,29 +33,15 @@
               <span v-if="!u.roles.length && !u.subject" class="text-muted">–</span>
             </td>
             <td>
-              <span v-if="!u.is_active" class="badge badge-neutral">{{ $t('admin.inactive') }}</span>
-              <span v-else-if="u.locked" class="badge badge-danger">{{ $t('admin.locked') }}</span>
-              <span v-else-if="u.must_change_password" class="badge badge-warning">{{ $t('admin.must_change') }}</span>
-              <span v-else class="badge badge-success">{{ $t('admin.active') }}</span>
+              <span class="badge" :class="STATUS_BADGE[statusOf(u)]">{{ $t(`admin.${statusOf(u)}`) }}</span>
               <span v-if="u.two_factor?.enabled" class="badge badge-neutral two-factor-badge" data-testid="user-two-factor">{{ $t('two_factor.badge') }}</span>
             </td>
             <td>{{ u.last_login ? formatDate(u.last_login) : $t('admin.never') }}</td>
             <td class="actions-cell">
-              <div class="row-actions">
-                <TableActionButtons :item-label="u.username" :show-delete="false" @edit="openEdit(u)" />
-                <button type="button" class="btn-icon" :title="$t('admin.rights_overview')" data-testid="user-rights"
-                        :aria-label="`${$t('admin.rights_overview')}: ${u.username}`" @click="openRights(u)"><AppIcon name="eye" /></button>
-                <button v-if="canEdit" type="button" class="btn-icon" :title="$t('admin.reset_password')"
-                        :aria-label="`${$t('admin.reset_password')}: ${u.username}`" @click="resetPassword(u)"><AppIcon name="key" /></button>
-                <button v-if="canEdit && u.two_factor?.enabled && u.id !== me?.id" type="button" class="btn-icon" :title="$t('two_factor.reset')"
-                        :aria-label="`${$t('two_factor.reset')}: ${u.username}`" @click="resetTwoFactor(u)"><AppIcon name="phone" /></button>
-                <button v-if="canEdit && u.id !== me?.id" type="button" class="btn-icon"
-                        :title="u.is_active ? $t('admin.deactivate') : $t('admin.activate')"
-                        :aria-label="`${u.is_active ? $t('admin.deactivate') : $t('admin.activate')}: ${u.username}`"
-                        @click="toggleActive(u)"><AppIcon :name="u.is_active ? 'pause' : 'play'" /></button>
-              </div>
+              <TableActionButtons :item-label="u.username" :show-delete="false" :extra="moreFor(u)" @edit="openEdit(u)" />
             </td>
           </tr>
+          <ListEnd :list="list" />
         </tbody>
       </table>
     </div>
@@ -102,8 +86,8 @@
           <label v-for="role in roles" :key="role.id" class="checkbox-label role-option">
             <input v-model="form.roles" type="checkbox" :value="role.id" :disabled="role.is_admin && !isAdmin" />
             <span><strong>{{ role.name }}</strong><small v-if="role.description"> – {{ standardDescription('roles', role.key, role.description, $t) }}</small></span>
-            <input v-if="form.roles.includes(role.id) && !role.is_admin" v-model="form.role_valid_until[role.id]" type="date"
-                   class="form-control until-input" :aria-label="`${$t('admin.valid_until')}: ${role.name}`"
+            <DateInput v-if="form.roles.includes(role.id) && !role.is_admin" v-model="form.role_valid_until[role.id]"
+                   class="until-input" :aria-label="`${$t('admin.valid_until')}: ${role.name}`"
                    :title="$t('admin.valid_until')" :data-until="role.id" />
           </label>
           <p class="hint">{{ $t('admin.roles_add_up') }}</p>
@@ -164,17 +148,22 @@ import { standardDescription } from '@/utils/standardTexts'
 import { AREAS, areaKey } from '@/utils/permissions'
 import { computed, onMounted, reactive, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import DateInput from '@/components/ui/DateInput.vue'
 import { useI18n } from 'vue-i18n'
 import api, { apiErrorMessage, reportApiError } from '@/services/api'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import CrudHeader from '@/components/ui/CrudHeader.vue'
-import ColumnHeaderFilter from '@/components/table/ColumnHeaderFilter.vue'
+import ListBar from '@/components/table/ListBar.vue'
+import ListEnd from '@/components/table/ListEnd.vue'
+import RowName from '@/components/table/RowName.vue'
+import SortHeader from '@/components/table/SortHeader.vue'
 import TableActionButtons from '@/components/table/TableActionButtons.vue'
 import StartPasswordBox from '@/components/auth/StartPasswordBox.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
 import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useList } from '@/composables/useList'
 
 const { t } = useI18n()
 const auth = useAuth()
@@ -187,7 +176,6 @@ const canEdit = computed(() => auth.can('users', 'edit'))
 const users = ref([])
 const roles = ref([])
 const showId = computed(() => auth.preferences.value.id_column === 'shown')
-const filter = ref('')
 const dialogOpen = ref(false)
 const editing = ref(null)
 const saving = ref(false)
@@ -206,10 +194,29 @@ const notify = ref(true)
 
 const fullName = (u) => `${u.first_name || ''} ${u.last_name || ''}`.trim()
 const roleById = (id) => roles.value.find(r => r.id === id)
-const visibleUsers = computed(() => {
-  const q = filter.value.toLowerCase()
-  return users.value.filter(u => !q || u.username.toLowerCase().includes(q) || fullName(u).toLowerCase().includes(q))
+const STATUS_BADGE = { inactive: 'badge-neutral', locked: 'badge-danger', must_change: 'badge-warning', active: 'badge-success' }
+const statusOf = (u) => (!u.is_active ? 'inactive' : u.locked ? 'locked' : u.must_change_password ? 'must_change' : 'active')
+const list = useList(users, {
+  sort: 'username',
+  columns: {
+    username: u => u.username,
+    name: u => fullName(u),
+    email: u => u.email,
+    roles: u => [...u.roles.map(id => roleById(id)?.name || ''), u.subject?.identifier || ''].filter(Boolean),
+    status: u => t(`admin.${statusOf(u)}`),
+    last_login: u => u.last_login
+  },
+  facets: { status: 'admin.status' }
 })
+const moreFor = (u) => {
+  const other = u.id !== me.value?.id
+  return [
+    { key: 'user-rights', icon: 'eye', label: t('admin.rights_overview'), run: () => openRights(u) },
+    canEdit.value && { key: 'reset-password', icon: 'key', label: t('admin.reset_password'), run: () => resetPassword(u) },
+    canEdit.value && other && u.two_factor?.enabled && { key: 'reset-two-factor', icon: 'phone', label: t('two_factor.reset'), run: () => resetTwoFactor(u) },
+    canEdit.value && other && { key: 'toggle-active', icon: u.is_active ? 'pause' : 'play', label: t(u.is_active ? 'admin.deactivate' : 'admin.activate'), run: () => toggleActive(u) }
+  ]
+}
 
 const load = async () => {
   try {

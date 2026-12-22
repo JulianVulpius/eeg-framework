@@ -131,7 +131,7 @@ describe('the rules of the questionnaire', () => {
       question('STRING', { id: 6, required: false }), question('DATE', { id: 8 })] }
     const data = { session: 12, key: 'k', identifier: 'P 1/x', study: 'S', appointment: 2, pages: [{ components: [{ type: 'text', nodes: [] }, form] }] }
     const values = L.restore(data, null)
-    expect(values).toEqual({ 7: { 1: '', 2: false, 3: '', 4: [], 5: ['x', 'y'], 6: '', 8: '' } })
+    expect(values).toEqual({ 7: { 1: '', 2: '', 3: '', 4: [], 5: '', 6: '', 8: '' } })
     Object.assign(values[7], { 1: ' 31 ', 2: true, 3: 4, 4: L.toggle(L.toggle([], 'c', ['a', 'b', 'c']), 'a', ['a', 'b', 'c']), 5: L.move(['x', 'y'], 1, -1), 8: '17.11.2026' })
     const answer = L.answer(data, values, '2026-11-17T10:00:00.000Z', 'de')
     expect(answer).toEqual({
@@ -157,8 +157,8 @@ describe('the rules of the questionnaire', () => {
     expect(L.restore(data, { 7: { 1: 'Text', 2: true, 3: 4, 4: ['b', 'zzz', 'a'], 5: ['y', 'x'] }, 99: { 1: 'fremd' } }))
       .toEqual({ 7: { 1: 'Text', 2: true, 3: 4, 4: ['a', 'b'], 5: ['y', 'x'] } })
     expect(L.restore(data, { 7: { 1: { a: 1 }, 2: 'ja', 3: '4', 4: 'a', 5: ['x'] } }))
-      .toEqual({ 7: { 1: '', 2: false, 3: '', 4: [], 5: ['x', 'y'] } })
-    expect(L.restore(data, 'kaputt')).toEqual({ 7: { 1: '', 2: false, 3: '', 4: [], 5: ['x', 'y'] } })
+      .toEqual({ 7: { 1: '', 2: '', 3: '', 4: [], 5: '' } })
+    expect(L.restore(data, 'kaputt')).toEqual({ 7: { 1: '', 2: '', 3: '', 4: [], 5: '' } })
   })
 })
 

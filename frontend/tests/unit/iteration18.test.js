@@ -124,11 +124,11 @@ describe('unexpected errors are reported once (iteration 18)', () => {
 describe('unsaved input is protected (iteration 18)', () => {
   it('a dialog asks before ESC, the close button or a click next to it throw input away', () => {
     const modal = read('components/ui/BaseModal.vue')
-    expect(modal).toContain('<div v-if="isOpen" class="modal-overlay" @click.self="requestClose">')
-    expect(modal).toContain("if (props.confirmDiscard && event.target?.closest?.('form')) dirty.value = true")
+    expect(modal).toContain('<div v-if="isOpen" class="modal-overlay" @click.self="$event.detail < 2 && requestClose()">')
+    expect(modal).toMatch(/if \(!props\.confirmDiscard \|\| !event\.target\?\.closest\?\.\('form'\)\) return\s+dirty\.value = true/)
     expect(modal).toMatch(/if \(askDiscard\.value\) keepEditing\(\)\s+else requestClose\(\)/)
     expect(modal).not.toContain("@click.self=\"$emit('close')\"")
-    expect(modal).toMatch(/const onOpen = async \(\) => \{\s+dirty\.value = false\s+askDiscard\.value = false/)
+    expect(modal).toMatch(/const onOpen = async \(\) => \{\s+dirty\.value = false\s+sent\.value = false\s+askDiscard\.value = false/)
   })
 
   it('viewers and the PIN dialog never ask', () => {
@@ -141,10 +141,12 @@ describe('unsaved input is protected (iteration 18)', () => {
   it('the runner warns before the tab is closed with answers that are not saved yet', () => {
     const runner = read('views/session/SessionRunnerView.vue')
     expect(runner).toContain('data-tour="runner-page" @input="markDirty" @change="markDirty"')
-    expect(runner).toContain("window.addEventListener('beforeunload', onBeforeUnload)")
-    expect(runner).toContain("window.removeEventListener('beforeunload', onBeforeUnload)")
-    expect(runner).toMatch(/const nextPage = \(\) => \{\s+pageDirty\.value = false/)
-    expect(runner).toContain('if (!pageDirty.value || isFinished.value) return')
+    expect(runner).toContain('useUnsaved(() => pageDirty.value && !isFinished.value, {')
+    const unsaved = read('composables/useUnsaved.js')
+    expect(unsaved).toContain("window.addEventListener('beforeunload', warnOnClose)")
+    expect(unsaved).toContain("window.removeEventListener('beforeunload', warnOnClose)")
+    expect(runner).toMatch(/const goTo = async \(index\) => \{\s+if \(index !== currentPageIndex\.value && !\(await askBeforeLeaving\(\)\)\) return\s+isFinished\.value = false/)
+    expect(runner).toContain('for (const index of [...dirtyPages.value]) if (!(await savePage(index)))')
   })
 
   it('the runner says when a session cannot be loaded instead of showing an empty page', () => {
@@ -167,7 +169,7 @@ describe('copies (iteration 18)', () => {
     const composable = read('composables/useCopy.js')
     expect(composable).toContain('api.post(`${resource}/${item.id}/copy/`, body, { hideToast: true })')
     const buttons = read('components/table/TableActionButtons.vue')
-    expect(buttons).toContain('v-if="showCopy && canEdit"')
+    expect(buttons).toContain("props.showCopy && canEdit.value && own('copy', 'copy', t('copies.action'))")
     expect(buttons).toContain("defineEmits(['edit', 'copy', 'delete', 'preview', 'build', 'view-metadata', 'edit-metadata'])")
   })
 
@@ -181,22 +183,22 @@ describe('copies (iteration 18)', () => {
   })
 
   it('a text block shows how the runner will draw it', () => {
-    const view = read('views/events/ComponentManagerView.vue')
-    expect(view).toContain('<StandardTextBlock :parameters="{ text: textContent }" />')
+    const view = read('components/domain/event/ComponentSettings.vue')
+    expect(view).toContain('<StandardTextBlock :parameters="{ text: modelValue.text }" />')
   })
 })
 
 describe('quick search (iteration 18)', () => {
   const t = (key) => ({
     'nav.events': 'Studien', 'nav.pages': 'Seiten', 'nav.subjects': 'Probanden', 'nav.master_data': 'Stammdaten',
-    'nav.session_launcher': 'Sitzung starten', 'search.home': 'Startseite'
+    'nav.sessions': 'Sitzung starten', 'search.home': 'Startseite'
   }[key] || key)
   const menu = [
+    { titleKey: 'nav.run', items: [{ labelKey: 'nav.sessions', route: '/sessions/list' }] },
     { titleKey: 'nav.events', items: [{ labelKey: 'nav.events', route: '/events' }, { labelKey: 'nav.pages', route: '/events/pages' }] },
     { titleKey: 'nav.master_data', items: [{ labelKey: 'nav.subjects', route: '/masterdata/subjects' }] }
   ]
-  const quickActions = [{ labelKey: 'nav.session_launcher', route: '/sessions/launcher' }]
-  const pages = pageEntries({ menu, quickActions, extraPages: [{ labelKey: 'search.home', route: '/' }], t })
+  const pages = pageEntries({ menu, extraPages: [{ labelKey: 'search.home', route: '/' }], t })
   const records = recordEntries({
     studies: [{ id: 3, name: 'Emotionsstudie 2026' }, { id: 4, name: 'Übungs-Studie' }],
     subjects: [{ id: 9, identifier: 'P-004', firstname: 'Erika', lastname: 'Müller' }]
@@ -229,9 +231,8 @@ describe('quick search (iteration 18)', () => {
   })
 
   it('offers only pages the rights allow, each once, and leads to the right place', () => {
-    const allowed = pageEntries({ menu, quickActions: [{ labelKey: 'nav.events', route: '/events' }], t, canOpen: (route) => route !== '/masterdata/subjects' })
+    const allowed = pageEntries({ menu: [menu[1], menu[1], menu[2]], t, canOpen: (route) => route !== '/masterdata/subjects' })
     expect(allowed.map(entry => entry.route)).toEqual(['/events', '/events/pages'])
-    expect(allowed[0].context).toBe('')
     expect(allowed[1]).toEqual({ kind: 'page', label: 'Seiten', context: 'Studien', route: '/events/pages' })
     expect(records[0].route).toBe('/events/3')
     expect(records[2].route).toEqual({ path: '/masterdata/subjects', query: { search: 'P-004' } })
@@ -244,8 +245,8 @@ describe('quick search (iteration 18)', () => {
     expect(search).toContain('if (tour.active.value || (globalThis.__eegModalStack || []).length) return')
     expect(search).toContain("auth.canOpen('/masterdata/subjects') ? api.get('subjects/', QUIET)")
     const layout = read('layouts/MainLayout.vue')
-    expect(layout).toContain('<QuickSearch v-if="visibleMenu.length || visibleQuickActions.length"')
-    const subjects = read('views/masterdata/SubjectProfileView.vue')
-    expect(subjects).toContain("identifier: typeof route.query.search === 'string' ? route.query.search : ''")
+    expect(layout).toContain('<QuickSearch v-if="visibleMenu.length"')
+    expect(read('composables/useList.js')).toContain('route?.query?.q || route?.query?.search')
+    expect(read('views/masterdata/SubjectProfileView.vue')).toContain('useList(')
   })
 })

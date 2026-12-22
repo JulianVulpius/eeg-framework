@@ -7,29 +7,22 @@
     "title": "EEG Framework",
     "eeg_channels": "EEG channels",
     "manufacturers": "Manufacturers",
-    "metadata_engine": "Questions & forms",
     "metadata_definitions": "Questions",
-    "registry_setup": "Registry",
-    "trigger_engine": "Marker management",
-    "trigger_definitions": "Marker definitions",
+    "registry_setup": "Additional forms",
+    "trigger_definitions": "Single markers",
     "trigger_groups": "Marker groups",
     "trigger_pairs": "Marker pairs",
-    "master_data": "Master data",
     "frequency_bands": "Frequency bands",
     "device_models": "Device models",
     "subjects": "Subjects",
     "unicorn_sync": "Presentation",
-    "stimuli_management": "Stimuli & playlists",
     "stimuli": "Stimuli",
     "playlists": "Playlists",
     "metadata_groups": "Forms",
-    "component_types": "Component types",
     "events": "Studies",
     "page_groups": "Appointments",
-    "session_launcher": "Start a session",
     "pages": "Pages",
     "components": "Components",
-    "session_history": "Session history",
     "report": "Report",
     "locations": "Locations",
     "categories": "Categories",
@@ -51,17 +44,15 @@
     "generic_recording_categories": "Other recording",
     "media_asset_categories": "Media",
     "subject_profile_info_categories": "Details of the subject",
-    "heartrate_live": "Pulse & signals live",
     "toggle_sidebar": "Show/hide menu",
     "session_export": "Export",
     "modalities": "Biosignal types",
     "administration": "Administration",
-    "users": "Users",
+    "users": "Accounts",
     "roles": "Roles",
     "my_data": "My data",
     "audit_log": "Audit log",
     "mail": "E-mails",
-    "lsl": "Biosignals & LSL",
     "settings": "Settings",
     "backups": "Backups",
     "skip_to_content": "Skip to content",
@@ -69,13 +60,20 @@
     "study_analysis": "Study evaluation",
     "data_import": "Import data",
     "take_home": "Questionnaire for at home",
-    "study_setup": "Study setup",
     "analysis_builder": "Analysis builder",
     "test_centre": "Test centre",
     "areas": "Show and hide areas",
     "quick_run": "Run",
     "quick_evaluate": "Evaluate",
-    "server": "Server & computers"
+    "server": "Server & computers",
+    "devices": "Devices & recording",
+    "sessions": "Sessions",
+    "prepare": "Prepare",
+    "questionnaires": "Questionnaires",
+    "markers": "Markers",
+    "lab_lists": "Lab lists",
+    "accounts": "Accounts & roles",
+    "log_mail": "Log & e-mails"
   },
   "breadcrumb": {
     "history_single_report": "Single report",
@@ -83,9 +81,13 @@
     "history_page_group_report": "Appointment report"
   },
   "toast": {
-    "created": "Data created",
-    "updated": "Data updated",
-    "deleted": "Data deleted"
+    "created": "Saved",
+    "updated": "Saved",
+    "deleted": "Deleted",
+    "created_named": "{what} created",
+    "updated_named": "{what} saved",
+    "deleted_named": "{what} deleted",
+    "what": "{kind} “{name}”"
   },
   "dashboard": {
     "welcome_text": "Choose on the left in the menu what you would like to start with."
@@ -104,7 +106,7 @@
     "legacy": "Old",
     "system": "System",
     "draft": "Draft:",
-    "table_not_configured": "No additional form is allowed for this table yet (Questions & forms → Registry).",
+    "table_not_configured": "No additional form is allowed for these entries yet (Prepare → Questionnaires → Additional forms).",
     "save": "Save additional data",
     "export_csv": "CSV",
     "export_hint": "All additional forms of this table as CSV – can be read back via “Import data”, kind “Forms of a table”",
@@ -144,14 +146,13 @@
     "description": "Description",
     "id": "ID",
     "search": "Search...",
-    "no_data": "No entries found. Use the button at the top right to create the first one.",
-    "eeg_channel": "EEG channel",
+    "no_data": "No entries found.",
+    "eeg_channel": "EEG channels",
     "warning": "Warning",
     "saving": "Saving...",
     "loading": "Loading...",
     "yes": "Yes",
     "no": "No",
-    "must_include": "Must include",
     "creator": "Creator",
     "select": "Select...",
     "error": "Error",
@@ -162,21 +163,19 @@
     "all": "All",
     "no_entries": "No entries yet.",
     "remove": "Remove",
-    "all_categories": "All categories",
-    "reset": "Reset",
     "active": "active",
     "inactive": "inactive",
     "status": "Status",
     "are_you_sure": "Are you sure?",
     "unknown": "Unknown",
-    "clear_filter": "Clear filter",
     "remove_filter": "Remove filter: {name}",
     "date": "Date",
     "time": "Time",
     "time_optional": "Time (optional)",
-    "filter_by": "Filter column “{column}”",
     "more": "More",
-    "less": "Less"
+    "less": "Less",
+    "create_named": "Create “{name}”",
+    "more_details": "More details: category and description"
   },
   "actions": {
     "add_new": "Add new",
@@ -191,8 +190,6 @@
     "select": "Please select",
     "select_image": "Select image",
     "delete_image": "Delete image",
-    "manage_infos": "Manage additional infos",
-    "send": "Send",
     "start": "Start",
     "pause": "Pause",
     "resume": "Resume",
@@ -227,7 +224,7 @@
     "protected_error": "Cannot delete: This record is locked because it is still used in the following tables: {models}.",
     "time_without_date": "Missing date.",
     "invalid_number": "Please enter a number.",
-    "category_required": "Please choose a category – categories are required (Administration → Settings)."
+    "category_required": "Please choose a category. Your lab requires one for every entry."
   },
   "modal": {
     "add_record": "New entry",
@@ -237,7 +234,6 @@
     "confirm_delete_title": "Confirm deletion",
     "confirm_delete_desc": "Are you sure you want to delete this entry? This cannot be undone.",
     "yes_delete": "Yes, delete",
-    "subject_infos": "Additional info for {name}",
     "unsaved_question": "There is unsaved input. Discard it?",
     "keep_editing": "Keep editing",
     "discard": "Discard"
@@ -270,33 +266,29 @@
     "missing_connection": "Missing link! Please assign a form to this device first and save it.",
     "missing_definition": "The form chosen for this tab does not contain any questions yet.",
     "show_inactive": "Show inactive",
-    "in_use": "in {count} setup(s)",
+    "in_use": "in {count} setup | in {count} setup | in {count} setups",
     "in_use_hint": "Number of device setups in sessions. They keep their own copy of the device data.",
     "is_active": "Active (show in selection lists)",
-    "is_active_hint": "Inactive devices are no longer offered for the device pool. Existing data is not changed.",
+    "is_active_hint": "Inactive devices are no longer offered for studies. Existing data is not changed.",
     "channels_in_use_hint": "Sessions that already took place keep the channels that applied at setup time.",
     "channel_order_hint": "The order on the right is the position of the channels in the device data (1 = first channel / data column).",
     "channels_available": "Available channels",
     "channels_selected": "Device channels (in order)",
     "identifier_placeholder": "e.g. P-001",
-    "device_tabs_label": "Details of the device"
+    "device_tabs_label": "Details of the device",
+    "location": "Location"
   },
   "views": {
     "history": {
       "study_event": "Study",
       "subject": "Subject",
-      "event_creator": "Study created by",
       "page_group": "Appointment",
-      "timestamp": "Timestamp",
       "location": "Location",
-      "btn_combined": "Combined report",
-      "btn_single": "Single report",
-      "btn_pagegroup": "Appointment report",
       "notes": "Notes",
       "edit_notes": "Edit notes",
       "notes_title": "Notes: {name}",
       "notes_placeholder": "e.g. electrode Cz re-gelled, subject tired, fire alarm at 10:15 …",
-      "notes_hint": "Free text for anything unusual. Structured additional data via the form icon (Questions & forms → Registry: table “Sessions”).",
+      "notes_hint": "Free text for anything unusual. For fixed additional data there are additional forms (Prepare → Questionnaires → Additional forms: table “Sessions”).",
       "performed_by": "Performed by",
       "subject_entry": "Subject fills in",
       "filters": "Session filters",
@@ -307,7 +299,6 @@
       "no_location": "no location",
       "state": "State",
       "data": "Data",
-      "notes_search": "Search in notes",
       "state_complete": "complete",
       "state_started": "started",
       "state_empty": "still empty",
@@ -318,10 +309,7 @@
       "data_documents_open": "reading confirmation open",
       "data_channel_issue": "channel problems in the setup",
       "data_with_notes": "with notes",
-      "count": "{shown} of {total} sessions",
       "reset_filters": "Reset filters",
-      "expand_all": "Expand all",
-      "collapse_all": "Collapse all",
       "export_filtered": "Export filtered",
       "pages": "{pages} pages",
       "recordings_n": "{n} recordings",
@@ -336,18 +324,10 @@
       "take_home_answered": "Questionnaire for at home: filled in on {date}, answer read",
       "take_home_chip_waiting": "at home: open",
       "take_home_chip_answered": "at home",
-      "more_filters": "More filters: place, data, notes, additional data",
-      "more_filters_active": "More filters ({n} active)"
+      "more_filters_active": "Filter ({n} active)"
     },
-    "page_groups": {
-      "assign_pages": "Assign pages",
-      "available_pages": "Available pages",
-      "selected_pages": "Assigned pages (order)"
-    },
+    "page_groups": {},
     "pages": {
-      "assign_components": "Assign components",
-      "available_components": "Available components",
-      "selected_components": "Page content (order)",
       "btn_pagegroup": "Appointment report",
       "scope": "Visible to",
       "scope_all": "All",
@@ -355,22 +335,19 @@
       "scope_admin": "Experimenter only"
     },
     "components": {
-      "type": "Component type",
+      "type": "Kind",
       "parameters": "Parameters (JSON)",
       "select_metadata_group": "Assign a form",
       "metadata_auto_hint": "The form defines the questions – nothing else has to be set here.",
       "text_content": "Text content",
       "text_auto_hint": "Use the editor to format your text. Harmful scripts are blocked automatically when the text is shown.",
-      "select_type_prompt": "Please select a component type above to configure its settings.",
-      "no_config_needed": "No further configuration is required for this component type.",
+      "select_type_prompt": "Choose above what the component shows.",
+      "no_config_needed": "Nothing else to set here.",
       "show_component_title": "Show component name as title",
-      "upload_slot_title": "Upload slot",
       "upload_slot_hint": "Every upload component is a slot of its own in a session. Uploading into the same slot again replaces the previous file (the old file goes to the trash). For several recordings per appointment (e.g. rest and task) create several upload components.",
-      "device_setup_title": "Device setup",
       "device_setup_hint": "Shows the devices planned for the appointment. Channel quality and settings are recorded independently of an upload.",
       "device_setup_require_all": "All planned devices must be set up before continuing",
       "media_title": "Image, audio or video",
-      "media_hint": "Files come from the media library (study → media). A file in use cannot be deleted.",
       "media_caption": "Caption / note",
       "media_min_seconds": "Show at least (seconds, 0 = continue right away)",
       "media_require_complete": "Must be played to the end before continuing",
@@ -378,14 +355,12 @@
       "scale_matrix": "Show scale questions as a matrix",
       "scale_matrix_hint": "Two or more scale questions in a row with the same scale appear in the session as one table (questions × points).",
       "document_title": "Document from the media library",
-      "document_hint": "Documents (e.g. the participant information as PDF) are uploaded to the media library of a study (study → media). PDFs are shown directly in the session, other formats are offered as a download.",
       "document_require_confirm": "Require a reading confirmation (“Next” only after ticking; saved with time and account)",
       "document_confirm_text": "Confirmation text",
       "gallery_title": "Images (in this order)",
       "gallery_up": "Move {name} up",
       "gallery_down": "Move {name} down",
       "gallery_remove": "Remove {name}",
-      "gallery_empty": "No images chosen yet.",
       "gallery_add": "Add an image …",
       "gallery_no_more": "No more images in the media library",
       "gallery_layout": "Layout",
@@ -404,7 +379,19 @@
         "heading": "Heading"
       },
       "text_preview": "Preview: how the text looks in the session",
-      "search_form": "Search form..."
+      "search_form": "Search form...",
+      "form_is_empty": "The new form is still empty. Save the component, then click “Add questions” next to it.",
+      "presentation_playlist": "Which playlist is shown?",
+      "presentation_no_playlist": "There is no playlist yet. Create one under Stimuli first.",
+      "presentation_markers": "Marker group",
+      "presentation_markers_none": "chosen before the start",
+      "presentation_required": "The page only counts as done once the playlist was shown completely",
+      "presentation_hint": "During the session this spot shows the button “Open presentation” – session, playlist and marker group are already chosen.",
+      "name_hint": "Leave empty to use the suggestion.",
+      "add": "Add",
+      "used_elsewhere": "This component is also on {n} other page. The change applies there too. | This component is also on {n} other page. The change applies there too. | This component is also on {n} other pages. The change applies there too.",
+      "uses": "Pages",
+      "unused": "unused"
     },
     "report": {
       "runs_title": "Stimulus presentation runs",
@@ -452,12 +439,17 @@
       "document_by_subject": "by the participant (own account or subject mode)",
       "json_list": "list of {n} entries (complete in the export)",
       "json_object": "data with {n} fields (complete in the export)",
-      "missing_selection": "This report needs a selection (session, study, subject or appointment). Please open the report from the session history.",
+      "missing_selection": "This report needs a selection (session, study, subject or appointment). Please open the report under “Sessions”.",
       "load_failed": "The report could not be loaded – the session may have been deleted in the meantime.",
-      "to_history": "Go to session history",
+      "to_history": "To the sessions",
       "take_home": "Questionnaire for at home",
       "take_home_waiting": "file made on {date}, no answer yet",
-      "take_home_answered": "filled in at home on {date}"
+      "take_home_answered": "filled in at home on {date}",
+      "run_states": {
+        "RUNNING": "still running",
+        "COMPLETED": "complete",
+        "STOPPED": "stopped early"
+      }
     },
     "runner": {
       "open_presentation": "Stimulus presentation",
@@ -488,34 +480,34 @@
       "upload_skip_title": "No file selected",
       "upload_skip_message": "You haven't selected a new file. Do you want to continue without uploading? Any existing file for this slot will be kept safe.",
       "upload_skip_confirm": "Continue anyway",
-      "new_recording_instance": "New instance for the recording",
-      "check_quality_settings": "Please check the channel quality and device settings for this specific recording.",
+      "new_recording_instance": "New device setup for the recording",
+      "check_quality_settings": "Check channel quality and settings for this recording.",
       "channel_quality": "Channel quality",
-      "no_specific_channels": "No specific channels planned for this device.",
+      "no_specific_channels": "No channels are planned for this device.",
       "status_good": "Good",
       "status_noisy": "Noisy",
       "status_disconnected": "Disconnected",
-      "device_settings_overwrite": "Device settings (overwrite)",
-      "save_use_instance": "Save & use instance",
-      "loading_device_context": "Loading device context...",
+      "device_settings_overwrite": "Settings of the device for this recording",
+      "save_use_instance": "Save and use",
+      "loading_device_context": "Loading the device …",
       "select_recording_device": "Select recording device",
       "planned_devices_phase": "Planned devices for this appointment",
-      "please_select_device": "-- Please select a device --",
-      "add_other_device_pool": "Add another device from pool?",
-      "existing_instances_found": "Existing instance(s) found!",
-      "choose_or_create_instance": "Choose the desired instance or create a new one for this recording.",
-      "instance_id": "Instance no. {id} (created: {time})",
+      "please_select_device": "Choose a device",
+      "add_other_device_pool": "Use another device of the study",
+      "existing_instances_found": "There already is a setup for this device.",
+      "choose_or_create_instance": "Take an existing setup, or create a new one for this recording.",
+      "instance_id": "Setup no. {id} (created: {time})",
       "create_new": "Create new",
-      "configure_new_instance": "Configure new instance",
+      "configure_new_instance": "Device not set up yet",
       "configure_channels_settings_first": "Before uploading, you must configure channels and settings for this session.",
-      "start_setup": "Start setup",
-      "add_device_from_pool": "Add device from pool",
-      "loading_event_pool": "Loading the study's device pool...",
-      "no_more_devices_in_pool": "No more devices available in the study's device pool.",
-      "select_pool_device_spontaneous": "Choose a device from the device pool of this study to use spontaneously for this recording.",
+      "start_setup": "Set up device",
+      "add_device_from_pool": "Choose a device of the study",
+      "loading_event_pool": "Loading the devices of the study …",
+      "no_more_devices_in_pool": "The study has no further devices.",
+      "select_pool_device_spontaneous": "Choose a device of this study to use spontaneously for this recording.",
       "adding": "Adding...",
       "add": "Add",
-      "warning_select_configure_device": "Please select a device and configure the instance before uploading.",
+      "warning_select_configure_device": "Choose a device and set it up before you upload.",
       "warning_device_missing": "Device missing",
       "upload_slot": "Upload slot",
       "required_hint": "Fields marked * are required and must be filled in before you can continue.",
@@ -562,15 +554,31 @@
       "load_failed": "The session could not be loaded.",
       "load_failed_hint": "It may have been deleted, or the server cannot be reached right now.",
       "no_session": "No session chosen.",
-      "no_session_hint": "Sessions are started or continued under “Start a session”.",
+      "no_session_hint": "Sessions are started or continued under “Sessions”.",
       "retry": "Try again",
       "slider_hint": "Please move or click the slider.",
-      "slider_empty": "no answer yet"
+      "slider_empty": "no answer yet",
+      "progress": "Progress",
+      "page_of": "Page {page} of {total}",
+      "team": "Study team",
+      "menu": "Menu",
+      "pause": "Pause",
+      "pause_hint": "The pages before this one are saved. Continue under “{where}”.",
+      "rank_hint": "Use the arrows to put the items in your order – the most important one on top.",
+      "rank_keep": "This order is right",
+      "pause_hint_code": "The pages before this one are saved. Continue with the same code.",
+      "pages": "Jump to a page",
+      "page_done": "filled in",
+      "page_open": "incomplete",
+      "presentation_open": "Open presentation",
+      "presentation_again": "Open again",
+      "presentation_shown": "Shown completely",
+      "presentation_open_hint": "Session, playlist and markers are already chosen there.",
+      "presentation_markers": "Markers: {name}",
+      "presentation_gone": "The playlist no longer exists",
+      "presentation_open_hint_group": "Session and playlist are already chosen there. You choose the marker group there."
     },
     "launcher": {
-      "select_event": "1. Choose the study",
-      "select_phase": "3. Choose the appointment",
-      "select_subject": "2. Choose the subject",
       "create_subject": "New subject",
       "start_session": "Start session now",
       "session_exists_title": "Session already exists",
@@ -584,14 +592,12 @@
       "scope_admin": "Experimenter only",
       "no_group_warning": "No group assigned! (Required for sessions)",
       "select_group": "Please select a group...",
-      "group_auto_selected": "Group auto-selected:",
       "no_group_assigned": "This subject has no group in the study. A session cannot be started.",
       "subject_auto_assign_event": "This subject will be assigned to the study <strong>{eventName}</strong> automatically.",
       "experimental_group_optional": "Group",
       "assign_subject_to_group": "Assign subject to a group...",
       "no_group_warning_subtext": "Without a group no session can be started later.",
       "select_group_title": "Group",
-      "take_home_hint": "The subject should fill in the questionnaire at home?",
       "search_study": "Search study...",
       "search_subject": "Search subject...",
       "search_appointment": "Search appointment...",
@@ -601,52 +607,33 @@
     "events": {
       "start": "Start date",
       "end": "End date",
-      "available_groups": "Available appointments",
-      "selected_groups": "Appointments of the study",
       "select_category": "- Select category -",
-      "detail_title": "Study",
-      "tab_general": "General",
+      "tab_general": "Details",
       "tab_groups": "Groups",
       "tab_roles": "Study roles",
       "tab_staff": "Staff",
       "tab_subjects": "Subjects",
       "permissions": "Permissions",
       "target_group": "Group",
-      "user": "User",
+      "user": "Account",
       "role": "Role",
-      "subject": "Subject",
       "group_name": "Name of the group",
-      "no_phases_available": "No appointments available. Please assign some to the study in the tab “Appointments” first.",
-      "select_event_group": "Choose a group – every card shows its schedule:",
-      "no_phases_assigned": "No appointments",
-      "phases_description": "Choose a group and decide which appointments its subjects go through.",
-      "tab_phases": "Schedule per group",
-      "assigned_phase": "Appointments",
       "no_group": "No group",
       "global_all_groups": "Global (all groups)",
-      "search_subject": "Search subject...",
-      "assign_subject": "Assign subject",
-      "assigned_phases": "Schedule per group",
-      "multiple": "Multiple",
       "search_groups": "Search groups...",
-      "select_target_group": "Select target group",
       "available_subjects": "Available subjects",
-      "assigned_subjects": "Assigned subjects",
       "selected_subjects": "Selected subjects",
-      "please_select_group_first": "Please select a target group first.",
       "randomize_assignment": "Randomize group assignment",
       "select_groups_to_randomize": "Select groups for distribution",
       "need_at_least_two_groups": "At least two groups must be selected.",
       "subjects_to_randomize": "Subjects to distribute",
       "randomize_btn": "Randomize",
       "randomize": "Randomize",
-      "quick_assign": "Quick assign",
       "tab_media": "Logo & poster",
       "tab_gallery": "Media gallery",
       "tab_logo": "Logo",
       "tab_poster": "Poster",
       "media_desc": "Logo and poster of the study.",
-      "gallery_title": "Media gallery of the study",
       "gallery_desc": "Files of any kind that belong to the study but not to a particular session.",
       "upload_media": "Upload media",
       "unsupported_media": "Unsupported format. Please select an image, audio, or video.",
@@ -659,25 +646,11 @@
       "type_document": "Document / PDF",
       "export_visible": "Export all",
       "export_visible_desc": "Downloads all currently filtered files",
-      "tab_device_pool": "Device pool",
-      "device_pool_desc": "Choose which devices (from the master data) are available in this study.",
-      "available_devices": "Available devices",
-      "selected_devices": "Selected devices",
-      "search_devices": "Search devices...",
-      "configure_phase_devices": "Set devices per appointment",
       "assign_device": "Assign device",
-      "device_pool_empty": "No devices in the study's device pool.",
       "expected_channels": "Expected EEG channels",
       "edit_settings": "Edit settings",
-      "assign": "Add",
       "no_channels_defined": "No channels defined in master device.",
       "no_settings": "No default settings are stored for this device.",
-      "no_devices_assigned_yet": "No devices assigned yet.",
-      "all_devices_assigned_or_filtered": "All available devices have already been assigned to this appointment or do not match the filter.",
-      "phase_order_hint": "The order here is the order of this group's appointments (e.g. crossover). Change it with the up and down arrows.",
-      "move_phase_up": "Move appointment up",
-      "move_phase_down": "Move appointment down",
-      "in_use_hint": "Number of device setups in sessions made with this configuration.",
       "in_use_warning": "This configuration was already used in sessions. Changes only apply to new setups; existing setups keep their copy.",
       "sessions_warning_title": "Subject already has sessions",
       "sessions_warning_change": "These subjects leave a group in which they already have sessions:",
@@ -696,10 +669,7 @@
       "edit_group": "Edit group",
       "subject_identifier": "Identifier",
       "session_locations": "Session locations",
-      "tabs_label": "Parts of the study",
-      "assign_phases_for": "Tick the appointments of group “{name}”:",
-      "group_no_appointments": "no appointments yet",
-      "no_groups_for_flow": "This study has no groups yet. Create one in the tab “Groups” first."
+      "tabs_label": "Parts of the study"
     },
     "triggers": {
       "available": "Available",
@@ -707,15 +677,17 @@
       "search": "Search available...",
       "start_trigger": "Start marker",
       "end_trigger": "End marker",
-      "select_placeholder": "Type to search...",
       "add_pair": "Add pair",
-      "trigger_character": "Marker character",
+      "trigger_character": "Marker value",
       "no_more_pairs": "No more pairs available to select.",
       "hotkey_info": "Note: Only single lowercase letters (a-z) and numbers (0-9) are allowed for hotkeys.",
       "triggers_and_hotkeys": "Markers & hotkeys",
       "default_roles": "Default roles in the presentation",
       "default_roles_hint": "Preselected in the presentation as soon as this group is chosen. Can still be changed for every run.",
-      "key_placeholder": "Key (e.g. x)"
+      "key_placeholder": "Key (e.g. x)",
+      "markers_and_keys": "Markers and keys",
+      "count": "no markers | {n} marker | {n} markers",
+      "key_short": "Key"
     },
     "stimulus": {
       "detect_all": "Detect durations",
@@ -750,8 +722,6 @@
     "session_control": {
       "linked_session": "Session",
       "no_session": "-- No session (test run) --",
-      "linked_session_info": "The run and its marker log are saved with this session.",
-      "no_session_info": "Test run: the log is saved, but not assigned to a session.",
       "preflight_session": "Linked to a session",
       "preflight_no_session": "No session linked (test run)",
       "log_run_not_saved": "The run could not be saved in the database (server not reachable). Export the log by hand after the run!",
@@ -759,10 +729,7 @@
       "log_sync_pending": "{count} entries not yet saved",
       "log_sync_error": "not saved: {error}",
       "title": "Presentation",
-      "config_locked": "Configuration locked",
-      "config_locked_info": "Configuration is locked during an active session to ensure EEG marker integrity.",
-      "setup": "Preparation",
-      "select_playlist": "Select playlist",
+      "select_playlist": "Playlist",
       "no_playlist": "-- No playlist --",
       "select_group": "Marker group",
       "no_hotkeys": "-- No keys --",
@@ -775,7 +742,6 @@
       "photodiode_info": "Shows a square for 100 ms at the start that a photodiode on the screen can pick up.",
       "pause_enabled": "Enable pause function",
       "pause_info": "Allows pausing the run (requires pause markers).",
-      "playlist_preview": "Course of the playlist",
       "total_duration": "Duration",
       "manual": "Manual",
       "depends_on_click": "Depends on click",
@@ -795,22 +761,12 @@
       "preflight_group": "Marker group",
       "preflight_roles": "Roles assigned",
       "preflight_media": "Media preloaded ({loaded}/{total})",
-      "elapsed_time": "Elapsed time (playlist)",
-      "status": "Status",
-      "status_completed": "Completed",
-      "status_ready": "Ready",
-      "status_paused": "Paused",
-      "status_hold": "Waiting (black screen)",
-      "status_running": "Running",
       "btn_fullscreen": "Fullscreen",
       "btn_exit_fullscreen": "Exit fullscreen",
       "session_completed": "Run completed successfully",
-      "btn_reset": "Reset",
       "next_stimulus": "Next stimulus",
       "transitioning": "Transitioning...",
-      "playing_audio": "Playing audio: {name}",
       "export_txt": "Save as TXT",
-      "live_log": "Marker log (live)",
       "waiting_events": "Waiting for events...",
       "log_started": "Run started: {name}",
       "log_stopped": "Run stopped",
@@ -833,22 +789,53 @@
       "export_csv": "Save as CSV",
       "preflight_codes_ok": "Stimulus marker codes unambiguous",
       "preflight_codes_conflict": "{count} stimulus marker code(s) used twice",
-      "options": "Options",
-      "options_active": "Options ({n} active)",
       "preflight_ready": "Everything is ready – you can start.",
       "preflight_done": "{n} fine",
       "preflight_playlist_todo": "Choose a playlist",
       "preflight_group_todo": "Choose a marker group",
       "preflight_roles_todo": "Assign the markers of the procedure",
       "preflight_engine_missing": "Engine not connected – close the program and start it again",
-      "way_hint": "Show stimuli and send markers. Under “What is recorded?” you choose what you measure with.",
-      "search_hint": "Just type: the fields also search by study, subject and category."
+      "stage": "Stage: what the participant sees",
+      "placeholder_session": "Test run without a session",
+      "placeholder_choose": "Please choose",
+      "participant": "Participant window",
+      "participant_open": "Participant window open",
+      "participant_hint": "Shows the stimuli in a window of their own, for example on the second screen. The controls stay here.",
+      "participant_wait": "We are about to start.",
+      "participant_done": "Finished. Thank you!",
+      "participant_shows": "In the participant window: {name}",
+      "participant_hidden": "The participant window is covered. Please bring it to the front.",
+      "participant_blocked": "The browser blocked the second window. Allow pop-ups for this page.",
+      "log_participant_closed": "Participant window closed. The stimuli continue in this window.",
+      "log_participant_hidden": "Participant window covered. The participant cannot see the stimuli right now.",
+      "completed_session": "The markers are in the session of {subject}.",
+      "completed_test": "Test run without a session",
+      "btn_again": "Another presentation",
+      "markers_need_group": "Choose a marker group above. Its markers and keys then appear here.",
+      "say_choose": "Choose a playlist and a marker group above.",
+      "say_ready": "{n} stimulus: {name}. | {n} stimuli. The first is {name}.",
+      "say_now": "Now: {name}.",
+      "say_paused": "Paused at: {name}.",
+      "say_next": "Next: {name}.",
+      "say_last": "This is the last stimulus.",
+      "say_hold": "Black screen. Next: {next}.",
+      "say_stop_recorder": "Now stop the recording in the Unicorn Recorder.",
+      "state_markers_ok": "Markers arrive",
+      "state_saving": "Saving the log",
+      "state_saved": "Saved",
+      "state_not_saved": "Save the log by hand",
+      "round_trip": "The engine answers after {ms} ms",
+      "log_image_failed": "The image “{name}” could not be shown. The marker is sent all the same.",
+      "back_to_session": "Back to the session",
+      "preflight_playlist_other": "The planned playlist is “{name}”",
+      "preflight_group_other": "The planned marker group is “{name}”",
+      "suggested_last": "Suggestion: last shown at this appointment"
     },
     "playlist": {
       "available_stimuli": "Available stimuli",
       "selected_items": "Stimuli of the playlist (in order)",
       "items_column": "Stimuli",
-      "items_count": "{count} stimuli",
+      "items_count": "no stimuli | {count} stimulus | {count} stimuli",
       "assigned_label": "Stimuli of the playlist (click to add / remove, drag to sort)",
       "needs_stimulus": "A playlist needs at least one stimulus.",
       "untimed": "manual",
@@ -884,26 +871,22 @@
       "required_hint": "Every entry of the table should have a form of this category. Entries without one are marked with a warning triangle and can be filtered, sessions also in the history.",
       "required_short": "required",
       "required_title": "Required: every entry needs a form of this category",
-      "add_button": "New assignment"
+      "add_button": "New assignment",
+      "lead": "Additional forms record further details about an entry, e.g. the handedness of a subject. Here you decide which entries get which forms."
     },
     "metadata": {
-      "data_type": "Data type",
-      "expected_data_type": "Expected data type",
+      "data_type": "Kind of answer",
       "category": "Category",
       "type_string": "Text",
       "type_integer": "Whole number",
       "type_float": "Decimal number",
       "type_boolean": "Yes / No",
       "type_json": "Data in JSON format",
-      "select_category": "- Select category -",
-      "assigned_order_info": "The order on the right is the order of the questions in the form.",
       "filter_category_all": "- All categories -",
       "move_up": "move up",
       "move_down": "move down",
       "assigned_definitions": "Questions of the form (order)",
       "search_category": "Search category...",
-      "required_title": "Required questions",
-      "required_hint": "Ticked questions must be answered in the session. Unticked questions may stay empty (only in this form).",
       "min_value": "Minimum",
       "max_value": "Maximum",
       "max_length": "Maximum length (characters)",
@@ -928,30 +911,23 @@
       "type_date": "Date",
       "type_datetime": "Date and time",
       "type_multi_choice": "Multiple choice",
-      "available_definitions": "Available questions",
       "exclusive": "Options that stand alone (e.g. “None of these”, “Prefer not to say”)",
       "exclusive_hint": "Ticking one of them clears all others – and the other way round. The server refuses an answer that mixes them with others.",
       "scale_slider_hint": "Up to 11 points (e.g. 1–5 or 0–10) the scale is a row of buttons, from 12 points (e.g. 0–100) a slider. At most 101 points.",
       "uses": "A form is either a questionnaire in the session (component “questionnaire”) or it holds additional data (metadata) on an entry – for example on a subject or a session.",
-      "uses_registry": "Which tables get forms for additional data: Registry"
+      "uses_registry": "Which entries get forms for additional data: Additional forms",
+      "question": "Question",
+      "question_placeholder": "e.g. How well did you sleep?",
+      "answer_type": "Kind of answer",
+      "explanation": "Explanation (shown in small print below the question)"
     },
     "models": {
-      "identifier": "Identifier",
-      "identifier_hint": "Unique identifier for the program (must not be changed later, written in capitals automatically).",
       "shown_as": "in the app: “{name}”",
       "shown_as_hint": "Standard types are named in the language of the account – as long as their name here is unchanged. A changed name is shown everywhere as it is written here."
     },
     "heartrate": {
-      "title": "Pulse & signals live",
-      "status_connected": "CONNECTED",
-      "status_waiting": "WAITING FOR DATA",
-      "placeholder": "Start the measurement on the smartwatch",
       "dev_log_title": "Raw data for developers (JSON, live)",
       "dev_log_empty": "No data packets received yet...",
-      "btn_clear_log": "Clear raw data",
-      "graph_label": "Heartrate",
-      "hint": "Watch the pulse of the smartwatch or another signal that is sent and record it into a session – with the same clock as the markers of the presentation. Several devices in one file:",
-      "hint_lsl": "Biosignals & LSL",
       "signals": "Incoming signals",
       "unknown_kind": "There is no signal kind for the signal “{kind}” yet. Create one with the code {kind}, then it gets a name and a unit:"
     },
@@ -998,22 +974,13 @@
       "saved_as": "Saved as “{name}” – the file is in the download folder of your browser (usually “Downloads”)."
     },
     "biosignal": {
-      "record_title": "Record into a session",
-      "record_hint": "Live values are stamped with this laptop's clock – the same clock as the presentation markers. The report shows both on one time axis.",
-      "session": "Session",
-      "choose_session": "Choose session",
-      "modality": "Signal type",
       "device_setup": "Device (session setup)",
       "no_device": "No device",
       "source": "Source",
       "notes": "Recording notes",
-      "start": "Start recording",
-      "stop": "Stop recording",
       "start_error": "The recording could not be started.",
       "stopped": "Recording saved ({count} samples).",
       "demo_signal": "Test signal (development only)",
-      "saved": "Saved",
-      "pending": "Waiting to send",
       "no_live_data": "No values from the device for 10 s",
       "send_error": "Server not reachable – values are buffered and sent again.",
       "dropped": "{count} values dropped (buffer full)",
@@ -1087,6 +1054,45 @@
       "result_missing": "missing",
       "result_not_sent": "not sent",
       "result_extra": "extra"
+    },
+    "sessions": {
+      "start_title": "Start a new session",
+      "all_studies": "All studies",
+      "new_subject": "New",
+      "all_done": "All appointments of this subject are started or completed.",
+      "mode": "Who fills in?",
+      "modes": {
+        "here": "On this computer",
+        "locked": "On this computer, locked",
+        "phone": "With a phone",
+        "account": "In their own account"
+      },
+      "mode_hints": {
+        "here": "The session opens here. You and the subject see the same pages.",
+        "locked": "Full screen without a menu, only this session. You end it with PIN or password (subject mode).",
+        "phone": "You get a QR code. It opens only this questionnaire, no account is needed.",
+        "account": "The subject pages appear under “My data” in the subject’s account."
+      },
+      "at_home": "Have it filled in at home",
+      "section_open": "In progress",
+      "section_planned": "Up next",
+      "section_complete": "Completed",
+      "view_all": "All",
+      "view_open": "In progress",
+      "view_planned": "Up next",
+      "view_complete": "Completed",
+      "not_started": "not started yet",
+      "search": "Search subject, appointment or note",
+      "filter": "Filter",
+      "show_more": "Show {n} more",
+      "report": "Report",
+      "person_report": "Open the combined report of this subject",
+      "appointment_report": "Open the report on all sessions of this appointment",
+      "nothing_found": "No session matches the search and filters.",
+      "none_yet": "No sessions yet. Choose study and subject above and start the first one.",
+      "start_row": "Start",
+      "reopen": "View or change answers",
+      "continue": "Resume"
     }
   },
   "theme": {
@@ -1096,8 +1102,8 @@
     "dark": "Dark"
   },
   "delete_preview": {
-    "blocked": "\"{name}\" cannot be deleted because it is still used by:",
-    "blocked_hint": "Remove these uses first (or delete the affected entries), then try again.",
+    "blocked": "“{name}” is still used by:",
+    "blocked_hint": "Remove these uses first, then the entry can be deleted.",
     "question": "Delete \"{name}\"?",
     "research_data": "Warning: research data will be deleted (sessions, answers, recordings or marker logs).",
     "will_delete": "Deleted as well",
@@ -1113,9 +1119,9 @@
       "devicemodel": "device models",
       "devicemodeleegchannel": "channel assignments of devices",
       "eegchannel": "EEG channels",
-      "entitymetadataregistry": "registry entries",
+      "entitymetadataregistry": "additional form permissions",
       "event": "studies",
-      "eventdevicemodel": "device pool entries",
+      "eventdevicemodel": "devices of a study",
       "eventgallery": "gallery entries",
       "eventgroup": "groups",
       "eventgrouppagegroup": "appointments of groups",
@@ -1154,10 +1160,12 @@
       "modality": "Biosignal type",
       "biosignalstream": "Biosignal recording",
       "biosignalsample": "Sample",
-      "user": "User",
+      "user": "accounts",
       "role": "Role",
       "userprofile": "User profile"
-    }
+    },
+    "blocked_title": "Cannot be deleted",
+    "more": "… and {n} more"
   },
   "auth": {
     "login_title": "Log in",
@@ -1171,7 +1179,7 @@
     "locked": "Too many failed attempts – the account is locked for 5 minutes.",
     "server_unreachable": "The server cannot be reached. Please restart the EEG Framework.",
     "session_expired": "You were logged out (login expired or inactive for a while).",
-    "forgot_hint": "Forgot your password? An administrator can reset it under Administration → Users.",
+    "forgot_hint": "Forgot your password? An administrator can reset it under Administration → Accounts & roles.",
     "setup_title": "Create the first administrator",
     "setup_hint": "There is no account yet. The first account gets the Administrator role and may do everything.",
     "setup_submit": "Create administrator",
@@ -1222,7 +1230,7 @@
       "stimuli": "Stimuli",
       "triggers": "Markers",
       "metadata": "Forms",
-      "masterdata": "Master data",
+      "masterdata": "Lab lists",
       "categories": "Categories",
       "users": "Accounts",
       "personal_data": "Personal data",
@@ -1235,30 +1243,31 @@
       "test_centre": "Test centre",
       "analyses": "Analysis builder",
       "addons": "Add-ons",
-      "biosignals": "Biosignals & LSL",
+      "biosignals": "Devices & recording",
       "import": "Import data",
-      "studies_general": "Tab General",
-      "studies_media": "Tab Logo & poster",
-      "studies_gallery": "Tab Media gallery",
-      "studies_flow": "Tab Appointments",
-      "studies_devices": "Tab Device pool",
-      "studies_groups": "Tab Groups",
-      "studies_phases": "Tab Schedule per group",
-      "studies_subjects": "Tab Subjects",
-      "studies_staff": "Tab Staff",
-      "studies_roles": "Tab Study roles",
-      "server": "Server & computers"
+      "studies_general": "Details",
+      "studies_media": "Logo & poster",
+      "studies_gallery": "Media gallery",
+      "studies_flow": "Appointments of the study",
+      "studies_devices": "Devices of the study",
+      "studies_groups": "Groups",
+      "studies_phases": "Schedule per group",
+      "studies_subjects": "Subjects of the study",
+      "studies_staff": "Staff",
+      "studies_roles": "Study roles",
+      "server": "Server & computers",
+      "recording_addons": "Add-ons with access to recordings"
     },
     "area_desc": {
-      "studies": "Create studies and every tab of a study; the tabs can be set one by one",
+      "studies": "Create studies and every part of a study; the parts can be set one by one",
       "sessions": "Start and run sessions, presentation, device setups, recordings",
-      "reports": "Session history, reports, marker analysis, study analysis (only View has an effect)",
+      "reports": "Reports on sessions, marker analysis, study analysis (only View has an effect)",
       "export": "Bulk export (View = may export)",
       "subjects": "Subjects and their additional information",
       "stimuli": "Stimuli and playlists",
       "triggers": "Marker definitions, groups, pairs, hotkeys",
-      "metadata": "Questions, forms, registry",
-      "masterdata": "Locations, devices, manufacturers, channels, bands, biosignal types, component types",
+      "metadata": "Questions, forms, additional forms",
+      "masterdata": "Locations, devices, manufacturers, channels, bands, biosignal types",
       "categories": "all category lists",
       "users": "Create, change and lock accounts, assign roles",
       "personal_data": "First and last name, birthday of subjects (without the right only the identifier)",
@@ -1273,10 +1282,19 @@
       "addons": "Upload own components (add-ons) for the pages of a study, media of add-ons",
       "biosignals": "LSL streams, read in recordings as XDF",
       "import": "Read many rows at once from a file (plus the right of the data itself)",
-      "server": "View = state and connected computers, Edit = check the connection, Delete = move and switch (only at the computer itself)"
+      "server": "View = state and connected computers, Edit = check the connection, Delete = move and switch (only at the computer itself)",
+      "recording_addons": "View: evaluate EEG and heart rate recordings with an add-on. Edit: add such add-ons. Without a choice of its own the level of the analysis builder applies."
     },
     "show_password": "Show password",
-    "hide_password": "Hide password"
+    "hide_password": "Hide password",
+    "rights_show": "Show my rights",
+    "rights_hide": "Hide rights",
+    "level_reach": {
+      "none": "no access",
+      "view": "view",
+      "edit": "view and edit",
+      "delete": "everything, including delete"
+    }
   },
   "admin": {
     "users_hint": "New accounts get a start password that is shown once and must be changed at the first login. Accounts are deactivated instead of deleted.",
@@ -1302,7 +1320,7 @@
     "reset_confirm": "Create a new start password for {user}? The old password stops working; a lock after failed attempts is lifted.",
     "deactivate": "Deactivate",
     "activate": "Activate",
-    "roles_hint": "A role sets one level per area. Whoever uses an area may read the data of other areas it needs. Sessions and subjects can be limited to own entries, the tabs of a study set one by one.",
+    "roles_hint": "A role sets one level per area. Whoever uses an area may read the data of other areas it needs. Sessions and subjects can be limited to own entries, the parts of a study set one by one.",
     "roles_readonly": "Whoever has Edit in the area Roles may create or change roles.",
     "new_role": "New role",
     "user_count": "{count} active accounts",
@@ -1321,7 +1339,7 @@
     "group_content": "Work in the lab",
     "group_admin": "Administration",
     "only_own": "own only",
-    "tabs_one_by_one": "Set tabs one by one ({count} custom)",
+    "tabs_one_by_one": "Set the parts of a study one by one ({count} custom)",
     "like_studies": "like Studies",
     "not_above_own": "Levels above your own rights are locked: nobody hands out more than they have.",
     "until": "until {day}",
@@ -1339,11 +1357,11 @@
     "place_computer": "only at the computer itself",
     "login_place_hint": "Which networks belong to the lab is set under Administration → Settings. If an account has several roles, the strictest counts.",
     "require_two_factor": "Require a second factor",
-    "require_two_factor_hint": "Whoever has this role sets up an authenticator app at the next sign-in."
+    "require_two_factor_hint": "Whoever has this role sets up an authenticator app at the next sign-in.",
+    "explain_on": "Show explanations",
+    "explain_off": "Hide explanations"
   },
   "kiosk": {
-    "start_label": "Start in subject mode",
-    "start_hint": "Full screen without menu; only this session. Leave with PIN or password.",
     "exit_button": "Exit",
     "exit_title": "Leave subject mode",
     "exit_hint": "For the experimenter only: enter PIN or password.",
@@ -1384,16 +1402,13 @@
     "back_to_my_data": "Back to My data",
     "team_component": "The study team takes care of this part.",
     "launch_label": "Subject fills in",
-    "launch_hint": "The subject pages of this session appear under “My data” in the subject's account.",
     "launch_done": "Released: the subject can fill in the subject pages under “My data”.",
     "forms": "Further information",
     "forms_hint": "The study team recorded this information about you."
   },
   "subject_account": {
-    "title": "Account of {id}",
     "column": "Account",
     "has_account": "Has an account for “My data”",
-    "manage": "Manage account",
     "intro": "With an account the subject sees their own details under “My data” and can fill in released questionnaires themselves.",
     "mode": "Type",
     "mode_new": "Create a new account",
@@ -1416,7 +1431,7 @@
     "no_rights": "no additional rights",
     "rights_title": "Rights in this study",
     "area_desc": {
-      "studies": "Study, groups, appointments, device pool, media; the tabs can be set one by one",
+      "studies": "Design, subjects, team, details and media; the parts can be set one by one",
       "sessions": "Start and run sessions, recordings",
       "studies_general": "Name, period, location, description",
       "studies_media": "Logo and poster of the study",
@@ -1431,7 +1446,7 @@
     },
     "levels_hint": "You can give at most the levels you have in this study yourself.",
     "staff_hint": "Accounts with a study role get its rights in this study – or only in one group.",
-    "staff_needs_role": "Create a study role under “Roles” first.",
+    "staff_needs_role": "Create a study role further down first.",
     "add_staff": "Add staff",
     "group_hint": "Empty = whole study. With a group the rights only apply to sessions and data of that group.",
     "my_study_roles": "My study roles",
@@ -1499,7 +1514,12 @@
       "recovery_codes_renewed": "New recovery codes",
       "invitation_created": "Invitation created",
       "invitation_deleted": "Invitation withdrawn",
-      "invitation_used": "Invitation opened"
+      "invitation_used": "Invitation opened",
+      "enrolment_created": "Self-registration: link created",
+      "enrolment_ended": "Self-registration: link ended",
+      "registration_received": "Self-registration: person registered",
+      "registration_accepted": "Self-registration: person accepted",
+      "registration_declined": "Self-registration: person declined"
     },
     "export_csv": "Export as CSV",
     "search": "Search"
@@ -1510,7 +1530,6 @@
     "own_address_hint": "For notices of the app, e.g. when your password was reset.",
     "notify_account": "Send a notice about the new account (without password)",
     "notify_subject": "Notify the subject by e-mail",
-    "notify_subject_hint": "Notice “A questionnaire is waiting for you” with a link to “My data”.",
     "notify_subject_again": "Remind the subject by e-mail",
     "no_address_hint": "This account has no e-mail address; the mail is only recorded in the outbox.",
     "result": {
@@ -1646,7 +1665,7 @@
       "host": "Computer",
       "none": "No streams found.",
       "duplicate": "duplicate",
-      "hint": "LabRecorder sees exactly these streams (with the same mode). \"duplicate\": two streams with the same name – stop one source."
+      "hint": "“duplicate”: two streams share a name. Stop one of the two sources."
     },
     "sources": {
       "auto_pick": "pick automatically",
@@ -1723,7 +1742,8 @@
       "empty": "No new XDF files.",
       "in_use": "still being written",
       "import": "Import",
-      "imported": "\"{file}\" imported."
+      "imported": "\"{file}\" imported.",
+      "choose_session": "To import a file, choose a session above."
     },
     "card": {
       "title": "LSL recording (LabRecorder)",
@@ -1752,7 +1772,7 @@
       "import_failed": "Import failed.",
       "stop_failed": "The recording could not be stopped.",
       "not_ready": "LSL check not passed – recording not started.",
-      "presentation_not_started": "Presentation not started: the LSL recording did not start (see the LSL card).",
+      "presentation_not_started": "Presentation not started: the recording into one file did not start (see “Recording”).",
       "needs_engine": "The recording can be controlled here as soon as the engine is running."
     },
     "check": {
@@ -1808,7 +1828,7 @@
         "warn": "Duplicate stream names: {names}"
       },
       "foreign": {
-        "warn": "Streams of other computers go into the file too: {names}. If only this computer should record, choose the mode “Local” under “Biosignals & LSL” → “Settings and technical details”."
+        "warn": "Streams of other computers go into the file too: {names}. If only this computer should record, choose the mode “Local” under “Devices & recording” → “Technical”."
       }
     },
     "sync": {
@@ -1884,7 +1904,7 @@
       "error_WINDOW": "The window length must be 1, 2 or 4 seconds.",
       "error_MARKERS": "A marker stream has no values.",
       "error_FORMAT": "The format of this stream is not supported.",
-      "own_hint": "The frequency bands of your lab count (Master data → Frequency bands), not the five classic ones.",
+      "own_hint": "The frequency bands of your lab count (Administration → Lab lists → Frequency bands), not the five classic ones.",
       "relative_own": "relative (share of the power between the lowest and the highest band edge)",
       "error_UNKNOWN_BAND": "This frequency band does not exist (any more). Please choose another one."
     },
@@ -1892,7 +1912,7 @@
       "start": "Start LabRecorder",
       "starting": "Starting …",
       "start_hint": "with remote control – “EnableRCS” is already on",
-      "not_found": "LabRecorder cannot be found on this computer. The setup brings it along (tick “Also install LabRecorder”); otherwise unzip it to tools\\LabRecorder or enter its path under “Biosignals & LSL” → settings.",
+      "not_found": "LabRecorder cannot be found on this computer. The setup brings it along (tick “Also install LabRecorder”); otherwise unzip it to tools\\LabRecorder or enter its path under “Devices & recording” → Technical.",
       "remote": "LabRecorder runs on another computer – start it there.",
       "no_answer": "LabRecorder was started but does not answer yet. Check again in a moment.",
       "failed": "LabRecorder could not be started."
@@ -1925,7 +1945,6 @@
     "max_failed_logins_hint": "After this many failed attempts the account is locked ({min}–{max}).",
     "lock_minutes": "Lock duration (minutes)",
     "lock_minutes_hint": "How long a locked account stays locked ({min}–{max}). Administrators can unlock earlier with “Reset password”.",
-    "data_title": "Master data",
     "categories_required": "Categories are required",
     "categories_required_hint": "New entries (studies, pages, components, questionnaires, stimuli, devices …) then need a category; editing an old entry without one requires choosing one. Recordings and media files are exempt.",
     "retention_title": "Retention (data protection)",
@@ -1939,9 +1958,7 @@
     "last_cleanup": "Last clean-up: {date}",
     "never_cleaned": "Never cleaned up",
     "cleanup_auto": "The app cleans up automatically at every start.",
-    "export_audit": "Save the audit log as CSV first",
     "cleanup_now": "Clean up now",
-    "save_first": "Save first – the numbers are those of the saved periods.",
     "changed": "Last changed on {date} by {name}",
     "cleaned": "Deleted: {audit} audit log entries, {mail} outbox entries, {eml} .eml files.",
     "eml_errors": "{n} .eml file(s) could not be deleted (open?). The entries were removed anyway.",
@@ -1958,12 +1975,7 @@
     "auto_backup_media_hint": "Without media the backup is smaller but holds no stimuli, recordings and documents.",
     "backup_last": "Last backup: {date} ({size})",
     "backup_none": "No backup yet.",
-    "backup_count": "{n} backup(s), {auto} of them automatic",
-    "backup_restore_hint": "Create, download and restore backups: Administration → Backups. From outside the app, backup.bat and restore.bat still work (close the app first).",
-    "backup_space": "All backups together: {total} · free on the drive: {free}",
-    "backup_space_low": "Low disk space: the drive of the backups has hardly room for two more backups. Without enough room the automatic backup is skipped. Move old backups to another drive, lower \"Number to keep\" or switch off \"Include media and XDF files\".",
     "installation_title": "This installation",
-    "installation_hint": "What support asks first: which version is running and where the data is.",
     "installation_version": "Version",
     "installation_kind": "Kind",
     "installation_kind_installed": "Installed (setup program)",
@@ -1986,7 +1998,7 @@
     "display_title": "Look for everybody (lab standard)",
     "display_hint": "Applies to every account that chose nothing else under “Appearance & handling”, and to the login page. A personal choice wins.",
     "bands_from_masterdata": "Calculate the band power with the frequency bands of the lab",
-    "bands_from_masterdata_hint": "Off: the five classic bands (delta 1–4, theta 4–8, alpha 8–13, beta 13–30, gamma 30–45 Hz). On: report, study evaluation and analysis builder use the list under Master data →",
+    "bands_from_masterdata_hint": "Off: the five classic bands (delta 1–4, theta 4–8, alpha 8–13, beta 13–30, gamma 30–45 Hz). On: report, study analysis and analysis builder use the list on this page.",
     "access_title": "Access in the lab network",
     "access_hint": "Only matters when other devices open the EEG Framework (tablets, phones, server).",
     "lab_networks": "Networks of the lab",
@@ -1998,7 +2010,8 @@
     "participant_entrance_lan": "Only works when the EEG Framework is started in the lab network.",
     "invitation_address": "Address in invitations (optional)",
     "invitation_address_used": "Invitations currently open {address}. Only fill this in if phones need another address.",
-    "invitation_address_none": "Phones cannot reach any computer at the moment. Start the EEG Framework in the lab network."
+    "invitation_address_none": "Phones cannot reach any computer at the moment. Start the EEG Framework in the lab network.",
+    "saved": "Settings saved"
   },
   "data_import": {
     "title": "Import data",
@@ -2020,14 +2033,14 @@
     "help_session-forms": "Columns: session_id or subject + page_group (or participant_id and session_id of a BIDS dataset, e.g. sub-S001 and ses-Intro), then one column per question of the chosen form, named like the question.",
     "form": "Form",
     "choose_form": "– choose a form –",
-    "no_session_forms": "No additional form is allowed for sessions yet (Questions & forms → Registry: table Session and the form's category).",
+    "no_session_forms": "No additional form is allowed for sessions yet (Prepare → Questionnaires → Additional forms: table Session and the category of the form).",
     "default_study": "Assign to study (default)",
     "study_filter": "Only sessions of this study",
     "no_assignment": "– no assignment –",
     "all_studies": "All studies",
     "default_group": "Group (default)",
     "template_group": "Group (template only)",
-    "pool": "no group (pool)",
+    "pool": "no group",
     "all_groups": "All groups",
     "mode": "Existing values",
     "mode_fill": "keep – only fill empty fields",
@@ -2131,17 +2144,17 @@
       "group_unknown": "Unknown group.",
       "group_other_study": "The group does not belong to the chosen study.",
       "form_missing": "Please choose a form.",
-      "form_not_allowed": "This form is not allowed for sessions (Questions & forms → Registry).",
+      "form_not_allowed": "This form is not allowed for sessions (Prepare → Questionnaires → Additional forms).",
       "study_required": "Please choose a study.",
       "kind_unknown": "Unknown import.",
       "table_unknown": "Please choose a table.",
-      "form_not_allowed_table": "This form is not allowed for this table (Questions & forms → Registry).",
+      "form_not_allowed_table": "This form is not allowed for this table (Prepare → Questionnaires → Additional forms).",
       "page_group_unknown": "Unknown appointment."
     },
     "file_label": "CSV or Excel file",
     "table": "Table",
     "choose_table": "– choose a table –",
-    "no_table_forms": "No form is allowed for this table yet (Questions & forms → Registry).",
+    "no_table_forms": "No form is allowed for this table yet (Prepare → Questionnaires → Additional forms).",
     "kind_table-forms": "Forms of a table",
     "kind_table-forms_desc": "Additional forms of stimuli, places, studies, subjects … – one row per entry of the table",
     "help_table-forms": "Columns: id or name (subjects: identifier), then one column per question of the chosen form, named like the question. Multiple choice and ranking: one column per option “Question [Option]” holding 1/0 or the rank – like the CSV export of the table.",
@@ -2427,11 +2440,11 @@
         },
         "menu": {
           "title": "The menu",
-          "body": "All areas are on the left. You only see what your role allows – if something is missing, an administrator can grant it."
+          "body": "On the left are all pages in the order of the work: run, prepare, evaluate. Administration opens with a click. You only see what your role may do – if something is missing, the administration can switch it on."
         },
         "quick": {
-          "title": "Run and evaluate",
-          "body": "The most frequent tasks in one click, in the order of the work: everything for the session at the top, history, evaluation and export below."
+          "title": "Run",
+          "body": "What you need most is at the top: sessions, subjects, the presentation and the devices."
         },
         "search": {
           "title": "Quick search",
@@ -2473,11 +2486,11 @@
         },
         "event": {
           "title": "1. Choose the study",
-          "body": "Choose the study “{study}” here. As soon as it is chosen, the tour goes on by itself."
+          "body": "Sessions are started here. Choose the study “{study}”. As soon as it is chosen, the tour goes on by itself."
         },
         "subject": {
           "title": "2. Choose the subject",
-          "body": "Choose the subject “{subject}”. New subjects can be added right here with “New subject”."
+          "body": "Choose the subject “{subject}”. A new subject can be added with “New” right next to it."
         },
         "group": {
           "title": "3. Group",
@@ -2485,11 +2498,11 @@
         },
         "phase": {
           "title": "4. Choose the appointment",
-          "body": "The appointment is the sequence of pages the subject goes through. If the group has only one appointment (like “Übung – Termin”), it is already chosen: then “Next”."
+          "body": "The appointment is the sequence of pages the subject goes through. The next open appointment is already chosen; you can change it."
         },
         "options": {
-          "title": "Options before the start",
-          "body": "Here you decide whether the subject fills in later with their own account or whether the locked subject mode starts. For the practice leave everything off."
+          "title": "Who fills in?",
+          "body": "Here you decide where it is filled in: on this computer, locked in full screen, with a phone or in their own account. For the practice “On this computer” stays."
         },
         "start": {
           "title": "5. Start the session",
@@ -2497,7 +2510,7 @@
         },
         "progress": {
           "title": "The session, page by page",
-          "body": "At the top you see which page you are on. In real measurements “Stimulus presentation” shows the stimuli in a second window."
+          "body": "At the top you see how far you are. “Study team” holds the stimulus presentation, the devices and “Pause”."
         },
         "page": {
           "title": "Fill in the page",
@@ -2509,21 +2522,21 @@
         },
         "done": {
           "title": "Session completed",
-          "body": "The session is saved. You find it again in the session history with report, state and export. What becomes of the answers is shown by the “Study evaluation”."
+          "body": "The session is saved. You find it again under “Sessions” with report, state and export. What becomes of the answers is shown by the “Study evaluation”."
         }
       }
     },
     "history": {
-      "title": "Session history & reports",
+      "title": "Find sessions & reports",
       "desc": "Find, filter and open all sessions as reports",
       "steps": {
         "list": {
           "title": "All sessions",
-          "body": "All sessions by study, subject and appointment. The buttons of each row open the report or the additional data."
+          "body": "Sessions in progress come first, then who is up next, then the completed ones. “Resume” opens a session exactly where it stopped."
         },
         "filters": {
-          "title": "Filters",
-          "body": "Filter by period, appointment and state. “More filters” holds place, data (e.g. “without recording” or “marker deviation”), notes and additional data."
+          "title": "Search and filter",
+          "body": "The buttons show one part of the list. The search field finds subjects, appointments and notes. “Filter” holds period, place and data (e.g. “without recording”)."
         },
         "state": {
           "title": "State at a glance",
@@ -2531,7 +2544,7 @@
         },
         "reports": {
           "title": "Reports & export",
-          "body": "“Export” at the top takes the filtered sessions along. Single and combined reports open in the row of the session."
+          "body": "“Report” in the row shows one session, a click on the subject all of their sessions, a click on the appointment all sessions of that appointment. “Export” at the top takes the sessions of the list along."
         },
         "done": {
           "title": "Done",
@@ -2553,49 +2566,49 @@
         },
         "add": {
           "title": "New study",
-          "body": "“New study” creates a study: name, period, place, logo and poster."
-        },
-        "pages": {
-          "title": "Pages",
-          "body": "A page holds components and decides who sees it: everybody, only the subject or only the study team."
-        },
-        "components": {
-          "title": "Components",
-          "body": "Texts, questionnaires, documents with reading confirmation, device setup, upload and own add-ons. A component can be used on several pages."
-        },
-        "phases": {
-          "title": "Appointments",
-          "body": "An appointment is the sequence of pages a subject goes through in one sitting, e.g. “Briefing” or “Measurement A”."
+          "body": "“New study” only asks for name and period and then opens the design right away."
         },
         "detail": {
-          "title": "Groups, appointments, subjects",
-          "body": "Inside the study you assign the appointments to the groups and manage subjects, devices and roles – shown here on your practice study."
+          "title": "The design of a study",
+          "body": "Every column is a group, with its appointments from top to bottom. Everything is saved at once – shown here on your practice study."
         },
         "done": {
           "title": "Done",
-          "body": "The questions of the questionnaires are made under “Questions & forms”."
+          "body": "The questions of the questionnaires are made under Prepare → Questionnaires."
+        },
+        "tabs": {
+          "title": "Everything about the study in one place",
+          "body": "“Overview” says what to do next. “Subjects” and “Team” show who takes part, “Details & media” period, place and pictures."
+        },
+        "builder": {
+          "title": "Building an appointment",
+          "body": "A click on an appointment opens its builder: the pages with their components on the left, the view of the subjects right beside them."
+        },
+        "shared": {
+          "title": "Using pages and components again",
+          "body": "Next to “Appointments” are the lists of all pages and components. Both can be used in several appointments; a change then applies everywhere."
         }
       }
     },
     "forms": {
       "title": "Forms & additional data",
-      "desc": "Questions, forms, required data and the registry",
+      "desc": "Forms, questions, required data and additional forms",
       "steps": {
         "questions": {
-          "title": "Questions",
-          "body": "Every question has a type: text, number, yes/no, scale, single or multiple choice, ranking, date or date and time. The app checks limits (min/max, length, count) on every entry."
+          "title": "All questions",
+          "body": "These are the questions of all forms. The same question can appear in several forms; that keeps the answers comparable."
         },
         "types": {
-          "title": "New question",
-          "body": "While creating it you see a preview of how the question looks in the session."
+          "title": "New form",
+          "body": "After the name you create the questions right in the form: text, number, yes/no, scale, choice, ranking, date. The app checks limits on every entry."
         },
         "forms": {
           "title": "Forms",
-          "body": "A form is a list of questions in a fixed order. It serves as a questionnaire in the session (component “questionnaire”) or as additional data (metadata) on entries of other tables."
+          "body": "A form is a list of questions in a fixed order. A click on the name opens it: the questions on the left, the view of the subjects right beside them. It serves as a questionnaire in the session or for additional data, e.g. on subjects."
         },
         "registry": {
-          "title": "Registry",
-          "body": "Here you decide which tables get forms for additional data (e.g. subjects, stimuli, sessions) and which of them are required."
+          "title": "Additional forms",
+          "body": "Here you decide which entries get forms for additional data (e.g. subjects, stimuli, sessions) and which of them are required."
         },
         "done": {
           "title": "Done",
@@ -2604,20 +2617,20 @@
       }
     },
     "masterdata": {
-      "title": "Master data",
+      "title": "Lab lists",
       "desc": "Locations, devices, channels and kinds of biosignals – created once, used in every study",
       "steps": {
         "intro": {
-          "title": "What is master data?",
-          "body": "Master data exists independently of a study: locations, devices and their channels, kinds of biosignals – and the subjects. You create it once and then pick it in many studies instead of typing it again each time."
+          "title": "What are the lab lists?",
+          "body": "The lab lists apply to all studies: locations, devices and their channels, kinds of biosignals and the categories. You create an entry once and from then on just pick it."
         },
         "locations": {
           "title": "Locations",
-          "body": "Rooms or labs where you measure. A study picks one of them in its details; it then appears in the session history and in reports."
+          "body": "Rooms or labs where you measure. A study picks one of them in its details; it then appears with the sessions and in reports."
         },
         "devices": {
           "title": "Device models",
-          "body": "Every device you measure with – e.g. the Unicorn with its 8 EEG channels in the right order and its default settings. A study picks its device pool from here; the component “Device setup” asks for the settings during the session. Manufacturers have a small list of their own."
+          "body": "Every device you measure with – e.g. the Unicorn with its 8 EEG channels in the right order and its default settings. In the design of a study you add it to an appointment; the component “Device setup” asks for the settings during the session."
         },
         "channels": {
           "title": "EEG channels",
@@ -2628,16 +2641,16 @@
           "body": "What is recorded besides the EEG, e.g. heart rate in bpm from the smartwatch. The unit is stored with every recording – changing it later does not alter old data."
         },
         "reference": {
-          "title": "Frequency bands and component types",
-          "body": "Two reference lists. Frequency bands document the bands of your lab; the band power in reports and evaluation, however, always uses delta 1–4, theta 4–8, alpha 8–13, beta 13–30 and gamma 30–45 Hz. Component types are tied to the program – please do not change their identifier."
+          "title": "Frequency bands",
+          "body": "The bands of your lab. The switch above the list decides whether the band power uses them or the five classic bands."
         },
         "forms": {
           "title": "Additional data of your own",
-          "body": "Locations, manufacturers, frequency bands, channels and subjects can get forms of their own, e.g. “Room temperature” for a location. This is switched on in the registry (Questions & forms → Registry); then every row has a form button."
+          "body": "Locations, manufacturers, frequency bands, channels and subjects can get forms of their own, e.g. “Room temperature” for a location. This is switched on under Prepare → Questionnaires → Additional forms; then every row has a form entry."
         },
         "done": {
           "title": "Done",
-          "body": "Subjects are master data too, with a right of their own because they are personal data. How to create them and assign them to a study is shown by “Create a subject” on the learning path."
+          "body": "Subjects have a page and a right of their own because they are personal data. How they get into a study is shown by “Add subjects” on the learning path."
         }
       }
     },
@@ -2647,7 +2660,7 @@
       "steps": {
         "intro": {
           "title": "What are categories for?",
-          "body": "Categories are labels that put entries in order – e.g. studies into “Pilot” and “Main study”, or stimuli into “Pictures positive” and “Pictures negative”. Every kind of entry has its own list; all of them are in the menu under Category management."
+          "body": "Categories are labels that put entries in order – e.g. studies into “Pilot” and “Main study”, or stimuli into “Pictures positive” and “Pictures negative”. Every kind of entry has its own list; you switch between them at the top right."
         },
         "list": {
           "title": "A list of categories",
@@ -2655,15 +2668,15 @@
         },
         "where": {
           "title": "Where it is chosen",
-          "body": "Above every list it says which entries it sorts, with a link there. The category is chosen in the dialog of the entry, in the field “Category”; in the lists the column “Category” filters by it."
+          "body": "Above every list it says which entries it sorts, with a link there. The category is chosen in the entry itself; you can filter and sort its list by it."
         },
         "registry": {
           "title": "Form categories control additional data",
-          "body": "For forms the category is more than order: in the registry you decide which table (e.g. subjects or sessions) gets forms of which category – and whether one of them is required."
+          "body": "For forms the category is more than order: under “Additional forms” you decide which entries (e.g. subjects or sessions) get forms of which category – and whether one of them is required."
         },
         "special": {
           "title": "Two special cases",
-          "body": "For “Other recording”: whoever uploads an other recording in a session (e.g. a video) has to choose one of these categories – so create fitting ones. And under Administration → Settings the administration can switch on “Categories are required”; then every dialog asks for a category."
+          "body": "For “Other recording”: whoever uploads an other recording in a session (e.g. a video) has to choose one of these categories – so create fitting ones. And with the box “Categories are required” above the list every entry asks for a category."
         },
         "done": {
           "title": "Done",
@@ -2681,7 +2694,7 @@
         },
         "add": {
           "title": "New stimulus",
-          "body": "Upload a file, set the duration. Through the registry stimuli can get forms, e.g. “Valence” and “Arousal” – the evaluation then groups stimuli with the same answer."
+          "body": "Upload a file, set the duration. Several files at once work too. With an additional form stimuli get details such as “Valence” and “Arousal” – the evaluation then groups stimuli with the same answer."
         },
         "playlists": {
           "title": "Playlists",
@@ -2689,25 +2702,25 @@
         },
         "done": {
           "title": "Done",
-          "body": "Which markers are sent is set under “Marker management”; playing happens under “Presentation”."
+          "body": "Which markers are sent is set under Prepare → Markers; playing happens under “Presentation”."
         }
       }
     },
     "triggers": {
       "title": "Markers",
-      "desc": "Markers for the EEG recording: values, groups and pairs",
+      "desc": "Markers for the EEG recording: groups, pairs and values",
       "steps": {
         "definitions": {
-          "title": "Marker values",
+          "title": "What is a marker?",
           "body": "A marker is a mark in the EEG recording: a name and a value, e.g. “Stimulus start” = 1. It records exactly when something began. Labs often call it a “trigger” – that is also its name with the Unicorn (column TRIG)."
         },
         "groups": {
           "title": "Marker groups",
-          "body": "A group bundles the values a presentation uses and preselects their roles: start and end of a stimulus, of a transition and of a pause. The template “Standard markers” (button “From a template …”) brings a ready group."
+          "body": "A group holds all markers a presentation uses and preselects their roles: start and end of a stimulus, of a transition and of a pause. The template “Standard markers” (button “From a template …”) brings a ready group."
         },
         "pairs": {
-          "title": "Marker pairs",
-          "body": "A pair records which end value belongs to which start value – for documentation, e.g. for analysis scripts of your own. The presentation itself follows the roles of the group."
+          "title": "Pairs and single markers",
+          "body": "These lists show all markers outside the groups. A pair records which end value belongs to which start value. You rarely need them – new markers are created right in the group."
         },
         "done": {
           "title": "Done",
@@ -2737,33 +2750,7 @@
         },
         "done": {
           "title": "Done",
-          "body": "The answers read in then belong to the session of the subject and appear in the session history and in the reports."
-        }
-      }
-    },
-    "heartrate": {
-      "title": "Pulse & signals live",
-      "desc": "See the pulse of the smartwatch live and record it into a session",
-      "steps": {
-        "intro": {
-          "title": "Connection",
-          "body": "As soon as the smartwatch sends, it says CONNECTED here instead of WAITING FOR DATA. How to connect the watch is in the short guide “Measuring with Unicorn and a watch”."
-        },
-        "live": {
-          "title": "Current value",
-          "body": "The pulse received last, in beats per minute."
-        },
-        "chart": {
-          "title": "Course",
-          "body": "The latest values as a curve – you see at once whether the watch sends evenly."
-        },
-        "record": {
-          "title": "Recording into a session",
-          "body": "Choose a session and “Start recording”. The values are stamped with the clock of this laptop, the same one as the markers of the presentation – in the report both share one time axis."
-        },
-        "done": {
-          "title": "Done",
-          "body": "The heart rate per stimulus is evaluated in the study evaluation."
+          "body": "The answers read in then belong to the session of the subject and appear under “Sessions” and in the reports."
         }
       }
     },
@@ -2789,7 +2776,7 @@
         },
         "rights": {
           "title": "My rights",
-          "body": "What your role may do. If something is missing, the administration can change it under Administration → Roles."
+          "body": "What your role may do. If something is missing, the administration can change it under Administration → Accounts & roles."
         },
         "done": {
           "title": "Done",
@@ -2806,16 +2793,16 @@
           "body": "Here you show a playlist of images, sounds or videos and send a marker to the EEG at every stimulus – through the engine, optionally also over LSL."
         },
         "setup": {
-          "title": "Settings",
-          "body": "Link the session, choose playlist and marker group, set transitions, black screen, photodiode and pauses."
+          "title": "Three choices",
+          "body": "Choose session, playlist and marker group. Without a session it is a test run."
         },
         "roles": {
-          "title": "Marker roles",
-          "body": "Which marker is sent at start, end, transition and pause. A stimulus can also have its own start code."
+          "title": "Markers",
+          "body": "“Markers” shows which marker is sent at start, end, transition and pause. A stimulus can also have a start code of its own."
         },
         "preflight": {
-          "title": "Pre-flight check",
-          "body": "Before the start the app checks engine, marker connection and media. Red dots show what is still missing."
+          "title": "Pre-check",
+          "body": "This shows what is still missing before the start. A click on a line leads straight there."
         },
         "log": {
           "title": "Log",
@@ -2827,7 +2814,11 @@
         },
         "plan": {
           "title": "What is recorded?",
-          "body": "Here you choose what you measure with: Unicorn Recorder, pulse of the watch, LSL or several at once. Pulse and LSL start and stop with the presentation."
+          "body": "Under “Recording” you choose what you measure with: Unicorn Recorder, pulse of the watch, LSL or several at once. Pulse and LSL start and stop with the presentation."
+        },
+        "participant": {
+          "title": "Participant window and fullscreen",
+          "body": "With two screens, open the participant window: it shows only the stimuli, the controls stay here. With one screen, use “Fullscreen”."
         }
       }
     },
@@ -2875,29 +2866,7 @@
         },
         "done": {
           "title": "Done",
-          "body": "Every import is in the audit log. The order in the menu follows the work: session history, evaluation, import, export."
-        }
-      }
-    },
-    "lsl": {
-      "title": "LSL & smartwatch",
-      "desc": "Recordings with LabRecorder, Unicorn and smartwatch",
-      "steps": {
-        "intro": {
-          "title": "Lab Streaming Layer",
-          "body": "Through LSL the EEG (Unicorn), the markers of the app and the heart rate of the smartwatch go into one XDF file at the same time."
-        },
-        "status": {
-          "title": "State and three steps",
-          "body": "The line at the top shows whether LSL is ready and whether LabRecorder is running. Below follow the three steps: connect the devices, check the signal, record. Network and folder are at the very bottom under “Settings and technical details”."
-        },
-        "smartwatch": {
-          "title": "Smartwatch",
-          "body": "The heart rate of the smartwatch comes via LSL or as a CSV file. Live under “Pulse & signals live”, per stimulus in the study evaluation."
-        },
-        "done": {
-          "title": "Done",
-          "body": "XDF files are assigned to the session; the marker check verifies that all markers arrived."
+          "body": "Every import is in the audit log. The order in the menu follows the work: evaluation, import, export."
         }
       }
     },
@@ -2914,8 +2883,8 @@
           "body": "Roles give rights per area (none, view, edit, delete). “View as role” shows what a role sees."
         },
         "settings": {
-          "title": "Backup",
-          "body": "At the start the app writes a backup automatically (default: daily, the newest 14 are kept). Restore with restore.bat."
+          "title": "Settings",
+          "body": "Password rules, login and what applies to the whole lab. What only concerns one page is set on that page itself."
         },
         "audit": {
           "title": "Audit log",
@@ -2935,7 +2904,15 @@
         },
         "areas": {
           "title": "Show and hide areas",
-          "body": "What your lab does not use – such as EEG, pulse & signals live or the questionnaire for at home – you take out of the menu here. Data and rights stay; the box can be ticked again."
+          "body": "What your lab does not use – such as EEG, the pulse of the watch or the questionnaire for at home – you take out of the menu here. Data and rights stay; the box can be ticked again."
+        },
+        "server": {
+          "title": "Server & computers",
+          "body": "Here you see where the data is: on this computer or on a shared server for several lab computers. To move, the page leads you step by step."
+        },
+        "backups": {
+          "title": "Backups",
+          "body": "At the start the app writes a backup automatically (default: daily, the newest 14 are kept). Here you change that and restore a backup."
         }
       }
     },
@@ -2967,12 +2944,14 @@
       "admin": {
         "title": "For the administration",
         "text": "Create roles and accounts, set rules for passwords, make a backup.",
-        "time": "about 10 minutes"
+        "time": "about {n} minutes",
+        "text_part": "You do everything once yourself that your role allows."
       },
       "path": {
         "title": "Learning path",
         "text": "You do everything once yourself: build a small study, run the first session, report and export, play an EEG presentation and build an analysis of your own.",
-        "time": "about 45 minutes, in stages – can be interrupted at any time"
+        "time": "about {n} minutes, in stages – can be interrupted at any time",
+        "text_part": "You do everything once yourself that your role allows."
       }
     },
     "next_up": "Next up",
@@ -3004,55 +2983,37 @@
       "analyses": "{n} analysis/analyses",
       "addons": "{n} add-on(s)"
     },
-    "build_question": {
-      "title": "Create the first question",
-      "desc": "Hands-on: a question with its answer format",
+    "build_form": {
+      "title": "Create a questionnaire",
+      "desc": "Hands-on: a form with the first question",
       "steps": {
         "intro": {
           "title": "We build a study – from zero",
-          "body": "On the learning path you create everything yourself: questions, a form, an appointment with a page and a component, the study and a subject – and run the first session. Name everything “Learning path …”; then “Clean up the learning path” under Guides → Tours removes it all again later."
-        },
-        "list": {
-          "title": "Questions",
-          "body": "All questions are here. A question has a name and an answer format (text, number, yes/no, scale, choice …) and can be used again in many forms."
-        },
-        "add": {
-          "title": "New question",
-          "body": "Click “New question”. The tour goes on as soon as the dialog is open."
-        },
-        "fill": {
-          "title": "Fill in and save",
-          "body": "Name: “Learning path: tiredness”. Answer format: “Scale” from 1 to 5, left “wide awake”, right “very tired”. Then “Save” – the tour goes on by itself."
-        },
-        "second": {
-          "title": "One more question?",
-          "body": "If you like, create a second one, e.g. “Learning path: sleep (hours)” as a whole number from 0 to 16. Otherwise “Next”."
-        },
-        "done": {
-          "title": "Your first question",
-          "body": "Questions are the smallest parts. In the next tour you put them together into a form."
-        }
-      }
-    },
-    "build_form": {
-      "title": "Build a form",
-      "desc": "Hands-on: questions into a form",
-      "steps": {
-        "intro": {
-          "title": "Forms",
-          "body": "A form puts questions together – for example everything asked before a measurement. Which questions are required is set per form."
+          "body": "On the learning path you create everything yourself: a questionnaire, an appointment, the study and a subject – and run the first session. Name everything “Learning path …”; then “Clean up the learning path” under Guides → Tours removes it all again later."
         },
         "add": {
           "title": "New form",
           "body": "Click “New form”. The tour goes on as soon as the dialog is open."
         },
         "fill": {
-          "title": "Add the questions",
-          "body": "Name: “Learning path: condition”. Choose your learning path questions on the left and move them to the right with →; change the order below the list with “Move up” and “Move down”. Then “Save”."
+          "title": "Fill in the question",
+          "body": "Name: “Learning path: tiredness”, from 1 to 5, left “wide awake”, right “very tired”. Then “Save” – the tour goes on by itself."
         },
         "done": {
           "title": "Form ready",
-          "body": "The form is in the list. To appear in a session it goes onto the page of an appointment next."
+          "body": "This is what the subjects see. Everything is already saved. Next the form goes onto the page of an appointment."
+        },
+        "name": {
+          "title": "Name of the form",
+          "body": "Name: “Learning path: condition”, then “Create and add questions”. The form opens – then the tour goes on."
+        },
+        "question": {
+          "title": "The first question",
+          "body": "Click “New question” and choose “Scale”."
+        },
+        "second": {
+          "title": "One more question?",
+          "body": "If you like, create a second one, e.g. “Learning path: sleep (hours)” as a whole number from 0 to 16. The box “Required” says whether a question has to be answered. Otherwise “Next”."
         }
       }
     },
@@ -3070,7 +3031,7 @@
         },
         "fill": {
           "title": "Name of the appointment",
-          "body": "Name: “Learning path: appointment 1”, then “Save”. Do not choose pages here yet – after saving, “Build appointment” opens."
+          "body": "Name: “Learning path: appointment 1”, then “Create and build”. The appointment opens – then the tour goes on."
         },
         "page": {
           "title": "First page",
@@ -3078,29 +3039,25 @@
         },
         "component": {
           "title": "A component on the page",
-          "body": "Components are the parts of a page: a text, a questionnaire, a picture, a video … Click “New component” at your page."
+          "body": "Components are the parts of a page: a text, a questionnaire, a picture, a video … Click “New component” at your page and choose “Questionnaire”."
         },
         "form": {
           "title": "Add the questionnaire",
-          "body": "Kind “Questionnaire (from a form)”, name “Learning path: questionnaire”, form “Learning path: form of the day” – then “Create and add”."
+          "body": "Choose the form “Learning path: condition” – the component takes over its name. Then “Add”."
         },
         "preview": {
           "title": "Preview",
-          "body": "On the right the page appears as the subject sees it. Trying it out is fine, nothing is saved. A welcome text is made the same way: “New component”, kind “Text”."
-        },
-        "close": {
-          "title": "Close the builder",
-          "body": "Every change is already saved. Close the builder with “Done”."
+          "body": "On the right the page appears as the subject sees it. Trying it out is fine, nothing is saved. A welcome text is made the same way: “New component” → “Text”."
         },
         "done": {
           "title": "Appointment done",
-          "body": "A click on the name opens the builder again. Now only the study is missing that brings everything together."
+          "body": "Every change is already saved. Now only the study is missing that brings everything together."
         }
       }
     },
     "build_study": {
       "title": "Create the study",
-      "desc": "Hands-on: study, group and schedule",
+      "desc": "Hands-on: create a study and add the appointment",
       "steps": {
         "intro": {
           "title": "The study",
@@ -3112,65 +3069,45 @@
         },
         "fill": {
           "title": "Name and period",
-          "body": "Name: “Learning path study”, start today, end in a few weeks. After “Save” the study opens – then the tour goes on."
-        },
-        "appointments": {
-          "title": "Tab “Appointments”",
-          "body": "Open the tab “Appointments” of the study."
-        },
-        "assign": {
-          "title": "Assign the appointment",
-          "body": "Move “Learning path: appointment 1” to the right and click “Save” at the top. Then “Next”."
-        },
-        "groups": {
-          "title": "Tab “Groups”",
-          "body": "Open the tab “Groups”."
+          "body": "Name: “Learning path study”, start today, end in a few weeks. Then the design of the study opens – and the tour goes on."
         },
         "group_add": {
-          "title": "A group",
-          "body": "Click “New group”, name e.g. “Group A”, and save. Groups separate e.g. the experimental and the control condition. Then “Next”."
-        },
-        "phases": {
-          "title": "Tab “Schedule per group”",
-          "body": "Open the tab “Schedule per group”."
-        },
-        "phase_assign": {
-          "title": "Appointment for the group",
-          "body": "Assign “Learning path: appointment 1” to the group and save. This tells the app which appointments a subject of this group has. Then “Next”."
+          "title": "Several groups?",
+          "body": "One group is enough for this exercise. In real studies you add more here, such as an experimental and a control group; each gets a column of its own."
         },
         "done": {
           "title": "The study is ready",
-          "body": "Now a subject is missing. The next tour creates one and assigns it to the group."
+          "body": "Now a subject is missing. The next tour adds one to the study."
+        },
+        "design": {
+          "title": "Add the appointment",
+          "body": "This is the design. At “All subjects” type into the field “Search an appointment” and choose “Learning path: appointment 1”. It is saved at once."
         }
       }
     },
     "build_subjects": {
-      "title": "Create a subject",
-      "desc": "Hands-on: create and assign a subject",
+      "title": "Add subjects",
+      "desc": "Hands-on: create a subject and add it to the study",
       "steps": {
         "intro": {
           "title": "Subjects",
           "body": "Subjects have an identifier (pseudonym). Name and date of birth are optional and only visible with the right “Personal data”."
         },
         "add": {
-          "title": "New subject",
-          "body": "Click “New subject”. The tour goes on as soon as the dialog is open."
+          "title": "Add subjects",
+          "body": "Click “Add subjects”."
         },
         "fill": {
-          "title": "Identifier",
-          "body": "Identifier: “LP-001” – with “LP-” the clean-up of the learning path removes the subject later as well. Then “Save”."
+          "title": "Create a new one",
+          "body": "Switch to “Create new”. First identifier: “LP-001”, how many: 1 – with “LP-” the clean-up of the learning path removes the subject later as well. Then “Add 1 subject”."
         },
         "to_study": {
           "title": "To the study",
-          "body": "Open your “Learning path study” with the pencil button in its row."
+          "body": "Click your “Learning path study”."
         },
         "subjects_tab": {
           "title": "Tab “Subjects”",
           "body": "Open the tab “Subjects”."
-        },
-        "assign": {
-          "title": "Assign to the group",
-          "body": "Assign “LP-001” to the group. Then “Next”."
         },
         "done": {
           "title": "Ready for the first session",
@@ -3210,11 +3147,11 @@
       "steps": {
         "intro": {
           "title": "All sessions at a glance",
-          "body": "Every session is listed here, sorted by study and subject – also your learning path session with LP-001."
+          "body": "Every session is listed here with date and state – also your learning path session with LP-001."
         },
         "open": {
           "title": "Open the report",
-          "body": "In the row of your “Learning path study” with LP-001 click the blue button “Combined report”. The report opens."
+          "body": "In the row of your “Learning path study” click the subject LP-001. The combined report opens."
         },
         "report": {
           "title": "The report",
@@ -3332,7 +3269,7 @@
         },
         "choose": {
           "title": "Choose playlist and markers",
-          "body": "Choose your “Learning path: Playlist” under “Select playlist” and “Standard markers” under “Marker group”. As soon as “Start” turns blue, it goes on. If it stays grey, look on the right below the button: if it says “Engine NOT connected”, close the EEG Framework once and start it again."
+          "body": "At the top, choose your “Learning path: Playlist” under “Playlist” and “Standard markers” under “Marker group”. As soon as “Start” turns blue, it goes on. If it stays grey, the middle shows what is missing. If it says “Engine not connected”, close the EEG Framework once and start it again."
         },
         "start": {
           "title": "Start",
@@ -3344,7 +3281,7 @@
         },
         "log": {
           "title": "The log",
-          "body": "Here is every marker sent, with time and confirmation. A warning triangle would mean: a marker did not arrive. With “TXT” or “CSV” you save the log."
+          "body": "Click “Log”. It lists every marker sent, with time and confirmation. A warning triangle would mean: a marker did not arrive. From there you also save the log as TXT or CSV."
         },
         "done": {
           "title": "Done",
@@ -3437,10 +3374,6 @@
         "login": {
           "title": "Logout and lock",
           "body": "After how many minutes without input the app logs out, and how many failed attempts lock an account for how long."
-        },
-        "backup": {
-          "title": "Automatic backup",
-          "body": "How often the app backs up at the start and how many automatic backups are kept."
         },
         "done": {
           "title": "Do not forget to save",
@@ -3545,7 +3478,59 @@
     "this_page": "Explain this page",
     "all_tours": "Tours",
     "more": "More help",
-    "page_hint": "Every page also explains itself: question mark at the top right → “Explain this page”."
+    "page_hint": "Every page also explains itself: question mark at the top right → “Explain this page”.",
+    "devices": {
+      "title": "Devices & recording",
+      "desc": "Connect watch and EEG, check the signal and record",
+      "steps": {
+        "intro": {
+          "title": "Devices & recording",
+          "body": "Here you connect watch and EEG, see their signals live and record without stimuli. To record with stimuli, use the page “Presentation”."
+        },
+        "connect": {
+          "title": "Connect a device",
+          "body": "Under “Devices” you start the connection to a watch, a chest strap or the Unicorn. If a watch app already sends by itself, its pulse appears without another step."
+        },
+        "live": {
+          "title": "Live signal",
+          "body": "The chosen signal is shown large here. If several arrive, switch with the tiles below."
+        },
+        "record": {
+          "title": "What is recorded",
+          "body": "Under “Recording” you choose: the pulse straight into the session, all devices into one file, or both."
+        },
+        "start": {
+          "title": "One button",
+          "body": "“Start recording” starts everything that is chosen. Next to it you read what is happening and what is still missing."
+        },
+        "files": {
+          "title": "Files",
+          "body": "The recordings of the session are kept here. From here you also import XDF files from the recording folder into the session."
+        },
+        "done": {
+          "title": "Done",
+          "body": "On the right you open each panel on its own or all of them with “Open all”. The app remembers your choice."
+        }
+      }
+    },
+    "subjects": {
+      "title": "Subjects",
+      "desc": "All subjects, their details and notes",
+      "steps": {
+        "list": {
+          "title": "All subjects",
+          "body": "A click on the identifier opens everything about a subject: details, notes and the account for “My data”. A click on a column sorts the list."
+        },
+        "add": {
+          "title": "New subject",
+          "body": "An identifier is enough. Name and date of birth are optional and only visible with the right “Personal data”."
+        },
+        "done": {
+          "title": "Adding them to a study",
+          "body": "This happens in the study itself, in the tab “Subjects” – for many at once too, with a random distribution over the groups."
+        }
+      }
+    }
   },
   "handbook": {
     "title": "Manual",
@@ -3583,14 +3568,13 @@
   },
   "roadmap": {
     "title": "Signpost",
-    "intro": "The way from the idea to the finished study, step by step. The next step is marked.",
+    "intro": "The way from the idea to the finished study. What comes next is at the top.",
     "study": "Study",
     "hide": "Fold signpost",
     "show": "Unfold signpost",
     "loading": "Loading the state of the study …",
     "failed": "The state of the study could not be loaded.",
     "help": "Read in the manual",
-    "open_study": "Open study",
     "state": {
       "done": "Done",
       "next": "Next",
@@ -3606,20 +3590,20 @@
     },
     "design": {
       "title": "Define the procedure",
-      "text": "What happens at an appointment? Components form pages, pages form an appointment. In the study you create groups and give each group its appointments.",
+      "text": "What happens at an appointment? In the study design you form groups and give each group its appointments. A click on an appointment opens its pages.",
       "detail": "Groups: {groups} · Appointments with pages: {phases}",
       "empty": "Appointments still without pages: {n}"
     },
     "subjects": {
       "title": "Assign subjects",
-      "text": "Create subjects (with an identifier like P-001) and assign them to a group in the study.",
+      "text": "In the study under “Subjects”: choose existing ones or create a whole series of new identifiers (e.g. P-001 to P-020).",
       "detail": "Assigned: {assigned}",
       "ungrouped": "Of these still without a group: {n}"
     },
     "devices": {
       "title": "Choose devices",
-      "text": "Only when something is measured (EEG, heart rate): add devices to the device pool of the study and set them up per appointment. “Biosignals & LSL” shows whether a device is connected.",
-      "detail": "Devices in the device pool: {pool}"
+      "text": "Only if you record (EEG, heart rate): add the devices to each appointment in the study design. “Devices & recording” shows whether a device is connected.",
+      "detail": "Devices in the study: {pool}"
     },
     "sessions": {
       "title": "Run the sessions",
@@ -3633,7 +3617,11 @@
       "text": "Look at answers and measurements, compare groups and export everything as CSV files that Excel, SPSS, JASP and R read. Then back up the data.",
       "detail": "Finished sessions: {complete}",
       "none": "Possible from the first finished session."
-    }
+    },
+    "all_steps": "All steps",
+    "title_study": "What comes next",
+    "open_design": "Study design",
+    "open_subjects": "Subjects of the study"
   },
   "help": {
     "this_page": "Help for this page",
@@ -3788,7 +3776,8 @@
     "mail_back_reply": "Reply to this e-mail and attach the answer file.",
     "mail_code": "If the attachment does not work, copy the answer code from the last page into the e-mail. It contains the same answers.",
     "mail_until": "Please reply by {date}.",
-    "mail_thanks": "Thank you for taking part!"
+    "mail_thanks": "Thank you for taking part!",
+    "kind_PRESENTATION": "presentation"
   },
   "component_types": {
     "TEXT_BLOCK": "Text",
@@ -3798,12 +3787,12 @@
     "MEDIA": "Picture, sound or video",
     "DOCUMENT": "Document",
     "GALLERY": "Picture gallery",
-    "ADDON": "Add-on"
+    "ADDON": "Add-on",
+    "PRESENTATION": "Presentation"
   },
   "backups": {
     "title": "Backups",
     "intro": "A backup holds the database and – if chosen – media and XDF files, exactly like backup.bat. A backup is restored at the next start of the app: a database cannot be replaced while the app uses it. The current state is kept.",
-    "auto_settings": "Set up automatic backups",
     "load_failed": "The backups could not be loaded. Please reload the page.",
     "restored": "Restored: {name} on {date} (ordered by {by}).",
     "previous_kept": "The previous state lies next to the database as {file}.",
@@ -4059,7 +4048,7 @@
       },
       "appointments": {
         "title": "Ready experiments",
-        "intro": "A ready experiment brings a whole appointment: welcome, well-being, device setup, task and recording. Afterwards it is here under Appointments – add it to a study (Studies → tab Appointments)."
+        "intro": "A ready experiment brings a whole appointment: welcome, well-being, device setup, task and recording. Afterwards add it to a group in the design of a study."
       }
     },
     "experiment_add": "Add"
@@ -4091,41 +4080,39 @@
   "categories_info": {
     "used": "Used",
     "used_hint": "This many entries carry the category",
-    "event": "Sorts the studies. The category is chosen in the dialog of a study.",
-    "page_group": "Sorts the appointments. The category is chosen in the dialog of an appointment.",
-    "page": "Sorts the pages. The category is chosen in the dialog of a page.",
-    "component": "Sorts the components. The category is chosen in the dialog of a component.",
-    "stimulus": "Sorts the stimuli, e.g. “Pictures positive”. The category is chosen in the dialog of a stimulus.",
-    "playlist": "Sorts the playlists. The category is chosen in the dialog of a playlist.",
-    "trigger_group": "Sorts the marker groups. The category is chosen in the dialog of a marker group.",
-    "metadata_group": "Sorts the forms. The category is chosen in the dialog of a form.",
-    "metadata_group_note": "More than order: in the registry (Questions & forms → Registry) the form category decides which tables – e.g. subjects or sessions – get forms of this kind.",
-    "metadata": "Sorts the questions. The category is chosen in the dialog of a question.",
-    "location": "Sorts the locations. The category is chosen in the dialog of a location.",
-    "device_model": "Sorts the device models. The category is chosen in the dialog of a device model.",
-    "manufacturer": "Sorts the manufacturers. The category is chosen in the dialog of a manufacturer.",
+    "event": "Sorts the studies. The category is chosen in the study itself.",
+    "page_group": "Sorts the appointments. The category is chosen in the appointment itself.",
+    "page": "Sorts the pages. The category is chosen in the page itself.",
+    "component": "Sorts the components. The category is chosen in the component itself.",
+    "stimulus": "Sorts the stimuli, e.g. “Pictures positive”. The category is chosen in the stimulus itself.",
+    "playlist": "Sorts the playlists. The category is chosen in the playlist itself.",
+    "trigger_group": "Sorts the marker groups. The category is chosen in the marker group itself.",
+    "metadata_group": "Sorts the forms. The category is chosen in the form itself.",
+    "metadata_group_note": "More than order: under Questionnaires → Additional forms the form category decides which entries – e.g. subjects or sessions – get forms of this kind.",
+    "metadata": "Sorts the questions. The category is chosen in the question itself.",
+    "location": "Sorts the locations. The category is chosen in the location itself.",
+    "device_model": "Sorts the device models. The category is chosen in the device model itself.",
+    "manufacturer": "Sorts the manufacturers. The category is chosen in the manufacturer itself.",
     "generic_recording": "Kinds of files that are uploaded in a session as “Other recording” (component “Recording upload”), e.g. “Video” or “Protocol”.",
     "generic_recording_note": "An upload has to choose one of these categories – without a fitting category no other recording can be uploaded.",
-    "media_asset": "Sorts the pictures of the media gallery of a study (open a study → tab Media gallery).",
-    "subject_profile_info": "Sorts the additional infos of a subject (Subjects → button “Manage additional infos”).",
+    "media_asset": "Sorts the pictures of the media gallery of a study (open a study → Details & media).",
+    "subject_profile_info": "Sorts the notes of a subject (Subjects → click the identifier → Notes).",
     "kind": "Categories for"
   },
   "masterdata_hints": {
     "locations": "Rooms or labs where you measure. A study picks one of them in its details.",
-    "device_models": "The devices you measure with – with their EEG channels in the order of the device and their default settings. Studies pick their device pool from here.",
+    "device_models": "The devices you measure with – with their EEG channels in the order of the device and their default settings. In a study they are added to an appointment.",
     "manufacturers": "Manufacturers of the device models, e.g. g.tec for the Unicorn. A device model names its manufacturer.",
-    "frequency_bands": "The frequency bands of your lab. Without a further setting this is a reference list: the band power in reports, evaluation and analysis builder then uses delta 1–4, theta 4–8, alpha 8–13, beta 13–30 and gamma 30–45 Hz.",
+    "frequency_bands": "The frequency bands of your lab.",
     "eeg_channels": "Electrode positions, e.g. Fz, Cz, Pz in the 10-20 system. Device models put their channels together from this list.",
-    "component_types": "The kinds of components. They are tied to the program: the identifier decides how a component is shown – please do not change or delete them.",
     "bands_off": "At present the band power uses the five classic bands – not this list.",
     "bands_on": "The band power uses this list:",
     "bands_none": "The band power is set to use this list, but no entry can be used – so the five classic bands count. A band needs a name and a lower edge that is smaller than the upper one (at most 500 Hz).",
-    "bands_left_out": "Not used: {names} (edges swapped, above 500 Hz, name twice or more than 12 bands).",
-    "bands_change": "Change it in the settings"
+    "bands_left_out": "Not used: {names} (edges swapped, above 500 Hz, name twice or more than 12 bands)."
   },
   "builder": {
     "title": "Analysis builder",
-    "intro": "Build an analysis from blocks – like a recipe, from top to bottom: choose data, filter, calculate, summarise, show as a chart. Under every block you see what it does to the data. Saved analyses simply run again after new sessions. Descriptive only – run tests with the CSV file in JASP, R or SPSS.",
+    "intro": "Build an analysis from blocks – like a recipe, from top to bottom: choose data, filter, calculate, summarise, show as a chart. Under every block you see what it does to the data. Saved analyses simply run again after new sessions. The block “Test (check a difference)” does simple tests; for anything beyond that every table is available as a CSV file for JASP, R or SPSS.",
     "new": "New analysis",
     "list_empty": "No analysis yet. Start with “New analysis” – easiest with a template.",
     "study_none": "no study",
@@ -4200,6 +4187,10 @@
       "demo_counts": {
         "title": "Example: frequencies",
         "desc": "Age classes, recoding, chi-squared test, shares as bars, count per class."
+      },
+      "recording": {
+        "title": "Recordings with an add-on",
+        "desc": "An add-on calculates with EEG or heart rate recordings, e.g. the P300 after a marker. Starts with an example recording."
       }
     },
     "not_found": "This analysis does not exist (any more).",
@@ -4279,14 +4270,16 @@
         "heartrate": "Heart rate (smartwatch)",
         "eeg": "EEG band power (Unicorn)",
         "addon": "Read a file with an add-on (e.g. LabChart)",
-        "practice": "Practice data (invented)"
+        "practice": "Practice data (invented)",
+        "recording": "Evaluate recordings with an add-on (EEG, heart rate)"
       },
       "kinds_help": {
         "answers": "One row per session, one column per question.",
         "heartrate": "One row per session and section between two markers (usually a stimulus), with the mean heart rate. The session needs a recording (XDF file) with the heart rate for that.",
         "eeg": "One row per session and section (stimulus), with the power of one frequency band – or with all bands side by side, e.g. for the ratio of alpha to beta. A rough overview: no filter and no removal of artefacts (blinks, movement) – for publications use the analysis script of the export.",
         "addon": "An add-on reads files of another program and turns them into a table – for example the text export of LabChart Lightning from the EMG practical course.",
-        "practice": "Invented numbers to try things out: 20 people in two groups, a questionnaire and a measurement. None of it comes from your studies."
+        "practice": "Invented numbers to try things out: 20 people in two groups, a questionnaire and a measurement. None of it comes from your studies.",
+        "recording": "An add-on calculates with the values of every recording, one after the other – for example the P300, heart rate variability or signal quality. It sees values and markers, but not whose they are. Your recordings stay unchanged."
       },
       "stream_type": "Data stream (type in the recording)",
       "channel": "Channel",
@@ -4546,11 +4539,18 @@
       "test_one_category": "Each of the two features needs at least two different values.",
       "cronbach_too_few": "Too few complete rows: at least 3 rows are needed in which every chosen question is answered (here {n}).",
       "unpack_no_list": "This column holds no list. Meant are columns such as the \"single values\" of an add-on (question type JSON).",
-      "unpack_too_many": "That would give {n} rows – at most {max} are possible. Please filter first (e.g. one group or one appointment)."
+      "unpack_too_many": "That would give {n} rows – at most {max} are possible. Please filter first (e.g. one group or one appointment).",
+      "addon_result_too_large": "The result is too large ({n} rows, at most {max}). Let the add-on summarise instead of returning raw data.",
+      "recording_unreadable": "The recording could not be read: {message}",
+      "no_recordings": "There is no recording in this selection.",
+      "python_missing": "This add-on needs Python. The extra package is still missing on this computer.",
+      "python_files": "Python could not be loaded: {message}",
+      "addon_frame": "The sealed area for add-ons could not be opened. Reload the page.",
+      "addon_stopped": "Cancelled."
     },
     "addons": {
       "title": "Add-ons",
-      "intro": "Add-ons are extra blocks from one single HTML file – written by an AI, for example. An add-on reads files (e.g. text exports of LabChart) or calculates with the table of the block above. It runs sealed off in the browser, without internet, and sees nothing but the data you give it.",
+      "intro": "Add-ons are extra blocks made of a single HTML file – for example written by an AI. An add-on evaluates recordings (EEG, heart rate), reads files (e.g. text exports of LabChart) or calculates with the table of the block above. It runs sealed off in the browser, without internet, and can see nothing but the data you give it.",
       "upload": "Upload an add-on file",
       "copy_template": "Copy AI template",
       "template_copied": "Template copied – paste it into an AI and describe at the top what the add-on should calculate.",
@@ -4560,7 +4560,8 @@
       "file": "File",
       "kinds": {
         "source": "reads files",
-        "step": "block"
+        "step": "block",
+        "recording": "reads recordings"
       },
       "which": "Which add-on reads the files?",
       "none_source": "There is no add-on yet that reads files.",
@@ -4581,12 +4582,18 @@
     },
     "addon_check": {
       "manifest_missing": "The description block is missing: <script type=\"application/json\" id=\"eeg-analysis\"> … </script> in the <head>.",
-      "kind_invalid": "“kind” must be “source” (reads files) or “step” (block), not “{kind}”.",
+      "kind_invalid": "“kind” must be “recording” (evaluates recordings), “source” (reads files) or “step” (block), not “{kind}”.",
       "no_analysis_call": "The file never calls eeg.analysis(…) – so it would never answer.",
       "network_used": "The file tries to reach the internet – that is blocked in the protected frame and will not work.",
       "storage_used": "The file wants to store something in the browser – that is blocked in the protected frame.",
       "dialog_used": "The file uses alert/confirm/prompt – that is blocked in the protected frame.",
-      "endless_loop": "The file contains an endless loop (while(true)) – if it never ends, the page freezes."
+      "endless_loop": "The file contains an endless loop (while(true)) – if it never ends, the app stops the add-on.",
+      "library_unknown": "The library “{name}” is not available here. Possible are: {known}.",
+      "library_needs_python": "Libraries (“libraries”) only work in add-ons written in Python.",
+      "import_unknown": "The add-on uses “{name}”. It is not part of the Python package and will probably not work.",
+      "no_python_function": "The Python part lacks the function “def analyse(…)” – so the add-on would never answer.",
+      "setting_needs_recording": "The setting “{key}” ({type}) only works in add-ons that evaluate recordings (“kind”: “recording”).",
+      "page_in_recording": "The add-on wants to show something on a page (document). There is no page while recordings are evaluated – it will probably not work."
     },
     "assistant": {
       "open": "Create an add-on with AI",
@@ -4608,6 +4615,10 @@
         "source": {
           "title": "Read files",
           "desc": "It reads files of another program or device and turns them into a table."
+        },
+        "recording": {
+          "title": "Evaluate recordings",
+          "desc": "It calculates with the values of your EEG or heart rate recordings – one recording after the other."
         }
       },
       "wish_label": "Describe what the add-on should do",
@@ -4661,7 +4672,44 @@
       "trial_tip": "Give the problem back to the AI and paste the new answer in step 3. If the add-on needs other columns than the example table has, you can save it anyway.",
       "back": "Back",
       "next": "Next",
-      "save": "Save the add-on"
+      "save": "Save the add-on",
+      "recording": {
+        "label": "What is it about? The description fills in by itself, you can change it.",
+        "heart": {
+          "title": "Heart rate and HRV",
+          "wish": "Calculate the mean heart rate, the spread and the RMSSD (heart rate variability) for every section between two markers. Leave out beats whose distance differs by more than 20 % from the previous one. If the device sent no beat intervals, the RMSSD stays empty.",
+          "expected": "Heart rate in the “Task”"
+        },
+        "bands": {
+          "title": "Frequency bands",
+          "wish": "Calculate the absolute power in the theta, alpha and beta bands for every channel over the whole recording (Welch, windows of 2 seconds, µV²).",
+          "expected": "Alpha power at Oz"
+        },
+        "response": {
+          "title": "Response to markers (P300)",
+          "wish": "I choose one marker and a second one to compare. Average the EEG of every channel from 200 ms before to 800 ms after the marker (baseline: the 200 ms before it). Find the highest peak between 250 and 500 ms and return its time and height. Draw the averaged curve of Pz for both markers.",
+          "expected": "highest peak at Pz after “Target”"
+        },
+        "quality": {
+          "title": "Signal quality",
+          "wish": "Check the quality of every channel: strength of the mains hum at 50 Hz (amplitude in µV) and spread of the signal. Rate every channel as “good” or “suspicious”. The limits should be adjustable.",
+          "expected": "mains hum at C4"
+        },
+        "free": {
+          "title": "Something else",
+          "expected": "Result"
+        }
+      },
+      "python": {
+        "title": "Have it written with Python libraries.",
+        "desc": "Good for filters, statistics and ready-made EEG tools (MNE, SciPy, NeuroKit2). Needs an extra package once. Without the tick the add-on runs on every computer right away."
+      },
+      "try_recording": {
+        "eeg": "The app tries the add-on on an invented EEG recording: 2 minutes, 8 channels, markers “Target” and “Standard”. It contains a P300 at 300 ms at Pz, alpha waves at Oz and mains hum at C4.",
+        "pulse": "The app tries the add-on on an invented heart rate recording: 2 minutes “Rest” with 65 and 2 minutes “Task” with 90 beats per minute."
+      },
+      "compare_ok": "Calculated correctly: {what} about {expected}, the add-on says {found}.",
+      "compare_off": "Please check: {what} should be about {expected}, the add-on says {found}. Give this sentence back to the AI."
     },
     "join": {
       "kind": "Second table",
@@ -4697,7 +4745,8 @@
       "test_zero_differences": "{n} pair(s) have a difference of 0 and do not count.",
       "chi2_expected": "In at least one field only {value} cases would be expected (below 5). The chi-squared test is inexact then – merge categories, or use Fisher's exact test in JASP or R.",
       "anova_which": "Which groups differ only a post-hoc test with a correction shows (JASP, R, SPSS). Several single two-group tests without a correction raise the risk of a chance hit.",
-      "unpack_skipped": "In {n} row(s) there was no list – they are missing in the table."
+      "unpack_skipped": "In {n} row(s) there was no list – they are missing in the table.",
+      "addon_pictures_dropped": "{n} picture(s) of the add-on could not be kept (too many, too large or not a picture)."
     },
     "test": {
       "kind": "What is compared?",
@@ -4903,6 +4952,66 @@
         "title": "Examples: every function once",
         "hint": "With the invented example study (30 people, three groups). Together the five examples show every block, every calculation, every chart and every test."
       }
+    },
+    "recording": {
+      "which": "Which add-on evaluates the recordings?",
+      "sample": "Example recording (invented)",
+      "none": "There is no add-on for recordings yet. Add a ready-made one:",
+      "searching": "Looking for recordings …",
+      "found": "One recording found | {n} recordings found",
+      "not_found": {
+        "eeg": "There is no EEG recording (XDF file) in this selection. You can try things out with the example recording.",
+        "pulse": "There is no heart rate recording in this selection. You can try things out with the example recording.",
+        "any": "There is no recording in this selection. You can try things out with the example recording."
+      },
+      "truncated": "Only the first {n} recordings are evaluated. Choose a group or an appointment.",
+      "run": "Evaluate",
+      "run_again": "Evaluate again",
+      "stop": "Cancel",
+      "progress_label": "Progress",
+      "progress": "{n} of {total}: {name}",
+      "changed": "The selection has changed – evaluate again so that it applies.",
+      "hint": "Choose add-on and study above and click “Evaluate”. The result is saved with the analysis.",
+      "done": "One recording evaluated on {date} | {n} recordings evaluated on {date}",
+      "failed": "One recording could not be evaluated | {n} recordings could not be evaluated",
+      "table": "Which table to continue with?",
+      "main_table": "Table {n}",
+      "report_version": "Version and libraries",
+      "report_count": "Evaluated recordings",
+      "version": "version {n}"
+    },
+    "pictures": {
+      "previous": "Previous picture",
+      "next": "Next picture",
+      "choose": "Choose a picture",
+      "number": "Picture {n}",
+      "save": "Save picture"
+    },
+    "python": {
+      "summary": "Python for add-ons (MNE, SciPy, NeuroKit2 …) – optional",
+      "title": "Python for add-ons",
+      "installed": "Python for add-ons is ready",
+      "intro": "Some add-ons calculate with Python and well-known research libraries. For that this computer needs an extra package once ({size}). After that everything runs without internet, and your data stays on the computer. Everything in it is free and open source.",
+      "download": "Get it from the internet ({size})",
+      "from_file": "From a file (USB stick)",
+      "export": "Save the package for other computers",
+      "remove": "Remove",
+      "downloading": "{done} of {total} loaded …",
+      "checking": "Please wait …",
+      "no_right": "The package is added by someone who may change the settings.",
+      "files": "Preparing Python …",
+      "loading_files": "Preparing Python ({done} of {total} MB) …",
+      "start": "Python is starting …",
+      "libraries": "Loading the libraries …",
+      "problems": {
+        "no_connection": "The download did not work. Check the internet connection and try again – what is already there stays. Without internet use a file from a USB stick.",
+        "disk_full": "There is not enough space on the disk.",
+        "checksum": "One file arrived damaged. Please try again.",
+        "not_a_pack": "This is not a package file. It is called “EEG-Framework-Python-Paket-….zip” and comes from a computer that already has the package.",
+        "other_version": "This package file belongs to another version of the EEG Framework.",
+        "busy": "The package is being loaded right now. Please wait a moment.",
+        "other": "That did not work. Please try again."
+      }
     }
   },
   "test_centre": {
@@ -5024,7 +5133,7 @@
         "labrecorder": {
           "title": "LabRecorder",
           "ok": "Found: {path}",
-          "note": "Not in the program folder. If it is installed elsewhere, its place is set under Biosignals & LSL → Settings.",
+          "note": "Not in the program folder. If it is installed elsewhere, its place is set under Devices & recording → Technical.",
           "skipped": "Skipped: the area \"EEG & biosignals\" is hidden."
         }
       }
@@ -5076,6 +5185,10 @@
       "server_laptop": {
         "text": "Several lab computers with shared data: prepare a server laptop, move and connect further computers.",
         "for": "everybody who looks after more than one measuring station"
+      },
+      "aufnahmen_auswerten": {
+        "text": "Calculate with the measured values themselves: use a ready-made add-on for EEG or heart rate or have an AI write your own, also with MNE.",
+        "for": "everybody who wants more from recordings than mean values"
       }
     },
     "lab": {
@@ -5160,11 +5273,11 @@
     "demo_confirm_reset_title": "Create the demo study again?",
     "demo_confirm_reset": "Removes “{name}” with everything that was changed in it and creates it fresh.",
     "demo_confirm_delete_title": "Remove the demo study?",
-    "demo_confirm_delete": "Removes “{name}” with its subjects, sessions and files. Shared master data (device models, channels, categories) stay."
+    "demo_confirm_delete": "Removes “{name}” with its subjects, sessions and files. Shared entries (device models, channels, categories) stay."
   },
   "modules": {
     "title": "Show and hide areas",
-    "hint": "What your lab does not use can be hidden – for example everything around EEG and biosignals if you only run questionnaire studies. Hidden areas are left out of the menu, the shortcuts, the start page, the search, the tours and the news.",
+    "hint": "What your lab does not use can be hidden – for example everything around EEG and biosignals if you only run questionnaire studies. Hidden areas are left out of the menu, the start page, the search and the tours.",
     "after": "Applies to all accounts after saving. The data stays, the rights of the roles do not change, and a link to a hidden page keeps working. Switching on brings everything back.",
     "hidden_banner": "This area is hidden in your lab. The page works but is not in the menu.",
     "hidden_banner_link": "Set up areas",
@@ -5179,11 +5292,11 @@
       },
       "biosignals": {
         "title": "EEG & biosignals",
-        "text": "Biosignals & LSL, LabRecorder, Unicorn and devices, manufacturers, channels, frequency bands and biosignal types."
+        "text": "LabRecorder, Unicorn and devices, manufacturers, channels, frequency bands and biosignal types."
       },
       "heartrate": {
-        "title": "Pulse & signals live",
-        "text": "Watching the pulse of a smartwatch during the session."
+        "title": "Pulse of the watch",
+        "text": "See the pulse of a watch or chest strap and record it into the session."
       },
       "take_home": {
         "title": "Take-home questionnaire",
@@ -5198,14 +5311,11 @@
         "text": "Reading answers and forms from files."
       }
     },
-    "choose": "Ticked = offered. Without a tick the area leaves the menu, the quick start, the home page, the search, the tours and the news.",
+    "choose": "Ticked means: the area is offered.",
     "state_shown": "offered",
     "state_hidden": "hidden",
-    "undo": "Reset",
     "always": "Always there: studies, subjects, forms, sessions, evaluation and administration.",
-    "no_right": "Only roles with “Show and hide areas: Edit” may change this.",
-    "settings_text": "What your lab does not use is hidden on a page of its own. Hidden at the moment: {n}.",
-    "open": "Show and hide areas"
+    "no_right": "Only roles with “Show and hide areas: Edit” may change this."
   },
   "preview": {
     "action": "Preview",
@@ -5218,12 +5328,11 @@
     "addon": "Add-on – runs at this place in the session.",
     "addon_try": "Try it",
     "device_setup": "Here the team assigns the device in the session.",
-    "recording_upload": "Here the team uploads the recording in the session."
+    "recording_upload": "Here the team uploads the recording in the session.",
+    "presentation": "Here the team opens the presentation during the session."
   },
   "flow": {
-    "action": "Build appointment",
-    "title": "Build appointment: {name}",
-    "hint": "From top to bottom: the pages of the appointment in their order, inside them the components. On the right you see the chosen page as it appears in the session. Every change is saved at once.",
+    "action": "Build",
     "empty": "This appointment has no pages yet. Create the first one below.",
     "shared": "also in {n} other appointments",
     "shared_hint": "This page also belongs to other appointments – changes to its components apply there as well.",
@@ -5232,24 +5341,22 @@
     "remove_page": "Take the page out of the appointment",
     "remove_component": "Take the component off the page",
     "edit_component": "Edit component",
-    "add_component": "+ Insert an existing component …",
+    "add_component": "Search an existing component …",
     "new_component": "New component",
-    "new_component_for": "New component on “{name}”",
-    "add_page": "+ Insert an existing page …",
+    "add_page": "Or insert an existing page …",
     "new_page": "New page",
     "new_page_name": "Name of the new page",
     "preview_of": "Preview: {name}",
     "preview_empty": "Choose a page on the left.",
-    "done": "Done",
-    "kind": "Kind of component",
-    "kind_text": "Text",
-    "kind_form": "Questionnaire (from a form)",
-    "text": "Text",
-    "text_hint": "An empty line starts a new paragraph. Headings and bold type can be set later with “Edit component”.",
-    "form": "Form",
-    "other_kinds": "Media, documents, device setup, upload and add-ons are created under “Components” and inserted here.",
-    "create": "Create and insert",
-    "shared_one": "also in one other appointment"
+    "shared_one": "also in one other appointment",
+    "edit_questions": "Edit questions",
+    "state_saving": "Saving …",
+    "state_saved": "Everything saved",
+    "description_placeholder": "Description (optional)",
+    "not_found": "This entry no longer exists.",
+    "create_and_build": "Create and build",
+    "action_page": "Build page",
+    "add_questions": "Add questions"
   },
   "shortcuts": {
     "search": "Open or close the quick search",
@@ -5277,16 +5384,6 @@
     "OTHER": "Other"
   },
   "standard_descriptions": {
-    "component_types": {
-      "TEXT_BLOCK": "A formatted text: a welcome, an instruction, a debriefing.",
-      "METADATA_FORM": "A form the subject or the team fills in; the answers are saved with the session.",
-      "RECORDING_UPLOAD": "A slot of the session for the file of a measurement (EEG, heart rate or another recording).",
-      "DEVICE_SETUP": "Set up the planned devices of the appointment (channel quality, settings) without an upload.",
-      "MEDIA": "Shows an image or plays audio or video from the media gallery.",
-      "DOCUMENT": "Shows a document from the media gallery (e.g. a PDF with participant information); optionally the reader confirms having read it.",
-      "GALLERY": "Shows several images from the media gallery as a grid or a slideshow.",
-      "ADDON": "Own component written as one HTML file (e.g. by an AI from the template in the app); runs sealed off in the session, stores its results like questionnaire answers and may send markers."
-    },
     "modalities": {
       "EEG": "Electroencephalography (usually recorded as a file by the EEG software).",
       "HR": "Beats per minute, e.g. from a smartwatch or chest strap.",
@@ -5307,91 +5404,121 @@
   "records": {
     "study": {
       "new": "New study",
-      "edit": "Edit study"
+      "edit": "Edit study",
+      "name": "Study"
     },
     "appointment": {
       "new": "New appointment",
-      "edit": "Edit appointment"
+      "edit": "Edit appointment",
+      "name": "Appointment"
     },
     "page": {
       "new": "New page",
-      "edit": "Edit page"
+      "edit": "Edit page",
+      "name": "Page"
     },
     "component": {
       "new": "New component",
-      "edit": "Edit component"
+      "edit": "Edit component",
+      "name": "Component"
     },
     "playlist": {
       "new": "New playlist",
-      "edit": "Edit playlist"
+      "edit": "Edit playlist",
+      "name": "Playlist"
     },
     "stimulus": {
       "new": "New stimulus",
-      "edit": "Edit stimulus"
+      "edit": "Edit stimulus",
+      "name": "Stimulus"
     },
     "marker_group": {
       "new": "New marker group",
-      "edit": "Edit marker group"
+      "edit": "Edit marker group",
+      "name": "Marker group"
     },
     "marker_pair": {
       "new": "New marker pair",
-      "edit": "Edit marker pair"
+      "edit": "Edit marker pair",
+      "name": "Marker pair"
     },
     "marker_definition": {
-      "new": "New marker definition",
-      "edit": "Edit marker definition"
+      "new": "New marker",
+      "edit": "Edit marker",
+      "name": "Marker"
     },
     "form": {
       "new": "New form",
-      "edit": "Edit form"
+      "edit": "Edit form",
+      "name": "Form"
     },
     "question": {
       "new": "New question",
-      "edit": "Edit question"
+      "edit": "Edit question",
+      "name": "Question"
     },
     "subject": {
       "new": "New subject",
-      "edit": "Edit subject"
+      "edit": "Edit subject",
+      "name": "Subject"
     },
     "location": {
       "new": "New location",
-      "edit": "Edit location"
+      "edit": "Edit location",
+      "name": "Location"
     },
     "device_model": {
       "new": "New device model",
-      "edit": "Edit device model"
+      "edit": "Edit device model",
+      "name": "Device model"
     },
     "manufacturer": {
       "new": "New manufacturer",
-      "edit": "Edit manufacturer"
+      "edit": "Edit manufacturer",
+      "name": "Manufacturer"
     },
     "frequency_band": {
       "new": "New frequency band",
-      "edit": "Edit frequency band"
+      "edit": "Edit frequency band",
+      "name": "Frequency band"
     },
     "eeg_channel": {
       "new": "New EEG channel",
-      "edit": "Edit EEG channel"
+      "edit": "Edit EEG channel",
+      "name": "EEG channel"
     },
     "modality": {
       "new": "New biosignal type",
-      "edit": "Edit biosignal type"
-    },
-    "component_type": {
-      "new": "New component type",
-      "edit": "Edit component type"
+      "edit": "Edit biosignal type",
+      "name": "Biosignal type"
     },
     "category": {
       "new": "New category",
-      "edit": "Edit category"
+      "edit": "Edit category",
+      "name": "Category"
     },
     "user": {
       "new": "New account",
-      "edit": "Edit account"
+      "edit": "Edit account",
+      "name": "Account"
+    },
+    "group": {
+      "name": "Group"
+    },
+    "role": {
+      "name": "Role"
+    },
+    "guide": {
+      "name": "Guide"
+    },
+    "analysis": {
+      "name": "Analysis"
+    },
+    "addon": {
+      "name": "Add-on"
     }
   },
   "plan": {
-    "title": "What is recorded?",
     "needs_engine": "Can be set as soon as the engine is connected.",
     "also_log": "Every marker is also in the log of the session.",
     "only_log": "Nothing selected: the markers are then only in the log of the session.",
@@ -5425,12 +5552,12 @@
       "check_session": "Choose a session for the pulse",
       "check_live": "The watch is sending",
       "check_waiting": "No signal from the watch yet",
-      "presentation_not_started": "Presentation not started: the pulse recording did not start (see “What is recorded?”)."
+      "presentation_not_started": "Presentation not started: the pulse recording did not start (see “Recording”)."
     },
     "lsl": {
       "title": "All devices into one file (LSL)",
       "desc": "LabRecorder writes EEG, watch and markers into one XDF file with a common time.",
-      "set_up": "Set up devices: Biosignals & LSL"
+      "set_up": "Connect devices: Devices & recording"
     }
   },
   "server": {
@@ -5579,8 +5706,6 @@
     "ended_hint": "Please ask the study team for a new invitation.",
     "finished_text": "Your answers are saved.",
     "finish": "Done",
-    "launch_label": "Subject fills in on their own phone",
-    "launch_hint": "You get a QR code. It opens only this questionnaire, no account is needed.",
     "launch_button": "Create invitation",
     "dialog_title": "Invitation for the subject",
     "dialog_hint": "Scan with the phone, or open the address and enter the code:",
@@ -5610,5 +5735,298 @@
     "place": "Your role may only sign in from the lab.",
     "external_id": "Identifier of the university sign-in",
     "external_id_hint": "As the university passes it on, for example abc123{'@'}university.edu. Empty: the user name counts."
+  },
+  "my_studies": {
+    "title": "My studies",
+    "title_all": "Studies",
+    "all": "All studies",
+    "sessions": "{complete} of {expected} sessions complete",
+    "no_sessions": "No sessions planned yet",
+    "more": "Show {n} more",
+    "less": "Show fewer"
+  },
+  "enrolment": {
+    "team_title": "Self-registration",
+    "team_intro": "Subjects register with their own phone and give their consent. You accept each person here; only then are they created as a subject.",
+    "new_link": "Create link",
+    "hide": "Hide",
+    "group": "Group",
+    "group_later": "The team decides when accepting",
+    "group_choose": "Please choose a group",
+    "group_none": "No group yet",
+    "group_for_all": "Group for the accepted people",
+    "group_fixed": "Group: {name}",
+    "fields": "Ask for these details",
+    "fields_hint": "Only ask for what the study needs. Without details you tell people apart by their number.",
+    "consent_text": "Text of the consent",
+    "consent_text_hint": "Copy the text from your ethics application. It cannot be changed afterwards; for a new text create a new link.",
+    "scan": "Scan with the phone or open the address:",
+    "end": "End link",
+    "end_confirm": "Nobody can register through this link afterwards. People already waiting can still be accepted.",
+    "waiting": "Waiting: {n}",
+    "nobody": "Nobody is waiting right now. The list updates itself.",
+    "names_hidden": "You do not see names: your role lacks the right for it.",
+    "next_identifier": "Next identifier",
+    "number": "No.",
+    "person": "Person",
+    "since": "Consent given",
+    "accept": "Accept",
+    "accept_all": "Accept all",
+    "decline": "Decline",
+    "decline_confirm": "Registration no. {n} is deleted with all details.",
+    "accepted_list": "Accepted: {n}",
+    "show_consent": "Show text",
+    "sheet_title": "Register for the study",
+    "sheet_step_form": "Read the text, give your consent and wait until the study team accepts you.",
+    "waiting_badge": "{n} waiting to be accepted | {n} waiting to be accepted",
+    "title_form": "Register for the study",
+    "title_waiting": "Please wait",
+    "title_accepted": "You are in",
+    "title_gone": "No longer registered",
+    "agree": "I have read the text and give my consent.",
+    "not_said": "Prefer not to say",
+    "send": "Send registration",
+    "your_number": "Your number",
+    "wait_hint": "The study team will accept you in a moment. Leave this page open, it continues by itself.",
+    "offline": "The computer of the study team does not answer right now. This page keeps trying.",
+    "accepted_no_form": "The study team has accepted you and will tell you what happens next. There is nothing more to do on this device.",
+    "your_identifier": "Your identifier:",
+    "identifier_hint": "Write it down. With it the study team finds your data if you want information later or want it deleted.",
+    "gone": "This registration no longer exists. Please talk to the study team.",
+    "other_person": "Register another person on this device",
+    "ready_hint": "Your answers are saved after every page. After a break scan the QR code again; then it continues on this device."
+  },
+  "desk": {
+    "windows": "Show and hide panels",
+    "open_all": "Open all",
+    "close_all": "Close all",
+    "close": "Close {name}",
+    "record": "Recording",
+    "signals": "Signals",
+    "markers": "Markers",
+    "options": "Options",
+    "schedule": "Schedule",
+    "log": "Log",
+    "devices": "Devices",
+    "quality": "Quality",
+    "files": "Files",
+    "settings": "Technical",
+    "strip": "Stimuli of the playlist"
+  },
+  "signals": {
+    "pulse": "Pulse",
+    "beats": "beats per minute",
+    "silent": "no signal",
+    "mean": "Mean",
+    "low": "lowest",
+    "high": "highest",
+    "chart_label": "{name} up to now, between {low} and {high}",
+    "just_now": "now",
+    "live": "Live signal",
+    "none_yet": "No signal yet. Connect a device here:",
+    "empty_title": "No signal yet",
+    "empty_text": "Start the measurement on the watch or connect a device. The signal then appears here.",
+    "connect_device": "Connect a device",
+    "device": "Device",
+    "channels": "{n} channel | {n} channels",
+    "connect": "connect",
+    "connected": "connected",
+    "no_session": "-- No session --",
+    "choose_session": "Choose a session",
+    "none_recorded": "This session has no recording yet.",
+    "pulse_into_session": "Pulse into the session",
+    "pulse_into_session_text": "Appears in the report at once, on one time axis with the markers.",
+    "more": "Device, source and notes",
+    "with_stimuli": "To record with stimuli and markers, go to:",
+    "start": "Start recording",
+    "stop": "Stop recording",
+    "file_not_started": "The file recording did not start. See the notes on LabRecorder.",
+    "say_nothing": "Choose what to record on the right under “Recording”.",
+    "say_session": "Choose a session above. The pulse goes there.",
+    "say_pulse": "Pulse into the session of {subject}.",
+    "say_file": "EEG, watch and markers into one file.",
+    "state_running": "Recording",
+    "state_ready": "All set",
+    "state_waiting": "Waiting for the signal",
+    "state_error": "There was a problem",
+    "state_check_recorder": "LabRecorder not ready yet",
+    "do_flat": "no signal",
+    "do_noisy": "press the electrode on",
+    "do_line": "mains hum 50 Hz",
+    "quality_hint": "A rough estimate over the last two seconds, not an impedance measurement.",
+    "ago_minutes": "{n} minute ago | {n} minutes ago",
+    "ago_seconds": "{n} seconds ago"
+  },
+  "date_input": {
+    "date": "YYYY-MM-DD",
+    "time": "HH:MM",
+    "datetime": "YYYY-MM-DD HH:MM",
+    "pick": "Choose in the calendar",
+    "unreadable": "Please enter it as {form}.",
+    "too_early": "{day} at the earliest.",
+    "too_late": "{day} at the latest."
+  },
+  "unsaved": {
+    "title": "Not saved",
+    "text": "There are changes on this page that have not been saved yet.",
+    "runner": "There are answers on this page that have not been saved yet. “Continue” saves them.",
+    "bar": "Not saved"
+  },
+  "list": {
+    "search": "Search …",
+    "clear_search": "Reset search",
+    "all_of": "{name}: all",
+    "found": "{found} of {total}",
+    "total": "no entries | {n} entry | {n} entries",
+    "nothing_found": "Nothing matches your search.",
+    "empty_add": "No entries yet. Create the first one with “{button}” at the top right.",
+    "more": "Show {n} more",
+    "sort_by": "Sort by “{column}”",
+    "more_actions": "More actions",
+    "open": "Open “{name}”"
+  },
+  "subject_dialog": {
+    "details": "Details",
+    "notes": "Notes",
+    "account": "Account",
+    "tabs": "Parts of the subject",
+    "sessions": "Sessions of this person"
+  },
+  "subject_notes": {
+    "add": "Save note"
+  },
+  "media_picker": {
+    "upload": "Upload a file …",
+    "upload_many": "Upload images …",
+    "wrong_type": "This kind of file does not fit here.",
+    "types": {
+      "IMAGE": "image",
+      "AUDIO": "sound",
+      "VIDEO": "video",
+      "DOCUMENT": "document"
+    }
+  },
+  "stimulus_bulk": {
+    "open": "Add several",
+    "title": "Several stimuli at once",
+    "intro": "Choose all pictures, sounds or videos together. Name and kind come from the file; you add the rest in the list.",
+    "pick": "Choose files …",
+    "more_files": "More files …",
+    "drop": "or drop them here",
+    "skipped": "Neither picture nor sound nor video: {names}",
+    "common": "Applies to all",
+    "duration": "Show pictures (seconds)",
+    "seconds": "Seconds",
+    "remove": "Do not add",
+    "playlist": "Put them into a playlist right away?",
+    "playlist_none": "No, only create the stimuli",
+    "playlist_new": "Into a new playlist",
+    "playlist_append": "To the end of “{name}”",
+    "playlist_name": "Name of the new playlist",
+    "needs_playlist_name": "Give the new playlist a name.",
+    "needs_seconds": "Sounds and videos need a duration.",
+    "save": "Create {n} stimuli | Create {n} stimulus | Create {n} stimuli",
+    "saving": "{n} of {total} …",
+    "saved": "{n} stimuli created | {n} stimulus created | {n} stimuli created",
+    "partly": "{n} files could not be saved. | One file could not be saved. Fix the problem and save again. | {n} files could not be saved. Fix the problems and save again.",
+    "playlist_failed": "The stimuli were created, the playlist was not."
+  },
+  "form_builder": {
+    "create": "Create and add questions",
+    "used_elsewhere": "This question is also in {n} other form. The change applies there too. | This question is also in {n} other form. The change applies there too. | This question is also in {n} other forms. The change applies there too.",
+    "used_in": "This form belongs to several appointments: {names}. Changes apply everywhere no session exists yet.",
+    "empty": "This form has no questions yet. Add the first one below.",
+    "shared": "also in another form | also in another form | also in {n} other forms",
+    "shared_hint": "This question also belongs to other forms – changes apply there too.",
+    "required": "Required",
+    "copy": "Copy as a new question",
+    "remove": "Take the question out of the form",
+    "add": "Search an existing question …",
+    "preview": "This is how it looks during the session"
+  },
+  "marker_dialog": {
+    "kind": "What do you want to mark?",
+    "single": "A point in time",
+    "single_hint": "one marker, e.g. “button pressed”",
+    "pair": "A section with start and end",
+    "pair_hint": "two markers that belong together as a pair, e.g. “rest”",
+    "existing": "A pair of existing markers",
+    "existing_hint": "connects two markers that already exist",
+    "single_example": "e.g. button pressed",
+    "pair_example": "e.g. rest",
+    "start_code": "Value at the start",
+    "end_code": "Value at the end",
+    "start_name": "{name} start",
+    "end_name": "{name} end",
+    "creates": "Creates “{start}”, “{end}” and the pair.",
+    "same_code": "Start and end need different values."
+  },
+  "study": {
+    "design_hint": "Each column is a group, with its appointments from top to bottom.",
+    "first_group": "All subjects",
+    "delete_group": "Delete group",
+    "subjects": "no subjects | {n} subject | {n} subjects",
+    "channels": "no channels | {n} channel | {n} channels",
+    "device": "Device",
+    "device_open": "View channels and settings",
+    "device_remove": "Take off the appointment",
+    "all_channels": "All channels",
+    "no_appointments": "No appointment yet.",
+    "add_appointment": "Search an appointment or type a new name …",
+    "add_existing": "Search and add an appointment …",
+    "remove_step": "Take out of the group",
+    "take_out": "Take out of the study",
+    "unused_title": "In the study, but in no group",
+    "unused_hint": "Nobody gets these appointments.",
+    "pool_title": "Devices of the study",
+    "pool_hint": "These devices can be chosen during the sessions. A device on an appointment is added automatically.",
+    "pool_add": "Add a device to the study",
+    "pool_remove": "Take out of the study",
+    "pool_question": "Take “{name}” out of the study? It also disappears from the appointments it is planned for.",
+    "tabs": {
+      "overview": "Overview",
+      "design": "Design",
+      "subjects": "Subjects",
+      "team": "Team",
+      "details": "Details & media"
+    },
+    "period": "Period",
+    "from": "from {day}",
+    "until": "until {day}",
+    "design_saved": "Everything is saved right away."
+  },
+  "add_subjects": {
+    "title": "Add subjects",
+    "existing": "Choose existing",
+    "new": "Create new",
+    "all": "Select all {n} | Select this one | Select all {n}",
+    "all_in": "All subjects are already in the study. Add more under “Create new”.",
+    "none_yet": "There are no subjects yet. Create the first ones under “Create new”.",
+    "first": "First identifier",
+    "count": "How many",
+    "series": "Creates: {first} to {last}",
+    "series_one": "Creates: {first}",
+    "needs_number": "For several subjects the identifier must end with a number, e.g. S-041.",
+    "taken": "These identifiers already exist: {names}. Start with another one.",
+    "group": "Into which group?",
+    "fixed": "All into",
+    "random": "Distribute randomly and evenly across {n} groups",
+    "later": "Not into a group yet",
+    "save": "Add | Add {n} subject | Add {n} subjects",
+    "saved": "{n} subjects added | {n} subject added | {n} subjects added",
+    "partly": "{n} subjects were already added. | {n} subject was already added. | {n} subjects were already added.",
+    "too_many": "At most {max} at a time – add the others afterwards."
+  },
+  "study_subjects": {
+    "picked": "{n} selected | {n} selected | {n} selected",
+    "set_group": "Move to group …",
+    "unpick": "Clear selection",
+    "pick": "Select",
+    "pick_all": "Select all",
+    "progress": "{done} of {expected} done",
+    "several_groups": "Into several groups …",
+    "groups_of": "Groups of {name}",
+    "several_hint": "A person can be in several groups and then gets the appointments of all of them.",
+    "remove_question": "Take {n} subjects out of the study? | Take “{name}” out of the study? The subject itself is kept. | Take {n} subjects out of the study? The subjects themselves are kept."
   }
 }

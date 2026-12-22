@@ -13,9 +13,9 @@ Practising without a measurement: the practice templates **Alpha with eyes close
 
 ## The way (the same for both)
 
-1. **Take over the experiment.** *Study setup → Appointments* → **From a template …** and **Add** on the experiment. You get an appointment with a welcome, a short question about how the person feels, the device setup, the task and the page for the recording.
-2. **Finish the study.** *Study setup → Studies*: add the appointment in the tab *Appointments*, then group, device (tab *Device pool*) and subjects as in the guide “The first study”.
-3. **Measure.** *Start a session*, choose the subject and go through the pages. The recording runs through *Biosignals & LSL*. The task sends its **markers by itself**.
+1. **Take over the experiment.** *Prepare → Appointments* → **From a template …** and **Add** on the experiment. You get an appointment with a welcome, a short question about how the person feels, the device setup, the task and the page for the recording.
+2. **Finish the study.** *Prepare → Studies* → **New study**. In the tab *Design* add the appointment with the search field and choose the Unicorn at *Device*, then the subjects as in the guide “The first study”.
+3. **Measure.** *Sessions*, choose the subject and go through the pages. The recording runs through *Devices & recording*. The task sends its **markers by itself**.
 4. **Upload the recording.** Upload the recording (XDF file) on the last page of the appointment.
 5. **Analyse.** *Analysis builder → New analysis*, choose the template with the name of the experiment and choose the study in the first block.
 
@@ -39,7 +39,7 @@ The task **Rate and rank stimuli** shows pictures or plays sounds. A rating foll
 
 Before the first measurement:
 
-1. *Study setup → Components*, open the component **Template – Rate and rank stimuli**.
+1. *Prepare → Appointments*, open the appointment of the experiment and click the component **Template – Rate and rank stimuli**.
 2. Assign the stimuli from the media library under **Images and sounds for the add-on**. At least five make sense.
 3. Check the settings: the order (random, as assigned or taking turns), the question, further questions, the length of the rest. The settings of the ready tasks are labelled in German for now; what the participant sees follows the language of the app.
 4. Try it with **Test run**.
@@ -58,7 +58,7 @@ With few stimuli the ρ of a single person is very uncertain. The result only be
 
 ## More ready tasks
 
-*Study setup → Components → From a template …* offers eight tasks. **Add** turns one into a component for any page.
+*Prepare → Appointments → Components → From a template …* offers eight tasks. **Add** turns one into a component for any page.
 
 | Task | What it measures | Markers |
 | --- | --- | --- |
@@ -77,7 +77,7 @@ Every task saves its **single values** (every trial) as a list. The builder unpa
 
 | Problem | Solution |
 | --- | --- |
-| The markers are missing in the recording | Did the recording run through *Biosignals & LSL* before the task began? The **Test run** of the task lets you switch on "really send the markers". |
+| The markers are missing in the recording | Did the recording run through *Devices & recording* before the task began? The **Test run** of the task lets you switch on "really send the markers". |
 | The template says "The column … is not here (any more)" | The markers are named in the language of the session ("Eyes open" or "Augen auf"). If the session ran in German, create the analysis with the German interface – or choose the word in the block **Filter** and the two columns in the **Test** again. |
 | No sound | Check the volume. The browser only plays after the click on **Start**. |
 | The builder says "This column holds no list" | Choose the column with the single values at **Reshape**, not a column of numbers. |

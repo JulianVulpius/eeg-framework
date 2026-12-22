@@ -312,6 +312,8 @@ _analysis_cache = os.environ.get('EEG_ANALYSIS_CACHE_DIR', '').strip()
 ANALYSIS_CACHE_DIR = None if _analysis_cache.lower() == 'off' else (
     _analysis_cache or str(_place('cache', BASE_DIR.parent / 'cache') / 'analysis'))
 
+EEG_PYTHON_DIR = os.environ.get('EEG_PYTHON_DIR', '').strip() or str(_place('python-paket', BASE_DIR.parent / 'python-paket'))
+
 EEG_BACKUP_DIR = os.environ.get('EEG_BACKUP_DIR', '').strip() or str(_place('backups', BASE_DIR.parent / 'backups'))
 
 _log_dir = Path(os.environ.get('EEG_LOG_DIR', '').strip() or _place('logs', BASE_DIR / 'logs'))

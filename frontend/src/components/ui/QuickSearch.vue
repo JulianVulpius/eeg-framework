@@ -48,8 +48,7 @@ import { useTour } from '@/composables/useTour'
 import { pageEntries, recordEntries, searchEntries } from '@/utils/quickSearch'
 
 const props = defineProps({
-  menu: { type: Array, default: () => [] },
-  quickActions: { type: Array, default: () => [] }
+  menu: { type: Array, default: () => [] }
 })
 
 const RELOAD_AFTER_MS = 60000
@@ -70,7 +69,7 @@ const kindLabels = computed(() => ({
   page: t('search.kind_page'), study: t('search.kind_study'), subject: t('search.kind_subject'), device: t('search.kind_device')
 }))
 const pages = computed(() => pageEntries({
-  menu: props.menu, quickActions: props.quickActions, extraPages, t, canOpen: auth.offers
+  menu: props.menu, extraPages, t, canOpen: auth.offers
 }))
 const results = computed(() => searchEntries([...pages.value, ...records.value], query.value))
 watch(results, () => { active.value = 0 })

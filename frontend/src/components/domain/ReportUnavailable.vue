@@ -1,7 +1,7 @@
 <template>
   <div class="card empty-state report-unavailable" role="status" data-test="report-unavailable">
     <p>{{ message || $t('views.report.missing_selection') }}</p>
-    <router-link to="/sessions/history" class="btn-primary no-underline">{{ $t('views.report.to_history') }}</router-link>
+    <router-link to="/sessions/list" class="btn-primary no-underline">{{ $t('views.report.to_history') }}</router-link>
   </div>
 </template>
 

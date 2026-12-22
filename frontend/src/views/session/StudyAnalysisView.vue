@@ -2,7 +2,7 @@
   <div class="study-analysis">
     <div class="page-header">
       <h1>{{ $t('analysis.title') }}</h1>
-      <router-link to="/sessions/export" class="btn-secondary no-underline"><AppIcon name="download" /> {{ $t('nav.session_export') }}</router-link>
+      <router-link v-if="auth.offers('/sessions/export')" to="/sessions/export" class="btn-secondary no-underline"><AppIcon name="download" /> {{ $t('nav.session_export') }}</router-link>
     </div>
     <p class="page-lead">{{ $t('analysis.intro') }}</p>
 
@@ -31,11 +31,11 @@
         </div>
         <div class="form-group">
           <label for="analysis-from">{{ $t('analysis.date_from') }}</label>
-          <input id="analysis-from" v-model="filters.dateFrom" type="date" class="form-control" :disabled="!filters.event" @change="reload" />
+          <DateInput id="analysis-from" v-model="filters.dateFrom" :disabled="!filters.event" @change="reload" />
         </div>
         <div class="form-group">
           <label for="analysis-to">{{ $t('analysis.date_to') }}</label>
-          <input id="analysis-to" v-model="filters.dateTo" type="date" class="form-control" :disabled="!filters.event" @change="reload" />
+          <DateInput id="analysis-to" v-model="filters.dateTo" :disabled="!filters.event" @change="reload" />
         </div>
       </div>
       <p class="hint-text m-0">{{ $t('analysis.filter_hint') }}</p>
@@ -247,8 +247,9 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import DateInput from '@/components/ui/DateInput.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import BaseTabs from '@/components/ui/BaseTabs.vue'
@@ -259,10 +260,11 @@ import {
   progressShares, questionCellLabel, rankRows, stateIcon
 } from '@/utils/studyAnalysis'
 import { bandRange, canComputeBands, formatMeasure, measureParams } from '@/utils/eegBands'
+import { useAuth } from '@/composables/useAuth'
 import { useBands } from '@/composables/useBands'
 import { useTour } from '@/composables/useTour'
 import { formatDateValue } from '@/utils/metadataValues'
-import { onlyStudy } from '@/utils/studies'
+import { useStudyMemory } from '@/composables/useStudyMemory'
 import { useFormatters } from '@/composables/useFormatters'
 
 const TABS = ['progress', 'questions', 'biosignals']
@@ -273,6 +275,7 @@ const { formatDay } = useFormatters()
 const route = useRoute()
 const router = useRouter()
 const tour = useTour()
+const auth = useAuth()
 
 const events = ref([])
 const groups = ref([])
@@ -411,6 +414,9 @@ const openReport = (cell, row) => {
   router.push({ path: '/sessions/reports/single', query: { sessionId: cell.session_id, eventId: filters.event, subjectId: row.subject_id } })
 }
 
+const { recallStudy, rememberStudy } = useStudyMemory()
+watch(() => filters.event, (id) => { if (id && !tour.active.value) rememberStudy(id) })
+
 onMounted(async () => {
   lab.loadBands()
   try {
@@ -423,7 +429,7 @@ onMounted(async () => {
   } catch (err) {
     reportApiError(err)
   }
-  const wanted = route.query.event || (tour.active.value ? null : onlyStudy(events.value))
+  const wanted = tour.active.value ? route.query.event : recallStudy(events.value, route.query.event)
   if (wanted) {
     filters.event = String(wanted)
     load()

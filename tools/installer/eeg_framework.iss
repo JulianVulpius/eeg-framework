@@ -74,9 +74,6 @@ Filename: "{app}\python\python.exe"; Parameters: "-E -s ""{app}\tools\paket.py""
 Filename: "{app}\python\pythonw.exe"; Parameters: "-E -s ""{app}\tools\fenster.py"""; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 #endif
 
-[Code]
-procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
-begin
-  if (CurUninstallStep = usPostUninstall) and not UninstallSilent then
-    MsgBox(FmtMessage(CustomMessage('DataStays'), [ExpandConstant('{localappdata}\EEG Framework\Daten')]), mbInformation, MB_OK);
-end;
+#ifndef Probe
+#include "entfernen.iss"
+#endif

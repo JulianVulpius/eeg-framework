@@ -13,3 +13,7 @@ defineProps({
   }
 })
 </script>
+
+<style scoped>
+.inline-error-message { margin: 4px 0 0; font-size: var(--fs-sm); color: var(--danger-text); }
+</style>

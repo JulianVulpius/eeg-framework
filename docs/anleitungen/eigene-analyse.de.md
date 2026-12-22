@@ -24,7 +24,7 @@ Zum Üben: der Rundgang **Eigene Analyse bauen** (**?** oben rechts → *Rundgä
 
 | Baustein | Was er tut |
 | --- | --- |
-| **Daten** | Woher die Zahlen kommen: Fragebogen, Herzfrequenz, EEG-Bandleistung (ein Band oder alle), eine Datei, die ein Add-on einliest, oder erfundene Übungsdaten |
+| **Daten** | Woher die Zahlen kommen: Fragebogen, Herzfrequenz, EEG-Bandleistung (ein Band oder alle), Aufnahmen, mit denen ein Add-on rechnet, eine Datei, die ein Add-on einliest, oder erfundene Übungsdaten |
 | **Zeilen filtern** | Nur Zeilen behalten, die eine Bedingung erfüllen, z. B. nur eine Gruppe – oder *ohne Ausreißer* |
 | **Spalten auswählen** | Nur die Spalten behalten, die Sie brauchen, und sie auf Wunsch umbenennen |
 | **Neue Spalte berechnen** | Mittelwert oder Summe mehrerer Spalten (z. B. ein Skalenwert), Differenz, Verhältnis, Umpolen, z-Wert, Rang, Bezug zur Ruhe, Klassen bilden, Umkodieren, Ausreißer markieren |

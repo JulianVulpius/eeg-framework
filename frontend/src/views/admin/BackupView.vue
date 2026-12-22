@@ -2,7 +2,6 @@
   <div class="backup-page">
     <div class="page-header">
       <h1>{{ $t('backups.title') }}</h1>
-      <router-link to="/admin/settings" class="btn-secondary no-underline">{{ $t('backups.auto_settings') }}</router-link>
     </div>
     <p class="page-lead">{{ $t('backups.intro') }}</p>
     <p v-if="overview?.shared" class="note note-info" data-testid="backup-shared">{{ $t('backups.server_hint') }}</p>
@@ -10,7 +9,7 @@
     <p v-if="loading" class="loading-state">{{ $t('common.loading') }}</p>
     <p v-else-if="loadFailed" class="note note-danger" role="alert">{{ $t('backups.load_failed') }}</p>
 
-    <template v-else-if="overview">
+    <template v-if="overview">
       <p v-if="lastState === 'ok'" class="note note-success" role="status" data-testid="restore-done">
         {{ $t('backups.restored', { name: overview.last_restore.name, date: formatDate(overview.last_restore.restored_at), by: overview.last_restore.requested_by || '?' }) }}
         <template v-if="overview.last_restore.previous_database"> {{ $t('backups.previous_kept', { file: overview.last_restore.previous_database }) }}</template>
@@ -75,6 +74,8 @@
       </section>
     </template>
 
+    <BackupSettingsCard v-if="auth.can('settings', 'view')" />
+
     <BaseModal :isOpen="!!restoring" :title="$t('backups.restore_title')" @close="restoring = null">
       <form v-if="restoring" @submit.prevent="orderRestore">
         <p>{{ $t('backups.restore_text', { name: restoring.name, date: formatDate(restoring.created_at) }) }}</p>
@@ -102,6 +103,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
 import BaseModal from '@/components/ui/BaseModal.vue'
+import BackupSettingsCard from '@/components/domain/admin/BackupSettingsCard.vue'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
@@ -131,6 +133,10 @@ const lastState = computed(() => lastRestoreState(overview.value))
 const { formatDate } = useFormatters()
 
 const load = async () => {
+  if (!auth.can('backups', 'view')) {
+    loading.value = false
+    return
+  }
   try {
     overview.value = (await api.get('admin/backups/', QUIET)).data
   } catch {

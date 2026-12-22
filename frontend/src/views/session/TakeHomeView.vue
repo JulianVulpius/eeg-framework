@@ -2,7 +2,7 @@
   <div class="take-home">
     <div class="page-header">
       <h1>{{ $t('take_home.title') }}</h1>
-      <router-link to="/sessions/history" class="btn-secondary no-underline"><AppIcon name="list" /> {{ $t('nav.session_history') }}</router-link>
+      <router-link to="/sessions/list" class="btn-secondary no-underline"><AppIcon name="list" /> {{ $t('nav.sessions') }}</router-link>
     </div>
     <p class="page-lead">{{ $t('take_home.intro') }}</p>
 
@@ -233,6 +233,7 @@ import { downloadBlob } from '@/utils/systemSettings'
 import { formatAnswer } from '@/utils/metadataValues'
 import TakeHomeMail from '@/components/domain/session/TakeHomeMail.vue'
 import FileField from '@/components/ui/FileField.vue'
+import { useStudyMemory } from '@/composables/useStudyMemory'
 import {
   answerOutcome, answersFormData, appointments, blobJson, contentOf, fileNameOf, filesRequest, problemText,
   replyAddressOk, rowsOf, suggested
@@ -295,7 +296,9 @@ const loadOverview = async (keepChoice = false) => {
   }
 }
 
-watch(eventId, () => {
+const { recallStudy, rememberStudy } = useStudyMemory()
+watch(eventId, (id) => {
+  if (id) rememberStudy(id)
   order.value = null
   made.value = null
   problem.value = ''
@@ -393,9 +396,7 @@ onMounted(async () => {
   try {
     events.value = (await api.get('events/')).data
   } catch (error) { reportApiError(error) }
-  const wanted = String(route.query.event || '')
-  if (wanted && events.value.some(event => String(event.id) === wanted)) eventId.value = wanted
-  else if (events.value.length === 1) eventId.value = String(events.value[0].id)
+  eventId.value = String(recallStudy(events.value, route.query.event) ?? '')
 })
 </script>
 

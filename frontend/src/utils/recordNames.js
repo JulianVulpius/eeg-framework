@@ -17,11 +17,45 @@ const RECORD_OF_PAGE = {
   '/masterdata/frequency-bands': 'frequency_band',
   '/masterdata/eeg-channels': 'eeg_channel',
   '/masterdata/modalities': 'modality',
-  '/masterdata/component-types': 'component_type',
   '/admin/users': 'user'
 }
 
 export const RECORDS = Object.freeze([...new Set(Object.values(RECORD_OF_PAGE)), 'category'])
+export const NAMED_RECORDS = Object.freeze([...RECORDS, 'group', 'role', 'guide', 'analysis', 'addon'])
+
+const RECORD_OF_URL = {
+  events: 'study',
+  'page-groups': 'appointment',
+  pages: 'page',
+  components: 'component',
+  playlists: 'playlist',
+  stimuli: 'stimulus',
+  'triggers/groups': 'marker_group',
+  'triggers/pairs': 'marker_pair',
+  'triggers/definitions': 'marker_definition',
+  'metadata/groups': 'form',
+  'metadata/definitions': 'question',
+  subjects: 'subject',
+  locations: 'location',
+  'device-models': 'device_model',
+  manufacturers: 'manufacturer',
+  'frequency-bands': 'frequency_band',
+  'eeg-channels': 'eeg_channel',
+  modalities: 'modality',
+  users: 'user',
+  'event-management/groups': 'group',
+  'event-management/roles': 'role',
+  roles: 'role',
+  'lab-guides': 'guide',
+  'analysis/recipes': 'analysis',
+  'analysis/addons': 'addon'
+}
+
+export function recordOfUrl (url) {
+  const parts = String(url || '').split(/[?#]/)[0].split('/').filter(part => part && !/^\d+$/.test(part))
+  if (parts[0] === 'category' && parts.length === 2) return 'category'
+  return RECORD_OF_URL[parts.join('/')] || ''
+}
 
 export function recordOfPage (path) {
   const clean = String(path || '').split(/[?#]/)[0].replace(/\/+$/, '') || '/'

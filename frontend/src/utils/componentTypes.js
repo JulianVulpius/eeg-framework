@@ -6,6 +6,7 @@ export const STANDARD_TYPE_NAMES = {
   MEDIA: 'Media',
   DOCUMENT: 'Document',
   GALLERY: 'Gallery',
+  PRESENTATION: 'Presentation',
   ADDON: 'Add-on'
 }
 

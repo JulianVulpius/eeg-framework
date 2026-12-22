@@ -27,7 +27,7 @@ from eeg_api.permissions import (
 )
 from eeg_api.query_params import body_text, parse_id
 from eeg_api.serializers.auth import PasswordChangeSerializer, me_payload
-from eeg_api.services import invitations, two_factor
+from eeg_api.services import enrolment, invitations, two_factor
 from eeg_api.services.accounts import (
     admin_role, display_name, get_profile, lock_remaining_seconds, register_failed_login, register_successful_login,
 )
@@ -70,7 +70,7 @@ class StateView(APIView):
             'user': me_payload(user, request) if signed_in else None,
             'code_needed': bool(_pending(request)),
             'participants_only': network.at_entrance(request),
-            'invitations': invitations.valid().exists(),
+            'invitations': invitations.valid().exists() or enrolment.valid().exists(),
             'sso': {'label': settings.EEG_SSO_LABEL} if settings.EEG_SSO_HEADER else None,
             'version': settings.EEG_VERSION,
             'default_language': settings.EEG_DEFAULT_LANGUAGE,
@@ -247,16 +247,48 @@ class SsoView(PublicAuthView):
 class JoinView(PublicAuthView):
 
     def post(self, request):
+        code = request.data.get('code')
         try:
-            invitation = invitations.redeem(request.data.get('code'))
+            invitation = invitations.redeem(code)
         except invitations.InvitationError as exc:
-            raise _denied(exc.code, str(exc))
+            if exc.code != 'INVITATION_UNKNOWN':
+                raise _denied(exc.code, str(exc))
+            return Response({'enrolment': enrolment.public(_enrolment(code))})
         user = invitations.account()
         logout(request)
         login(request, user, backend='django.contrib.auth.backends.ModelBackend')
         request.session['invitation'] = invitation.pk
         log_action(request, 'invitation_used', target=invitation.session, user=user)
         return Response(me_payload(user, request))
+
+
+def _enrolment(code):
+    try:
+        return enrolment.find(code)
+    except enrolment.EnrolmentError as exc:
+        raise _denied(exc.code, str(exc))
+
+
+class EnrolView(PublicAuthView):
+
+    def post(self, request):
+        link = _enrolment(request.data.get('code'))
+        try:
+            registration, token = enrolment.register(link, request.data)
+        except enrolment.EnrolmentError as exc:
+            if exc.field:
+                raise ValidationError({exc.field: [str(exc)]})
+            raise _denied(exc.code, str(exc))
+        log_action(request, 'registration_received', target=link.event, user=invitations.account(),
+                   details={'number': registration.number})
+        return Response({'token': token, 'number': registration.number, 'study': link.event.name},
+                        status=status.HTTP_201_CREATED)
+
+
+class EnrolStatusView(PublicAuthView):
+
+    def post(self, request):
+        return Response(enrolment.progress(body_text(request.data, 'token')))
 
 
 class TwoFactorView(AuthView):

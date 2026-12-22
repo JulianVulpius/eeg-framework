@@ -30,7 +30,7 @@
                   {{ $t('my_data.pages_done', { done: row.pages_done, total: row.pages_total }) }}
                 </small>
               </td>
-              <td class="actions-column">
+              <td class="actions-cell">
                 <div class="row-actions">
                   <router-link
                     v-if="row.status === 'open'"

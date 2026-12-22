@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Reaktion auf Marker</title>
+<script type="application/json" id="eeg-analysis">
+{
+  "name": "Reaktion auf Marker",
+  "description": "Mittelt das EEG nach einem Marker und sucht den höchsten Ausschlag (z. B. die P300).",
+  "version": "1",
+  "kind": "recording",
+  "signal": "eeg",
+  "settings": [
+    {"key": "ziel", "label": "Marker", "type": "marker", "default": "Ziel"},
+    {"key": "vergleich", "label": "Zum Vergleich (darf leer bleiben)", "type": "marker", "optional": true, "default": "Standard"},
+    {"key": "kanal", "label": "Kanal im Diagramm", "type": "channel", "optional": true, "default": "Pz"},
+    {"key": "von", "label": "Suchen ab (ms)", "type": "integer", "default": 250},
+    {"key": "bis", "label": "Suchen bis (ms)", "type": "integer", "default": 500}
+  ]
+}
+</script>
+</head>
+<body>
+<p>Dieses Add-on rechnet im Hintergrund und zeigt nichts an.</p>
+<script>
+eeg.analysis(function (input) {
+  var r = input.recording
+  var s = input.settings
+  var rate = r.srate
+  var before = Math.round(0.2 * rate)
+  var after = Math.round(0.8 * rate)
+  var half = Math.round(0.02 * rate)
+  if (!rate) throw new Error('Diese Aufnahme hat keine feste Abtastrate.')
+
+  function average (series, markers) {
+    var sum = new Float64Array(before + after)
+    var used = 0
+    markers.forEach(function (marker) {
+      var zero = r.indexAt(marker.time)
+      if (zero - before < 0 || zero + after > series.length) return
+      var base = 0
+      for (var i = zero - before; i < zero; i++) base += series[i]
+      base = base / before
+      for (var k = 0; k < sum.length; k++) sum[k] += series[zero - before + k] - base
+      used++
+    })
+    if (!used) return null
+    var smooth = Array.from(sum, function (_, index) {
+      var total = 0
+      var n = 0
+      for (var j = Math.max(0, index - half); j < Math.min(sum.length, index + half); j++) { total += sum[j] / used; n++ }
+      return total / n
+    })
+    return { values: smooth, used: used }
+  }
+
+  var names = [s.ziel, s.vergleich].filter(Boolean)
+  var shown = r.channel(s.kanal) ? s.kanal : r.channels[0]
+  var rows = []
+  var lines = []
+  names.forEach(function (name) {
+    var markers = r.markersOf(name)
+    if (!markers.length) {
+      if (name === s.ziel) throw new Error('Der Marker „' + name + '“ kommt in dieser Aufnahme nicht vor.')
+      return
+    }
+    r.channels.forEach(function (channel, index) {
+      var mean = average(r.data[index], markers)
+      if (!mean) return
+      var best = before + Math.round(s.von / 1000 * rate)
+      for (var i = best; i <= before + Math.round(s.bis / 1000 * rate) && i < mean.values.length; i++) {
+        if (mean.values[i] > mean.values[best]) best = i
+      }
+      rows.push({ marker: name, channel: channel, latency_ms: Math.round((best - before) / rate * 1000),
+        amplitude_uv: Math.round(mean.values[best] * 100) / 100, n: mean.used })
+      if (channel === shown) lines.push({ label: name + ' (n = ' + mean.used + ')', values: mean.values.map(function (v) { return Math.round(v * 100) / 100 }) })
+    })
+  })
+  var x = Array.from({ length: before + after }, function (_, i) { return Math.round((i - before) / rate * 1000) })
+  return {
+    columns: [
+      { key: 'marker', label: 'Marker', type: 'text' },
+      { key: 'channel', label: 'Kanal', type: 'text' },
+      { key: 'latency_ms', label: 'Höchster Ausschlag nach (ms)', type: 'number' },
+      { key: 'amplitude_uv', label: 'Ausschlag (µV)', type: 'number' },
+      { key: 'n', label: 'Gemittelte Marker', type: 'number' }
+    ],
+    rows: rows,
+    chart: { kind: 'line', title: 'Mittlere Reaktion an ' + shown, x: x, xLabel: 'Zeit nach dem Marker (ms)', yLabel: 'µV', series: lines }
+  }
+})
+</script>
+</body>
+</html>

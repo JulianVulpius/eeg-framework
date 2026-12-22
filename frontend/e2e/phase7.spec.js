@@ -47,8 +47,8 @@ test('lab network: the header says how tablets reach the app, with a QR code', a
   await expect(page.getByRole('dialog', { name: /Labornetz/ })).toBeVisible()
 })
 
-test('help package and demo study: Verwaltung -> Einstellungen', async ({ page }) => {
-  await page.goto('/admin/settings')
+test('help package and demo study: Verwaltung -> Testzentrum', async ({ page }) => {
+  await page.goto('/admin/tests')
   const card = page.getByTestId('support-card')
   await expect(card).toBeVisible()
   const [download] = await Promise.all([page.waitForEvent('download'), card.getByTestId('help-package-download').click()])

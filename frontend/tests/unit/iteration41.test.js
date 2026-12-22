@@ -249,13 +249,13 @@ describe('own frequency bands (iteration 43)', () => {
     for (const language of ['de', 'en']) {
       const data = locale(language)
       for (const key of ['masterdata_hints.bands_off', 'masterdata_hints.bands_on', 'masterdata_hints.bands_none', 'masterdata_hints.bands_left_out',
-        'masterdata_hints.bands_change', 'settings.bands_from_masterdata', 'settings.bands_from_masterdata_hint', 'lsl.bands.own_hint',
+        'settings.bands_from_masterdata', 'settings.bands_from_masterdata_hint', 'lsl.bands.own_hint',
         'lsl.bands.relative_own', 'lsl.bands.error_UNKNOWN_BAND']) {
         if (!lookup(data, key)) missing.push(`${language}: ${key}`)
       }
     }
     expect(missing).toEqual([])
-    expect(read('src', 'views', 'admin', 'SystemSettingsView.vue')).toContain('bands_from_masterdata')
+    expect(read('src', 'views', 'masterdata', 'FrequencyBandView.vue')).toContain('<SettingSwitch field="bands_from_masterdata"')
     expect(read('src', 'views', 'masterdata', 'FrequencyBandView.vue')).toContain("loadBands('frequency-bands/in-use/')")
     for (const file of [['views', 'session', 'StudyAnalysisView.vue'], ['views', 'analysis', 'AnalysisBuilderView.vue'], ['components', 'domain', 'lsl', 'XdfViewerModal.vue']]) {
       expect(read('src', ...file), file.at(-1)).toContain('useBands')

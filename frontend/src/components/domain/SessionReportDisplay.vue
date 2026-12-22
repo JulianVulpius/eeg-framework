@@ -115,7 +115,6 @@
               <th class="col-20">{{ $t('views.report.file_name') }}</th>
               <th class="col-15">{{ $t('views.report.device') }}</th>
               <th class="col-20">{{ $t('views.report.file_desc') }}</th>
-              <th class="col-15">{{ $t('views.report.file_link') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -126,14 +125,9 @@
                 <span class="badge">{{ file.type }}</span>
                 <span v-if="file.category" style="display: block; font-size: var(--fs-xs); color: var(--text-muted); margin-top: 4px;">{{ file.category }}</span>
               </td>
-              <td><strong>{{ file.name || '-' }}</strong></td>
-              <td>{{ file.device || '-' }}</td>
-              <td>{{ file.description || '-' }}</td>
               <td>
-                <a v-if="file.url" :href="getAbsoluteUrl(file.url)" target="_blank" style="color: var(--accent-text); text-decoration: none; font-size: var(--fs-base);">
-                  {{ file.url.split('/').pop() }}
-                </a>
-                <span v-else class="text-muted">-</span>
+                <a v-if="file.url" :href="getAbsoluteUrl(file.url)" target="_blank" class="file-name">{{ file.name || file.url.split('/').pop() }}</a>
+                <strong v-else>{{ file.name || '-' }}</strong>
                 <button
                   v-if="file.url && isAnalysable(file.name)"
                   type="button" class="btn-link trigger-check"
@@ -141,9 +135,11 @@
                   @click="analysisFile = file"
                 ><AppIcon name="flag" /> {{ $t('views.trigger_analysis.button') }}</button>
               </td>
+              <td>{{ file.device || '-' }}</td>
+              <td>{{ file.description || '-' }}</td>
             </tr>
             <tr v-if="file.lsl" class="lsl-row">
-              <td colspan="6">
+              <td colspan="5">
                 <p v-if="file.lsl.error" class="lsl-error">{{ $t('lsl.report.unreadable') }}: {{ file.lsl.error }}</p>
                 <template v-else>
                   <span v-for="s in file.lsl.streams" :key="s.name + s.type" class="stream-chip">
@@ -182,7 +178,7 @@
             <tr v-for="run in report.presentation_runs" :key="run.id">
               <td><strong>{{ run.playlist_name || '-' }}</strong></td>
               <td>{{ formatDate(run.started_at) }}<span v-if="run.ended_at"> – {{ formatDate(run.ended_at) }}</span></td>
-              <td><span class="badge" :class="run.status === 'COMPLETED' ? 'badge-success' : (run.status === 'RUNNING' ? 'badge-accent' : 'badge-warning')">{{ run.status }}</span></td>
+              <td><span class="badge" :class="run.status === 'COMPLETED' ? 'badge-success' : (run.status === 'RUNNING' ? 'badge-accent' : 'badge-warning')">{{ $t(`views.report.run_states.${run.status}`) }}</span></td>
               <td>
                 {{ run.trigger_count }}
                 <span v-if="run.problem_count > 0" class="run-problems">({{ $t('views.report.run_problems', { count: run.problem_count }) }})</span>
@@ -231,7 +227,7 @@
             <tr v-for="(ans, aIdx) in group.answers" :key="aIdx">
               <td>{{ ans.question }}</td>
               <td>
-                <span v-if="ans.type === 'BOOLEAN'" class="badge" :class="ans.answer === 'true' ? 'badge-yes' : 'badge-no'">
+                <span v-if="ans.type === 'BOOLEAN' && ans.answer" class="badge" :class="ans.answer === 'true' ? 'badge-yes' : 'badge-no'">
                   {{ ans.answer === 'true' ? $t('common.yes') : $t('common.no') }}
                 </span>
                 <span v-else><strong>{{ formatAnswer(ans) }}</strong></span>

@@ -260,8 +260,8 @@ class SsoTests(TestCase):
     def test_known_identifier_signs_in_without_the_start_password(self):
         self.assertIn('sso=unknown', self.go()[1].url)
         self.link()
-        client, answer = self.go(url='/api/auth/sso/?next=/sessions/history')
-        self.assertEqual(answer.url, '/sessions/history')
+        client, answer = self.go(url='/api/auth/sso/?next=/sessions/list')
+        self.assertEqual(answer.url, '/sessions/list')
         self.assertEqual(client.get('/api/events/', **self.PROXY).status_code, 200)
         self.assertTrue(client.get(STATE, **self.PROXY).data['user']['by_sso'])
         for bad in ('//boese.example', '/\\boese.example', 'https://boese.example'):

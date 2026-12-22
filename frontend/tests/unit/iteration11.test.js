@@ -40,7 +40,7 @@ describe('Import page rights', () => {
   it('opens with the right "Daten importieren"', () => {
     expect(anyAreasForPath('/sessions/import')).toBe(null)
     expect(areaForPath('/sessions/import')).toBe('import')
-    expect(anyAreasForPath('/sessions/history')).toBe(null)
+    expect(anyAreasForPath('/sessions/list')).toEqual({ areas: ['sessions', 'reports'], level: 'view' })
     expect(areaForPath('/sessions/analysis')).toBe('reports')
   })
 })

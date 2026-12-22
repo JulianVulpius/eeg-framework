@@ -1,7 +1,7 @@
 # So bindest du einen neuen Biomarker an
 
 Stand: Iteration 10. Gilt für jedes Gerät, das Werte über die Zeit liefert (EDA, Atmung, Eye-Tracking,
-Puls-Oximeter, fNIRS, Bewegung …). Ziel: Das Gerät erscheint auf der Seite **Biosignale & LSL**, lässt sich
+Puls-Oximeter, fNIRS, Bewegung …). Ziel: Das Gerät erscheint auf der Seite **Geräte & Aufnahme**, lässt sich
 dort starten, wird live angezeigt und landet über LabRecorder **in derselben XDF-Datei** wie EEG und Trigger –
 mit gemeinsamer Zeitbasis.
 
@@ -11,7 +11,7 @@ Es gibt zwei Wege:
 
 * **Einfach, ohne LSL.** Der Unicorn Recorder nimmt das EEG auf, die *Präsentation* schickt die Marker per UDP
   direkt dorthin. Jedes andere Signal, das langsam genug ist (Puls, Hautleitwert, Atmung, Temperatur), geht über
-  die Seite **Puls & Signale live**: Sie stempelt jeden Wert mit der Uhr des Laptops – derselben Uhr wie die
+  die Seite **Geräte & Aufnahme**: Sie stempelt jeden Wert mit der Uhr des Laptops – derselben Uhr wie die
   Marker –, speichert ihn in der Sitzung und zeigt ihn im Bericht auf einer Zeitachse mit den Markern.
   Genauigkeit: so gut wie die Übertragung (bei Bluetooth einige zehn Millisekunden).
 * **Alles in einer Datei, mit LSL** (der Rest dieses Dokuments): nötig, wenn zwei Geräte auf Millisekunden
@@ -24,7 +24,7 @@ Es gibt zwei Wege:
 {"kind": "EDA", "value": 3.21, "timestamp": 1765000000.25}
 ```
 
-`kind` ist das Kürzel einer Signal-Art aus *Stammdaten → Biosignal-Arten* (dort stehen Name und Einheit; fehlt
+`kind` ist das Kürzel einer Signal-Art aus *Verwaltung → Labor-Listen → Biosignal-Arten* (dort stehen Name und Einheit; fehlt
 sie, zeigt die Seite das Kürzel und sagt, was anzulegen ist). `timestamp` ist freiwillig (Uhr des Geräts, wird
 mitgespeichert). Ohne `kind` oder mit `{"bpm": 72}` ist es der Puls – so senden die Uhr-Apps seit der ersten
 Version. Beispiel in Python (`pip install websockets`):
@@ -97,7 +97,7 @@ Stream keine mitliefert).
 1. `engine/sources/_template.py` kopieren, z. B. nach `engine/sources/eda_sensor.py`
    (Dateien mit `_` am Anfang werden ignoriert).
 2. Ausfüllen:
-   * `kind` (eindeutig, klein), `label`, `modality` (Kürzel wie in *Stammdaten → Modalitäten*), `description`
+   * `kind` (eindeutig, klein), `label`, `modality` (Kürzel wie in *Verwaltung → Labor-Listen → Biosignal-Arten*), `description`
    * `config_fields`: Einstellungen, die vor dem Start abgefragt werden (`text`, `number`, `select`, `stream`,
      `device` = Auswahl aus den Geräten, die `discover()` bzw. `discover_async()` findet: `{uid, name, rssi, suggested}`)
    * `requirement_error()`: Text, wenn auf diesem Rechner etwas fehlt (z. B. ein Paket) – die Quelle steht dann
@@ -107,7 +107,7 @@ Stream keine mitliefert).
      Blockierende Treiberaufrufe in einen Thread: `await asyncio.to_thread(geraet.read)`.
      Fehler, die die Versuchsleitung beheben kann: `raise SourceError("COM3 nicht gefunden")`.
    * `close()`: Verbindung schließen.
-3. Engine neu starten. Die Quelle erscheint unter **Biosignale & LSL → Quellen**. Lässt sich die Datei
+3. Engine neu starten. Die Quelle erscheint unter **Geräte & Aufnahme** im Fenster *Geräte*. Lässt sich die Datei
    nicht laden (z. B. Treiber fehlt), steht der Fehler dort – die Engine läuft trotzdem weiter.
 4. Test schreiben (Vorbild: `engine/tests/test_live_and_sources.py`, Klasse `ManagerTests`) und ausführen:
    `venv\Scripts\python -m unittest discover -s tests -v` im Ordner `engine`.
@@ -124,7 +124,7 @@ Stoppen oder bei einem Fehler.
 ## 5. Fall B: Protokoll für Uhr-/Handy-Apps
 
 Verbindung: `ws://<IP des Aufnahme-Laptops>:8001/ws/biomarker` (die Adresse steht auf der Seite
-*Biosignale & LSL* bei der Quelle *Smartwatch*). Ein JSON-Objekt pro Nachricht:
+*Geräte & Aufnahme* bei der Quelle *Smartwatch*). Ein JSON-Objekt pro Nachricht:
 
 ```json
 {"type": "hello", "device": "Galaxy Watch 6", "code": "482913"}
@@ -154,7 +154,7 @@ Verbindung: `ws://<IP des Aufnahme-Laptops>:8001/ws/biomarker` (die Adresse steh
 
 ## 6. Prüfen, ob alles stimmt
 
-1. *Biosignale & LSL → Sichtbare Streams*: der neue Stream ist da, nicht als „doppelt“ markiert.
+1. *Geräte & Aufnahme → Sichtbare Streams*: der neue Stream ist da, nicht als „doppelt“ markiert.
 2. Live-Ansicht zeigt plausible Werte. EEG-Streams (Modalität `EEG`, feste Rate) bekommen automatisch die
    Signalqualität je Elektrode; Kanäle wie `AccX`, `Battery`, `Counter` werden dabei übersprungen.
 3. Kurze Testaufnahme mit LabRecorder, Datei importieren: im Bericht stehen Stream, Zahl der Proben und

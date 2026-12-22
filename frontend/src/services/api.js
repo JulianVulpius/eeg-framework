@@ -3,6 +3,7 @@ import { useToast } from '@/composables/useToast'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import i18n from '@/i18n'
 import { failureMessage, serverDetail } from '@/utils/apiErrors'
+import { recordOfUrl } from '@/utils/recordNames'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api/',
@@ -19,36 +20,62 @@ const api = axios.create({
 const authHandlers = {}
 export const setAuthHandlers = (handlers) => Object.assign(authHandlers, handlers)
 
+const running = new Map()
+
+const sendOnce = (config) => {
+  const key = `${config.url} ${JSON.stringify(config.data ?? null)}`
+  const first = running.get(key)
+  if (first) {
+    config.hideToast = true
+    config.adapter = () => first.promise
+    return
+  }
+  const entry = {}
+  entry.promise = new Promise((resolve, reject) => { Object.assign(entry, { resolve, reject }) })
+  entry.promise.catch(() => {})
+  running.set(key, entry)
+  config.onceKey = key
+}
+
+const settleOnce = (config, how, value) => {
+  const entry = running.get(config?.onceKey)
+  if (!entry) return
+  running.delete(config.onceKey)
+  entry[how](value)
+}
+
 api.interceptors.request.use((config) => {
   if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
     config.timeout = 0
+  } else if (config.method === 'post') {
+    sendOnce(config)
   }
   const locale = i18n.global.locale?.value ?? i18n.global.locale
   if (locale && config.headers) config.headers['Accept-Language'] = locale
   return config
 })
 
+const DONE = { post: 'created', put: 'updated', patch: 'updated', delete: 'deleted' }
+
+const announce = (response) => {
+  const done = DONE[response.config.method.toLowerCase()]
+  if (!done) return
+  const t = i18n.global.t
+  const record = recordOfUrl(response.config.url)
+  const name = String(response.data?.name || response.data?.identifier || response.data?.username || '')
+  const kind = record && t(`records.${record}.name`)
+  const what = kind && name ? t('toast.what', { kind, name: name.length > 40 ? `${name.slice(0, 39)}…` : name }) : kind
+  useToast().showToast(what ? t(`toast.${done}_named`, { what }) : t(`toast.${done}`), done === 'deleted' ? 'deleted' : 'success')
+}
+
 api.interceptors.response.use(
   (response) => {
-    const method = response.config.method.toLowerCase()
-    const shouldShowToast = response.config.hideToast !== true
-    
-    if (shouldShowToast) {
-      const { showToast } = useToast()
-      const t = i18n.global.t
-
-      if (method === 'post') {
-        showToast(t('toast.created'), 'success')
-      } else if (['put', 'patch'].includes(method)) {
-        showToast(t('toast.updated'), 'success')
-      } else if (method === 'delete') {
-        showToast(t('toast.deleted'), 'deleted')
-      }
-    }
-
+    settleOnce(response.config, 'resolve', response)
+    if (response.config.hideToast !== true) announce(response)
     return response
   },
   (error) => {
+    settleOnce(error.config, 'reject', error)
     if (error.config?.silentErrors) {
       return Promise.reject(error)
     }

@@ -1,5 +1,5 @@
 <template>
-  <div ref="wrap" class="live-chart">
+  <div ref="wrap" class="live-chart" :class="{ 'is-fill': fill, 'is-plain': plain }">
     <div class="live-head">
       <strong>{{ stream.name }}</strong>
       <small class="text-muted">
@@ -12,14 +12,14 @@
         {{ $t('lsl.live.battery', { n: Math.round(quality.battery) }) }}
       </span>
     </div>
-    <div v-if="quality && quality.channels && quality.channels.length" class="quality-row">
+    <div v-if="quality && quality.channels && quality.channels.length && !fill && !plain" class="quality-row">
       <span class="quality-title">{{ $t('lsl.live.quality_title') }}</span>
       <span v-for="c in quality.channels" :key="c.index" class="quality-chip" :class="`q-${c.status}`" :title="qualityDetail(c, quality.line_hz)">
         <span class="q-dot" aria-hidden="true"></span>{{ c.label }}: {{ $t(`lsl.live.q_${c.status}`) }}<template v-if="c.reason"> · {{ $t(`lsl.live.q_reason_${c.reason}`) }}</template>
       </span>
       <span class="sr-only" role="status">{{ $t('lsl.live.quality_summary', qualityCounts(quality)) }}</span>
     </div>
-    <canvas ref="canvas" :aria-label="`${$t('lsl.live.title')}: ${stream.name}`" role="img"></canvas>
+    <div ref="box" class="canvas-box"><canvas ref="canvas" :aria-label="`${$t('lsl.live.title')}: ${stream.name}`" role="img"></canvas></div>
   </div>
 </template>
 
@@ -32,19 +32,23 @@ const props = defineProps({
   buffer: { type: Object, required: true },
   tick: { type: Number, default: 0 },
   windowS: { type: Number, default: LIVE_WINDOW_S },
-  quality: { type: Object, default: null }
+  quality: { type: Object, default: null },
+  fill: { type: Boolean, default: false },
+  plain: { type: Boolean, default: false }
 })
 const battery = computed(() => batteryLevel(props.quality?.battery))
 
 const wrap = ref(null)
 const canvas = ref(null)
+const box = ref(null)
 const stale = ref(false)
 let frame = null
 let observer = null
 let lastData = Date.now()
 
 const laneHeight = () => {
-  const n = props.stream.channels.length
+  const n = Math.max(1, props.stream.channels.length)
+  if (props.fill && box.value) return Math.max(18, Math.floor(box.value.clientHeight / n))
   if (n === 1) return 110
   return n > 6 ? 26 : 48
 }
@@ -60,7 +64,7 @@ const draw = () => {
   if (!el || !wrap.value) return
   const n = props.stream.channels.length
   const ratio = window.devicePixelRatio || 1
-  const width = wrap.value.clientWidth
+  const width = box.value.clientWidth
   const height = Math.max(1, n) * laneHeight()
   if (el.width !== Math.round(width * ratio) || el.height !== Math.round(height * ratio)) {
     el.width = Math.round(width * ratio)
@@ -146,7 +150,7 @@ watch(() => props.tick, () => {
 let staleTimer = null
 onMounted(() => {
   observer = new ResizeObserver(schedule)
-  observer.observe(wrap.value)
+  observer.observe(box.value)
   schedule()
   staleTimer = setInterval(() => {
     stale.value = Date.now() - lastData > (props.stream.nominal_srate > 0 ? 3000 : 15000)
@@ -161,6 +165,9 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .live-chart { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-3); background: var(--surface); }
+.live-chart.is-plain { border: none; padding: 0; background: none; }
+.live-chart.is-fill { position: absolute; inset: 0; display: flex; flex-direction: column; border: none; padding: var(--space-4) var(--space-5); background: none; }
+.is-fill .canvas-box { flex: 1 1 auto; min-height: 0; overflow: hidden; }
 .live-head { display: flex; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-2); }
 canvas { display: block; width: 100%; }
 .quality-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--space-2); margin-bottom: var(--space-2); font-size: var(--fs-xs); }

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Reaktion auf Marker (MNE)</title>
+<script type="application/json" id="eeg-analysis">
+{
+  "name": "Reaktion auf Marker (MNE)",
+  "description": "Filtert das EEG, mittelt es nach einem Marker und zeichnet die Reaktion – mit MNE-Python.",
+  "version": "1",
+  "kind": "recording",
+  "signal": "eeg",
+  "language": "python",
+  "libraries": ["numpy", "matplotlib", "mne"],
+  "settings": [
+    {"key": "ziel", "label": "Marker", "type": "marker", "default": "Ziel"},
+    {"key": "vergleich", "label": "Zum Vergleich (darf leer bleiben)", "type": "marker", "optional": true, "default": "Standard"},
+    {"key": "von", "label": "Suchen ab (ms)", "type": "integer", "default": 250},
+    {"key": "bis", "label": "Suchen bis (ms)", "type": "integer", "default": 500},
+    {"key": "grenze", "label": "Abschnitte weglassen ab (µV, 0 = nie)", "type": "integer", "default": 0}
+  ]
+}
+</script>
+</head>
+<body>
+<p>Dieses Add-on rechnet im Hintergrund und zeigt nichts an.</p>
+<script type="text/python">
+import matplotlib.pyplot as plt
+import mne
+import numpy as np
+
+
+def analyse(recording, settings):
+    raw = recording.to_mne()
+    raw.filter(0.5, 30, verbose=False)
+    names = [name for name in (settings.ziel, settings.vergleich) if name]
+    if not recording.markers_of(settings.ziel):
+        raise ValueError(f'Der Marker "{settings.ziel}" kommt in dieser Aufnahme nicht vor.')
+
+    rows = []
+    curves = {}
+    for name in names:
+        markers = recording.markers_of(name)
+        if not markers:
+            continue
+        events = np.array([[recording.index_at(marker.time), 0, 1] for marker in markers])
+        reject = {'eeg': settings.grenze * 1e-6} if settings.grenze else None
+        epochs = mne.Epochs(raw, events, tmin=-0.2, tmax=0.8, baseline=(None, 0), reject=reject, preload=True, verbose=False)
+        evoked = epochs.average()
+        curves[name] = evoked
+        inside = (evoked.times >= settings.von / 1000) & (evoked.times <= settings.bis / 1000)
+        for index, channel in enumerate(evoked.ch_names):
+            values = evoked.data[index] * 1e6
+            best = np.flatnonzero(inside)[values[inside].argmax()]
+            rows.append({'marker': name, 'channel': channel, 'latency_ms': round(evoked.times[best] * 1000),
+                         'amplitude_uv': round(values[best], 2), 'n': len(epochs)})
+
+    figure, axes = plt.subplots(2, 4, figsize=(12, 5), sharex=True, sharey=True, squeeze=False, layout='constrained')
+    for axis, channel in zip(axes.flat, raw.ch_names):
+        for name, evoked in curves.items():
+            axis.plot(evoked.times * 1000, evoked.data[evoked.ch_names.index(channel)] * 1e6, label=name)
+        axis.axvline(0, color='grey', linewidth=0.8)
+        axis.set_title(channel)
+    axes[0][0].legend()
+    figure.supxlabel('Zeit nach dem Marker (ms)')
+    figure.supylabel('µV')
+
+    return {
+        'columns': [
+            {'key': 'marker', 'label': 'Marker', 'type': 'text'},
+            {'key': 'channel', 'label': 'Kanal', 'type': 'text'},
+            {'key': 'latency_ms', 'label': 'Höchster Ausschlag nach (ms)', 'type': 'number'},
+            {'key': 'amplitude_uv', 'label': 'Ausschlag (µV)', 'type': 'number'},
+            {'key': 'n', 'label': 'Gemittelte Marker', 'type': 'number'},
+        ],
+        'rows': rows,
+        'pictures': [('Mittlere Reaktion', figure)],
+    }
+</script>
+</body>
+</html>

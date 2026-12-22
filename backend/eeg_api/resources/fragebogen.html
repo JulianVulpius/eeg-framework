@@ -132,6 +132,8 @@
             border-radius: 10px; margin-top: 8px; cursor: pointer; overflow-wrap: anywhere; }
   .option input { margin-top: 3px; }
   .option:hover { border-color: var(--border-strong); background: var(--surface-2); }
+  .yes-no { display: grid; grid-template-columns: repeat(2, minmax(96px, 150px)); gap: 8px; margin-top: 6px; }
+  .ranking-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text-muted); font-size: 14.5px; }
   .scale { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
   .scale-end { color: var(--text-muted); font-size: 14.5px; max-width: 160px; }
   .scale-point { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 44px;
@@ -252,10 +254,7 @@ var EEGLogik = (function () {
     return list
   }
   function emptyValue (question) {
-    if (question.type === 'BOOLEAN') return false
-    if (question.type === 'RANKING') return choicesOf(question)
-    if (question.type === 'MULTI_CHOICE') return []
-    return ''
+    return question.type === 'MULTI_CHOICE' ? [] : ''
   }
   function dateParts (text) {
     var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text)
@@ -283,7 +282,6 @@ var EEGLogik = (function () {
   function validate (question, value) {
     var type = question.type
     var required = question.required !== false
-    if (type === 'BOOLEAN' || type === 'RANKING') return null
     if (type === 'MULTI_CHOICE') {
       var ticked = value instanceof Array ? value.length : 0
       if (!ticked) return required ? { key: 'required' } : null
@@ -326,7 +324,7 @@ var EEGLogik = (function () {
 
   function apiValue (question, value) {
     var type = question.type
-    if (type === 'BOOLEAN') return value ? 'true' : 'false'
+    if (type === 'BOOLEAN') return typeof value === 'boolean' ? String(value) : ''
     if (type === 'RANKING' || type === 'MULTI_CHOICE') return value instanceof Array ? value.slice() : []
     if (isEmpty(value)) return ''
     if (type === 'INTEGER' || type === 'FLOAT') return String(value).replace(/^\s+|\s+$/g, '').replace(',', '.')
@@ -386,8 +384,8 @@ var EEGLogik = (function () {
         var value = old[question.id]
         var empty = emptyValue(question)
         if (value === undefined || value === null) value = empty
-        else if (question.type === 'BOOLEAN') value = value === true
-        else if (question.type === 'RANKING') value = sameItems(value, empty) ? value.slice() : empty
+        else if (question.type === 'BOOLEAN') value = typeof value === 'boolean' ? value : ''
+        else if (question.type === 'RANKING') value = sameItems(value, choicesOf(question)) ? value.slice() : ''
         else if (question.type === 'MULTI_CHOICE') value = value instanceof Array ? ordered(value, choicesOf(question)) : empty
         else if (question.type === 'SCALE') value = typeof value === 'number' ? value : ''
         else if (typeof value !== 'string') value = ''
@@ -499,7 +497,8 @@ var EEGLogik = (function () {
       restart: 'Neu beginnen', restartSure: 'Wirklich alle Eingaben löschen?', restartYes: 'Ja, alles löschen', restartNo: 'Abbrechen',
       start: 'Los geht’s', resume: 'Weitermachen', back: 'Zurück', next: 'Weiter', toEnd: 'Weiter zum Abschluss',
       pageOf: 'Seite {n} von {total}',
-      requiredHint: 'Fragen mit * sind Pflichtfragen.', requiredMark: 'Pflichtfrage', yes: 'Ja',
+      requiredHint: 'Fragen mit * sind Pflichtfragen.', requiredMark: 'Pflichtfrage', yes: 'Ja', no: 'Nein',
+      rankHint: 'Mit den Pfeilen sortieren. Stimmt die Reihenfolge schon?', rankKeep: 'Ja, so lassen',
       sliderHint: 'Bitte den Regler bewegen oder anklicken.',
       fixOne: 'Eine Frage braucht noch eine Antwort.', fixMany: '{n} Fragen brauchen noch eine Antwort.',
       error: {
@@ -548,7 +547,8 @@ var EEGLogik = (function () {
       restart: 'Start over', restartSure: 'Really delete all entries?', restartYes: 'Yes, delete everything', restartNo: 'Cancel',
       start: 'Let’s go', resume: 'Continue', back: 'Back', next: 'Next', toEnd: 'Go to the last step',
       pageOf: 'Page {n} of {total}',
-      requiredHint: 'Questions with * must be answered.', requiredMark: 'required', yes: 'Yes',
+      requiredHint: 'Questions with * must be answered.', requiredMark: 'required', yes: 'Yes', no: 'No',
+      rankHint: 'Sort with the arrows. Is the order right already?', rankKeep: 'Yes, keep it',
       sliderHint: 'Please move or click the slider.',
       fixOne: 'One question still needs an answer.', fixMany: '{n} questions still need an answer.',
       error: {
@@ -774,7 +774,7 @@ var EEGLogik = (function () {
     return ''
   }
   function star (question) {
-    if (question.required === false || question.type === 'BOOLEAN' || question.type === 'RANKING') return null
+    if (question.required === false) return null
     return el('span', { 'class': 'star', title: T().requiredMark, 'aria-label': T().requiredMark }, ' *')
   }
 
@@ -799,10 +799,9 @@ var EEGLogik = (function () {
     } else if (type === 'DATE' || type === 'DATETIME') {
       plain('input', { type: type === 'DATE' ? 'date' : 'datetime-local' })
     } else if (type === 'BOOLEAN') {
-      var box = el('input', { type: 'checkbox', id: id, 'aria-describedby': describedBy,
-                              onchange: function (event) { setValue(form, question, event.target.checked) } })
-      box.checked = value === true
-      node = el('label', { 'class': 'check-line' }, [box, T().yes])
+      node = el('div', { 'class': 'yes-no', role: 'radiogroup', 'aria-labelledby': labelId, 'aria-describedby': describedBy })
+      node.appendChild(yesNo(form, question, true, id, marks))
+      node.appendChild(yesNo(form, question, false, id, marks))
     } else if (type === 'SCALE' && L.isSlider(question)) {
       var range = L.scaleRange(question)
       var answered = typeof value === 'number'
@@ -837,7 +836,7 @@ var EEGLogik = (function () {
       node = el('div', { role: single ? 'radiogroup' : 'group', 'aria-labelledby': labelId, 'aria-describedby': describedBy })
       for (var c = 0; c < choices.length; c++) node.appendChild(option(form, question, choices[c], single, id + '-' + c, id, marks))
     } else if (type === 'RANKING') {
-      node = el('ol', { 'class': 'ranking', 'aria-labelledby': labelId })
+      node = el('div')
       fillRanking(node, form, question)
     } else if (type === 'JSON') {
       plain('textarea', { 'class': 'json', rows: '4', spellcheck: 'false' })
@@ -847,6 +846,17 @@ var EEGLogik = (function () {
       else plain('textarea', { rows: '3', maxlength: limit || null })
     }
     return { node: node, marks: marks }
+  }
+  function yesNo (form, question, answer, name, marks) {
+    var radio = el('input', { type: 'radio', name: name, onchange: function () { setValue(form, question, answer) },
+                              onclick: function () {
+                                if (question.required !== false || values[form.id][question.id] !== answer) return
+                                radio.checked = false
+                                setValue(form, question, '')
+                              } })
+    radio.checked = values[form.id][question.id] === answer
+    marks.push(radio)
+    return el('label', { 'class': 'option' }, [radio, el('span', { text: answer ? T().yes : T().no })])
   }
   function scalePoint (form, question, point, className, name, marks) {
     var radio = el('input', { type: 'radio', name: name, value: point, 'aria-label': String(point),
@@ -868,13 +878,23 @@ var EEGLogik = (function () {
     marks.push(input)
     return el('label', { 'class': 'option' }, [input, el('span', { text: choice })])
   }
-  function fillRanking (list, form, question, focusIndex, focusStep) {
-    clear(list)
-    var order = values[form.id][question.id]
+  function fillRanking (box, form, question, focusIndex, focusStep) {
+    clear(box)
+    var answered = values[form.id][question.id] instanceof Array
+    var order = answered ? values[form.id][question.id] : L.choicesOf(question)
+    var list = el('ol', { 'class': 'ranking', 'aria-labelledby': idOf(form, question) + '-label' })
+    box.appendChild(list)
+    if (!answered && order.length) {
+      box.appendChild(el('p', { 'class': 'ranking-hint' }, [T().rankHint + ' ', el('button', {
+        type: 'button', 'class': 'btn btn-small', text: T().rankKeep, onclick: function () {
+          setValue(form, question, order.slice())
+          fillRanking(box, form, question)
+        } })]))
+    }
     function mover (index, step) {
       return function () {
-        setValue(form, question, L.move(values[form.id][question.id], index, step))
-        fillRanking(list, form, question, index + step, step)
+        setValue(form, question, L.move(order, index, step))
+        fillRanking(box, form, question, index + step, step)
       }
     }
     for (var i = 0; i < order.length; i++) {
@@ -895,7 +915,7 @@ var EEGLogik = (function () {
     var id = idOf(form, question)
     var labelId = id + '-label'
     var describedBy = id + '-error'
-    var grouped = { SCALE: 1, CHOICE: 1, MULTI_CHOICE: 1, RANKING: 1 }.hasOwnProperty(question.type)
+    var grouped = { SCALE: 1, CHOICE: 1, MULTI_CHOICE: 1, RANKING: 1, BOOLEAN: 1 }.hasOwnProperty(question.type)
     var label = el(grouped ? 'div' : 'label', { 'class': 'q-label', id: labelId, 'for': grouped ? null : id },
                    [question.name, star(question)])
     var input = inputOf(form, question, labelId, describedBy)
@@ -956,7 +976,7 @@ var EEGLogik = (function () {
     var needsHint = false
     for (var q = 0; q < form.questions.length; q++) {
       var question = form.questions[q]
-      if (question.required !== false && question.type !== 'BOOLEAN' && question.type !== 'RANKING') needsHint = true
+      if (question.required !== false) needsHint = true
     }
     if (needsHint) box.appendChild(el('p', { 'class': 'required-hint', text: T().requiredHint }))
     var blocks = L.blocks(form.questions, form.matrix !== false)

@@ -9,12 +9,18 @@
       <p class="footer-links"><router-link to="/">{{ $t('actions.cancel') }}</router-link></p>
     </template>
 
+    <EnrolmentPanel
+      v-else-if="state === 'enrol'" :key="link.code + link.token" :code="link.code" :token="link.token" :enrolment="link.enrolment"
+      @step="step = $event" @accepted="accepted" @restart="nextPerson"
+    />
+
     <template v-else-if="state === 'ready'">
       <dl class="facts">
         <dt>{{ $t('my_data.study') }}</dt><dd>{{ invitation.study }}</dd>
         <dt>{{ $t('my_data.appointment') }}</dt><dd>{{ $t('my_data.appointment_n', { n: invitation.appointment }) }}</dd>
       </dl>
-      <p class="hint">{{ $t('invitation.ready_hint') }}</p>
+      <EnrolmentCode :identifier="identifier" />
+      <p class="hint">{{ $t(identifier ? 'enrolment.ready_hint' : 'invitation.ready_hint') }}</p>
       <router-link
         :to="{ path: '/my-data/fill', query: { sessionId: invitation.session } }" class="btn-primary btn-block no-underline"
         data-testid="join-start"
@@ -23,6 +29,7 @@
 
     <template v-else-if="state === 'done' || state === 'ended'">
       <p class="hint" data-testid="join-closed">{{ $t(state === 'done' ? 'invitation.done_hint' : 'invitation.ended_hint') }}</p>
+      <p v-if="lastLink" class="footer-links"><button type="button" class="btn-link" data-testid="join-next" @click="nextPerson">{{ $t('enrolment.other_person') }}</button></p>
     </template>
 
     <form v-else novalidate @submit.prevent="redeem">
@@ -45,9 +52,12 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import AuthCard from '@/components/auth/AuthCard.vue'
+import EnrolmentCode from '@/components/auth/EnrolmentCode.vue'
+import EnrolmentPanel from '@/components/auth/EnrolmentPanel.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import { useAuth } from '@/composables/useAuth'
 import { apiErrorMessage } from '@/services/api'
+import { keepEnrolment, recallEnrolment, sameCode } from '@/utils/enrolment'
 import { codeComplete, shownCode } from '@/utils/invitation'
 
 const { t } = useI18n()
@@ -59,14 +69,19 @@ const loading = ref(true)
 const busy = ref(false)
 const problem = ref('')
 const closed = ref('')
+const link = ref(null)
+const step = ref('form')
+const identifier = ref('')
+const lastLink = ref(recallEnrolment()?.code || '')
 
 const invitation = computed(() => auth.user.value?.invitation || null)
 const state = computed(() => {
   if (closed.value) return closed.value
+  if (link.value) return 'enrol'
   if (auth.isInvited.value) return invitation.value ? 'ready' : 'ended'
   return auth.isLoggedIn.value && codeComplete(code.value) ? 'other' : 'ask'
 })
-const title = computed(() => t(`invitation.title_${state.value}`))
+const title = computed(() => t(state.value === 'enrol' ? `enrolment.title_${step.value}` : `invitation.title_${state.value}`))
 const subtitle = computed(() => (state.value === 'ask' ? t('invitation.ask_hint') : ''))
 
 const settle = async () => {
@@ -80,8 +95,9 @@ const redeem = async () => {
   problem.value = ''
   busy.value = true
   try {
-    await auth.join(code.value)
-    await settle()
+    const answer = await auth.join(code.value)
+    if (answer?.enrolment) link.value = { code: code.value, token: '', enrolment: answer.enrolment }
+    else await settle()
   } catch (error) {
     const kind = error.response?.data?.error_code
     if (kind === 'INVITATION_DONE') closed.value = 'done'
@@ -92,9 +108,31 @@ const redeem = async () => {
   }
 }
 
+const accepted = async (answer) => {
+  identifier.value = answer.identifier
+  code.value = answer.code
+  link.value = null
+  if (!auth.isLoggedIn.value || auth.isInvited.value) await redeem()
+}
+
+const nextPerson = async () => {
+  const next = link.value?.code || lastLink.value
+  if (auth.isInvited.value) await auth.logout()
+  keepEnrolment(next)
+  step.value = 'form'
+  link.value = null
+  closed.value = ''
+  identifier.value = ''
+  lastLink.value = next
+  code.value = shownCode(next)
+  await redeem()
+}
+
 onMounted(async () => {
   try { await auth.refresh() } catch { problem.value = t('auth.server_unreachable') }
-  if (codeComplete(code.value) && !(auth.isLoggedIn.value && !auth.isInvited.value)) await redeem()
+  const saved = recallEnrolment()
+  if (saved?.token && sameCode(saved.code, code.value)) link.value = { ...saved, enrolment: null }
+  else if (codeComplete(code.value) && !(auth.isLoggedIn.value && !auth.isInvited.value)) await redeem()
   else await settle()
   loading.value = false
   await nextTick()

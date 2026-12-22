@@ -66,7 +66,7 @@ DOCS = ('docs/HANDBUCH.md', 'docs/MANUAL.md', 'docs/INSTALLATION.md', 'docs/INST
 DATA_NAMES = {'db.sqlite3', '.secret_key', '.env', '.coverage', 'lsl_settings.json', 'lsl_api.cfg', 'version.json', 'server.json',
               'server_pending.json', 'server_last.json'}
 SKIP_DIRS = {'__pycache__', '.git', 'node_modules', 'logs', 'media', 'backups', 'outbox', 'lsl_recordings', 'cache',
-             'test-results', '.pytest_cache'}
+             'python-paket', 'test-results', '.pytest_cache'}
 DEV_PACKAGES = ('pip', 'setuptools', 'wheel', 'pkg_resources', '_distutils_hack', 'coverage')
 WALK_SKIP = {'__pycache__', 'node_modules', '.git', 'LabRecorder', 'githooks', 'installer', 'e2e'}
 RUNTIME_FILES = ('python.exe', 'pythonw.exe', 'license.txt')
@@ -426,7 +426,7 @@ class Build:
             if not (data / 'db.sqlite3').is_file():
                 return self.say('FEHLER', f'{label}: die Datenbank liegt nicht im Datenordner ({data})')
             inside = [name for name in ('backend/db.sqlite3', 'backend/.secret_key', 'backend/logs', 'media', 'backups',
-                                        'logs', 'outbox', 'lsl_recordings', 'engine/logs', 'engine/lsl_settings.json')
+                                        'logs', 'outbox', 'lsl_recordings', 'python-paket', 'engine/logs', 'engine/lsl_settings.json')
                       if (folder / name).exists()]
             if inside:
                 return self.say('FEHLER', f'{label}: im Programmordner liegen jetzt Daten: {", ".join(inside)}')

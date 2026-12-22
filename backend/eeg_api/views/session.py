@@ -19,7 +19,7 @@ from eeg_api.services.audit_log import log_action
 from eeg_api.services.notifications import entry_summary, notify
 from eeg_api.serializers.session import SessionSerializer, SessionLaunchSerializer
 from eeg_api.services.session_service import (ensure_snapshot, form_instance, generate_blueprint, generate_report,
-                                              session_statuses)
+                                              session_presentation, session_status, session_statuses)
 from eeg_api.serializers.presentation import TriggerEventSerializer
 from eeg_api.services.snapshots import (build_session_snapshot, snapshot_component, snapshot_document_components,
                                         snapshot_form_components)
@@ -28,7 +28,7 @@ from eeg_api.views.base import AtomicModelViewSet
 
 
 def _is_blank(value):
-    return value is None or str(value).strip() == ''
+    return value is None or value == [] or str(value).strip() == ''
 
 
 def _subject_component_ids(snapshot):
@@ -142,6 +142,10 @@ class SessionViewSet(AtomicModelViewSet):
             return Response(blueprint)
         return Response(generate_blueprint(session, scope))
 
+    @action(detail=True, methods=['get'])
+    def presentation(self, request: Request, pk: Optional[int] = None) -> Response:
+        return Response(session_presentation(self.get_object()))
+
     @staticmethod
     def _form_instance(session, group, component_id, create=False):
         return form_instance(session, group, component_id, create=create)
@@ -184,6 +188,14 @@ class SessionViewSet(AtomicModelViewSet):
             upsert_metadata_values(instance, values, definition_key='definition_id')
 
         return Response({"status": "success", "updated": existed})
+
+    @action(detail=True, methods=['post'])
+    def finish(self, request: Request, pk: Optional[int] = None) -> Response:
+        session = self.get_object()
+        if session.finished_at is None:
+            session.finished_at = timezone.now()
+            session.save(update_fields=['finished_at', 'changed_at'])
+        return Response({'finished_at': session.finished_at, 'state': session_status(session)['state']})
 
     @action(detail=True, methods=['post'], url_path='confirm-document')
     def confirm_document(self, request: Request, pk: Optional[int] = None) -> Response:
@@ -296,6 +308,7 @@ class SessionViewSet(AtomicModelViewSet):
             session.location = location
             session.snapshot = build_session_snapshot(session)
             session.take_home = {}
+            session.finished_at = None
             session.save()
 
         return Response({"status": "session_reset"})

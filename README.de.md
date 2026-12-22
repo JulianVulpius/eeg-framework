@@ -37,7 +37,7 @@ des Programms. Zum Benutzen brauchen Sie davon nichts.
 5. **Erstes Konto.** Name und Passwort eingeben (mindestens 8 Zeichen, nicht nur Zahlen) und auf **Administrator
    anlegen** klicken. Dieses Konto darf alles. Weitere Konten legen Sie später im Programm an.
 6. **Lernpfad.** Das Willkommen-Fenster bietet den Lernpfad an: Sie bauen mit den echten Knöpfen eine kleine
-   Übungsstudie, in etwa 45 Minuten, und können an jeder Stelle aufhören. *Später* überspringt ihn.
+   Übungsstudie, in etwa 40 Minuten, und können an jeder Stelle aufhören. *Später* überspringt ihn.
 
 Ab jetzt starten Sie das Programm über das Startmenü: **EEG Framework**. Das Fenster zu schließen beendet das
 Programm. Ihre Daten bleiben gespeichert.

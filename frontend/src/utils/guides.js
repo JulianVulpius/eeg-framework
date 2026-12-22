@@ -7,6 +7,7 @@ export const GUIDES = [
   { id: 'messen-unicorn-uhr', minutes: 5, route: '/sessions/control' },
   { id: 'eigene-analyse', minutes: 5, route: '/sessions/analysis/builder' },
   { id: 'addons-mit-ki', minutes: 10, route: '/sessions/analysis/builder#addons' },
+  { id: 'aufnahmen-auswerten', minutes: 10, route: '/sessions/analysis/builder#addons' },
   { id: 'fertige-experimente', minutes: 10, route: '/events/page-groups' },
   { id: 'server-laptop', minutes: 10, route: '/admin/server' }
 ]

@@ -111,6 +111,16 @@ erDiagram
 * Renaming an EEG channel also renames it in the planned configurations (`expected_channels`), not in
   the facts (`final_channels`, `device_snapshot`).
 
+## End of a session and planned presentations (migration 0006)
+
+* `Session.finished_at` is set once, when somebody finishes the last page (`POST sessions/<id>/finish/`). A session
+  counts as complete when every page is complete and it holds data or was finished; so an appointment that only
+  shows texts has an end too. Resetting a session clears the field.
+* A PRESENTATION component keeps `{playlist, trigger_group, required}` in `Component.parameter`; the snapshot of the
+  session also keeps both names. Its page is complete once a `PresentationRun` of this playlist ended `COMPLETED` in the
+  session. `GET sessions/<id>/presentation/` tells the page *Presentation* what to preset. A playlist or marker group
+  that a component uses cannot be deleted.
+
 ## Recordings
 
 ```mermaid
@@ -425,6 +435,20 @@ windows); every file goes through the analysis cache; rows carry `measure` (`mea
 `GET /api/sessions/status/` returns `session_status` for every listed session (state, pages, recordings, XDF,
 trigger check, device setups, channels not "good", open reading confirmations, notes) for the session list filters.
 
+## Analysis builder: recordings for add-ons and pictures
+
+`AnalysisAddon.kind` is `source`, `step` or `recording`; the manifest of a Python add-on carries `language: "python"` and
+`libraries`. `AnalysisRecipe.pictures` (migration 0005) holds the pictures and charts of an evaluation per building block
+(`{step id: [{label, name, src | chart}]}`, at most 300 and 12 MB); lists leave the field out. The table of an evaluation is
+part of `steps` (`data.tables`), with `run` (when, add-on, version, checksum, libraries, failed recordings).
+
+`GET /api/analysis/recordings/?event=…&signal=eeg|pulse|any` (right *recording_addons: view*, filters as in the export)
+lists the signals of the sessions (`x<recording>-<stream>` for XDF, `b<stream>` for pulse kept in the database) with
+channels, sampling rate and the marker names that occur. `GET /api/analysis/recordings/<key>/` answers with one binary
+block: 4 bytes length, a JSON header (padded to 8 bytes), the times as float64, the values as float32 channel by channel.
+Nothing in it names the subject. `GET /api/analysis/python/…` serves the optional Python package from `EEG_PYTHON_DIR`;
+`POST /api/analysis/python/change/` (right *settings: edit*) downloads, takes a file or removes it.
+
 ## Accounts and rights
 
 ```mermaid
@@ -465,6 +489,26 @@ erDiagram
         string code "10 characters"
         datetime valid_until
         datetime first_used_at
+    }
+    Event ||--o{ Enrolment : "CASCADE"
+    EventGroup |o--o{ Enrolment : "SET_NULL"
+    Enrolment {
+        string code "10 characters, QR code of the self-registration"
+        datetime valid_until
+        json fields "details asked for: firstname, lastname, birthday, gender"
+        string consent_text "never changed after creation"
+        int last_number
+    }
+    Enrolment ||--o{ Registration : "CASCADE"
+    SubjectProfile |o--o{ Registration : "CASCADE"
+    Session |o--o{ Registration : "SET_NULL"
+    Registration {
+        int number "shown on the phone and in the list"
+        string token_hash "secret of the phone, hashed"
+        string state "waiting|accepted"
+        string firstname "only while waiting"
+        datetime consented_at
+        datetime accepted_at
     }
     EventRole {
         string name

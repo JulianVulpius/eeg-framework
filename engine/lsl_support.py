@@ -143,7 +143,7 @@ def recording_dir(settings: dict | None = None) -> Path:
 
 def build_cfg(mode: str, peers: list[str]) -> str:
     lines = [
-        f'{CFG_MARKER} (page "Biosignale & LSL"). Changes made here are overwritten.',
+        f'{CFG_MARKER} (page "Geraete & Aufnahme"). Changes made here are overwritten.',
         f"; mode: {mode}",
         "",
         "[multicast]",

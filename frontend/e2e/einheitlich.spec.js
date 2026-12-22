@@ -16,11 +16,16 @@ const titlePlace = async (page, url) => {
 test('the title stands at the same place on every page and the lead looks the same', async ({ page }) => {
   await page.setViewportSize({ width: 1700, height: 900 })
   const first = await titlePlace(page, '/events')
-  for (const url of ['/', '/account', '/sessions/heartrate', '/sessions/history', '/admin/settings', '/guides', '/sessions/control', '/masterdata/subjects']) {
+  for (const url of ['/', '/account', '/sessions/list', '/guides', '/masterdata/subjects', '/admin/backups']) {
     expect(await titlePlace(page, url), url).toEqual(first)
   }
+  const below = await titlePlace(page, '/events/page-groups')
+  for (const url of ['/admin/settings', '/metadata/definitions', '/masterdata/locations', '/admin/roles', '/stimuli/playlists']) {
+    expect(await titlePlace(page, url), `${url}: the title stands below the tabs of the section`).toEqual(below)
+  }
+  expect(await titlePlace(page, '/sessions/control'), 'the desk pages agree with each other').toEqual(await titlePlace(page, '/sessions/devices'))
   const styles = []
-  for (const url of ['/sessions/control', '/sessions/analysis', '/admin/backups', '/admin/users', '/sessions/import']) {
+  for (const url of ['/sessions/analysis', '/admin/backups', '/admin/users', '/sessions/import']) {
     await page.goto(url)
     const lead = page.locator('main .page-lead').first()
     await expect(lead).toBeVisible()
@@ -34,9 +39,8 @@ test('dates are written in the language of the app, in lists, reports and the an
   await expect(page.locator('tbody tr').first()).toContainText(/\d{2}\.\d{2}\.\d{4}/)
   await expect(page.locator('tbody')).not.toContainText(/\d{2}-\d{2}-\d{4}/)
 
-  await page.goto('/sessions/history')
-  await page.getByTestId('history-expand').click()
-  await expect(page.locator('.timestamp-cell').first()).toContainText(/^\s*\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}/)
+  await page.goto('/sessions/list')
+  await expect(page.getByTestId('sessions-complete').locator('.date-cell').first()).toContainText(/^\s*\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}/)
 
   const demo = await demoIds(page)
   await page.goto(`/sessions/analysis?event=${demo.event}`)
@@ -67,11 +71,6 @@ test('choosing a file speaks German and shows the name of the file', async ({ pa
 })
 
 test('the standard signals carry German names; the tabs of the analysis are real tabs', async ({ page }) => {
-  await page.goto('/sessions/heartrate')
-  await expect(page.getByTestId('hr-live-label')).toHaveText(/Herzfrequenz \(Live\)/i)
-  await expect(page.locator('#hr-modality')).toContainText('Herzfrequenz')
-  await expect(page.locator('#hr-modality')).not.toContainText('Heart rate')
-
   await page.goto('/masterdata/modalities')
   await expect(page.locator('tbody')).toContainText('in der App: „Herzfrequenz“')
 
@@ -84,12 +83,15 @@ test('the standard signals carry German names; the tabs of the analysis are real
   await expect(page.getByRole('tab', { name: 'Biosignale' })).toHaveAttribute('aria-selected', 'true')
 })
 
-test('the reports of the history are quiet buttons of one kind', async ({ page }) => {
-  await page.goto('/sessions/history')
-  await page.getByTestId('history-expand').click()
-  for (const name of ['Gesamtbericht', 'Terminbericht', 'Einzelbericht']) {
-    await expect(page.getByRole('button', { name, exact: true }).first()).toHaveClass(/btn-secondary/)
+test('the three reports open from the row of a session', async ({ page }) => {
+  for (const [title, url] of [['Gesamtbericht dieses Probanden öffnen', /reports\/combined/], ['Bericht über alle Sitzungen dieses Termins öffnen', /reports\/page-groups/]]) {
+    await page.goto('/sessions/list')
+    await page.getByTestId('sessions-complete').getByTitle(title).first().click()
+    await expect(page).toHaveURL(url)
   }
+  await page.goto('/sessions/list')
+  await page.getByTestId('sessions-complete').getByTestId('session-report').first().click()
+  await expect(page).toHaveURL(/reports\/single/)
 })
 
 test('buttons and dialogs name what they create, and a list of one creator has no creator column', async ({ page }) => {
@@ -115,8 +117,6 @@ test('the descriptions the app ships are German in a German app', async ({ page 
   await page.goto('/masterdata/modalities')
   await expect(page.locator('tbody tr', { hasText: 'EDA' }).first()).toContainText('Hautleitwert.')
   await expect(page.locator('tbody')).not.toContainText('Skin conductance.')
-  await page.goto('/masterdata/component-types')
-  await expect(page.locator('tbody')).not.toContainText('A formatted text')
 })
 
 test('a narrow window opens with the page; the menu button brings the menu', async ({ page }) => {

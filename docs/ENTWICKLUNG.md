@@ -120,9 +120,13 @@ The backend decides every request; the web app only hides what a user may not us
   the test centre. Why split: a lab hands out single duties (somebody makes backups, somebody else manages
   accounts) without making everybody an administrator. Nothing is hard-wired to "administrators only" - the
   administrator role simply has every right, and every right can be given to any role.
-* **Tabs of a study.** Every tab of a study page is an area of its own (`studies.general`, `studies.media`,
+* **Add-ons with access to recordings** (`recording_addons`) is an area of its own because values of an EEG are more than a
+  table. A role without an entry follows *analyses* (`FOLLOWS`), so existing roles keep working; *none* is stored
+  explicitly. *view* runs such add-ons, *edit* adds them. Changing the Python package needs *settings*.
+* **Parts of a study.** Every part of a study is an area of its own (`studies.general`, `studies.media`,
   `studies.gallery`, `studies.flow`, `studies.devices`, `studies.groups`, `studies.phases`, `studies.subjects`,
-  `studies.staff`, `studies.roles`). A role without an entry for a tab follows *studies*. The backend checks which
+  `studies.staff`, `studies.roles`). The page shows them in five tabs (`views/events/EventDetailView.vue`: overview,
+  design, subjects, team, details); a tab appears when at least one of its parts may be seen. A role without an entry for a part follows *studies*. The backend checks which
   fields a change touches (`require_field_rights`, `EVENT_FIELD_TABS`): changing the logo needs the media tab, the
   order of appointments the flow tab, and so on.
 * **Own entries only.** For sessions and subjects a role can be limited to the rows the person created
@@ -191,7 +195,21 @@ The full list of decisions with their pros and cons is part of the project repor
 | Rights in the backend only, per area and level, with study roles and tabs | one place to check, configurable per lab | a larger role editor |
 | App window (Edge/Chrome app mode) instead of a desktop toolkit | the same web app for the lab PC and the tablets | needs Edge or Chrome (always there on Windows 10/11) |
 | Questionnaire for at home as one HTML file | no account, no internet, no server for subjects | answers come back as a file or code |
+| Presentation and devices as a desk: clean at first, panels on demand | the page was cluttered; whoever wants everything open gets it with one click, and the browser remembers it | panels are narrow, long texts wrap |
+| One page for devices and recording instead of two | whoever measures does not have to know beforehand whether a watch comes over LSL or not | old addresses are redirected |
+| Participant window as an option, off by default, in the same browser process | no second program, no second login, the run survives when it is closed | both windows share one thread: the marker comes about 7 ms later and less evenly |
 | Add-ons in sealed frames | studies can bring their own tasks and analyses safely | add-ons talk to the app only through messages |
+| Add-ons may read recordings, one after the other, without a name | the questions of a thesis (ERP, HRV, quality) need the values; before, only exports could answer them | values of an EEG can identify a person: a right of its own, a visible badge |
+| Libraries only as Python (Pyodide), as an optional package with fixed versions | one way for everything research uses (MNE, SciPy); works offline and sealed off; results can be repeated | 69 MB once per computer, 10-20 s for the first run |
+| No Python directly on the computer and no internet for add-ons | code from an AI must not reach files or send data | what needs the disk or a GPU stays outside the app |
+| No upload of own libraries for now | checking version, licence and safety costs more than it brings | a missing library needs a new package (`tools/python_paket.py`) |
+| An example recording with a known solution instead of several practice recordings | the app can tell whether an AI calculated correctly | the example covers only the five topics |
+| Three ways to save, each visible: builders at once, settings with a bar, dialogs with their button | nobody has to guess whether something is saved; leaving a page with open changes asks | three patterns instead of one |
+| One search field per list, a click on the name opens, rare actions behind a menu | 20 lists work the same; before, every column had its own filter and every row up to seven icons | combining several exact filters needs the choice fields or a sorted column |
+| Appointments, pages and forms are built on pages of their own, not in dialogs | room for the preview, an address to share, F1 and browser back work | one more page change |
+| The design of a study shows groups as columns | order and crossover are visible at a glance; one place instead of four tabs | with more than four groups the page scrolls sideways |
+| Settings stand where they act (backups, retention, frequency bands, categories) | whoever changes them is already there | no single page with everything |
+| No charts on the start page, no drag and drop as the only way, no wizard | nothing a lab asked for; every function stays reachable with the keyboard | – |
 | No comments in code, reasons in this guide | code stays short; one place to read why | the reason is not next to the line |
 | AGPL-3.0-or-later | every further development, also as a web service, stays free | nobody may build a closed product on it |
 | Releases on GitHub with a web, an offline and a developer setup | one small download for labs with internet, USB for the others | the release has to be built per version |
@@ -210,7 +228,7 @@ reads `backend/.env` (template with explanations: `backend/.env.example`; not co
 | `ENGINE_HOST` / `ENGINE_PORT` | engine | `0.0.0.0` / `8001` | Engine address (0.0.0.0 so a watch can reach the heart-rate hub) |
 | `TRIGGER_LSL` | engine | `1` | `0` = do not push triggers into the LSL marker stream |
 | `ENGINE_LSL` | engine | `1` | `0` = do not load pylsl at all (engine without LSL) |
-| `LSL_RECORDING_DIR` | engine | `lsl_recordings` | Default folder LabRecorder writes to (the page *Biosignale & LSL* can override it) |
+| `LSL_RECORDING_DIR` | engine | `lsl_recordings` | Default folder LabRecorder writes to (the page *Geräte & Aufnahme* can override it) |
 | `EEG_LSL_INCOMING_DIR` | backend | `lsl_recordings` | Folder the import reads XDF files from (same folder as above) |
 | `LABRECORDER_EXE` | `start.bat lsl` | `tools\LabRecorder\LabRecorder.exe` | Where LabRecorder is installed |
 | `ENGINE_RELOAD` | engine | `0` | `1` = restart the engine when its code changes (development only: a restart cuts the trigger connection) |
@@ -225,6 +243,7 @@ reads `backend/.env` (template with explanations: `backend/.env.example`; not co
 | `EEG_LAN` | backend + frontend | `0` | `1` = lab network mode (set by `start.bat lan`) |
 | `EEG_PORT` | `serve.py` | `8000` | Port of the stable server (`start.bat lan`) |
 | `EEG_BACKUP_DIR` | backend | `backups` | Folder of the backups (backup.bat, automatic backup, restore.bat) |
+| `EEG_PYTHON_DIR` | backend | `python-paket` | Folder of the optional Python package for add-ons (`services/python_pack.py`) |
 | `EEG_LOG_DIR` | backend | `backend/logs` | Error log `backend.log` (2 MB, 3 old files kept) |
 | `EEG_DB_PATH` / `EEG_MEDIA_ROOT` | backend | `backend/db.sqlite3` / `media` | Other database / media folder (used by the click tests) |
 | `EEG_FRONTEND_DIST` | backend | `frontend/dist` | Built frontend served by `serve.py` |
@@ -249,6 +268,25 @@ reads `backend/.env` (template with explanations: `backend/.env.example`; not co
   clock and end event; image/text start triggers are sent after the frame has been painted, together
   with the photodiode square (if enabled). Use the photodiode to measure the remaining display latency
   of your setup.
+* Everything that has to do with a frame goes through `useStageWindow` (`frame`, `later`, `cancel`), never through
+  `requestAnimationFrame` directly: with the participant window the clock is that of the other window.
+* Nothing else is redrawn in the frame in which a stimulus appears. The film strip, the sentence in the bar and the
+  small view of the participant window follow `progress`, which is set 60 ms after the marker. That took 9 ms off the
+  delay with the participant window. Keep it that way when you add something to the page.
+* Measured in December 2026 in a container with two cores and a picture drawn by the processor (35 stimuli per run,
+  time from the first frame with the stimulus to the marker; compare the rows, do not take the numbers as those of your
+  lab):
+
+  | Page | Panels | Mean | Spread (SD) |
+  |---|---|---|---|
+  | before the redesign | all | 20.0 ms | 4.2 ms |
+  | main window | recording only | 18.4 ms | 3.3 ms |
+  | main window | all open, EEG and pulse live | 20.1 ms | 3.4 ms |
+  | participant window | recording only | 25.8 ms | 7.2 ms |
+  | participant window | all open, EEG and pulse live | 31.1 ms | 6.1 ms |
+
+  No marker was lost in any run. Both windows share one thread, so the participant window is no way to get a more exact
+  marker.
 
 ## 9. Styling
 
@@ -263,6 +301,10 @@ All colours, font sizes, spacing, radii and shadows are defined once as CSS vari
   `btn-ghost`, `btn-danger`, `btn-sm`, `btn-icon`), forms, tables and column filters, cards/panels/tabs,
   badges (`badge badge-success` ...), modals and toasts. Scoped `<style>` blocks only hold what is
   specific to one component.
+- Pages that work like a desk (route `meta.fill`: presentation, devices) fill the window: no page margin, the menu becomes
+  a narrow bar with icons, and `components/desk.css` gives the frame (`desk-head`, `desk-stage`, `desk-bar`). Their
+  title stands in the row of the choices, so the rule of the title below does not apply to them. The panels at the right
+  are `components/ui/PanelDock.vue`.
 - The stimulus area of the presentation page stays black and the photodiode square pure white in
   both themes (hard-coded on purpose).
 - Every page starts the same way (`layout/page.css`): the title is an `h1` (`page-title`, in a `page-header`
@@ -285,7 +327,13 @@ All colours, font sizes, spacing, radii and shadows are defined once as CSS vari
 - A column that says the same in every row is left out (`utils/creators.js` for the creator).
 - Texts the app ships in the database are translated on display as long as nobody changed them
   (`utils/standardTexts.js`, `utils/modalities.js`).
-- The session history keeps its report buttons in reach in the same way as the flat lists (`tree-table`).
+- Pages a participant sees (route `meta.calm`: the running session, *Meine Daten → ausfüllen*) carry no menu and no top
+  bar. What only the team needs, group and identifier included, stands in `RunnerMenu.vue`.
+- A date or time is typed with `components/ui/DateInput.vue`, never with the date field of the browser: that one follows
+  the language of Windows, so a German page showed mm/dd/yyyy. `iteration74.test.js` keeps it that way.
+- An answer nobody gave is stored as empty, never as "no" or as the order in which the options happen to stand.
+- The buttons of a dialog (`modal-actions`) stick to its lower edge, so *Speichern* is in reach in long dialogs too.
+- Less important columns carry `col-extra` and disappear below 1100 px.
 - Accessibility: form labels are linked to their fields automatically (`utils/a11yLabels.js`; write
   `for`/`id` yourself where a label belongs to several fields), icon-only buttons need an `aria-label`,
   search selects work with the keyboard (arrow keys, Enter, Escape), *Zum Inhalt springen* skips the menu.
@@ -325,6 +373,11 @@ and device setups keep their snapshot. Files of deleted or replaced recordings g
   and busy waiting, test new add-ons in the test run first, reload the runner if it happens (the session resumes).
   Results are stored as answers of the add-on's own form; changing an output's type adds a new question
   (old answers stay).
+* **Add-ons of the analysis builder** run in a worker, so an endless loop does not freeze the page and *Abbrechen* always
+  works. Only an add-on that touches `document` still runs in a frame of its own on the main thread. Limits: 40 million values per
+  recording, 500 recordings, 5 minutes per recording, 30 s for a block (Python 3 minutes). Python in the browser has
+  no threads and about 2-4 GB of memory at most. Results of an add-on are as good as its method: the app checks the sums only
+  against the example recording.
 * **Import / evaluation**: CSV and Excel .xlsx (not the old .xls, no password-protected files; only the first
   visible worksheet); no import of a whole database of another installation (use the backup for that; it replaces the data, two filled
   databases cannot be merged). The evaluation is descriptive (no tests, no plots); the state of the
@@ -431,7 +484,7 @@ to fill created_by / changed_by automatically - also for rows that services crea
 
 ```text
 AccessMiddleware decides before every view whether this place may be used at all: at the entrance for participants
-(port EEG_PARTICIPANT_PORT) only invitations and subject accounts, elsewhere the login_place of the roles. A middleware
+(port EEG_PARTICIPANT_PORT) only invitations, self-registration and subject accounts, elsewhere the login_place of the roles. A middleware
 and not AreaPermission, because /media/ and /django-admin/ need the same rule. Sign-in state, sign-in and logout stay
 reachable, so the page can say what is wrong.
 
@@ -491,6 +544,8 @@ so the app still starts; a backup by hand stops with an explanation.
 ```text
 Removes audit log and outbox entries older than the retention set under
 Administration -> Einstellungen. Nothing happens while both retentions are 0 (keep for ever).
+Self-registrations that nobody accepted go 30 days after their link ended, whatever the retention says: these
+are names of people who never became subjects.
 
     python manage.py cleanup_logs              # apply the retention (start.bat runs this at every start)
     python manage.py cleanup_logs --dry-run    # only show what would be removed
@@ -810,6 +865,18 @@ were not used for MAX_AGE_DAYS days are removed whenever a new one is written. D
 safe (it only costs time). A cache that cannot be read or written is ignored. No Django here.
 ```
 
+#### `backend/eeg_api/services/analysis_recordings.py`
+
+```text
+Recordings for add-ons of the analysis builder: the list of signals in the sessions of a study and the values of one signal as a
+binary block (header, float64 times, float32 values per channel) - JSON would be ten times as large. The header carries
+signal, rate, unit, channels and markers, never whose recording it is. Times are seconds since the start of the file, with the
+clock offsets of LSL. Extra channels of the Unicorn (movement, battery, counter) are left out of an EEG.
+Pulse can lie in two places: in the XDF file and in the database (live recording of the app). A session counts once - the file wins,
+because it has beat intervals and the exact clock.
+The name of a marker is the text of the presentation log without the part in brackets and "Start:".
+```
+
 #### `backend/eeg_api/services/analysis_table.py`
 
 ```text
@@ -1050,6 +1117,25 @@ Empty cells never delete anything. mode "fill" only fills empty fields / unanswe
 mode "overwrite" replaces existing values with those of the file. Every import is written to the audit log.
 ```
 
+#### `backend/eeg_api/services/enrolment.py`
+
+```text
+Self-registration: one code per study (Enrolment), any number of people (Registration). Consent text and fields of a link
+never change, so the registration only stores when somebody agreed, not a copy of the text.
+
+The number is counted up in the database before it is read (last_number = last_number + 1). That takes the write lock first,
+so forty phones at the same moment get forty numbers on SQLite and on PostgreSQL. A declined registration leaves a gap; a
+number is never used twice, the person in the room still has it on the phone.
+
+The phone keeps a random token and asks with POST (a token in the address would end up in log files); the database holds
+only its hash. Accepting switches the state with an UPDATE ... WHERE state = waiting: if two people of the team press at the
+same moment, one of them gets a message and no second subject appears.
+
+After accepting, the phone uses an ordinary invitation. Only the FIRST appointment of the group is opened; if it has no page
+for the subject, no session is created and the team starts as usual. Opening a later appointment would show questions too
+early. The next identifier continues the newest identifier of the study (P-012 -> P-013), otherwise it starts with P-001.
+```
+
 #### `backend/eeg_api/services/invitations.py`
 
 ```text
@@ -1136,6 +1222,16 @@ Copies the whole database between SQLite and PostgreSQL in either direction.
   models from the history of the migrations and brings the SQLite file to the same state.
 ```
 
+#### `backend/eeg_api/services/python_pack.py`
+
+```text
+The optional Python for add-ons: which files belong to it (resources/python_pack.json: address, size, SHA-256, written by
+tools/python_paket.py), fetching them on a click, taking them from a file, handing them to the browser. Every file is
+compared with its checksum before it gets its name, whatever way it came; an interrupted download goes on with what
+is missing. The files lie in EEG_PYTHON_DIR/paket-<number>; a new number replaces the old folder. The server never runs any of it.
+Why from the official addresses and not from a release of this project: nothing to host, nothing to forget.
+```
+
 #### `backend/eeg_api/services/practice.py`
 
 ```text
@@ -1163,6 +1259,25 @@ Administration -> Einstellungen sets how many days entries are kept (0 = for eve
 removed by `python manage.py cleanup_logs` (start.bat runs it whenever the app starts) or the button
 on the settings page. For outbox entries the saved.eml file in the outbox folder is removed as well.
 The clean-up itself is written to the audit log (after the deletion, so that entry is kept).
+```
+
+#### `backend/eeg_api/services/my_studies.py`
+
+```text
+GET /api/events/mine/ for the start page. Own = created by me or a study role that is still valid; without any own study
+all visible ones, so nobody faces an empty page. Newest activity first: the study itself, its sessions, recordings,
+presentation runs and saved answers - the date of creation would put a study of last year to the end while it is being
+measured today. The progress is not part of this answer: the page asks the roadmap of each study one after the other, so
+the list is there at once however large the studies are.
+```
+
+#### `tools/installer/entfernen.iss`
+
+```text
+Part of both setups: the window that asks about the data when the program is removed. The [Dirs] entry keeps
+uninsneveruninstall; only the code here may delete the data folder, after a tick and a second question whose default is No.
+It asks in InitializeUninstallProgressForm, before the first file goes and before the progress window is visible.
+A silent removal (/SILENT, /VERYSILENT) never deletes data.
 ```
 
 #### `backend/eeg_api/services/roadmap.py`
@@ -1683,7 +1798,7 @@ the three in the shape the session runner reads (services/snapshots.preview_page
 functions as the snapshot of a session, so preview and session cannot drift apart). Read-only, for everybody
 who may see the study setup (area "studies"). Exactly one of the three has to be named; anything else, also an
 id that does not exist, is "not found" - no new message to translate. The web app uses it for the eye in the
-lists (RunnerPreview) and for the builder of an appointment (AppointmentBuilder), which reads the structure here
+lists (RunnerPreview) and for the builder of an appointment (PageBuilder), which reads the structure here
 and writes with PATCH on pages/ and page-groups/.
 ```
 
@@ -1913,7 +2028,7 @@ Lab Streaming Layer (LSL) support of the engine.
 
 * pylsl is optional. Without it (or without its bundled liblsl) the engine runs exactly as before:
   LSL_AVAILABLE is False and GET /lsl/status says why.
-* Network mode (engine/lsl_settings.json, page "Biosignale & LSL" in the app):
+* Network mode (engine/lsl_settings.json, page "Geräte & Aufnahme" in the app):
     local  ResolveScope = machine: only streams of this computer. Works without any network and in
            networks that block multicast (KnownPeers 127.0.0.1 asks this computer directly).
     lab    default scope plus KnownPeers: the listed computers are asked directly (unicast), so their
@@ -1929,8 +2044,8 @@ Lab Streaming Layer (LSL) support of the engine.
 
 ```text
 Heart-rate hub (proof of concept): every message of one client (watch/phone) is relayed to all other
-clients (page "Puls & Signale live"). Since the values are also recorded as LSL stream while
-the smartwatch bridge runs (page "Biosignale & LSL"); new watch apps use /ws/biomarker (sources/smartwatch.py).
+clients (page "Geräte & Aufnahme"). Since the values are also recorded as LSL stream while
+the smartwatch bridge runs (page "Geräte & Aufnahme"); new watch apps use /ws/biomarker (sources/smartwatch.py).
 ```
 
 #### `engine/stimuli_player_sync.py`
@@ -1996,7 +2111,7 @@ does not stop the engine: it is listed with its error in GET /sources.
 ```text
 TEMPLATE for a new biomarker source - copy this file, e.g. to sources/my_eda_sensor.py
 (file names starting with "_" are ignored), adapt the marked places and restart the engine.
-The source then appears on the page "Biosignale & LSL" and can be started there; its samples go into
+The source then appears on the page "Geräte & Aufnahme" and can be started there; its samples go into
 an LSL stream (LabRecorder records it with EEG and markers) and into the live view.
 
 Step-by-step guide: docs/biomarker-adapter.md
@@ -2076,7 +2191,7 @@ Smartwatch bridge: a watch or phone app sends its values to the engine over the 
 the engine publishes them as an LSL stream (LabRecorder records them with the EEG and the markers)
 and shows them in the live view.
 
-Endpoint: ws://<address of the recording laptop>:8001/ws/biomarker  (address: page "Biosignale & LSL")
+Endpoint: ws://<address of the recording laptop>:8001/ws/biomarker  (address: page "Geräte & Aufnahme")
 
 Watch -> engine (JSON, one message per frame):
     {"type": "hello", "device": "Galaxy Watch 6", "code": "482913"}        names the device; "code" = the
@@ -2094,7 +2209,7 @@ Engine -> watch:
     {"type": "error", "error": "...", "code": "PAIRING_REQUIRED" | "WRONG_CODE" | "TOO_MANY_ATTEMPTS"}
 
 Pairing (optional): with "Kopplungscode verlangen" the bridge only records devices that sent
-the 6-digit code of the "Biosignale & LSL" page in their hello message, so a stranger's phone in the lab
+the 6-digit code of the "Geräte & Aufnahme" page in their hello message, so a stranger's phone in the lab
 network cannot add values. After 5 wrong codes an address is blocked until a new code is generated.
 Devices that were paired stay paired when a new code is generated.
 
@@ -2149,6 +2264,40 @@ the add-on components (aiTemplate.js): short rules, one fixed skeleton, one comp
 for weak AIs too. The builder page copies it (button "KI-Vorlage kopieren"); docs/addons.md explains the steps.
 ```
 
+#### `frontend/src/addons/recordingTemplate.js`
+
+```text
+The prompts for add-ons on recordings: five topics (heart rate, bands, response to markers, quality, something else), each in
+German and English, with and without Python - and Python for the other two kinds. Every topic names the exact
+columns the add-on has to return and what the example recording contains, so checkAgainstSample can say whether
+the AI calculated correctly ("about 300 ms, the add-on says 312 ms"). Why fixed columns: without them the app cannot know
+which number is the answer. A result with other columns is simply not judged.
+```
+
+#### `frontend/src/addons/worker/js-bridge.js`
+
+```text
+Runs inside the worker before an add-on in JavaScript: the object `eeg`, the helpers of a recording (channel, markersOf,
+indexAt, between) and the way back. The code of the add-on is started with __load, one <script> after the other.
+```
+
+#### `frontend/src/addons/worker/python-host.js`
+
+```text
+Starts Pyodide inside the worker without a network: the files come with the message "boot", fetch is replaced by a look into
+them, the loader and the core are imported from blob addresses. A classic worker on purpose - in a sandboxed frame a
+module worker from a blob address does not start.
+```
+
+#### `frontend/src/addons/worker/bridge.py`
+
+```text
+The Python side: Recording (data, times, markers, helpers, to_mne), the table as a DataFrame, and the way back - DataFrames, numpy
+numbers, NaN and Matplotlib figures become what the app understands. to_mne places the markers by the sample they fall on
+(index / rate), not by their time: LSL recordings drift against the nominal rate and may have gaps, and MNE assumes a
+regular rate. Errors come back with the line of the add-on, short enough to hand to the AI.
+```
+
 #### `frontend/src/addons/tasks/index.js`
 
 ```text
@@ -2183,6 +2332,13 @@ The settings of an add-on of the analysis builder: the types of the add-on compo
        "column" - a column of the table above (numbers: only number columns; optional: may stay empty).
 ```
 
+#### `frontend/src/components/domain/AddonPictures.vue`
+
+```text
+The pictures and charts an add-on gave back, one at a time with a choice per recording: with 24 recordings a page full
+of curves would hide the table.
+```
+
 #### `frontend/src/components/domain/BuilderBoxplot.vue`
 
 ```text
@@ -2200,6 +2356,22 @@ The chart of a "Diagramm" building block of the analysis builder: bars, a line, 
        the line of best fit. Under it "Als Bild speichern" (utils/chartImage.js). Its
        labels and grid follow the light or dark theme; the saved picture is always light. Kind 'hist' -
        bars that touch, one per class of values (utils/analysisBuilder.histogramData).
+```
+
+#### `frontend/src/components/domain/PythonPackCard.vue`
+
+```text
+The optional Python package: state, download with progress, from a file, save for other computers, remove. Shown on the page of
+the builder and right where an add-on needs it.
+```
+
+#### `frontend/src/components/domain/RecordingSource.vue`
+
+```text
+The data block "Aufnahme mit einem Add-on auswerten": add-on, study (or the example recording), settings, run with progress and
+cancel. Runs only on a click - a study can take minutes - and keeps the result with the analysis, together with what it
+was made from; when the choice changes it says so instead of showing an old table as new. Markers and channels are
+offered from what really occurs; a preset that does not occur is left open.
 ```
 
 #### `frontend/src/components/domain/RightsMatrix.vue`
@@ -2220,28 +2392,46 @@ One matrix area x level for global roles and study roles. The tabs of a study pa
        of the list with ticks - an experiment is one whole appointment, not a pack.
 ```
 
-#### `frontend/src/components/domain/event/AppointmentBuilder.vue`
+#### `frontend/src/components/domain/event/PageBuilder.vue`
 
 ```text
-"Termin aufbauen" - an appointment from top to bottom. Earlier, a study lead built from the bottom up:
-       components, then pages, then the appointment, each on a page of its own with a table, a dialog and a list
-       to move entries. Here the pages stand in their order, inside them the components, and beside them the
-       chosen page as the session shows it (runner/PreviewPage). Every change is ONE request and is saved at
-       once (PATCH pages/<id>/ {components} or page-groups/<id>/ {pages}); afterwards the structure is read again
-       from /api/preview/ - the dialog never guesses what the server did. New page: only a name. New component:
-       text (paragraphs of plain text) or questionnaire from a form - the two a beginner needs; everything else is
-       made under Bausteine and inserted. The pencil goes to Bausteine?edit=<id>&back=<appointment> and comes back
-       with ?build=<appointment>. A page that other appointments use says so, because its components change there
-       too. The lists Seiten and Bausteine stay: they are the library.
+The builder of an appointment (groupId) or of one page (pageId): the pages in their order, inside them the
+components, beside them the chosen page as the session shows it (runner/PreviewPage). It stands on a page of its
+own (views/events/AppointmentView.vue, PageView.vue). Every change is ONE request and saved at once (PATCH
+pages/<id>/ {components} or page-groups/<id>/ {pages}); afterwards the structure is read again from
+/api/preview/ - the page never guesses what the server did. Changes go through useSaveQueue one after the other
+and find their entry by id: two quick clicks used to send the state before the first one and lost a change.
+A page that other appointments use says so, because its components change there too. "Neuer Baustein" first asks
+for the kind (utils/componentKinds.js), then opens ComponentDialog; the questions of a questionnaire open in the
+builder of the form with ?from=, which leads back.
 ```
 
-#### `frontend/src/components/domain/event/EventGroupPhaseAssignment.vue`
+#### `frontend/src/components/domain/event/ComponentDialog.vue`
 
 ```text
-The tab "Ablauf je Gruppe" of a study. It starts with a card per group that lists the group's
-       appointments in their order (a crossover is visible at a glance) instead of an empty select; the first
-       group is chosen. Below, as before: tick the appointments of the group, order them, assign devices. The eye
-       previews an appointment.
+Create or change a component. The name may stay empty: ComponentSettings suggests one from the content (first
+words of a text, name of the form or playlist). Pictures and documents are uploaded in place (MediaPicker), a form
+or playlist that does not exist yet is created by typing its name. The save button waits until the content is
+complete (parameterReady in utils/componentKinds.js). A component used on other pages says so.
+```
+
+#### `frontend/src/components/domain/event/StudyDesign.vue`
+
+```text
+The tab "Aufbau": every column is a group with its appointments from top to bottom, devices at the appointment.
+It replaced four tabs (appointments, groups, schedule per group, device pool). A study without a group shows the
+column "Alle Probanden" that does not exist yet; the first appointment creates it. An appointment added to a group is
+added to the study (EventPageGroup) and a device to the pool by itself, so nobody has to know these two tables.
+Appointments of the study that belong to no group are listed below with a way to take them out.
+```
+
+#### `frontend/src/components/domain/event/AddSubjectsDialog.vue`
+
+```text
+"Probanden hinzufügen": pick existing subjects or create a series. utils/subjectSeries.js continues the most used
+pattern of the identifiers (S-040 -> S-041, S-042 ...) and refuses identifiers that exist. The group is fixed, drawn
+at random in equal parts, or left open. The subjects are created one after the other; when one fails, the dialog says
+how many are already in and continues with the rest at the next click.
 ```
 
 #### `frontend/src/components/domain/lsl/LabRecorderStart.vue`
@@ -2264,23 +2454,53 @@ The page of a table whose rows have a name, a category and a description - Stand
 #### `frontend/src/components/domain/presentation/PreflightCard.vue`
 
 ```text
-The pre-check of the presentation. It lists only what is still open - with the wording of a task
-       ("Playlist wählen") - and folds what is fine; when nothing is open it says so in one line. The check of
-       the media only exists once a playlist is chosen. A missing engine is said HERE and nowhere else before the
-       start: the status tile of the engine appears only when it is connected or a run is on, and the recording
-       card (LslRecordingCard quiet) only says that it needs the engine.
+The pre-check of the presentation. It stands on the stage as long as nothing runs: in the middle while something is
+missing, small in the corner when everything is fine. It lists only what is still open - with the wording of a task
+("Playlist wählen") - and folds what is fine. A line with "go" is a button: "#control-playlist" puts the cursor into that
+field, a name such as "markers" opens that panel. The check of the media only exists once a playlist is chosen, the one of
+the roles once a marker group is chosen. A missing engine is said here and in the bar, not in the recording card.
+```
+
+#### `frontend/src/components/domain/presentation/PresentationOptions.vue`
+
+```text
+The panel "Optionen": transition markers, black screen, photodiode, break. Closed at first, because most runs need none of
+them.
 ```
 
 #### `frontend/src/components/domain/presentation/RecordingPlanCard.vue`
 
 ```text
-"Was wird aufgenommen?" - one place for the ways to record. Earlier the page only named the Unicorn Recorder, the pulse
-       had to be started on another page and LSL was a folded card, so the presentation looked as if it only worked
-       with EEG. Now three ticks, each with its details below (MarkerTargetRow, PulseRecordingRow, LslRecordingCard),
-       and they can be combined. The first is a setting of the engine (it applies to this computer), the other two are
-       remembered in the browser. The card stands in the left column with the other choices; the right column checks
-       and starts. Order at the start: LSL first (it fails more often), then the pulse; if one of them does not start,
-       the presentation does not start either.
+The panel "Aufnahme" of the presentation - one place for the ways to record: three ticks, each with its details below
+(MarkerTargetRow, PulseRecordingRow, LslRecordingCard), and they can be combined. The first is a setting of the engine (it
+applies to this computer), the other two are remembered in the browser. The panel stays mounted when it is closed
+(PanelDock "keep"), because start() and stop() run through it. Order at the start: LSL first (it fails more often), then
+the pulse; if one of them does not start, the presentation does not start either.
+```
+
+#### `frontend/src/components/domain/presentation/StimulusStage.vue`
+
+```text
+What the participant sees, and nothing else: picture, film, text or sound, the black screen and the square for the
+photodiode. No button and no file name - a name such as "sad_music.mp3" would tell the participant what to feel; for a
+sound there is only a note symbol. It is moved between the two windows as a whole (useStageWindow), so it must not contain
+anything the main window needs. "image" and "media" are exposed for decode(), pause() and the clock of a film.
+```
+
+#### `frontend/src/components/domain/presentation/StimulusStrip.vue`
+
+```text
+The playlist as a film strip: width by the square root of the duration (a film of ten minutes must not push the rest
+away), duration and marker code below. The red line is one CSS animation per stimulus, moved by the graphics part of the
+browser; it costs no script while a stimulus runs.
+```
+
+#### `frontend/src/components/domain/runner/StandardPresentation.vue`
+
+```text
+The component "Präsentation" in a session: opens the presentation with session, playlist and marker group and shows
+afterwards whether everything was played (GET sessions/<id>/presentation/, services/session_service.py). The
+snapshot of the session keeps names and ids; when the playlist was deleted since, the component says so.
 ```
 
 #### `frontend/src/components/domain/runner/RunnerPreview.vue`
@@ -2311,7 +2531,22 @@ Help beside the page: one chapter of the manual in a drawer; the page stays as i
 
 ```text
 The signpost: which steps of a study are done, which comes next - for people who have never
-       built a study, and a quick status for everybody else. Folds away; the choice is remembered in this browser.
+       built a study, and a quick status for everybody else. The next step stands on top with its buttons, the others are
+       one line each and open on a click; before, the next step often stood below the edge of the screen. Folds away; the choice is remembered in this browser.
+```
+
+#### `frontend/src/components/table/ListBar.vue`
+
+```text
+The bar above every list: one search field over all columns, choice fields for categories, the number of entries.
+Together with SortHeader, RowName, RowMenu, ListEnd and composables/useList.js it is the one pattern of all lists.
+```
+
+#### `frontend/src/components/table/TableActionButtons.vue`
+
+```text
+The buttons of a row: up to two stay visible, with more the first one stays and everything else moves into the menu
+"⋯" (RowMenu). `extra` adds actions of one list. The rights decide which exist (own entries, area, level).
 ```
 
 #### `frontend/src/components/tour/TourList.vue`
@@ -2366,8 +2601,17 @@ Tabs as a screen reader knows them (WAI-ARIA "tabs" pattern): a tablist with tab
        is selected and the only one in the tab order; arrow keys move between the tabs (and open them), Home and End
        jump to the first and last. The page shows its content in one element with role="tabpanel" and
        :aria-labelledby="tabId(active)" - utils/tabs.js. Earlier the tabs of a study were plain buttons.
-       A tab with `more: true` stays behind the button "Mehr" until it is opened or chosen (a study had ten
-       tabs in two rows); the button stands beside the tablist, not in it, so the tablist holds only tabs.
+       A tab with `more: true` stays behind the button "Mehr" until it is opened or chosen; the button stands
+       beside the tablist, not in it, so the tablist holds only tabs.
+```
+
+#### `frontend/src/components/ui/DateInput.vue`
+
+```text
+Text field for a date, a time or both, in the order of the app (TT.MM.JJJJ in German, YYYY-MM-DD in English), with the
+calendar of the browser behind a button. Takes what people type (1.2.26, 01022026, 9:30) and tidies it up when the field
+is left. A text it cannot read stays in the field and is marked; keep-text also hands it over, so the form refuses it
+instead of storing nothing. v-model is always YYYY-MM-DD, HH:MM or YYYY-MM-DDTHH:MM.
 ```
 
 #### `frontend/src/components/ui/FileField.vue`
@@ -2395,11 +2639,28 @@ The lab network mode used to show its addresses in a black console window. Now t
        shows how tablets reach the app - with a QR code to scan.
 ```
 
+#### `frontend/src/components/ui/PanelDock.vue`
+
+```text
+The panels at the right of a desk page with one button each and "Alles öffnen" / "Alles zu". Which are open is kept per
+browser and page (utils/desk.js, key eeg.desk.<name>). A closed panel is not built at all, so it costs nothing while a
+presentation runs; "keep" is for the one panel whose parts are needed all the time. With more than two open there are two
+columns: a panel keeps its column, and a ResizeObserver tells the grid its height, so there are no holes.
+```
+
+#### `frontend/src/components/ui/SaveBar.vue`
+
+```text
+The bar "Nicht gespeichert" at the bottom of pages with settings. It appears with the first change
+(composables/useUnsaved.js: useDraft) and holds "Verwerfen" and "Speichern".
+```
+
 #### `frontend/src/components/ui/ToastContainer.vue`
 
 ```text
-Messages of the app (new look, position and duration from "Mein Konto" -> Darstellung).
-       Two live regions: errors interrupt a screen reader (alert), everything else waits its turn (status).
+Messages of the app (position and duration from "Mein Konto" -> Darstellung, bottom centre by default). While a
+dialog is open or a tour is running they stand at the top (html classes has-modal, has-tour), because they covered
+the buttons at the bottom. Two live regions: errors interrupt a screen reader (alert), everything else waits its turn (status).
 ```
 
 #### `frontend/src/composables/useBands.js`
@@ -2445,12 +2706,89 @@ own - whoever pressed F1 in the middle of a form lost what was typed. Now the ch
 side; the page stays as it is. One state for the whole app: the layout shows the drawer, the help menu opens it.
 ```
 
+#### `frontend/src/composables/useList.js`
+
+```text
+Search, sorting, choice fields and the first 50 rows of a list. Columns are functions of an entry; the search looks at
+all of them, every typed word has to appear. Columns without any value are left out (has). The state is kept per page
+and account until the app is closed - in memory, not in the address: the main view is built anew when the address
+changes, and that would throw away an open dialog. ?q= and ?search= set the search once.
+```
+
+#### `frontend/src/composables/useLiveSignals.js`
+
+```text
+All signals that arrive at the engine, for every place that shows or records them. Two connections: /ws/heartrate (single
+values, sent by watch apps) and /ws/live (streams of the sources). A chest strap over Bluetooth only comes over the second
+one; until December 2026 it was therefore missing on the pulse page and could not be recorded into a session. A watch that
+goes through the source "smartwatch" comes over both, so its stream is left out (isPulseStream).
+```
+
+#### `frontend/src/composables/useSignalKinds.js`
+
+```text
+Name and unit of a signal from its code (Modality.identifier).
+```
+
 #### `frontend/src/composables/useSignalRecorder.js`
 
 ```text
 Records values of a watch into a session: buffer, sending every 5 seconds, retry while the server does not answer. Shared
-by "Puls & Signale live" and the presentation, so both behave the same. Leaving the page sends the rest and closes the
+by "Geräte & Aufnahme" and the presentation, so both behave the same. Leaving the page sends the rest and closes the
 recording.
+```
+
+#### `frontend/src/composables/useUnsaved.js`
+
+```text
+One place that knows about unsaved input. A page or dialog registers itself (useUnsaved, holdUnsaved); the router,
+the tabs of a study, logging out and the browser ask here before something is left. LeaveQuestion offers "save",
+"discard" and "stay"; "save" only when every open part can save. useDraft compares a form with the state it was
+loaded with (as JSON, so nested values count).
+```
+
+#### `frontend/src/composables/useSaveQueue.js`
+
+```text
+Saves of a builder, strictly one after the other. Each step computes its request from the state after the step
+before. When one fails, the page reads the truth from the server and says what went wrong.
+```
+
+#### `frontend/src/composables/useStageWindow.js`
+
+```text
+The window of the participant. The stage is one element (host) that lives either in the main window (home) or in a window
+opened with window.open(''). Both belong to the same origin and the same process, so the element is moved, not copied: no
+second player, no messages between windows, no login.
+
+- frame(), later() and cancel() use the clock of the window that shows the picture. Times are told in the time of the main
+  window: the offset is measured once, performance.now() against performance.now(). Not timeOrigin - that jumps when
+  Windows corrects the clock.
+- When the window is closed ("pagehide") the stage comes home in the same moment and all waiting frames are asked for again
+  in the main window, so the run cannot hang. Browsers reload a film when it changes the document; beforeMove / afterMove
+  carry the time over.
+- A covered window gets no frames from the browser. Then the main window takes over the clock (visibilitychange), and the
+  page says that the participant sees nothing.
+- The style sheets are copied as links, so the Content-Security-Policy stays as it is.
+- With two screens and the permission of the browser (Window Management, only on localhost or https) the window moves to the
+  second screen by itself. Without it the experimenter drags it there. A click into it fills the screen.
+- For tests: Playwright does not load pictures in the second window while page.route() is in use. e2e/regie.spec.js only
+  uses routeWebSocket().
+```
+
+#### `frontend/src/composables/useStudyMemory.js`
+
+```text
+The study somebody worked on last, per account, kept in the browser. Start page, sessions, evaluation, builder, import,
+export and take-home begin with it: address first, then the last study, then the only one there is.
+```
+
+#### `frontend/src/composables/useSystemSettings.js`
+
+```text
+Some fields of the system settings with form, check, save and draft. The settings are one record on the server but
+stand on several pages (settings, backups, log); each page only reads and sends its own fields. SettingSwitch is the
+version for a single yes/no that saves at once.
 ```
 
 #### `frontend/src/composables/useTemplates.js`
@@ -2474,13 +2812,14 @@ every anchor stands here as a plain text in quotes.
 #### `frontend/src/config/menuConfig.js`
 
 ```text
-`also`: names a page had before (and words people look for). They are not shown anywhere - the
-quick search finds the page by them, so "Events" still leads to "Studien" (utils/quickSearch.js).
-`group` of a quick action: 'run' or 'evaluate' - the two captions at the top of the menu, in the order of
-the work. `pages` and `match` of a menu item: one entry for several pages of the same kind. The fifteen
-lists of categories are one entry "Kategorien" under "Stammdaten"; menuFor() links it to the first list
-the account may open, the page itself offers the others (views/categories/CategoryManagerView.vue), and
-the quick search still finds every list by its name.
+The menu: sections in the order of the work (run, prepare, evaluate) and the administration, which folds. An item
+with `pages` is one entry for several pages; they appear as tabs at the top of the page (ui/SectionTabs.vue). Before,
+the menu had 45 entries in nine groups, some of them twice.
+`also`: names a page had before (and words people look for). They are not shown anywhere - the quick search finds
+the page by them, so "Events" still leads to "Studien" (utils/quickSearch.js).
+menuFor(offers) leaves out what an account may not open or the lab has hidden; an item leads to the first page that is
+left. placeInMenu(menu, path) finds the item of an address, the longest start wins. `match`: one page for
+many addresses (the fifteen lists of categories).
 ```
 
 #### `frontend/src/utils/a11yLabels.js`
@@ -2505,6 +2844,17 @@ answer, try it out and save. This file holds what needs no browser: the text of 
 the AI what went wrong, and the small table an add-on is tried on.
 ```
 
+#### `frontend/src/utils/addonRunner.js`
+
+```text
+Runs an add-on of the analysis builder away from the page: a sandboxed iframe (public/addon-runner.html) starts a worker,
+messages go through both. Why a page of its own instead of srcdoc: a srcdoc frame inherits the policy of the app, which
+forbids eval and WebAssembly on purpose; the runner page gets its own policy (core/urls.py) that allows them but no network at
+all. Why a worker: an endless loop must not freeze the page, and cancelling is removing the frame.
+A Python runner stays alive (two at most, one per add-on), because starting takes seconds; every add-on has its own, so
+none can prepare something for another.
+```
+
 #### `frontend/src/utils/addons.js`
 
 ```text
@@ -2518,9 +2868,10 @@ eeg_api/services/addons.py, for the live check in the editor), the sealed-off fr
 ```text
 Add-ons of the analysis builder: the check of an add-on file (same rules as the server,
 eeg_api/services/analysis_addons.py), the sealed-off frame with its small `eeg` bridge, and the check of the table
-the add-on gives back. The add-on runs in a sandboxed iframe without network (the content security policy of the
-add-on components, utils/addons.js) and only answers with a table - it cannot reach the app, the data or the
-internet. runAnalysisAddon (needs a browser) is the only function that touches the page.
+the add-on gives back (tables, pictures, a chart). runAnalysisAddon starts it in a worker (utils/addonRunner.js); an add-on that
+touches `document` keeps the older way, a sandboxed iframe with the content security policy of the add-on
+components (utils/addons.js). Either way it has no network and only answers with a result - it cannot reach the app, the
+data or the internet. Pictures are taken only as PNG, JPEG, WebP or SVG and shown in an <img>, where an SVG runs no script.
 ```
 
 #### `frontend/src/utils/analysisBuilder.js`
@@ -2640,6 +2991,14 @@ Copy text: the clipboard API needs a secure context (localhost or HTTPS); in the
 HTTP the old copy command is the fallback. Returns false if both are blocked (the caller shows the text).
 ```
 
+#### `frontend/src/utils/componentKinds.js`
+
+```text
+The kinds of components with their symbol, their empty settings and what has to be filled in. The kinds are part of
+the program (a kind without code in the runner shows nothing), so the page "Baustein-Typen" of the master data is
+gone; its address leads to the components. The table stays in the database, names a lab changed are still shown.
+```
+
 #### `frontend/src/utils/componentTypes.js`
 
 ```text
@@ -2648,8 +3007,7 @@ Names of the component types.
 The standard types come with the database (migrations 0021, 0022, 0027, 0028, 0031) and carry English names
 there: "Questionnaire", "Recording Upload"... A German account read them in the middle of German pages.
 Now a standard type is shown in the language of the account - as long as it still has the name it came with.
-A type a lab renamed (master data, then component types) or added itself keeps its own name: that name was chosen
-on purpose.
+A type a lab renamed or added itself keeps its own name: that name was chosen on purpose.
 ```
 
 #### `frontend/src/utils/creators.js`
@@ -2659,7 +3017,7 @@ hasSeveralCreators(items): true when a list holds more than one distinct creator
 one). Nine lists showed a column "creator" that carried the same name in every row of a lab with one account,
 and on a laptop that column pushed the row buttons towards the edge. The column now appears with the second
 creator and disappears again when only one is left; head, cell and the colspan of the empty row ask the same
-computed value. The session history keeps "study created by": its child rows put the location under it.
+computed value.
 Con: a column that comes and goes can surprise once; the alternative, a setting, would be one more switch.
 ```
 
@@ -2673,6 +3031,22 @@ the first of October from the tenth of January; the list of subjects wrote 14-03
 2026-10-21. A value without a time ("1998-03-14") is taken as that day and never shifted by a time zone.
 The functions take the language as an argument and import nothing, so the tests can load them alone;
 composables/useFormatters.js binds them to the language of the app.
+```
+
+#### `frontend/src/utils/dateInput.js`
+
+```text
+parseDateText(text, kind, language) -> ISO text, '' for an empty field, null for something that is no date.
+dateText() is the way back. Two-digit years up to ten years ahead belong to this century, the others to the last one.
+In English 2/1/2026 is refused: day or month first cannot be told.
+```
+
+#### `frontend/src/utils/desk.js`
+
+```text
+What the browser remembers for the desk pages: the open panels, and for the presentation the marker group of each playlist
+and the roles of each group. Per playlist, not simply the last one: another study at the same computer must not get the
+markers of somebody else.
 ```
 
 #### `frontend/src/utils/editorHtml.js`
@@ -2747,11 +3121,10 @@ length zero ("M12 17h.01") - the round end makes it round. Only plain shapes: no
 
 ```text
 sidebarStartsOpen(width): the menu starts closed in a window narrower than NARROW_WINDOW (900 px), open
-otherwise and when the width is unknown. At 768 px the open menu took a third of the window and every list
-began scrolled; the menu button was always there. The decision is taken once at the start, so resizing a
-window never moves the menu by itself. A tour opens the menu, because its first steps point into it; that
-watch stands in its own line beside the one that closes the help, which tests/unit/iteration25.test.js pins
-word for word (a test that needs Vue and so only runs on Windows - it caught the first version). The
+otherwise and when the width is unknown. Opened in a narrow window it lies over the page with a shade behind it
+and closes with the next page - on a phone it used to push the page out of the window. At 768 px the open menu took a third of the window and every list
+began scrolled; the menu button was always there. It follows when a window crosses the limit. A tour opens the menu;
+in a narrow window only for the steps that point into it. The
 closed menu is also hidden from the keyboard and screen readers (visibility: hidden after the transition);
 before, the Tab key walked through thirty invisible links.
 ```
@@ -2770,6 +3143,10 @@ PNG directly in `docs/bilder/de` or `docs/bilder/en` and the caller passes `opti
 name to an address. Every other target (a web address, another folder, `data:`) is shown as its text. Why so
 narrow: guides can also be written in the app by the lab ("Anleitungen des Labors"), and a text typed there must
 not make the page load a picture from the internet.
+
+Every picture carries its size (1280 x 800, tests/unit/safety/doc-pictures.test.js checks the files). Without it the
+pictures loaded while the page was gliding to a chapter and pushed that chapter away: a click on a link far below
+ended somewhere in the middle of the manual.
 
 #### `frontend/src/utils/docImages.js`
 
@@ -2793,6 +3170,45 @@ a picture is used by no document, or when the two languages differ. The presenta
 picture server runs without the engine, and the page would show an error.
 ```
 
+#### `frontend/src/components/domain/signals/LiveSignalsPanel.vue`
+
+```text
+The panel "Signale" of the presentation: the same signals as on the page of the devices, small. It connects when it is
+opened and leaves when it is closed.
+```
+
+#### `frontend/src/components/domain/session/SessionStartCard.vue`
+
+```text
+Starts a session: study, subject, appointment and who fills in. The next appointment without a session is filled in
+already. The four ways (here, here and locked, by phone, in the own account) are one choice instead of three ticks that
+could contradict each other. startRow() starts a row of the list "Als Nächstes" with the way chosen here.
+Con: a study with several groups per person needs one more click for the group.
+```
+
+#### `frontend/src/components/domain/session/SessionList.vue`
+
+```text
+All sessions in three parts: begun, up next, complete. A flat list instead of a tree of studies and people: the tree
+showed the state only after opening every branch, and a begun session could be continued only by choosing study, person
+and appointment again. The person and the appointment are links to their reports, the row carries one filled button at most.
+```
+
+#### `frontend/src/components/domain/runner/RunnerMenu.vue`
+
+```text
+The only menu of a running session. For the team: identifier and group, presentation, devices. For everybody: full
+screen, language, pause. The group is not shown on the page itself, because in a blind study the participant must not read it.
+```
+
+#### `frontend/src/components/domain/signals/PulseStage.vue`
+
+```text
+One value large, with mean, lowest and highest, beside it the curve. The time shown grows from 30 seconds to two minutes, so
+the picture is full from the start. After ten seconds without a value the line has a gap instead of a straight stroke that
+nobody measured.
+```
+
 #### `frontend/src/utils/metadataValues.js`
 
 ```text
@@ -2802,14 +3218,16 @@ shown in reports - for every question type (MetaDataDefinition.expected_data_typ
 Stored values are strings (MetaDataValue.value). SCALE is an integer, CHOICE one of the
 question's choices, RANKING a JSON list of all choices in the chosen order.
 MULTI_CHOICE a JSON list of the ticked choices (in the question's order), DATE
-'YYYY-MM-DD', DATETIME 'YYYY-MM-DDTHH:MM' (local time, as <input type="datetime-local">).
+'YYYY-MM-DD', DATETIME 'YYYY-MM-DDTHH:MM' (local time).
+BOOLEAN and RANKING start without an answer: earlier an untouched yes/no question was stored as "no" and an
+untouched ranking in the order of its options, also when the question was required.
 ```
 
 #### `frontend/src/utils/modalities.js`
 
 ```text
 Names of the biosignal kinds, like utils/componentTypes.js for the component types: the eight kinds that come
-with the database carry English names ("Heart rate"), and the page "Puls & Signale live" showed them in the
+with the database carry English names ("Heart rate"), and the page "Geräte & Aufnahme" showed them in the
 middle of German text. An unchanged standard name is shown in the language of the app; a kind a lab renamed
 or added keeps its name. The key is the name, not the identifier: reports and recordings only carry the name.
 The master data list shows the stored name and beside it what the app shows, as for the component types.
@@ -2840,7 +3258,7 @@ itself off - so nobody learns the rules only from an error after "Speichern".
 Personal settings of an account: "Mein Konto" -> Darstellung. The server keeps them
 (eeg_api/preferences.py, same choices) and sends them with auth/me; this file knows what they mean on the page.
 
-  toast_position  where messages appear        top-right | top-center | top-left | bottom-right | bottom-center | bottom-left
+  toast_position  where messages appear        bottom-center (default) | top-right | top-center | top-left | bottom-right | bottom-left
   toast_duration  how long they stay           short 2.5 s | normal 4.5 s | long 8 s
   font_scale      text size                    normal | large (112.5 %) | larger (125 %)
   density         space in tables and forms    comfortable | compact
@@ -2863,6 +3281,13 @@ for real problems (trigger engine not connected).
 Symbols of utils/icons.js with a colour instead of characters.
 ```
 
+#### `frontend/src/utils/pulse.js`
+
+```text
+The arithmetic of the pulse picture: recent points, statistics, an axis with round numbers, paths with gaps, and the small
+picture of a fast signal.
+```
+
 #### `frontend/src/utils/qrcode.js`
 
 ```text
@@ -2875,6 +3300,21 @@ Byte mode (UTF-8), error correction level M (15 % of the code may be damaged), v
 (up to 666 bytes), the mask with the lowest penalty is chosen. The algorithm follows the
 standard; tests/unit/qrcode.test.js checks the structure, and the codes were checked with an
 independent decoder.
+```
+
+#### `frontend/src/utils/pythonLibraries.js` and `frontend/src/utils/pythonPack.js`
+
+```text
+Which libraries an add-on may name, and fetching their files from this computer (kept in memory while the page is open). The
+list is the same as in resources/python_pack.json; test_iteration73 compares them.
+```
+
+#### `frontend/src/utils/recordingRun.js`
+
+```text
+One recording after the other through one add-on: unpacks the block of the server, runs, collects tables and pictures, adds
+subject, group, appointment, session and file afterwards. One recording that fails does not stop the others; when the first
+two fail with the same message, the add-on is broken and the run ends at once.
 ```
 
 #### `frontend/src/utils/quickSearch.js`
@@ -2923,6 +3363,14 @@ asked the API for "sessions/?event=undefined" (the server answered with an error
 queryId returns null for anything that is not a record number, so the page can say what is missing instead.
 ```
 
+#### `frontend/src/utils/sampleRecording.js`
+
+```text
+The invented example recordings with a known solution, always the same (own random numbers with a fixed seed). EEG: 2 minutes, 8
+channels, 18 "Ziel" and 54 "Standard", a P300 of 12 µV at 300 ms at Pz, alpha of 6 µV at Oz, 45 µV of 50 Hz hum at C4. Pulse: 2
+minutes at 65 and 2 at 90 beats per minute, with beat intervals.
+```
+
 #### `frontend/src/utils/sampleMedia.js`
 
 ```text
@@ -2940,11 +3388,19 @@ key "?": it opens that tab, but not while somebody types into a field. The arrow
 by IconText - the only place besides utils/iconText.js where such characters may stand in code.
 ```
 
+#### `frontend/src/utils/sessionPlan.js`
+
+```text
+What comes next: nextAppointment() is the first appointment of a group without a session, plannedRows() lists everybody
+who may start (in a group, no begun session, study not over unless it is chosen), sections() sorts the list of sessions.
+Works on data the page has loaded anyway, so there is no extra request.
+```
+
 #### `frontend/src/utils/standardTexts.js`
 
 ```text
-The descriptions of the shipped component types, biosignal types and roles are stored in English in the
-database (migration 0002_standard_data.py), so a German app showed English sentences in three lists.
+The descriptions of the shipped biosignal types and roles are stored in English in the
+database (migration 0002_standard_data.py), so a German app showed English sentences in these lists.
 standardDescription(kind, identifier, description, t) returns the translation as long as the stored text is
 still the shipped one, and the stored text as soon as somebody changed it - the same rule as for the names
 of the standard signals (utils/modalities.js). The database is not touched: a text a lab wrote is never
@@ -3022,8 +3478,8 @@ Tour fields: pages: starts of addresses the tour explains - "Diese Seite erklär
   edit: area - offered only to accounts that may edit there (the hands-on tours build real entries).
 LEARNING_PATH: the one path of hands-on tours, ADMIN_PATH the one of the administration; a tour on neither
 is a short tour of its pages. Earlier there were two parallel ways (20 short tours, 28 step by step) that
-covered the same pages twice. The appointment is built from the top down in "Termin aufbauen"
-(build_appointment), which replaced the tours for a component and a page.
+covered the same pages twice. The questionnaire comes with its first question (build_form), the appointment is built
+from the top down (build_appointment); both replaced tours for the single parts.
 ```
 
 #### `frontend/src/utils/xdfViewer.js`
@@ -3083,30 +3539,29 @@ Analysis builder: one saved analysis - building blocks from top to bottom, under
        it makes (utils/analysisBuilder.js runs them in the browser). Changes are saved by themselves.
 ```
 
-#### `frontend/src/views/session/BiosignalLslView.vue`
+#### `frontend/src/views/session/DevicesView.vue`
 
 ```text
-"Biosignale & LSL". Earlier six blocks stood on the page at once (state, settings, streams, sources,
-       live, import), with words such as pylsl and host:port first. Now the page leads in the order of the work:
-       1 connect the devices (sources, and the streams they make), 2 check the signal (live), 3 record (the
-       recording card, then assigning files to a session). One line of chips above says what matters (LSL ready,
-       LabRecorder running, marker stream, a running recording); network mode, folders and versions are folded
-       under "Einstellungen und Technik" because they are set once.
+"Geräte & Aufnahme": connect, look, record - in one place. Until December 2026 there were two pages, "Puls & Signale live"
+(values into the database) and "Biosignale & LSL" (one XDF file). Which one was right depended on how a device sends, and
+nobody knows that beforehand. The two ways still exist and are two ticks; one button starts what is ticked, LSL first as in
+the presentation. /sessions/heartrate and /sessions/lsl are redirected. The page opens with the right to view sessions or
+biosignals (utils/permissions.js, PATH_ANY_AREAS); each half shows itself only with its own right and when its area is not
+hidden (utils/modules.js: the page belongs to both areas and is hidden when both are).
+Everything that arrives gets a tile, the chosen one the stage. A message names its signal with "kind" (the code of a
+Modality; utils/biosignal.sampleKind); without it, or with "bpm", it is the pulse. Connecting devices through add-ons is
+deliberately NOT a feature (add-ons are sandboxed, see docs/biomarker-adapter.md section 0): whoever needs another device
+writes a small sender or an engine source.
 ```
 
-#### `frontend/src/views/session/SessionHeartRateView.vue`
+#### `frontend/src/views/session/SessionControlView.vue`
 
 ```text
-"Puls & Signale live" (earlier "Herzfrequenz live"): the simple way without LSL. Whatever is sent to
-       ws://<laptop>:8001/ws/heartrate (engine/poc_heartrate.py only passes it on) is stamped with the clock of
-       this laptop - the clock of the markers - and can be recorded into a session; the report shows both on one
-       time axis. A message names its signal with "kind" (the code of a Modality; utils/biosignal.sampleKind);
-       without it, or with "bpm", it is the pulse, as the watch apps have sent since the first version. Every kind
-       that arrives gets a button; the chosen one is shown and recorded. The live value and the curve come first,
-       then the recording, the raw data for developers is folded. The two ways stay separate on purpose: this one
-       stores values in the database for the report of the session, LSL writes an XDF file. Connecting devices
-       through add-ons is deliberately NOT a feature (add-ons are sandboxed, see docs/biomarker-adapter.md
-       section 0): whoever needs another device writes a small sender or an engine source.
+The presentation. Stage, film strip and bar, everything else in panels (PanelDock). The order at a stimulus: put it in,
+decode the picture, wait two frames, send the marker, and only then update the rest of the page (progress, 60 ms later).
+A picture that cannot be shown is written into the log; before December 2026 its marker went out without a word. With the
+black screen between the stimuli a stimulus without a duration has a button to go on, too - it used to have none, and the
+run was stuck.
 ```
 
 ### Tools
@@ -3322,6 +3777,15 @@ that break quietly: batch files, texts, requirements, links in the documentation
 
 Every failure says what is wrong and what to do; the messages are German because the people who run test.bat read
 them. Background: docs/TESTS.md.
+```
+
+#### `tools/python_paket.py`
+
+```text
+Writes backend/eeg_api/resources/python_pack.json anew, for a newer Pyodide or another library: unpack the full archive of a
+Pyodide release, `python tools/python_paket.py <folder> --nummer <old + 1>`. Libraries Pyodide does not carry (MNE,
+NeuroKit2) come from PyPI, pure Python only. The versions named in the guides, THIRD-PARTY-NOTICES.md and the click test
+have to follow.
 ```
 
 #### `tools/run_tests.py`

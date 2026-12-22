@@ -53,10 +53,13 @@
             <div class="form-group">
               <label :for="`src-kind-${step.id}`">{{ $t('builder.source.kind') }}</label>
               <select :id="`src-kind-${step.id}`" v-model="step.kind" class="form-control" data-testid="builder-source-kind">
-                <option v-for="kind in SOURCE_KINDS" :key="kind" :value="kind">{{ $t(`builder.source.kinds.${kind}`) }}</option>
+                <option v-for="kind in sourceKinds" :key="kind" :value="kind">{{ $t(`builder.source.kinds.${kind}`) }}</option>
               </select>
             </div>
-            <template v-if="step.kind === 'addon'">
+            <RecordingSource v-if="step.kind === 'recording'" :step="step" :addons="recordingAddons" :examples="recordingExamples" :events="events"
+                             :groups="groupOptions" :phases="pageGroupOptions" :errorText="errorText"
+                             @install="installExample" @result="found => keepPictures(step, found)" />
+            <template v-else-if="step.kind === 'addon'">
               <div class="form-group flex-2">
                 <label :for="`src-addon-${step.id}`">{{ $t('builder.addons.which') }}</label>
                 <select :id="`src-addon-${step.id}`" v-model="step.addon" class="form-control" data-testid="builder-source-addon">
@@ -574,6 +577,13 @@
             <p v-if="!addonOf(step)" class="hint-text m-0">{{ $t('builder.errors.addon_missing') }}</p>
             <AddonSettingsForm v-else :manifest="addonOf(step).manifest" :modelValue="step.settings" :columns="columnsFor(index)"
                                :idPrefix="`addon-set-${step.id}`" @update:modelValue="value => (step.settings = value)" />
+            <div v-if="results[index]?.tables?.length > 1" class="form-group addon-table">
+              <label :for="`addon-table-${step.id}`">{{ $t('builder.recording.table') }}</label>
+              <select :id="`addon-table-${step.id}`" v-model="step.table" class="form-control">
+                <option v-for="(tableName, number) in results[index].tables" :key="tableName" :value="tableName">{{ tableName || $t('builder.recording.main_table', { n: number + 1 }) }}</option>
+              </select>
+            </div>
+            <PythonPackCard v-if="results[index]?.error?.code === 'python_missing'" @ready="addonResults.clear()" />
           </div>
 
           <div v-else class="step-body"><p class="hint-text m-0">{{ $t('builder.errors.unknown_block') }}</p></div>
@@ -581,8 +591,9 @@
           <div class="step-result">
             <p v-if="index === 0 && sourceState === 'loading'" class="loading-state m-0">{{ $t('builder.loading_source') }}</p>
             <p v-else-if="index === 0 && sourceState === 'error'" class="error-text m-0" role="alert">{{ sourceError }}</p>
-            <p v-else-if="index === 0 && !['addon', 'practice'].includes(step.kind) && !step.event" class="hint-text m-0">{{ $t('builder.choose_study') }}</p>
+            <p v-else-if="index === 0 && !['addon', 'practice', 'recording'].includes(step.kind) && !step.event" class="hint-text m-0">{{ $t('builder.choose_study') }}</p>
             <p v-else-if="index === 0 && step.kind === 'addon' && !step.data" class="hint-text m-0">{{ $t('builder.addons.read_hint') }}</p>
+            <p v-else-if="index === 0 && step.kind === 'recording' && !step.data" class="hint-text m-0">{{ $t('builder.recording.hint') }}</p>
             <p v-else-if="results[index]?.pending" class="loading-state m-0" data-testid="builder-pending">{{ $t(step.type === 'join' ? 'builder.join.loading' : 'builder.addons.running') }}</p>
             <p v-else-if="results[index]?.error" class="error-text m-0" role="alert" data-testid="builder-error"><AppIcon name="alert" /> {{ errorText(results[index].error) }}</p>
             <p v-else-if="results[index]?.skipped" class="hint-text m-0">{{ $t('builder.skipped') }}</p>
@@ -592,6 +603,7 @@
                 <BuilderChart :chart="addonChartOf(index)" :kind="addonChartOf(index).kind" :label="addonChartOf(index).title || stepTitle(step)"
                               :yTitle="addonChartOf(index).yTitle" :xTitle="addonChartOf(index).xTitle" />
               </div>
+              <AddonPictures v-if="picturesOfStep(index).length" :pictures="picturesOfStep(index)" />
               <div v-if="results[index].test" class="test-result" data-testid="builder-test-result">
                 <p class="test-sentence">{{ testSentence(index, step) }}</p>
                 <p class="test-verdict" :class="{ 'is-found': testFound(results[index].test) }">{{ testVerdict(results[index].test) }}</p>
@@ -694,10 +706,13 @@ import { useI18n } from 'vue-i18n'
 import api, { apiErrorMessage, reportApiError } from '@/services/api'
 import BaseCheckboxGroup from '@/components/ui/BaseCheckboxGroup.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
+import AddonPictures from '@/components/domain/AddonPictures.vue'
 import AddonSettingsForm from '@/components/domain/AddonSettingsForm.vue'
 import BuilderBoxplot from '@/components/domain/BuilderBoxplot.vue'
 import BuilderChart from '@/components/domain/BuilderChart.vue'
 import BuilderTable from '@/components/domain/BuilderTable.vue'
+import PythonPackCard from '@/components/domain/PythonPackCard.vue'
+import RecordingSource from '@/components/domain/RecordingSource.vue'
 import { useBands } from '@/composables/useBands'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
@@ -711,8 +726,9 @@ import {
 import { REPORT_RESULT_ROWS, buildReportHtml, reportTable, stepSettings } from '@/utils/analysisReport'
 import { imageFileName, picturesIn } from '@/utils/chartImage'
 import {
-  MAX_SOURCE_ROWS, addonSettings, checkAnalysisAddon, fingerprint, readAddonChart, readAddonResult, runAnalysisAddon
+  MAX_SOURCE_ROWS, addonSettings, checkAnalysisAddon, chosenTable, fingerprint, readAddonChart, readAddonResult, runAnalysisAddon
 } from '@/utils/analysisAddons'
+import { storedTable } from '@/utils/recordingRun'
 import { ANALYSIS_ADDON_EXAMPLES, LABCHART_SAMPLE } from '@/addons/analysis/index.js'
 
 const { t, te, locale } = useI18n()
@@ -747,6 +763,11 @@ let snapshot = ''
 const addons = ref([])
 const addonById = computed(() => new Map(addons.value.map(addon => [String(addon.id), addon])))
 const sourceAddons = computed(() => addons.value.filter(addon => addon.kind === 'source'))
+const recordingAddons = computed(() => addons.value.filter(addon => addon.kind === 'recording'))
+const mayRecordings = computed(() => auth.can('recording_addons', 'view'))
+const sourceKinds = computed(() => SOURCE_KINDS.filter(kind => kind !== 'recording' || mayRecordings.value || source.value.kind === 'recording'))
+const recordingExamples = computed(() => (auth.can('recording_addons', 'edit') ? ANALYSIS_ADDON_EXAMPLES.filter(example => example.recording)
+  .map(example => ({ key: example.key, name: exampleName(example.key) })) : []))
 const stepAddons = computed(() => addons.value.filter(addon => addon.kind === 'step'))
 const addonOf = (step) => addonById.value.get(String(step.addon || '')) || null
 const reading = ref(false)
@@ -760,14 +781,17 @@ const addonRunner = (step, table) => {
   const { settings, missing } = addonSettings(addon.manifest, step.settings, table)
   if (missing.length) return { error: { code: 'addon_choose', params: { names: missing.join(', ') } } }
   const key = `${addon.id}:${addon.checksum}:${fingerprint(settings)}:${fingerprint(table)}`
-  if (addonResults.has(key)) return addonResults.get(key)
+  if (addonResults.has(key)) {
+    const known = addonResults.get(key)
+    return known.error ? known : { ...known, table: chosenTable(known, step.table), tables: known.tables?.map(entry => entry.name) }
+  }
   if (!running.has(key)) {
     running.add(key)
     runAnalysisAddon(addon.html, { table, settings, files: [], language: locale.value }).then((answer) => {
       running.delete(key)
       const read = answer.error ? { error: answer.error } : readAddonResult(answer.result)
       if (addonResults.size > 60) addonResults.delete(addonResults.keys().next().value)
-      addonResults.set(key, read.error ? { error: read.error } : { table: read.table, warnings: read.warnings, addonChart: read.chart || null })
+      addonResults.set(key, read.error ? { error: read.error } : { ...read, addonChart: read.chart || null })
     })
   }
   return { pending: true }
@@ -822,7 +846,8 @@ const otherAnalysis = (step) => {
   const first = other.steps[0] || {}
   const empty = { error: { code: 'join_analysis_empty', params: { name: other.name } } }
   let start
-  if (first.kind === 'addon') start = first.data ? { table: readAddonResult(first.data, MAX_SOURCE_ROWS).table } : empty
+  if (first.kind === 'recording') start = storedTable(first) ? { table: storedTable(first) } : empty
+  else if (first.kind === 'addon') start = first.data ? { table: readAddonResult(first.data, MAX_SOURCE_ROWS).table } : empty
   else if (first.kind === 'practice') start = { table: practice(first.practice) }
   else start = first.event ? serverTable(first) : empty
   if (!start.table) return start.pending || start.error ? start : empty
@@ -958,8 +983,21 @@ const channelNames = computed(() => {
 
 const stepTitle = (step) => (step.type === 'addon' ? (addonOf(step)?.name || t('builder.blocks.addon.title')) : t(`builder.blocks.${step.type}.title`))
 const stepDesc = (step) => (step.type === 'addon' ? (addonOf(step)?.description || t('builder.blocks.addon.desc')) : t(`builder.blocks.${step.type}.desc`))
+const pictures = ref({})
+const keepPictures = (step, found) => {
+  const next = { ...pictures.value }
+  if (found?.length) next[step.id] = found
+  else delete next[step.id]
+  pictures.value = next
+  if (recipe.value?.mine) api.patch(`analysis/recipes/${recipe.value.id}/`, { pictures: next }, { timeout: 0, hideToast: true }).catch(reportApiError)
+}
+const picturesOfStep = (index) => {
+  const step = steps.value[index]
+  if (index > 0) return results.value[index]?.pictures || []
+  return ['recording', 'addon'].includes(step?.kind) && step.data ? pictures.value[step.id] || [] : []
+}
 const warningsOf = (index) => {
-  if (index === 0) return source.value.kind === 'addon' ? (source.value.warnings || []) : sourceWarnings.value
+  if (index === 0) return ['addon', 'recording'].includes(source.value.kind) ? (source.value.warnings || []) : sourceWarnings.value
   return results.value[index]?.warnings || []
 }
 const settingsChanged = (step) => JSON.stringify(step.settings || {}) !== JSON.stringify(step.read_settings || {})
@@ -991,6 +1029,7 @@ const readChosen = async (step, chosen) => {
     step.files = chosen.map(file => ({ name: file.name, size: file.size }))
     step.read_settings = { ...(step.settings || {}) }
     step.read_at = new Date().toISOString()
+    keepPictures(step, (read.pictures || []).map(picture => ({ label: '', ...picture })))
   } catch (error) {
     readError.value = { code: 'addon_failed', params: { message: String(error?.message || error) } }
   } finally {
@@ -1005,16 +1044,16 @@ const installExample = async (key) => {
   try {
     const response = await api.post('analysis/addons/', { html: exampleOf(key).code })
     addons.value = [...addons.value, response.data]
-    if (source.value.kind === 'addon' && !source.value.addon) source.value.addon = String(response.data.id)
+    if (['addon', 'recording'].includes(source.value.kind) && !source.value.addon) source.value.addon = String(response.data.id)
   } catch (error) {
     reportApiError(error)
   }
 }
 const chooseExample = () => {
   const step = source.value
-  if (step.kind !== 'addon' || step.addon || !step.example) return
+  if (!['addon', 'recording'].includes(step.kind) || step.addon || !step.example) return
   const wanted = exampleName(step.example)
-  const found = sourceAddons.value.find(addon => addon.name === wanted)
+  const found = addons.value.find(addon => addon.name === wanted && addon.kind === (step.kind === 'recording' ? 'recording' : 'source'))
   if (found) step.addon = String(found.id)
 }
 
@@ -1107,6 +1146,7 @@ const removeStep = (index) => {
 const sourceKey = computed(() => {
   const s = source.value
   if (s.kind === 'addon') return JSON.stringify(['addon', s.addon, s.read_at])
+  if (s.kind === 'recording') return JSON.stringify(['recording', s.read_at, s.table])
   if (s.kind === 'practice') return JSON.stringify(['practice', s.practice, locale.value])
   return JSON.stringify([s.kind, s.event, s.group, s.page_group, s.kind === 'answers' ? '' : s.stream_type,
     s.kind === 'answers' ? 0 : s.channel, s.kind === 'eeg' ? s.band : '', s.kind === 'eeg' ? s.relative : '',
@@ -1126,6 +1166,11 @@ const loadSource = async () => {
     const read = step.data ? readAddonResult(step.data, MAX_SOURCE_ROWS) : null
     sourceTable.value = read?.table || null
     sourceState.value = read?.table ? 'ready' : 'idle'
+    return
+  }
+  if (step.kind === 'recording') {
+    sourceTable.value = storedTable(step)
+    sourceState.value = sourceTable.value ? 'ready' : 'idle'
     return
   }
   if (step.kind === 'practice') {
@@ -1201,7 +1246,7 @@ watch([name, description, steps], () => {
 
 const saveCopy = async () => {
   try {
-    const response = await api.post('analysis/recipes/', { ...payload(), name: t('builder.copy_name', { name: name.value }).slice(0, 200) })
+    const response = await api.post('analysis/recipes/', { ...payload(), pictures: pictures.value, name: t('builder.copy_name', { name: name.value }).slice(0, 200) })
     showToast(t('builder.copied'), 'success')
     router.push(`/sessions/analysis/builder/${response.data.id}`)
   } catch (error) {
@@ -1209,6 +1254,7 @@ const saveCopy = async () => {
   }
 }
 
+const MAX_REPORT_PICTURES = 40
 const reporting = ref(false)
 const dataUrl = (blob) => new Promise((resolve, reject) => {
   const reader = new FileReader()
@@ -1264,6 +1310,10 @@ const downloadReport = async () => {
           block.sentences.push(testSentence(index, step), testVerdict(result.test))
           const numbers = testTablesOf(index, step)
           block.tables.push(stats(numbers.sides), stats(numbers.result))
+        } else if (picturesOfStep(index).length) {
+          block.images = picturesOfStep(index).filter(picture => picture.src).slice(0, MAX_REPORT_PICTURES)
+            .map(picture => ({ src: picture.src, alt: [picture.label, picture.name].filter(Boolean).join(': ') }))
+          if (!block.images.length) block.images = await picturesOf(index, stepTitle(step))
         } else if (result.chart || addonChartOf(index)) {
           block.images = await picturesOf(index, result.chart ? (['box', 'means'].includes(result.chart.kind) ? boxLabel(index, step) : chartLabel(index, step)) : stepTitle(step))
           if (result.chart?.kind === 'box') {
@@ -1318,6 +1368,7 @@ const load = async (id) => {
     if (!loadedSteps.length || loadedSteps[0].type !== 'source') loadedSteps = [newStep('source'), ...loadedSteps.filter(s => s.type !== 'source')]
     if (loaded.event && !loadedSteps[0].event) loadedSteps[0].event = String(loaded.event)
     recipe.value = loaded
+    pictures.value = loaded.pictures || {}
     name.value = loaded.name
     description.value = loaded.description || ''
     steps.value = loadedSteps
@@ -1408,6 +1459,7 @@ onBeforeUnmount(() => {
 .rename summary { cursor: pointer; color: var(--text-muted); margin-bottom: var(--space-2); }
 .rename-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-2) var(--space-3); }
 .rename-grid .form-group { margin: 0; }
+.addon-table { max-width: 24rem; margin: var(--space-3) 0 0; }
 .addon-chart-title { margin: var(--space-3) 0 0; font-weight: 600; }
 .test-sentence { margin: var(--space-2) 0 var(--space-1); font-weight: var(--fw-medium); }
 .test-verdict { margin: 0 0 var(--space-2); padding: var(--space-2) var(--space-3); border-left: 3px solid var(--border); background: var(--surface-2);

@@ -1,3 +1,5 @@
+import re
+
 from django.db import transaction
 
 from eeg_api.models import (
@@ -121,8 +123,8 @@ FORMS.update({
     },
     'mood': {
         'name': {'de': 'Vorlage – Befinden jetzt (kurz)', 'en': 'Template – How I feel right now (short)'},
-        'description': {'de': 'Wie fühlen Sie sich in diesem Moment? Drei Skalen von 1 bis 10 – vor und nach einer Messung einsetzbar.',
-                        'en': 'How do you feel at this moment? Three scales from 1 to 10 – usable before and after a measurement.'},
+        'description': {'de': 'Wie fühlen Sie sich in diesem Moment?',
+                        'en': 'How do you feel at this moment?'},
         'questions': [
             q(name_de, name_en, 'SCALE', True, min_value=1, max_value=10,
               scale_min_label={'de': 'gar nicht', 'en': 'not at all'}, scale_max_label={'de': 'sehr', 'en': 'very'})
@@ -222,6 +224,10 @@ class TemplateError(Exception):
         self.code = code
 
 
+def plain_name(name):
+    return re.sub(r'^(Vorlage|Template) – (Experiment: )?', '', name or '')
+
+
 def _names(pack_id):
     if pack_id in FORMS:
         return FORMS[pack_id]['name']
@@ -273,8 +279,7 @@ def _form(spec, lang, user):
         while MetaDataDefinition.objects.filter(name=name).exists():
             name, n = f"{base} ({n})", n + 1
         definition = MetaDataDefinition.objects.create(
-            name=name, expected_data_type=question['type'], category=category,
-            description=_pick(spec['name'], lang), **settings)
+            name=name, expected_data_type=question['type'], category=category, **settings)
         MetaDataGroupDefinition.objects.create(group=form, definition=definition, order=order,
                                                is_required=question['required'])
     return form
@@ -430,7 +435,7 @@ def add_experiment(experiment_id, tasks, lang='de', user=None):
             forms[pack_id] = MetaDataGroup.objects.filter(name__in=list(FORMS[pack_id]['name'].values())).order_by('id').first()
         page_group = PageGroup.objects.create(name=title, description=_pick(spec['description'], lang))
         for order, (key, scope, part) in enumerate(spec['pages'], start=1):
-            page_name = f"{title} – {_pick(PAGE_NAMES[key], lang)}"[:150]
+            page_name = f"{_pick(PAGE_NAMES[key], lang)} – {plain_name(title)}"[:150]
             kind = part[0]
             if kind == 'text':
                 component = Component.objects.create(name=page_name, component_type=_component_type('TEXT_BLOCK'),

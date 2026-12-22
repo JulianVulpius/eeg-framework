@@ -26,9 +26,9 @@ class SessionSerializer(serializers.ModelSerializer):
             'id', 'subject', 'phase', 'event', 'event_group', 'page_group', 'phase_order',
             'start_datetime', 'location', 'subject_identifier', 'event_name', 'event_group_name',
             'page_group_name', 'has_snapshot', 'notes', 'created_at', 'performed_by',
-            'subject_entry', 'subject_has_account', 'take_home',
+            'subject_entry', 'subject_has_account', 'take_home', 'finished_at',
         ]
-        read_only_fields = ['subject', 'phase', 'created_at']
+        read_only_fields = ['subject', 'phase', 'created_at', 'finished_at']
 
     def get_has_snapshot(self, obj):
         return bool(obj.snapshot)

@@ -79,10 +79,11 @@ test('the pulse is recorded with the presentation and lands with the markers in 
   await expect(page.locator('[data-check="pulse"]')).toContainText('Noch kein Signal')
   await expect.poll(() => engine.watch !== null).toBe(true)
   engine.watch.send(JSON.stringify({ bpm: 74 }))
-  await expect(page.getByTestId('pulse-live')).toContainText('74 BPM')
+  await expect(page.getByTestId('pulse-live')).toContainText('74 bpm')
 
   await choose(page, 1, playlist.name)
   await choose(page, 2, group.name)
+  await page.getByTestId('dock-markers').click()
   const roles = page.locator('[data-tour="control-roles"]')
   await expect(roles).toBeVisible()
   const start = page.locator('.control-buttons').getByRole('button', { name: 'Start' })

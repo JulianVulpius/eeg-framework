@@ -35,6 +35,7 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useTour } from '@/composables/useTour'
 import { useI18n } from 'vue-i18n'
+import { wayWords } from '@/utils/tours'
 
 const tour = useTour()
 const auth = useAuth()
@@ -43,10 +44,10 @@ const displayName = computed(() => auth.user.value?.display_name || '')
 const ways = computed(() => {
   const list = []
   const next = tour.suggested.value
-  if (next) list.push({ id: 'path', icon: 'steps', first: next.id })
+  if (next) list.push({ id: 'path', icon: 'steps', first: next.id, words: wayWords('path', tour.progress.value.total) })
   const admin = tour.suggestedAdmin.value
-  if (admin) list.push({ id: 'admin', icon: 'shield', first: admin.id })
-  if (list.length) return list.map(way => ({ ...way, title: t(`tour.ways.${way.id}.title`), text: t(`tour.ways.${way.id}.text`), time: t(`tour.ways.${way.id}.time`) }))
+  if (admin) list.push({ id: 'admin', icon: 'shield', first: admin.id, words: wayWords('admin', tour.adminProgress.value.total) })
+  if (list.length) return list.map(way => ({ ...way, title: t(`tour.ways.${way.id}.title`), text: t(way.words.text), time: t(`tour.ways.${way.id}.time`, way.words) }))
   return tour.tours.value.slice(0, 1).map(item => ({ id: item.id, icon: 'compass', first: item.id, title: t(`tour.${item.id}.title`), text: t(`tour.${item.id}.desc`), time: '' }))
 })
 

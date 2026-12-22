@@ -23,7 +23,8 @@ describe('the quick search finds devices (iteration 27)', () => {
   })
 
   it('the list of devices takes the search from the address, the search field names devices', () => {
-    expect(read('views/masterdata/DeviceModelView.vue')).toContain("name: typeof route.query.search === 'string' ? route.query.search : ''")
+    expect(read('composables/useList.js')).toContain('route?.query?.q || route?.query?.search')
+    expect(read('views/masterdata/DeviceModelView.vue')).toContain('useList(')
     expect(read('components/ui/QuickSearch.vue')).toContain("api.get('device-models/', QUIET)")
     for (const lang of ['de', 'en']) expect(locale(lang).search.kind_device).toBeTruthy()
     expect(locale('de').search.placeholder).toContain('Gerät')

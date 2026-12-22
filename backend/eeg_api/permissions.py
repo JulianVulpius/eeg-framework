@@ -9,13 +9,16 @@ LEVEL_RANK = {name: i for i, name in enumerate(LEVELS)}
 
 AREAS = [
     'studies', 'sessions', 'reports', 'export', 'subjects', 'personal_data', 'stimuli', 'triggers',
-    'metadata', 'masterdata', 'categories', 'guides', 'analyses', 'addons', 'biosignals', 'import',
+    'metadata', 'masterdata', 'categories', 'guides', 'analyses', 'recording_addons', 'addons',
+    'biosignals', 'import',
     'users', 'roles', 'settings', 'areas', 'backups', 'server', 'audit', 'test_centre',
 ]
 
 STUDY_TABS = ['general', 'media', 'gallery', 'flow', 'devices', 'groups', 'phases', 'subjects', 'staff', 'roles']
 TAB_AREAS = [f'studies.{tab}' for tab in STUDY_TABS]
 ALL_AREAS = AREAS + TAB_AREAS
+
+FOLLOWS = {'recording_addons': 'analyses', **{tab: 'studies' for tab in TAB_AREAS}}
 
 OWN_AREAS = ['sessions', 'subjects']
 OWN_FLAGS = [f'{area}.own' for area in OWN_AREAS]
@@ -38,6 +41,8 @@ IMPLIED_READ = {
     'guides': [],
     'analyses': ['reports', 'studies', 'subjects', 'sessions', 'masterdata', 'metadata', 'stimuli', 'triggers',
                  'categories'],
+    'recording_addons': ['analyses', 'reports', 'studies', 'subjects', 'sessions', 'masterdata', 'metadata', 'stimuli',
+                         'triggers', 'categories'],
     'addons': ['studies', 'metadata', 'categories'],
     'biosignals': ['sessions', 'studies', 'subjects', 'masterdata', 'metadata', 'categories'],
     'import': ['studies', 'subjects', 'metadata', 'categories'],
@@ -58,8 +63,8 @@ ADMIN_AREAS = ['users', 'roles', 'settings', 'areas', 'backups', 'server', 'audi
 def role_level(perms, area):
     perms = perms if isinstance(perms, dict) else {}
     level = perms.get(area)
-    if level is None and area in TAB_AREAS:
-        level = perms.get('studies')
+    if level is None and area in FOLLOWS:
+        level = perms.get(FOLLOWS[area])
     return level if level in LEVEL_RANK else 'none'
 
 
@@ -132,7 +137,7 @@ KIOSK_READ_BASENAMES = {
 }
 KIOSK_WRITE_BASENAMES = {'sessions', 'device-instances', 'recordings'}
 
-SUBJECT_SESSION_ACTIONS = {'blueprint', 'saved_metadata', 'save_metadata', 'confirm_document'}
+SUBJECT_SESSION_ACTIONS = {'blueprint', 'saved_metadata', 'save_metadata', 'confirm_document', 'finish'}
 SUBJECT_READ_BASENAMES = {'metadata-groups', 'content-types'}
 
 
@@ -462,7 +467,7 @@ def clean_role_permissions(value):
             raise ValueError(f"Unknown area '{area}'.")
         if level not in LEVELS:
             raise ValueError(f"Unknown level '{level}' (allowed: {', '.join(LEVELS)}).")
-        if area in TAB_AREAS or level != 'none':
+        if area in FOLLOWS or level != 'none':
             clean[area] = level
     return clean
 

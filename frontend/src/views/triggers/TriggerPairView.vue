@@ -2,128 +2,69 @@
   <div class="category-manager">
     <CrudHeader 
       :title="$t('nav.trigger_pairs')" 
-      @add="crud.openAddDialog(resetForm)" 
+      @add="target = { pair: null }" 
     />
 
+    <ListBar :list="list" />
     <div class="table-container">
       <table class="data-table">
         <thead>
           <tr>
             <th v-if="crud.showIdColumn.value" class="id-column">{{ $t('common.id') }}</th>
-            <th class="col-30">
-              <ColumnHeaderFilter :title="$t('common.name')" v-model="columnFilters.name" :placeholder="$t('common.search')" />
-            </th>
-            <th class="col-35">
-              <ColumnHeaderSearchSelectFilter :title="$t('views.triggers.start_trigger')" v-model="columnFilters.start_trigger" :options="triggerOptions" :placeholder="$t('common.search')" />
-            </th>
-            <th class="col-35">
-              <ColumnHeaderSearchSelectFilter :title="$t('views.triggers.end_trigger')" v-model="columnFilters.end_trigger" :options="triggerOptions" :placeholder="$t('common.search')" />
-            </th>
+            <SortHeader class="col-30" :list="list" column="name" :title="$t('common.name')" />
+            <SortHeader class="col-35" :list="list" column="start_trigger" :title="$t('views.triggers.start_trigger')" />
+            <SortHeader class="col-35" :list="list" column="end_trigger" :title="$t('views.triggers.end_trigger')" />
             <th class="actions-column">{{ $t('actions.actions') }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="filteredItems.length === 0">
-            <td :colspan="crud.showIdColumn.value ? 5 : 4" class="empty-state">{{ $t('common.no_data') }}</td>
-          </tr>
-          <tr v-for="item in filteredItems" :key="item.id">
+          <tr v-for="item in list.rows.value" :key="item.id">
             <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
-            <td><strong>{{ item.name }}</strong></td>
+            <td><RowName :name="item.name" @open="target = { pair: item }" /></td>
             <td>{{ getTriggerName(item.start_trigger) }}</td>
             <td>{{ getTriggerName(item.end_trigger) }}</td>
             <td class="actions-cell">
-              <TableActionButtons @edit="crud.openEditDialog(item.id, () => populateForm(item))" @delete="confirmAndDelete(item.id)" />
+              <TableActionButtons @edit="target = { pair: item }" @delete="confirmAndDelete(item.id)" />
             </td>
           </tr>
+          <ListEnd :list="list" />
         </tbody>
       </table>
     </div>
 
-    <BaseModal 
-      :isOpen="crud.isDialogOpen.value" 
-      :title="crud.dialogTitle.value"
-      @close="crud.closeDialog"
-    >
-      <form @submit.prevent="saveRecord">
-        <div class="form-group">
-          <label>{{ $t('common.name') }} *</label>
-          <input type="text" v-model="formData.name" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.name }" />
-          <BaseInputError :message="crud.fieldErrors.value.name" />
-        </div>
-
-        <BaseSearchSelect 
-          v-model="formData.start_trigger"
-          :options="triggerOptions"
-          :label="$t('views.triggers.start_trigger') + ' *'"
-          :error="crud.fieldErrors.value.start_trigger"
-          :placeholder="$t('views.triggers.select_placeholder')"
-        />
-
-        <BaseSearchSelect 
-          v-model="formData.end_trigger"
-          :options="triggerOptions"
-          :label="$t('views.triggers.end_trigger') + ' *'"
-          :error="crud.fieldErrors.value.end_trigger"
-          :placeholder="$t('views.triggers.select_placeholder')"
-        />
-
-        <div class="modal-actions">
-          <button type="button" class="btn-secondary" @click="crud.closeDialog">{{ $t('actions.cancel') }}</button>
-          <button type="submit" class="btn-primary">{{ $t('actions.save') }}</button>
-        </div>
-      </form>
-    </BaseModal>
+    <MarkerDialog v-if="target" :kinds="['pair', 'existing']" :definitions="definitions" :pair="target.pair" @close="target = null" @saved="target = null; loadData()" />
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { onMounted, ref } from 'vue'
 import api, { reportApiError } from '@/services/api'
 import { useCrud } from '@/composables/useCrud'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 
-import BaseModal from '@/components/ui/BaseModal.vue'
-import BaseInputError from '@/components/ui/BaseInputError.vue'
-import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
+import MarkerDialog from '@/components/domain/trigger/MarkerDialog.vue'
 import CrudHeader from '@/components/ui/CrudHeader.vue'
 
-import ColumnHeaderFilter from '@/components/table/ColumnHeaderFilter.vue'
-import ColumnHeaderSearchSelectFilter from '@/components/table/ColumnHeaderSearchSelectFilter.vue'
+import ListBar from '@/components/table/ListBar.vue'
+import ListEnd from '@/components/table/ListEnd.vue'
+import RowName from '@/components/table/RowName.vue'
+import SortHeader from '@/components/table/SortHeader.vue'
 import TableActionButtons from '@/components/table/TableActionButtons.vue'
+import { useList } from '@/composables/useList'
 
-const { t } = useI18n()
 const items = ref([])
-const allTriggerDefs = ref([])
+const definitions = ref([])
+const target = ref(null)
 const crud = useCrud()
 const { requireConfirmation } = useGlobalModal()
 
-const columnFilters = ref({
-  name: '',
-  start_trigger: null,
-  end_trigger: null
+const list = useList(items, {
+  columns: {
+    name: item => item.name,
+    start_trigger: item => getTriggerName(item.start_trigger),
+    end_trigger: item => getTriggerName(item.end_trigger)
+  }
 })
-
-const filteredItems = computed(() => {
-  return items.value.filter(item => {
-    if (columnFilters.value.name && !item.name.toLowerCase().includes(columnFilters.value.name.toLowerCase())) return false
-    if (columnFilters.value.start_trigger && item.start_trigger !== columnFilters.value.start_trigger) return false
-    if (columnFilters.value.end_trigger && item.end_trigger !== columnFilters.value.end_trigger) return false
-    return true
-  })
-})
-
-const triggerOptions = computed(() => {
-  return allTriggerDefs.value.map(def => ({
-    id: def.id,
-    name: `${def.name} (${def.trigger_character})`
-  }))
-})
-
-const formData = ref({ name: '', start_trigger: null, end_trigger: null })
-
-const resetForm = () => { formData.value = { name: '', start_trigger: null, end_trigger: null } }
-const populateForm = (item) => { formData.value = { name: item.name, start_trigger: item.start_trigger, end_trigger: item.end_trigger } }
 
 const loadData = async () => {
   try {
@@ -132,36 +73,14 @@ const loadData = async () => {
       api.get('triggers/definitions/')
     ])
     items.value = resPairs.data
-    allTriggerDefs.value = resDefs.data
+    definitions.value = resDefs.data
   } catch (error) { reportApiError(error) }
 }
 
 const getTriggerName = (id) => {
   if (!id) return '-'
-  const def = allTriggerDefs.value.find(d => d.id === id)
+  const def = definitions.value.find(d => d.id === id)
   return def ? `${def.name} (${def.trigger_character})` : id
-}
-
-const saveRecord = async () => {
-  crud.clearErrors()
-  let hasErrors = false
-
-  if (!formData.value.name || formData.value.name.trim() === '') { crud.fieldErrors.value.name = t('errors.required_field'); hasErrors = true }
-  if (!formData.value.start_trigger) { crud.fieldErrors.value.start_trigger = t('errors.required_field'); hasErrors = true }
-  if (!formData.value.end_trigger) { crud.fieldErrors.value.end_trigger = t('errors.required_field'); hasErrors = true }
-  if (hasErrors) return
-
-  try {
-    if (crud.isEditing.value) {
-      await api.put(`triggers/pairs/${crud.editingId.value}/`, formData.value)
-    } else {
-      await api.post('triggers/pairs/', formData.value)
-    }
-    crud.closeDialog()
-    loadData()
-  } catch (error) { 
-    crud.handleFormError(error, t)
-  }
 }
 
 const confirmAndDelete = (id) => {
@@ -175,6 +94,3 @@ const confirmAndDelete = (id) => {
 
 onMounted(loadData)
 </script>
-
-<style scoped>
-</style>

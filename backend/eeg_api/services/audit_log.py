@@ -16,6 +16,7 @@ ACTIONS = [
     'help_package_downloaded', 'demo_data',
     'two_factor_on', 'two_factor_off', 'two_factor_reset', 'recovery_code_used', 'recovery_codes_renewed',
     'invitation_created', 'invitation_deleted', 'invitation_used',
+    'enrolment_created', 'enrolment_ended', 'registration_received', 'registration_accepted', 'registration_declined',
 ]
 
 

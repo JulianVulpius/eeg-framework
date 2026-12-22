@@ -2,10 +2,10 @@
   <div class="data-import">
     <div class="page-header">
       <h1>{{ $t('data_import.title') }}</h1>
-      <router-link to="/sessions/export" class="btn-secondary no-underline"><AppIcon name="download" /> {{ $t('nav.session_export') }}</router-link>
+      <router-link v-if="auth.offers('/sessions/export')" to="/sessions/export" class="btn-secondary no-underline"><AppIcon name="download" /> {{ $t('nav.session_export') }}</router-link>
     </div>
     <p class="page-lead">{{ $t('data_import.intro') }}</p>
-    <p class="page-lead"><AppIcon name="mail" /> {{ $t('data_import.take_home_hint') }} <router-link to="/sessions/take-home">{{ $t('nav.take_home') }}</router-link></p>
+    <p v-if="auth.offers('/sessions/take-home')" class="page-lead"><AppIcon name="mail" /> {{ $t('data_import.take_home_hint') }} <router-link to="/sessions/take-home">{{ $t('nav.take_home') }}</router-link></p>
 
     <div class="kind-tabs" role="tablist" :aria-label="$t('data_import.kind_label')">
       <button v-for="k in IMPORT_KINDS" :key="k.key" type="button" role="tab" class="kind-tab"
@@ -162,6 +162,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
+import { useStudyMemory } from '@/composables/useStudyMemory'
 import { useMetadataRegistry } from '@/composables/useMetadataRegistry'
 import { downloadBlob } from '@/utils/systemSettings'
 import FileField from '@/components/ui/FileField.vue'
@@ -171,6 +172,7 @@ import {
 
 const { t, te } = useI18n()
 const auth = useAuth()
+const { recallStudy } = useStudyMemory()
 const { getAvailableGroupsForTable } = useMetadataRegistry()
 
 const allowed = (k) => auth.can('import', 'edit') && importAllowed(k, auth.canSomewhere)
@@ -295,6 +297,7 @@ onMounted(async () => {
     const [evRes, grpRes] = await Promise.all([api.get('events/'), api.get('event-management/groups/')])
     events.value = evRes.data
     groups.value = grpRes.data
+    if (['answers', 'recordings'].includes(kind.value)) options.event = String(recallStudy(events.value) ?? '')
   } catch (err) {
     reportApiError(err)
   }

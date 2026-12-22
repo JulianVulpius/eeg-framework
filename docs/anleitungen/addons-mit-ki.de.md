@@ -4,10 +4,11 @@
 
 Ein Add-on ist ein **zusätzlicher Baustein** für den Analyse-Baukasten: eine einzige Datei, die eine KI schreibt. Sie beschreiben in normalen Worten, was Sie brauchen; programmieren müssen Sie nicht.
 
-Zwei Arten:
+Drei Arten:
 
 - **Baustein:** rechnet mit einer Tabelle, z. B. eine neue Spalte.
 - **Liest Dateien ein:** macht aus Dateien eines anderen Programms eine Tabelle, z. B. aus LabChart.
+- **Liest Aufnahmen:** rechnet mit den Messwerten Ihrer EEG- oder Pulsaufnahmen. Dafür gibt es eine eigene Anleitung: **Add-ons für Aufnahmen**.
 
 **Sie brauchen:**
 

@@ -10,6 +10,14 @@
 .toast-right { right: var(--space-5); }
 .toast-left { left: var(--space-5); }
 .toast-center { left: 50%; transform: translateX(-50%); }
+:root.has-save-bar .toast-bottom { bottom: calc(var(--space-5) + 76px); }
+:root:is(.has-modal, .has-tour) .toast-container { top: var(--space-3); bottom: auto; }
+@media (max-width: 640px) {
+  .toast-container { width: calc(100vw - 2 * var(--space-3)); }
+  .toast-bottom { bottom: var(--space-3); }
+  .toast-right { right: var(--space-3); }
+  .toast-left { left: var(--space-3); }
+}
 
 @media (min-width: 1101px) {
   :root.help-open .toast-right { right: calc(var(--help-width) + var(--space-5)); }

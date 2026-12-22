@@ -32,6 +32,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '@/composables/useAuth'
+import { askBeforeLeaving } from '@/composables/useUnsaved'
 
 const auth = useAuth()
 const router = useRouter()
@@ -57,6 +58,7 @@ const roleText = computed(() => {
 
 const logout = async () => {
   open.value = false
+  if (!(await askBeforeLeaving())) return
   await auth.logout()
   router.push({ name: 'login' })
 }

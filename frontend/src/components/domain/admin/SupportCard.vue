@@ -1,5 +1,5 @@
 <template>
-  <section class="card block wide support-card" aria-labelledby="settings-support" data-testid="support-card">
+  <section class="card support-card" aria-labelledby="settings-support" data-testid="support-card">
     <h2 id="settings-support" class="block-title">{{ $t('support.title') }}</h2>
     <div class="support-grid">
       <div>

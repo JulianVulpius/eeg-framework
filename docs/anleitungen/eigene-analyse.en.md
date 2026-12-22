@@ -24,7 +24,7 @@ For practice: the tour **Build your own analysis** (**?** at the top right → *
 
 | Block | What it does |
 | --- | --- |
-| **Data** | Where the numbers come from: questionnaire, heart rate, EEG band power (one band or all), a file read by an add-on, or invented practice data |
+| **Data** | Where the numbers come from: questionnaire, heart rate, EEG band power (one band or all), recordings an add-on calculates with, a file read by an add-on, or invented practice data |
 | **Filter rows** | Keep only rows that meet a condition, e.g. only one group – or *without outliers* |
 | **Choose columns** | Keep only the columns you need, and rename them if you like |
 | **Calculate a new column** | Mean or sum of several columns (e.g. a scale score), difference, ratio, reversing, z-score, rank, change from rest, making classes, recoding, marking outliers |

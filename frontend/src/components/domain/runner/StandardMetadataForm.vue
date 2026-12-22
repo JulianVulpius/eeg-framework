@@ -1,6 +1,6 @@
 <template>
   <div class="metadata-form-card">
-    <h2 v-if="groupData && showTitle">{{ groupData.name }}</h2>
+    <h2 v-if="groupData && showTitle">{{ plainName(groupData.name) }}</h2>
     <p v-if="groupData && groupData.description" class="group-desc">{{ groupData.description }}</p>
     <p v-if="hasRequired && !isLoading" class="required-hint">{{ $t('views.runner.required_hint') }}</p>
 
@@ -52,6 +52,7 @@ import BaseInputError from '@/components/ui/BaseInputError.vue'
 import MetadataValueInput from '@/components/ui/MetadataValueInput.vue'
 import ScaleMatrix from '@/components/domain/runner/ScaleMatrix.vue'
 import { emptyFormValue, groupScaleBlocks, toApiValue, toFormValue, validateValue } from '@/utils/metadataValues'
+import { plainName } from '@/utils/names'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 
 const props = defineProps({
@@ -87,7 +88,7 @@ const selectScale = (defId, point) => {
 }
 
 const isRequired = (def) => def.is_required !== false
-const hasRequired = computed(() => activeDefinitions.value.some(def => isRequired(def) && !['BOOLEAN', 'RANKING'].includes(def.expected_data_type)))
+const hasRequired = computed(() => activeDefinitions.value.some(def => isRequired(def)))
 
 const limitText = (def) => {
   if (['SCALE', 'CHOICE', 'MULTI_CHOICE', 'RANKING', 'BOOLEAN', 'DATE', 'DATETIME'].includes(def.expected_data_type)) return ''
@@ -179,9 +180,14 @@ onMounted(loadFormDefinition)
 </script>
 
 <style scoped>
-.metadata-form-card { background: var(--surface); padding: 30px; border-radius: var(--radius-lg); box-shadow: var(--shadow-md); }
+.metadata-form-card { --answer-height: 46px; background: var(--surface); padding: 30px; border-radius: var(--radius-lg); box-shadow: var(--shadow-md); }
 .group-desc { color: var(--text-muted); margin-bottom: 20px; white-space: pre-wrap; }
 .required-hint { font-size: var(--fs-sm); color: var(--text-muted); margin: 0 0 var(--space-4); }
+.metadata-form-card .form-group { margin-bottom: var(--space-6); }
+.metadata-form-card .form-group > label { font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.metadata-form-card :deep(input.form-control) { min-height: var(--answer-height); font-size: var(--fs-md); }
+.metadata-form-card :deep(input[type=number].form-control) { max-width: 220px; }
+@media (max-width: 560px) { .metadata-form-card { padding: var(--space-4); } }
 .required-mark { color: var(--danger-text); }
 .def-desc { font-size: var(--fs-sm); color: var(--text-muted); margin: 2px 0 6px; }
 .checkbox-label { display: flex; align-items: center; gap: 10px; font-weight: normal; cursor: pointer; }

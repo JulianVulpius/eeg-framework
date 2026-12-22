@@ -2,7 +2,7 @@ from django.core.management.base import BaseCommand
 from django.db.utils import OperationalError, ProgrammingError
 
 from eeg_api.models import SystemSettings
-from eeg_api.services import retention
+from eeg_api.services import enrolment, retention
 
 
 class Command(BaseCommand):
@@ -17,6 +17,10 @@ class Command(BaseCommand):
         except (OperationalError, ProgrammingError):
             self.stdout.write("cleanup_logs: database not migrated yet, skipped (run manage.py migrate).")
             return
+        if not options['dry_run']:
+            forgotten = enrolment.forget_old()
+            if forgotten:
+                self.stdout.write(f"cleanup_logs: removed {forgotten} registrations that nobody had accepted.")
         if not system.audit_retention_days and not system.mail_retention_days:
             self.stdout.write("cleanup_logs: no retention set (Administration -> Einstellungen), nothing removed.")
             return

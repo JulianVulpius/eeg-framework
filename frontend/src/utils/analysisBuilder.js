@@ -1,4 +1,4 @@
-export const SOURCE_KINDS = ['answers', 'heartrate', 'eeg', 'addon', 'practice']
+export const SOURCE_KINDS = ['answers', 'heartrate', 'eeg', 'recording', 'addon', 'practice']
 export const BLOCK_TYPES = ['filter', 'columns', 'compute', 'reshape', 'summarize', 'join', 'sort', 'chart', 'test']
 export const BLOCK_ICONS = { source: 'table', filter: 'filter', columns: 'columns', compute: 'calc', reshape: 'swap', summarize: 'sigma', join: 'join', sort: 'sort', chart: 'chart', test: 'scale', addon: 'puzzle' }
 export const JOIN_KINDS = ['answers', 'heartrate', 'eeg', 'analysis', 'practice']
@@ -38,7 +38,7 @@ export function newStep (type) {
   switch (type) {
     case 'source': return { id, type, kind: 'answers', event: '', group: '', page_group: '', stream_type: 'HeartRate', channel: 0, band: 'alpha', relative: true,
       addon: '', settings: {}, files: [], data: null, read_at: '',
-      practice: 'answers',
+      practice: 'answers', sample: false, table: '', run: null,
       condition_question: '', exclude: '', exclude_buffer: 1 }
     case 'addon': return { id, type, addon: '', settings: {} }
     case 'filter': return { id, type, column: '', op: 'eq', value: '' }
@@ -1770,6 +1770,11 @@ export const TEMPLATES = [
   {
     id: 'alpha', group: 'study', icon: 'waves',
     steps: [{ type: 'source', kind: 'eeg', stream_type: 'EEG', band: 'alpha', relative: true }, ...PER_PERSON_THEN_ALL]
+  },
+  {
+    id: 'recording', group: 'study', icon: 'puzzle',
+    steps: [{ type: 'source', kind: 'recording', example: 'recording_response', sample: true },
+      { type: 'chart', kind: 'bar', x: 'channel', y: 'amplitude_uv', series: 'marker' }]
   },
   {
     id: 'practice_join', group: 'practice', icon: 'cap',

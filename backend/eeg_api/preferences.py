@@ -1,5 +1,5 @@
 CHOICES = {
-    'toast_position': ('top-right', 'top-center', 'top-left', 'bottom-right', 'bottom-center', 'bottom-left'),
+    'toast_position': ('bottom-center', 'bottom-right', 'bottom-left', 'top-right', 'top-center', 'top-left'),
     'toast_duration': ('normal', 'short', 'long'),
     'font_scale': ('normal', 'large', 'larger'),
     'density': ('comfortable', 'compact'),

@@ -15,7 +15,7 @@ select, textarea, .form-control {
   font-size: var(--fs-base);
   font-family: inherit;
   line-height: 1.4;
-  transition: border-color var(--transition), box-shadow var(--transition), background-color var(--transition);
+  transition: border-color var(--transition), box-shadow var(--transition);
 }
 input[type="date"], input[type="time"], input[type="datetime-local"] { padding-top: 6px; padding-bottom: 6px; }
 textarea { min-height: 80px; resize: vertical; }

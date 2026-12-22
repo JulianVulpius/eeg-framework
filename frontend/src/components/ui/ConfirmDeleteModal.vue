@@ -1,7 +1,7 @@
 <template>
   <BaseModal 
     :isOpen="isOpen" 
-    :title="options.title || $t('modal.confirm_delete_title')" 
+    :title="options.title || $t(preview && !preview.can_delete ? 'delete_preview.blocked_title' : 'modal.confirm_delete_title')" 
     @close="$emit('cancel')"
   >
     <div v-if="isLoading" class="text-muted">{{ $t('common.loading') }}…</div>
@@ -14,7 +14,13 @@
           <ul class="preview-list">
             <li v-for="entry in preview.blocked_by" :key="'b' + entry.model">
               <strong>{{ entry.count }} × {{ modelName(entry) }}</strong>
-              <span v-if="entry.examples.length" class="preview-examples">{{ exampleText(entry) }}</span>
+              <ul v-if="entry.examples.length" class="preview-links">
+                <li v-for="(example, index) in entry.examples" :key="index">
+                  <router-link v-if="mayFollow(entry.links?.[index])" :to="entry.links[index]" @click="$emit('cancel')">{{ example }}</router-link>
+                  <span v-else>{{ example }}</span>
+                </li>
+                <li v-if="entry.count > entry.examples.length">{{ $t('delete_preview.more', { n: entry.count - entry.examples.length }) }}</li>
+              </ul>
             </li>
           </ul>
           <p class="preview-hint">{{ $t('delete_preview.blocked_hint') }}</p>
@@ -92,6 +98,7 @@ import { ref, computed, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
+import { useAuth } from '@/composables/useAuth'
 import BaseModal from './BaseModal.vue'
 
 const props = defineProps({
@@ -100,6 +107,8 @@ const props = defineProps({
 })
 const emit = defineEmits(['cancel', 'confirm'])
 const { t, te } = useI18n()
+const auth = useAuth()
+const mayFollow = (path) => !!path && auth.canOpen(path.split('?')[0])
 
 const preview = ref(null)
 const isLoading = ref(false)
@@ -159,6 +168,8 @@ const onConfirm = () => {
 .preview-section { margin-bottom: var(--space-4); }
 .preview-section h4 { margin: 0 0 var(--space-2); font-size: var(--fs-base); color: var(--text-2); }
 .preview-list { margin: var(--space-2) 0 0; padding-left: var(--space-5); font-size: var(--fs-base); line-height: 1.6; }
+.preview-links { margin: 0; padding-left: var(--space-4); font-size: var(--fs-sm); }
+.preview-links a { color: var(--accent-text); }
 .preview-examples { color: var(--text-muted); font-size: var(--fs-sm); }
 .preview-hint { margin: var(--space-2) 0 0; color: var(--text-muted); font-size: var(--fs-sm); }
 .mt-5 { margin-top: 5px; }

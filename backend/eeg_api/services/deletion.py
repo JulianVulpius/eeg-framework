@@ -1,5 +1,6 @@
 import os
 from collections import defaultdict
+from urllib.parse import urlencode
 
 from django.contrib.contenttypes.models import ContentType
 from django.db import router
@@ -10,34 +11,114 @@ MAX_EXAMPLES = 5
 
 RESEARCH_DATA_MODELS = {
     'session', 'recording', 'deviceinstance', 'presentationrun', 'triggerevent',
-    'biosignalstream', 'biosignalsample', 'documentconfirmation',
+    'biosignalstream', 'biosignalsample', 'documentconfirmation', 'registration',
 }
 RESEARCH_METADATA_PARENTS = {'session', 'deviceinstance'}
 
 
-def _label(obj):
+def _found(path, name):
+    return f"{path}?{urlencode({'q': name})}"
+
+
+def _session(session):
+    parts = [session.subject.identifier, session.event.name, f"{session.phase.order}. {session.page_group.name}"]
+    return ' · '.join(parts), f"/sessions/list?{urlencode({'study': session.event_id, 'q': session.subject.identifier})}"
+
+
+def _study(event, *names, tab=''):
+    return ' · '.join([event.name, *names]), f"/events/{event.pk}{f'?tab={tab}' if tab else ''}"
+
+
+def _filled_form(instance):
+    target = instance.content_type.model_class().objects.filter(pk=instance.object_id).first()
+    if target is None:
+        return instance.group.name, ''
+    text, path = _describe(target)
+    return f"{instance.group.name} · {text}", path
+
+
+def _phase(phase, *names):
+    return _study(phase.event_group.event, phase.event_group.name, phase.page_group.name, *names, tab='design')
+
+
+DESCRIBE = {
+    'session': _session,
+    'recording': lambda o: (f"{os.path.basename(o.file.name or '') or o.pk} · {_session(o.session)[0]}", _session(o.session)[1]),
+    'presentationrun': lambda o: ((f"{o.playlist_name} · {_session(o.session)[0]}", _session(o.session)[1]) if o.session_id
+                                  else (o.playlist_name or f'#{o.pk}', '')),
+    'deviceinstance': lambda o: _session(o.session),
+    'documentconfirmation': lambda o: (f"{o.document_name or o.component_name} · {_session(o.session)[0]}",
+                                       _session(o.session)[1]),
+    'biosignalstream': lambda o: (f"{o.modality.name} · {_session(o.session)[0]}", _session(o.session)[1]),
+    'invitation': lambda o: _session(o.session),
+    'metadatagroupinstance': _filled_form,
+    'metadatavalue': lambda o: (f"{o.definition.name} · {_filled_form(o.instance)[0]}", _filled_form(o.instance)[1]),
+    'event': _study,
+    'eventgroup': lambda o: _study(o.event, o.name, tab='design'),
+    'eventrole': lambda o: _study(o.event, o.name, tab='team'),
+    'eventpagegroup': lambda o: _study(o.event, o.page_group.name, tab='design'),
+    'eventdevicemodel': lambda o: _study(o.event, o.device_model.name, tab='design'),
+    'eventgrouppagegroup': _phase,
+    'eventgrouppagegroupdevice': lambda o: _phase(o.phase, o.device_from_pool.device_model.name),
+    'eventsubjectassignment': lambda o: _study(o.event, o.subject.identifier, *([o.group.name] if o.group else []),
+                                               tab='subjects'),
+    'eventstaffassignment': lambda o: _study(o.role.event, str(o.user), o.role.name, tab='team'),
+    'eventgallery': lambda o: _study(o.event, tab='details'),
+    'subjectprofile': lambda o: (o.identifier, _found('/masterdata/subjects', o.identifier)),
+    'component': lambda o: (o.name, _found('/events/components', o.name)),
+    'page': lambda o: (o.name, f'/events/pages/{o.pk}'),
+    'pagegroup': lambda o: (o.name, f'/events/page-groups/{o.pk}'),
+    'pagecomponent': lambda o: (f'{o.page.name} · {o.component.name}', f'/events/pages/{o.page_id}'),
+    'pagegrouppage': lambda o: (f'{o.page_group.name} · {o.page.name}', f'/events/page-groups/{o.page_group_id}'),
+    'playlist': lambda o: (o.name, _found('/stimuli/playlists', o.name)),
+    'stimulus': lambda o: (o.name, _found('/stimuli/items', o.name)),
+    'playliststimulus': lambda o: (f'{o.playlist.name} · {o.stimulus.name}', _found('/stimuli/playlists', o.playlist.name)),
+    'triggergroup': lambda o: (o.name, _found('/triggers/groups', o.name)),
+    'triggerpair': lambda o: (o.name, _found('/triggers/pairs', o.name)),
+    'metadatagroup': lambda o: (o.name, _found('/metadata/groups', o.name)),
+    'metadatadefinition': lambda o: (o.name, _found('/metadata/definitions', o.name)),
+    'metadatagroupdefinition': lambda o: (f'{o.group.name} · {o.definition.name}', _found('/metadata/groups', o.group.name)),
+    'devicemodel': lambda o: (o.name, _found('/masterdata/device-models', o.name)),
+    'devicemodeleegchannel': lambda o: (f'{o.device_model.name} · {o.eeg_channel.name}',
+                                        _found('/masterdata/device-models', o.device_model.name)),
+}
+
+
+def _describe(obj):
     try:
-        return str(obj)
+        describe = DESCRIBE.get(obj._meta.model_name)
+        if describe:
+            return describe(obj)
+        return str(getattr(obj, 'name', '') or obj), ''
     except Exception:
-        return f"#{obj.pk}"
+        return f"#{obj.pk}", ''
+
+
+def _label(obj):
+    return _describe(obj)[0]
 
 
 class _Bucket:
     def __init__(self):
         self.count = 0
         self.examples = []
+        self.links = []
+
+    def _example(self, obj):
+        if len(self.examples) < MAX_EXAMPLES:
+            text, path = _describe(obj)
+            self.examples.append(text)
+            self.links.append(path)
 
     def add(self, objs):
         for obj in objs:
             self.count += 1
-            if len(self.examples) < MAX_EXAMPLES:
-                self.examples.append(_label(obj))
+            self._example(obj)
 
     def add_count(self, count, sample):
         self.count += count
         for obj in sample:
-            if len(self.examples) < MAX_EXAMPLES:
-                self.examples.append(_label(obj))
+            self._example(obj)
 
 
 def _entries(buckets):
@@ -49,6 +130,7 @@ def _entries(buckets):
                 "model_label": str(model._meta.verbose_name_plural),
                 "count": bucket.count,
                 "examples": bucket.examples,
+                "links": bucket.links,
             })
     return result
 

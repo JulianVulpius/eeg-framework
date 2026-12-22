@@ -166,6 +166,28 @@ part of the program and are not listed.
 | webpack-virtual-modules | 0.6.2 | MIT |
 | yaml | 2.9.1 | ISC |
 
+## Optional Python package for add-ons (downloaded only on request)
+
+Not part of the program or the setup files. *Python for add-ons* fetches it on a click, or it comes from a file. Every wheel
+contains the license texts of its library. The complete list with addresses and checksums is
+`backend/eeg_api/resources/python_pack.json`.
+
+| Component | Version | License |
+|---|---|---|
+| Pyodide (CPython 3.14.2 for the browser) | 314.0.8 | MPL-2.0 (CPython: PSF-2.0) |
+| NumPy | 2.4.6 | BSD-3-Clause and others of the same kind |
+| SciPy | 1.18.0 | BSD-3-Clause |
+| pandas | 3.0.2 | BSD-3-Clause |
+| Matplotlib | 3.10.8 | PSF-based (Matplotlib license) |
+| scikit-learn | 1.8.0 | BSD-3-Clause |
+| statsmodels | 0.14.6 | BSD-3-Clause |
+| PyWavelets | 1.9.0 | MIT |
+| MNE-Python | 1.13.2 | BSD-3-Clause |
+| NeuroKit2 | 0.3.0 | MIT |
+
+Further small libraries these need (among others Pillow, fontTools, Jinja2, requests, certifi: MPL-2.0) come under MIT, BSD, Apache-2.0,
+PSF or MPL-2.0 licenses.
+
 ## Part of the installed program (setup files)
 
 | Component | License | Note |

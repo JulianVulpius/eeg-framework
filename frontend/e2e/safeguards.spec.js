@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { api, QUIET_TUTORIAL } from './helpers.mjs'
+import { api, QUIET_TUTORIAL, rowAction } from './helpers.mjs'
 
 test.beforeEach(async ({ page }) => {
   await api(page, 'PATCH', '/api/tutorial/', QUIET_TUTORIAL)
@@ -80,7 +80,7 @@ test('a building block is copied from its row', async ({ page }) => {
     await page.goto('/events/components')
     const copied = page.waitForResponse(response => response.request().method() === 'POST' &&
       response.url().includes(`/api/components/${original.id}/copy/`))
-    await page.locator('tbody tr', { hasText: name }).getByRole('button', { name: /Kopie anlegen/ }).click()
+    await rowAction(page.locator('tbody tr', { hasText: name }), 'copy')
     const response = await copied
     expect(response.status()).toBe(201)
     const copy = await response.json()
@@ -102,7 +102,7 @@ test('the design of a study is copied without its subjects', async ({ page }) =>
   let copyId = null
   try {
     await page.goto('/events')
-    await page.locator('tbody tr', { hasText: 'Emotionsstudie 2026' }).getByRole('button', { name: /Kopie anlegen/ }).click()
+    await rowAction(page.locator('tbody tr', { hasText: 'Emotionsstudie 2026' }), 'copy')
     const dialog = page.getByRole('dialog', { name: /Studie kopieren/ })
     await expect(dialog.locator('#copy-study-name')).toHaveValue('Emotionsstudie 2026 (Kopie)')
 
@@ -117,7 +117,7 @@ test('the design of a study is copied without its subjects', async ({ page }) =>
     const copy = await (await copied).json()
     copyId = copy.id
     expect(copy.name).toBe(name)
-    await expect(page).toHaveURL(new RegExp(`/events/${copyId}$`))
+    await expect(page).toHaveURL(new RegExp(`/events/${copyId}\\?tab=design$`))
 
     const groupsOf = async (id) => (await api(page, 'GET', `/api/event-management/groups/?event=${id}`)).map(g => g.name).sort()
     expect(await groupsOf(copyId)).toEqual(await groupsOf(original.id))

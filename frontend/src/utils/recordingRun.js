@@ -1,0 +1,164 @@
+import { MAX_RECORDING_ROWS, addonScripts, pythonCode, readAddonResult } from '@/utils/analysisAddons'
+import { AddonRunner, RECORDING_TIMEOUT_MS, pythonRunner } from '@/utils/addonRunner'
+
+export const RECORDING_COLUMNS = [
+  ['subject', 'text'], ['group', 'text'], ['phase_order', 'number'], ['phase', 'text'], ['session_id', 'number'], ['file', 'text']
+]
+export const MAX_RECORDING_PICTURES = 200
+export const MAX_RECORDING_PICTURE_CHARS = 10000000
+export const MAX_RESULT_CHARS = 4500000
+export const GIVE_UP_AFTER = 2
+
+const FIXED = new Set(RECORDING_COLUMNS.map(([key]) => key))
+const decoder = new TextDecoder()
+
+export function decodeRecording (buffer) {
+  const length = new DataView(buffer).getUint32(0, true)
+  const header = JSON.parse(decoder.decode(new Uint8Array(buffer, 4, length)))
+  const start = 4 + length
+  const times = new Float64Array(buffer, start, header.samples)
+  const values = new Float32Array(buffer, start + header.samples * 8, header.samples * header.channels.length)
+  return { ...header, times, values }
+}
+
+export const entryLabel = (entry) => [entry.subject, entry.phase].filter(Boolean).join(' – ') || entry.file || ''
+
+export function fixedColumns (t) {
+  return RECORDING_COLUMNS.map(([key, type]) => ({ key, label: t(`builder.columns.${key}`), labelKey: `builder.columns.${key}`, type }))
+}
+
+export function withFixedLabels (table) {
+  if (!table) return table
+  return { ...table, columns: table.columns.map(column => (FIXED.has(column.key) ? { ...column, labelKey: `builder.columns.${column.key}` } : column)) }
+}
+
+export class ResultCollector {
+  constructor () {
+    this.tables = new Map()
+    this.pictures = []
+    this.pictureChars = 0
+    this.warnings = []
+    this.failed = []
+    this.count = 0
+    this.leftOut = 0
+  }
+
+  add (entry, read) {
+    this.count += 1
+    for (const { name, table } of read.tables || [{ name: '', table: read.table }]) {
+      const known = this.tables.get(name) || { columns: [], rows: [] }
+      const renamed = new Map(table.columns.map(column => [column.key, FIXED.has(column.key) ? `${column.key}_addon` : column.key]))
+      for (const column of table.columns) {
+        const key = renamed.get(column.key)
+        const before = known.columns.find(c => c.key === key)
+        if (!before) known.columns.push({ ...column, key })
+        else if (before.type === 'number' && column.type === 'text' && table.rows.length) before.type = 'text'
+      }
+      for (const row of table.rows) {
+        known.rows.push({ ...Object.fromEntries(RECORDING_COLUMNS.map(([key]) => [key, entry[key] ?? ''])),
+          ...Object.fromEntries([...renamed].map(([from, to]) => [to, row[from]])) })
+      }
+      this.tables.set(name, known)
+    }
+    const label = entryLabel(entry)
+    for (const picture of read.pictures || []) this.keep({ label, name: picture.name, src: picture.src })
+    if (read.chart) this.keep({ label, name: read.chart.title, chart: read.chart })
+    for (const warning of read.warnings || []) {
+      if (this.warnings.length < 20) this.warnings.push(typeof warning === 'string' ? `${label}: ${warning}` : warning)
+    }
+  }
+
+  keep (picture) {
+    const size = picture.src?.length || JSON.stringify(picture.chart).length
+    if (this.pictures.length >= MAX_RECORDING_PICTURES || this.pictureChars + size > MAX_RECORDING_PICTURE_CHARS) {
+      this.leftOut += 1
+      return
+    }
+    this.pictureChars += size
+    this.pictures.push(picture)
+  }
+
+  fail (entry, error) {
+    this.failed.push({ label: entryLabel(entry), error })
+  }
+
+  finish (t) {
+    const fixed = fixedColumns(t)
+    const tables = [...this.tables].map(([name, table]) => ({ name, columns: [...fixed, ...table.columns], rows: table.rows }))
+    const rows = Math.max(0, ...tables.map(table => table.rows.length))
+    if (rows > MAX_RECORDING_ROWS || JSON.stringify(tables).length > MAX_RESULT_CHARS) {
+      return { error: { code: 'addon_result_too_large', params: { n: rows, max: MAX_RECORDING_ROWS } } }
+    }
+    return { tables, pictures: this.pictures, warnings: [...this.warnings,
+      ...(this.leftOut ? [{ code: 'addon_pictures_dropped', params: { n: this.leftOut } }] : [])], failed: this.failed, count: this.count }
+  }
+}
+
+export function recordingRunner (addon, onStatus) {
+  const code = addon.html || addon.code
+  const python = pythonCode(code)
+  if (python) return () => pythonRunner({ code: python, manifest: addon.manifest }, onStatus)
+  let runner = null
+  return () => {
+    if (!runner || runner.stopped) runner = new AddonRunner({ language: 'js', code, scripts: addonScripts(code), onStatus })
+    return runner
+  }
+}
+
+export async function runRecordings ({ addon, settings, language, entries, load, t, onProgress = null, onStatus = null, signal = null }) {
+  const collector = new ResultCollector()
+  const current = recordingRunner(addon, onStatus)
+  const stop = () => current().stop()
+  signal?.addEventListener('abort', stop)
+  try {
+    for (const [index, entry] of entries.entries()) {
+      if (signal?.aborted) break
+      onProgress?.({ index, total: entries.length, label: entryLabel(entry) })
+      let answer
+      try {
+        const buffer = await load(entry)
+        if (signal?.aborted) break
+        const recording = decodeRecording(buffer)
+        answer = await current().run({ recording: { ...recording, number: index + 1 }, settings, language }, { timeoutMs: RECORDING_TIMEOUT_MS, transfer: [buffer] })
+      } catch (error) {
+        answer = { error: { code: 'recording_unreadable', params: { message: error?.message || String(error) } } }
+      }
+      if (signal?.aborted) break
+      const read = answer.error ? answer : readAddonResult(answer.result, MAX_RECORDING_ROWS)
+      if (!read.error) {
+        collector.add(entry, read)
+        continue
+      }
+      if (['python_missing', 'python_files', 'addon_frame'].includes(read.error.code)) return { error: read.error }
+      collector.fail(entry, read.error)
+      const failed = collector.failed
+      if (!collector.count && failed.length >= Math.min(GIVE_UP_AFTER, entries.length) &&
+          failed.every(one => JSON.stringify(one.error) === JSON.stringify(failed[0].error))) return { error: failed[0].error }
+    }
+    if (signal?.aborted) return { error: { code: 'addon_stopped', params: {} } }
+    if (!collector.count) return { error: collector.failed[0]?.error || { code: 'no_recordings', params: {} } }
+    return collector.finish(t)
+  } finally {
+    signal?.removeEventListener('abort', stop)
+    if (!pythonCode(addon.html || addon.code)) stop()
+  }
+}
+
+export function storedTable (step) {
+  const tables = Array.isArray(step?.data?.tables) ? step.data.tables : []
+  const chosen = tables.find(table => table.name === step.table) || tables[0]
+  if (!chosen) return null
+  return withFixedLabels(readAddonResult({ columns: chosen.columns, rows: chosen.rows }, MAX_RECORDING_ROWS).table || null)
+}
+
+export async function provenanceOf (manifest) {
+  if (manifest?.language !== 'python') return []
+  try {
+    const { default: api } = await import('@/services/api')
+    const { data } = await api.get('analysis/python/', { hideToast: true })
+    const used = new Set(manifest.libraries || [])
+    return [`Python ${data.python}`, ...data.libraries.filter(entry => used.has(entry.name)).map(entry => `${entry.name} ${entry.version}`)]
+  } catch {
+    return []
+  }
+}

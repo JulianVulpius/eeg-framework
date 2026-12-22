@@ -53,7 +53,7 @@ The start menu has a folder *EEG Framework* with five entries:
 | **EEG Framework in the lab network (for tablets)** | when subjects are to work on tablets in the same network; the program opens in its own window, at the top it says **Lab network**. A click shows the address and a QR code for the tablets |
 | **Open the data folder** | shows where database, media and backups lie |
 | **Create a help package** | when something does not work: one file with logs for support (see below) |
-| **Uninstall EEG Framework** | removes the program, never the data |
+| **Uninstall EEG Framework** | removes the program; the data only when you tick it explicitly |
 
 **Which version do I have?** In the program: **?** at the top right, at the very bottom of the help menu.
 
@@ -70,7 +70,7 @@ The data folder is opened by the entry **Open the data folder** in the start men
 of your Windows account (usually `C:\Users\<name>\AppData\Local`); it is not synchronised with OneDrive. That is how it should be for research data.
 
 **Backing up:** the EEG Framework makes backups by itself at the start (folder `backups` in the data folder; to
-be set under *Administration → Settings*). For a backup outside the computer copy the whole data folder to
+be set under *Administration → Backups*). For a backup outside the computer copy the whole data folder to
 another drive while the EEG Framework is **closed**.
 
 **Backing up and restoring in the app:** *Administration → Backups* lists all backups, makes a new one
@@ -105,8 +105,17 @@ program then begins with an empty data folder.
 ## Uninstalling
 
 *Windows Settings → Apps → Installed apps → EEG Framework → Uninstall* (or the entry in the start menu). What is
-removed is **the program** (and the remembered login of the window). The data is **not** deleted; at the end a
-note names the folder. Who no longer needs the data deletes the data folder by hand afterwards.
+removed is **the program** (and the remembered login of the window).
+
+A window then asks what should happen to the data:
+
+- **Tick nothing, *Next*:** the data stays. At the end a note names the folder, and a new installation finds
+  everything again.
+- **Tick *Also delete all local data*:** after a second question the whole data folder is deleted, **the backups
+  in it too**. This cannot be undone. Copy a backup that you want to keep out of the folder first.
+
+Data on a shared server is never deleted. If an IT department rolls out the removal without windows
+(`/VERYSILENT`), the data always stays.
 
 ## Moving to another computer
 
@@ -124,7 +133,7 @@ recordings, passwords, settings; e-mail addresses are removed from the logs. Log
 identifiers of subjects. So have a look inside once (`README.txt`, in an installation in German
 `LIESMICH.txt`), then send the file to the person who looks after the EEG Framework. This
 also works when the program itself no longer starts. While the program runs, the same package is in it too:
-*Administration → Settings → Help and practice* or *Download the help package* in the help menu (**?**) (with the right *Settings: View*).
+*Administration → Test centre → Help and practice* or *Download the help package* in the help menu (**?**) (with the right *Settings: View*).
 
 | What happens | What helps |
 |---|---|
@@ -137,8 +146,8 @@ also works when the program itself no longer starts. While the program runs, the
 | After the start the start page stops with an error message. | The message names the step and a log file in the data folder (`logs`). Close the window, start once more; if it stays, pass the message and the file on to support. |
 | “A part is already running or a port is in use.” | Another program uses port 8000 or 8001, or an old window is still open. Close old windows; otherwise restart the computer. |
 | A black window and the normal browser open instead of the window of its own. | Edge and Chrome are missing on the computer. The program works all the same – it runs in the black window, the browser shows the app. |
-| Windows reports “MSVCP140.dll was not found”, or *Biosignals & LSL* shows that LSL cannot be loaded. | The computer lacks the runtime “Microsoft Visual C++ Redistributable” (almost every Windows computer has it because many programs bring it). It is free from Microsoft: `https://aka.ms/vs/17/release/vc_redist.x64.exe` – installing it needs administrator rights, so ask your IT support. Everything except LSL works without it. |
-| I record with LabRecorder (LSL). | With the tick in the setup LabRecorder is included: click **Start LabRecorder** in the presentation or under *Biosignals & LSL* – the app starts it with the remote control on. Without the tick: unzip LabRecorder (free, MIT licence) into `tools\LabRecorder` of the program folder or enter its path under *Biosignals & LSL → settings*. The recordings lie in the data folder under `lsl_recordings`. |
+| Windows reports “MSVCP140.dll was not found”, or *Devices & recording* shows that LSL cannot be loaded. | The computer lacks the runtime “Microsoft Visual C++ Redistributable” (almost every Windows computer has it because many programs bring it). It is free from Microsoft: `https://aka.ms/vs/17/release/vc_redist.x64.exe` – installing it needs administrator rights, so ask your IT support. Everything except LSL works without it. |
+| I record with LabRecorder (LSL). | With the tick in the setup LabRecorder is included: click **Start LabRecorder** in the presentation or under *Devices & recording* – the app starts it with the remote control on. Without the tick: unzip LabRecorder (free, MIT licence) into `tools\LabRecorder` of the program folder or enter its path under *Devices & recording → settings*. The recordings lie in the data folder under `lsl_recordings`. |
 | Tablets in the lab are to take part (lab network). | Start menu → *EEG Framework in the lab network (for tablets)*. The first time the Windows firewall asks – allow it for *Private networks*. More in the manual, chapter 10. |
 
 ## For support: building the setup file

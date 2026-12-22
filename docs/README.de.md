@@ -13,7 +13,7 @@ oder **F1**.
 | mit dem Unicorn und einer Uhr messen | [Messen mit Unicorn und Uhr](anleitungen/messen-unicorn-uhr.de.md) |
 | mehrere Laborrechner mit gemeinsamen Daten nutzen | [Mehrere Laborrechner mit einem Server](anleitungen/server-laptop.de.md) |
 | die fertigen Experimente nutzen | [Zwei fertige Experimente](anleitungen/fertige-experimente.de.md) |
-| Daten selbst auswerten | [Eigene Analyse bauen](anleitungen/eigene-analyse.de.md), [Add-ons mit KI erstellen](anleitungen/addons-mit-ki.de.md) |
+| Daten selbst auswerten | [Eigene Analyse bauen](anleitungen/eigene-analyse.de.md), [Add-ons mit KI erstellen](anleitungen/addons-mit-ki.de.md), [Add-ons für Aufnahmen](anleitungen/aufnahmen-auswerten.de.md) |
 | eine Seite des Programms nachschlagen | [HANDBUCH.md](HANDBUCH.md) |
 | das Hochschul-Konto zum Anmelden nutzen (für die IT) | [hochschul-login.de.md](hochschul-login.de.md) |
 | wissen, was wo gespeichert wird | [datenschutz.md](datenschutz.md) |

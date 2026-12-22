@@ -7,52 +7,26 @@
       <MetadataHeaderActions :meta="meta" />
     </CrudHeader>
 
+    <ListBar :list="list" />
     <div class="table-container">
       <table class="data-table">
         <thead>
           <tr>
             <th v-if="crud.showIdColumn.value" class="id-column">{{ $t('common.id') }}</th>
-            <th class="col-20">
-              <ColumnHeaderFilter 
-                :title="$t('common.name')" 
-                v-model="columnFilters.name" 
-                :placeholder="$t('common.search')" 
-              />
-            </th>
-            <th class="col-15">
-              <ColumnHeaderFilter 
-                :title="$t('master_data.category')" 
-                v-model="columnFilters.category" 
-                :placeholder="$t('common.search')" 
-              />
-            </th>
-            <th class="col-20">
-              <ColumnHeaderFilter 
-                :title="$t('common.description')" 
-                v-model="columnFilters.description" 
-                :placeholder="$t('common.search')" 
-              />
-            </th>
-            <th class="col-15">{{ $t('views.playlist.items_column') }}</th>
-            <th v-if="showCreator" class="col-15">
-              <ColumnHeaderFilter 
-                :title="$t('common.creator')" 
-                v-model="columnFilters.creator" 
-                :placeholder="$t('common.search')" 
-              />
-            </th>
+            <SortHeader class="col-20" :list="list" column="name" :title="$t('common.name')" />
+            <SortHeader v-if="list.has('category')" class="col-15" :list="list" column="category" :title="$t('master_data.category')" />
+            <SortHeader v-if="list.has('description')" class="col-20" :list="list" column="description" :title="$t('common.description')" />
+            <SortHeader class="col-15" :list="list" column="items" :title="$t('views.playlist.items_column')" />
+            <SortHeader v-if="showCreator" class="col-15" :list="list" column="creator" :title="$t('common.creator')" />
             <th class="actions-column">{{ $t('actions.actions') }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="visibleItems.length === 0">
-            <td :colspan="(crud.showIdColumn.value ? 7 : 6) - (showCreator ? 0 : 1)" class="empty-state">{{ $t('common.no_data') }}</td>
-          </tr>
-          <tr v-for="item in visibleItems" :key="item.id">
+          <tr v-for="item in list.rows.value" :key="item.id">
             <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
-            <td><strong>{{ item.name }}</strong></td>
-            <td><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span><span v-else class="text-faint">-</span></td>
-            <td>{{ item.description || '-' }}</td>
+            <td><RowName :name="item.name" @open="crud.openEditDialog(item.id, () => populateForm(item))" /></td>
+            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span><span v-else class="text-faint">-</span></td>
+            <td v-if="list.has('description')">{{ item.description || '-' }}</td>
             <td>
               {{ $t('views.playlist.items_count', { count: item.stimuli ? item.stimuli.length : 0 }) }}
               <small class="text-muted d-block">{{ playlistDuration(item) }}</small>
@@ -70,6 +44,7 @@
               />
             </td>
           </tr>
+          <ListEnd :list="list" />
         </tbody>
       </table>
     </div>
@@ -95,7 +70,7 @@
           <div class="form-group">
             <label>{{ $t('master_data.category') }}</label>
             <BaseSearchSelect 
-              v-model="formData.category" category 
+              v-model="formData.category" category="playlist"
               :options="playlistCategories" 
               :nullLabel="$t('master_data.none')" :error="crud.fieldErrors.value.category" />
           </div>
@@ -141,8 +116,12 @@ import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import CrudHeader from '@/components/ui/CrudHeader.vue'
 
-import ColumnHeaderFilter from '@/components/table/ColumnHeaderFilter.vue'
+import ListBar from '@/components/table/ListBar.vue'
+import ListEnd from '@/components/table/ListEnd.vue'
+import RowName from '@/components/table/RowName.vue'
+import SortHeader from '@/components/table/SortHeader.vue'
 import TableActionButtons from '@/components/table/TableActionButtons.vue'
+import { useList } from '@/composables/useList'
 import MetadataHeaderActions from '@/components/domain/metadata/MetadataHeaderActions.vue'
 import MetadataModals from '@/components/domain/metadata/MetadataModals.vue'
 import { useManualMetadata } from '@/composables/useManualMetadata'
@@ -160,13 +139,6 @@ const playlistCategories = ref([])
 const crud = useCrud()
 const { requireConfirmation } = useGlobalModal()
 
-const columnFilters = ref({
-  name: '',
-  category: '',
-  description: '',
-  creator: '' 
-})
-
 const playlistDuration = (playlist) => {
   const stimuli = (playlist.stimuli || []).map(id => allStimuli.value.find(s => s.id === id)).filter(Boolean)
   const timed = stimuli.filter(s => s.duration !== null && s.duration !== undefined && s.duration !== '')
@@ -180,37 +152,18 @@ const getCategoryName = (id) => {
   return cat ? cat.name : '-'
 }
 
-const filteredItems = computed(() => {
-  return items.value.filter(item => {
-    if (columnFilters.value.name) {
-      const q = columnFilters.value.name.toLowerCase()
-      if (!item.name.toLowerCase().includes(q)) return false
-    }
-
-    if (columnFilters.value.category) {
-      const q = columnFilters.value.category.toLowerCase()
-      const cName = getCategoryName(item.category).toLowerCase()
-      if (!cName.includes(q)) return false
-    }
-
-    if (columnFilters.value.description) {
-      const q = columnFilters.value.description.toLowerCase()
-      const desc = item.description ? item.description.toLowerCase() : ''
-      if (!desc.includes(q)) return false
-    }
-
-    if (columnFilters.value.creator) {
-      const q = columnFilters.value.creator.toLowerCase()
-      const creatorName = item.creator ? item.creator.toLowerCase() : ''
-      if (!creatorName.includes(q)) return false
-    }
-
-    return true
-  })
-})
-
 const meta = useManualMetadata('playlist', items)
-const visibleItems = computed(() => meta.applyFilter(filteredItems.value))
+const list = useList(computed(() => meta.applyFilter(items.value)), {
+  columns: {
+    name: item => item.name,
+    category: item => item.category ? getCategoryName(item.category) : null,
+    description: item => item.description,
+    items: item => (item.stimuli || []).length,
+    creator: item => item.creator
+  },
+  facets: { category: 'master_data.category' },
+  narrowed: () => meta.filterState.value.isActive || meta.onlyIncomplete.value
+})
 
 const formData = ref({ name: '', category: null, description: '', stimuli: [] })
 

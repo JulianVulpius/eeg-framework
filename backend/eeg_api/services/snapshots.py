@@ -12,6 +12,7 @@ def _real_models():
         PageGroupPage=m.PageGroupPage, PageComponent=m.PageComponent,
         MetaDataGroup=m.MetaDataGroup, MetaDataGroupDefinition=m.MetaDataGroupDefinition,
         DeviceModelEEGChannel=m.DeviceModelEEGChannel, MediaAsset=m.MediaAsset,
+        Playlist=m.Playlist, TriggerGroup=m.TriggerGroup,
     )
 
 
@@ -62,6 +63,14 @@ def _media_snapshot(asset_id, models):
             "url": url, "alt_text": asset.alt_text or ""}
 
 
+def _presentation_snapshot(parameters, models):
+    def named(model, pk):
+        found = getattr(models, model).objects.filter(pk=pk).first() if pk and hasattr(models, model) else None
+        return {"id": found.pk, "name": found.name} if found else None
+    return {"playlist": named('Playlist', parameters.get('playlist')),
+            "trigger_group": named('TriggerGroup', parameters.get('trigger_group'))}
+
+
 def _component_snapshot(comp, models):
     entry = {
         "id": comp.pk,
@@ -79,6 +88,8 @@ def _component_snapshot(comp, models):
     elif entry["type"] == "GALLERY":
         images = [_media_snapshot(asset_id, models) for asset_id in (comp.parameter or {}).get("media_asset_ids") or []]
         entry["gallery"] = [image for image in images if image]
+    elif entry["type"] == "PRESENTATION":
+        entry["presentation"] = _presentation_snapshot(comp.parameter or {}, models)
     return entry
 
 

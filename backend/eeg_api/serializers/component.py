@@ -2,7 +2,7 @@ import json
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from eeg_api.serializers.fields import CreatorField
-from eeg_api.models import Component, ComponentType, MediaAsset
+from eeg_api.models import Component, ComponentType, MediaAsset, Playlist, TriggerGroup
 from eeg_api.services.addons import AddonError, check_media, clean_addon_parameters, sync_output_form
 
 class ComponentTypeSerializer(serializers.ModelSerializer):
@@ -41,7 +41,22 @@ class ComponentSerializer(serializers.ModelSerializer):
             attrs['parameter'] = self._clean_gallery_parameters(params)
         elif identifier == 'ADDON':
             attrs['parameter'] = self._clean_addon_parameters(params)
+        elif identifier == 'PRESENTATION':
+            attrs['parameter'] = self._clean_presentation_parameters(params)
         return attrs
+
+    @staticmethod
+    def _clean_presentation_parameters(params):
+        params = dict(params or {})
+        playlist = Playlist.objects.filter(pk=params.get('playlist') or 0).first()
+        if playlist is None:
+            raise ValidationError({"parameter": "Choose a playlist."})
+        group = TriggerGroup.objects.filter(pk=params.get('trigger_group') or 0).first()
+        return {
+            'playlist': playlist.pk,
+            'trigger_group': group.pk if group else None,
+            'required': params.get('required', True) is not False,
+        }
 
     def _clean_addon_parameters(self, params):
         previous = None

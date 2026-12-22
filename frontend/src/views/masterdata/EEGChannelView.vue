@@ -9,24 +9,20 @@
 
     <p class="page-lead" data-testid="masterdata-hint">{{ $t('masterdata_hints.eeg_channels') }}</p>
 
+    <ListBar :list="list" />
     <div class="table-container">
       <table class="data-table">
         <thead>
           <tr>
             <th v-if="crud.showIdColumn.value" class="id-column">{{ $t('common.id') }}</th>
-            <th style="width: 70%;">
-              <ColumnHeaderFilter :title="$t('common.name')" v-model="columnFilters.name" :placeholder="$t('common.search')" />
-            </th>
+            <SortHeader style="width: 70%;" :list="list" column="name" :title="$t('common.name')" />
             <th class="actions-column">{{ $t('actions.actions') }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="visibleItems.length === 0">
-            <td :colspan="crud.showIdColumn.value ? 3 : 2" class="empty-state">{{ $t('common.no_data') }}</td>
-          </tr>
-          <tr v-for="item in visibleItems" :key="item.id">
+          <tr v-for="item in list.rows.value" :key="item.id">
             <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
-            <td><strong>{{ item.name }}</strong></td>
+            <td><RowName :name="item.name" @open="crud.openEditDialog(item.id, () => populateForm(item))" /></td>
             <td class="actions-cell">
               <TableActionButtons
                 :table-supports-metadata="meta.tableSupportsMetadata.value"
@@ -36,6 +32,7 @@
                 @edit-metadata="meta.openEdit(item)" @edit="crud.openEditDialog(item.id, () => populateForm(item))" @delete="confirmAndDelete(item.id)" />
             </td>
           </tr>
+          <ListEnd :list="list" />
         </tbody>
       </table>
     </div>
@@ -74,8 +71,12 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import CrudHeader from '@/components/ui/CrudHeader.vue'
 
-import ColumnHeaderFilter from '@/components/table/ColumnHeaderFilter.vue'
+import ListBar from '@/components/table/ListBar.vue'
+import ListEnd from '@/components/table/ListEnd.vue'
+import RowName from '@/components/table/RowName.vue'
+import SortHeader from '@/components/table/SortHeader.vue'
 import TableActionButtons from '@/components/table/TableActionButtons.vue'
+import { useList } from '@/composables/useList'
 import MetadataHeaderActions from '@/components/domain/metadata/MetadataHeaderActions.vue'
 import MetadataModals from '@/components/domain/metadata/MetadataModals.vue'
 import { useManualMetadata } from '@/composables/useManualMetadata'
@@ -85,17 +86,13 @@ const items = ref([])
 const crud = useCrud()
 const { requireConfirmation } = useGlobalModal()
 
-const columnFilters = ref({ name: '' })
-
-const filteredItems = computed(() => {
-  return items.value.filter(item => {
-    if (columnFilters.value.name && !item.name.toLowerCase().includes(columnFilters.value.name.toLowerCase())) return false
-    return true
-  })
-})
-
 const meta = useManualMetadata('eegchannel', items)
-const visibleItems = computed(() => meta.applyFilter(filteredItems.value))
+const list = useList(computed(() => meta.applyFilter(items.value)), {
+  columns: {
+    name: item => item.name
+  },
+  narrowed: () => meta.filterState.value.isActive || meta.onlyIncomplete.value
+})
 
 const formData = ref({ name: '' })
 

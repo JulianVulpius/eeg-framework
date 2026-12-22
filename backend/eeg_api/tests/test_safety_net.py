@@ -35,7 +35,7 @@ GOLDEN = Path(__file__).resolve().parent / 'golden'
 MAX_LISTED = 40
 
 PUBLIC_VIEWS = {'StateView': {'get'}, 'SetupView': {'post'}, 'LoginView': {'post'}, 'LoginCodeView': {'post', 'delete'},
-                'SsoView': {'get'}, 'JoinView': {'post'}}
+                'SsoView': {'get'}, 'JoinView': {'post'}, 'EnrolView': {'post'}, 'EnrolStatusView': {'post'}}
 
 DEFAULT_ROLES = {
     'admin': {'is_admin': True, 'permissions': {}},

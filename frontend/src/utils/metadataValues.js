@@ -74,8 +74,8 @@ function parseRanking(raw, def) {
 
 export function toFormValue(def, raw) {
   const type = def?.expected_data_type || 'STRING'
-  if (type === 'BOOLEAN') return raw === true || raw === 'true' || raw === 'True'
-  if (type === 'RANKING') return parseRanking(raw, def)
+  if (type === 'BOOLEAN') return isEmpty(raw) ? '' : raw === true || raw === 'true' || raw === 'True'
+  if (type === 'RANKING') return isEmpty(raw) || !choicesOf(def).length ? '' : parseRanking(raw, def)
   if (type === 'MULTI_CHOICE') return parseMulti(raw, def)
   if (isEmpty(raw)) return ''
   if (type === 'DATE') return String(raw).slice(0, 10)
@@ -93,15 +93,12 @@ export function toFormValue(def, raw) {
 
 export function emptyFormValue(def) {
   const type = def?.expected_data_type || 'STRING'
-  if (type === 'BOOLEAN') return false
-  if (type === 'RANKING') return [...choicesOf(def)]
-  if (type === 'MULTI_CHOICE') return []
-  return ''
+  return type === 'MULTI_CHOICE' ? [] : ''
 }
 
 export function toApiValue(def, value) {
   const type = def?.expected_data_type || 'STRING'
-  if (type === 'BOOLEAN') return value ? 'true' : 'false'
+  if (type === 'BOOLEAN') return isEmpty(value) ? '' : value ? 'true' : 'false'
   if (type === 'RANKING') return Array.isArray(value) ? value : []
   if (type === 'MULTI_CHOICE') return Array.isArray(value) ? value : []
   if (isEmpty(value)) return ''
@@ -110,7 +107,6 @@ export function toApiValue(def, value) {
 
 export function validateValue(def, value, required, t) {
   const type = def?.expected_data_type || 'STRING'
-  if (type === 'BOOLEAN' || type === 'RANKING') return ''
   if (type === 'MULTI_CHOICE') {
     const ticked = Array.isArray(value) ? value.length : 0
     if (!ticked) return required ? t('errors.required_field') : ''

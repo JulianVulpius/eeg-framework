@@ -73,7 +73,7 @@ class LanguageBeforeLoginTests(TestCase):
 
 class FreshInstallationTests(TestCase):
 
-    STANDARD = {'TEXT_BLOCK', 'METADATA_FORM', 'RECORDING_UPLOAD', 'DEVICE_SETUP', 'MEDIA', 'DOCUMENT', 'GALLERY', 'ADDON'}
+    STANDARD = {'TEXT_BLOCK', 'METADATA_FORM', 'RECORDING_UPLOAD', 'DEVICE_SETUP', 'MEDIA', 'DOCUMENT', 'GALLERY', 'ADDON', 'PRESENTATION'}
 
     def test_a_new_database_has_every_standard_component_type_once(self):
         found = list(ComponentType.objects.values_list('identifier', flat=True))
@@ -82,11 +82,11 @@ class FreshInstallationTests(TestCase):
         self.assertEqual(len(names), len(set(names)))
 
     def test_every_type_the_component_page_knows_comes_with_the_database(self):
-        page = Path(settings.BASE_DIR).parent / 'frontend' / 'src' / 'views' / 'events' / 'ComponentManagerView.vue'
+        page = Path(settings.BASE_DIR).parent / 'frontend' / 'src' / 'utils' / 'componentKinds.js'
         if not page.is_file():
             self.skipTest('ohne Projektordner (installierte Fassung) gibt es die Quelle der Seite nicht')
-        known = set(re.findall(r"identifier === '([A-Z_]+)'", page.read_text(encoding='utf-8')))
-        self.assertGreaterEqual(len(known), 5, 'Schreibweise in ComponentManagerView.vue geändert?')
+        known = set(re.findall(r"id: '([A-Z_]+)'", page.read_text(encoding='utf-8')))
+        self.assertGreaterEqual(len(known), 5, 'Schreibweise in componentKinds.js geändert?')
         missing = sorted(known - set(ComponentType.objects.values_list('identifier', flat=True)))
         self.assertEqual(missing, [], 'Bausteintypen, die die Seite "Bausteine" kennt, die eine neue Datenbank aber nicht hat '
                                       '(eine Migration wie 0031_standard_component_types ergänzen)')

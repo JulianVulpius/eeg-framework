@@ -2,8 +2,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { extraPages, menuStructure, quickActions } from '@/config/menuConfig'
+import { extraPages, menuStructure } from '@/config/menuConfig'
 import { entryScore, pageEntries, searchEntries } from '@/utils/quickSearch'
+import { COMPONENT_KINDS } from '@/utils/componentKinds'
 import { STANDARD_TYPE_NAMES, componentTypeKey, componentTypeName } from '@/utils/componentTypes'
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'src')
@@ -13,16 +14,16 @@ const locale = (name) => JSON.parse(read(`locales/${name}.json`))
 const translator = (messages) => (key) => key.split('.').reduce((node, part) => node?.[part], messages) ?? key
 
 describe('the quick search knows the former names (iteration 26)', () => {
-  const entriesIn = (name) => pageEntries({ menu: menuStructure, quickActions, extraPages, t: translator(locale(name)) })
+  const entriesIn = (name) => pageEntries({ menu: menuStructure, extraPages, t: translator(locale(name)) })
   const first = (name, query) => searchEntries(entriesIn(name), query)[0]
 
   it('leads from the old word to the page with its new name', () => {
     const expected = {
       Events: '/events', 'Seiten-Gruppen': '/events/page-groups', 'page groups': '/events/page-groups', Phasen: '/events/page-groups',
       'Metadaten-Definitionen': '/metadata/definitions', 'Metadata Definitions': '/metadata/definitions',
-      'Metadaten-Gruppen': '/metadata/groups', 'Session starten': '/sessions/launcher', 'Launch Session': '/sessions/launcher',
-      'Session Historie': '/sessions/history', 'Unicorn Play': '/sessions/control', Sitzungssteuerung: '/sessions/control',
-      Items: '/stimuli/items', 'Komponenten-Typen': '/masterdata/component-types'
+      'Metadaten-Gruppen': '/metadata/groups', 'Session starten': '/sessions/list', 'Launch Session': '/sessions/list', 'Sitzung starten': '/sessions/list', Sitzungsverlauf: '/sessions/list',
+      'Session Historie': '/sessions/list', 'Unicorn Play': '/sessions/control', Sitzungssteuerung: '/sessions/control',
+      Items: '/stimuli/items', Stammdaten: '/masterdata/locations', Register: '/metadata/registry'
     }
     for (const name of ['de', 'en']) {
       for (const [query, route] of Object.entries(expected)) {
@@ -43,7 +44,7 @@ describe('the quick search knows the former names (iteration 26)', () => {
     expect(entryScore(entries[0], ['events', 'xyz'])).toBe(0)
     expect(entryScore({ label: 'Seiten', context: 'Studienaufbau' }, ['events'])).toBe(0)
     expect(entriesIn('de').find(entry => entry.route === '/events/pages')).toEqual(
-      { kind: 'page', label: 'Seiten', context: 'Studienaufbau', route: '/events/pages' })
+      { kind: 'page', label: 'Seiten', context: 'Termine', route: '/events/pages' })
   })
 
   it('a former name does not hide a page that carries the word in its name today', () => {
@@ -79,12 +80,8 @@ describe('names of the component types (iteration 26)', () => {
     expect(Object.keys(locale('de').component_types).sort()).toEqual(Object.keys(STANDARD_TYPE_NAMES).sort())
   })
 
-  it('knows every type the component page handles, under the name its migration gives it', () => {
-    const page = read('views/events/ComponentManagerView.vue')
-    const handled = [...new Set([...page.matchAll(/identifier === '([A-Z_]+)'/g)].map(match => match[1]))]
-    expect(handled.length).toBeGreaterThanOrEqual(5)
-    expect(handled.filter(identifier => !STANDARD_TYPE_NAMES[identifier])).toEqual([])
-    expect(page).toContain('componentTypeName(type, t)')
+  it('knows every kind of component the dialog offers, under the name its migration gives it', () => {
+    expect(COMPONENT_KINDS.map(kind => kind.id).sort()).toEqual(Object.keys(STANDARD_TYPE_NAMES).sort())
     const migrations = path.join(ROOT, 'backend', 'eeg_api', 'migrations')
     if (!fs.existsSync(migrations)) return
     const sources = fs.readdirSync(migrations).filter(name => name.endsWith('.py')).map(name => fs.readFileSync(path.join(migrations, name), 'utf8')).join('\n')

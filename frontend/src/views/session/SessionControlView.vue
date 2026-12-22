@@ -1,143 +1,144 @@
 <template>
-  <div class="category-manager control-page">
-    <div class="page-header">
-      <h1>{{ $t('views.session_control.title') }}</h1>
-    </div>
-    <p class="page-lead way-hint" data-testid="control-way">{{ $t('views.session_control.way_hint') }}</p>
+  <div class="desk control-page">
+    <div class="desk-main">
+      <header class="desk-head" data-tour="control-setup" data-testid="control-head">
+        <h1>{{ $t('views.session_control.title') }}</h1>
+        <button v-if="route.query.from === 'runner' && linkedSessionId" type="button" class="btn-secondary btn-sm" :disabled="locked" data-testid="control-back" @click="backToSession"><AppIcon name="arrowLeft" /> {{ $t('views.session_control.back_to_session') }}</button>
+        <div class="desk-pick">
+          <BaseSearchSelect v-model="linkedSessionId" input-id="control-session" :options="sessionOptions" :disabled="locked"
+                            :label="$t('views.session_control.linked_session')" :nullLabel="$t('views.session_control.no_session')" :placeholder="$t('views.session_control.placeholder_session')" />
+        </div>
+        <div class="desk-pick">
+          <BaseSearchSelect v-model="selectedPlaylist" input-id="control-playlist" :options="playlistOptions" :disabled="locked"
+                            :label="$t('views.session_control.select_playlist')" :nullLabel="$t('views.session_control.no_playlist')" :placeholder="$t('views.session_control.placeholder_choose')" />
+        </div>
+        <div class="desk-pick">
+          <BaseSearchSelect v-model="selectedGroup" input-id="control-group" :options="groupOptions" :disabled="locked"
+                            :label="$t('views.session_control.select_group')" :nullLabel="$t('views.session_control.no_hotkeys')" :placeholder="$t('views.session_control.placeholder_choose')" />
+        </div>
+      </header>
 
-    <div class="control-grid">
-
-      <div class="control-column">
-        <div v-if="isRunning" class="locked-banner">
-          <strong>{{ $t('views.session_control.config_locked') }}</strong><br/>
-          {{ $t('views.session_control.config_locked_info') }}
+      <section ref="presentationContainer" class="desk-stage presentation-container" :class="{ 'is-fullscreen': isFullscreen, 'is-run': isRunning || isCompleted }"
+               :aria-label="$t('views.session_control.stage')">
+        <div ref="stageHome" class="stage-home">
+          <div ref="stageHost" class="stage-host">
+            <StimulusStage v-if="isRunning" ref="stage" :item="currentItem" :index="currentIndex" :blank="isBlackscreenActive" :photodiode="showPhotodiode"
+                           @playing="onMediaPlaying" @ended="onMediaElementEnded" />
+            <p v-else-if="participant.isOpen.value" class="participant-wait" data-testid="participant-wait">
+              {{ isCompleted ? $t('views.session_control.participant_done') : $t('views.session_control.participant_wait') }}
+            </p>
+          </div>
         </div>
 
-        <PresentationSetupCard
-          data-tour="control-setup"
-          v-model:session="linkedSessionId"
-          v-model:playlist="selectedPlaylist"
-          v-model:trigger-group="selectedGroup"
-          v-model:auto-transition="configAutoTransition"
-          v-model:transition-time="transitionTime"
-          v-model:blackscreen="configBlackscreen"
-          v-model:photodiode="configPhotodiode"
-          v-model:pause-enabled="configPauseEnabled"
-          :sessions="sessionOptions"
-          :playlists="playlistOptions"
-          :trigger-groups="groupOptions"
-          :locked="isRunning"
-        />
+        <div class="stage-tools">
+          <button v-if="!locked || participant.isOpen.value" type="button" class="stage-btn" :aria-pressed="participant.isOpen.value" :disabled="locked" :title="$t('views.session_control.participant_hint')"
+                  data-testid="participant-toggle" @click="toggleParticipant">
+            <AppIcon name="user" /> {{ participant.isOpen.value ? $t('views.session_control.participant_open') : $t('views.session_control.participant') }}
+          </button>
+          <button v-if="!participant.isOpen.value" type="button" class="stage-btn btn-fullscreen" @click="toggleFullscreen">
+            <AppIcon :name="isFullscreen ? 'x' : 'expand'" /> {{ isFullscreen ? $t('views.session_control.btn_exit_fullscreen') : $t('views.session_control.btn_fullscreen') }}
+          </button>
+        </div>
 
+        <template v-if="isCompleted">
+          <div class="stage-center complete-message">
+            <h2>{{ $t('views.session_control.session_completed') }}</h2>
+            <p>{{ linkedSubject ? $t('views.session_control.completed_session', { subject: linkedSubject }) : $t('views.session_control.completed_test') }}</p>
+            <button v-if="route.query.from === 'runner' && linkedSessionId" type="button" class="btn-primary" :disabled="finishing || !!unsyncedCount" @click="backToSession">{{ $t('views.session_control.back_to_session') }} <AppIcon name="arrowRight" /></button>
+          </div>
+        </template>
+
+        <template v-else-if="!isRunning">
+          <div v-if="activePlaylistItems.length" class="stage-preview" :class="{ 'is-dim': openChecks }" aria-hidden="true">
+            <img v-if="activePlaylistItems[0].type === 'IMAGE'" :src="activePlaylistItems[0].file" alt="" />
+            <p v-else-if="activePlaylistItems[0].type === 'CUSTOM'">{{ activePlaylistItems[0].description }}</p>
+            <AppIcon v-else :name="activePlaylistItems[0].type === 'AUDIO' ? 'music' : 'film'" :size="64" />
+          </div>
+          <PreflightCard class="stage-check" :class="{ 'is-corner': !openChecks }" data-tour="control-preflight" :checks="preflightChecks" @go="goTo" />
+        </template>
+
+        <div v-else-if="participant.isOpen.value" class="stage-center stage-mirror" data-testid="stage-mirror">
+          <img v-if="shownItem?.type === 'IMAGE' && !isBlackscreenActive" :src="shownItem.file" alt="" />
+          <p v-else-if="shownItem?.type === 'CUSTOM' && !isBlackscreenActive">{{ shownItem.description }}</p>
+          <AppIcon v-else-if="!isBlackscreenActive" :name="shownItem?.type === 'AUDIO' ? 'music' : 'film'" :size="64" />
+          <span class="stage-note" :class="{ 'is-bad': participant.hidden.value }">
+            {{ participant.hidden.value ? $t('views.session_control.participant_hidden') : $t('views.session_control.participant_shows', { name: shownItem?.name || '' }) }}
+          </span>
+        </div>
+
+        <button v-if="isRunning && (isBlackscreenActive || needsManualNext)" type="button" class="btn btn-primary btn-next" :disabled="isManualTransitioning" @click="onManualNext">
+          {{ isManualTransitioning ? $t('views.session_control.transitioning') : $t('views.session_control.next_stimulus') }} <AppIcon v-if="!isManualTransitioning" name="arrowRight" />
+        </button>
+      </section>
+      <p v-if="participant.blocked.value" class="note note-warning m-0" role="alert">{{ $t('views.session_control.participant_blocked') }}</p>
+
+      <StimulusStrip v-if="activePlaylistItems.length" :items="playlistPreviewData.items" :codes="startCodes" :progress="progress" :paused="isPaused || isBlackscreenActive" />
+
+      <footer class="desk-bar control-buttons" data-tour="control-bar">
+        <button v-if="isRunning" type="button" class="btn btn-danger" @click="stopEngine"><AppIcon name="stop" filled :size="18" /> {{ $t('actions.stop') }}</button>
+        <button v-else-if="isCompleted" type="button" class="btn btn-primary btn-reset" :disabled="finishing" @click="resetSession">{{ $t('views.session_control.btn_again') }}</button>
+        <button v-else type="button" class="btn btn-primary" :disabled="!isReadyToStart || !preloadedMedia || isStarting || finishing" @click="startEngine">
+          <AppIcon name="play" filled :size="18" /> {{ $t('actions.start') }}
+        </button>
+        <button v-if="isRunning && configPauseEnabled" type="button" class="btn btn-secondary btn-pause" @click="togglePause">
+          <AppIcon :name="isPaused ? 'play' : 'pause'" :size="18" /> {{ isPaused ? $t('actions.resume') : $t('actions.pause') }}
+        </button>
+        <span class="desk-time" data-testid="control-time">{{ formatElapsed(sessionDuration) }} <small v-if="activePlaylistItems.length">/ {{ totalTime }}</small></span>
+        <span class="desk-say" data-testid="control-say">{{ sentence }}</span>
+        <span class="desk-state" :class="`is-${barState.tone}`" role="status" :title="barState.title" data-testid="control-state">
+          <AppIcon :name="barState.icon" /> {{ barState.text }}
+        </span>
+      </footer>
+    </div>
+
+    <PanelDock ref="dock" name="presentation" :panels="panels" :defaults="['record']">
+      <template #record>
         <RecordingPlanCard
           ref="planCard"
           :session-id="linkedSessionId"
           :participant="linkedSubject"
           :task="selectedPlaylistName"
           :test-code="roleStart ? getTriggerChar(roleStart) : '1'"
-          :locked="isRunning || isStarting"
+          :locked="locked"
           :log-busy="finishing || unsyncedCount > 0"
           @pulse="pulsePlan = $event"
         />
-
-        <PlaylistPreviewCard
-          v-if="activePlaylistItems.length > 0 && !isRunning"
-          :schedule="playlistPreviewData"
-          :show-transitions="configAutoTransition && !configBlackscreen"
+      </template>
+      <template #signals><LiveSignalsPanel /></template>
+      <template #markers>
+        <p v-if="!selectedGroup" class="hint">{{ $t('views.session_control.markers_need_group') }}</p>
+        <template v-else>
+          <TriggerRolesCard
+            data-tour="control-roles"
+            v-model:role-start="roleStart"
+            v-model:role-end="roleEnd"
+            v-model:role-trans-start="roleTransStart"
+            v-model:role-trans-end="roleTransEnd"
+            v-model:role-pause-start="rolePauseStart"
+            v-model:role-pause-end="rolePauseEnd"
+            :options="triggerDefOptions"
+            :show-transition-roles="configAutoTransition && !configBlackscreen"
+            :show-pause-roles="configPauseEnabled"
+            :locked="locked"
+          />
+          <HotkeysCard v-model:enabled="hotkeysEnabled" :hotkeys="activeHotkeys" />
+        </template>
+      </template>
+      <template #options>
+        <PresentationOptions
+          v-model:auto-transition="configAutoTransition"
+          v-model:transition-time="transitionTime"
+          v-model:blackscreen="configBlackscreen"
+          v-model:photodiode="configPhotodiode"
+          v-model:pause-enabled="configPauseEnabled"
+          :locked="locked"
         />
-
-        <TriggerRolesCard
-          v-if="selectedGroup"
-          data-tour="control-roles"
-          v-model:role-start="roleStart"
-          v-model:role-end="roleEnd"
-          v-model:role-trans-start="roleTransStart"
-          v-model:role-trans-end="roleTransEnd"
-          v-model:role-pause-start="rolePauseStart"
-          v-model:role-pause-end="rolePauseEnd"
-          :options="triggerDefOptions"
-          :show-transition-roles="configAutoTransition && !configBlackscreen"
-          :show-pause-roles="configPauseEnabled"
-          :locked="isRunning"
-        />
-
-        <HotkeysCard v-if="selectedGroup" v-model:enabled="hotkeysEnabled" :hotkeys="activeHotkeys" :dimmed="isRunning" />
-      </div>
-
-      <div class="control-column">
-        <PreflightCard v-if="!isRunning && !isCompleted" data-tour="control-preflight" :checks="preflightChecks" />
-
-        <div class="card control-buttons">
-          <button class="btn btn-primary" :disabled="!isReadyToStart || !preloadedMedia || isRunning || isCompleted || isStarting || finishing" @click="startEngine">
-            <AppIcon name="play" /> {{ $t('actions.start') }}
-          </button>
-
-          <button v-if="configPauseEnabled" class="btn btn-warning btn-pause" :disabled="!isRunning || isCompleted" @click="togglePause">
-            <AppIcon :name="isPaused ? 'play' : 'pause'" /> {{ isPaused ? $t('actions.resume') : $t('actions.pause') }}
-          </button>
-
-          <button class="btn btn-danger" :disabled="!isRunning" @click="stopEngine">
-            <AppIcon name="stop" /> {{ $t('actions.stop') }}
-          </button>
-        </div>
-
-        <div class="status-grid">
-          <div class="status-stack">
-            <div :class="statusBadgeClass">
-              {{ $t('views.session_control.status') }}: <strong>{{ engineStatus }}</strong>
-            </div>
-            <div v-if="isEngineConnected || isRunning || isCompleted" class="status-block" :class="`engine-${engineConnection}`">
-              {{ engineConnectionLabel }}
-              <span v-if="isEngineConnected && engineInfo.lastRoundTripMs != null" class="faint">({{ engineInfo.lastRoundTripMs.toFixed(1) }} ms)</span>
-            </div>
-            <div v-if="triggerProblems > 0" class="status-block is-danger">
-              <AppIcon name="alert" /> {{ $t('views.session_control.trigger_problems', { count: triggerProblems }) }}
-            </div>
-          </div>
-          <div class="card metric-card elapsed-card">
-            <span class="metric-label">{{ $t('views.session_control.elapsed_time') }}</span>
-            <div class="metric-value">
-              {{ formatDuration(sessionDuration) }}
-            </div>
-          </div>
-        </div>
-
-        <div ref="presentationContainer" v-if="isRunning || isCompleted" class="presentation-container card" :class="{ 'is-fullscreen': isFullscreen }">
-
-          <button v-if="!isFullscreen" class="btn btn-secondary btn-fullscreen" @click="toggleFullscreen">
-            <AppIcon name="expand" /> {{ $t('views.session_control.btn_fullscreen') }}
-          </button>
-          <button v-if="isFullscreen" class="btn btn-secondary btn-fullscreen exit-fullscreen" @click="toggleFullscreen">
-            <AppIcon name="x" /> {{ $t('views.session_control.btn_exit_fullscreen') }}
-          </button>
-
-          <div v-if="showPhotodiode" class="photodiode-sync"></div>
-
-          <div v-if="isCompleted" class="complete-message">
-            <h2>{{ $t('views.session_control.session_completed') }}</h2>
-            <button class="btn btn-primary btn-reset" :disabled="finishing" @click="resetSession">{{ $t('views.session_control.btn_reset') }}</button>
-          </div>
-
-          <div v-else-if="isBlackscreenActive" class="blackscreen-wrapper">
-             <button class="btn btn-primary btn-next" @click="onManualNext">{{ $t('views.session_control.next_stimulus') }} <AppIcon name="arrowRight" /></button>
-          </div>
-
-          <div v-else-if="currentItem" class="media-wrapper">
-            <img v-if="currentItem.type === 'IMAGE'" :key="`img-${currentIndex}`" :src="currentItem.file" :alt="currentItem.name || ''" class="media-element" />
-            <video v-else-if="currentItem.type === 'VIDEO'" :key="`video-${currentIndex}`" ref="mediaEl" :src="currentItem.file" autoplay playsinline class="media-element" @playing="onMediaPlaying" @ended="onMediaElementEnded"></video>
-            <div v-else-if="currentItem.type === 'CUSTOM'" class="custom-text">{{ currentItem.description }}</div>
-
-            <div v-else-if="currentItem.type === 'AUDIO'" class="audio-wrapper">
-              <div class="audio-placeholder"><AppIcon name="music" :size="22" /> {{ $t('views.session_control.playing_audio', { name: currentItem.name }) }}</div>
-              <audio :key="`audio-${currentIndex}`" ref="mediaEl" :src="currentItem.file" autoplay class="hidden-audio" @playing="onMediaPlaying" @ended="onMediaElementEnded"></audio>
-            </div>
-
-            <button v-if="needsManualNext && !configBlackscreen" class="btn btn-primary btn-next" :disabled="isManualTransitioning" @click="onManualNext">
-              {{ isManualTransitioning ? $t('views.session_control.transitioning') : $t('views.session_control.next_stimulus') }} <AppIcon v-if="!isManualTransitioning" name="arrowRight" />
-            </button>
-          </div>
-        </div>
-
+      </template>
+      <template #schedule>
+        <PlaylistPreviewCard v-if="activePlaylistItems.length" :schedule="playlistPreviewData" :show-transitions="configAutoTransition && !configBlackscreen" />
+        <p v-else class="hint">{{ $t('views.session_control.preflight_playlist_todo') }}</p>
+      </template>
+      <template #log>
         <TriggerLogTerminal
           class="log-terminal" data-tour="control-log"
           :logs="logs"
@@ -147,8 +148,8 @@
           @export-csv="exportCsv"
           @clear="clearLog"
         />
-      </div>
-    </div>
+      </template>
+    </PanelDock>
   </div>
 </template>
 
@@ -156,14 +157,19 @@
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import api from '@/services/api'
 import { connectEngineWS, disconnectEngineWS, sendWSTrigger, engineConnection, engineInfo, nowEpochMs } from '@/services/engineApi'
 import { useFormatters } from '@/composables/useFormatters'
 import { usePresentationRun } from '@/composables/usePresentationRun'
 import { holdAwake, releaseAwake } from '@/composables/useIdleLogout'
 import { buildPlaylistSchedule, formatClock, buildLogCsv, buildLogTxt, triggerStatusText, stimulusStartCode, findTriggerCodeConflicts } from '@/utils/presentation'
-import PresentationSetupCard from '@/components/domain/presentation/PresentationSetupCard.vue'
+import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
+import PanelDock from '@/components/ui/PanelDock.vue'
+import PresentationOptions from '@/components/domain/presentation/PresentationOptions.vue'
+import StimulusStage from '@/components/domain/presentation/StimulusStage.vue'
+import StimulusStrip from '@/components/domain/presentation/StimulusStrip.vue'
+import LiveSignalsPanel from '@/components/domain/signals/LiveSignalsPanel.vue'
 import PlaylistPreviewCard from '@/components/domain/presentation/PlaylistPreviewCard.vue'
 import TriggerRolesCard from '@/components/domain/presentation/TriggerRolesCard.vue'
 import HotkeysCard from '@/components/domain/presentation/HotkeysCard.vue'
@@ -171,9 +177,16 @@ import PreflightCard from '@/components/domain/presentation/PreflightCard.vue'
 import TriggerLogTerminal from '@/components/domain/presentation/TriggerLogTerminal.vue'
 import RecordingPlanCard from '@/components/domain/presentation/RecordingPlanCard.vue'
 import { pulseCheck } from '@/utils/recordingPlan'
+import { formatElapsed } from '@/utils/biosignal'
+import { preflightState } from '@/utils/preflight'
+import { loadChoice, saveChoice } from '@/utils/desk'
+import { useAuth } from '@/composables/useAuth'
+import { useStageWindow } from '@/composables/useStageWindow'
 
 const { t } = useI18n()
+const auth = useAuth()
 const route = useRoute()
+const router = useRouter()
 const { formatDuration, formatDate } = useFormatters()
 
 const playlists = ref([])
@@ -191,6 +204,40 @@ const groupOptions = computed(() => withCategory(triggerGroups.value, triggerGro
 const linkedSessionId = ref(route.query.sessionId ? Number(route.query.sessionId) : null)
 const selectedPlaylist = ref(null)
 const selectedGroup = ref(null)
+const plan = ref(null)
+const suggested = ref(null)
+const filled = { playlist: null, group: null }
+const nameIn = (list, id) => list.value.find(entry => entry.id === id)?.name || ''
+const plannedEntry = computed(() => {
+  const planned = plan.value?.planned || []
+  return planned.find(entry => entry.playlist === selectedPlaylist.value) || planned.find(entry => entry.component_id === Number(route.query.component)) || planned[0] || null
+})
+const otherPlaylist = computed(() => (plannedEntry.value && selectedPlaylist.value && plannedEntry.value.playlist !== selectedPlaylist.value ? nameIn(playlists, plannedEntry.value.playlist) : ''))
+const otherGroup = computed(() => (plannedEntry.value?.trigger_group && !otherPlaylist.value && selectedGroup.value && plannedEntry.value.trigger_group !== selectedGroup.value ? nameIn(triggerGroups, plannedEntry.value.trigger_group) : ''))
+const fill = (target, key, list, id) => {
+  if (!id || !list.value.some(entry => entry.id === id)) return
+  if (target.value && target.value !== filled[key]) return
+  target.value = id
+  filled[key] = id
+}
+const loadPlan = async () => {
+  plan.value = null
+  suggested.value = null
+  const id = linkedSessionId.value
+  if (!id) return
+  try {
+    const { data } = await api.get(`sessions/${id}/presentation/`, { silentErrors: true })
+    if (id !== linkedSessionId.value) return
+    plan.value = data
+  } catch { return }
+  if (locked.value) return
+  const wanted = plan.value.planned.find(entry => entry.component_id === Number(route.query.component)) || plan.value.planned[0] || plan.value.last
+  if (!wanted) return
+  if (!plan.value.planned.length) suggested.value = wanted.playlist
+  fill(selectedGroup, 'group', triggerGroups, wanted.trigger_group)
+  fill(selectedPlaylist, 'playlist', playlists, wanted.playlist)
+}
+const backToSession = () => router.push({ path: '/sessions/runner', query: { sessionId: linkedSessionId.value } })
 const transitionTime = ref(15)
 const hotkeysEnabled = ref(false)
 const configPhotodiode = ref(false)
@@ -206,16 +253,20 @@ const rolePauseStart = ref(null)
 const rolePauseEnd = ref(null)
 
 watch(selectedGroup, () => {
+  const last = loadChoice('marker-roles', selectedGroup.value) || {}
   const defaults = triggerGroups.value.find(g => g.id === selectedGroup.value)?.default_roles || {}
-  roleStart.value = defaults.start ?? null; roleEnd.value = defaults.end ?? null
-  roleTransStart.value = defaults.transition_start ?? null; roleTransEnd.value = defaults.transition_end ?? null
-  rolePauseStart.value = defaults.pause_start ?? null; rolePauseEnd.value = defaults.pause_end ?? null
+  const offered = triggerDefOptions.value.map(option => option.id)
+  const role = (name) => defaults[name] ?? (offered.includes(last[name]) ? last[name] : null)
+  roleStart.value = role('start'); roleEnd.value = role('end')
+  roleTransStart.value = role('transition_start'); roleTransEnd.value = role('transition_end')
+  rolePauseStart.value = role('pause_start'); rolePauseEnd.value = role('pause_end')
 })
 
 const isRunning = ref(false)
 watch(isRunning, (running) => (running ? holdAwake('presentation') : releaseAwake('presentation')))
 onUnmounted(() => releaseAwake('presentation'))
 const isStarting = ref(false)
+const locked = computed(() => isRunning.value || isStarting.value)
 const isPaused = ref(false)
 const isCompleted = ref(false)
 const logs = ref([])
@@ -229,7 +280,10 @@ let logErrorReported = false
 const { runId, syncError, unsyncedCount, finishing, tagEntry, markChanged, startRun, finishRun, resetRun } = usePresentationRun(logs)
 
 const presentationContainer = ref(null)
-const mediaEl = ref(null)
+const stageHome = ref(null)
+const stageHost = ref(null)
+const stage = ref(null)
+const mediaEl = computed(() => stage.value?.media ?? null)
 const isFullscreen = ref(false)
 
 const currentIndex = ref(0)
@@ -237,6 +291,7 @@ const needsManualNext = ref(false)
 const isManualTransitioning = ref(false)
 const isBlackscreenActive = ref(false)
 const showPhotodiode = ref(false)
+const progress = ref(null)
 
 const preloadedMedia = ref(false)
 const preloadTotal = ref(0)
@@ -321,6 +376,11 @@ const playlistPreviewData = computed(() => buildPlaylistSchedule(
   { dependsOnClick: t('views.session_control.depends_on_click'), manual: t('views.session_control.manual') }
 ))
 
+const totalTime = computed(() => {
+  const items = playlistPreviewData.value.items
+  return `${formatElapsed(items.reduce((sum, item) => sum + (Number(item.duration) || 0), 0))}${items.some(item => item.isUntimed) ? ' +' : ''}`
+})
+
 const areTriggersAssigned = computed(() => {
   const requiresTrans = configAutoTransition.value && !configBlackscreen.value
 
@@ -349,9 +409,20 @@ const triggerCodeConflicts = computed(() => {
 })
 
 const preflightChecks = computed(() => [
-  { key: 'playlist', ok: !!selectedPlaylist.value, todo: true, label: t(`views.session_control.preflight_playlist${selectedPlaylist.value ? '' : '_todo'}`) },
-  { key: 'group', ok: !!selectedGroup.value, todo: true, label: t(`views.session_control.preflight_group${selectedGroup.value ? '' : '_todo'}`) },
-  { key: 'roles', ok: areTriggersAssigned.value, todo: true, label: t(`views.session_control.preflight_roles${areTriggersAssigned.value ? '' : '_todo'}`) },
+  {
+    key: 'playlist', go: '#control-playlist', ok: !!selectedPlaylist.value, todo: true, warn: !!otherPlaylist.value,
+    label: otherPlaylist.value
+      ? t('views.session_control.preflight_playlist_other', { name: otherPlaylist.value })
+      : t(`views.session_control.preflight_playlist${selectedPlaylist.value ? '' : '_todo'}`),
+    hint: suggested.value && suggested.value === selectedPlaylist.value ? t('views.session_control.suggested_last') : null
+  },
+  {
+    key: 'group', go: '#control-group', ok: !!selectedGroup.value, todo: true, warn: !!otherGroup.value,
+    label: otherGroup.value
+      ? t('views.session_control.preflight_group_other', { name: otherGroup.value })
+      : t(`views.session_control.preflight_group${selectedGroup.value ? '' : '_todo'}`)
+  },
+  ...(selectedGroup.value ? [{ key: 'roles', go: 'markers', ok: areTriggersAssigned.value, todo: true, label: t(`views.session_control.preflight_roles${areTriggersAssigned.value ? '' : '_todo'}`) }] : []),
   ...(selectedPlaylist.value
     ? [{ key: 'media', ok: preloadedMedia.value, waiting: !preloadedMedia.value, todo: true, label: t('views.session_control.preflight_media', { loaded: preloadLoaded.value, total: preloadTotal.value }) }]
     : []),
@@ -363,34 +434,70 @@ const preflightChecks = computed(() => [
       : t(engineConnection.value === 'connecting' ? 'views.session_control.engine_connecting' : 'views.session_control.preflight_engine_missing'),
     hint: engineInfo.value.udpTarget ? t('views.session_control.engine_target', { target: engineInfo.value.udpTarget }) : null
   },
-  ...(pulseState.value ? [pulseState.value] : []),
+  ...(pulseState.value ? [{ ...pulseState.value, go: linkedSessionId.value ? 'record' : '#control-session' }] : []),
   {
-    key: 'codes', ok: true, warn: triggerCodeConflicts.value.length > 0,
+    key: 'codes', go: 'markers', ok: true, warn: triggerCodeConflicts.value.length > 0,
     label: triggerCodeConflicts.value.length
       ? t('views.session_control.preflight_codes_conflict', { count: triggerCodeConflicts.value.length })
       : t('views.session_control.preflight_codes_ok'),
     hint: triggerCodeConflicts.value.map(c => `${c.stimulus}: ${c.code} = ${c.usedBy}`).join(' · ') || null
   },
   {
-    key: 'session', ok: true, warn: !linkedSessionId.value,
+    key: 'session', go: '#control-session', ok: true, warn: !linkedSessionId.value,
     label: linkedSessionId.value ? t('views.session_control.preflight_session') : t('views.session_control.preflight_no_session')
   }
 ])
 
-const engineStatus = computed(() => {
-  if (isCompleted.value) return t('views.session_control.status_completed')
-  if (!isRunning.value) return t('views.session_control.status_ready')
-  if (isPaused.value) return t('views.session_control.status_paused')
-  if (isBlackscreenActive.value) return t('views.session_control.status_hold')
-  return t('views.session_control.status_running')
+const openChecks = computed(() => preflightChecks.value.filter(check => !['ok', 'warn'].includes(preflightState(check))).length)
+const startCodes = computed(() => (selectedGroup.value && roleStart.value
+  ? activePlaylistItems.value.map(item => stimulusStartCode(item, getTriggerChar(roleStart.value)))
+  : []))
+
+const dock = ref(null)
+const signalsOffered = computed(() => !auth.isHidden('/sessions/devices') && auth.canOpen('/sessions/devices'))
+const panels = computed(() => [
+  { id: 'record', icon: 'record', label: t('desk.record'), keep: true },
+  ...(signalsOffered.value ? [{ id: 'signals', icon: 'pulse', label: t('desk.signals') }] : []),
+  { id: 'markers', icon: 'flag', label: t('desk.markers') },
+  { id: 'options', icon: 'sliders', label: t('desk.options') },
+  { id: 'schedule', icon: 'list', label: t('desk.schedule') },
+  { id: 'log', icon: 'text', label: t('desk.log'), dot: triggerProblems.value > 0 || syncError.value ? 'error' : '' }
+])
+const goTo = (target) => {
+  if (target.startsWith('#')) setTimeout(() => document.querySelector(target)?.focus(), 0)
+  else dock.value?.show(target)
+}
+
+const shownItem = computed(() => activePlaylistItems.value[progress.value?.index ?? currentIndex.value] || null)
+
+const sentence = computed(() => {
+  const items = activePlaylistItems.value
+  if (isCompleted.value) return engineInfo.value.udpTarget ? t('views.session_control.say_stop_recorder') : ''
+  if (!items.length) return t('views.session_control.say_choose')
+  if (!isRunning.value) return t('views.session_control.say_ready', { n: items.length, name: items[0].name }, items.length)
+  const next = items[(progress.value?.index ?? currentIndex.value) + 1]?.name
+  if (isBlackscreenActive.value) return t('views.session_control.say_hold', { next: next || '' })
+  const now = t(isPaused.value ? 'views.session_control.say_paused' : 'views.session_control.say_now', { name: shownItem.value?.name || '' })
+  return `${now} ${next ? t('views.session_control.say_next', { name: next }) : t('views.session_control.say_last')}`
 })
 
-const statusBadgeClass = computed(() => {
-  if (isCompleted.value) return 'status-block status-lg is-success'
-  if (!isRunning.value) return 'status-block status-lg'
-  if (isPaused.value) return 'status-block status-lg is-warning'
-  if (isBlackscreenActive.value) return 'status-block status-lg is-violet'
-  return 'status-block status-lg is-danger is-live'
+const barState = computed(() => {
+  const roundTrip = engineInfo.value.lastRoundTripMs
+  const title = isEngineConnected.value && roundTrip != null ? t('views.session_control.round_trip', { ms: roundTrip.toFixed(1) }) : ''
+  if (triggerProblems.value > 0) return { tone: 'error', icon: 'alert', text: t('views.session_control.trigger_problems', { count: triggerProblems.value }), title }
+  if (isCompleted.value) {
+    if (syncError.value) return { tone: 'error', icon: 'alert', text: t('views.session_control.log_sync_error', { error: syncError.value }), title: '' }
+    if (!runId.value) return { tone: 'warn', icon: 'alert', text: t('views.session_control.state_not_saved'), title: '' }
+    return finishing.value || unsyncedCount.value
+      ? { tone: 'idle', icon: 'refresh', text: t('views.session_control.state_saving'), title: '' }
+      : { tone: 'ok', icon: 'check', text: t('views.session_control.state_saved'), title: '' }
+  }
+  if (!isEngineConnected.value) {
+    const connecting = engineConnection.value === 'connecting'
+    return { tone: connecting ? 'idle' : 'error', icon: connecting ? 'refresh' : 'alert', text: engineConnectionLabel.value, title }
+  }
+  if (isRunning.value && logs.value.some(log => log.status === 'confirmed')) return { tone: 'ok', icon: 'check', text: t('views.session_control.state_markers_ok'), title }
+  return { tone: 'ok', icon: 'check', text: engineConnectionLabel.value, title }
 })
 
 const engineConnectionLabel = computed(() => t(`views.session_control.engine_${engineConnection.value}`))
@@ -406,6 +513,8 @@ const loadDjangoData = async () => {
     triggerDefinitions.value = resDefs.data; hotkeyMappings.value = resHotkeys.data;
     allStimuli.value = resStimuli.data; sessions.value = resSessions.data
     playlistCategories.value = resPlCats.data; triggerGroupCategories.value = resTgCats.data
+    await loadPlan()
+    watch(linkedSessionId, loadPlan)
   } catch (error) {
     console.error(error)
   }
@@ -458,6 +567,11 @@ watch(selectedPlaylist, () => {
   preloadTotal.value = 0
   preloadLoaded.value = 0
   if (selectedPlaylist.value) preloadMedia()
+  if (selectedPlaylist.value && !selectedGroup.value) {
+    const last = loadChoice('marker-groups', selectedPlaylist.value)
+    if (triggerGroups.value.some(group => group.id === last)) selectedGroup.value = last
+    else if (triggerGroups.value.length === 1) selectedGroup.value = triggerGroups.value[0].id
+  }
 })
 
 const preloadMedia = () => {
@@ -491,6 +605,27 @@ const toggleFullscreen = () => {
     presentationContainer.value?.requestFullscreen().catch(err => addLog(`Fullscreen Error: ${err.message}`, true))
   } else { document.exitFullscreen() }
 }
+const participant = useStageWindow({
+  home: stageHome,
+  host: stageHost,
+  title: () => t('views.session_control.participant'),
+  onKeydown: (event) => handleKeydown(event),
+  beforeMove: () => (isRunning.value && mediaEl.value ? mediaEl.value.currentTime : null),
+  afterMove: (seconds) => {
+    const media = mediaEl.value
+    if (seconds === null || !media) return
+    const resume = () => {
+      media.currentTime = seconds
+      if (!isPaused.value) media.play()?.catch(() => {})
+    }
+    if (media.readyState >= 1 && media.currentTime > 0) resume()
+    else media.addEventListener('loadedmetadata', resume, { once: true })
+  },
+  onLost: () => { if (isRunning.value) addLog(t('views.session_control.log_participant_closed'), true) },
+  onHidden: (hidden) => { if (hidden && isRunning.value) addLog(t('views.session_control.log_participant_hidden'), true) }
+})
+const toggleParticipant = () => (participant.isOpen.value ? participant.close() : participant.open())
+
 const handleFullscreenChange = () => { isFullscreen.value = !!document.fullscreenElement }
 
 const startGlobalTimer = () => {
@@ -522,12 +657,12 @@ const sendFormattedTrigger = (code, descMsg) => {
   })
 }
 
-const afterNextPaint = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+const afterNextPaint = () => new Promise(resolve => participant.frame(() => participant.frame(resolve)))
 
 const flashPhotodiode = () => {
   if (!configPhotodiode.value) return
   showPhotodiode.value = true
-  setTimeout(() => { showPhotodiode.value = false }, 100)
+  participant.later(() => { showPhotodiode.value = false }, 100)
 }
 
 const triggerStimulusStart = (item, photodiodeAlreadyShown = false) => {
@@ -535,6 +670,10 @@ const triggerStimulusStart = (item, photodiodeAlreadyShown = false) => {
   sendFormattedTrigger(startCode, `Start: ${item.name}`)
   if (!photodiodeAlreadyShown) flashPhotodiode()
   startPlaybackTimer(item)
+  const token = stimulusToken
+  setTimeout(() => {
+    if (token === stimulusToken && isRunning.value) progress.value = { index: currentIndex.value, key: token, seconds: Number(item.duration) || 0 }
+  }, 60)
 }
 
 const onMediaPlaying = () => {
@@ -594,6 +733,11 @@ const startEngine = async () => {
   })
   isStarting.value = false
 
+  saveChoice('marker-groups', selectedPlaylist.value, selectedGroup.value)
+  saveChoice('marker-roles', selectedGroup.value, {
+    start: roleStart.value, end: roleEnd.value, transition_start: roleTransStart.value, transition_end: roleTransEnd.value,
+    pause_start: rolePauseStart.value, pause_end: rolePauseEnd.value
+  })
   isRunning.value = true; isPaused.value = false; isCompleted.value = false; isBlackscreenActive.value = false
   sessionDuration.value = 0; currentIndex.value = 0; triggerProblems.value = 0; logErrorReported = false
   runStartPerf = performance.now()
@@ -617,14 +761,15 @@ const runCurrentStimulus = async () => {
   if (!isTimedMedia(item)) {
     await nextTick()
     if (item.type === 'IMAGE') {
-      const img = presentationContainer.value?.querySelector('img.media-element')
-      try { await img?.decode() } catch {}
+      const image = stage.value?.image
+      try { await image?.decode() } catch {}
+      if (image && !image.naturalWidth && isRunning.value) addLog(t('views.session_control.log_image_failed', { name: item.name }), true)
     }
     if (token !== stimulusToken || !isRunning.value) return
     if (configPhotodiode.value) showPhotodiode.value = true
     await afterNextPaint()
     if (token !== stimulusToken || !isRunning.value) return
-    if (configPhotodiode.value) setTimeout(() => { showPhotodiode.value = false }, 100)
+    if (configPhotodiode.value) participant.later(() => { showPhotodiode.value = false }, 100)
     triggerStimulusStart(item, true)
   }
 }
@@ -652,7 +797,7 @@ const startPlaybackTimer = (item) => {
     if (isPaused.value || isBlackscreenActive.value) {
       stimulusStartTime += delta
       if (isManualTransitioning.value) manualTransitionStartTime += delta
-      lastFrameTime = now; activeTimer = requestAnimationFrame(tick); return
+      lastFrameTime = now; activeTimer = participant.frame(tick); return
     }
 
     const elapsed = (usesMediaClock && mediaEl.value)
@@ -679,9 +824,9 @@ const startPlaybackTimer = (item) => {
       }
     }
 
-    activeTimer = requestAnimationFrame(tick)
+    activeTimer = participant.frame(tick)
   }
-  activeTimer = requestAnimationFrame(tick)
+  activeTimer = participant.frame(tick)
 }
 
 const onManualNext = () => {
@@ -711,7 +856,7 @@ const onManualNext = () => {
 const onMediaEnded = () => {
   if (stimulusEnded) return
   stimulusEnded = true
-  if (activeTimer) cancelAnimationFrame(activeTimer)
+  if (activeTimer) participant.cancel(activeTimer)
   needsManualNext.value = false
 
   const item = currentItem.value
@@ -730,7 +875,7 @@ const onMediaEnded = () => {
 }
 
 const completeSession = () => {
-  isRunning.value = false; isCompleted.value = true; clearInterval(timerInterval)
+  isRunning.value = false; isCompleted.value = true; progress.value = null; clearInterval(timerInterval)
   addLog(t('views.session_control.session_completed'))
   finishRun('COMPLETED')
   planCard.value?.stop()
@@ -747,14 +892,14 @@ const togglePause = () => {
     if (configPauseEnabled.value) {
       const code = getTriggerChar(rolePauseEnd.value); sendFormattedTrigger(code, `Pause End`)
     }
-    const media = document.querySelectorAll('.media-element, audio'); media.forEach(m => { if (m.play) m.play() })
+    mediaEl.value?.play()?.catch(() => {})
     isPaused.value = false; lastFrameTime = performance.now(); startGlobalTimer()
     addLog(t('views.session_control.log_resumed'))
   } else {
     if (configPauseEnabled.value) {
       const code = getTriggerChar(rolePauseStart.value); sendFormattedTrigger(code, `Pause Start`)
     }
-    const media = document.querySelectorAll('.media-element, audio'); media.forEach(m => { if (m.pause) m.pause() })
+    mediaEl.value?.pause()
     isPaused.value = true; clearInterval(timerInterval)
     addLog(t('views.session_control.log_paused'))
   }
@@ -765,8 +910,9 @@ const stopEngine = () => {
   showPhotodiode.value = false
   isRunning.value = false; isPaused.value = false; isCompleted.value = false; isBlackscreenActive.value = false
   needsManualNext.value = false; isManualTransitioning.value = false; clearInterval(timerInterval)
-  if (activeTimer) cancelAnimationFrame(activeTimer)
-  const media = document.querySelectorAll('.media-element, audio'); media.forEach(m => { if (m.pause) { m.pause(); m.currentTime = 0; } })
+  if (activeTimer) participant.cancel(activeTimer)
+  if (mediaEl.value) { mediaEl.value.pause(); mediaEl.value.currentTime = 0 }
+  progress.value = null
   if (document.fullscreenElement) document.exitFullscreen()
   addLog(t('views.session_control.log_stopped'))
   finishRun('STOPPED')
@@ -800,59 +946,41 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown); document.removeEventListener('fullscreenchange', handleFullscreenChange)
-  clearInterval(timerInterval); if (activeTimer) cancelAnimationFrame(activeTimer)
+  clearInterval(timerInterval); if (activeTimer) participant.cancel(activeTimer)
   if (isRunning.value) stopEngine()
   disconnectEngineWS()
 })
 </script>
 
 <style scoped>
-.control-page { padding-bottom: var(--space-8); }
-.control-grid { display: grid; grid-template-columns: minmax(320px, 1fr) 2fr; gap: var(--space-6); }
-.control-grid :deep(.card) { margin-bottom: 0; }
-.control-column { display: flex; flex-direction: column; gap: var(--space-4); }
+.presentation-container.is-run { background: #000; }
+.stage-home, .stage-host { position: absolute; inset: 0; }
+.stage-tools { position: absolute; top: 12px; right: 12px; z-index: 100; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+.is-run .stage-tools { opacity: 0.45; transition: opacity 0.2s; }
+.is-run .stage-tools:hover, .is-run .stage-tools:focus-within { opacity: 1; }
+.is-run.is-fullscreen .stage-tools { opacity: 0; }
+.is-run.is-fullscreen .stage-tools:hover, .is-run.is-fullscreen .stage-tools:focus-within { opacity: 0.8; }
+.is-fullscreen .stage-tools .stage-btn:not(.btn-fullscreen) { display: none; }
 
-.locked-banner { background-color: var(--accent-subtle); color: var(--accent-text); padding: var(--space-3) var(--space-4); border-radius: var(--radius); border: 1px solid var(--accent-border); font-size: var(--fs-base); line-height: 1.45; }
-
-.control-buttons { display: flex; gap: var(--space-3); padding: var(--space-4); }
-.control-buttons .btn { flex: 1; min-height: 48px; font-size: var(--fs-md); }
-
-.status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
-.status-stack { display: flex; flex-direction: column; gap: var(--space-2); }
-.status-lg { font-size: var(--fs-lg); padding: var(--space-3); }
-.engine-connected { background: var(--success-subtle); color: var(--success-text); border-color: var(--success-border); }
-.engine-connecting { background: var(--warning-subtle); color: var(--warning-text); border-color: var(--warning-border); }
-.engine-disconnected { background: var(--danger-subtle); color: var(--danger-text); border-color: var(--danger-border); }
-.elapsed-card { margin: 0; padding: var(--space-3); display: flex; flex-direction: column; justify-content: center; }
-.elapsed-card .metric-label { margin-bottom: var(--space-1); }
-.elapsed-card .metric-value { font-size: var(--fs-3xl); }
-.faint { opacity: 0.75; font-weight: var(--fw-normal); }
-.log-terminal { flex-grow: 1; }
-
-.presentation-container {
-  width: 100%; aspect-ratio: 16 / 9; height: auto; min-height: 280px; max-height: 70vh;
-  padding: 0; background: #000; display: flex; align-items: center; justify-content: center;
-  position: relative; overflow: hidden; border-radius: 0; border-color: #000;
-}
-.presentation-container:-webkit-full-screen { width: 100vw; height: 100vh; max-height: none; aspect-ratio: auto; border-radius: 0; }
-.presentation-container:fullscreen { width: 100vw; height: 100vh; max-height: none; aspect-ratio: auto; border-radius: 0; }
-
-.btn-fullscreen { position: absolute; top: 10px; right: 10px; z-index: 100; opacity: 0.5; transition: opacity 0.3s; }
-.btn-fullscreen:hover, .btn-fullscreen:focus-visible { opacity: 1; }
-.exit-fullscreen { opacity: 0.8; }
-
-.media-wrapper, .blackscreen-wrapper, .audio-wrapper { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
-.media-element { max-width: 100%; max-height: 100%; object-fit: contain; }
-.custom-text { color: #fff; font-size: 2.5rem; text-align: center; padding: 40px; }
-.audio-placeholder { color: #fff; font-size: 1.5rem; font-style: italic; }
-.hidden-audio { display: none; }
-
-.photodiode-sync { position: absolute; bottom: 0; right: 0; width: 80px; height: 80px; background-color: #ffffff; z-index: 100; }
-
-.complete-message { text-align: center; color: var(--terminal-ok); }
-.complete-message h2 { color: inherit; }
-.btn-reset { margin-top: var(--space-4); }
+.stage-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); padding: 56px var(--space-5) var(--space-5); text-align: center; }
+.complete-message h2 { margin: 0; color: var(--terminal-ok); font-size: var(--fs-2xl); }
+.complete-message p { margin: 0; color: var(--stage-muted); }
+.stage-preview { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; color: var(--stage-muted); }
+.stage-preview img, .stage-mirror img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
+.stage-preview p, .stage-mirror p { margin: 0; font-size: 1.75rem; color: var(--stage-text); }
+.stage-preview.is-dim { opacity: 0.18; }
+.stage-mirror { background: var(--stage); }
+.stage-note { font-size: var(--fs-sm); color: var(--stage-muted); }
+.stage-note.is-bad { padding: 6px 12px; border-radius: var(--radius); background: var(--danger); color: #fff; font-weight: var(--fw-semibold); }
+.stage-check { position: absolute; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, calc(100% - 32px)); max-height: calc(100% - 24px); overflow-y: auto; margin: 0; }
+.stage-check.is-corner { left: 12px; top: auto; bottom: 12px; transform: none; width: min(360px, calc(100% - 24px)); padding: var(--space-3); }
 .btn-next { position: absolute; bottom: 20px; right: 20px; z-index: 10; min-height: 48px; padding: 0 var(--space-6); font-size: var(--fs-lg); box-shadow: var(--shadow-lg); }
 
-@media (max-width: 1100px) { .control-grid { grid-template-columns: 1fr; } }
+.presentation-container:fullscreen { width: 100vw; height: 100vh; border-radius: 0; }
+</style>
+
+<style>
+.participant-window { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: #000; cursor: none; }
+.participant-window .stage-host { position: absolute; inset: 0; background: #000; }
+.participant-window .participant-wait { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; color: #cbd5e1; font-family: system-ui, sans-serif; font-size: 2rem; text-align: center; padding: 40px; }
 </style>

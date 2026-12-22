@@ -100,7 +100,7 @@ log line is lost.
 
 1. `pylsl` comes with the engine packages. Without it the engine runs with LSL switched off.
 2. LabRecorder: `tools\installer_bauen.bat labrecorder` downloads version 1.18.0 into `build\werkzeug`. A copy
-   unzipped by hand to `tools\LabRecorder\` comes first. The app starts LabRecorder itself (*Biosignale & LSL* or the
+   unzipped by hand to `tools\LabRecorder\` comes first. The app starts LabRecorder itself (*Geräte & Aufnahme* or the
    presentation page).
 3. Unicorn LSL is part of the g.tec Unicorn Suite. Only one program can use the Unicorn at a time: Unicorn LSL or
    the Unicorn Recorder.
@@ -108,7 +108,7 @@ log line is lost.
 5. Devices on other computers: run `firewall_lsl.bat` as administrator on each one and set the network to
    *Private* in Windows.
 
-Without hardware: start the source *Testsignal* on the page *Biosignale & LSL*, or make a synthetic file with
+Without hardware: start the source *Testsignal* on the page *Geräte & Aufnahme*, or make a synthetic file with
 `venv\Scripts\python.exe manage.py make_test_xdf` in `backend`. The protocol for watch apps:
 [biomarker-adapter.md](biomarker-adapter.md).
 

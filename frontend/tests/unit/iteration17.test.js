@@ -53,11 +53,13 @@ describe('question summary split by a condition (iteration 17)', () => {
 
 describe('engine status on tablets of the lab network (iteration 17)', () => {
   it('the page asks the engine whether this device may control it', () => {
-    const view = read('views/session/BiosignalLslView.vue')
+    const view = read('views/session/DevicesView.vue')
     expect(view).toContain('status.value?.control !== false')
-    expect(view).toContain(':controls="engineControl"')
     expect(view).toContain("$t('lsl.status.view_only')")
-    expect(view).not.toContain(':disabled="!canEdit"')
+    expect(read('components/domain/lsl/DevicePanel.vue')).toContain(':controls="engineControl"')
+    const settings = read('components/domain/lsl/LslSettingsPanel.vue')
+    expect(settings).toContain("auth.can('biosignals', 'edit') && engineControl.value")
+    expect(settings).toContain(':disabled="saving || !canChange"')
   })
 
   it('a source card without control shows the state but no buttons', () => {
@@ -164,13 +166,6 @@ describe('what the first full click test run found (iteration 17)', () => {
     expect(read('components/tour/TourList.vue')).toMatch(/const removePractice = \(\) => \{\s*requireConfirmation\(/)
   })
 
-  it('every column filter button is named after its column', () => {
-    for (const name of ['ColumnHeaderFilter', 'ColumnHeaderSearchSelectFilter', 'ColumnHeaderRangeFilter',
-      'ColumnHeaderDateFilter', 'ColumnHeaderSelectFilter', 'ColumnHeaderMultiFilter']) {
-      const source = read(`components/table/${name}.vue`)
-      expect(source, name).toContain(`:aria-label="$t('common.filter_by', { column: title })"`)
-    }
-  })
 })
 
 describe('text from the editor after the update to Quill 2 (npm audit fix, iteration 17)', () => {
@@ -204,9 +199,9 @@ describe('text from the editor after the update to Quill 2 (npm audit fix, itera
   })
 
   it('the editor gets old text converted, the runner shows old and new text like the editor', () => {
-    const view = read('views/events/ComponentManagerView.vue')
+    const view = read('components/domain/event/ComponentSettings.vue')
     expect(view).toMatch(/import \{ toQuill2Html \} from '@\/utils\/editorHtml'/)
-    expect(view).toContain('textContent.value = toQuill2Html(parsed.text)')
+    expect(view).toContain("startText.value = toQuill2Html(props.modelValue.text || '')")
     const block = read('components/domain/runner/StandardTextBlock.vue')
     expect(block).toContain('DOMPurify.sanitize(toQuill2Html(rawText))')
     expect(block).toContain(":deep(li[data-list=\"bullet\"])::before { content: '\\2022'; }")

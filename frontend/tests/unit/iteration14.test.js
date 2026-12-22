@@ -73,13 +73,13 @@ describe('tours', () => {
   })
 
   it('offers the tours of the pages a role opens', () => {
-    const experimenter = availableTours(auth(['/sessions/launcher', '/sessions/history']))
+    const experimenter = availableTours(auth(['/sessions/list', '/sessions/runner']))
     expect(experimenter.map(t => t.id)).toEqual(['basics', 'session', 'history'])
     expect(availableTours(auth([], { id: 1 }, true)).map(t => t.id)).toEqual(['subject'])
     expect(recommendedTour(experimenter, []).id).toBe('basics')
     expect(recommendedTour(experimenter, ['basics'])).toBeNull()
-    expect(pageTour(experimenter, '/sessions/launcher').id).toBe('session')
-    expect(pageTour(experimenter, '/sessions/history?x=1').id).toBe('history')
+    expect(pageTour(experimenter, '/sessions/list').id).toBe('session')
+    expect(pageTour(availableTours(auth(['/sessions/list'])), '/sessions/list?x=1').id).toBe('history')
     expect(pageTour(experimenter, '/events')).toBeNull()
   })
 

@@ -17,6 +17,11 @@ from eeg_api.services.participant_media import participant_may_see
 ACTIVE_CONTENT = {'text/html', 'application/xhtml+xml', 'image/svg+xml', 'text/xml', 'application/xml'}
 MEDIA_SANDBOX = {'sandbox': True, 'default-src': [CSP.NONE], 'img-src': [CSP.SELF, 'data:'],
                  'style-src': [CSP.UNSAFE_INLINE]}
+ADDON_RUNNER = 'addon-runner.html'
+ADDON_RUNNER_CSP = {'sandbox': 'allow-scripts', 'default-src': [CSP.NONE],
+                    'script-src': [CSP.UNSAFE_INLINE, CSP.UNSAFE_EVAL, 'blob:'], 'worker-src': ['blob:'],
+                    'connect-src': [CSP.NONE], 'form-action': [CSP.NONE], 'base-uri': [CSP.NONE],
+                    'frame-ancestors': [CSP.SELF]}
 
 
 @xframe_options_sameorigin
@@ -39,7 +44,12 @@ def frontend(request, path=''):
         except Exception:
             raise Http404()
         if candidate.is_file():
-            return serve(request, path, document_root=str(dist))
+            response = serve(request, path, document_root=str(dist))
+            if path == ADDON_RUNNER:
+                response._csp_config = ADDON_RUNNER_CSP
+                response['X-Frame-Options'] = 'SAMEORIGIN'
+                response['Cache-Control'] = 'no-cache'
+            return response
     index = dist / 'index.html'
     if not index.is_file():
         raise Http404('The frontend is not built yet: cd frontend && npm run build')

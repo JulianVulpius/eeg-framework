@@ -2,39 +2,35 @@
   <div class="category-manager">
     <CrudHeader 
       :title="$t('nav.trigger_definitions')" 
-      @add="crud.openAddDialog(resetForm)" 
+      @add="adding = true" 
     />
 
+    <ListBar :list="list" />
     <div class="table-container">
       <table class="data-table">
         <thead>
           <tr>
             <th v-if="crud.showIdColumn.value" class="id-column">{{ $t('common.id') }}</th>
-            <th class="col-45">
-              <ColumnHeaderFilter :title="$t('common.name')" v-model="columnFilters.name" :placeholder="$t('common.search')" />
-            </th>
-            <th class="col-45">
-              <ColumnHeaderFilter :title="$t('views.triggers.trigger_character')" v-model="columnFilters.trigger_character" :placeholder="$t('common.search')" />
-            </th>
+            <SortHeader class="col-45" :list="list" column="name" :title="$t('common.name')" />
+            <SortHeader class="col-45" :list="list" column="trigger_character" :title="$t('views.triggers.trigger_character')" />
             <th class="actions-column">{{ $t('actions.actions') }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="filteredItems.length === 0">
-            <td :colspan="crud.showIdColumn.value ? 4 : 3" class="empty-state">{{ $t('common.no_data') }}</td>
-          </tr>
-          <tr v-for="item in filteredItems" :key="item.id">
+          <tr v-for="item in list.rows.value" :key="item.id">
             <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
-            <td><strong>{{ item.name }}</strong></td>
+            <td><RowName :name="item.name" @open="crud.openEditDialog(item.id, () => populateForm(item))" /></td>
             <td><code>{{ item.trigger_character }}</code></td>
             <td class="actions-cell">
               <TableActionButtons @edit="crud.openEditDialog(item.id, () => populateForm(item))" @delete="confirmAndDelete(item.id)" />
             </td>
           </tr>
+          <ListEnd :list="list" />
         </tbody>
       </table>
     </div>
 
+    <MarkerDialog v-if="adding" :definitions="items" @close="adding = false" @saved="adding = false; loadData()" />
     <BaseModal 
       :isOpen="crud.isDialogOpen.value" 
       :title="crud.dialogTitle.value"
@@ -61,7 +57,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import { useCrud } from '@/composables/useCrud'
@@ -70,28 +66,30 @@ import { useGlobalModal } from '@/composables/useGlobalModal'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import CrudHeader from '@/components/ui/CrudHeader.vue'
+import MarkerDialog from '@/components/domain/trigger/MarkerDialog.vue'
 
-import ColumnHeaderFilter from '@/components/table/ColumnHeaderFilter.vue'
+import ListBar from '@/components/table/ListBar.vue'
+import ListEnd from '@/components/table/ListEnd.vue'
+import RowName from '@/components/table/RowName.vue'
+import SortHeader from '@/components/table/SortHeader.vue'
 import TableActionButtons from '@/components/table/TableActionButtons.vue'
+import { useList } from '@/composables/useList'
 
 const { t } = useI18n()
 const items = ref([])
 const crud = useCrud()
 const { requireConfirmation } = useGlobalModal()
 
-const columnFilters = ref({ name: '', trigger_character: '' })
-
-const filteredItems = computed(() => {
-  return items.value.filter(item => {
-    if (columnFilters.value.name && !item.name.toLowerCase().includes(columnFilters.value.name.toLowerCase())) return false
-    if (columnFilters.value.trigger_character && (!item.trigger_character || !item.trigger_character.toLowerCase().includes(columnFilters.value.trigger_character.toLowerCase()))) return false
-    return true
-  })
+const list = useList(items, {
+  columns: {
+    name: item => item.name,
+    trigger_character: item => item.trigger_character
+  }
 })
 
 const formData = ref({ name: '', trigger_character: '' })
 
-const resetForm = () => { formData.value = { name: '', trigger_character: '' } }
+const adding = ref(false)
 const populateForm = (item) => { formData.value = { name: item.name, trigger_character: item.trigger_character } }
 
 const loadData = async () => {
@@ -115,11 +113,7 @@ const saveRecord = async () => {
   if (hasErrors) return
 
   try {
-    if (crud.isEditing.value) {
-      await api.put(`triggers/definitions/${crud.editingId.value}/`, formData.value)
-    } else {
-      await api.post('triggers/definitions/', formData.value)
-    }
+    await api.put(`triggers/definitions/${crud.editingId.value}/`, formData.value)
     crud.closeDialog()
     loadData()
   } catch (error) {

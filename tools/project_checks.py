@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(os.environ.get('EEG_CHECK_ROOT') or Path(__file__).resolve().parent.parent).resolve()
 SKIP_DIRS = {
     'node_modules', 'venv', '.venv', '__pycache__', '.git', 'dist', 'test-results', 'media', 'backups', 'outbox',
-    'lsl_recordings', 'cache', 'logs', 'report', 'results', '.data', '.auth', 'coverage', 'htmlcov', 'Claude outputs',
+    'lsl_recordings', 'cache', 'python-paket', 'logs', 'report', 'results', '.data', '.auth', 'coverage', 'htmlcov', 'Claude outputs',
     'LabRecorder', 'build',
 }
 CODE_SUFFIXES = {'.py', '.js', '.mjs', '.vue', '.json', '.bat', '.css', '.html'}
@@ -334,7 +334,7 @@ class ConfigurationTests(unittest.TestCase):
         if not path.exists():
             self.skipTest('kein .gitignore (Projekt ohne git)')
         entries = {line.strip() for line in path.read_text(encoding='utf-8').splitlines()}
-        needed = ['db.sqlite3', 'media/', 'backups/', '.env', 'backend/.secret_key', 'outbox/', 'lsl_recordings/',
+        needed = ['db.sqlite3', 'media/', 'backups/', '.env', 'backend/.secret_key', 'outbox/', 'lsl_recordings/', 'python-paket/',
                   'test-results/', 'frontend/e2e/.data/', 'frontend/e2e/.auth/', 'frontend/e2e/report/',
                   'frontend/e2e/results/', 'frontend/coverage/', '/build/', '/logs/', 'backend/logs/', 'engine/logs/',
                   '/EEG-Framework-Offline-Installer.exe', '/EEG-Framework-Installer.exe',
@@ -351,7 +351,7 @@ class ConfigurationTests(unittest.TestCase):
             self.skipTest('git nicht gefunden')
         if result.returncode != 0:
             self.skipTest('kein git-Projekt')
-        generated = re.compile(r'(^|/)(test-results|build|coverage|media|backups|logs|outbox|lsl_recordings|'
+        generated = re.compile(r'(^|/)(test-results|build|coverage|media|backups|logs|outbox|lsl_recordings|python-paket|'
                                r'__pycache__|node_modules|venv)/|^frontend/e2e/(report|results|\.data|\.auth)/|'
                                r'\.(sqlite3|log|exe|zip|xdf|pyc|bundle)$')
         found = [line for line in result.stdout.splitlines() if generated.search(line)]

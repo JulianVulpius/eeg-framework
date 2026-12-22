@@ -12,17 +12,18 @@
 | Proband | Eine Versuchsperson – mit Kennung wie `P-001`, nie mit Namen |
 | Sitzung | Ein Termin, den ein Proband tatsächlich durchläuft |
 
-## Der Weg in sieben Schritten
+## Der Weg in acht Schritten
 
-Von der leeren App bis zur ersten ausgewerteten Sitzung. In der App führt der **Lernpfad** mit den echten Knöpfen durch denselben Weg: **?** oben rechts → *Als Nächstes* (etwa 45 Minuten, in Etappen).
+Von der leeren App bis zur ersten ausgewerteten Sitzung. In der App führt der **Lernpfad** mit den echten Knöpfen durch denselben Weg: **?** oben rechts → *Als Nächstes* (etwa 40 Minuten, in Etappen).
 
 1. **Ablauf auf Papier überlegen.** Was passiert bei einem Termin nacheinander? Zum Beispiel: Begrüßung, Einwilligung, Fragebogen, Messung, Abschluss.
-2. **Termin und Studie anlegen.** Am schnellsten mit einem fertigen Experiment: *Studienaufbau → Termine* → **Aus Vorlage …**. Eigener Ablauf: dort **Neuer Termin**; danach öffnet sich der Aufbau: Seiten und Bausteine von oben nach unten anlegen, rechts die Vorschau. Fertige Fragebögen: *Formulare* → **Aus Vorlage …**. Dann *Studienaufbau → Studien* → **Neue Studie** und in der Studie die Reiter *Termine*, *Gruppen* und *Ablauf je Gruppe*.
-3. **Probanden zuordnen.** Unter *Stammdaten → Probanden* anlegen und in der Studie (Reiter *Probanden*) einer Gruppe zuordnen. Ohne Gruppe lässt sich keine Sitzung starten.
-4. **Geräte festlegen** (nur wenn gemessen wird): in der Studie im Reiter *Gerätepool*. Unicorn-EEG und Smartwatch sind schon angelegt. Ob ein Gerät Daten liefert, zeigt *Biosignale & LSL*.
-5. **Proben.** Einmal alles mit sich selbst durchspielen, am Messplatz und mit den echten Geräten.
-6. **Sitzung durchführen.** *Durchführen → Sitzung starten*: Studie, Proband und Termin wählen und Seite für Seite durchgehen. Die App speichert bei jedem Seitenwechsel.
-7. **Auswerten und sichern.** *Auswerten → Studienauswertung* zeigt Fortschritt und Antworten, *Auswerten → Export* liefert Dateien für Excel, JASP, SPSS oder R. Am Ende des Messtags: *Verwaltung → Sicherungen*.
+2. **Studie anlegen.** *Vorbereiten → Studien* → **Neue Studie**: Name und Zeitraum genügen. Danach öffnet sich der *Aufbau*. Jede Spalte darin ist eine Gruppe; weitere legt **Neue Gruppe** an.
+3. **Termine aufbauen.** Tippen Sie im *Aufbau* den Namen des ersten Termins in das Suchfeld der Spalte. Ein Klick auf den Termin öffnet ihn: links Seiten und Bausteine von oben nach unten anlegen, rechts steht sofort die Ansicht der Probanden. Einen neuen Fragebogen füllt **Fragen hinzufügen** daneben. Schneller geht es mit **Aus Vorlage …** und einem fertigen Experiment. Fertige Fragebögen: *Formulare* → **Aus Vorlage …**.
+4. **Probanden hinzufügen.** Reiter *Probanden* → **Probanden hinzufügen**: erste Kennung und Anzahl eingeben, Gruppe wählen oder zufällig verteilen. Ohne Gruppe lässt sich keine Sitzung starten.
+5. **Geräte festlegen** (nur wenn gemessen wird): im *Aufbau* beim Termin auf *Gerät* klicken. Unicorn-EEG und Smartwatch sind schon angelegt. Ob ein Gerät Daten liefert, zeigt *Geräte & Aufnahme*.
+6. **Proben.** Einmal alles mit sich selbst durchspielen, am Messplatz und mit den echten Geräten.
+7. **Sitzung durchführen.** *Durchführen → Sitzungen*: Studie und Proband wählen, starten und Seite für Seite durchgehen. Die App speichert bei jedem Seitenwechsel.
+8. **Auswerten und sichern.** *Auswerten → Studienauswertung* zeigt Fortschritt und Antworten, *Auswerten → Export* liefert Dateien für Excel, JASP, SPSS oder R. Am Ende des Messtags: *Verwaltung → Sicherungen*.
 
 Der **Wegweiser** auf der Startseite zeigt für Ihre Studie, was erledigt ist und was als Nächstes kommt.
 

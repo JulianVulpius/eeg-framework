@@ -2,15 +2,16 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { menuRoutes } from './menuPages'
 import { LEARNING_PATH, TOURS, stepKeys } from '@/utils/tours'
 import { CATEGORY_USES, categoryInfoKey, categoryUse } from '@/utils/categoryInfo'
-import { categoryPages, extraPages, menuStructure, quickActions } from '@/config/menuConfig'
+import { categoryPages, extraPages, menuStructure } from '@/config/menuConfig'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const locale = (name) => JSON.parse(fs.readFileSync(path.resolve(HERE, '..', '..', 'src', 'locales', `${name}.json`), 'utf8'))
 const lookup = (data, key) => key.split('.').reduce((node, part) => (node == null ? undefined : node[part]), data)
-const NEW = ['masterdata', 'categories', 'stimuli', 'triggers']
-const MORE = ['take_home', 'heartrate', 'account']
+const NEW = ['masterdata', 'subjects', 'categories', 'stimuli', 'triggers']
+const MORE = ['take_home', 'devices', 'account']
 const tour = (id) => TOURS.find(item => item.id === id)
 
 describe('tours of master data, categories, stimuli and triggers (iteration 33)', () => {
@@ -54,8 +55,8 @@ describe('tours of master data, categories, stimuli and triggers (iteration 33)'
       if (item.needs) routes.add(item.needs)
       for (const step of item.steps) if (typeof step.route === 'string') routes.add(step.route.split('?')[0])
     }
-    const explained = (route) => route.startsWith('/categories/') || ['/masterdata/manufacturers', '/masterdata/component-types', '/help', '/'].includes(route)
-    const pages = [...menuStructure.flatMap(area => area.items.map(entry => entry.route)), ...quickActions.map(entry => entry.route),
+    const explained = (route) => route.startsWith('/categories/') || ['/masterdata/manufacturers', '/events/components', '/triggers/definitions', '/help', '/'].includes(route)
+    const pages = [...menuRoutes,
       ...extraPages.map(entry => entry.route)]
     expect(pages.filter(route => !routes.has(route) && !explained(route))).toEqual([])
   })
@@ -76,7 +77,7 @@ describe('the hint above a list of categories (iteration 33)', () => {
 
   it('knows every list of the menu and points to pages of the menu', () => {
     expect(kinds.filter(kind => !categoryUse(kind))).toEqual([])
-    const pages = new Set(menuStructure.flatMap(area => area.items.map(item => item.route)))
+    const pages = new Set(menuRoutes)
     const nowhere = Object.entries(CATEGORY_USES).filter(([, use]) => use.route && !pages.has(use.route)).map(([kind]) => kind)
     expect(nowhere).toEqual([])
     expect(categoryInfoKey('metadata-group')).toBe('categories_info.metadata_group')
@@ -95,7 +96,7 @@ describe('the hint above a list of categories (iteration 33)', () => {
       for (const key of ['categories_info.used', 'categories_info.metadata_group_note', 'categories_info.generic_recording_note']) {
         if (!lookup(data, key)) missing.push(`${lang}: ${key}`)
       }
-      for (const page of ['locations', 'device_models', 'manufacturers', 'frequency_bands', 'eeg_channels', 'component_types']) {
+      for (const page of ['locations', 'device_models', 'manufacturers', 'frequency_bands', 'eeg_channels']) {
         if (!lookup(data, `masterdata_hints.${page}`)) missing.push(`${lang}: masterdata_hints.${page}`)
       }
     }

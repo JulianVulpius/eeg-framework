@@ -12,7 +12,7 @@
       <div class="tab-content" style="padding-top: 20px;" :role="deviceTabs.length ? 'tabpanel' : null" :id="panelIdFor('device-metadata')" :aria-labelledby="deviceTabs.length ? tabIdFor('device-metadata', activeTab) : null">
         
         <div v-if="isLoading" class="loading-state">
-          {{ $t('common.loading') }}...
+          {{ $t('common.loading') }}
         </div>
 
         <div v-else-if="!hasAnyGroup" class="empty-state" style="padding: 30px; color: var(--danger-text);">

@@ -8,23 +8,14 @@
     </div>
     
     <div v-show="isExpanded || modelValue" class="filter-wrapper">
-      <input 
-        type="date" 
-        ref="inputRef"
-        :aria-label="title"
-        :value="modelValue" 
-        @input="$emit('update:modelValue', $event.target.value)"
-        class="column-search-input"
-        @click.stop
-      />
-      <button v-if="modelValue" :aria-label="$t('common.clear_filter')" type="button" class="clear-btn" @click.stop="clearSearch"><AppIcon name="x" /></button>
+      <DateInput ref="inputRef" :aria-label="title" :model-value="modelValue" class="column-search-input" @update:model-value="$emit('update:modelValue', $event)" @click.stop />
     </div>
   </div>
 </template>
 
 <script setup>
 import { ref, nextTick } from 'vue'
-import AppIcon from '@/components/ui/AppIcon.vue'
+import DateInput from '@/components/ui/DateInput.vue'
 
 defineProps({
   title: { type: String, required: true },
@@ -32,7 +23,7 @@ defineProps({
   placeholder: { type: String, default: '' }
 })
 
-const emit = defineEmits(['update:modelValue'])
+defineEmits(['update:modelValue'])
 
 const isExpanded = ref(false)
 const inputRef = ref(null)
@@ -43,10 +34,5 @@ const toggleSearch = async () => {
     await nextTick()
     inputRef.value?.focus()
   }
-}
-
-const clearSearch = () => {
-  emit('update:modelValue', '')
-  isExpanded.value = false
 }
 </script>

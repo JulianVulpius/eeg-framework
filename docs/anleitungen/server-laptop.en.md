@@ -51,9 +51,9 @@ Subjects fill in questionnaires on their own phone without getting into the lab 
 1. Connect the server laptop itself too: address `localhost`, folder `C:\EEG-Medien`, **Only connect**.
 2. There, under *Administration → Settings → Access in the lab network*, enter the networks of the lab and switch on **Separate entrance for participants**. Then restart the EEG Framework with the Start menu entry for the lab network and leave it open.
 3. In the router set up a guest Wi-Fi that reaches only the server laptop with port 8002. Not every router can do that; if it cuts the guest Wi-Fi off completely, it does not work with it.
-4. At every lab computer tick **Subject fills in on their own phone** under *Start a session*. The QR code opens exactly this questionnaire on the server laptop.
+4. At every lab computer choose **With a phone** at *Who fills in?* under *Sessions*. The QR code opens exactly this questionnaire on the server laptop.
 
-For the team the second factor is recommended along with it: *Administration → Roles → Require a second factor*.
+For the team the second factor is recommended along with it: *Administration → Accounts & roles → Roles → Require a second factor*.
 
 ## If something does not work
 

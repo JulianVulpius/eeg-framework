@@ -3,7 +3,6 @@
     <h1 class="page-title">{{ $t('auth.account_title') }}</h1>
 
     <div class="account-grid">
-      <PreferencesCard />
       <section class="card" data-tour="account-profile">
         <h2 class="card-title">{{ $t('auth.profile') }}</h2>
         <form @submit.prevent="saveProfile">
@@ -70,6 +69,8 @@
         </form>
       </section>
 
+      <PreferencesCard />
+
       <section class="card" data-tour="account-rights">
         <h2 class="card-title">{{ $t('auth.my_rights') }}</h2>
         <p v-if="user?.is_admin" class="admin-note">{{ $t('auth.admin_all') }}</p>
@@ -77,12 +78,15 @@
         <p v-for="item in roleEnds" :key="item.name" class="roles-line" data-testid="account-role-until">
           {{ item.name }}: {{ $t('admin.until', { day: item.day }) }}
         </p>
-        <table class="report-table rights-table">
+        <button type="button" class="btn-link" :aria-expanded="rightsOpen ? 'true' : 'false'" data-testid="account-rights-toggle" @click="rightsOpen = !rightsOpen">
+          {{ $t(rightsOpen ? 'auth.rights_hide' : 'auth.rights_show') }}
+        </button>
+        <table v-if="rightsOpen" class="report-table rights-table">
           <tbody>
             <tr v-for="area in AREAS" :key="area">
               <td>{{ $t(`auth.areas.${areaKey(area)}`) }}</td>
               <td>
-                <span class="badge" :class="levelClass(levelOf(area))">{{ $t(`auth.levels.${levelOf(area)}`) }}</span>
+                <span class="badge" :class="levelOf(area) === 'none' ? 'badge-neutral' : 'badge-accent'">{{ $t(`auth.level_reach.${levelOf(area)}`) }}</span>
                 <small v-if="(user?.own || []).includes(area)" class="own-note">{{ $t('admin.only_own') }}</small>
               </td>
             </tr>
@@ -112,6 +116,7 @@ import TwoFactorCard from '@/components/auth/TwoFactorCard.vue'
 import PreferencesCard from '@/components/auth/PreferencesCard.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
+import { useDraft } from '@/composables/useUnsaved'
 import { AREAS, areaKey } from '@/utils/permissions'
 import { useFormatters } from '@/composables/useFormatters'
 
@@ -123,9 +128,12 @@ const user = auth.user
 
 const profile = reactive({ first_name: '', last_name: '', email: '', language: 'de' })
 const savingProfile = ref(false)
+const rightsOpen = ref(false)
 const pin = ref('')
 const pinPassword = ref('')
 const pinError = ref('')
+
+const { keep } = useDraft(() => profile, { save: () => saveProfile(), apply: value => Object.assign(profile, value) })
 
 watch(user, (u) => {
   if (!u) return
@@ -133,6 +141,7 @@ watch(user, (u) => {
   profile.last_name = u.last_name
   profile.email = u.email || ''
   profile.language = u.language
+  keep()
 }, { immediate: true })
 
 const roleNames = computed(() => (user.value?.roles || []).map(r => r.name).join(', '))
@@ -140,7 +149,6 @@ const roleEnds = computed(() => (user.value?.roles || [])
   .filter(r => user.value?.role_valid_until?.[r.id])
   .map(r => ({ name: r.name, day: formatDay(user.value.role_valid_until[r.id]) })))
 const levelOf = (area) => (user.value?.is_admin ? 'delete' : (user.value?.levels?.[area] || 'none'))
-const levelClass = (level) => ({ none: 'badge-neutral', view: 'badge-accent', edit: 'badge-warning', delete: 'badge-danger' }[level])
 
 const saveProfile = async () => {
   savingProfile.value = true

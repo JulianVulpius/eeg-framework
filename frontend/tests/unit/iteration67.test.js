@@ -94,7 +94,7 @@ describe('arrows in a text become symbols', () => {
     const uses = {
       'views/GuidesView.vue': 'shortcut.keys', 'components/ui/QuickSearch.vue': "search.keys",
       'components/tour/TourOverlay.vue': 'keys.body', 'views/admin/TestCentreView.vue': 'checkText(item)',
-      'components/ui/ToastContainer.vue': 'toast.message', 'views/admin/SystemSettingsView.vue': 'settings.backup_restore_hint',
+      'components/ui/ToastContainer.vue': 'toast.message',
       'views/session/DataImportView.vue': 'row.target',
       'views/categories/CategoryManagerView.vue': 'infoKey'
     }

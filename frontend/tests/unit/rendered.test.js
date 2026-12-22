@@ -35,10 +35,10 @@ describe('BaseTabs: tabs a screen reader knows as tabs', () => {
 })
 
 describe('the backups page as it is drawn', () => {
-  it('starts with its title and the way to the automatic backups, loading the list', async () => {
+  it('starts with its title and holds the automatic backups itself, loading the list', async () => {
     const html = await render(BackupView)
     expect(html).toMatch(/<h1[^>]*>Sicherungen<\/h1>/)
-    expect(html).toContain('href="/admin/settings"')
+    expect(html).not.toContain('href="/admin/settings"')
     expect(html).toContain('Lädt...')
   })
 })

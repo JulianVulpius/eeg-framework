@@ -12,6 +12,11 @@ from eeg_api.services.snapshots import (build_session_snapshot, snapshot_forms, 
 from eeg_api.services.accounts import display_name
 
 
+def entry_done(session: Session, pages) -> bool:
+    return bool(pages) and all(page.get('complete') for page in pages) and (
+        session.finished_at is not None or any(page.get('has_data') for page in pages))
+
+
 def ensure_snapshot(session: Session) -> Dict[str, Any]:
     if not session.snapshot:
         session.snapshot = build_session_snapshot(session)
@@ -46,10 +51,10 @@ def _chunks(values, size=BULK_CHUNK):
 
 
 def load_progress_data(sessions) -> Dict[int, Dict[str, Any]]:
-    from eeg_api.models import DeviceInstance, DocumentConfirmation, EventGroupPageGroupDevice
+    from eeg_api.models import DeviceInstance, DocumentConfirmation, EventGroupPageGroupDevice, PresentationRun
     sessions = list(sessions)
     data = {session.id: {'instances': [], 'uploaded': set(), 'confirmed': set(), 'planned_configs': set(),
-                         'configs_set_up': set()} for session in sessions}
+                         'configs_set_up': set(), 'ran': False, 'shown': set()} for session in sessions}
     if not data:
         return data
     session_ct = ContentType.objects.get_for_model(Session)
@@ -71,6 +76,11 @@ def load_progress_data(sessions) -> Dict[int, Dict[str, Any]]:
         for session_id, component_id in DocumentConfirmation.objects.filter(
                 session_id__in=ids).values_list('session_id', 'component_id'):
             data[session_id]['confirmed'].add(component_id)
+        for session_id, playlist_id, run_status in PresentationRun.objects.filter(
+                session_id__in=ids).values_list('session_id', 'playlist_id', 'status'):
+            data[session_id]['ran'] = True
+            if run_status == PresentationRun.Status.COMPLETED and playlist_id:
+                data[session_id]['shown'].add(playlist_id)
         for session_id, config_id in DeviceInstance.objects.filter(
                 session_id__in=ids).exclude(phase_config=None).values_list('session_id', 'phase_config_id'):
             data[session_id]['configs_set_up'].add(config_id)
@@ -109,8 +119,7 @@ def _page_progress(session: Session, pages, data=None):
                         complete = False
                     continue
                 for definition in form.get('definitions', []):
-                    if definition.get('is_required', True) and definition.get('expected_data_type') != 'BOOLEAN' \
-                            and not str(answers.get(definition['id'], '')).strip():
+                    if definition.get('is_required', True) and not str(answers.get(definition['id'], '')).strip():
                         complete = False
             elif comp.get('type') == 'RECORDING_UPLOAD':
                 if comp['id'] in uploaded:
@@ -121,6 +130,11 @@ def _page_progress(session: Session, pages, data=None):
                 if comp['id'] in confirmed:
                     has_data = True
                 elif (comp.get('parameters') or {}).get('require_confirm'):
+                    complete = False
+            elif comp.get('type') == 'PRESENTATION':
+                if (comp.get('parameters') or {}).get('playlist') in data['shown']:
+                    has_data = True
+                elif (comp.get('parameters') or {}).get('required', True):
                     complete = False
             elif comp.get('type') == 'DEVICE_SETUP':
                 if configs_set_up & planned_configs:
@@ -162,6 +176,8 @@ def session_statuses(sessions) -> Dict[int, Dict[str, Any]]:
 
 
 def session_status(session: Session, data=None) -> Dict[str, Any]:
+    if data is None:
+        data = load_progress_data([session])[session.id]
     snapshot = ensure_snapshot(session)
     pages = snapshot.get('pages') or []
     progress = _page_progress(session, pages, data)
@@ -172,7 +188,7 @@ def session_status(session: Session, data=None) -> Dict[str, Any]:
                          if comp.get('type') == 'DOCUMENT' and (comp.get('parameters') or {}).get('require_confirm')
                          and comp.get('id') not in confirmed)
     complete = all(p['complete'] for p in progress)
-    has_data = any(p['has_data'] for p in progress) or bool(recordings)
+    has_data = any(p['has_data'] for p in progress) or bool(recordings) or data['ran'] or session.finished_at is not None
     return {
         'pages_total': len(progress),
         'pages_complete': sum(1 for p in progress if p['complete']),
@@ -188,14 +204,29 @@ def session_status(session: Session, data=None) -> Dict[str, Any]:
     }
 
 
-RUNNER_KEYS = ("id", "name", "type", "parameters", "form", "media", "gallery", "addon_media")
+def session_presentation(session) -> Dict[str, Any]:
+    from eeg_api.models import PresentationRun
+    planned = [{'component_id': comp.get('id'), 'name': comp.get('name') or '',
+                'playlist': (comp.get('parameters') or {}).get('playlist'),
+                'trigger_group': (comp.get('parameters') or {}).get('trigger_group')}
+               for page in ensure_snapshot(session).get('pages', []) for comp in page.get('components', [])
+               if comp.get('type') == 'PRESENTATION']
+    last = None if planned else (
+        PresentationRun.objects.filter(session__phase__page_group_id=session.page_group_id, playlist__isnull=False)
+        .order_by('-started_at').values('playlist', 'trigger_group').first())
+    return {'planned': planned, 'last': last}
 
 
-def _runner_component(comp, confirmations):
+RUNNER_KEYS = ("id", "name", "type", "parameters", "form", "media", "gallery", "addon_media", "presentation")
+
+
+def _runner_component(comp, confirmations, shown=()):
     entry = {key: comp.get(key) for key in RUNNER_KEYS if key in comp}
     if comp.get('type') == 'DOCUMENT':
         confirmation = confirmations.get(comp.get('id'))
         entry['confirmed_at'] = confirmation.confirmed_at.isoformat() if confirmation else None
+    elif comp.get('type') == 'PRESENTATION':
+        entry['shown'] = (comp.get('parameters') or {}).get('playlist') in shown
     return entry
 
 
@@ -206,6 +237,7 @@ def generate_blueprint(session: Session, scope: str = 'ALL') -> Dict[str, Any]:
     poster = event.poster if event.poster_id else None
 
     confirmations = {c.component_id: c for c in session.document_confirmations.all()}
+    data = load_progress_data([session])[session.id]
     pages = []
     for page in snapshot.get('pages', []):
         page_scope = page.get('scope') or 'ALL'
@@ -216,12 +248,13 @@ def generate_blueprint(session: Session, scope: str = 'ALL') -> Dict[str, Any]:
         pages.append({
             "id": page["id"],
             "name": page["name"],
-            "components": [_runner_component(comp, confirmations) for comp in page.get("components", [])],
+            "components": [_runner_component(comp, confirmations, data['shown']) for comp in page.get("components", [])],
         })
 
-    progress = _page_progress(session, pages)
+    progress = _page_progress(session, pages, data)
     for page, status in zip(pages, progress):
         page["complete"] = status["complete"]
+        page["has_data"] = status["has_data"]
 
     return {
         "session_id": session.id,
@@ -230,6 +263,7 @@ def generate_blueprint(session: Session, scope: str = 'ALL') -> Dict[str, Any]:
         "event_name": snapshot.get('event', {}).get('name') or event.name,
         "event_group_id": session.event_group_id,
         "event_group_name": snapshot.get('event_group', {}).get('name') or session.event_group.name,
+        "subject_identifier": session.subject.identifier,
         "page_group_id": session.page_group_id,
         "page_group_name": snapshot.get('phase', {}).get('page_group_name') or session.page_group.name,
         "phase_id": session.phase_id,

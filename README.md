@@ -35,7 +35,7 @@ program. To use the program you need none of them.
 5. **First account.** Enter a name and a password (at least 8 characters, not only digits) and click **Create
    administrator**. This account may do everything. Further accounts are created later in the program.
 6. **Learning path.** The welcome window offers the learning path: you build a small practice study with the real
-   buttons, in about 45 minutes, and can stop at any point. *Later* skips it.
+   buttons, in about 40 minutes, and can stop at any point. *Later* skips it.
 
 From now on the program starts from the Start menu: **EEG Framework**. Closing the window ends the program. Your
 data stays saved.

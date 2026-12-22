@@ -29,6 +29,20 @@ export async function chooseOption (scope, text) {
   await scope.getByRole('option', { name: text }).first().click()
 }
 
+export async function rowAction (row, key) {
+  const button = row.getByTestId(`row-${key}`)
+  if (await button.count()) return button.first().click()
+  await row.getByTestId('row-menu').click()
+  await row.page().getByRole('menu').getByTestId(`row-${key}`).click()
+}
+
+export const openRow = (row) => row.locator('.row-name, a').first().click()
+
+export async function menuChoice (button, key) {
+  await button.click()
+  await button.page().getByRole('menu').getByTestId(`row-${key}`).click()
+}
+
 export async function api (page, method, url, data) {
   const cookies = await page.context().cookies()
   const token = cookies.find(c => c.name === 'csrftoken')?.value || ''

@@ -42,6 +42,7 @@ const env = {
   EEG_DB_PATH: path.join(data, 'e2e.sqlite3'),
   EEG_MEDIA_ROOT: path.join(data, 'media'),
   EEG_BACKUP_DIR: path.join(data, 'backups'),
+  EEG_PYTHON_DIR: path.join(data, 'python-paket'),
   EEG_LOG_DIR: path.join(data, 'logs'),
   EEG_PORT: port,
   EEG_LAN: '0',

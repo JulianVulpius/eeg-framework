@@ -126,7 +126,7 @@ Bilder/Töne.
 ## Add-ons für den Analyse-Baukasten
 
 Auch der **Analyse-Baukasten** (*Auswerten → Analyse-Baukasten*) nimmt Add-ons: eine HTML-Datei, die nicht in
-der Sitzung läuft, sondern rechnet. Es gibt zwei Arten:
+der Sitzung läuft, sondern rechnet. Es gibt drei Arten:
 
 * **liest Dateien ein** (`"kind": "source"`): der erste Baustein einer Analyse – z. B. **„LabChart-Text einlesen“**
   für die Text-Exporte von LabChart Lightning aus dem EMG-Praktikum (*File → Export → Export Recording* als .txt).
@@ -134,6 +134,8 @@ der Sitzung läuft, sondern rechnet. Es gibt zwei Arten:
   Minimum. Mehrere Dateien auf einmal gehen auch.
 * **Baustein** (`"kind": "step"`): bekommt die Tabelle des Bausteins darüber und gibt eine neue zurück – z. B.
   **„Prozent vom Maximum“** (% MVC, auf Wunsch je Proband oder je Datei).
+* **liest Aufnahmen** (`"kind": "recording"`): bekommt die Messwerte jeder Aufnahme, eine nach der anderen – z. B.
+  **„Reaktion auf Marker“**. Mehr dazu unten bei *Add-ons für Aufnahmen*.
 
 So geht es:
 
@@ -169,3 +171,57 @@ Am einfachsten geht es mit dem Assistenten auf der Seite *Analyse-Baukasten* (be
 speichern**. Meldet die App ein Problem, kopiert *Problem für die KI kopieren* einen Text, den Sie der KI
 zurückgeben. In die KI gehören nur der Auftrag und höchstens ein paar unverfängliche Beispielzeilen – keine
 Forschungsdaten, keine Namen. Die Rundgänge 20 und 21 üben das Hinzufügen und das Erstellen.
+
+## Add-ons für Aufnahmen
+
+Schritt für Schritt steht das in der kurzen Anleitung [Add-ons für Aufnahmen](anleitungen/aufnahmen-auswerten.de.md).
+Hier stehen die Einzelheiten für alle, die in den Code schauen.
+
+Im Block `eeg-analysis` steht `"kind": "recording"` und `"signal": "eeg"`, `"pulse"` oder `"any"`. Zu den Typen der
+Einstellungen kommen `"marker"` (ein Marker, der in den Aufnahmen vorkommt) und `"channel"` (ein Kanal).
+
+Die Funktion wird **einmal je Aufnahme** aufgerufen. `input.recording` enthält:
+
+| Feld | Inhalt |
+| --- | --- |
+| `signal`, `type` | `"eeg"`, `"pulse"` oder `"other"`; der Typ des Datenstroms, z. B. `"EEG"` |
+| `srate`, `unit`, `duration` | Abtastrate in Hz (0 = unregelmäßig, so beim Puls), Einheit (`"µV"` beim EEG), Dauer in Sekunden |
+| `channels`, `data` | Namen der Kanäle und je Kanal ein `Float32Array` |
+| `times` | `Float64Array`: Zeit jedes Messwerts in Sekunden seit Beginn der Aufnahme |
+| `markers` | `[{ time, value, label }]`, nach der Zeit sortiert |
+| `number` | laufende Nummer der Aufnahme (1, 2, 3 …) |
+| `channel(name)`, `markersOf(name)`, `indexAt(sekunden)`, `between(kanal, von, bis)` | kleine Helfer |
+
+Wer aufgenommen wurde, steht nicht darin. Proband, Gruppe, Termin, Sitzung und Datei schreibt die App danach vor jede
+Zeile; heißt eine Spalte des Add-ons genauso, bekommt sie die Endung `_addon`.
+
+Beim EEG kommen nur die Elektroden, nicht die Zusatzkanäle des Unicorn (Lage, Batterie, Zähler). Grenzen: 40 Millionen
+Messwerte je Aufnahme (8 Kanäle bei 250 Hz: gut fünf Stunden), 500 Aufnahmen auf einmal, 20 000 Zeilen im Ergebnis.
+
+**Mehr als eine Tabelle:** `tables: [{ name, columns, rows }]`, höchstens 8. **Bilder:** `pictures: [{ name, svg }]`
+(auch `src` mit einer `data:image/…`-Adresse), höchstens 12 je Aufnahme.
+
+### In Python
+
+Der Code steht in `<script type="text/python">`, im Block dazu `"language": "python"` und `"libraries": [...]`
+(`numpy`, `scipy`, `pandas`, `matplotlib`, `scikit-learn`, `statsmodels`, `pywavelets`, `mne`, `neurokit2`). Was der Code
+importiert, ergänzt die App von selbst.
+
+```python
+def analyse(recording, settings):
+    raw = recording.to_mne()
+    raw.filter(0.5, 30)
+    return {'rows': [{'kanal': name} for name in raw.ch_names]}
+```
+
+* `recording` hat dieselben Felder wie oben, die Helfer heißen `markers_of` und `index_at`. `recording.data` ist ein
+  numpy-Array (Kanäle × Messwerte) in µV.
+* `recording.to_mne()` gibt ein `mne.io.Raw` zurück: in Volt, mit Elektrodenpositionen (10-20) und den Markern als
+  Annotations. Die Zeiten der Marker richten sich nach dem Messwert, auf den sie fallen; Lücken und eine leicht
+  abweichende Abtastrate verschieben sie deshalb nicht.
+* Zurück kommt ein DataFrame, eine Liste von Zeilen oder ein dict mit `columns`, `rows`, `tables`, `pictures`, `chart`,
+  `warnings`. `pictures` nimmt Matplotlib-Figuren.
+* Für Bausteine heißt die Funktion `analyse(table, settings)` (`table` = DataFrame), für Dateien `analyse(files, settings)`.
+
+Das Python kommt von [Pyodide](https://pyodide.org) und läuft im Browser. Welche Dateien zum Paket gehören, steht mit
+Adresse und Prüfsumme in `backend/eeg_api/resources/python_pack.json`; `tools/python_paket.py` schreibt diese Liste neu.

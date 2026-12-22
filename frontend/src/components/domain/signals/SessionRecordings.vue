@@ -1,0 +1,73 @@
+<template>
+  <div class="session-recordings" data-testid="session-recordings">
+    <p v-if="!sessionId" class="hint">{{ $t('signals.choose_session') }}</p>
+    <p v-else-if="!streams.length" class="hint">{{ $t('signals.none_recorded') }}</p>
+    <ul v-else>
+      <li v-for="stream in streams" :key="stream.id">
+        <strong>{{ modalityName(stream.modality_name, $t) }}</strong> <span v-if="!stream.ended_at" class="badge badge-warning">{{ $t('views.biosignal.open') }}</span>
+        <small>{{ formatDate(stream.started_at) }} · {{ $t('views.biosignal.samples_count', { count: stream.summary.count }) }}<template v-if="stream.summary.mean !== null"> · Ø {{ stream.summary.mean }} {{ stream.unit }}</template></small>
+        <span v-if="stream.id !== activeId">
+          <button v-if="!stream.ended_at" type="button" class="btn-link" @click="closeStream(stream)">{{ $t('views.biosignal.close_open') }}</button>
+          <button type="button" class="btn-link btn-link-danger" @click="deleteStream(stream)">{{ $t('actions.delete') }}</button>
+        </span>
+      </li>
+    </ul>
+    <router-link v-if="sessionId && auth.offers('/sessions/reports')" :to="{ path: '/sessions/reports/single', query: { sessionId } }" class="small-link">
+      {{ $t('views.biosignal.to_report') }} <AppIcon name="arrowRight" :size="14" />
+    </router-link>
+  </div>
+</template>
+
+<script setup>
+import { ref, watch } from 'vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import api, { reportApiError } from '@/services/api'
+import { useAuth } from '@/composables/useAuth'
+import { useFormatters } from '@/composables/useFormatters'
+import { useGlobalModal } from '@/composables/useGlobalModal'
+import { modalityName } from '@/utils/modalities'
+
+const props = defineProps({
+  sessionId: { type: Number, default: null },
+  activeId: { type: Number, default: null }
+})
+const auth = useAuth()
+const { formatDate } = useFormatters()
+const { requireConfirmation } = useGlobalModal()
+const streams = ref([])
+
+const load = async () => {
+  if (!props.sessionId) { streams.value = []; return }
+  try {
+    streams.value = (await api.get('biosignal-streams/', { params: { session: props.sessionId } })).data
+  } catch (error) { reportApiError(error) }
+}
+
+const closeStream = async (stream) => {
+  try {
+    await api.post(`biosignal-streams/${stream.id}/stop/`)
+    load()
+  } catch (error) { reportApiError(error) }
+}
+
+const deleteStream = (stream) => {
+  requireConfirmation(async () => {
+    try {
+      await api.delete(`biosignal-streams/${stream.id}/`)
+      load()
+    } catch (error) { reportApiError(error) }
+  }, { previewUrl: `biosignal-streams/${stream.id}/delete-preview/` })
+}
+
+watch(() => [props.sessionId, props.activeId], load, { immediate: true })
+</script>
+
+<style scoped>
+.session-recordings ul { list-style: none; margin: 0 0 var(--space-3); padding: 0; }
+.session-recordings li { padding: 6px 0; border-top: 1px solid var(--border); }
+.session-recordings li:first-child { border-top: none; }
+.session-recordings li small { display: block; color: var(--text-muted); }
+.btn-link-danger { color: var(--danger-text); }
+.btn-link + .btn-link { margin-left: var(--space-3); }
+.small-link { font-size: var(--fs-sm); }
+</style>

@@ -4,62 +4,49 @@
       :title="$t('nav.stimuli')" 
       @add="crud.openAddDialog(resetForm)" 
     >
-      <button class="btn-secondary" :disabled="isDetectingAll" @click="detectAllDurations" :title="$t('views.stimulus.detect_all_info')">
+      <button v-if="canEdit" type="button" class="btn-secondary" data-testid="stimulus-bulk-open" @click="bulk = true"><AppIcon name="layers" /> {{ $t('stimulus_bulk.open') }}</button>
+      <button v-if="hasTimedMedia" type="button" class="btn-secondary" :disabled="isDetectingAll" @click="detectAllDurations" :title="$t('views.stimulus.detect_all_info')">
         <AppIcon name="refresh" /> {{ isDetectingAll ? $t('views.stimulus.detecting') : $t('views.stimulus.detect_all') }}
       </button>
       <MetadataHeaderActions :meta="meta" />
     </CrudHeader>
 
+    <ListBar :list="list" />
     <div class="table-container">
       <table class="data-table">
         <thead>
           <tr>
             <th v-if="crud.showIdColumn.value" class="id-column">{{ $t('common.id') }}</th>
-            <th class="col-15">
-              <ColumnHeaderFilter :title="$t('common.name')" v-model="columnFilters.name" :placeholder="$t('common.search')" />
-            </th>
-            <th class="col-15">
-              <ColumnHeaderFilter :title="$t('master_data.category')" v-model="columnFilters.category" :placeholder="$t('common.search')" />
-            </th>
-            <th class="col-10">
-              <ColumnHeaderFilter :title="$t('views.stimulus.type')" v-model="columnFilters.type" :placeholder="$t('common.search')" />
-            </th>
-            <th class="col-5">{{ $t('views.stimulus.trigger_code') }}</th>
-            <th class="col-10">{{ $t('views.stimulus.duration') }}</th>
-            <th class="col-15">
-              <ColumnHeaderFilter :title="$t('views.stimulus.file')" v-model="columnFilters.file" :placeholder="$t('common.search')" />
-            </th>
-            <th class="col-15">
-              <ColumnHeaderFilter :title="$t('common.description')" v-model="columnFilters.description" :placeholder="$t('common.search')" />
-            </th>
-            <th v-if="showCreator" class="col-15">
-              <ColumnHeaderFilter :title="$t('common.creator')" v-model="columnFilters.creator" :placeholder="$t('common.search')" />
-            </th>
+            <SortHeader class="col-25" :list="list" column="name" :title="$t('common.name')" />
+            <SortHeader v-if="list.has('category')" class="col-15" :list="list" column="category" :title="$t('master_data.category')" />
+            <SortHeader class="col-10" :list="list" column="type" :title="$t('views.stimulus.type')" />
+            <SortHeader v-if="list.has('trigger_code')" class="col-10" :list="list" column="trigger_code" :title="$t('views.stimulus.trigger_code')" />
+            <SortHeader v-if="list.has('duration')" class="col-10" :list="list" column="duration" :title="$t('views.stimulus.duration')" />
+            <SortHeader v-if="list.has('description')" class="col-15 col-extra" :list="list" column="description" :title="$t('common.description')" />
+            <SortHeader v-if="showCreator" class="col-15" :list="list" column="creator" :title="$t('common.creator')" />
             <th class="actions-column">{{ $t('actions.actions') }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="visibleItems.length === 0">
-            <td :colspan="(crud.showIdColumn.value ? 10 : 9) - (showCreator ? 0 : 1)" class="empty-state">{{ $t('common.no_data') }}</td>
-          </tr>
-          <tr v-for="item in visibleItems" :key="item.id">
+          <tr v-for="item in list.rows.value" :key="item.id">
             <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
-            <td><strong>{{ item.name }}</strong></td>
-            <td><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span><span v-else class="text-faint">-</span></td>
+            <td>
+              <span class="stimulus-name">
+                <StimulusThumb :stimulus="item" />
+                <span>
+                  <RowName :name="item.name" @open="crud.openEditDialog(item.id, () => populateForm(item))" />
+                  <a v-if="item.type !== 'CUSTOM' && item.file" :href="item.file" target="_blank" class="file-link">{{ item.file.split('/').pop() }}</a>
+                </span>
+              </span>
+            </td>
+            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span><span v-else class="text-faint">-</span></td>
             <td>{{ getTypeName(item.type) }}</td>
-            <td><span v-if="item.trigger_code" class="badge">{{ item.trigger_code }}</span><span v-else class="text-faint">-</span></td>
-            <td class="duration-cell">
+            <td v-if="list.has('trigger_code')"><span v-if="item.trigger_code" class="badge">{{ item.trigger_code }}</span><span v-else class="text-faint">-</span></td>
+            <td v-if="list.has('duration')" class="duration-cell">
               <span v-if="item.duration !== null && item.duration !== undefined && item.duration !== ''">{{ formatDuration(item.duration) }}</span>
               <span v-else class="text-faint" :title="$t('views.playlist.untimed')">–</span>
             </td>
-            <td>
-              <span v-if="item.type === 'CUSTOM'" class="text-muted">-</span>
-              <a v-else-if="item.file" :href="item.file" target="_blank" class="break-anywhere" style="color: var(--accent-text); text-decoration: none; font-size: var(--fs-base);">
-                {{ item.file.split('/').pop() }}
-              </a>
-              <span v-else class="text-muted">-</span>
-            </td>
-            <td>{{ item.description || '-' }}</td>
+            <td v-if="list.has('description')" class="col-extra">{{ item.description || '-' }}</td>
             <td v-if="showCreator">{{ item.creator || '-' }}</td>
             <td class="actions-cell">
               <TableActionButtons
@@ -70,6 +57,7 @@
                 @edit-metadata="meta.openEdit(item)" @edit="crud.openEditDialog(item.id, () => populateForm(item))" @delete="confirmAndDelete(item.id)" />
             </td>
           </tr>
+          <ListEnd :list="list" />
         </tbody>
       </table>
     </div>
@@ -92,7 +80,7 @@
         </div>
 
         <BaseSearchSelect 
-          v-model="formData.category" category
+          v-model="formData.category" category="stimulus"
           :options="categories"
           :label="$t('master_data.category')"
           :nullLabel="$t('master_data.none')"
@@ -164,6 +152,7 @@
       </form>
     </BaseModal>
 
+    <StimulusBulkDialog v-if="bulk" :categories="categories" @close="bulk = false" @saved="bulk = false; loadData()" />
     <MetadataModals :meta="meta" />
   </div>
 </template>
@@ -174,6 +163,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
+import { useAuth } from '@/composables/useAuth'
 import { useCrud } from '@/composables/useCrud'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useFormatters } from '@/composables/useFormatters'
@@ -183,10 +173,16 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import CrudHeader from '@/components/ui/CrudHeader.vue'
-import ColumnHeaderFilter from '@/components/table/ColumnHeaderFilter.vue'
+import ListBar from '@/components/table/ListBar.vue'
+import ListEnd from '@/components/table/ListEnd.vue'
+import RowName from '@/components/table/RowName.vue'
+import SortHeader from '@/components/table/SortHeader.vue'
 import TableActionButtons from '@/components/table/TableActionButtons.vue'
+import { useList } from '@/composables/useList'
 import MetadataHeaderActions from '@/components/domain/metadata/MetadataHeaderActions.vue'
 import MetadataModals from '@/components/domain/metadata/MetadataModals.vue'
+import StimulusBulkDialog from '@/components/domain/stimuli/StimulusBulkDialog.vue'
+import StimulusThumb from '@/components/domain/StimulusThumb.vue'
 import { useManualMetadata } from '@/composables/useManualMetadata'
 
 const { t } = useI18n()
@@ -196,6 +192,11 @@ const categories = ref([])
 const crud = useCrud()
 const { requireConfirmation, showWarning } = useGlobalModal()
 const { formatDuration, parseDuration } = useFormatters()
+
+const auth = useAuth()
+const canEdit = computed(() => auth.can('stimuli', 'edit'))
+const bulk = ref(false)
+const hasTimedMedia = computed(() => canEdit.value && items.value.some(item => ['AUDIO', 'VIDEO'].includes(item.type)))
 
 const fileInput = ref(null)
 const selectedFile = ref(null)
@@ -216,39 +217,25 @@ const acceptedFileTypes = computed(() => {
   return '*'
 })
 
-const columnFilters = ref({ name: '', type: '', category: '', file: '', description: '', creator: '' })
-
 const getTypeName = (typeId) => {
   const tObj = typeOptions.value.find(o => o.id === typeId)
   return tObj ? tObj.name : typeId
 }
 
-const filteredItems = computed(() => {
-  return items.value.filter(item => {
-    if (columnFilters.value.name && !item.name.toLowerCase().includes(columnFilters.value.name.toLowerCase())) return false
-    if (columnFilters.value.type) {
-      const typeStr = getTypeName(item.type).toLowerCase()
-      if (!typeStr.includes(columnFilters.value.type.toLowerCase())) return false
-    }
-    if (columnFilters.value.category) {
-      const cName = getCategoryName(item.category).toLowerCase()
-      if (!cName.includes(columnFilters.value.category.toLowerCase())) return false
-    }
-    if (columnFilters.value.file && (!item.file || !item.file.toLowerCase().includes(columnFilters.value.file.toLowerCase()))) return false
-    if (columnFilters.value.description) {
-      const desc = item.description ? item.description.toLowerCase() : ''
-      if (!desc.includes(columnFilters.value.description.toLowerCase())) return false
-    }
-    if (columnFilters.value.creator) {
-      const creatorName = item.creator ? item.creator.toLowerCase() : ''
-      if (!creatorName.includes(columnFilters.value.creator.toLowerCase())) return false
-    }
-    return true
-  })
-})
-
 const meta = useManualMetadata('stimulus', items)
-const visibleItems = computed(() => meta.applyFilter(filteredItems.value))
+const list = useList(computed(() => meta.applyFilter(items.value)), {
+  columns: {
+    name: item => item.name,
+    category: item => item.category ? getCategoryName(item.category) : null,
+    type: item => getTypeName(item.type),
+    trigger_code: item => item.trigger_code,
+    duration: item => item.duration,
+    description: item => item.description,
+    creator: item => item.creator
+  },
+  facets: { category: 'master_data.category', type: 'views.stimulus.type' },
+  narrowed: () => meta.filterState.value.isActive || meta.onlyIncomplete.value
+})
 
 const formData = ref({ name: '', type: '', category: null, file: null, duration: null, description: '', trigger_code: '' })
 const durationDisplay = ref('')
@@ -455,6 +442,9 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.stimulus-name { display: flex; align-items: center; gap: var(--space-3); min-width: 190px; }
+.file-link { display: block; font-size: var(--fs-xs); color: var(--text-muted); text-decoration: none; overflow-wrap: anywhere; }
+.file-link:hover { color: var(--accent-text); text-decoration: underline; }
 .sample-line { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
 .duration-cell { font-family: monospace; white-space: nowrap; }
 .detect-button { margin-top: 8px; padding: 4px 10px; font-size: var(--fs-sm); }

@@ -4,6 +4,8 @@ import { SRC, read, rel, report, walk } from './support.js'
 
 const BASE_MODAL = path.join(SRC, 'components', 'ui', 'BaseModal.vue')
 const RUNNER = path.join(SRC, 'views', 'session', 'SessionRunnerView.vue')
+const UNSAVED = path.join(SRC, 'composables', 'useUnsaved.js')
+const ROUTER = path.join(SRC, 'router', 'index.js')
 const HELP_MENU = path.join(SRC, 'components', 'tour', 'TourMenu.vue')
 const HELP_DRAWER = path.join(SRC, 'components', 'help', 'HelpDrawer.vue')
 const LAYOUT = path.join(SRC, 'layouts', 'MainLayout.vue')
@@ -12,7 +14,7 @@ describe('unsaved input is protected', () => {
   it('unsavedInput: the dialog notices input in a form and asks before it closes', () => {
     const modal = read(BASE_MODAL)
     const problems = []
-    if (!modal.includes("if (props.confirmDiscard && event.target?.closest?.('form')) dirty.value = true")) {
+    if (!/if \(!props\.confirmDiscard \|\| !event\.target\?\.closest\?\.\('form'\)\) return\s+dirty\.value = true/.test(modal)) {
       problems.push(`${rel(BASE_MODAL)}: Eingaben in einem Formular werden nicht mehr bemerkt (onEdit)`)
     }
     if (!/@input="onEdit"\s+@change="onEdit"/.test(modal)) {
@@ -63,10 +65,14 @@ describe('unsaved input is protected', () => {
     const runner = read(RUNNER)
     const problems = []
     if (!runner.includes('@input="markDirty" @change="markDirty"')) problems.push('die Seite bemerkt Eingaben nicht mehr (markDirty)')
-    if (!runner.includes("window.addEventListener('beforeunload', onBeforeUnload)")) problems.push('beforeunload wird nicht mehr angemeldet')
-    if (!runner.includes("window.removeEventListener('beforeunload', onBeforeUnload)")) problems.push('beforeunload wird nicht mehr abgemeldet')
+    if (!runner.includes('useUnsaved(() => pageDirty.value && !isFinished.value, {')) problems.push('die Seite meldet ungespeicherte Antworten nicht mehr an (useUnsaved)')
+    const guard = read(UNSAVED)
+    for (const call of ['add', 'remove']) {
+      if (!guard.includes(`window.${call}EventListener('beforeunload', warnOnClose)`)) problems.push(`beforeunload: ${call}EventListener fehlt in useUnsaved.js`)
+    }
+    if (!read(ROUTER).includes('hasUnsaved() && !(await askBeforeLeaving())')) problems.push('ein Klick im Menü fragt nicht mehr nach')
     expect(problems.map(problem => `${rel(RUNNER)}: ${problem}`),
       report(problems, 'unsavedInput - der Runner würde Antworten beim Neuladen ohne Rückfrage verlieren:',
-        'Siehe onBeforeUnload in views/session/SessionRunnerView.vue.')).toEqual([])
+        'Siehe useUnsaved in views/session/SessionRunnerView.vue und composables/useUnsaved.js.')).toEqual([])
   })
 })

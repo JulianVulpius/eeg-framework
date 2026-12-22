@@ -45,7 +45,7 @@ GERMAN = {
     "The maximum must not be smaller than the minimum.": "Das Maximum darf nicht kleiner als das Minimum sein.",
     "Expected a list of options.": "Erwartet wird eine Liste von Antwortmöglichkeiten.",
     "Form '{0}' is not allowed for this table (see Metadata -> Registry).":
-        "Das Formular „{0}“ ist hier nicht vorgesehen (siehe Fragen & Formulare → Register).",
+        "Das Formular „{0}“ ist hier nicht vorgesehen (siehe Fragebögen → Zusatzformulare).",
     "Forms can only be registered for: {0}.": "Formulare lassen sich nur hier zuordnen: {0}.",
     "Metadata can only be attached to tables of this app.":
         "Zusatzangaben lassen sich nur an Einträge dieser App hängen.",
@@ -74,6 +74,19 @@ GERMAN = {
     "This invitation has ended. Please ask the study team for a new one.":
         "Diese Einladung ist abgelaufen. Bitte fragen Sie das Studienteam nach einer neuen.",
     "This questionnaire has already been completed. Thank you!": "Dieser Fragebogen ist schon fertig ausgefüllt. Vielen Dank!",
+    "Taking part needs your consent.": "Zur Teilnahme gehört Ihre Einwilligung.",
+    "Please enter a valid date.": "Bitte ein gültiges Datum eingeben.",
+    "Too many people are waiting right now. Please tell the study team.":
+        "Gerade warten zu viele Personen. Bitte sagen Sie dem Studienteam Bescheid.",
+    "This identifier is already taken.": "Diese Kennung ist schon vergeben.",
+    "Someone from the team has already dealt with this registration.":
+        "Jemand aus dem Team hat diese Anmeldung schon bearbeitet.",
+    "Please enter the text people agree to.": "Bitte den Text eingeben, dem die Personen zustimmen.",
+    "This link has already ended.": "Dieser Link ist schon beendet.",
+    "For several people the identifier must end with a number.":
+        "Für mehrere Personen muss die Kennung mit einer Zahl enden.",
+    "Use accept or decline.": "Erlaubt sind accept und decline.",
+    "Missing right for this study.": "Dafür fehlt Ihnen in dieser Studie das Recht.",
     "This appointment has no page for the subject to fill in.":
         "In diesem Termin gibt es keine Seite, die der Proband ausfüllt.",
     "An invitation only opens the questionnaire it belongs to.": "Eine Einladung öffnet nur den zugehörigen Fragebogen.",
@@ -191,6 +204,7 @@ GERMAN = {
     "A document needs a category.": "Ein Dokument braucht eine Kategorie.",
     "Choose a document (e.g. a PDF) from the media library.":
         "Bitte ein Dokument (z. B. ein PDF) aus der Mediathek wählen.",
+    "Choose a playlist.": "Bitte eine Playlist wählen.",
     "Choose an image, audio or video file from the media library.":
         "Bitte ein Bild, eine Audio- oder Videodatei aus der Mediathek wählen.",
     "Only images, audio and video can be shown in the runner.":
@@ -336,6 +350,26 @@ GERMAN = {
     "The analysis is too large.": "Die Analyse ist zu groß.",
     "Building block {0}: unknown type.": "Baustein {0}: unbekannte Art.",
     "The data source comes first, and only once.": "Die Datenquelle kommt zuerst, und nur einmal.",
+    "Your role may not add add-ons with access to recordings.":
+        "Mit Ihrer Rolle dürfen Sie keine Add-ons mit Zugriff auf Aufnahmen hinzufügen.",
+    "This recording does not exist (any more).": "Diese Aufnahme gibt es nicht (mehr).",
+    "This signal is not in the recording (any more).": "Dieses Signal steckt nicht (mehr) in der Aufnahme.",
+    "Unknown recording.": "Diese Aufnahme gibt es nicht.",
+    "numpy is not installed.": "numpy ist nicht installiert.",
+    "{0} is not the expected file.": "{0} ist nicht die erwartete Datei.",
+    "{0} is damaged.": "{0} ist beschädigt.",
+    "The package is being downloaded right now.": "Das Paket wird gerade geladen.",
+    "This file is not a Python package of the EEG Framework.": "Diese Datei ist kein Python-Paket des EEG Frameworks.",
+    "The package belongs to another version of the EEG Framework.":
+        "Das Paket gehört zu einer anderen Fassung des EEG Frameworks.",
+    "The Python package is not installed.": "Das Python-Paket ist nicht installiert.",
+    "The library '{0}' is not part of the Python package.": "Die Bibliothek „{0}“ gehört nicht zum Python-Paket.",
+    "action: download, cancel, remove or a file.": "action: download, cancel, remove oder eine Datei.",
+    "The pictures must be lists per building block.": "Die Bilder müssen je Baustein eine Liste sein.",
+    "Too many or too large pictures.": "Zu viele oder zu große Bilder.",
+    "Every picture must be an object.": "Jedes Bild muss ein Objekt sein.",
+    "Only pictures (PNG, JPEG, WebP, SVG) are allowed.": "Erlaubt sind nur Bilder (PNG, JPEG, WebP, SVG).",
+    "The recording is too long (more than {0} values).": "Die Aufnahme ist zu lang (mehr als {0} Messwerte).",
     "Only the author changes or deletes this - make a copy instead.":
         "Nur wer es angelegt hat, kann es ändern oder löschen – legen Sie stattdessen eine Kopie an.",
     "A title is required.": "Bitte einen Titel eingeben.",

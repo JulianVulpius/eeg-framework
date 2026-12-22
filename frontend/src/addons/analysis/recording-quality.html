@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Signalqualität</title>
+<script type="application/json" id="eeg-analysis">
+{
+  "name": "Signalqualität",
+  "description": "Zeigt pro Kanal Netzbrummen, Schwankung und Lücken – und welche Kanäle auffallen.",
+  "version": "1",
+  "kind": "recording",
+  "signal": "eeg",
+  "settings": [
+    {"key": "netz", "label": "Netzfrequenz (Hz)", "type": "choice", "options": ["50", "60"], "default": "50"},
+    {"key": "brummen", "label": "Auffällig ab Netzbrummen (µV)", "type": "number", "default": 10},
+    {"key": "ruhig", "label": "Auffällig unter Schwankung (µV)", "type": "number", "default": 0.5}
+  ]
+}
+</script>
+</head>
+<body>
+<p>Dieses Add-on rechnet im Hintergrund und zeigt nichts an.</p>
+<script>
+eeg.analysis(function (input) {
+  var r = input.recording
+  var s = input.settings
+  var n = r.times.length
+  if (!r.srate) throw new Error('Diese Aufnahme hat keine feste Abtastrate.')
+  var turn = 2 * Math.PI * Number(s.netz) / r.srate
+  var gap = 0
+  for (var i = 1; i < n; i++) {
+    var step = r.times[i] - r.times[i - 1]
+    if (step > 1.5 / r.srate) gap += step - 1 / r.srate
+  }
+  var block = Math.round(2 * r.srate)
+  var rows = r.channels.map(function (channel, index) {
+    var series = r.data[index]
+    var hums = []
+    var spreads = []
+    for (var from = 0; from + block <= n; from += block) {
+      var mean = 0
+      for (var a = from; a < from + block; a++) mean += series[a] / block
+      var re = 0
+      var im = 0
+      var total = 0
+      for (var b = from; b < from + block; b++) {
+        var value = series[b] - mean
+        re += value * Math.cos(turn * b)
+        im += value * Math.sin(turn * b)
+        total += value * value
+      }
+      hums.push(2 * Math.sqrt(re * re + im * im) / block)
+      spreads.push(Math.sqrt(total / block))
+    }
+    var middle = function (list) { return list.length ? list.sort(function (x, y) { return x - y })[Math.floor(list.length / 2)] : 0 }
+    var hum = middle(hums)
+    var spread = middle(spreads)
+    var rating = hum >= s.brummen ? 'Netzbrummen' : spread < s.ruhig ? 'kein Signal' : 'gut'
+    return { channel: channel, rating: rating, hum_uv: Math.round(hum * 100) / 100, sd_uv: Math.round(spread * 100) / 100, gap_s: Math.round(gap * 100) / 100 }
+  })
+  return {
+    columns: [
+      { key: 'channel', label: 'Kanal', type: 'text' },
+      { key: 'rating', label: 'Bewertung', type: 'text' },
+      { key: 'hum_uv', label: 'Netzbrummen (µV)', type: 'number' },
+      { key: 'sd_uv', label: 'Schwankung (µV)', type: 'number' },
+      { key: 'gap_s', label: 'Lücken (s)', type: 'number' }
+    ],
+    rows: rows
+  }
+})
+</script>
+</body>
+</html>

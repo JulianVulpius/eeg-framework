@@ -113,6 +113,8 @@ TRIGGER_PAIRS = [
     ("Pause (Emotionsstudie)", "pauseStart", "pauseEnd"),
 ]
 HOTKEYS = [("m", "marker")]
+ROLES = {"start": "start", "end": "end", "transition_start": "transitionStart", "transition_end": "transitionEnd",
+         "pause_start": "pauseStart", "pause_end": "pauseEnd"}
 
 SUBJECTS = [
     ("P-001", "Anna", "Becker", "1998-03-14", "F", GROUP_A),
@@ -467,6 +469,8 @@ class Command(BaseCommand):
             definition = TriggerDefinition.objects.create(name=name, trigger_character=char)
             TriggerGroupDefinition.objects.create(group=self.trigger_group, definition=definition)
             self.triggers[key] = definition
+        self.trigger_group.default_roles = {role: self.triggers[key].id for role, key in ROLES.items()}
+        self.trigger_group.save(update_fields=["default_roles"])
         for name, start_key, end_key in TRIGGER_PAIRS:
             TriggerPair.objects.create(name=name, start_trigger=self.triggers[start_key],
                                        end_trigger=self.triggers[end_key])

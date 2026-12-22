@@ -219,7 +219,7 @@ export function useTour () {
   const hideHelpCallout = () => { hintNow.value = false }
   const showHelpHint = computed(() => {
     const tutorial = auth.user.value?.tutorial
-    if (!tutorial || tutorial.help_hint_seen || auth.kioskSession.value || state.tour || welcomeOpen.value) return false
+    if (!tutorial || tutorial.help_hint_seen || auth.isSubjectOnly.value || auth.kioskSession.value || state.tour || welcomeOpen.value) return false
     return Boolean(tutorial.welcome_seen || tutorial.dismissed || (tutorial.done || []).length)
   })
   const helpHintSeen = () => {
@@ -230,7 +230,7 @@ export function useTour () {
 
   const maybeWelcome = () => {
     const tutorial = auth.user.value?.tutorial
-    if (!tutorial || tutorial.welcome_seen || tutorial.dismissed || auth.kioskSession.value || state.tour) return
+    if (!tutorial || tutorial.welcome_seen || tutorial.dismissed || auth.isSubjectOnly.value || auth.kioskSession.value || state.tour) return
     if (!tours.value.length) return
     welcomeOpen.value = true
   }

@@ -10,7 +10,7 @@ export const TOURS = [
       { key: 'welcome' },
       { key: 'signpost', route: '/', target: '[data-testid="roadmap"]', placement: 'bottom', optional: true },
       { key: 'menu', target: 'nav-menu', placement: 'right' },
-      { key: 'quick', target: 'quick-start', placement: 'right', optional: true },
+      { key: 'quick', target: 'menu-run', placement: 'right', optional: true },
       { key: 'search', target: '[data-testid="quick-search-open"]', placement: 'bottom', optional: true },
       { key: 'help', target: 'help-button', placement: 'bottom' },
       { key: 'guides', route: '/guides', target: '[data-testid="guides-list"]', placement: 'top', optional: true },
@@ -21,10 +21,10 @@ export const TOURS = [
     ]
   },
   {
-    id: 'session', staff: true, needs: '/sessions/launcher', practice: true, pages: ['/sessions/launcher', '/sessions/runner'],
+    id: 'session', staff: true, needs: '/sessions/runner', practice: true, pages: ['/sessions/list', '/sessions/runner'],
     steps: [
       { key: 'intro', params: practiceStudy },
-      { key: 'event', route: '/sessions/launcher', target: 'launcher-event', params: practiceStudy,
+      { key: 'event', route: '/sessions/list', target: 'launcher-event', params: practiceStudy,
         waitFor: '[data-tour="launcher-subject"]:not(.disabled-card)' },
       { key: 'subject', target: 'launcher-subject', params: practiceStudy, waitFor: '[data-tour="launcher-group"]' },
       { key: 'group', target: 'launcher-group' },
@@ -38,9 +38,9 @@ export const TOURS = [
     ]
   },
   {
-    id: 'history', staff: true, needs: '/sessions/history', pages: ['/sessions/history', '/sessions/reports'],
+    id: 'history', staff: true, needs: '/sessions/list', pages: ['/sessions/list', '/sessions/reports'],
     steps: [
-      { key: 'list', route: '/sessions/history', target: '.table-container', placement: 'top' },
+      { key: 'list', route: '/sessions/list', target: '.table-container', placement: 'top' },
       { key: 'filters', target: '.history-filters', placement: 'bottom' },
       { key: 'state', target: '.status-line', placement: 'bottom', optional: true },
       { key: 'reports', target: '.page-header', placement: 'bottom' },
@@ -53,20 +53,21 @@ export const TOURS = [
       { key: 'intro' },
       { key: 'list', route: '/events', target: '.table-container', placement: 'top', params: practiceStudy },
       { key: 'add', target: 'crud-add', placement: 'left', optional: true },
-      { key: 'pages', route: '/events/pages', target: '.table-container', placement: 'top' },
-      { key: 'components', route: '/events/components', target: '.table-container', placement: 'top' },
-      { key: 'phases', route: '/events/page-groups', target: '.table-container', placement: 'top' },
-      { key: 'detail', route: (ctx) => (ctx.practice ? `/events/${ctx.practice.event.id}` : '/events'),
-        target: '.tabs', placement: 'bottom' },
+      { key: 'detail', route: (ctx) => (ctx.practice ? `/events/${ctx.practice.event.id}?tab=design` : '/events'),
+        target: '[data-testid="study-design"]', placement: 'top', optional: true },
+      { key: 'tabs', target: '.tabs', placement: 'bottom', optional: true },
+      { key: 'builder', route: (ctx) => (ctx.practice?.page_group ? `/events/page-groups/${ctx.practice.page_group}` : '/events/page-groups'),
+        target: '[data-testid="flow-builder"]', placement: 'top', optional: true },
+      { key: 'shared', route: '/events/pages', target: '[data-testid="section-tabs"]', placement: 'bottom', optional: true },
       { key: 'done' }
     ]
   },
   {
-    id: 'forms', staff: true, needs: '/metadata/definitions', pages: ['/metadata'],
+    id: 'forms', staff: true, needs: '/metadata/groups', pages: ['/metadata'],
     steps: [
-      { key: 'questions', route: '/metadata/definitions', target: '.table-container', placement: 'top' },
-      { key: 'types', target: 'crud-add', placement: 'left', optional: true },
       { key: 'forms', route: '/metadata/groups', target: '.table-container', placement: 'top' },
+      { key: 'types', target: 'crud-add', placement: 'left', optional: true },
+      { key: 'questions', route: '/metadata/definitions', target: '.table-container', placement: 'top' },
       { key: 'registry', route: '/metadata/registry', target: '.table-container', placement: 'top' },
       { key: 'done' }
     ]
@@ -81,6 +82,14 @@ export const TOURS = [
       { key: 'modalities', route: '/masterdata/modalities', target: '.table-container', placement: 'top' },
       { key: 'reference', route: '/masterdata/frequency-bands', target: '.table-container', placement: 'top' },
       { key: 'forms' },
+      { key: 'done' }
+    ]
+  },
+  {
+    id: 'subjects', staff: true, needs: '/masterdata/subjects', pages: ['/masterdata/subjects'],
+    steps: [
+      { key: 'list', route: '/masterdata/subjects', target: '.table-container', placement: 'top' },
+      { key: 'add', target: 'crud-add', placement: 'left', optional: true },
       { key: 'done' }
     ]
   },
@@ -105,10 +114,10 @@ export const TOURS = [
     ]
   },
   {
-    id: 'triggers', staff: true, needs: '/triggers/definitions', pages: ['/triggers'],
+    id: 'triggers', staff: true, needs: '/triggers/groups', pages: ['/triggers'],
     steps: [
-      { key: 'definitions', route: '/triggers/definitions', target: '.table-container', placement: 'top' },
-      { key: 'groups', route: '/triggers/groups', target: '.table-container', placement: 'top' },
+      { key: 'definitions', route: '/triggers/groups' },
+      { key: 'groups', target: '.table-container', placement: 'top' },
       { key: 'pairs', route: '/triggers/pairs', target: '.table-container', placement: 'top' },
       { key: 'done' }
     ]
@@ -124,12 +133,14 @@ export const TOURS = [
     ]
   },
   {
-    id: 'heartrate', staff: true, needs: '/sessions/heartrate', pages: ['/sessions/heartrate'],
+    id: 'devices', staff: true, needs: '/sessions/devices', pages: ['/sessions/devices'],
     steps: [
-      { key: 'intro', route: '/sessions/heartrate', target: '.hr-header', placement: 'bottom' },
-      { key: 'live', target: '.live-card', placement: 'bottom' },
-      { key: 'chart', target: '.chart-card', placement: 'top' },
-      { key: 'record', target: '.record-card', placement: 'bottom' },
+      { key: 'intro', route: '/sessions/devices' },
+      { key: 'connect', target: 'dock-devices', placement: 'left', optional: true },
+      { key: 'live', target: 'devices-stage', placement: 'bottom' },
+      { key: 'record', target: 'dock-record', placement: 'left' },
+      { key: 'start', target: 'devices-bar', placement: 'top' },
+      { key: 'files', target: 'dock-files', placement: 'left' },
       { key: 'done' }
     ]
   },
@@ -148,11 +159,12 @@ export const TOURS = [
     id: 'presentation', staff: true, needs: '/sessions/control', pages: ['/sessions/control'],
     steps: [
       { key: 'intro', route: '/sessions/control' },
-      { key: 'setup', target: 'control-setup', placement: 'right' },
-      { key: 'roles', target: 'control-roles', placement: 'right', optional: true },
-      { key: 'preflight', target: 'control-preflight', placement: 'left', optional: true },
-      { key: 'plan', target: 'control-plan', placement: 'right', optional: true },
-      { key: 'log', target: 'control-log', placement: 'top', optional: true },
+      { key: 'setup', target: 'control-setup', placement: 'bottom' },
+      { key: 'preflight', target: 'control-preflight', placement: 'bottom', optional: true },
+      { key: 'plan', target: 'dock-record', placement: 'left' },
+      { key: 'roles', target: 'dock-markers', placement: 'left' },
+      { key: 'participant', target: '.stage-tools', placement: 'left' },
+      { key: 'log', target: 'dock-log', placement: 'left' },
       { key: 'done' }
     ]
   },
@@ -177,35 +189,17 @@ export const TOURS = [
     ]
   },
   {
-    id: 'lsl', staff: true, needs: '/sessions/lsl', pages: ['/sessions/lsl'],
-    steps: [
-      { key: 'intro', route: '/sessions/lsl' },
-      { key: 'status', target: 'lsl-state', placement: 'bottom', optional: true },
-      { key: 'smartwatch' },
-      { key: 'done' }
-    ]
-  },
-  {
     id: 'admin', staff: true, needs: '/admin/users', pages: ['/admin'],
     steps: [
       { key: 'users', route: '/admin/users', target: '.table-container', placement: 'top' },
       { key: 'roles', route: '/admin/roles', target: '.role-layout', placement: 'top', optional: true },
-      { key: 'settings', route: '/admin/settings', target: 'settings-backup', placement: 'top', optional: true },
+      { key: 'settings', route: '/admin/settings', target: 'settings-security', placement: 'top', optional: true },
+      { key: 'backups', route: '/admin/backups', target: 'settings-backup', placement: 'top', optional: true },
       { key: 'areas', route: '/admin/areas', target: 'areas-card', placement: 'top', optional: true },
       { key: 'audit', route: '/admin/audit-log', target: '.table-container', placement: 'top', optional: true },
       { key: 'mail', route: '/admin/mail', target: '.card.block', placement: 'bottom', optional: true },
       { key: 'tests', route: '/admin/tests', target: '.page-header', placement: 'bottom', optional: true },
-      { key: 'done' }
-    ]
-  },
-  {
-    id: 'build_question', staff: true, edit: 'metadata', needs: '/metadata/definitions',
-    steps: [
-      { key: 'intro' },
-      { key: 'list', route: '/metadata/definitions', target: '.table-container', placement: 'top' },
-      { key: 'add', target: 'crud-add', placement: 'left', waitFor: '.modal-content' },
-      { key: 'fill', target: '.modal-content', placement: 'left', keepFocus: true, waitFor: { gone: '.modal-content' } },
-      { key: 'second', target: 'crud-add', placement: 'left' },
+      { key: 'server', route: '/admin/server', target: '[data-testid="server-state"]', placement: 'bottom', optional: true },
       { key: 'done' }
     ]
   },
@@ -214,8 +208,11 @@ export const TOURS = [
     steps: [
       { key: 'intro', route: '/metadata/groups' },
       { key: 'add', target: 'crud-add', placement: 'left', waitFor: '.modal-content' },
-      { key: 'fill', target: '.modal-content', placement: 'left', keepFocus: true, waitFor: { gone: '.modal-content' } },
-      { key: 'done', target: '.table-container', placement: 'top' }
+      { key: 'name', target: '.modal-content', placement: 'left', keepFocus: true, waitFor: { routeMatch: '^/metadata/groups/\\d+$' } },
+      { key: 'question', target: '[data-testid="question-new"]', placement: 'top', keepFocus: true, waitFor: '[data-testid="question-dialog"]' },
+      { key: 'fill', target: '[data-testid="question-dialog"]', placement: 'left', keepFocus: true, waitFor: '[data-question]' },
+      { key: 'second', target: '[data-testid="question-new"]', placement: 'top', keepFocus: true },
+      { key: 'done', target: '[data-testid="form-preview"]', placement: 'left' }
     ]
   },
   {
@@ -223,13 +220,12 @@ export const TOURS = [
     steps: [
       { key: 'intro', route: '/events/page-groups' },
       { key: 'add', target: 'crud-add', placement: 'left', waitFor: '.modal-content' },
-      { key: 'fill', target: '.modal-content', placement: 'left', keepFocus: true, waitFor: '[data-testid="flow-builder"]' },
+      { key: 'fill', target: '.modal-content', placement: 'left', keepFocus: true, waitFor: { routeMatch: '^/events/page-groups/\\d+$' } },
       { key: 'page', target: '.flow-add-page', placement: 'top', keepFocus: true, waitFor: '.flow-page' },
-      { key: 'component', target: '[data-testid="flow-new-component"]', placement: 'top', keepFocus: true, waitFor: '[data-testid="flow-new-form"]' },
-      { key: 'form', target: '[data-testid="flow-new-form"]', placement: 'left', keepFocus: true, waitFor: '.flow-components [data-component]' },
+      { key: 'component', target: '[data-testid="flow-new-component"]', placement: 'top', keepFocus: true, waitFor: '[data-testid="component-dialog"]' },
+      { key: 'form', target: '[data-testid="component-dialog"]', placement: 'left', keepFocus: true, waitFor: '.flow-components [data-component]' },
       { key: 'preview', target: '[data-testid="flow-preview"]', placement: 'left', keepFocus: true },
-      { key: 'close', target: '[data-testid="flow-done"]', placement: 'top', keepFocus: true, waitFor: { gone: '[data-testid="flow-builder"]' } },
-      { key: 'done', target: '.table-container', placement: 'top' }
+      { key: 'done', target: '[data-testid="builder-state"]', placement: 'bottom' }
     ]
   },
   {
@@ -238,31 +234,26 @@ export const TOURS = [
       { key: 'intro', route: '/events' },
       { key: 'add', target: 'crud-add', placement: 'left', waitFor: '.modal-content' },
       { key: 'fill', target: '.modal-content', placement: 'left', keepFocus: true, waitFor: { routeMatch: '^/events/\\d+$' } },
-      { key: 'appointments', target: '[data-tab="page_groups"]', placement: 'bottom', waitFor: '[data-tab="page_groups"][aria-selected="true"]' },
-      { key: 'assign', target: '.tab-content', placement: 'top', keepFocus: true },
-      { key: 'groups', target: '[data-tab="groups"]', placement: 'bottom', waitFor: '[data-tab="groups"][aria-selected="true"]' },
-      { key: 'group_add', target: '.tab-content', placement: 'top', keepFocus: true },
-      { key: 'phases', target: '[data-tab="phases"]', placement: 'bottom', waitFor: '[data-tab="phases"][aria-selected="true"]' },
-      { key: 'phase_assign', target: '.tab-content', placement: 'top', keepFocus: true },
+      { key: 'design', target: '.group-columns', placement: 'top', keepFocus: true, waitFor: '[data-appointment]' },
+      { key: 'group_add', target: '[data-testid="group-new"]', placement: 'bottom' },
       { key: 'done' }
     ]
   },
   {
-    id: 'build_subjects', staff: true, edit: 'subjects', needs: '/masterdata/subjects',
+    id: 'build_subjects', staff: true, edit: 'subjects', needs: '/events',
     steps: [
-      { key: 'intro', route: '/masterdata/subjects' },
-      { key: 'add', target: 'crud-add', placement: 'left', waitFor: '.modal-content' },
-      { key: 'fill', target: '.modal-content', placement: 'left', keepFocus: true, waitFor: { gone: '.modal-content' } },
+      { key: 'intro' },
       { key: 'to_study', route: '/events', target: '.table-container', placement: 'top', waitFor: { routeMatch: '^/events/\\d+$' } },
       { key: 'subjects_tab', target: '[data-tab="subjects"]', placement: 'bottom', waitFor: '[data-tab="subjects"][aria-selected="true"]' },
-      { key: 'assign', target: '.tab-content', placement: 'top', keepFocus: true },
+      { key: 'add', target: '[data-testid="subjects-add"]', placement: 'bottom', waitFor: '[data-testid="add-subjects"]' },
+      { key: 'fill', target: '.modal-content', placement: 'left', keepFocus: true, waitFor: { gone: '.modal-content' } },
       { key: 'done' }
     ]
   },
   {
-    id: 'build_session', staff: true, edit: 'studies', needs: '/sessions/launcher',
+    id: 'build_session', staff: true, edit: 'studies', needs: '/sessions/runner',
     steps: [
-      { key: 'intro', route: '/sessions/launcher' },
+      { key: 'intro', route: '/sessions/list' },
       { key: 'choose', target: 'launcher-event', placement: 'bottom', waitFor: '[data-tour="launcher-start"]:not([disabled])' },
       { key: 'start', target: 'launcher-start', placement: 'top', waitFor: { route: '/sessions/runner' } },
       { key: 'fill', target: 'runner-page', placement: 'top', keepFocus: true, waitFor: '[data-tour="runner-finished"]' },
@@ -270,9 +261,9 @@ export const TOURS = [
     ]
   },
   {
-    id: 'build_report', staff: true, edit: 'studies', needs: '/sessions/history',
+    id: 'build_report', staff: true, edit: 'studies', needs: '/sessions/reports/single',
     steps: [
-      { key: 'intro', route: '/sessions/history', target: '.table-container', placement: 'top' },
+      { key: 'intro', route: '/sessions/list', target: '.table-container', placement: 'top' },
       { key: 'open', target: 'history-report', placement: 'left', waitFor: { routeMatch: '^/sessions/reports/' } },
       { key: 'report', target: '.session-report', placement: 'top', optional: true },
       { key: 'done' }
@@ -321,11 +312,11 @@ export const TOURS = [
     id: 'build_presentation', staff: true, edit: 'studies', needs: '/sessions/control',
     steps: [
       { key: 'intro', route: '/sessions/control' },
-      { key: 'choose', target: 'control-setup', placement: 'right', keepFocus: true,
+      { key: 'choose', target: 'control-setup', placement: 'bottom', keepFocus: true,
         waitFor: '.control-buttons .btn-primary:not([disabled])' },
-      { key: 'start', target: '.control-buttons', placement: 'top', waitFor: '.presentation-container' },
+      { key: 'start', target: '.control-buttons', placement: 'top', waitFor: '.presentation-container.is-run' },
       { key: 'watch', target: '.presentation-container', placement: 'top', waitFor: '.complete-message', optional: true },
-      { key: 'log', target: 'control-log', placement: 'top' },
+      { key: 'log', target: 'dock-log', placement: 'left' },
       { key: 'done' }
     ]
   },
@@ -391,7 +382,6 @@ export const TOURS = [
       { key: 'intro', route: '/admin/settings' },
       { key: 'rules', target: 'settings-security', placement: 'right' },
       { key: 'login', target: '[aria-labelledby="settings-login"]', placement: 'right', optional: true },
-      { key: 'backup', target: 'settings-backup', placement: 'top', optional: true },
       { key: 'done' }
     ]
   },
@@ -416,7 +406,7 @@ export const TOURS = [
 ]
 
 
-export const LEARNING_PATH = Object.freeze(['basics', 'build_question', 'build_form', 'build_appointment', 'build_study', 'build_subjects',
+export const LEARNING_PATH = Object.freeze(['basics', 'build_form', 'build_appointment', 'build_study', 'build_subjects',
   'build_session', 'build_report', 'analysis', 'build_export', 'build_stimulus', 'build_playlist', 'build_markers', 'build_presentation',
   'build_take_home', 'build_analysis'])
 export const ADMIN_PATH = Object.freeze(['admin_role', 'admin_user', 'admin_security', 'admin_backup', 'admin'])
@@ -444,6 +434,15 @@ export function pathProgress (tours, done = [], way = LEARNING_PATH) {
   const ids = new Set(tours.map(tour => tour.id))
   const steps = way.filter(id => ids.has(id))
   return { done: steps.filter(id => done.includes(id)).length, total: steps.length }
+}
+
+export const WAY_MINUTES = Object.freeze({ path: 40, admin: 10 })
+export function wayWords (id, total) {
+  const all = (id === 'admin' ? ADMIN_PATH : LEARNING_PATH).length
+  return {
+    text: total < all ? `tour.ways.${id}.text_part` : `tour.ways.${id}.text`,
+    n: Math.max(5, Math.round(WAY_MINUTES[id] * total / all / 5) * 5)
+  }
 }
 
 export function pageTour (tours, path) {

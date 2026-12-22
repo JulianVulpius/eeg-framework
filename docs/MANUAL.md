@@ -31,28 +31,28 @@ For everybody who works with the app for the first time. Unknown words are expla
 1. **Start the app.** Choose **EEG Framework** in the Start menu (or the symbol on the desktop). A window of its
    own opens: first the start page, then the app. Log in there. Closing the window ends the program. If the entry
    is missing, the program is not installed yet: [`INSTALLATION.en.md`](INSTALLATION.en.md).
-2. **Practise first.** At the first login the app offers the **learning path**: about 45 minutes, in stages. What
+2. **Practise first.** At the first login the app offers the **learning path**: about 40 minutes, in stages. What
    a single page can do is shown by **?** → *Explain this page*. Ready questionnaires, texts and markers come
    with **From a template …** at the top of the pages *Forms*, *Components* and *Marker groups*
    ([chapter 3b](#3b-fertige-inhalte-fragebogen-texte-marker-aufgaben-und-experimente)).
 3. **Define the procedure.** Think on paper first what happens at one appointment, one thing after the other
-   (welcome, consent, questionnaire, measurement, closing). In the app this becomes: **components** (a text, a
-   questionnaire …) → **pages** → an **appointment**. Then create the **study**, form **groups** (tab *Groups*)
-   and give every group its appointments (tab *Schedule per group*). Details:
-   [chapter 3](#3-eine-studie-aufbauen-studienleitung), questionnaires:
-   [chapter 4](#4-formulare-und-zusatzangaben). Faster: under *Study setup → Appointments* **From a template …**
-   creates a whole ready appointment
+   (welcome, consent, questionnaire, measurement, closing). In the app this becomes an **appointment** with **pages**,
+   and on them **components** (a text, a questionnaire …). Then create the **study**. In the tab *Design* every
+   column is a **group** with its appointments. Just type in a new appointment there; a click on its name opens
+   it. Details:
+   [chapter 3](#3-eine-studie-aufbauen-studienleitung), questionnaires: [chapter 4](#4-formulare-und-zusatzangaben).
+   Faster: **From a template …** in the design creates a whole ready appointment
    ([chapter 3b](#3b-fertige-inhalte-fragebogen-texte-marker-aufgaben-und-experimente)).
-4. **Assign subjects.** Create them under *Master data → Subjects*, with an identifier such as `P-001` instead
-   of the name, and assign them to a group in the study (tab *Subjects*). Without a group no session can be
-   started.
-5. **Choose devices** (only when something is measured). Add the Unicorn EEG or the smartwatch to the tab
-   *Device pool* of the study. A new installation already has both, the *Unicorn Hybrid Black* with its eight
-   channels in the right order. Change or delete them: *Master data → Device models*. Whether a device is
-   connected and delivers data is shown by *Biosignals & LSL*.
+4. **Add subjects.** In the study, tab *Subjects*: **Add subjects** creates as many at once as you need, with
+   identifiers such as `P-001` instead of names, and distributes them over the groups. Without a group no session can
+   be started.
+5. **Choose devices** (only when something is measured). In the design of the study click *Device* at the appointment
+   and choose the Unicorn EEG or the smartwatch. A new installation already has both, the *Unicorn Hybrid Black* with
+   its eight channels in the right order. Change or delete them: *Administration → Lab lists → Device models*. Whether
+   a device is connected and delivers data is shown by *Devices & recording*.
 6. **Rehearse.** Play everything through once with yourself or a colleague, at the measuring station and with the
    real devices. Only then invite the first subjects.
-7. **Run the sessions.** *Run → Start a session*: choose study, subject and appointment, start, and go
+7. **Run the sessions.** *Run → Sessions*: choose study and subject, start, and go
    through page by page. The app saves at every change of page. Details:
    [chapter 5](#5-eine-sitzung-durchfuhren-versuchsleitung).
 8. **Evaluate, export, back up.** *Evaluate → Study evaluation* shows progress and answers,
@@ -86,35 +86,36 @@ The most frequent tasks and where they are in the app. Even faster: **Ctrl+K** a
 | use the app in full screen | button with the four corners at the top right or **F11** | [Chapter 1](#1-erste-schritte) |
 | see all keyboard shortcuts | key **?** (not while typing) or **?** → *Keyboard shortcuts* | [Chapter 1](#1-erste-schritte) |
 | see what to do next | Start page → **Signpost** | [Getting started](#einstieg-der-weg-zur-ersten-studie) |
-| create a new study | *Study setup → Studies* → **New study** | [Chapter 3](#3-eine-studie-aufbauen-studienleitung) |
-| take over a ready appointment (whole experiment) | *Study setup → Appointments* → **From a template …** | [Chapter 3b](#3b-fertige-inhalte-fragebogen-texte-marker-aufgaben-und-experimente) |
-| use an existing study as a template | *Study setup → Studies* → **Create a copy** | [Chapter 3](#3-eine-studie-aufbauen-studienleitung) |
-| show a text or a consent form | *Study setup → Components* (text, or document with reading confirmation) → add it to a page | [Chapter 3](#3-eine-studie-aufbauen-studienleitung) |
-| build a questionnaire | *Questions & forms → Questions* → *Questions & forms → Forms* → component “questionnaire” | [Chapter 4](#4-formulare-und-zusatzangaben) |
-| pass a questionnaire to another lab or take one over | *Questions & forms → Forms* → *Save as file* (arrow down); there *Form from file …* | [Chapter 4](#4-formulare-und-zusatzangaben) |
+| create a new study | *Prepare → Studies* → **New study** | [Chapter 3](#3-eine-studie-aufbauen-studienleitung) |
+| take over a ready appointment (whole experiment) | *Prepare → Appointments* → **From a template …** | [Chapter 3b](#3b-fertige-inhalte-fragebogen-texte-marker-aufgaben-und-experimente) |
+| use an existing study as a template | *Prepare → Studies* → menu **⋯** → *Create a copy* | [Chapter 3](#3-eine-studie-aufbauen-studienleitung) |
+| show a text or a consent form | *Prepare → Appointments* → open the appointment → **New component** (text, or document with reading confirmation) | [Chapter 3](#3-eine-studie-aufbauen-studienleitung) |
+| build a questionnaire | *Prepare → Questionnaires* → **New form**; then in the appointment as the component “questionnaire” | [Chapter 4](#4-formulare-und-zusatzangaben) |
+| pass a questionnaire to another lab or take one over | *Prepare → Questionnaires* → menu **⋯** → *Save as file*; there *Form from file …* | [Chapter 4](#4-formulare-und-zusatzangaben) |
 | let “None of these” or “Prefer not to say” stand alone | question of the type multiple choice → *Options that stand alone* | [Chapter 4](#4-formulare-und-zusatzangaben) |
-| define the procedure of an appointment | *Study setup → Pages* → *Study setup → Appointments* | [Chapter 3](#3-eine-studie-aufbauen-studienleitung) |
-| form groups (e.g. control and intervention) | Open the study → tab *Groups*; the appointments of each group in the tab *Schedule per group* | [Chapter 3](#3-eine-studie-aufbauen-studienleitung) |
-| create and assign subjects | *Master data → Subjects*; assign: open the study → tab *Subjects* | [Chapter 3](#3-eine-studie-aufbauen-studienleitung) |
-| understand what master data and categories are for | help menu (**?**) → tours *Master data* and *Categories*; above every list a sentence explains it | [Chapter 3c](#3c-stammdaten-und-kategorien) |
-| show pictures, sounds or videos | *Stimuli & playlists → Stimuli* → *Stimuli & playlists → Playlists* | [Chapter 3](#3-eine-studie-aufbauen-studienleitung) |
-| write markers (markers) into the EEG | *Marker management*; they are sent in the *Presentation* | [Chapter 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
-| check whether EEG or smartwatch deliver data | *Run → Biosignals & LSL* | [Chapter 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
-| start LabRecorder | button *Start LabRecorder* in the presentation or under *Biosignals & LSL* | [Chapter 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
-| start or continue a session | *Run → Start a session* | [Chapter 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
+| define the procedure of an appointment | *Prepare → Appointments* → click its name | [Chapter 3](#3-eine-studie-aufbauen-studienleitung) |
+| form groups (e.g. control and intervention) | Open the study → tab *Design* → **New group** | [Chapter 3](#3-eine-studie-aufbauen-studienleitung) |
+| create subjects and add them to the study (many at once too) | Open the study → tab *Subjects* → **Add subjects** | [Chapter 3](#3-eine-studie-aufbauen-studienleitung) |
+| let subjects register themselves (QR code) | Open the study → tab *Subjects* → **Self-registration** | [Chapter 10](#10-laborbetrieb-im-netzwerk) |
+| understand what the lab lists and categories are for | help menu (**?**) → tours *Lab lists* and *Categories*; above every list a sentence explains it | [Chapter 3c](#3c-labor-listen-und-kategorien) |
+| show pictures, sounds or videos | *Prepare → Stimuli* → **Add several**, putting them into a playlist right away | [Chapter 3](#3-eine-studie-aufbauen-studienleitung) |
+| write markers into the EEG | *Prepare → Markers*; they are sent in the *Presentation* | [Chapter 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
+| check whether EEG or smartwatch deliver data | *Run → Devices & recording* | [Chapter 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
+| start LabRecorder | button *Start LabRecorder* in the presentation or under *Devices & recording* | [Chapter 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
+| start or continue a session | *Run → Sessions* | [Chapter 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
 | let the subject fill in alone | when starting the session: *Start in subject mode* | [Chapter 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
 | have a questionnaire filled in at home | *Run → Questionnaire for at home*: make the file, send it by e-mail, read the answer | [Chapter 5a](#5a-fragebogen-fur-zu-hause) |
 | see which sessions are still missing | Start page → signpost, or *Study evaluation → Progress* | [Chapter 7](#7-auswertung) |
-| read or print a session | *Evaluate → Session history* → report | [Chapter 6](#6-nach-der-sitzung-verlauf-berichte-export-import) |
-| correct a wrong answer | Open the session in the launcher again (*Resume session*) | [Chapter 12](#12-haufige-fragen) |
+| read or print a session | *Run → Sessions* → report | [Chapter 6](#6-nach-der-sitzung-verlauf-berichte-export-import) |
+| correct a wrong answer | *Run → Sessions* → *View and change answers* | [Chapter 12](#12-haufige-fragen) |
 | enter paper questionnaires afterwards | *Evaluate → Import data* | [Chapter 6](#6-nach-der-sitzung-verlauf-berichte-export-import) |
 | get data for Excel, SPSS, JASP or R | *Evaluate → Export* or the CSV buttons of the study evaluation | [Chapter 6](#6-nach-der-sitzung-verlauf-berichte-export-import) |
 | compare groups or appointments | *Evaluate → Study evaluation* | [Chapter 7](#7-auswertung) |
 | back up or restore the data | *Administration → Backups* | [Chapter 9](#9-sicherung-und-wiederherstellung) |
-| create an account for a colleague | *Administration → Users* (administration only) | [Chapter 8](#8-administration) |
+| create an account for a colleague | *Administration → Accounts & roles* → **New account** (administration only) | [Chapter 8](#8-administration) |
 | set rules for passwords and user names | *Administration → Settings → Security* | [Chapter 8](#8-administration) |
 | set the look for the whole lab | *Administration → Settings → Look for everybody* | [Chapter 8](#8-administration) |
-| hide unused parts (e.g. pulse & signals live, take-home questionnaire, EEG) | *Administration → Show and hide areas* | [Chapter 8](#8-administration) |
+| hide unused parts (e.g. pulse of the watch, take-home questionnaire, EEG) | *Administration → Settings → Show and hide areas* | [Chapter 8](#8-administration) |
 | check whether the installation is in order | *Administration → Test centre → System check* | [Chapter 8a](#8a-testzentrum) |
 | work with a tablet in the lab | Start menu → *EEG Framework in the lab network (for tablets)* | [Chapter 10](#10-laborbetrieb-im-netzwerk) |
 
@@ -132,7 +133,7 @@ new version is installed over the old one and leaves the data as it is. Who work
 project folder with `setup.bat` and `start.bat` instead of the installation: [`DEVELOPER.md`](DEVELOPER.md).
 
 * **Which version is running?** At the bottom of the help menu (**?** at the top right) and under
-  *Administration → Settings → This installation*. That place also says where program and data lie.
+  *Administration → Test centre → This installation*. That place also says where program and data lie.
 * **Update:** when a newer version starts for the first time, it makes a backup **before** any change to the
   database (`eeg_backup_vor_update_…zip` in the folder `backups`; it is never deleted automatically). An
   **older** program does not start on the data of a newer version: it names the version that is needed and
@@ -143,9 +144,9 @@ project folder with `setup.bat` and `start.bat` instead of the installation: [`D
   in **one** file on the desktop, to be sent to your support. Not included are the database, answers, media,
   recordings, passwords and settings; e-mail addresses are removed from the logs. Logs can, however, name accounts
   and identifiers of subjects. The file `README.txt` in the package says what is inside (in an installation in
-  German: `LIESMICH.txt`). In the running app: *Administration → Settings → Help and practice* → **Download the
+  German: `LIESMICH.txt`). In the running app: *Administration → Test centre → Help and practice* → **Download the
   help package** (right *Settings: View*).
-* **Demo study:** *Administration → Settings → Help and practice* creates the demo study “Emotionsstudie 2026”,
+* **Demo study:** *Administration → Test centre → Help and practice* creates the demo study “Emotionsstudie 2026”,
   creates it again or removes it (right *Settings: Edit*). Best on a practice computer only: the subjects are
   invented, but they stand among your own data.
 
@@ -154,19 +155,25 @@ or Google Chrome. If both are missing, a black window opens and the app appears 
 black window open: closing it ends the program. Tablets in the lab network use their browser (chapter 10).
 
 **Logging in.** At the very first start you create the first administration account. Further accounts are given
-out by the administration (*Administration → Users*) with a start password that has to be changed at the first
+out by the administration (*Administration → Accounts & roles*) with a start password that has to be changed at the first
 login. After several wrong passwords the account is locked for a short time; after a longer time without activity
 the app logs out (both under *Administration → Settings*). How long a password has to be and whether it needs
 digits, upper and lower case letters or special characters is set by the administration (*Administration →
 Settings → Security*). While a new password is typed, a list below the field ticks off the rules that are met. The
 **eye** at the right of a password field shows what you typed; a second click hides it again.
 
-**Interface.** On the left is the menu with the areas your role may use. At the top right: the **magnifying
+**Interface.** On the left is the menu in the order of the work; it only shows what your role may use:
+
+* **Run:** *Sessions*, *Subjects*, *Presentation*, *Devices & recording* and *Questionnaire for at home*.
+* **Prepare:** *Studies*, *Appointments* (with pages and components), *Questionnaires* (with questions and additional
+  forms), *Stimuli* (with playlists) and *Markers*.
+* **Evaluate:** *Study evaluation*, *Analysis builder*, *Import data* and *Export*.
+* **Administration** opens with a click: *Lab lists* (locations, devices, categories …), *Accounts & roles*,
+  *Settings*, *Backups*, *Log & e-mails*, *Server & computers* and *Test centre*.
+
+If several pages belong to one menu entry, they are tabs at the top of the page. At the top right: the **magnifying
 glass** (quick search), **?** (help), **four corners** (full screen; a second click, **F11** or Esc ends it),
-language and your account (password, PIN for the subject mode, *Appearance & handling*, light/dark, log out). At
-the top of the menu the most frequent pages stand in the order of the work: under **Run** *Start a session*,
-*Presentation*, *Pulse & signals live*, *Biosignals & LSL* and *Questionnaire for at home*; under **Evaluate**
-*Session history*, *Study evaluation*, *Analysis builder*, *Import data* and *Export*.
+language and your account (password, PIN for the subject mode, *Appearance & handling*, light/dark, log out).
 
 **Appearance & handling.** With your account at the top right → *Appearance & handling* (or at the very top of
 *My account*) you set:
@@ -184,21 +191,36 @@ in on. Messages have a **cross** at the right; with the mouse on them they stay.
 **lab standard** (*Administration → Settings → Look for everybody*), everything you do not choose yourself follows
 it, the login page as well. *Reset* then goes back to the lab standard.
 
-**Lists.** The button at the top right names what it creates (**New study**, **New subject** …); the dialog carries
-the same name. The column **Creator** only appears when entries come from more than one account. The descriptions
-of the shipped component types, biosignal types and roles are shown in the language of the app as long as nobody
-changed them. In a window narrower than 900 pixels the menu starts closed; the button with the three lines at the
-top left opens it.
+**Lists.** All lists work the same way:
+
+* A click on the **name** opens the entry.
+* **One search field** searches all columns. Next to it are choices, e.g. for the category, and the number of entries.
+* A click on a **column** sorts, a second one turns the order around. Columns in which no entry has a value are left
+  out.
+* On the right of a row are the most frequent buttons, everything else is in the menu **⋯**.
+* The button at the top right names what it creates (**New study**, **New subject** …).
+* The app remembers search and sorting until you close it.
+
+Long lists first show 50 entries and a button for more at the bottom. The column **Creator** only appears when entries
+come from more than one account. In a window narrower than 900 pixels the menu is closed; the button with the three
+lines at the top left opens it over the page.
+
+**Deleting.** Before deleting, the app says what is deleted along with it. If an entry is still needed, it names the
+places with links to them.
 
 **Keyboard shortcuts.** The key **?** (not while typing into a field) or **?** → *Short guides* → tab *Keyboard
 shortcuts* shows all keyboard shortcuts: Ctrl+K quick search, F1 help for this page, F11 full screen, Esc closes
 dialogs and tours, arrow keys in tabs and lists. Below them *Terms explained* opens the glossary beside the page.
 
-**Signpost.** The start page (click *EEG Framework* at the top left) shows the way for one study in five steps:
-*Define the procedure*, *Assign subjects*, *Choose devices*, *Run the sessions*, *Evaluate and export*. Every
-step carries its state (*Done*, *Next*, *Open*, *Optional*) with the numbers that go with it (e.g. “Completed: 9
-of 12”), buttons to the matching pages and *Read in the manual*. With several studies you choose the study at the
-top of the signpost. *Fold signpost* makes it small, *Unfold signpost* brings it back. The app remembers choice
+**My studies.** If you work on several studies, the start page (click *EEG Framework* at the top left) lists them: how many
+sessions are completed, what comes next, and whether someone is waiting to be accepted. At the top is the study in which
+something happened last. Listed are studies that you created or in which you have a study role; if you have none of your
+own, all that you may see. One click shows the signpost of the study below.
+
+**Signpost.** The start page shows the way for one study in five steps:
+*Define the procedure*, *Assign subjects*, *Choose devices*, *Run the sessions*, *Evaluate and export*. The next
+step is large at the top, the others are one line each and open with a click. Every step carries its state (*Done*, *Next*, *Open*, *Optional*) with the numbers that go with it (e.g. “Completed: 9
+of 12”), buttons to the matching pages and *Read in the manual*. *Fold signpost* makes it small, *Unfold signpost* brings it back. The app remembers choice
 and state. It is visible to everybody who may open studies. It only counts what is in the app: whether your
 procedure is right in content you check when rehearsing.
 
@@ -217,9 +239,16 @@ letters, choose with ↑ ↓, Enter opens. It finds all pages your role may open
 subjects by their **identifier** (opens the list of subjects, filtered to this identifier). The quick search
 deliberately does not search for names of subjects.
 
-**Dialogs and unsaved input.** If you have already entered something in a dialog and press Esc, click the
-**cross** or next to the dialog, the app asks: *There is unsaved input. Discard it?* *Keep editing* leaves
-everything as it is. Without input the dialog closes at once.
+**Saving.** There are three cases, and each can be recognised:
+
+* **Saved at once** is everything you build step by step: appointments, pages, forms and the design of a study. At the
+  top it says *Everything saved*.
+* **Settings, roles and your account:** after the first change a bar *Not saved* appears at the bottom with **Save**
+  and **Discard**.
+* **Dialogs** save with their button. If you have already entered something and press Esc, click the **cross** or next
+  to the dialog, the app asks first.
+
+If you leave a page with unsaved changes or answers, the app asks as well.
 
 **Error messages.** When something fails, the message names the reason: *The server cannot be reached* (close
 the window and start again; on a tablet: is the device in the same network?), *did not answer in time*, *not
@@ -234,7 +263,7 @@ you have opened the help menu once. The help menu shows three things:
 
 * *Help for this page*: the chapter of the manual,
 * *Explain this page*: a short tour of the current page,
-* *Next up*: the next tour of the learning path with its progress (“3 of 16 done”).
+* *Next up*: the next tour of the learning path with its progress (“3 of 15 done”).
 
 Below them are the ways to the *Tours*, the *Short guides* and the manual.
 
@@ -246,16 +275,16 @@ the next tour with *Go on with …*.
 
 The whole learning path is shown by **?** → *Tours* (the page *Guides*, tab *Tours*): finished tours carry a
 check, the next one is marked; *Reset progress* removes the checks. There is a short explaining tour for every
-area: start page, start a session, session history & reports, evaluation, analysis builder, import & export,
-questionnaire for at home, build a study, master data, forms & additional data, categories, stimuli & playlists,
-markers, presentation & markers, LSL & smartwatch, pulse & signals live, my account & display and administration.
+area: start page, run a session, find sessions & reports, subjects, evaluation, analysis builder, import & export,
+questionnaire for at home, build a study, lab lists, forms & additional data, categories, stimuli & playlists,
+markers, presentation & markers, devices & recording, my account & display and administration.
 
-**The learning path.** These 16 hands-on tours lead through everything you have to do in the lab yourself:
-*Basics*, *Create the first question*, *Build a form*, *Build an appointment* (an appointment with a page and a
-questionnaire, from the top down), *Create the study* (with group and schedule), *Create a subject*, *Your first
+**The learning path.** These 15 hands-on tours lead through everything you have to do in the lab yourself:
+*Basics*, *Create a questionnaire*, *Build an appointment* (an appointment with a page and a
+questionnaire, from the top down), *Create the study* (with group and schedule), *Add subjects*, *Your first
 own session*, *Open a report*, *Evaluation*, *Export data*, *Create a stimulus*, *Create a playlist*, *Take over
 markers*, *Play the presentation* (without an EEG device), *Make a questionnaire for at home* and *Build your own
-analysis*. About 45 minutes altogether, in stages. Every step waits until you have opened or saved the dialog.
+analysis*. About 40 minutes altogether, in stages. Every step waits until you have opened or saved the dialog.
 
 You create **real entries**. The tours suggest names that start with “Learning path” (subjects: “LP-001”). **?** →
 *Tours* → *Clean up the learning path* removes exactly these entries of your account again (the app first says
@@ -274,8 +303,8 @@ it with everything you did in it.
 **?** → *Short guides* opens the page *Guides* with three tabs: *Short guides*, *Tours* (the learning path with
 the practice study) and *Keyboard shortcuts*. The short guides are one or two pages long each: **First
 installation**, **The first study**, **Measuring with Unicorn and a watch** (EEG with the Unicorn Recorder, pulse
-from the watch, without LSL), **Building your own analysis**, **Creating add-ons with AI** and **Two ready
-experiments**.
+from the watch, without LSL), **Building your own analysis**, **Creating add-ons with AI**, **Add-ons for
+recordings** and **Two ready experiments**.
 
 * **Read** shows the guide in the app; *To the page in the app* leads to where it is needed.
 * **Download** saves it as one file that opens with a double click in every browser, to pass on by e-mail or on a
@@ -290,7 +319,7 @@ The guide **First installation** also lies as a file next to the setup file:
 are kept, whom to ask, what applies in the measuring room. Everybody who works with the app can read and download
 them.
 
-* **Who may write:** under *Administration → Roles* there is the area **Guides of the lab**. *Edit* writes and
+* **Who may write:** under *Administration → Accounts & roles → Roles* there is the area **Guides of the lab**. *Edit* writes and
   sees drafts, *Delete* deletes. The template *Studienleitung* brings *Edit* along, administrators may do
   everything.
 * **Writing:** **Write an own guide** shows the text on the left and the view on the right at once. The text is
@@ -305,28 +334,31 @@ them.
 |---|---|---|
 | **Administration** | accounts, roles, settings, backup, audit log | everything |
 | **Study lead** | build studies, forms, stimuli, subjects | studies, forms, stimuli, subjects, evaluation |
-| **Experimenter** | run sessions, create subjects, presentation, recordings | start a session, presentation, history |
-| **Evaluation only** | read reports, export, evaluate | history, reports, export, evaluation |
+| **Experimenter** | run sessions, create subjects, presentation, recordings | sessions, presentation |
+| **Evaluation only** | read reports, export, evaluate | sessions (view only), reports, export, evaluation |
 | **Subject account** | fill in own questionnaires, look at own data | *My data* |
 
 Rights exist per area in four levels (none, view, edit, delete). In addition a **study role** can give rights
 for one study only (or one group) – e.g. “experimenter only in study A”.
 
-**Finer settings.** The role editor shows the areas in two tables: *Work in the lab* and *Administration*.
+**Finer settings.** The role editor shows the areas in two tables: *Work in the lab* and *Administration*, one row per
+area. *Show explanations* says what belongs to each area.
 
 * The administration is split into areas of their own: *Accounts*, *Roles*, *Settings*, *Show and hide areas*,
   *Backups*, *Audit log and outbox*, *Test centre*. So a person can, for example, make backups without managing
   accounts.
-* *Analysis builder*, *Add-ons*, *Biosignals & LSL* and *Import data* are areas of their own as well.
-* Under *Studies*, **Set tabs one by one** opens one row per tab of a study: General, Appointments, Groups,
-  Schedule per group, Subjects, Device pool and, behind *More*, Logo & poster, Media gallery, Staff, Study roles.
-  Without a level of its own a tab follows the area *Studies*. *View* shows the tab, *Edit* changes it, *Delete*
-  removes entries in it. The same holds for study roles in the tab *Study roles* of a study.
+* *Analysis builder*, *Add-ons*, *Devices & recording* and *Import data* are areas of their own as well.
+* *Add-ons with access to recordings* follows the *Analysis builder* until you give it a level of its own. *View*
+  evaluates recordings with an add-on, *Edit* adds such add-ons.
+* Under *Studies*, **Set the parts of a study one by one** opens one row per part of a study: Details, Appointments of
+  the study, Groups, Schedule per group, Subjects of the study, Devices of the study and, behind *More*, Logo &
+  poster, Media gallery, Staff, Study roles. Without a level of its own a part follows the area *Studies*. *View*
+  shows it, *Edit* changes it, *Delete* removes entries in it. The same holds for the study roles of a study.
 * For *Sessions* and *Subjects*, **own only** limits the level to entries the person created.
 
 Nobody hands out more than they have: levels above one's own rights are locked in the editor, and the server refuses
 them. Whoever has Edit in the area *Roles* may create, change and **copy** roles – without being an administrator.
-Under *Administration → Users* every role of an account gets a date **Valid until** (empty = no end); after it the
+Under *Administration → Accounts & roles* every role of an account gets a date **Valid until** (empty = no end); after it the
 role gives no rights any more. The same exists for the staff of a study. The eye in the row of an account shows all
 rights of that person together: roles with their end, the level per area and the study roles.
 
@@ -342,53 +374,74 @@ rights of that person together: roles with their end, the level per area and the
 
 **Terms.**
 
-![A study, tab for the procedure per group: every group goes through its appointments in a fixed order](bilder/en/studie.png)
+![A study, tab “Design”: every column is a group with its appointments from top to bottom](bilder/en/studie.png)
 
-* **Component** (*Study setup → Components*): one element of a page – text, questionnaire, document with reading
-  confirmation, device setup, upload of a recording, gallery, add-on of your own.
-* **Page** (*Study setup → Pages*): groups components and defines who sees it: everybody, only the subject or only
-  the study team.
-* **Appointment** (*Study setup → Appointments*): the sequence of pages a subject goes through in one sitting,
-  e.g. “preliminary talk”, “measurement A”.
-* **Study** (*Study setup → Studies*): name, period, place, logo/poster; in it **groups** (study arms) with their
-  appointments in an order (crossover is possible), the **subjects** of the groups, the **device pool** and the
-  **study roles**.
+* **Study**: your project with period, place, groups, appointments, subjects and team.
+* **Group**: a study arm, e.g. “control” and “intervention”. Every group goes through its appointments in an order of
+  its own (crossover is possible).
+* **Appointment**: the sequence of pages a subject goes through in one sitting, e.g. “preliminary talk”, “measurement A”.
+* **Page**: groups components and defines who sees it: everybody, only the subject or only the study team.
+* **Component**: one element of a page – text, questionnaire, presentation, picture, sound or video, gallery, document
+  with reading confirmation, device setup, upload of a recording, add-on of your own.
 
-**Building an appointment.** Under *Study setup → Appointments* a click on the name (or the symbol with the
-blocks) opens the builder of the appointment. On the left are the pages in their order with their components, on
-the right the chosen page as it appears in the session. A new appointment opens the builder right after it was
-created.
+**A study in five tabs.** *Prepare → Studies* → **New study** asks for name and period and then opens the design. An
+existing study opens with a click on its name.
 
-* Create a **new page** or insert an existing one.
-* Create a **new component** on a page (text or questionnaire from a form) or insert an existing one.
-* Change the order with the arrows.
-* Take pages or components out again. They stay in the lists *Pages* and *Components*.
-* The pencil opens the component for editing and leads back afterwards.
+* **Overview** shows the signpost of this study: what is done and what comes next.
+* **Design**: every column is a group, with its appointments from top to bottom.
+    * The search field at the bottom of the column adds an appointment. If it does not exist yet, a new name creates it.
+    * A click on the appointment opens its builder, the arrows change the order.
+    * *Device* chooses what is measured with at this appointment. A click on the device shows channels and settings.
+    * **New group** adds another column. Without a group of your own all subjects belong to one.
+* **Subjects**: who takes part, in which group and how far they are.
+    * **Add subjects** picks existing ones or creates new ones, many at once too: the first identifier (`S-041`) and the
+      number (200 at most) become `S-041`, `S-042` and so on.
+    * You choose the group, or the app distributes all of them randomly and evenly. **Randomize** distributes subjects who
+      are in the study already; all without a group are proposed.
+    * In the list the field *Group* changes the assignment at once. For several subjects at a time tick the boxes.
+* **Team**: staff with study roles that only apply in this study.
+* **Details & media**: name, period, place, description, logo, poster and media gallery.
+
+![Add subjects: twenty new ones at once, distributed randomly across two groups](bilder/en/probanden-hinzufuegen.png)
+
+**Building an appointment.** A click on an appointment – in the design of the study or under *Prepare → Appointments* –
+opens it on a page of its own. On the left are the pages in their order with their components, on the right the chosen
+page as it appears in the session.
+
+![An appointment with its pages and the view of the subjects](bilder/en/termin-aufbauen.png)
+
+* **New page** at the bottom creates a page, the search field next to it inserts an existing one.
+* **New component** asks what is to be shown: text, questionnaire, presentation, picture, document … Pictures and
+  documents are uploaded in the same dialog. The app suggests the name.
+* A click on a component changes it. A new questionnaire is empty at first: **Add questions** beside it opens it, *Back*
+  returns to the appointment. Later the menu **⋯** leads to its questions.
+* The arrows change the order. The menu **⋯** takes pages or components out; they stay in the lists *Pages* and
+  *Components*.
 
 Every change is saved at once. If a page also belongs to other appointments, the page says so: changes to its
 components then apply there as well.
 
-**Preview.** The eye in the lists *Components*, *Pages* and *Appointments* (and in the tab *Schedule
-per group*) shows the content as the subject sees it in the session, for appointments page by page. You may try
+**Preview.** The menu **⋯** in the lists *Appointments*, *Pages* and *Components* (and at every appointment in the
+design) shows the content as the subject sees it in the session, for appointments page by page. You may try
 everything; nothing is saved. Device setup and upload appear as placeholders, an add-on can be started with **Try
 it**.
 
 **Recommended order.**
 
-1. Master data: locations, device models (e.g. Unicorn with channels and default settings), subjects.
-2. Forms (chapter 4): questions → forms.
-3. Create an appointment and build it (see above). The way through the lists works too: components → pages → appointments.
-4. Create the study, assign appointments, form groups, assign subjects, define the devices per appointment.
+1. Create the study. Type the appointments into the design, add groups if needed.
+2. Open every appointment and create pages and components. Questionnaires: [chapter 4](#4-formulare-und-zusatzangaben).
+3. Add devices to the appointment when something is measured.
+4. Add subjects and distribute them over the groups.
 5. Play it through completely once with your own practice study or a test subject.
 
 **Important:** when a session starts, the pages of the appointment are **frozen**. Later changes to pages, components
 or forms do not change sessions that have already started. So reports always show what the subject really saw.
 
-**Copy instead of building anew.** In the lists of components, pages and appointments **Create a copy** makes an
+**Copy instead of building anew.** In the lists of components, pages and appointments *Create a copy* (menu **⋯**) makes an
 independent copy (“name (Kopie)”). The original stays as it is. For a page or an appointment the copy refers to
 the same components or pages.
 
-In the list of studies **Create a copy** copies the **structure** of a study under a new name: description, place
+In the list of studies *Create a copy* copies the **structure** of a study under a new name: description, place
 and period, appointments, groups with their procedure, devices with their settings, study roles, gallery and the
 forms of the study. **Not** copied are subjects, sessions, recordings and who works in the study: the new study
 starts empty, e.g. for a follow-up study or a pilot run. This needs the right *Studies: Edit*; the copy is listed
@@ -397,11 +450,21 @@ in the audit log.
 **Preview of a text component.** When editing a text component, *Preview: how the text looks in the session* below
 the editor shows how the text will look for the subject later.
 
-**Stimuli and markers.** Under *Stimuli & playlists → Stimuli* there are pictures, sounds, videos and tasks with a
-duration and optionally a start code of their own; *Stimuli & playlists → Playlists* put them in order (also
-shuffled). Under *Marker management* you define marker values, groups, pairs and keyboard shortcuts. Without a
-file of your own, **Use the sample picture** or **Use the sample tone** makes a simple picture or a short tone to
-try things out when you create a picture or a sound, e.g. in the tour *Create a stimulus*.
+**Stimuli and playlists.** Under *Prepare → Stimuli* there are pictures, sounds, videos and tasks with a duration and
+optionally a start code of their own.
+
+* **Add several** takes many files at once: name and kind come from the file, the duration applies to all pictures, and
+  if you like everything goes into a playlist right away.
+* A **playlist** puts stimuli in order, also mixed kinds. When you create a single picture or sound, **Use the sample
+  picture** or **Use the sample tone** makes a simple file to try things out.
+
+**Markers.** Under *Prepare → Markers* a **marker group** holds everything a presentation sends. **New marker** in the
+dialog of the group creates a single point in time or a section with start and end. The app suggests the next free
+value. Keys for markers by hand are entered in the row.
+
+**Presentation in an appointment.** The component *Presentation* connects an appointment with a playlist and a marker
+group. In the session the experimenter opens the presentation with it, and session, playlist and markers are already
+chosen. Back in the session it says whether everything was shown.
 
 **Add-ons.** Tasks of your own (e.g. reaction time) as one HTML file. The app supplies a template with which an
 AI can write the add-on; check it in the test window before use. Details: [`addons.md`](addons.md).
@@ -412,10 +475,10 @@ The app brings ready parts to start with. They are where you need them:
 
 | where | button | what there is |
 |---|---|---|
-| *Questions & forms → Forms* | **From a template …** | the seven ready questionnaires |
-| *Study setup → Components* | **From a template …** | welcome, instruction, goodbye, consent (sample), the eight ready tasks |
-| *Marker management → Marker groups* | **From a template …** | standard markers, markers with disturbances |
-| *Study setup → Appointments* | **From a template …** | the two ready experiments (a whole appointment each) |
+| *Prepare → Questionnaires* | **From a template …** | the seven ready questionnaires |
+| *Prepare → Appointments → Components* | **From a template …** | welcome, instruction, goodbye, consent (sample), the eight ready tasks |
+| *Prepare → Markers* | **From a template …** | standard markers, markers with disturbances |
+| *Prepare → Appointments* or study → tab *Design* | **From a template …** | the two ready experiments (a whole appointment each) |
 
 Tick, then **Add** (for the experiments: **Add** on the card). Afterwards they are ordinary entries that you
 change, rename or delete. Nothing is added twice: what is
@@ -440,7 +503,7 @@ The names start with “Template – …” and come in the language of your acc
 consent with the text of your ethics committee. The questions are general and written for this project.
 Published questionnaires with a licence you enter yourself. It needs the right *Studies: Edit* (texts, consent),
 for forms *Questions & forms: Edit*, for the markers *Markers: Edit*. A whole example study with pictures, subjects and
-sessions is created under *Administration → Settings → Help and practice* (only on a practice computer). The keys for disturbances work in the
+sessions is created under *Administration → Test centre → Help and practice* (only on a practice computer). The keys for disturbances work in the
 presentation of the stimuli, not while an add-on task is running.
 
 **Ready tasks.** Under *Components → From a template …* there are eight tasks the app brings along. **Add** creates a
@@ -459,7 +522,7 @@ builder turns into rows with *Reshape → Unpack a list*.
 | Rate and rank stimuli | the assigned pictures and sounds one after the other, a rating after each (and up to three further questions), a ranking to drag at the end | 80–84, 89 |
 | Paired comparison | every stimulus against every other: which one is liked better? Gives a ranking and shows how consistently somebody judges | 85, 86 |
 
-* Durations, counts and texts are changed in the component (*Study setup → Components*). **Test run** tries the
+* Durations, counts and texts are changed in the component. **Test run** tries the
   task without saving anything. What the person sees follows the language of the app; the settings in the
   component are labelled in German.
 * “Rate and rank stimuli” and “Paired comparison” need pictures or sounds from the media library (*Images and sounds
@@ -470,67 +533,84 @@ builder turns into rows with *Reshape → Unpack a list*.
   screen and sound output.
 * It needs the right *Studies: Edit*.
 
-**Ready experiments.** Under *Study setup → Appointments* **From a template …** offers two
+**Ready experiments.** Under *Prepare → Appointments* **From a template …** offers two
 whole experiments: **Alpha with eyes closed** and **Comparing stimuli**. **Add** makes an appointment
 “Template – Experiment: …” (if it does not exist yet); you add it to a study like any appointment (study → tab
-*Appointments*). The appointment has a welcome, a
+*Design*). The appointment has a welcome, a
 short question about how the person feels, the device setup, the task and the page for the recording
 (experimenter only); “Comparing stimuli” also asks how the person feels afterwards. The task and the form are
 created along with it when they are missing. Groups, devices and subjects you set in the study. For the analysis the analysis builder has the template of the same name, to practise with
 invented data there are the practice templates under *New analysis*. It needs the rights *Studies: Edit* and *Questions & forms: Edit*. Step
 by step: the short guide **Two ready experiments**.
 
-## 3c. Master data and categories {#3c-stammdaten-und-kategorien}
+## 3c. Lab lists and categories {#3c-labor-listen-und-kategorien}
 
-**Master data** (menu *Master data*) exists independently of a study. You create it once and then pick it in many
-studies instead of typing it again each time. Above every list a sentence says what it is for.
+**Lab lists** (*Administration → Lab lists*) apply to all studies. An entry is created once and from then on only picked.
+Above every list a sentence says what it is for.
 
 | Page | What for | Where it is used |
 |---|---|---|
-| Subjects | identifier, if wanted name and date of birth (right of its own: *Subjects*) | study → tab *Subjects*, sessions |
-| Locations | rooms or labs where you measure | details of a study, session history, reports |
-| Device models | devices with their EEG channels in the order of the device and default settings | device pool of the study, component *Device setup* |
+| Locations | rooms or labs where you measure | details of a study, sessions, reports |
+| Device models | devices with their EEG channels in the order of the device and default settings | design of a study, component *Device setup* |
 | Manufacturers | manufacturers of the device models | device models |
 | EEG channels | electrode positions, e.g. Fz, Cz, Pz (10-20 system) | device models |
-| Kinds of biosignals | e.g. heart rate with its unit; the unit is stored with every recording. The kinds that come with the app are shown in the language of the account as long as their name is unchanged | biosignal recordings, e.g. from the smartwatch |
-| Frequency bands | the bands of your lab | without a further setting documentation only – the band power then uses delta 1–4, theta 4–8, alpha 8–13, beta 13–30 and gamma 30–45 Hz. *Administration → Settings → Calculate the band power with the frequency bands of the lab* switches over: report, study evaluation and analysis builder then use this list (up to 12 bands; they may overlap). *Relative* then means: share of the power between the lowest and the highest band edge. The page shows at the top what is counted with at present |
-| Component types | kinds of components, tied to the program | components – do not change the identifier |
+| Frequency bands | the bands of your lab | The switch *Calculate the band power with the frequency bands of the lab* above the list decides: off = delta 1–4, theta 4–8, alpha 8–13, beta 13–30 and gamma 30–45 Hz; on = report, study evaluation and analysis builder use this list (up to 12 bands; they may overlap). *Relative* then means: share of the power between the lowest and the highest band edge |
+| Biosignal types | e.g. heart rate with its unit; the unit is stored with every recording. The kinds that come with the app are shown in the language of the account as long as their name is unchanged | biosignal recordings, e.g. from the smartwatch |
+| Categories | labels for order, see below | every entry with the field *Category* |
 
-Locations, manufacturers, frequency bands, channels and subjects can get additional forms of their own through the
-registry, e.g. “Room temperature” for a location (section 4).
+**Subjects** have a page of their own (*Run → Subjects*) and a right of their own because they are personal data. A click
+on the identifier opens everything about a subject: *Details* (name and date of birth are optional), *Notes* and
+*Account*. An identifier is enough.
 
-**Categories** (menu *Master data → Categories*) are labels for order, e.g. studies into “Pilot” and “Main study”.
-At the top of the page you choose under *Categories for* what is sorted.
+Locations, manufacturers, frequency bands, channels and subjects can get additional forms of their own, e.g. “Room
+temperature” for a location (section 4).
+
+**Categories** (*Administration → Lab lists → Categories*) are labels for order, e.g. studies into “Pilot” and “Main
+study”. At the top of the page you choose under *Categories for* what is sorted.
 Every kind of entry has its own list. Above every list it says what it sorts and where the category is chosen, with
 a link there; the column *Used* counts the entries with this category.
 
-* A category is chosen in the dialog of the entry (field *Category*); the column *Category* of the lists filters by it.
-* **Form categories** are more than order: with them the registry decides which table gets which additional forms
-  and which of them are required.
+* A category is chosen in the entry itself (field *Category*); every list can be filtered and sorted by it.
+* **Form categories** are more than order: with them the *Additional forms* decide which entries get which forms and
+  which of them are required.
 * **Other recording:** whoever uploads an other recording in a session (component *Recording upload*) has to
   choose one of these categories. Create fitting ones, e.g. “Video”.
-* *Administration → Settings → Categories are required* asks for a category in every dialog.
+* The box *Categories are required* above the list asks for a category for every new entry.
 * Before deleting, the app shows which entries carry the category.
 
-The tours *Master data* and *Categories* in the help menu (**?**) show both on the real pages, as do *Stimuli &
-playlists* and *Markers*.
+The tours *Lab lists* and *Categories* in the help menu (**?**) show both on the real pages, as do *Subjects*, *Stimuli
+& playlists* and *Markers*.
 
 ## 4. Forms and additional information {#4-formulare-und-zusatzangaben}
 
 A form has two uses: as a **questionnaire in the session** (component “questionnaire”) or as **additional data
 (metadata)** on an entry, for example the handedness of a subject (see *Additional forms on tables* below).
 
-**Questions** (*Questions & forms → Questions*) have a type:
+**Building a form.** *Prepare → Questionnaires* → **New form**, enter a name, done: the form opens on a page of its own.
+The questions are on the left, the view of the subjects right beside them.
+
+![A form with its questions and the view of the subjects](bilder/en/fragebogen-bauen.png)
+
+* **New question** first asks for the type and then only for what this type needs. The search field next to it takes an
+  existing question; that keeps answers comparable across forms.
+* **Required** stands at every question. Required questions have to be answered before it goes on.
+* The arrows change the order. The menu **⋯** edits a question, copies it as a new one or takes it out.
+* If a question belongs to several forms, it says so: a change then applies everywhere.
+
+It is saved at once. In an appointment the form appears through the component *Questionnaire*. The tab *Questions* shows
+all questions of all forms.
+
+**The types of questions:**
 
 | Type | Input in the session | stored as | Limits |
 |---|---|---|---|
 | Text | text field | text | max. length |
 | Whole number / number | number field | number | min / max |
-| Yes/No | tick | true / false | – |
+| Yes/No | two buttons *Yes* and *No*; without a click the question stays unanswered | true / false, otherwise empty | – |
 | Scale (Likert) | points, e.g. 1–5, with labels at the ends; from 12 points (e.g. 0–100) a slider | number | range (max. 101 points) |
 | Single choice | one option | the option | – |
 | **Multiple choice** | any number of options | list of the options | at least / at most ticked |
-| Ranking | move options up/down | list in ranked order | – |
+| Ranking | move options up/down or *This order is right* | list in ranked order, otherwise empty | – |
 | **Date** | date field | `YYYY-MM-DD` | – |
 | **Date and time** | date + time | `YYYY-MM-DDTHH:MM` | – |
 | JSON | text field | JSON (e.g. results of an add-on) | – |
@@ -546,11 +626,9 @@ session or in the questionnaire for at home clears all others; ticking another o
 The server refuses an answer that mixes both (also in an import). Such options are set apart by a thin line. An
 example is the caffeine question of the practice study and of the template “Condition”.
 
-**Forms** (*Questions & forms → Forms*) are lists of questions in a fixed order; every question in them
-is **required** or optional. In the session a form appears through the component “questionnaire”; several scales
-with the same range are shown as a matrix.
+**Scales as a table.** Several scales with the same range in a row are shown as one table (matrix) in the session.
 
-**A form as a file.** The button *Save as file* (arrow down) in the row of a form saves it with all questions and
+**A form as a file.** *Save as file* (menu **⋯** in the row of a form) saves it with all questions and
 their settings as `<name>.eeg-form.json`, without answers and without people. In another installation *Form from file …*
 opens the file and first shows what will happen: **new**, **exists – used as well** (same name, same settings) or
 **new, other name** (same name, other settings; then “Name (2)”). Only *Import* creates anything; nothing that exists
@@ -558,20 +636,20 @@ is changed. Saving needs the right to read forms, taking over the right to edit 
 travels along; new questions land in the category of that name, without one in “From file”. The category
 of the form travels along as well.
 
-**Copy a form.** The button *Copy* (two sheets on top of each other) in the row of a form creates “Name (2)” with the same questions, the
+**Copy a form.** *Copy* in the same menu creates “Name (2)” with the same questions, the
 same order, the same required flags and the same category, e.g. for a variant of a questionnaire. The questions
 are shared, not doubled.
 
 **Additional forms on tables (metadata).** Forms can also be attached to entries of other tables, e.g. to stimuli
 (“valence”, “arousal”), places, studies, playlists, marker groups, manufacturers, channels, sessions and
-**subjects** (e.g. handedness, visual aid). Which table gets which form **category** is defined by the
-**registry** (*Questions & forms → Registry*). There a category can also be **required**: entries without such a
-form show a warning triangle in their table, and *Only incomplete* filters exactly these entries. For sessions the history
+**subjects** (e.g. handedness, visual aid). Which table gets which form **category** is set under *Prepare →
+Questionnaires → Additional forms*. There a category can also be **required**: entries without such a
+form show a warning triangle in their table, and *Only incomplete* filters exactly these entries. For sessions the list
 shows the note “required form” and the data filter *Required form missing*.
 
 In every table with additional forms:
 
-* Buttons of the row: label = look at forms, form sheet = add/edit, warning triangle = required form missing.
+* In the menu **⋯** of the row: look at forms, add and edit them. A warning triangle means: a required form is missing.
 * **Filter**: search entries by answers (text contains, number greater/smaller, date before/after, option
   ticked), several rules with AND/OR.
 * **CSV**: all additional forms of the table as a file – one row per entry, one column per question (multiple
@@ -584,18 +662,18 @@ Forms of subjects can only be read with the right *Subjects*; the person themsel
 
 **Two ways to record.**
 
-![Start a session: choose study, subject, group and appointment](bilder/en/sitzung-starten.png)
+![The page Sessions: start a new session at the top, all sessions with their state below](bilder/en/sitzung-starten.png)
 
 * *Simple:* the Unicorn Recorder records the EEG, the presentation sends every marker straight to it, and the file
   is uploaded in the session afterwards. The app stores the pulse of a watch or another signal in the session. This
   needs neither LSL nor LabRecorder.
 * *Everything in one file:* with LSL and LabRecorder EEG, markers and further devices land in one XDF file with a
-  common time base (*Biosignals & LSL*). This is needed when two devices have to match to the millisecond.
+  common time base (*Devices & recording*). This is needed when two devices have to match to the millisecond.
 
 Both also work at once, and without EEG just as well, for example pulse and markers only. You choose it in the
-presentation under **What is recorded?**:
+presentation in the panel **Recording** on the right:
 
-* **EEG with the Unicorn Recorder:** the card shows where the markers go (standard: this computer, port 1000). *Send
+* **EEG with the Unicorn Recorder:** the panel shows where the markers go (standard: this computer, port 1000). *Send
   test marker* sends one marker to try it out; it must be visible in the Unicorn Recorder. If the Unicorn Recorder
   runs on another computer or with another port, *Change target* helps.
 * **Pulse of the watch into the session:** the recording starts and stops with the presentation. A session has to be
@@ -604,50 +682,91 @@ presentation under **What is recorded?**:
 
 If nothing is ticked, the markers are only in the log of the session. They are always there.
 
-Whoever never needs LSL hides *EEG & biosignals* under *Administration → Show and hide areas*; the presentation
+Whoever never needs LSL hides *EEG & biosignals* under *Administration → Settings → Show and hide areas*; the presentation
 then no longer offers an LSL recording.
 
 **The procedure.**
 
-1. **Start the session** (*Run → Start a session*): study (if there is only one, it is already chosen) → subject
-   (create new subjects right here) → group (automatic with only one group) → appointment (automatic with only one
-   appointment). Place and *Show pages for* (everybody, subject only, experimenter only) are folded under *More*.
-   Options: *Subject fills in* (later with an account of their own), *Start in subject mode* (locked window).
-2. **The session** leads through page by page. Answers are saved at every change of page; an interrupted session
-   continues at the same place when it is opened again. The app shows invalid input and missing required
-   questions at once. Who closes or reloads the page with answers that are not saved yet is asked first. If a
+1. **Start the session** (*Run → Sessions*, at the top): choose the study (if there is only one, it is already
+   chosen) and the subject; **New** next to it creates a new subject. The next open appointment is already filled in,
+   you can change it. *Who fills in?* decides where: *On this computer*, *On this computer, locked* (subject mode),
+   *With a phone* (in the lab network) or *In their own account*. Place and *Show pages for* (everybody, subject only,
+   experimenter only) are folded under *More*. The list below is even quicker: *Up next* shows who is due with which
+   appointment, with a button *Start*.
+2. **The session** leads through page by page and shows nothing else: no menu, a bar for the progress at the top. What
+   only the study team needs is at the top right under *Study team*: subject and group, *Stimulus presentation*,
+   *Devices & recording* and *Pause*. Answers are saved at every change of page; an interrupted session is at the very
+   top of *Sessions* under *In progress*, and **Resume** opens it at the same place. The app shows invalid input and
+   missing required questions at once. Who closes or reloads the page with answers that are not saved yet is asked first. If a
    session cannot be loaded (deleted, server not reachable), the app says so and offers *Try again*.
-3. **Presentation** (*Run → Presentation*, best on a second screen): link the session, choose playlist and marker
-   group, wait for the pre-check, start. The three fields also search by study, subject and category while you
-   type. The cards *Markers of the run* and *Markers by hand* appear as soon as a marker group is chosen. Every
-   marker appears in the log with its confirmation. Photodiode, transitions, breaks and the black screen are
-   folded under **Options**. The pre-check shows only what is still missing: grey with an empty circle = still to
-   be chosen, red = a real problem (e.g. engine not connected). What is fine is folded below; when everything is
-   met it says *Everything is ready*.
+3. **Presentation**: if the appointment has a component *Presentation*, **Open presentation** opens it with session,
+   playlist and markers, and *Back to the session* leads to the same place. Otherwise: *Run → Presentation*, choose
+   session, playlist and marker group at the top, then **Start**. Details: *The presentation* below.
 4. **LSL recording** (optional): LabRecorder writes EEG, markers and smartwatch into an XDF file. The app starts
-   and stops the recording and assigns the file to the session. Details: *Biosignals & LSL* below.
+   and stops the recording and assigns the file to the session. Details: *Devices & recording* below.
 5. **Device setup** in the session: document channel quality and changed settings.
-6. **Notes** on the session (incidents, deviations) in the history or the report.
+6. **Notes** on the session (incidents, deviations) under *Sessions* (pencil) or in the report.
 
-**Biosignals & LSL.** The page leads in three steps: **1 Connect the devices** (start a source; what is connected
-appears as a stream), **2 Check the signal** (live curves), **3 Record** (start the recording and assign files to
-a session). The line at the very top says whether LSL is ready and LabRecorder is running. Network, folder and
-versions are folded under *Settings and technical details*.
+**The presentation.** The stage is in the middle. The stimuli run there. Below it lies the playlist as a film strip:
+each picture shows its duration and marker code, and a red line shows where the run is. At the bottom are **Start**
+and **Stop**, the time and one sentence saying what is running and what comes next.
+
+![Presentation: stage, film strip and panels](bilder/en/praesentation.png)
+
+* **Three choices at the top.** Session, playlist and marker group. The fields also search by study, subject and
+  category while you type. Without a session it is a test run. After the first run the app remembers which marker
+  group and which markers belong to a playlist and fills them in the next time. If the appointment plans another
+  playlist, the pre-check warns.
+* **Pre-check.** The stage shows what is still missing. A click on a line leads straight there. Grey with an empty
+  circle = still to be chosen, red = a real problem (e.g. engine not connected). What is fine is folded below.
+* **Panels on the right.** *Recording*, *Signals*, *Markers*, *Options*, *Schedule* and *Log* open and close one by one.
+  **Open all** shows everything at once, **Close all** tidies up again. The browser remembers what was open.
+* **Options.** Transition markers, the black screen between the stimuli, the square for the photodiode and the break.
+* **Participant window.** The button on the stage opens a second window only for the participant. Drag it to the second
+  screen and click into it once, then it fills the screen. The participant sees only the stimuli, without buttons and
+  without a mouse pointer. You keep the controls and a small view. Before the start it says “We are about to start.”
+    * If somebody closes the window in the middle of a run, the stimuli continue in your window. A film goes on at the
+      same place. The log notes it.
+    * If the window is covered, the app warns you. The run goes on, but the participant sees nothing.
+    * *Next Stimulus* is pressed by the experimenter. If the participant is to click on by themselves, use *Fullscreen*
+      without the participant window.
+    * With the participant window a marker comes a few milliseconds later and a little less evenly than without it. If
+      every millisecond counts, use *Fullscreen* or check with the photodiode.
+* **Sounds.** For a sound the stage shows only a note symbol. Only you see the name of the file, in the bar below.
+* **Log.** Every marker is listed with its confirmation. If a picture cannot be shown, the log says so too.
+
+**Devices & recording.** Here you connect watch and EEG, see their signals live and record without stimuli. The page is
+built like the presentation: the stage shows the chosen signal large, below it every signal has a tile, and at the
+bottom there is a single button: *Start recording*.
+
+![Devices & recording: the pulse of the last minutes](bilder/en/puls-live.png)
+
+* **Pulse.** On the left the current value stands large, below it mean, lowest and highest value. On the right runs the
+  curve of up to two minutes. If nothing arrives for ten seconds, it says *no signal*, and the line gets a gap.
+* **Recording.** Tick on the right what is recorded: *Pulse into the session*, *All devices into one file (LSL)* or both.
+  For the pulse a session has to be chosen at the top. Add details under *Device, source and notes*.
+* **Devices.** Here you start the connection: a watch or chest strap over Bluetooth, a watch app over Wi-Fi, the Unicorn
+  over LSL or a test signal without a device. *Visible streams* lists what LabRecorder would record.
+* **Quality.** As soon as an EEG sends, this shows for each electrode whether the signal is good.
+* **Files.** The recordings of the session are kept here. XDF files from the recording folder go into the chosen session
+  with *Import*.
+* **Technical.** Network, folder, name of the marker stream and versions.
+
+Details on LabRecorder and the network:
 
 * **LabRecorder:** if it is not running, the button **Start LabRecorder** starts it, with the remote control on.
   The app looks for LabRecorder in the program (the setup brings it along) and in the usual places. Another place
-  you enter under *Settings and technical details*.
-* **In the presentation** the LSL recording appears as soon as *All devices into one file (LSL)* is ticked. If the
-  recording is to run before it or go on after it, untick *Start and stop with the presentation* and start it by
-  hand.
+  you enter under *Technical*.
+* **With the presentation** LabRecorder starts and stops as soon as *All devices into one file (LSL)* is ticked there. If
+  the recording is to run before that, start it under *Devices & recording*. The presentation then takes it over and
+  ends it when it is done.
 * **Several computers:** in the mode *Local* LabRecorder records only the streams of this computer. In the mode *Lab*
   streams of other computers go into the file too; the check names them before the start.
 * **Free space:** the check shows the free space of the recording folder. Below 1 GB a warning appears with the
   approximate hours of EEG that still fit. Below 100 MB the recording does not start, because a full drive would
   stop it in the middle of the session.
-* **Pulse & signals live** shows the pulse of the smartwatch without LSL and records it into a session. When a
-  watch, a phone or a small program sends another signal (e.g. skin conductance), it appears there as a further
-  signal to choose. Name and unit come from *Master data → Biosignal types* (same code). If the device sends over
+* **Other signals:** when a watch, a phone or a small program sends another signal (e.g. skin conductance), it gets a
+  tile of its own. Name and unit come from *Administration → Lab lists → Biosignal types* (same code). If the device sends over
   Wi-Fi, the program has to be started with **EEG Framework in the lab network (for tablets)**; with the normal
   start it cannot be reached in the network.
 
@@ -708,19 +827,20 @@ of the name.
 | “The session was reset …” | When a session is reset, files made before lose their validity. Make a new file and send it. |
 | A file went to the wrong subject. | The answer always lands in the session the file was made for – recognisable by the identifier in the head of the questionnaire and in the check. If in doubt, reset the session and make new files. |
 
-In the history (*Session history*) and in the report a session shows whether a file was made and whether the
+Under *Sessions* and in the report a session shows whether a file was made and whether the
 answer has been read already (envelope). The right *Sessions: Edit* is needed – also as a study role.
 
 ## 6. After the session: history, reports, export, import {#6-nach-der-sitzung-verlauf-berichte-export-import}
 
-* **History** (*Evaluate → Session history*): all sessions by study, subject and appointment; filters for period,
-  appointment and status, under *More filters* for place, data (no recording, marker deviation, open reading
-  confirmation, channel problems, notes, required form missing), text in the notes and additional data. The
-  status shows filled-in pages, recordings, LSL matching and problems. *Export* at the top right takes the
-  filtered sessions along; *Expand all* opens and closes again.
-* **Reports**: single report of a session, report per subject or per appointment – printable. They are opened from
-  the history; a bookmark to a report page without a chosen session shows a note with the way back to the
-  history.
+* **Sessions** (*Run → Sessions*): all sessions in three parts – *In progress*, *Up next* (not started yet) and
+  *Completed*. The buttons above show only one part, the search field finds subjects, appointments, places and notes.
+  The study chosen at the top also narrows the list. *Filter* holds period, appointment, place, data (no recording,
+  marker deviation, open reading confirmation, channel problems, notes, required form missing) and additional data.
+  The state shows filled-in pages, recordings, LSL matching and problems. *Export* at the top right takes the sessions
+  of the list along.
+* **Reports**: *Report* in the row shows one session, a click on the subject all of their sessions, a click on the
+  appointment all sessions of that appointment – all printable. A bookmark to a report page without a chosen session
+  shows a note with the way back to the sessions.
 * **Export** (*Evaluate → Export*): ZIP with answers (wide: one row per session; long: one row per answer),
   device setups, files, an evaluation script for XDF and, if wanted, a BIDS data set. No names, no date of birth
   (only the age at the session).
@@ -790,6 +910,8 @@ The blocks:
   after (1 s, at most 30 s). Without an end only the buffer around the marker is left out. Below the block you
   read how many seconds were left out. For heart rate and EEG you can also add a **property of the stimuli** as the
   column “Condition” – a question of the additional form of the stimuli, e.g. the genre.
+  **Evaluate recordings with an add-on** calculates with the values of every recording (see *Add-ons for recordings*
+  below).
 * **Filter rows**: keep only rows that meet a condition (is, greater than, contains, is empty …), also
   *without outliers* (values outside 1.5 box lengths, as in the box plot).
 * **Choose columns**: keep only the columns you need – and rename them if you like.
@@ -857,7 +979,7 @@ person, reshape, paired test) and *Comparing stimuli* (change from rest, and why
 of all people into one pot).
 
 **Add-ons**: At the bottom of the page are own blocks from an HTML file, e.g. written by an AI
-(*Copy AI template*, guide in `docs/addons.md`). Two examples come with the app and are added with one click:
+(*Copy AI template*, guide in `docs/addons.md`). Examples come with the app and are added with one click:
 **LabChart-Text einlesen** reads text exports of LabChart Lightning (EMG practical course) and calculates mean,
 RMS, maximum and minimum per section and channel – for that choose the kind *Read a file with an add-on* in the
 block **Data** and read the files; the table is saved with the analysis, the file is not. **Prozent vom Maximum**
@@ -878,13 +1000,43 @@ exists in a newer version is brought up to date by the button *… – new versi
 
 To read up: the short guide **Creating add-ons with AI**; *Insert an example answer (to practise)* in the assistant tries the way without an AI.
 
+**Add-ons for recordings** calculate with the measured values themselves: with every channel of an EEG or every heartbeat.
+In the block **Data** choose the kind *Evaluate recordings with an add-on*, then add-on and study, and click
+**Evaluate**. The app hands the add-on one recording after the other and shows the progress; you can *Cancel* at any
+time. A recording that cannot be read does not stop the others. Table and pictures are saved with the analysis. If the
+selection changes afterwards, the block says that it has to be evaluated again.
+
+![The block “Data” evaluates recordings with an add-on](bilder/en/aufnahme-addon.png)
+
+* Four come with the app: *Reaktion auf Marker* (averaged curve, e.g. the P300), *Puls pro Abschnitt* (heart rate, with
+  RMSSD if the device sends beat intervals), *Signalqualität* (signal quality) and *Reaktion auf Marker (MNE)*.
+* The **example recording (invented)** can be chosen under *Study*. It contains a P300 at 300 ms at Pz, alpha waves at Oz
+  and mains hum at C4.
+* **Create with AI:** choose *Evaluate recordings* in the assistant. Five topics fill in the description. In step 4 the
+  add-on calculates with the example recording, and the app compares the result with the known solution.
+* **What the add-on sees:** values, times, channel names and markers. The app adds subject, group, appointment and file to the
+  table afterwards. Recordings are only read.
+* If an add-on returns several tables, you choose below the button which one to continue with. **Pictures** stand above
+  the table, with a choice per recording, and go into the report (the first 40).
+* Below the button it says when, with which version of the add-on and with which libraries the values were calculated.
+* Heart rate recorded by the app (*Devices & recording*) is used if the session has no XDF file with heart rate.
+
+**Python for add-ons** (optional): add-ons may also be written in Python and use NumPy, SciPy, pandas, Matplotlib,
+scikit-learn, statsmodels, PyWavelets, MNE and NeuroKit2. For that every computer needs an extra package once (69 MB). It
+is on the page *Analysis builder* with the add-ons under *Python for add-ons*: **Get it from the internet** or **From a
+file (USB stick)**. **Save the package for other computers** turns the finished package into that file. Whoever may edit
+the *Settings* may add and remove it. Python runs in the browser, sealed off like every add-on and without internet.
+
+To read up: the short guide **Add-ons for recordings**.
+
 ## 8. Administration {#8-administration}
 
-* **Accounts** (*Administration → Users*): create, start password, print an access sheet with QR code, lock.
-* **Roles** (*Administration → Roles*): rights per area; viewing the app as a role shows it with the rights of
+* **Accounts** (*Administration → Accounts & roles*): create, start password, print an access sheet with QR code, lock.
+* **Roles** (*Administration → Accounts & roles → Roles*): rights per area; viewing the app as a role shows it with the rights of
   that role. Study roles you create in the study concerned.
-* **Settings**: automatic logout, lock after failed attempts, categories as required, retention of audit log
-  and outbox, **automatic backup** (chapter 9).
+* **Settings**: automatic logout, lock after failed attempts, access and look for everybody. What only concerns one
+  page is on that page: the automatic backup under *Backups*, the retention under *Log & e-mails*, *Categories are
+  required* at the categories.
 * **Security** (*Administration → Settings*): minimum length of passwords (6–64, default 8, recommended 10 or
   more), if wanted a digit, upper and lower case letters and a special character, minimum length of user names
   (1–30, default 3; also for accounts of subjects). The rules apply to every new password and every new user
@@ -894,20 +1046,21 @@ To read up: the short guide **Creating add-ons with AI**; *Insert an example ans
   the phone, for example Aegis, Google Authenticator or Microsoft Authenticator. It costs nothing and needs no internet.
   Every account can switch it on; a role can require it ([chapter 2](#2-rollen-im-uberblick)). The setup gives eight
   recovery codes in case the phone is missing. If they are gone too, the administration resets the second factor under
-  *Administration → Users*. If a code does not fit, phone and lab computer usually show different times.
+  *Administration → Accounts & roles*. If a code does not fit, phone and lab computer usually show different times.
 * Signing in with the university account (Shibboleth): works with a web server in front that the IT sets up. Guide:
   [`hochschul-login.en.md`](hochschul-login.en.md).
-* **Show and hide areas** (*Administration → Show and hide areas*): what
+* **Show and hide areas** (*Administration → Settings → Show and hide areas*): what
   your lab does not use you hide – stimuli &
   presentation, markers, EEG & biosignals (with devices, manufacturers, channels, frequency bands and biosignal
-  types), pulse & signals live, take-home questionnaire, analysis builder, import data. Whoever only runs questionnaire
+  types), pulse of the watch, take-home questionnaire, analysis builder, import data. Whoever only runs questionnaire
   studies then sees no EEG any more. Hidden areas are left out of the menu, the
   search and the tours – for all accounts. The data stays, the rights of the roles do not change, and a
   link to a hidden page keeps working (a note at the top says so). Switching on brings everything back.
 * **Look for everybody** (*Administration → Settings*): the lab standard for place and duration of
   messages, text size, density and animations. It applies to every account that chose nothing else under
   *Appearance & handling*, and to the login page; a personal choice wins.
-* **Audit log**: logins, rights, deletions, exports, imports, settings – can be exported as CSV.
+* **Audit log** (*Administration → Log & e-mails*): logins, rights, deletions, exports, imports, settings – can be exported
+  as CSV. How long entries are kept is set there as well.
 * **E-mails**: notifications (new account, released questionnaire, password reset) – depending on the setting
   as a file in the folder `outbox` or through a mail server.
 
@@ -946,7 +1099,7 @@ start), or the automatic backup is switched off.
 
 * **Automatic:** before the start the program backs up database, media and XDF files into the folder `backups` of
   the data folder if the last automatic backup is older than set (default: daily; the newest 14 stay, older
-  automatic ones are deleted). Setting and state: *Administration → Settings*.
+  automatic ones are deleted). Setting and state are at the top of the page *Backups*.
 * **By hand:** *Administration → Backups* → **Create backup**. The app never deletes these backups by itself.
 * **Restore without the app:** close all windows of the app. In the program folder
   (`%LOCALAPPDATA%\Programs\EEG Framework`) `restore.bat` shows the backups and their folder;
@@ -958,7 +1111,7 @@ start), or the automatic backup is switched off.
   without media, because an update does not change them). These backups count as “by hand” and are never tidied
   up.
 * Copy backups regularly to another, encrypted drive.
-* **Disk space:** *Administration → Settings* shows the size of all backups and the free space of the drive and
+* **Disk space:** the page *Backups* shows the size of all backups and the free space of the drive and
   warns when it runs short. If the space is not enough for a backup (plus 500 MB reserve), the automatic backup is
   skipped; the app starts all the same. Remedy: move old backups to another drive, reduce *Number to keep* or
   switch off *Include media and XDF files*.
@@ -1018,20 +1171,39 @@ window ends everything, for the tablets too. The normal entry *EEG Framework*, b
 computer only**: nothing can be reached in the network. If the program already runs that way, the lab network
 entry says so and opens no second window; close the window first.
 
-The presentation with markers stays at the lab computer. On tablets *Biosignals & LSL* shows the state of the
+The presentation with markers stays at the lab computer. On tablets *Devices & recording* shows the state of the
 engine of the lab computer (LSL, streams, sources, live view) as **view only**: settings, starting and stopping
 sources and recordings work only at the lab computer, and the pairing code of the smartwatch bridge appears only
 there. Use it only in a trusted network (no encryption). In the project folder: `start.bat lan`, see
 [`DEVELOPER.md`](DEVELOPER.md).
 
-**Subjects on their own phone.** In the lab network *Start a session* has the box **Subject fills in on their own phone**.
+**Subjects on their own phone.** In the lab network *Sessions* offers **With a phone** under *Who fills in?*.
 *Create invitation* shows a QR code and a code to type; both can be printed as a sheet. The invitation opens only the
 questionnaire of this session, without an account and without a name. It is valid for 14 days and ends as soon as all pages
-are filled in. *Withdraw* makes it invalid at once. In the *Session history* *Subject fills in* opens the invitation again.
+are filled in. *Withdraw* makes it invalid at once. In the list of sessions *Subject fills in* opens the invitation again.
+
+**Self-registration by QR code.** For many people at once, for example a whole seminar, you do not have to create anybody
+beforehand:
+
+1. Open the study → tab *Subjects* → **Self-registration** → **Create link**. Choose the group (or *The team decides when
+   accepting*) and the details you need, and paste the **Text of the consent** from your ethics application. The text is
+   then fixed; a new text gets a new link.
+2. Show the QR code on the screen or print it as a sheet.
+3. The person reads the text, gives consent and sends the form. The phone then shows a large number.
+4. In the list *Waiting* the person appears by itself with the same number. **Accept** creates them as a subject, with the
+   next free identifier and in their group. **Accept all** handles the whole list, **Decline** deletes the registration
+   with all details.
+5. The phone continues by itself: it shows the identifier and opens the questionnaire of the first appointment. If the
+   first appointment has no page for subjects, it says that the team takes over.
+
+*End link* closes the registration; people already waiting can still be accepted. *Accepted* shows who agreed to which text
+and when. On a shared tablet *Register another person on this device* starts again. Everybody who may edit the subjects of
+the study may create the link; everybody who may start sessions may accept. Clarify with your ethics committee beforehand
+whether consent on a phone is enough, especially with minors.
 
 **Separate entrance for participants.** If phones are to join a guest Wi-Fi and not the lab network, switch on the separate
 entrance under *Administration → Settings → Access in the lab network* and restart. The EEG Framework then opens port 8002
-in addition. Only invitations and subject accounts work there; the team cannot sign in there, not even with the right
+in addition. Only invitations, self-registration and subject accounts work there; the team cannot sign in there, not even with the right
 password. In the router, open only this computer with port 8002 to the guest Wi-Fi. Also enter the **Networks of the lab**,
 otherwise the guest Wi-Fi counts as the lab too.
 
@@ -1057,22 +1229,22 @@ one questionnaire.
 | After a change to the program the app no longer starts or a page is empty. | Only in the project folder: `test.bat schnell`. The message names file and line. See [`TESTS.md`](TESTS.md). |
 | How do I find a page quickly? | **Ctrl+K** – type a few letters, Enter. |
 | At the start “A part is already running or a port is in use” appears. | An old window of the program is still open. Close all windows and start again. If that does not help, restart the computer. |
-| I need the same study once more (follow-up study, pilot). | *Study setup → Studies* → **Create a copy**: copies the structure without subjects and sessions. |
+| I need the same study once more (follow-up study, pilot). | *Prepare → Studies* → menu **⋯** → *Create a copy*: copies the structure without subjects and sessions. |
 | “The server cannot be reached.” | The program window at the lab computer was closed, or the device is not in the same network. Start the program or check the network, then repeat the action. |
 | “An unexpected error occurred in the app.” | Reload the page (F5). If it happens again: the line “Browser error” in the file `backend.log` (folder `logs`) names page and error. |
 | I would rather work in my browser (e.g. Firefox). | In the program folder (`%LOCALAPPDATA%\Programs\EEG Framework`) double-click `tools\starten.bat`: a black window starts everything and opens the app in the default browser. |
 | In the window of the EEG Framework I have to log in again. | Once: the window has its own browser profile and does not know the login from your browser. |
 | I closed the window – is anything still running? | No. All parts of the EEG Framework end with the window. A second open window keeps the EEG Framework running. |
 | Can a subject take part from home? | For questionnaires yes: *Questionnaire for at home* makes a file for the e-mail, the answer is read in ([chapter 5a](#5a-fragebogen-fur-zu-hause)). Measurements stay in the lab. |
-| My phone with the authenticator app is gone. | Sign in with a recovery code and choose **Set up a new phone** under *My account*. Without codes an administrator resets the second factor under *Administration → Users*. |
+| My phone with the authenticator app is gone. | Sign in with a recovery code and choose **Set up a new phone** under *My account*. Without codes an administrator resets the second factor under *Administration → Accounts & roles*. |
 | “Your role may only sign in from the lab.” | The role is limited to the lab network or the computer itself, or the network is missing under *Administration → Settings → Access in the lab network*. |
-| Which version do I have? | **?** at the top right – at the very bottom of the help menu. With folders: *Administration → Settings → This installation*. |
+| Which version do I have? | **?** at the top right – at the very bottom of the help menu. With folders: *Administration → Test centre → This installation*. |
 | Something does not work. What do I send to support? | The help package: Start menu → *Create a help package*. It puts a file on the desktop, without database, answers and passwords. Have a look inside first (`README.txt`). |
 | At the start it says “This data was last used by version …”. | An **older** version was installed over a newer one on this computer. Install the version named (or a newer one) – nothing was changed in the data. |
 | Where is my data (installed version)? | In the data folder: start menu → *Open the data folder* (`%LOCALAPPDATA%\EEG Framework\Daten`). The program itself contains no data. |
 | How do I install a new version? | Close the EEG Framework, run the new setup file. The program is replaced, the data stays; at the next start the database is brought up to date ([`INSTALLATION.en.md`](INSTALLATION.en.md)). |
-| I uninstalled the EEG Framework – is the data gone? | No. Uninstalling removes only the program and names the data folder at the end. Who no longer needs the data deletes the folder by hand. |
-| The subject made a typing mistake. | Open the session in the launcher again (*Resume session*) and change the answer – or by import in the mode that overwrites (right *Sessions: Edit*). |
+| I uninstalled the EEG Framework – is the data gone? | Only if you ticked “Also delete all local data” while removing and confirmed the second question. Otherwise the data folder is still there, and a new installation finds everything again. |
+| The subject made a typing mistake. | Under *Sessions* choose *View and change answers* in the menu **⋯** of the row and change the answer – or by import in the mode that overwrites (right *Sessions: Edit*). |
 | The app is in the wrong language. | Change it with the language button at the top right (*Deutsch* / *English*, also on the login page); the account remembers it. The start page and new accounts begin in the language chosen during the installation – run the setup file again to change it. |
 
 ## Glossary {#glossar}
@@ -1084,7 +1256,7 @@ chapter beside the page.
 |---|---|
 | Add-on | component of your own as an HTML file, e.g. a reaction-time task |
 | Additional data | the filled-in additional forms of an entry, e.g. the handedness of a subject |
-| Additional form | form that is attached to an entry of a table (registry), e.g. “handedness” on the subject |
+| Additional form | form with further details about an entry, e.g. “handedness” on the subject; which entries get one is set under *Questionnaires → Additional forms* |
 | Analysis builder | page on which you put analyses together from blocks – like a recipe, with a preview under every step |
 | Answer file | the file a questionnaire for at home produces at the end (`Antwort_….json`); the subject sends it back by e-mail |
 | Appointment | the sequence of pages a subject goes through in one sitting, e.g. “preliminary talk”, “measurement A”; every group goes through its appointments in a fixed order |
@@ -1094,7 +1266,6 @@ chapter beside the page.
 | Component | one element of a page: a text, a questionnaire, a document with reading confirmation, the device setup … |
 | CSV | simple table file that Excel, SPSS, JASP, R and Python read |
 | Device model | a type of device, e.g. the Unicorn, with its channels and default settings |
-| Device pool | the devices that may be used in a study |
 | Download folder | the folder in which the browser puts downloaded files – usually “Downloads” |
 | EEG channel | one electrode position on the head, e.g. Cz; a device measures several channels at once |
 | Engine | small helper program on the lab computer, sends markers and provides LSL; starts with the app |
@@ -1104,12 +1275,12 @@ chapter beside the page.
 | Group | study arm, e.g. “control” and “intervention”; goes through its appointments in a fixed order |
 | Identifier | the short code of a subject, e.g. `P-001`; exports contain only the identifier, never the name |
 | Kind of biosignal | what is measured besides the EEG, e.g. heart rate in beats per minute |
+| Lab lists | what applies to all studies: locations, devices, channels, frequency bands, biosignal types and categories |
 | LabRecorder | free program that records EEG, markers and smartwatch together in one XDF file |
 | Learning path | the hands-on tours (**?** → *Tours*); their entries (names “Learning path …”) are removed there by *Clean up the learning path* |
 | Location | room or lab in which you measure |
 | LSL / XDF | Lab Streaming Layer: common time base for EEG, markers and smartwatch; XDF is the file format of the recording |
 | Marker | mark in the EEG recording: a name and a value that records exactly when a stimulus began. Labs often call it a “trigger” – also its name with the Unicorn (column TRIG) |
-| Master data | what exists independently of a study: subjects, locations, devices, channels |
 | Page | groups components; what the subject sees in front of them at one time |
 | Playlist | order of stimuli for the presentation |
 | Practice study | personal study of the tours, removed completely when it is deleted |
@@ -1117,7 +1288,6 @@ chapter beside the page.
 | Question | a single question with its type: text, number, scale, choice, date … |
 | Questionnaire for at home | file with the questionnaire of an appointment for the e-mail; the subject fills it in in the browser, without an account and without the internet |
 | Quick search | magnifier at the top or Ctrl+K: finds pages, studies, subjects and devices |
-| Registry | decides which entries (e.g. subjects) get additional forms of which category |
 | Report | summary of a session to view and print; as PDF: Ctrl+P → “Save as PDF” |
 | Required form | category of additional forms that every entry of a table should have |
 | Role | decides what an account may do, e.g. “Experimenter” |

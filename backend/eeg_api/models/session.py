@@ -29,6 +29,10 @@ class Session(AuditBaseModel):
         help_text="The subject fills in the subject pages of this session with their own account "
                   "(\"My data\"); otherwise the experimenter enters everything."
     )
+    finished_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text="When somebody reached the end of the session and finished it."
+    )
     take_home = models.JSONField(
         default=dict, blank=True,
         help_text="Questionnaire for at home (iteration 22, services/take_home.py): the key of the files made for "

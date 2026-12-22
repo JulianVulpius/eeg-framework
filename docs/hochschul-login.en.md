@@ -64,7 +64,7 @@ Restart afterwards.
 
 ## 3. Connect the accounts
 
-*Administration → Users*, edit an account: *Identifier of the university sign-in* holds what the web server supplies. If the field is empty, the user name counts. The lab creates new persons as before; they do not need the start password for the university sign-in.
+*Administration → Accounts & roles*, edit an account: *Identifier of the university sign-in* holds what the web server supplies. If the field is empty, the user name counts. The lab creates new persons as before; they do not need the start password for the university sign-in.
 
 ## 4. Check
 

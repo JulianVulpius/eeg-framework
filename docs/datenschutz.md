@@ -16,6 +16,7 @@ Arbeiten mehrere Laborrechner zusammen, liegen Datenbank und Dateien stattdessen
 | `backend\db.sqlite3` | Datenbank: Studien, Probandenprofile, Sitzungen, Antworten, Konten, Audit-Log, Postausgang, Einstellungen |
 | `media\` | hochgeladene Dateien: EEG-/XDF-Aufnahmen, Dokumente, Stimuli, Mediathek; `media\_trash\` = ersetzte/gelöschte Aufnahmen |
 | `lsl_recordings\` | XDF-Dateien von LabRecorder vor dem Import; `imported\` = Originale nach dem Import |
+| `python-paket\` | freiwilliges Zusatzpaket mit Python für Add-ons: nur Programmdateien, keine Daten |
 | `outbox\` | E-Mails als `.eml` (Modus `file`) |
 | `engine\logs\` | Trigger-Protokolle (Zeitstempel und Triggerwerte, keine Namen) |
 | `backups\` | Sicherungen (`backup.bat`, automatische Sicherung beim Start): Datenbank, `media\` und XDF-Dateien |
@@ -57,6 +58,7 @@ Arbeiten mehrere Laborrechner zusammen, liegen Datenbank und Dateien stattdessen
 | Lesebestätigungen von Dokumenten | Sitzung (Zeitpunkt, bestätigendes Konto) | wie oben |
 | Benutzerkonten | Benutzername, E-Mail-Adresse, Rollen, Sprache, auf Wunsch Schlüssel des zweiten Faktors und Kennung der Hochschule | Administration (*Benutzer*); den Schlüssel zeigt die App nur beim Einrichten |
 | Einladungen | Code, Gültigkeit, Zeitpunkt des ersten Öffnens, zugehörige Sitzung | alle, die Sitzungen bearbeiten dürfen |
+| Selbstanmeldung | Nummer, Zeitpunkt der Einwilligung, Text der Einwilligung; bis zur Annahme die abgefragten Angaben | Namen und Geburtsdatum nur mit Recht *Personenbezogene Daten: Ansehen* |
 | Probandenkonten (optional) | Konto mit E-Mail-Adresse, verknüpft mit dem Profil | Administration; die Person selbst sieht unter *Meine Daten* nur ihre eigenen Daten |
 | Audit-Log | Benutzername, IP-Adresse, Aktion, Ziel | Administration |
 | Postausgang | Empfängeradresse, Betreff, Text der Mitteilung (nie ein Passwort) | Administration |
@@ -66,7 +68,7 @@ Studie gebraucht werden. Rollen ohne *Personenbezogene Daten* sehen dann ausschl
 
 ## 3. Aufbewahrung und Löschung
 
-* **Audit-Log und Postausgang** (*Administration → Einstellungen → Aufbewahrung*): Frist in Tagen
+* **Audit-Log und Postausgang** (*Verwaltung → Protokoll & E-Mails*): Frist in Tagen
   (0 = unbegrenzt, sonst 30-3650). Ältere Einträge löscht `start.bat` bei jedem Start
   (`manage.py cleanup_logs`) oder der Knopf *Jetzt bereinigen*; beim Postausgang auch die `.eml`-Datei. Vorher
   kann das Audit-Log als CSV gesichert werden. Die Bereinigung selbst wird im Audit-Log vermerkt.
@@ -96,7 +98,7 @@ Studie gebraucht werden. Rollen ohne *Personenbezogene Daten* sehen dann ausschl
 * Anmeldung für jede Seite und jede Datei (`/media/` nur für angemeldete Konten).
 * Rechte je Bereich und Stufe (keine / ansehen / bearbeiten / löschen), Studienrollen für einzelne Studien.
 * Sperre nach falschen Passwörtern und automatische Abmeldung bei Inaktivität (beides einstellbar unter
-  *Administration → Einstellungen*); Startpasswörter müssen bei der ersten Anmeldung geändert werden.
+  *Verwaltung → Einstellungen*); Startpasswörter müssen bei der ersten Anmeldung geändert werden.
 * **Zweiter Faktor** (Code aus einer Authenticator-App): für jedes Konto möglich, je Rolle vorschreibbar. Der Schlüssel
   liegt lesbar in der Datenbank und damit in jeder Sicherung; Wiederherstellungscodes liegen nur als Prüfwert dort.
 * **Ort der Anmeldung:** Rollen lassen sich auf das Labornetz oder den Rechner selbst beschränken. Geprüft wird bei
@@ -105,6 +107,12 @@ Studie gebraucht werden. Rollen ohne *Personenbezogene Daten* sehen dann ausschl
   Probanden erscheinen dort nicht. Ist alles ausgefüllt, ist der Code verbraucht, damit ein liegengebliebener Zettel keine
   Antworten zeigt. Ohne Anmeldung erreichbar sind deshalb jetzt auch: Code eingeben, zweiter Schritt der Anmeldung,
   Hochschul-Anmeldung.
+* **Selbstanmeldung:** Wer den QR-Code einer Studie hat, sieht deren Namen und den Text der Einwilligung und kann sich
+  anmelden, sonst nichts. Ohne Einwilligung nimmt der Server nichts an. Als Proband angelegt wird eine Person erst, wenn
+  das Team sie annimmt; dann wandern ihre Angaben ins Profil und stehen nicht mehr in der Anmeldung. Ablehnen löscht alles
+  sofort. Wer nie angenommen wurde, wird 30 Tage nach dem Ende des Links gelöscht. Wartende sind je Link auf 200 begrenzt.
+  Das Audit-Log nennt nur die Nummer. Ohne Anmeldung erreichbar sind deshalb zusätzlich: Anmeldung absenden und den Stand
+  der eigenen Anmeldung abfragen (nur mit dem Geheimnis, das im Browser des Handys liegt).
 * **Eigener Eingang für Teilnehmer** (Port 8002): Dort kann sich das Team nicht anmelden. Das Gäste-WLAN braucht nur
   diesen Port.
 * Dateien (`/media/`) sehen Probanden nur, wenn sie in einem für sie freigegebenen Fragebogen vorkommen.
@@ -147,6 +155,13 @@ Studie gebraucht werden. Rollen ohne *Personenbezogene Daten* sehen dann ausschl
   Werte und die zugeordneten Bilder/Töne; ihre Ergebnisse werden wie Fragebogen-Antworten gespeichert. Die
   KI-Vorlage enthält keine Studiendaten – in die Beschreibung für eine externe KI gehören keine personenbezogenen
   Angaben. Den Code eines Add-ons sieht jedes Konto mit dem Recht *Studien: Ansehen*.
+* **Add-ons mit Zugriff auf Aufnahmen** (Analyse-Baukasten) bekommen Messwerte, Zeiten, Kanalnamen und Marker einer
+  Aufnahme, aber weder Kennung noch Gruppe, Termin oder Dateinamen; diese Angaben schreibt die App nach der Rechnung in
+  die Tabelle. Sie laufen in einem eigenen Rahmen ohne Internet und ohne Zugriff auf die App, auch in Python. EEG-Daten
+  selbst können eine Person wiedererkennbar machen; Ergebnisse und Bilder eines Add-ons sind deshalb wie der Export zu
+  behandeln. Marker können Texte enthalten, die jemand eingetippt hat – keine Namen in Marker schreiben. Wer solche Add-ons
+  benutzen oder hinzufügen darf, regelt der Bereich *Add-ons mit Zugriff auf Aufnahmen*. Das Python-Paket wird nur auf Klick
+  geladen (cdn.jsdelivr.net und files.pythonhosted.org); dabei wird nichts aus der App übertragen.
 * Die **Studienauswertung** zeigt Kennungen und zusammengefasste Werte (keine Namen); ihre CSV-Dateien sind wie der
   Export zu behandeln.
 * **CSV der Zusatzformulare einer Tabelle** (Iteration 14): bei Probanden mit Kennung und allen Formularantworten -

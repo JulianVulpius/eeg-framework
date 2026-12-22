@@ -1,6 +1,6 @@
 <template>
-  <div class="form-group custom-select-wrapper mb-0" :class="{ 'is-required': isRequired }" @click.stop>
-    <label v-if="label">{{ label }}</label>
+  <div class="form-group custom-select-wrapper mb-0" :class="{ 'is-required': isRequired }" @click.stop @focusout="onFocusout">
+    <label v-if="label" :for="inputId || null">{{ label }}</label>
     <input 
       type="text" 
       v-model="searchQuery" 
@@ -17,6 +17,8 @@
       :aria-activedescendant="activeDescendant"
       autocomplete="off"
       @focus="onFocus"
+      @click="onClick"
+      @input="onInput"
       @keydown="onKeydown"
       :placeholder="displayPlaceholder" 
     />
@@ -25,8 +27,11 @@
       <li
         v-for="(opt, i) in entries" :key="opt ? opt.id : '__none__'" :id="optionId(i)" role="option"
         :class="{ active: active === i }" :aria-selected="(opt ? opt.id : null) === modelValue ? 'true' : 'false'"
-        @mousedown.prevent @click="selectOption(opt)"
-      >{{ opt ? opt.name : (nullLabel || $t('master_data.none')) }}</li>
+        @mousedown.prevent @click="select(opt)"
+      >
+        <template v-if="opt?.isNew"><AppIcon name="plus" :size="14" /> {{ $t('common.create_named', { name: opt.name }) }}</template>
+        <template v-else>{{ opt ? opt.name : (nullLabel || $t('master_data.none')) }}</template>
+      </li>
     </ul>
     
     <BaseInputError :message="error" />
@@ -34,10 +39,12 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed } from 'vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseInputError from './BaseInputError.vue'
+import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
-import { useComboboxKeys } from '@/composables/useComboboxKeys'
+import { useSearchList } from '@/composables/useSearchList'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -79,82 +86,44 @@ const props = defineProps({
     default: false
   },
   category: {
-    type: Boolean,
+    type: [Boolean, String],
     default: false
+  },
+  creator: {
+    type: Function,
+    default: null
   }
 })
 
 const emit = defineEmits(['update:modelValue'])
 
-const { appSettings } = useAuth()
-const isRequired = computed(() => props.required || (props.category && !!appSettings.value.categories_required))
+const auth = useAuth()
+const isRequired = computed(() => props.required || (!!props.category && !!auth.appSettings.value.categories_required))
+const mayCreate = computed(() => !!props.creator || typeof props.category === 'string' && props.category !== '' && auth.can('categories', 'edit'))
+const added = ref([])
+const all = computed(() => [...props.options, ...added.value.filter(entry => !props.options.some(option => option.id === entry.id))])
+const chosen = computed(() => all.value.find(option => option.id === props.modelValue))
 
-const isOpen = ref(false)
-const searchQuery = ref('')
-
-const displayPlaceholder = computed(() => {
-  if (isOpen.value) {
-    const selected = props.options.find(o => o.id === props.modelValue)
-    return selected ? selected.name : (props.placeholder || t('common.search'))
-  }
-  return props.placeholder || t('common.search')
-})
-
-const onFocus = () => {
-  if (props.disabled) return
-  isOpen.value = true
-  searchQuery.value = ''
+const create = async (name) => {
+  try {
+    const data = props.creator ? await props.creator(name) : (await api.post(`category/${props.category}/`, { name })).data
+    if (!data) return
+    added.value = [...added.value, data]
+    emit('update:modelValue', data.id)
+  } catch (error) { reportApiError(error) }
 }
 
-const filteredOptions = computed(() => {
-  const q = searchQuery.value.toLowerCase()
-  return props.options.filter(opt => `${opt.name ?? ''} ${opt.also ?? ''}`.toLowerCase().includes(q))
-})
-const entries = computed(() => (isRequired.value ? filteredOptions.value : [null, ...filteredOptions.value]))
-
-const selectOption = (opt) => {
-  if (opt) {
-    emit('update:modelValue', opt.id)
-    searchQuery.value = opt.name
-  } else {
-    emit('update:modelValue', null)
-    searchQuery.value = ''
-  }
-  isOpen.value = false
-}
-
-watch(() => props.modelValue, (newVal) => {
-  if (!isOpen.value) {
-    if (!newVal) {
-      searchQuery.value = ''
-    } else {
-      const selected = props.options.find(o => o.id === newVal)
-      if (selected) {
-        searchQuery.value = selected.name
-      }
-    }
-  }
-}, { immediate: true })
-
-const closeDropdown = () => {
-  isOpen.value = false
-  const selected = props.options.find(o => o.id === props.modelValue)
-  searchQuery.value = selected ? selected.name : ''
-}
-
-const { listId, active, optionId, onKeydown, activeDescendant } = useComboboxKeys({
-  entries, isOpen, open: () => onFocus(), close: closeDropdown, choose: selectOption
-})
-watch(searchQuery, (q) => {
-  if (!isOpen.value) return
-  active.value = q && filteredOptions.value.length ? (isRequired.value ? 0 : 1) : -1
+const {
+  isOpen, searchQuery, entries, active, listId, optionId, activeDescendant, select, onFocus, onClick, onInput, onFocusout, onKeydown
+} = useSearchList({
+  labelOf: option => option.name,
+  chosen: () => chosen.value,
+  required: () => isRequired.value,
+  disabled: () => props.disabled,
+  options: q => all.value.filter(option => `${option.name ?? ''} ${option.also ?? ''}`.toLowerCase().includes(q)),
+  extra: (q) => (q && mayCreate.value && !all.value.some(option => option.name?.toLowerCase() === q.toLowerCase()) ? [{ id: '__new__', name: q, isNew: true }] : []),
+  choose: option => (option?.isNew ? create(option.name) : emit('update:modelValue', option ? option.id : null))
 })
 
-onMounted(() => {
-  document.addEventListener('click', closeDropdown)
-})
-
-onUnmounted(() => {
-  document.removeEventListener('click', closeDropdown)
-})
+const displayPlaceholder = computed(() => (isOpen.value && chosen.value?.name) || props.placeholder || t('common.search'))
 </script>

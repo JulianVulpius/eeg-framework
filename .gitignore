@@ -25,6 +25,7 @@ outbox/
 
 lsl_recordings/
 cache/
+python-paket/
 engine/lsl_settings.json
 engine/lsl_api.cfg
 tools/LabRecorder/

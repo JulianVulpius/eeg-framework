@@ -115,16 +115,16 @@ class PreferenceTests(TestCase):
 
     def test_defaults_come_with_auth_me_and_only_differences_are_stored(self):
         me = self.client.get('/api/auth/me/').data
-        self.assertEqual(me['preferences'], {'toast_position': 'top-right', 'toast_duration': 'normal',
+        self.assertEqual(me['preferences'], {'toast_position': 'bottom-center', 'toast_duration': 'normal',
                                              'font_scale': 'normal', 'density': 'comfortable', 'motion': 'system',
                                              'id_column': 'hidden'})
-        answer = self.client.patch('/api/auth/me/', {'preferences': {'toast_position': 'bottom-center', 'font_scale': 'large'}},
+        answer = self.client.patch('/api/auth/me/', {'preferences': {'toast_position': 'top-right', 'font_scale': 'large'}},
                                    format='json')
         self.assertEqual(answer.status_code, 200)
-        self.assertEqual(answer.data['preferences']['toast_position'], 'bottom-center')
-        self.assertEqual(get_profile(self.user).preferences, {'toast_position': 'bottom-center', 'font_scale': 'large'})
-        back = self.client.patch('/api/auth/me/', {'preferences': {'toast_position': 'top-right'}}, format='json')
-        self.assertEqual(back.data['preferences']['toast_position'], 'top-right')
+        self.assertEqual(answer.data['preferences']['toast_position'], 'top-right')
+        self.assertEqual(get_profile(self.user).preferences, {'toast_position': 'top-right', 'font_scale': 'large'})
+        back = self.client.patch('/api/auth/me/', {'preferences': {'toast_position': 'bottom-center'}}, format='json')
+        self.assertEqual(back.data['preferences']['toast_position'], 'bottom-center')
         self.assertEqual(get_profile(self.user).preferences, {'font_scale': 'large'})
 
     def test_unknown_settings_and_values_are_refused(self):

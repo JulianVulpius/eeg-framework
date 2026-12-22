@@ -55,6 +55,7 @@ describe('areas of the rights', () => {
     expect(areaForPath('/sessions/lsl')).toBe('biosignals')
     expect(areaForPath('/sessions/analysis/builder')).toBe('analyses')
     expect(anyAreasForPath('/admin/mail')).toEqual({ areas: ['settings', 'audit'], level: 'view' })
+    expect(anyAreasForPath('/sessions/devices')).toEqual({ areas: ['biosignals', 'sessions'], level: 'view' })
   })
 
   it('text keys of tab areas use an underscore', () => {
@@ -88,8 +89,8 @@ describe('pages that use the new rights', () => {
 
   it('every tab of a study page asks for its own area', () => {
     const page = read('frontend/src/views/events/EventDetailView.vue')
-    expect(page).toContain("const tabCan = (tab, level = 'edit') => can(`studies.${TAB_AREA[tab] || tab}`, level, { event: route.params.id })")
-    expect(page).toContain(".filter(tab => tabCan(tab.key, 'view'))")
+    expect(page).toContain("const can = (part, level = 'edit') => auth.can(`studies.${part}`, level, { event: eventId })")
+    for (const area of ['flow', 'groups', 'phases', 'devices', 'subjects', 'staff', 'roles', 'general', 'media', 'gallery']) expect(page, area).toContain(`'${area}'`)
   })
 
   it('backups, the outbox, the test page, import and biosignals ask for their areas', () => {
@@ -100,7 +101,7 @@ describe('pages that use the new rights', () => {
     expect(mail).toContain("auth.can('audit', 'view')")
     expect(read('frontend/src/views/admin/TestCentreView.vue')).toContain("auth.can('test_centre', 'edit')")
     expect(read('frontend/src/views/session/DataImportView.vue')).toContain("auth.can('import', 'edit')")
-    expect(read('frontend/src/views/session/BiosignalLslView.vue')).toContain("auth.can('biosignals', 'edit')")
+    expect(read('frontend/src/components/domain/lsl/LslSettingsPanel.vue')).toContain("auth.can('biosignals', 'edit')")
     const builder = read('frontend/src/views/analysis/AnalysisBuilderListView.vue')
     expect(builder).toContain("auth.can('analyses', 'edit')")
     expect(builder).toContain('const canAddons = canBuild')

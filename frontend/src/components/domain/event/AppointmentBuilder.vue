@@ -210,7 +210,7 @@ const createPage = async () => {
     await savePages([...pages.value.map(page => page.id), created.data.id])
   })
   if (ok) {
-    newPageName.value = ''
+    if (newPageName.value.trim() === name) newPageName.value = ''
     index.value = pages.value.length - 1
   }
 }

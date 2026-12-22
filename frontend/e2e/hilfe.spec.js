@@ -18,8 +18,8 @@ test('F1 in the middle of a form: the help opens beside the dialog and nothing t
   const drawer = page.getByTestId('help-drawer')
   const chapter = page.getByTestId('help-drawer-chapter')
   await expect(drawer).toBeVisible()
-  await expect(chapter).toHaveValue('3c-stammdaten-und-kategorien')
-  await expect(drawer.getByRole('heading', { name: '3c. Stammdaten und Kategorien' })).toBeVisible()
+  await expect(chapter).toHaveValue('3c-labor-listen-und-kategorien')
+  await expect(drawer.getByRole('heading', { name: '3c. Labor-Listen und Kategorien' })).toBeVisible()
   await expect(page).toHaveURL(/\/masterdata\/locations$/)
   await expect(dialog).toBeVisible()
   await expect(name).toHaveValue('Labor Hilfe')
@@ -45,7 +45,7 @@ test('F1 in the middle of a form: the help opens beside the dialog and nothing t
 })
 
 test('the help drawer: links stay inside, the whole manual opens in its own window, the drawer waits for F1', async ({ page, context }) => {
-  await page.goto('/sessions/launcher')
+  await page.goto('/sessions/list')
   await expect(helpButton(page)).toBeVisible()
   await page.keyboard.press('F1')
   const drawer = page.getByTestId('help-drawer')
@@ -57,7 +57,7 @@ test('the help drawer: links stay inside, the whole manual opens in its own wind
   await drawer.getByRole('link', { name: 'Kapitel 5a' }).first().click()
   await expect(chapter).toHaveValue('5a-fragebogen-fur-zu-hause')
   await expect(drawer.getByRole('heading', { name: '5a. Fragebogen für zu Hause' })).toBeVisible()
-  await expect(page).toHaveURL(/\/sessions\/launcher$/)
+  await expect(page).toHaveURL(/\/sessions\/list$/)
 
   const [manual] = await Promise.all([context.waitForEvent('page'), page.getByTestId('help-drawer-full').click()])
   await expect(manual).toHaveURL(/\/help#5a-fragebogen-fur-zu-hause$/)
@@ -71,7 +71,7 @@ test('the help drawer: links stay inside, the whole manual opens in its own wind
   await expect(page).toHaveURL(/\/masterdata\/locations$/)
   await expect(chapter).toHaveValue('5a-fragebogen-fur-zu-hause')
   await page.keyboard.press('F1')
-  await expect(chapter).toHaveValue('3c-stammdaten-und-kategorien')
+  await expect(chapter).toHaveValue('3c-labor-listen-und-kategorien')
   await page.keyboard.press('F1')
   await expect(drawer).toHaveCount(0)
 
@@ -110,7 +110,7 @@ test('an English account reads the English manual - beside the page and on the m
 
 test('on a narrow window the help lies over the page and F1 closes it again', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 800 })
-  await page.goto('/sessions/history')
+  await page.goto('/sessions/export')
   await expect(helpButton(page)).toBeVisible()
   const main = page.locator('.main-content')
   const before = await main.boundingBox()

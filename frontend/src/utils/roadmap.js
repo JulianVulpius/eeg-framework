@@ -10,15 +10,14 @@ export const START_HELP = 'einstieg-der-weg-zur-ersten-studie'
 export const BADGE = { done: 'badge-success', next: 'badge-accent', open: 'badge-neutral', optional: 'badge-neutral', ready: 'badge-accent' }
 
 const stepLinks = (eventId) => {
-  const study = { to: `/events/${eventId}`, labelKey: 'roadmap.open_study', needs: '/events' }
+  const part = (tab, labelKey) => ({ to: `/events/${eventId}?tab=${tab}`, labelKey, needs: '/events' })
   return {
-    design: [study, { to: '/events/components', labelKey: 'nav.components' }, { to: '/events/pages', labelKey: 'nav.pages' },
-      { to: '/events/page-groups', labelKey: 'nav.page_groups' }],
-    subjects: [{ to: '/masterdata/subjects', labelKey: 'nav.subjects' }, study],
-    devices: [study, { to: '/sessions/lsl', labelKey: 'nav.lsl' }],
-    sessions: [{ to: '/sessions/launcher', labelKey: 'nav.session_launcher' }, { to: '/sessions/history', labelKey: 'nav.session_history' }],
-    evaluate: [{ to: '/sessions/analysis', labelKey: 'nav.study_analysis' }, { to: '/sessions/analysis/builder', labelKey: 'nav.analysis_builder' },
-      { to: '/sessions/export', labelKey: 'nav.session_export' }]
+    design: [part('design', 'roadmap.open_design'), { to: '/events/page-groups', labelKey: 'nav.page_groups' }],
+    subjects: [part('subjects', 'roadmap.open_subjects'), { to: '/masterdata/subjects', labelKey: 'nav.subjects' }],
+    devices: [part('design', 'roadmap.open_design'), { to: '/sessions/devices', labelKey: 'nav.devices' }],
+    sessions: [{ to: `/sessions/list?study=${eventId}`, needs: '/sessions/list', labelKey: 'nav.sessions' }],
+    evaluate: [{ to: `/sessions/analysis?event=${eventId}`, needs: '/sessions/analysis', labelKey: 'nav.study_analysis' }, { to: '/sessions/analysis/builder', labelKey: 'nav.analysis_builder' },
+      { to: `/sessions/export?event=${eventId}`, needs: '/sessions/export', labelKey: 'nav.session_export' }]
   }
 }
 
@@ -63,4 +62,11 @@ export function chooseStudy (studies, remembered) {
   const list = Array.isArray(studies) ? studies : []
   const wanted = list.find(study => String(study.id) === String(remembered))
   return (wanted || list.find(study => !study.is_practice) || list[0] || null)?.id ?? null
+}
+
+export const STUDY_LIMIT = 5
+
+export function sessionProgress (roadmap) {
+  const step = (roadmap?.steps || []).find(entry => entry.key === 'sessions')
+  return { complete: step?.complete || 0, expected: step?.expected || 0 }
 }

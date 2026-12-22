@@ -5,7 +5,7 @@
     @close="$emit('close')"
   >
     <div v-if="isLoading" class="loading-state">
-      {{ $t('common.loading') }}...
+      {{ $t('common.loading') }}
     </div>
 
     <div v-else-if="!instanceData" class="empty-state">

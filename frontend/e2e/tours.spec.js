@@ -17,11 +17,11 @@ test('the help menu shows three things; the learning path stands on the page of 
   await panel.getByTestId('open-tours').click()
   await expect(page).toHaveURL(/\/guides\?tab=tours/)
   const list = page.getByTestId('tour-list')
-  for (const title of ['Grundlagen', 'Erste Frage anlegen', 'Termin aufbauen', 'Eigene Analyse bauen', 'Rolle anlegen', 'Administration']) {
+  for (const title of ['Grundlagen', 'Fragebogen anlegen', 'Termin aufbauen', 'Eigene Analyse bauen', 'Rolle anlegen', 'Administration']) {
     await expect(list.getByRole('button', { name: title }).first()).toBeVisible()
   }
-  await expect(list.locator('[data-way="path"] .tour-item')).toHaveCount(16)
-  await expect(list.getByTestId('tour-progress-path')).toContainText('von 16')
+  await expect(list.locator('[data-way="path"] .tour-item')).toHaveCount(15)
+  await expect(list.getByTestId('tour-progress-path')).toContainText('von 15')
   await page.goto('/guides')
   await page.locator('[data-tour="help-button"] .help-button').click()
   await expect(page.getByTestId('page-tour')).toHaveCount(0)
@@ -41,14 +41,14 @@ test('basics tour shows every step and is marked done', async ({ page }) => {
 })
 
 test('session tour waits for the real clicks in the practice study', async ({ page }) => {
-  await startPageTour(page, '/sessions/launcher')
+  await startPageTour(page, '/sessions/list')
   const card = tourCard(page)
   await expect(card).toContainText('Wir üben mit echten Klicks')
   const practice = (await api(page, 'GET', '/api/tutorial/')).practice
   expect(practice.event.name).toContain('Übung')
   await card.getByRole('button', { name: 'Weiter' }).click()
 
-  await expect(page).toHaveURL(/\/sessions\/launcher/)
+  await expect(page).toHaveURL(/\/sessions\/list/)
   await expect(card).toContainText('1. Studie wählen')
   await chooseOption(page.locator('[data-tour="launcher-event"]'), practice.event.name)
   await expect(card).toContainText('2. Proband wählen')
@@ -60,7 +60,7 @@ test('session tour waits for the real clicks in the practice study', async ({ pa
   await page.waitForTimeout(600)
   await expect(card).toContainText('4. Termin')
   await card.getByRole('button', { name: 'Weiter' }).click()
-  await expect(card).toContainText('Optionen vor dem Start')
+  await expect(card).toContainText('Wer füllt aus?')
   await card.getByRole('button', { name: 'Weiter' }).click()
   await expect(card).toContainText('5. Sitzung starten')
   await page.locator('[data-tour="launcher-start"]').click()
@@ -110,12 +110,16 @@ test('welcome dialog is offered once', async ({ page }) => {
 })
 
 for (const [title, desc, route] of [
-  ['Stammdaten', 'Orte, Geräte, Kanäle und Biosignal-Arten', '/masterdata/locations'],
+  ['Labor-Listen', 'Orte, Geräte, Kanäle und Biosignal-Arten', '/masterdata/locations'],
+  ['Probanden', 'Alle Probanden, ihre Angaben', '/masterdata/subjects'],
+  ['Studie aufbauen', 'Studien, Seiten, Bausteine', '/events'],
+  ['Formulare & Zusatzangaben', 'Formulare, Fragen', '/metadata/groups'],
   ['Kategorien', 'Etiketten zum Ordnen', '/categories/metadata-group'],
   ['Stimuli & Playlisten', 'Bilder, Töne, Videos und Aufgaben', '/stimuli/items'],
   ['Marker', 'Marker für die EEG-Aufnahme', '/triggers/definitions'],
   ['Fragebogen für zu Hause', 'Ein Fragebogen als Datei per E-Mail', '/sessions/take-home'],
-  ['Puls & Signale live', 'Den Puls der Smartwatch live', '/sessions/heartrate'],
+  ['Geräte & Aufnahme', 'Uhr und EEG verbinden', '/sessions/devices'],
+  ['Präsentation & Marker', 'Stimuli zeigen und Marker', '/sessions/control'],
   ['Mein Konto & Darstellung', 'Darstellung, Profil, Passwort', '/account']
 ]) {
   test(`"Diese Seite erklären" on ${route}: the tour "${title}" finds every element and runs to its end`, async ({ page }) => {
@@ -133,6 +137,7 @@ for (const [title, desc, route] of [
       await button.click()
     }
     await expect(card).toBeHidden()
+    if (route === '/events') await api(page, 'DELETE', '/api/tutorial/practice/')
   })
 }
 
@@ -143,12 +148,12 @@ test('a list of categories says what it sorts, links there and counts the entrie
     await page.goto('/categories/metadata-group')
     const hint = page.getByTestId('category-hint')
     await expect(hint).toContainText('Ordnet die Formulare')
-    await expect(hint).toContainText('Register')
+    await expect(hint).toContainText('Zusatzformulare')
     await expect(page.getByTestId('category-hint-link')).toHaveAttribute('href', '/metadata/groups')
     const row = page.getByRole('row').filter({ hasText: name })
     await expect(row.getByTestId('category-used')).toHaveText('0')
     await page.goto('/masterdata/frequency-bands')
-    await expect(page.getByTestId('masterdata-hint')).toContainText('Delta 1–4')
+    await expect(page.getByTestId('bands-state')).toContainText('klassischen')
   } finally {
     await api(page, 'DELETE', `/api/category/metadata-group/${kind.id}/`)
   }

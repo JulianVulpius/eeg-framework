@@ -31,14 +31,14 @@ test('the learning path goes on where it stopped: the card and the help menu nam
   for (let i = 0; i < 12 && !(await tourCard(page).getByTestId('tour-next-tour').isVisible()); i++) {
     await tourCard(page).getByRole('button', { name: /Weiter/ }).click()
   }
-  await expect(tourCard(page).getByTestId('tour-next-tour')).toContainText('Erste Frage anlegen')
+  await expect(tourCard(page).getByTestId('tour-next-tour')).toContainText('Fragebogen anlegen')
   await tourCard(page).getByRole('button', { name: 'Fertig' }).click()
   await page.locator('[data-tour="help-button"] .help-button').click()
-  await expect(page.getByTestId('next-tour')).toContainText('Erste Frage anlegen')
-  await expect(page.getByTestId('next-tour')).toContainText('1 von 16')
+  await expect(page.getByTestId('next-tour')).toContainText('Fragebogen anlegen')
+  await expect(page.getByTestId('next-tour')).toContainText('1 von 15')
   await page.getByTestId('open-tours').click()
   await expect(page.locator('[data-tour-id="basics"] .tour-done')).toBeVisible()
-  await expect(page.locator('[data-tour-id="build_question"]')).toHaveClass(/is-next/)
+  await expect(page.locator('[data-tour-id="build_form"]')).toHaveClass(/is-next/)
 })
 
 test('the hint at "?" comes right after the welcome and goes when the help menu was opened', async ({ page }) => {
@@ -76,7 +76,7 @@ test('personal settings: where messages appear, text size - kept with the accoun
   await expect(page.getByTestId('toasts')).toHaveClass(/toast-left/)
   await page.getByTestId('preferences').getByTestId('prefs-reset').click()
   await expect(page.locator('html')).toHaveAttribute('data-font-scale', 'normal')
-  await expect(page.getByTestId('toasts')).toHaveClass(/toast-right/)
+  await expect(page.getByTestId('toasts')).toHaveClass(/toast-center/)
 })
 
 test('templates are added with one click and never twice', async ({ page }) => {
@@ -132,9 +132,10 @@ test('the key ? shows the shortcuts on the page of the guides; full screen has a
 })
 
 test('the order buttons of a transfer list sit below the list, as wide as the search above', async ({ page }) => {
-  await page.goto('/events/pages')
+  await page.goto('/masterdata/device-models')
   await page.locator('[data-tour="crud-add"]').click()
   const dialog = page.locator('.modal-content')
+  await dialog.locator('#isEegDevice').check()
   const listbox = dialog.getByRole('listbox').nth(1)
   const order = dialog.getByTestId('order-controls')
   const search = dialog.locator('.shuffle-box').nth(1).locator('.shuffle-search')

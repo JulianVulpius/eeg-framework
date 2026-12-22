@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { START_HELP, STEP_HELP, STEP_KEYS, chooseStudy, roadmapSteps, stepDetails } from '@/utils/roadmap'
+import { START_HELP, STEP_HELP, STEP_KEYS, chooseStudy, roadmapSteps, sessionProgress, stepDetails } from '@/utils/roadmap'
 import { helpAnchorFor, helpTopics } from '@/config/helpTopics'
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'src')
@@ -32,17 +32,17 @@ describe('signpost of the start page (iteration 20)', () => {
       { key: 'roadmap.sessions.detail', params: { complete: 3, expected: 12 } },
       { key: 'roadmap.sessions.started', params: { n: 1 } }
     ])
-    expect(sessions.links.map(link => link.to)).toEqual(['/sessions/launcher', '/sessions/history'])
+    expect(sessions.links.map(link => link.to)).toEqual(['/sessions/list?study=7'])
     expect(sessions.help).toBe('5-eine-sitzung-durchfuhren-versuchsleitung')
-    expect(steps[0].links[0]).toEqual({ to: '/events/7', labelKey: 'roadmap.open_study' })
+    expect(steps[0].links[0]).toEqual({ to: '/events/7?tab=design', labelKey: 'roadmap.open_design' })
   })
 
   it('offers only the pages the role may open', () => {
-    const allowed = new Set(['/sessions/launcher', '/sessions/history', '/sessions/lsl'])
+    const allowed = new Set(['/sessions/list', '/sessions/devices'])
     const steps = roadmapSteps(answer(), { canOpen: (route) => allowed.has(route) })
     expect(steps[0].links).toEqual([])
-    expect(steps[2].links.map(link => link.to)).toEqual(['/sessions/lsl'])
-    expect(steps[3].links.map(link => link.to)).toEqual(['/sessions/launcher', '/sessions/history'])
+    expect(steps[2].links.map(link => link.to)).toEqual(['/sessions/devices'])
+    expect(steps[3].links.map(link => link.to)).toEqual(['/sessions/list?study=7'])
     expect(steps[4].links).toEqual([])
     const asked = []
     roadmapSteps(answer(), { canOpen: (route) => { asked.push(route); return true } })
@@ -59,6 +59,12 @@ describe('signpost of the start page (iteration 20)', () => {
     expect(stepDetails({ key: 'sessions', expected: 0, complete: 0, started: 0 })).toEqual([{ key: 'roadmap.sessions.none', params: {} }])
     expect(stepDetails({ key: 'evaluate', complete: 0 })).toEqual([{ key: 'roadmap.evaluate.none', params: {} }])
     expect(stepDetails({ key: 'devices' })).toEqual([{ key: 'roadmap.devices.detail', params: { pool: 0 } }])
+  })
+
+  it('sums up the appointments for the list of studies', () => {
+    expect(sessionProgress(answer())).toEqual({ complete: 3, expected: 12 })
+    expect(sessionProgress(null)).toEqual({ complete: 0, expected: 0 })
+    expect(sessionProgress({ steps: [{ key: 'design' }] })).toEqual({ complete: 0, expected: 0 })
   })
 
   it('survives answers it does not know', () => {
@@ -101,12 +107,13 @@ describe('signpost of the start page (iteration 20)', () => {
 
   it('the start page shows the signpost to everybody who may see studies, and it can be folded away', () => {
     const home = read('views/HomeView.vue')
-    expect(home).toContain('<RoadmapCard v-if="hasRoadmap" />')
+    expect(home).toMatch(/<template v-if="hasRoadmap">[\s\S]*<RoadmapCard /)
+    expect(home).toContain('<MyStudies v-if="studies.length > 1"')
     expect(home).toContain("const hasRoadmap = computed(() => auth.canOpen('/events'))")
     const card = read('components/home/RoadmapCard.vue')
-    expect(card).toContain('api.get(`events/${eventId.value}/roadmap/`, QUIET)')
+    expect(home).toContain('api.get(`events/${id}/roadmap/`')
     expect(card).toContain(':aria-expanded="open ? \'true\' : \'false\'"')
-    expect(card).toContain(':aria-current="step.state === \'next\' ? \'step\' : undefined"')
+    expect(card).toContain(':aria-current="step === nextStep ? \'step\' : undefined"')
     expect(card).toMatch(/try \{ return localStorage\.getItem\(key\) \} catch/)
   })
 })
@@ -117,7 +124,7 @@ describe('help for the page that is open (iteration 20)', () => {
     expect(helpAnchorFor('/account')).toBe('1-erste-schritte')
     expect(helpAnchorFor('/events')).toBe('3-eine-studie-aufbauen-studienleitung')
     expect(helpAnchorFor('/events/12')).toBe('3-eine-studie-aufbauen-studienleitung')
-    expect(helpAnchorFor('/masterdata/subjects')).toBe('3c-stammdaten-und-kategorien')
+    expect(helpAnchorFor('/masterdata/subjects')).toBe('3-eine-studie-aufbauen-studienleitung')
     expect(helpAnchorFor('/metadata/groups')).toBe('4-formulare-und-zusatzangaben')
     expect(helpAnchorFor('/sessions/runner')).toBe('5-eine-sitzung-durchfuhren-versuchsleitung')
     expect(helpAnchorFor('/sessions/reports/single')).toBe('6-nach-der-sitzung-verlauf-berichte-export-import')

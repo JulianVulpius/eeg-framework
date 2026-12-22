@@ -9,45 +9,51 @@ können, geordnet nach Aufgaben. Der Menüpfad jeder Aufgabe steht kursiv. Jeden
 
 ## Eine Studie planen
 
-*Studienaufbau → Studien*
+*Vorbereiten → Studien*
 
 Eine Studie enthält ihre Gruppen, Termine, Probanden und Geräte. Jede Gruppe durchläuft ihre Termine in fester
 Reihenfolge; so sehen zwei Gruppen dieselben Teile in anderer Reihenfolge. Eine Studie lässt sich ohne Probanden
-und Sitzungen kopieren, z. B. für einen Pilotversuch oder eine Folgestudie.
+und Sitzungen kopieren, z. B. für einen Pilotversuch oder eine Folgestudie. Probanden legen Sie auf einmal an, so viele
+Sie brauchen; das Programm verteilt sie auf Wunsch zufällig und gleichmäßig auf die Gruppen.
 
-![Eine Studie: der Ablauf jeder Gruppe](bilder/de/studie.png)
+![Der Aufbau einer Studie: jede Spalte eine Gruppe](bilder/de/studie.png)
 
 ## Einen Termin aus fertigen Teilen bauen
 
-*Studienaufbau → Termine*
+*Vorbereiten → Termine*
 
 Ein Termin ist die Folge von Seiten, die ein Proband an einem Stück durchläuft. Eine Seite besteht aus Bausteinen:
-Text, Fragebogen, Bild, Ton oder Video, ein Dokument mit Lesebestätigung, das Geräte-Setup, der Upload einer
-Aufnahme oder eine eigene Aufgabe. Fertige Fragebögen, Texte, Marker-Sätze und zwei vollständige Experimente
+Text, Fragebogen, Präsentation, Bild, Ton oder Video, ein Dokument mit Lesebestätigung, das Geräte-Setup, der Upload
+einer Aufnahme oder eine eigene Aufgabe. Beim Bauen steht rechts sofort, was der Proband sieht. Fertige Fragebögen, Texte, Marker-Sätze und zwei vollständige Experimente
 übernehmen Sie mit **Aus Vorlage …**.
 
-![Die Liste der Termine](bilder/de/termin-aufbauen.png)
+![Ein Termin mit seinen Seiten und der Ansicht der Probanden](bilder/de/termin-aufbauen.png)
 
 ## Eine Sitzung durchführen
 
-*Durchführen → Sitzung starten*
+*Durchführen → Sitzungen*
 
-Studie, Proband und Termin wählen; das Programm führt dann Seite für Seite durch die Sitzung. Antworten werden bei
-jedem Seitenwechsel gespeichert, und eine unterbrochene Sitzung geht an derselben Stelle weiter. Im Probandenmodus
-zeigt das Fenster nur diese Sitzung und lässt sich nur mit PIN oder Passwort verlassen.
+Studie und Proband wählen, der nächste Termin steht schon da. Das Programm führt dann Seite für Seite durch die
+Sitzung, ohne Menü und mit einem Balken für den Fortschritt. Antworten werden bei jedem Seitenwechsel gespeichert, und
+eine unterbrochene Sitzung geht mit *Fortsetzen* an derselben Stelle weiter. Im Probandenmodus lässt sich das Fenster
+nur mit PIN oder Passwort verlassen.
 
-![Sitzung starten](bilder/de/sitzung-starten.png)
+![Die Seite Sitzungen](bilder/de/sitzung-starten.png)
 
 ## Stimuli zeigen und Marker setzen
 
 *Durchführen → Präsentation*
 
 Die Präsentation spielt eine Playlist aus Bildern, Tönen und Videos ab und sendet zu jedem Stimulus einen Marker
-an die EEG-Aufnahme. Eine Vorprüfung nennt vor dem Start, was noch fehlt.
+an die EEG-Aufnahme. Eine Vorprüfung nennt vor dem Start, was noch fehlt. Die Seite ist am Anfang aufgeräumt; Signale,
+Marker, Ablauf und Protokoll öffnen Sie bei Bedarf daneben. Mit zwei Bildschirmen bekommt der Proband ein eigenes
+Fenster, in dem nur die Stimuli stehen.
+
+![Präsentation mit Bühne, Filmstreifen und Fenstern](bilder/de/praesentation.png)
 
 ## EEG und Puls aufnehmen
 
-*Durchführen → Puls & Signale live* und *Durchführen → Biosignale & LSL*
+*Durchführen → Geräte & Aufnahme*
 
 Was aufgenommen wird, wählen Sie in der Präsentation. Es geht auch mehreres zugleich:
 
@@ -57,7 +63,7 @@ Was aufgenommen wird, wählen Sie in der Präsentation. Es geht auch mehreres zu
 * Alles in einer Datei: Mit LSL und LabRecorder landen EEG, Marker und weitere Geräte in einer XDF-Datei mit
   gemeinsamer Zeitbasis. Das Setup installiert LabRecorder, und das Programm startet und stoppt ihn.
 
-![Puls & Signale live](bilder/de/puls-live.png)
+![Geräte & Aufnahme mit dem Puls der letzten Minuten](bilder/de/puls-live.png)
 
 ## Probanden zu Hause antworten lassen
 
@@ -71,9 +77,10 @@ Antwort in die Sitzung ein. In der Datei steht die Kennung des Probanden, nie de
 
 ## Jede Sitzung ansehen
 
-*Auswerten → Sitzungsverlauf*
+*Durchführen → Sitzungen*
 
-Der Verlauf zeigt alle Sitzungen mit ihrem Stand: ausgefüllte Seiten, Aufnahmen, Probleme. Von dort öffnen Sie den
+Unter dem Start steht die Liste: was angefangen ist, wer als Nächstes dran ist und was abgeschlossen ist, jeweils mit
+ausgefüllten Seiten, Aufnahmen und Problemen. Von dort öffnen Sie den
 Bericht einer Sitzung, eines Probanden oder eines Termins und drucken ihn.
 
 ![Der Bericht einer Sitzung](bilder/de/bericht.png)
@@ -97,6 +104,10 @@ Ergebnis. Vorhandene Tests: t-Tests, Rangtests, einfaktorielle ANOVA, Chi-Quadra
 Weitere rechnen Sie mit der CSV-Datei in JASP, R oder SPSS. **Als Bericht speichern** legt die ganze Analyse in
 eine Datei.
 
+Was der Baukasten nicht kann, bringen Add-ons mit – auch von einer KI geschrieben. Sie rechnen mit einer Tabelle, mit
+Dateien anderer Programme oder mit den Aufnahmen selbst, z. B. für die P300 oder die Herzratenvariabilität. Wer möchte,
+holt Python mit MNE, SciPy und NeuroKit2 dazu ([Add-ons für Aufnahmen](anleitungen/aufnahmen-auswerten.de.md)).
+
 ![Eine Analyse im Baukasten](bilder/de/analyse-baukasten.png)
 
 ## Die Daten mitnehmen
@@ -109,11 +120,12 @@ CSV oder Excel und zeigt für jede Zeile, was passieren würde, bevor etwas gesp
 
 ## Festlegen, wer was darf
 
-*Verwaltung → Rollen*
+*Verwaltung → Konten & Rollen*
 
 Jedes Konto hat eine Rolle, und jede Rolle hat Rechte je Bereich. Eine Studienrolle gibt Rechte nur für eine
 Studie. Probanden können ein Konto bekommen, das nur ihre eigenen Termine und Daten zeigt. Für einen einzelnen
-Fragebogen reicht eine Einladung mit QR-Code fürs eigene Handy, ohne Konto.
+Fragebogen reicht eine Einladung mit QR-Code fürs eigene Handy, ohne Konto. Mit der Selbstanmeldung scannt eine ganze
+Gruppe denselben QR-Code, willigt ein und wartet, bis das Team sie annimmt.
 
 Eine Rolle kann beim Anmelden einen zweiten Faktor verlangen, einen Code aus einer kostenlosen App auf dem Handy. Sie
 kann die Anmeldung auch auf das Labornetz beschränken. Die Anmeldung mit dem Hochschul-Konto (Shibboleth) ist

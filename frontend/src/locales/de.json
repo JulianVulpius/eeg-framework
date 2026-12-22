@@ -7,29 +7,22 @@
     "title": "EEG Framework",
     "eeg_channels": "EEG-Kanäle",
     "manufacturers": "Hersteller",
-    "metadata_engine": "Fragen & Formulare",
     "metadata_definitions": "Fragen",
-    "registry_setup": "Register",
-    "trigger_engine": "Marker-Management",
-    "trigger_definitions": "Marker-Definitionen",
+    "registry_setup": "Zusatzformulare",
+    "trigger_definitions": "Einzelne Marker",
     "trigger_groups": "Marker-Gruppen",
     "trigger_pairs": "Marker-Paare",
-    "master_data": "Stammdaten",
     "frequency_bands": "Frequenzbänder",
     "device_models": "Gerätemodelle",
     "subjects": "Probanden",
     "unicorn_sync": "Präsentation",
-    "stimuli_management": "Stimuli & Playlisten",
     "stimuli": "Stimuli",
     "playlists": "Playlisten",
     "metadata_groups": "Formulare",
-    "component_types": "Baustein-Typen",
     "events": "Studien",
     "page_groups": "Termine",
-    "session_launcher": "Sitzung starten",
     "pages": "Seiten",
     "components": "Bausteine",
-    "session_history": "Sitzungsverlauf",
     "report": "Bericht",
     "locations": "Standorte",
     "categories": "Kategorien",
@@ -51,17 +44,15 @@
     "generic_recording_categories": "Sonstige Aufnahme",
     "media_asset_categories": "Medium",
     "subject_profile_info_categories": "Angaben zum Probanden",
-    "heartrate_live": "Puls & Signale live",
     "toggle_sidebar": "Menü ein-/ausblenden",
     "session_export": "Export",
     "modalities": "Biosignal-Arten",
     "administration": "Verwaltung",
-    "users": "Benutzer",
+    "users": "Konten",
     "roles": "Rollen",
     "my_data": "Meine Daten",
     "audit_log": "Protokoll",
     "mail": "E-Mails",
-    "lsl": "Biosignale & LSL",
     "settings": "Einstellungen",
     "backups": "Sicherungen",
     "skip_to_content": "Zum Inhalt springen",
@@ -69,13 +60,20 @@
     "study_analysis": "Studienauswertung",
     "data_import": "Daten importieren",
     "take_home": "Fragebogen für zu Hause",
-    "study_setup": "Studienaufbau",
     "analysis_builder": "Analyse-Baukasten",
     "test_centre": "Testzentrum",
     "areas": "Bereiche ein- und ausblenden",
     "quick_run": "Durchführen",
     "quick_evaluate": "Auswerten",
-    "server": "Server & Rechner"
+    "server": "Server & Rechner",
+    "devices": "Geräte & Aufnahme",
+    "sessions": "Sitzungen",
+    "prepare": "Vorbereiten",
+    "questionnaires": "Fragebögen",
+    "markers": "Marker",
+    "lab_lists": "Labor-Listen",
+    "accounts": "Konten & Rollen",
+    "log_mail": "Protokoll & E-Mails"
   },
   "breadcrumb": {
     "history_single_report": "Einzelbericht",
@@ -83,9 +81,13 @@
     "history_page_group_report": "Terminbericht"
   },
   "toast": {
-    "created": "Daten erfolgreich erstellt",
-    "updated": "Daten erfolgreich aktualisiert",
-    "deleted": "Daten gelöscht"
+    "created": "Gespeichert",
+    "updated": "Gespeichert",
+    "deleted": "Gelöscht",
+    "created_named": "{what} angelegt",
+    "updated_named": "{what} gespeichert",
+    "deleted_named": "{what} gelöscht",
+    "what": "{kind} „{name}“"
   },
   "dashboard": {
     "welcome_text": "Wählen Sie links im Menü, womit Sie anfangen möchten."
@@ -104,7 +106,7 @@
     "legacy": "Alt",
     "system": "System",
     "draft": "Entwurf:",
-    "table_not_configured": "Für diese Tabelle ist noch kein Zusatzformular freigegeben (Fragen & Formulare → Register).",
+    "table_not_configured": "Für diese Einträge ist noch kein Zusatzformular freigegeben (Vorbereiten → Fragebögen → Zusatzformulare).",
     "save": "Zusatzangaben speichern",
     "export_csv": "CSV",
     "export_hint": "Alle Zusatzformulare dieser Tabelle als CSV – wieder einlesbar über „Daten importieren“, Art „Formulare einer Tabelle“",
@@ -144,14 +146,13 @@
     "description": "Beschreibung",
     "id": "ID",
     "search": "Suchen...",
-    "no_data": "Keine Einträge gefunden. Mit dem Knopf oben rechts legen Sie den ersten an.",
-    "eeg_channel": "EEG Kanäle",
+    "no_data": "Keine Einträge gefunden.",
+    "eeg_channel": "EEG-Kanäle",
     "warning": "Warnung",
     "saving": "Speichere...",
     "loading": "Lädt...",
     "yes": "Ja",
     "no": "Nein",
-    "must_include": "Muss beinhalten",
     "creator": "Ersteller",
     "select": "Auswählen...",
     "error": "Fehler",
@@ -162,21 +163,19 @@
     "all": "Alle",
     "no_entries": "Noch keine Einträge vorhanden.",
     "remove": "Entfernen",
-    "all_categories": "Alle Kategorien",
-    "reset": "Zurücksetzen",
     "active": "Aktiv",
     "inactive": "Inaktiv",
     "status": "Status",
     "are_you_sure": "Sind Sie sicher?",
     "unknown": "Unbekannt",
-    "clear_filter": "Filter löschen",
     "remove_filter": "Filter entfernen: {name}",
     "date": "Datum",
     "time": "Uhrzeit",
     "time_optional": "Uhrzeit (optional)",
-    "filter_by": "Spalte „{column}“ filtern",
     "more": "Mehr",
-    "less": "Weniger"
+    "less": "Weniger",
+    "create_named": "„{name}“ neu anlegen",
+    "more_details": "Weitere Angaben: Kategorie und Beschreibung"
   },
   "actions": {
     "add_new": "Neu hinzufügen",
@@ -191,8 +190,6 @@
     "select": "Bitte wählen",
     "select_image": "Bild auswählen",
     "delete_image": "Bild löschen",
-    "manage_infos": "Zusatzinfos verwalten",
-    "send": "Senden",
     "start": "Start",
     "pause": "Pause",
     "resume": "Weiter",
@@ -227,7 +224,7 @@
     "protected_error": "Löschen nicht möglich: Dieser Eintrag ist gesperrt, da er noch in diesen Tabellen verwendet wird: {models}.",
     "time_without_date": "Datum fehlt.",
     "invalid_number": "Bitte eine Zahl eingeben.",
-    "category_required": "Bitte eine Kategorie wählen – Kategorien sind Pflicht (Administration → Einstellungen)."
+    "category_required": "Bitte eine Kategorie wählen. Ihr Labor verlangt sie für jeden Eintrag."
   },
   "modal": {
     "add_record": "Neuer Eintrag",
@@ -237,7 +234,6 @@
     "confirm_delete_title": "Löschen bestätigen",
     "confirm_delete_desc": "Sind Sie sicher, dass Sie diesen Eintrag löschen möchten? Das lässt sich nicht rückgängig machen.",
     "yes_delete": "Ja, löschen",
-    "subject_infos": "Zusatzinfos für {name}",
     "unsaved_question": "Es gibt ungespeicherte Eingaben. Verwerfen?",
     "keep_editing": "Weiter bearbeiten",
     "discard": "Verwerfen"
@@ -270,33 +266,29 @@
     "missing_connection": "Fehlende Verknüpfung! Bitte weisen Sie diesem Gerät zuerst ein Formular zu und speichern Sie es.",
     "missing_definition": "Das gewählte Formular für diesen Reiter enthält noch keine Fragen.",
     "show_inactive": "Inaktive anzeigen",
-    "in_use": "in {count} Setup(s)",
+    "in_use": "in {count} Aufbau | in {count} Aufbau | in {count} Aufbauten",
     "in_use_hint": "Anzahl der Geräte-Setups in Sitzungen. Diese behalten ihre eigene Kopie der Gerätedaten.",
     "is_active": "Aktiv (in Auswahllisten anzeigen)",
-    "is_active_hint": "Inaktive Geräte werden im Gerätepool nicht mehr angeboten. Vorhandene Daten bleiben unverändert.",
+    "is_active_hint": "Inaktive Geräte werden für Studien nicht mehr angeboten. Vorhandene Daten bleiben unverändert.",
     "channels_in_use_hint": "Bereits durchgeführte Sitzungen behalten die Kanäle, die beim Setup galten.",
     "channel_order_hint": "Die Reihenfolge rechts ist die Position der Kanäle in den Gerätedaten (1 = erster Kanal bzw. erste Datenspalte).",
     "channels_available": "Verfügbare Kanäle",
     "channels_selected": "Kanäle des Geräts (in Reihenfolge)",
     "identifier_placeholder": "z. B. P-001",
-    "device_tabs_label": "Angaben zum Gerät"
+    "device_tabs_label": "Angaben zum Gerät",
+    "location": "Standort"
   },
   "views": {
     "history": {
       "study_event": "Studie",
       "subject": "Proband",
-      "event_creator": "Studie angelegt von",
       "page_group": "Termin",
-      "timestamp": "Zeitstempel",
       "location": "Standort",
-      "btn_combined": "Gesamtbericht",
-      "btn_single": "Einzelbericht",
-      "btn_pagegroup": "Terminbericht",
       "notes": "Notizen",
       "edit_notes": "Notizen bearbeiten",
       "notes_title": "Notizen: {name}",
       "notes_placeholder": "z. B. Elektrode Cz nachgegelt, Proband müde, Feueralarm um 10:15 …",
-      "notes_hint": "Freitext für Besonderheiten. Strukturierte Zusatzangaben über das Formular-Symbol (Fragen & Formulare → Register: Tabelle „Sitzungen“).",
+      "notes_hint": "Freitext für Besonderheiten. Für feste Zusatzangaben gibt es Zusatzformulare (Vorbereiten → Fragebögen → Zusatzformulare: Tabelle „Sitzungen“).",
       "performed_by": "Durchgeführt von",
       "subject_entry": "Proband füllt aus",
       "filters": "Filter der Sitzungen",
@@ -307,7 +299,6 @@
       "no_location": "ohne Ort",
       "state": "Stand",
       "data": "Daten",
-      "notes_search": "In Notizen suchen",
       "state_complete": "abgeschlossen",
       "state_started": "begonnen",
       "state_empty": "noch leer",
@@ -318,10 +309,7 @@
       "data_documents_open": "Lesebestätigung offen",
       "data_channel_issue": "Kanalprobleme im Setup",
       "data_with_notes": "mit Notizen",
-      "count": "{shown} von {total} Sitzungen",
       "reset_filters": "Filter zurücksetzen",
-      "expand_all": "Alle aufklappen",
-      "collapse_all": "Alle zuklappen",
       "export_filtered": "Gefilterte exportieren",
       "pages": "{pages} Seiten",
       "recordings_n": "{n} Aufnahmen",
@@ -336,41 +324,30 @@
       "take_home_answered": "Fragebogen für zu Hause: ausgefüllt am {date}, Antwort eingelesen",
       "take_home_chip_waiting": "zu Hause: offen",
       "take_home_chip_answered": "zu Hause",
-      "more_filters": "Mehr Filter: Ort, Daten, Notizen, Zusatzangaben",
-      "more_filters_active": "Mehr Filter ({n} aktiv)"
+      "more_filters_active": "Filter ({n} aktiv)"
     },
-    "page_groups": {
-      "assign_pages": "Seiten zuweisen",
-      "available_pages": "Verfügbare Seiten",
-      "selected_pages": "Zugeordnete Seiten (Reihenfolge)"
-    },
+    "page_groups": {},
     "pages": {
       "btn_pagegroup": "Terminbericht",
-      "assign_components": "Bausteine zuweisen",
-      "available_components": "Verfügbare Bausteine",
-      "selected_components": "Seiteninhalt (Reihenfolge)",
       "scope": "Sichtbar für",
       "scope_all": "Alle",
       "scope_subject": "Nur Proband",
       "scope_admin": "Nur Versuchsleitung"
     },
     "components": {
-      "type": "Baustein-Typ",
+      "type": "Art",
       "parameters": "Parameter (JSON)",
       "select_metadata_group": "Formular zuweisen",
       "metadata_auto_hint": "Das Formular bestimmt die Fragen – mehr ist hier nicht einzustellen.",
       "text_content": "Textinhalt",
       "text_auto_hint": "Nutzen Sie den Editor zur Formatierung. Schädliche Skripte werden bei der Anzeige automatisch blockiert.",
-      "select_type_prompt": "Bitte wählen Sie oben einen Baustein-Typ, um die Einstellungen festzulegen.",
-      "no_config_needed": "Für diesen Baustein-Typ sind keine weiteren Einstellungen nötig.",
+      "select_type_prompt": "Wählen Sie oben, was der Baustein zeigen soll.",
+      "no_config_needed": "Hier ist nichts weiter einzustellen.",
       "show_component_title": "Namen des Bausteins als Titel anzeigen",
-      "upload_slot_title": "Upload-Platz",
       "upload_slot_hint": "Jeder Upload-Baustein ist ein eigener Platz für eine Datei der Sitzung. Ein erneuter Upload an denselben Platz ersetzt die vorherige Datei (die alte Datei kommt in den Papierkorb). Für mehrere Aufnahmen je Termin (z. B. Ruhemessung und Aufgabe) einfach mehrere Upload-Bausteine anlegen.",
-      "device_setup_title": "Geräte-Setup",
       "device_setup_hint": "Zeigt die für den Termin geplanten Geräte. Kanalqualität und Einstellungen werden unabhängig von einem Upload erfasst.",
       "device_setup_require_all": "Alle geplanten Geräte müssen eingerichtet sein, bevor es weitergeht",
       "media_title": "Bild, Audio oder Video",
-      "media_hint": "Dateien kommen aus der Medienbibliothek (Studie → Medien). Eine benutzte Datei lässt sich nicht löschen.",
       "media_caption": "Bildunterschrift / Hinweis",
       "media_min_seconds": "Mindestens anzeigen (Sekunden, 0 = sofort weiter)",
       "media_require_complete": "Muss bis zum Ende abgespielt werden, bevor es weitergeht",
@@ -378,14 +355,12 @@
       "scale_matrix": "Skalen-Fragen als Matrix anzeigen",
       "scale_matrix_hint": "Zwei oder mehr Skalen-Fragen hintereinander mit gleicher Skala erscheinen in der Sitzung als eine Tabelle (Fragen × Punkte).",
       "document_title": "Dokument aus der Mediathek",
-      "document_hint": "Dokumente (z. B. PDF der Probandeninformation) werden in der Mediathek einer Studie hochgeladen (Studie → Medien). PDFs werden in der Sitzung direkt angezeigt, andere Formate zum Herunterladen angeboten.",
       "document_require_confirm": "Lesebestätigung verlangen („Weiter“ erst nach Häkchen; wird mit Zeit und Konto gespeichert)",
       "document_confirm_text": "Text der Bestätigung",
       "gallery_title": "Bilder (in dieser Reihenfolge)",
       "gallery_up": "{name} nach oben",
       "gallery_down": "{name} nach unten",
       "gallery_remove": "{name} entfernen",
-      "gallery_empty": "Noch keine Bilder gewählt.",
       "gallery_add": "Bild hinzufügen …",
       "gallery_no_more": "Keine weiteren Bilder in der Mediathek",
       "gallery_layout": "Darstellung",
@@ -404,7 +379,19 @@
         "heading": "Überschrift"
       },
       "text_preview": "Vorschau: so sieht der Text in der Sitzung aus",
-      "search_form": "Formular suchen..."
+      "search_form": "Formular suchen...",
+      "form_is_empty": "Das neue Formular ist noch leer. Speichern Sie den Baustein und klicken Sie dann daneben auf „Fragen hinzufügen“.",
+      "presentation_playlist": "Welche Playlist wird gezeigt?",
+      "presentation_no_playlist": "Es gibt noch keine Playlist. Legen Sie zuerst unter Stimuli eine an.",
+      "presentation_markers": "Marker-Gruppe",
+      "presentation_markers_none": "wird vor dem Start gewählt",
+      "presentation_required": "Die Seite gilt erst als fertig, wenn die Playlist ganz gezeigt wurde",
+      "presentation_hint": "In der Sitzung steht an dieser Stelle der Knopf „Präsentation öffnen“ – Sitzung, Playlist und Marker-Gruppe sind dann schon gewählt.",
+      "name_hint": "Leer lassen: Der Vorschlag wird übernommen.",
+      "add": "Hinzufügen",
+      "used_elsewhere": "Dieser Baustein steht auch auf {n} anderen Seite. Die Änderung gilt dort ebenfalls. | Dieser Baustein steht auch auf {n} anderen Seite. Die Änderung gilt dort ebenfalls. | Dieser Baustein steht auch auf {n} anderen Seiten. Die Änderung gilt dort ebenfalls.",
+      "uses": "Seiten",
+      "unused": "unbenutzt"
     },
     "report": {
       "runs_title": "Stimulus-Präsentationen",
@@ -452,12 +439,17 @@
       "document_by_subject": "durch die Versuchsperson (eigenes Konto oder Probandenmodus)",
       "json_list": "Liste mit {n} Einträgen (vollständig im Export)",
       "json_object": "Daten mit {n} Feldern (vollständig im Export)",
-      "missing_selection": "Für diesen Bericht fehlt die Auswahl (Sitzung, Studie, Proband oder Termin). Bitte den Bericht über den Sitzungsverlauf öffnen.",
+      "missing_selection": "Für diesen Bericht fehlt die Auswahl (Sitzung, Studie, Proband oder Termin). Bitte den Bericht unter „Sitzungen“ öffnen.",
       "load_failed": "Der Bericht konnte nicht geladen werden – vielleicht wurde die Sitzung inzwischen gelöscht.",
-      "to_history": "Zum Sitzungsverlauf",
+      "to_history": "Zu den Sitzungen",
       "take_home": "Fragebogen für zu Hause",
       "take_home_waiting": "Datei erstellt am {date}, Antwort fehlt noch",
-      "take_home_answered": "zu Hause ausgefüllt am {date}"
+      "take_home_answered": "zu Hause ausgefüllt am {date}",
+      "run_states": {
+        "RUNNING": "läuft noch",
+        "COMPLETED": "vollständig",
+        "STOPPED": "abgebrochen"
+      }
     },
     "runner": {
       "open_presentation": "Stimulus-Präsentation",
@@ -466,7 +458,7 @@
       "finished_title": "Sitzung abgeschlossen",
       "finished_desc": "Der Termin ist abgeschlossen, die Daten sind gespeichert.",
       "back_home": "Zurück zur Übersicht",
-      "unknown_component": "Unbekannter Baustein-Typ",
+      "unknown_component": "Unbekannte Baustein-Art",
       "empty_page": "Diese Seite hat keinen konfigurierten Inhalt.",
       "view_report": "Erfasste Daten ansehen",
       "empty_blueprint": "Keine Aufgaben für diese Zielgruppe im gewählten Termin.",
@@ -488,34 +480,34 @@
       "upload_skip_title": "Keine Datei ausgewählt",
       "upload_skip_message": "Sie haben keine neue Datei ausgewählt. Möchten Sie ohne Upload fortfahren? Eine bereits vorhandene Datei an diesem Platz bleibt dabei erhalten.",
       "upload_skip_confirm": "Trotzdem fortfahren",
-      "new_recording_instance": "Neue Instanz für die Aufnahme",
-      "check_quality_settings": "Bitte überprüfe die Kanalqualität und die Geräteeinstellungen für diese spezifische Aufnahme.",
+      "new_recording_instance": "Neues Geräte-Setup für die Aufnahme",
+      "check_quality_settings": "Prüfen Sie Kanalqualität und Einstellungen für diese Aufnahme.",
       "channel_quality": "Kanal-Qualität",
-      "no_specific_channels": "Keine spezifischen Kanäle für dieses Gerät geplant.",
+      "no_specific_channels": "Für dieses Gerät sind keine Kanäle geplant.",
       "status_good": "Gut",
       "status_noisy": "Verrauscht",
       "status_disconnected": "Nicht verbunden",
-      "device_settings_overwrite": "Geräte-Einstellungen (Overwrite)",
-      "save_use_instance": "Instanz speichern & verwenden",
-      "loading_device_context": "Lade Geräte-Kontext...",
+      "device_settings_overwrite": "Einstellungen des Geräts für diese Aufnahme",
+      "save_use_instance": "Speichern und verwenden",
+      "loading_device_context": "Gerät wird geladen …",
       "select_recording_device": "Aufnahme-Gerät auswählen",
       "planned_devices_phase": "Geplante Geräte für diesen Termin",
-      "please_select_device": "-- Bitte Gerät wählen --",
-      "add_other_device_pool": "Anderes Gerät aus Pool hinzufügen?",
-      "existing_instances_found": "Bestehende Instanz(en) gefunden!",
-      "choose_or_create_instance": "Wählen Sie die gewünschte Instanz oder legen Sie eine neue für diese Aufnahme an.",
-      "instance_id": "Instanz Nr. {id} (angelegt: {time})",
+      "please_select_device": "Gerät wählen",
+      "add_other_device_pool": "Anderes Gerät der Studie verwenden",
+      "existing_instances_found": "Für dieses Gerät gibt es schon ein Setup.",
+      "choose_or_create_instance": "Nehmen Sie ein vorhandenes Setup, oder legen Sie für diese Aufnahme ein neues an.",
+      "instance_id": "Setup Nr. {id} (angelegt: {time})",
       "create_new": "Neue erstellen",
-      "configure_new_instance": "Neue Instanz konfigurieren",
+      "configure_new_instance": "Gerät noch nicht eingerichtet",
       "configure_channels_settings_first": "Bevor Sie hochladen können, müssen Kanäle und Einstellungen für diese Sitzung festgelegt werden.",
-      "start_setup": "Setup starten",
-      "add_device_from_pool": "Gerät aus Pool hinzufügen",
-      "loading_event_pool": "Lade Gerätepool der Studie...",
-      "no_more_devices_in_pool": "Keine weiteren Geräte im Gerätepool der Studie verfügbar.",
-      "select_pool_device_spontaneous": "Wählen Sie ein Gerät aus dem Gerätepool dieser Studie, das spontan für diese Aufnahme verwendet werden soll.",
+      "start_setup": "Gerät einrichten",
+      "add_device_from_pool": "Gerät der Studie wählen",
+      "loading_event_pool": "Geräte der Studie werden geladen …",
+      "no_more_devices_in_pool": "Die Studie hat keine weiteren Geräte.",
+      "select_pool_device_spontaneous": "Wählen Sie ein Gerät dieser Studie, das spontan für diese Aufnahme benutzt wird.",
       "adding": "Füge hinzu...",
       "add": "Hinzufügen",
-      "warning_select_configure_device": "Bitte wählen Sie ein Gerät aus und richten Sie die Instanz ein, bevor Sie hochladen.",
+      "warning_select_configure_device": "Wählen Sie ein Gerät und richten Sie es ein, bevor Sie hochladen.",
       "warning_device_missing": "Gerät fehlt",
       "upload_slot": "Upload-Platz",
       "required_hint": "Felder mit * sind Pflichtfelder und müssen ausgefüllt werden, bevor es weitergeht.",
@@ -562,15 +554,31 @@
       "load_failed": "Die Sitzung konnte nicht geladen werden.",
       "load_failed_hint": "Vielleicht wurde sie gelöscht, oder der Server ist gerade nicht erreichbar.",
       "no_session": "Keine Sitzung gewählt.",
-      "no_session_hint": "Sitzungen werden unter „Sitzung starten“ gestartet oder fortgesetzt.",
+      "no_session_hint": "Sitzungen werden unter „Sitzungen“ gestartet oder fortgesetzt.",
       "retry": "Erneut versuchen",
       "slider_hint": "Bitte den Regler bewegen oder anklicken.",
-      "slider_empty": "noch keine Antwort"
+      "slider_empty": "noch keine Antwort",
+      "progress": "Fortschritt",
+      "page_of": "Seite {page} von {total}",
+      "team": "Versuchsleitung",
+      "menu": "Menü",
+      "pause": "Unterbrechen",
+      "pause_hint": "Die Seiten vor dieser sind gespeichert. Weiter geht es unter „{where}“.",
+      "rank_hint": "Bringen Sie die Punkte mit den Pfeilen in Ihre Reihenfolge – der wichtigste steht oben.",
+      "rank_keep": "Die Reihenfolge stimmt so",
+      "pause_hint_code": "Die Seiten vor dieser sind gespeichert. Weiter geht es mit demselben Code.",
+      "pages": "Zu einer Seite springen",
+      "page_done": "ausgefüllt",
+      "page_open": "fehlt etwas",
+      "presentation_open": "Präsentation öffnen",
+      "presentation_again": "Noch einmal öffnen",
+      "presentation_shown": "Vollständig gezeigt",
+      "presentation_open_hint": "Sitzung, Playlist und Marker sind dort schon gewählt.",
+      "presentation_markers": "Marker: {name}",
+      "presentation_gone": "Die Playlist gibt es nicht mehr",
+      "presentation_open_hint_group": "Sitzung und Playlist sind dort schon gewählt. Die Marker-Gruppe wählen Sie dort."
     },
     "launcher": {
-      "select_event": "1. Studie auswählen",
-      "select_phase": "3. Termin auswählen",
-      "select_subject": "2. Proband auswählen",
       "create_subject": "Neuer Proband",
       "start_session": "Sitzung jetzt starten",
       "session_exists_title": "Sitzung existiert bereits",
@@ -584,14 +592,12 @@
       "scope_admin": "Nur Versuchsleitung",
       "no_group_warning": "Keine Gruppe zugewiesen! (Pflicht für Sitzungen)",
       "select_group": "Bitte Gruppe wählen...",
-      "group_auto_selected": "Gruppe automatisch gewählt:",
       "no_group_assigned": "Dieser Proband hat keine Gruppe in der Studie. Eine Sitzung kann nicht gestartet werden.",
       "subject_auto_assign_event": "Dieser Proband wird automatisch der Studie <strong>{eventName}</strong> zugewiesen.",
       "experimental_group_optional": "Gruppe",
       "assign_subject_to_group": "Proband einer Gruppe zuweisen...",
       "no_group_warning_subtext": "Ohne Gruppe kann später keine Sitzung gestartet werden.",
       "select_group_title": "Gruppe",
-      "take_home_hint": "Der Proband soll den Fragebogen zu Hause ausfüllen?",
       "search_study": "Studie suchen...",
       "search_subject": "Proband suchen...",
       "search_appointment": "Termin suchen...",
@@ -601,52 +607,33 @@
     "events": {
       "start": "Startdatum",
       "end": "Enddatum",
-      "available_groups": "Verfügbare Termine",
-      "selected_groups": "Termine der Studie",
       "select_category": "- Kategorie wählen -",
-      "detail_title": "Studie",
-      "tab_general": "Allgemein",
+      "tab_general": "Angaben",
       "tab_groups": "Gruppen",
       "tab_roles": "Studienrollen",
-      "tab_staff": "Personal",
+      "tab_staff": "Mitarbeitende",
       "tab_subjects": "Probanden",
       "permissions": "Berechtigungen",
       "target_group": "Gruppe",
-      "user": "Benutzer",
+      "user": "Konto",
       "role": "Rolle",
-      "subject": "Proband",
       "group_name": "Name der Gruppe",
-      "no_phases_available": "Keine Termine verfügbar. Bitte weisen Sie der Studie zuerst im Reiter „Termine“ welche zu.",
-      "select_event_group": "Gruppe wählen – jede Karte zeigt ihren Ablauf:",
-      "no_phases_assigned": "Keine Termine",
-      "phases_description": "Wählen Sie eine Gruppe und legen Sie fest, welche Termine ihre Probanden durchlaufen.",
-      "tab_phases": "Ablauf je Gruppe",
-      "assigned_phase": "Termine",
       "no_group": "Keine Gruppe",
       "global_all_groups": "Global (Alle Gruppen)",
-      "search_subject": "Proband suchen...",
-      "assign_subject": "Proband zuweisen",
-      "assigned_phases": "Ablauf je Gruppe",
-      "multiple": "Mehrfachauswahl",
       "search_groups": "Gruppen suchen...",
-      "select_target_group": "Zielgruppe auswählen",
       "available_subjects": "Verfügbare Probanden",
-      "assigned_subjects": "Zugewiesene Probanden",
       "selected_subjects": "Ausgewählte Probanden",
-      "please_select_group_first": "Bitte wählen Sie zuerst eine Zielgruppe aus.",
       "randomize_assignment": "Zufällige Gruppenverteilung",
       "select_groups_to_randomize": "Gruppen für die Verteilung auswählen",
       "need_at_least_two_groups": "Es müssen mindestens zwei Gruppen ausgewählt werden.",
       "subjects_to_randomize": "Zu verteilende Probanden",
       "randomize_btn": "Verteilen",
       "randomize": "Randomisieren",
-      "quick_assign": "Schnellzuweisung",
       "tab_media": "Logo & Poster",
       "tab_gallery": "Mediengalerie",
       "tab_logo": "Logo",
       "tab_poster": "Poster",
       "media_desc": "Logo und Poster der Studie.",
-      "gallery_title": "Mediengalerie der Studie",
       "gallery_desc": "Dateien aller Art, die zur Studie gehören, aber zu keiner bestimmten Sitzung.",
       "upload_media": "Medium hochladen",
       "unsupported_media": "Nicht unterstütztes Format. Bitte Bild, Audio oder Video wählen.",
@@ -659,25 +646,11 @@
       "type_document": "Dokument / PDF",
       "export_visible": "Exportieren",
       "export_visible_desc": "Lädt alle aktuell gefilterten Dateien als Zip/Download herunter",
-      "tab_device_pool": "Gerätepool",
-      "device_pool_desc": "Wählen Sie, welche Geräte (aus den Stammdaten) in dieser Studie grundsätzlich zur Verfügung stehen.",
-      "available_devices": "Verfügbare Geräte",
-      "selected_devices": "Ausgewählte Geräte",
-      "search_devices": "Geräte suchen...",
-      "configure_phase_devices": "Geräte je Termin festlegen",
       "assign_device": "Gerät zuweisen",
-      "device_pool_empty": "Keine Geräte im Gerätepool der Studie.",
-      "expected_channels": "Erwartete EEG Kanäle",
+      "expected_channels": "Erwartete EEG-Kanäle",
       "edit_settings": "Einstellungen bearbeiten",
-      "assign": "Hinzufügen",
       "no_channels_defined": "Keine Kanäle im Gerätmodell definiert.",
       "no_settings": "Für dieses Gerät sind keine Standard-Einstellungen hinterlegt.",
-      "no_devices_assigned_yet": "Noch keine Geräte zugewiesen.",
-      "all_devices_assigned_or_filtered": "Alle verfügbaren Geräte sind diesem Termin bereits zugewiesen oder passen nicht zum Filter.",
-      "phase_order_hint": "Die Reihenfolge hier ist die Reihenfolge der Termine dieser Gruppe (z. B. Crossover). Mit den Pfeilen nach oben und unten ändern.",
-      "move_phase_up": "Termin nach oben",
-      "move_phase_down": "Termin nach unten",
-      "in_use_hint": "Anzahl der Geräte-Setups in Sitzungen mit dieser Konfiguration.",
       "in_use_warning": "Diese Konfiguration wurde schon in Sitzungen verwendet. Änderungen gelten nur für neue Setups; vorhandene Setups behalten ihre Kopie.",
       "sessions_warning_title": "Proband hat bereits Sitzungen",
       "sessions_warning_change": "Diese Probanden verlassen eine Gruppe, in der sie schon Sitzungen haben:",
@@ -696,10 +669,7 @@
       "edit_group": "Gruppe bearbeiten",
       "subject_identifier": "Kennung",
       "session_locations": "Orte der Sitzungen",
-      "tabs_label": "Bereiche der Studie",
-      "assign_phases_for": "Termine der Gruppe „{name}“ ankreuzen:",
-      "group_no_appointments": "noch keine Termine",
-      "no_groups_for_flow": "Diese Studie hat noch keine Gruppen. Legen Sie zuerst im Reiter „Gruppen“ eine an."
+      "tabs_label": "Bereiche der Studie"
     },
     "triggers": {
       "available": "Verfügbar",
@@ -707,15 +677,17 @@
       "search": "Verfügbare suchen...",
       "start_trigger": "Start-Marker",
       "end_trigger": "End-Marker",
-      "select_placeholder": "Tippen zum Suchen...",
       "add_pair": "Paar hinzufügen",
-      "trigger_character": "Marker-Zeichen",
+      "trigger_character": "Marker-Wert",
       "no_more_pairs": "Es stehen keine Paare mehr zur Auswahl.",
       "hotkey_info": "Hinweis: Als Tasten sind nur einzelne Kleinbuchstaben (a–z) und Ziffern (0–9) erlaubt.",
       "triggers_and_hotkeys": "Marker & Tasten",
       "default_roles": "Standard-Rollen in der Präsentation",
       "default_roles_hint": "Werden in der Präsentation vorausgewählt, sobald diese Gruppe gewählt wird. Für jeden Durchlauf weiterhin änderbar.",
-      "key_placeholder": "Taste (z. B. x)"
+      "key_placeholder": "Taste (z. B. x)",
+      "markers_and_keys": "Marker und Tasten",
+      "count": "kein Marker | {n} Marker | {n} Marker",
+      "key_short": "Taste"
     },
     "stimulus": {
       "detect_all": "Dauern ermitteln",
@@ -750,8 +722,6 @@
     "session_control": {
       "linked_session": "Sitzung",
       "no_session": "-- Keine Sitzung (Testlauf) --",
-      "linked_session_info": "Der Durchlauf und sein Marker-Protokoll werden bei dieser Sitzung gespeichert.",
-      "no_session_info": "Testlauf: Das Protokoll wird gespeichert, aber keiner Sitzung zugeordnet.",
       "preflight_session": "Mit Sitzung verknüpft",
       "preflight_no_session": "Keine Sitzung verknüpft (Testlauf)",
       "log_run_not_saved": "Der Durchlauf konnte nicht in der Datenbank gespeichert werden (Server nicht erreichbar). Das Protokoll nach dem Durchlauf von Hand exportieren!",
@@ -759,10 +729,7 @@
       "log_sync_pending": "{count} Einträge noch nicht gespeichert",
       "log_sync_error": "nicht gespeichert: {error}",
       "title": "Präsentation",
-      "config_locked": "Konfiguration gesperrt",
-      "config_locked_info": "Die Konfiguration ist während einer aktiven Aufnahme gesperrt, um die Integrität der EEG-Marker zu gewährleisten.",
-      "setup": "Vorbereitung",
-      "select_playlist": "Playlist auswählen",
+      "select_playlist": "Playlist",
       "no_playlist": "-- Keine Playlist --",
       "select_group": "Marker-Gruppe",
       "no_hotkeys": "-- Keine Tasten --",
@@ -775,7 +742,6 @@
       "photodiode_info": "Zeigt beim Start 100 ms lang ein Quadrat, das eine Fotodiode am Bildschirm erfassen kann.",
       "pause_enabled": "Pause-Funktion aktivieren",
       "pause_info": "Erlaubt das Pausieren des Durchlaufs (erfordert Pause-Marker).",
-      "playlist_preview": "Ablauf der Playlist",
       "total_duration": "Dauer",
       "manual": "Manuell",
       "depends_on_click": "Hängt ab von Klick",
@@ -795,22 +761,12 @@
       "preflight_group": "Marker-Gruppe",
       "preflight_roles": "Rollen zugewiesen",
       "preflight_media": "Medien vorgeladen ({loaded}/{total})",
-      "elapsed_time": "Abgelaufene Zeit (Playlist)",
-      "status": "Status",
-      "status_completed": "Abgeschlossen",
-      "status_ready": "Bereit",
-      "status_paused": "Pausiert",
-      "status_hold": "Warten (schwarzes Bild)",
-      "status_running": "Läuft",
       "btn_fullscreen": "Vollbild",
       "btn_exit_fullscreen": "Vollbild verlassen",
       "session_completed": "Durchlauf erfolgreich abgeschlossen",
-      "btn_reset": "Zurücksetzen",
       "next_stimulus": "Nächster Stimulus",
       "transitioning": "Überblenden...",
-      "playing_audio": "Audio spielt: {name}",
       "export_txt": "Als TXT speichern",
-      "live_log": "Marker-Protokoll (live)",
       "waiting_events": "Warte auf Ereignisse...",
       "log_started": "Durchlauf gestartet: {name}",
       "log_stopped": "Durchlauf gestoppt",
@@ -833,22 +789,53 @@
       "export_csv": "Als CSV speichern",
       "preflight_codes_ok": "Marker-Codes der Stimuli eindeutig",
       "preflight_codes_conflict": "{count} Stimulus-Marker-Code(s) doppelt belegt",
-      "options": "Optionen",
-      "options_active": "Optionen ({n} aktiv)",
       "preflight_ready": "Alles bereit – Sie können starten.",
       "preflight_done": "{n} in Ordnung",
       "preflight_playlist_todo": "Playlist wählen",
       "preflight_group_todo": "Marker-Gruppe wählen",
       "preflight_roles_todo": "Marker des Ablaufs zuweisen",
       "preflight_engine_missing": "Engine nicht verbunden – das Programm schließen und neu starten",
-      "way_hint": "Stimuli zeigen und Marker senden. Unter „Was wird aufgenommen?“ wählen Sie, womit Sie dabei messen.",
-      "search_hint": "Tippen genügt: Die Felder suchen auch nach Studie, Proband und Kategorie."
+      "stage": "Bühne: Das sieht der Proband",
+      "placeholder_session": "Testlauf ohne Sitzung",
+      "placeholder_choose": "Bitte wählen",
+      "participant": "Probandenfenster",
+      "participant_open": "Probandenfenster offen",
+      "participant_hint": "Zeigt die Stimuli in einem eigenen Fenster, zum Beispiel auf dem zweiten Bildschirm. Die Steuerung bleibt hier.",
+      "participant_wait": "Gleich geht es los.",
+      "participant_done": "Fertig. Vielen Dank!",
+      "participant_shows": "Im Probandenfenster: {name}",
+      "participant_hidden": "Das Probandenfenster ist verdeckt. Bitte nach vorn holen.",
+      "participant_blocked": "Der Browser hat das zweite Fenster blockiert. Erlauben Sie Pop-ups für diese Seite.",
+      "log_participant_closed": "Probandenfenster geschlossen. Die Stimuli laufen in diesem Fenster weiter.",
+      "log_participant_hidden": "Probandenfenster verdeckt. Der Proband sieht die Stimuli gerade nicht.",
+      "completed_session": "Die Marker liegen in der Sitzung von {subject}.",
+      "completed_test": "Testlauf ohne Sitzung",
+      "btn_again": "Noch eine Präsentation",
+      "markers_need_group": "Wählen Sie oben eine Marker-Gruppe. Danach stehen hier ihre Marker und Tasten.",
+      "say_choose": "Wählen Sie oben Playlist und Marker-Gruppe.",
+      "say_ready": "{n} Stimulus: {name}. | {n} Stimuli. Der erste ist {name}.",
+      "say_now": "Jetzt: {name}.",
+      "say_paused": "Pause bei: {name}.",
+      "say_next": "Danach: {name}.",
+      "say_last": "Das ist der letzte Stimulus.",
+      "say_hold": "Schwarzes Bild. Danach: {next}.",
+      "say_stop_recorder": "Beenden Sie jetzt die Aufnahme im Unicorn Recorder.",
+      "state_markers_ok": "Marker kommen an",
+      "state_saving": "Protokoll wird gespeichert",
+      "state_saved": "Gespeichert",
+      "state_not_saved": "Protokoll von Hand speichern",
+      "round_trip": "Antwort der Engine nach {ms} ms",
+      "log_image_failed": "Das Bild „{name}“ ließ sich nicht anzeigen. Der Marker geht trotzdem raus.",
+      "back_to_session": "Zurück zur Sitzung",
+      "preflight_playlist_other": "Geplant ist die Playlist „{name}“",
+      "preflight_group_other": "Geplant ist die Marker-Gruppe „{name}“",
+      "suggested_last": "Vorschlag: zuletzt bei diesem Termin gezeigt"
     },
     "playlist": {
       "available_stimuli": "Verfügbare Stimuli",
       "selected_items": "Stimuli der Playlist (Reihenfolge)",
       "items_column": "Stimuli",
-      "items_count": "{count} Stimuli",
+      "items_count": "kein Stimulus | {count} Stimulus | {count} Stimuli",
       "assigned_label": "Stimuli der Playlist (klicken zum Hinzufügen / Entfernen, ziehen zum Sortieren)",
       "needs_stimulus": "Eine Playlist braucht mindestens einen Stimulus.",
       "untimed": "manuell",
@@ -884,26 +871,22 @@
       "required_hint": "Jeder Eintrag der Tabelle soll ein Formular dieser Kategorie haben. Einträge ohne werden mit einem Warndreieck markiert und lassen sich filtern, bei Sitzungen auch im Verlauf.",
       "required_short": "Pflicht",
       "required_title": "Pflicht: jeder Eintrag braucht ein Formular dieser Kategorie",
-      "add_button": "Neue Zuweisung"
+      "add_button": "Neue Zuweisung",
+      "lead": "Zusatzformulare halten weitere Angaben zu einem Eintrag fest, z. B. die Händigkeit eines Probanden. Hier legen Sie fest, welche Einträge welche Formulare bekommen."
     },
     "metadata": {
-      "data_type": "Datentyp",
-      "expected_data_type": "Erwarteter Datentyp",
+      "data_type": "Art der Antwort",
       "category": "Kategorie",
       "type_string": "Text",
       "type_integer": "Ganze Zahl",
       "type_float": "Kommazahl",
       "type_boolean": "Ja / Nein",
       "type_json": "Daten im JSON-Format",
-      "select_category": "- Kategorie wählen -",
-      "assigned_order_info": "Die Reihenfolge rechts ist die Reihenfolge der Fragen im Formular.",
       "filter_category_all": "- Alle Kategorien -",
       "move_up": "nach oben",
       "move_down": "nach unten",
       "assigned_definitions": "Fragen des Formulars (Reihenfolge)",
       "search_category": "Kategorie suchen...",
-      "required_title": "Pflichtfragen",
-      "required_hint": "Angehakte Fragen müssen in der Sitzung beantwortet werden. Ohne Haken darf die Frage leer bleiben (gilt nur für dieses Formular).",
       "min_value": "Minimum",
       "max_value": "Maximum",
       "max_length": "Maximale Länge (Zeichen)",
@@ -928,30 +911,23 @@
       "type_date": "Datum",
       "type_datetime": "Datum und Uhrzeit",
       "type_multi_choice": "Mehrfachauswahl",
-      "available_definitions": "Verfügbare Fragen",
       "exclusive": "Antworten, die allein stehen (z. B. „Nichts davon“, „Keine Angabe“)",
       "exclusive_hint": "Wer eine davon ankreuzt, wählt damit alle anderen ab – und umgekehrt. Der Server nimmt keine Antwort an, die sie mit anderen mischt.",
       "scale_slider_hint": "Bis 11 Punkte (z. B. 1–5 oder 0–10) erscheint die Skala als Reihe von Knöpfen, ab 12 Punkten (z. B. 0–100) als Schieberegler. Höchstens 101 Punkte.",
       "uses": "Ein Formular ist entweder ein Fragebogen in der Sitzung (Baustein „Fragebogen“) oder es hält Zusatzangaben (Metadaten) zu einem Eintrag fest – etwa zu einem Probanden oder einer Sitzung.",
-      "uses_registry": "Welche Tabellen Formulare für Zusatzangaben bekommen: Register"
+      "uses_registry": "Welche Einträge Formulare für Zusatzangaben bekommen: Zusatzformulare",
+      "question": "Frage",
+      "question_placeholder": "z. B. Wie gut haben Sie geschlafen?",
+      "answer_type": "Art der Antwort",
+      "explanation": "Erläuterung (steht klein unter der Frage)"
     },
     "models": {
-      "identifier": "Kennzeichen",
-      "identifier_hint": "Eindeutiges Kennzeichen für das Programm (darf später nicht geändert werden, wird automatisch in Großbuchstaben geschrieben).",
       "shown_as": "in der App: „{name}“",
       "shown_as_hint": "Standard-Typen heißen in der App so wie in der Sprache des Kontos – solange ihr Name hier unverändert ist. Ein geänderter Name wird überall so gezeigt, wie er hier steht."
     },
     "heartrate": {
-      "title": "Puls & Signale live",
-      "status_connected": "VERBUNDEN",
-      "status_waiting": "WARTE AUF DATEN",
-      "placeholder": "Starten Sie die Messung auf der Smartwatch",
       "dev_log_title": "Rohdaten für Entwickler (JSON, live)",
       "dev_log_empty": "Noch keine Datenpakete empfangen...",
-      "btn_clear_log": "Rohdaten leeren",
-      "graph_label": "Herzfrequenz",
-      "hint": "Puls der Smartwatch oder ein anderes gesendetes Signal ansehen und in eine Sitzung aufzeichnen – mit derselben Uhr wie die Marker der Präsentation. Mehrere Geräte in einer Datei:",
-      "hint_lsl": "Biosignale & LSL",
       "signals": "Ankommende Signale",
       "unknown_kind": "Für das Signal „{kind}“ gibt es noch keine Signal-Art. Legen Sie eine mit dem Kürzel {kind} an, dann bekommt es Namen und Einheit:"
     },
@@ -998,22 +974,13 @@
       "saved_as": "Gespeichert als „{name}“ – die Datei liegt im Download-Ordner Ihres Browsers (meist „Downloads“)."
     },
     "biosignal": {
-      "record_title": "Aufzeichnung in eine Sitzung",
-      "record_hint": "Die Live-Werte werden mit der Uhr dieses Laptops gestempelt – derselben Uhr wie die Marker der Präsentation. Im Bericht erscheinen beide auf einer Zeitachse.",
-      "session": "Sitzung",
-      "choose_session": "Sitzung wählen",
-      "modality": "Signal-Art",
       "device_setup": "Gerät (Setup der Sitzung)",
       "no_device": "Kein Gerät zuordnen",
       "source": "Quelle",
       "notes": "Notizen zur Aufzeichnung",
-      "start": "Aufzeichnung starten",
-      "stop": "Aufzeichnung stoppen",
       "start_error": "Die Aufzeichnung konnte nicht gestartet werden.",
       "stopped": "Aufzeichnung gespeichert ({count} Messwerte).",
       "demo_signal": "Testsignal (nur Entwicklung)",
-      "saved": "Gespeichert",
-      "pending": "Noch zu senden",
       "no_live_data": "Seit 10 s keine Werte vom Gerät",
       "send_error": "Server nicht erreichbar – die Werte werden zwischengespeichert und erneut gesendet.",
       "dropped": "{count} Werte verworfen (Zwischenspeicher voll)",
@@ -1087,6 +1054,45 @@
       "result_missing": "fehlt",
       "result_not_sent": "nicht gesendet",
       "result_extra": "zusätzlich"
+    },
+    "sessions": {
+      "start_title": "Neue Sitzung starten",
+      "all_studies": "Alle Studien",
+      "new_subject": "Neu",
+      "all_done": "Alle Termine dieses Probanden sind gestartet oder abgeschlossen.",
+      "mode": "Wer füllt aus?",
+      "modes": {
+        "here": "An diesem Computer",
+        "locked": "An diesem Computer, gesperrt",
+        "phone": "Mit dem Handy",
+        "account": "Im eigenen Konto"
+      },
+      "mode_hints": {
+        "here": "Die Sitzung öffnet sich hier. Sie und der Proband sehen dieselben Seiten.",
+        "locked": "Vollbild ohne Menü, nur diese Sitzung. Sie beenden es mit PIN oder Passwort (Probandenmodus).",
+        "phone": "Sie bekommen einen QR-Code. Er öffnet nur diesen Fragebogen, ein Konto ist nicht nötig.",
+        "account": "Die Probanden-Seiten erscheinen unter „Meine Daten“ im Konto des Probanden."
+      },
+      "at_home": "Zu Hause ausfüllen lassen",
+      "section_open": "Angefangen",
+      "section_planned": "Als Nächstes",
+      "section_complete": "Abgeschlossen",
+      "view_all": "Alle",
+      "view_open": "Angefangen",
+      "view_planned": "Als Nächstes",
+      "view_complete": "Abgeschlossen",
+      "not_started": "noch nicht gestartet",
+      "search": "Proband, Termin oder Notiz suchen",
+      "filter": "Filter",
+      "show_more": "{n} weitere anzeigen",
+      "report": "Bericht",
+      "person_report": "Gesamtbericht dieses Probanden öffnen",
+      "appointment_report": "Bericht über alle Sitzungen dieses Termins öffnen",
+      "nothing_found": "Keine Sitzung passt zu Suche und Filter.",
+      "none_yet": "Noch keine Sitzungen. Oben wählen Sie Studie und Proband und starten die erste.",
+      "start_row": "Starten",
+      "reopen": "Antworten ansehen oder ändern",
+      "continue": "Fortsetzen"
     }
   },
   "theme": {
@@ -1096,8 +1102,8 @@
     "dark": "Dunkel"
   },
   "delete_preview": {
-    "blocked": "„{name}“ kann nicht gelöscht werden, weil es noch verwendet wird von:",
-    "blocked_hint": "Entfernen Sie zuerst diese Verwendungen (oder löschen Sie die betroffenen Einträge) und versuchen Sie es dann erneut.",
+    "blocked": "„{name}“ wird noch gebraucht von:",
+    "blocked_hint": "Entfernen Sie zuerst diese Verwendungen, dann lässt sich der Eintrag löschen.",
     "question": "„{name}“ löschen?",
     "research_data": "Achtung: Dabei werden Forschungsdaten gelöscht (Sitzungen, Antworten, Aufnahmen oder Marker-Protokolle).",
     "will_delete": "Wird mitgelöscht",
@@ -1108,14 +1114,14 @@
     "nothing_else": "Es werden keine weiteren Daten mitgelöscht.",
     "models": {
       "component": "Bausteine",
-      "componenttype": "Baustein-Typen",
+      "componenttype": "Baustein-Arten",
       "deviceinstance": "Geräte-Setups von Sitzungen",
       "devicemodel": "Gerätemodelle",
       "devicemodeleegchannel": "Kanal-Zuordnungen von Geräten",
       "eegchannel": "EEG-Kanäle",
-      "entitymetadataregistry": "Registry-Einträge",
+      "entitymetadataregistry": "Freigaben von Zusatzformularen",
       "event": "Studien",
-      "eventdevicemodel": "Einträge im Gerätepool",
+      "eventdevicemodel": "Geräte einer Studie",
       "eventgallery": "Galerie-Einträge",
       "eventgroup": "Gruppen",
       "eventgrouppagegroup": "Termine von Gruppen",
@@ -1154,10 +1160,12 @@
       "modality": "Biosignal-Art",
       "biosignalstream": "Biosignal-Aufzeichnung",
       "biosignalsample": "Messwert",
-      "user": "Benutzer",
+      "user": "Konten",
       "role": "Rolle",
       "userprofile": "Benutzerprofil"
-    }
+    },
+    "blocked_title": "Löschen nicht möglich",
+    "more": "… und {n} weitere"
   },
   "auth": {
     "login_title": "Anmelden",
@@ -1171,7 +1179,7 @@
     "locked": "Zu viele Fehlversuche – das Konto ist für 5 Minuten gesperrt.",
     "server_unreachable": "Der Server ist nicht erreichbar. Bitte das EEG Framework neu starten.",
     "session_expired": "Sie wurden abgemeldet (Anmeldung abgelaufen oder längere Zeit inaktiv).",
-    "forgot_hint": "Passwort vergessen? Ein Administrator kann es unter Verwaltung → Benutzer zurücksetzen.",
+    "forgot_hint": "Passwort vergessen? Ein Administrator kann es unter Verwaltung → Konten & Rollen zurücksetzen.",
     "setup_title": "Ersten Administrator anlegen",
     "setup_hint": "Es gibt noch kein Konto. Das erste Konto bekommt die Rolle Administrator und darf alles.",
     "setup_submit": "Administrator anlegen",
@@ -1222,7 +1230,7 @@
       "stimuli": "Stimuli",
       "triggers": "Marker",
       "metadata": "Formulare",
-      "masterdata": "Stammdaten",
+      "masterdata": "Labor-Listen",
       "categories": "Kategorien",
       "users": "Konten",
       "personal_data": "Personenbezogene Daten",
@@ -1235,30 +1243,31 @@
       "test_centre": "Testzentrum",
       "analyses": "Analyse-Baukasten",
       "addons": "Add-ons",
-      "biosignals": "Biosignale & LSL",
+      "biosignals": "Geräte & Aufnahme",
       "import": "Daten importieren",
-      "studies_general": "Reiter Allgemein",
-      "studies_media": "Reiter Logo & Poster",
-      "studies_gallery": "Reiter Mediengalerie",
-      "studies_flow": "Reiter Termine",
-      "studies_devices": "Reiter Gerätepool",
-      "studies_groups": "Reiter Gruppen",
-      "studies_phases": "Reiter Ablauf je Gruppe",
-      "studies_subjects": "Reiter Probanden",
-      "studies_staff": "Reiter Personal",
-      "studies_roles": "Reiter Studienrollen",
-      "server": "Server & Rechner"
+      "studies_general": "Angaben",
+      "studies_media": "Logo & Poster",
+      "studies_gallery": "Mediengalerie",
+      "studies_flow": "Termine der Studie",
+      "studies_devices": "Geräte der Studie",
+      "studies_groups": "Gruppen",
+      "studies_phases": "Ablauf je Gruppe",
+      "studies_subjects": "Probanden der Studie",
+      "studies_staff": "Mitarbeitende",
+      "studies_roles": "Studienrollen",
+      "server": "Server & Rechner",
+      "recording_addons": "Add-ons mit Zugriff auf Aufnahmen"
     },
     "area_desc": {
-      "studies": "Studien anlegen und alle Reiter einer Studie; die Reiter lassen sich einzeln einstellen",
-      "sessions": "Sitzung starten und durchführen, Präsentation, Geräte-Setups, Aufnahmen",
-      "reports": "Sitzungsverlauf, Berichte, Marker-Analyse, Studienauswertung (nur Ansehen wirkt)",
+      "studies": "Studien anlegen und alle Teile einer Studie; die Teile lassen sich einzeln einstellen",
+      "sessions": "Sitzungen starten und durchführen, Präsentation, Geräte-Setups, Aufnahmen",
+      "reports": "Berichte zu Sitzungen, Marker-Analyse, Studienauswertung (nur Ansehen wirkt)",
       "export": "Sammel-Export (Ansehen = darf exportieren)",
       "subjects": "Probanden und Zusatzangaben",
       "stimuli": "Stimuli und Playlists",
       "triggers": "Marker-Definitionen, Gruppen, Paare, Tasten",
-      "metadata": "Fragen, Formulare, Registry",
-      "masterdata": "Orte, Geräte, Hersteller, Kanäle, Bänder, Biosignal-Arten, Baustein-Typen",
+      "metadata": "Fragen, Formulare, Zusatzformulare",
+      "masterdata": "Orte, Geräte, Hersteller, Kanäle, Bänder, Biosignal-Arten",
       "categories": "alle Kategorie-Listen",
       "users": "Konten anlegen, ändern, sperren und Rollen zuweisen",
       "personal_data": "Vor- und Nachname, Geburtsdatum der Probanden (ohne Recht nur Kennung)",
@@ -1273,10 +1282,19 @@
       "addons": "Eigene Bausteine (Add-ons) für die Seiten einer Studie hochladen, Medien von Add-ons",
       "biosignals": "LSL-Datenströme, Aufnahmen als XDF einlesen",
       "import": "Viele Zeilen auf einmal aus einer Datei einlesen (dazu das Recht der Daten selbst)",
-      "server": "Ansehen = Zustand und verbundene Rechner, Bearbeiten = Verbindung prüfen, Löschen = umziehen und umstellen (nur am Rechner selbst)"
+      "server": "Ansehen = Zustand und verbundene Rechner, Bearbeiten = Verbindung prüfen, Löschen = umziehen und umstellen (nur am Rechner selbst)",
+      "recording_addons": "Lesen: EEG- und Pulsaufnahmen mit einem Add-on auswerten. Bearbeiten: solche Add-ons hinzufügen. Ohne eigene Wahl gilt die Stufe vom Analyse-Baukasten."
     },
     "show_password": "Passwort anzeigen",
-    "hide_password": "Passwort verbergen"
+    "hide_password": "Passwort verbergen",
+    "rights_show": "Meine Rechte anzeigen",
+    "rights_hide": "Rechte ausblenden",
+    "level_reach": {
+      "none": "kein Zugriff",
+      "view": "ansehen",
+      "edit": "ansehen und bearbeiten",
+      "delete": "alles, auch löschen"
+    }
   },
   "admin": {
     "users_hint": "Neue Konten bekommen ein Startpasswort, das einmal angezeigt wird und beim ersten Login geändert werden muss. Konten werden deaktiviert statt gelöscht.",
@@ -1302,7 +1320,7 @@
     "reset_confirm": "Neues Startpasswort für {user} erzeugen? Das alte Passwort gilt dann nicht mehr; eine Sperre nach Fehlversuchen wird aufgehoben.",
     "deactivate": "Deaktivieren",
     "activate": "Aktivieren",
-    "roles_hint": "Eine Rolle legt pro Bereich eine Stufe fest. Wer einen Bereich nutzt, darf die dafür nötigen Daten anderer Bereiche lesen. Sitzungen und Probanden lassen sich auf eigene Einträge beschränken, die Reiter einer Studie einzeln einstellen.",
+    "roles_hint": "Eine Rolle legt pro Bereich eine Stufe fest. Wer einen Bereich nutzt, darf die dafür nötigen Daten anderer Bereiche lesen. Sitzungen und Probanden lassen sich auf eigene Einträge beschränken, die Teile einer Studie einzeln einstellen.",
     "roles_readonly": "Rollen anlegen oder ändern darf, wer im Bereich Rollen Bearbeiten hat.",
     "new_role": "Neue Rolle",
     "user_count": "{count} aktive Konten",
@@ -1321,7 +1339,7 @@
     "group_content": "Arbeit im Labor",
     "group_admin": "Verwaltung",
     "only_own": "nur eigene",
-    "tabs_one_by_one": "Reiter einzeln einstellen ({count} eigene)",
+    "tabs_one_by_one": "Teile der Studie einzeln einstellen ({count} eigene)",
     "like_studies": "wie Studien",
     "not_above_own": "Stufen über Ihren eigenen Rechten sind gesperrt: niemand vergibt mehr, als er selbst hat.",
     "until": "bis {day}",
@@ -1339,11 +1357,11 @@
     "place_computer": "nur am Rechner selbst",
     "login_place_hint": "Welche Netze zum Labor gehören, steht unter Verwaltung → Einstellungen. Hat ein Konto mehrere Rollen, gilt die strengste.",
     "require_two_factor": "Zweiten Faktor verlangen",
-    "require_two_factor_hint": "Wer diese Rolle hat, richtet beim nächsten Anmelden eine Authenticator-App ein."
+    "require_two_factor_hint": "Wer diese Rolle hat, richtet beim nächsten Anmelden eine Authenticator-App ein.",
+    "explain_on": "Erklärungen anzeigen",
+    "explain_off": "Erklärungen ausblenden"
   },
   "kiosk": {
-    "start_label": "Im Probandenmodus starten",
-    "start_hint": "Vollbild ohne Menü; nur diese Sitzung. Beenden mit PIN oder Passwort.",
     "exit_button": "Beenden",
     "exit_title": "Probandenmodus beenden",
     "exit_hint": "Nur für die Versuchsleitung: PIN oder Passwort eingeben.",
@@ -1384,16 +1402,13 @@
     "back_to_my_data": "Zu Meine Daten",
     "team_component": "Dieser Teil wird von der Studienleitung erledigt.",
     "launch_label": "Proband füllt selbst aus",
-    "launch_hint": "Die Probanden-Seiten dieser Sitzung erscheinen unter „Meine Daten“ im Konto des Probanden.",
     "launch_done": "Freigegeben: Der Proband kann die Probanden-Seiten unter „Meine Daten“ ausfüllen.",
     "forms": "Weitere Angaben",
     "forms_hint": "Diese Angaben hat das Studienteam zu Ihnen erfasst."
   },
   "subject_account": {
-    "title": "Konto von {id}",
     "column": "Konto",
     "has_account": "Hat ein Konto für „Meine Daten“",
-    "manage": "Konto verwalten",
     "intro": "Mit einem Konto sieht der Proband unter „Meine Daten“ seine eigenen Angaben und kann freigegebene Fragebögen selbst ausfüllen.",
     "mode": "Art",
     "mode_new": "Neues Konto anlegen",
@@ -1416,7 +1431,7 @@
     "no_rights": "keine zusätzlichen Rechte",
     "rights_title": "Rechte in dieser Studie",
     "area_desc": {
-      "studies": "Studie, Gruppen, Termine, Gerätepool, Medien; die Reiter lassen sich einzeln einstellen",
+      "studies": "Aufbau, Probanden, Team, Angaben und Medien; die Teile lassen sich einzeln einstellen",
       "sessions": "Sitzungen starten, durchführen, Aufnahmen",
       "studies_general": "Name, Zeitraum, Ort, Beschreibung",
       "studies_media": "Logo und Poster der Studie",
@@ -1431,7 +1446,7 @@
     },
     "levels_hint": "Sie können höchstens die Stufen vergeben, die Sie in dieser Studie selbst haben.",
     "staff_hint": "Konten mit einer Studienrolle bekommen deren Rechte in dieser Studie – oder nur in einer Gruppe.",
-    "staff_needs_role": "Legen Sie zuerst unter „Rollen“ eine Studienrolle an.",
+    "staff_needs_role": "Legen Sie zuerst weiter unten eine Studienrolle an.",
     "add_staff": "Mitarbeitende hinzufügen",
     "group_hint": "Leer = ganze Studie. Mit Gruppe gelten die Rechte nur für Sitzungen und Daten dieser Gruppe.",
     "my_study_roles": "Meine Studienrollen",
@@ -1499,7 +1514,12 @@
       "recovery_codes_renewed": "Neue Wiederherstellungscodes",
       "invitation_created": "Einladung erstellt",
       "invitation_deleted": "Einladung zurückgezogen",
-      "invitation_used": "Einladung geöffnet"
+      "invitation_used": "Einladung geöffnet",
+      "enrolment_created": "Selbstanmeldung: Link erstellt",
+      "enrolment_ended": "Selbstanmeldung: Link beendet",
+      "registration_received": "Selbstanmeldung: Person hat sich angemeldet",
+      "registration_accepted": "Selbstanmeldung: Person angenommen",
+      "registration_declined": "Selbstanmeldung: Person abgelehnt"
     },
     "export_csv": "Als CSV exportieren",
     "search": "Suche"
@@ -1510,7 +1530,6 @@
     "own_address_hint": "Für Hinweise der App, z. B. wenn Ihr Passwort zurückgesetzt wurde.",
     "notify_account": "Hinweis-Mail zum neuen Zugang senden (ohne Passwort)",
     "notify_subject": "Proband per E-Mail benachrichtigen",
-    "notify_subject_hint": "Hinweis „Ein Fragebogen wartet auf Sie“ mit Link zu „Meine Daten“.",
     "notify_subject_again": "Proband per E-Mail erinnern",
     "no_address_hint": "Für dieses Konto ist keine E-Mail-Adresse hinterlegt; die Mail wird nur im Postausgang vermerkt.",
     "result": {
@@ -1646,7 +1665,7 @@
       "host": "Rechner",
       "none": "Keine Streams gefunden.",
       "duplicate": "doppelt",
-      "hint": "Genau diese Streams sieht auch LabRecorder (gleicher Modus vorausgesetzt). „doppelt“: zwei Streams mit gleichem Namen – eine Quelle beenden."
+      "hint": "„doppelt“: Zwei Streams haben denselben Namen. Beenden Sie eine der beiden Quellen."
     },
     "sources": {
       "auto_pick": "automatisch wählen",
@@ -1723,7 +1742,8 @@
       "empty": "Keine neuen XDF-Dateien.",
       "in_use": "wird noch geschrieben",
       "import": "Importieren",
-      "imported": "„{file}“ importiert."
+      "imported": "„{file}“ importiert.",
+      "choose_session": "Zum Importieren wählen Sie oben eine Sitzung."
     },
     "card": {
       "title": "LSL-Aufnahme (LabRecorder)",
@@ -1752,7 +1772,7 @@
       "import_failed": "Import fehlgeschlagen.",
       "stop_failed": "Aufnahme konnte nicht gestoppt werden.",
       "not_ready": "LSL-Prüfung nicht bestanden – Aufnahme nicht gestartet.",
-      "presentation_not_started": "Präsentation nicht gestartet: die LSL-Aufnahme lief nicht an (siehe LSL-Karte).",
+      "presentation_not_started": "Präsentation nicht gestartet: Die Aufnahme in eine Datei lief nicht an (siehe „Aufnahme“).",
       "needs_engine": "Die Aufnahme lässt sich hier steuern, sobald die Engine läuft."
     },
     "check": {
@@ -1808,7 +1828,7 @@
         "warn": "Doppelte Stream-Namen: {names}"
       },
       "foreign": {
-        "warn": "Auch Streams anderer Rechner kommen in die Datei: {names}. Soll nur dieser Rechner aufnehmen, wählen Sie unter „Biosignale & LSL“ → „Einstellungen und Technik“ den Modus „Lokal“."
+        "warn": "Auch Streams anderer Rechner kommen in die Datei: {names}. Soll nur dieser Rechner aufnehmen, wählen Sie unter „Geräte & Aufnahme“ → „Technik“ den Modus „Lokal“."
       }
     },
     "sync": {
@@ -1884,7 +1904,7 @@
       "error_WINDOW": "Die Fensterlänge muss 1, 2 oder 4 Sekunden sein.",
       "error_MARKERS": "Ein Marker-Stream hat keine Werte.",
       "error_FORMAT": "Das Format dieses Streams wird nicht unterstützt.",
-      "own_hint": "Es zählen die Frequenzbänder Ihres Labors (Stammdaten → Frequenzbänder), nicht die fünf klassischen.",
+      "own_hint": "Es zählen die Frequenzbänder Ihres Labors (Verwaltung → Labor-Listen → Frequenzbänder), nicht die fünf klassischen.",
       "relative_own": "relativ (Anteil an der Leistung zwischen der niedrigsten und der höchsten Bandgrenze)",
       "error_UNKNOWN_BAND": "Dieses Frequenzband gibt es nicht (mehr). Bitte ein anderes wählen."
     },
@@ -1892,7 +1912,7 @@
       "start": "LabRecorder starten",
       "starting": "Wird gestartet …",
       "start_hint": "mit Fernsteuerung – „EnableRCS“ ist schon an",
-      "not_found": "LabRecorder ist auf diesem Rechner nicht zu finden. Das Setup bringt ihn mit (Haken „LabRecorder mitinstallieren“); sonst nach tools\\LabRecorder entpacken oder den Pfad unter „Biosignale & LSL“ → Einstellungen eintragen.",
+      "not_found": "LabRecorder ist auf diesem Rechner nicht zu finden. Das Setup bringt ihn mit (Haken „LabRecorder mitinstallieren“); sonst nach tools\\LabRecorder entpacken oder den Pfad unter „Geräte & Aufnahme“ → Technik eintragen.",
       "remote": "LabRecorder läuft auf einem anderen Rechner – dort starten.",
       "no_answer": "LabRecorder wurde gestartet, antwortet aber noch nicht. Gleich noch einmal prüfen.",
       "failed": "LabRecorder ließ sich nicht starten."
@@ -1925,7 +1945,6 @@
     "max_failed_logins_hint": "Nach so vielen Fehlversuchen wird das Konto gesperrt ({min}–{max}).",
     "lock_minutes": "Sperrdauer (Minuten)",
     "lock_minutes_hint": "So lange bleibt ein gesperrtes Konto gesperrt ({min}–{max}). Administratoren können über „Passwort zurücksetzen“ früher entsperren.",
-    "data_title": "Stammdaten",
     "categories_required": "Kategorien sind Pflicht",
     "categories_required_hint": "Neue Einträge (Studien, Seiten, Bausteine, Fragebögen, Stimuli, Geräte …) brauchen dann eine Kategorie; beim Bearbeiten alter Einträge ohne Kategorie muss eine gewählt werden. Aufnahmen und Mediendateien sind ausgenommen.",
     "retention_title": "Aufbewahrung (Datenschutz)",
@@ -1939,9 +1958,7 @@
     "last_cleanup": "Zuletzt bereinigt: {date}",
     "never_cleaned": "Noch nie bereinigt",
     "cleanup_auto": "Bei jedem Start der App wird automatisch bereinigt.",
-    "export_audit": "Protokoll vorher als CSV sichern",
     "cleanup_now": "Jetzt bereinigen",
-    "save_first": "Erst speichern – die Zahlen gelten für die gespeicherten Fristen.",
     "changed": "Zuletzt geändert am {date} von {name}",
     "cleaned": "Gelöscht: {audit} Protokoll-Einträge, {mail} Postausgang-Einträge, {eml} .eml-Dateien.",
     "eml_errors": "{n} .eml-Datei(en) konnten nicht gelöscht werden (geöffnet?). Die Einträge sind trotzdem entfernt.",
@@ -1958,12 +1975,7 @@
     "auto_backup_media_hint": "Ohne Medien ist die Sicherung kleiner, enthält aber keine Stimuli, Aufnahmen und Dokumente.",
     "backup_last": "Letzte Sicherung: {date} ({size})",
     "backup_none": "Noch keine Sicherung vorhanden.",
-    "backup_count": "{n} Sicherung(en), davon {auto} automatisch",
-    "backup_restore_hint": "Sicherungen erstellen, herunterladen und zurückspielen: Verwaltung → Sicherungen. Von außen geht es weiterhin mit backup.bat und restore.bat (App vorher beenden).",
-    "backup_space": "Alle Sicherungen zusammen: {total} · frei auf dem Laufwerk: {free}",
-    "backup_space_low": "Wenig Speicherplatz: Auf dem Laufwerk der Sicherungen ist kaum noch Platz für zwei weitere Sicherungen. Ohne genug Platz wird die automatische Sicherung übersprungen. Alte Sicherungen auf ein anderes Laufwerk verschieben, „Anzahl behalten“ verringern oder „Medien und XDF-Dateien mitsichern“ ausschalten.",
     "installation_title": "Diese Installation",
-    "installation_hint": "Wonach die Betreuung zuerst fragt: welche Version läuft und wo die Daten liegen.",
     "installation_version": "Version",
     "installation_kind": "Art",
     "installation_kind_installed": "Installiert (Setup-Programm)",
@@ -1986,7 +1998,7 @@
     "display_title": "Darstellung für alle (Standard des Labors)",
     "display_hint": "Gilt für jedes Konto, das unter „Darstellung & Bedienung“ nichts anderes gewählt hat, und für die Anmeldeseite. Persönliche Wahl geht vor.",
     "bands_from_masterdata": "Bandleistung mit den Frequenzbändern des Labors rechnen",
-    "bands_from_masterdata_hint": "Aus: die fünf klassischen Bänder (Delta 1–4, Theta 4–8, Alpha 8–13, Beta 13–30, Gamma 30–45 Hz). An: Bericht, Studienauswertung und Analyse-Baukasten rechnen mit der Liste unter Stammdaten →",
+    "bands_from_masterdata_hint": "Aus: die fünf klassischen Bänder (Delta 1–4, Theta 4–8, Alpha 8–13, Beta 13–30, Gamma 30–45 Hz). An: Bericht, Studienauswertung und Analyse-Baukasten rechnen mit der Liste hier.",
     "access_title": "Zugang im Labornetz",
     "access_hint": "Nur wichtig, wenn andere Geräte das EEG Framework öffnen (Tablets, Handys, Server).",
     "lab_networks": "Netze des Labors",
@@ -1998,7 +2010,8 @@
     "participant_entrance_lan": "Wirkt nur, wenn das EEG Framework im Labornetz gestartet ist.",
     "invitation_address": "Adresse in Einladungen (optional)",
     "invitation_address_used": "Einladungen öffnen gerade {address}. Nur ausfüllen, wenn Handys eine andere Adresse brauchen.",
-    "invitation_address_none": "Handys erreichen gerade keinen Rechner. Starten Sie das EEG Framework im Labornetz."
+    "invitation_address_none": "Handys erreichen gerade keinen Rechner. Starten Sie das EEG Framework im Labornetz.",
+    "saved": "Einstellungen gespeichert"
   },
   "data_import": {
     "title": "Daten importieren",
@@ -2020,14 +2033,14 @@
     "help_session-forms": "Spalten: session_id oder subject + page_group (oder participant_id und session_id aus einem BIDS-Datensatz, z. B. sub-S001 und ses-Intro), dann je Frage des gewählten Formulars eine Spalte mit dem Namen der Frage.",
     "form": "Formular",
     "choose_form": "– Formular wählen –",
-    "no_session_forms": "Für Sitzungen ist noch kein Zusatzformular freigegeben (Fragen & Formulare → Register: Tabelle Sitzung und die Kategorie des Formulars).",
+    "no_session_forms": "Für Sitzungen ist noch kein Zusatzformular freigegeben (Vorbereiten → Fragebögen → Zusatzformulare: Tabelle Sitzung und die Kategorie des Formulars).",
     "default_study": "Studie zuordnen (Vorgabe)",
     "study_filter": "Nur Sitzungen dieser Studie",
     "no_assignment": "– keine Zuordnung –",
     "all_studies": "Alle Studien",
     "default_group": "Gruppe (Vorgabe)",
     "template_group": "Gruppe (nur für die Vorlage)",
-    "pool": "ohne Gruppe (Pool)",
+    "pool": "ohne Gruppe",
     "all_groups": "Alle Gruppen",
     "mode": "Vorhandene Werte",
     "mode_fill": "behalten – nur leere Felder füllen",
@@ -2131,17 +2144,17 @@
       "group_unknown": "Unbekannte Gruppe.",
       "group_other_study": "Die Gruppe gehört nicht zur gewählten Studie.",
       "form_missing": "Bitte ein Formular wählen.",
-      "form_not_allowed": "Dieses Formular ist für Sitzungen nicht freigegeben (Fragen & Formulare → Register).",
+      "form_not_allowed": "Dieses Formular ist für Sitzungen nicht freigegeben (Vorbereiten → Fragebögen → Zusatzformulare).",
       "study_required": "Bitte eine Studie wählen.",
       "kind_unknown": "Unbekannter Import.",
       "table_unknown": "Bitte eine Tabelle wählen.",
-      "form_not_allowed_table": "Dieses Formular ist für diese Tabelle nicht freigegeben (Fragen & Formulare → Register).",
+      "form_not_allowed_table": "Dieses Formular ist für diese Tabelle nicht freigegeben (Vorbereiten → Fragebögen → Zusatzformulare).",
       "page_group_unknown": "Unbekannter Termin."
     },
     "file_label": "CSV- oder Excel-Datei",
     "table": "Tabelle",
     "choose_table": "– Tabelle wählen –",
-    "no_table_forms": "Für diese Tabelle ist noch kein Formular freigegeben (Fragen & Formulare → Register).",
+    "no_table_forms": "Für diese Tabelle ist noch kein Formular freigegeben (Vorbereiten → Fragebögen → Zusatzformulare).",
     "kind_table-forms": "Formulare einer Tabelle",
     "kind_table-forms_desc": "Zusatzformulare von Stimuli, Orten, Studien, Probanden … – je Zeile ein Eintrag der Tabelle",
     "help_table-forms": "Spalten: id oder name (Probanden: identifier), dann je Frage des gewählten Formulars eine Spalte mit dem Namen der Frage. Mehrfachauswahl und Rangfolge: eine Spalte je Option „Frage [Option]“ mit 1/0 bzw. dem Rang – wie im CSV-Export der Tabelle.",
@@ -2427,11 +2440,11 @@
         },
         "menu": {
           "title": "Das Menü",
-          "body": "Links finden Sie alle Bereiche. Sie sehen nur, was Ihre Rolle darf – fehlt etwas, kann die Administration es freischalten."
+          "body": "Links stehen alle Seiten in der Reihenfolge der Arbeit: durchführen, vorbereiten, auswerten. Die Verwaltung klappt mit einem Klick auf. Sie sehen nur, was Ihre Rolle darf – fehlt etwas, kann die Administration es freischalten."
         },
         "quick": {
-          "title": "Durchführen und Auswerten",
-          "body": "Die häufigsten Aufgaben mit einem Klick, in der Reihenfolge der Arbeit: oben alles für die Sitzung, darunter Verlauf, Auswertung und Export."
+          "title": "Durchführen",
+          "body": "Was Sie am häufigsten brauchen, steht oben: Sitzungen, Probanden, die Präsentation und die Geräte."
         },
         "search": {
           "title": "Schnellsuche",
@@ -2473,11 +2486,11 @@
         },
         "event": {
           "title": "1. Studie wählen",
-          "body": "Wählen Sie hier die Studie „{study}“. Sobald sie gewählt ist, geht es von selbst weiter."
+          "body": "Hier starten Sie eine Sitzung. Wählen Sie die Studie „{study}“. Sobald sie gewählt ist, geht es von selbst weiter."
         },
         "subject": {
           "title": "2. Proband wählen",
-          "body": "Wählen Sie den Probanden „{subject}“. Neue Probanden legen Sie mit „Neuer Proband“ direkt hier an."
+          "body": "Wählen Sie den Probanden „{subject}“. Einen neuen Probanden legen Sie mit „Neu“ direkt daneben an."
         },
         "group": {
           "title": "3. Gruppe",
@@ -2485,11 +2498,11 @@
         },
         "phase": {
           "title": "4. Termin wählen",
-          "body": "Der Termin ist die Folge von Seiten, die der Proband durchläuft. Hat seine Gruppe nur einen Termin (wie „Übung – Termin“), ist er schon gewählt: dann „Weiter“."
+          "body": "Der Termin ist die Folge von Seiten, die der Proband durchläuft. Der nächste offene Termin ist schon gewählt; Sie können ihn ändern."
         },
         "options": {
-          "title": "Optionen vor dem Start",
-          "body": "Hier legen Sie fest, ob der Proband später selbst ausfüllt oder ob der gesperrte Probandenmodus startet. Für die Übung lassen Sie alles aus."
+          "title": "Wer füllt aus?",
+          "body": "Hier legen Sie fest, wo ausgefüllt wird: an diesem Computer, gesperrt im Vollbild, mit dem Handy oder im eigenen Konto. Für die Übung bleibt „An diesem Computer“."
         },
         "start": {
           "title": "5. Sitzung starten",
@@ -2497,7 +2510,7 @@
         },
         "progress": {
           "title": "Die Sitzung, Seite für Seite",
-          "body": "Oben sehen Sie, auf welcher Seite Sie sind. Bei echten Messungen öffnet „Stimulus-Präsentation“ die Stimuli in einem zweiten Fenster."
+          "body": "Oben sehen Sie, wie weit Sie sind. Unter „Versuchsleitung“ stehen die Stimulus-Präsentation, die Geräte und „Unterbrechen“."
         },
         "page": {
           "title": "Seite ausfüllen",
@@ -2509,21 +2522,21 @@
         },
         "done": {
           "title": "Sitzung abgeschlossen",
-          "body": "Die Sitzung ist gespeichert. Im Sitzungsverlauf finden Sie sie mit Bericht, Status und Export wieder. Was aus den Antworten wird, zeigt die „Studienauswertung“."
+          "body": "Die Sitzung ist gespeichert. Unter „Sitzungen“ finden Sie sie mit Bericht, Stand und Export wieder. Was aus den Antworten wird, zeigt die „Studienauswertung“."
         }
       }
     },
     "history": {
-      "title": "Sitzungsverlauf & Berichte",
+      "title": "Sitzungen finden & Berichte",
       "desc": "Alle Sitzungen finden, filtern und als Bericht öffnen",
       "steps": {
         "list": {
           "title": "Alle Sitzungen",
-          "body": "Hier stehen alle Sitzungen nach Studie, Proband und Termin. Die Knöpfe jeder Zeile öffnen den Bericht oder die Zusatzangaben."
+          "body": "Oben stehen angefangene Sitzungen, darunter, wer als Nächstes dran ist, dann die abgeschlossenen. „Fortsetzen“ öffnet eine Sitzung genau dort, wo sie aufgehört hat."
         },
         "filters": {
-          "title": "Filter",
-          "body": "Filtern Sie nach Zeitraum, Termin und Status. Unter „Mehr Filter“ stehen Ort, Daten (z. B. „ohne Aufnahme“ oder „Marker-Abweichung“), Notizen und Zusatzangaben."
+          "title": "Suchen und filtern",
+          "body": "Mit den Knöpfen sehen Sie nur einen Teil der Liste. Das Suchfeld findet Probanden, Termine und Notizen. Unter „Filter“ stehen Zeitraum, Ort und Daten (z. B. „ohne Aufnahme“)."
         },
         "state": {
           "title": "Status auf einen Blick",
@@ -2531,7 +2544,7 @@
         },
         "reports": {
           "title": "Berichte & Export",
-          "body": "„Export“ oben nimmt die gefilterten Sitzungen mit. Einzel- und Gesamtberichte öffnen Sie in der Zeile der Sitzung."
+          "body": "„Bericht“ in der Zeile zeigt eine Sitzung, ein Klick auf den Probanden alle seine Sitzungen, ein Klick auf den Termin alle Sitzungen dieses Termins. „Export“ oben nimmt die Sitzungen der Liste mit."
         },
         "done": {
           "title": "Fertig",
@@ -2553,49 +2566,49 @@
         },
         "add": {
           "title": "Neue Studie",
-          "body": "„Neue Studie“ legt eine Studie an: Name, Zeitraum, Ort, Logo und Poster."
-        },
-        "pages": {
-          "title": "Seiten",
-          "body": "Eine Seite fasst Bausteine zusammen und legt fest, wer sie sieht: alle, nur der Proband oder nur das Studienteam."
-        },
-        "components": {
-          "title": "Bausteine",
-          "body": "Texte, Fragebögen, Dokumente mit Lesebestätigung, Geräte-Setup, Upload und eigene Add-ons. Ein Baustein kann auf mehreren Seiten vorkommen."
-        },
-        "phases": {
-          "title": "Termine",
-          "body": "Ein Termin ist die Folge von Seiten, die ein Proband an einem Stück durchläuft, z. B. „Vorgespräch“ oder „Messung A“."
+          "body": "„Neue Studie“ fragt nur nach Name und Zeitraum und öffnet danach gleich den Aufbau."
         },
         "detail": {
-          "title": "Gruppen, Termine, Probanden",
-          "body": "In der Studie selbst ordnen Sie den Gruppen ihre Termine zu und verwalten Probanden, Geräte und Rollen – hier an Ihrer Übungsstudie."
+          "title": "Der Aufbau einer Studie",
+          "body": "Jede Spalte ist eine Gruppe, darin von oben nach unten ihre Termine. Alles wird sofort gespeichert – hier an Ihrer Übungsstudie."
         },
         "done": {
           "title": "Fertig",
-          "body": "Die Fragen der Fragebögen entstehen unter „Fragen & Formulare“."
+          "body": "Die Fragen der Fragebögen entstehen unter Vorbereiten → Fragebögen."
+        },
+        "tabs": {
+          "title": "Alles zur Studie an einem Ort",
+          "body": "Unter „Übersicht“ steht, was als Nächstes zu tun ist. „Probanden“ und „Team“ zeigen, wer dabei ist, „Angaben & Medien“ Zeitraum, Ort und Bilder."
+        },
+        "builder": {
+          "title": "Einen Termin aufbauen",
+          "body": "Ein Klick auf einen Termin öffnet seinen Aufbau: links die Seiten mit ihren Bausteinen, rechts sofort die Ansicht der Probanden."
+        },
+        "shared": {
+          "title": "Seiten und Bausteine wiederverwenden",
+          "body": "Neben „Termine“ finden Sie die Listen aller Seiten und Bausteine. Beide lassen sich in mehreren Terminen verwenden; eine Änderung gilt dann überall."
         }
       }
     },
     "forms": {
       "title": "Formulare & Zusatzangaben",
-      "desc": "Fragen, Formulare, Pflichtangaben und das Register",
+      "desc": "Formulare, Fragen, Pflichtangaben und Zusatzformulare",
       "steps": {
         "questions": {
-          "title": "Fragen",
-          "body": "Jede Frage hat einen Typ: Text, Zahl, Ja/Nein, Skala, Einfach- oder Mehrfachauswahl, Rangfolge, Datum oder Datum mit Uhrzeit. Grenzen (min/max, Länge, Anzahl) prüft die App bei jeder Eingabe."
+          "title": "Alle Fragen",
+          "body": "Hier stehen die Fragen aller Formulare. Dieselbe Frage kann in mehreren Formularen vorkommen; so bleiben die Antworten vergleichbar."
         },
         "types": {
-          "title": "Neue Frage",
-          "body": "Beim Anlegen sehen Sie sofort eine Vorschau, wie die Frage in der Sitzung aussieht."
+          "title": "Neues Formular",
+          "body": "Nach dem Namen legen Sie die Fragen gleich im Formular an: Text, Zahl, Ja/Nein, Skala, Auswahl, Rangfolge, Datum. Grenzen prüft die App bei jeder Eingabe."
         },
         "forms": {
           "title": "Formulare",
-          "body": "Ein Formular ist eine Liste von Fragen in fester Reihenfolge. Es dient als Fragebogen in der Sitzung (Baustein „Fragebogen“) oder als Zusatzangaben (Metadaten) zu Einträgen anderer Tabellen."
+          "body": "Ein Formular ist eine Liste von Fragen in fester Reihenfolge. Ein Klick auf den Namen öffnet es: links die Fragen, rechts sofort die Ansicht der Probanden. Es dient als Fragebogen in der Sitzung oder für Zusatzangaben, z. B. zu Probanden."
         },
         "registry": {
-          "title": "Register",
-          "body": "Hier legen Sie fest, welche Tabellen Formulare für Zusatzangaben bekommen (z. B. Probanden, Stimuli, Sitzungen) und welche davon Pflicht sind."
+          "title": "Zusatzformulare",
+          "body": "Hier legen Sie fest, welche Einträge Formulare für Zusatzangaben bekommen (z. B. Probanden, Stimuli, Sitzungen) und welche davon Pflicht sind."
         },
         "done": {
           "title": "Fertig",
@@ -2604,20 +2617,20 @@
       }
     },
     "masterdata": {
-      "title": "Stammdaten",
+      "title": "Labor-Listen",
       "desc": "Orte, Geräte, Kanäle und Biosignal-Arten – einmal anlegen, in jeder Studie nutzen",
       "steps": {
         "intro": {
-          "title": "Was sind Stammdaten?",
-          "body": "Stammdaten gibt es unabhängig von einer Studie: Orte, Geräte und ihre Kanäle, Arten von Biosignalen – und die Probanden. Sie werden einmal angelegt und dann in vielen Studien ausgewählt, statt jedes Mal neu getippt."
+          "title": "Was sind Labor-Listen?",
+          "body": "Labor-Listen gelten für alle Studien: Orte, Geräte und ihre Kanäle, Arten von Biosignalen und die Kategorien. Sie werden einmal angelegt und dann nur noch ausgewählt."
         },
         "locations": {
           "title": "Standorte",
-          "body": "Räume oder Labore, in denen gemessen wird. Eine Studie wählt in ihren Angaben einen davon aus; er erscheint dann im Sitzungsverlauf und in Berichten."
+          "body": "Räume oder Labore, in denen gemessen wird. Eine Studie wählt in ihren Angaben einen davon aus; er erscheint dann bei den Sitzungen und in Berichten."
         },
         "devices": {
           "title": "Gerätemodelle",
-          "body": "Jedes Gerät, mit dem Sie messen – z. B. das Unicorn mit seinen 8 EEG-Kanälen in der richtigen Reihenfolge und seinen Standard-Einstellungen. Eine Studie wählt daraus ihren Gerätepool; der Baustein „Geräte-Setup“ fragt die Einstellungen in der Sitzung ab. Hersteller haben eine eigene kleine Liste."
+          "body": "Jedes Gerät, mit dem Sie messen – z. B. das Unicorn mit seinen 8 EEG-Kanälen in der richtigen Reihenfolge und seinen Standard-Einstellungen. Im Aufbau einer Studie wählen Sie es beim Termin dazu; der Baustein „Geräte-Setup“ fragt die Einstellungen in der Sitzung ab."
         },
         "channels": {
           "title": "EEG-Kanäle",
@@ -2628,16 +2641,16 @@
           "body": "Was neben dem EEG aufgezeichnet wird, z. B. Herzfrequenz in bpm von der Smartwatch. Die Einheit wird mit jeder Aufnahme gespeichert – eine spätere Änderung verändert alte Daten nicht."
         },
         "reference": {
-          "title": "Frequenzbänder und Baustein-Typen",
-          "body": "Zwei Nachschlage-Listen. Frequenzbänder dokumentieren die Bänder Ihres Labors; die Bandleistung in Bericht und Auswertung rechnet aber immer mit Delta 1–4, Theta 4–8, Alpha 8–13, Beta 13–30 und Gamma 30–45 Hz. Baustein-Typen sind fest mit dem Programm verbunden – ihre Kennung bitte nicht ändern."
+          "title": "Frequenzbänder",
+          "body": "Die Bänder Ihres Labors. Der Schalter über der Liste legt fest, ob die Bandleistung mit ihnen rechnet oder mit den fünf klassischen Bändern."
         },
         "forms": {
           "title": "Eigene Zusatzangaben",
-          "body": "Orte, Hersteller, Frequenzbänder, Kanäle und Probanden können eigene Formulare bekommen, z. B. „Raumtemperatur“ für einen Ort. Freigeschaltet wird das im Register (Fragen & Formulare → Register); dann hat jede Zeile einen Formular-Knopf."
+          "body": "Orte, Hersteller, Frequenzbänder, Kanäle und Probanden können eigene Formulare bekommen, z. B. „Raumtemperatur“ für einen Ort. Freigeschaltet wird das unter Vorbereiten → Fragebögen → Zusatzformulare; dann hat jede Zeile einen Formular-Eintrag."
         },
         "done": {
           "title": "Fertig",
-          "body": "Probanden sind auch Stammdaten, mit einem eigenen Recht, weil sie personenbezogen sind. Wie man sie anlegt und einer Studie zuordnet, zeigt „Proband anlegen“ im Lernpfad."
+          "body": "Probanden haben eine eigene Seite und ein eigenes Recht, weil sie personenbezogen sind. Wie sie in eine Studie kommen, zeigt „Probanden aufnehmen“ im Lernpfad."
         }
       }
     },
@@ -2647,7 +2660,7 @@
       "steps": {
         "intro": {
           "title": "Wozu Kategorien?",
-          "body": "Kategorien sind Etiketten, mit denen Sie Einträge ordnen – z. B. Studien nach „Pilot“ und „Hauptstudie“ oder Stimuli nach „Bilder positiv“ und „Bilder negativ“. Jede Art von Eintrag hat ihre eigene Liste; alle stehen im Menü unter Kategorie-Verwaltung."
+          "body": "Kategorien sind Etiketten, mit denen Sie Einträge ordnen – z. B. Studien nach „Pilot“ und „Hauptstudie“ oder Stimuli nach „Bilder positiv“ und „Bilder negativ“. Jede Art von Eintrag hat ihre eigene Liste; oben rechts wechseln Sie zwischen ihnen."
         },
         "list": {
           "title": "Eine Kategorie-Liste",
@@ -2655,15 +2668,15 @@
         },
         "where": {
           "title": "Wo sie gewählt wird",
-          "body": "Über jeder Liste steht, welche Einträge sie ordnet, mit einem Link dorthin. Gewählt wird die Kategorie im Dialog des Eintrags im Feld „Kategorie“; in den Listen filtert die Spalte „Kategorie“ danach."
+          "body": "Über jeder Liste steht, welche Einträge sie ordnet, mit einem Link dorthin. Gewählt wird die Kategorie im Eintrag selbst; seine Liste filtern und sortieren Sie danach."
         },
         "registry": {
           "title": "Formular-Kategorien steuern Zusatzangaben",
-          "body": "Bei Formularen ist die Kategorie mehr als Ordnung: Im Register legen Sie fest, welche Tabelle (z. B. Probanden oder Sitzungen) Formulare welcher Kategorie bekommt – und ob eines davon Pflicht ist."
+          "body": "Bei Formularen ist die Kategorie mehr als Ordnung: Unter „Zusatzformulare“ legen Sie fest, welche Einträge (z. B. Probanden oder Sitzungen) Formulare welcher Kategorie bekommen – und ob eines davon Pflicht ist."
         },
         "special": {
           "title": "Zwei Besonderheiten",
-          "body": "Bei „Sonstige Aufnahme“: Wer in einer Sitzung eine sonstige Aufnahme hochlädt (z. B. ein Video), muss eine dieser Kategorien wählen – legen Sie also passende an. Und unter Verwaltung → Einstellungen kann die Administration „Kategorien sind Pflicht“ einschalten; dann verlangt jeder Dialog eine Kategorie."
+          "body": "Bei „Sonstige Aufnahme“: Wer in einer Sitzung eine sonstige Aufnahme hochlädt (z. B. ein Video), muss eine dieser Kategorien wählen – legen Sie also passende an. Und mit dem Haken „Kategorien sind Pflicht“ über der Liste verlangt jeder Eintrag eine Kategorie."
         },
         "done": {
           "title": "Fertig",
@@ -2681,7 +2694,7 @@
         },
         "add": {
           "title": "Neuer Stimulus",
-          "body": "Datei hochladen, Dauer festlegen. Über das Register können Stimuli Formulare bekommen, z. B. „Valenz“ und „Erregung“ – die Auswertung fasst dann Stimuli mit derselben Antwort zusammen."
+          "body": "Datei hochladen, Dauer festlegen. Mehrere Dateien auf einmal gehen auch. Mit einem Zusatzformular bekommen Stimuli Angaben wie „Valenz“ und „Erregung“ – die Auswertung fasst dann Stimuli mit derselben Antwort zusammen."
         },
         "playlists": {
           "title": "Playlisten",
@@ -2689,25 +2702,25 @@
         },
         "done": {
           "title": "Fertig",
-          "body": "Welche Marker dabei gesendet werden, steht unter „Marker-Management“; abgespielt wird unter „Präsentation“."
+          "body": "Welche Marker dabei gesendet werden, steht unter Vorbereiten → Marker; abgespielt wird unter „Präsentation“."
         }
       }
     },
     "triggers": {
       "title": "Marker",
-      "desc": "Marker für die EEG-Aufnahme: Werte, Gruppen und Paare",
+      "desc": "Marker für die EEG-Aufnahme: Gruppen, Paare und Werte",
       "steps": {
         "definitions": {
-          "title": "Marker-Werte",
+          "title": "Was ist ein Marker?",
           "body": "Ein Marker ist eine Markierung in der EEG-Aufnahme: ein Name und ein Wert, z. B. „Stimulus Start“ = 1. Er hält fest, wann genau etwas begann. Im Labor sagt man dazu oft „Trigger“ – so heißt er auch bei der Unicorn (Spalte TRIG)."
         },
         "groups": {
           "title": "Marker-Gruppen",
-          "body": "Eine Gruppe fasst die Werte zusammen, die eine Präsentation benutzt, und legt ihre Rollen vor: Start und Ende eines Stimulus, eines Übergangs und einer Pause. Die Vorlage „Standard-Marker“ (Knopf „Aus Vorlage …“) bringt eine fertige Gruppe mit."
+          "body": "Eine Gruppe enthält alle Marker, die eine Präsentation benutzt, und legt ihre Rollen vor: Start und Ende eines Stimulus, eines Übergangs und einer Pause. Die Vorlage „Standard-Marker“ (Knopf „Aus Vorlage …“) bringt eine fertige Gruppe mit."
         },
         "pairs": {
-          "title": "Marker-Paare",
-          "body": "Ein Paar hält fest, welcher End-Wert zu welchem Start-Wert gehört – zur Dokumentation, z. B. für eigene Auswerte-Skripte. Die Präsentation selbst richtet sich nach den Rollen der Gruppe."
+          "title": "Paare und einzelne Marker",
+          "body": "Hier stehen alle Marker außerhalb der Gruppen. Ein Paar hält fest, welcher End-Wert zu welchem Start-Wert gehört. Nötig sind diese Listen selten – neue Marker legen Sie direkt in der Gruppe an."
         },
         "done": {
           "title": "Fertig",
@@ -2737,33 +2750,7 @@
         },
         "done": {
           "title": "Fertig",
-          "body": "Die eingelesenen Antworten gehören danach zur Sitzung des Probanden und stehen im Sitzungsverlauf und in den Berichten."
-        }
-      }
-    },
-    "heartrate": {
-      "title": "Puls & Signale live",
-      "desc": "Den Puls der Smartwatch live sehen und in eine Sitzung aufzeichnen",
-      "steps": {
-        "intro": {
-          "title": "Verbindung",
-          "body": "Sobald die Smartwatch sendet, steht hier VERBUNDEN statt WARTE AUF DATEN. Wie die Uhr verbunden wird, steht in der Kurzanleitung „Messen mit Unicorn und Uhr“."
-        },
-        "live": {
-          "title": "Aktueller Wert",
-          "body": "Der zuletzt empfangene Puls in Schlägen pro Minute."
-        },
-        "chart": {
-          "title": "Verlauf",
-          "body": "Die letzten Werte als Kurve – so sehen Sie sofort, ob die Uhr gleichmäßig sendet."
-        },
-        "record": {
-          "title": "Aufzeichnung in eine Sitzung",
-          "body": "Sitzung wählen und „Aufzeichnung starten“. Die Werte werden mit der Uhr dieses Laptops gestempelt, derselben wie die Marker der Präsentation – im Bericht stehen beide auf einer Zeitachse."
-        },
-        "done": {
-          "title": "Fertig",
-          "body": "Je Stimulus ausgewertet wird die Herzrate in der Studienauswertung."
+          "body": "Die eingelesenen Antworten gehören danach zur Sitzung des Probanden und stehen unter „Sitzungen“ und in den Berichten."
         }
       }
     },
@@ -2789,7 +2776,7 @@
         },
         "rights": {
           "title": "Meine Rechte",
-          "body": "Was Ihre Rolle darf. Fehlt etwas, kann die Administration es unter Verwaltung → Rollen ändern."
+          "body": "Was Ihre Rolle darf. Fehlt etwas, kann die Administration es unter Verwaltung → Konten & Rollen ändern."
         },
         "done": {
           "title": "Fertig",
@@ -2806,16 +2793,16 @@
           "body": "Hier zeigen Sie eine Playlist mit Bildern, Tönen oder Videos und senden bei jedem Stimulus einen Marker an das EEG – über die Engine, auf Wunsch auch über LSL."
         },
         "setup": {
-          "title": "Einstellungen",
-          "body": "Sitzung verknüpfen, Playlist und Marker-Gruppe wählen, Übergänge, Schwarzbild, Fotodiode und Pausen festlegen."
+          "title": "Drei Angaben",
+          "body": "Sitzung, Playlist und Marker-Gruppe wählen. Ohne Sitzung ist es ein Testlauf."
         },
         "roles": {
-          "title": "Marker-Rollen",
-          "body": "Welcher Marker bei Start, Ende, Übergang und Pause gesendet wird. Ein Stimulus kann zusätzlich einen eigenen Startcode haben."
+          "title": "Marker",
+          "body": "Unter „Marker“ steht, welcher Marker bei Start, Ende, Übergang und Pause gesendet wird. Ein Stimulus kann zusätzlich einen eigenen Startcode haben."
         },
         "preflight": {
-          "title": "Vorabcheck",
-          "body": "Vor dem Start prüft die App Engine, Marker-Verbindung und Medien. Rote Punkte zeigen, was noch fehlt."
+          "title": "Vorprüfung",
+          "body": "Hier steht, was vor dem Start noch fehlt. Ein Klick auf eine Zeile führt direkt dorthin."
         },
         "log": {
           "title": "Protokoll",
@@ -2827,7 +2814,11 @@
         },
         "plan": {
           "title": "Was wird aufgenommen?",
-          "body": "Hier wählen Sie, womit Sie messen: Unicorn Recorder, Puls der Uhr, LSL oder mehreres zugleich. Puls und LSL starten und stoppen mit der Präsentation."
+          "body": "Unter „Aufnahme“ wählen Sie, womit Sie messen: Unicorn Recorder, Puls der Uhr, LSL oder mehreres zugleich. Puls und LSL starten und stoppen mit der Präsentation."
+        },
+        "participant": {
+          "title": "Probandenfenster und Vollbild",
+          "body": "Mit zwei Bildschirmen öffnen Sie das Probandenfenster: Dort stehen nur die Stimuli, die Steuerung bleibt hier. Mit einem Bildschirm nehmen Sie „Vollbild“."
         }
       }
     },
@@ -2875,29 +2866,7 @@
         },
         "done": {
           "title": "Fertig",
-          "body": "Jeder Import steht im Änderungsprotokoll. Die Reihenfolge im Menü folgt der Arbeit: Sitzungsverlauf, Auswertung, Import, Export."
-        }
-      }
-    },
-    "lsl": {
-      "title": "LSL & Smartwatch",
-      "desc": "Aufnahmen mit LabRecorder, Unicorn und Smartwatch",
-      "steps": {
-        "intro": {
-          "title": "Lab Streaming Layer",
-          "body": "Über LSL laufen EEG (Unicorn), die Marker der App und die Herzrate der Smartwatch zeitgleich in eine XDF-Datei."
-        },
-        "status": {
-          "title": "Zustand und drei Schritte",
-          "body": "Die Zeile oben zeigt, ob LSL bereit ist und ob LabRecorder läuft. Darunter folgen die drei Schritte: Geräte verbinden, Signal prüfen, aufnehmen. Netzwerk und Ordner stehen ganz unten unter „Einstellungen und Technik“."
-        },
-        "smartwatch": {
-          "title": "Smartwatch",
-          "body": "Die Herzrate der Smartwatch kommt per LSL oder als CSV-Datei. Live unter „Puls & Signale live“, je Stimulus in der Studienauswertung."
-        },
-        "done": {
-          "title": "Fertig",
-          "body": "XDF-Dateien werden der Sitzung zugeordnet; der Marker-Abgleich prüft, ob alle Marker angekommen sind."
+          "body": "Jeder Import steht im Änderungsprotokoll. Die Reihenfolge im Menü folgt der Arbeit: Auswertung, Import, Export."
         }
       }
     },
@@ -2914,8 +2883,8 @@
           "body": "Rollen geben Rechte je Bereich (keins, sehen, bearbeiten, löschen). Mit „Als Rolle ansehen“ prüfen Sie, was eine Rolle sieht."
         },
         "settings": {
-          "title": "Sicherung",
-          "body": "Beim Start legt die App automatisch eine Sicherung an (Standard: täglich, die neuesten 14 bleiben). Zurückspielen mit restore.bat."
+          "title": "Einstellungen",
+          "body": "Passwortregeln, Anmeldung und was für das ganze Labor gilt. Was nur eine Seite betrifft, stellen Sie auf dieser Seite selbst ein."
         },
         "audit": {
           "title": "Änderungsprotokoll",
@@ -2935,7 +2904,15 @@
         },
         "areas": {
           "title": "Bereiche ein- und ausblenden",
-          "body": "Was Ihr Labor nicht nutzt – etwa EEG, Puls & Signale live oder den Fragebogen für zu Hause –, nehmen Sie hier aus dem Menü. Daten und Rechte bleiben; der Haken lässt sich wieder setzen."
+          "body": "Was Ihr Labor nicht nutzt – etwa EEG, den Puls der Uhr oder den Fragebogen für zu Hause –, nehmen Sie hier aus dem Menü. Daten und Rechte bleiben; der Haken lässt sich wieder setzen."
+        },
+        "server": {
+          "title": "Server & Rechner",
+          "body": "Hier sehen Sie, wo die Daten liegen: auf diesem Rechner oder auf einem gemeinsamen Server für mehrere Laborrechner. Zum Umziehen führt die Seite Schritt für Schritt."
+        },
+        "backups": {
+          "title": "Sicherungen",
+          "body": "Beim Start legt die App automatisch eine Sicherung an (Standard: täglich, die neuesten 14 bleiben). Hier stellen Sie das um und spielen eine Sicherung zurück."
         }
       }
     },
@@ -2967,12 +2944,14 @@
       "admin": {
         "title": "Für die Administration",
         "text": "Rollen und Konten anlegen, Regeln für Passwörter festlegen, eine Sicherung erstellen.",
-        "time": "etwa 10 Minuten"
+        "time": "etwa {n} Minuten",
+        "text_part": "Sie machen alles einmal selbst, was Ihre Rolle erlaubt."
       },
       "path": {
         "title": "Lernpfad",
         "text": "Sie machen alles einmal selbst: eine kleine Studie bauen, die erste Sitzung durchführen, Bericht und Export, eine EEG-Präsentation abspielen und eine eigene Analyse bauen.",
-        "time": "etwa 45 Minuten, in Etappen – jederzeit unterbrechbar"
+        "time": "etwa {n} Minuten, in Etappen – jederzeit unterbrechbar",
+        "text_part": "Sie machen alles einmal selbst, was Ihre Rolle erlaubt."
       }
     },
     "next_up": "Als Nächstes",
@@ -3004,55 +2983,37 @@
       "analyses": "{n} Analyse(n)",
       "addons": "{n} Add-on(s)"
     },
-    "build_question": {
-      "title": "Erste Frage anlegen",
-      "desc": "Mitmachen: eine Frage mit Antwortformat",
+    "build_form": {
+      "title": "Fragebogen anlegen",
+      "desc": "Mitmachen: ein Formular mit der ersten Frage",
       "steps": {
         "intro": {
           "title": "Wir bauen eine Studie – von null",
-          "body": "Im Lernpfad legen Sie alles selbst an: Fragen, ein Formular, einen Termin mit Seite und Baustein, die Studie und einen Probanden – und führen die erste Sitzung durch. Nennen Sie alles „Lernpfad …“, dann räumt „Lernpfad aufräumen“ unter Anleitungen → Rundgänge später alles wieder auf."
-        },
-        "list": {
-          "title": "Fragen",
-          "body": "Hier stehen alle Fragen. Eine Frage hat einen Namen und ein Antwortformat (Text, Zahl, Ja/Nein, Skala, Auswahl …) und lässt sich in vielen Formularen wiederverwenden."
-        },
-        "add": {
-          "title": "Neue Frage",
-          "body": "Klicken Sie auf „Neue Frage“. Der Rundgang geht weiter, sobald der Dialog offen ist."
-        },
-        "fill": {
-          "title": "Ausfüllen und speichern",
-          "body": "Name: „Lernpfad: Müdigkeit“. Antwortformat: „Skala“ von 1 bis 5, links „hellwach“, rechts „sehr müde“. Dann „Speichern“ – danach geht es von selbst weiter."
-        },
-        "second": {
-          "title": "Noch eine Frage?",
-          "body": "Wer mag, legt eine zweite an, z. B. „Lernpfad: Schlaf (Stunden)“ als ganze Zahl von 0 bis 16. Sonst „Weiter“."
-        },
-        "done": {
-          "title": "Ihre erste Frage",
-          "body": "Fragen sind die kleinsten Teile. Im nächsten Rundgang fassen Sie sie zu einem Formular zusammen."
-        }
-      }
-    },
-    "build_form": {
-      "title": "Formular bauen",
-      "desc": "Mitmachen: Fragen zu einem Formular",
-      "steps": {
-        "intro": {
-          "title": "Formulare",
-          "body": "Ein Formular fasst Fragen zusammen – zum Beispiel alles, was vor einer Messung gefragt wird. Welche Fragen Pflicht sind, legen Sie je Formular fest."
+          "body": "Im Lernpfad legen Sie alles selbst an: einen Fragebogen, einen Termin, die Studie und einen Probanden – und führen die erste Sitzung durch. Nennen Sie alles „Lernpfad …“, dann räumt „Lernpfad aufräumen“ unter Anleitungen → Rundgänge später alles wieder auf."
         },
         "add": {
           "title": "Neues Formular",
           "body": "Klicken Sie auf „Neues Formular“. Der Rundgang geht weiter, sobald der Dialog offen ist."
         },
         "fill": {
-          "title": "Fragen zuordnen",
-          "body": "Name: „Lernpfad: Tagesform“. Wählen Sie links Ihre Lernpfad-Fragen und schieben Sie sie mit → nach rechts; die Reihenfolge ändern Sie unter der Liste mit „Nach oben“ und „Nach unten“. Dann „Speichern“."
+          "title": "Frage ausfüllen",
+          "body": "Name: „Lernpfad: Müdigkeit“, von 1 bis 5, links „hellwach“, rechts „sehr müde“. Dann „Speichern“ – danach geht es von selbst weiter."
         },
         "done": {
           "title": "Formular fertig",
-          "body": "Das Formular steht in der Liste. Damit es in einer Sitzung vorkommt, kommt es als Nächstes auf die Seite eines Termins."
+          "body": "So sehen es die Probanden. Gespeichert ist schon alles. Als Nächstes kommt das Formular auf die Seite eines Termins."
+        },
+        "name": {
+          "title": "Name des Formulars",
+          "body": "Name: „Lernpfad: Tagesform“, dann „Anlegen und Fragen hinzufügen“. Das Formular öffnet sich – dann geht es weiter."
+        },
+        "question": {
+          "title": "Die erste Frage",
+          "body": "Klicken Sie auf „Neue Frage“ und wählen Sie „Skala“."
+        },
+        "second": {
+          "title": "Noch eine Frage?",
+          "body": "Wer mag, legt eine zweite an, z. B. „Lernpfad: Schlaf (Stunden)“ als ganze Zahl von 0 bis 16. Der Haken „Pflicht“ sagt, ob eine Frage beantwortet werden muss. Sonst „Weiter“."
         }
       }
     },
@@ -3070,7 +3031,7 @@
         },
         "fill": {
           "title": "Name des Termins",
-          "body": "Name: „Lernpfad: Termin 1“, dann „Speichern“. Seiten wählen Sie hier noch keine – nach dem Speichern öffnet sich „Termin aufbauen“."
+          "body": "Name: „Lernpfad: Termin 1“, dann „Anlegen und aufbauen“. Der Termin öffnet sich – dann geht es weiter."
         },
         "page": {
           "title": "Erste Seite",
@@ -3078,29 +3039,25 @@
         },
         "component": {
           "title": "Baustein auf die Seite",
-          "body": "Bausteine sind die Teile einer Seite: ein Text, ein Fragebogen, ein Bild, ein Video … Klicken Sie bei Ihrer Seite auf „Neuer Baustein“."
+          "body": "Bausteine sind die Teile einer Seite: ein Text, ein Fragebogen, ein Bild, ein Video … Klicken Sie bei Ihrer Seite auf „Neuer Baustein“ und wählen Sie „Fragebogen“."
         },
         "form": {
           "title": "Fragebogen einfügen",
-          "body": "Art „Fragebogen (aus einem Formular)“, Name „Lernpfad: Fragebogen“, Formular „Lernpfad: Tagesform“ – dann „Anlegen und einfügen“."
+          "body": "Wählen Sie das Formular „Lernpfad: Tagesform“ – den Namen übernimmt der Baustein von selbst. Dann „Hinzufügen“."
         },
         "preview": {
           "title": "Vorschau",
-          "body": "Rechts steht die Seite so, wie der Proband sie sieht. Ausprobieren ist erlaubt, gespeichert wird dabei nichts. Einen Begrüßungstext legen Sie genauso an: „Neuer Baustein“, Art „Text“."
-        },
-        "close": {
-          "title": "Aufbau schließen",
-          "body": "Jede Änderung ist schon gespeichert. Schließen Sie den Aufbau mit „Fertig“."
+          "body": "Rechts steht die Seite so, wie der Proband sie sieht. Ausprobieren ist erlaubt, gespeichert wird dabei nichts. Einen Begrüßungstext legen Sie genauso an: „Neuer Baustein“ → „Text“."
         },
         "done": {
           "title": "Termin fertig",
-          "body": "Ein Klick auf den Namen öffnet den Aufbau wieder. Jetzt fehlt nur noch die Studie, die alles zusammenbringt."
+          "body": "Jede Änderung ist schon gespeichert. Jetzt fehlt nur noch die Studie, die alles zusammenbringt."
         }
       }
     },
     "build_study": {
       "title": "Studie anlegen",
-      "desc": "Mitmachen: Studie, Gruppe und Ablauf",
+      "desc": "Mitmachen: Studie anlegen und Termin hinzufügen",
       "steps": {
         "intro": {
           "title": "Die Studie",
@@ -3112,65 +3069,45 @@
         },
         "fill": {
           "title": "Name und Zeitraum",
-          "body": "Name: „Lernpfad-Studie“, Beginn heute, Ende in einigen Wochen. Nach „Speichern“ öffnet sich die Studie – dann geht es weiter."
-        },
-        "appointments": {
-          "title": "Reiter „Termine“",
-          "body": "Öffnen Sie den Reiter „Termine“ der Studie."
-        },
-        "assign": {
-          "title": "Termin zuordnen",
-          "body": "Schieben Sie „Lernpfad: Termin 1“ nach rechts und klicken Sie oben auf „Speichern“. Dann „Weiter“."
-        },
-        "groups": {
-          "title": "Reiter „Gruppen“",
-          "body": "Öffnen Sie den Reiter „Gruppen“."
+          "body": "Name: „Lernpfad-Studie“, Beginn heute, Ende in einigen Wochen. Danach öffnet sich der Aufbau der Studie – dann geht es weiter."
         },
         "group_add": {
-          "title": "Eine Gruppe",
-          "body": "Klicken Sie auf „Neue Gruppe“, Name z. B. „Gruppe A“, und speichern Sie. Gruppen trennen etwa Experimental- und Kontrollbedingung. Dann „Weiter“."
-        },
-        "phases": {
-          "title": "Reiter „Ablauf je Gruppe“",
-          "body": "Öffnen Sie den Reiter „Ablauf je Gruppe“."
-        },
-        "phase_assign": {
-          "title": "Termin für die Gruppe",
-          "body": "Ordnen Sie „Lernpfad: Termin 1“ der Gruppe zu und speichern Sie. So weiß die App, welche Termine ein Proband dieser Gruppe hat. Dann „Weiter“."
+          "title": "Mehrere Gruppen?",
+          "body": "Für diese Übung reicht eine Gruppe. In echten Studien legen Sie hier weitere an, etwa Experimental- und Kontrollgruppe; jede bekommt ihre eigene Spalte."
         },
         "done": {
           "title": "Die Studie steht",
-          "body": "Jetzt fehlt ein Proband. Der nächste Rundgang legt ihn an und ordnet ihn der Gruppe zu."
+          "body": "Jetzt fehlt ein Proband. Der nächste Rundgang nimmt ihn in die Studie auf."
+        },
+        "design": {
+          "title": "Termin hinzufügen",
+          "body": "Das ist der Aufbau. Tippen Sie bei „Alle Probanden“ in das Feld „Termin suchen“ und wählen Sie „Lernpfad: Termin 1“. Gespeichert wird sofort."
         }
       }
     },
     "build_subjects": {
-      "title": "Proband anlegen",
-      "desc": "Mitmachen: Proband anlegen und zuordnen",
+      "title": "Probanden aufnehmen",
+      "desc": "Mitmachen: einen Probanden anlegen und in die Studie aufnehmen",
       "steps": {
         "intro": {
           "title": "Probanden",
           "body": "Probanden haben eine Kennung (Pseudonym). Name und Geburtsdatum sind freiwillig und nur mit dem Recht „Personenbezogene Daten“ sichtbar."
         },
         "add": {
-          "title": "Neuer Proband",
-          "body": "Klicken Sie auf „Neuer Proband“. Der Rundgang geht weiter, sobald der Dialog offen ist."
+          "title": "Probanden hinzufügen",
+          "body": "Klicken Sie auf „Probanden hinzufügen“."
         },
         "fill": {
-          "title": "Kennung",
-          "body": "Kennung: „LP-001“ – mit „LP-“ räumt „Lernpfad aufräumen“ den Probanden später mit auf. Dann „Speichern“."
+          "title": "Neu anlegen",
+          "body": "Wechseln Sie zu „Neue anlegen“. Erste Kennung: „LP-001“, Anzahl: 1 – mit „LP-“ räumt „Lernpfad aufräumen“ den Probanden später mit auf. Dann „1 Proband hinzufügen“."
         },
         "to_study": {
           "title": "Zur Studie",
-          "body": "Öffnen Sie Ihre „Lernpfad-Studie“ mit dem Stift-Knopf in ihrer Zeile."
+          "body": "Klicken Sie auf Ihre „Lernpfad-Studie“."
         },
         "subjects_tab": {
           "title": "Reiter „Probanden“",
           "body": "Öffnen Sie den Reiter „Probanden“."
-        },
-        "assign": {
-          "title": "Der Gruppe zuordnen",
-          "body": "Ordnen Sie „LP-001“ der Gruppe zu. Dann „Weiter“."
         },
         "done": {
           "title": "Bereit für die erste Sitzung",
@@ -3210,11 +3147,11 @@
       "steps": {
         "intro": {
           "title": "Alle Sitzungen auf einen Blick",
-          "body": "Hier steht jede Sitzung, nach Studie und Proband sortiert – auch Ihre Lernpfad-Sitzung mit LP-001."
+          "body": "Hier steht jede Sitzung mit Datum und Stand – auch Ihre Lernpfad-Sitzung mit LP-001."
         },
         "open": {
           "title": "Bericht öffnen",
-          "body": "Klicken Sie in der Zeile Ihrer „Lernpfad-Studie“ mit LP-001 auf den blauen Knopf „Gesamtbericht“. Der Bericht öffnet sich."
+          "body": "Klicken Sie in der Zeile Ihrer „Lernpfad-Studie“ auf den Probanden LP-001. Sein Gesamtbericht öffnet sich."
         },
         "report": {
           "title": "Der Bericht",
@@ -3332,7 +3269,7 @@
         },
         "choose": {
           "title": "Playlist und Marker wählen",
-          "body": "Wählen Sie bei „Playlist auswählen“ Ihre „Lernpfad: Playlist“ und bei „Marker-Gruppe“ „Standard-Marker“. Sobald „Start“ blau wird, geht es weiter. Bleibt er grau, sehen Sie rechts unter dem Knopf nach: Steht dort „Engine NICHT verbunden“, das EEG Framework einmal schließen und neu starten."
+          "body": "Wählen Sie oben bei „Playlist“ Ihre „Lernpfad: Playlist“ und bei „Marker-Gruppe“ „Standard-Marker“. Sobald „Start“ blau wird, geht es weiter. Bleibt er grau, steht in der Mitte, was noch fehlt. Heißt es dort „Engine nicht verbunden“, das EEG Framework einmal schließen und neu starten."
         },
         "start": {
           "title": "Start",
@@ -3344,7 +3281,7 @@
         },
         "log": {
           "title": "Das Protokoll",
-          "body": "Hier steht jeder gesendete Marker mit Uhrzeit und Bestätigung. Ein Warndreieck hieße: Ein Marker kam nicht an. Mit „TXT“ oder „CSV“ speichern Sie das Protokoll."
+          "body": "Klicken Sie auf „Protokoll“. Dort steht jeder gesendete Marker mit Uhrzeit und Bestätigung. Ein Warndreieck hieße: Ein Marker kam nicht an. Von dort speichern Sie das Protokoll auch als TXT oder CSV."
         },
         "done": {
           "title": "Geschafft",
@@ -3437,10 +3374,6 @@
         "login": {
           "title": "Abmeldung und Sperre",
           "body": "Nach wie vielen Minuten ohne Eingabe abgemeldet wird und wie viele Fehlversuche ein Konto für wie lange sperren."
-        },
-        "backup": {
-          "title": "Automatische Sicherung",
-          "body": "Wie oft beim Start gesichert wird und wie viele automatische Sicherungen bleiben."
         },
         "done": {
           "title": "Speichern nicht vergessen",
@@ -3545,7 +3478,59 @@
     "this_page": "Diese Seite erklären",
     "all_tours": "Rundgänge",
     "more": "Mehr Hilfe",
-    "page_hint": "Jede Seite erklärt sich außerdem selbst: Fragezeichen oben rechts → „Diese Seite erklären“."
+    "page_hint": "Jede Seite erklärt sich außerdem selbst: Fragezeichen oben rechts → „Diese Seite erklären“.",
+    "devices": {
+      "title": "Geräte & Aufnahme",
+      "desc": "Uhr und EEG verbinden, das Signal prüfen und aufnehmen",
+      "steps": {
+        "intro": {
+          "title": "Geräte & Aufnahme",
+          "body": "Hier verbinden Sie Uhr und EEG, sehen ihre Signale live und nehmen ohne Stimuli auf. Mit Stimuli nehmen Sie auf der Seite „Präsentation“ auf."
+        },
+        "connect": {
+          "title": "Gerät verbinden",
+          "body": "Unter „Geräte“ starten Sie die Verbindung zu Uhr, Brustgurt oder Unicorn. Sendet eine Uhr-App schon von selbst, erscheint ihr Puls ohne weiteren Schritt."
+        },
+        "live": {
+          "title": "Signal live",
+          "body": "Hier steht das gewählte Signal groß. Kommen mehrere an, wechseln Sie mit den Kacheln darunter."
+        },
+        "record": {
+          "title": "Was aufgenommen wird",
+          "body": "Unter „Aufnahme“ wählen Sie: der Puls direkt in die Sitzung, alle Geräte in eine Datei oder beides."
+        },
+        "start": {
+          "title": "Ein Knopf",
+          "body": "„Aufnahme starten“ startet alles, was gewählt ist. Daneben steht, was gerade passiert und was noch fehlt."
+        },
+        "files": {
+          "title": "Dateien",
+          "body": "Hier liegen die Aufnahmen der Sitzung. XDF-Dateien aus dem Aufnahme-Ordner übernehmen Sie von hier in die Sitzung."
+        },
+        "done": {
+          "title": "Fertig",
+          "body": "Rechts lassen sich alle Fenster einzeln öffnen oder mit „Alles öffnen“ zusammen. Die App merkt sich Ihre Auswahl."
+        }
+      }
+    },
+    "subjects": {
+      "title": "Probanden",
+      "desc": "Alle Probanden, ihre Angaben und Zusatzinfos",
+      "steps": {
+        "list": {
+          "title": "Alle Probanden",
+          "body": "Ein Klick auf die Kennung öffnet alles zu einem Probanden: Angaben, Zusatzinfos und sein Konto für „Meine Daten“. Ein Klick auf eine Spalte sortiert die Liste."
+        },
+        "add": {
+          "title": "Neuer Proband",
+          "body": "Eine Kennung genügt. Name und Geburtsdatum sind freiwillig und nur mit dem Recht „Personenbezogene Daten“ sichtbar."
+        },
+        "done": {
+          "title": "In eine Studie aufnehmen",
+          "body": "Das geht in der Studie selbst, im Reiter „Probanden“ – dort auch für viele auf einmal, mit zufälliger Verteilung auf die Gruppen."
+        }
+      }
+    }
   },
   "handbook": {
     "title": "Handbuch",
@@ -3583,14 +3568,13 @@
   },
   "roadmap": {
     "title": "Wegweiser",
-    "intro": "Der Weg von der Idee zur fertigen Studie, Schritt für Schritt. Der nächste Schritt ist markiert.",
+    "intro": "Der Weg von der Idee zur fertigen Studie. Oben steht, was als Nächstes dran ist.",
     "study": "Studie",
     "hide": "Wegweiser einklappen",
     "show": "Wegweiser ausklappen",
     "loading": "Der Stand der Studie wird geladen …",
     "failed": "Der Stand der Studie konnte nicht geladen werden.",
     "help": "Im Handbuch nachlesen",
-    "open_study": "Studie öffnen",
     "state": {
       "done": "Erledigt",
       "next": "Als Nächstes",
@@ -3606,20 +3590,20 @@
     },
     "design": {
       "title": "Ablauf festlegen",
-      "text": "Was passiert bei einem Termin? Aus Bausteinen entstehen Seiten, aus Seiten ein Termin. In der Studie bilden Sie Gruppen und geben jeder Gruppe ihre Termine.",
+      "text": "Was passiert bei einem Termin? Im Aufbau der Studie bilden Sie Gruppen und geben jeder Gruppe ihre Termine. Ein Klick auf einen Termin öffnet seine Seiten.",
       "detail": "Gruppen: {groups} · Termine mit Seiten: {phases}",
       "empty": "Termine noch ohne Seiten: {n}"
     },
     "subjects": {
       "title": "Probanden zuordnen",
-      "text": "Probanden anlegen (mit einer Kennung wie P-001) und in der Studie einer Gruppe zuordnen.",
+      "text": "In der Studie unter „Probanden“: vorhandene auswählen oder gleich eine ganze Reihe neuer Kennungen anlegen (z. B. P-001 bis P-020).",
       "detail": "Zugeordnet: {assigned}",
       "ungrouped": "Davon noch ohne Gruppe: {n}"
     },
     "devices": {
       "title": "Geräte festlegen",
-      "text": "Nur wenn gemessen wird (EEG, Herzfrequenz): Geräte in den Gerätepool der Studie aufnehmen und je Termin einstellen. Ob ein Gerät verbunden ist, zeigt „Biosignale & LSL“.",
-      "detail": "Geräte im Gerätepool: {pool}"
+      "text": "Nur wenn gemessen wird (EEG, Herzfrequenz): im Aufbau der Studie bei jedem Termin die Geräte hinzufügen. Ob ein Gerät verbunden ist, zeigt „Geräte & Aufnahme“.",
+      "detail": "Geräte in der Studie: {pool}"
     },
     "sessions": {
       "title": "Sitzungen durchführen",
@@ -3633,7 +3617,11 @@
       "text": "Antworten und Messwerte ansehen, Gruppen vergleichen und alles als CSV-Dateien exportieren, die Excel, SPSS, JASP und R lesen. Danach die Daten sichern.",
       "detail": "Abgeschlossene Sitzungen: {complete}",
       "none": "Möglich ab der ersten abgeschlossenen Sitzung."
-    }
+    },
+    "all_steps": "Alle Schritte",
+    "title_study": "So geht es weiter",
+    "open_design": "Aufbau der Studie",
+    "open_subjects": "Probanden der Studie"
   },
   "help": {
     "this_page": "Hilfe zu dieser Seite",
@@ -3788,7 +3776,8 @@
     "mail_back_reply": "Antworten Sie auf diese E-Mail und hängen Sie die Antwortdatei an.",
     "mail_code": "Klappt der Anhang nicht, kopieren Sie den Antwort-Code von der letzten Seite in die E-Mail. Er enthält dieselben Antworten.",
     "mail_until": "Bitte antworten Sie bis {date}.",
-    "mail_thanks": "Vielen Dank für Ihre Teilnahme!"
+    "mail_thanks": "Vielen Dank für Ihre Teilnahme!",
+    "kind_PRESENTATION": "Präsentation"
   },
   "component_types": {
     "TEXT_BLOCK": "Text",
@@ -3798,12 +3787,12 @@
     "MEDIA": "Bild, Ton oder Video",
     "DOCUMENT": "Dokument",
     "GALLERY": "Bildergalerie",
-    "ADDON": "Add-on"
+    "ADDON": "Add-on",
+    "PRESENTATION": "Präsentation"
   },
   "backups": {
     "title": "Sicherungen",
     "intro": "Eine Sicherung enthält die Datenbank und – wenn gewählt – Medien und XDF-Dateien, genau wie backup.bat. Zurückgespielt wird beim nächsten Start der App: Eine Datenbank lässt sich nicht austauschen, während die App sie benutzt. Der bisherige Stand wird dabei aufgehoben.",
-    "auto_settings": "Automatische Sicherung einstellen",
     "load_failed": "Die Sicherungen ließen sich nicht laden. Bitte die Seite neu laden.",
     "restored": "Wiederhergestellt: {name} am {date} (bestellt von {by}).",
     "previous_kept": "Der vorherige Stand liegt als {file} neben der Datenbank.",
@@ -4059,7 +4048,7 @@
       },
       "appointments": {
         "title": "Fertige Experimente",
-        "intro": "Ein fertiges Experiment bringt einen ganzen Termin mit: Begrüßung, Befinden, Geräte-Setup, Aufgabe und Aufnahme. Danach steht er hier unter Termine – nehmen Sie ihn in eine Studie auf (Studien → Reiter Termine)."
+        "intro": "Ein fertiges Experiment bringt einen ganzen Termin mit: Begrüßung, Befinden, Geräte-Setup, Aufgabe und Aufnahme. Danach fügen Sie ihn im Aufbau einer Studie bei einer Gruppe hinzu."
       }
     },
     "experiment_add": "Übernehmen"
@@ -4091,41 +4080,39 @@
   "categories_info": {
     "used": "Verwendet",
     "used_hint": "So viele Einträge tragen diese Kategorie",
-    "event": "Ordnet die Studien. Gewählt wird die Kategorie im Dialog einer Studie.",
-    "page_group": "Ordnet die Termine. Gewählt wird die Kategorie im Dialog eines Termins.",
-    "page": "Ordnet die Seiten. Gewählt wird die Kategorie im Dialog einer Seite.",
-    "component": "Ordnet die Bausteine. Gewählt wird die Kategorie im Dialog eines Bausteins.",
-    "stimulus": "Ordnet die Stimuli, z. B. „Bilder positiv“. Gewählt wird die Kategorie im Dialog eines Stimulus.",
-    "playlist": "Ordnet die Playlisten. Gewählt wird die Kategorie im Dialog einer Playlist.",
-    "trigger_group": "Ordnet die Marker-Gruppen. Gewählt wird die Kategorie im Dialog einer Marker-Gruppe.",
-    "metadata_group": "Ordnet die Formulare. Gewählt wird die Kategorie im Dialog eines Formulars.",
-    "metadata_group_note": "Mehr als Ordnung: Im Register (Fragen & Formulare → Register) bestimmt die Formular-Kategorie, welche Tabellen – z. B. Probanden oder Sitzungen – Formulare dieser Art bekommen.",
-    "metadata": "Ordnet die Fragen. Gewählt wird die Kategorie im Dialog einer Frage.",
-    "location": "Ordnet die Standorte. Gewählt wird die Kategorie im Dialog eines Standorts.",
-    "device_model": "Ordnet die Gerätemodelle. Gewählt wird die Kategorie im Dialog eines Gerätemodells.",
-    "manufacturer": "Ordnet die Hersteller. Gewählt wird die Kategorie im Dialog eines Herstellers.",
+    "event": "Ordnet die Studien. Gewählt wird die Kategorie in der Studie selbst.",
+    "page_group": "Ordnet die Termine. Gewählt wird die Kategorie im Termin selbst.",
+    "page": "Ordnet die Seiten. Gewählt wird die Kategorie in der Seite selbst.",
+    "component": "Ordnet die Bausteine. Gewählt wird die Kategorie im Baustein selbst.",
+    "stimulus": "Ordnet die Stimuli, z. B. „Bilder positiv“. Gewählt wird die Kategorie im Stimulus selbst.",
+    "playlist": "Ordnet die Playlisten. Gewählt wird die Kategorie in der Playlist selbst.",
+    "trigger_group": "Ordnet die Marker-Gruppen. Gewählt wird die Kategorie in der Marker-Gruppe selbst.",
+    "metadata_group": "Ordnet die Formulare. Gewählt wird die Kategorie im Formular selbst.",
+    "metadata_group_note": "Mehr als Ordnung: Unter Fragebögen → Zusatzformulare bestimmt die Formular-Kategorie, welche Einträge – z. B. Probanden oder Sitzungen – Formulare dieser Art bekommen.",
+    "metadata": "Ordnet die Fragen. Gewählt wird die Kategorie in der Frage selbst.",
+    "location": "Ordnet die Standorte. Gewählt wird die Kategorie im Standort selbst.",
+    "device_model": "Ordnet die Gerätemodelle. Gewählt wird die Kategorie im Gerätemodell selbst.",
+    "manufacturer": "Ordnet die Hersteller. Gewählt wird die Kategorie beim Hersteller selbst.",
     "generic_recording": "Arten von Dateien, die in einer Sitzung als „Sonstige Aufnahme“ hochgeladen werden (Baustein „Upload einer Aufnahme“), z. B. „Video“ oder „Protokoll“.",
     "generic_recording_note": "Beim Hochladen muss eine dieser Kategorien gewählt werden – ohne passende Kategorie lässt sich keine sonstige Aufnahme hochladen.",
-    "media_asset": "Ordnet die Bilder der Mediengalerie einer Studie (Studie öffnen → Reiter Mediengalerie).",
-    "subject_profile_info": "Ordnet die Zusatzinfos eines Probanden (Probanden → Knopf „Zusatzinfos verwalten“).",
+    "media_asset": "Ordnet die Bilder der Mediengalerie einer Studie (Studie öffnen → Angaben & Medien).",
+    "subject_profile_info": "Ordnet die Zusatzinfos eines Probanden (Probanden → Kennung anklicken → Zusatzinfos).",
     "kind": "Kategorien für"
   },
   "masterdata_hints": {
     "locations": "Räume oder Labore, in denen gemessen wird. Eine Studie wählt einen davon in ihren Angaben aus.",
-    "device_models": "Die Geräte, mit denen gemessen wird – mit ihren EEG-Kanälen in der Reihenfolge des Geräts und ihren Standard-Einstellungen. Studien wählen daraus ihren Gerätepool.",
+    "device_models": "Die Geräte, mit denen gemessen wird – mit ihren EEG-Kanälen in der Reihenfolge des Geräts und ihren Standard-Einstellungen. In einer Studie werden sie beim Termin dazugewählt.",
     "manufacturers": "Hersteller der Gerätemodelle, z. B. g.tec für das Unicorn. Ein Gerätemodell nennt seinen Hersteller.",
-    "frequency_bands": "Die Frequenzbänder Ihres Labors. Ohne weitere Einstellung ist das eine Nachschlage-Liste: Die Bandleistung in Bericht, Auswertung und Analyse-Baukasten rechnet dann mit Delta 1–4, Theta 4–8, Alpha 8–13, Beta 13–30 und Gamma 30–45 Hz.",
+    "frequency_bands": "Die Frequenzbänder Ihres Labors.",
     "eeg_channels": "Elektrodenpositionen, z. B. Fz, Cz, Pz nach dem 10-20-System. Gerätemodelle stellen sich ihre Kanäle aus dieser Liste zusammen.",
-    "component_types": "Die Arten von Bausteinen. Sie sind fest mit dem Programm verbunden: Die Kennung bestimmt, wie ein Baustein angezeigt wird – bitte nicht ändern oder löschen.",
     "bands_off": "Zurzeit rechnet die Bandleistung mit den fünf klassischen Bändern – nicht mit dieser Liste.",
     "bands_on": "Die Bandleistung rechnet mit dieser Liste:",
     "bands_none": "Die Bandleistung soll mit dieser Liste rechnen, aber kein Eintrag ist brauchbar – deshalb zählen die fünf klassischen Bänder. Ein Band braucht einen Namen und eine untere Grenze, die kleiner ist als die obere (höchstens 500 Hz).",
-    "bands_left_out": "Nicht benutzt: {names} (Grenzen vertauscht, über 500 Hz, Name doppelt oder mehr als 12 Bänder).",
-    "bands_change": "In den Einstellungen ändern"
+    "bands_left_out": "Nicht benutzt: {names} (Grenzen vertauscht, über 500 Hz, Name doppelt oder mehr als 12 Bänder)."
   },
   "builder": {
     "title": "Analyse-Baukasten",
-    "intro": "Bauen Sie eine Auswertung aus Bausteinen – wie ein Rezept, von oben nach unten: Daten wählen, filtern, umrechnen, zusammenfassen, als Diagramm zeigen. Unter jedem Baustein sehen Sie, was er aus den Daten macht. Gespeicherte Analysen laufen nach neuen Sitzungen einfach wieder. Nur beschreibend – Tests rechnen Sie mit der CSV-Datei in JASP, R oder SPSS.",
+    "intro": "Bauen Sie eine Auswertung aus Bausteinen – wie ein Rezept, von oben nach unten: Daten wählen, filtern, umrechnen, zusammenfassen, als Diagramm zeigen. Unter jedem Baustein sehen Sie, was er aus den Daten macht. Gespeicherte Analysen laufen nach neuen Sitzungen einfach wieder. Einfache Tests rechnet der Baustein „Test (Unterschied prüfen)“; für Weitergehendes gibt es jede Tabelle als CSV-Datei für JASP, R oder SPSS.",
     "new": "Neue Analyse",
     "list_empty": "Noch keine Analyse. Beginnen Sie mit „Neue Analyse“ – am leichtesten mit einer Vorlage.",
     "study_none": "ohne Studie",
@@ -4200,6 +4187,10 @@
       "demo_counts": {
         "title": "Beispiel: Häufigkeiten",
         "desc": "Altersklassen, Umkodieren, Chi-Quadrat-Test, Anteile als Balken, Anzahl je Klasse."
+      },
+      "recording": {
+        "title": "Aufnahmen mit einem Add-on",
+        "desc": "Ein Add-on rechnet mit EEG- oder Pulsaufnahmen, z. B. die P300 nach einem Marker. Startet mit einer Beispielaufnahme."
       }
     },
     "not_found": "Diese Analyse gibt es nicht (mehr).",
@@ -4279,14 +4270,16 @@
         "heartrate": "Herzfrequenz (Smartwatch)",
         "eeg": "EEG-Bandleistung (Unicorn)",
         "addon": "Datei mit einem Add-on einlesen (z. B. LabChart)",
-        "practice": "Übungsdaten (erfunden)"
+        "practice": "Übungsdaten (erfunden)",
+        "recording": "Aufnahme mit einem Add-on auswerten (EEG, Puls)"
       },
       "kinds_help": {
         "answers": "Eine Zeile pro Sitzung, eine Spalte pro Frage.",
         "heartrate": "Eine Zeile pro Sitzung und Abschnitt zwischen zwei Markern (meist ein Stimulus), mit dem Mittelwert der Herzfrequenz. Dafür braucht die Sitzung eine Aufnahme (XDF-Datei) mit der Herzfrequenz.",
         "eeg": "Eine Zeile pro Sitzung und Abschnitt (Stimulus), mit der Leistung eines Frequenzbands – oder mit allen Bändern nebeneinander, z. B. für das Verhältnis Alpha zu Beta. Ein grober Überblick: ohne Filter und ohne Bereinigung von Artefakten (Blinzeln, Bewegung) – für Veröffentlichungen das Analyse-Skript des Exports nehmen.",
         "addon": "Ein Add-on liest Dateien eines anderen Programms und macht daraus eine Tabelle – zum Beispiel den Text-Export von LabChart Lightning aus dem EMG-Praktikum.",
-        "practice": "Erfundene Zahlen zum Ausprobieren: 20 Personen in zwei Gruppen, ein Fragebogen und eine Messung. Nichts davon stammt aus Ihren Studien."
+        "practice": "Erfundene Zahlen zum Ausprobieren: 20 Personen in zwei Gruppen, ein Fragebogen und eine Messung. Nichts davon stammt aus Ihren Studien.",
+        "recording": "Ein Add-on rechnet mit den Messwerten jeder Aufnahme, eine nach der anderen – zum Beispiel die P300, die Herzratenvariabilität oder die Signalqualität. Es sieht Messwerte und Marker, aber nicht, von wem sie stammen. Ihre Aufnahmen bleiben unverändert."
       },
       "stream_type": "Datenstrom (Typ in der Aufnahme)",
       "channel": "Kanal",
@@ -4546,11 +4539,18 @@
       "test_one_category": "Jedes der beiden Merkmale braucht mindestens zwei verschiedene Werte.",
       "cronbach_too_few": "Zu wenige vollständige Zeilen: Es braucht mindestens 3 Zeilen, in denen alle gewählten Fragen beantwortet sind (hier {n}).",
       "unpack_no_list": "In dieser Spalte steht keine Liste. Gemeint sind Spalten wie „Einzelwerte“ eines Add-ons (Fragetyp JSON).",
-      "unpack_too_many": "Das gäbe {n} Zeilen – höchstens {max} gehen. Bitte vorher filtern (z. B. eine Gruppe oder einen Termin)."
+      "unpack_too_many": "Das gäbe {n} Zeilen – höchstens {max} gehen. Bitte vorher filtern (z. B. eine Gruppe oder einen Termin).",
+      "addon_result_too_large": "Das Ergebnis ist zu groß ({n} Zeilen, höchstens {max}). Lassen Sie das Add-on zusammenfassen statt Rohdaten zurückgeben.",
+      "recording_unreadable": "Die Aufnahme ließ sich nicht lesen: {message}",
+      "no_recordings": "In dieser Auswahl gibt es keine Aufnahme.",
+      "python_missing": "Dieses Add-on braucht Python. Das Zusatzpaket fehlt auf diesem Computer noch.",
+      "python_files": "Python ließ sich nicht laden: {message}",
+      "addon_frame": "Der abgeschottete Bereich für Add-ons ließ sich nicht öffnen. Laden Sie die Seite neu.",
+      "addon_stopped": "Abgebrochen."
     },
     "addons": {
       "title": "Add-ons",
-      "intro": "Add-ons sind zusätzliche Bausteine aus einer einzigen HTML-Datei – zum Beispiel von einer KI geschrieben. Ein Add-on liest Dateien ein (z. B. Text-Exporte von LabChart) oder rechnet mit der Tabelle des Bausteins darüber. Es läuft abgeschottet im Browser, ohne Internet, und kann nichts anderes sehen als die Daten, die Sie ihm geben.",
+      "intro": "Add-ons sind zusätzliche Bausteine aus einer einzigen HTML-Datei – zum Beispiel von einer KI geschrieben. Ein Add-on wertet Aufnahmen aus (EEG, Puls), liest Dateien ein (z. B. Text-Exporte von LabChart) oder rechnet mit der Tabelle des Bausteins darüber. Es läuft abgeschottet im Browser, ohne Internet, und kann nichts anderes sehen als die Daten, die Sie ihm geben.",
       "upload": "Add-on-Datei hochladen",
       "copy_template": "KI-Vorlage kopieren",
       "template_copied": "Vorlage kopiert – in eine KI einfügen und oben beschreiben, was das Add-on rechnen soll.",
@@ -4560,7 +4560,8 @@
       "file": "Datei",
       "kinds": {
         "source": "liest Dateien ein",
-        "step": "Baustein"
+        "step": "Baustein",
+        "recording": "liest Aufnahmen"
       },
       "which": "Welches Add-on liest die Dateien?",
       "none_source": "Es gibt noch kein Add-on, das Dateien einliest.",
@@ -4581,12 +4582,18 @@
     },
     "addon_check": {
       "manifest_missing": "Der Beschreibungs-Block fehlt: <script type=\"application/json\" id=\"eeg-analysis\"> … </script> im <head>.",
-      "kind_invalid": "„kind“ muss „source“ (liest Dateien ein) oder „step“ (Baustein) sein, nicht „{kind}“.",
+      "kind_invalid": "„kind“ muss „recording“ (wertet Aufnahmen aus), „source“ (liest Dateien ein) oder „step“ (Baustein) sein, nicht „{kind}“.",
       "no_analysis_call": "Die Datei ruft nie eeg.analysis(…) auf – so würde sie nie antworten.",
       "network_used": "Die Datei versucht, ins Internet zu gehen – das ist im geschützten Rahmen gesperrt und wird nicht funktionieren.",
       "storage_used": "Die Datei will etwas im Browser speichern – das ist im geschützten Rahmen gesperrt.",
       "dialog_used": "Die Datei benutzt alert/confirm/prompt – das ist im geschützten Rahmen gesperrt.",
-      "endless_loop": "Die Datei enthält eine Endlosschleife (while(true)) – endet sie nie, friert die Seite ein."
+      "endless_loop": "Die Datei enthält eine Endlosschleife (while(true)) – endet sie nie, bricht die App das Add-on ab.",
+      "library_unknown": "Die Bibliothek „{name}“ gibt es hier nicht. Möglich sind: {known}.",
+      "library_needs_python": "Bibliotheken („libraries“) gehen nur in Add-ons, die in Python geschrieben sind.",
+      "import_unknown": "Das Add-on benutzt „{name}“. Das gehört nicht zum Python-Paket und wird wahrscheinlich nicht funktionieren.",
+      "no_python_function": "Im Python-Teil fehlt die Funktion „def analyse(…)“ – so würde das Add-on nie antworten.",
+      "setting_needs_recording": "Die Einstellung „{key}“ ({type}) geht nur in Add-ons, die Aufnahmen auswerten („kind“: „recording“).",
+      "page_in_recording": "Das Add-on will etwas auf einer Seite anzeigen (document). Beim Auswerten von Aufnahmen gibt es keine Seite – es wird wahrscheinlich nicht funktionieren."
     },
     "assistant": {
       "open": "Add-on mit KI erstellen",
@@ -4608,6 +4615,10 @@
         "source": {
           "title": "Dateien einlesen",
           "desc": "Es liest Dateien eines anderen Programms oder Geräts und macht daraus eine Tabelle."
+        },
+        "recording": {
+          "title": "Aufnahmen auswerten",
+          "desc": "Es rechnet mit den Messwerten Ihrer EEG- oder Pulsaufnahmen – eine Aufnahme nach der anderen."
         }
       },
       "wish_label": "Beschreiben Sie, was das Add-on tun soll",
@@ -4661,7 +4672,44 @@
       "trial_tip": "Geben Sie das Problem der KI zurück und fügen Sie die neue Antwort in Schritt 3 ein. Braucht das Add-on andere Spalten als die Beispiel-Tabelle, können Sie es trotzdem speichern.",
       "back": "Zurück",
       "next": "Weiter",
-      "save": "Add-on speichern"
+      "save": "Add-on speichern",
+      "recording": {
+        "label": "Worum geht es? Die Beschreibung füllt sich von selbst, Sie können sie ändern.",
+        "heart": {
+          "title": "Puls und HRV",
+          "wish": "Rechne für jeden Abschnitt zwischen zwei Markern den mittleren Puls, die Streuung und den RMSSD (Herzratenvariabilität) aus. Lass Schläge weg, deren Abstand mehr als 20 % vom vorigen abweicht. Hat das Gerät keine Schlagabstände gesendet, bleibt der RMSSD leer.",
+          "expected": "Puls in der „Aufgabe“"
+        },
+        "bands": {
+          "title": "Frequenzbänder",
+          "wish": "Rechne für jeden Kanal über die ganze Aufnahme die absolute Leistung in den Bändern Theta, Alpha und Beta aus (Welch, Fenster von 2 Sekunden, µV²).",
+          "expected": "Alpha-Leistung an Oz"
+        },
+        "response": {
+          "title": "Reaktion auf Marker (P300)",
+          "wish": "Ich wähle einen Marker und einen zweiten zum Vergleich. Mittle das EEG für jeden Kanal von 200 ms vor bis 800 ms nach dem Marker (Baseline: die 200 ms davor). Suche zwischen 250 und 500 ms den höchsten Ausschlag und gib Zeitpunkt und Höhe aus. Zeichne die gemittelte Kurve von Pz für beide Marker.",
+          "expected": "höchster Ausschlag an Pz nach „Ziel“"
+        },
+        "quality": {
+          "title": "Signalqualität",
+          "wish": "Prüfe die Qualität jedes Kanals: Stärke des Netzbrummens bei 50 Hz (Amplitude in µV) und Schwankung des Signals. Bewerte jeden Kanal mit „gut“ oder „auffällig“. Die Grenzen sollen einstellbar sein.",
+          "expected": "Netzbrummen an C4"
+        },
+        "free": {
+          "title": "Etwas anderes",
+          "expected": "Ergebnis"
+        }
+      },
+      "python": {
+        "title": "Mit Python-Bibliotheken schreiben lassen.",
+        "desc": "Gut für Filter, Statistik und fertige EEG-Werkzeuge (MNE, SciPy, NeuroKit2). Braucht einmal ein Zusatzpaket. Ohne Haken läuft das Add-on sofort auf jedem Computer."
+      },
+      "try_recording": {
+        "eeg": "Die App probiert das Add-on an einer erfundenen EEG-Aufnahme aus: 2 Minuten, 8 Kanäle, Marker „Ziel“ und „Standard“. Darin steckt eine P300 bei 300 ms an Pz, Alpha-Wellen an Oz und Netzbrummen an C4.",
+        "pulse": "Die App probiert das Add-on an einer erfundenen Pulsaufnahme aus: 2 Minuten „Ruhe“ mit 65 und 2 Minuten „Aufgabe“ mit 90 Schlägen pro Minute."
+      },
+      "compare_ok": "Richtig gerechnet: {what} etwa {expected}, das Add-on sagt {found}.",
+      "compare_off": "Bitte prüfen: {what} müsste etwa {expected} sein, das Add-on sagt {found}. Geben Sie der KI diesen Satz zurück."
     },
     "join": {
       "kind": "Zweite Tabelle",
@@ -4697,7 +4745,8 @@
       "test_zero_differences": "{n} Paar(e) haben die Differenz 0 und zählen nicht mit.",
       "chi2_expected": "In mindestens einem Feld wären nur {value} Fälle zu erwarten (unter 5). Dann ist der Chi-Quadrat-Test ungenau – Kategorien zusammenlegen oder in JASP oder R den exakten Test nach Fisher nehmen.",
       "anova_which": "Welche Gruppen sich unterscheiden, zeigt erst ein Post-hoc-Test mit Korrektur (JASP, R, SPSS). Mehrere einzelne Zwei-Gruppen-Tests ohne Korrektur erhöhen die Gefahr eines Zufallstreffers.",
-      "unpack_skipped": "In {n} Zeile(n) stand keine Liste – sie fehlen in der Tabelle."
+      "unpack_skipped": "In {n} Zeile(n) stand keine Liste – sie fehlen in der Tabelle.",
+      "addon_pictures_dropped": "{n} Bild(er) des Add-ons ließen sich nicht übernehmen (zu viele, zu groß oder kein Bild)."
     },
     "test": {
       "kind": "Was wird verglichen?",
@@ -4903,6 +4952,66 @@
         "title": "Beispiele: jede Funktion einmal",
         "hint": "Mit der erfundenen Beispielstudie (30 Personen, drei Gruppen). Zusammen zeigen die fünf Beispiele jeden Baustein, jede Rechnung, jedes Diagramm und jeden Test."
       }
+    },
+    "recording": {
+      "which": "Welches Add-on wertet die Aufnahmen aus?",
+      "sample": "Beispielaufnahme (erfunden)",
+      "none": "Es gibt noch kein Add-on für Aufnahmen. Fügen Sie ein fertiges hinzu:",
+      "searching": "Aufnahmen werden gesucht …",
+      "found": "Eine Aufnahme gefunden | {n} Aufnahmen gefunden",
+      "not_found": {
+        "eeg": "In dieser Auswahl gibt es keine EEG-Aufnahme (XDF-Datei). Zum Ausprobieren gibt es die Beispielaufnahme.",
+        "pulse": "In dieser Auswahl gibt es keine Pulsaufnahme. Zum Ausprobieren gibt es die Beispielaufnahme.",
+        "any": "In dieser Auswahl gibt es keine Aufnahme. Zum Ausprobieren gibt es die Beispielaufnahme."
+      },
+      "truncated": "Es werden nur die ersten {n} Aufnahmen ausgewertet. Wählen Sie eine Gruppe oder einen Termin.",
+      "run": "Auswerten",
+      "run_again": "Neu auswerten",
+      "stop": "Abbrechen",
+      "progress_label": "Fortschritt",
+      "progress": "{n} von {total}: {name}",
+      "changed": "Die Auswahl hat sich geändert – werten Sie neu aus, damit sie gilt.",
+      "hint": "Wählen Sie oben Add-on und Studie und klicken Sie auf „Auswerten“. Das Ergebnis wird mit der Analyse gespeichert.",
+      "done": "Eine Aufnahme ausgewertet am {date} | {n} Aufnahmen ausgewertet am {date}",
+      "failed": "Eine Aufnahme ließ sich nicht auswerten | {n} Aufnahmen ließen sich nicht auswerten",
+      "table": "Mit welcher Tabelle weiter?",
+      "main_table": "Tabelle {n}",
+      "report_version": "Fassung und Bibliotheken",
+      "report_count": "Ausgewertete Aufnahmen",
+      "version": "Fassung {n}"
+    },
+    "pictures": {
+      "previous": "Vorheriges Bild",
+      "next": "Nächstes Bild",
+      "choose": "Bild wählen",
+      "number": "Bild {n}",
+      "save": "Bild speichern"
+    },
+    "python": {
+      "summary": "Python für Add-ons (MNE, SciPy, NeuroKit2 …) – freiwillig",
+      "title": "Python für Add-ons",
+      "installed": "Python für Add-ons ist da",
+      "intro": "Manche Add-ons rechnen mit Python und bekannten Bibliotheken aus der Forschung. Dafür braucht dieser Computer einmal ein Zusatzpaket ({size}). Danach läuft alles ohne Internet, und Ihre Daten bleiben auf dem Computer. Alles darin ist kostenlos und quelloffen.",
+      "download": "Aus dem Internet holen ({size})",
+      "from_file": "Aus einer Datei (USB-Stick)",
+      "export": "Paket für andere Computer speichern",
+      "remove": "Entfernen",
+      "downloading": "{done} von {total} geladen …",
+      "checking": "Bitte warten …",
+      "no_right": "Das Paket fügt hinzu, wer die Einstellungen ändern darf.",
+      "files": "Python wird vorbereitet …",
+      "loading_files": "Python wird vorbereitet ({done} von {total} MB) …",
+      "start": "Python startet …",
+      "libraries": "Bibliotheken werden geladen …",
+      "problems": {
+        "no_connection": "Der Download hat nicht geklappt. Prüfen Sie die Internetverbindung und versuchen Sie es noch einmal – was schon da ist, bleibt. Ohne Internet geht es mit einer Datei vom USB-Stick.",
+        "disk_full": "Auf der Festplatte ist zu wenig Platz.",
+        "checksum": "Eine Datei ist beschädigt angekommen. Bitte versuchen Sie es noch einmal.",
+        "not_a_pack": "Das ist keine Paket-Datei. Sie heißt „EEG-Framework-Python-Paket-….zip“ und kommt von einem Computer, auf dem das Paket schon da ist.",
+        "other_version": "Diese Paket-Datei gehört zu einer anderen Fassung des EEG Frameworks.",
+        "busy": "Das Paket wird gerade geladen. Bitte warten Sie kurz.",
+        "other": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal."
+      }
     }
   },
   "test_centre": {
@@ -5024,7 +5133,7 @@
         "labrecorder": {
           "title": "LabRecorder",
           "ok": "Gefunden: {path}",
-          "note": "Nicht im Programmordner. Ist er woanders installiert, steht sein Ort unter Biosignale & LSL → Einstellungen.",
+          "note": "Nicht im Programmordner. Ist er woanders installiert, steht sein Ort unter Geräte & Aufnahme → Technik.",
           "skipped": "Übersprungen: der Bereich „EEG & Biosignale“ ist ausgeblendet."
         }
       }
@@ -5076,6 +5185,10 @@
       "server_laptop": {
         "text": "Mehrere Laborrechner mit gemeinsamen Daten: einen Server-Laptop vorbereiten, umziehen und weitere Rechner verbinden.",
         "for": "alle, die mehr als einen Messplatz betreuen"
+      },
+      "aufnahmen_auswerten": {
+        "text": "Mit den Messwerten selbst rechnen: ein fertiges Add-on für EEG oder Puls benutzen oder ein eigenes von einer KI schreiben lassen, auch mit MNE.",
+        "for": "alle, die aus Aufnahmen mehr herausholen wollen als Mittelwerte"
       }
     },
     "lab": {
@@ -5160,11 +5273,11 @@
     "demo_confirm_reset_title": "Beispielstudie neu anlegen?",
     "demo_confirm_reset": "Entfernt „{name}“ mit allem, was darin geändert wurde, und legt sie frisch an.",
     "demo_confirm_delete_title": "Beispielstudie entfernen?",
-    "demo_confirm_delete": "Entfernt „{name}“ mit ihren Probanden, Sitzungen und Dateien. Gemeinsame Stammdaten (Gerätemodelle, Kanäle, Kategorien) bleiben."
+    "demo_confirm_delete": "Entfernt „{name}“ mit ihren Probanden, Sitzungen und Dateien. Gemeinsame Einträge (Gerätemodelle, Kanäle, Kategorien) bleiben."
   },
   "modules": {
     "title": "Bereiche ein- und ausblenden",
-    "hint": "Was Ihr Labor nicht nutzt, können Sie ausblenden – zum Beispiel alles rund um EEG und Biosignale, wenn Sie nur Fragebogen-Studien machen. Ausgeblendete Bereiche fehlen im Menü, im Schnellstart, auf der Startseite, in der Suche, in den Rundgängen und bei den Neuigkeiten.",
+    "hint": "Was Ihr Labor nicht nutzt, können Sie ausblenden – zum Beispiel alles rund um EEG und Biosignale, wenn Sie nur Fragebogen-Studien machen. Ausgeblendete Bereiche fehlen im Menü, auf der Startseite, in der Suche und in den Rundgängen.",
     "after": "Gilt für alle Konten nach dem Speichern. Die Daten bleiben erhalten, die Rechte der Rollen ändern sich nicht, und ein Link auf eine ausgeblendete Seite funktioniert weiter. Einschalten bringt alles zurück.",
     "hidden_banner": "Dieser Bereich ist in Ihrem Labor ausgeblendet. Die Seite funktioniert, steht aber nicht im Menü.",
     "hidden_banner_link": "Bereiche einstellen",
@@ -5179,11 +5292,11 @@
       },
       "biosignals": {
         "title": "EEG & Biosignale",
-        "text": "Biosignale & LSL, LabRecorder, Unicorn sowie Geräte, Hersteller, Kanäle, Frequenzbänder und Biosignal-Arten."
+        "text": "LabRecorder, Unicorn sowie Geräte, Hersteller, Kanäle, Frequenzbänder und Biosignal-Arten."
       },
       "heartrate": {
-        "title": "Puls & Signale live",
-        "text": "Den Puls einer Smartwatch während der Sitzung ansehen."
+        "title": "Puls der Uhr",
+        "text": "Den Puls einer Uhr oder eines Brustgurts ansehen und in die Sitzung aufnehmen."
       },
       "take_home": {
         "title": "Fragebogen für zu Hause",
@@ -5198,14 +5311,11 @@
         "text": "Antworten und Formulare aus Dateien einlesen."
       }
     },
-    "choose": "Angehakt = wird angeboten. Ohne Haken verschwindet der Bereich aus Menü, Schnellstart, Startseite, Suche, Rundgängen und Neuigkeiten.",
+    "choose": "Angehakt heißt: Der Bereich wird angeboten.",
     "state_shown": "wird angeboten",
     "state_hidden": "ausgeblendet",
-    "undo": "Zurücksetzen",
     "always": "Immer da: Studien, Probanden, Formulare, Sitzungen, Auswertung und Verwaltung.",
-    "no_right": "Ändern dürfen nur Rollen mit „Bereiche ein- und ausblenden: Bearbeiten“.",
-    "settings_text": "Was Ihr Labor nicht nutzt, blenden Sie auf einer eigenen Seite aus. Zurzeit ausgeblendet: {n}.",
-    "open": "Bereiche ein- und ausblenden"
+    "no_right": "Ändern dürfen nur Rollen mit „Bereiche ein- und ausblenden: Bearbeiten“."
   },
   "preview": {
     "action": "Vorschau",
@@ -5218,12 +5328,11 @@
     "addon": "Add-on – läuft in der Sitzung an dieser Stelle.",
     "addon_try": "Ausprobieren",
     "device_setup": "Hier ordnet das Team in der Sitzung das Gerät zu.",
-    "recording_upload": "Hier lädt das Team in der Sitzung die Aufnahme hoch."
+    "recording_upload": "Hier lädt das Team in der Sitzung die Aufnahme hoch.",
+    "presentation": "Hier öffnet das Team in der Sitzung die Präsentation."
   },
   "flow": {
-    "action": "Termin aufbauen",
-    "title": "Termin aufbauen: {name}",
-    "hint": "Von oben nach unten: die Seiten des Termins in ihrer Reihenfolge, darin die Bausteine. Rechts sehen Sie die gewählte Seite so, wie sie in der Sitzung erscheint. Jede Änderung wird sofort gespeichert.",
+    "action": "Aufbauen",
     "empty": "Dieser Termin hat noch keine Seiten. Legen Sie unten die erste an.",
     "shared": "auch in {n} anderen Terminen",
     "shared_hint": "Diese Seite gehört auch zu anderen Terminen – Änderungen an ihren Bausteinen gelten dort ebenfalls.",
@@ -5232,24 +5341,22 @@
     "remove_page": "Seite aus dem Termin nehmen",
     "remove_component": "Baustein von der Seite nehmen",
     "edit_component": "Baustein bearbeiten",
-    "add_component": "+ Vorhandenen Baustein einfügen …",
+    "add_component": "Vorhandenen Baustein suchen …",
     "new_component": "Neuer Baustein",
-    "new_component_for": "Neuer Baustein auf „{name}“",
-    "add_page": "+ Vorhandene Seite einfügen …",
+    "add_page": "Oder eine vorhandene Seite einfügen …",
     "new_page": "Neue Seite",
     "new_page_name": "Name der neuen Seite",
     "preview_of": "Vorschau: {name}",
     "preview_empty": "Wählen Sie links eine Seite.",
-    "done": "Fertig",
-    "kind": "Art des Bausteins",
-    "kind_text": "Text",
-    "kind_form": "Fragebogen (aus einem Formular)",
-    "text": "Text",
-    "text_hint": "Eine Leerzeile beginnt einen neuen Absatz. Überschriften und Fettdruck setzen Sie später über „Baustein bearbeiten“.",
-    "form": "Formular",
-    "other_kinds": "Medien, Dokumente, Geräte-Setup, Upload und Add-ons legen Sie unter „Bausteine“ an und fügen sie hier ein.",
-    "create": "Anlegen und einfügen",
-    "shared_one": "auch in einem anderen Termin"
+    "shared_one": "auch in einem anderen Termin",
+    "edit_questions": "Fragen bearbeiten",
+    "state_saving": "Wird gespeichert …",
+    "state_saved": "Alles gespeichert",
+    "description_placeholder": "Beschreibung (optional)",
+    "not_found": "Diesen Eintrag gibt es nicht mehr.",
+    "create_and_build": "Anlegen und aufbauen",
+    "action_page": "Seite aufbauen",
+    "add_questions": "Fragen hinzufügen"
   },
   "shortcuts": {
     "search": "Schnellsuche öffnen oder schließen",
@@ -5277,16 +5384,6 @@
     "OTHER": "Sonstiges"
   },
   "standard_descriptions": {
-    "component_types": {
-      "TEXT_BLOCK": "Ein formatierter Text: Begrüßung, Anleitung, Nachbesprechung.",
-      "METADATA_FORM": "Ein Formular, das Proband oder Team ausfüllen; die Antworten werden mit der Sitzung gespeichert.",
-      "RECORDING_UPLOAD": "Ein Platz in der Sitzung für die Datei einer Messung (EEG, Herzfrequenz oder eine andere Aufnahme).",
-      "DEVICE_SETUP": "Die geplanten Geräte des Termins einrichten (Kanalqualität, Einstellungen), ohne Upload.",
-      "MEDIA": "Zeigt ein Bild oder spielt Ton oder Video aus der Mediengalerie.",
-      "DOCUMENT": "Zeigt ein Dokument aus der Mediengalerie (z. B. eine Probandeninformation als PDF); auf Wunsch bestätigt der Leser, es gelesen zu haben.",
-      "GALLERY": "Zeigt mehrere Bilder aus der Mediengalerie als Raster oder als Diaschau.",
-      "ADDON": "Eigener Baustein aus einer einzigen HTML-Datei (z. B. von einer KI nach der Vorlage in der App geschrieben); läuft abgeschottet in der Sitzung, speichert seine Ergebnisse wie Antworten eines Fragebogens und kann Marker senden."
-    },
     "modalities": {
       "EEG": "Elektroenzephalografie (meist als Datei vom EEG-Programm aufgenommen).",
       "HR": "Schläge pro Minute, z. B. von einer Smartwatch oder einem Brustgurt.",
@@ -5307,91 +5404,121 @@
   "records": {
     "study": {
       "new": "Neue Studie",
-      "edit": "Studie bearbeiten"
+      "edit": "Studie bearbeiten",
+      "name": "Studie"
     },
     "appointment": {
       "new": "Neuer Termin",
-      "edit": "Termin bearbeiten"
+      "edit": "Termin bearbeiten",
+      "name": "Termin"
     },
     "page": {
       "new": "Neue Seite",
-      "edit": "Seite bearbeiten"
+      "edit": "Seite bearbeiten",
+      "name": "Seite"
     },
     "component": {
       "new": "Neuer Baustein",
-      "edit": "Baustein bearbeiten"
+      "edit": "Baustein bearbeiten",
+      "name": "Baustein"
     },
     "playlist": {
       "new": "Neue Playlist",
-      "edit": "Playlist bearbeiten"
+      "edit": "Playlist bearbeiten",
+      "name": "Playlist"
     },
     "stimulus": {
       "new": "Neuer Stimulus",
-      "edit": "Stimulus bearbeiten"
+      "edit": "Stimulus bearbeiten",
+      "name": "Stimulus"
     },
     "marker_group": {
       "new": "Neue Marker-Gruppe",
-      "edit": "Marker-Gruppe bearbeiten"
+      "edit": "Marker-Gruppe bearbeiten",
+      "name": "Marker-Gruppe"
     },
     "marker_pair": {
       "new": "Neues Marker-Paar",
-      "edit": "Marker-Paar bearbeiten"
+      "edit": "Marker-Paar bearbeiten",
+      "name": "Marker-Paar"
     },
     "marker_definition": {
-      "new": "Neue Marker-Definition",
-      "edit": "Marker-Definition bearbeiten"
+      "new": "Neuer Marker",
+      "edit": "Marker bearbeiten",
+      "name": "Marker"
     },
     "form": {
       "new": "Neues Formular",
-      "edit": "Formular bearbeiten"
+      "edit": "Formular bearbeiten",
+      "name": "Formular"
     },
     "question": {
       "new": "Neue Frage",
-      "edit": "Frage bearbeiten"
+      "edit": "Frage bearbeiten",
+      "name": "Frage"
     },
     "subject": {
       "new": "Neuer Proband",
-      "edit": "Proband bearbeiten"
+      "edit": "Proband bearbeiten",
+      "name": "Proband"
     },
     "location": {
       "new": "Neuer Standort",
-      "edit": "Standort bearbeiten"
+      "edit": "Standort bearbeiten",
+      "name": "Standort"
     },
     "device_model": {
       "new": "Neues Gerätemodell",
-      "edit": "Gerätemodell bearbeiten"
+      "edit": "Gerätemodell bearbeiten",
+      "name": "Gerätemodell"
     },
     "manufacturer": {
       "new": "Neuer Hersteller",
-      "edit": "Hersteller bearbeiten"
+      "edit": "Hersteller bearbeiten",
+      "name": "Hersteller"
     },
     "frequency_band": {
       "new": "Neues Frequenzband",
-      "edit": "Frequenzband bearbeiten"
+      "edit": "Frequenzband bearbeiten",
+      "name": "Frequenzband"
     },
     "eeg_channel": {
       "new": "Neuer EEG-Kanal",
-      "edit": "EEG-Kanal bearbeiten"
+      "edit": "EEG-Kanal bearbeiten",
+      "name": "EEG-Kanal"
     },
     "modality": {
       "new": "Neue Biosignal-Art",
-      "edit": "Biosignal-Art bearbeiten"
-    },
-    "component_type": {
-      "new": "Neuer Baustein-Typ",
-      "edit": "Baustein-Typ bearbeiten"
+      "edit": "Biosignal-Art bearbeiten",
+      "name": "Biosignal-Art"
     },
     "category": {
       "new": "Neue Kategorie",
-      "edit": "Kategorie bearbeiten"
+      "edit": "Kategorie bearbeiten",
+      "name": "Kategorie"
     },
     "user": {
       "new": "Neues Konto",
-      "edit": "Konto bearbeiten"
+      "edit": "Konto bearbeiten",
+      "name": "Konto"
+    },
+    "group": {
+      "name": "Gruppe"
+    },
+    "role": {
+      "name": "Rolle"
+    },
+    "guide": {
+      "name": "Anleitung"
+    },
+    "analysis": {
+      "name": "Analyse"
+    },
+    "addon": {
+      "name": "Add-on"
     }
   },
   "plan": {
-    "title": "Was wird aufgenommen?",
     "needs_engine": "Einstellbar, sobald die Engine verbunden ist.",
     "also_log": "Jeder Marker steht außerdem im Protokoll der Sitzung.",
     "only_log": "Nichts ausgewählt: Die Marker stehen dann nur im Protokoll der Sitzung.",
@@ -5425,12 +5552,12 @@
       "check_session": "Für den Puls eine Sitzung wählen",
       "check_live": "Die Uhr sendet",
       "check_waiting": "Noch kein Signal von der Uhr",
-      "presentation_not_started": "Präsentation nicht gestartet: Die Puls-Aufzeichnung lief nicht an (siehe „Was wird aufgenommen?“)."
+      "presentation_not_started": "Präsentation nicht gestartet: Die Puls-Aufzeichnung lief nicht an (siehe „Aufnahme“)."
     },
     "lsl": {
       "title": "Alle Geräte in eine Datei (LSL)",
       "desc": "LabRecorder schreibt EEG, Uhr und Marker mit gemeinsamer Zeit in eine XDF-Datei.",
-      "set_up": "Geräte einrichten: Biosignale & LSL"
+      "set_up": "Geräte verbinden: Geräte & Aufnahme"
     }
   },
   "server": {
@@ -5579,8 +5706,6 @@
     "ended_hint": "Bitte fragen Sie das Studienteam nach einer neuen Einladung.",
     "finished_text": "Ihre Antworten sind gespeichert.",
     "finish": "Fertig",
-    "launch_label": "Proband füllt am eigenen Handy aus",
-    "launch_hint": "Sie bekommen einen QR-Code. Er öffnet nur diesen Fragebogen, ein Konto ist nicht nötig.",
     "launch_button": "Einladung erstellen",
     "dialog_title": "Einladung für den Probanden",
     "dialog_hint": "Mit dem Handy scannen oder die Adresse öffnen und den Code eingeben:",
@@ -5610,5 +5735,298 @@
     "place": "Mit Ihrer Rolle können Sie sich nur im Labor anmelden.",
     "external_id": "Kennung der Hochschul-Anmeldung",
     "external_id_hint": "So, wie die Hochschule sie übergibt, zum Beispiel abc123{'@'}hochschule.de. Leer: der Benutzername gilt."
+  },
+  "my_studies": {
+    "title": "Meine Studien",
+    "title_all": "Studien",
+    "all": "Alle Studien",
+    "sessions": "{complete} von {expected} Sitzungen abgeschlossen",
+    "no_sessions": "Noch keine Sitzungen geplant",
+    "more": "{n} weitere anzeigen",
+    "less": "Weniger anzeigen"
+  },
+  "enrolment": {
+    "team_title": "Selbstanmeldung",
+    "team_intro": "Probanden melden sich mit dem eigenen Handy an und willigen ein. Sie nehmen jede Person hier an; erst dann wird sie als Proband angelegt.",
+    "new_link": "Link erstellen",
+    "hide": "Ausblenden",
+    "group": "Gruppe",
+    "group_later": "Das Team entscheidet beim Annehmen",
+    "group_choose": "Bitte Gruppe wählen",
+    "group_none": "Noch keine Gruppe",
+    "group_for_all": "Gruppe für die Angenommenen",
+    "group_fixed": "Gruppe: {name}",
+    "fields": "Diese Angaben abfragen",
+    "fields_hint": "Fragen Sie nur ab, was die Studie braucht. Ohne Angaben erkennen Sie jede Person an ihrer Nummer.",
+    "consent_text": "Text der Einwilligung",
+    "consent_text_hint": "Übernehmen Sie den Text aus Ihrem Ethikantrag. Er lässt sich danach nicht mehr ändern; für einen neuen Text erstellen Sie einen neuen Link.",
+    "scan": "Mit dem Handy scannen oder die Adresse öffnen:",
+    "end": "Link beenden",
+    "end_confirm": "Danach kann sich niemand mehr über diesen Link anmelden. Wer schon wartet, lässt sich weiter annehmen.",
+    "waiting": "Es warten: {n}",
+    "nobody": "Gerade wartet niemand. Die Liste aktualisiert sich von selbst.",
+    "names_hidden": "Namen sehen Sie nicht: Ihrer Rolle fehlt das Recht dazu.",
+    "next_identifier": "Nächste Kennung",
+    "number": "Nr.",
+    "person": "Person",
+    "since": "Eingewilligt",
+    "accept": "Annehmen",
+    "accept_all": "Alle annehmen",
+    "decline": "Ablehnen",
+    "decline_confirm": "Die Anmeldung Nr. {n} wird mit allen Angaben gelöscht.",
+    "accepted_list": "Angenommen: {n}",
+    "show_consent": "Text ansehen",
+    "sheet_title": "Bei der Studie anmelden",
+    "sheet_step_form": "Lesen Sie den Text, willigen Sie ein und warten Sie, bis das Studienteam Sie annimmt.",
+    "waiting_badge": "{n} wartet auf Annahme | {n} warten auf Annahme",
+    "title_form": "Bei der Studie anmelden",
+    "title_waiting": "Bitte warten",
+    "title_accepted": "Sie sind dabei",
+    "title_gone": "Nicht mehr angemeldet",
+    "agree": "Ich habe den Text gelesen und willige ein.",
+    "not_said": "Keine Angabe",
+    "send": "Anmeldung absenden",
+    "your_number": "Ihre Nummer",
+    "wait_hint": "Das Studienteam nimmt Sie gleich an. Lassen Sie diese Seite offen, es geht von selbst weiter.",
+    "offline": "Der Rechner des Studienteams antwortet gerade nicht. Die Seite versucht es weiter.",
+    "accepted_no_form": "Das Studienteam hat Sie angenommen und sagt Ihnen, wie es weitergeht. Auf diesem Gerät ist nichts mehr zu tun.",
+    "your_identifier": "Ihre Kennung:",
+    "identifier_hint": "Notieren Sie sie. Damit findet das Studienteam Ihre Daten, wenn Sie später Auskunft möchten oder sie löschen lassen wollen.",
+    "gone": "Diese Anmeldung gibt es nicht mehr. Bitte sprechen Sie das Studienteam an.",
+    "other_person": "Andere Person an diesem Gerät anmelden",
+    "ready_hint": "Ihre Antworten werden nach jeder Seite gespeichert. Nach einer Pause scannen Sie den QR-Code noch einmal, dann geht es auf diesem Gerät weiter."
+  },
+  "desk": {
+    "windows": "Fenster ein- und ausblenden",
+    "open_all": "Alles öffnen",
+    "close_all": "Alles zu",
+    "close": "{name} schließen",
+    "record": "Aufnahme",
+    "signals": "Signale",
+    "markers": "Marker",
+    "options": "Optionen",
+    "schedule": "Ablauf",
+    "log": "Protokoll",
+    "devices": "Geräte",
+    "quality": "Qualität",
+    "files": "Dateien",
+    "settings": "Technik",
+    "strip": "Stimuli der Playlist"
+  },
+  "signals": {
+    "pulse": "Puls",
+    "beats": "Schläge pro Minute",
+    "silent": "kein Signal",
+    "mean": "Mittel",
+    "low": "tiefster",
+    "high": "höchster",
+    "chart_label": "Verlauf {name} bis jetzt, zwischen {low} und {high}",
+    "just_now": "jetzt",
+    "live": "Signal live",
+    "none_yet": "Noch kein Signal. Hier verbinden Sie ein Gerät:",
+    "empty_title": "Noch kein Signal",
+    "empty_text": "Starten Sie die Messung auf der Uhr oder verbinden Sie ein Gerät. Das Signal erscheint dann hier.",
+    "connect_device": "Gerät verbinden",
+    "device": "Gerät",
+    "channels": "{n} Kanal | {n} Kanäle",
+    "connect": "verbinden",
+    "connected": "verbunden",
+    "no_session": "-- Keine Sitzung --",
+    "choose_session": "Sitzung wählen",
+    "none_recorded": "In dieser Sitzung liegt noch keine Aufnahme.",
+    "pulse_into_session": "Puls in die Sitzung",
+    "pulse_into_session_text": "Liegt sofort im Bericht, auf einer Zeitachse mit den Markern.",
+    "more": "Gerät, Quelle und Notizen",
+    "with_stimuli": "Mit Stimuli und Markern nehmen Sie hier auf:",
+    "start": "Aufnahme starten",
+    "stop": "Aufnahme stoppen",
+    "file_not_started": "Die Datei-Aufnahme lief nicht an. Beachten Sie die Hinweise zum LabRecorder.",
+    "say_nothing": "Wählen Sie rechts unter „Aufnahme“, was aufgenommen wird.",
+    "say_session": "Wählen Sie oben eine Sitzung. Dorthin geht der Puls.",
+    "say_pulse": "Puls in die Sitzung von {subject}.",
+    "say_file": "EEG, Uhr und Marker in eine Datei.",
+    "state_running": "Aufnahme läuft",
+    "state_ready": "Alles bereit",
+    "state_waiting": "Wartet auf das Signal",
+    "state_error": "Es gab ein Problem",
+    "state_check_recorder": "LabRecorder noch nicht bereit",
+    "do_flat": "kein Signal",
+    "do_noisy": "Elektrode andrücken",
+    "do_line": "Netzbrummen 50 Hz",
+    "quality_hint": "Grobe Einschätzung der letzten zwei Sekunden, keine Impedanzmessung.",
+    "ago_minutes": "vor {n} Minute | vor {n} Minuten",
+    "ago_seconds": "vor {n} Sekunden"
+  },
+  "date_input": {
+    "date": "TT.MM.JJJJ",
+    "time": "HH:MM",
+    "datetime": "TT.MM.JJJJ HH:MM",
+    "pick": "Im Kalender wählen",
+    "unreadable": "Bitte in der Form {form} eingeben.",
+    "too_early": "Frühestens {day}.",
+    "too_late": "Spätestens {day}."
+  },
+  "unsaved": {
+    "title": "Nicht gespeichert",
+    "text": "Auf dieser Seite stehen Änderungen, die noch nicht gespeichert sind.",
+    "runner": "Auf dieser Seite stehen Antworten, die noch nicht gespeichert sind. Gespeichert wird mit „Weiter“.",
+    "bar": "Nicht gespeichert"
+  },
+  "list": {
+    "search": "Suchen …",
+    "clear_search": "Suche zurücksetzen",
+    "all_of": "{name}: alle",
+    "found": "{found} von {total}",
+    "total": "kein Eintrag | {n} Eintrag | {n} Einträge",
+    "nothing_found": "Nichts passt zu Ihrer Suche.",
+    "empty_add": "Noch keine Einträge vorhanden. Mit „{button}“ oben rechts legen Sie den ersten an.",
+    "more": "{n} weitere anzeigen",
+    "sort_by": "Nach „{column}“ sortieren",
+    "more_actions": "Weitere Aktionen",
+    "open": "„{name}“ öffnen"
+  },
+  "subject_dialog": {
+    "details": "Angaben",
+    "notes": "Zusatzinfos",
+    "account": "Konto",
+    "tabs": "Teile des Probanden",
+    "sessions": "Sitzungen dieser Person"
+  },
+  "subject_notes": {
+    "add": "Zusatzinfo speichern"
+  },
+  "media_picker": {
+    "upload": "Datei hochladen …",
+    "upload_many": "Bilder hochladen …",
+    "wrong_type": "Diese Art von Datei passt hier nicht.",
+    "types": {
+      "IMAGE": "Bild",
+      "AUDIO": "Ton",
+      "VIDEO": "Video",
+      "DOCUMENT": "Dokument"
+    }
+  },
+  "stimulus_bulk": {
+    "open": "Mehrere hinzufügen",
+    "title": "Mehrere Stimuli auf einmal",
+    "intro": "Wählen Sie alle Bilder, Töne oder Videos zusammen aus. Name und Art kommen aus der Datei, den Rest ergänzen Sie in der Liste.",
+    "pick": "Dateien wählen …",
+    "more_files": "Weitere Dateien …",
+    "drop": "oder hierher ziehen",
+    "skipped": "Weder Bild noch Ton noch Video: {names}",
+    "common": "Gilt für alle",
+    "duration": "Bilder zeigen (Sekunden)",
+    "seconds": "Sekunden",
+    "remove": "Nicht hinzufügen",
+    "playlist": "Gleich in eine Playlist legen?",
+    "playlist_none": "Nein, nur die Stimuli anlegen",
+    "playlist_new": "In eine neue Playlist",
+    "playlist_append": "Ans Ende von „{name}“",
+    "playlist_name": "Name der neuen Playlist",
+    "needs_playlist_name": "Geben Sie der neuen Playlist einen Namen.",
+    "needs_seconds": "Töne und Videos brauchen eine Dauer.",
+    "save": "{n} Stimuli anlegen | {n} Stimulus anlegen | {n} Stimuli anlegen",
+    "saving": "{n} von {total} …",
+    "saved": "{n} Stimuli angelegt | {n} Stimulus angelegt | {n} Stimuli angelegt",
+    "partly": "{n} Dateien ließen sich nicht speichern. | Eine Datei ließ sich nicht speichern. Beheben Sie den Fehler und speichern Sie noch einmal. | {n} Dateien ließen sich nicht speichern. Beheben Sie die Fehler und speichern Sie noch einmal.",
+    "playlist_failed": "Die Stimuli sind angelegt, die Playlist nicht."
+  },
+  "form_builder": {
+    "create": "Anlegen und Fragen hinzufügen",
+    "used_elsewhere": "Diese Frage steht auch in {n} anderen Formular. Die Änderung gilt dort ebenfalls. | Diese Frage steht auch in {n} anderen Formular. Die Änderung gilt dort ebenfalls. | Diese Frage steht auch in {n} anderen Formularen. Die Änderung gilt dort ebenfalls.",
+    "used_in": "Dieses Formular gehört zu mehreren Terminen: {names}. Änderungen gelten überall, wo noch keine Sitzung angelegt ist.",
+    "empty": "Dieses Formular hat noch keine Fragen. Legen Sie unten die erste an.",
+    "shared": "auch in einem anderen Formular | auch in einem anderen Formular | auch in {n} anderen Formularen",
+    "shared_hint": "Diese Frage gehört auch zu anderen Formularen – Änderungen gelten dort ebenfalls.",
+    "required": "Pflicht",
+    "copy": "Als neue Frage kopieren",
+    "remove": "Frage aus dem Formular nehmen",
+    "add": "Vorhandene Frage suchen …",
+    "preview": "So sieht es in der Sitzung aus"
+  },
+  "marker_dialog": {
+    "kind": "Was möchten Sie markieren?",
+    "single": "Einen Zeitpunkt",
+    "single_hint": "ein Marker, z. B. „Knopf gedrückt“",
+    "pair": "Einen Abschnitt mit Start und Ende",
+    "pair_hint": "zwei Marker, die als Paar zusammengehören, z. B. „Ruhephase“",
+    "existing": "Ein Paar aus vorhandenen Markern",
+    "existing_hint": "verbindet zwei Marker, die es schon gibt",
+    "single_example": "z. B. Knopf gedrückt",
+    "pair_example": "z. B. Ruhephase",
+    "start_code": "Wert am Start",
+    "end_code": "Wert am Ende",
+    "start_name": "{name} Start",
+    "end_name": "{name} Ende",
+    "creates": "Legt an: „{start}“, „{end}“ und das Paar.",
+    "same_code": "Start und Ende brauchen verschiedene Werte."
+  },
+  "study": {
+    "design_hint": "Jede Spalte ist eine Gruppe, darin von oben nach unten ihre Termine.",
+    "first_group": "Alle Probanden",
+    "delete_group": "Gruppe löschen",
+    "subjects": "kein Proband | {n} Proband | {n} Probanden",
+    "channels": "ohne Kanäle | {n} Kanal | {n} Kanäle",
+    "device": "Gerät",
+    "device_open": "Kanäle und Einstellungen ansehen",
+    "device_remove": "Vom Termin nehmen",
+    "all_channels": "Alle Kanäle",
+    "no_appointments": "Noch kein Termin.",
+    "add_appointment": "Termin suchen oder neuen Namen eintippen …",
+    "add_existing": "Termin suchen und hinzufügen …",
+    "remove_step": "Aus der Gruppe nehmen",
+    "take_out": "Aus der Studie nehmen",
+    "unused_title": "In der Studie, aber in keiner Gruppe",
+    "unused_hint": "Diese Termine kommen bei niemandem vor.",
+    "pool_title": "Geräte der Studie",
+    "pool_hint": "Diese Geräte stehen in den Sitzungen zur Auswahl. Ein Gerät an einem Termin kommt von selbst dazu.",
+    "pool_add": "Gerät zur Studie hinzufügen",
+    "pool_remove": "Aus der Studie nehmen",
+    "pool_question": "„{name}“ aus der Studie nehmen? Es verschwindet auch bei den Terminen, an denen es geplant ist.",
+    "tabs": {
+      "overview": "Übersicht",
+      "design": "Aufbau",
+      "subjects": "Probanden",
+      "team": "Team",
+      "details": "Angaben & Medien"
+    },
+    "period": "Zeitraum",
+    "from": "ab {day}",
+    "until": "bis {day}",
+    "design_saved": "Alles wird sofort gespeichert."
+  },
+  "add_subjects": {
+    "title": "Probanden hinzufügen",
+    "existing": "Vorhandene auswählen",
+    "new": "Neue anlegen",
+    "all": "Alle {n} auswählen | Diesen auswählen | Alle {n} auswählen",
+    "all_in": "Alle Probanden sind schon in der Studie. Unter „Neue anlegen“ kommen weitere dazu.",
+    "none_yet": "Es gibt noch keine Probanden. Unter „Neue anlegen“ legen Sie die ersten an.",
+    "first": "Erste Kennung",
+    "count": "Anzahl",
+    "series": "Legt an: {first} bis {last}",
+    "series_one": "Legt an: {first}",
+    "needs_number": "Für mehrere Probanden muss die Kennung mit einer Zahl enden, z. B. S-041.",
+    "taken": "Diese Kennungen gibt es schon: {names}. Beginnen Sie mit einer anderen.",
+    "group": "In welche Gruppe?",
+    "fixed": "Alle in",
+    "random": "Zufällig und gleichmäßig auf {n} Gruppen verteilen",
+    "later": "Noch in keine Gruppe",
+    "save": "Hinzufügen | {n} Proband hinzufügen | {n} Probanden hinzufügen",
+    "saved": "{n} Probanden hinzugefügt | {n} Proband hinzugefügt | {n} Probanden hinzugefügt",
+    "partly": "{n} Probanden sind schon hinzugefügt. | {n} Proband ist schon hinzugefügt. | {n} Probanden sind schon hinzugefügt.",
+    "too_many": "Höchstens {max} auf einmal – weitere legen Sie danach an."
+  },
+  "study_subjects": {
+    "picked": "{n} ausgewählt | {n} ausgewählt | {n} ausgewählt",
+    "set_group": "In Gruppe verschieben …",
+    "unpick": "Auswahl aufheben",
+    "pick": "Auswählen",
+    "pick_all": "Alle auswählen",
+    "progress": "{done} von {expected} fertig",
+    "several_groups": "In mehrere Gruppen …",
+    "groups_of": "Gruppen von {name}",
+    "several_hint": "Eine Person kann in mehreren Gruppen sein und bekommt dann die Termine aller dieser Gruppen.",
+    "remove_question": "{n} Probanden aus der Studie nehmen? | „{name}“ aus der Studie nehmen? Der Proband selbst bleibt erhalten. | {n} Probanden aus der Studie nehmen? Die Probanden selbst bleiben erhalten."
   }
 }

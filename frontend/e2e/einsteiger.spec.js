@@ -46,7 +46,7 @@ async function walk (page, actions = {}) {
 
 const modal = (page) => page.locator('.modal-content')
 
-test('Bericht öffnen - a click on "Gesamtbericht" opens the report', async ({ page }) => {
+test('Bericht öffnen - a click on the subject opens the report', async ({ page }) => {
   await startTour(page, 'Bericht öffnen')
   await walk(page, {
     'Bericht öffnen': () => page.locator('[data-tour="history-report"]').first().click()

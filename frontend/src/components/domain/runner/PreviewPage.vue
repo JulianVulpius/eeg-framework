@@ -17,6 +17,7 @@
         </div>
         <button type="button" class="btn-secondary btn-sm" data-testid="preview-addon-try" @click="tryAddon(comp)">{{ $t('preview.addon_try') }}</button>
       </div>
+      <StandardPresentation v-else-if="comp.type === 'PRESENTATION'" :presentation="comp.presentation" preview />
       <div v-else-if="comp.type === 'DEVICE_SETUP' || comp.type === 'RECORDING_UPLOAD'" class="card preview-stand-in">
         <AppIcon :name="comp.type === 'DEVICE_SETUP' ? 'plug' : 'upload'" :size="20" />
         <div>
@@ -44,6 +45,7 @@ import StandardMetadataForm from '@/components/domain/runner/StandardMetadataFor
 import StandardMediaBlock from '@/components/domain/runner/StandardMediaBlock.vue'
 import StandardDocumentBlock from '@/components/domain/runner/StandardDocumentBlock.vue'
 import StandardGalleryBlock from '@/components/domain/runner/StandardGalleryBlock.vue'
+import StandardPresentation from '@/components/domain/runner/StandardPresentation.vue'
 
 defineProps({
   page: { type: Object, required: true }

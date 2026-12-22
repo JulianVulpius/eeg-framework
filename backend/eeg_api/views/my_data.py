@@ -5,7 +5,7 @@ from rest_framework.views import APIView
 
 from eeg_api.models import MetaDataGroupInstance, Session
 from eeg_api.permissions import subject_profile_of
-from eeg_api.services.session_service import _ordered_answers, ensure_snapshot, generate_blueprint
+from eeg_api.services.session_service import _ordered_answers, ensure_snapshot, entry_done, generate_blueprint
 
 
 class SubjectView(APIView):
@@ -22,7 +22,7 @@ def _session_row(session):
         status = 'team'
     elif not pages:
         status = 'nothing'
-    elif all(page.get('complete') for page in pages):
+    elif entry_done(session, pages):
         status = 'done'
     else:
         status = 'open'

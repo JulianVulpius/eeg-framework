@@ -6,34 +6,30 @@
     />
     <p class="page-lead">{{ $t('views.biosignal.modalities_hint') }}</p>
 
+    <ListBar :list="list" />
     <div class="table-container">
       <table class="data-table">
         <thead>
           <tr>
             <th v-if="crud.showIdColumn.value" class="id-column">{{ $t('common.id') }}</th>
-            <th class="col-25">
-              <ColumnHeaderFilter :title="$t('common.name')" v-model="columnFilters.name" :placeholder="$t('common.search')" />
-            </th>
-            <th class="col-15">{{ $t('views.biosignal.identifier') }}</th>
-            <th class="col-10">{{ $t('views.biosignal.unit') }}</th>
-            <th class="col-30">{{ $t('common.description') }}</th>
-            <th class="col-10">{{ $t('views.biosignal.recordings') }}</th>
+            <SortHeader class="col-25" :list="list" column="name" :title="$t('common.name')" />
+            <SortHeader class="col-15" :list="list" column="identifier" :title="$t('views.biosignal.identifier')" />
+            <SortHeader v-if="list.has('unit')" class="col-10" :list="list" column="unit" :title="$t('views.biosignal.unit')" />
+            <SortHeader v-if="list.has('description')" class="col-30" :list="list" column="description" :title="$t('common.description')" />
+            <SortHeader class="col-10" :list="list" column="recordings" :title="$t('views.biosignal.recordings')" />
             <th class="actions-column">{{ $t('actions.actions') }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="filteredItems.length === 0">
-            <td :colspan="crud.showIdColumn.value ? 7 : 6" class="empty-state">{{ $t('common.no_data') }}</td>
-          </tr>
-          <tr v-for="item in filteredItems" :key="item.id">
+          <tr v-for="item in list.rows.value" :key="item.id">
             <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
             <td>
-              <strong>{{ item.name }}</strong>
+              <RowName :name="item.name" @open="crud.openEditDialog(item.id, () => populateForm(item))" />
               <small v-if="shownAs(item)" class="shown-as" :title="$t('views.models.shown_as_hint')">{{ $t('views.models.shown_as', { name: shownAs(item) }) }}</small>
             </td>
             <td><code>{{ item.identifier }}</code></td>
-            <td>{{ item.unit || '-' }}</td>
-            <td>{{ standardDescription('modalities', item.identifier, item.description, $t) || '-' }}</td>
+            <td v-if="list.has('unit')">{{ item.unit || '-' }}</td>
+            <td v-if="list.has('description')">{{ standardDescription('modalities', item.identifier, item.description, $t) || '-' }}</td>
             <td>{{ item.stream_count || 0 }}</td>
             <td class="actions-cell">
               <TableActionButtons
@@ -43,6 +39,7 @@
               />
             </td>
           </tr>
+          <ListEnd :list="list" />
         </tbody>
       </table>
     </div>
@@ -102,24 +99,32 @@ import { useGlobalModal } from '@/composables/useGlobalModal'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import CrudHeader from '@/components/ui/CrudHeader.vue'
-import ColumnHeaderFilter from '@/components/table/ColumnHeaderFilter.vue'
+import ListBar from '@/components/table/ListBar.vue'
+import ListEnd from '@/components/table/ListEnd.vue'
+import RowName from '@/components/table/RowName.vue'
+import SortHeader from '@/components/table/SortHeader.vue'
 import TableActionButtons from '@/components/table/TableActionButtons.vue'
+import { useList } from '@/composables/useList'
 
 const { t } = useI18n()
 const items = ref([])
 const crud = useCrud()
 const { requireConfirmation } = useGlobalModal()
-const columnFilters = ref({ name: '' })
-
 const emptyForm = () => ({ name: '', identifier: '', unit: '', description: '' })
 const formData = ref(emptyForm())
 
 const shownAs = (item) => { const shown = modalityName(item.name, t); return shown !== item.name ? shown : '' }
 
-const filteredItems = computed(() => {
-  const q = columnFilters.value.name.toLowerCase()
-  return items.value.filter(item => !q || item.name.toLowerCase().includes(q) || modalityName(item.name, t).toLowerCase().includes(q) || item.identifier.toLowerCase().includes(q))
+const list = useList(items, {
+  columns: {
+    name: item => [item.name, shownAs(item)].filter(Boolean),
+    identifier: item => item.identifier,
+    unit: item => item.unit,
+    description: item => standardDescription('modalities', item.identifier, item.description, t),
+    recordings: item => item.stream_count || 0
+  }
 })
+
 const editingStreams = computed(() => items.value.find(i => i.id === crud.editingId.value)?.stream_count || 0)
 
 const resetForm = () => { formData.value = emptyForm() }

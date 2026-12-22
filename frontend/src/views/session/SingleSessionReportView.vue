@@ -34,7 +34,7 @@ const reportData = ref(null)
 const isLoading = ref(true)
 
 const breadcrumbItems = computed(() => [
-  { label: t('nav.session_history'), route: '/sessions/history' },
+  { label: t('nav.sessions'), route: '/sessions/list' },
   { label: sessionId === null ? t('breadcrumb.history_single_report') : `${t('breadcrumb.history_single_report')} #${sessionId}`, route: null }
 ])
 

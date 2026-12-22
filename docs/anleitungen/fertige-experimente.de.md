@@ -13,9 +13,9 @@ Zwei ganze Experimente, vom Termin über die Messung bis zur Auswertung – als 
 
 ## Der Weg (bei beiden gleich)
 
-1. **Experiment übernehmen.** *Studienaufbau → Termine* → **Aus Vorlage …** und beim Experiment **Übernehmen**. Es entsteht ein Termin mit Begrüßung, kurzer Frage nach dem Befinden, Geräte-Setup, der Aufgabe und der Seite für die Aufnahme.
-2. **Studie fertig machen.** *Studienaufbau → Studien*: den Termin im Reiter *Termine* aufnehmen, dann Gruppe, Gerät (Reiter *Gerätepool*) und Probanden wie in der Anleitung „Die erste Studie“.
-3. **Messen.** *Sitzung starten*, den Probanden wählen und die Seiten durchgehen. Die Aufnahme läuft über *Biosignale & LSL*. Die Aufgabe sendet ihre **Marker von selbst**.
+1. **Experiment übernehmen.** *Vorbereiten → Termine* → **Aus Vorlage …** und beim Experiment **Übernehmen**. Es entsteht ein Termin mit Begrüßung, kurzer Frage nach dem Befinden, Geräte-Setup, der Aufgabe und der Seite für die Aufnahme.
+2. **Studie fertig machen.** *Vorbereiten → Studien* → **Neue Studie**. Im Reiter *Aufbau* den Termin über das Suchfeld hinzufügen und bei *Gerät* das Unicorn wählen, dann Probanden wie in der Anleitung „Die erste Studie“.
+3. **Messen.** *Sitzungen*, den Probanden wählen und die Seiten durchgehen. Die Aufnahme läuft über *Geräte & Aufnahme*. Die Aufgabe sendet ihre **Marker von selbst**.
 4. **Aufnahme hochladen.** Auf der letzten Seite des Termins die Aufnahme (XDF-Datei) hochladen.
 5. **Auswerten.** *Analyse-Baukasten → Neue Analyse*, die Vorlage mit dem Namen des Experiments wählen und im ersten Baustein die Studie wählen.
 
@@ -39,7 +39,7 @@ Die Aufgabe **Reize bewerten und ordnen** zeigt Bilder oder spielt Töne. Nach j
 
 Vor der ersten Messung:
 
-1. *Studienaufbau → Bausteine*, den Baustein **Vorlage – Reize bewerten und ordnen** öffnen.
+1. *Vorbereiten → Termine*, den Termin des Experiments öffnen und auf den Baustein **Vorlage – Reize bewerten und ordnen** klicken.
 2. Unter **Bilder und Töne für das Add-on** die Reize aus der Mediathek zuordnen. Mindestens fünf sind sinnvoll.
 3. Die Einstellungen prüfen: Reihenfolge (zufällig, wie zugeordnet oder reihum), die Frage, weitere Fragen, die Dauer der Ruhemessung.
 4. Mit **Testlauf** ausprobieren.
@@ -58,7 +58,7 @@ Mit wenigen Reizen ist das ρ einer einzelnen Person sehr unsicher. Aussagekräf
 
 ## Weitere fertige Aufgaben
 
-*Studienaufbau → Bausteine → Aus Vorlage …* bietet acht Aufgaben. **Hinzufügen** macht daraus einen Baustein für jede Seite.
+*Vorbereiten → Termine → Bausteine → Aus Vorlage …* bietet acht Aufgaben. **Hinzufügen** macht daraus einen Baustein für jede Seite.
 
 | Aufgabe | Was sie misst | Marker |
 | --- | --- | --- |
@@ -77,7 +77,7 @@ Jede Aufgabe speichert ihre **Einzelwerte** (jeden Durchgang) als Liste. Der Bau
 
 | Problem | Lösung |
 | --- | --- |
-| In der Aufnahme fehlen die Marker | Lief die Aufnahme über *Biosignale & LSL*, bevor die Aufgabe begann? Im **Testlauf** der Aufgabe lässt sich „Marker wirklich senden“ einschalten. |
+| In der Aufnahme fehlen die Marker | Lief die Aufnahme über *Geräte & Aufnahme*, bevor die Aufgabe begann? Im **Testlauf** der Aufgabe lässt sich „Marker wirklich senden“ einschalten. |
 | Die Vorlage meldet „Die Spalte … gibt es hier nicht (mehr)“ | Die Marker heißen wie in der Sprache der Sitzung („Augen auf“ oder „Eyes open“). Lief die Sitzung auf Englisch, die Analyse mit englischer Oberfläche anlegen – oder im Baustein **Filtern** das Wort und im **Test** die beiden Spalten neu wählen. |
 | Kein Ton | Lautstärke prüfen. Der Browser spielt erst nach dem Klick auf **Start**. |
 | Im Baukasten steht „In dieser Spalte steht keine Liste“ | Bei **Umformen** die Spalte mit den Einzelwerten wählen, nicht eine Zahlenspalte. |

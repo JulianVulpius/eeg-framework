@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { quickActions } from '@/config/menuConfig'
+import { menuRoutes } from './menuPages'
 import {
   ADMIN_PATH, LEARNING_PATH, TOURS, nextInPath, pageTour, pathProgress, recommendedTour, shouldAdvance, stepKeys, waitDone
 } from '@/utils/tours'
@@ -49,19 +49,19 @@ describe('tours: the learning path (iteration 29, one path since the help was ti
   })
 
   it('the next tour is the next one of the path that is available and not done', () => {
-    expect(nextInPath(all, done, 'basics').id).toBe('build_question')
-    expect(nextInPath(all, ['build_form'], 'build_question').id).toBe('build_appointment')
+    expect(nextInPath(all, done, 'basics').id).toBe('build_form')
+    expect(nextInPath(all, ['build_form'], 'basics').id).toBe('build_appointment')
     expect(nextInPath(all, done, 'admin_role').id).toBe('admin_user')
     expect(nextInPath(all, done, 'build_analysis')).toBe(null)
     expect(nextInPath(all, done, 'admin')).toBe(null)
     expect(nextInPath(all, done, 'lsl')).toBe(null)
     const withoutForms = all.filter(t => t.id !== 'build_form')
-    expect(nextInPath(withoutForms, done, 'build_question').id).toBe('build_appointment')
+    expect(nextInPath(withoutForms, done, 'basics').id).toBe('build_appointment')
   })
 
   it('the help menu recommends the first open tour of the path and counts the path', () => {
     expect(recommendedTour(all, []).id).toBe('basics')
-    expect(recommendedTour(all, ['basics']).id).toBe('build_question')
+    expect(recommendedTour(all, ['basics']).id).toBe('build_form')
     expect(recommendedTour(all, LEARNING_PATH)).toBe(null)
     expect(pathProgress(all, ['basics', 'session'])).toEqual({ done: 1, total: LEARNING_PATH.length })
     expect(pathProgress(all, ['admin_role'], ADMIN_PATH)).toEqual({ done: 1, total: ADMIN_PATH.length })
@@ -91,18 +91,17 @@ describe('tours: the learning path (iteration 29, one path since the help was ti
   })
 
   it('the hands-on tours wait for the real clicks and leave the focus in the dialog while typing', () => {
-    for (const id of ['build_question', 'build_form', 'build_subjects']) {
+    for (const id of ['build_form', 'build_appointment', 'build_study', 'build_subjects', 'build_stimulus', 'build_playlist', 'admin_user']) {
       const steps = tour(id).steps
-      expect(steps.find(s => s.key === 'add').waitFor).toBe('.modal-content')
+      expect(steps.find(s => s.key === 'add').waitFor, id).toBeTruthy()
       const fill = steps.find(s => s.key === 'fill')
-      expect(fill.keepFocus).toBe(true)
-      expect(fill.waitFor.gone).toBe('.modal-content')
+      expect(fill.keepFocus, id).toBe(true)
+      expect(fill.waitFor, id).toBeTruthy()
     }
     expect(tour('build_study').steps.find(s => s.key === 'fill').waitFor.routeMatch).toBe('^/events/\\d+$')
     const appointment = tour('build_appointment').steps
-    expect(appointment.find(s => s.key === 'fill').waitFor).toBe('[data-testid="flow-builder"]')
-    expect(appointment.find(s => s.key === 'close').waitFor.gone).toBe('[data-testid="flow-builder"]')
-    expect(appointment.filter(s => s.keepFocus).map(s => s.key)).toEqual(['fill', 'page', 'component', 'form', 'preview', 'close'])
+    expect(appointment.find(s => s.key === 'fill').waitFor.routeMatch).toBe('^/events/page-groups/\\d+$')
+    expect(appointment.filter(s => s.keepFocus).map(s => s.key)).toEqual(['fill', 'page', 'component', 'form', 'preview'])
   })
 
   it('the names the tours suggest are the ones "Lernpfad aufräumen" removes (services/learning.py)', () => {
@@ -110,9 +109,9 @@ describe('tours: the learning path (iteration 29, one path since the help was ti
     expect(service).toMatch("PREFIXES = ('lernpfad', 'learning path')")
     expect(service).toMatch("SUBJECT_PREFIX = 'LP-'")
     const de = locale('de').tour
-    expect(de.build_question.steps.fill.body).toMatch('„Lernpfad: Müdigkeit“')
+    expect(de.build_form.steps.fill.body).toMatch('„Lernpfad: Müdigkeit“')
     expect(de.build_subjects.steps.fill.body).toMatch('„LP-001“')
-    expect(locale('en').tour.build_question.steps.fill.body).toMatch('“Learning path: tiredness”')
+    expect(locale('en').tour.build_form.steps.fill.body).toMatch('“Learning path: tiredness”')
   })
 
   it('import comes before export in the tour of the data, as in the menu', () => {
@@ -122,12 +121,13 @@ describe('tours: the learning path (iteration 29, one path since the help was ti
 })
 
 describe('menu: after the session, in the order of the work (iteration 29)', () => {
-  it('history, evaluation, import, export', () => {
-    const routes = quickActions.map(qa => qa.route)
-    const order = ['/sessions/history', '/sessions/analysis', '/sessions/import', '/sessions/export'].map(r => routes.indexOf(r))
+  it('sessions, evaluation, import, export', () => {
+    const routes = menuRoutes
+    const order = ['/sessions/list', '/sessions/analysis', '/sessions/import', '/sessions/export'].map(r => routes.indexOf(r))
     expect(order.every(i => i >= 0)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
-    expect(order[3] - order[0]).toBe(4)
+    expect(order[0]).toBe(0)
+    expect(order[3] - order[1]).toBe(3)
     expect(routes[order[1] + 1]).toBe('/sessions/analysis/builder')
   })
 })
@@ -154,7 +154,7 @@ describe('personal settings (iteration 29)', () => {
 
   it('where messages appear', () => {
     expect(toastPlacement('bottom-center')).toEqual({ vertical: 'bottom', horizontal: 'center' })
-    expect(toastPlacement('nonsense')).toEqual({ vertical: 'top', horizontal: 'right' })
+    expect(toastPlacement('nonsense')).toEqual({ vertical: 'bottom', horizontal: 'center' })
   })
 
   it('text size, density and animations land on <html>', () => {

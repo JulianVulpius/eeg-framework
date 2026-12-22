@@ -16,30 +16,25 @@
       </template>
       <template v-if="note"><br><IconText :text="note" /></template>
     </p>
+    <SettingSwitch field="categories_required" />
 
+    <ListBar :list="list" />
     <div class="table-container">
       <table class="data-table">
         <thead>
           <tr>
             <th v-if="crud.showIdColumn.value" class="id-column">{{ $t('common.id') }}</th>
-            <th class="col-40">
-              <ColumnHeaderFilter :title="$t('common.name')" v-model="columnFilters.name" :placeholder="$t('common.search')" />
-            </th>
-            <th class="col-40">
-              <ColumnHeaderFilter :title="$t('common.description')" v-model="columnFilters.description" :placeholder="$t('common.search')" />
-            </th>
-            <th class="col-10" :title="$t('categories_info.used_hint')">{{ $t('categories_info.used') }}</th>
+            <SortHeader class="col-40" :list="list" column="name" :title="$t('common.name')" />
+            <SortHeader v-if="list.has('description')" class="col-40" :list="list" column="description" :title="$t('common.description')" />
+            <SortHeader class="col-10" :list="list" column="used" :title="$t('categories_info.used')" />
             <th class="actions-column">{{ $t('actions.actions') }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="filteredItems.length === 0">
-            <td :colspan="crud.showIdColumn.value ? 5 : 4" class="empty-state">{{ $t('common.no_data') }}</td>
-          </tr>
-          <tr v-for="item in filteredItems" :key="item.id">
+          <tr v-for="item in list.rows.value" :key="item.id">
             <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
-            <td><strong>{{ item.name }}</strong></td>
-            <td>{{ item.description }}</td>
+            <td><RowName :name="item.name" @open="crud.openEditDialog(item.id, () => populateForm(item))" /></td>
+            <td v-if="list.has('description')">{{ item.description }}</td>
             <td data-testid="category-used">{{ item.used ?? '–' }}</td>
             <td class="actions-cell">
               <TableActionButtons 
@@ -48,6 +43,7 @@
               />
             </td>
           </tr>
+          <ListEnd :list="list" />
         </tbody>
       </table>
     </div>
@@ -89,8 +85,13 @@ import { useGlobalModal } from '@/composables/useGlobalModal'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import CrudHeader from '@/components/ui/CrudHeader.vue'
-import ColumnHeaderFilter from '@/components/table/ColumnHeaderFilter.vue'
+import SettingSwitch from '@/components/domain/admin/SettingSwitch.vue'
+import ListBar from '@/components/table/ListBar.vue'
+import ListEnd from '@/components/table/ListEnd.vue'
+import RowName from '@/components/table/RowName.vue'
+import SortHeader from '@/components/table/SortHeader.vue'
 import TableActionButtons from '@/components/table/TableActionButtons.vue'
+import { useList } from '@/composables/useList'
 import { categoryInfoKey, categoryUse } from '@/utils/categoryInfo'
 
 const { t, te } = useI18n()
@@ -100,14 +101,12 @@ const items = ref([])
 const crud = useCrud()
 const { requireConfirmation } = useGlobalModal()
 
-const columnFilters = ref({ name: '', description: '' })
-
-const filteredItems = computed(() => {
-  return items.value.filter(item => {
-    if (columnFilters.value.name && !item.name.toLowerCase().includes(columnFilters.value.name.toLowerCase())) return false
-    if (columnFilters.value.description && (!item.description || !item.description.toLowerCase().includes(columnFilters.value.description.toLowerCase()))) return false
-    return true
-  })
+const list = useList(items, {
+  columns: {
+    name: item => item.name,
+    description: item => item.description,
+    used: item => item.used
+  }
 })
 
 const router = useRouter()

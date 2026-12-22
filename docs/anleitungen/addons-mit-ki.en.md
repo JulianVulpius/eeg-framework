@@ -4,10 +4,11 @@
 
 An add-on is an **additional block** for the analysis builder: one single file, written by an AI. You describe in normal words what you need; you do not have to program.
 
-Two kinds:
+Three kinds:
 
 - **Block:** calculates with a table, e.g. a new column.
 - **Reads files:** turns files of another program into a table, e.g. from LabChart.
+- **Reads recordings:** calculates with the values of your EEG or heart rate recordings. There is a guide of its own for that: **Add-ons for recordings**.
 
 **You need:**
 

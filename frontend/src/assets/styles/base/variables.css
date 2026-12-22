@@ -53,6 +53,15 @@
   --terminal-ok: #4ade80;
   --terminal-error: #f87171;
 
+  --stage: #0b1220;
+  --stage-2: #1e293b;
+  --stage-line: #26334a;
+  --stage-edge: transparent;
+  --stage-text: #ffffff;
+  --stage-muted: #cbd5e1;
+  --signal-pulse: #fdba74;
+  --signal-eeg: #93c5fd;
+
   --focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.28);
   --focus-ring-danger: 0 0 0 3px rgba(220, 38, 38, 0.22);
 
@@ -145,6 +154,8 @@
 
   --violet: #7445d3;
   --violet-text: #b79cf5;
+
+  --stage-edge: var(--border);
 
   --terminal-bg: #070b11;
   --terminal-header: #03060a;

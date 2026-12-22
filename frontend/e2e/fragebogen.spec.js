@@ -75,9 +75,9 @@ test('a questionnaire goes home as a file and comes back as answers of the sessi
   for (const question of QUESTIONS) await expect(home.getByText(question, { exact: false }).first()).toBeVisible()
 
   await home.locator('#next').click()
-  await expect(home.locator('#page-problem')).toHaveText('3 Fragen brauchen noch eine Antwort.')
+  await expect(home.locator('#page-problem')).toHaveText('4 Fragen brauchen noch eine Antwort.')
   await home.getByLabel(QUESTIONS[0]).fill('7,5')
-  await home.getByLabel(QUESTIONS[1]).check()
+  await home.getByRole('radiogroup', { name: QUESTIONS[1] }).getByRole('radio', { name: 'Ja' }).check()
   await home.getByLabel(QUESTIONS[2]).fill('viele')
   await home.locator('#next').click()
   await expect(home.locator('#page-problem')).toHaveText('2 Fragen brauchen noch eine Antwort.')
@@ -89,7 +89,7 @@ test('a questionnaire goes home as a file and comes back as answers of the sessi
   await home.locator('#start').click()
   await expect(home.locator('h1')).toHaveText('Seite 2 von 2')
   await expect(home.getByLabel(QUESTIONS[0])).toHaveValue('7,5')
-  await expect(home.getByLabel(QUESTIONS[1])).toBeChecked()
+  await expect(home.getByRole('radiogroup', { name: QUESTIONS[1] }).getByRole('radio', { name: 'Ja' })).toBeChecked()
   await home.getByLabel(QUESTIONS[3]).fill('Alles gut – „Grüße“')
   await home.locator('#next').click()
   await expect(home.locator('h1')).toHaveText('Fast geschafft')
@@ -188,8 +188,8 @@ test('an answer code from a mail is read, and an answer that is already there st
 })
 
 test('the page is in the menu, has its help chapter and is linked from the launcher', async ({ page }) => {
-  await page.goto('/sessions/launcher')
-  await page.getByRole('link', { name: 'Fragebogen für zu Hause' }).last().click()
+  await page.goto('/sessions/list')
+  await page.getByRole('link', { name: 'Zu Hause ausfüllen lassen' }).click()
   await expect(page).toHaveURL(/\/sessions\/take-home/)
   await expect(page.getByRole('heading', { name: 'Fragebogen für zu Hause', level: 1 })).toBeVisible()
   await expect(page.locator('[data-tour="help-button"] .help-button')).toBeVisible()

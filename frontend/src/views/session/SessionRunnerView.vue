@@ -1,46 +1,34 @@
 <template>
   <div class="session-runner">
     
-    <div class="runner-header">
-      <div class="header-left">
-        
-        <div v-if="blueprint?.event_logo && !logoError" class="logo-wrapper">
-          <img 
-            :src="getAbsoluteUrl(blueprint.event_logo)" 
-            alt="" 
-            @error="logoError = true" 
-            class="event-logo-img"
+    <header class="runner-header">
+      <div
+        v-if="blueprint && !isEmptyBlueprint" class="runner-bar" role="progressbar" :aria-label="$t('views.runner.progress')"
+        aria-valuemin="0" aria-valuemax="100" :aria-valuenow="percent"
+      ><span :style="{ width: `${percent}%` }"></span></div>
+      <div class="runner-head">
+        <div class="header-left">
+          <img
+            v-if="blueprint?.event_logo && !logoError" :src="getAbsoluteUrl(blueprint.event_logo)" alt=""
+            class="event-logo-img" @error="logoError = true"
+          />
+          <span class="event-name">{{ blueprint?.event_name || '...' }}</span>
+          <span class="group-name">{{ plainName(blueprint?.page_group_name) }}</span>
+        </div>
+        <div class="header-right">
+          <span v-if="blueprint && !isEmptyBlueprint && !isFinished" class="progress" data-tour="runner-progress">
+            {{ $t('views.runner.page_of', { page: currentPageIndex + 1, total: blueprint.pages.length }) }}
+          </span>
+          <button v-if="kiosk" type="button" class="kiosk-exit" :title="$t('kiosk.exit_title')" @click="exitOpen = true">
+            <AppIcon name="lock" /> {{ $t('kiosk.exit_button') }}
+          </button>
+          <RunnerMenu
+            v-else :session-id="sessionId" :team="!selfMode" :info="teamInfo" :pages="selfMode ? [] : blueprint?.pages || []"
+            :current="isFinished ? -1 : currentPageIndex" @pause="pause" @go="goTo" @open="refreshPages"
           />
         </div>
-        
-        <div class="breadcrumb">
-          <span class="event-name">{{ blueprint?.event_name || '...' }}</span>
-          <span class="separator">/</span>
-          <span class="group-name">{{ blueprint?.page_group_name || '...' }}</span>
-          <template v-if="blueprint?.event_group_name && !kiosk && !selfMode">
-            <span class="separator">/</span>
-            <span class="group-name">{{ blueprint.event_group_name }}</span>
-          </template>
-        </div>
       </div>
-
-      <div v-if="blueprint && !isEmptyBlueprint" class="header-right">
-        <router-link
-          v-if="!kiosk && !selfMode"
-          :to="{ path: '/sessions/control', query: { sessionId } }"
-          target="_blank"
-          class="btn-secondary presentation-link"
-        >
-          <AppIcon name="film" /> {{ $t('views.runner.open_presentation') }}
-        </router-link>
-        <div class="progress" data-tour="runner-progress">
-          {{ $t('views.runner.page') }} {{ currentPageIndex + 1 }} / {{ blueprint.pages.length }}
-        </div>
-      </div>
-      <button v-if="kiosk" type="button" class="kiosk-exit" :title="$t('kiosk.exit_title')" @click="exitOpen = true">
-        <AppIcon name="lock" /> {{ $t('kiosk.exit_button') }}
-      </button>
-    </div>
+    </header>
     <KioskExitModal :isOpen="exitOpen" @close="exitOpen = false" @exited="onKioskExited" />
 
     <div class="runner-content">
@@ -87,7 +75,7 @@
               <AppIcon name="chart" /> {{ $t('views.runner.view_report') }}
             </router-link>
             
-            <router-link to="/sessions/history" class="btn-secondary no-underline">
+            <router-link to="/sessions/list" class="btn-secondary no-underline">
               {{ $t('views.runner.back_home') }}
             </router-link>
           </div>
@@ -114,7 +102,7 @@
             :key="page.id" 
             v-show="index === currentPageIndex"
           >
-            <div v-for="comp in page.components" :key="comp.id" class="component-wrapper">
+            <div v-for="comp in page.components" :key="comp.id" class="component-wrapper" :class="{ 'is-wide': WIDE.includes(comp.type) }">
               
               <StandardTextBlock 
                 v-if="comp.type === 'TEXT_BLOCK'" 
@@ -132,7 +120,7 @@
               />
 
               <div
-                v-else-if="selfMode && (comp.type === 'RECORDING_UPLOAD' || comp.type === 'DEVICE_SETUP')"
+                v-else-if="selfMode && ['RECORDING_UPLOAD', 'DEVICE_SETUP', 'PRESENTATION'].includes(comp.type)"
                 class="unknown-component card"
               >
                 {{ $t('my_data.team_component') }}
@@ -191,6 +179,14 @@
                 @next="handleContinue"
               />
 
+              <StandardPresentation
+                v-else-if="comp.type === 'PRESENTATION'"
+                :presentation="comp.presentation"
+                :shown="!!comp.shown"
+                :mayOpen="!kiosk"
+                @open="openPresentation(comp)"
+              />
+
               <StandardDeviceSetup
                 v-else-if="comp.type === 'DEVICE_SETUP'"
                 :ref="el => setComponentRef(el, comp.id)"
@@ -228,7 +224,7 @@
       </div>
     </div>
 
-    <div class="unified-bottom-bar" v-if="blueprint && !isEmptyBlueprint && !isFinished">
+    <div class="unified-bottom-bar" v-if="blueprint && !isEmptyBlueprint && !isFinished && !showPoster">
       <div class="bar-content">
         <button class="btn-secondary" @click="prevPage" :disabled="isProcessingNext || (kiosk && currentPageIndex === 0)">
           <AppIcon name="arrowLeft" /> {{ $t('actions.back') }}
@@ -236,10 +232,10 @@
         
         <button class="btn-primary" data-tour="runner-next" @click="handleContinue" :disabled="isProcessingNext">
           <template v-if="isProcessingNext">
-            {{ $t('common.saving') }}...
+            {{ $t('common.saving') }}
           </template>
           <template v-else-if="currentPageIndex === blueprint.pages.length - 1">
-            {{ $t('views.runner.finish') || 'Fertigstellen' }} <AppIcon name="arrowRight" />
+            {{ $t('views.runner.finish') }} <AppIcon name="arrowRight" />
           </template>
           <template v-else>
             {{ $t('actions.continue') }} <AppIcon name="arrowRight" />
@@ -252,8 +248,9 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, nextTick, watch, onMounted, onUnmounted } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import api from '@/services/api'
 
@@ -265,10 +262,16 @@ import StandardMediaBlock from '@/components/domain/runner/StandardMediaBlock.vu
 import StandardDocumentBlock from '@/components/domain/runner/StandardDocumentBlock.vue'
 import StandardGalleryBlock from '@/components/domain/runner/StandardGalleryBlock.vue'
 import StandardAddonBlock from '@/components/domain/runner/StandardAddonBlock.vue'
+import StandardPresentation from '@/components/domain/runner/StandardPresentation.vue'
 import KioskExitModal from '@/components/auth/KioskExitModal.vue'
+import RunnerMenu from '@/components/domain/runner/RunnerMenu.vue'
 import { useAuth } from '@/composables/useAuth'
+import { setQuietToasts } from '@/composables/useToast'
+import { askBeforeLeaving, useUnsaved } from '@/composables/useUnsaved'
 import { holdAwake, releaseAwake } from '@/composables/useIdleLogout'
+import { plainName } from '@/utils/names'
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const auth = useAuth()
@@ -279,12 +282,14 @@ watch(kiosk, (on) => (on ? holdAwake('kiosk') : releaseAwake('kiosk')), { immedi
 onUnmounted(() => releaseAwake('kiosk'))
 const onKioskExited = () => {
   exitOpen.value = false
-  router.push('/sessions/launcher')
+  router.push('/sessions/list')
 }
 
 const selfMode = computed(() => route.path.startsWith('/my-data'))
 const invited = auth.isInvited
-const home = computed(() => (invited.value ? '/join' : selfMode.value ? '/my-data' : '/sessions/launcher'))
+const home = computed(() => (invited.value ? '/join' : selfMode.value ? '/my-data' : '/sessions/list'))
+const pause = () => router.push(home.value)
+const WIDE = ['ADDON', 'MEDIA', 'GALLERY', 'DOCUMENT', 'RECORDING_UPLOAD', 'DEVICE_SETUP', 'PRESENTATION']
 const leave = async () => {
   await auth.refresh()
   router.push('/join')
@@ -304,6 +309,19 @@ const componentRefs = ref({})
 const logoError = ref(false)
 const showPoster = ref(false)
 const resumedAt = ref(null)
+
+const percent = computed(() => {
+  const total = blueprint.value?.pages?.length || 0
+  if (!total) return 0
+  return isFinished.value ? 100 : Math.round((currentPageIndex.value + 1) / total * 100)
+})
+const teamInfo = computed(() => [blueprint.value?.subject_identifier, blueprint.value?.event_group_name].filter(Boolean).join(' · '))
+const showFirstError = async () => {
+  await nextTick()
+  const visible = [...document.querySelectorAll('.runner-content .inline-error-message')].find(el => el.offsetParent)
+  visible?.closest('.form-group, .component-wrapper')?.scrollIntoView({ block: 'center' })
+}
+const toStart = () => nextTick(() => document.querySelector('.session-runner')?.closest('.page-container, .kiosk-wrapper')?.scrollTo(0, 0))
 
 const setComponentRef = (el, compId) => {
   if (el) componentRefs.value[compId] = el
@@ -330,7 +348,8 @@ const loadBlueprint = async () => {
     if (blueprint.value.pages.length === 0) {
       isEmptyBlueprint.value = true
     } else {
-      const resumeIndex = blueprint.value.resume_page_index || 0
+      const allDone = blueprint.value.pages.every(page => page.complete)
+      const resumeIndex = allDone ? 0 : blueprint.value.resume_page_index || 0
       if (resumeIndex > 0 && resumeIndex < blueprint.value.pages.length) {
         currentPageIndex.value = resumeIndex
         resumedAt.value = resumeIndex
@@ -344,36 +363,54 @@ const loadBlueprint = async () => {
   }
 }
 
-const handleContinue = async () => {
-  isProcessingNext.value = true
-  let allValid = true
-  const currentPage = blueprint.value.pages[currentPageIndex.value]
+const dirtyPages = ref([])
+const pageDirty = computed(() => dirtyPages.value.length > 0)
+const markDirty = () => { if (!dirtyPages.value.includes(currentPageIndex.value)) dirtyPages.value.push(currentPageIndex.value) }
 
-  if (currentPage.components.length === 0) {
-    nextPage()
-    isProcessingNext.value = false
-    return
-  }
-
-  for (const comp of currentPage.components) {
+const savePage = async (index = currentPageIndex.value) => {
+  for (const comp of blueprint.value.pages[index].components) {
     const compInstance = componentRefs.value[comp.id]
-    
-    if (compInstance && typeof compInstance.submit === 'function') {
-      try {
-        await compInstance.submit()
-      } catch (e) {
-        console.warn(`Validation or upload failed for component ${comp.id}:`, e)
-        allValid = false
-        break 
-      }
+    if (typeof compInstance?.submit !== 'function') continue
+    try {
+      await compInstance.submit()
+    } catch (e) {
+      console.warn(`Validation or upload failed for component ${comp.id}:`, e)
+      currentPageIndex.value = index
+      showFirstError()
+      return false
     }
   }
+  dirtyPages.value = dirtyPages.value.filter(entry => entry !== index)
+  return true
+}
 
-  if (allValid) {
-    nextPage()
-  }
-  
+const handleContinue = async () => {
+  isProcessingNext.value = true
+  if (await savePage()) await nextPage()
   isProcessingNext.value = false
+}
+
+const openPresentation = async (comp) => {
+  if (pageDirty.value && !(await savePage())) return
+  router.push({ path: '/sessions/control', query: { sessionId, component: comp.id, from: 'runner' } })
+}
+
+const refreshPages = async () => {
+  if (selfMode.value) return
+  try {
+    const { data } = await api.get(`sessions/${sessionId}/blueprint/?scope=${scope}`, { silentErrors: true })
+    const states = new Map(data.pages.map(page => [page.id, page.complete]))
+    blueprint.value.pages.forEach(page => { page.complete = states.get(page.id) ?? page.complete })
+  } catch (error) { console.warn('The state of the pages is not up to date:', error) }
+}
+
+const goTo = async (index) => {
+  if (index !== currentPageIndex.value && !(await askBeforeLeaving())) return
+  isFinished.value = false
+  showPoster.value = false
+  resumedAt.value = null
+  currentPageIndex.value = index
+  toStart()
 }
 
 const retryLoad = () => {
@@ -381,30 +418,28 @@ const retryLoad = () => {
   loadBlueprint()
 }
 
-const pageDirty = ref(false)
-const markDirty = () => { pageDirty.value = true }
-const onBeforeUnload = (event) => {
-  if (!pageDirty.value || isFinished.value) return
-  event.preventDefault()
-  event.returnValue = ''
-}
+useUnsaved(() => pageDirty.value && !isFinished.value, {
+  text: t('unsaved.runner'),
+  save: async () => { for (const index of [...dirtyPages.value]) if (!(await savePage(index))) throw new Error('page not complete') },
+  discard: () => { dirtyPages.value = [] }
+})
 
-const nextPage = () => {
-  pageDirty.value = false
+const nextPage = async () => {
   if (currentPageIndex.value < blueprint.value.pages.length - 1) {
     currentPageIndex.value++
-    window.scrollTo(0, 0)
-  } else {
-    isFinished.value = true
+    toStart()
+    return
   }
+  await api.post(`sessions/${sessionId}/finish/`, null, { hideToast: true, silentErrors: true })
+    .catch(error => console.warn('The end of the session was not stored:', error))
+  isFinished.value = true
 }
 
 const prevPage = () => {
   if (kiosk.value && currentPageIndex.value === 0) return
-  pageDirty.value = false
   if (currentPageIndex.value > 0) {
     currentPageIndex.value--
-    window.scrollTo(0, 0)
+    toStart()
   } else {
     router.push(home.value)
   }
@@ -415,10 +450,10 @@ const goBackFromFinished = () => {
 }
 
 onMounted(() => {
-  window.addEventListener('beforeunload', onBeforeUnload)
+  setQuietToasts(true)
   loadBlueprint()
 })
-onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
+onUnmounted(() => setQuietToasts(false))
 </script>
 
 <style scoped>
@@ -429,86 +464,39 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
   font-size: var(--fs-sm);
 }
 
-.session-runner { 
-  padding-bottom: 80px; 
-  position: relative;
-  min-height: 100%;
-}
+.session-runner { min-height: 100%; display: flex; flex-direction: column; }
 
-.runner-header { 
-  display: flex; 
-  justify-content: space-between; 
-  align-items: center; 
-  margin-bottom: 20px;
-  padding-bottom: 15px; 
-  border-bottom: 1px solid var(--border);
-  position: sticky; 
-  background-color: var(--bg); 
-  z-index: 50; 
-}
-
-.header-left {
-  display: flex; 
-  align-items: center; 
-  gap: 15px;
-}
+.runner-header { position: sticky; top: 0; z-index: 90; background: var(--surface); border-bottom: 1px solid var(--border); }
+.runner-bar { height: 4px; background: var(--surface-3); }
+.runner-bar span { display: block; height: 100%; background: var(--accent); transition: width var(--transition); }
+.runner-head { max-width: 1200px; margin: 0 auto; padding: var(--space-2) var(--page-pad); min-height: 48px; display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.header-left { display: flex; align-items: center; gap: var(--space-3); min-width: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.event-logo-img { height: 32px; max-width: 160px; object-fit: contain; }
+.event-name { font-weight: var(--fw-semibold); color: var(--text); }
+.header-left span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.header-right { display: flex; align-items: center; gap: var(--space-3); flex-shrink: 0; }
+.progress { font-size: var(--fs-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
 .poster-start { display: flex; flex-direction: column; align-items: center; gap: var(--space-5); text-align: center; }
 .poster-image { max-width: 100%; max-height: 70vh; object-fit: contain; border-radius: var(--radius); }
 .poster-start-btn { min-width: 180px; }
 
-.logo-wrapper {
-  height: 90px; 
-  border-right: 1px solid var(--border);
-  padding-right: 15px;
-}
-
-.event-logo-img {
-  height: 100%; 
-  max-width: 350px;
-  object-fit: contain;
-}
-
-.breadcrumb { font-size: var(--fs-lg); color: var(--text); display: flex; align-items: center;}
-.event-name { font-weight: bold; }
-.separator { margin: 0 10px; color: var(--text-faint); }
-.group-name { color: var(--text-muted); }
-.header-right { display: flex; align-items: center; gap: 12px; }
-.presentation-link { text-decoration: none; font-size: var(--fs-base); padding: 6px 12px; }
-.progress { font-weight: bold; color: var(--accent-text); background: var(--accent-subtle); padding: 5px 12px; border-radius: var(--radius-full); font-size: var(--fs-base); }
-
-.runner-content { position: relative; z-index: 10; }
+.runner-content { flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: var(--space-6) var(--page-pad); }
 .load-failed-actions { margin-top: var(--space-4); display: flex; justify-content: center; gap: var(--space-3); flex-wrap: wrap; }
+.component-wrapper, .resume-banner, .finished-state { max-width: 760px; margin-inline: auto; }
 .component-wrapper { margin-bottom: 20px; }
+.component-wrapper.is-wide { max-width: none; }
 .finished-state { text-align: center; padding: 60px 20px; }
 .empty-page, .unknown-component { text-align: center; color: var(--text-muted); }
 
-.unified-bottom-bar {
-  position: absolute; 
-  bottom: 0;
-  left: calc(-1 * var(--page-pad));
-  right: calc(-1 * var(--page-pad));
-  
-  background-color: var(--surface);
-  border-top: 1px solid var(--border);
-  box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.06);
-  padding: var(--space-3) var(--page-pad);
-  z-index: 100;
+.unified-bottom-bar { position: sticky; bottom: 0; z-index: 80; background: var(--surface); border-top: 1px solid var(--border); }
+.bar-content { max-width: calc(760px + 2 * var(--page-pad)); margin: 0 auto; padding: var(--space-3) var(--page-pad); display: flex; justify-content: space-between; gap: var(--space-3); }
+.unified-bottom-bar button { min-width: 150px; font-size: var(--fs-lg); padding: 12px 24px; }
+@media (max-width: 560px) {
+  .group-name { display: none; }
+  .unified-bottom-bar button { min-width: 0; flex: 1; padding-inline: var(--space-3); }
+  .runner-content { padding-block: var(--space-4); }
 }
-
-.bar-content {
-  max-width: 1200px;
-  margin: 0 auto;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.unified-bottom-bar button {
-  min-width: 150px;
-  font-size: var(--fs-lg);
-  padding: 12px 24px;
-}
-.kiosk-exit { margin-left: var(--space-3); background: none; border: 1px solid var(--border); border-radius: var(--radius); color: var(--text-muted); font-size: var(--fs-xs); padding: 4px 10px; cursor: pointer; }
+.kiosk-exit { background: none; border: 1px solid var(--border); border-radius: var(--radius); color: var(--text-muted); font-size: var(--fs-xs); padding: 4px 10px; cursor: pointer; }
 .kiosk-exit:hover { color: var(--text); background: var(--surface-3); }
 </style>

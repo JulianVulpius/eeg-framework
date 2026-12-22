@@ -57,7 +57,7 @@ def build_config(settings: dict) -> str:
     root = str(lsl_support.recording_dir(settings)).replace("\\", "/")
     return "\n".join([
         CONFIG_MARKER,
-        "; LabRecorder reads this file when the EEG framework starts it (page 'Biosignale & LSL').",
+        "; LabRecorder reads this file when the EEG framework starts it (page 'Geraete & Aufnahme').",
         "; Changes made here are overwritten - change the settings of the EEG framework instead.",
         "",
         f'StudyRoot="{root}"',

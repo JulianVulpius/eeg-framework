@@ -3,47 +3,25 @@
     <div class="page-header">
       <h1>{{ $t('nav.registry_setup') }}</h1>
       <div class="header-actions">
-        <button class="btn-primary" data-tour="crud-add" @click="openAddDialog"><AppIcon name="plus" /> {{ $t('views.registry.add_button') }}</button>
+        <button v-if="canEdit" class="btn-primary" data-tour="crud-add" @click="openAddDialog"><AppIcon name="plus" /> {{ $t('views.registry.add_button') }}</button>
       </div>
     </div>
 
+    <p class="page-lead">{{ $t('views.registry.lead') }}</p>
+    <ListBar :list="list" />
     <div class="table-container">
       <table class="data-table">
         <thead>
           <tr>
-            <th class="col-30">
-              <ColumnHeaderFilter 
-                :title="$t('views.registry.target_table')" 
-                v-model="columnFilters.target_table" 
-                :placeholder="$t('common.search')" 
-              />
-            </th>
-            <th class="col-40">
-              <ColumnHeaderMultiFilter 
-                :title="$t('views.registry.allowed_categories')" 
-                v-model="columnFilters.categories" 
-                :options="categories"
-                :placeholder="$t('common.search')" 
-                :filterTitle="$t('common.must_include')"
-              />
-            </th>
-            <th class="col-15">
-              <ColumnHeaderSelectFilter 
-                :title="$t('views.registry.active')" 
-                v-model="columnFilters.is_active" 
-                :options="activeOptions"
-                :placeholder="$t('master_data.none')" 
-              />
-            </th>
+            <SortHeader class="col-30" :list="list" column="name" :title="$t('views.registry.target_table')" />
+            <SortHeader class="col-40" :list="list" column="categories" :title="$t('views.registry.allowed_categories')" />
+            <SortHeader class="col-15" :list="list" column="active" :title="$t('views.registry.active')" />
             <th class="actions-column">{{ $t('actions.actions') }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="filteredGroupedItems.length === 0">
-            <td colspan="4" class="empty-state">{{ $t('common.no_data') }}</td>
-          </tr>
-          <tr v-for="group in filteredGroupedItems" :key="group.target_table">
-            <td><strong>{{ group.tableName }}</strong></td>
+          <tr v-for="group in list.rows.value" :key="group.target_table">
+            <td><RowName :name="group.tableName" @open="openEditDialog(group)" /></td>
             
             <td>
               <div class="badge-container">
@@ -61,10 +39,11 @@
               </span>
             </td>
             <td class="actions-cell">
-              <button class="btn-icon" @click="openEditDialog(group)" :title="$t('actions.edit')"><AppIcon name="pencil" /></button>
-              <button class="btn-icon" @click="confirmAndDelete(group)" :title="$t('actions.delete')"><AppIcon name="trash" /></button>
+              <button v-if="canEdit" class="btn-icon" @click="openEditDialog(group)" :title="$t('actions.edit')"><AppIcon name="pencil" /></button>
+              <button v-if="auth.can('metadata', 'delete')" class="btn-icon" @click="confirmAndDelete(group)" :title="$t('actions.delete')"><AppIcon name="trash" /></button>
             </td>
           </tr>
+          <ListEnd :list="list" />
         </tbody>
       </table>
     </div>
@@ -100,8 +79,7 @@
         </div>
 
         <div class="form-group inline-flex">
-          <input type="checkbox" v-model="formData.is_active" id="isActive" />
-          <label for="isActive">{{ $t('views.registry.set_all_active') }}</label>
+          <label class="checkbox-label"><input id="isActive" v-model="formData.is_active" type="checkbox" /> {{ $t('views.registry.set_all_active') }}</label>
         </div>
 
         <BaseTransferList
@@ -141,22 +119,21 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseTransferList from '@/components/ui/BaseTransferList.vue'
 
-import ColumnHeaderFilter from '@/components/table/ColumnHeaderFilter.vue'
-import ColumnHeaderMultiFilter from '@/components/table/ColumnHeaderMultiFilter.vue'
-import ColumnHeaderSelectFilter from '@/components/table/ColumnHeaderSelectFilter.vue'
+import ListBar from '@/components/table/ListBar.vue'
+import ListEnd from '@/components/table/ListEnd.vue'
+import RowName from '@/components/table/RowName.vue'
+import SortHeader from '@/components/table/SortHeader.vue'
+import { useAuth } from '@/composables/useAuth'
+import { useList } from '@/composables/useList'
 
 const { t, te } = useI18n()
+const auth = useAuth()
+const canEdit = computed(() => auth.can('metadata', 'edit'))
 const { requireConfirmation } = useGlobalModal()
 
 const rawRegistryItems = ref([])
 const categories = ref([])
 const contentTypes = ref([])
-
-const columnFilters = ref({
-  target_table: '',
-  categories: [],
-  is_active: ''
-})
 
 const isDialogOpen = ref(false)
 const isEditing = ref(false)
@@ -166,11 +143,6 @@ const showTableDropdown = ref(false)
 const tableSearchQuery = ref('')
 
 const formData = ref({ target_table: null, selected_categories: [], original_registry_items: [], is_active: true, required_categories: [] })
-
-const activeOptions = computed(() => [
-  { value: 'true', label: t('common.yes') },
-  { value: 'false', label: t('common.no') }
-])
 
 const loadData = async () => {
   try {
@@ -198,25 +170,12 @@ const groupedRegistry = computed(() => {
   return Object.values(groups)
 })
 
-const filteredGroupedItems = computed(() => {
-  return groupedRegistry.value.filter(group => {
-    if (columnFilters.value.target_table) {
-      const q = columnFilters.value.target_table.toLowerCase()
-      if (!group.tableName.toLowerCase().includes(q)) return false
-    }
-
-    if (columnFilters.value.categories && columnFilters.value.categories.length > 0) {
-      const hasAllRequired = columnFilters.value.categories.every(reqId => group.categories.includes(reqId))
-      if (!hasAllRequired) return false
-    }
-
-    if (columnFilters.value.is_active !== '') {
-      const isFilterActive = columnFilters.value.is_active === 'true'
-      if (group.isActive !== isFilterActive) return false
-    }
-
-    return true
-  })
+const list = useList(groupedRegistry, {
+  columns: {
+    name: group => group.tableName,
+    categories: group => group.categories.map(getCategoryName),
+    active: group => t(group.isActive ? 'common.yes' : 'common.no')
+  }
 })
 
 const usedTableIds = computed(() => groupedRegistry.value.map(group => group.target_table))
@@ -314,6 +273,6 @@ onMounted(() => { loadData() })
 <style scoped>
 .required-box { margin-top: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-2) var(--space-3); }
 .required-box legend { font-weight: var(--fw-semibold); font-size: var(--fs-sm); padding: 0 4px; }
-.required-box .checkbox-label { display: flex; align-items: center; gap: 8px; font-weight: normal; }
+.checkbox-label { display: flex; align-items: center; gap: 8px; font-weight: normal; }
 .category-badge.is-required { border: 1px solid var(--warning); }
 </style>

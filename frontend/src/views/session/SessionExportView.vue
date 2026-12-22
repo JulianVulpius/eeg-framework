@@ -2,7 +2,7 @@
   <div class="session-history">
     <div class="page-header">
       <h1>{{ $t('views.export.title') }}</h1>
-      <router-link to="/sessions/history" class="btn-secondary no-underline"><AppIcon name="list" /> {{ $t('nav.session_history') }}</router-link>
+      <router-link to="/sessions/list" class="btn-secondary no-underline"><AppIcon name="list" /> {{ $t('nav.sessions') }}</router-link>
     </div>
 
     <div class="export-layout">
@@ -43,11 +43,11 @@
         <div class="form-row form-columns">
           <div class="form-group flex-1">
             <label>{{ $t('views.export.date_from') }}</label>
-            <input type="date" v-model="filters.dateFrom" class="form-control" />
+            <DateInput v-model="filters.dateFrom" />
           </div>
           <div class="form-group flex-1">
             <label>{{ $t('views.export.date_to') }}</label>
-            <input type="date" v-model="filters.dateTo" class="form-control" />
+            <DateInput v-model="filters.dateTo" />
           </div>
         </div>
 
@@ -118,15 +118,18 @@
 <script setup>
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import DateInput from '@/components/ui/DateInput.vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import SearchableCheckboxGroup from '@/components/ui/SearchableCheckboxGroup.vue'
+import { useStudyMemory } from '@/composables/useStudyMemory'
 
 const { t } = useI18n()
 const route = useRoute()
 
+const { recallStudy, rememberStudy } = useStudyMemory()
 const events = ref([])
 const groups = ref([])
 const pageGroups = ref([])
@@ -193,7 +196,11 @@ const loadPreview = () => {
 }
 
 watch(params, loadPreview, { deep: true })
-watch(() => filters.value.event, () => { filters.value.groups = []; filters.value.pageGroups = [] })
+watch(() => filters.value.event, (id) => {
+  filters.value.groups = []
+  filters.value.pageGroups = []
+  if (id) rememberStudy(id)
+})
 
 const lastFile = ref('')
 const download = async () => {
@@ -221,8 +228,9 @@ const download = async () => {
 const ids = (value) => String(value || '').split(',').map(Number).filter(n => Number.isInteger(n) && n > 0)
 const applyQueryFilters = async () => {
   const q = route.query
-  if (q.event) {
-    filters.value.event = Number(q.event)
+  const study = q.subject && !q.event ? null : recallStudy(events.value, q.event)
+  if (study) {
+    filters.value.event = study
     await nextTick()
   }
   if (q.group) filters.value.groups = ids(q.group)

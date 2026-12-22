@@ -3,12 +3,13 @@ export const LEVEL_RANK = { none: 0, view: 1, edit: 2, delete: 3 }
 
 export const AREAS = [
   'studies', 'sessions', 'reports', 'export', 'subjects', 'personal_data', 'stimuli', 'triggers',
-  'metadata', 'masterdata', 'categories', 'guides', 'analyses', 'addons', 'biosignals', 'import',
+  'metadata', 'masterdata', 'categories', 'guides', 'analyses', 'recording_addons', 'addons',
+  'biosignals', 'import',
   'users', 'roles', 'settings', 'areas', 'backups', 'server', 'audit', 'test_centre'
 ]
 
-export const CONTENT_AREAS = AREAS.slice(0, 16)
-export const ADMIN_AREAS = AREAS.slice(16)
+export const CONTENT_AREAS = AREAS.slice(0, 17)
+export const ADMIN_AREAS = AREAS.slice(17)
 
 export const STUDY_TABS = ['general', 'media', 'gallery', 'flow', 'devices', 'groups', 'phases', 'subjects', 'staff', 'roles']
 export const TAB_AREAS = STUDY_TABS.map(tab => `studies.${tab}`)
@@ -18,11 +19,13 @@ export const OWN_AREAS = ['sessions', 'subjects']
 
 export const STUDY_AREAS = ['studies', 'sessions', ...TAB_AREAS]
 
+export const FOLLOWS = { recording_addons: 'analyses', ...Object.fromEntries(TAB_AREAS.map(tab => [tab, 'studies'])) }
+
 export const areaKey = (area) => String(area).replace('.', '_')
 
 export function roleLevel(levels, area) {
   const own = levels?.[area]
-  if ((own == null || own === 'inherit') && TAB_AREAS.includes(area)) return LEVELS.includes(levels?.studies) ? levels.studies : 'none'
+  if ((own == null || own === 'inherit') && FOLLOWS[area]) return LEVELS.includes(levels?.[FOLLOWS[area]]) ? levels[FOLLOWS[area]] : 'none'
   return LEVELS.includes(own) ? own : 'none'
 }
 
@@ -36,7 +39,6 @@ const PATH_AREAS = [
   ['/triggers', 'triggers'],
   ['/metadata', 'metadata'],
   ['/categories', 'categories'],
-  ['/sessions/history', 'reports'],
   ['/sessions/reports', 'reports'],
   ['/sessions/export', 'export'],
   ['/sessions/analysis/builder', 'analyses'],
@@ -57,7 +59,14 @@ const PATH_AREAS = [
 ]
 
 const PATH_ANY_AREAS = [
-  ['/admin/mail', ['settings', 'audit'], 'view']
+  ['/admin/mail', ['settings', 'audit'], 'view'],
+  ['/admin/audit-log', ['audit', 'settings'], 'view'],
+  ['/admin/backups', ['backups', 'settings'], 'view'],
+  ['/admin/tests', ['test_centre', 'settings'], 'view'],
+  ['/sessions/devices', ['biosignals', 'sessions'], 'view'],
+  ['/sessions/list', ['sessions', 'reports'], 'view'],
+  ['/sessions/launcher', ['sessions', 'reports'], 'view'],
+  ['/sessions/history', ['sessions', 'reports'], 'view']
 ]
 
 export function anyAreasForPath(path) {
@@ -88,7 +97,7 @@ export function isSubjectPath(path) {
 
 export function completeLevels(levels) {
   const result = {}
-  for (const area of AREAS) result[area] = LEVELS.includes(levels?.[area]) ? levels[area] : 'none'
+  for (const area of AREAS) result[area] = roleLevel(levels, area)
   for (const area of TAB_AREAS) result[area] = LEVELS.includes(levels?.[area]) ? levels[area] : 'inherit'
   for (const area of OWN_AREAS) result[`${area}.own`] = levels?.[`${area}.own`] === true
   return result
@@ -97,7 +106,7 @@ export function completeLevels(levels) {
 export function compactLevels(levels) {
   const result = {}
   for (const [area, level] of Object.entries(levels || {})) {
-    if (AREAS.includes(area) && level !== 'none' && LEVELS.includes(level)) result[area] = level
+    if (AREAS.includes(area) && LEVELS.includes(level) && level !== roleLevel({ [FOLLOWS[area]]: levels[FOLLOWS[area]] }, area)) result[area] = level
     if (TAB_AREAS.includes(area) && LEVELS.includes(level)) result[area] = level
     if (OWN_AREAS.some(own => area === `${own}.own`) && level === true) result[area] = true
   }

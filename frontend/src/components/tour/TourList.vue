@@ -4,8 +4,8 @@
       <header class="tour-box-head">
         <div>
           <h2 class="tour-box-title">{{ $t(`tour.ways.${section.id}.title`) }}</h2>
-          <p class="hint-text m-0">{{ $t(`tour.ways.${section.id}.text`) }}</p>
-          <p class="hint-text m-0 tour-time">{{ $t(`tour.ways.${section.id}.time`) }}</p>
+          <p class="hint-text m-0">{{ $t(section.words.text) }}</p>
+          <p class="hint-text m-0 tour-time">{{ $t(`tour.ways.${section.id}.time`, section.words) }}</p>
         </div>
         <span class="badge badge-neutral" :data-testid="`tour-progress-${section.id}`">{{ $t('tour.progress', section.progress) }}</span>
       </header>
@@ -57,7 +57,7 @@ import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useToast } from '@/composables/useToast'
 import { useTour } from '@/composables/useTour'
 import api from '@/services/api'
-import { ADMIN_PATH, LEARNING_PATH } from '@/utils/tours'
+import { ADMIN_PATH, LEARNING_PATH, wayWords } from '@/utils/tours'
 
 const tour = useTour()
 const { t } = useI18n()
@@ -68,7 +68,7 @@ const inOrder = (way) => way.map(id => tour.tours.value.find(item => item.id ===
 const sections = computed(() => [
   { id: 'path', progress: tour.progress.value, tours: inOrder(LEARNING_PATH) },
   { id: 'admin', progress: tour.adminProgress.value, tours: inOrder(ADMIN_PATH) }
-].filter(section => section.tours.length))
+].filter(section => section.tours.length).map(section => ({ ...section, words: wayWords(section.id, section.tours.length) })))
 const nextId = computed(() => tour.suggested.value?.id || '')
 const subjectNames = computed(() => (tour.practice.value?.subjects || []).map(subject => subject.identifier).join(', '))
 

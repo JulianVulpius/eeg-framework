@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { api, chooseOption, QUIET_TUTORIAL } from './helpers.mjs'
+import { api, QUIET_TUTORIAL } from './helpers.mjs'
 
 const DEMO = 'Emotionsstudie 2026'
 
@@ -14,7 +14,7 @@ test('guides: found from the help menu, searched, read, downloaded as one file a
   await page.locator('[data-tour="help-button"] .help-button').click()
   await page.getByTestId('open-guides').click()
   await expect(page.getByRole('heading', { name: 'Anleitungen', level: 1 })).toBeVisible()
-  await expect(page.getByTestId('guides-list').locator('.guide-card')).toHaveCount(7)
+  await expect(page.getByTestId('guides-list').locator('.guide-card')).toHaveCount(8)
 
   await page.getByTestId('guides-search').fill('Auftrag ChatGPT')
   await expect(page.getByTestId('guides-list').locator('.guide-card')).toHaveCount(1)
@@ -39,7 +39,7 @@ test('guides: found from the help menu, searched, read, downloaded as one file a
   await page.getByTestId('guide-back').click()
   await page.goto('/guides/gibt-es-nicht')
   await expect(page.getByTestId('guides-unknown')).toBeVisible()
-  await expect(page.getByTestId('guides-list').locator('.guide-card')).toHaveCount(7)
+  await expect(page.getByTestId('guides-list').locator('.guide-card')).toHaveCount(8)
 })
 
 test('builder: a second table is joined by the session, a box plot shows the distribution', async ({ page }) => {
@@ -81,20 +81,16 @@ test('builder: a second table is joined by the session, a box plot shows the dis
   await api(page, 'DELETE', `/api/analysis/recipes/${recipe.id}/`)
 })
 
-test('own frequency bands: status line, the switch in the settings, and the builder offers them', async ({ page }) => {
+test('own frequency bands: status line, the switch above the list, and the builder offers them', async ({ page }) => {
   await page.goto('/')
   const band = await api(page, 'POST', '/api/frequency-bands/', { name: `E2E Band ${Date.now()}`, low_hz: 8, high_hz: 13, description: '' })
   let recipe = null
   try {
     await page.goto('/masterdata/frequency-bands')
     await expect(page.getByTestId('bands-state')).toContainText('klassischen')
-    await page.getByTestId('bands-state').getByRole('link').click()
-    await expect(page).toHaveURL(/\/admin\/settings$/)
-    await page.getByTestId('settings-bands').check()
-    await page.getByRole('button', { name: 'Speichern' }).click()
+    await page.getByTestId('setting-bands_from_masterdata').check()
     await expect.poll(async () => (await api(page, 'GET', '/api/analysis/bands/')).custom).toBe(true)
 
-    await page.goto('/masterdata/frequency-bands')
     await expect(page.getByTestId('bands-state')).toContainText('rechnet mit dieser Liste')
     await expect(page.getByTestId('bands-state')).toContainText(band.name)
 
@@ -114,7 +110,7 @@ test('presentation add-on: the wish written in the app is part of the AI templat
   await page.goto('/events/components')
   await page.locator('[data-tour="crud-add"]').click()
   const modal = page.locator('.modal-content')
-  await chooseOption(modal.locator('.form-group').filter({ hasText: 'Baustein-Typ' }), 'Add-on')
+  await modal.getByTestId('kind-ADDON').click()
   await expect(modal.getByTestId('addon-wish-state')).toContainText('Platzhalter')
   await modal.locator('[data-wish-example="1"]').click()
   await expect(modal.getByTestId('addon-wish')).toHaveValue(/Reaktionstest/)

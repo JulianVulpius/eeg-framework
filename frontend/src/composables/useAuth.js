@@ -109,6 +109,7 @@ export function useAuth() {
   const join = async (code) => {
     await api.get('auth/state/', { authRequest: true })
     const res = await api.post('auth/join/', { code }, { authRequest: true, hideToast: true })
+    if (res.data.enrolment) return res.data
     return setUser(res.data)
   }
 

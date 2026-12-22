@@ -20,7 +20,7 @@ Later it starts from the Start menu: **EEG Framework**. The setup also installs 
 
 1. The program sets itself up (a few seconds).
 2. **"Create the first administrator":** enter a name and a password (at least 8 characters, not only digits), then **Create administrator**. This account may do everything.
-3. The **welcome window** offers the **learning path**: you build a small study yourself, about 45 minutes, to be interrupted at any time. *Later* skips it; continue through the **?** at the top right.
+3. The **welcome window** offers the **learning path**: you build a small study yourself, about 40 minutes, to be interrupted at any time. *Later* skips it; continue through the **?** at the top right.
 
 Help is under the **?** at the top right or **F1**. Closing the window ends the program; the data stays saved.
 
@@ -29,7 +29,7 @@ Help is under the **?** at the top right or **F1**. Closing the window ends the 
 Only when the program has been installed before and you want to see the first start again. The old data is put aside, not deleted.
 
 1. **Close the EEG Framework.**
-2. **Remove the program:** Windows key, type `Uninstall EEG Framework`, Enter, confirm with **Yes** and **OK**. Or through *Settings → Apps → Installed apps → EEG Framework → … → Uninstall*.
+2. **Remove the program:** Windows key, type `Uninstall EEG Framework`, Enter, confirm with **Yes**. At the question about the data tick nothing, *Next*, then **OK**. Or through *Settings → Apps → Installed apps → EEG Framework → … → Uninstall*.
 3. **Put the old data aside:** Windows key + **R**, `%LOCALAPPDATA%\EEG Framework`, Enter. Click the folder **Daten**, **F2**, `Daten_alt`, Enter.
 4. **Install** as above. The first start creates an empty data folder; then come the administrator, the welcome window and the tours, as for a newcomer. The version is shown under the **?** at the top right, at the very bottom.
 

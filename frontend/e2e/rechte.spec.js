@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { PAGE_TIMEOUT, api } from './helpers.mjs'
+import { PAGE_TIMEOUT, api, rowAction } from './helpers.mjs'
 
-test('a role with one tab of a study, and the rights overview of a person', async ({ page }) => {
+test('a role with one part of a study, and the rights overview of a person', async ({ page }) => {
   await page.goto('/admin/roles')
   await page.locator('[data-tour="role-new"]').click()
   const name = `E2E Medien ${Date.now()}`
@@ -12,7 +12,7 @@ test('a role with one tab of a study, and the rights overview of a person', asyn
   await media.locator('[data-inherit="studies.media"]').uncheck()
   await media.locator('input[value="edit"]').check()
   await page.locator('[data-own="sessions"]').check()
-  await page.locator('.role-editor button[type="submit"]').click()
+  await page.getByTestId('save-bar-save').click()
 
   await expect.poll(async () => (await api(page, 'GET', '/api/roles/')).find(role => role.name === name)?.permissions,
     { timeout: PAGE_TIMEOUT }).toMatchObject({ studies: 'view', 'studies.media': 'edit' })
@@ -21,7 +21,7 @@ test('a role with one tab of a study, and the rights overview of a person', asyn
   await api(page, 'POST', '/api/users/', { username, roles: [role.id] })
 
   await page.goto('/admin/users')
-  await page.locator(`[data-testid="user-rights"][aria-label$=": ${username}"]`).click()
+  await rowAction(page.locator('tr', { hasText: username }), 'user-rights')
   const overview = page.locator('[data-testid="rights-overview"]')
   await expect(overview).toBeVisible()
   await expect(overview).toContainText(name)

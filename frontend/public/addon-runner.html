@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Add-on</title>
+</head>
+<body>
+<script>
+(function () {
+  'use strict'
+  var worker = null
+  function say (action, payload) { parent.postMessage({ source: 'eeg-runner', action: action, payload: payload }, '*') }
+  if (parent === window) return
+  window.addEventListener('message', function (event) {
+    var data = event.data || {}
+    if (event.source !== parent || data.source !== 'eeg-host') return
+    if (data.action === 'start' && !worker) {
+      try {
+        worker = new Worker(URL.createObjectURL(new Blob([data.worker], { type: 'text/javascript' })))
+      } catch (error) {
+        say('crash', { message: String(error && error.message || error) })
+        return
+      }
+      worker.onmessage = function (message) { say('message', message.data) }
+      worker.onerror = function (error) { say('crash', { message: String(error.message || 'Worker'), line: error.lineno || 0 }) }
+      say('started')
+    } else if (data.action === 'post' && worker) {
+      worker.postMessage(data.message, data.transfer || [])
+    }
+  })
+  say('open')
+})()
+</script>
+</body>
+</html>

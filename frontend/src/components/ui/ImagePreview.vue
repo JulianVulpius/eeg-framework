@@ -28,7 +28,7 @@
     </div>
     
     <div v-else class="loading-container">
-      <span class="spinner-text">{{ $t('common.loading') }}...</span>
+      <span class="spinner-text">{{ $t('common.loading') }}</span>
     </div>
   </div>
 </template>

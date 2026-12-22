@@ -44,7 +44,7 @@ function image(alt, target, options) {
   const match = IMAGE.exec(target.trim())
   const url = match && options.image ? options.image(`${match[1]}/${match[2]}.png`) : ''
   const label = escapeHtml(alt)
-  return url ? `<img class="md-image" src="${escapeHtml(url)}" alt="${label}" loading="lazy">`
+  return url ? `<img class="md-image" src="${escapeHtml(url)}" alt="${label}" width="1280" height="800" loading="lazy">`
     : `<span class="md-image-missing">${label}</span>`
 }
 

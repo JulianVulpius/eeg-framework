@@ -183,6 +183,7 @@ import api, { apiErrorMessage } from '@/services/api'
 
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
+import BaseModal from '@/components/ui/BaseModal.vue'
 import WarningModal from '@/components/ui/WarningModal.vue'
 import DeviceInstanceModal from '@/components/domain/runner/DeviceInstanceModal.vue'
 import { useGlobalModal } from '@/composables/useGlobalModal'

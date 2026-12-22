@@ -5,32 +5,34 @@
       <button v-if="canEdit" @click="openModal()" class="btn-primary"><AppIcon name="plus" /> {{ $t('study_roles.new_role') }}</button>
     </div>
     <p class="info">{{ $t('study_roles.hint') }}</p>
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th><ColumnHeaderFilter :title="$t('common.name')" v-model="filters.name" :placeholder="$t('common.search')" /></th>
-          <th><ColumnHeaderFilter :title="$t('common.description')" v-model="filters.description" :placeholder="$t('common.search')" /></th>
-          <th>{{ $t('views.events.permissions') }}</th>
-          <th>{{ $t('study_roles.staff_count') }}</th>
-          <th class="actions-column">{{ $t('actions.actions') }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="role in filteredRoles" :key="role.id">
-          <td><strong>{{ role.name }}</strong></td>
-          <td class="role-desc">{{ role.description || '-' }}</td>
-          <td>
-            <span v-for="item in permissionItems(role)" :key="item.area" class="badge badge-accent perm-badge">
-              {{ $t(`auth.areas.${areaKey(item.area)}`) }}: {{ $t(`auth.levels.${item.level}`) }}
-            </span>
-            <span v-if="!permissionItems(role).length" class="text-muted">{{ $t('study_roles.no_rights') }}</span>
-          </td>
-          <td>{{ role.staff_count ?? 0 }}</td>
-          <td class="actions-cell"><TableActionButtons v-if="canEdit" area="studies.roles" :itemLabel="role.name" :scope="{ event: eventId }" @edit="openModal(role)" @delete="removeRole(role)" /></td>
-        </tr>
-        <tr v-if="!filteredRoles.length"><td colspan="5" class="text-center">{{ $t('common.no_data') }}</td></tr>
-      </tbody>
-    </table>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <SortHeader :list="list" column="name" :title="$t('common.name')" />
+            <th>{{ $t('common.description') }}</th>
+            <th>{{ $t('views.events.permissions') }}</th>
+            <th>{{ $t('study_roles.staff_count') }}</th>
+            <th class="actions-column">{{ $t('actions.actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="role in list.rows.value" :key="role.id">
+            <td><strong>{{ role.name }}</strong></td>
+            <td class="role-desc">{{ role.description || '-' }}</td>
+            <td>
+              <span v-for="item in permissionItems(role)" :key="item.area" class="badge badge-accent perm-badge">
+                {{ $t(`auth.areas.${areaKey(item.area)}`) }}: {{ $t(`auth.levels.${item.level}`) }}
+              </span>
+              <span v-if="!permissionItems(role).length" class="text-muted">{{ $t('study_roles.no_rights') }}</span>
+            </td>
+            <td>{{ role.staff_count ?? 0 }}</td>
+            <td class="actions-cell"><TableActionButtons v-if="canEdit" area="studies.roles" :itemLabel="role.name" :scope="{ event: eventId }" @edit="openModal(role)" @delete="removeRole(role)" /></td>
+          </tr>
+          <ListEnd :list="list" />
+        </tbody>
+      </table>
+    </div>
 
     <BaseModal :isOpen="isModalOpen" :title="editingId ? $t('study_roles.edit_role') : $t('study_roles.new_role')" @close="isModalOpen = false">
       <div class="form-group">
@@ -68,7 +70,9 @@ import { useAuth } from '@/composables/useAuth'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import TableActionButtons from '@/components/table/TableActionButtons.vue'
-import ColumnHeaderFilter from '@/components/table/ColumnHeaderFilter.vue'
+import ListEnd from '@/components/table/ListEnd.vue'
+import SortHeader from '@/components/table/SortHeader.vue'
+import { useList } from '@/composables/useList'
 
 const props = defineProps({
   eventId: { type: [String, Number], required: true },
@@ -79,7 +83,6 @@ const { t } = useI18n()
 const { requireConfirmation } = useGlobalModal()
 
 const roles = ref([])
-const filters = ref({ name: '', description: '' })
 const isModalOpen = ref(false)
 const editingId = ref(null)
 const auth = useAuth()
@@ -102,10 +105,7 @@ const permissionItems = (role) => {
     .map(area => ({ area, level: perms[area] }))
 }
 
-const filteredRoles = computed(() => {
-  const contains = (value, query) => !query || String(value || '').toLowerCase().includes(query.toLowerCase())
-  return roles.value.filter(r => contains(r.name, filters.value.name) && contains(r.description, filters.value.description))
-})
+const list = useList(roles, { key: `study-${props.eventId}-roles`, columns: { name: role => role.name, description: role => role.description } })
 
 const loadRoles = async () => {
   try {

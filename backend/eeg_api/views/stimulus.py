@@ -1,3 +1,4 @@
+from eeg_api.models import Component
 from eeg_api.models.stimulus import Stimulus, Playlist
 from eeg_api.serializers.stimulus import StimulusSerializer, PlaylistSerializer
 from eeg_api.views.base import AtomicModelViewSet, BaseModelViewSet
@@ -9,3 +10,7 @@ class StimulusViewSet(BaseModelViewSet):
 class PlaylistViewSet(AtomicModelViewSet):
     queryset = Playlist.objects.select_related('created_by').order_by('id')
     serializer_class = PlaylistSerializer
+
+    def get_delete_blockers(self, instance):
+        return [(Component, list(Component.objects.filter(component_type__identifier='PRESENTATION',
+                                                          parameter__playlist=instance.id)))]

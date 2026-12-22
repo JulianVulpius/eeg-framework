@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { api, QUIET_TUTORIAL, tourCard } from './helpers.mjs'
+import { api, menuChoice, QUIET_TUTORIAL, tourCard } from './helpers.mjs'
 
 const DEMO = 'Emotionsstudie 2026'
 
@@ -15,17 +15,16 @@ test.afterAll(async ({ browser }) => {
   await page.close()
 })
 
-test('the start page shows the signpost only; the menu has two groups in the order of the work', async ({ page }) => {
+test('the start page shows the signpost only; the menu has its groups in the order of the work', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByTestId('roadmap')).toBeVisible()
   await expect(page.locator('.start-tile, .dashboard-card')).toHaveCount(0)
   await expect(page.getByTestId('home-hint')).toHaveCount(0)
 
-  const quick = page.locator('[data-tour="quick-start"]')
-  await expect(quick.getByTestId('quick-group-run')).toHaveText('Durchführen')
-  await expect(quick.getByTestId('quick-group-evaluate')).toHaveText('Auswerten')
-  await expect(quick.locator('.quick-action')).toHaveText(['Sitzung starten', 'Präsentation', 'Puls & Signale live', 'Biosignale & LSL',
-    'Fragebogen für zu Hause', 'Sitzungsverlauf', 'Studienauswertung', 'Analyse-Baukasten', 'Daten importieren', 'Export'])
+  const menu = page.locator('[data-tour="nav-menu"]')
+  await expect(menu.locator('.nav-caption')).toHaveText(['Durchführen', 'Vorbereiten', 'Auswerten', 'Verwaltung'])
+  await expect(menu.locator('.nav-link')).toHaveText(['Startseite', 'Sitzungen', 'Probanden', 'Präsentation', 'Geräte & Aufnahme', 'Fragebogen für zu Hause',
+    'Studien', 'Termine', 'Fragebögen', 'Stimuli', 'Marker', 'Studienauswertung', 'Analyse-Baukasten', 'Daten importieren', 'Export'])
 
   await expect(page.locator('.top-bar .theme-switcher')).toHaveCount(0)
   await page.locator('.user-button').click()
@@ -36,12 +35,12 @@ test('the start page shows the signpost only; the menu has two groups in the ord
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
 })
 
-test('categories are one menu entry; the page offers every list and the search still finds each', async ({ page }) => {
+test('categories are one page of the lab lists; it offers every list and the search still finds each', async ({ page }) => {
   await page.goto('/')
   const menu = page.locator('[data-tour="nav-menu"]')
-  await expect(menu.getByRole('button', { name: 'Kategorie-Verwaltung' })).toHaveCount(0)
-  await menu.getByRole('button', { name: 'Stammdaten' }).click()
-  await menu.getByRole('link', { name: 'Kategorien', exact: true }).click()
+  await menu.getByTestId('menu-toggle-admin').click()
+  await menu.getByRole('link', { name: 'Labor-Listen' }).click()
+  await page.getByTestId('section-tabs').getByRole('link', { name: 'Kategorien', exact: true }).click()
   await expect(page).toHaveURL(/\/categories\/event$/)
 
   const kind = page.getByTestId('category-kind')
@@ -50,7 +49,7 @@ test('categories are one menu entry; the page offers every list and the search s
   await expect(page).toHaveURL(/\/categories\/stimulus$/)
   await expect(page.getByTestId('category-kind')).toHaveValue('/categories/stimulus')
   await expect(page.getByTestId('category-hint-link')).toHaveAttribute('href', '/stimuli/items')
-  await expect(menu.getByRole('link', { name: 'Kategorien', exact: true })).toHaveClass(/active-nav-link/)
+  await expect(menu.getByRole('link', { name: 'Labor-Listen' })).toHaveClass(/active-nav-link/)
 
   await page.getByTestId('quick-search-open').click()
   await page.locator('#quick-search-input').fill('Kategorien Playlist')
@@ -58,20 +57,16 @@ test('categories are one menu entry; the page offers every list and the search s
   await expect(page).toHaveURL(/\/categories\/playlist$/)
 })
 
-test('a study shows its tabs in the order of the work; the rare ones wait behind "Mehr"', async ({ page }) => {
+test('a study has five tabs, each with its own address', async ({ page }) => {
   const study = (await api(page, 'GET', '/api/events/')).find(entry => entry.name === DEMO)
   await page.goto(`/events/${study.id}`)
   const tabs = page.getByRole('tab')
-  const main = ['Allgemein', 'Termine', 'Gruppen', 'Ablauf je Gruppe', 'Probanden', 'Gerätepool']
-  await expect(tabs).toHaveText(main)
-  const more = page.getByTestId('tabs-more')
-  await expect(more).toHaveAttribute('aria-expanded', 'false')
-  await more.click()
-  await expect(tabs).toHaveText([...main, 'Logo & Poster', 'Mediengalerie', 'Personal', 'Studienrollen'])
-  await page.getByRole('tab', { name: 'Personal' }).click()
-  await expect(page.getByRole('tab', { name: 'Personal' })).toHaveAttribute('aria-selected', 'true')
-  await more.click()
-  await expect(tabs).toHaveText([...main, 'Personal'])
+  await expect(tabs).toHaveText(['Übersicht', 'Aufbau', 'Probanden', 'Team', 'Angaben & Medien'])
+  await expect(page.getByTestId('study-overview')).toBeVisible()
+  await tabs.nth(3).click()
+  await expect(page).toHaveURL(/\?tab=team$/)
+  await page.goto(`/events/${study.id}?tab=subjects`)
+  await expect(page.getByTestId('study-subjects')).toBeVisible()
 })
 
 test('the ID column is one setting of the account, not a tick on every list', async ({ page }) => {
@@ -93,11 +88,11 @@ test('the ID column is one setting of the account, not a tick on every list', as
   await api(page, 'PATCH', '/api/auth/me/', { preferences: { id_column: 'hidden' } })
 })
 
-test('"Sitzung starten" and "Studienauswertung" choose the only study themselves; rare fields are folded', async ({ page }) => {
+test('"Sitzungen" and "Studienauswertung" choose the only study themselves; rare fields are folded', async ({ page }) => {
   const real = (await api(page, 'GET', '/api/events/')).filter(entry => !entry.is_practice)
   expect(real.map(entry => entry.name), 'the demo server has one real study').toEqual([DEMO])
 
-  await page.goto('/sessions/launcher')
+  await page.goto('/sessions/list')
   await expect(page.locator('[data-tour="launcher-event"]').getByRole('combobox')).toHaveValue(DEMO)
   await expect(page.locator('[data-tour="launcher-subject"]')).not.toHaveClass(/disabled-card/)
   const more = page.getByTestId('launcher-more')
@@ -111,22 +106,18 @@ test('"Sitzung starten" and "Studienauswertung" choose the only study themselves
   await expect(page.locator('.tabs')).toBeVisible()
 })
 
-test('the history has one export button, one switch for all rows and folds the rare filters', async ({ page }) => {
-  await page.goto('/sessions/history')
+test('the list of sessions has one export button and folds the rare filters', async ({ page }) => {
+  await page.goto('/sessions/list')
   const exportButton = page.getByTestId('history-export')
   await expect(exportButton).toHaveText('Export')
   await expect(page.getByRole('button', { name: 'Filter zurücksetzen' })).toHaveCount(0)
 
-  const expand = page.getByTestId('history-expand')
-  await expect(expand).toContainText('Alle aufklappen')
-  await expand.click()
-  await expect(expand).toContainText('Alle zuklappen')
-
   const more = page.getByTestId('history-more')
-  await expect(more).not.toHaveAttribute('open', '')
-  await more.locator('summary').click()
-  await page.locator('#hist-notes').fill('zzz gibt es nicht')
-  await expect(more.locator('summary')).toContainText('1 aktiv')
+  await expect(more).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('#hist-from')).toHaveCount(0)
+  await more.click()
+  await page.locator('#hist-from').fill('01.01.2050')
+  await expect(more).toContainText('1 aktiv')
   await expect(exportButton).toBeDisabled()
   await expect(exportButton).toHaveText('Gefilterte exportieren')
   await page.getByRole('button', { name: 'Filter zurücksetzen' }).click()
@@ -141,6 +132,8 @@ test('the presentation asks for three things; the marker cards come with the mar
   await page.goto('/sessions/control')
   const setup = page.locator('[data-tour="control-setup"]')
   await expect(setup.getByRole('combobox')).toHaveCount(3)
+  await page.getByTestId('dock-markers').click()
+  await expect(page.locator('[data-panel="markers"]')).toContainText('Wählen Sie oben eine Marker-Gruppe')
   await expect(page.locator('[data-tour="control-roles"]')).toHaveCount(0)
   await expect(page.getByText('Marker von Hand (Tasten)')).toHaveCount(0)
 
@@ -158,7 +151,7 @@ test('the short guide "Messen mit Unicorn und Uhr" is in the list and leads to t
   await expect(card).toContainText('Messen mit Unicorn und Uhr')
   await card.getByTestId('guide-open').click()
   await expect(page.getByTestId('guide-text')).toContainText('Port 1000')
-  await expect(page.getByTestId('guide-text')).toContainText('Puls & Signale live')
+  await expect(page.getByTestId('guide-text')).toContainText('Geräte & Aufnahme')
   await page.getByTestId('guide-go').click()
   await expect(page).toHaveURL(/\/sessions\/control$/)
 })
@@ -175,23 +168,22 @@ test('learning path "Termin aufbauen": the appointment grows from the top down, 
   const actions = {
     'Neuer Termin': () => page.locator('[data-tour="crud-add"]').click(),
     'Name des Termins': async () => {
-      const dialog = page.getByRole('dialog').filter({ hasText: 'Verfügbare Seiten' })
+      const dialog = page.getByTestId('appointment-dialog')
       await dialog.getByLabel('Name *').fill(name)
-      await dialog.getByRole('button', { name: 'Speichern' }).click()
+      await dialog.getByTestId('appointment-save').click()
     },
     'Erste Seite': async () => {
       await builder.getByTestId('flow-new-page-name').fill(`Lernpfad: Seite ${stamp}`)
       await builder.getByTestId('flow-new-page').click()
     },
-    'Baustein auf die Seite': () => builder.getByTestId('flow-new-component').first().click(),
+    'Baustein auf die Seite': () => menuChoice(builder.getByTestId('flow-new-component').first(), 'kind-METADATA_FORM'),
     'Fragebogen einfügen': async () => {
-      const form = page.getByTestId('flow-new-form')
-      await form.getByLabel('Fragebogen (aus einem Formular)').check()
-      await form.locator('#flow-new-name').fill(`Lernpfad: Fragebogen ${stamp}`)
-      await form.locator('#flow-new-form-pick').selectOption({ index: 1 })
-      await form.getByTestId('flow-new-save').click()
-    },
-    'Aufbau schließen': () => builder.getByTestId('flow-done').click()
+      const form = page.getByTestId('component-dialog')
+      await form.locator('.settings').getByRole('combobox').first().click()
+      await form.getByRole('option').first().click()
+      await form.locator('#component-name').fill(`Lernpfad: Fragebogen ${stamp}`)
+      await form.getByTestId('component-save').click()
+    }
   }
   const seen = []
   for (let i = 0; i < 14 && await card.isVisible(); i++) {
@@ -211,9 +203,9 @@ test('learning path "Termin aufbauen": the appointment grows from the top down, 
   await expect(card).toBeHidden()
   expect(Object.keys(actions), 'Schritte, die nie kamen').toEqual([])
   expect(seen).toEqual(['Termine', 'Neuer Termin', 'Name des Termins', 'Erste Seite', 'Baustein auf die Seite', 'Fragebogen einfügen',
-    'Vorschau', 'Aufbau schließen', 'Termin fertig'])
+    'Vorschau', 'Termin fertig'])
 
-  await expect(page.locator('tbody tr', { hasText: name })).toBeVisible()
+  await expect(page.getByTestId('builder-name')).toHaveValue(name)
   const made = (await api(page, 'GET', '/api/page-groups/')).find(entry => entry.name === name)
   expect(made.pages).toHaveLength(1)
   await expect.poll(async () => (await api(page, 'GET', '/api/tutorial/')).tutorial.done).toContain('build_appointment')

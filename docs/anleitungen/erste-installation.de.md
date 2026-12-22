@@ -20,7 +20,7 @@ Später startet es über das Startmenü: **EEG Framework**. LabRecorder für Auf
 
 1. Das Programm richtet sich ein (ein paar Sekunden).
 2. **„Ersten Administrator anlegen“:** Name und Passwort eingeben (mindestens 8 Zeichen, nicht nur Zahlen), dann **Administrator anlegen**. Dieses Konto darf alles.
-3. Das **Willkommen-Fenster** bietet den **Lernpfad** an: Sie bauen selbst eine kleine Studie, etwa 45 Minuten, jederzeit unterbrechbar. *Später* überspringt ihn; fortsetzen über das **?** oben rechts.
+3. Das **Willkommen-Fenster** bietet den **Lernpfad** an: Sie bauen selbst eine kleine Studie, etwa 40 Minuten, jederzeit unterbrechbar. *Später* überspringt ihn; fortsetzen über das **?** oben rechts.
 
 Hilfe gibt es über das **?** oben rechts oder **F1**. Das Fenster zu schließen beendet das Programm; die Daten bleiben gespeichert.
 
@@ -29,7 +29,7 @@ Hilfe gibt es über das **?** oben rechts oder **F1**. Das Fenster zu schließen
 Nur wenn das Programm schon einmal installiert war und Sie den ersten Start noch einmal sehen wollen. Die alten Daten werden beiseitegelegt, nicht gelöscht.
 
 1. **Das EEG Framework schließen.**
-2. **Programm entfernen:** Windows-Taste, `EEG Framework entfernen` tippen, Enter, mit **Ja** und **OK** bestätigen. Oder über *Einstellungen → Apps → Installierte Apps → EEG Framework → … → Deinstallieren*.
+2. **Programm entfernen:** Windows-Taste, `EEG Framework entfernen` tippen, Enter, mit **Ja** bestätigen. Auf die Frage nach den Daten nichts ankreuzen, *Weiter*, dann **OK**. Oder über *Einstellungen → Apps → Installierte Apps → EEG Framework → … → Deinstallieren*.
 3. **Alte Daten beiseitelegen:** Windows-Taste + **R**, `%LOCALAPPDATA%\EEG Framework`, Enter. Den Ordner **Daten** anklicken, **F2**, `Daten_alt`, Enter.
 4. **Installieren** wie oben. Der erste Start legt einen leeren Datenordner an; danach kommen Administrator, Willkommen-Fenster und Rundgänge wie bei einem Neuling. Die Version steht unter dem **?** oben rechts, ganz unten.
 

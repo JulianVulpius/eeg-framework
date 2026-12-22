@@ -59,6 +59,19 @@ export function stepSettings (step, say) {
       if (source.files?.length) lines.push(line(t('builder.report.files'), source.files.map(file => file.name).join(', ')))
       return
     }
+    if (source.kind === 'recording') {
+      lines.push(line(t('builder.recording.which'), say.addon(source.addon) || source.run?.addon || '–'))
+      if (source.run) {
+        const { version, checksum, count, libraries = [] } = source.run
+        lines.push(line(t('builder.recording.report_version'), [version, checksum, ...libraries].filter(Boolean).join(', ') || '–'))
+        lines.push(line(t('builder.recording.report_count'), String(count)))
+        for (const [key, value] of Object.entries(source.run.from?.settings || {})) lines.push(line(key, String(value)))
+      }
+      if (source.sample) {
+        lines.push(line(t('analysis.study'), t('builder.recording.sample')))
+        return
+      }
+    }
     lines.push(line(t('analysis.study'), say.study(eventId) || '–'))
     if (source.group) lines.push(line(t('builder.columns.group'), say.group(source.group) || source.group))
     if (source.page_group) lines.push(line(t('analysis.phase'), say.phase(source.page_group) || source.page_group))

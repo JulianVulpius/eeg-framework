@@ -26,14 +26,9 @@
       <p class="hint-text">{{ $t('modules.after') }}</p>
       <p class="hint-text m-0">{{ $t('modules.always') }}</p>
       <BaseInputError :message="error" />
-      <div class="actions">
-        <button type="button" class="btn-secondary" :disabled="!canEdit || saving || !changed" @click="reset">{{ $t('modules.undo') }}</button>
-        <button type="submit" class="btn-primary" :disabled="!canEdit || saving || !changed" data-testid="areas-save">
-          {{ saving ? $t('common.saving') : $t('actions.save') }}
-        </button>
-      </div>
       <p v-if="!canEdit" class="hint-text m-0">{{ $t('modules.no_right') }}</p>
     </form>
+    <SaveBar :dirty="changed" :saving="saving" @save="save" @reset="reset" />
   </div>
 </template>
 
@@ -45,6 +40,8 @@ import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
+import { useUnsaved } from '@/composables/useUnsaved'
+import SaveBar from '@/components/ui/SaveBar.vue'
 import { MODULES, cleanHidden } from '@/utils/modules'
 
 const { t } = useI18n()
@@ -63,6 +60,7 @@ const toggle = (id, shown) => {
   hidden.value = cleanHidden(shown ? rest : [...rest, id])
 }
 const reset = () => { hidden.value = [...saved.value] }
+useUnsaved(() => changed.value, { save: () => save(), discard: reset })
 
 const load = async () => {
   loading.value = true
@@ -110,5 +108,4 @@ onMounted(load)
 .module-state.is-hidden { color: var(--text-muted); }
 .module-option.is-off { background: var(--surface-2); }
 .module-option.is-off .module-icon { color: var(--text-muted); }
-.actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
 </style>

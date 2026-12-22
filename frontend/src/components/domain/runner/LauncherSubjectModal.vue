@@ -24,7 +24,7 @@
       <div class="form-row form-columns">
         <div v-if="canEditPersonal" class="form-group flex-1">
           <label>{{ $t('master_data.birthday') }}</label>
-          <input type="date" v-model="subjectForm.birthday" class="form-control" />
+          <DateInput v-model="subjectForm.birthday" />
         </div>
         <div class="form-group flex-1">
           <label>{{ $t('master_data.gender') }}</label>
@@ -62,6 +62,7 @@
 import { ref, watch, computed } from 'vue'
 import api from '@/services/api'
 import BaseModal from '@/components/ui/BaseModal.vue'
+import DateInput from '@/components/ui/DateInput.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import { useAuth } from '@/composables/useAuth'
 

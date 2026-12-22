@@ -3,6 +3,7 @@
     <h1 class="page-title">{{ $t('nav.audit_log') }}</h1>
     <p class="page-lead">{{ $t('audit.hint') }}</p>
 
+    <template v-if="mayRead">
     <form class="filters card" @submit.prevent="search(1)">
       <div class="form-group">
         <label for="audit-action">{{ $t('audit.action') }}</label>
@@ -17,11 +18,11 @@
       </div>
       <div class="form-group">
         <label for="audit-from">{{ $t('audit.date_from') }}</label>
-        <input id="audit-from" v-model="filters.date_from" type="date" class="form-control" />
+        <DateInput id="audit-from" v-model="filters.date_from" />
       </div>
       <div class="form-group">
         <label for="audit-to">{{ $t('audit.date_to') }}</label>
-        <input id="audit-to" v-model="filters.date_to" type="date" class="form-control" />
+        <DateInput id="audit-to" v-model="filters.date_to" />
       </div>
       <div class="filter-actions">
         <button type="submit" class="btn-primary">{{ $t('audit.apply') }}</button>
@@ -64,20 +65,27 @@
       <span>{{ $t('audit.page_of', { page, pages }) }}</span>
       <button type="button" class="btn-secondary btn-sm" :disabled="page >= pages" @click="search(page + 1)">{{ $t('audit.older') }} <AppIcon name="arrowRight" /></button>
     </div>
+    </template>
+    <RetentionCard v-if="auth.can('settings', 'view')" @cleaned="mayRead && search(1)" />
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import DateInput from '@/components/ui/DateInput.vue'
+import RetentionCard from '@/components/domain/admin/RetentionCard.vue'
 import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
+import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
 import { downloadBlob } from '@/utils/systemSettings'
 
 const { t, te } = useI18n()
 const { formatDate } = useFormatters()
 
+const auth = useAuth()
+const mayRead = computed(() => auth.can('audit', 'view'))
 const pageSize = 50
 const entries = ref([])
 const actions = ref([])
@@ -143,7 +151,7 @@ const resetFilters = () => {
   search(1)
 }
 
-onMounted(() => search(1))
+onMounted(() => { if (mayRead.value) search(1) })
 </script>
 
 <style scoped>

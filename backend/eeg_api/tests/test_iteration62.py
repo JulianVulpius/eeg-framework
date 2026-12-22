@@ -17,10 +17,10 @@ from .test_auth import login, make_user
 class LabNetworkTests(TestCase):
     def test_the_app_learns_the_addresses_for_tablets_only_in_the_lab_network(self):
         client = login(make_user('anna', role_keys=['experimenter']))
-        self.assertEqual(client.get('/api/auth/me/').data['lab_network'], {'on': False, 'addresses': []})
+        self.assertEqual(client.get('/api/auth/me/').data['lab_network'], {'on': False, 'addresses': [], 'participants': []})
         with override_settings(EEG_LAN=True, EEG_LAN_ADDRESSES=['192.168.1.20', '10.0.0.5'], EEG_APP_PORT=8000):
             shown = client.get('/api/auth/me/').data['lab_network']
-            self.assertEqual(shown, {'on': True, 'addresses': ['http://192.168.1.20:8000', 'http://10.0.0.5:8000']})
+            self.assertEqual(shown, {'on': True, 'addresses': ['http://192.168.1.20:8000', 'http://10.0.0.5:8000'], 'participants': []})
             self.assertEqual(client.get('/api/auth/state/').data['user']['lab_network'], shown)
             from rest_framework.test import APIClient
             self.assertIsNone(APIClient().get('/api/auth/state/').data['user'])

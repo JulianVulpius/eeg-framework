@@ -6,13 +6,15 @@
       <span>{{ $t('views.session_control.preflight_ready') }}</span>
     </div>
     <div v-else class="preflight-list" data-testid="preflight-open">
-      <div v-for="check in open" :key="check.key" class="pf-item" :class="stateOf(check)" :data-check="check.key">
+      <component :is="check.go ? 'button' : 'div'" v-for="check in open" :key="check.key" :type="check.go ? 'button' : null" class="pf-item" :class="stateOf(check)"
+                 :data-check="check.key" @click="check.go && $emit('go', check.go)">
         <span class="pf-icon" aria-hidden="true"><AppIcon :name="iconOf(check).name" :tone="iconOf(check).tone" :size="14" /></span>
         <span>
           {{ check.label }}
           <small v-if="check.hint" class="pf-hint">{{ check.hint }}</small>
         </span>
-      </div>
+        <AppIcon v-if="check.go" name="chevronRight" :size="14" class="pf-go" />
+      </component>
     </div>
     <details v-if="done.length" class="pf-done" data-testid="preflight-done">
       <summary>{{ $t('views.session_control.preflight_done', { n: done.length }) }}</summary>
@@ -37,6 +39,7 @@ import { preflightIcon, preflightState } from '@/utils/preflight'
 const props = defineProps({
   checks: { type: Array, required: true }
 })
+defineEmits(['go'])
 const open = computed(() => props.checks.filter(check => preflightState(check) !== 'ok'))
 const done = computed(() => props.checks.filter(check => preflightState(check) === 'ok'))
 const stateOf = (check) => `pf-${preflightState(check)}`
@@ -55,11 +58,15 @@ const iconOf = (check) => preflightIcon(preflightState(check))
   background: var(--surface); border: 1px solid var(--border);
   font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-2);
 }
+.pf-go { margin: 3px 0 0 auto; }
+button.pf-item { width: 100%; font-family: inherit; text-align: left; cursor: pointer; }
+button.pf-item:hover { border-color: var(--accent); }
 .pf-icon {
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
   width: 18px; height: 18px; margin-top: 1px; border-radius: 50%;
   font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--on-accent);
 }
+.pf-ok .pf-icon :deep(svg), .pf-warn .pf-icon :deep(svg), .pf-err .pf-icon :deep(svg) { color: inherit; width: 12px; height: 12px; }
 .pf-ok .pf-icon { background: var(--success); }
 .pf-err { border-color: var(--danger-border); background: var(--danger-subtle); color: var(--danger-text); }
 .pf-err .pf-icon { background: var(--danger); }

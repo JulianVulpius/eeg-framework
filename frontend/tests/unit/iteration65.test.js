@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest'
 import { ICONS, ICON_NAMES } from '@/utils/icons'
 import { EXPERIMENT_ICONS, PACK_ICONS, TEMPLATE_PLACES, packsFor, taskAdded, taskComponentName } from '@/utils/templates'
 import { MODULES, MODULE_IDS, cleanHidden, moduleOf, routeHidden } from '@/utils/modules'
-import { menuStructure, quickActions } from '@/config/menuConfig'
+import { menuStructure } from '@/config/menuConfig'
+import { menuPages, menuRoutes } from './menuPages'
 import { TOURS, availableTours } from '@/utils/tours'
 import { roadmapSteps } from '@/utils/roadmap'
 
@@ -47,7 +48,7 @@ describe('the symbols of the app', () => {
         for (const word of match[1].matchAll(/(?:^|[?:|]\s*)'([a-zA-Z]+)'/g)) asked.add(word[1])
       }
     }
-    const fromData = [...quickActions.map(entry => entry.icon), ...MODULES.map(module => module.icon),
+    const fromData = [...menuStructure.flatMap(section => section.items.map(entry => entry.icon)), ...menuPages.map(page => page.icon).filter(Boolean), ...MODULES.map(module => module.icon),
       ...Object.values(PACK_ICONS), ...Object.values(EXPERIMENT_ICONS)]
     for (const name of fromData) asked.add(name)
     for (const match of read('src', 'addons', 'tasks', 'index.js').matchAll(/icon: '([a-zA-Z]+)'/g)) asked.add(match[1])
@@ -107,7 +108,7 @@ describe('ready content where it is needed', () => {
   })
 
   it('the page "Vorlagen" is gone - its content is on four pages, the ready experiments on the appointments', () => {
-    expect(menuStructure.flatMap(area => area.items).some(item => item.route === '/events/templates')).toBe(false)
+    expect(menuRoutes).not.toContain('/events/templates')
     expect(fs.existsSync(path.join(SRC, 'views', 'events', 'TemplatesView.vue'))).toBe(false)
     expect(read('src', 'router', 'index.js')).toMatch(/path: 'events\/templates',\s*redirect: '\/events\/page-groups'/)
     for (const [file, place] of [['views/events/ComponentManagerView.vue', 'components'], ['views/metadata/MetaDataGroupView.vue', 'forms'],
@@ -121,7 +122,9 @@ describe('ready content where it is needed', () => {
 
 describe('areas a lab can hide', () => {
   it('every area names pages of the menu, and the server knows the same areas', () => {
-    const pages = [...menuStructure.flatMap(area => area.items.map(item => item.route)), ...quickActions.map(entry => entry.route)]
+    const old = ['/sessions/lsl', '/sessions/heartrate']
+    for (const route of old) expect(read('src', 'router', 'index.js')).toMatch(new RegExp(`path: '${route.slice(1)}',\\s*redirect: \\(to\\) => \\(\\{ path: '/sessions/devices'`))
+    const pages = [...menuRoutes, ...old]
     for (const module of MODULES) {
       for (const start of module.routes) expect(pages.some(route => route === start || route.startsWith(`${start}/`)), `${module.id} ${start}`).toBe(true)
     }
@@ -136,24 +139,27 @@ describe('areas a lab can hide', () => {
     }
   })
 
-  it('a page belongs to at most one area; the core of a study never', () => {
+  it('a page belongs to at most one area, only the page of the devices to two; the core of a study never', () => {
     expect(moduleOf('/sessions/lsl')?.id).toBe('biosignals')
     expect(moduleOf('/masterdata/eeg-channels?x=1')?.id).toBe('biosignals')
     expect(moduleOf('/stimuli/items')?.id).toBe('presentation')
     expect(moduleOf('/sessions/analysis/builder#addons')?.id).toBe('analysis_builder')
     expect(moduleOf('/sessions/analysis')).toBeNull()
     expect(moduleOf('/sessions/heartrates')).toBeNull()
-    for (const route of ['/events', '/events/page-groups', '/sessions/launcher', '/sessions/history', '/metadata/groups', '/masterdata/subjects', '/admin/settings']) {
+    for (const route of ['/events', '/events/page-groups', '/sessions/list', '/metadata/groups', '/masterdata/subjects', '/admin/settings']) {
       expect(moduleOf(route), route).toBeNull()
     }
     const all = MODULES.flatMap(module => module.routes)
-    expect(new Set(all).size).toBe(all.length)
+    expect(all.filter((route, i) => all.indexOf(route) !== i)).toEqual(['/sessions/devices'])
   })
 
   it('hidden is hidden only for the parts the lab switched off', () => {
     expect(routeHidden('/sessions/heartrate', ['heartrate'])).toBe(true)
     expect(routeHidden('/sessions/heartrate', [])).toBe(false)
     expect(routeHidden('/sessions/heartrate', undefined)).toBe(false)
+    expect(routeHidden('/sessions/devices', ['heartrate'])).toBe(false)
+    expect(routeHidden('/sessions/devices', ['biosignals'])).toBe(false)
+    expect(routeHidden('/sessions/devices', ['heartrate', 'biosignals'])).toBe(true)
     expect(routeHidden('/events', ['heartrate', 'biosignals'])).toBe(false)
     expect(cleanHidden(['heartrate', 'nonsense', 'biosignals', 'heartrate'])).toEqual(['biosignals', 'heartrate'])
     expect(cleanHidden('heartrate')).toEqual([])
@@ -167,9 +173,10 @@ describe('areas a lab can hide', () => {
     }
     const ids = availableTours(auth).map(item => item.id)
     expect(ids).not.toContain('build_markers')
-    expect(ids).not.toContain('lsl')
+    expect(ids).toContain('devices')
+    expect(availableTours({ ...auth, offers: (route) => !routeHidden(route, [...hidden, 'heartrate']) }).map(item => item.id)).not.toContain('devices')
     expect(ids).toContain('basics')
-    expect(ids).toContain('build_question')
+    expect(ids).toContain('build_form')
     expect(availableTours({ ...auth, offers: undefined }).map(item => item.id)).toContain('build_markers')
     const authFile = read('src', 'composables', 'useAuth.js')
     expect(authFile).toMatch(/const offers = \(path\) => canOpen\(path\) && !isHidden\(path\)/)

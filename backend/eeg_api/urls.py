@@ -26,14 +26,18 @@ from .views.page import PageViewSet, PageGroupViewSet
 from .views.presentation import PresentationRunViewSet
 from .views.export import SessionExportView
 from .views.imports import ImportTemplateView, ImportView
+from .views.enrolment import EnrolmentEndView, EnrolmentView, RegistrationView
 from .views.take_home import TakeHomeAnswersView, TakeHomeFilesView, TakeHomeOverviewView
 from .views.analysis import AnalysisBandsView, BiosignalAnalysisView, StudyAnalysisView
-from .views.analysis_builder import AnalysisAddonViewSet, AnalysisRecipeViewSet, AnalysisTableView
+from .views.analysis_builder import (
+    AnalysisAddonViewSet, AnalysisRecipeViewSet, AnalysisRecordingDataView, AnalysisRecordingsView, AnalysisTableView,
+    PythonPackChangeView, PythonPackExportView, PythonPackFileView, PythonPackNeedsView, PythonPackView,
+)
 from .views.lab_guides import LabGuideViewSet
 from .views.biosignal import ModalityViewSet, BiosignalStreamViewSet
 from .views.auth import (
-    ChangePasswordView, JoinView, KioskExitView, KioskStartView, LoginCodeView, LoginView, LogoutView, MetaView,
-    MeView, PinView, SetupView, SsoView, StateView, TwoFactorView, UserDirectoryView, ViewAsView,
+    ChangePasswordView, EnrolStatusView, EnrolView, JoinView, KioskExitView, KioskStartView, LoginCodeView, LoginView,
+    LogoutView, MetaView, MeView, PinView, SetupView, SsoView, StateView, TwoFactorView, UserDirectoryView, ViewAsView,
 )
 from .views.users import RoleViewSet, UserViewSet
 from .views.audit_log import AuditLogViewSet
@@ -127,6 +131,13 @@ urlpatterns = [
     path('analysis/biosignals/', BiosignalAnalysisView.as_view(), name='analysis-biosignals'),
     path('analysis/bands/', AnalysisBandsView.as_view(), name='analysis-bands'),
     path('analysis/table/', AnalysisTableView.as_view(), name='analysis-table'),
+    path('analysis/recordings/', AnalysisRecordingsView.as_view(), name='analysis-recordings'),
+    path('analysis/recordings/<str:key>/', AnalysisRecordingDataView.as_view(), name='analysis-recording-data'),
+    path('analysis/python/', PythonPackView.as_view(), name='analysis-python'),
+    path('analysis/python/change/', PythonPackChangeView.as_view(), name='analysis-python-change'),
+    path('analysis/python/needs/', PythonPackNeedsView.as_view(), name='analysis-python-needs'),
+    path('analysis/python/export/', PythonPackExportView.as_view(), name='analysis-python-export'),
+    path('analysis/python/files/<str:name>', PythonPackFileView.as_view(), name='analysis-python-file'),
     path('metadata/table-forms/', TableFormsExportView.as_view(), name='metadata-table-forms'),
     path('metadata/groups/<int:pk>/export/', FormExportView.as_view(), name='metadata-form-export'),
     path('metadata/form-import/', FormImportView.as_view(), name='metadata-form-import'),
@@ -137,6 +148,11 @@ urlpatterns = [
     path('auth/login/code/', LoginCodeView.as_view(), name='auth-login-code'),
     path('auth/sso/', SsoView.as_view(), name='auth-sso'),
     path('auth/join/', JoinView.as_view(), name='auth-join'),
+    path('auth/enrol/', EnrolView.as_view(), name='auth-enrol'),
+    path('auth/enrol/status/', EnrolStatusView.as_view(), name='auth-enrol-status'),
+    path('enrolments/', EnrolmentView.as_view(), name='enrolments'),
+    path('enrolments/<int:pk>/end/', EnrolmentEndView.as_view(), name='enrolment-end'),
+    path('registrations/', RegistrationView.as_view(), name='registrations'),
     path('auth/two-factor/', TwoFactorView.as_view(), name='auth-two-factor'),
     path('auth/logout/', LogoutView.as_view(), name='auth-logout'),
     path('auth/me/', MeView.as_view(), name='auth-me'),

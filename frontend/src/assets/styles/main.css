@@ -16,5 +16,6 @@
 @import './components/toasts.css';
 @import './components/chat.css';
 @import './components/notes.css';
+@import './components/desk.css';
 
 @import './utilities.css';

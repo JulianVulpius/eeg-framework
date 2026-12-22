@@ -1,25 +1,17 @@
 <template>
-  <div :class="plain ? 'lsl-plain' : 'card lsl-card'" data-testid="lsl-card">
-    <div v-if="!plain" class="lsl-head">
-      <h3 class="lsl-title">{{ $t('lsl.card.title') }}</h3>
-      <router-link class="small-link" to="/sessions/lsl">{{ $t('lsl.card.open_page') }}</router-link>
-    </div>
-
-    <p v-if="statusError && quiet" class="hint" data-testid="lsl-needs-engine">{{ $t('lsl.card.needs_engine') }}</p>
-    <p v-else-if="statusError" class="note note-warning">
-      {{ $t('lsl.card.engine_unreachable') }} <small class="d-block">{{ statusError }}</small>
-    </p>
+  <div data-testid="lsl-card">
+    <p v-if="statusError" class="hint" data-testid="lsl-needs-engine">{{ $t('lsl.card.needs_engine') }}</p>
     <p v-else-if="status && !status.available" class="note note-warning">
       {{ $t('lsl.card.not_available') }} <small class="d-block">{{ status.error }}</small>
     </p>
 
     <template v-if="status && status.available">
       <ul v-if="openChecks.length" class="lsl-checks">
-        <li v-for="(check, i) in openChecks" :key="`${check.key}-${i}`" :class="`lv-${shownLevel(check)}`" :data-check="check.key">
-          <span class="lv-icon" aria-hidden="true"><AppIcon :name="icon(shownLevel(check)).name" :tone="icon(shownLevel(check)).tone" :size="14" /></span>
+        <li v-for="(check, i) in openChecks" :key="`${check.key}-${i}`" :class="`lv-${check.level}`" :data-check="check.key">
+          <span class="lv-icon" aria-hidden="true"><AppIcon :name="icon(check.level).name" :tone="icon(check.level).tone" :size="14" /></span>
           <span>
             {{ checkText(check) }}
-            <small v-if="shownLevel(check) !== 'ok' && shownLevel(check) !== 'idle' && check.detail" class="d-block text-muted">{{ check.detail }}</small>
+            <small v-if="check.detail" class="d-block text-muted">{{ check.detail }}</small>
             <LabRecorderStart v-if="check.key === 'labrecorder' && check.level === 'error'" :info="check.params" @started="runChecks" />
           </span>
         </li>
@@ -46,21 +38,9 @@
         </span>
       </div>
 
-      <label class="check-row">
-        <input v-model="auto" type="checkbox" :disabled="phase !== 'idle' || locked" @change="saveFlag(LSL_AUTO_KEY, auto)" />
-        {{ $t('lsl.card.auto') }}
-      </label>
-
       <div class="lsl-actions">
         <button type="button" class="btn btn-secondary btn-sm" :disabled="checking || phase !== 'idle'" @click="runChecks">
           <AppIcon name="refresh" /> {{ $t('lsl.card.check') }}
-        </button>
-        <button v-if="phase !== 'recording'" type="button" class="btn btn-primary btn-sm"
-                :disabled="phase !== 'idle' || !ready" @click="startRecording()">
-          <AppIcon name="dot" filled /> {{ phase === 'starting' ? $t('lsl.card.starting') : $t('lsl.card.start') }}
-        </button>
-        <button v-else type="button" class="btn btn-danger btn-sm" @click="stopRecording()">
-          <AppIcon name="stop" /> {{ $t('lsl.card.stop') }}
         </button>
       </div>
       <p v-if="!sessionId" class="hint">{{ $t('lsl.card.no_session') }}</p>
@@ -105,19 +85,15 @@ import { useI18n } from 'vue-i18n'
 import api, { apiErrorMessage } from '@/services/api'
 import { engineError, lslApi } from '@/services/engineApi'
 import { formatElapsed } from '@/utils/biosignal'
-import { formatBytes, loadFlag, saveFlag, streamLabel } from '@/utils/lsl'
-import { LSL_AUTO_KEY } from '@/utils/recordingPlan'
+import { formatBytes, streamLabel } from '@/utils/lsl'
 import { holdAwake, releaseAwake } from '@/composables/useIdleLogout'
 import LslTriggerCheck from './LslTriggerCheck.vue'
 import LabRecorderStart from './LabRecorderStart.vue'
 
 const props = defineProps({
-  quiet: { type: Boolean, default: false },
-  plain: { type: Boolean, default: false },
   sessionId: { type: Number, default: null },
   participant: { type: String, default: '' },
   task: { type: String, default: '' },
-  locked: { type: Boolean, default: false },
   logBusy: { type: Boolean, default: false }
 })
 const emit = defineEmits(['imported'])
@@ -136,20 +112,16 @@ const importInfo = ref(null)
 const importError = ref('')
 const rechecking = ref(false)
 const error = ref('')
-const auto = ref(loadFlag(LSL_AUTO_KEY, false))
 let poll = null
 
 const importedStreams = computed(() => imported.value?.metadata?.streams || [])
-const icon = (level) => ({ ok: { name: 'check', tone: 'ok' }, warn: { name: 'alert', tone: 'warn' }, error: { name: 'x', tone: 'error' },
-  idle: { name: 'circle', tone: 'muted' } }[level] || { name: 'minus', tone: 'muted' })
-const shownLevel = (check) => (check.key === 'labrecorder' && check.level === 'error' && !auto.value && phase.value === 'idle'
-  ? 'idle' : check.level)
-const openChecks = computed(() => checks.value.filter(check => shownLevel(check) !== 'ok'))
-const doneChecks = computed(() => checks.value.filter(check => shownLevel(check) === 'ok'))
+const icon = (level) => ({ ok: { name: 'check', tone: 'ok' }, warn: { name: 'alert', tone: 'warn' }, error: { name: 'x', tone: 'error' } }[level] || { name: 'minus', tone: 'muted' })
+const openChecks = computed(() => checks.value.filter(check => check.level !== 'ok'))
+const doneChecks = computed(() => checks.value.filter(check => check.level === 'ok'))
 const checkText = (check) => {
   const params = { ...(check.params || {}) }
   for (const key of ['mode', 'active']) if (params[key]) params[key] = t(`lsl.modes.${params[key]}`)
-  return t(`lsl.check.${check.key}.${shownLevel(check)}`, params)
+  return t(`lsl.check.${check.key}.${check.level}`, params)
 }
 
 watch(phase, (value) => (value === 'recording' ? holdAwake('lsl') : releaseAwake('lsl')))
@@ -256,8 +228,8 @@ const startPolling = () => {
 }
 const stopPolling = () => { clearInterval(poll); poll = null }
 
-const startForPresentation = async () => {
-  if (!auto.value || phase.value === 'recording') return true
+const startChecked = async () => {
+  if (phase.value === 'recording') return true
   if (!ready.value) await runChecks()
   if (!ready.value) {
     error.value = t('lsl.card.not_ready')
@@ -265,13 +237,13 @@ const startForPresentation = async () => {
   }
   return startRecording()
 }
-const stopForPresentation = async () => {
-  if (!auto.value || phase.value !== 'recording') return
+const stopSoon = async () => {
+  if (phase.value !== 'recording') return
   await new Promise(r => setTimeout(r, 2000))
   if (phase.value === 'recording') await stopRecording()
 }
 
-defineExpose({ startForPresentation, stopForPresentation, auto, phase })
+defineExpose({ startChecked, stopSoon, stopRecording, phase, ready, current })
 
 onMounted(async () => {
   await loadStatus()
@@ -287,28 +259,22 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.lsl-head { display: flex; align-items: baseline; gap: var(--space-3); }
-.lsl-head .small-link { margin-left: auto; }
-.lsl-title { margin: 0 0 var(--space-3); }
-.small-link { font-size: var(--fs-sm); }
 .lsl-checks { list-style: none; padding: 0; margin: 0 0 var(--space-3); display: grid; gap: 6px; }
 .lsl-checks li { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--fs-sm); padding: 6px 10px; border-radius: var(--radius); border: 1px solid var(--border); }
 .lsl-done { margin-bottom: var(--space-3); font-size: var(--fs-sm); color: var(--text-muted); }
 .lsl-done summary { cursor: pointer; }
 .lsl-done .lsl-checks { margin: var(--space-2) 0 0; }
 .lv-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--on-accent); }
+.lv-icon :deep(svg) { color: inherit; width: 12px; height: 12px; }
 .lv-ok .lv-icon { background: var(--success); }
 .lv-warn { background: var(--warning-subtle); border-color: var(--warning-border); color: var(--warning-text); }
 .lv-warn .lv-icon { background: var(--warning); }
 .lv-error { background: var(--danger-subtle); border-color: var(--danger-border); color: var(--danger-text); }
 .lv-error .lv-icon { background: var(--danger); }
-.lv-idle { color: var(--text-2); }
-.lv-idle .lv-icon { background: var(--surface-3); color: var(--text-2); border: 1px solid var(--border-strong); }
 .rec-state { display: flex; gap: var(--space-3); align-items: center; padding: 8px 10px; border-radius: var(--radius); background: var(--danger-subtle); margin-bottom: var(--space-3); font-size: var(--fs-sm); }
 .rec-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--danger); animation: blink 1.2s infinite; flex-shrink: 0; }
 @keyframes blink { 50% { opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
-.check-row { display: flex; align-items: center; gap: 8px; font-weight: normal; font-size: var(--fs-sm); margin-bottom: var(--space-3); cursor: pointer; }
 .lsl-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .hint { font-size: var(--fs-xs); color: var(--text-muted); margin: var(--space-2) 0 0; }
 .note { font-size: var(--fs-sm); padding: 6px 10px; border-radius: var(--radius); margin: var(--space-2) 0; }

@@ -8,45 +8,51 @@ of each task is in italics. Each step is explained in the [manual](MANUAL.md) an
 
 ## Plan a study
 
-*Study setup → Studies*
+*Prepare → Studies*
 
 A study holds its groups, appointments, subjects and devices. Every group goes through its appointments in a fixed
 order, so two groups can see the same parts in a different order. A study can be copied without its subjects and
-sessions, e.g. for a pilot or a follow-up study.
+sessions, e.g. for a pilot or a follow-up study. Subjects are created all at once, as many as you need; if you like, the
+program distributes them randomly and evenly over the groups.
 
-![A study: the procedure of every group](bilder/en/studie.png)
+![The design of a study: every column is a group](bilder/en/studie.png)
 
 ## Build an appointment from ready parts
 
-*Study setup → Appointments*
+*Prepare → Appointments*
 
 An appointment is the sequence of pages a subject goes through in one sitting. A page is made of components:
-text, questionnaire, picture, sound or video, a document that must be confirmed, the device setup, the upload of a
-recording, or a task of your own. Ready questionnaires, texts, marker sets and two complete experiments can be
+text, questionnaire, presentation, picture, sound or video, a document that must be confirmed, the device setup, the
+upload of a recording, or a task of your own. While you build, the view of the subject is right beside it. Ready questionnaires, texts, marker sets and two complete experiments can be
 added with **From a template …**.
 
-![The list of appointments](bilder/en/termin-aufbauen.png)
+![An appointment with its pages and the view of the subjects](bilder/en/termin-aufbauen.png)
 
 ## Run a session
 
-*Run → Start a session*
+*Run → Sessions*
 
-Choose the study, the subject and the appointment; the program then leads through the session page by page. Answers
-are saved at every change of page, and an interrupted session continues where it stopped. In subject mode the
-window shows only this session and can be left only with a PIN or the password.
+Choose the study and the subject, the next appointment is already filled in. The program then leads through the session
+page by page, without a menu and with a bar for the progress. Answers are saved at every change of page, and an
+interrupted session continues with *Resume* where it stopped. In subject mode the window can be left only with a PIN
+or the password.
 
-![Start a session](bilder/en/sitzung-starten.png)
+![The page Sessions](bilder/en/sitzung-starten.png)
 
 ## Show stimuli and set markers
 
 *Run → Presentation*
 
 The presentation plays a playlist of pictures, sounds and videos and sends a marker for each stimulus to the EEG
-recording. A pre-check lists what is still missing before the start.
+recording. A pre-check lists what is still missing before the start. The page starts tidy; signals, markers, schedule and
+log open beside it when you need them. With two screens the participant gets a window of their own that shows only the
+stimuli.
+
+![Presentation with stage, film strip and panels](bilder/en/praesentation.png)
 
 ## Record EEG and pulse
 
-*Run → Pulse & signals live* and *Run → Biosignals & LSL*
+*Run → Devices & recording*
 
 You choose in the presentation what is recorded. Several at once are possible:
 
@@ -56,7 +62,7 @@ You choose in the presentation what is recorded. Several at once are possible:
 * Everything in one file: with LSL and LabRecorder, EEG, markers and further devices are written into one XDF file
   with a common time base. The setup installs LabRecorder, and the program starts and stops it.
 
-![Pulse & signals live](bilder/en/puls-live.png)
+![Devices & recording with the pulse of the last minutes](bilder/en/puls-live.png)
 
 ## Let subjects answer at home
 
@@ -70,9 +76,10 @@ into the session. The file contains the identifier of the subject, never the nam
 
 ## Look at every session
 
-*Evaluate → Session history*
+*Run → Sessions*
 
-The history lists all sessions with their state: pages filled in, recordings, problems. From there you open the
+Below the start is the list: what is in progress, who is up next and what is completed, each with the pages filled in,
+recordings and problems. From there you open the
 report of a session, of a subject or of an appointment, and print it.
 
 ![The report of a session](bilder/en/bericht.png)
@@ -95,6 +102,10 @@ tables, draw a chart, run a test. Under every block a small table shows the resu
 tests, one-way ANOVA, chi-square test and Cronbach's alpha. Anything beyond that you calculate from the CSV file in
 JASP, R or SPSS. **Save as report** puts the whole analysis into one file.
 
+What the builder cannot do, add-ons bring along – also written by an AI. They calculate with a table, with files of other
+programs or with the recordings themselves, e.g. for the P300 or heart rate variability. If you like, add Python with MNE,
+SciPy and NeuroKit2 ([Add-ons for recordings](anleitungen/aufnahmen-auswerten.en.md)).
+
 ![An analysis in the builder](bilder/en/analyse-baukasten.png)
 
 ## Take the data elsewhere
@@ -107,11 +118,12 @@ shows for every row what would happen before anything is saved.
 
 ## Decide who may do what
 
-*Administration → Roles*
+*Administration → Accounts & roles*
 
 Every account has a role, and every role has rights per area. A study role gives rights for one study only.
 Subjects can get an account that shows only their own appointments and data. For a single questionnaire an invitation
-with a QR code for their own phone is enough, without an account.
+with a QR code for their own phone is enough, without an account. With self-registration a whole group scans the same QR
+code, gives consent and waits until the team accepts them.
 
 A role can require a second factor at sign-in, a code from a free app on the phone. It can also limit the sign-in to
 the lab network. Signing in with the university account (Shibboleth) is prepared.

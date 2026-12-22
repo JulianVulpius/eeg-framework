@@ -54,7 +54,7 @@ describe('the words of the pages', () => {
       .toEqual(['Studien', 'Termine', 'Bausteine', 'Fragen', 'Formulare'])
     expect([en('nav.events'), en('nav.page_groups'), en('nav.components'), en('nav.metadata_definitions'), en('nav.metadata_groups')])
       .toEqual(['Studies', 'Appointments', 'Components', 'Questions', 'Forms'])
-    expect([de('nav.unicorn_sync'), de('nav.session_launcher'), de('nav.session_history')]).toEqual(['Präsentation', 'Sitzung starten', 'Sitzungsverlauf'])
+    expect([de('nav.unicorn_sync'), de('nav.sessions'), en('nav.sessions')]).toEqual(['Präsentation', 'Sitzungen', 'Sessions'])
     expect([de('nav.event_categories'), de('nav.page_group_categories'), de('nav.component_categories'), de('nav.metadata_categories'),
       de('nav.metadata_group_categories')]).toEqual(['Studie', 'Termin', 'Baustein', 'Frage', 'Formular'])
   })

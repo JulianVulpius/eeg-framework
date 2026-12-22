@@ -1,19 +1,14 @@
 <template>
   <div class="terminal-card">
-    <div class="terminal-header">
-      <h3>
-        {{ $t('views.session_control.live_log') }}
-        <span v-if="sync.linked" class="sync" :class="syncClass">{{ syncText }}</span>
-      </h3>
-      <div>
-        <button class="btn btn-secondary btn-log" @click="$emit('export-txt')">{{ $t('views.session_control.export_txt') }}</button>
-        <button class="btn btn-secondary btn-log" @click="$emit('export-csv')">{{ $t('views.session_control.export_csv') }}</button>
-        <button class="btn btn-danger btn-log btn-last" :disabled="running" @click="$emit('clear')">{{ $t('actions.clear') }}</button>
-      </div>
+    <div class="log-head">
+      <span v-if="sync.linked" class="sync" :class="syncClass" role="status">{{ syncText }}</span>
+      <button type="button" class="btn-log" :disabled="!logs.length" @click="$emit('export-txt')">{{ $t('views.session_control.export_txt') }}</button>
+      <button type="button" class="btn-log" :disabled="!logs.length" @click="$emit('export-csv')">{{ $t('views.session_control.export_csv') }}</button>
+      <button type="button" class="btn-log" :disabled="running || !logs.length" @click="$emit('clear')">{{ $t('actions.clear') }}</button>
     </div>
     <div class="terminal-body">
       <div v-for="(log, index) in visibleLogs" :key="logs.length - index" class="terminal-line">
-        <span class="terminal-time">[{{ log.time }} | {{ log.sessionDur }}]</span>
+        <span class="terminal-time">{{ log.time }}</span>
         <span class="terminal-msg" :class="{ warning: log.isWarning }">{{ log.msg }}</span>
         <span v-if="log.kind === 'trigger'" class="terminal-status" :class="statusClass(log)"><AppIcon v-if="triggerStatusIcon(log)" :name="triggerStatusIcon(log).name" :size="12" /> {{ triggerStatusText(log, t) }}</span>
       </div>
@@ -53,10 +48,13 @@ const syncText = computed(() => {
 </script>
 
 <style scoped>
-.btn-log { min-height: 26px; padding: 0 10px; font-size: var(--fs-xs); margin-right: var(--space-2); background: transparent; color: var(--terminal-text); border-color: var(--terminal-line); box-shadow: none; }
-.btn-log:hover:not(:disabled) { background: var(--terminal-line); color: var(--terminal-text); border-color: var(--terminal-muted); }
-.btn-log.btn-danger { color: var(--terminal-error); }
-.btn-last { margin-right: 0; }
+.log-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--terminal-line); }
+.log-head .sync { flex: 1 1 100%; margin: 0; }
+.btn-log { min-height: 28px; padding: 0 10px; border: 1px solid var(--terminal-line); border-radius: var(--radius); background: transparent; color: var(--terminal-text); font-family: inherit; font-size: var(--fs-xs); cursor: pointer; }
+.btn-log:hover:not(:disabled) { background: var(--terminal-line); }
+.btn-log:disabled { opacity: 0.5; cursor: not-allowed; }
+.terminal-line { display: block; padding: 4px 0; line-height: 1.45; }
+.terminal-time { margin-right: 8px; white-space: nowrap; }
 .terminal-msg { color: var(--terminal-text); }
 .terminal-msg.warning { color: var(--terminal-error); }
 .terminal-status { margin-left: var(--space-2); font-size: 0.85em; white-space: nowrap; }

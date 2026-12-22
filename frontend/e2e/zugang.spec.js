@@ -1,7 +1,7 @@
 import { Buffer } from 'node:buffer'
 import crypto from 'node:crypto'
 import { expect, test } from '@playwright/test'
-import { QUIET_TUTORIAL, api, chooseOption } from './helpers.mjs'
+import { QUIET_TUTORIAL, api, chooseOption, rowAction } from './helpers.mjs'
 
 const PASSWORD = 'Zugang-Test-2026'
 
@@ -22,7 +22,7 @@ test('a role asks for the second factor: set up, sign in with the code, reset by
   await page.getByRole('button', { name: 'Neue Rolle' }).click()
   await page.locator('#role-name').fill(name)
   await page.getByLabel('Zweiten Faktor verlangen').check()
-  await page.getByRole('button', { name: 'Speichern', exact: true }).click()
+  await page.getByTestId('save-bar-save').click()
   await expect(page.locator('.role-item', { hasText: name })).toBeVisible()
   const role = (await api(page, 'GET', '/api/roles/')).find(item => item.name === name)
   expect(role.require_two_factor).toBe(true)
@@ -43,7 +43,6 @@ test('a role asks for the second factor: set up, sign in with the code, reset by
   await phone.getByRole('button', { name: 'Passwort ändern' }).click()
 
   await expect(phone).toHaveURL(/two-factor/)
-  await phone.screenshot({ path: '/tmp/zf1.png' })
   await phone.goto('/events')
   await expect(phone).toHaveURL(/two-factor/)
   await phone.locator('#two-factor-password').fill(PASSWORD)
@@ -51,7 +50,6 @@ test('a role asks for the second factor: set up, sign in with the code, reset by
   await expect(phone.locator('.two-factor .qr svg')).toBeVisible()
   await phone.getByText('Schlüssel von Hand eingeben').click()
   const secret = await phone.getByTestId('two-factor-secret').innerText()
-  await phone.screenshot({ path: '/tmp/zf2.png' })
   await phone.locator('#two-factor-code').fill('000000')
   await phone.getByRole('button', { name: 'Einschalten' }).click()
   await expect(phone.getByTestId('two-factor')).toContainText('Uhrzeit des EEG Frameworks')
@@ -79,7 +77,7 @@ test('a role asks for the second factor: set up, sign in with the code, reset by
   await page.goto('/admin/users')
   const row = page.locator('tr', { hasText: username })
   await expect(row.getByTestId('user-two-factor')).toBeVisible()
-  await row.getByRole('button', { name: /Zweiten Faktor zurücksetzen/ }).click()
+  await rowAction(row, 'reset-two-factor')
   await page.locator('.modal-content').getByRole('button', { name: 'Zweiten Faktor zurücksetzen' }).click()
   await expect(row.getByTestId('user-two-factor')).toHaveCount(0)
 })
@@ -89,10 +87,10 @@ test('administrator role takes the access rules only', async ({ page }) => {
   await page.locator('.role-item', { hasText: 'Administrator' }).click()
   await expect(page.locator('#role-name')).toBeDisabled()
   await page.getByLabel('Anmelden erlaubt').selectOption('lab')
-  await page.getByTestId('save-admin-access').click()
+  await page.getByTestId('save-bar-save').click()
   await expect.poll(async () => (await api(page, 'GET', '/api/roles/')).find(role => role.is_admin).login_place).toBe('lab')
   await page.getByLabel('Anmelden erlaubt').selectOption('anywhere')
-  await page.getByTestId('save-admin-access').click()
+  await page.getByTestId('save-bar-save').click()
   await expect.poll(async () => (await api(page, 'GET', '/api/roles/')).find(role => role.is_admin).login_place).toBe('anywhere')
 })
 
@@ -100,12 +98,12 @@ test('settings: networks of the lab and the entrance for participants', async ({
   await page.goto('/admin/settings')
   const card = page.getByTestId('settings-access')
   await card.getByLabel('Netze des Labors').fill('labor')
-  await page.getByRole('button', { name: 'Speichern', exact: true }).click()
+  await page.getByTestId('save-bar-save').click()
   await expect(card).toContainText('192.168.1.0/24 angeben')
   await card.getByLabel('Netze des Labors').fill('192.168.10.0/24, 10.0.0.0/8')
   await card.getByLabel('Eigener Eingang für Teilnehmer').check()
   await expect(card.getByTestId('entrance-restart')).toContainText('Labornetz')
-  await page.getByRole('button', { name: 'Speichern', exact: true }).click()
+  await page.getByTestId('save-bar-save').click()
   await expect.poll(async () => (await api(page, 'GET', '/api/admin/settings/')).lab_networks).toEqual(['192.168.10.0/24', '10.0.0.0/8'])
   await api(page, 'PATCH', '/api/admin/settings/', { lab_networks: [], participant_entrance: false })
 })
@@ -127,13 +125,11 @@ test('a phone opens a questionnaire with the invitation code and nothing else', 
   await expect(phone.locator('main')).toContainText('Diesen Code gibt es nicht')
   await phone.goto(`/join/${invitation.code.toLowerCase()}`)
   await expect(phone.getByRole('heading', { name: 'Willkommen' })).toBeVisible()
-  await phone.screenshot({ path: '/tmp/join1.png' })
   await phone.goto('/events')
   await expect(phone).toHaveURL(/\/join$/)
   await phone.getByTestId('join-start').click()
-  await expect(phone.locator('.session-runner .progress')).toBeVisible()
+  await expect(phone.getByRole('progressbar')).toBeVisible()
   await expect(phone.locator('.sidebar')).toHaveCount(0)
-  await phone.screenshot({ path: '/tmp/join2.png' })
   await context.close()
 })
 
@@ -151,19 +147,16 @@ test('the launcher makes the invitation when phones can reach the computer', asy
   }))
   await page.route('**/api/sessions/', route => (route.request().method() === 'POST'
     ? route.fulfill({ status: 201, json: { id: 4711, subject_entry: false } }) : route.continue()))
-  await page.goto('/sessions/launcher')
+  await page.goto('/sessions/list')
   await chooseOption(page.locator('[data-tour="launcher-event"]'), 'Emotionsstudie')
   await page.waitForLoadState('networkidle')
   await chooseOption(page.locator('[data-tour="launcher-subject"]'), 'P')
   await expect(page.locator('[data-tour="launcher-group"]')).toBeVisible()
   await chooseOption(page.locator('[data-tour="launcher-phase"]'), '1.')
-  await page.getByTestId('launcher-invite').check()
-  await page.screenshot({ path: '/tmp/launcher.png', fullPage: true })
-  await expect(page.getByText('Probandenmodus').first()).toHaveCount(0)
+  await page.getByText('Mit dem Handy', { exact: true }).click()
   await page.getByRole('button', { name: 'Einladung erstellen' }).click()
   await expect(page.getByTestId('invitation-code')).toHaveText('ABCDE-FGHJK')
   await expect(page.getByTestId('invitation-ticket').locator('svg').first()).toBeVisible()
-  await page.screenshot({ path: '/tmp/einladung.png' })
 })
 
 test('home questionnaire: the e-mail template follows deadline and address', async ({ page }) => {
@@ -180,5 +173,4 @@ test('home questionnaire: the e-mail template follows deadline and address', asy
   await box.getByLabel('Bitte antworten bis').fill('2027-01-05')
   await expect(box.getByLabel('Text', { exact: true })).toHaveValue(/bis 05\.01\.2027/)
   await expect(box.getByTestId('mail-open')).toHaveAttribute('href', /^mailto:\?subject=Fragebogen.*05\.01\.2027/)
-  await page.screenshot({ path: '/tmp/mail.png', fullPage: true })
 })

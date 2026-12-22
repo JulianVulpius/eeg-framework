@@ -64,7 +64,7 @@ Danach neu starten.
 
 ## 3. Konten verbinden
 
-*Verwaltung → Benutzer*, Konto bearbeiten: Unter *Kennung der Hochschul-Anmeldung* steht, was der Webserver liefert. Ist das Feld leer, gilt der Benutzername. Neue Personen legt das Labor wie bisher an; das Startpasswort brauchen sie bei der Hochschul-Anmeldung nicht.
+*Verwaltung → Konten & Rollen*, Konto bearbeiten: Unter *Kennung der Hochschul-Anmeldung* steht, was der Webserver liefert. Ist das Feld leer, gilt der Benutzername. Neue Personen legt das Labor wie bisher an; das Startpasswort brauchen sie bei der Hochschul-Anmeldung nicht.
 
 ## 4. Prüfen
 

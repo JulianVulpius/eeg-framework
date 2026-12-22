@@ -10,11 +10,10 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('history lists the sessions of the demo study', async ({ page }) => {
-  const result = await checkPage(page, '/sessions/history')
+  const result = await checkPage(page, '/sessions/list')
   expect(result.problems).toEqual([])
-  await page.getByRole('button', { name: /Alle aufklappen/ }).click()
   const table = page.locator('.table-container')
-  await expect(table).toContainText('Emotionsstudie 2026')
+  await expect(table).toContainText('Abgeschlossen')
   await expect(table).toContainText('P-001')
 })
 
@@ -44,7 +43,7 @@ test('a report opened without its selection explains what is missing', async ({ 
     const hint = page.locator('[data-test="report-unavailable"]')
     await expect(hint, url).toBeVisible()
     await hint.getByRole('link').click()
-    await expect(page).toHaveURL(/\/sessions\/history/)
+    await expect(page).toHaveURL(/\/sessions\/list/)
   }
 })
 

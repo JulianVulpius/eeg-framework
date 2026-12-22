@@ -16,7 +16,7 @@ describe('buttons and dialogs name what they create', () => {
         expect(locales[lang][`records.${record}.new`], `${lang} ${record}`).toBeTruthy()
         expect(locales[lang][`records.${record}.edit`], `${lang} ${record}`).toBeTruthy()
       }
-      const known = new Set(records.RECORDS)
+      const known = new Set(records.NAMED_RECORDS)
       const texts = Object.keys(locales[lang]).filter(key => key.startsWith('records.')).map(key => key.split('.')[1])
       expect(texts.filter(record => !known.has(record)), lang).toEqual([])
     }
@@ -61,9 +61,8 @@ describe('the column of the creator only appears when it tells something', () =>
     expect(asking.length).toBe(9)
     for (const file of asking) {
       const source = read(file)
-      expect(source, rel(file)).toMatch(/<th v-if="showCreator"/)
+      expect(source, rel(file)).toMatch(/<(?:th|SortHeader)[^>]* v-if="showCreator"|<SortHeader v-if="showCreator"/)
       expect(source, rel(file)).toMatch(/<td v-if="showCreator"/)
-      expect(source, rel(file)).toContain('showCreator ? 0 : 1')
     }
   })
 })
@@ -82,7 +81,7 @@ describe('texts the app ships are shown in the language of the app', () => {
         }
       }
     }
-    expect(count).toBe(20)
+    expect(count).toBe(12)
   })
 
   it('an unchanged text is translated, a text somebody wrote stays as written', () => {

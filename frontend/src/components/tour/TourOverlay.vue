@@ -113,7 +113,11 @@ const stopLoop = () => {
   frame = null
 }
 
-watch(() => tour.active.value, (on) => (on ? startLoop() : stopLoop()), { immediate: true })
+watch(() => tour.active.value, (on) => {
+  document.documentElement.classList.toggle('has-tour', on)
+  if (on) startLoop()
+  else stopLoop()
+}, { immediate: true })
 watch(() => [tour.state.index, tour.state.status], async ([, status]) => {
   if (status !== 'showing') return
   if (tour.step.value?.keepFocus) return

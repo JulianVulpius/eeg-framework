@@ -12,47 +12,29 @@
       <strong>{{ $t(lab.custom.value ? 'masterdata_hints.bands_on' : lab.wanted.value ? 'masterdata_hints.bands_none' : 'masterdata_hints.bands_off') }}</strong>
       <template v-if="lab.custom.value"> {{ lab.bands.value.map(lab.labelWithRange).join(' · ') }}.</template>
       <template v-if="lab.wanted.value && lab.leftOut.value.length"> {{ $t('masterdata_hints.bands_left_out', { names: lab.leftOut.value.join(', ') }) }}</template>
-      <router-link v-if="auth.canOpen('/admin/settings')" to="/admin/settings" class="bands-link">{{ $t('masterdata_hints.bands_change') }}</router-link>
     </p>
+    <SettingSwitch field="bands_from_masterdata" @changed="lab.loadBands('frequency-bands/in-use/')" />
 
+    <ListBar :list="list" />
     <div class="table-container">
       <table class="data-table">
         <thead>
           <tr>
             <th v-if="crud.showIdColumn.value" class="id-column">{{ $t('common.id') }}</th>
-            <th class="col-25">
-              <ColumnHeaderFilter :title="$t('common.name')" v-model="columnFilters.name" :placeholder="$t('common.search')" />
-            </th>
-            <th class="col-20">
-              <ColumnHeaderRangeFilter 
-                :title="$t('master_data.low_hz')" 
-                v-model="columnFilters.hzRange" 
-                :filterTitle="$t('master_data.low_hz') + ' - ' + $t('master_data.high_hz')"
-              />
-            </th>
-            <th class="col-20">
-              <ColumnHeaderRangeFilter 
-                :title="$t('master_data.high_hz')" 
-                v-model="columnFilters.hzRange" 
-                :filterTitle="$t('master_data.low_hz') + ' - ' + $t('master_data.high_hz')"
-              />
-            </th>
-            <th class="col-25">
-              <ColumnHeaderFilter :title="$t('common.description')" v-model="columnFilters.description" :placeholder="$t('common.search')" />
-            </th>
+            <SortHeader class="col-25" :list="list" column="name" :title="$t('common.name')" />
+            <SortHeader class="col-20" :list="list" column="low_hz" :title="$t('master_data.low_hz')" />
+            <SortHeader class="col-20" :list="list" column="high_hz" :title="$t('master_data.high_hz')" />
+            <SortHeader v-if="list.has('description')" class="col-25" :list="list" column="description" :title="$t('common.description')" />
             <th class="actions-column">{{ $t('actions.actions') }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="visibleItems.length === 0">
-            <td :colspan="crud.showIdColumn.value ? 6 : 5" class="empty-state">{{ $t('common.no_data') }}</td>
-          </tr>
-          <tr v-for="item in visibleItems" :key="item.id">
+          <tr v-for="item in list.rows.value" :key="item.id">
             <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
-            <td><strong>{{ item.name }}</strong></td>
+            <td><RowName :name="item.name" @open="crud.openEditDialog(item.id, () => populateForm(item))" /></td>
             <td><span class="badge secondary-badge">{{ item.low_hz }}</span></td>
             <td><span class="badge secondary-badge">{{ item.high_hz }}</span></td>
-            <td>{{ item.description || '-' }}</td>
+            <td v-if="list.has('description')">{{ item.description || '-' }}</td>
             <td class="actions-cell">
               <TableActionButtons
                 :table-supports-metadata="meta.tableSupportsMetadata.value"
@@ -62,6 +44,7 @@
                 @edit-metadata="meta.openEdit(item)" @edit="crud.openEditDialog(item.id, () => populateForm(item))" @delete="confirmAndDelete(item.id)" />
             </td>
           </tr>
+          <ListEnd :list="list" />
         </tbody>
       </table>
     </div>
@@ -109,7 +92,6 @@
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
-import { useAuth } from '@/composables/useAuth'
 import { useBands } from '@/composables/useBands'
 import { useCrud } from '@/composables/useCrud'
 import { useGlobalModal } from '@/composables/useGlobalModal'
@@ -117,10 +99,14 @@ import { useGlobalModal } from '@/composables/useGlobalModal'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import CrudHeader from '@/components/ui/CrudHeader.vue'
+import SettingSwitch from '@/components/domain/admin/SettingSwitch.vue'
 
-import ColumnHeaderFilter from '@/components/table/ColumnHeaderFilter.vue'
-import ColumnHeaderRangeFilter from '@/components/table/ColumnHeaderRangeFilter.vue'
+import ListBar from '@/components/table/ListBar.vue'
+import ListEnd from '@/components/table/ListEnd.vue'
+import RowName from '@/components/table/RowName.vue'
+import SortHeader from '@/components/table/SortHeader.vue'
 import TableActionButtons from '@/components/table/TableActionButtons.vue'
+import { useList } from '@/composables/useList'
 import MetadataHeaderActions from '@/components/domain/metadata/MetadataHeaderActions.vue'
 import MetadataModals from '@/components/domain/metadata/MetadataModals.vue'
 import { useManualMetadata } from '@/composables/useManualMetadata'
@@ -130,32 +116,20 @@ const items = ref([])
 const crud = useCrud()
 const { requireConfirmation } = useGlobalModal()
 
-const columnFilters = ref({
-  name: '',
-  description: '',
-  hzRange: { min: null, max: null } 
-})
-
-const filteredItems = computed(() => {
-  return items.value.filter(item => {
-    if (columnFilters.value.name && !item.name.toLowerCase().includes(columnFilters.value.name.toLowerCase())) return false
-    if (columnFilters.value.description && (!item.description || !item.description.toLowerCase().includes(columnFilters.value.description.toLowerCase()))) return false
-
-    const minFilter = columnFilters.value.hzRange.min
-    const maxFilter = columnFilters.value.hzRange.max
-    if (minFilter !== null && item.low_hz < minFilter) return false
-    if (maxFilter !== null && item.high_hz > maxFilter) return false
-    
-    return true
-  })
-})
-
 const meta = useManualMetadata('frequencyband', items)
-const visibleItems = computed(() => meta.applyFilter(filteredItems.value))
+const list = useList(computed(() => meta.applyFilter(items.value)), {
+  columns: {
+    name: item => item.name,
+    low_hz: item => Number(item.low_hz),
+    high_hz: item => Number(item.high_hz),
+    description: item => item.description
+  },
+  sort: 'low_hz',
+  narrowed: () => meta.filterState.value.isActive || meta.onlyIncomplete.value
+})
 
 const formData = ref({ name: '', description: '', low_hz: 0, high_hz: 0 })
 const lab = useBands()
-const auth = useAuth()
 
 const resetForm = () => { formData.value = { name: '', description: '', low_hz: 0, high_hz: 0 } }
 const populateForm = (item) => { formData.value = { ...item } }

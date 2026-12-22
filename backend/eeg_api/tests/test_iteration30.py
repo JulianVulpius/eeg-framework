@@ -70,20 +70,20 @@ class LabStandardTests(TestCase):
         return login(self.admin).put('/api/admin/settings/', {'display_defaults': values}, format='json')
 
     def test_accounts_without_a_choice_follow_the_standard(self):
-        answer = self.set_standard(toast_position='bottom-center', font_scale='large')
+        answer = self.set_standard(toast_position='top-right', font_scale='large')
         self.assertEqual(answer.status_code, 200, answer.data)
-        self.assertEqual(SystemSettings.load().display_defaults, {'toast_position': 'bottom-center', 'font_scale': 'large'})
+        self.assertEqual(SystemSettings.load().display_defaults, {'toast_position': 'top-right', 'font_scale': 'large'})
         me = login(self.anna).get('/api/auth/me/').data
-        self.assertEqual(me['preferences']['toast_position'], 'bottom-center')
+        self.assertEqual(me['preferences']['toast_position'], 'top-right')
         self.assertEqual(me['lab_preferences']['font_scale'], 'large')
-        self.assertEqual(APIClient().get('/api/auth/state/').data['lab_preferences']['toast_position'], 'bottom-center')
+        self.assertEqual(APIClient().get('/api/auth/state/').data['lab_preferences']['toast_position'], 'top-right')
 
     def test_a_personal_choice_wins_and_one_equal_to_the_standard_is_not_stored(self):
-        self.set_standard(toast_position='bottom-center')
+        self.set_standard(toast_position='top-right')
         client = login(self.anna)
-        client.patch('/api/auth/me/', {'preferences': {'toast_position': 'top-right'}}, format='json')
-        self.assertEqual(client.get('/api/auth/me/').data['preferences']['toast_position'], 'top-right')
         client.patch('/api/auth/me/', {'preferences': {'toast_position': 'bottom-center'}}, format='json')
+        self.assertEqual(client.get('/api/auth/me/').data['preferences']['toast_position'], 'bottom-center')
+        client.patch('/api/auth/me/', {'preferences': {'toast_position': 'top-right'}}, format='json')
         self.assertNotIn('toast_position', get_profile(self.anna).preferences)
         self.set_standard(toast_position='top-left')
         self.assertEqual(client.get('/api/auth/me/').data['preferences']['toast_position'], 'top-left')
@@ -92,7 +92,7 @@ class LabStandardTests(TestCase):
         answer = self.set_standard(toast_position='middle')
         self.assertEqual(answer.status_code, 400)
         self.assertIn('display_defaults', answer.data)
-        self.set_standard(toast_position='top-right', density='compact')
+        self.set_standard(toast_position='bottom-center', density='compact')
         self.assertEqual(SystemSettings.load().display_defaults, {'density': 'compact'})
         self.assertEqual(preferences.merged({}, {'density': 'compact'})['density'], 'compact')
 

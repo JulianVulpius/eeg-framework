@@ -153,7 +153,7 @@ test('builder: the result of another saved analysis is joined; one level only', 
 test('guides of the lab: written in the app, read, downloaded, a draft, deleted', async ({ page }) => {
   const title = `E2E Hauben ${Date.now()}`
   await page.goto('/guides')
-  await expect(page.getByTestId('guides-list').locator('.guide-card')).toHaveCount(6)
+  await expect(page.getByTestId('guides-list').locator('.guide-card')).toHaveCount(8)
   await page.getByTestId('lab-guide-new').click()
   await expect(page).toHaveURL(/\/guides\/neu$/)
   await expect(page.getByTestId('lab-guide-text')).toHaveValue(/## Wofür ist das\?/)

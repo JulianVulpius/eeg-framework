@@ -7,7 +7,7 @@
       </template>
       <template v-else-if="isLive"><AppIcon name="check" tone="ok" :size="14" /> {{ $t('plan.pulse.live', { value: liveText }) }}</template>
       <template v-else>{{ $t('plan.pulse.waiting') }}
-        <router-link v-if="offersPage" to="/sessions/heartrate">{{ $t('nav.heartrate_live') }}</router-link>
+        <router-link v-if="offersPage" to="/sessions/devices">{{ $t('nav.devices') }}</router-link>
       </template>
     </p>
     <label v-if="kinds.length > 1" class="kind-row">
@@ -25,16 +25,15 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import api from '@/services/api'
-import { HEARTRATE_URL } from '@/services/engineApi'
+import { useAuth } from '@/composables/useAuth'
+import { useLiveSignals } from '@/composables/useLiveSignals'
+import { useSignalKinds } from '@/composables/useSignalKinds'
 import { useSignalRecorder } from '@/composables/useSignalRecorder'
-import { formatElapsed, formatSample, PULSE_KIND, sampleKind, sampleValue } from '@/utils/biosignal'
-import { modalityName } from '@/utils/modalities'
+import { formatElapsed, formatSample, PULSE_KIND } from '@/utils/biosignal'
 
-const LIVE_MS = 10000
 const TAIL_MS = 2000
 
 const props = defineProps({
@@ -47,48 +46,22 @@ const { t } = useI18n()
 
 const recorder = useSignalRecorder('presentation-pulse')
 const { recording } = recorder
-const signals = reactive({})
 const kind = ref(PULSE_KIND)
-const modalities = ref([])
 const error = ref('')
 const saved = ref(null)
-let ws = null
 let closed = false
-let reconnect = null
-let liveTimeout = null
 
-const kinds = computed(() => Object.keys(signals))
-const modalityOf = (k) => modalities.value.find(m => String(m.identifier || '').toUpperCase() === k) || null
-const kindName = (k) => modalityName(modalityOf(k)?.name, t) || k
-const kindUnit = (k) => (k === PULSE_KIND ? 'BPM' : modalityOf(k)?.unit || '')
-const liveText = computed(() => `${formatSample(signals[kind.value], kind.value)} ${kindUnit(kind.value)}`.trim())
-
-const onValue = (payload) => {
-  const value = sampleValue(payload)
-  if (value === null) return
-  const k = sampleKind(payload)
-  if (!kinds.value.length && !recorder.isRecording.value) kind.value = k
-  signals[k] = value
-  if (k !== kind.value) return
-  isLive.value = true
-  clearTimeout(liveTimeout)
-  liveTimeout = setTimeout(() => { isLive.value = false }, LIVE_MS)
-  recorder.add(payload, value)
-}
-
-const connect = () => {
-  ws = new WebSocket(HEARTRATE_URL)
-  ws.onmessage = (event) => {
-    try { onValue(JSON.parse(event.data)) } catch {}
+const auth = useAuth()
+const { modalities, loadModalities, modalityOf, kindName, kindUnit } = useSignalKinds()
+const { values, kinds, isLive: kindLive } = useLiveSignals({
+  withStreams: !auth.isHidden('/sessions/lsl') && auth.can('biosignals', 'view'),
+  onValue: (payload, value, k) => {
+    if (kinds.value.length === 1 && !recorder.isRecording.value) kind.value = k
+    if (k === kind.value) recorder.add(payload, value)
   }
-  ws.onclose = () => {
-    if (!closed) reconnect = setTimeout(connect, 2000)
-  }
-}
-
-const loadModalities = async () => {
-  try { modalities.value = (await api.get('modalities/')).data } catch {}
-}
+})
+const liveText = computed(() => `${formatSample(values[kind.value], kind.value)} ${kindUnit(kind.value)}`.trim())
+watch(() => kindLive(kind.value), (now) => { isLive.value = now }, { immediate: true })
 
 const start = async () => {
   error.value = ''
@@ -127,13 +100,10 @@ const stop = async () => {
 
 defineExpose({ start, stop, isRecording: recorder.isRecording })
 
-onMounted(() => { connect(); loadModalities() })
+onMounted(loadModalities)
 onUnmounted(() => {
   closed = true
-  clearTimeout(reconnect)
-  clearTimeout(liveTimeout)
   isLive.value = false
-  if (ws) { ws.onclose = null; ws.close() }
 })
 </script>
 

@@ -265,7 +265,7 @@ class ExperimentTemplateTests(TestCase):
         self.assertEqual(answer.status_code, 201, answer.data)
         appointment = PageGroup.objects.get(name='Vorlage – Experiment: Alpha bei geschlossenen Augen')
         pages = list(Page.objects.filter(pagegrouppage__page_group=appointment).order_by('pagegrouppage__order'))
-        self.assertEqual([(page.name.rsplit(' – ', 1)[1], page.scope) for page in pages],
+        self.assertEqual([(page.name.split(' – ', 1)[0], page.scope) for page in pages],
                          [('Begrüßung', 'ALL'), ('Befinden', 'ALL'), ('Geräte-Setup', 'ALL'), ('Aufgabe', 'ALL'), ('Aufnahme', 'ADMIN')])
         kinds = [page.components.get().component_type.identifier for page in pages]
         self.assertEqual(kinds, ['TEXT_BLOCK', 'METADATA_FORM', 'DEVICE_SETUP', 'ADDON', 'RECORDING_UPLOAD'])
@@ -277,6 +277,8 @@ class ExperimentTemplateTests(TestCase):
         self.assertTrue(MetaDataGroup.objects.filter(pk=task.parameter['metadata_group_id']).exists())
         mood = MetaDataGroup.objects.get(name='Vorlage – Befinden jetzt (kurz)')
         self.assertEqual(pages[1].components.get().parameter['metadata_group_id'], mood.id)
+        self.assertEqual(pages[0].name, 'Begrüßung – Alpha bei geschlossenen Augen')
+        self.assertEqual({question.description or '' for question in mood.definitions.all()}, {''})
         self.assertIn(appointment.name, answer.data['created'])
         self.assertTrue(answer.data['templates'][0]['added'])
         again = self.post('alpha_eyes', self.rest)
@@ -295,7 +297,7 @@ class ExperimentTemplateTests(TestCase):
         self.assertEqual(answer.status_code, 201, answer.data)
         appointment = PageGroup.objects.get(name='Vorlage – Experiment: Reize vergleichen')
         pages = list(Page.objects.filter(pagegrouppage__page_group=appointment).order_by('pagegrouppage__order'))
-        self.assertEqual([page.name.rsplit(' – ', 1)[1] for page in pages],
+        self.assertEqual([page.name.split(' – ', 1)[0] for page in pages],
                          ['Begrüßung', 'Befinden', 'Geräte-Setup', 'Aufgabe', 'Befinden danach', 'Aufnahme'])
         self.assertEqual(pages[3].components.get().id, existing.data['id'])
         self.assertEqual(pages[3].components.get().parameter['settings']['rest_seconds'], 30)

@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { areaForPath, completeLevels, compactLevels, grantAllows, isSubjectPath, safeRedirect } from '@/utils/permissions'
+import { anyAreasForPath, areaForPath, completeLevels, compactLevels, grantAllows, isSubjectPath, safeRedirect } from '@/utils/permissions'
 
 describe('permissions helpers', () => {
   it('maps pages to areas', () => {
     expect(areaForPath('/masterdata/subjects')).toBe('subjects')
     expect(areaForPath('/masterdata/locations')).toBe('masterdata')
     expect(areaForPath('/events/12')).toBe('studies')
-    expect(areaForPath('/sessions/history')).toBe('reports')
+    expect(areaForPath('/sessions/reports/single')).toBe('reports')
+    expect(anyAreasForPath('/sessions/list')).toEqual({ areas: ['sessions', 'reports'], level: 'view' })
     expect(areaForPath('/sessions/reports/single?sessionId=3')).toBe('reports')
     expect(areaForPath('/sessions/export')).toBe('export')
     expect(areaForPath('/sessions/runner')).toBe('sessions')

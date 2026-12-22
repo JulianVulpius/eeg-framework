@@ -1,5 +1,8 @@
 <template>
   <div class="rights-matrix">
+    <button type="button" class="btn-link explain" :aria-pressed="explained ? 'true' : 'false'" data-testid="rights-explain" @click="explained = !explained">
+      <AppIcon name="info" :size="14" /> {{ $t(explained ? 'admin.explain_off' : 'admin.explain_on') }}
+    </button>
     <table v-for="group in groups" :key="group.title" class="matrix" :data-matrix-group="group.key">
       <caption>{{ group.title }}</caption>
       <thead>
@@ -13,8 +16,10 @@
           <tr :data-area="area">
             <th scope="row" class="area-cell">
               <span>{{ $t(`auth.areas.${areaKey(area)}`) }}</span>
-              <small class="area-desc">{{ $t(`${descPrefix}.${areaKey(area)}`) }}</small>
-              <small v-if="impliedText(area)" class="implied">{{ impliedText(area) }}</small>
+              <template v-if="explained">
+                <small class="area-desc">{{ $t(`${descPrefix}.${areaKey(area)}`) }}</small>
+                <small v-if="impliedText(area)" class="implied">{{ impliedText(area) }}</small>
+              </template>
               <label v-if="showOwn && OWN_AREAS.includes(area)" class="own-toggle">
                 <input type="checkbox" :checked="modelValue[`${area}.own`]" :disabled="readOnly || ownForced(area)"
                        :data-own="area" @change="setOwn(area, $event.target.checked)" />
@@ -83,6 +88,7 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 const { t } = useI18n()
 
+const explained = ref(false)
 const tabsOpen = ref(TAB_AREAS.some(tab => props.modelValue[tab] && props.modelValue[tab] !== 'inherit'))
 const customTabs = computed(() => TAB_AREAS.filter(tab => props.modelValue[tab] && props.modelValue[tab] !== 'inherit').length)
 
@@ -109,7 +115,9 @@ const impliedText = (area) => {
 <style scoped>
 .matrix { width: 100%; border-collapse: collapse; margin-top: var(--space-3); }
 .matrix caption { text-align: left; font-weight: var(--fw-semibold); color: var(--text-2); padding-bottom: var(--space-1); }
-.matrix th, .matrix td { border-bottom: 1px solid var(--border); padding: 8px 6px; }
+.explain { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); }
+.matrix th, .matrix td { border-bottom: 1px solid var(--border); padding: 3px 6px; }
+.matrix tbody tr:hover { background: var(--surface-2); }
 .matrix thead th { font-size: var(--fs-sm); color: var(--text-2); text-align: center; }
 .matrix thead th:first-child { text-align: left; }
 .area-cell { text-align: left; font-weight: var(--fw-semibold); width: 52%; }
@@ -121,11 +129,18 @@ const impliedText = (area) => {
 .level-label input { width: 18px; height: 18px; cursor: pointer; margin: 0; }
 .tab-row th { padding-left: var(--space-5); font-weight: normal; }
 .tab-row { background: var(--surface-2); }
-.own-toggle, .inherit-toggle { display: flex; align-items: center; gap: 6px; font-weight: normal; font-size: var(--fs-xs);
-  color: var(--text-2); margin: 4px 0 0; cursor: pointer; }
-.tabs-toggle { display: inline-flex; align-items: center; gap: 4px; background: none; border: none; padding: 4px 0 0;
-  color: var(--accent-text); font-size: var(--fs-xs); cursor: pointer; }
+.own-toggle, .inherit-toggle { display: inline-flex; align-items: center; gap: 6px; font-weight: normal; font-size: var(--fs-xs);
+  color: var(--text-2); margin: 0 0 0 var(--space-3); cursor: pointer; }
+.tabs-toggle { display: inline-flex; align-items: center; gap: 4px; background: none; border: none; padding: 0; margin-left: var(--space-3);
+  color: var(--accent-text); font-size: var(--fs-xs); text-align: left; cursor: pointer; }
 .toggle-icon { transition: transform var(--transition); }
 .toggle-icon.open { transform: rotate(90deg); }
 .hint { font-size: var(--fs-xs); color: var(--text-muted); margin: var(--space-2) 0 0; }
+@media (max-width: 640px) {
+  .area-cell { width: 40%; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+  .matrix th, .matrix td { padding-left: 2px; padding-right: 2px; }
+  .matrix thead th { font-size: 10px; }
+  .level-col { width: 15%; }
+  .own-toggle, .inherit-toggle, .tabs-toggle { display: flex; margin-left: 0; }
+}
 </style>

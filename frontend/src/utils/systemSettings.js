@@ -38,6 +38,7 @@ export function validateSettings(form, t) {
     if (!isWhole(value) || value < min || value > max) errors[field] = t('settings.error_range', { min, max })
   }
   for (const field of RETENTION_FIELDS) {
+    if (form && !(field in form)) continue
     const value = form?.[field]
     if (!isWhole(value) || (value !== 0 && (value < RETENTION_MIN || value > RETENTION_MAX))) {
       errors[field] = t('settings.error_retention', { min: RETENTION_MIN, max: RETENTION_MAX })

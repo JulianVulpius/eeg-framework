@@ -1,5 +1,5 @@
 export const PREFERENCE_CHOICES = Object.freeze({
-  toast_position: ['top-right', 'top-center', 'top-left', 'bottom-right', 'bottom-center', 'bottom-left'],
+  toast_position: ['bottom-center', 'bottom-right', 'bottom-left', 'top-right', 'top-center', 'top-left'],
   toast_duration: ['normal', 'short', 'long'],
   font_scale: ['normal', 'large', 'larger'],
   density: ['comfortable', 'compact'],
@@ -41,7 +41,7 @@ export function toastDuration (preferences, type = 'success') {
 }
 
 export function toastPlacement (position) {
-  const [vertical, horizontal] = (PREFERENCE_CHOICES.toast_position.includes(position) ? position : 'top-right').split('-')
+  const [vertical, horizontal] = (PREFERENCE_CHOICES.toast_position.includes(position) ? position : DEFAULT_PREFERENCES.toast_position).split('-')
   return { vertical, horizontal }
 }
 

@@ -13,7 +13,7 @@ The program shows the short guides and the manual itself: **?** at the top right
 | use the ready experiments | [Two ready experiments](anleitungen/fertige-experimente.en.md) |
 | use several lab computers with shared data | [Several lab computers with one server](anleitungen/server-laptop.en.md) |
 | sign in with the university account (for the IT) | [hochschul-login.en.md](hochschul-login.en.md) |
-| analyse data yourself | [Building your own analysis](anleitungen/eigene-analyse.en.md), [Creating add-ons with AI](anleitungen/addons-mit-ki.en.md) |
+| analyse data yourself | [Building your own analysis](anleitungen/eigene-analyse.en.md), [Creating add-ons with AI](anleitungen/addons-mit-ki.en.md), [Add-ons for recordings](anleitungen/aufnahmen-auswerten.en.md) |
 | look up a page of the program | [MANUAL.md](MANUAL.md) |
 
 For developers: [DEVELOPER.md](DEVELOPER.md) (setup, start, tests, release), [ENTWICKLUNG.md](ENTWICKLUNG.md) (why

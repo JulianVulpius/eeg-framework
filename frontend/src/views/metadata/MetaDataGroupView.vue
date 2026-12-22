@@ -17,59 +17,47 @@
       <router-link v-if="auth.offers('/metadata/registry')" to="/metadata/registry" data-testid="forms-uses-registry">{{ $t('views.metadata.uses_registry') }}</router-link>
     </p>
 
+    <ListBar :list="list" />
     <div class="table-container">
       <table class="data-table">
         <thead>
           <tr>
             <th v-if="crud.showIdColumn.value" class="id-column">{{ $t('common.id') }}</th>
-            <th class="col-20">
-              <ColumnHeaderFilter :title="$t('common.name')" v-model="columnFilters.name" :placeholder="$t('common.search')" />
-            </th>
-            <th class="col-15">
-              <ColumnHeaderFilter :title="$t('views.metadata.category')" v-model="columnFilters.category" :placeholder="$t('common.search')" />
-            </th>
-            <th class="col-20">{{ $t('views.metadata.assigned_definitions') }}</th>
-            <th class="col-20">
-              <ColumnHeaderFilter :title="$t('common.description')" v-model="columnFilters.description" :placeholder="$t('common.search')" />
-            </th>
-            <th v-if="showCreator" class="col-15">
-              <ColumnHeaderFilter :title="$t('common.creator')" v-model="columnFilters.creator" :placeholder="$t('common.search')" />
-            </th>
+            <SortHeader class="col-20" :list="list" column="name" :title="$t('common.name')" />
+            <SortHeader v-if="list.has('category')" class="col-15" :list="list" column="category" :title="$t('views.metadata.category')" />
+            <SortHeader class="col-30" :list="list" column="questions" :title="$t('views.metadata.assigned_definitions')" />
+            <SortHeader v-if="list.has('description')" class="col-20" :list="list" column="description" :title="$t('common.description')" />
+            <SortHeader v-if="showCreator" class="col-15" :list="list" column="creator" :title="$t('common.creator')" />
             <th class="actions-column">{{ $t('actions.actions') }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="filteredItems.length === 0">
-            <td :colspan="(crud.showIdColumn.value ? 7 : 6) - (showCreator ? 0 : 1)" class="empty-state">{{ $t('common.no_data') }}</td>
-          </tr>
-          <tr v-for="item in filteredItems" :key="item.id">
+          <tr v-for="item in list.rows.value" :key="item.id">
             <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
-            <td><strong>{{ item.name }}</strong></td>
-            <td><span v-if="item.category" class="badge category-badge">{{ getGroupCategoryName(item.category) }}</span><span v-else class="text-faint">-</span></td>
+            <td><RowName :name="item.name" level="view" @open="build(item.id)" /></td>
+            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getGroupCategoryName(item.category) }}</span><span v-else class="text-faint">-</span></td>
             <td>
               <div class="badge-container">
-                <span class="badge secondary-badge" v-for="defId in (item.assigned_definitions || [])" :key="defId">
+                <span class="badge secondary-badge" v-for="defId in (item.assigned_definitions || []).slice(0, SHOWN_QUESTIONS)" :key="defId">
                   {{ getDefinitionName(defId) }}
                 </span>
+                <span v-if="(item.assigned_definitions || []).length > SHOWN_QUESTIONS" class="text-muted" :title="item.assigned_definitions.slice(SHOWN_QUESTIONS).map(getDefinitionName).join(', ')">+{{ item.assigned_definitions.length - SHOWN_QUESTIONS }}</span>
                 <span v-if="!item.assigned_definitions || item.assigned_definitions.length === 0" class="text-muted">-</span>
               </div>
             </td>
-            <td>{{ item.description }}</td>
+            <td v-if="list.has('description')">{{ item.description }}</td>
             <td v-if="showCreator">{{ item.creator || '-' }}</td>
             <td class="actions-cell">
-              <div class="row-actions">
-                <button type="button" class="btn-icon" :title="$t('form_file.export')" :aria-label="`${$t('form_file.export')}: ${item.name}`"
-                        data-testid="form-export" @click="exportForm(item)">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg>
-                </button>
-                <button v-if="canEditForms" type="button" class="btn-icon" :title="$t('form_file.duplicate')"
-                        :aria-label="`${$t('form_file.duplicate')}: ${item.name}`" data-testid="form-duplicate" @click="duplicateForm(item)">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
-                </button>
-                <TableActionButtons @edit="crud.openEditDialog(item.id, () => populateForm(item))" @delete="confirmAndDelete(item.id)" />
-              </div>
+              <TableActionButtons
+                :item="item" :extra="[
+                  { key: 'form-export', icon: 'download', label: $t('form_file.export'), run: () => exportForm(item) },
+                  canEditForms && { key: 'form-duplicate', icon: 'copy', label: $t('form_file.duplicate'), run: () => duplicateForm(item) }
+                ]"
+                @edit="build(item.id)" @delete="confirmAndDelete(item.id)"
+              />
             </td>
           </tr>
+          <ListEnd :list="list" />
         </tbody>
       </table>
     </div>
@@ -95,67 +83,17 @@
       </div>
     </BaseModal>
 
-    <BaseModal 
-      :isOpen="crud.isDialogOpen.value" 
-      :title="crud.dialogTitle.value"
-      customClass="large-modal"
-      @close="crud.closeDialog"
-    >
-      <form @submit.prevent="saveRecord">
-        <div class="form-row">
-          <div class="form-group half-width">
-            <label>{{ $t('common.name') }} *</label>
-            <input type="text" v-model="formData.name" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.name }" :placeholder="$t('modal.name_placeholder')" />
-            <BaseInputError :message="crud.fieldErrors.value.name" />
-          </div>
-
-          <div class="form-group half-width">
-            <BaseSearchSelect v-model="formData.category" category :options="groupCategories" :label="$t('views.metadata.category')" :nullLabel="$t('master_data.none')" :error="crud.fieldErrors.value.category" :placeholder="$t('views.metadata.select_category')" />
-          </div>
-        </div>
-
+    <BaseModal :isOpen="crud.isDialogOpen.value" :title="crud.dialogTitle.value" @close="crud.closeDialog">
+      <form data-testid="form-dialog" @submit.prevent="saveRecord">
         <div class="form-group">
-          <label>{{ $t('common.description') }}</label>
-          <textarea v-model="formData.description" rows="2" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.description }" :placeholder="$t('modal.desc_placeholder')"></textarea>
-          <BaseInputError :message="crud.fieldErrors.value.description" />
+          <label for="form-name">{{ $t('common.name') }} *</label>
+          <input id="form-name" v-model="formData.name" type="text" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.name }" />
+          <BaseInputError :message="crud.fieldErrors.value.name" />
         </div>
-
-        <div class="info-banner"><AppIcon name="info" /> {{ $t('views.metadata.assigned_order_info') }}</div>
-
-        <BaseTransferList
-          v-model="formData.definitions"
-          :options="definitions"
-          :leftTitle="$t('views.metadata.available_definitions')"
-          :rightTitle="$t('views.metadata.assigned_definitions')"
-          :searchPlaceholder="$t('common.search')"
-          :enableOrdering="true"
-          :leftFilterFn="(item) => filterDefCategory ? item.category === filterDefCategory : true"
-          :rightFilterFn="(item) => filterDefCategoryRight ? item.category === filterDefCategoryRight : true"
-        >
-          <template #left-filters>
-            <div style="margin: 0 10px 10px 10px;">
-              <BaseSearchSelect v-model="filterDefCategory" :options="defCategories" :placeholder="$t('views.metadata.search_category')" :nullLabel="$t('views.metadata.filter_category_all')" />
-            </div>
-          </template>
-          <template #right-filters>
-            <div style="margin: 0 10px 10px 10px;">
-              <BaseSearchSelect v-model="filterDefCategoryRight" :options="defCategories" :placeholder="$t('views.metadata.search_category')" :nullLabel="$t('views.metadata.filter_category_all')" />
-            </div>
-          </template>
-        </BaseTransferList>
-
-        <div v-if="formData.definitions.length" class="required-section">
-          <h4>{{ $t('views.metadata.required_title') }}</h4>
-          <p class="hint-text">{{ $t('views.metadata.required_hint') }}</p>
-          <label v-for="defId in formData.definitions" :key="'req' + defId" class="checkbox-label required-row">
-            <input type="checkbox" :checked="!formData.optional_definitions.includes(defId)" @change="toggleRequired(defId, $event.target.checked)" />
-            {{ getDefinitionName(defId) }}
-          </label>
-        </div>
-
-        <div class="modal-actions mt-20">
+        <BaseSearchSelect v-model="formData.category" category="metadata-group" :options="groupCategories" :label="$t('views.metadata.category')" :nullLabel="$t('master_data.none')" :error="crud.fieldErrors.value.category" />
+        <div class="modal-actions">
           <button type="button" class="btn-secondary" @click="crud.closeDialog">{{ $t('actions.cancel') }}</button>
-          <button type="submit" class="btn-primary">{{ $t('actions.save') }}</button>
+          <button type="submit" class="btn-primary" data-testid="form-save">{{ $t('form_builder.create') }}</button>
         </div>
       </form>
     </BaseModal>
@@ -165,8 +103,8 @@
 <script setup>
 import { hasSeveralCreators } from '@/utils/creators'
 import { ref, onMounted, computed } from 'vue'
-import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import api, { apiErrorMessage, reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
@@ -177,99 +115,67 @@ import { useGlobalModal } from '@/composables/useGlobalModal'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
-import BaseTransferList from '@/components/ui/BaseTransferList.vue'
 import TemplatePicker from '@/components/domain/TemplatePicker.vue'
 import CrudHeader from '@/components/ui/CrudHeader.vue'
 
-import ColumnHeaderFilter from '@/components/table/ColumnHeaderFilter.vue'
+import ListBar from '@/components/table/ListBar.vue'
+import ListEnd from '@/components/table/ListEnd.vue'
+import RowName from '@/components/table/RowName.vue'
+import SortHeader from '@/components/table/SortHeader.vue'
 import TableActionButtons from '@/components/table/TableActionButtons.vue'
+import { useList } from '@/composables/useList'
 
 const { t } = useI18n()
 const items = ref([])
 const showCreator = computed(() => hasSeveralCreators(items.value))
 const groupCategories = ref([])
 const definitions = ref([])
-const defCategories = ref([])
 const crud = useCrud()
 const { requireConfirmation } = useGlobalModal()
 
-const columnFilters = ref({ name: '', category: '', description: '', creator: '' })
-
-const filteredItems = computed(() => {
-  return items.value.filter(item => {
-    if (columnFilters.value.name && !item.name.toLowerCase().includes(columnFilters.value.name.toLowerCase())) return false
-    if (columnFilters.value.category && !getGroupCategoryName(item.category).toLowerCase().includes(columnFilters.value.category.toLowerCase())) return false
-    if (columnFilters.value.description && (!item.description || !item.description.toLowerCase().includes(columnFilters.value.description.toLowerCase()))) return false
-    
-    if (columnFilters.value.creator) {
-      const creatorName = String(item.creator || '').toLowerCase()
-      if (!creatorName.includes(columnFilters.value.creator.toLowerCase())) return false
-    }
-
-    return true
-  })
+const SHOWN_QUESTIONS = 4
+const list = useList(items, {
+  columns: {
+    name: item => item.name,
+    category: item => item.category ? getGroupCategoryName(item.category) : null,
+    questions: item => (item.assigned_definitions || []).map(getDefinitionName),
+    description: item => item.description,
+    creator: item => item.creator
+  },
+  facets: { category: 'views.metadata.category' }
 })
 
-const formData = ref({ name: '', category: null, description: '', definitions: [], optional_definitions: [] })
-
-const filterDefCategory = ref(null)
-const filterDefCategoryRight = ref(null)
-
-const resetForm = () => { 
-  formData.value = { name: '', category: null, description: '', definitions: [], optional_definitions: [] } 
-  filterDefCategory.value = null; filterDefCategoryRight.value = null;
-}
-const populateForm = (item) => { 
-  formData.value = {
-    name: item.name, category: item.category, description: item.description,
-    definitions: item.assigned_definitions ? [...item.assigned_definitions] : [],
-    optional_definitions: (item.full_definitions || []).filter(d => d.is_required === false).map(d => d.id)
-  } 
-  filterDefCategory.value = null; filterDefCategoryRight.value = null;
-}
+const router = useRouter()
+const build = (id) => router.push(`/metadata/groups/${id}`)
+const formData = ref({ name: '', category: null })
+const resetForm = () => { formData.value = { name: '', category: null } }
 
 const loadData = async () => {
   try {
-    const [resGroups, resGroupCats, resDefs, resDefCats] = await Promise.all([
-      api.get('metadata/groups/'), api.get('category/metadata-group/'),
-      api.get('metadata/definitions/'), api.get('category/metadata/')
+    const [resGroups, resGroupCats, resDefs] = await Promise.all([
+      api.get('metadata/groups/'), api.get('category/metadata-group/'), api.get('metadata/definitions/')
     ])
-    items.value = resGroups.data; groupCategories.value = resGroupCats.data;
-    definitions.value = resDefs.data; defCategories.value = resDefCats.data;
+    items.value = resGroups.data
+    groupCategories.value = resGroupCats.data
+    definitions.value = resDefs.data
   } catch (error) { reportApiError(error) }
 }
 
 const getGroupCategoryName = (id) => { const cat = groupCategories.value.find(c => c.id === id); return cat ? cat.name : t('common.unknown') }
-const toggleRequired = (defId, required) => {
-  const optional = formData.value.optional_definitions.filter(id => id !== defId)
-  if (!required) optional.push(defId)
-  formData.value.optional_definitions = optional
-}
-
-const payload = () => ({
-  ...formData.value,
-  optional_definitions: formData.value.optional_definitions.filter(id => formData.value.definitions.includes(id))
-})
-
 const getDefinitionName = (id) => { const def = definitions.value.find(d => d.id === id); return def ? def.name : `ID:${id}` }
 
 const saveRecord = async () => {
   crud.clearErrors()
-  const trimmedName = formData.value.name.trim()
-  if (!trimmedName) { crud.fieldErrors.value.name = t('errors.required_field'); return }
-  
-  if (items.value.some(item => item.name.toLowerCase() === trimmedName.toLowerCase() && item.id !== crud.editingId.value)) { crud.fieldErrors.value.name = t('errors.duplicate_entry'); return }
-
+  const name = formData.value.name.trim()
+  if (!name) {
+    crud.fieldErrors.value.name = t('errors.required_field')
+    return
+  }
   try {
-    formData.value.name = trimmedName
-    if (crud.isEditing.value) {
-      await api.put(`metadata/groups/${crud.editingId.value}/`, payload())
-    } else {
-      await api.post('metadata/groups/', payload())
-    }
+    const { data } = await api.post('metadata/groups/', { ...formData.value, name, description: '', definitions: [] })
     crud.closeDialog()
-    loadData()
-  } catch (error) { 
+    build(data.id)
+  } catch (error) {
     crud.handleFormError(error, t)
   }
 }

@@ -68,5 +68,5 @@ export function exportQuery(filters, sessions) {
 export function stateBadge(status) {
   if (!status) return null
   const cls = { complete: 'badge-success', started: 'badge-warning', empty: 'badge-neutral' }[status.state] || 'badge-neutral'
-  return { key: status.state, cls, pages: status.pages_total ? `${status.pages_complete}/${status.pages_total}` : '' }
+  return { key: status.state, cls, pages: status.pages_total && status.state !== 'empty' ? `${status.pages_complete}/${status.pages_total}` : '' }
 }

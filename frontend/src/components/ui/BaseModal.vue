@@ -1,5 +1,5 @@
 <template>
-  <div v-if="isOpen" class="modal-overlay" @click.self="requestClose">
+  <div v-if="isOpen" class="modal-overlay" @click.self="$event.detail < 2 && requestClose()">
     <div
       ref="dialog"
       class="modal-content"
@@ -9,6 +9,8 @@
       :aria-labelledby="titleId"
       tabindex="-1"
       @keydown="onKeydown"
+      @click.capture="ignoreDoubleClick"
+      @submit="sent = true"
       @input="onEdit"
       @change="onEdit"
     >
@@ -45,6 +47,7 @@
 <script setup>
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import { holdUnsaved } from '@/composables/useUnsaved'
 
 const props = defineProps({
   isOpen: Boolean,
@@ -56,11 +59,21 @@ const props = defineProps({
 const emit = defineEmits(['close'])
 
 const dirty = ref(false)
+const sent = ref(false)
 const askDiscard = ref(false)
 const keepButton = ref(null)
 
 const onEdit = (event) => {
-  if (props.confirmDiscard && event.target?.closest?.('form')) dirty.value = true
+  if (!props.confirmDiscard || !event.target?.closest?.('form')) return
+  dirty.value = true
+  sent.value = false
+}
+const ignoreDoubleClick = (event) => {
+  if (!event.target?.closest?.('.modal-actions .btn-primary, .modal-actions .btn-danger, button[type="submit"]')) return
+  sent.value = true
+  if (event.detail < 2) return
+  event.preventDefault()
+  event.stopPropagation()
 }
 const requestClose = async () => {
   if (!dirty.value) {
@@ -86,6 +99,7 @@ const openStack = BaseModalStack()
 const titleId = `modal-title-${Math.random().toString(36).slice(2, 9)}`
 const dialog = ref(null)
 let returnFocusTo = null
+let release = null
 
 function BaseModalStack() {
   if (!globalThis.__eegModalStack) globalThis.__eegModalStack = []
@@ -97,9 +111,12 @@ const focusables = () => Array.from(dialog.value?.querySelectorAll(FOCUSABLE) ||
 
 const onOpen = async () => {
   dirty.value = false
+  sent.value = false
   askDiscard.value = false
   returnFocusTo = document.activeElement
   openStack.push(titleId)
+  document.documentElement.classList.add('has-modal')
+  release = holdUnsaved({ isDirty: () => dirty.value && !sent.value, discard })
   await nextTick()
   if (!dialog.value) return
   const field = dialog.value.querySelector('.modal-body input:not([disabled]):not([type="hidden"]), .modal-body select, .modal-body textarea')
@@ -107,8 +124,11 @@ const onOpen = async () => {
 }
 
 const onClose = () => {
+  release?.()
+  release = null
   const index = openStack.lastIndexOf(titleId)
   if (index !== -1) openStack.splice(index, 1)
+  if (!openStack.length) document.documentElement.classList.remove('has-modal')
   if (returnFocusTo && typeof returnFocusTo.focus === 'function' && document.contains(returnFocusTo)) {
     returnFocusTo.focus()
   }
@@ -144,4 +164,6 @@ watch(() => props.isOpen, (open, wasOpen) => {
 }, { immediate: true })
 
 onBeforeUnmount(() => { if (props.isOpen) onClose() })
+
+defineExpose({ settled: () => { dirty.value = false } })
 </script>

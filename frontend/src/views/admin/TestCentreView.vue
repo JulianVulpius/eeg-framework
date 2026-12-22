@@ -2,11 +2,11 @@
   <div class="test-centre-page">
     <div class="page-header">
       <h1>{{ $t('test_centre.title') }}</h1>
-      <button type="button" class="btn-secondary" :disabled="loading" data-testid="tests-refresh" @click="load"><AppIcon name="refresh" /> {{ $t('test_centre.refresh') }}</button>
+      <button v-if="mayTest" type="button" class="btn-secondary" :disabled="loading" data-testid="tests-refresh" @click="load"><AppIcon name="refresh" /> {{ $t('test_centre.refresh') }}</button>
     </div>
     <p class="page-lead">{{ $t('test_centre.intro') }}</p>
 
-    <section class="card" data-testid="system-check" data-tour="tests-check">
+    <section v-if="mayTest" class="card" data-testid="system-check" data-tour="tests-check">
       <div class="check-head">
         <h2>{{ $t('test_centre.check.title') }}</h2>
         <button type="button" class="btn-secondary btn-sm" :disabled="checking" data-testid="system-check-run" @click="runCheck">
@@ -94,6 +94,11 @@
         <p class="hint-text m-0">{{ $t('test_centre.runs_note') }}</p>
       </section>
     </template>
+
+    <template v-if="auth.can('settings', 'view')">
+      <InstallationCard />
+      <SupportCard />
+    </template>
   </div>
 </template>
 
@@ -101,6 +106,8 @@
 import IconText from '@/components/ui/IconText.vue'
 import { computed, onMounted, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import InstallationCard from '@/components/domain/admin/InstallationCard.vue'
+import SupportCard from '@/components/domain/admin/SupportCard.vue'
 import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
@@ -108,6 +115,7 @@ import { useFormatters } from '@/composables/useFormatters'
 
 const { t, te } = useI18n()
 const auth = useAuth()
+const mayTest = computed(() => auth.can('test_centre', 'view'))
 const mayOpen = computed(() => auth.can('test_centre', 'edit'))
 const state = ref(null)
 const loading = ref(true)
@@ -175,6 +183,10 @@ const stepMark = (stepState) => ({ ok: { name: 'check', tone: 'ok' }, failed: { 
 const { formatDate: formatWhen } = useFormatters()
 
 onMounted(() => {
+  if (!mayTest.value) {
+    loading.value = false
+    return
+  }
   load()
   runCheck()
 })

@@ -70,7 +70,7 @@ Alle verwendeten Werkzeuge sind kostenlos (Django-Testrunner, Vitest, Playwright
    Termine, Geld für Probanden und Vertrauen.
 
 **Der Selbsttest prüft die Prüfer.** Ein Test, der nie fehlschlägt, ist wertlos. Deshalb baut `test.bat` → 7
-absichtlich <!--n:proben-->146<!--/n--> typische Fehler in eine Kopie des Projekts ein und kontrolliert, dass jeder davon gemeldet wird.
+absichtlich <!--n:proben-->149<!--/n--> typische Fehler in eine Kopie des Projekts ein und kontrolliert, dass jeder davon gemeldet wird.
 
 ---
 
@@ -80,13 +80,13 @@ jede Sprache läuft, zählt einmal – die Testläufe selbst melden deshalb grö
 
 | Teil | Dateien | Tests |
 |---|---|---|
-| Projektprüfungen und Werkzeugtests | <!--n:projekt_dateien-->11<!--/n--> | <!--n:projekt_tests-->126<!--/n--> |
-| Backend | <!--n:backend_dateien-->56<!--/n--> | <!--n:backend_tests-->606<!--/n--> |
-| Frontend: Logik | <!--n:logik_dateien-->47<!--/n--> | <!--n:logik_tests-->475<!--/n--> |
+| Projektprüfungen und Werkzeugtests | <!--n:projekt_dateien-->11<!--/n--> | <!--n:projekt_tests-->127<!--/n--> |
+| Backend | <!--n:backend_dateien-->61<!--/n--> | <!--n:backend_tests-->662<!--/n--> |
+| Frontend: Logik | <!--n:logik_dateien-->51<!--/n--> | <!--n:logik_tests-->534<!--/n--> |
 | Frontend: Sicherheitsnetz | <!--n:sicherheit_dateien-->16<!--/n--> | <!--n:sicherheit_tests-->109<!--/n--> |
-| Klicktests | <!--n:klick_dateien-->30<!--/n--> | <!--n:klick_tests-->130<!--/n--> |
+| Klicktests | <!--n:klick_dateien-->34<!--/n--> | <!--n:klick_tests-->151<!--/n--> |
 | Engine | <!--n:engine_dateien-->10<!--/n--> | <!--n:engine_tests-->68<!--/n--> |
-| Selbsttest | 1 | <!--n:proben-->146<!--/n--> Proben |
+| Selbsttest | 1 | <!--n:proben-->149<!--/n--> Proben |
 
 ## Die Testsuites zum Aussuchen
 
@@ -95,12 +95,12 @@ jede Sprache läuft, zählt einmal – die Testläufe selbst melden deshalb grö
 | Nr. | Suite (`test.bat …`) | Dauer | Was wird geprüft | Wann |
 |---|---|---|---|---|
 | 1 | **Schnelltest** (`schnell`) | 1–2 Min. | Projektprüfungen, Backend-Sicherheitsnetz, alle Frontend-Logik- und Sicherheitstests | nach jeder Änderung |
-| 2 | **Backend** (`backend`) | 3–5 Min. | Projektprüfungen + alle <!--n:backend_dateien-->56<!--/n--> Backend-Testdateien (<!--n:backend_tests-->606<!--/n--> Tests) inkl. Rauchtest mit Demo-Daten | nach Änderungen am Server-Code |
+| 2 | **Backend** (`backend`) | 3–5 Min. | Projektprüfungen + alle <!--n:backend_dateien-->61<!--/n--> Backend-Testdateien (<!--n:backend_tests-->662<!--/n--> Tests) inkl. Rauchtest mit Demo-Daten | nach Änderungen am Server-Code |
 | 3 | **Frontend** (`frontend`) | 2–3 Min. | Projektprüfungen, alle Frontend-Tests, Build wie `start.bat lan`, Code-Stil (ESLint) | nach Änderungen an Oberfläche/Texten |
 | 4 | **Klicktests** (`klick`) | 5–10 Min. | ein echter Browser: jede Seite auf Deutsch und Englisch, im dunklen Design und auf dem Tablet, jede Rolle, Demo-Ablauf, Touren, Fragebögen, eine neue Installation von Anfang bis Ende | vor Updates, nach größeren Änderungen |
 | 5 | **Engine** (`engine`) | 1 Min. | Marker, LSL, Smartwatch-/Unicorn-Quellen (simuliert), installierte Pakete | nach Änderungen an der Engine |
 | 6 | **Alles** (`alles`) | etwa 10 Min. | 1–5 zusammen | vor einem Update im Labor |
-| 7 | **Selbsttest** (`selbsttest`) | etwa 40 Min. | <!--n:proben-->146<!--/n--> eingebaute Fehler müssen gefunden werden | monatlich, nach Änderungen an Tests |
+| 7 | **Selbsttest** (`selbsttest`) | etwa 40 Min. | <!--n:proben-->149<!--/n--> eingebaute Fehler müssen gefunden werden | monatlich, nach Änderungen an Tests |
 | 8 | **Abdeckung** (`abdeckung`) | 5 Min. | welcher Programmcode von Tests ausgeführt wird (Bericht im Browser) | zur Bewertung, vor neuen Tests |
 | 9 | **Golden-Dateien aktualisieren** (`golden`) | Sek. | schreibt die aktuellen Exportspalten in die Golden-Datei | nur nach **gewollter** Spaltenänderung |
 
@@ -173,7 +173,7 @@ sie etwas bauen und das EEG Framework dafür beendet sein muss:
 `test.bat installer-werkzeug` lädt einmal das kostenlose Inno Setup (13,7 MB) nach `build\werkzeug` – der einzige
 Download; er wird gegen eine feste Prüfsumme und die Signatur des Herstellers geprüft und nur dann entpackt.
 
-### 1. Projektprüfungen – `tools/project_checks.py` (<!--n:projekt_tests-->126<!--/n--> Prüfungen und Werkzeugtests, ca. 30 s, ohne Pakete)
+### 1. Projektprüfungen – `tools/project_checks.py` (<!--n:projekt_tests-->127<!--/n--> Prüfungen und Werkzeugtests, ca. 30 s, ohne Pakete)
 
 Die erste Verteidigungslinie für Dateien, die von Hand bearbeitet werden:
 
@@ -295,9 +295,9 @@ Sie lesen die Dateien direkt (ohne Browser) und vergleichen Stellen, die zusamme
 | `doc-pictures.test.js` | **Bilder der Dokumente:** Deutsch und Englisch haben dieselben Bilder in einer Größe (1280 × 800); jedes Bild eines Dokuments liegt in `docs/bilder` in der Sprache des Dokuments, und kein Bild liegt dort ungenutzt; die App zeigt nur Bilder aus diesem Ordner (alles andere bleibt Text); die heruntergeladene Anleitung und die Anleitungsdatei neben dem Setup tragen ihre Bilder in der Datei |
 | `wording.test.js` | **Einfache Wörter und lesbare Farben:** kein Text nennt mehr die Namen der Datenbank (*Event*, *Seiten-Gruppe*, *Phase*, *Metadaten*, *Session* …; englisch *Page Group*, *Metadata* …) – die Meldung nennt den Schlüssel; Deutsch siezt überall, auch in den E-Mails des Servers; Menü und Kategorien benennen dieselben Dinge gleich, kein Bereich heißt wie eine seiner Seiten; kein fest eingebautes „Search...“; kein Spaltenkopf mit fest eingebautem Namen (Iteration 27: über der Liste der Studien stand „Session/Locations“). **Farben:** jede Textfarbe erreicht auf den Flächen, auf denen Text steht, 4,5 : 1 (WCAG AA), im hellen und im dunklen Design; weißer Text auf gefüllten Knöpfen auch beim Darüberfahren; Statustext nimmt die Farben für Text (`--success-text`), nicht die Füllfarben |
 | `appearance.test.js` | **Ein Bild auf jeder Seite:** Tag und Uhrzeit folgen der Sprache der App (21.10.2026, 13:30 bzw. 2026-10-21, 13:30), ein Tag ohne Uhrzeit wird von keiner Zeitzone verschoben, keine Seite fragt den Browser nach seinem Datumsformat; mitgelieferte Biosignal-Arten heißen in der Sprache des Kontos; der Text unter einem Seitentitel ist ein `page-lead`, keine Seite zentriert sich selbst, Listen haben eine Überschrift erster Ebene; eine breite Liste vergrößert ihren Rahmen und behält die Zeilenknöpfe am rechten Rand; kein sichtbares Datei-Feld des Browsers; Abstands-Klassen aus Templates gibt es als Stil; kein violetter Knopf Symbole werden gezeichnet, nicht getippt: kein Pfeil-Zeichen in Seiten, Bausteinen und Stilen, und Handbuch und Anleitungen zeichnen ihre Pfeile als Symbol. (Diese zwei Tests und in `analysis-builder.test.js` „die Übungs-Vorlagen nutzen jeden Baustein, jede Berechnung, jedes Diagramm und jeden Test einmal“ stehen seit dem 06.12. auch im Sicherheitsordner, weil der Selbsttest nur dort sucht.) |
-| `lists.test.js` | **Listen sagen, was sie enthalten:** jede Art von Eintrag hat in beiden Sprachen einen Text für „neu“ und „bearbeiten“ (*Neue Studie*, *Studie bearbeiten*), jede benannte Seite gibt es im Router, kein Dialog fällt auf „Neuer Eintrag“ zurück; die Spalte „Ersteller“ erscheint erst ab zwei verschiedenen Erstellern, Kopf und Zelle gemeinsam; die mitgelieferten Beschreibungen (Baustein-Typen, Biosignal-Arten, Rollen) stimmen mit der Erstinstallation überein, sind übersetzt und weichen einem selbst geschriebenen Text; unter 900 px startet das Menü geschlossen; die Berichtsknöpfe im Sitzungsverlauf bleiben am rechten Rand. |
+| `lists.test.js` | **Listen sagen, was sie enthalten:** jede Art von Eintrag hat in beiden Sprachen einen Text für „neu“ und „bearbeiten“ (*Neue Studie*, *Studie bearbeiten*), jede benannte Seite gibt es im Router, kein Dialog fällt auf „Neuer Eintrag“ zurück; die Spalte „Ersteller“ erscheint erst ab zwei verschiedenen Erstellern, Kopf und Zelle gemeinsam; die mitgelieferten Beschreibungen (Baustein-Typen, Biosignal-Arten, Rollen) stimmen mit der Erstinstallation überein, sind übersetzt und weichen einem selbst geschriebenen Text; unter 900 px startet das Menü geschlossen; die Zeilenknöpfe der Sitzungen bleiben am rechten Rand. |
 
-### 6. Frontend-Logiktests – `frontend/tests/unit/*.test.js` (<!--n:logik_dateien-->47<!--/n--> Dateien, <!--n:logik_tests-->475<!--/n--> Tests)
+### 6. Frontend-Logiktests – `frontend/tests/unit/*.test.js` (<!--n:logik_dateien-->51<!--/n--> Dateien, <!--n:logik_tests-->534<!--/n--> Tests)
 
 Reine Rechenlogik der Oberfläche: Zeitplan und Trigger-Codes der Präsentation, Randomisierung, Dauerformate,
 Fragebogenwerte, XDF-Viewer, Signalqualität, Importmeldungen, Filter, Auswertung, Add-ons, Bandleistung, Touren,
@@ -333,7 +333,7 @@ pylsl, die installierten Engine-Pakete passen zu `requirements.txt` und **wer wa
 steuern; fremde Seiten, Adressen aus dem Internet und Anfragen ohne Browser-Seite bekommen nichts; der
 Kopplungscode der Smartwatch-Brücke bleibt am Laborrechner.
 
-### 9. Klicktests – `frontend/e2e/` (Playwright, <!--n:klick_dateien-->30<!--/n--> Dateien, <!--n:klick_tests-->130<!--/n--> Tests)
+### 9. Klicktests – `frontend/e2e/` (Playwright, <!--n:klick_dateien-->34<!--/n--> Dateien, <!--n:klick_tests-->151<!--/n--> Tests)
 
 Ein echter Browser (Chromium) gegen einen eigenen Testserver (Port 8010, eigene Datenbank, Demo-Studie) und einen zweiten (Port 8011, Daten in `e2e/.data/leer`) mit einer Datenbank wie nach einer neuen
 Installation – nur was die Migrationen mitbringen, keine Demo-Studie. Der zweite startet, sobald der erste
@@ -343,10 +343,12 @@ antwortet (der erste baut die Oberfläche und leert `e2e/.data`):
 |---|---|
 | `pages.spec.js` | **jede Seite** öffnet sich auf **Deutsch und Englisch** ohne JavaScript-Fehler, ohne Fehlermeldung in der Konsole, ohne Serverfehler, ohne rohe Textschlüssel, ohne „Seite existiert nicht“; auch **im dunklen Design** und **auf einem Tablet hochkant** (768 × 1024), und auf jeder Seite werden Kontrast und Platz gemessen (siehe unten) |
 | `roles.spec.js` | je Standardrolle ein neues Konto (Startpasswort → eigenes Passwort): jede Seite des Menüs funktioniert, die Verwaltung bleibt gesperrt (Seite und API), „Nur Auswertung“ hat keine „Neu“-Knöpfe und kann nichts speichern |
-| `workflow.spec.js` | Demo-Studie: Historie zeigt die Sitzungen, Einzel-, Gesamt- und Phasenbericht, Berichte ohne Auswahl erklären, was fehlt (mit Weg zurück), Export mit den dokumentierten Spalten und ohne Namen, Auswertung |
-| `aufbau.spec.js` | die Vorschau (Auge) zeigt einen Termin Seite für Seite wie in der Sitzung, Eingaben werden nicht gespeichert und nicht nachgefragt; *Termin aufbauen*: neue Seiten, neuer Text-Baustein, Reihenfolge ändern, Vorschau daneben, alles steht danach so auf dem Server; *Ablauf je Gruppe* zeigt jede Gruppe mit ihren Terminen, die Vorprüfung der Präsentation nur, was fehlt |
-| `aufgeraeumt.spec.js` | die aufgeräumte Oberfläche: Startseite nur mit Wegweiser, Menü mit *Durchführen* und *Auswerten*, Hell/Dunkel im Benutzermenü; Kategorien als ein Menüpunkt mit Auswahl auf der Seite, die Schnellsuche findet weiter jede Liste; die Reiter einer Studie in Arbeitsreihenfolge mit *Mehr*; die ID-Spalte als Einstellung des Kontos; *Sitzung starten* und *Studienauswertung* wählen die einzige Studie selbst; der Sitzungsverlauf mit einem Export-Knopf und *Mehr Filter*; die Präsentation mit drei Feldern, Marker-Karten erst mit Marker-Gruppe; die Kurzanleitung *Messen mit Unicorn und Uhr*; der Rundgang *Termin aufbauen* von Anfang bis Ende mit echten Klicks |
-| `tours.spec.js` | das Hilfe-Menü zeigt genau drei Dinge (Hilfe zu dieser Seite, *Diese Seite erklären*, *Als Nächstes*), der Lernpfad mit 16 Rundgängen steht auf der Seite *Anleitungen*; die Rundgänge mit echten Klicks in der Übungsstudie; *Diese Seite erklären* findet auf sieben Seiten jedes Element; die Taste **?** öffnet die Tastenkürzel und von dort das Glossar |
+| `workflow.spec.js` | Demo-Studie: Die Liste zeigt die Sitzungen, Einzel-, Gesamt- und Phasenbericht, Berichte ohne Auswahl erklären, was fehlt (mit Weg zurück), Export mit den dokumentierten Spalten und ohne Namen, Auswertung |
+| `regie.spec.js` | *Präsentation* und *Geräte & Aufnahme* als Regiepult: am Anfang ist nur ein Fenster offen, *Alles öffnen* zeigt alle, der Browser merkt es sich; die schmale Menüleiste; die Vorprüfung führt zu dem, was fehlt, und Playlist und Marker-Gruppe gehören danach zusammen; das Probandenfenster zeigt nur die Stimuli, ohne Knöpfe, und wird es mitten im Durchlauf geschlossen, läuft er ohne verlorenen Marker weiter; ein Stimulus ohne Dauer lässt sich auch mit schwarzem Bild verlassen; ein Knopf nimmt den Puls auf, auch von einem Brustgurt über Bluetooth |
+| `sitzungen.spec.js` | die Seite *Sitzungen*: eine Sitzung aus *Als Nächstes* starten, unterbrechen und an derselben Stelle fortsetzen; Gruppe und Kennung stehen nur im Menü der Versuchsleitung; Ja/Nein ohne Antwort hält auf; Abschnitte, Suche und Filter; die alte Adresse führt auf die neue Seite; Datumsfeld mit Tippen, Kalender und falscher Eingabe; auf dem Handy ragt nichts heraus, *Speichern* bleibt in langen Dialogen sichtbar |
+| `aufbau.spec.js` | die Vorschau (Auge) zeigt einen Termin Seite für Seite wie in der Sitzung, Eingaben werden nicht gespeichert und nicht nachgefragt; die Seite eines Termins: neue Seiten, neuer Text-Baustein, Reihenfolge ändern, Vorschau daneben, alles steht danach so auf dem Server; der Reiter *Aufbau* einer Studie zeigt jede Gruppe mit ihren Terminen, die Vorprüfung der Präsentation nur, was fehlt |
+| `aufgeraeumt.spec.js` | die aufgeräumte Oberfläche: Startseite nur mit Wegweiser, Menü mit *Durchführen*, *Vorbereiten* und *Auswerten*, zusammengehörende Seiten als Reiter darüber, Hell/Dunkel im Benutzermenü; Kategorien als eine Seite mit Auswahl, die Schnellsuche findet weiter jede Liste; die fünf Reiter einer Studie; die ID-Spalte als Einstellung des Kontos; *Sitzungen* und *Studienauswertung* wählen die einzige Studie selbst; die Liste der Sitzungen mit einem Export-Knopf und eingeklappten Filtern; die Präsentation mit drei Feldern, Marker-Karten erst mit Marker-Gruppe; die Kurzanleitung *Messen mit Unicorn und Uhr*; der Rundgang *Termin aufbauen* von Anfang bis Ende mit echten Klicks |
+| `tours.spec.js` | das Hilfe-Menü zeigt genau drei Dinge (Hilfe zu dieser Seite, *Diese Seite erklären*, *Als Nächstes*), der Lernpfad mit 15 Rundgängen steht auf der Seite *Anleitungen*; die Rundgänge mit echten Klicks in der Übungsstudie; *Diese Seite erklären* findet auf acht Seiten jedes Element; die Taste **?** öffnet die Tastenkürzel und von dort das Glossar |
 | `metadata.spec.js` | neue Fragetypen, Pflichtformulare, Sicherungseinstellungen |
 | `editor.spec.js` | ein alter Textbaustein (Listen von Quill 1) behält im echten Editor Aufzählung, Nummerierung und Einrückung – auch nach dem Speichern |
 | `safeguards.spec.js` | Schnellsuche mit Maus und Tastatur (Strg+K, Pfeile, Enter; ein Proband über seinen Code), die Rückfrage vor verworfenen Eingaben in einem Dialog, „Kopie anlegen“ an einem Baustein, „Studie kopieren“ (Aufbau ja, Probanden und Sitzungen nein), der Runner ohne Sitzung |
@@ -354,7 +356,7 @@ antwortet (der erste baut die Oberfläche und leert `e2e/.data`):
 | `wegweiser.spec.js` | Der Wegweiser der Startseite mit der Demo-Studie: Stand und Zahlen jedes Schritts wie vom Server gemeldet, genau ein nächster Schritt, sein Knopf führt zur richtigen Seite; einklappen bleibt nach dem Neuladen; „Im Handbuch nachlesen“ öffnet das richtige Kapitel des Handbuchs, **?** → *Hilfe zu dieser Seite* und **F1** zeigen es in der Leiste neben der Seite (seit Iteration 25; die Seite bleibt, F1 schließt wieder); Verweise im Handbuch springen, ohne die Suche zu leeren |
 | `fragebogen.spec.js` | Der Fragebogen für zu Hause, der ganze Weg: die Seite erstellt die Datei für einen Probanden der Demo-Studie; die Datei wird wie ein E-Mail-Anhang geöffnet (`file://`), Pflichtfragen halten auf, eine Pause (Datei schließen und wieder öffnen) verliert nichts, am Ende entsteht die Antwortdatei; die Seite prüft und speichert sie, die Antworten stehen im Bericht der Sitzung. Dazu: der zurückgeschickte Fragebogen statt der Antwortdatei wird benannt, ein Antwort-Code aus einem E-Mail-Text wird gelesen, eine vorhandene Antwort bleibt ohne den Haken „ersetzen“, nach dem Zurücksetzen gilt die alte Datei nicht mehr; Menü, Launcher-Verweis und **F1** führen zur Seite bzw. zu ihrem Kapitel |
 | `version.spec.js` | Hilfe-Menü und *Verwaltung → Einstellungen* zeigen die Version aus der Datei `VERSION` |
-| `erststart.spec.js` | **Eine neue Installation, nur durch Klicken:** erstes Konto auf der Seite „Ersten Administrator anlegen“, Willkommen, Wegweiser „Noch keine Studie“, das Menü in einfachen Wörtern; Unicorn und Smartwatch sind schon da; eine Frage (Skala), ein Formular, ein Baustein „Fragebogen“ (so heißt der Typ auf Deutsch), eine Seite, ein Termin; die Studie mit Termin, Gerätepool, Gruppe und Ablauf; unter *Sitzung starten* ein neuer Proband (die einzige Gruppe und der einzige Termin sind schon gewählt), die Sitzung mit einer Antwort, der Bericht mit der Antwort, der Sitzungsverlauf und der Wegweiser mit „Abgeschlossen: 1 von 1“. Keine Testdaten über die API |
+| `erststart.spec.js` | **Eine neue Installation, nur durch Klicken:** erstes Konto auf der Seite „Ersten Administrator anlegen“, Willkommen, Wegweiser „Noch keine Studie“, das Menü in einfachen Wörtern; Unicorn und Smartwatch sind schon da; ein Fragebogen mit einer Frage (Skala); eine Studie, im Reiter *Aufbau* ein neuer Termin mit Gerät, auf seiner Seite eine Seite mit dem Fragebogen; unter *Sitzungen* ein neuer Proband (die einzige Gruppe und der einzige Termin sind schon gewählt), die Sitzung mit einer Antwort, der Bericht mit der Antwort, die Liste der Sitzungen und der Wegweiser mit „Abgeschlossen: 1 von 1“. Keine Testdaten über die API |
 | `hilfe.spec.js` | **Hilfe neben der Seite:** F1 mitten in einem Dialog mit Eingaben – Seite, Dialog, Eingabe und Fokus bleiben, es lässt sich weitertippen, der Dialog rückt zur Seite statt unter die Leiste; die Leiste wird über dem Dialog mit der Maus bedient. Verweise zwischen Kapiteln bleiben in der Leiste, *Ganzes Handbuch öffnen* öffnet ein eigenes Fenster am selben Kapitel, beim Seitenwechsel bleibt das Gelesene stehen, bis F1 das Kapitel der neuen Seite verlangt; Esc und F1 schließen; ein schmales Fenster legt die Leiste über die Seite. **Zwei Sprachen:** ein englisches Konto liest das englische Kapitel unter demselben Anker (Leiste und Handbuch-Seite). Vor der Anmeldung: Sprache des Browsers, die im Setup gewählte Sprache geht vor und wird gezeigt, nicht als Wahl gemerkt; wer umschaltet, behält seine Wahl |
 
 **Robust bei Fehlern:** Jede Seite hat höchstens 15 Sekunden, um die App zu zeigen; sonst wird sie
@@ -377,7 +379,7 @@ Fensters, die Seite nicht breiter als das Fenster (Tabellen dürfen seitlich rol
 
 Bei Fehlern speichert Playwright Bildschirmfotos und eine Aufzeichnung: `cd frontend` → `npm run test:e2e:report`.
 
-### 10. Selbsttest – `tools/sabotage.py` (<!--n:proben-->146<!--/n--> Sabotage-Proben)
+### 10. Selbsttest – `tools/sabotage.py` (<!--n:proben-->149<!--/n--> Sabotage-Proben)
 
 Eine Kopie des Projekts wird angelegt; nacheinander wird je ein typischer Fehler eingebaut und nur der Test
 ausgeführt, der ihn finden muss. Zuerst wird geprüft, dass diese Tests auf der unveränderten Kopie grün sind.
@@ -598,11 +600,14 @@ Trigger-Analyse, Audit-Log, Präsentationsprotokoll). Wurde eine Spalte **absich
 | Batch-Dateien, Anleitungen, requirements | – | – | Projektprüfungen, Paketprüfung |
 | Rechte pro Reiter, nur eigene Einträge, Verwaltung in eigenen Bereichen, Ende von Rollen | test_iteration68, test_safety_net (Standardrollen) | iteration68, safety/navigation | Selbsttest |
 | Ein Desktop-Symbol mit dem Logo der App, Werkzeuge in zwei Sprachen, Testseite als eigenes Fenster | test_iteration68 (Testzentrum) | iteration68 | Werkzeugtests (`test_einrichten`, `test_ohne_konsole`, `test_sprache`), Selbsttest |
-| Vorschau, Termin aufbauen, Ablauf je Gruppe als Karten, Aufnahme in drei Schritten, Vorprüfung zeigt nur Offenes | test_preview | – | Klicktests (`aufbau.spec.js`) |
+| Vorschau, Seite eines Termins, Reiter *Aufbau* einer Studie, Vorprüfung zeigt nur Offenes | test_preview | – | Klicktests (`aufbau.spec.js`) |
 | Hilfe und Menü aufgeräumt: Hilfe-Menü mit drei Einträgen, ein Lernpfad, keine Liste der Funktionen, Startseite nur mit Wegweiser, Kategorien als ein Menüpunkt, ID-Spalte als Einstellung | test_iteration29 (Zustand der Rundgänge, Einstellungen) | iteration14, iteration20, iteration29, iteration33–35, iteration65 | tours.spec, notizen.spec, wegweiser.spec, Selbsttest |
 | Einheitlicher Seitenkopf, ein Datumsformat, breite Listen, Datei-Feld in der App-Sprache, Biosignal-Arten in der Sprache des Kontos | – | safety/appearance | Klicktests (`einheitlich.spec.js`) |
 | Knopf und Dialog nennen den Eintrag, Ersteller-Spalte nur bei mehreren Erstellern, mitgelieferte Beschreibungen in der Sprache der App, Menü im schmalen Fenster zu | – | safety/lists | Klicktests (`einheitlich.spec.js`) |
 | Setup, das herunterlädt, Entwickler-Setup, Release | – | – | Werkzeugtests (`ReleaseTests`) |
+| Präsentation und Geräte als Regiepult, Probandenfenster, Pulsbild | – | iteration72 | Klicktests (`regie.spec.js`, `aufnahme.spec.js`) |
+| Seite *Sitzungen*, ruhige Sitzungsansicht, Ja/Nein und Rangfolge ohne Vorauswahl, Datumsfeld, Vorschaubilder | test_iteration74 | iteration74 | Klicktests (`sitzungen.spec.js`) |
+| Kurze Wege: Studie, Termin und Fragebogen auf je einer Seite, alles wird sofort gespeichert, Listen mit Suche, Sortierung und Gedächtnis, Probanden als Reihe, Baustein *Präsentation*, Ende einer Sitzung, Lösch-Vorschau mit Verweisen, Menü in Reitern | test_iteration75 | iteration75 | Klicktests (`aufbau.spec.js`, `erststart.spec.js`, `iteration30.spec.js`, `metadata.spec.js`) |
 | Keine Kommentare im Code, Lizenz und Quellcode-Link | – | iteration68 | – |
 
 Siehe auch: [DEVELOPER.md](DEVELOPER.md) (Einrichtung, Abschnitt Tests) · [HANDBUCH.md](HANDBUCH.md) (Bedienung) ·

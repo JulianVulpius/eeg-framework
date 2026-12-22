@@ -42,7 +42,7 @@
           </button>
         </div>
       </div>
-      <p v-if="TEMPLATE_PLACES[place].experiments" class="hint m-0">{{ $t('templates.experiments_after') }}</p>
+      <p v-if="TEMPLATE_PLACES[place].experiments" class="hint after-grid">{{ $t('templates.experiments_after') }}</p>
 
       <template v-if="TEMPLATE_PLACES[place].tasks">
         <h3 class="section-title">{{ $t('templates.tasks_title') }}</h3>
@@ -137,6 +137,7 @@ const addTask = async (task) => {
 .template-title { font-weight: var(--fw-semibold); flex: 1; min-width: 0; }
 .template-text { color: var(--text-2); font-size: var(--fs-sm); line-height: 1.45; }
 .template-meta { color: var(--text-muted); font-size: var(--fs-xs); }
+.after-grid { margin: var(--space-3) 0 0; }
 .section-title { font-size: var(--fs-md); margin: var(--space-5) 0 var(--space-1); }
 .experiment-add { align-self: flex-start; }
 .task-list { list-style: none; margin: var(--space-3) 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }

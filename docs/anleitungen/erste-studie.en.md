@@ -12,17 +12,18 @@
 | Subject | A participant – with an identifier like `P-001`, never with the name |
 | Session | An appointment a subject actually goes through |
 
-## The way in seven steps
+## The way in eight steps
 
-From the empty app to the first evaluated session. In the app the **learning path** leads along the same way with the real buttons: **?** at the top right → *Next up* (about 45 minutes, in stages).
+From the empty app to the first evaluated session. In the app the **learning path** leads along the same way with the real buttons: **?** at the top right → *Next up* (about 40 minutes, in stages).
 
 1. **Think the procedure through on paper.** What happens one after another at an appointment? For example: welcome, consent, questionnaire, measurement, end.
-2. **Create the appointment and the study.** Fastest with a ready experiment: *Study setup → Appointments* → **From a template …**. Your own procedure: **New appointment** there; the builder then opens: create pages and components from top to bottom, with the preview on the right. Ready questionnaires: *Forms* → **From a template …**. Then *Study setup → Studies* → **New study** and in the study the tabs *Appointments*, *Groups* and *Schedule per group*.
-3. **Assign the subjects.** Create them under *Master data → Subjects* and assign them to a group in the study (tab *Subjects*). Without a group no session can be started.
-4. **Choose the devices** (only when you measure): in the study, tab *Device pool*. Unicorn EEG and smartwatch already exist. *Biosignals & LSL* shows whether a device delivers data.
-5. **Rehearse.** Play everything through once with yourself, at the measuring station and with the real devices.
-6. **Run a session.** *Run → Start a session*: choose study, subject and appointment and go through it page by page. The app saves at every change of page.
-7. **Evaluate and back up.** *Evaluate → Study evaluation* shows progress and answers, *Evaluate → Export* delivers files for Excel, JASP, SPSS or R. At the end of the measuring day: *Administration → Backups*.
+2. **Create the study.** *Prepare → Studies* → **New study**: name and period are enough. Then the *Design* opens. Every column in it is a group; **New group** adds more.
+3. **Build the appointments.** In the *Design* type the name of the first appointment into the search field of the column. A click on the appointment opens it: create pages and components from top to bottom on the left, the view of the subjects is right beside them. **Add questions** beside a new questionnaire fills it. Faster: **From a template …** and a ready experiment. Ready questionnaires: *Forms* → **From a template …**.
+4. **Add subjects.** Tab *Subjects* → **Add subjects**: enter the first identifier and how many, choose the group or distribute them randomly. Without a group no session can be started.
+5. **Choose the devices** (only when you measure): in the *Design* click *Device* at the appointment. Unicorn EEG and smartwatch already exist. *Devices & recording* shows whether a device delivers data.
+6. **Rehearse.** Play everything through once with yourself, at the measuring station and with the real devices.
+7. **Run a session.** *Run → Sessions*: choose study and subject, start and go through it page by page. The app saves at every change of page.
+8. **Evaluate and back up.** *Evaluate → Study evaluation* shows progress and answers, *Evaluate → Export* delivers files for Excel, JASP, SPSS or R. At the end of the measuring day: *Administration → Backups*.
 
 The **signpost** on the start page shows for your study what is done and what comes next.
 

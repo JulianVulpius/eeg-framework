@@ -519,7 +519,7 @@ describe('charts in the light and in the dark theme (iteration 53)', () => {
 
   it('every chart of the app uses the colours of the theme, and the light tokens can be forced for a part of the page', () => {
     for (const file of [['components', 'domain', 'BuilderChart.vue'], ['components', 'domain', 'BiosignalChart.vue'],
-      ['components', 'domain', 'lsl', 'XdfViewerModal.vue'], ['views', 'session', 'SessionHeartRateView.vue']]) {
+      ['components', 'domain', 'lsl', 'XdfViewerModal.vue']]) {
       const source = read('src', ...file)
       expect(source, file.join('/')).toContain('useChartColours()')
       expect(source, file.join('/')).toContain('themed(')

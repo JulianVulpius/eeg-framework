@@ -31,8 +31,8 @@ test('rows without a required form are marked and can be filtered', async ({ pag
   await expect(page.locator('.table-container')).toContainText('E2E Labor')
 })
 
-test('settings show the automatic backup', async ({ page }) => {
-  await page.goto('/admin/settings')
+test('the page of the backups holds the automatic backup', async ({ page }) => {
+  await page.goto('/admin/backups')
   const card = page.locator('[data-tour="settings-backup"]')
   await expect(card).toContainText('Automatische Sicherung')
   await expect(card.getByLabel('Beim Start automatisch sichern')).toBeChecked()

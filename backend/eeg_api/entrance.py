@@ -4,7 +4,7 @@ from eeg_api import network
 
 GUARDED = ('/api/', '/media/', '/django-admin/')
 OPEN = ('/api/auth/state/', '/api/auth/login/', '/api/auth/login/code/', '/api/auth/logout/', '/api/auth/join/',
-        '/api/auth/sso/')
+        '/api/auth/enrol/', '/api/auth/enrol/status/', '/api/auth/sso/')
 MESSAGES = {
     'PARTICIPANTS_ONLY': 'This address is only for participants. The study team uses the other address.',
     'PLACE_NOT_ALLOWED': 'Your role may only sign in from the lab.',

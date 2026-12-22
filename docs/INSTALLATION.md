@@ -57,7 +57,7 @@ Im Startmenü liegt ein Ordner *EEG Framework* mit fünf Einträgen:
 | **EEG Framework im Labornetz (für Tablets)** | wenn Probanden an Tablets im selben Netz arbeiten sollen; das Programm öffnet sich im eigenen Fenster, oben steht **Labornetz**. Ein Klick zeigt die Adresse und einen QR-Code für die Tablets |
 | **Datenordner öffnen** | zeigt, wo Datenbank, Medien und Sicherungen liegen |
 | **Hilfe-Paket erstellen** | wenn etwas nicht klappt: eine Datei mit Protokollen für die Betreuung (siehe unten) |
-| **EEG Framework entfernen** | entfernt das Programm, nie die Daten |
+| **EEG Framework entfernen** | entfernt das Programm; die Daten nur, wenn Sie es ausdrücklich ankreuzen |
 
 **Welche Version habe ich?** Im Programm: **?** oben rechts, ganz unten im Hilfe-Menü.
 
@@ -75,7 +75,7 @@ Windows-Kontos (meist `C:\Users\<Name>\AppData\Local`); er wird nicht mit OneDri
 Forschungsdaten sein.
 
 **Sichern:** Das EEG Framework legt beim Start von selbst Sicherungen an (Ordner `backups` im Datenordner;
-einstellbar unter *Verwaltung → Einstellungen*). Für eine Sicherung außerhalb des Rechners kopieren Sie den ganzen
+einstellbar unter *Verwaltung → Sicherungen*). Für eine Sicherung außerhalb des Rechners kopieren Sie den ganzen
 Datenordner auf ein anderes Laufwerk, während das EEG Framework **geschlossen** ist.
 
 **Sichern und zurückspielen in der App:** *Verwaltung → Sicherungen* zeigt alle Sicherungen, legt eine
@@ -111,9 +111,18 @@ das Programm beginnt dann mit einem leeren Datenordner.
 ## Deinstallieren
 
 *Windows-Einstellungen → Apps → Installierte Apps → EEG Framework → Deinstallieren* (oder der Eintrag im
-Startmenü). Entfernt wird **das Programm** (und die gemerkte Anmeldung des Fensters). Die Daten werden **nicht**
-gelöscht; am Ende nennt ein Hinweis den Ordner. Wer die Daten nicht mehr braucht, löscht den Datenordner
-danach von Hand.
+Startmenü). Entfernt wird **das Programm** (und die gemerkte Anmeldung des Fensters).
+
+Ein Fenster fragt danach, was mit den Daten passieren soll:
+
+- **Nichts ankreuzen, *Weiter*:** Die Daten bleiben. Am Ende nennt ein Hinweis den Ordner, und eine neue
+  Installation findet alles wieder.
+- ***Auch alle lokalen Daten löschen* ankreuzen:** Nach einer zweiten Rückfrage wird der ganze Datenordner
+  gelöscht, **auch die Sicherungen darin**. Das lässt sich nicht rückgängig machen. Eine Sicherung, die Sie
+  behalten wollen, kopieren Sie vorher heraus.
+
+Daten auf einem gemeinsamen Server werden nie gelöscht. Verteilt eine IT-Abteilung die Deinstallation ohne
+Fenster (`/VERYSILENT`), bleiben die Daten immer liegen.
 
 ## Auf einen anderen Rechner umziehen
 
@@ -131,7 +140,7 @@ Aufnahmen, Kennwörter, Einstellungen; E-Mail-Adressen sind aus den Protokollen 
 Kontonamen und Kennungen von Probanden nennen. Deshalb einmal hineinsehen (`LIESMICH.txt`, bei einer Installation
 auf Englisch `README.txt`), dann die Datei der Person schicken, die das EEG Framework
 betreut. Das geht auch, wenn das Programm selbst nicht mehr startet. Läuft das Programm, gibt es dasselbe Paket
-auch darin: *Verwaltung → Einstellungen → Hilfe und Übung* oder im Hilfe-Menü (**?**) *Hilfe-Paket herunterladen*
+auch darin: *Verwaltung → Testzentrum → Hilfe und Übung* oder im Hilfe-Menü (**?**) *Hilfe-Paket herunterladen*
 (mit dem Recht *Einstellungen: Ansehen*).
 
 | Was passiert | Was hilft |
@@ -145,8 +154,8 @@ auch darin: *Verwaltung → Einstellungen → Hilfe und Übung* oder im Hilfe-Me
 | Nach dem Start bleibt die Startseite mit einer Fehlermeldung stehen. | Die Meldung nennt den Schritt und eine Protokolldatei im Datenordner (`logs`). Fenster schließen, noch einmal starten; bleibt es dabei, Meldung und Datei an die Betreuung geben. |
 | „Ein Teil läuft schon oder ein Port ist belegt.“ | Ein anderes Programm benutzt Port 8000 oder 8001, oder ein altes Fenster ist noch offen. Alte Fenster schließen; sonst den Rechner neu starten. |
 | Es öffnet sich ein schwarzes Fenster und der normale Browser statt des eigenen Fensters. | Auf dem Rechner fehlen Edge und Chrome. Das Programm arbeitet trotzdem – im schwarzen Fenster läuft es, der Browser zeigt die App. |
-| Windows meldet „MSVCP140.dll wurde nicht gefunden“, oder *Biosignale & LSL* zeigt, dass LSL nicht geladen werden kann. | Dem Rechner fehlt die Laufzeit „Microsoft Visual C++ Redistributable“ (fast jeder Windows-Rechner hat sie, weil viele Programme sie mitbringen). Sie ist kostenlos von Microsoft: `https://aka.ms/vs/17/release/vc_redist.x64.exe` – die Installation braucht Administratorrechte, also die IT-Betreuung bitten. Alles außer LSL arbeitet auch ohne sie. |
-| Ich nehme mit LabRecorder auf (LSL). | Mit dem Haken im Setup ist LabRecorder dabei: in der Präsentation oder unter *Biosignale & LSL* auf **LabRecorder starten** klicken – die App startet ihn mit eingeschalteter Fernsteuerung. Ohne den Haken: LabRecorder (kostenlos, MIT-Lizenz) nach `tools\LabRecorder` im Programmordner entpacken oder den Pfad unter *Biosignale & LSL → Einstellungen* eintragen. Die Aufnahmen liegen im Datenordner unter `lsl_recordings`. |
+| Windows meldet „MSVCP140.dll wurde nicht gefunden“, oder *Geräte & Aufnahme* zeigt, dass LSL nicht geladen werden kann. | Dem Rechner fehlt die Laufzeit „Microsoft Visual C++ Redistributable“ (fast jeder Windows-Rechner hat sie, weil viele Programme sie mitbringen). Sie ist kostenlos von Microsoft: `https://aka.ms/vs/17/release/vc_redist.x64.exe` – die Installation braucht Administratorrechte, also die IT-Betreuung bitten. Alles außer LSL arbeitet auch ohne sie. |
+| Ich nehme mit LabRecorder auf (LSL). | Mit dem Haken im Setup ist LabRecorder dabei: in der Präsentation oder unter *Geräte & Aufnahme* auf **LabRecorder starten** klicken – die App startet ihn mit eingeschalteter Fernsteuerung. Ohne den Haken: LabRecorder (kostenlos, MIT-Lizenz) nach `tools\LabRecorder` im Programmordner entpacken oder den Pfad unter *Geräte & Aufnahme → Einstellungen* eintragen. Die Aufnahmen liegen im Datenordner unter `lsl_recordings`. |
 | Tablets im Labor sollen mitarbeiten (Labornetz). | Startmenü → *EEG Framework im Labornetz (für Tablets)*. Beim ersten Mal fragt die Windows-Firewall – für *Private Netzwerke* zulassen. Mehr im Handbuch, Kapitel 10. |
 
 ## Für die Betreuung: die Setup-Datei bauen

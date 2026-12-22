@@ -15,6 +15,8 @@
     @cancel="cancelConfirm" 
   />
 
+  <LeaveQuestion />
+
   <router-view />
 </template>
 
@@ -22,6 +24,7 @@
 import ToastContainer from '@/components/ui/ToastContainer.vue'
 import WarningModal from '@/components/ui/WarningModal.vue'
 import ConfirmDeleteModal from '@/components/ui/ConfirmDeleteModal.vue'
+import LeaveQuestion from '@/components/ui/LeaveQuestion.vue'
 import { watch } from 'vue'
 import { useAuth } from '@/composables/useAuth'
 import { useGlobalModal } from '@/composables/useGlobalModal'

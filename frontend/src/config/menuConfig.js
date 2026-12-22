@@ -16,88 +16,106 @@ export const categoryPages = [
   { labelKey: 'nav.subject_profile_info_categories', route: '/categories/subject-profile-info' }
 ]
 
+const labLists = [
+  { labelKey: 'nav.locations', route: '/masterdata/locations' },
+  { labelKey: 'nav.device_models', route: '/masterdata/device-models', also: 'Geräte Devices' },
+  { labelKey: 'nav.manufacturers', route: '/masterdata/manufacturers' },
+  { labelKey: 'nav.eeg_channels', route: '/masterdata/eeg-channels' },
+  { labelKey: 'nav.frequency_bands', route: '/masterdata/frequency-bands' },
+  { labelKey: 'nav.modalities', route: '/masterdata/modalities' },
+  {
+    labelKey: 'nav.categories', route: '/categories/event', match: '/categories', pages: categoryPages,
+    also: 'Kategorie Kategorien Etikett Etiketten ordnen Category Categories Label'
+  }
+]
+
 export const menuStructure = [
   {
-    id: 'events',
-    titleKey: 'nav.study_setup',
+    id: 'run',
+    titleKey: 'nav.quick_run',
     items: [
-      { labelKey: 'nav.events', route: '/events', also: 'Events neue Studie anlegen new study' },
-      { labelKey: 'nav.page_groups', route: '/events/page-groups', also: 'Seiten-Gruppen Seitengruppen Page Groups Phasen Phases fertige Experimente ready experiments Experiment' },
-      { labelKey: 'nav.pages', route: '/events/pages' },
-      { labelKey: 'nav.components', route: '/events/components', also: 'Komponenten' }
+      { labelKey: 'nav.sessions', route: '/sessions/list', icon: 'play', also: 'Sitzung starten Start a session Session starten Launch Session Launcher Sitzungsverlauf Verlauf History Session Historie Session History Berichte Reports fortsetzen continue' },
+      { labelKey: 'nav.subjects', route: '/masterdata/subjects', icon: 'user', also: 'Proband Teilnehmer Versuchsperson participant' },
+      { labelKey: 'nav.unicorn_sync', route: '/sessions/control', icon: 'film', also: 'Unicorn Play & Sync Sitzungssteuerung Session Control Playlist' },
+      { labelKey: 'nav.devices', route: '/sessions/devices', icon: 'waves', also: 'Herzfrequenz Heart rate Puls & Signale live Pulse Biosignale & LSL Biosignals Smartwatch Uhr watch Unicorn EEG LabRecorder XDF Brustgurt EDA Atmung Signalqualität' },
+      { labelKey: 'nav.take_home', route: '/sessions/take-home', icon: 'mail' }
     ]
   },
   {
-    id: 'stimuli',
-    titleKey: 'nav.stimuli_management',
+    id: 'prepare',
+    titleKey: 'nav.prepare',
     items: [
-      { labelKey: 'nav.playlists', route: '/stimuli/playlists' },
-      { labelKey: 'nav.stimuli', route: '/stimuli/items', also: 'Items' }
+      { labelKey: 'nav.events', route: '/events', icon: 'flask', also: 'Events neue Studie anlegen new study Studienaufbau Study setup' },
+      {
+        labelKey: 'nav.page_groups', route: '/events/page-groups', icon: 'steps',
+        pages: [
+          { labelKey: 'nav.page_groups', route: '/events/page-groups', also: 'Seiten-Gruppen Seitengruppen Page Groups Phasen Phases fertige Experimente ready experiments Experiment' },
+          { labelKey: 'nav.pages', route: '/events/pages' },
+          { labelKey: 'nav.components', route: '/events/components', also: 'Komponenten' }
+        ]
+      },
+      {
+        labelKey: 'nav.questionnaires', route: '/metadata/groups', icon: 'form',
+        pages: [
+          { labelKey: 'nav.metadata_groups', route: '/metadata/groups', also: 'Metadaten-Gruppen Metadata Groups Fragebogen Fragebögen Questionnaires' },
+          { labelKey: 'nav.metadata_definitions', route: '/metadata/definitions', also: 'Metadaten-Definitionen Metadata Definitions' },
+          { labelKey: 'nav.registry_setup', route: '/metadata/registry', also: 'Register Registry Metadaten Metadata Zusatzangaben' }
+        ]
+      },
+      {
+        labelKey: 'nav.stimuli', route: '/stimuli/items', icon: 'image',
+        pages: [
+          { labelKey: 'nav.stimuli', route: '/stimuli/items', also: 'Items Bilder Töne Videos pictures sounds' },
+          { labelKey: 'nav.playlists', route: '/stimuli/playlists' }
+        ]
+      },
+      {
+        labelKey: 'nav.markers', route: '/triggers/groups', icon: 'flag',
+        pages: [
+          { labelKey: 'nav.trigger_groups', route: '/triggers/groups', also: 'Trigger Triggergruppe trigger group' },
+          { labelKey: 'nav.trigger_pairs', route: '/triggers/pairs', also: 'Trigger Triggerpaar trigger pair' },
+          { labelKey: 'nav.trigger_definitions', route: '/triggers/definitions', also: 'Trigger Triggerwert trigger value TRIG Marker-Definitionen Marker definitions' }
+        ]
+      }
     ]
   },
   {
-    id: 'triggers',
-    titleKey: 'nav.trigger_engine',
+    id: 'evaluate',
+    titleKey: 'nav.quick_evaluate',
     items: [
-      { labelKey: 'nav.trigger_groups', route: '/triggers/groups', also: 'Trigger Triggergruppe trigger group' },
-      { labelKey: 'nav.trigger_pairs', route: '/triggers/pairs', also: 'Trigger Triggerpaar trigger pair' },
-      { labelKey: 'nav.trigger_definitions', route: '/triggers/definitions', also: 'Trigger Triggerwert trigger value TRIG' }
-    ]
-  },
-  {
-    id: 'metadata',
-    titleKey: 'nav.metadata_engine',
-    items: [
-      { labelKey: 'nav.registry_setup', route: '/metadata/registry', also: 'Metadaten Metadata Zusatzformulare Zusatzangaben' },
-      { labelKey: 'nav.metadata_groups', route: '/metadata/groups', also: 'Metadaten-Gruppen Metadata Groups Fragebogen Fragebögen Questionnaires' },
-      { labelKey: 'nav.metadata_definitions', route: '/metadata/definitions', also: 'Metadaten-Definitionen Metadata Definitions' }
-    ]
-  },
-  {
-    id: 'masterData',
-    titleKey: 'nav.master_data',
-    items: [
-      { labelKey: 'nav.subjects', route: '/masterdata/subjects' },
-      { labelKey: 'nav.locations', route: '/masterdata/locations' },
-      { labelKey: 'nav.device_models', route: '/masterdata/device-models' },
-      { labelKey: 'nav.manufacturers', route: '/masterdata/manufacturers' },
-      { labelKey: 'nav.frequency_bands', route: '/masterdata/frequency-bands' },
-      { labelKey: 'nav.eeg_channels', route: '/masterdata/eeg-channels' },
-      { labelKey: 'nav.modalities', route: '/masterdata/modalities' },
-      { labelKey: 'nav.component_types', route: '/masterdata/component-types', also: 'Komponenten-Typen' },
-      { labelKey: 'nav.categories', route: '/categories/event', match: '/categories', pages: categoryPages, also: 'Kategorie Kategorien Etikett Etiketten ordnen Category Categories Label' }
+      { labelKey: 'nav.study_analysis', route: '/sessions/analysis', icon: 'sigma' },
+      { labelKey: 'nav.analysis_builder', route: '/sessions/analysis/builder', icon: 'blocks', also: 'Baukasten Analyse bauen Rezept LabChart Builder Auswertung selbst' },
+      { labelKey: 'nav.data_import', route: '/sessions/import', icon: 'upload' },
+      { labelKey: 'nav.session_export', route: '/sessions/export', icon: 'download' }
     ]
   },
   {
     id: 'admin',
     titleKey: 'nav.administration',
+    folds: true,
     items: [
-      { labelKey: 'nav.users', route: '/admin/users' },
-      { labelKey: 'nav.roles', route: '/admin/roles' },
-      { labelKey: 'nav.audit_log', route: '/admin/audit-log' },
-      { labelKey: 'nav.mail', route: '/admin/mail' },
-      { labelKey: 'nav.settings', route: '/admin/settings' },
-      { labelKey: 'nav.areas', route: '/admin/areas', also: 'Bereiche ausblenden einblenden Menü Menüs Funktionen verstecken Module Herzfrequenz Fragebogen zu Hause Areas hide show menu' },
-      { labelKey: 'nav.backups', route: '/admin/backups', also: 'Backup Sicherung Wiederherstellung Restore zurückspielen' },
-      { labelKey: 'nav.server', route: '/admin/server', also: 'Server PostgreSQL Datenbank mehrere Rechner Laborrechner verbinden umziehen gemeinsame Daten Database several computers' },
-      { labelKey: 'nav.test_centre', route: '/admin/tests', also: 'Tests testen Testseite Selbsttest Prüfung Testing Centre' }
+      { labelKey: 'nav.lab_lists', route: '/masterdata/locations', icon: 'list', also: 'Stammdaten Master data', pages: labLists },
+      {
+        labelKey: 'nav.accounts', route: '/admin/users', icon: 'key',
+        pages: [{ labelKey: 'nav.users', route: '/admin/users', also: 'Benutzer Users' }, { labelKey: 'nav.roles', route: '/admin/roles', also: 'Rechte Rights' }]
+      },
+      {
+        labelKey: 'nav.settings', route: '/admin/settings', icon: 'sliders',
+        pages: [
+          { labelKey: 'nav.settings', route: '/admin/settings' },
+          { labelKey: 'nav.areas', route: '/admin/areas', also: 'Bereiche ausblenden einblenden Menü Menüs Funktionen verstecken Module Herzfrequenz Fragebogen zu Hause Areas hide show menu' }
+        ]
+      },
+      { labelKey: 'nav.backups', route: '/admin/backups', icon: 'shield', also: 'Backup Sicherung Wiederherstellung Restore zurückspielen automatisch' },
+      {
+        labelKey: 'nav.log_mail', route: '/admin/audit-log', icon: 'book',
+        pages: [{ labelKey: 'nav.audit_log', route: '/admin/audit-log', also: 'Aufbewahrung Datenschutz retention' }, { labelKey: 'nav.mail', route: '/admin/mail' }]
+      },
+      { labelKey: 'nav.server', route: '/admin/server', icon: 'plug', also: 'Server PostgreSQL Datenbank mehrere Rechner Laborrechner verbinden umziehen gemeinsame Daten Database several computers' },
+      { labelKey: 'nav.test_centre', route: '/admin/tests', icon: 'lifebuoy', also: 'Tests testen Testseite Selbsttest Prüfung Testing Centre Systemprüfung Hilfe-Paket Version Installation Beispielstudie help package' }
     ]
   }
-];
-
-export const quickActions = [
-  { group: 'run', route: '/sessions/launcher', labelKey: 'nav.session_launcher', icon: 'play', also: 'Session starten Launch Session Launcher' },
-  { group: 'run', route: '/sessions/control', labelKey: 'nav.unicorn_sync', icon: 'film', also: 'Unicorn Play & Sync Sitzungssteuerung Session Control Playlist' },
-  { group: 'run', route: '/sessions/heartrate', labelKey: 'nav.heartrate_live', icon: 'heart', also: 'Herzfrequenz Heart rate Puls Pulse Biosignale Biosignals Smartwatch EDA Atmung ohne LSL without LSL' },
-  { group: 'run', route: '/sessions/lsl', labelKey: 'nav.lsl', icon: 'waves' },
-  { group: 'run', route: '/sessions/take-home', labelKey: 'nav.take_home', icon: 'mail' },
-  { group: 'evaluate', route: '/sessions/history', labelKey: 'nav.session_history', icon: 'list', also: 'Session Historie Session History Berichte Reports' },
-  { group: 'evaluate', route: '/sessions/analysis', labelKey: 'nav.study_analysis', icon: 'sigma' },
-  { group: 'evaluate', route: '/sessions/analysis/builder', labelKey: 'nav.analysis_builder', icon: 'blocks', also: 'Baukasten Analyse bauen Rezept LabChart Builder Auswertung selbst' },
-  { group: 'evaluate', route: '/sessions/import', labelKey: 'nav.data_import', icon: 'upload' },
-  { group: 'evaluate', route: '/sessions/export', labelKey: 'nav.session_export', icon: 'download' }
 ]
-export const QUICK_GROUPS = ['run', 'evaluate']
 
 export const extraPages = [
   { route: '/', labelKey: 'search.home' },
@@ -106,16 +124,36 @@ export const extraPages = [
   { route: '/account', labelKey: 'auth.account_title' }
 ]
 
+const offered = (item, offers) => {
+  if (!item.pages) return offers(item.route) ? item : null
+  const pages = item.pages.map(page => offered(page, offers)).filter(Boolean)
+  return pages.length ? { ...item, route: pages[0].route, pages } : null
+}
+
 export function menuFor (offers) {
-  return menuStructure.map(section => ({
-    ...section,
-    items: section.items.map(item => {
-      if (!item.pages) return offers(item.route) ? item : null
-      const pages = item.pages.filter(page => offers(page.route))
-      return pages.length ? { ...item, route: pages[0].route, pages } : null
-    }).filter(Boolean)
-  })).filter(section => section.items.length)
+  return menuStructure
+    .map(section => ({ ...section, items: section.items.map(item => offered(item, offers)).filter(Boolean) }))
+    .filter(section => section.items.length)
 }
 
 export const underRoute = (path, start) => path === start || String(path).startsWith(`${start}/`)
 
+const startsOf = (item) => (item.pages ? item.pages.flatMap(startsOf).concat(item.match || []) : [item.match || item.route])
+
+export function placeInMenu (menu, path) {
+  let found = null
+  for (const section of menu) {
+    for (const item of section.items) {
+      for (const start of startsOf(item)) {
+        if (underRoute(path, start) && (!found || start.length > found.start.length)) found = { section, item, start }
+      }
+    }
+  }
+  return found
+}
+
+export const siblingPages = (item, path) => {
+  const pages = item?.pages || []
+  const isHere = (page) => (page.match ? underRoute(path, page.match) : page.route === path)
+  return pages.length > 1 && pages.some(isHere) ? pages.map(page => ({ ...page, active: isHere(page) })) : []
+}

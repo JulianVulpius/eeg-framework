@@ -138,8 +138,4 @@ begin
        ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code);
 end;
 
-procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
-begin
-  if (CurUninstallStep = usPostUninstall) and not UninstallSilent then
-    MsgBox(FmtMessage(CustomMessage('DataStays'), [ExpandConstant('{localappdata}\EEG Framework\Daten')]), mbInformation, MB_OK);
-end;
+#include "entfernen.iss"

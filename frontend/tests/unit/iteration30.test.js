@@ -53,8 +53,8 @@ describe('backup reminder (iteration 30)', () => {
 
 describe('lab standard of the look (iteration 30)', () => {
   it('only differences from the built-in defaults are kept', () => {
-    expect(standardWith({}, 'toast_position', 'bottom-center')).toEqual({ toast_position: 'bottom-center' })
-    expect(standardWith({ toast_position: 'bottom-center' }, 'toast_position', 'top-right')).toEqual({})
+    expect(standardWith({}, 'toast_position', 'top-right')).toEqual({ toast_position: 'top-right' })
+    expect(standardWith({ toast_position: 'top-right' }, 'toast_position', 'bottom-center')).toEqual({})
     expect(differsFromDefaults({})).toBe(false)
     expect(differsFromDefaults({ density: 'compact' })).toBe(true)
     expect(withDefaults({ density: 'compact' }).toast_position).toBe(DEFAULT_PREFERENCES.toast_position)

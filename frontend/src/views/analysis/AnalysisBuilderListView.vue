@@ -26,9 +26,9 @@
           <p v-if="recipe.description" class="builder-card-desc">{{ recipe.description }}</p>
         </div>
         <div class="builder-card-actions">
-          <router-link :to="`/sessions/analysis/builder/${recipe.id}`" class="btn-primary btn-sm no-underline">{{ $t('builder.open') }}</router-link>
+          <router-link :to="`/sessions/analysis/builder/${recipe.id}`" class="btn-secondary btn-sm no-underline">{{ $t('builder.open') }}</router-link>
           <button v-if="canBuild" type="button" class="btn-secondary btn-sm" @click="copy(recipe)">{{ $t('builder.copy') }}</button>
-          <button v-if="recipe.mine" type="button" class="btn-danger btn-sm" @click="remove(recipe)">{{ $t('actions.delete') }}</button>
+          <button v-if="recipe.mine" type="button" class="btn-icon" :title="$t('actions.delete')" :aria-label="`${$t('actions.delete')}: ${recipe.name}`" @click="remove(recipe)"><AppIcon name="trash" /></button>
         </div>
       </article>
     </div>
@@ -60,18 +60,23 @@
           <AppIcon :name="example.outdated ? 'refresh' : example.installed ? 'check' : 'plus'" :tone="example.installed && !example.outdated ? 'ok' : ''" :size="14" /> {{ example.name }}{{ example.outdated ? ` – ${$t('builder.addons.example_newer')}` : '' }}
         </button>
       </div>
+      <details v-if="canAddons" class="pack" data-testid="python-details" :open="packOpen" @toggle="packOpen = $event.target.open">
+        <summary>{{ $t('builder.python.summary') }}</summary>
+        <PythonPackCard v-if="packOpen" />
+      </details>
       <p v-if="!addons.length" class="hint-text">{{ $t('builder.addons.empty') }}</p>
       <div v-else class="builder-list" data-tour="addon-list">
         <article v-for="addon in addons" :key="addon.id" class="card builder-card" :data-testid="`addon-${addon.id}`">
           <div class="builder-card-main">
             <span class="builder-card-title">{{ addon.name }}</span>
-            <span class="kind-badge">{{ $t(`builder.addons.kinds.${addon.kind}`) }}</span>
+            <span class="kind-badge" :class="{ 'reads-recordings': addon.kind === 'recording' }">{{ $t(`builder.addons.kinds.${addon.kind}`) }}</span>
+            <span v-if="addon.manifest?.language === 'python'" class="kind-badge">Python</span>
             <p class="builder-card-meta">{{ $t('builder.by', { name: addon.created_by_name || '–' }) }} · {{ $t('builder.changed', { date: formatDate(addon.changed_at) }) }}</p>
             <p v-if="addon.description" class="builder-card-desc">{{ addon.description }}</p>
           </div>
           <div class="builder-card-actions">
             <button type="button" class="btn-secondary btn-sm" @click="downloadAddon(addon)"><AppIcon name="download" /> {{ $t('builder.addons.file') }}</button>
-            <button v-if="addon.mine" type="button" class="btn-danger btn-sm" @click="removeAddon(addon)">{{ $t('actions.delete') }}</button>
+            <button v-if="addon.mine" type="button" class="btn-icon" :title="$t('actions.delete')" :aria-label="`${$t('actions.delete')}: ${addon.name}`" @click="removeAddon(addon)"><AppIcon name="trash" /></button>
           </div>
         </article>
       </div>
@@ -118,10 +123,12 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import BaseModal from '@/components/ui/BaseModal.vue'
+import PythonPackCard from '@/components/domain/PythonPackCard.vue'
 import AddonAiAssistant from '@/components/domain/AddonAiAssistant.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useToast } from '@/composables/useToast'
+import { useStudyMemory } from '@/composables/useStudyMemory'
 import { DEMO_LABELS, TEMPLATE_GROUPS, TEMPLATES, templateSteps, withIds } from '@/utils/analysisBuilder'
 import { checkAnalysisAddon } from '@/utils/analysisAddons'
 import { ANALYSIS_ADDON_EXAMPLES } from '@/addons/analysis/index.js'
@@ -135,6 +142,8 @@ const router = useRouter()
 const auth = useAuth()
 const canBuild = computed(() => auth.can('analyses', 'edit'))
 const canAddons = canBuild
+const canRecordings = computed(() => auth.can('recording_addons', 'edit'))
+const packOpen = ref(false)
 const { requireConfirmation } = useGlobalModal()
 const { showToast } = useToast()
 
@@ -157,7 +166,7 @@ const assistantSaved = (addon) => {
 }
 const uploadError = ref('')
 const uploadNotes = ref([])
-const examples = computed(() => ANALYSIS_ADDON_EXAMPLES.map(example => {
+const examples = computed(() => ANALYSIS_ADDON_EXAMPLES.filter(example => !example.recording || canRecordings.value).map(example => {
   const manifest = checkAnalysisAddon(example.code).manifest
   const name = manifest?.name || example.key
   const found = addons.value.find(addon => addon.name === name) || null
@@ -241,17 +250,28 @@ const openTemplates = () => {
   choosing.value = true
 }
 
+const { recallStudy } = useStudyMemory()
+const knownStudy = async () => {
+  try {
+    return recallStudy((await api.get('events/', { silentErrors: true })).data)
+  } catch {
+    return null
+  }
+}
+
 const create = async () => {
   if (creating.value || !name.value.trim()) return
   creating.value = true
   try {
+    const study = await knownStudy()
+    const withStudy = (step) => (study && ['source', 'join'].includes(step.type) && step.kind === 'answers' && !step.event ? { ...step, event: String(study) } : step)
     const names = { eyes: [t('builder.practice.eyes.open'), t('builder.practice.eyes.closed')], eyesWord: t('builder.practice.eyes.word'),
       rest: t('builder.practice.rest'), delta: t('builder.practice.delta'),
       demoGroups: ['a', 'b', 'c'].map(key => t(`builder.practice.demo_groups.${key}`)),
       conditions: ['rest', 'task', 'recovery'].map(key => t(`builder.practice.conditions.${key}`)),
       yesNo: [t('builder.practice.yes'), t('builder.practice.no')],
       demoLabels: Object.fromEntries(DEMO_LABELS.map(key => [key, t(`builder.demo_labels.${key}`)])) }
-    const response = await api.post('analysis/recipes/', { name: name.value.trim(), steps: templateSteps(chosen.value, names) })
+    const response = await api.post('analysis/recipes/', { name: name.value.trim(), steps: templateSteps(chosen.value, names).map(withStudy) })
     choosing.value = false
     router.push(`/sessions/analysis/builder/${response.data.id}`)
   } catch (error) {
@@ -261,11 +281,12 @@ const create = async () => {
   }
 }
 
-const copy = async (recipe) => {
+const copy = async (listed) => {
   try {
+    const recipe = (await api.get(`analysis/recipes/${listed.id}/`)).data
     const response = await api.post('analysis/recipes/', {
       name: t('builder.copy_name', { name: recipe.name }).slice(0, 200), description: recipe.description,
-      event: recipe.event, steps: withIds(recipe.steps).map(step => ({ ...step }))
+      event: recipe.event, steps: withIds(recipe.steps).map(step => ({ ...step })), pictures: recipe.pictures || {}
     })
     showToast(t('builder.copied'), 'success')
     router.push(`/sessions/analysis/builder/${response.data.id}`)
@@ -315,6 +336,9 @@ onMounted(load)
 .file-button:focus-within { box-shadow: var(--focus-ring); }
 .examples { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; margin-bottom: var(--space-3); }
 .field-label { font-weight: var(--fw-medium); }
+.pack { margin-bottom: var(--space-4); }
+.pack summary { cursor: pointer; color: var(--text-muted); margin-bottom: var(--space-2); }
 .kind-badge { margin-left: var(--space-2); font-size: var(--fs-xs); padding: 0.1rem 0.5rem; border-radius: var(--radius-full); background: var(--surface-3); color: var(--text-2); }
+.kind-badge.reads-recordings { background: var(--accent-subtle); color: var(--accent-text); }
 .error-text { color: var(--danger-text); }
 </style>

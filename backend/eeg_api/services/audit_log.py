@@ -1,6 +1,7 @@
 import logging
 
 from eeg_api.models import AuditLogEntry
+from eeg_api.network import client_address
 
 logger = logging.getLogger(__name__)
 
@@ -11,15 +12,16 @@ ACTIONS = [
     'kiosk_started', 'kiosk_ended', 'view_as_started', 'view_as_ended',
     'deleted', 'export', 'import', 'settings_changed', 'logs_cleaned',
     'create', 'backup_created', 'backup_deleted', 'backup_downloaded', 'restore_ordered', 'restore_cancelled',
+    'server_ordered', 'server_order_cancelled', 'server_prepared',
     'help_package_downloaded', 'demo_data',
+    'two_factor_on', 'two_factor_off', 'two_factor_reset', 'recovery_code_used', 'recovery_codes_renewed',
+    'invitation_created', 'invitation_deleted', 'invitation_used',
 ]
 
 
 def _client_ip(request):
-    meta = getattr(request, 'META', None) or {}
-    forwarded = meta.get('HTTP_X_FORWARDED_FOR', '')
-    ip = forwarded.split(',')[0].strip() if forwarded else meta.get('REMOTE_ADDR')
-    return ip or None
+    address = client_address(request)
+    return str(address) if address is not None else None
 
 
 def target_label(obj):

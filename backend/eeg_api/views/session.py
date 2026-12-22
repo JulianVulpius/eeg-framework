@@ -10,10 +10,12 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from eeg_api.models import (DocumentConfirmation, Session, MetaDataGroup, MetaDataGroupInstance, Location,
+from eeg_api.models import (DocumentConfirmation, Invitation, Session, MetaDataGroup, MetaDataGroupInstance, Location,
                             PresentationRun, TriggerEvent)
-from eeg_api.permissions import is_subject_only
-from eeg_api.query_params import body_id, filter_by_ids, id_param
+from eeg_api.permissions import invited_session, is_subject_only
+from eeg_api.query_params import body_id, filter_by_ids, id_param, parse_id
+from eeg_api.services import invitations
+from eeg_api.services.audit_log import log_action
 from eeg_api.services.notifications import entry_summary, notify
 from eeg_api.serializers.session import SessionSerializer, SessionLaunchSerializer
 from eeg_api.services.session_service import (ensure_snapshot, form_instance, generate_blueprint, generate_report,
@@ -110,6 +112,25 @@ class SessionViewSet(AtomicModelViewSet):
             'study': session.event.name, 'appointment': session.phase.order}, request=request)
         return Response({'mail': entry_summary(entry)})
 
+    @action(detail=True, methods=['get', 'post'])
+    def invitation(self, request, pk=None):
+        session = self.get_object()
+        if request.method == 'POST' and request.data.get('withdraw'):
+            deleted, _rows = Invitation.objects.filter(session=session).delete()
+            if deleted:
+                log_action(request, 'invitation_deleted', target=session)
+        elif request.method == 'POST':
+            days = parse_id(request.data.get('days', invitations.DEFAULT_DAYS))
+            low, high = invitations.DAYS
+            if days is None or not low <= days <= high:
+                raise ValidationError({'days': [f'Allowed: {low}-{high}.']})
+            try:
+                invitations.issue(session, request.user, days)
+            except invitations.InvitationError as exc:
+                raise ValidationError({'detail': str(exc), 'code': exc.code})
+            log_action(request, 'invitation_created', target=session, details={'days': days})
+        return Response(invitations.describe(session))
+
     @action(detail=True, methods=['get'])
     def blueprint(self, request: Request, pk: Optional[int] = None) -> Response:
         session = self.get_object()
@@ -179,7 +200,7 @@ class SessionViewSet(AtomicModelViewSet):
             raise ValidationError({"component_id": "This document is confirmed by the study team."})
         kiosk = request.session.get('kiosk_session') if hasattr(request, 'session') else None
         by_subject = bool(session.subject.user_id and session.subject.user_id == request.user.id) \
-            or (kiosk is not None and str(kiosk) == str(session.id))
+            or (kiosk is not None and str(kiosk) == str(session.id)) or invited_session(request.user) == session.id
         confirmation, created = DocumentConfirmation.objects.get_or_create(
             session=session, component_id=component_id,
             defaults={

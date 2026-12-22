@@ -46,6 +46,21 @@
           />
           <p v-if="!draft.is_admin" class="hint">{{ $t('admin.levels_hint') }}</p>
 
+          <fieldset class="access" data-testid="role-access" :disabled="!mayChangeAccess">
+            <legend>{{ $t('admin.access_title') }}</legend>
+            <div class="form-group">
+              <label for="role-place">{{ $t('admin.login_place') }}</label>
+              <select id="role-place" v-model="draft.login_place" class="form-control narrow">
+                <option v-for="place in ['anywhere', 'lab', 'computer']" :key="place" :value="place">{{ $t(`admin.place_${place}`) }}</option>
+              </select>
+              <small class="hint-text">{{ $t('admin.login_place_hint') }}</small>
+            </div>
+            <label class="checkbox-option" for="role-two-factor">
+              <input id="role-two-factor" v-model="draft.require_two_factor" type="checkbox" />
+              <span>{{ $t('admin.require_two_factor') }}<small class="hint-text">{{ $t('admin.require_two_factor_hint') }}</small></span>
+            </label>
+          </fieldset>
+
           <BaseInputError :message="errors.general" />
           <div v-if="!readOnly" class="editor-actions">
             <button type="submit" class="btn-primary" :disabled="saving">{{ $t('actions.save') }}</button>
@@ -57,6 +72,7 @@
             ><AppIcon name="eye" /> {{ $t('admin.view_as') }}</button>
           </div>
           <div v-else-if="mayChange && draft.is_admin" class="editor-actions">
+            <button v-if="mayChangeAccess" type="submit" class="btn-primary" :disabled="saving" data-testid="save-admin-access">{{ $t('actions.save') }}</button>
             <button type="button" class="btn-secondary" @click="copyRole">{{ $t('admin.copy_role') }}</button>
           </div>
         </form>
@@ -98,10 +114,12 @@ const matrixGroups = computed(() => [
 const ownLimit = computed(() => (auth.isAdmin.value ? null : (auth.user.value?.levels || {})))
 const ownOnlyAreas = computed(() => OWN_AREAS.filter(area => auth.onlyOwn(area)))
 const readOnly = computed(() => !mayChange.value || !!draft.value?.is_admin)
+const mayChangeAccess = computed(() => mayChange.value && (!draft.value?.is_admin || auth.isAdmin.value))
 
 const toDraft = (role) => ({
   id: role.id, name: role.name, description: role.description || '', is_admin: role.is_admin,
-  permissions: completeLevels(role.permissions)
+  permissions: completeLevels(role.permissions),
+  login_place: role.login_place || 'anywhere', require_two_factor: !!role.require_two_factor
 })
 
 const select = (role) => {
@@ -136,7 +154,8 @@ const copyRole = () => {
   selected.value = null
   const permissions = source.is_admin ? Object.fromEntries(ALL_AREAS.map(a => [a, 'delete'])) : { ...source.permissions }
   draft.value = toDraft({ id: null, name: `${source.name} (${t('admin.copy_suffix')})`, description: source.description,
-    is_admin: false, permissions: withinOwn(completeLevels(permissions)) })
+    is_admin: false, permissions: withinOwn(completeLevels(permissions)), login_place: source.login_place,
+    require_two_factor: source.require_two_factor })
 }
 
 const load = async (keepId = null) => {
@@ -153,11 +172,13 @@ const save = async () => {
   errors.name = ''; errors.general = ''
   if (!draft.value.name.trim()) { errors.name = t('errors.required_field'); return }
   saving.value = true
-  const payload = { name: draft.value.name, description: draft.value.description, permissions: compactLevels(draft.value.permissions) }
+  const access = { login_place: draft.value.login_place, require_two_factor: draft.value.require_two_factor }
+  const payload = { name: draft.value.name, description: draft.value.description, permissions: compactLevels(draft.value.permissions), ...access }
   try {
-    const res = draft.value.id
-      ? await api.put(`roles/${draft.value.id}/`, payload, { authRequest: true })
-      : await api.post('roles/', payload, { authRequest: true })
+    let res
+    if (draft.value.is_admin) res = await api.patch(`roles/${draft.value.id}/`, access, { authRequest: true })
+    else if (draft.value.id) res = await api.put(`roles/${draft.value.id}/`, payload, { authRequest: true })
+    else res = await api.post('roles/', payload, { authRequest: true })
     await load(res.data.id)
     auth.refresh()
   } catch (error) {
@@ -207,5 +228,10 @@ onMounted(() => load())
 .flex-2 { flex: 2; }
 .hint { font-size: var(--fs-xs); color: var(--text-muted); margin: var(--space-2) 0 var(--space-3); }
 .editor-actions { display: flex; gap: var(--space-3); margin-top: var(--space-3); flex-wrap: wrap; }
+.access { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-3) var(--space-4); margin: 0 0 var(--space-3); }
+.access legend { font-weight: var(--fw-semibold); padding: 0 var(--space-2); }
+.access input[type="checkbox"] { margin-top: 4px; }
+.access .form-group { margin-bottom: var(--space-3); }
+.narrow { max-width: 22rem; }
 .view-as-btn { margin-left: auto; }
 </style>

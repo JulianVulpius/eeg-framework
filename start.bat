@@ -17,6 +17,13 @@ if not exist engine\venv\Scripts\python.exe goto :nosetup
 if not exist frontend\node_modules goto :nosetup
 
 pushd backend
+venv\Scripts\python.exe manage.py server_check --pending
+venv\Scripts\python.exe manage.py server_check
+if errorlevel 1 (
+    popd
+    pause
+    exit /b 1
+)
 venv\Scripts\python.exe manage.py restore_backup --pending
 venv\Scripts\python.exe manage.py backup_data --auto
 popd

@@ -10,7 +10,7 @@ LEVEL_RANK = {name: i for i, name in enumerate(LEVELS)}
 AREAS = [
     'studies', 'sessions', 'reports', 'export', 'subjects', 'personal_data', 'stimuli', 'triggers',
     'metadata', 'masterdata', 'categories', 'guides', 'analyses', 'addons', 'biosignals', 'import',
-    'users', 'roles', 'settings', 'areas', 'backups', 'audit', 'test_centre',
+    'users', 'roles', 'settings', 'areas', 'backups', 'server', 'audit', 'test_centre',
 ]
 
 STUDY_TABS = ['general', 'media', 'gallery', 'flow', 'devices', 'groups', 'phases', 'subjects', 'staff', 'roles']
@@ -46,12 +46,13 @@ IMPLIED_READ = {
     'settings': [],
     'areas': [],
     'backups': [],
+    'server': [],
     'audit': ['users'],
     'test_centre': [],
     **{tab: ['studies', *_STUDY_READ] for tab in TAB_AREAS},
 }
 
-ADMIN_AREAS = ['users', 'roles', 'settings', 'areas', 'backups', 'audit', 'test_centre']
+ADMIN_AREAS = ['users', 'roles', 'settings', 'areas', 'backups', 'server', 'audit', 'test_centre']
 
 
 def role_level(perms, area):
@@ -133,6 +134,15 @@ KIOSK_WRITE_BASENAMES = {'sessions', 'device-instances', 'recordings'}
 
 SUBJECT_SESSION_ACTIONS = {'blueprint', 'saved_metadata', 'save_metadata', 'confirm_document'}
 SUBJECT_READ_BASENAMES = {'metadata-groups', 'content-types'}
+
+
+def signed_in_by_sso(request):
+    return bool(hasattr(request, 'session') and request.session.get('sso'))
+
+
+def must_set_up(profile, session):
+    from eeg_api.services import two_factor
+    return two_factor.must_set_up(profile, session)
 
 
 def real_is_admin(user):
@@ -273,7 +283,27 @@ def effective_permissions(user):
             'readable': sorted(readable), 'is_admin': False}
 
 
+def apply_invitation(request):
+    user = getattr(request, 'user', None)
+    if not user or not user.is_authenticated or not hasattr(request, 'session'):
+        return None
+    profile = getattr(user, 'profile', None)
+    if profile is None or not profile.technical:
+        user._invited_session = None
+        return None
+    from eeg_api.services.invitations import valid
+    invitation = valid().filter(pk=request.session.get('invitation')).select_related('session').first()
+    user._invited_session = invitation.session_id if invitation is not None else 0
+    return invitation
+
+
+def invited_session(user):
+    return getattr(user, '_invited_session', None)
+
+
 def is_subject_only(user):
+    if invited_session(user):
+        return True
     perms = _cached_permissions(user)
     if perms['is_admin'] or any(level != 'none' for level in perms['levels'].values()):
         return False
@@ -550,12 +580,17 @@ class AreaPermission(permissions.BasePermission):
         user._eeg_grants = None
         apply_view_as(request)
 
+        profile = getattr(user, 'profile', None)
+        if profile is not None and profile.technical:
+            return self._invited_allowed(request, view, user)
+
         if getattr(view, 'auth_endpoint', False):
             return True
 
-        profile = getattr(user, 'profile', None)
-        if profile is not None and profile.must_change_password:
+        if profile is not None and profile.must_change_password and not signed_in_by_sso(request):
             raise _forbidden('PASSWORD_CHANGE_REQUIRED', 'Please change your start password first.')
+        if must_set_up(profile, request.session if hasattr(request, 'session') else None):
+            raise _forbidden('TWO_FACTOR_SETUP_REQUIRED', 'Please set up the second factor first.')
 
         kiosk_session = request.session.get('kiosk_session') if hasattr(request, 'session') else None
         if kiosk_session:
@@ -668,6 +703,21 @@ class AreaPermission(permissions.BasePermission):
         if request.method == 'POST' and getattr(view, 'action', None) == 'create':
             return grant_matches(grants, scope_from_data(request.data))
         return False
+
+    def _invited_allowed(self, request, view, user):
+        invitation = apply_invitation(request)
+        if invitation is None:
+            raise _forbidden('INVITATION_ENDED',
+                             'This invitation has ended. Please ask the study team for a new one.')
+        if getattr(view, 'invited_endpoint', False):
+            if request.method in getattr(view, 'invited_methods', ('GET', 'POST')):
+                return True
+        elif getattr(view, 'basename', None) in SUBJECT_READ_BASENAMES and required_level(request, view) == 'view':
+            return True
+        elif getattr(view, 'basename', None) == 'sessions' and getattr(view, 'action', None) in SUBJECT_SESSION_ACTIONS \
+                and str((getattr(view, 'kwargs', None) or {}).get('pk')) == str(invitation.session_id):
+            return True
+        raise _forbidden('SUBJECT_ACCOUNT', 'An invitation only opens the questionnaire it belongs to.')
 
     def _subject_allowed(self, request, view, user):
         basename = getattr(view, 'basename', None)

@@ -22,6 +22,9 @@
       </li>
     </ul>
     <p v-else class="hint warning-text" data-testid="lab-network-none">{{ $t('lab_network.no_address') }}</p>
+    <p v-if="participants.length" class="hint" data-testid="lab-network-participants">
+      {{ $t('lab_network.participants') }} <code v-for="link in participants" :key="link">{{ link }}</code>
+    </p>
     <p class="hint">{{ $t('lab_network.keep_open') }}</p>
     <p class="hint m-0">{{ $t('lab_network.firewall') }}</p>
     <template #actions>
@@ -48,6 +51,7 @@ const open = ref(false)
 
 const shown = computed(() => labNetworkOn(auth.user.value) && !auth.kioskSession.value && !auth.isSubjectOnly.value)
 const links = computed(() => labNetworkLinks(auth.user.value))
+const participants = computed(() => auth.user.value?.lab_network?.participants || [])
 
 const copy = async (link) => {
   try {

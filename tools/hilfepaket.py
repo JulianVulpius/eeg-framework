@@ -16,7 +16,7 @@ import run_tests as rt  # noqa: E402
 ROOT = rt.ROOT
 LOG_LIMIT = 400_000
 PORTS = (8000, 8001, 5173)
-FORBIDDEN_NAMES = ('.env', '.secret_key', 'db.sqlite3')
+FORBIDDEN_NAMES = ('.env', '.secret_key', 'db.sqlite3', 'server.json', 'server_pending.json', 'server_last.json')
 FORBIDDEN_SUFFIXES = ('.sqlite3', '.sqlite3-wal', '.sqlite3-shm', '.xdf', '.eml', '.zip', '.pem', '.key')
 MAIL = re.compile(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}')
 SECRET = re.compile(r'(?i)\b(passwor[dt]|kennwort|secret|token|api[_-]?key|sessionid|csrftoken|authorization)\b(\s*[=:]\s*)\S+')

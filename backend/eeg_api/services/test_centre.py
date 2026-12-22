@@ -9,6 +9,8 @@ from pathlib import Path
 
 from django.conf import settings
 
+from eeg_api.network import is_this_computer
+
 PORTS = range(8020, 8030)
 APP_NAME = 'eeg-testfenster'
 RUN_NAME = re.compile(r'^(\d{4}-\d{2}-\d{2})_(\d{2})-(\d{2})-(\d{2})_([a-z][a-z-]*)$')
@@ -114,10 +116,6 @@ def open_page(wait=25.0, popen=subprocess.Popen):
         time.sleep(0.4)
         url = page_url()
     return url, bool(url and pythonw is not None)
-
-
-def is_this_computer(request):
-    return request.META.get('REMOTE_ADDR') in ('127.0.0.1', '::1', '::ffff:127.0.0.1')
 
 
 def state(request):

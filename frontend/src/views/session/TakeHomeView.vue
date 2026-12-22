@@ -125,6 +125,8 @@
             <li>{{ $t(made.count > 1 ? 'take_home.made_step_send_many' : 'take_home.made_step_send') }}</li>
             <li>{{ $t('take_home.made_step_read') }}</li>
           </ol>
+          <button type="button" class="btn-link" data-testid="mail-toggle" :aria-expanded="showMail ? 'true' : 'false'" @click="showMail = !showMail">{{ $t('take_home.mail_toggle') }}</button>
+          <TakeHomeMail v-if="showMail" :study="currentStudy" :appointment="order" :reply-to="replyTo.trim()" :many="made.count > 1" />
         </div>
       </template>
     </section>
@@ -229,6 +231,7 @@ import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
 import { downloadBlob } from '@/utils/systemSettings'
 import { formatAnswer } from '@/utils/metadataValues'
+import TakeHomeMail from '@/components/domain/session/TakeHomeMail.vue'
 import FileField from '@/components/ui/FileField.vue'
 import {
   answerOutcome, answersFormData, appointments, blobJson, contentOf, fileNameOf, filesRequest, problemText,
@@ -252,6 +255,8 @@ const note = ref('')
 const busy = ref(false)
 const problem = ref('')
 const made = ref(null)
+const showMail = ref(false)
+const currentStudy = computed(() => events.value.find(event => String(event.id) === eventId.value)?.name || '')
 
 const appointmentOptions = computed(() => appointments(overview.value))
 const currentAppointment = computed(() => appointmentOptions.value.find(option => option.order === order.value) || null)

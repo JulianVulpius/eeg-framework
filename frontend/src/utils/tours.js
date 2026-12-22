@@ -151,7 +151,7 @@ export const TOURS = [
       { key: 'setup', target: 'control-setup', placement: 'right' },
       { key: 'roles', target: 'control-roles', placement: 'right', optional: true },
       { key: 'preflight', target: 'control-preflight', placement: 'left', optional: true },
-      { key: 'lsl', target: 'control-lsl', placement: 'left', optional: true },
+      { key: 'plan', target: 'control-plan', placement: 'right', optional: true },
       { key: 'log', target: 'control-log', placement: 'top', optional: true },
       { key: 'done' }
     ]

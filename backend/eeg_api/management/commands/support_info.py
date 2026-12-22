@@ -41,7 +41,10 @@ class Command(BaseCommand):
         out(f'Installierte Fassung: {"ja" if settings.EEG_INSTALLED else "nein (Projektordner)"}')
         out(f'Datenordner: {settings.DATA_DIR or "(keiner - alles liegt im Projektordner)"}')
         out(f'Python {sys.version.split()[0]}, Django {django.get_version()}')
-        out(f'Datenbank: {database["NAME"]} ({megabytes(size_of(str(database["NAME"])))})')
+        if connection.vendor == 'sqlite':
+            out(f'Datenbank: {database["NAME"]} ({megabytes(size_of(str(database["NAME"])))})')
+        else:
+            out(f'Datenbank: PostgreSQL-Server (Port {database["PORT"]}, verschlüsselte Verbindung: {database["OPTIONS"].get("sslmode")})')
         out(f'Medien: {megabytes(size_of(str(settings.MEDIA_ROOT)))}')
         out(f'Sicherungen: {megabytes(size_of(str(settings.EEG_BACKUP_DIR)))}')
         out(f'LSL-Aufnahmen: {megabytes(size_of(str(getattr(settings, "EEG_LSL_INCOMING_DIR", "") or "")))}')
@@ -50,11 +53,15 @@ class Command(BaseCommand):
         out('')
         try:
             with connection.cursor() as cursor:
-                cursor.execute('PRAGMA quick_check')
-                check = ', '.join(str(row[0]) for row in cursor.fetchall()[:5])
-                cursor.execute('PRAGMA journal_mode')
-                journal = cursor.fetchone()[0]
-            out(f'Prüfung der Datenbank (quick_check): {check}   Journal: {journal}')
+                if connection.vendor == 'sqlite':
+                    cursor.execute('PRAGMA quick_check')
+                    check = ', '.join(str(row[0]) for row in cursor.fetchall()[:5])
+                    cursor.execute('PRAGMA journal_mode')
+                    journal = cursor.fetchone()[0]
+                    out(f'Prüfung der Datenbank (quick_check): {check}   Journal: {journal}')
+                else:
+                    cursor.execute('SHOW server_version')
+                    out(f'Version des Datenbank-Servers: {cursor.fetchone()[0]}')
             executor = MigrationExecutor(connection)
             applied = executor.loader.applied_migrations
             pending = [f'{migration.app_label}.{migration.name}'

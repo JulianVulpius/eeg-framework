@@ -11,7 +11,7 @@ Für EEG mit dem g.tec Unicorn und Puls von einer Smartwatch, ohne LSL und ohne 
 
 ## Einmal einrichten
 
-1. **Marker-Eingang im Unicorn Recorder einschalten:** Empfang über das Netzwerk (UDP), Port **1000**. Die App sendet jeden Marker an denselben Rechner, Port 1000.
+1. **Marker-Eingang im Unicorn Recorder einschalten:** Empfang über das Netzwerk (UDP), Port **1000**. Dorthin sendet die App jeden Marker. Einen anderen Rechner oder Port stellen Sie in der *Präsentation* unter *Ziel ändern* ein. **Testmarker senden** zeigt, ob der Marker ankommt.
 2. **Uhr mit dem Laptop verbinden:** Beide müssen im selben Netz sein, und das Programm muss über **EEG Framework im Labornetz (für Tablets)** gestartet sein. Die App der Uhr sendet an `ws://<Laptop>:8001/ws/heartrate`. Fragt die Windows-Firewall, den Zugriff für *Private Netzwerke* zulassen.
 3. **Termin vorbereiten:** Soll die EEG-Datei bei der Sitzung liegen, braucht der Termin eine Seite mit dem Baustein *Upload einer Aufnahme*.
 
@@ -19,20 +19,17 @@ Für EEG mit dem g.tec Unicorn und Puls von einer Smartwatch, ohne LSL und ohne 
 
 1. Unicorn einschalten, im Unicorn Recorder verbinden und das Signal prüfen.
 2. *Sitzung starten*: Studie, Proband und Termin wählen.
-3. *Puls & Signale live* öffnen. Sobald die Uhr sendet, steht dort **VERBUNDEN**. Sitzung wählen und **Aufzeichnung starten**.
-
-   ![Puls & Signale live, bevor die Uhr sendet: oben rechts steht WARTE AUF DATEN](../bilder/de/puls-live.png)
-4. Im Unicorn Recorder die Aufnahme starten.
-5. *Präsentation* öffnen, am besten am zweiten Bildschirm: Sitzung, Playlist und Marker-Gruppe wählen. Die Vorprüfung zeigt, was noch fehlt. Dann **Start**.
+3. *Präsentation* öffnen, am besten am zweiten Bildschirm: Sitzung, Playlist und Marker-Gruppe wählen.
+4. Unter *Was wird aufgenommen?* **EEG mit dem Unicorn Recorder** und **Puls der Uhr in die Sitzung** ankreuzen. Sobald die Uhr sendet, steht dort ihr Wert.
+5. Im Unicorn Recorder die Aufnahme starten, dann in der Präsentation **Start**. Die Vorprüfung zeigt, was noch fehlt. Der Puls wird von selbst mit aufgezeichnet.
 
 Das Marker-Protokoll bestätigt jeden Marker als gesendet. Ob er angekommen ist, zeigt der Unicorn Recorder.
 
 ## Nach der Messung
 
 1. Aufnahme im Unicorn Recorder stoppen und speichern.
-2. In *Puls & Signale live* die Aufzeichnung stoppen.
-3. Die EEG-Datei in der Sitzung hochladen: auf der Seite mit dem Baustein *Upload einer Aufnahme*.
-4. Der Bericht der Sitzung zeigt Puls und Marker auf einer Zeitachse.
+2. Die EEG-Datei in der Sitzung hochladen: auf der Seite mit dem Baustein *Upload einer Aufnahme*. Die Aufzeichnung des Pulses endet von selbst mit der Präsentation.
+3. Der Bericht der Sitzung zeigt Puls und Marker auf einer Zeitachse.
 
 ## Wie genau ist das?
 
@@ -43,8 +40,8 @@ Puls und Marker tragen die Uhr des Laptops. Die Genauigkeit ist so gut wie die �
 | Problem | Lösung |
 | --- | --- |
 | Vorprüfung: „Engine nicht verbunden“ | Das Programm schließen und neu starten. |
-| Marker stehen im Protokoll, aber nicht in der EEG-Datei | Ist der Marker-Eingang (UDP) im Unicorn Recorder eingeschaltet, mit Port 1000? |
-| *Puls & Signale live* bleibt bei „WARTE AUF DATEN“ | Ist das Programm über **EEG Framework im Labornetz (für Tablets)** gestartet? Sind Uhr und Laptop im selben Netz? Erlaubt die Windows-Firewall den Zugriff auf Port 8001? |
-| Sie messen etwas anderes als Puls | Jedes ankommende Signal bekommt einen Knopf. Name und Einheit kommen aus *Stammdaten → Biosignal-Arten*. Aufgezeichnet wird das gewählte Signal. |
+| Marker stehen im Protokoll, aber nicht in der EEG-Datei | Ist der Marker-Eingang (UDP) im Unicorn Recorder eingeschaltet, mit dem Port aus *Was wird aufgenommen?*? Mit **Testmarker senden** ausprobieren. |
+| „Noch kein Signal von der Uhr“ | Ist das Programm über **EEG Framework im Labornetz (für Tablets)** gestartet? Sind Uhr und Laptop im selben Netz? Erlaubt die Windows-Firewall den Zugriff auf Port 8001? |
+| Sie messen etwas anderes als Puls | Senden mehrere Signale, wählen Sie das richtige unter *Puls der Uhr in die Sitzung*. Alle Signale zeigt *Puls & Signale live*. Name und Einheit kommen aus *Stammdaten → Biosignal-Arten*. |
 
 Ausführlich: Handbuch, Kapitel 5, „Zwei Wege aufzunehmen“ (**?** → *Handbuch öffnen*).

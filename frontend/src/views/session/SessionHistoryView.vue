@@ -82,6 +82,8 @@
         :tableSupportsMetadata="tableSupportsMetadata"
         :metadataPresence="metadataPresenceMap"
         :statusMap="statuses"
+        :invitable="canInvite"
+        @invitation="(sess, group) => { invited = { id: sess.id, study: group.eventName } }"
         @combined-report="goToCombinedReport"
         @single-report="goToSingleReport"
         @pagegroup-report="goToPageGroupReport"
@@ -91,6 +93,8 @@
         @edit-metadata="sess => openMetadata(sess, 'edit')"
       />
     </div>
+
+    <InvitationDialog :session-id="invited?.id ?? null" :study="invited?.study || ''" @close="invited = null" />
 
     <BaseModal :isOpen="notesState.isOpen" :title="$t('views.history.notes_title', { name: notesState.label })" @close="notesState.isOpen = false">
       <form @submit.prevent="saveNotes">
@@ -139,6 +143,9 @@ import {
   DATA_OPTIONS, DEFAULT_SESSION_FILTERS, STATE_OPTIONS, activeFilterCount, exportQuery, sessionMatches
 } from '@/utils/sessionFilters'
 
+import InvitationDialog from '@/components/domain/runner/InvitationDialog.vue'
+import { phonesReachThis } from '@/utils/invitation'
+import { useAuth } from '@/composables/useAuth'
 import SessionTreeTable from '@/components/table/SessionTreeTable.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import MetaDataManagerModal from '@/components/domain/metadata/MetaDataManagerModal.vue'
@@ -157,6 +164,10 @@ const isFilterModalOpen = ref(false)
 const metaFilterState = ref({ isActive: false, ruleCount: 0, allowedIds: [] })
 const metaModalState = ref({ isOpen: false, mode: 'view', targetId: null, targetName: '' })
 const notesState = ref({ isOpen: false, sessionId: null, label: '', text: '' })
+
+const auth = useAuth()
+const canInvite = computed(() => auth.canSomewhere('sessions', 'edit') && phonesReachThis(auth.user.value))
+const invited = ref(null)
 
 const sessions = ref([])
 const events = ref([])

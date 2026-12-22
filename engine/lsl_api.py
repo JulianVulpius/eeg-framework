@@ -15,7 +15,7 @@ from sources import LOAD_ERRORS, REGISTRY, SourceError
 from sources.manager import SourceManager
 from sources.smartwatch import PING_INTERVAL_S, bridge, now_ms, parse_items
 from sources.unicorn import UnicornSource
-from stimuli_player_sync import TRIGGER_LSL, _is_allowed, _may_view, open_marker_outlet
+from stimuli_player_sync import TRIGGER_LSL, _is_allowed, _may_view, open_marker_outlet, open_udp_markers
 
 router = APIRouter()
 manager = SourceManager(hub)
@@ -57,6 +57,7 @@ def lab_client(settings: dict | None = None, timeout: float = 2.0) -> LabRecorde
 
 async def startup() -> None:
     open_marker_outlet()
+    await asyncio.to_thread(open_udp_markers)
     if LOAD_ERRORS:
         print(f"[SOURCES] not loaded: {LOAD_ERRORS}")
     print(f"[SOURCES] available: {', '.join(sorted(REGISTRY)) or '-'}"
@@ -105,6 +106,8 @@ async def lsl_settings(request: Request):
     written = lsl_support.write_cfg(settings)
     if (settings["markers"], settings["marker_stream_name"]) != (before["markers"], before["marker_stream_name"]):
         open_marker_outlet()
+    if any(settings[key] != before[key] for key in ("udp_markers", "udp_host", "udp_port")):
+        await asyncio.to_thread(open_udp_markers)
     return {**lsl_support.status(), "written": written}
 
 
@@ -168,6 +171,10 @@ async def preflight() -> dict:
         _check(checks, "eeg_test_only", "warn", "only the test signal", names=", ".join(s["name"] for s in eeg))
     elif lsl_support.LSL_AVAILABLE:
         _check(checks, "eeg", "warn", "no EEG stream")
+    foreign = sorted({f"{s['name']} ({s['hostname']})" for s in streams
+                      if s["hostname"] and s["hostname"].lower() != lsl_support.hostname().lower()})
+    if foreign:
+        _check(checks, "foreign", "warn", "", names=", ".join(foreign))
     for kind, run in manager.running.items():
         if run.outlet is not None:
             visible = any(s["source_id"] == run.source.spec.source_id for s in streams)

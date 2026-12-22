@@ -445,6 +445,8 @@ erDiagram
         string key "admin, study_lead, experimenter, analyst"
         bool is_admin "may do everything"
         json permissions "{area: none|view|edit|delete}"
+        bool require_two_factor
+        string login_place "anywhere|lab|computer"
     }
     UserProfile {
         bool must_change_password
@@ -453,6 +455,16 @@ erDiagram
         int failed_logins
         datetime locked_until
         json tutorial "iteration 14: tours done, welcome seen, practice study"
+        string totp_secret "second factor, empty = off"
+        json recovery_codes "hashed"
+        string external_id "identifier of the university sign-in"
+        bool technical "account behind all invitations"
+    }
+    Session ||--o| Invitation : "CASCADE"
+    Invitation {
+        string code "10 characters"
+        datetime valid_until
+        datetime first_used_at
     }
     EventRole {
         string name
@@ -478,6 +490,10 @@ erDiagram
         int auto_backup_days "1-30"
         int auto_backup_keep "1-100"
         bool auto_backup_media
+        json lab_networks "192.168.1.0/24, empty = every private network"
+        bool participant_entrance "port 8002"
+        string entrance_address "noted by the computer that opens it"
+        string invitation_address "chosen by hand"
     }
 ```
 

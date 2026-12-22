@@ -78,15 +78,21 @@ The first start asks for the first administrator. Locked out: in `backend` run
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `TRIGGER_UDP_HOST`, `TRIGGER_UDP_PORT` | `127.0.0.1`, `1000` | where the engine sends every marker by UDP |
+| `TRIGGER_UDP_HOST`, `TRIGGER_UDP_PORT` | `127.0.0.1`, `1000` | where the engine sends every marker by UDP until the target is set in the app |
+| `EEG_DB_HOST`, `EEG_DB_PORT`, `EEG_DB_NAME`, `EEG_DB_USER`, `EEG_DB_PASSWORD` | not set | PostgreSQL server instead of the database file, see below |
 | `EEG_EMAIL_MODE` | `file` | `off`, `file` (.eml files in `outbox\`), `console` or `smtp` |
 | `EEG_DEFAULT_LANGUAGE` | language of the browser | `de` or `en` for the login page and new accounts |
 | `EEG_APP_URL` | address of this computer | address in e-mails and on access sheets |
 
+**Database:** one computer uses SQLite (`backend\db.sqlite3`), several computers share a PostgreSQL server. Users switch
+in the app (*Verwaltung → Server & Rechner*); the choice is stored in `server.json` next to the database file. The
+variables above override it. `EEG_DB_PATH` always means SQLite. Why both exist:
+[ENTWICKLUNG.md, section 6](ENTWICKLUNG.md#6-decisions).
+
 ## 4. Recording
 
-**Unicorn Recorder (UDP):** the engine sends every marker to `127.0.0.1`, port `1000`. Switch on the network
-marker input of the recording software on that port. Every marker is also written to
+**Unicorn Recorder (UDP):** the engine sends every marker to `127.0.0.1`, port `1000`; the presentation page changes
+the target and sends a test marker. Switch on the network marker input of the recording software on that port. Every marker is also written to
 `engine\logs\triggers_<date>.csv`. Do not keep that file open in Excel during a recording: Excel locks it and the
 log line is lost.
 
@@ -125,6 +131,16 @@ file, line and what to do. Logs: `test-results\`. `test.bat hook` runs the proje
 What each suite checks: [TESTS.md](TESTS.md) (German).
 
 The tests use their own database (`frontend\e2e\.data`). Your data is not touched.
+
+**With PostgreSQL:** the server tests also run against a PostgreSQL server; the tests of the server mode that need one
+are skipped otherwise. The user has to be allowed to create databases (the tests use `test_<name>`):
+
+```bat
+set EEG_DB_HOST=127.0.0.1
+set EEG_DB_USER=postgres
+set EEG_DB_PASSWORD=...
+venv\Scripts\python.exe manage.py test --no-input
+```
 
 ## 6. Release
 
@@ -170,6 +186,9 @@ venv\Scripts\python.exe manage.py create_admin              :: new administrator
 `restore.bat` lists the backups, `restore.bat <zip>` restores one and keeps the replaced data as
 `backend\db_before_restore_<time>.sqlite3` and `media_before_restore_<time>`. In the app: *Verwaltung →
 Sicherungen*.
+
+**Server mode:** `venv\Scripts\python.exe manage.py server_check` checks connection, shared folder and version,
+`--pending` carries out a change ordered in the app, `--local` goes back to the database file when the server is lost.
 
 **Help package:** `tools\hilfepaket.bat` writes one file with logs and technical details to the desktop, without
 database, answers or passwords.

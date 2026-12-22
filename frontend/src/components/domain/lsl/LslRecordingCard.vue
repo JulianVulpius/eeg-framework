@@ -1,10 +1,9 @@
 <template>
-  <component :is="foldable ? 'details' : 'div'" :class="[plain ? 'lsl-plain' : 'card lsl-card', { 'lsl-fold': foldable }]"
-             :open="foldable ? unfolded : undefined" data-testid="lsl-card" @toggle="onToggle">
-    <component :is="foldable ? 'summary' : 'div'" v-if="!plain" class="lsl-head">
-      <h3 class="lsl-title">{{ foldable ? $t('lsl.card.title_optional') : $t('lsl.card.title') }}</h3>
-      <router-link class="small-link" to="/sessions/lsl" @click.stop>{{ $t('lsl.card.open_page') }}</router-link>
-    </component>
+  <div :class="plain ? 'lsl-plain' : 'card lsl-card'" data-testid="lsl-card">
+    <div v-if="!plain" class="lsl-head">
+      <h3 class="lsl-title">{{ $t('lsl.card.title') }}</h3>
+      <router-link class="small-link" to="/sessions/lsl">{{ $t('lsl.card.open_page') }}</router-link>
+    </div>
 
     <p v-if="statusError && quiet" class="hint" data-testid="lsl-needs-engine">{{ $t('lsl.card.needs_engine') }}</p>
     <p v-else-if="statusError" class="note note-warning">
@@ -15,8 +14,8 @@
     </p>
 
     <template v-if="status && status.available">
-      <ul v-if="checks.length" class="lsl-checks">
-        <li v-for="(check, i) in checks" :key="`${check.key}-${i}`" :class="`lv-${shownLevel(check)}`" :data-check="check.key">
+      <ul v-if="openChecks.length" class="lsl-checks">
+        <li v-for="(check, i) in openChecks" :key="`${check.key}-${i}`" :class="`lv-${shownLevel(check)}`" :data-check="check.key">
           <span class="lv-icon" aria-hidden="true"><AppIcon :name="icon(shownLevel(check)).name" :tone="icon(shownLevel(check)).tone" :size="14" /></span>
           <span>
             {{ checkText(check) }}
@@ -25,7 +24,16 @@
           </span>
         </li>
       </ul>
-      <p v-else-if="checking" class="hint">{{ $t('lsl.card.checking') }}</p>
+      <p v-if="!checks.length && checking" class="hint">{{ $t('lsl.card.checking') }}</p>
+      <details v-if="doneChecks.length" class="lsl-done" data-testid="lsl-done">
+        <summary>{{ $t('views.session_control.preflight_done', { n: doneChecks.length }) }}</summary>
+        <ul class="lsl-checks">
+          <li v-for="(check, i) in doneChecks" :key="`${check.key}-${i}`" class="lv-ok" :data-check="check.key">
+            <span class="lv-icon" aria-hidden="true"><AppIcon name="check" tone="ok" :size="14" /></span>
+            <span>{{ checkText(check) }}</span>
+          </li>
+        </ul>
+      </details>
 
       <div v-if="phase === 'recording' && current" class="rec-state">
         <span class="rec-dot" aria-hidden="true"></span>
@@ -39,7 +47,7 @@
       </div>
 
       <label class="check-row">
-        <input v-model="auto" type="checkbox" :disabled="phase !== 'idle' || locked" @change="saveFlag(AUTO_KEY, auto)" />
+        <input v-model="auto" type="checkbox" :disabled="phase !== 'idle' || locked" @change="saveFlag(LSL_AUTO_KEY, auto)" />
         {{ $t('lsl.card.auto') }}
       </label>
 
@@ -87,7 +95,7 @@
         </template>
       </div>
     </template>
-  </component>
+  </div>
 </template>
 
 <script setup>
@@ -98,6 +106,7 @@ import api, { apiErrorMessage } from '@/services/api'
 import { engineError, lslApi } from '@/services/engineApi'
 import { formatElapsed } from '@/utils/biosignal'
 import { formatBytes, loadFlag, saveFlag, streamLabel } from '@/utils/lsl'
+import { LSL_AUTO_KEY } from '@/utils/recordingPlan'
 import { holdAwake, releaseAwake } from '@/composables/useIdleLogout'
 import LslTriggerCheck from './LslTriggerCheck.vue'
 import LabRecorderStart from './LabRecorderStart.vue'
@@ -105,7 +114,6 @@ import LabRecorderStart from './LabRecorderStart.vue'
 const props = defineProps({
   quiet: { type: Boolean, default: false },
   plain: { type: Boolean, default: false },
-  foldable: { type: Boolean, default: false },
   sessionId: { type: Number, default: null },
   participant: { type: String, default: '' },
   task: { type: String, default: '' },
@@ -115,7 +123,6 @@ const props = defineProps({
 const emit = defineEmits(['imported'])
 const { t } = useI18n()
 
-const AUTO_KEY = 'eeg.lsl.auto_with_presentation'
 const status = ref(null)
 const statusError = ref('')
 const checks = ref([])
@@ -129,14 +136,7 @@ const importInfo = ref(null)
 const importError = ref('')
 const rechecking = ref(false)
 const error = ref('')
-const auto = ref(loadFlag(AUTO_KEY, false))
-const unfolded = ref(auto.value)
-const onToggle = (event) => {
-  if (props.foldable) unfolded.value = event.target.open
-}
-watch(phase, (now) => {
-  if (now !== 'idle') unfolded.value = true
-})
+const auto = ref(loadFlag(LSL_AUTO_KEY, false))
 let poll = null
 
 const importedStreams = computed(() => imported.value?.metadata?.streams || [])
@@ -144,6 +144,8 @@ const icon = (level) => ({ ok: { name: 'check', tone: 'ok' }, warn: { name: 'ale
   idle: { name: 'circle', tone: 'muted' } }[level] || { name: 'minus', tone: 'muted' })
 const shownLevel = (check) => (check.key === 'labrecorder' && check.level === 'error' && !auto.value && phase.value === 'idle'
   ? 'idle' : check.level)
+const openChecks = computed(() => checks.value.filter(check => shownLevel(check) !== 'ok'))
+const doneChecks = computed(() => checks.value.filter(check => shownLevel(check) === 'ok'))
 const checkText = (check) => {
   const params = { ...(check.params || {}) }
   for (const key of ['mode', 'active']) if (params[key]) params[key] = t(`lsl.modes.${params[key]}`)
@@ -287,12 +289,13 @@ onBeforeUnmount(() => {
 <style scoped>
 .lsl-head { display: flex; align-items: baseline; gap: var(--space-3); }
 .lsl-head .small-link { margin-left: auto; }
-.lsl-fold > summary { cursor: pointer; }
-.lsl-fold:not([open]) .lsl-title { margin-bottom: 0; }
 .lsl-title { margin: 0 0 var(--space-3); }
 .small-link { font-size: var(--fs-sm); }
 .lsl-checks { list-style: none; padding: 0; margin: 0 0 var(--space-3); display: grid; gap: 6px; }
 .lsl-checks li { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--fs-sm); padding: 6px 10px; border-radius: var(--radius); border: 1px solid var(--border); }
+.lsl-done { margin-bottom: var(--space-3); font-size: var(--fs-sm); color: var(--text-muted); }
+.lsl-done summary { cursor: pointer; }
+.lsl-done .lsl-checks { margin: var(--space-2) 0 0; }
 .lv-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--on-accent); }
 .lv-ok .lv-icon { background: var(--success); }
 .lv-warn { background: var(--warning-subtle); border-color: var(--warning-border); color: var(--warning-text); }

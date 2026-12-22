@@ -80,12 +80,12 @@ jede Sprache läuft, zählt einmal – die Testläufe selbst melden deshalb grö
 
 | Teil | Dateien | Tests |
 |---|---|---|
-| Projektprüfungen und Werkzeugtests | <!--n:projekt_dateien-->10<!--/n--> | <!--n:projekt_tests-->120<!--/n--> |
-| Backend | <!--n:backend_dateien-->54<!--/n--> | <!--n:backend_tests-->556<!--/n--> |
-| Frontend: Logik | <!--n:logik_dateien-->45<!--/n--> | <!--n:logik_tests-->462<!--/n--> |
+| Projektprüfungen und Werkzeugtests | <!--n:projekt_dateien-->11<!--/n--> | <!--n:projekt_tests-->126<!--/n--> |
+| Backend | <!--n:backend_dateien-->56<!--/n--> | <!--n:backend_tests-->606<!--/n--> |
+| Frontend: Logik | <!--n:logik_dateien-->47<!--/n--> | <!--n:logik_tests-->475<!--/n--> |
 | Frontend: Sicherheitsnetz | <!--n:sicherheit_dateien-->16<!--/n--> | <!--n:sicherheit_tests-->109<!--/n--> |
-| Klicktests | <!--n:klick_dateien-->27<!--/n--> | <!--n:klick_tests-->118<!--/n--> |
-| Engine | <!--n:engine_dateien-->9<!--/n--> | <!--n:engine_tests-->59<!--/n--> |
+| Klicktests | <!--n:klick_dateien-->30<!--/n--> | <!--n:klick_tests-->130<!--/n--> |
+| Engine | <!--n:engine_dateien-->10<!--/n--> | <!--n:engine_tests-->68<!--/n--> |
 | Selbsttest | 1 | <!--n:proben-->146<!--/n--> Proben |
 
 ## Die Testsuites zum Aussuchen
@@ -95,7 +95,7 @@ jede Sprache läuft, zählt einmal – die Testläufe selbst melden deshalb grö
 | Nr. | Suite (`test.bat …`) | Dauer | Was wird geprüft | Wann |
 |---|---|---|---|---|
 | 1 | **Schnelltest** (`schnell`) | 1–2 Min. | Projektprüfungen, Backend-Sicherheitsnetz, alle Frontend-Logik- und Sicherheitstests | nach jeder Änderung |
-| 2 | **Backend** (`backend`) | 3–5 Min. | Projektprüfungen + alle <!--n:backend_dateien-->54<!--/n--> Backend-Testdateien (<!--n:backend_tests-->556<!--/n--> Tests) inkl. Rauchtest mit Demo-Daten | nach Änderungen am Server-Code |
+| 2 | **Backend** (`backend`) | 3–5 Min. | Projektprüfungen + alle <!--n:backend_dateien-->56<!--/n--> Backend-Testdateien (<!--n:backend_tests-->606<!--/n--> Tests) inkl. Rauchtest mit Demo-Daten | nach Änderungen am Server-Code |
 | 3 | **Frontend** (`frontend`) | 2–3 Min. | Projektprüfungen, alle Frontend-Tests, Build wie `start.bat lan`, Code-Stil (ESLint) | nach Änderungen an Oberfläche/Texten |
 | 4 | **Klicktests** (`klick`) | 5–10 Min. | ein echter Browser: jede Seite auf Deutsch und Englisch, im dunklen Design und auf dem Tablet, jede Rolle, Demo-Ablauf, Touren, Fragebögen, eine neue Installation von Anfang bis Ende | vor Updates, nach größeren Änderungen |
 | 5 | **Engine** (`engine`) | 1 Min. | Marker, LSL, Smartwatch-/Unicorn-Quellen (simuliert), installierte Pakete | nach Änderungen an der Engine |
@@ -173,7 +173,7 @@ sie etwas bauen und das EEG Framework dafür beendet sein muss:
 `test.bat installer-werkzeug` lädt einmal das kostenlose Inno Setup (13,7 MB) nach `build\werkzeug` – der einzige
 Download; er wird gegen eine feste Prüfsumme und die Signatur des Herstellers geprüft und nur dann entpackt.
 
-### 1. Projektprüfungen – `tools/project_checks.py` (<!--n:projekt_tests-->120<!--/n--> Prüfungen und Werkzeugtests, ca. 30 s, ohne Pakete)
+### 1. Projektprüfungen – `tools/project_checks.py` (<!--n:projekt_tests-->126<!--/n--> Prüfungen und Werkzeugtests, ca. 30 s, ohne Pakete)
 
 Die erste Verteidigungslinie für Dateien, die von Hand bearbeitet werden:
 
@@ -297,7 +297,7 @@ Sie lesen die Dateien direkt (ohne Browser) und vergleichen Stellen, die zusamme
 | `appearance.test.js` | **Ein Bild auf jeder Seite:** Tag und Uhrzeit folgen der Sprache der App (21.10.2026, 13:30 bzw. 2026-10-21, 13:30), ein Tag ohne Uhrzeit wird von keiner Zeitzone verschoben, keine Seite fragt den Browser nach seinem Datumsformat; mitgelieferte Biosignal-Arten heißen in der Sprache des Kontos; der Text unter einem Seitentitel ist ein `page-lead`, keine Seite zentriert sich selbst, Listen haben eine Überschrift erster Ebene; eine breite Liste vergrößert ihren Rahmen und behält die Zeilenknöpfe am rechten Rand; kein sichtbares Datei-Feld des Browsers; Abstands-Klassen aus Templates gibt es als Stil; kein violetter Knopf Symbole werden gezeichnet, nicht getippt: kein Pfeil-Zeichen in Seiten, Bausteinen und Stilen, und Handbuch und Anleitungen zeichnen ihre Pfeile als Symbol. (Diese zwei Tests und in `analysis-builder.test.js` „die Übungs-Vorlagen nutzen jeden Baustein, jede Berechnung, jedes Diagramm und jeden Test einmal“ stehen seit dem 06.12. auch im Sicherheitsordner, weil der Selbsttest nur dort sucht.) |
 | `lists.test.js` | **Listen sagen, was sie enthalten:** jede Art von Eintrag hat in beiden Sprachen einen Text für „neu“ und „bearbeiten“ (*Neue Studie*, *Studie bearbeiten*), jede benannte Seite gibt es im Router, kein Dialog fällt auf „Neuer Eintrag“ zurück; die Spalte „Ersteller“ erscheint erst ab zwei verschiedenen Erstellern, Kopf und Zelle gemeinsam; die mitgelieferten Beschreibungen (Baustein-Typen, Biosignal-Arten, Rollen) stimmen mit der Erstinstallation überein, sind übersetzt und weichen einem selbst geschriebenen Text; unter 900 px startet das Menü geschlossen; die Berichtsknöpfe im Sitzungsverlauf bleiben am rechten Rand. |
 
-### 6. Frontend-Logiktests – `frontend/tests/unit/*.test.js` (<!--n:logik_dateien-->45<!--/n--> Dateien, <!--n:logik_tests-->462<!--/n--> Tests)
+### 6. Frontend-Logiktests – `frontend/tests/unit/*.test.js` (<!--n:logik_dateien-->47<!--/n--> Dateien, <!--n:logik_tests-->475<!--/n--> Tests)
 
 Reine Rechenlogik der Oberfläche: Zeitplan und Trigger-Codes der Präsentation, Randomisierung, Dauerformate,
 Fragebogenwerte, XDF-Viewer, Signalqualität, Importmeldungen, Filter, Auswertung, Add-ons, Bandleistung, Touren,
@@ -324,7 +324,7 @@ eine **echte Prüfung**: Der Stand ist ohne Meldungen, und eine neue Meldung mac
 „Frontend“ und „Alles“ rot. Die Meldung nennt Datei, Zeile und Regel; meist ist es eine unbenutzte Variable oder ein
 Tippfehler im Template.
 
-### 8. Engine-Tests – `engine/tests/` (<!--n:engine_dateien-->9<!--/n--> Dateien, <!--n:engine_tests-->59<!--/n--> Tests)
+### 8. Engine-Tests – `engine/tests/` (<!--n:engine_dateien-->10<!--/n--> Dateien, <!--n:engine_tests-->68<!--/n--> Tests)
 
 Live-Ansicht und Signalqualität, Quellen (Testsignal, Smartwatch-Bridge, Unicorn, Bluetooth-Herzfrequenz),
 LSL-Einstellungen und Marker, LabRecorder-Fernsteuerung (gegen einen nachgebauten Server), ein Test mit echtem
@@ -333,7 +333,7 @@ pylsl, die installierten Engine-Pakete passen zu `requirements.txt` und **wer wa
 steuern; fremde Seiten, Adressen aus dem Internet und Anfragen ohne Browser-Seite bekommen nichts; der
 Kopplungscode der Smartwatch-Brücke bleibt am Laborrechner.
 
-### 9. Klicktests – `frontend/e2e/` (Playwright, <!--n:klick_dateien-->27<!--/n--> Dateien, <!--n:klick_tests-->118<!--/n--> Tests)
+### 9. Klicktests – `frontend/e2e/` (Playwright, <!--n:klick_dateien-->30<!--/n--> Dateien, <!--n:klick_tests-->130<!--/n--> Tests)
 
 Ein echter Browser (Chromium) gegen einen eigenen Testserver (Port 8010, eigene Datenbank, Demo-Studie) und einen zweiten (Port 8011, Daten in `e2e/.data/leer`) mit einer Datenbank wie nach einer neuen
 Installation – nur was die Migrationen mitbringen, keine Demo-Studie. Der zweite startet, sobald der erste

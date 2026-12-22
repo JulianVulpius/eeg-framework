@@ -14,10 +14,15 @@ const loaded = ref(false)
 let loading = null
 const publicPasswordRules = ref(null)
 const publicLabPreferences = ref(null)
+const codeNeeded = ref(false)
+const participantsOnly = ref(false)
+const hasInvitations = ref(false)
+const sso = ref(null)
 
 const setUser = async (data) => {
   user.value = data
-  if (data?.language) await loadLocaleMessages(data.language)
+  if (data) codeNeeded.value = false
+  if (data?.language && !data.invited) await loadLocaleMessages(data.language)
   return data
 }
 
@@ -26,6 +31,7 @@ export function useAuth() {
   const isAdmin = computed(() => !!user.value?.is_admin)
   const kioskSession = computed(() => user.value?.kiosk_session ?? null)
   const isSubjectOnly = computed(() => !!user.value?.subject_only)
+  const isInvited = computed(() => !!user.value?.invited)
   const subject = computed(() => user.value?.subject ?? null)
   const viewAs = computed(() => user.value?.view_as ?? null)
   const realIsAdmin = computed(() => !!user.value?.real_is_admin)
@@ -61,6 +67,10 @@ export function useAuth() {
     const res = await api.get('auth/state/', { authRequest: true })
     needsSetup.value = res.data.needs_setup
     version.value = res.data.version || ''
+    codeNeeded.value = !!res.data.code_needed
+    participantsOnly.value = !!res.data.participants_only
+    hasInvitations.value = !!res.data.invitations
+    sso.value = res.data.sso || null
     if (res.data.password_rules) publicPasswordRules.value = res.data.password_rules
     if (res.data.lab_preferences) publicLabPreferences.value = res.data.lab_preferences
     const installed = languageOfInstallation(res.data, chosenLanguage())
@@ -79,7 +89,33 @@ export function useAuth() {
   const login = async (username, password) => {
     await api.get('auth/state/', { authRequest: true })
     const res = await api.post('auth/login/', { username, password }, { authRequest: true, hideToast: true })
+    if (res.data.code_needed) {
+      codeNeeded.value = true
+      return null
+    }
     return setUser(res.data)
+  }
+
+  const sendCode = async (code) => {
+    const res = await api.post('auth/login/code/', { code }, { authRequest: true, hideToast: true })
+    return setUser(res.data)
+  }
+
+  const cancelCode = async () => {
+    codeNeeded.value = false
+    await api.delete('auth/login/code/', { authRequest: true, hideToast: true }).catch(() => {})
+  }
+
+  const join = async (code) => {
+    await api.get('auth/state/', { authRequest: true })
+    const res = await api.post('auth/join/', { code }, { authRequest: true, hideToast: true })
+    return setUser(res.data)
+  }
+
+  const twoFactor = async (action, payload = {}) => {
+    const res = await api.post('auth/two-factor/', { action, ...payload }, { authRequest: true, hideToast: true })
+    if (res.data.user) user.value = res.data.user
+    return res.data
   }
 
   const setup = async (payload) => {
@@ -136,7 +172,8 @@ export function useAuth() {
   }
 
   return {
-    user, needsSetup, version, loaded, isLoggedIn, isAdmin, kioskSession, isSubjectOnly, subject, viewAs, realIsAdmin,
+    user, needsSetup, version, loaded, codeNeeded, participantsOnly, hasInvitations, sso, sendCode, cancelCode, join, twoFactor,
+    isLoggedIn, isAdmin, kioskSession, isSubjectOnly, isInvited, subject, viewAs, realIsAdmin,
     appSettings, passwordRules, preferences, labPreferences, can, canSomewhere, onlyOwn, canOpen, offers, isHidden, refresh, ensureLoaded, login, setup, logout, forget,
     changePassword, updateMe, savePreferences, setPin, startKiosk, exitKiosk, setViewAs
   }

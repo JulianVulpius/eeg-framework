@@ -18,6 +18,8 @@ The versions are those pinned in `backend/requirements.txt`, `engine/requirement
 | django-cors-headers | 4.9.0 | MIT |
 | numpy | 2.5.4 | BSD-3-Clause (the Windows wheel bundles OpenBLAS and other libraries under BSD-style licenses) |
 | waitress | 3.0.2 | ZPL-2.1 |
+| psycopg | 3.3.10 | LGPL-3.0-only |
+| psycopg-binary | 3.3.10 | LGPL-3.0-only (the wheel bundles libpq, PostgreSQL License, and OpenSSL, Apache-2.0) |
 
 ## Engine (Python)
 

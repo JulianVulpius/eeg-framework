@@ -42,6 +42,12 @@
         <PasswordChangeForm />
       </section>
 
+      <section v-if="!user?.subject_only" id="zweiter-faktor" class="card" data-testid="account-two-factor">
+        <h2 class="card-title">{{ $t('two_factor.title') }}</h2>
+        <p class="hint">{{ $t('two_factor.hint') }}</p>
+        <TwoFactorCard />
+      </section>
+
       <section v-if="!user?.subject_only" class="card" data-tour="account-pin">
         <h2 class="card-title">{{ $t('auth.pin_title') }}</h2>
         <p class="hint">{{ $t('auth.pin_hint') }}</p>
@@ -102,6 +108,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import PasswordChangeForm from '@/components/auth/PasswordChangeForm.vue'
+import TwoFactorCard from '@/components/auth/TwoFactorCard.vue'
 import PreferencesCard from '@/components/auth/PreferencesCard.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'

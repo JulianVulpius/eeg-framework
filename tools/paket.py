@@ -10,6 +10,8 @@ RUNNING_MARK = 'EEGFrameworkLaeuft'
 LANGUAGES = ('de', 'en')
 LANGUAGE_FILE = 'sprache.ini'
 VERSION_NOTE = 'version.json'
+SERVER_NOTE = 'server.json'
+SERVER_ORDER = 'server_pending.json'
 _held = []
 
 
@@ -77,6 +79,27 @@ def write_data_version(folder, version, now=None):
         return True
     except OSError:
         return False
+
+
+def server_folder(folder=None, root=ROOT):
+    return Path(folder) if folder is not None else Path(root) / 'backend'
+
+
+def server_active(folder=None, env=None, root=ROOT):
+    env = os.environ if env is None else env
+    if str(env.get('EEG_DB_PATH') or '').strip():
+        return False
+    if str(env.get('EEG_DB_HOST') or '').strip():
+        return True
+    try:
+        note = json.loads((server_folder(folder, root) / SERVER_NOTE).read_text(encoding='utf-8'))
+        return bool(note.get('enabled') and str(note.get('host') or '').strip())
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def server_ordered(folder=None, root=ROOT):
+    return (server_folder(folder, root) / SERVER_ORDER).is_file()
 
 
 def version_state(program, noted, has_database):

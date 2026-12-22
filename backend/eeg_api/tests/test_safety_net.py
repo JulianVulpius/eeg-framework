@@ -34,7 +34,8 @@ BACKEND = Path(settings.BASE_DIR)
 GOLDEN = Path(__file__).resolve().parent / 'golden'
 MAX_LISTED = 40
 
-PUBLIC_VIEWS = {'StateView': {'get'}, 'SetupView': {'post'}, 'LoginView': {'post'}}
+PUBLIC_VIEWS = {'StateView': {'get'}, 'SetupView': {'post'}, 'LoginView': {'post'}, 'LoginCodeView': {'post', 'delete'},
+                'SsoView': {'get'}, 'JoinView': {'post'}}
 
 DEFAULT_ROLES = {
     'admin': {'is_admin': True, 'permissions': {}},
@@ -161,8 +162,8 @@ class AccessRuleTests(TestCase):
         found = violations(APIClient(), self.routes,
                            lambda r: r.status_code == 401 and error_code(r) == 'NOT_AUTHENTICATED', skip=allowed)
         self.assertEqual(found, [], 'Diese Adressen antworten OHNE Anmeldung (erwartet: 401):\n' + listing(found)
-                         + '\nJede Adresse der API braucht eine Anmeldung. Nur Anmeldestatus, erster Administrator und '
-                           'Anmeldung sind offen (PUBLIC_VIEWS in test_safety_net.py).')
+                         + '\nJede Adresse der API braucht eine Anmeldung. Nur Anmeldestatus, erster Administrator, '
+                           'Anmeldung und Einladung sind offen (PUBLIC_VIEWS in test_safety_net.py).')
 
     def test_list_of_public_views_is_unchanged(self):
         public = {route.name for route in self.routes if route.flag('public')}

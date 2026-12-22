@@ -16,7 +16,7 @@ const lookup = (object, dotted) => dotted.split('.').reduce((value, key) => valu
 describe('areas of the rights', () => {
   it('the work of the lab and the administration are separate lists, the tabs of a study areas of their own', () => {
     expect(CONTENT_AREAS.concat(ADMIN_AREAS)).toEqual(AREAS)
-    expect(ADMIN_AREAS).toEqual(['users', 'roles', 'settings', 'areas', 'backups', 'audit', 'test_centre'])
+    expect(ADMIN_AREAS).toEqual(['users', 'roles', 'settings', 'areas', 'backups', 'server', 'audit', 'test_centre'])
     expect(TAB_AREAS).toEqual(STUDY_TABS.map(tab => `studies.${tab}`))
     expect(ALL_AREAS).toEqual(AREAS.concat(TAB_AREAS))
     expect(STUDY_AREAS).toEqual(['studies', 'sessions', ...TAB_AREAS])

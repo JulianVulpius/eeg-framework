@@ -4,7 +4,7 @@ export const LEVEL_RANK = { none: 0, view: 1, edit: 2, delete: 3 }
 export const AREAS = [
   'studies', 'sessions', 'reports', 'export', 'subjects', 'personal_data', 'stimuli', 'triggers',
   'metadata', 'masterdata', 'categories', 'guides', 'analyses', 'addons', 'biosignals', 'import',
-  'users', 'roles', 'settings', 'areas', 'backups', 'audit', 'test_centre'
+  'users', 'roles', 'settings', 'areas', 'backups', 'server', 'audit', 'test_centre'
 ]
 
 export const CONTENT_AREAS = AREAS.slice(0, 16)
@@ -52,6 +52,7 @@ const PATH_AREAS = [
   ['/admin/areas', 'areas'],
   ['/admin/tests', 'test_centre'],
   ['/admin/backups', 'backups'],
+  ['/admin/server', 'server'],
   ['/admin', 'settings']
 ]
 

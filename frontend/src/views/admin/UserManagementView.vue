@@ -39,6 +39,7 @@
               <span v-else-if="u.locked" class="badge badge-danger">{{ $t('admin.locked') }}</span>
               <span v-else-if="u.must_change_password" class="badge badge-warning">{{ $t('admin.must_change') }}</span>
               <span v-else class="badge badge-success">{{ $t('admin.active') }}</span>
+              <span v-if="u.two_factor?.enabled" class="badge badge-neutral two-factor-badge" data-testid="user-two-factor">{{ $t('two_factor.badge') }}</span>
             </td>
             <td>{{ u.last_login ? formatDate(u.last_login) : $t('admin.never') }}</td>
             <td class="actions-cell">
@@ -48,6 +49,8 @@
                         :aria-label="`${$t('admin.rights_overview')}: ${u.username}`" @click="openRights(u)"><AppIcon name="eye" /></button>
                 <button v-if="canEdit" type="button" class="btn-icon" :title="$t('admin.reset_password')"
                         :aria-label="`${$t('admin.reset_password')}: ${u.username}`" @click="resetPassword(u)"><AppIcon name="key" /></button>
+                <button v-if="canEdit && u.two_factor?.enabled && u.id !== me?.id" type="button" class="btn-icon" :title="$t('two_factor.reset')"
+                        :aria-label="`${$t('two_factor.reset')}: ${u.username}`" @click="resetTwoFactor(u)"><AppIcon name="phone" /></button>
                 <button v-if="canEdit && u.id !== me?.id" type="button" class="btn-icon"
                         :title="u.is_active ? $t('admin.deactivate') : $t('admin.activate')"
                         :aria-label="`${u.is_active ? $t('admin.deactivate') : $t('admin.activate')}: ${u.username}`"
@@ -87,6 +90,12 @@
             <input v-model="notify" type="checkbox" />
             <span>{{ $t('mail.notify_account') }}</span>
           </label>
+        </div>
+        <div v-if="auth.sso.value || form.external_id" class="form-group">
+          <label for="usr-external">{{ $t('sso.external_id') }}</label>
+          <input id="usr-external" v-model="form.external_id" class="form-control" autocomplete="off" aria-describedby="usr-external-hint" />
+          <small id="usr-external-hint" class="hint-text">{{ $t('sso.external_id_hint') }}</small>
+          <BaseInputError :message="fieldErrors.external_id" />
         </div>
         <fieldset class="form-group role-choice">
           <legend>{{ $t('auth.roles') }}</legend>
@@ -182,7 +191,7 @@ const filter = ref('')
 const dialogOpen = ref(false)
 const editing = ref(null)
 const saving = ref(false)
-const form = reactive({ username: '', first_name: '', last_name: '', email: '', roles: [], role_valid_until: {} })
+const form = reactive({ username: '', first_name: '', last_name: '', email: '', external_id: '', roles: [], role_valid_until: {} })
 const today = () => new Date().toISOString().slice(0, 10)
 const ended = (u, rid) => !!u.role_valid_until?.[rid] && u.role_valid_until[rid] < today()
 const rights = ref(null)
@@ -191,7 +200,7 @@ const openRights = async (u) => {
     rights.value = { user: u, ...(await api.get(`users/${u.id}/rights/`)).data }
   } catch (error) { reportApiError(error) }
 }
-const fieldErrors = reactive({ username: '', email: '', general: '' })
+const fieldErrors = reactive({ username: '', email: '', external_id: '', general: '' })
 const issued = ref(null)
 const notify = ref(true)
 
@@ -210,7 +219,7 @@ const load = async () => {
   } catch (error) { reportApiError(error) }
 }
 
-const resetErrors = () => { fieldErrors.username = ''; fieldErrors.email = ''; fieldErrors.general = '' }
+const resetErrors = () => { fieldErrors.username = ''; fieldErrors.email = ''; fieldErrors.external_id = ''; fieldErrors.general = '' }
 
 const issuedFor = (u, password, mail = null) => ({
   username: u.username, password, mail,
@@ -220,7 +229,7 @@ const issuedFor = (u, password, mail = null) => ({
 
 const openCreate = () => {
   editing.value = null
-  Object.assign(form, { username: '', first_name: '', last_name: '', email: '', roles: [], role_valid_until: {} })
+  Object.assign(form, { username: '', first_name: '', last_name: '', email: '', external_id: '', roles: [], role_valid_until: {} })
   notify.value = true
   resetErrors()
   dialogOpen.value = true
@@ -229,7 +238,7 @@ const openCreate = () => {
 const openEdit = (u) => {
   editing.value = u
   Object.assign(form, { username: u.username, first_name: u.first_name, last_name: u.last_name, email: u.email || '',
-    roles: [...u.roles], role_valid_until: { ...(u.role_valid_until || {}) } })
+    external_id: u.external_id || '', roles: [...u.roles], role_valid_until: { ...(u.role_valid_until || {}) } })
   resetErrors()
   dialogOpen.value = true
 }
@@ -255,6 +264,7 @@ const save = async () => {
     const data = error.response?.data || {}
     if (data.username) fieldErrors.username = [].concat(data.username).join(' ')
     else if (data.email) fieldErrors.email = [].concat(data.email).join(' ')
+    else if (data.external_id) fieldErrors.external_id = [].concat(data.external_id).join(' ')
     else fieldErrors.general = apiErrorMessage(error, t('errors.save_failed'))
   } finally {
     saving.value = false
@@ -269,6 +279,15 @@ const resetPassword = (u) => {
       load()
     } catch (error) { reportApiError(error) }
   }, { title: t('admin.reset_password'), message: t('admin.reset_confirm', { user: u.username }), confirmLabel: t('admin.reset_password') })
+}
+
+const resetTwoFactor = (u) => {
+  requireConfirmation(async () => {
+    try {
+      await api.post(`users/${u.id}/reset-two-factor/`, null, { hideToast: true })
+      load()
+    } catch (error) { reportApiError(error) }
+  }, { title: t('two_factor.reset'), message: t('two_factor.reset_confirm', { user: u.username }), confirmLabel: t('two_factor.reset') })
 }
 
 const toggleActive = async (u) => {
@@ -287,6 +306,7 @@ onMounted(load)
 .row-inactive td { color: var(--text-muted); }
 .you { color: var(--text-muted); font-size: var(--fs-xs); }
 .role-badge { margin: 0 4px 4px 0; }
+.two-factor-badge { margin-left: 4px; }
 .role-ended { opacity: 0.55; text-decoration: line-through; }
 .until-input { width: auto; margin-left: auto; padding: 2px 6px; font-size: var(--fs-xs); }
 .rights-title { font-size: var(--fs-sm); margin: var(--space-3) 0 var(--space-1); color: var(--text-2); }

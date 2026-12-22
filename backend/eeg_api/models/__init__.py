@@ -47,7 +47,7 @@ from .event import (
 from .presentation import PresentationRun, TriggerEvent
 
 from .biosignal import Modality, BiosignalStream, BiosignalSample
-from .auth import Role, UserProfile
+from .auth import Invitation, Role, UserProfile
 from .audit_log import AuditLogEntry
 from .mail_log import MailLogEntry
 from .system_settings import SystemSettings

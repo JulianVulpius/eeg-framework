@@ -1,5 +1,5 @@
 <template>
-  <div v-if="kioskSession" class="kiosk-wrapper">
+  <div v-if="kioskSession || auth.isInvited.value" class="kiosk-wrapper">
     <router-view :key="$route.fullPath" />
   </div>
 
@@ -21,7 +21,7 @@
       <nav class="sidebar-nav" data-tour="nav-menu">
         <div v-if="auth.subject.value" class="quick-actions">
           <router-link to="/my-data" class="quick-action" active-class="is-active">
-            <span class="qa-icon qa-accent" aria-hidden="true"><AppIcon name="user" :size="15" /></span>
+            <span class="qa-icon" aria-hidden="true"><AppIcon name="user" :size="15" /></span>
             <span>{{ $t('nav.my_data') }}</span>
           </router-link>
         </div>
@@ -33,7 +33,7 @@
               v-for="qa in group.items" :key="qa.route"
               :to="qa.route" class="quick-action" active-class="is-active"
             >
-              <span class="qa-icon" :class="qa.iconClass" aria-hidden="true"><AppIcon :name="qa.icon" :size="15" /></span>
+              <span class="qa-icon" aria-hidden="true"><AppIcon :name="qa.icon" :size="15" /></span>
               <span>{{ $t(qa.labelKey) }}</span>
             </router-link>
           </template>
@@ -149,8 +149,9 @@ useIdleLogout({
   minutes: () => auth.appSettings.value.idle_logout_minutes,
   isEnabled: () => auth.isLoggedIn.value && !auth.kioskSession.value,
   onIdle: async () => {
+    const invited = auth.isInvited.value
     await auth.logout()
-    router.push({ name: 'login', query: { expired: '1' } })
+    router.push(invited ? { name: 'join' } : { name: 'login', query: { expired: '1' } })
   }
 })
 
@@ -251,11 +252,8 @@ watch(() => route.path, (path) => {
 }
 .quick-action:hover { background: var(--surface-3); color: var(--text); }
 .quick-action.is-active { background: var(--accent-subtle); color: var(--accent-text); font-weight: var(--fw-semibold); }
-.qa-icon { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: var(--radius-sm); font-size: var(--fs-xs); color: var(--on-accent); flex-shrink: 0; }
-.qa-success { background: var(--success); }
-.qa-accent { background: var(--accent); }
-.qa-danger { background: var(--danger); }
-.qa-neutral { background: var(--surface-3); color: var(--text-2); }
+.qa-icon { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: var(--radius-sm); font-size: var(--fs-xs); background: var(--surface-3); color: var(--text-2); flex-shrink: 0; }
+.quick-action.is-active .qa-icon { background: transparent; color: var(--accent-text); }
 
 .nav-section { padding: 0 var(--space-2); }
 .section-toggle {

@@ -1,3 +1,7 @@
+import re
+import time
+from urllib.parse import urlencode
+
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model, login, logout, update_session_auth_hash
 from django.contrib.auth.hashers import check_password, make_password
@@ -5,6 +9,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import validate_email
 from django.db import transaction
+from django.http import HttpResponseRedirect
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import status
@@ -12,12 +18,16 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from eeg_api import preferences
+from eeg_api import network, preferences
+from eeg_api.entrance import MESSAGES as PLACE_MESSAGES, is_participant, place_problem
 from eeg_api.models import Role, Session, SubjectProfile, UserProfile
 from eeg_api.password_policy import current_rules, username_problems
-from eeg_api.permissions import AREAS, IMPLIED_READ, LEVELS, OWN_AREAS, STUDY_AREAS, STUDY_TABS, real_is_admin
+from eeg_api.permissions import (
+    AREAS, IMPLIED_READ, LEVELS, OWN_AREAS, STUDY_AREAS, STUDY_TABS, real_is_admin, signed_in_by_sso,
+)
 from eeg_api.query_params import body_text, parse_id
 from eeg_api.serializers.auth import PasswordChangeSerializer, me_payload
+from eeg_api.services import invitations, two_factor
 from eeg_api.services.accounts import (
     admin_role, display_name, get_profile, lock_remaining_seconds, register_failed_login, register_successful_login,
 )
@@ -25,6 +35,7 @@ from eeg_api.services.audit_log import log_action
 from eeg_api.services.starter import add_starter_devices
 
 User = get_user_model()
+PENDING_SECONDS = 5 * 60
 
 
 def _truthy(value):
@@ -52,10 +63,15 @@ class StateView(APIView):
 
     def get(self, request):
         user = request.user
+        signed_in = bool(user and user.is_authenticated) and place_problem(request, user) is None
         return Response({
-            'authenticated': bool(user and user.is_authenticated),
+            'authenticated': signed_in,
             'needs_setup': not User.objects.exists(),
-            'user': me_payload(user, request) if user and user.is_authenticated else None,
+            'user': me_payload(user, request) if signed_in else None,
+            'code_needed': bool(_pending(request)),
+            'participants_only': network.at_entrance(request),
+            'invitations': invitations.valid().exists(),
+            'sso': {'label': settings.EEG_SSO_LABEL} if settings.EEG_SSO_HEADER else None,
             'version': settings.EEG_VERSION,
             'default_language': settings.EEG_DEFAULT_LANGUAGE,
             'password_rules': current_rules(),
@@ -96,16 +112,58 @@ class SetupView(PublicAuthView):
         return Response(me_payload(user, request), status=status.HTTP_201_CREATED)
 
 
+def _pending(request):
+    waiting = request.session.get('two_factor') if hasattr(request, 'session') else None
+    if not isinstance(waiting, dict) or waiting.get('until', 0) < time.time():
+        return None
+    user = User.objects.filter(pk=waiting.get('user'), is_active=True).first()
+    if user is None or waiting.get('hash') != user.get_session_auth_hash():
+        return None
+    return {'user': user, 'sso': bool(waiting.get('sso'))}
+
+
+def _check_place(request, user):
+    code = place_problem(request, user)
+    if code is not None:
+        raise _denied(code, PLACE_MESSAGES[code])
+
+
+def _sign_in(request, user, by_sso=False, details=None):
+    request.session.pop('two_factor', None)
+    register_successful_login(get_profile(user))
+    login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+    if by_sso:
+        request.session['sso'] = True
+        request.session['sso_second_factor'] = bool(settings.EEG_SSO_SECOND_FACTOR)
+    log_action(request, 'login', target=user, user=user, details=details)
+
+
+def _ask_for_code(request, user, by_sso=False):
+    request.session['two_factor'] = {'user': user.pk, 'until': time.time() + PENDING_SECONDS,
+                                     'hash': user.get_session_auth_hash(), 'sso': by_sso}
+
+
+def _locked(profile):
+    remaining = lock_remaining_seconds(profile)
+    if remaining:
+        raise _denied('ACCOUNT_LOCKED', f'Too many failed attempts. Try again in {remaining} s.')
+
+
 class LoginView(PublicAuthView):
     def post(self, request):
         username = body_text(request.data, 'username').strip()
         password = body_text(request.data, 'password')
+        request.session.pop('two_factor', None)
         candidate = User.objects.filter(username=username).first()
+        if candidate is not None:
+            if network.at_entrance(request) and not is_participant(candidate):
+                User().set_password(password)
+                log_action(request, 'login_failed', user=None, label=username[:150], details={'entrance': 'participants'})
+                raise _denied('LOGIN_FAILED', 'User name or password is wrong.')
+            _check_place(request, candidate)
         profile = get_profile(candidate) if candidate else None
         if profile is not None:
-            remaining = lock_remaining_seconds(profile)
-            if remaining:
-                raise _denied('ACCOUNT_LOCKED', f'Too many failed attempts. Try again in {remaining} s.')
+            _locked(profile)
         user = authenticate(request, username=username, password=password)
         if user is None:
             locked = False
@@ -116,19 +174,170 @@ class LoginView(PublicAuthView):
             if locked:
                 log_action(request, 'account_locked', target=candidate, user=None)
             raise _denied('LOGIN_FAILED', 'User name or password is wrong.')
-        register_successful_login(get_profile(user))
-        login(request, user)
-        log_action(request, 'login', target=user, user=user)
+        if two_factor.enabled(get_profile(user)):
+            _ask_for_code(request, user)
+            return Response({'code_needed': True})
+        _sign_in(request, user)
         return Response(me_payload(user, request))
 
 
+class LoginCodeView(PublicAuthView):
+
+    def post(self, request):
+        waiting = _pending(request)
+        if waiting is None:
+            raise _denied('CODE_EXPIRED', 'Please sign in again with user name and password.')
+        user = waiting['user']
+        _check_place(request, user)
+        profile = get_profile(user)
+        _locked(profile)
+        used = two_factor.use_code(profile, body_text(request.data, 'code'))
+        if used is None:
+            locked = register_failed_login(profile)
+            log_action(request, 'login_failed', user=None, label=user.get_username(), target_type='User',
+                       target_id=user.pk, details={'step': 'code'})
+            if locked:
+                request.session.pop('two_factor', None)
+                log_action(request, 'account_locked', target=user, user=None)
+            raise _denied('CODE_WRONG', 'The code is wrong or has been used already.')
+        _sign_in(request, user, by_sso=waiting['sso'])
+        if used == 'recovery':
+            log_action(request, 'recovery_code_used', target=user, user=user,
+                       details={'left': len(profile.recovery_codes)})
+        return Response(me_payload(user, request))
+
+    def delete(self, request):
+        request.session.pop('two_factor', None)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class SsoView(PublicAuthView):
+
+    @staticmethod
+    def _next(request):
+        wanted = str(request.query_params.get('next') or '/')
+        return wanted if re.match(r'^/(?![/\\])[^\s]*$', wanted) else '/'
+
+    @staticmethod
+    def _back(problem):
+        return HttpResponseRedirect('/login?' + urlencode({'sso': problem}))
+
+    def get(self, request):
+        if not settings.EEG_SSO_HEADER or not network.from_proxy(request):
+            return self._back('off')
+        identity = str(request.META.get(settings.EEG_SSO_HEADER) or '').strip()
+        if not identity:
+            return self._back('missing')
+        user = (User.objects.filter(profile__external_id__iexact=identity).first()
+                or User.objects.filter(username__iexact=identity).exclude(profile__external_id__gt='').first())
+        if user is None or not user.is_active or get_profile(user).technical:
+            log_action(request, 'login_failed', user=None, label=identity[:150], details={'by': 'sso'})
+            return self._back('unknown')
+        if network.at_entrance(request) and not is_participant(user):
+            return self._back('participants')
+        if place_problem(request, user) is not None:
+            return self._back('place')
+        if two_factor.enabled(get_profile(user)) and not settings.EEG_SSO_SECOND_FACTOR:
+            _ask_for_code(request, user, by_sso=True)
+            return HttpResponseRedirect('/login?' + urlencode({'next': self._next(request)}))
+        _sign_in(request, user, by_sso=True, details={'by': 'sso'})
+        return HttpResponseRedirect(self._next(request))
+
+
+class JoinView(PublicAuthView):
+
+    def post(self, request):
+        try:
+            invitation = invitations.redeem(request.data.get('code'))
+        except invitations.InvitationError as exc:
+            raise _denied(exc.code, str(exc))
+        user = invitations.account()
+        logout(request)
+        login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+        request.session['invitation'] = invitation.pk
+        log_action(request, 'invitation_used', target=invitation.session, user=user)
+        return Response(me_payload(user, request))
+
+
+class TwoFactorView(AuthView):
+
+    def _password(self, request):
+        if signed_in_by_sso(request):
+            return
+        if not request.user.check_password(body_text(request.data, 'password')):
+            raise ValidationError({'password': ['The password is wrong.']})
+
+    def _code(self, request, profile):
+        _locked(profile)
+        used = two_factor.use_code(profile, body_text(request.data, 'code'))
+        if used is None:
+            if register_failed_login(profile):
+                log_action(request, 'account_locked', target=request.user)
+            raise ValidationError({'code': ['The code is wrong or has been used already.']})
+        return used
+
+    def post(self, request):
+        profile = get_profile(request.user)
+        action = body_text(request.data, 'action')
+        handler = {'start': self.start, 'confirm': self.confirm, 'recovery': self.recovery, 'off': self.off}.get(action)
+        if handler is None:
+            raise ValidationError({'action': ['Use start, confirm, recovery or off.']})
+        return handler(request, profile)
+
+    def start(self, request, profile):
+        self._password(request)
+        if two_factor.enabled(profile):
+            self._code(request, profile)
+        secret = two_factor.new_secret()
+        request.session['two_factor_new'] = secret
+        return Response({'secret': secret, 'address': two_factor.address(secret, request.user.get_username()),
+                         'server_time': timezone.now()})
+
+    def confirm(self, request, profile):
+        secret = request.session.get('two_factor_new')
+        if not secret:
+            raise ValidationError({'code': ['Please start the setup again.']})
+        step = two_factor.matching_step(secret, body_text(request.data, 'code'))
+        if step is None:
+            raise ValidationError({'code': ['This code does not fit. Compare the time on both devices and try the next code.'],
+                                   'server_time': [timezone.now().isoformat()]})
+        codes = two_factor.switch_on(profile, secret, step)
+        request.session.pop('two_factor_new', None)
+        log_action(request, 'two_factor_on', target=request.user)
+        return Response({'recovery_codes': codes, 'user': me_payload(request.user, request)})
+
+    def recovery(self, request, profile):
+        if not two_factor.enabled(profile):
+            raise ValidationError({'code': ['The second factor is not set up.']})
+        self._password(request)
+        self._code(request, profile)
+        codes = two_factor.renew_recovery_codes(profile)
+        log_action(request, 'recovery_codes_renewed', target=request.user)
+        return Response({'recovery_codes': codes, 'user': me_payload(request.user, request)})
+
+    def off(self, request, profile):
+        if two_factor.required(profile):
+            raise ValidationError({'code': ['Your role requires the second factor.']})
+        if two_factor.enabled(profile):
+            self._password(request)
+            self._code(request, profile)
+            two_factor.switch_off(profile)
+            log_action(request, 'two_factor_off', target=request.user)
+        return Response({'user': me_payload(request.user, request)})
+
+
 class LogoutView(AuthView):
+    invited_endpoint = True
+
     def post(self, request):
         logout(request)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class MeView(AuthView):
+    invited_endpoint = True
+    invited_methods = ('GET',)
+
     def get(self, request):
         return Response(me_payload(request.user, request))
 
@@ -255,5 +464,6 @@ class UserDirectoryView(APIView):
 
     def get(self, request):
         subject_users = set(SubjectProfile.objects.filter(user__isnull=False).values_list('user_id', flat=True))
-        users = User.objects.filter(is_active=True).exclude(pk__in=subject_users).order_by('first_name', 'last_name', 'username')
+        users = (User.objects.filter(is_active=True).exclude(profile__technical=True).exclude(pk__in=subject_users)
+                 .order_by('first_name', 'last_name', 'username'))
         return Response([{'id': u.id, 'username': u.username, 'display_name': display_name(u)} for u in users])

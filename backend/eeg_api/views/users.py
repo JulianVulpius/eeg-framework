@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from eeg_api.models import Role
 from eeg_api.permissions import is_admin, role_within
 from eeg_api.serializers.auth import RoleSerializer, UserSerializer
+from eeg_api.services import two_factor
 from eeg_api.services.accounts import active_admin_count, generate_password, get_profile
 from eeg_api.services.audit_log import log_action
 from eeg_api.services.notifications import entry_summary, notify
@@ -20,7 +21,7 @@ class UserViewSet(AtomicModelViewSet):
     http_method_names = ['get', 'post', 'put', 'patch', 'head', 'options']
 
     def get_queryset(self):
-        return User.objects.all().select_related('profile').order_by('username')
+        return User.objects.exclude(profile__technical=True).select_related('profile').order_by('username')
 
     def _check_roles(self, roles, target=None):
         actor = self.request.user
@@ -50,6 +51,7 @@ class UserViewSet(AtomicModelViewSet):
     def perform_create(self, serializer):
         roles = serializer.validated_data.pop('roles', [])
         until = serializer.validated_data.pop('role_valid_until', None)
+        external_id = serializer.validated_data.pop('external_id', '')
         self._check_roles(roles)
         password = generate_password()
         user = serializer.save()
@@ -57,7 +59,8 @@ class UserViewSet(AtomicModelViewSet):
         user.save(update_fields=['password'])
         profile = get_profile(user)
         profile.must_change_password = True
-        profile.save(update_fields=['must_change_password'])
+        profile.external_id = external_id
+        profile.save(update_fields=['must_change_password', 'external_id'])
         profile.roles.set(roles)
         self._save_valid_until(user, roles, until)
         self._initial_password = password
@@ -76,6 +79,10 @@ class UserViewSet(AtomicModelViewSet):
         target = serializer.instance
         roles = serializer.validated_data.pop('roles', None)
         until = serializer.validated_data.pop('role_valid_until', None)
+        external_id = serializer.validated_data.pop('external_id', None)
+        if external_id is not None and external_id != get_profile(target).external_id and is_admin(target) \
+                and not is_admin(self.request.user):
+            raise _denied('PERMISSION_DENIED', 'Only administrators may change the identifier of an administrator.')
         if roles is not None:
             self._check_roles(roles, target)
         deactivating = serializer.validated_data.get('is_active') is False and target.is_active
@@ -89,10 +96,15 @@ class UserViewSet(AtomicModelViewSet):
         before_roles = sorted(r.name for r in get_profile(target).roles.all())
         before_active = target.is_active
         user = serializer.save()
+        details = {}
+        profile = get_profile(user)
+        if external_id is not None and external_id != profile.external_id:
+            details['external_id'] = [profile.external_id, external_id]
+            profile.external_id = external_id
+            profile.save(update_fields=['external_id'])
         if roles is not None:
             get_profile(user).roles.set(roles)
         self._save_valid_until(user, roles if roles is not None else get_profile(user).roles.all(), until)
-        details = {}
         after_roles = sorted(r.name for r in get_profile(user).roles.all())
         if after_roles != before_roles:
             details['roles'] = {'before': before_roles, 'after': after_roles}
@@ -138,6 +150,18 @@ class UserViewSet(AtomicModelViewSet):
         return Response(data)
 
 
+    @action(detail=True, methods=['post'], url_path='reset-two-factor')
+    def reset_two_factor(self, request, pk=None):
+        user = self.get_object()
+        if is_admin(user) and not is_admin(request.user):
+            raise _denied('PERMISSION_DENIED', 'Only administrators may reset the second factor of an administrator.')
+        profile = get_profile(user)
+        if two_factor.enabled(profile):
+            two_factor.switch_off(profile)
+            log_action(request, 'two_factor_reset', target=user)
+        return Response(self.get_serializer(user).data)
+
+
 class RoleViewSet(AtomicModelViewSet):
     serializer_class = RoleSerializer
     queryset = Role.objects.all()
@@ -153,12 +177,20 @@ class RoleViewSet(AtomicModelViewSet):
         log_action(self.request, 'role_created', target=role, details={'permissions': role.permissions})
 
     def perform_update(self, serializer):
+        if serializer.instance.is_admin and not is_admin(self.request.user):
+            raise _denied('PERMISSION_DENIED', 'Only administrators may change the administrator role.')
         self._require_within(serializer.instance.permissions or {})
         self._require_within(serializer.validated_data.get('permissions', serializer.instance.permissions or {}))
-        before = dict(serializer.instance.permissions or {})
+        before, access = dict(serializer.instance.permissions or {}), self._access(serializer.instance)
         role = serializer.save()
-        log_action(self.request, 'role_changed', target=role,
-                   details={'before': before, 'after': role.permissions})
+        details = {'before': before, 'after': role.permissions}
+        if self._access(role) != access:
+            details['access'] = [access, self._access(role)]
+        log_action(self.request, 'role_changed', target=role, details=details)
+
+    @staticmethod
+    def _access(role):
+        return {'require_two_factor': role.require_two_factor, 'login_place': role.login_place}
 
     def get_delete_blockers(self, instance):
         users = [p.user for p in instance.profiles.select_related('user')]

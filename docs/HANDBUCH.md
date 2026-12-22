@@ -336,6 +336,14 @@ Datum **Gültig bis** (leer = ohne Ende); danach gibt die Rolle keine Rechte meh
 einer Studie. Das Auge in der Zeile eines Kontos zeigt alle Rechte dieser Person zusammen: Rollen mit ihrem Ende,
 die Stufe je Bereich und die Studienrollen.
 
+**Anmeldung je Rolle.** Unter der Tabelle der Rechte steht bei jeder Rolle, auch beim Administrator:
+
+* **Anmelden erlaubt:** *von überall*, *nur aus dem Labornetz* oder *nur am Rechner selbst*. Welche Netze zum Labor
+  gehören, steht unter *Verwaltung → Einstellungen → Zugang im Labornetz*. Am Rechner selbst geht die Anmeldung immer,
+  damit sich niemand aussperrt.
+* **Zweiten Faktor verlangen:** Wer die Rolle hat, richtet beim nächsten Anmelden eine Authenticator-App ein
+  ([Kapitel 8](#8-administration)).
+
 ## 3. Eine Studie aufbauen (Studienleitung)
 
 **Begriffe.**
@@ -587,14 +595,26 @@ Formulare von Probanden sind nur mit dem Recht *Probanden* lesbar; die Person se
 ![Sitzung starten: Studie, Proband, Gruppe und Termin wählen](bilder/de/sitzung-starten.png)
 
 * *Einfach:* Der Unicorn Recorder nimmt das EEG auf, die Präsentation schickt jeden Marker direkt dorthin, und die
-  Datei wird danach in der Sitzung hochgeladen. Puls oder ein anderes Signal zeigt und speichert *Puls & Signale
-  live*. Dafür braucht es weder LSL noch LabRecorder.
+  Datei wird danach in der Sitzung hochgeladen. Den Puls einer Uhr oder ein anderes Signal speichert die App in der
+  Sitzung. Dafür braucht es weder LSL noch LabRecorder.
 * *Alles in einer Datei:* Mit LSL und LabRecorder landen EEG, Marker und weitere Geräte in einer XDF-Datei mit
   gemeinsamer Zeitbasis (*Biosignale & LSL*). Das ist nötig, wenn zwei Geräte auf Millisekunden zusammenpassen
   müssen.
 
+Beides geht auch zugleich und ebenso ohne EEG, zum Beispiel nur Puls und Marker. Ausgewählt wird es in der
+Präsentation unter **Was wird aufgenommen?**:
+
+* **EEG mit dem Unicorn Recorder:** Die Karte zeigt, wohin die Marker gehen (Standard: dieser Rechner, Port 1000).
+  *Testmarker senden* schickt einen Marker zur Probe; er muss im Unicorn Recorder zu sehen sein. Läuft der Unicorn
+  Recorder auf einem anderen Rechner oder mit einem anderen Port, hilft *Ziel ändern*.
+* **Puls der Uhr in die Sitzung:** Die Aufzeichnung startet und stoppt mit der Präsentation. Dafür muss eine Sitzung
+  gewählt sein. Sendet die Uhr noch nicht, weist die Vorprüfung darauf hin.
+* **Alle Geräte in eine Datei (LSL):** LabRecorder startet und stoppt mit der Präsentation.
+
+Ist nichts angehakt, stehen die Marker nur im Protokoll der Sitzung. Dort stehen sie immer.
+
 Wer LSL nie braucht, blendet *EEG & Biosignale* unter *Verwaltung → Bereiche ein- und ausblenden* aus; die
-Präsentation zeigt dann keine LSL-Aufnahme mehr.
+Präsentation bietet dann keine LSL-Aufnahme mehr an.
 
 **Der Ablauf.**
 
@@ -628,9 +648,11 @@ Versionen stehen eingeklappt unter *Einstellungen und Technik*.
 * **LabRecorder:** Läuft er nicht, startet ihn der Knopf **LabRecorder starten**, mit eingeschalteter
   Fernsteuerung. Die App sucht LabRecorder im Programm (das Setup bringt ihn mit) und an den üblichen Orten. Einen
   anderen Ort tragen Sie unter *Einstellungen und Technik* ein.
-* **In der Präsentation** ist die Karte *Aufnahme mit LSL und LabRecorder (optional)* eingeklappt, solange *Mit
-  der Präsentation starten und stoppen* nicht angehakt ist. Ohne den Haken ist ein nicht laufender LabRecorder nur
-  ein grauer Hinweis.
+* **In der Präsentation** erscheint die LSL-Aufnahme, sobald *Alle Geräte in eine Datei (LSL)* angehakt ist. Soll
+  die Aufnahme schon vorher laufen oder danach weitergehen, nehmen Sie den Haken *Mit der Präsentation starten und
+  stoppen* heraus und starten sie von Hand.
+* **Mehrere Rechner:** Im Modus *Lokal* nimmt LabRecorder nur die Streams dieses Rechners auf. Im Modus *Labor*
+  kommen auch Streams anderer Rechner in die Datei; die Prüfung nennt sie vor dem Start.
 * **Speicherplatz:** Die Prüfung zeigt den freien Speicherplatz des Aufnahme-Ordners. Unter 1 GB kommt eine
   Warnung mit den ungefähren Stunden EEG, die noch passen. Unter 100 MB startet die Aufnahme nicht, weil eine volle
   Festplatte sie mitten in der Sitzung abbrechen würde.
@@ -662,7 +684,8 @@ steht auf einer Seite: *Durchführen → Fragebogen für zu Hause*.
    dann am Ende des Fragebogens) und **Hinweis für die Probanden** für die erste Seite, z. B. „Bitte bis Freitag ausfüllen“.
    Die Sitzung wird dabei angelegt, falls es sie noch nicht gibt.
 2. **Per E-Mail schicken.** Die Datei mit Ihrem eigenen Mailprogramm als Anhang an den Probanden senden. Vorher
-   einmal selbst öffnen (Doppelklick) – so sieht sie der Proband.
+   einmal selbst öffnen (Doppelklick) – so sieht sie der Proband. **E-Mail-Vorlage anzeigen** gibt Ihnen Betreff und
+   Text mit Anleitung und Frist zum Kopieren oder direkt im Mailprogramm; die Datei hängen Sie selbst an.
 3. **Der Proband füllt aus.** Er öffnet den Anhang im Browser seines Computers, beantwortet die Fragen Seite für
    Seite (Deutsch oder Englisch, Pflichtfragen und Grenzwerte werden wie im Labor geprüft, eine Pause ist
    möglich) und wählt am Ende **Antwortdatei speichern**. Die Datei `Antwort_<Kennung>_Termin<Nr>.json` schickt
@@ -883,6 +906,14 @@ Zum Nachlesen: die kurze Anleitung **Add-ons mit KI erstellen**; *Beispiel-Antwo
   Standard 3; gilt auch für Konten von Probanden). Die Regeln gelten für jedes neue Passwort und jeden neuen
   Benutzernamen; bestehende Passwörter bleiben gültig, bis sie geändert werden – niemand wird ausgesperrt.
   Startpasswörter erzeugt die App passend zu den Regeln. Unter den Feldern steht ein Beispiel.
+* **Zweiter Faktor** (*Mein Konto*): Zusätzlich zum Passwort fragt die Anmeldung nach einem Code aus einer
+  Authenticator-App auf dem Handy, zum Beispiel Aegis, Google Authenticator oder Microsoft Authenticator. Das kostet
+  nichts und braucht kein Internet. Jedes Konto kann ihn einschalten; eine Rolle kann ihn verlangen
+  ([Kapitel 2](#2-rollen-im-uberblick)). Beim Einrichten gibt es acht Wiederherstellungscodes für den Fall, dass das
+  Handy fehlt. Sind auch die weg, setzt die Administration den zweiten Faktor unter *Verwaltung → Benutzer* zurück.
+  Passt ein Code nicht, zeigen Handy und Laborrechner meist verschiedene Uhrzeiten.
+* Anmeldung mit dem Hochschul-Konto (Shibboleth): geht mit einem Webserver davor, den die IT einrichtet. Anleitung:
+  [`hochschul-login.de.md`](hochschul-login.de.md).
 * **Bereiche ein- und ausblenden** (*Verwaltung → Bereiche ein- und ausblenden*):
   Was Ihr Labor nicht nutzt, blenden Sie aus – Stimuli &
   Präsentation, Marker, EEG & Biosignale (mit Geräten, Herstellern, Kanälen, Frequenzbändern und Biosignal-Arten),
@@ -960,6 +991,44 @@ Weitergabe **Alles**), dann *Ausgewählte Tests starten*. Jeder Schritt wird gr�
 Die Meldung nennt Datei, Zeile und was zu tun ist. Die Tests verändern keine echten Daten. Welche Tests es gibt und
 was bei Rot zu tun ist: [`TESTS.md`](TESTS.md) und [`DEVELOPER.md`](DEVELOPER.md).
 
+## 9b. Mehrere Laborrechner mit einem Server
+
+Normalerweise speichert jeder Rechner seine Daten selbst. Sollen mehrere Laborrechner mit denselben Studien,
+Probanden und Sitzungen arbeiten, liegen die Daten auf einem **Server** im selben Netz: auf einem eigenen Laptop im
+Labor oder auf einem Server der Hochschule. Auf dem Server läuft die kostenlose Datenbank PostgreSQL, dazu gehört ein
+gemeinsamer Ordner für Bilder, Videos und Aufnahmen. Geräte, Marker und LSL bleiben an jedem Laborrechner. Den Server
+bereitet die kurze Anleitung *Mehrere Laborrechner mit einem Server* vor (**?** → *Kurze Anleitungen*).
+
+*Verwaltung → Server & Rechner* zeigt, womit dieser Rechner arbeitet und welche Rechner gerade verbunden sind.
+Ändern lässt es sich nur am Rechner selbst, nicht vom Tablet, und nur mit dem Recht *Server & Rechner*.
+
+* **Verbinden:** Adresse, Datenbank, Benutzer, Passwort und den gemeinsamen Ordner eintragen, dann **Verbindung
+  prüfen**. Die App sagt, ob der Server leer ist oder schon Daten enthält.
+* **Daten dieses Rechners umziehen** (nur auf einen leeren Server): Alles zieht um, auch Konten, Bilder und
+  Aufnahmen. **Nur verbinden:** Der Rechner arbeitet mit den Daten des Servers; seine eigenen bleiben unverändert auf
+  dem Rechner liegen.
+* **Wann es gilt:** beim nächsten Start. Bis dahin lässt sich die Bestellung zurücknehmen. Vor einem Umzug schreibt
+  das Programm eine Sicherung, danach zählt es jede Tabelle nach. Klappt etwas nicht, bleibt alles beim Alten, und die
+  Seite nennt den Grund.
+* **Zurück auf diesen Rechner:** Der Rechner speichert wieder selbst, auf Wunsch mit einer Kopie der Daten vom
+  Server.
+* **Sicherungen** enthalten die gemeinsame Datenbank. Jeder Laborrechner schreibt seine eigenen in seinen
+  Datenordner. Eine Sicherung lässt sich auf dem Server und auf einem einzelnen Rechner zurückspielen. Auf dem Server
+  betrifft das alle: Das Programm muss auf den anderen Rechnern beendet sein.
+* **Updates:** Alle Rechner brauchen dieselbe Version. Ein Rechner mit einer älteren Version startet nicht, damit er
+  die Daten nicht beschädigt. Ein Update verändert die gemeinsame Datenbank erst, wenn das Programm auf den anderen
+  Rechnern beendet ist; vorher wird gesichert.
+* **Fällt der Server kurz aus:** Die App meldet das bei jeder Eingabe. Eine laufende Präsentation geht weiter.
+  Ihre Marker und der Puls werden nachgereicht, sobald der Server wieder da ist. Ist sie vorher zu Ende, speichern Sie
+  das Protokoll mit „CSV“ von Hand; die Seite zeigt, dass Einträge fehlen.
+* **Ist der Server verloren:** im Ordner `backend` des Programms (`%LOCALAPPDATA%\Programs\EEG Framework`)
+  `venv\Scripts\python.exe manage.py server_check --local` ausführen. Der Rechner startet dann wieder mit seiner
+  eigenen Datenbank. Dort unter *Sicherungen* die letzte Sicherung zurückspielen, den neuen Server vorbereiten und
+  erneut umziehen.
+* **Verschlüsselung:** Die Anmeldung am Server ist immer geschützt. Die übertragenen Daten sind es nur, wenn der
+  Server ein Zertifikat hat (*Nur verschlüsselt verbinden*). In einem eigenen Labornetz reicht das Netz selbst als
+  Schutz, im Netz der Hochschule bitte verschlüsseln.
+
 ## 10. Laborbetrieb im Netzwerk
 
 Für Tablets im Labornetz gibt es im Startmenü den Eintrag **EEG Framework im Labornetz (für Tablets)**. Er öffnet
@@ -976,11 +1045,26 @@ und Aufnahmen gehen nur am Laborrechner, und der Kopplungscode der Smartwatch-Br
 einem vertrauenswürdigen Netz verwenden (keine Verschlüsselung). Im Projektordner: `start.bat lan`, siehe
 [`DEVELOPER.md`](DEVELOPER.md).
 
+**Probanden am eigenen Handy.** Bei *Sitzung starten* gibt es im Labornetz den Haken **Proband füllt am eigenen Handy
+aus**. *Einladung erstellen* zeigt einen QR-Code und einen Code zum Eintippen; beides lässt sich als Zettel drucken. Die
+Einladung öffnet nur den Fragebogen dieser Sitzung, ohne Konto und ohne Namen. Sie gilt 14 Tage und endet, sobald alle
+Seiten ausgefüllt sind. *Zurückziehen* macht sie sofort ungültig. Im *Sitzungsverlauf* öffnet *Proband füllt aus* die
+Einladung noch einmal.
+
+**Eigener Eingang für Teilnehmer.** Sollen Handys in ein Gäste-WLAN und nicht ins Labornetz, schalten Sie unter
+*Verwaltung → Einstellungen → Zugang im Labornetz* den eigenen Eingang ein und starten neu. Das EEG Framework öffnet dann
+zusätzlich Port 8002. Dort gehen nur Einladungen und Probanden-Konten; das Team kann sich dort nicht anmelden, auch nicht
+mit dem richtigen Passwort. Im Router geben Sie dem Gäste-WLAN nur diesen Rechner mit Port 8002 frei. Tragen Sie außerdem
+die **Netze des Labors** ein, sonst zählt auch das Gäste-WLAN als Labor.
+
 ## 11. Meine Daten (Probanden)
 
 Probanden mit eigenem Konto sehen unter *Meine Daten* ihre Termine, die Fragebögen, die sie selbst ausfüllen
 dürfen (*Ausfüllen*), ihre gespeicherten Antworten, ihre Angaben im Profil und die Zusatzangaben des
 Studienteams. Für Änderungen oder Löschung wenden sie sich an das Studienteam.
+
+Ein Konto ist dafür nicht nötig: Mit einer Einladung ([Kapitel 10](#10-laborbetrieb-im-netzwerk)) füllt ein Proband genau
+einen Fragebogen aus.
 
 ## 12. Häufige Fragen
 
@@ -1002,6 +1086,8 @@ Studienteams. Für Änderungen oder Löschung wenden sie sich an das Studienteam
 | Im Fenster des EEG Frameworks muss ich mich neu anmelden. | Einmalig: Das Fenster hat sein eigenes Browser-Profil und kennt die Anmeldung aus Ihrem Browser nicht. |
 | Ich habe das Fenster geschlossen – läuft noch etwas? | Nein. Mit dem Fenster enden alle Teile des EEG Frameworks. Ein zweites offenes Fenster hält das EEG Framework am Laufen. |
 | Kann ein Proband von zu Hause teilnehmen? | Für Fragebögen ja: *Fragebogen für zu Hause* erstellt eine Datei für die E-Mail, die Antwort wird eingelesen ([Kapitel 5a](#5a-fragebogen-fur-zu-hause)). Messungen bleiben im Labor. |
+| Mein Handy mit der Authenticator-App ist weg. | Mit einem Wiederherstellungscode anmelden und unter *Mein Konto* **Neues Handy einrichten** wählen. Ohne Codes setzt ein Administrator den zweiten Faktor unter *Verwaltung → Benutzer* zurück. |
+| „Mit Ihrer Rolle können Sie sich nur im Labor anmelden.“ | Die Rolle ist auf das Labornetz oder den Rechner selbst beschränkt, oder das Netz fehlt unter *Verwaltung → Einstellungen → Zugang im Labornetz*. |
 | Welche Version habe ich? | **?** oben rechts – ganz unten im Hilfe-Menü. Mit Ordnern: *Verwaltung → Einstellungen → Diese Installation*. |
 | Etwas klappt nicht. Was schicke ich der Betreuung? | Das Hilfe-Paket: Startmenü → *Hilfe-Paket erstellen*. Es legt eine Datei auf den Desktop, ohne Datenbank, Antworten und Kennwörter. Vorher einmal hineinsehen (`LIESMICH.txt`). |
 | Beim Start steht „Diese Daten wurden zuletzt mit Version … benutzt“. | Auf dem Rechner wurde eine **ältere** Version über eine neuere installiert. Die genannte (oder eine neuere) Version installieren – an den Daten wurde nichts verändert. |

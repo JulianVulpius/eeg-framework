@@ -14,7 +14,7 @@ test('guides: found from the help menu, searched, read, downloaded as one file a
   await page.locator('[data-tour="help-button"] .help-button').click()
   await page.getByTestId('open-guides').click()
   await expect(page.getByRole('heading', { name: 'Anleitungen', level: 1 })).toBeVisible()
-  await expect(page.getByTestId('guides-list').locator('.guide-card')).toHaveCount(6)
+  await expect(page.getByTestId('guides-list').locator('.guide-card')).toHaveCount(7)
 
   await page.getByTestId('guides-search').fill('Auftrag ChatGPT')
   await expect(page.getByTestId('guides-list').locator('.guide-card')).toHaveCount(1)
@@ -39,7 +39,7 @@ test('guides: found from the help menu, searched, read, downloaded as one file a
   await page.getByTestId('guide-back').click()
   await page.goto('/guides/gibt-es-nicht')
   await expect(page.getByTestId('guides-unknown')).toBeVisible()
-  await expect(page.getByTestId('guides-list').locator('.guide-card')).toHaveCount(6)
+  await expect(page.getByTestId('guides-list').locator('.guide-card')).toHaveCount(7)
 })
 
 test('builder: a second table is joined by the session, a box plot shows the distribution', async ({ page }) => {

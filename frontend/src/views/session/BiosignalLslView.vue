@@ -174,6 +174,9 @@
             <label for="lsl-marker-name">{{ $t('lsl.settings.marker_name') }}</label>
             <input id="lsl-marker-name" v-model="form.marker_stream_name" class="form-control" :disabled="!canChange" />
           </div>
+          <p v-if="auth.offers('/sessions/control')" class="hint">
+            {{ $t('lsl.settings.markers_recorder') }} <router-link to="/sessions/control">{{ $t('nav.unicorn_sync') }}</router-link>
+          </p>
           <label class="check-row">
             <input v-model="form.user_cfg" type="checkbox" :disabled="!canChange" />
             <span>{{ $t('lsl.settings.user_cfg') }}<small class="d-block text-muted">{{ status.user_cfg_file }}</small></span>

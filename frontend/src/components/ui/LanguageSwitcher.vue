@@ -30,7 +30,7 @@ const switchLanguage = async (newLocaleCode) => {
   
   await loadLocaleMessages(newLocaleCode);
   isOpen.value = false;
-  if (auth.isLoggedIn.value && ['de', 'en'].includes(newLocaleCode)) {
+  if (auth.isLoggedIn.value && !auth.isInvited.value && ['de', 'en'].includes(newLocaleCode)) {
     auth.updateMe({ language: newLocaleCode }).catch(() => {});
   }
 };

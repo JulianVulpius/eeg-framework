@@ -9,6 +9,13 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
+from django.db import DatabaseError, connection
+
+from eeg_api.services import portable
+
+
+def database_source():
+    return None if portable.is_server() else Path(settings.DATABASES['default']['NAME'])
 
 
 def open_database(db_path):
@@ -21,13 +28,16 @@ def write_backup(target, db_path, media_root=None, lsl_root=None):
     lsl_count = 0
     with tempfile.TemporaryDirectory() as tmp:
         db_copy = Path(tmp) / 'db.sqlite3'
-        source = open_database(db_path)
-        destination = sqlite3.connect(db_copy)
-        try:
-            source.backup(destination)
-        finally:
-            destination.close()
-            source.close()
+        if db_path is None:
+            portable.export_sqlite(db_copy)
+        else:
+            source = open_database(db_path)
+            destination = sqlite3.connect(db_copy)
+            try:
+                source.backup(destination)
+            finally:
+                destination.close()
+                source.close()
 
         with zipfile.ZipFile(target, 'w', compression=zipfile.ZIP_DEFLATED, allowZip64=True) as archive:
             archive.write(db_copy, 'backend/db.sqlite3')
@@ -49,6 +59,9 @@ def write_backup(target, db_path, media_root=None, lsl_root=None):
 
 AUTO_PREFIX = 'eeg_backup_auto_'
 UPDATE_PREFIX = 'eeg_backup_vor_update_'
+RESTORE_PREFIX = 'eeg_backup_vor_einspielen_'
+SERVER_PREFIX = 'eeg_backup_serverwechsel_'
+WRITE_ERRORS = (OSError, sqlite3.Error, DatabaseError, portable.PortableError)
 
 
 def update_prefix(version):
@@ -79,13 +92,22 @@ def tree_size(folder, pattern='*'):
     return total
 
 
+def server_size():
+    with connection.cursor() as cursor:
+        cursor.execute('SELECT pg_database_size(current_database())')
+        return cursor.fetchone()[0]
+
+
 def estimated_size(db_path, media_root=None, lsl_root=None):
     size = 0
-    for suffix in ('', '-wal'):
-        try:
-            size += Path(f'{db_path}{suffix}').stat().st_size
-        except OSError:
-            pass
+    if db_path is None:
+        size += server_size()
+    else:
+        for suffix in ('', '-wal'):
+            try:
+                size += Path(f'{db_path}{suffix}').stat().st_size
+            except OSError:
+                pass
     if media_root is not None:
         size += tree_size(media_root)
     if lsl_root is not None:
@@ -164,16 +186,13 @@ class Command(BaseCommand):
                                  "fast, kept for good; a missing database is no error.")
 
     def handle(self, *args, **options):
-        db_settings = settings.DATABASES['default']
-        if 'sqlite3' not in db_settings['ENGINE']:
-            raise CommandError("backup_data only supports the SQLite database.")
-
+        db_path = database_source()
         output_dir = Path(options['output']) if options['output'] else backup_folder()
         with_media = not options['no_media']
         prefix = 'eeg_backup_'
         keep = None
         if options.get('before_update'):
-            if not Path(db_settings['NAME']).is_file():
+            if not (Path(db_path).is_file() if db_path else connection.introspection.table_names()):
                 self.stdout.write("No database yet - nothing to back up before the update.")
                 return
             prefix, with_media = update_prefix(options['before_update']), False
@@ -197,7 +216,7 @@ class Command(BaseCommand):
         lsl_setting = getattr(settings, 'EEG_LSL_INCOMING_DIR', '')
         media_root = Path(settings.MEDIA_ROOT) if with_media else None
         lsl_root = Path(lsl_setting) if with_media and lsl_setting else None
-        problem = space_problem(output_dir, estimated_size(db_settings['NAME'], media_root, lsl_root))
+        problem = space_problem(output_dir, estimated_size(db_path, media_root, lsl_root))
         if problem:
             if options['auto']:
                 self.stderr.write(f"Automatic backup skipped. {problem}")
@@ -207,8 +226,8 @@ class Command(BaseCommand):
         output_dir.mkdir(parents=True, exist_ok=True)
         target = output_dir / f"{prefix}{datetime.now():%Y-%m-%d_%H-%M-%S}.zip"
         try:
-            file_count, lsl_count = write_backup(target, Path(db_settings['NAME']), media_root=media_root, lsl_root=lsl_root)
-        except (OSError, sqlite3.Error) as exc:
+            file_count, lsl_count = write_backup(target, db_path, media_root=media_root, lsl_root=lsl_root)
+        except WRITE_ERRORS as exc:
             if target.exists():
                 target.unlink()
             if options['auto']:

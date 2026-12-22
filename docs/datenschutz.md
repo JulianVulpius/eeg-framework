@@ -7,8 +7,9 @@ Datenschutzbeauftragten der Einrichtung - **keine Rechtsberatung**.
 
 ## 1. Wo die Daten liegen
 
-Alles bleibt auf dem Laptop/Server, auf dem die App läuft. Es gibt keine Cloud-Dienste und keine Übertragung
-an Dritte.
+Alles bleibt auf dem Laptop, auf dem die App läuft. Es gibt keine Cloud-Dienste und keine Übertragung an Dritte.
+Arbeiten mehrere Laborrechner zusammen, liegen Datenbank und Dateien stattdessen auf einem Server im selben Netz
+(Abschnitt 1a).
 
 | Ort | Inhalt |
 |---|---|
@@ -22,6 +23,27 @@ an Dritte.
 | `backend\logs\` | Fehlerprotokoll des stabilen Servers (Iteration 14): Fehlermeldungen, Adressen der Anfragen, keine Inhalte |
 | `backend\.secret_key` | Schlüssel dieser Installation für Anmeldesitzungen (Iteration 14) - nicht weitergeben, nicht in git |
 
+## 1a. Mit einem Server
+
+| Ort | Inhalt |
+|---|---|
+| PostgreSQL auf dem Server | dieselbe Datenbank wie oben, gemeinsam für alle Laborrechner |
+| gemeinsamer Ordner auf dem Server | hochgeladene Dateien (sonst `media\`) |
+| `server.json` im Datenordner jedes Laborrechners | Adresse, Benutzer und **Passwort** der Datenbank im Klartext |
+| Datenordner jedes Laborrechners | eigene Sicherungen der gemeinsamen Datenbank und der Stand von vor dem Verbinden |
+
+* **Wer betreibt den Server?** Steht er im Labor, ist das Labor für Updates, Verschlüsselung des Laufwerks,
+  Sicherungen außerhalb des Raums und den abgeschlossenen Raum verantwortlich. Steht er bei der IT, kommen deren
+  Administratoren technisch an die Daten; das gehört in das Verzeichnis der Verarbeitungstätigkeiten.
+* **Zugang:** Der Server ist nur aus dem Labornetz erreichbar, nie aus dem Internet. Er lässt nur den eigenen Benutzer
+  der Datenbank zu. Der Browser spricht nie direkt mit ihm; Anmeldung und Rechte der App gelten unverändert.
+* **Laufwerke der Laborrechner verschlüsseln** (BitLocker): Mit dem Passwort aus `server.json` ließe sich die
+  Datenbank im Labornetz ohne die Rechte der App lesen.
+* **Übertragung:** Das Passwort geht nie lesbar durch das Netz (SCRAM). Die Daten sind nur verschlüsselt, wenn der
+  Server ein Zertifikat hat (*Nur verschlüsselt verbinden*).
+* **Altbestand:** Nach einem Umzug liegt der bisherige Stand weiter auf dem Laborrechner (`db.sqlite3`, `media\`,
+  Sicherungen). Nach der Prüfung löschen, wenn er nicht mehr gebraucht wird.
+
 ## 2. Welche personenbezogenen Daten
 
 | Daten | Wo | Zugriff |
@@ -33,7 +55,8 @@ an Dritte.
 | Zusatzformulare zu Probanden (Iteration 14, z. B. Händigkeit, Sehhilfe, Medikamente) | Probandenprofil | nur mit Recht *Probanden* (lesen und bearbeiten); die Person selbst sieht sie unter *Meine Daten* |
 | Biosignale (EEG, Herzfrequenz …) | Aufnahmen, Biosignal-Tabelle | wie oben |
 | Lesebestätigungen von Dokumenten | Sitzung (Zeitpunkt, bestätigendes Konto) | wie oben |
-| Benutzerkonten | Benutzername, E-Mail-Adresse, Rollen, Sprache | Administration (*Benutzer*) |
+| Benutzerkonten | Benutzername, E-Mail-Adresse, Rollen, Sprache, auf Wunsch Schlüssel des zweiten Faktors und Kennung der Hochschule | Administration (*Benutzer*); den Schlüssel zeigt die App nur beim Einrichten |
+| Einladungen | Code, Gültigkeit, Zeitpunkt des ersten Öffnens, zugehörige Sitzung | alle, die Sitzungen bearbeiten dürfen |
 | Probandenkonten (optional) | Konto mit E-Mail-Adresse, verknüpft mit dem Profil | Administration; die Person selbst sieht unter *Meine Daten* nur ihre eigenen Daten |
 | Audit-Log | Benutzername, IP-Adresse, Aktion, Ziel | Administration |
 | Postausgang | Empfängeradresse, Betreff, Text der Mitteilung (nie ein Passwort) | Administration |
@@ -74,6 +97,19 @@ Studie gebraucht werden. Rollen ohne *Personenbezogene Daten* sehen dann ausschl
 * Rechte je Bereich und Stufe (keine / ansehen / bearbeiten / löschen), Studienrollen für einzelne Studien.
 * Sperre nach falschen Passwörtern und automatische Abmeldung bei Inaktivität (beides einstellbar unter
   *Administration → Einstellungen*); Startpasswörter müssen bei der ersten Anmeldung geändert werden.
+* **Zweiter Faktor** (Code aus einer Authenticator-App): für jedes Konto möglich, je Rolle vorschreibbar. Der Schlüssel
+  liegt lesbar in der Datenbank und damit in jeder Sicherung; Wiederherstellungscodes liegen nur als Prüfwert dort.
+* **Ort der Anmeldung:** Rollen lassen sich auf das Labornetz oder den Rechner selbst beschränken. Geprüft wird bei
+  jeder Anfrage, nicht nur beim Anmelden.
+* **Einladung ohne Konto:** Ein Code öffnet den Fragebogen genau einer Sitzung, sonst nichts. Name und Kennung des
+  Probanden erscheinen dort nicht. Ist alles ausgefüllt, ist der Code verbraucht, damit ein liegengebliebener Zettel keine
+  Antworten zeigt. Ohne Anmeldung erreichbar sind deshalb jetzt auch: Code eingeben, zweiter Schritt der Anmeldung,
+  Hochschul-Anmeldung.
+* **Eigener Eingang für Teilnehmer** (Port 8002): Dort kann sich das Team nicht anmelden. Das Gäste-WLAN braucht nur
+  diesen Port.
+* Dateien (`/media/`) sehen Probanden nur, wenn sie in einem für sie freigegebenen Fragebogen vorkommen.
+* **Hochschul-Anmeldung** (Shibboleth): Die Hochschule übergibt nur eine Kennung. Probanden melden sich damit nicht an,
+  sonst wäre ihre echte Identität mit den pseudonymen Studiendaten verknüpft.
 * Probandenmodus (Kiosk): der Browser ist auf die laufende Sitzung beschränkt, Verlassen nur mit PIN/Passwort.
 * Audit-Log für heikle Aktionen (Anmeldungen, Sperren, Konten, Rollen, Löschungen, Exporte, Importe,
   Einstellungen).

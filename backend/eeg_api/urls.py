@@ -32,8 +32,8 @@ from .views.analysis_builder import AnalysisAddonViewSet, AnalysisRecipeViewSet,
 from .views.lab_guides import LabGuideViewSet
 from .views.biosignal import ModalityViewSet, BiosignalStreamViewSet
 from .views.auth import (
-    ChangePasswordView, KioskExitView, KioskStartView, LoginView, LogoutView, MetaView, MeView, PinView,
-    SetupView, StateView, UserDirectoryView, ViewAsView,
+    ChangePasswordView, JoinView, KioskExitView, KioskStartView, LoginCodeView, LoginView, LogoutView, MetaView,
+    MeView, PinView, SetupView, SsoView, StateView, TwoFactorView, UserDirectoryView, ViewAsView,
 )
 from .views.users import RoleViewSet, UserViewSet
 from .views.audit_log import AuditLogViewSet
@@ -46,6 +46,7 @@ from .views.templates import ExperimentTemplatesView, TemplatesView
 from .views.tutorial import LearningView, PracticeView, TutorialView
 from .views.client_errors import ClientErrorView
 from .views.form_exchange import FormDuplicateView, FormExportView, FormImportView
+from .views.server import ServerPrepareView, ServerTestView, ServerView
 from .views.test_centre import SystemCheckView, TestCentreOpenView, TestCentreView
 from .views.support import DemoDataView, HelpPackageView
 from .views.backups import (BackupDetailView, BackupDownloadView, BackupListView, BackupRestoreCancelView,
@@ -133,6 +134,10 @@ urlpatterns = [
     path('auth/state/', StateView.as_view(), name='auth-state'),
     path('auth/setup/', SetupView.as_view(), name='auth-setup'),
     path('auth/login/', LoginView.as_view(), name='auth-login'),
+    path('auth/login/code/', LoginCodeView.as_view(), name='auth-login-code'),
+    path('auth/sso/', SsoView.as_view(), name='auth-sso'),
+    path('auth/join/', JoinView.as_view(), name='auth-join'),
+    path('auth/two-factor/', TwoFactorView.as_view(), name='auth-two-factor'),
     path('auth/logout/', LogoutView.as_view(), name='auth-logout'),
     path('auth/me/', MeView.as_view(), name='auth-me'),
     path('auth/change-password/', ChangePasswordView.as_view(), name='auth-change-password'),
@@ -154,6 +159,9 @@ urlpatterns = [
     path('admin/test-centre/check/', SystemCheckView.as_view(), name='system-check'),
     path('admin/help-package/', HelpPackageView.as_view(), name='help-package'),
     path('admin/demo-data/', DemoDataView.as_view(), name='demo-data'),
+    path('admin/server/', ServerView.as_view(), name='server'),
+    path('admin/server/test/', ServerTestView.as_view(), name='server-test'),
+    path('admin/server/prepare/', ServerPrepareView.as_view(), name='server-prepare'),
     path('admin/backups/', BackupListView.as_view(), name='backups'),
     path('admin/backups/restore/', BackupRestoreCancelView.as_view(), name='backup-restore-cancel'),
     path('admin/backups/<str:name>/', BackupDetailView.as_view(), name='backup-detail'),

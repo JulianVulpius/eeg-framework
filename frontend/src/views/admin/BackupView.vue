@@ -5,6 +5,7 @@
       <router-link to="/admin/settings" class="btn-secondary no-underline">{{ $t('backups.auto_settings') }}</router-link>
     </div>
     <p class="page-lead">{{ $t('backups.intro') }}</p>
+    <p v-if="overview?.shared" class="note note-info" data-testid="backup-shared">{{ $t('backups.server_hint') }}</p>
 
     <p v-if="loading" class="loading-state">{{ $t('common.loading') }}</p>
     <p v-else-if="loadFailed" class="note note-danger" role="alert">{{ $t('backups.load_failed') }}</p>
@@ -155,7 +156,7 @@ const run = async (kind, request, done) => {
   }
 }
 
-const createBackup = () => run('create', () => api.post('admin/backups/', { media: withMedia.value }, QUIET),
+const createBackup = () => run('create', () => api.post('admin/backups/', { media: withMedia.value }, { ...QUIET, timeout: 0 }),
   (data) => t('backups.created_toast', { name: data.backup.name }))
 
 const remove = (backup) => {

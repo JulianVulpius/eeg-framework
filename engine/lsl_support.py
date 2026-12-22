@@ -9,6 +9,8 @@ import threading
 import time
 from pathlib import Path
 
+from udp_markers import env_host, env_port, udp_markers
+
 ENGINE_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = ENGINE_DIR.parent
 SETTINGS_FILE = Path(os.environ.get("ENGINE_LSL_SETTINGS", ENGINE_DIR / "lsl_settings.json"))
@@ -27,6 +29,9 @@ DEFAULT_SETTINGS = {
     "recording_dir": "",
     "labrecorder_path": "",
     "user_cfg": False,
+    "udp_markers": True,
+    "udp_host": env_host(),
+    "udp_port": env_port(),
 }
 MAX_PEERS = 50
 _PEER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.\-]{0,252}$")
@@ -75,7 +80,7 @@ def clean_settings(data: dict, base: dict | None = None) -> tuple[dict, dict]:
             errors["known_peers"] = f"at most {MAX_PEERS} computers"
         else:
             result["known_peers"] = peers
-    for key in ("markers", "user_cfg"):
+    for key in ("markers", "user_cfg", "udp_markers"):
         if key in data:
             result[key] = bool(data[key])
     if "marker_stream_name" in data:
@@ -84,20 +89,22 @@ def clean_settings(data: dict, base: dict | None = None) -> tuple[dict, dict]:
             result["marker_stream_name"] = name
         else:
             errors["marker_stream_name"] = "1-80 characters"
-    if "labrecorder_host" in data:
-        host = str(data["labrecorder_host"] or "").strip()
-        if host and valid_peer(host):
-            result["labrecorder_host"] = host
-        else:
-            errors["labrecorder_host"] = "not an address or host name"
-    if "labrecorder_port" in data:
-        try:
-            port = int(data["labrecorder_port"])
-            if not 1 <= port <= 65535:
-                raise ValueError
-            result["labrecorder_port"] = port
-        except (TypeError, ValueError):
-            errors["labrecorder_port"] = "port 1-65535"
+    for key in ("labrecorder_host", "udp_host"):
+        if key in data:
+            host = str(data[key] or "").strip()
+            if host and valid_peer(host):
+                result[key] = host
+            else:
+                errors[key] = "not an address or host name"
+    for key in ("labrecorder_port", "udp_port"):
+        if key in data:
+            try:
+                port = int(data[key])
+                if not 1 <= port <= 65535:
+                    raise ValueError
+                result[key] = port
+            except (TypeError, ValueError):
+                errors[key] = "port 1-65535"
     if "recording_dir" in data:
         result["recording_dir"] = str(data["recording_dir"] or "").strip()
     if "labrecorder_path" in data:
@@ -403,5 +410,6 @@ def status() -> dict:
         "hostname": hostname(),
         "lan_addresses": lan_addresses(),
         "markers": markers.status(),
+        "udp": udp_markers.status(),
         "local_clock": local_clock(),
     }

@@ -13,6 +13,9 @@ __pycache__/
 *.py[cod]
 venv/
 db.sqlite3
+backend/server.json
+backend/server_pending.json
+backend/server_last.json
 
 engine/logs/
 

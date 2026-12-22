@@ -74,7 +74,8 @@
           <td class="timestamp-cell">
             {{ sess.displayDate }}
             <small v-if="sess.performedBy" class="performed-by" :title="$t('views.history.performed_by')"><AppIcon name="user" :size="13" /> {{ sess.performedBy }}</small>
-            <small v-if="sess.subjectEntry" class="performed-by" :title="$t('my_data.launch_label')"><AppIcon name="pencil" :size="13" /> {{ $t('views.history.subject_entry') }}</small>
+            <button v-if="sess.subjectEntry && invitable" type="button" class="btn-link performed-by" :title="$t('invitation.dialog_title')" @click="$emit('invitation', sess, group)"><AppIcon name="qr" :size="13" /> {{ $t('views.history.subject_entry') }}</button>
+            <small v-else-if="sess.subjectEntry" class="performed-by" :title="$t('my_data.launch_label')"><AppIcon name="pencil" :size="13" /> {{ $t('views.history.subject_entry') }}</small>
             <small v-if="sess.takeHome && sess.takeHome.imported_at" class="performed-by" :title="$t('views.history.take_home_answered', { date: shortDate(sess.takeHome.answered_at || sess.takeHome.imported_at) })"><AppIcon name="mail" :size="13" /> {{ $t('views.history.take_home_chip_answered') }}</small>
             <small v-else-if="sess.takeHome" class="performed-by take-home-open" :title="$t('views.history.take_home_waiting', { date: shortDate(sess.takeHome.created_at) })"><AppIcon name="mail" :size="13" /> {{ $t('views.history.take_home_chip_waiting') }}</small>
           </td>
@@ -123,11 +124,12 @@ const props = defineProps({
   columnFilters: { type: Object, required: true },
   tableSupportsMetadata: { type: Boolean, default: false },
   metadataPresence: { type: Object, default: () => ({}) },
-  statusMap: { type: Object, default: () => ({}) }
+  statusMap: { type: Object, default: () => ({}) },
+  invitable: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['combined-report', 'single-report', 'pagegroup-report', 'delete-session', 'edit-notes', 'view-metadata',
-  'edit-metadata', 'update:columnFilters'])
+  'edit-metadata', 'invitation', 'update:columnFilters'])
 
 const setFilter = (key, value) => emit('update:columnFilters', { ...props.columnFilters, [key]: value })
 

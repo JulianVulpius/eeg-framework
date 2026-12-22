@@ -1,6 +1,7 @@
 import shutil
 import socket
 import sqlite3
+import tempfile
 import zipfile
 from datetime import datetime
 from pathlib import Path, PurePosixPath
@@ -42,9 +43,60 @@ def safe_member(name: str, prefix: str):
     return Path(*rest) if rest else None
 
 
-def restore(archive_path, db_path, media_root, lsl_root, stamp=None, log=print):
+def keep_server_state(stamp, log):
+    from eeg_api.management.commands.backup_data import RESTORE_PREFIX, backup_folder, write_backup
+    folder = backup_folder()
+    folder.mkdir(parents=True, exist_ok=True)
+    keep = folder / f'{RESTORE_PREFIX}{stamp}.zip'
+    write_backup(keep, None)
+    log(f'Current database of the server kept as {keep.name}')
+    return keep
+
+
+def restore_database_file(archive, db_path, stamp, log):
+    kept = None
+    if db_path.exists():
+        keep = db_path.with_name(f'db_before_restore_{stamp}.sqlite3')
+        source, target = sqlite3.connect(db_path), sqlite3.connect(keep)
+        try:
+            source.backup(target)
+        finally:
+            target.close()
+            source.close()
+        kept = str(keep)
+        log(f'Current database kept as {keep.name}')
+    for suffix in ('', '-wal', '-shm'):
+        candidate = Path(f'{db_path}{suffix}')
+        if candidate.exists():
+            candidate.unlink()
+    with archive.open(DB_ENTRY) as source, open(db_path, 'wb') as target:
+        shutil.copyfileobj(source, target)
+    log(f'Database restored: {db_path}')
+    return kept
+
+
+def restore_server_database(archive, stamp, log, forced=False):
+    from eeg_api.services import portable, server_link
+    others = [] if forced else server_link.others_active()
+    if others:
+        raise CommandError('Other computers still work with the server: '
+                           + ', '.join(sorted({entry['computer'] for entry in others})) + '. Close the program there first.')
+    with tempfile.TemporaryDirectory(prefix='eeg_restore_') as folder:
+        extracted = Path(folder) / 'db.sqlite3'
+        with archive.open(DB_ENTRY) as source, open(extracted, 'wb') as target:
+            shutil.copyfileobj(source, target)
+        kept = str(keep_server_state(stamp, log)) if server_link.has_content() else None
+        try:
+            counts = portable.import_sqlite(extracted, log=log)
+        except portable.PortableError as exc:
+            raise CommandError(f'The backup could not be brought to the server; nothing was changed there. {exc}')
+    log(f'Database restored on the server: {sum(counts.values())} rows in {len(counts)} tables, counted and complete')
+    return kept
+
+
+def restore(archive_path, db_path, media_root, lsl_root, stamp=None, log=print, forced=False):
     stamp = stamp or datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
-    db_path, media_root = Path(db_path), Path(media_root)
+    db_path, media_root = Path(db_path) if db_path else None, Path(media_root)
     with zipfile.ZipFile(archive_path) as archive:
         names = archive.namelist()
         if DB_ENTRY not in names:
@@ -55,23 +107,10 @@ def restore(archive_path, db_path, media_root, lsl_root, stamp=None, log=print):
         lsl_members = [(n, rel) for n, rel in lsl_members if rel is not None and rel.suffix.lower() == '.xdf']
 
         result = {'db_backup': None, 'media_backup': None, 'media_files': 0, 'xdf_files': 0}
-        if db_path.exists():
-            keep = db_path.with_name(f'db_before_restore_{stamp}.sqlite3')
-            source, target = sqlite3.connect(db_path), sqlite3.connect(keep)
-            try:
-                source.backup(target)
-            finally:
-                target.close()
-                source.close()
-            result['db_backup'] = str(keep)
-            log(f'Current database kept as {keep.name}')
-        for suffix in ('', '-wal', '-shm'):
-            candidate = Path(f'{db_path}{suffix}')
-            if candidate.exists():
-                candidate.unlink()
-        with archive.open(DB_ENTRY) as source, open(db_path, 'wb') as target:
-            shutil.copyfileobj(source, target)
-        log(f'Database restored: {db_path}')
+        if db_path is None:
+            result['db_backup'] = restore_server_database(archive, stamp, log, forced=forced)
+        else:
+            result['db_backup'] = restore_database_file(archive, db_path, stamp, log)
         if media_members:
             if media_root.exists():
                 moved = media_root.with_name(f'{media_root.name}_before_restore_{stamp}')
@@ -111,9 +150,6 @@ class Command(BaseCommand):
                             help='Carry out a restore ordered in the app (start of the app; nothing without an order).')
 
     def handle(self, *args, **options):
-        db_settings = settings.DATABASES['default']
-        if 'sqlite3' not in db_settings['ENGINE']:
-            raise CommandError('restore_backup only supports the SQLite database.')
         folder = Path(settings.EEG_BACKUP_DIR)
         if options['pending']:
             from eeg_api.services.backups import PENDING, carry_out_pending
@@ -156,7 +192,9 @@ class Command(BaseCommand):
                 self.stdout.write('Nothing changed.')
                 return
         lsl_root = getattr(settings, 'EEG_LSL_INCOMING_DIR', '') or None
-        result = restore(archive, db_settings['NAME'], settings.MEDIA_ROOT, lsl_root, log=self.stdout.write)
+        from eeg_api.management.commands.backup_data import database_source
+        result = restore(archive, database_source(), settings.MEDIA_ROOT, lsl_root, log=self.stdout.write,
+                         forced=options['force'])
         self.stdout.write(self.style.SUCCESS(
             'Backup restored. Next: python manage.py migrate (if the backup is older than the program), then start.'))
         if result['db_backup'] or result['media_backup']:

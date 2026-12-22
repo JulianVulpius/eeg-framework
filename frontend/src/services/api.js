@@ -65,6 +65,18 @@ api.interceptors.response.use(
       authHandlers.onPasswordChange?.()
       return Promise.reject(error)
     }
+    if (code === 'TWO_FACTOR_SETUP_REQUIRED') {
+      authHandlers.onSecondFactor?.()
+      return Promise.reject(error)
+    }
+    if (code === 'INVITATION_ENDED' && !error.config?.authRequest) {
+      authHandlers.onInvitationEnded?.()
+      return Promise.reject(error)
+    }
+    if (['PLACE_NOT_ALLOWED', 'PARTICIPANTS_ONLY'].includes(code) && !error.config?.authRequest) {
+      authHandlers.onUnauthenticated?.()
+      return Promise.reject(error)
+    }
     if (code === 'KIOSK_ACTIVE') {
       authHandlers.onKiosk?.()
       return Promise.reject(error)

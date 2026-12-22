@@ -97,3 +97,15 @@ export function replyAddressOk (value) {
   const text = String(value || '').trim()
   return text === '' || /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(text)
 }
+
+export function mailTemplate ({ study, n, reply, deadline }, t) {
+  const back = reply ? t('take_home.mail_back_to', { address: reply }) : t('take_home.mail_back_reply')
+  const lines = [t('take_home.mail_hello'), '', t('take_home.mail_intro', { study }), '',
+    `1. ${t('take_home.mail_step_open')}`, `2. ${t('take_home.mail_step_fill')}`, `3. ${back}`, '', t('take_home.mail_code')]
+  if (deadline) lines.push(t('take_home.mail_until', { date: deadline }))
+  lines.push('', t('take_home.mail_thanks'))
+  return { subject: t('take_home.mail_subject_text', { study, n }), body: lines.join('\n') }
+}
+
+export const mailLink = (subject, body) =>
+  `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(String(body).replace(/\r?\n/g, '\r\n'))}`

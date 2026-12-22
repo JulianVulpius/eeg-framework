@@ -1,3 +1,5 @@
+import re
+
 from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -5,9 +7,10 @@ from rest_framework.views import APIView
 from eeg_api.permissions import _forbidden, user_can
 from eeg_api.models import SystemSettings
 from eeg_api.models.system_settings import OPTIONAL_MODULES
-from eeg_api import preferences
+from eeg_api import network, preferences
 from eeg_api.password_policy import LIMITS
 from eeg_api.services import retention
+from eeg_api.services.invitations import bases as invitation_bases
 from eeg_api.services.accounts import display_name
 from eeg_api.services.audit_log import log_action
 
@@ -30,7 +33,7 @@ class SystemSettingsSerializer(serializers.ModelSerializer):
                   'audit_retention_days', 'mail_retention_days', 'auto_backup', 'auto_backup_days', 'auto_backup_keep',
                   'auto_backup_media', 'password_min_length', 'password_require_digit', 'password_require_mixed_case',
                   'password_require_special', 'username_min_length', 'display_defaults', 'bands_from_masterdata',
-                  'hidden_modules', 'last_cleanup_at',
+                  'hidden_modules', 'lab_networks', 'participant_entrance', 'invitation_address', 'last_cleanup_at',
                   'changed_at', 'changed_by_name']
         read_only_fields = ['last_cleanup_at', 'changed_at', 'changed_by_name']
 
@@ -52,6 +55,18 @@ class SystemSettingsSerializer(serializers.ModelSerializer):
                 errors['hidden_modules'] = [f"A list of: {', '.join(OPTIONAL_MODULES)}."]
             else:
                 attrs['hidden_modules'] = [module for module in OPTIONAL_MODULES if module in value]
+        if 'lab_networks' in attrs:
+            value = attrs['lab_networks']
+            networks = [network.parse_network(text) for text in value] if isinstance(value, list) else [None]
+            if len(networks) > 20 or any(item is None for item in networks):
+                errors['lab_networks'] = ['Write networks like 192.168.1.0/24.']
+            else:
+                attrs['lab_networks'] = [str(item) for item in networks]
+        if attrs.get('invitation_address'):
+            value = attrs['invitation_address'].strip().rstrip('/')
+            if not re.fullmatch(r'https?://[A-Za-z0-9.\-\[\]:]+', value):
+                errors['invitation_address'] = ['Write an address like http://192.168.1.10:8002.']
+            attrs['invitation_address'] = value
         if 'display_defaults' in attrs:
             cleaned, problems = preferences.cleaned_standard(attrs['display_defaults'])
             if problems:
@@ -81,23 +96,31 @@ def backup_state():
 
 def installation_state():
     from django.conf import settings
-    database = settings.DATABASES['default'].get('NAME')
+    chosen = settings.DATABASES['default']
+    database = f"PostgreSQL: {chosen['NAME']} ({chosen['HOST']}:{chosen['PORT']})" if settings.EEG_SERVER else chosen.get('NAME')
     return {'version': settings.EEG_VERSION, 'installed': settings.EEG_INSTALLED,
             'program_folder': str(settings.BASE_DIR.parent),
             'data_folder': str(settings.DATA_DIR) if settings.DATA_DIR else '',
             'database': str(database) if database else ''}
 
 
-def _payload(system):
+def entrance_state(request):
+    from django.conf import settings
+    return {'port': settings.EEG_PARTICIPANT_PORT, 'open': settings.EEG_PARTICIPANT_OPEN, 'lan': settings.EEG_LAN,
+            'address_used': (invitation_bases() or [''])[0], 'suggested': network.suggested_networks(), 'place': network.place_of(request),
+            'address': str(network.client_address(request) or '')}
+
+
+def _payload(system, request):
     return {**SystemSettingsSerializer(system).data, 'retention': retention.preview(system), 'backups': backup_state(),
-            'installation': installation_state()}
+            'installation': installation_state(), 'access': entrance_state(request)}
 
 
 class SystemSettingsView(APIView):
     permission_any_areas = ['settings', 'areas']
 
     def get(self, request):
-        return Response(_payload(SystemSettings.load()))
+        return Response(_payload(SystemSettings.load(), request))
 
     def put(self, request):
         system = SystemSettings.load()
@@ -116,7 +139,7 @@ class SystemSettingsView(APIView):
                    if k not in SystemSettingsSerializer.Meta.read_only_fields and before[k] != after[k]}
         if changes:
             log_action(request, 'settings_changed', label='System settings', details=changes)
-        return Response(_payload(system))
+        return Response(_payload(system, request))
 
     patch = put
 

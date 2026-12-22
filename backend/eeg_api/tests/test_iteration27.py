@@ -168,7 +168,8 @@ class TakeHomeExportTests(TakeHomeFixture, TestCase):
 
 
 SOURCES = Path(__file__).resolve().parent.parent
-CODE_TRANSLATED = {'addons.py', 'analysis_addons.py', 'take_home.py', 'imports.py', 'xlsx_reader.py', 'import_csv.py'}
+CODE_TRANSLATED = {'addons.py', 'analysis_addons.py', 'take_home.py', 'imports.py', 'xlsx_reader.py', 'import_csv.py',
+                   'server_link.py', 'portable.py'}
 
 
 def _template(node):

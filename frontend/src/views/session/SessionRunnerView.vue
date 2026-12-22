@@ -53,7 +53,7 @@
         <div v-if="isEmptyBlueprint" class="finished-state card">
           <h2><AppIcon name="alert" tone="warn" /> {{ $t('views.runner.empty_blueprint') }}</h2>
           <div style="margin-top: 30px; display: flex; justify-content: center; align-items: center;">
-            <router-link :to="selfMode ? '/my-data' : '/sessions/launcher'" class="btn-secondary no-underline">
+            <router-link :to="home" class="btn-secondary no-underline">
               <AppIcon name="arrowLeft" /> {{ $t('actions.back') }}
             </router-link>
           </div>
@@ -66,10 +66,11 @@
 
         <div v-else-if="isFinished && selfMode" class="finished-state card">
           <h2>{{ $t('kiosk.finished_title') }}</h2>
-          <p>{{ $t('my_data.finished_text') }}</p>
+          <p>{{ $t(invited ? 'invitation.finished_text' : 'my_data.finished_text') }}</p>
           <div style="margin-top: 30px; display: flex; justify-content: center; gap: 15px;">
             <button class="btn-secondary" @click="goBackFromFinished"><AppIcon name="arrowLeft" /> {{ $t('actions.back') }}</button>
-            <router-link to="/my-data" class="btn-primary no-underline">{{ $t('my_data.back_to_my_data') }}</router-link>
+            <button v-if="invited" type="button" class="btn-primary" data-testid="invitation-finish" @click="leave">{{ $t('invitation.finish') }}</button>
+            <router-link v-else to="/my-data" class="btn-primary no-underline">{{ $t('my_data.back_to_my_data') }}</router-link>
           </div>
         </div>
 
@@ -220,7 +221,7 @@
         <p class="hint">{{ $t(sessionId ? 'views.runner.load_failed_hint' : 'views.runner.no_session_hint') }}</p>
         <div class="load-failed-actions">
           <button v-if="sessionId" type="button" class="btn-primary" @click="retryLoad">{{ $t('views.runner.retry') }}</button>
-          <router-link v-if="!kiosk" :to="selfMode ? '/my-data' : '/sessions/launcher'" class="btn-secondary no-underline">
+          <router-link v-if="!kiosk" :to="home" class="btn-secondary no-underline">
             <AppIcon name="arrowLeft" /> {{ $t('actions.back') }}
           </router-link>
         </div>
@@ -282,6 +283,12 @@ const onKioskExited = () => {
 }
 
 const selfMode = computed(() => route.path.startsWith('/my-data'))
+const invited = auth.isInvited
+const home = computed(() => (invited.value ? '/join' : selfMode.value ? '/my-data' : '/sessions/launcher'))
+const leave = async () => {
+  await auth.refresh()
+  router.push('/join')
+}
 
 const sessionId = route.query.sessionId
 const scope = selfMode.value ? 'SUBJECT' : (route.query.scope || 'ALL')
@@ -399,7 +406,7 @@ const prevPage = () => {
     currentPageIndex.value--
     window.scrollTo(0, 0)
   } else {
-    router.push(selfMode.value ? '/my-data' : '/sessions/launcher')
+    router.push(home.value)
   }
 }
 

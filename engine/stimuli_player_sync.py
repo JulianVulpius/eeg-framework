@@ -1,7 +1,7 @@
+import asyncio
 import csv
 import json
 import os
-import socket
 import threading
 import time
 from datetime import datetime
@@ -12,18 +12,13 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 import access
 import lsl_support
 from access import ALLOW_REMOTE as ALLOW_REMOTE_TRIGGERS, ALLOWED_ORIGINS, LOOPBACK_HOSTS  # noqa: F401
+from udp_markers import udp_markers
 
 router = APIRouter()
 
 
-UDP_HOST = os.environ.get("TRIGGER_UDP_HOST", "127.0.0.1")
-UDP_PORT = int(os.environ.get("TRIGGER_UDP_PORT", "1000"))
 LOG_DIR = Path(os.environ.get("TRIGGER_LOG_DIR", Path(__file__).resolve().parent / "logs"))
 TRIGGER_LSL = os.environ.get("TRIGGER_LSL", "1") != "0"
-
-udp_endpoint = (UDP_HOST, UDP_PORT)
-sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-
 
 LOG_COLUMNS = [
     "engine_time_iso", "engine_wall_ns", "engine_mono_ns", "lsl_time", "client_ts_ms",
@@ -57,12 +52,20 @@ def _log_trigger(row: dict) -> None:
             writer.writerow(row)
 
 
-def send_udp_trigger(value: str) -> tuple[bool, str | None]:
-    try:
-        sock.sendto(str(value).encode("utf-8"), udp_endpoint)
-        return True, None
-    except OSError as exc:
-        return False, str(exc)
+def open_udp_markers() -> bool:
+    settings = lsl_support.load_settings()
+    ok = udp_markers.configure(settings["udp_markers"], settings["udp_host"], settings["udp_port"])
+    print("[UDP] markers " + (f"to {udp_markers.target}" if udp_markers.enabled else "off")
+          + (f" failed: {udp_markers.error}" if udp_markers.error else ""))
+    return ok
+
+
+def marker_result(udp_ok: bool, udp_error: str | None, lsl_time: float | None) -> tuple[bool, str | None]:
+    if udp_markers.enabled:
+        return udp_ok, udp_error
+    if lsl_support.markers.active and lsl_time is None:
+        return False, f"LSL: {lsl_support.markers.error or 'not sent'}"
+    return True, None
 
 
 def open_marker_outlet() -> bool:
@@ -95,10 +98,13 @@ async def trigger_socket(websocket: WebSocket):
         return
 
     await websocket.accept()
-    print(f"[TRIGGER] Frontend connected. UDP target {UDP_HOST}:{UDP_PORT}")
+    if udp_markers.enabled and udp_markers.error:
+        await asyncio.to_thread(open_udp_markers)
+    print(f"[TRIGGER] Frontend connected. UDP target {udp_markers.target or 'off'}")
     await websocket.send_json({
         "type": "hello",
-        "udp_target": f"{UDP_HOST}:{UDP_PORT}",
+        "udp_target": udp_markers.target,
+        "udp": udp_markers.status(),
         "lsl_markers": lsl_support.markers.active,
         "engine_wall_ns": str(time.time_ns()),
     })
@@ -130,9 +136,10 @@ async def trigger_socket(websocket: WebSocket):
 
             wall_ns = time.time_ns()
             mono_ns = time.perf_counter_ns()
-            ok, error = send_udp_trigger(data["trigger_value"])
+            udp_ok, udp_error = udp_markers.send(data["trigger_value"])
             udp_send_us = (time.perf_counter_ns() - mono_ns) / 1000
             lsl_time = lsl_support.markers.push(data["trigger_value"])
+            ok, error = marker_result(udp_ok, udp_error, lsl_time)
 
             log_error = None
             try:
@@ -147,7 +154,7 @@ async def trigger_socket(websocket: WebSocket):
                     "description": data.get("description", ""),
                     "session_id": data.get("session_id", ""),
                     "run_id": data.get("run_id", ""),
-                    "udp_ok": ok,
+                    "udp_ok": udp_ok if udp_markers.enabled else "off",
                     "error": error or "",
                 })
             except (OSError, ValueError) as exc:
@@ -164,6 +171,7 @@ async def trigger_socket(websocket: WebSocket):
                 "error": error,
                 "engine_wall_ns": str(wall_ns),
                 "udp_send_us": round(udp_send_us, 1),
+                "udp": ("sent" if udp_ok else "failed") if udp_markers.enabled else "off",
                 "lsl_time": lsl_time,
                 "log_error": log_error,
             })
@@ -175,7 +183,7 @@ async def trigger_socket(websocket: WebSocket):
 async def health():
     return {
         "status": "ok",
-        "udp_target": f"{UDP_HOST}:{UDP_PORT}",
+        "udp_target": udp_markers.target,
         "log_dir": str(LOG_DIR),
         "engine_wall_ns": time.time_ns(),
         "lsl": {"available": lsl_support.LSL_AVAILABLE, "markers": lsl_support.markers.active},

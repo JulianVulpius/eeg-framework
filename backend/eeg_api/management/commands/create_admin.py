@@ -5,6 +5,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 
+from eeg_api.services import two_factor
 from eeg_api.services.accounts import admin_role, get_profile
 
 
@@ -48,4 +49,5 @@ class Command(BaseCommand):
         profile.failed_logins = 0
         profile.locked_until = None
         profile.save(update_fields=['must_change_password', 'failed_logins', 'locked_until'])
+        two_factor.switch_off(profile)
         self.stdout.write(self.style.SUCCESS(f"Administrator '{username}' {action}."))

@@ -3,7 +3,7 @@
     <div class="page-header">
       <h1>{{ $t('views.session_control.title') }}</h1>
     </div>
-    <p class="page-lead way-hint" data-testid="control-way">{{ $t(lslOffered ? 'views.session_control.way_hint' : 'views.session_control.way_hint_simple') }}</p>
+    <p class="page-lead way-hint" data-testid="control-way">{{ $t('views.session_control.way_hint') }}</p>
 
     <div class="control-grid">
 
@@ -27,6 +27,17 @@
           :playlists="playlistOptions"
           :trigger-groups="groupOptions"
           :locked="isRunning"
+        />
+
+        <RecordingPlanCard
+          ref="planCard"
+          :session-id="linkedSessionId"
+          :participant="linkedSubject"
+          :task="selectedPlaylistName"
+          :test-code="roleStart ? getTriggerChar(roleStart) : '1'"
+          :locked="isRunning || isStarting"
+          :log-busy="finishing || unsyncedCount > 0"
+          @pulse="pulsePlan = $event"
         />
 
         <PlaylistPreviewCard
@@ -55,17 +66,6 @@
 
       <div class="control-column">
         <PreflightCard v-if="!isRunning && !isCompleted" data-tour="control-preflight" :checks="preflightChecks" />
-
-        <LslRecordingCard v-if="lslOffered" data-tour="control-lsl"
-          foldable
-          ref="lslCard"
-          :session-id="linkedSessionId"
-          :participant="linkedSubject"
-          :task="selectedPlaylistName"
-          :locked="isRunning || isStarting"
-          :log-busy="finishing || unsyncedCount > 0"
-          quiet
-        />
 
         <div class="card control-buttons">
           <button class="btn btn-primary" :disabled="!isReadyToStart || !preloadedMedia || isRunning || isCompleted || isStarting || finishing" @click="startEngine">
@@ -169,8 +169,8 @@ import TriggerRolesCard from '@/components/domain/presentation/TriggerRolesCard.
 import HotkeysCard from '@/components/domain/presentation/HotkeysCard.vue'
 import PreflightCard from '@/components/domain/presentation/PreflightCard.vue'
 import TriggerLogTerminal from '@/components/domain/presentation/TriggerLogTerminal.vue'
-import LslRecordingCard from '@/components/domain/lsl/LslRecordingCard.vue'
-import { useAuth } from '@/composables/useAuth'
+import RecordingPlanCard from '@/components/domain/presentation/RecordingPlanCard.vue'
+import { pulseCheck } from '@/utils/recordingPlan'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -255,9 +255,9 @@ let stimulusToken = 0
 
 const isEngineConnected = computed(() => engineConnection.value === 'connected')
 
-const lslCard = ref(null)
-const auth = useAuth()
-const lslOffered = computed(() => !auth.isHidden('/sessions/lsl'))
+const planCard = ref(null)
+const pulsePlan = ref({ wanted: false, live: false })
+const pulseState = computed(() => pulseCheck({ ...pulsePlan.value, sessionId: linkedSessionId.value }, t))
 const linkedSubject = computed(() => sessions.value.find(s => s.id === linkedSessionId.value)?.subject_identifier || '')
 const selectedPlaylistName = computed(() => playlists.value.find(p => p.id === selectedPlaylist.value)?.name || '')
 
@@ -333,6 +333,7 @@ const areTriggersAssigned = computed(() => {
 
 const isReadyToStart = computed(() => {
   return selectedPlaylist.value && selectedGroup.value && areTriggersAssigned.value && isEngineConnected.value
+    && pulseState.value?.ok !== false
 })
 
 const triggerCodeConflicts = computed(() => {
@@ -356,11 +357,13 @@ const preflightChecks = computed(() => [
     : []),
   {
     key: 'engine', ok: isEngineConnected.value, waiting: engineConnection.value === 'connecting',
+    warn: isEngineConnected.value && !!engineInfo.value.udp?.error,
     label: isEngineConnected.value
       ? t('views.session_control.preflight_engine')
       : t(engineConnection.value === 'connecting' ? 'views.session_control.engine_connecting' : 'views.session_control.preflight_engine_missing'),
     hint: engineInfo.value.udpTarget ? t('views.session_control.engine_target', { target: engineInfo.value.udpTarget }) : null
   },
+  ...(pulseState.value ? [pulseState.value] : []),
   {
     key: 'codes', ok: true, warn: triggerCodeConflicts.value.length > 0,
     label: triggerCodeConflicts.value.length
@@ -574,9 +577,10 @@ const startEngine = async () => {
   isStarting.value = true
   const playlistName = playlists.value.find(p => p.id === selectedPlaylist.value)?.name || ''
 
-  if (lslCard.value && !(await lslCard.value.startForPresentation())) {
+  const recordings = await planCard.value.start()
+  if (!recordings.ok) {
     isStarting.value = false
-    addLog(t('lsl.card.presentation_not_started'), true)
+    addLog(t(recordings.reason === 'pulse' ? 'plan.pulse.presentation_not_started' : 'lsl.card.presentation_not_started'), true)
     return
   }
 
@@ -729,7 +733,7 @@ const completeSession = () => {
   isRunning.value = false; isCompleted.value = true; clearInterval(timerInterval)
   addLog(t('views.session_control.session_completed'))
   finishRun('COMPLETED')
-  lslCard.value?.stopForPresentation()
+  planCard.value?.stop()
 }
 
 const resetSession = async () => {
@@ -766,7 +770,7 @@ const stopEngine = () => {
   if (document.fullscreenElement) document.exitFullscreen()
   addLog(t('views.session_control.log_stopped'))
   finishRun('STOPPED')
-  lslCard.value?.stopForPresentation()
+  planCard.value?.stop()
 }
 
 const handleKeydown = (event) => {

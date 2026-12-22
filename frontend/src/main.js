@@ -26,6 +26,8 @@ setAuthHandlers({
     const current = router.currentRoute.value;
     if (current.name !== 'login') router.push({ name: 'login', query: { next: current.fullPath, expired: '1' } });
   },
+  onSecondFactor: () => auth.refresh().then(() => router.push({ name: 'two-factor' })),
+  onInvitationEnded: () => auth.refresh().then(() => router.push({ name: 'join' })),
   onPasswordChange: () => auth.refresh().then(() => router.push({ name: 'change-password' })),
   onKiosk: async () => {
     await auth.refresh();

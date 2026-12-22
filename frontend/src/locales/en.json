@@ -74,7 +74,8 @@
     "test_centre": "Test centre",
     "areas": "Show and hide areas",
     "quick_run": "Run",
-    "quick_evaluate": "Evaluate"
+    "quick_evaluate": "Evaluate",
+    "server": "Server & computers"
   },
   "breadcrumb": {
     "history_single_report": "Single report",
@@ -840,8 +841,7 @@
       "preflight_group_todo": "Choose a marker group",
       "preflight_roles_todo": "Assign the markers of the procedure",
       "preflight_engine_missing": "Engine not connected – close the program and start it again",
-      "way_hint": "The markers go straight to the Unicorn Recorder; the recording runs there and is uploaded in the session afterwards. You only need LSL when several devices are to go into one file.",
-      "way_hint_simple": "The markers go straight to the Unicorn Recorder; the recording runs there and is uploaded in the session afterwards.",
+      "way_hint": "Show stimuli and send markers. Under “What is recorded?” you choose what you measure with.",
       "search_hint": "Just type: the fields also search by study, subject and category."
     },
     "playlist": {
@@ -1246,7 +1246,8 @@
       "studies_phases": "Tab Schedule per group",
       "studies_subjects": "Tab Subjects",
       "studies_staff": "Tab Staff",
-      "studies_roles": "Tab Study roles"
+      "studies_roles": "Tab Study roles",
+      "server": "Server & computers"
     },
     "area_desc": {
       "studies": "Create studies and every tab of a study; the tabs can be set one by one",
@@ -1271,7 +1272,8 @@
       "analyses": "Build analyses and own analysis blocks (add-ons); delete those of others only with Delete",
       "addons": "Upload own components (add-ons) for the pages of a study, media of add-ons",
       "biosignals": "LSL streams, read in recordings as XDF",
-      "import": "Read many rows at once from a file (plus the right of the data itself)"
+      "import": "Read many rows at once from a file (plus the right of the data itself)",
+      "server": "View = state and connected computers, Edit = check the connection, Delete = move and switch (only at the computer itself)"
     },
     "show_password": "Show password",
     "hide_password": "Hide password"
@@ -1305,7 +1307,7 @@
     "new_role": "New role",
     "user_count": "{count} active accounts",
     "choose_role": "Choose a role on the left.",
-    "admin_role_text": "The Administrator role may do everything and cannot be changed or deleted.",
+    "admin_role_text": "The Administrator role may do everything. Only the sign-in can be set.",
     "area": "Area",
     "implied": "also reads: {areas}",
     "levels_hint": "Levels build on each other: Delete includes Edit, Edit includes View.",
@@ -1329,7 +1331,15 @@
     "rights_of": "Rights of {user}",
     "rights_admin": "Administrator: has every right in every area.",
     "rights_levels": "Areas (all roles together)",
-    "rights_studies": "Study roles"
+    "rights_studies": "Study roles",
+    "access_title": "Sign-in",
+    "login_place": "Signing in allowed",
+    "place_anywhere": "from anywhere",
+    "place_lab": "only from the lab network",
+    "place_computer": "only at the computer itself",
+    "login_place_hint": "Which networks belong to the lab is set under Administration → Settings. If an account has several roles, the strictest counts.",
+    "require_two_factor": "Require a second factor",
+    "require_two_factor_hint": "Whoever has this role sets up an authenticator app at the next sign-in."
   },
   "kiosk": {
     "start_label": "Start in subject mode",
@@ -1478,7 +1488,18 @@
       "restore_ordered": "Restore ordered",
       "restore_cancelled": "Restore cancelled",
       "help_package_downloaded": "Help package downloaded",
-      "demo_data": "Demo study changed"
+      "demo_data": "Demo study changed",
+      "server_ordered": "Change between computer and server ordered",
+      "server_order_cancelled": "Order for the server cancelled",
+      "server_prepared": "Database created on the server",
+      "two_factor_on": "Second factor set up",
+      "two_factor_off": "Second factor switched off",
+      "two_factor_reset": "Second factor reset",
+      "recovery_code_used": "Recovery code used",
+      "recovery_codes_renewed": "New recovery codes",
+      "invitation_created": "Invitation created",
+      "invitation_deleted": "Invitation withdrawn",
+      "invitation_used": "Invitation opened"
     },
     "export_csv": "Export as CSV",
     "search": "Search"
@@ -1614,7 +1635,8 @@
       "saved_restart": "Saved. Restart engine and LabRecorder for the new mode to take effect.",
       "labrecorder_path": "LabRecorder (program file)",
       "labrecorder_path_auto": "looked for automatically",
-      "labrecorder_path_hint": "Leave empty: the app looks for LabRecorder in the program folder and the usual places. Otherwise enter the path to LabRecorder.exe."
+      "labrecorder_path_hint": "Leave empty: the app looks for LabRecorder in the program folder and the usual places. Otherwise enter the path to LabRecorder.exe.",
+      "markers_recorder": "Markers to the Unicorn Recorder are set in the presentation:"
     },
     "streams": {
       "title": "Visible streams",
@@ -1731,8 +1753,7 @@
       "stop_failed": "The recording could not be stopped.",
       "not_ready": "LSL check not passed – recording not started.",
       "presentation_not_started": "Presentation not started: the LSL recording did not start (see the LSL card).",
-      "needs_engine": "The recording can be controlled here as soon as the engine is running.",
-      "title_optional": "Recording with LSL and LabRecorder (optional)"
+      "needs_engine": "The recording can be controlled here as soon as the engine is running."
     },
     "check": {
       "lsl": {
@@ -1771,7 +1792,7 @@
       },
       "eeg": {
         "ok": "EEG stream visible: {names}",
-        "warn": "No EEG stream visible – is \"Unicorn LSL\" running and streaming?"
+        "warn": "No EEG stream visible. If you record EEG, start “Unicorn LSL”. For pulse and markers alone this is fine."
       },
       "eeg_test_only": {
         "warn": "Only the test signal is visible, no real EEG"
@@ -1785,6 +1806,9 @@
       },
       "duplicates": {
         "warn": "Duplicate stream names: {names}"
+      },
+      "foreign": {
+        "warn": "Streams of other computers go into the file too: {names}. If only this computer should record, choose the mode “Local” under “Biosignals & LSL” → “Settings and technical details”."
       }
     },
     "sync": {
@@ -1962,7 +1986,19 @@
     "display_title": "Look for everybody (lab standard)",
     "display_hint": "Applies to every account that chose nothing else under “Appearance & handling”, and to the login page. A personal choice wins.",
     "bands_from_masterdata": "Calculate the band power with the frequency bands of the lab",
-    "bands_from_masterdata_hint": "Off: the five classic bands (delta 1–4, theta 4–8, alpha 8–13, beta 13–30, gamma 30–45 Hz). On: report, study evaluation and analysis builder use the list under Master data →"
+    "bands_from_masterdata_hint": "Off: the five classic bands (delta 1–4, theta 4–8, alpha 8–13, beta 13–30, gamma 30–45 Hz). On: report, study evaluation and analysis builder use the list under Master data →",
+    "access_title": "Access in the lab network",
+    "access_hint": "Only matters when other devices open the EEG Framework (tablets, phones, server).",
+    "lab_networks": "Networks of the lab",
+    "lab_networks_hint": "Separate several with commas. Empty: every private network counts as the lab, a guest Wi-Fi too.",
+    "lab_networks_use": "Take over {networks}",
+    "participant_entrance": "Separate entrance for participants",
+    "participant_entrance_hint": "Opens port {port} in addition. Only invitations and subject accounts work there, the team cannot sign in there. In the router, open only this port to the guest Wi-Fi.",
+    "participant_entrance_restart": "Takes effect at the next start of the EEG Framework.",
+    "participant_entrance_lan": "Only works when the EEG Framework is started in the lab network.",
+    "invitation_address": "Address in invitations (optional)",
+    "invitation_address_used": "Invitations currently open {address}. Only fill this in if phones need another address.",
+    "invitation_address_none": "Phones cannot reach any computer at the moment. Start the EEG Framework in the lab network."
   },
   "data_import": {
     "title": "Import data",
@@ -2781,10 +2817,6 @@
           "title": "Pre-flight check",
           "body": "Before the start the app checks engine, marker connection and media. Red dots show what is still missing."
         },
-        "lsl": {
-          "title": "LSL recording",
-          "body": "With LabRecorder, EEG, markers and smartwatch end up in one XDF file; the app starts and stops the recording."
-        },
         "log": {
           "title": "Log",
           "body": "Every marker appears here with confirmation and round trip time. The log is saved with the session."
@@ -2792,6 +2824,10 @@
         "done": {
           "title": "Done",
           "body": "Try the presentation once without a subject before you measure."
+        },
+        "plan": {
+          "title": "What is recorded?",
+          "body": "Here you choose what you measure with: Unicorn Recorder, pulse of the watch, LSL or several at once. Pulse and LSL start and stop with the presentation."
         }
       }
     },
@@ -3733,7 +3769,26 @@
       "answers_invalid": "The answer file holds answers that are not valid (changed or damaged). Nothing of it is saved.",
       "answers_missing": "Required answers are missing in the answer file. Nothing of it is saved.",
       "answers_unknown": "The answer file holds answers to questions that are not part of the questionnaire. Nothing of it is saved."
-    }
+    },
+    "mail_toggle": "Show e-mail template",
+    "mail_deadline": "Please reply by (optional)",
+    "mail_subject": "Subject",
+    "mail_text": "Text",
+    "mail_copy": "Copy subject and text",
+    "mail_copied": "E-mail copied.",
+    "mail_open": "Open in the mail program",
+    "mail_attach": "You attach the file and enter the recipient yourself.",
+    "mail_attach_many": "One e-mail per subject: attach the file with their identifier and enter the recipient.",
+    "mail_subject_text": "Questionnaire for the study “{study}”, appointment {n}",
+    "mail_hello": "Hello,",
+    "mail_intro": "attached you find the questionnaire for the study “{study}”. This is how you fill it in:",
+    "mail_step_open": "Save the attachment and open it with a browser, best on a computer.",
+    "mail_step_fill": "Answer all pages and click “Save answer file” at the end.",
+    "mail_back_to": "Send the answer file as an attachment to {address}.",
+    "mail_back_reply": "Reply to this e-mail and attach the answer file.",
+    "mail_code": "If the attachment does not work, copy the answer code from the last page into the e-mail. It contains the same answers.",
+    "mail_until": "Please reply by {date}.",
+    "mail_thanks": "Thank you for taking part!"
   },
   "component_types": {
     "TEXT_BLOCK": "Text",
@@ -3789,14 +3844,16 @@
     "cancelled_toast": "Order cancelled.",
     "problem": {
       "unknown": "This backup does not exist (any more).",
-      "not_sqlite": "Backups in the app need the SQLite database.",
       "no_space": "Not enough space on the drive for the backup (free: {free} bytes).",
       "busy": "A backup is being written right now. Please wait a moment.",
       "failed": "The backup could not be written.",
       "not_manual": "Automatic backups and backups before an update are not deleted here.",
       "pending": "This backup is ordered for restore. Please cancel the order first.",
       "confirm": "The name typed does not match the backup."
-    }
+    },
+    "kind_restore": "before a restore",
+    "kind_server": "change of the server",
+    "server_hint": "The shared database of the server is backed up. A restore concerns all computers: the program must be closed on the others for it."
   },
   "prefs": {
     "title": "Appearance & handling",
@@ -5015,6 +5072,10 @@
       "messen_unicorn_uhr": {
         "text": "Record the EEG with the Unicorn Recorder, send the markers there and store the pulse of a watch in the session – without LSL.",
         "for": "experimenters at the measuring station"
+      },
+      "server_laptop": {
+        "text": "Several lab computers with shared data: prepare a server laptop, move and connect further computers.",
+        "for": "everybody who looks after more than one measuring station"
       }
     },
     "lab": {
@@ -5069,7 +5130,8 @@
     "copied": "Address copied.",
     "no_address": "This computer has no address in a network right now. Is it connected to Wi-Fi or a cable? Then close the EEG Framework and start it in the lab network again.",
     "keep_open": "As long as this window is open, the tablets reach the EEG Framework. Closing it ends it for them too.",
-    "firewall": "A tablet does not get through? At the first start in the lab network the Windows firewall asks – allow “Private networks” there. Both devices have to be in the same network (manual, chapter 10)."
+    "firewall": "A tablet does not get through? At the first start in the lab network the Windows firewall asks – allow “Private networks” there. Both devices have to be in the same network (manual, chapter 10).",
+    "participants": "Entrance for participants:"
   },
   "support": {
     "title": "Help and practice",
@@ -5327,5 +5389,226 @@
       "new": "New account",
       "edit": "Edit account"
     }
+  },
+  "plan": {
+    "title": "What is recorded?",
+    "needs_engine": "Can be set as soon as the engine is connected.",
+    "also_log": "Every marker is also in the log of the session.",
+    "only_log": "Nothing selected: the markers are then only in the log of the session.",
+    "recorder": {
+      "title": "EEG with the Unicorn Recorder",
+      "desc": "The markers go into the recording of the Unicorn Recorder.",
+      "target": "Markers go to {target} (UDP).",
+      "record_there": "You start the recording in the Unicorn Recorder and upload it in the session afterwards.",
+      "off": "No markers go to the Unicorn Recorder.",
+      "unreachable": "This computer was not found: {error}",
+      "test": "Send test marker",
+      "change": "Change target",
+      "host": "Computer with the Unicorn Recorder",
+      "change_hint": "If the Unicorn Recorder runs on this computer: 127.0.0.1. The port is the same as at the marker input in the Unicorn Recorder (standard 1000).",
+      "test_sent": "Test marker {code} sent to {target} at {time}. You must see it in the Unicorn Recorder now.",
+      "test_lsl": "Marker {code} also went into the LSL marker stream.",
+      "test_nowhere": "The marker was accepted but goes to no recording program.",
+      "test_failed": "The test marker did not go to {target}: {error}",
+      "test_not_sent": "The test marker was not confirmed: {error}"
+    },
+    "pulse": {
+      "title": "Pulse of the watch into the session",
+      "desc": "Starts and stops with the presentation. The report shows pulse and markers on one time axis.",
+      "live": "The watch is sending: {value}",
+      "waiting": "No signal from the watch yet. Check the connection:",
+      "recording": "Recording the pulse: {time}, {count} samples",
+      "signal": "Signal",
+      "needs_session": "Choose a session above. Without a session there is no place to save it.",
+      "note": "Recorded with the presentation: {playlist}",
+      "stop_failed": "The recording could not be finished yet. The app tries again in a moment – leave the page open.",
+      "check_session": "Choose a session for the pulse",
+      "check_live": "The watch is sending",
+      "check_waiting": "No signal from the watch yet",
+      "presentation_not_started": "Presentation not started: the pulse recording did not start (see “What is recorded?”)."
+    },
+    "lsl": {
+      "title": "All devices into one file (LSL)",
+      "desc": "LabRecorder writes EEG, watch and markers into one XDF file with a common time.",
+      "set_up": "Set up devices: Biosignals & LSL"
+    }
+  },
+  "server": {
+    "title": "Server & computers",
+    "intro": "Normally every computer keeps its own data. With a server, several lab computers work with the same studies, subjects and sessions. Devices and markers stay at each computer.",
+    "load_failed": "The state could not be loaded. Please reload the page.",
+    "now": "At the moment",
+    "mode_local": "This computer keeps its own data.",
+    "mode_server": "This computer works with the server {host}.",
+    "content": "{studies} studies, {subjects} subjects, {sessions} sessions",
+    "media_root": "Shared folder: {path}",
+    "computers": "Computers connected right now",
+    "computer": "Computer",
+    "version": "Version",
+    "since": "Connected since",
+    "this_one": "this computer",
+    "versions_differ": "Not all computers have the same version. Please install the same one everywhere.",
+    "fixed": "The connection is set by environment variables (EEG_DB_HOST) and cannot be changed here.",
+    "no_driver": "The driver for PostgreSQL is missing in this copy. In the project folder setup.bat helps, otherwise install the program again.",
+    "elsewhere": "This can only be changed at the computer the EEG Framework runs on – not from a tablet.",
+    "connect_title": "Connect to a server",
+    "connect_hint": "The server is a computer in the same network with the free database PostgreSQL: a laptop of its own in the lab or a server of the university.",
+    "guide": "The manual explains it step by step",
+    "host": "Address of the server",
+    "host_placeholder": "e.g. 192.168.1.10 or EEG-SERVER",
+    "port": "Port",
+    "name": "Database",
+    "user": "User",
+    "password": "Password",
+    "password_kept": "stored – leave empty to keep it",
+    "media": "Shared folder for pictures, videos and recordings",
+    "media_placeholder": "e.g. \\\\EEG-SERVER\\eeg-media",
+    "media_hint": "A network share that all lab computers may open and write to.",
+    "ssl": "Connect encrypted only (the server needs a certificate for that)",
+    "check": "Check the connection",
+    "checking": "Checking …",
+    "found": "The connection works: PostgreSQL {version}.",
+    "encrypted": "The connection is encrypted.",
+    "not_encrypted": "The connection is not encrypted. In a lab network of its own with a Wi-Fi password or by cable that is common; in the network of the university please encrypt it.",
+    "empty_title": "The server is still empty.",
+    "filled_title": "The server already holds data.",
+    "filled_text": "This computer then works with the data of the server. Its own data stays unchanged on this computer but is no longer shown in the app.",
+    "transfer": "Move the data of this computer",
+    "transfer_text": "Everything moves to the server: studies, subjects, sessions, accounts, pictures and recordings. The app writes a backup first. Every table is counted afterwards; if something does not match, everything stays as it was.",
+    "connect": "Only connect",
+    "connect_empty": "Start empty, the data of this computer stays here",
+    "confirm_transfer": "At the next start the data of this computer moves to the server {host}. Continue?",
+    "confirm_connect": "From the next start on this computer works with the server {host}. Continue?",
+    "confirm_local": "From the next start on this computer keeps its own data again. Continue?",
+    "prepare_title": "The database does not exist on the server yet?",
+    "prepare_text": "With the password you chose when installing PostgreSQL the app creates database and user with the entries above. This password is not stored.",
+    "admin_password": "Password of PostgreSQL (user postgres)",
+    "prepare": "Create the database",
+    "prepared": "Created. Now check the connection.",
+    "pending_title": "Change ordered",
+    "pending_transfer": "At the next start the data moves to the server {host}.",
+    "pending_connect": "At the next start this computer connects to the server {host}.",
+    "pending_local": "From the next start on this computer keeps its own data again.",
+    "pending_how": "Close the EEG Framework now and start it again. A move with many videos can take some minutes at the start. Until then nothing changes.",
+    "cancel": "Cancel the order",
+    "done_transfer": "Moved on {date}. The backup before it is called {backup}.",
+    "done_connect": "Connected on {date}.",
+    "done_local": "Since {date} this computer keeps its own data again.",
+    "failed": "The last change on {date} did not work, everything stayed as it was: {error}",
+    "local_title": "Back to this computer",
+    "local_text": "This computer then keeps its own data again. The server and the other computers go on unchanged.",
+    "local_data": "Take a copy of the data from the server along (otherwise the state from before connecting applies again)",
+    "local": "Back to this computer",
+    "ordered": "Ordered. It applies from the next start on.",
+    "cancelled": "Order cancelled.",
+    "problem": {
+      "host": "The server {host} does not answer (port {port}). Is it switched on and in the same network? Does its firewall admit the port?",
+      "host_missing": "The address of the server is missing.",
+      "password": "The server refuses the user or the password ({user}).",
+      "access": "The server does not admit this computer. The entry for the lab network is missing in the file pg_hba.conf on the server.",
+      "database": "There is no database “{name}” on the server yet. You can create it below.",
+      "ssl": "The server offers no encrypted connection.",
+      "driver": "The driver for PostgreSQL is missing in this copy.",
+      "rights": "The user {user} may not create tables in the database “{name}”.",
+      "other_tables": "The database “{name}” already belongs to another program. Please choose another name.",
+      "not_empty": "The server already holds data. A move would overwrite it and is therefore not done.",
+      "older": "The server was used by the newer version {stored}. This computer runs version {program}. Please update here first.",
+      "others": "The program is still running on other computers: {computers}. Please close it there first.",
+      "folder": "The shared folder cannot be written to: {path}",
+      "folder_missing": "The shared folder is missing.",
+      "folder_relative": "The shared folder needs a full path: {path}",
+      "password_empty": "First choose a password for the user of the database above.",
+      "same_user": "Please choose a user of its own for the framework, not the administrator of the database.",
+      "does_not_fit": "Some values do not fit into the database of the server. The details are in the message: {detail}"
+    },
+    "order": "Carry out at the next start"
+  },
+  "two_factor": {
+    "title": "Second factor",
+    "hint": "In addition to the password you enter a code from an app on your phone when you sign in. A stolen password alone is then no longer enough.",
+    "forced_hint": "Your role requires a second factor. Set it up now, it takes about two minutes.",
+    "login_hint": "Enter the code from the app on your phone.",
+    "lost_hint": "No phone at hand? A recovery code works here too. Otherwise an administrator resets the second factor.",
+    "on": "Set up since {date}",
+    "off": "Not set up",
+    "left": "Recovery codes left: {n}",
+    "set_up": "Set up",
+    "new_device": "Set up a new phone",
+    "new_codes": "New recovery codes",
+    "switch_off": "Switch off",
+    "switched_off": "Second factor switched off.",
+    "do_start": "Continue",
+    "do_recovery": "Create new codes",
+    "do_off": "Switch off the second factor",
+    "current_code": "Code from the app or a recovery code",
+    "step_app": "Open an authenticator app on the phone, for example Aegis, Google Authenticator or Microsoft Authenticator. All are free.",
+    "step_scan": "Add an account there and scan this picture.",
+    "by_hand": "Scanning does not work? Enter the key by hand",
+    "step_code": "Enter the code the app shows now.",
+    "code": "Code",
+    "confirm": "Switch on",
+    "server_time": "Time of the EEG Framework: {time}. The phone must show the same time.",
+    "codes_title": "Your recovery codes",
+    "codes_hint": "With them you sign in when the phone is missing. Each code works once. Keep them apart from the phone; they are only shown now.",
+    "codes_copy": "Copy",
+    "codes_print": "Print",
+    "codes_saved": "I have stored the codes",
+    "copied": "Codes copied.",
+    "sheet_title": "EEG Framework: recovery codes",
+    "sheet_hint": "Each code works once. Please keep apart from the phone.",
+    "badge": "Second factor",
+    "reset": "Reset second factor",
+    "reset_confirm": "{user} then signs in with the password alone again. If the role requires a second factor, it is set up anew at the next sign-in."
+  },
+  "invitation": {
+    "title_ask": "Take part",
+    "title_ready": "Welcome",
+    "title_done": "Thank you!",
+    "title_ended": "Invitation ended",
+    "title_other": "Open invitation",
+    "ask_hint": "Enter the code from your invitation sheet.",
+    "code": "Invitation code",
+    "with_account": "I have an account",
+    "have_code": "I have an invitation code",
+    "entrance_hint": "Only participants with an account sign in here.",
+    "other_account": "{name} is signed in on this device. To fill in the questionnaire this account is signed out.",
+    "switch": "Sign out and open the invitation",
+    "ready_hint": "Your answers are saved after every page. You can pause and continue with the same code.",
+    "start": "Open the questionnaire",
+    "done_hint": "The questionnaire is complete. You can close this page.",
+    "ended_hint": "Please ask the study team for a new invitation.",
+    "finished_text": "Your answers are saved.",
+    "finish": "Done",
+    "launch_label": "Subject fills in on their own phone",
+    "launch_hint": "You get a QR code. It opens only this questionnaire, no account is needed.",
+    "launch_button": "Create invitation",
+    "dialog_title": "Invitation for the subject",
+    "dialog_hint": "Scan with the phone, or open the address and enter the code:",
+    "dialog_new": "There is no invitation for this session.",
+    "dialog_ended": "The invitation has ended.",
+    "dialog_done": "The subject has filled in all pages.",
+    "not_reachable": "Phones cannot reach this computer at the moment. Start the EEG Framework in the lab network.",
+    "valid_until": "Valid until {date}",
+    "opened": "Opened on {date}",
+    "copy": "Copy link",
+    "print": "Print sheet",
+    "withdraw": "Withdraw",
+    "days": "Valid for",
+    "days_n": "{n} day | {n} days",
+    "create": "Create invitation",
+    "sheet_title": "Invitation to the questionnaire",
+    "sheet_step_wifi": "Connect your phone to the Wi-Fi the study team tells you.",
+    "sheet_step_scan": "Scan the picture with the camera or open the address below it.",
+    "sheet_step_code": "If the page asks for a code, enter the code from this sheet."
+  },
+  "sso": {
+    "button": "Sign in with university account",
+    "off": "Signing in with the university account is not set up here.",
+    "missing": "The university passed on no identifier. Please try again or ask the IT.",
+    "unknown": "There is no account here for your university account yet. Please ask an administrator.",
+    "participants": "This address is only for participants.",
+    "place": "Your role may only sign in from the lab.",
+    "external_id": "Identifier of the university sign-in",
+    "external_id_hint": "As the university passes it on, for example abc123{'@'}university.edu. Empty: the user name counts."
   }
 }

@@ -4,6 +4,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+from django.core import signals
+from django.db import close_old_connections
 from django.test import TestCase, override_settings
 
 from eeg_api.models import AuditLogEntry, Role
@@ -24,6 +26,12 @@ class LabNetworkTests(TestCase):
             self.assertIsNone(APIClient().get('/api/auth/state/').data['user'])
 
 
+def close(response):
+    signals.request_finished.disconnect(close_old_connections)
+    response.close()
+    signals.request_finished.connect(close_old_connections)
+
+
 class HelpPackageTests(TestCase):
     def test_the_help_package_is_a_download_without_research_data(self):
         client = login(make_user('admin1', role_keys=['admin']))
@@ -31,7 +39,7 @@ class HelpPackageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('attachment; filename="EEG-Framework-Hilfepaket_', response['Content-Disposition'])
         body = b''.join(response.streaming_content)
-        response.close()
+        close(response)
         with zipfile.ZipFile(io.BytesIO(body)) as archive:
             names = archive.namelist()
         self.assertTrue({'uebersicht.txt'} <= set(names), names)
@@ -57,7 +65,7 @@ class HelpPackageTests(TestCase):
         allowed = login(make_user('cara', roles=[viewer]))
         response = allowed.get('/api/admin/help-package/')
         self.assertEqual(response.status_code, 200)
-        response.close()
+        close(response)
 
 
 class DemoDataTests(TestCase):

@@ -54,11 +54,13 @@ export function accessSheetHtml(data, texts, lang = 'de') {
 </html>`
 }
 
-export function printAccessSheet(data, texts, lang) {
+export const printAccessSheet = (data, texts, lang) => printPage(accessSheetHtml(data, texts, lang))
+
+export function printPage(html) {
   const win = window.open('', '_blank', 'width=860,height=1000')
   if (!win) return false
   win.document.open()
-  win.document.write(accessSheetHtml(data, texts, lang))
+  win.document.write(html)
   win.document.close()
   win.focus()
   setTimeout(() => { try { win.print() } catch {} }, 300)

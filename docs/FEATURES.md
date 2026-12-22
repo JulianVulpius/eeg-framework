@@ -48,10 +48,11 @@ recording. A pre-check lists what is still missing before the start.
 
 *Run → Pulse & signals live* and *Run → Biosignals & LSL*
 
-Two ways, both for the g.tec Unicorn and smartwatches:
+You choose in the presentation what is recorded. Several at once are possible:
 
 * Simple: the Unicorn Recorder records the EEG and receives the markers; the pulse of a watch is shown live and
   stored with the session.
+* Pulse and markers only, without any EEG.
 * Everything in one file: with LSL and LabRecorder, EEG, markers and further devices are written into one XDF file
   with a common time base. The setup installs LabRecorder, and the program starts and stops it.
 
@@ -109,7 +110,11 @@ shows for every row what would happen before anything is saved.
 *Administration → Roles*
 
 Every account has a role, and every role has rights per area. A study role gives rights for one study only.
-Subjects can get an account that shows only their own appointments and data.
+Subjects can get an account that shows only their own appointments and data. For a single questionnaire an invitation
+with a QR code for their own phone is enough, without an account.
+
+A role can require a second factor at sign-in, a code from a free app on the phone. It can also limit the sign-in to
+the lab network. Signing in with the university account (Shibboleth) is prepared.
 
 ![Roles and their rights](bilder/en/rollen.png)
 
@@ -119,6 +124,14 @@ Subjects can get an account that shows only their own appointments and data.
 
 All data stays on the computer, in one data folder. The program makes a backup at the start, by default once a day,
 and before every update. A backup is restored from the same page.
+
+## Work with several lab computers
+
+*Administration → Server & computers*
+
+Every computer can work alone. With a server in the same network, several lab computers share studies, subjects and
+sessions. The server is a laptop of its own in the lab or a server of the university with the free database
+PostgreSQL. Existing data moves along, and every computer can work alone again later.
 
 ## Learn the program
 
@@ -133,4 +146,4 @@ The program and all help texts are in English and German.
 * It runs on Windows 10 and 11 only.
 * It supports the g.tec Unicorn and smartwatches. Other EEG devices work only if they send through LSL.
 * It does not clean EEG data. Band power is a rough overview without filtering and without artefact removal.
-* It has no cloud and no central server. Tablets in the same network can join the lab computer.
+* It has no cloud. It cannot be reached from the internet; tablets and further lab computers work in the same network.

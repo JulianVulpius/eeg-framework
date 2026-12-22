@@ -11,6 +11,8 @@ The program shows the short guides and the manual itself: **?** at the top right
 | build a first study | [The first study](anleitungen/erste-studie.en.md) |
 | measure with the Unicorn and a watch | [Measuring with Unicorn and a watch](anleitungen/messen-unicorn-uhr.en.md) |
 | use the ready experiments | [Two ready experiments](anleitungen/fertige-experimente.en.md) |
+| use several lab computers with shared data | [Several lab computers with one server](anleitungen/server-laptop.en.md) |
+| sign in with the university account (for the IT) | [hochschul-login.en.md](hochschul-login.en.md) |
 | analyse data yourself | [Building your own analysis](anleitungen/eigene-analyse.en.md), [Creating add-ons with AI](anleitungen/addons-mit-ki.en.md) |
 | look up a page of the program | [MANUAL.md](MANUAL.md) |
 

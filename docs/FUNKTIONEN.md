@@ -49,10 +49,11 @@ an die EEG-Aufnahme. Eine Vorprüfung nennt vor dem Start, was noch fehlt.
 
 *Durchführen → Puls & Signale live* und *Durchführen → Biosignale & LSL*
 
-Zwei Wege, beide für das g.tec Unicorn und Smartwatches:
+Was aufgenommen wird, wählen Sie in der Präsentation. Es geht auch mehreres zugleich:
 
 * Einfach: Der Unicorn Recorder nimmt das EEG auf und empfängt die Marker; der Puls einer Uhr wird live gezeigt
   und mit der Sitzung gespeichert.
+* Nur Puls und Marker, ganz ohne EEG.
 * Alles in einer Datei: Mit LSL und LabRecorder landen EEG, Marker und weitere Geräte in einer XDF-Datei mit
   gemeinsamer Zeitbasis. Das Setup installiert LabRecorder, und das Programm startet und stoppt ihn.
 
@@ -111,7 +112,12 @@ CSV oder Excel und zeigt für jede Zeile, was passieren würde, bevor etwas gesp
 *Verwaltung → Rollen*
 
 Jedes Konto hat eine Rolle, und jede Rolle hat Rechte je Bereich. Eine Studienrolle gibt Rechte nur für eine
-Studie. Probanden können ein Konto bekommen, das nur ihre eigenen Termine und Daten zeigt.
+Studie. Probanden können ein Konto bekommen, das nur ihre eigenen Termine und Daten zeigt. Für einen einzelnen
+Fragebogen reicht eine Einladung mit QR-Code fürs eigene Handy, ohne Konto.
+
+Eine Rolle kann beim Anmelden einen zweiten Faktor verlangen, einen Code aus einer kostenlosen App auf dem Handy. Sie
+kann die Anmeldung auch auf das Labornetz beschränken. Die Anmeldung mit dem Hochschul-Konto (Shibboleth) ist
+vorbereitet.
 
 ![Rollen und ihre Rechte](bilder/de/rollen.png)
 
@@ -121,6 +127,14 @@ Studie. Probanden können ein Konto bekommen, das nur ihre eigenen Termine und D
 
 Alle Daten bleiben auf dem Rechner, in einem Datenordner. Das Programm sichert beim Start, in der Voreinstellung
 einmal am Tag, und vor jedem Update. Eine Sicherung spielen Sie auf derselben Seite zurück.
+
+## Mit mehreren Laborrechnern arbeiten
+
+*Verwaltung → Server & Rechner*
+
+Jeder Rechner kann allein arbeiten. Mit einem Server im selben Netz teilen sich mehrere Laborrechner Studien, Probanden
+und Sitzungen. Der Server ist ein eigener Laptop im Labor oder ein Server der Hochschule mit der kostenlosen Datenbank
+PostgreSQL. Vorhandene Daten ziehen mit um, und jeder Rechner kann später wieder allein arbeiten.
 
 ## Das Programm lernen
 
@@ -136,4 +150,4 @@ Rundgänge, die auf die echten Knöpfe zeigen, kurze Anleitungen von ein bis zwe
 * Es unterstützt das g.tec Unicorn und Smartwatches. Andere EEG-Geräte gehen nur, wenn sie über LSL senden.
 * Es bereinigt keine EEG-Daten. Die Bandleistung ist ein grober Überblick ohne Filter und ohne Entfernung von
   Artefakten.
-* Es hat keine Cloud und keinen zentralen Server. Tablets im selben Netz können den Laborrechner mitbenutzen.
+* Es hat keine Cloud. Es ist aus dem Internet nicht erreichbar; Tablets und weitere Laborrechner arbeiten im selben Netz.

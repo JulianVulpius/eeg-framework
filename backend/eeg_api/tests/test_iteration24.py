@@ -1,12 +1,14 @@
 import io
 import sqlite3
 import tempfile
+import unittest
 import zipfile
 from pathlib import Path
 from unittest import mock
 
 from django.conf import settings
 from django.core.management import call_command
+from django.db import connection
 from django.test import SimpleTestCase, TestCase, override_settings
 from rest_framework.test import APIClient
 
@@ -44,13 +46,14 @@ class VersionTests(TestCase):
 
 class BackupBeforeUpdateTests(SimpleTestCase):
 
+    @unittest.skipUnless(connection.vendor == 'sqlite', 'the database file of one computer')
     def test_the_backup_before_an_update_holds_the_database_and_is_never_cleaned_up(self):
         with tempfile.TemporaryDirectory() as folder:
             database, backups, media = Path(folder) / 'db.sqlite3', Path(folder) / 'backups', Path(folder) / 'media'
-            with sqlite3.connect(database) as connection:
-                connection.execute('create table antworten (text)')
-                connection.execute("insert into antworten values ('vor dem Update')")
-            connection.close()
+            with sqlite3.connect(database) as link:
+                link.execute('create table antworten (text)')
+                link.execute("insert into antworten values ('vor dem Update')")
+            link.close()
             media.mkdir()
             (media / 'gross.mp4').write_bytes(b'x' * 1000)
             out = io.StringIO()
@@ -68,9 +71,9 @@ class BackupBeforeUpdateTests(SimpleTestCase):
                                      'der Start darf nicht auf Gigabytes von Medien warten')
                     restored = Path(folder) / 'zurueck.sqlite3'
                     restored.write_bytes(archive.read('backend/db.sqlite3'))
-                with sqlite3.connect(restored) as connection:
-                    self.assertEqual(connection.execute('select text from antworten').fetchone()[0], 'vor dem Update')
-                connection.close()
+                with sqlite3.connect(restored) as link:
+                    self.assertEqual(link.execute('select text from antworten').fetchone()[0], 'vor dem Update')
+                link.close()
                 self.assertEqual(backup_data.prune_auto_backups(backups, keep=0), 0)
                 self.assertTrue(backup_data.auto_backup_due(backups, 1))
                 database.unlink()
@@ -99,7 +102,7 @@ class SupportInfoTests(TestCase):
         self.assertIn(f'Version des Programms: {settings.EEG_VERSION}', text)
         self.assertIn('Migrationen:', text)
         self.assertIn(', 0 offen', text, 'in den Tests sind alle Migrationen angewendet')
-        self.assertIn('quick_check', text)
+        self.assertIn('quick_check' if connection.vendor == 'sqlite' else 'Version des Datenbank-Servers', text)
         self.assertIn('eeg_api.SubjectProfile: 1', text)
         for secret in ('Geheimnis', 'Traeger', 'P-GEHEIM-007', settings.SECRET_KEY):
             self.assertNotIn(secret, text, 'das Hilfe-Paket nennt Zahlen, nie Inhalte')

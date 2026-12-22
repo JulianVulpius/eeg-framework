@@ -1,9 +1,10 @@
 <template>
   <AuthCard
-    :title="auth.needsSetup.value ? $t('auth.setup_title') : $t('auth.login_title')"
-    :subtitle="auth.needsSetup.value ? $t('auth.setup_hint') : ''"
+    :title="auth.needsSetup.value ? $t('auth.setup_title') : codeStep ? $t('two_factor.title') : $t('auth.login_title')"
+    :subtitle="auth.needsSetup.value ? $t('auth.setup_hint') : codeStep ? $t('two_factor.login_hint') : auth.participantsOnly.value ? $t('invitation.entrance_hint') : ''"
   >
-    <p v-if="expired && !auth.needsSetup.value" class="notice" role="status">{{ $t('auth.session_expired') }}</p>
+    <p v-if="ssoProblem && !codeStep" class="notice" role="alert">{{ $t(`sso.${ssoProblem}`) }}</p>
+    <p v-else-if="expired && !auth.needsSetup.value && !codeStep" class="notice" role="status">{{ $t('auth.session_expired') }}</p>
 
     <form v-if="auth.needsSetup.value" @submit.prevent="submitSetup" novalidate>
       <div class="form-row form-columns">
@@ -36,6 +37,17 @@
       <button type="submit" class="btn-primary btn-block" :disabled="busy">{{ $t('auth.setup_submit') }}</button>
     </form>
 
+    <form v-else-if="codeStep" novalidate @submit.prevent="submitCode">
+      <div class="form-group">
+        <label for="login-code">{{ $t('two_factor.code') }}</label>
+        <input id="login-code" ref="codeInput" v-model="code" class="form-control login-code" autocomplete="one-time-code" maxlength="12" spellcheck="false" />
+      </div>
+      <BaseInputError :message="errors.general" />
+      <button type="submit" class="btn-primary btn-block" :disabled="busy || code.trim().length < 6">{{ $t('auth.login_submit') }}</button>
+      <p class="hint forgot">{{ $t('two_factor.lost_hint') }}</p>
+      <p class="other-ways"><button type="button" class="btn-link" @click="backToPassword">{{ $t('actions.back') }}</button></p>
+    </form>
+
     <form v-else @submit.prevent="submitLogin" novalidate>
       <div class="form-group">
         <label for="login-user">{{ $t('auth.username') }}</label>
@@ -47,14 +59,18 @@
       </div>
       <BaseInputError :message="errors.general" />
       <button type="submit" class="btn-primary btn-block" :disabled="busy || !username || !password">{{ $t('auth.login_submit') }}</button>
-      <p class="hint forgot"><IconText :text="$t('auth.forgot_hint')" /></p>
+      <a v-if="auth.sso.value" :href="ssoAddress" class="btn-secondary btn-block no-underline" data-testid="sso-login">{{ auth.sso.value.label || $t('sso.button') }}</a>
+      <p v-if="!auth.participantsOnly.value" class="hint forgot"><IconText :text="$t('auth.forgot_hint')" /></p>
+      <p v-if="auth.hasInvitations.value || auth.participantsOnly.value" class="other-ways">
+        <router-link :to="{ name: 'join' }" data-testid="to-join">{{ $t('invitation.have_code') }}</router-link>
+      </p>
     </form>
   </AuthCard>
 </template>
 
 <script setup>
 import IconText from '@/components/ui/IconText.vue'
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import AuthCard from '@/components/auth/AuthCard.vue'
@@ -78,12 +94,24 @@ const busy = ref(false)
 const errors = reactive({ general: '', username: '', password: '' })
 const setupForm = reactive({ first_name: '', last_name: '', username: '', password: '', password2: '' })
 const expired = route.query.expired === '1'
+const SSO_PROBLEMS = ['off', 'missing', 'unknown', 'participants', 'place']
+const ssoProblem = SSO_PROBLEMS.includes(route.query.sso) ? route.query.sso : ''
+const ssoAddress = computed(() => `/api/auth/sso/?next=${encodeURIComponent(safeRedirect(route.query.next))}`)
+const code = ref('')
+const codeInput = ref(null)
+const codeStep = computed(() => auth.codeNeeded.value)
+watch(codeStep, async (on) => {
+  if (!on) return
+  await nextTick()
+  codeInput.value?.focus()
+})
 const rules = computed(() => ({ ...DEFAULT_PASSWORD_RULES, ...(auth.passwordRules.value || {}) }))
 
 const clearErrors = () => { errors.general = ''; errors.username = ''; errors.password = '' }
 
 const goOn = (user) => {
   if (user.must_change_password) return router.replace({ name: 'change-password' })
+  if (user.two_factor?.must_set_up) return router.replace({ name: 'two-factor' })
   return router.replace(safeRedirect(route.query.next))
 }
 
@@ -91,16 +119,41 @@ const submitLogin = async () => {
   clearErrors()
   busy.value = true
   try {
-    goOn(await auth.login(username.value.trim(), password.value))
+    const user = await auth.login(username.value.trim(), password.value)
+    if (user) goOn(user)
+    else password.value = ''
   } catch (error) {
-    const code = error.response?.data?.error_code
-    if (code === 'ACCOUNT_LOCKED') errors.general = t('auth.locked')
-    else if (code === 'LOGIN_FAILED') errors.general = t('auth.login_failed')
+    const problem = error.response?.data?.error_code
+    if (problem === 'ACCOUNT_LOCKED') errors.general = t('auth.locked')
+    else if (problem === 'LOGIN_FAILED') errors.general = t('auth.login_failed')
+    else if (problem === 'PLACE_NOT_ALLOWED') errors.general = apiErrorMessage(error)
     else errors.general = t('auth.server_unreachable')
     password.value = ''
   } finally {
     busy.value = false
   }
+}
+
+const submitCode = async () => {
+  clearErrors()
+  busy.value = true
+  try {
+    goOn(await auth.sendCode(code.value))
+  } catch (error) {
+    const problem = error.response?.data?.error_code
+    if (problem === 'ACCOUNT_LOCKED') errors.general = t('auth.locked')
+    else errors.general = error.response ? apiErrorMessage(error) : t('auth.server_unreachable')
+    if (problem === 'CODE_EXPIRED') auth.codeNeeded.value = false
+    code.value = ''
+  } finally {
+    busy.value = false
+  }
+}
+
+const backToPassword = () => {
+  clearErrors()
+  code.value = ''
+  auth.cancelCode()
 }
 
 const submitSetup = async () => {
@@ -127,6 +180,7 @@ onMounted(async () => {
   try { await auth.refresh() } catch { errors.general = t('auth.server_unreachable') }
   if (auth.isLoggedIn.value) return goOn(auth.user.value)
   await nextTick()
+  if (codeStep.value) return codeInput.value?.focus()
   if (username.value) document.getElementById('login-pass')?.focus()
   else userInput.value?.focus()
 })
@@ -136,6 +190,8 @@ onMounted(async () => {
 .btn-block { width: 100%; justify-content: center; margin-top: var(--space-2); }
 .hint { font-size: var(--fs-xs); color: var(--text-muted); margin: 0 0 var(--space-3); }
 .forgot { margin-top: var(--space-4); text-align: center; }
+.login-code { font-family: Consolas, 'Courier New', monospace; font-size: var(--fs-lg); letter-spacing: 0.15em; }
+.other-ways { text-align: center; font-size: var(--fs-sm); margin: var(--space-2) 0 0; }
 .notice { background: var(--warning-subtle); color: var(--warning-text); padding: 8px 12px; border-radius: var(--radius); font-size: var(--fs-sm); }
 .form-columns { display: flex; gap: var(--space-3); }
 </style>

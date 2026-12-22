@@ -6,6 +6,8 @@ const baseURL = engineBaseUrl(import.meta.env.VITE_ENGINE_URL,
   typeof window !== 'undefined' ? window.location.hostname : '')
 const wsURL = baseURL.replace(/^http/, 'ws') + 'ws'
 
+export const HEARTRATE_URL = 'ws://localhost:8001/ws/heartrate'
+
 const ACK_TIMEOUT_MS = 1000
 const PING_INTERVAL_MS = 5000
 
@@ -18,7 +20,7 @@ const engineApi = axios.create({
 })
 
 export const engineConnection = ref('disconnected')
-export const engineInfo = ref({ udpTarget: null, lastRoundTripMs: null, lslMarkers: false })
+export const engineInfo = ref({ udpTarget: null, udp: null, lastRoundTripMs: null, lslMarkers: false })
 
 let ws = null
 let shouldReconnect = false
@@ -58,11 +60,12 @@ const handleMessage = (event) => {
       roundTripMs,
       engineWallNs: msg.engine_wall_ns,
       udpSendUs: msg.udp_send_us,
+      udp: msg.udp || null,
       lslTime: typeof msg.lsl_time === 'number' ? msg.lsl_time : null,
       logError: msg.log_error || null
     })
   } else if (msg.type === 'hello') {
-    engineInfo.value = { ...engineInfo.value, udpTarget: msg.udp_target, lslMarkers: !!msg.lsl_markers }
+    engineInfo.value = { ...engineInfo.value, udpTarget: msg.udp_target, udp: msg.udp || null, lslMarkers: !!msg.lsl_markers }
   } else if (msg.type === 'pong' && typeof msg.client_ts === 'number') {
     engineInfo.value = { ...engineInfo.value, lastRoundTripMs: nowEpochMs() - msg.client_ts }
   }
@@ -167,6 +170,11 @@ export const lslApi = {
   startSource: (kind, config) => engineApi.post(`sources/${kind}/start`, { config }, { timeout: 15000 }).then(r => r.data),
   stopSource: (kind) => engineApi.post(`sources/${kind}/stop`, {}, { timeout: 10000 }).then(r => r.data),
   newPairingCode: () => engineApi.post('sources/smartwatch/pairing', {}).then(r => r.data)
+}
+
+export const applyEngineStatus = (status) => {
+  if (!status?.udp) return
+  engineInfo.value = { ...engineInfo.value, udpTarget: status.udp.target, udp: status.udp, lslMarkers: !!status.markers?.active }
 }
 
 export const bridgeUrl = (address) => `ws://${address}:${new URL(baseURL).port || '8001'}/ws/biomarker`

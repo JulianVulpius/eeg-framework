@@ -42,6 +42,41 @@
         </p>
       </section>
 
+      <section v-if="access" class="card block" aria-labelledby="settings-access" data-testid="settings-access">
+        <h2 id="settings-access" class="block-title">{{ $t('settings.access_title') }}</h2>
+        <p class="hint-text">{{ $t('settings.access_hint') }}</p>
+        <div class="form-group">
+          <label for="settings-lab-networks">{{ $t('settings.lab_networks') }}</label>
+          <input
+            id="settings-lab-networks" v-model="networksText" class="form-control" :disabled="!canEdit" spellcheck="false"
+            :placeholder="access.suggested[0] || '192.168.1.0/24'" :aria-invalid="errors.lab_networks ? 'true' : null"
+            aria-describedby="settings-lab-networks-hint"
+          />
+          <small id="settings-lab-networks-hint" class="hint-text">{{ $t('settings.lab_networks_hint') }}
+            <button v-if="canEdit && access.suggested.length && !networksText.trim()" type="button" class="btn-link" @click="networksText = access.suggested.join(', ')">{{ $t('settings.lab_networks_use', { networks: access.suggested.join(', ') }) }}</button>
+          </small>
+          <BaseInputError :message="errors.lab_networks" />
+        </div>
+        <label class="checkbox-option" for="settings-entrance">
+          <input id="settings-entrance" v-model="form.participant_entrance" type="checkbox" :disabled="!canEdit" />
+          <span>
+            {{ $t('settings.participant_entrance') }}
+            <small class="hint-text">{{ $t('settings.participant_entrance_hint', { port: access.port }) }}</small>
+            <small v-if="form.participant_entrance && !access.open" class="hint-text warning-text" data-testid="entrance-restart">{{ $t(access.lan ? 'settings.participant_entrance_restart' : 'settings.participant_entrance_lan') }}</small>
+          </span>
+        </label>
+        <div class="form-group invitation-address">
+          <label for="settings-invitation-address">{{ $t('settings.invitation_address') }}</label>
+          <input
+            id="settings-invitation-address" v-model.trim="form.invitation_address" class="form-control" :disabled="!canEdit" spellcheck="false"
+            :placeholder="access.address_used || 'http://192.168.1.10:8002'" :aria-invalid="errors.invitation_address ? 'true' : null"
+            aria-describedby="settings-invitation-address-hint"
+          />
+          <small id="settings-invitation-address-hint" class="hint-text">{{ access.address_used ? $t('settings.invitation_address_used', { address: access.address_used }) : $t('settings.invitation_address_none') }}</small>
+          <BaseInputError :message="errors.invitation_address" />
+        </div>
+      </section>
+
       <section class="card block" aria-labelledby="settings-display" data-testid="settings-display">
         <h2 id="settings-display" class="block-title">{{ $t('settings.display_title') }}</h2>
         <p class="hint-text">{{ $t('settings.display_hint') }}</p>
@@ -210,7 +245,7 @@ const BACKUP_FIELDS = ['auto_backup_days', 'auto_backup_keep']
 const RULE_NUMBERS = ['password_min_length', 'username_min_length']
 const RULE_SWITCHES = ['password_require_digit', 'password_require_mixed_case', 'password_require_special']
 const EDITABLE = ['categories_required', ...LOGIN_FIELDS, ...RETENTION_FIELDS, 'auto_backup', 'auto_backup_media', ...BACKUP_FIELDS,
-  ...RULE_NUMBERS, ...RULE_SWITCHES, 'display_defaults', 'bands_from_masterdata', 'hidden_modules']
+  ...RULE_NUMBERS, ...RULE_SWITCHES, 'display_defaults', 'bands_from_masterdata', 'hidden_modules', 'lab_networks', 'participant_entrance', 'invitation_address']
 
 const { t } = useI18n()
 const auth = useAuth()
@@ -229,6 +264,8 @@ const meta = ref({})
 const retention = ref(null)
 const backups = ref(null)
 const installation = ref(null)
+const access = ref(null)
+const networksText = ref('')
 const errors = reactive({})
 
 const apply = (data) => {
@@ -239,6 +276,8 @@ const apply = (data) => {
   retention.value = data.retention || null
   backups.value = data.backups || null
   installation.value = data.installation || null
+  access.value = data.access || null
+  networksText.value = (data.lab_networks || []).join(', ')
 }
 
 const hiddenCount = computed(() => (form.value.hidden_modules || []).length)
@@ -286,6 +325,7 @@ const load = async () => {
 
 const save = async () => {
   Object.keys(errors).forEach(key => delete errors[key])
+  form.value.lab_networks = networksText.value.split(/[\s,;]+/).filter(Boolean)
   const problems = validateSettings(form.value, t)
   if (Object.keys(problems).length) {
     Object.assign(errors, problems)
@@ -374,6 +414,7 @@ onMounted(load)
 .space-warning { color: var(--warning-text); background: var(--warning-subtle); border: 1px solid var(--warning-border); border-radius: var(--radius); padding: var(--space-2) var(--space-3); }
 .form-footer { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: var(--space-4); flex-wrap: wrap; }
 .checkbox-option input { margin-top: 4px; }
+.invitation-address { margin-top: var(--space-4); }
 .installation { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-4); margin: var(--space-3) 0; }
 .installation dt { color: var(--text-muted); }
 .installation dd { margin: 0; overflow-wrap: anywhere; }

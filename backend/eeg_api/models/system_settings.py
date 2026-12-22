@@ -21,6 +21,10 @@ class SystemSettings(models.Model):
     password_require_mixed_case = models.BooleanField(default=False)
     password_require_special = models.BooleanField(default=False)
     username_min_length = models.PositiveIntegerField(default=3)
+    lab_networks = models.JSONField(default=list, blank=True)
+    participant_entrance = models.BooleanField(default=False)
+    entrance_address = models.CharField(max_length=200, blank=True, default='')
+    invitation_address = models.CharField(max_length=200, blank=True, default='')
     changed_at = models.DateTimeField(auto_now=True)
     changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name='+')

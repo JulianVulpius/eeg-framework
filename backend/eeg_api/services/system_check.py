@@ -27,7 +27,19 @@ def check_program():
                  python='.'.join(str(part) for part in sys.version_info[:3]))
 
 
+def check_server_database():
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute('SELECT pg_database_size(current_database())')
+            size_mb = round(cursor.fetchone()[0] / 1024 ** 2, 1)
+    except Exception as error:
+        return _item('database', 'error', size_mb=None, detail=str(error)[:200])
+    return _item('database', 'ok', size_mb=size_mb, detail='')
+
+
 def check_database():
+    if connection.vendor != 'sqlite':
+        return check_server_database()
     path = Path(str(connection.settings_dict.get('NAME') or ''))
     size_mb = round(path.stat().st_size / 1024 ** 2, 1) if path.is_file() else None
     try:

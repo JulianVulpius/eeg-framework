@@ -1,0 +1,86 @@
+from django.http import JsonResponse
+
+from eeg_api import network
+
+GUARDED = ('/api/', '/media/', '/django-admin/')
+OPEN = ('/api/auth/state/', '/api/auth/login/', '/api/auth/login/code/', '/api/auth/logout/', '/api/auth/join/',
+        '/api/auth/sso/')
+MESSAGES = {
+    'PARTICIPANTS_ONLY': 'This address is only for participants. The study team uses the other address.',
+    'PLACE_NOT_ALLOWED': 'Your role may only sign in from the lab.',
+    'TWO_FACTOR_SETUP_REQUIRED': 'Please set up the second factor first.',
+}
+
+
+def _profile(user):
+    from django.db.models import prefetch_related_objects
+    profile = getattr(user, 'profile', None)
+    if profile is not None and 'roles' not in getattr(profile, '_prefetched_objects_cache', {}):
+        prefetch_related_objects([profile], 'roles')
+    return profile
+
+
+def is_participant(user, profile=None):
+    from eeg_api.permissions import is_subject_only
+    profile = profile if profile is not None else _profile(user)
+    return bool(profile and profile.technical) or is_subject_only(user)
+
+
+def place_problem(request, user):
+    from eeg_api.models import Role
+    from eeg_api.permissions import active_roles
+    profile = _profile(user)
+    place = network.place_of(request)
+    if place == network.ENTRANCE:
+        return None if is_participant(user, profile) else 'PARTICIPANTS_ONLY'
+    wanted = {role.login_place for role in active_roles(profile)}
+    if Role.LoginPlace.COMPUTER in wanted and place != network.COMPUTER:
+        return 'PLACE_NOT_ALLOWED'
+    if Role.LoginPlace.LAB in wanted and place not in (network.COMPUTER, network.LAB):
+        return 'PLACE_NOT_ALLOWED'
+    return None
+
+
+class SecureCookieMiddleware:
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if request.is_secure():
+            for cookie in response.cookies.values():
+                cookie['secure'] = True
+        return response
+
+
+class AccessMiddleware:
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        code = self.problem(request)
+        if code is not None:
+            from eeg_api.server_messages import translate
+            return JsonResponse(translate({'error_code': code, 'detail': MESSAGES[code]}), status=403)
+        return self.get_response(request)
+
+    def problem(self, request):
+        path = request.path
+        if not path.startswith(GUARDED):
+            return None
+        django_admin = path.startswith('/django-admin/')
+        if django_admin and network.at_entrance(request):
+            return 'PARTICIPANTS_ONLY'
+        if path in OPEN:
+            return None
+        user = getattr(request, 'user', None)
+        if user is None or not user.is_authenticated:
+            return None
+        code = place_problem(request, user)
+        if code is None and django_admin:
+            from eeg_api.services import two_factor
+            if two_factor.must_set_up(_profile(user), request.session):
+                return 'TWO_FACTOR_SETUP_REQUIRED'
+        return code

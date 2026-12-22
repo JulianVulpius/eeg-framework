@@ -47,6 +47,8 @@ ENGLISH = {
     'Sicherung (wenn eine fällig ist)': 'Backup (if one is due)',
     'Datenbank auf Stand bringen': 'Bring the database up to date',
     'Version prüfen': 'Check the version',
+    'Wechsel zwischen diesem Rechner und dem Server': 'Change between this computer and the server',
+    'Verbindung zum Server prüfen': 'Check the connection to the server',
     'Sicherung vor dem Update': 'Backup before the update',
     'Alte Protokolle aufräumen': 'Tidy up old logs',
     'Oberfläche bauen (nur nach Änderungen)': 'Build the interface (only after changes)',
@@ -114,6 +116,10 @@ def speaker(language=None, out=print):
 
 VERSION_STEP = 'Version prüfen'
 UPDATE_BACKUP_STEP = 'Sicherung vor dem Update'
+SERVER_ORDER_STEP = 'Wechsel zwischen diesem Rechner und dem Server'
+SERVER_CHECK_STEP = 'Verbindung zum Server prüfen'
+STEP_TIMEOUT = 900
+LONG_TIMEOUT = 5 * 3600
 
 
 def preparation(mode='lokal'):
@@ -249,17 +255,32 @@ class Launcher:
 
     def version_check(self):
         folder, program = rt.data_dir(self.env), paket.program_version()
+        if paket.server_active(folder, self.env):
+            return 'server', program, '', folder
         if folder is None or not program:
             return 'projekt', program, '', folder
         noted = paket.data_version(folder)
         return paket.version_state(program, noted, (folder / 'db.sqlite3').is_file()), program, noted, folder
 
+    def carry_out_server_order(self, log):
+        command = [str(rt.BACKEND_PY), 'manage.py', 'server_check', '--pending']
+        self.note(SERVER_ORDER_STEP, 'laeuft')
+        code, lines = rt.run_command(command, rt.BACKEND, self.env, log, LONG_TIMEOUT, echo=False, popen=popen_kwargs(self.hidden))
+        self.out(f' [{"OK" if code == 0 else "--"}]     {SERVER_ORDER_STEP}')
+        for line in [line for line in lines if line.strip()][-4:]:
+            self.out(f'            {line}')
+        self.note(SERVER_ORDER_STEP, 'ok' if code == 0 else 'uebersprungen')
+
     def prepare_all(self):
         self.logs.mkdir(parents=True, exist_ok=True)
         log = self.logs / 'start.log'
         log.write_text('', encoding='utf-8')
+        if self.prepare and paket.server_ordered(rt.data_dir(self.env)):
+            self.carry_out_server_order(log)
         state, program, noted, folder = self.version_check()
         steps = list(self.prepare)
+        if state == 'server' and steps:
+            steps.insert(0, (SERVER_CHECK_STEP, [str(rt.BACKEND_PY), 'manage.py', 'server_check'], rt.BACKEND, True))
         if state == 'aelter':
             title, lines = VERSION_STEP, paket.older_program_lines(program, noted)
             self.out(f' [FEHLER] {title}')
@@ -275,7 +296,7 @@ class Launcher:
                                                   noted or 'unbekannt'], rt.BACKEND, True))
         for title, command, cwd, required in steps:
             self.note(title, 'laeuft')
-            code, lines = rt.run_command(command, cwd, self.env, log, 900, echo=False, popen=popen_kwargs(self.hidden))
+            code, lines = rt.run_command(command, cwd, self.env, log, LONG_TIMEOUT if state == 'server' else STEP_TIMEOUT, echo=False, popen=popen_kwargs(self.hidden))
             if code == 0:
                 self.out(f' [OK]     {title}')
                 self.note(title, 'ok')

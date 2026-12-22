@@ -1,14 +1,14 @@
 import json
 import os
-import sqlite3
 from datetime import datetime, timezone as dt_timezone
 from pathlib import Path
 
 from django.conf import settings
 from django.utils import timezone
 
-from eeg_api.management.commands.backup_data import (AUTO_PREFIX, UPDATE_PREFIX, backup_folder, estimated_size,
-                                                     free_space, list_backups, space_problem, write_backup)
+from eeg_api.management.commands.backup_data import (AUTO_PREFIX, RESTORE_PREFIX, SERVER_PREFIX, UPDATE_PREFIX, WRITE_ERRORS,
+                                                     backup_folder, database_source, estimated_size, free_space,
+                                                     list_backups, space_problem, write_backup)
 
 PENDING = 'restore_pending.json'
 LAST = 'restore_last.json'
@@ -16,7 +16,7 @@ MANUAL_PREFIX = 'eeg_backup_'
 
 
 def database_path():
-    return Path(settings.DATABASES['default']['NAME'])
+    return database_source()
 
 
 class BackupError(Exception):
@@ -32,6 +32,10 @@ def kind_of(name):
         return 'auto'
     if name.startswith(UPDATE_PREFIX):
         return 'update'
+    if name.startswith(RESTORE_PREFIX):
+        return 'restore'
+    if name.startswith(SERVER_PREFIX):
+        return 'server'
     return 'manual'
 
 
@@ -79,6 +83,7 @@ def overview():
         'last_restore': _read_json(folder / LAST),
         'media_size': estimated_size(database_path(), Path(settings.MEDIA_ROOT)),
         'reminder_days': reminder_days(),
+        'shared': database_path() is None,
     }
 
 
@@ -96,8 +101,6 @@ def reminder_days():
 
 def create(user_name, with_media):
     db_path = database_path()
-    if 'sqlite3' not in settings.DATABASES['default']['ENGINE']:
-        raise BackupError('not_sqlite', 'Backups in the app need the SQLite database.')
     folder = backup_folder()
     lsl_setting = getattr(settings, 'EEG_LSL_INCOMING_DIR', '')
     media_root = Path(settings.MEDIA_ROOT) if with_media else None
@@ -112,7 +115,7 @@ def create(user_name, with_media):
         raise BackupError('busy', 'A backup is being written right now. Please wait a moment.')
     try:
         media_files, xdf_files = write_backup(target, db_path, media_root=media_root, lsl_root=lsl_root)
-    except (OSError, sqlite3.Error) as exc:
+    except WRITE_ERRORS as exc:
         if target.exists():
             target.unlink()
         raise BackupError('failed', f'The backup could not be written: {exc}')

@@ -3,6 +3,7 @@ import MainLayout from '@/layouts/MainLayout.vue'
 import HomeView from '@/views/HomeView.vue'
 import { useAuth } from '@/composables/useAuth'
 import { isSubjectPath } from '@/utils/permissions'
+import { invitedMayOpen } from '@/utils/invitation'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -12,6 +13,17 @@ const router = createRouter({
       name: 'login',
       component: () => import('@/views/auth/LoginView.vue'),
       meta: { public: true }
+    },
+    {
+      path: '/join/:code?',
+      name: 'join',
+      component: () => import('@/views/auth/JoinView.vue'),
+      meta: { public: true }
+    },
+    {
+      path: '/two-factor',
+      name: 'two-factor',
+      component: () => import('@/views/auth/TwoFactorSetupView.vue')
     },
     {
       path: '/change-password',
@@ -221,6 +233,10 @@ const router = createRouter({
           component: () => import('@/views/admin/BackupView.vue')
         },
         {
+          path: 'admin/server',
+          component: () => import('@/views/admin/ServerView.vue')
+        },
+        {
           path: 'my-data',
           component: () => import('@/views/auth/MyDataView.vue')
         },
@@ -261,11 +277,14 @@ router.beforeEach(async (to) => {
 
   if (!auth.isLoggedIn.value) {
     if (to.meta.public) return true
+    if (auth.participantsOnly.value) return { name: 'join' }
     return { name: 'login', query: to.fullPath !== '/' ? { next: to.fullPath } : {} }
   }
   const user = auth.user.value
   if (to.name === 'login') return '/'
+  if (user.invited) return invitedMayOpen(to, user.invitation) ? true : { name: 'join' }
   if (user.must_change_password) return to.name === 'change-password' ? true : { name: 'change-password' }
+  if (user.two_factor?.must_set_up) return to.name === 'two-factor' ? true : { name: 'two-factor' }
 
   if (user.kiosk_session) {
     const inRunner = to.path === '/sessions/runner' && String(to.query.sessionId) === String(user.kiosk_session)
@@ -274,6 +293,8 @@ router.beforeEach(async (to) => {
     try { scope = sessionStorage.getItem('kiosk-scope') || 'ALL' } catch {}
     return { path: '/sessions/runner', query: { sessionId: user.kiosk_session, scope, kiosk: '1' } }
   }
+
+  if (to.name === 'join') return true
 
   if (user.subject_only) {
     return isSubjectPath(to.path) ? true : '/my-data'

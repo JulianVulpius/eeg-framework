@@ -12,9 +12,13 @@ from rest_framework.views import exception_handler
 
 from eeg_api.models import MetaDataDefinition, MetaDataGroupInstance, MetaDataValue
 from eeg_api.query_params import parse_id
+from eeg_api.server_errors import UNREACHABLE, server_lost
 
 
 def custom_exception_handler(exc, context):
+    if server_lost(exc):
+        return Response(dict(UNREACHABLE), status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
     response = exception_handler(exc, context)
 
     if isinstance(exc, NotAuthenticated):

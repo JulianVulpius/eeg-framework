@@ -1,6 +1,10 @@
 import os
 import socket
+import sys
 from pathlib import Path
+from urllib.parse import urlsplit
+
+from core import server_mode
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -124,6 +128,22 @@ EEG_LAN_ADDRESSES = _lan_addresses() if EEG_LAN else []
 if EEG_LAN:
     ALLOWED_HOSTS += EEG_LAN_ADDRESSES + [socket.gethostname(), socket.gethostname().lower()]
 
+EEG_PARTICIPANT_PORT = int(os.environ.get('EEG_PARTICIPANT_PORT', '8002') or 8002)
+EEG_PARTICIPANT_OPEN = False
+
+EEG_PUBLIC_URL = os.environ.get('EEG_PUBLIC_URL', '').strip().rstrip('/')
+EEG_PUBLIC_HOST = (urlsplit(EEG_PUBLIC_URL).hostname or '').lower() if EEG_PUBLIC_URL else ''
+EEG_PROXY_ADDRESSES = [item.strip() for item in os.environ.get('EEG_PROXY_ADDRESSES', '').split(',') if item.strip()]
+if EEG_PUBLIC_HOST:
+    ALLOWED_HOSTS.append(EEG_PUBLIC_HOST)
+if EEG_PROXY_ADDRESSES:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+_sso_header = os.environ.get('EEG_SSO_HEADER', '').strip()
+EEG_SSO_HEADER = 'HTTP_' + _sso_header.upper().replace('-', '_') if _sso_header and EEG_PROXY_ADDRESSES else ''
+EEG_SSO_LABEL = os.environ.get('EEG_SSO_LABEL', '').strip()
+EEG_SSO_SECOND_FACTOR = _env_flag('EEG_SSO_SECOND_FACTOR')
+
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -141,6 +161,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.middleware.csp.ContentSecurityPolicyMiddleware',
+    'eeg_api.entrance.SecureCookieMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.locale.LocaleMiddleware',
     'corsheaders.middleware.CorsMiddleware',
@@ -149,6 +170,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'eeg_api.audit.CurrentUserMiddleware',
     'eeg_api.server_messages.ServerMessageMiddleware',
+    'eeg_api.entrance.AccessMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -191,10 +213,14 @@ TEMPLATES = [
 WSGI_APPLICATION = 'core.wsgi.application'
 
 
+EEG_LOCAL_DATABASE = Path(os.environ.get('EEG_DB_PATH', '').strip() or _place('db.sqlite3', BASE_DIR / 'db.sqlite3'))
+EEG_SERVER_FILE = _place(server_mode.FILE_NAME, BASE_DIR / server_mode.FILE_NAME)
+EEG_SERVER = server_mode.active(os.environ, EEG_SERVER_FILE)
+
 DATABASES = {
-    'default': {
+    'default': server_mode.database(EEG_SERVER, EEG_VERSION, persistent=EEG_SERVE or sys.argv[1:2] == ['test']) if EEG_SERVER else {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': Path(os.environ.get('EEG_DB_PATH', '').strip() or _place('db.sqlite3', BASE_DIR / 'db.sqlite3')),
+        'NAME': EEG_LOCAL_DATABASE,
         'OPTIONS': {
             'transaction_mode': 'IMMEDIATE',
             'timeout': 20,
@@ -234,14 +260,15 @@ STATIC_URL = 'static/'
 
 MEDIA_URL = '/media/'
 
-MEDIA_ROOT = Path(os.environ.get('EEG_MEDIA_ROOT', '').strip() or _place('media', BASE_DIR.parent / 'media'))
+EEG_LOCAL_MEDIA_ROOT = Path(os.environ.get('EEG_MEDIA_ROOT', '').strip() or _place('media', BASE_DIR.parent / 'media'))
+MEDIA_ROOT = Path(EEG_SERVER['media_root']) if EEG_SERVER and EEG_SERVER['media_root'] else EEG_LOCAL_MEDIA_ROOT
 
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
 ]
 CORS_ALLOW_CREDENTIALS = True
-CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
+CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS + ([EEG_PUBLIC_URL] if EEG_PUBLIC_HOST else [])
 
 SESSION_COOKIE_AGE = 12 * 60 * 60
 SESSION_SAVE_EVERY_REQUEST = True
@@ -255,7 +282,7 @@ REST_FRAMEWORK = {
 
 _app_port = 8000 if EEG_SERVE else 5173
 EEG_APP_PORT = _app_port
-EEG_APP_URL = os.environ.get('EEG_APP_URL', '').strip().rstrip('/') or (
+EEG_APP_URL = os.environ.get('EEG_APP_URL', '').strip().rstrip('/') or EEG_PUBLIC_URL or (
     f'http://{EEG_LAN_ADDRESSES[0]}:{_app_port}' if EEG_LAN_ADDRESSES else f'http://localhost:{_app_port}'
 )
 

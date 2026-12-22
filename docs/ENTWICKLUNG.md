@@ -13,7 +13,7 @@ When you change a part, change its entry here as well - this file is the comment
 
 | Part | Folder | Technique | Port | Job |
 |---|---|---|---|---|
-| Backend | `backend/` | Django 6 + Django REST framework, SQLite | 8000 | data, rights, reports, exports, backups; in an installed copy and in lab network mode it also serves the built web app (waitress, `serve.py`) |
+| Backend | `backend/` | Django 6 + Django REST framework, SQLite or PostgreSQL | 8000 | data, rights, reports, exports, backups; in an installed copy and in lab network mode it also serves the built web app (waitress, `serve.py`) |
 | Engine | `engine/` | FastAPI + uvicorn | 8001 | everything with timing and devices: markers, LSL (Lab Streaming Layer), LabRecorder, Unicorn EEG, smartwatch and heart rate sources, live view |
 | Web app | `frontend/` | Vue 3, vue-i18n, Chart.js, Vite | 5173 (development) | the whole user interface; in an installed copy it is built (`frontend/dist`) and served by the backend |
 | Tools | `tools/` | Python standard library only | 8010-8039 | start in a window of its own, setup, tests, help package, setup programs |
@@ -22,9 +22,15 @@ Why three parts: the engine has to answer within milliseconds while a session ru
 keep running when the backend is busy with an export. Devices and LSL need native libraries (liblsl) that the
 backend should not depend on. The web app talks to both; the backend never waits for the engine.
 
-Why SQLite and no server: a lab has one computer that runs the sessions. SQLite needs no installation, no service
-and no administrator rights, a backup is a copy of one file, and the whole program can be installed per user.
+Why SQLite is the default: most labs have one computer that runs the sessions. SQLite needs no installation, no
+service and no administrator rights, a backup is a copy of one file, and the whole program can be installed per user.
 Tablets join over the lab network (`start.bat lan`, waitress) instead of a central server.
+
+Several lab computers share a PostgreSQL server. Every one of them runs the whole program (backend, engine, web app);
+only the backend talks to the database, and uploaded files lie in a shared folder. The browser has to stay on
+`localhost`: a page served by another computer may not talk to the engine of this one without a secure context
+(Local Network Access of Chrome and Edge), and markers must not travel through the network. The same code runs on both
+databases; what differs is in `core/server_mode.py`, `services/portable.py` and `services/server_link.py`.
 
 Why only the standard library in `tools/`: these programs must run when nothing else works yet - before the setup,
 with missing packages, in a fresh installation - so they can say what is missing.
@@ -133,7 +139,7 @@ The backend decides every request; the web app only hides what a user may not us
 
   | Role | Rights |
   |---|---|
-  | Administrator | everything; cannot be changed or deleted |
+  | Administrator | everything; only the sign-in rules can be changed |
   | Studienleitung | delete: studies, sessions, subjects, stimuli, markers, forms, add-ons, biosignals; edit: master data, categories, personal data, lab guides, analysis builder, import; view: reports, export |
   | Versuchsleitung | edit: sessions, subjects, personal data, analysis builder, biosignals, import; view: studies, reports, stimuli, markers, forms, master data, categories, add-ons |
   | Nur Auswertung | edit: analysis builder (own analyses); view: studies, reports, export, subjects, stimuli, markers, forms, master data, categories, add-ons |
@@ -173,7 +179,11 @@ The full list of decisions with their pros and cons is part of the project repor
 
 | Decision | Why | Given up |
 |---|---|---|
-| Single lab computer, SQLite, per-user installation | no server, no administrator, backup = one file | several sites working on one database |
+| One lab computer: SQLite, per-user installation | no server, no administrator, backup = one file | – |
+| Several lab computers: PostgreSQL beside SQLite, not instead of it | the single computer stays as simple as before | two databases to test, own ways for backup and restore |
+| Every lab computer runs the whole program, only the database is shared | engine and markers stay local, no secure context needed | all computers need the same version |
+| A backup always holds a SQLite file, also from the server | one format for backup, move to the server and back | a backup from the server takes longer than `pg_dump` |
+| Changes between computer and server are ordered in the app and carried out at the next start | nothing writes to the database while it moves | one restart |
 | Engine as a process of its own | marker timing independent of exports and reports | one more process to start (the starter does it) |
 | LSL and LabRecorder for recordings | the standard of EEG labs, XDF files open everywhere | depends on liblsl (switched off cleanly when missing) |
 | Devices: Unicorn EEG and smartwatches only for now | what the lab has; sources are plugins (`engine/sources`) | other devices need a new source |
@@ -193,7 +203,7 @@ reads `backend/.env` (template with explanations: `backend/.env.example`; not co
 
 | Variable | Where | Default | Meaning |
 |---|---|---|---|
-| `TRIGGER_UDP_HOST` / `TRIGGER_UDP_PORT` | engine | `127.0.0.1` / `1000` | Where trigger values are sent via UDP |
+| `TRIGGER_UDP_HOST` / `TRIGGER_UDP_PORT` | engine | `127.0.0.1` / `1000` | Where trigger values are sent via UDP as long as no target was saved in the app (presentation, *Ziel ändern*) |
 | `TRIGGER_LOG_DIR` | engine | `engine/logs` | Folder for the trigger CSV logs |
 | `ENGINE_ALLOWED_ORIGINS` | engine | `http://localhost:5173`, `:8000` (also `127.0.0.1`) | Web pages allowed to talk to the engine; in lab network mode the addresses of this computer are added automatically (`engine/access.py`) |
 | `ENGINE_ALLOW_REMOTE_TRIGGERS` | engine | `0` | `1` = accept trigger connections from other computers (not needed for the status pages on tablets) |
@@ -218,6 +228,12 @@ reads `backend/.env` (template with explanations: `backend/.env.example`; not co
 | `EEG_LOG_DIR` | backend | `backend/logs` | Error log `backend.log` (2 MB, 3 old files kept) |
 | `EEG_DB_PATH` / `EEG_MEDIA_ROOT` | backend | `backend/db.sqlite3` / `media` | Other database / media folder (used by the click tests) |
 | `EEG_FRONTEND_DIST` | backend | `frontend/dist` | Built frontend served by `serve.py` |
+| `EEG_DB_HOST`, `EEG_DB_PORT`, `EEG_DB_NAME`, `EEG_DB_USER`, `EEG_DB_PASSWORD`, `EEG_DB_SSLMODE` | backend | – / `5432` / `eeg` / `eeg` / – / `prefer` | PostgreSQL server; wins over `server.json` (written by *Verwaltung → Server & Rechner*). `EEG_DB_PATH` wins over both |
+| `EEG_SERVER_MEDIA_ROOT` | backend | – | Shared folder for uploaded files, used with `EEG_DB_HOST` |
+| `EEG_PARTICIPANT_PORT` | `serve.py` | `8002` | Port of the entrance for participants (switched on under *Verwaltung → Einstellungen*) |
+| `EEG_PUBLIC_URL` | backend | – | Address of a web server with https in front; used for invitations, e-mails, CSRF |
+| `EEG_PROXY_ADDRESSES` | backend | – | Addresses or networks of that web server; forwarded headers count only from there |
+| `EEG_SSO_HEADER`, `EEG_SSO_LABEL`, `EEG_SSO_SECOND_FACTOR` | backend | – / – / `0` | Sign-in with the university account, see [hochschul-login.en.md](hochschul-login.en.md) |
 
 ## 8. Trigger timing
 
@@ -310,7 +326,8 @@ and device setups keep their snapshot. Files of deleted or replaced recordings g
   Results are stored as answers of the add-on's own form; changing an output's type adds a new question
   (old answers stay).
 * **Import / evaluation**: CSV and Excel .xlsx (not the old .xls, no password-protected files; only the first
-  visible worksheet); no import of a whole database of another installation (use the backup for that). The evaluation is descriptive (no tests, no plots); the state of the
+  visible worksheet); no import of a whole database of another installation (use the backup for that; it replaces the data, two filled
+  databases cannot be merged). The evaluation is descriptive (no tests, no plots); the state of the
   sessions is computed on every call of the session list, which takes a few seconds with thousands of sessions.
 * **Analysis builder**: the ANOVA has no post-hoc comparisons, Kendall's tau is worked out up to 2000
   rows, disturbances are left out in the data source of the builder only (not in a join, not on the older
@@ -326,8 +343,15 @@ and device setups keep their snapshot. Files of deleted or replaced recordings g
 * **Hands-on tours** create real entries; they wait for "dialog open" and "saved", not for the
   content typed. *Lernpfad aufräumen* removes only entries with the suggested prefix that the account created
   itself. LabRecorder is started by the app only on this computer; on another computer it is started there.
+* **Several lab computers**: no work without the server (nothing is kept on the lab computer meanwhile, except the
+  markers and pulse values of a running presentation). JSON fields come back from PostgreSQL with their keys in another
+  order; nothing in the app depends on it. The connection is only encrypted when the server has a certificate.
 * **Stable server**: plain HTTP like the development servers; one server process (waitress, 12 threads) is plenty
-  for a lab, but not meant for the internet.
+  for a lab, but not meant for the internet. From outside only behind a web server with https
+  ([hochschul-login.en.md](hochschul-login.en.md)).
+* **Access**: the TOTP secret of the second factor lies readable in the database, as with every TOTP server: it has to be
+  calculated with. A backup therefore holds it too. A phone whose clock is off by more than 30 seconds gets no valid code.
+  The lab network is told apart by addresses only; whoever is in the lab network counts as being in the lab.
 
 ## 12. Modules
 
@@ -353,6 +377,22 @@ The development servers (start.bat, start.bat lan dev) stay available for change
 
 
 ### Backend: eeg_api
+
+#### `backend/core/server_mode.py`
+
+```text
+Which database this computer uses. settings.py asks active() before Django is set up, so nothing here imports Django.
+
+Order: EEG_DB_PATH (always the SQLite file: click tests, temporary copies) - EEG_DB_HOST - server.json, unless the
+command is "test" (tests must never run against the server of a lab) - otherwise SQLite. server.json lies next to the
+database file, in the data folder of an installed copy; it holds the password in plain text, readable for this account
+only. It is ignored by git, left out of the setup programs and refused by the help package.
+
+application_name carries version and computer name ("EEG Framework 1.1.0 LAB-A", at most 63 characters). That is how
+the server knows who is connected without a table and without heartbeats. For this the connections of the stable
+server stay open (CONN_MAX_AGE None, checked before use): an idle but open program must stay visible. The development
+server opens a thread per request, there connections close after each request.
+```
 
 #### `backend/eeg_api/analysis/xdf_analysis.py`
 
@@ -387,6 +427,30 @@ to fill created_by / changed_by automatically - also for rows that services crea
 (e.g. the snapshot rows of a session launch).
 ```
 
+#### `backend/eeg_api/entrance.py`
+
+```text
+AccessMiddleware decides before every view whether this place may be used at all: at the entrance for participants
+(port EEG_PARTICIPANT_PORT) only invitations and subject accounts, elsewhere the login_place of the roles. A middleware
+and not AreaPermission, because /media/ and /django-admin/ need the same rule. Sign-in state, sign-in and logout stay
+reachable, so the page can say what is wrong.
+
+At the entrance a team account is treated like an unknown name: no hint that the password is right, no counted attempt -
+otherwise the guest network could test passwords or lock the team out. Elsewhere the place is checked before the
+password; that shows that an account exists, but never that a password is right.
+
+SecureCookieMiddleware marks cookies as secure when the request came by https. Not a setting, because the same server
+answers by http in the lab network.
+```
+
+#### `backend/eeg_api/network.py`
+
+```text
+Where a request comes from. Forwarded headers count only from EEG_PROXY_ADDRESSES; if the web server in front sends no
+X-Forwarded-For, the address is unknown and never "this computer". Without SystemSettings.lab_networks every private
+network counts as the lab.
+```
+
 #### `backend/eeg_api/mail_backends.py`
 
 ```text
@@ -413,7 +477,8 @@ Besides media/ the zip contains the LSL folder (XDF files of LabRecorder that we
 and the originals in lsl_recordings/imported); --no-media leaves both out.
 
 The database is copied with SQLite's backup function, so the copy is consistent even while
-the backend is running. Restore: restore.bat / manage.py restore_backup <zip>.
+the backend is running. With a PostgreSQL server the zip holds a SQLite file as well (services/portable.py), so
+every backup fits every setup. Restore: restore.bat / manage.py restore_backup <zip>.
 
 Free disk space: before writing, the size of the backup is estimated (database + media + XDF files,
 media are stored uncompressed) and compared with the free space of the target drive. Without enough room (plus a
@@ -456,7 +521,7 @@ Creates an administrator account, or makes an existing account administrator and
 password - the emergency exit if nobody can log in any more.
 
     python manage.py create_admin                 # asks for user name and password
-    python manage.py create_admin --username anna
+    python manage.py create_admin --username anna    # also: new password, unlocked, second factor off
 
 Normally the first administrator is created on the login page ("create first administrator").
 ```
@@ -519,6 +584,19 @@ Stop the app first (close the backend window). Nothing is lost on the way:
   (only if the zip contains media);
 * XDF files of the zip are added to the LSL folder (existing files with the same name are kept).
 After a check (python manage.py migrate) the app can be started again.
+
+With a PostgreSQL server the database of the zip is brought up to date in a temporary copy, checked for values the
+server would refuse, and then copied in one transaction; before that the current state is written as
+eeg_backup_vor_einspielen_<time>.zip. It is refused while other computers are connected.
+```
+
+#### `backend/eeg_api/management/commands/server_check.py`
+
+```text
+First step of a start in server mode (tools/starten.py, start.bat): connection, shared folder and version. A problem is
+told in both languages and stops the start, because working on without the server would split the data. Before an update
+it writes the backup. --pending carries out a change ordered in the app, --local goes back to the database file when
+the server is lost.
 ```
 
 #### `backend/eeg_api/management/commands/support_info.py`
@@ -615,6 +693,21 @@ database layer as they are, such values raise ValueError and the API answers wit
 "Interner Serverfehler") - the click tests found exactly that on the report pages. Checked here, the answer is
 HTTP 400 naming the parameter: the page can show a normal message, and the tests (test_smoke_api.py: every
 address with nonsense values) can tell a wrong request from a broken program.
+```
+
+#### `backend/eeg_api/server_guard.py`
+
+```text
+Protects the shared database, whatever starts the migration (starter, start.bat, by hand): before migrate it refuses an
+older program and an update while other computers are connected; after migrate it notes the version. The note is the
+table eeg_framework_server, made with plain SQL and outside the migrations, so that every older program can read it.
+```
+
+#### `backend/eeg_api/server_errors.py`
+
+```text
+A server that does not answer is no programming error: OperationalError and InterfaceError become 503 with the code
+DATABASE_UNREACHABLE and a sentence a user understands. Only in server mode; with SQLite they stay real errors.
 ```
 
 #### `backend/eeg_api/server_messages.py`
@@ -957,6 +1050,17 @@ Empty cells never delete anything. mode "fill" only fills empty fields / unanswe
 mode "overwrite" replaces existing values with those of the file. Every import is written to the audit log.
 ```
 
+#### `backend/eeg_api/services/invitations.py`
+
+```text
+A code opens the questionnaire of one session without an account. Behind it is one technical account without a password
+(UserProfile.technical), shared by all invitations and hidden everywhere; which session may be used is in the browser
+session (invitation) and is looked up again for every request, so a withdrawn or ended invitation stops at once. Ten
+characters out of 31 (about 50 bits): guessing is hopeless, no lock needed. The code lies readable in the database so
+the team can show it again; whoever reads the database has the answers anyway. A completed questionnaire is closed: the
+paper with the code could be found.
+```
+
 #### `backend/eeg_api/services/learning.py`
 
 ```text
@@ -1008,6 +1112,30 @@ Notifications by e-mail.
   a broken mail server must not stop the action that triggered the mail.
 ```
 
+#### `backend/eeg_api/services/participant_media.py`
+
+```text
+Files for subjects: only what appears in a questionnaire released for them (blueprint of the session). Team accounts see
+every file as before.
+```
+
+#### `backend/eeg_api/services/portable.py`
+
+```text
+Copies the whole database between SQLite and PostgreSQL in either direction.
+
+* Tables are emptied and filled in one transaction, constraints are checked at the end, and every table is counted
+  before and after. Any difference rolls everything back.
+* Rows are inserted "raw": no signals, no auto_now, keys unchanged. Afterwards the counters of PostgreSQL are set.
+* Reading from PostgreSQL happens in one snapshot (REPEATABLE READ), so others can go on working during a backup.
+* SQLite does not enforce lengths, PostgreSQL does, and it refuses the character NUL. problems_for_server() finds such
+  values before anything is changed and names table and field.
+* The tables of the SQLite side are made by "manage.py migrate" in a process of its own with EEG_DB_PATH. Data
+  migrations use the default database; a second alias in the same process would write into the wrong one.
+* The backup before an update has to read a database that is OLDER than the program: migration_targets() takes the
+  models from the history of the migrations and brings the SQLite file to the same state.
+```
+
 #### `backend/eeg_api/services/practice.py`
 
 ```text
@@ -1052,6 +1180,22 @@ Steps in the order somebody without experience needs them:
     evaluate   evaluation and export - possible as soon as one session is finished
 state: 'done' | 'next' (the one to do now) | 'open' | 'optional' | 'ready'
 Everything is read in a fixed number of queries, however many sessions the study has (query budget,).
+```
+
+#### `backend/eeg_api/services/server_link.py`
+
+```text
+Verwaltung -> Server & Rechner: test a connection, create database and user, order the change, carry it out.
+
+The change is an order (server_pending.json) like a restore: it runs at the next start, before anything uses the
+database (carry_out_pending). transfer = backup, migrate on the server, restore the backup there; connect = only
+switch; local = back to the file, optionally with a copy. server.json is written last, so a failure leaves everything
+as it was; server_last.json tells the page what happened. The steps on "the other" database run in a process of their
+own whose environment points there.
+
+transfer only goes to a server without studies, subjects, sessions, forms and stimuli. The password never leaves the
+backend; the page only learns that there is one, and a stored password is only reused for the same address and user.
+Errors carry a code, the texts are in the web app (locales, server.problem) and in server_check.py for the console.
 ```
 
 #### `backend/eeg_api/services/snapshots.py`
@@ -1263,6 +1407,16 @@ without a common clock; the analysis checks completeness and relative timing (ji
 
 File format: CSV/TSV with a header row (g.tec Unicorn Recorder: "... CNT, VALID, DT, TRIG").
 A trigger is a sample whose trigger value is not 0 and differs from the previous sample.
+```
+
+#### `backend/eeg_api/services/two_factor.py`
+
+```text
+Second factor by TOTP (RFC 6238, SHA-1, 6 digits, 30 seconds), 30 lines with the standard library, so no further package.
+A code is valid one step earlier and later and only once (totp_last_step, changed with one conditional UPDATE). Wrong
+codes count like wrong passwords; the counter is only reset after the second step, otherwise somebody with the password
+could try codes for ever. Between the two steps the browser session holds only the account number, for five minutes.
+Recovery codes are stored as hashes. must_set_up() is what AreaPermission asks when a role requires the second factor.
 ```
 
 #### `backend/eeg_api/services/xdf.py`
@@ -1533,6 +1687,14 @@ lists (RunnerPreview) and for the builder of an appointment (AppointmentBuilder)
 and writes with PATCH on pages/ and page-groups/.
 ```
 
+#### `backend/eeg_api/views/server.py`
+
+```text
+Right "server": view = state, edit = test a connection, delete = order a change. Changes only from this computer: a
+tablet must not switch the database of the lab computer, and the password must not travel through a network without
+encryption.
+```
+
 #### `backend/eeg_api/views/support.py`
 
 ```text
@@ -1777,7 +1939,7 @@ the smartwatch bridge runs (page "Biosignale & LSL"); new watch apps use /ws/bio
 Trigger relay: browser (SessionControlView) --WebSocket--> this engine --UDP--> recorder.
 
 Every trigger is
-  * sent as UDP datagram to the recording software (default: Unicorn Recorder on 127.0.0.1:1000),
+  * sent as UDP datagram to the recording software (udp_markers.py; default: Unicorn Recorder on 127.0.0.1:1000),
   * pushed into the LSL marker stream "EEGFramework-Markers" (if pylsl is installed;
     LabRecorder records it into the XDF file next to the EEG), its LSL time goes into log and ack,
   * timestamped by the engine (wall clock + monotonic clock, nanoseconds),
@@ -1791,7 +1953,7 @@ Message format (browser -> engine):
 The legacy format {"trigger_value":..., "description":...} is still accepted.
 
 Configuration (environment variables):
-  TRIGGER_UDP_HOST            default 127.0.0.1
+  TRIGGER_UDP_HOST            default 127.0.0.1 (until a target is saved in the app)
   TRIGGER_UDP_PORT            default 1000
   TRIGGER_LOG_DIR             default <engine>/logs
   ENGINE_ALLOWED_ORIGINS      comma separated, default http://localhost:5173,http://127.0.0.1:5173 (development
@@ -1803,6 +1965,18 @@ Configuration (environment variables):
   TRIGGER_LSL                 set to 0 to switch the LSL marker stream off (default on)
 ```
 
+
+#### `engine/udp_markers.py`
+
+```text
+The UDP target of the markers: on or off, computer, port. Set on the page of the presentation, stored with the LSL
+settings (lsl_settings.json), used at once without a restart.
+
+The name of the computer is looked up when the target is saved or a page connects, never while a marker is sent: a
+name that does not answer would hold the marker for seconds. UDP has no receipt. "ok" means the marker left this
+computer, so the test button says "must be visible in the Unicorn Recorder" and not "arrived". With UDP switched off,
+ok depends on the LSL stream; without both the marker is only in the log, which is fine for pulse without EEG.
+```
 
 ### Engine: sources
 
@@ -2094,10 +2268,19 @@ The pre-check of the presentation. It lists only what is still open - with the w
        ("Playlist wählen") - and folds what is fine; when nothing is open it says so in one line. The check of
        the media only exists once a playlist is chosen. A missing engine is said HERE and nowhere else before the
        start: the status tile of the engine appears only when it is connected or a run is on, and the recording
-       card (LslRecordingCard quiet) only says that it needs the engine. The page names the simple way first
-       (markers go straight to the Unicorn Recorder by UDP, as in the first versions); the LSL recording is a
-       folded card ("foldable", open once "start and stop with the presentation" is ticked or a recording runs)
-       and is gone when the area "EEG & Biosignale" is hidden.
+       card (LslRecordingCard quiet) only says that it needs the engine.
+```
+
+#### `frontend/src/components/domain/presentation/RecordingPlanCard.vue`
+
+```text
+"Was wird aufgenommen?" - one place for the ways to record. Earlier the page only named the Unicorn Recorder, the pulse
+       had to be started on another page and LSL was a folded card, so the presentation looked as if it only worked
+       with EEG. Now three ticks, each with its details below (MarkerTargetRow, PulseRecordingRow, LslRecordingCard),
+       and they can be combined. The first is a setting of the engine (it applies to this computer), the other two are
+       remembered in the browser. The card stands in the left column with the other choices; the right column checks
+       and starts. Order at the start: LSL first (it fails more often), then the pulse; if one of them does not start,
+       the presentation does not start either.
 ```
 
 #### `frontend/src/components/domain/runner/RunnerPreview.vue`
@@ -2260,6 +2443,14 @@ one list for both. Used by the manual page (views/HandbookView.vue) and the help
 Help beside the page. F1 and "Hilfe zu dieser Seite" used to open the manual as a page of its
 own - whoever pressed F1 in the middle of a form lost what was typed. Now the chapter opens in a drawer at the
 side; the page stays as it is. One state for the whole app: the layout shows the drawer, the help menu opens it.
+```
+
+#### `frontend/src/composables/useSignalRecorder.js`
+
+```text
+Records values of a watch into a session: buffer, sending every 5 seconds, retry while the server does not answer. Shared
+by "Puls & Signale live" and the presentation, so both behave the same. Leaving the page sends the rest and closes the
+recording.
 ```
 
 #### `frontend/src/composables/useTemplates.js`
@@ -2870,6 +3061,14 @@ Verwaltung -> Sicherungen: make, download, delete backups; order a restore for t
        start (services/backups.py). Earlier this was backup.bat and restore.bat in a console window.
 ```
 
+#### `frontend/src/views/admin/ServerView.vue`
+
+```text
+Leads through the change: enter, check, then only the choices that fit what was found (an empty server: move or only
+       connect; a filled one: only connect). Creating database and user is folded and opens by itself when the check
+       says that one of them is missing.
+```
+
 #### `frontend/src/views/admin/TestCentreView.vue`
 
 ```text
@@ -3175,6 +3374,10 @@ way without a Chromium-based browser.
 start.bat stays the way for developers: three windows with the live output and the options kiosk / lsl / lan dev.
 What the parts print goes to logs\backend.log, engine.log and frontend.log (overwritten at every start), what
 happens before the start to logs\start.log. Only the Python standard library is used.
+
+With a server (paket.server_active: server.json or EEG_DB_HOST) the check of the connection comes first and stops the
+start when it fails. The note of the version in the data folder belongs to the database file and is left alone then;
+the server keeps its own. An ordered change (server_pending.json) runs before everything else and may take hours.
 ```
 
 #### `tools/testfenster.py`

@@ -63,7 +63,8 @@ TOOLS = ('starten.py', 'starten.bat', 'fenster.py', 'fenster.bat', 'startseite.h
          'hilfepaket.py', 'hilfepaket.bat')
 ROOT_FILES = ('backup.bat', 'restore.bat', 'demo_data.bat', 'VERSION')
 DOCS = ('docs/HANDBUCH.md', 'docs/MANUAL.md', 'docs/INSTALLATION.md', 'docs/INSTALLATION.en.md')
-DATA_NAMES = {'db.sqlite3', '.secret_key', '.env', '.coverage', 'lsl_settings.json', 'lsl_api.cfg', 'version.json'}
+DATA_NAMES = {'db.sqlite3', '.secret_key', '.env', '.coverage', 'lsl_settings.json', 'lsl_api.cfg', 'version.json', 'server.json',
+              'server_pending.json', 'server_last.json'}
 SKIP_DIRS = {'__pycache__', '.git', 'node_modules', 'logs', 'media', 'backups', 'outbox', 'lsl_recordings', 'cache',
              'test-results', '.pytest_cache'}
 DEV_PACKAGES = ('pip', 'setuptools', 'wheel', 'pkg_resources', '_distutils_hack', 'coverage')

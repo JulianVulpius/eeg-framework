@@ -167,10 +167,11 @@ import { modalityName } from '@/utils/modalities'
 import { useToast } from '@/composables/useToast';
 import { useAuth } from '@/composables/useAuth';
 import { useGlobalModal } from '@/composables/useGlobalModal';
-import { holdAwake, releaseAwake } from '@/composables/useIdleLogout';
+import { useSignalRecorder } from '@/composables/useSignalRecorder';
+import { HEARTRATE_URL } from '@/services/engineApi';
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue';
 import BaseInputError from '@/components/ui/BaseInputError.vue';
-import { createSampleBuffer, deviceSeconds, formatElapsed, formatSample, sampleKind, sampleValue, MAX_BATCH, PULSE_KIND } from '@/utils/biosignal';
+import { formatElapsed, formatSample, sampleKind, sampleValue, PULSE_KIND } from '@/utils/biosignal';
 import { useChartColours } from '@/composables/useChartColours';
 import { themed } from '@/utils/chartTheme';
 
@@ -182,8 +183,6 @@ const { formatDate, formatTime } = useFormatters();
 const { showToast } = useToast();
 const { requireConfirmation } = useGlobalModal();
 const isDev = import.meta.env.DEV;
-
-const FLUSH_MS = 5000;
 
 const isLive = ref(false);
 const bpmDisplay = ref('--');
@@ -205,18 +204,11 @@ const modalities = ref([]);
 const deviceSetups = ref([]);
 const sessionStreams = ref([]);
 const form = reactive({ session: null, modality: null, device_instance: null, source: 'Smartwatch (live)', notes: '' });
-const recording = reactive({ streamId: null, startedAt: null, elapsed: 0, saved: 0, pending: 0, dropped: 0, sendError: false });
-const busy = ref(false);
+const recorder = useSignalRecorder();
+const { recording, isRecording, busy } = recorder;
 const startError = ref('');
 const demoSignal = ref(false);
-const isRecording = computed(() => recording.streamId !== null);
-watch(isRecording, (on) => (on ? holdAwake('biosignal') : releaseAwake('biosignal')));
-onUnmounted(() => releaseAwake('biosignal'));
-let buffer = createSampleBuffer();
-let flushTimer = null;
-let tickTimer = null;
 let demoTimer = null;
-let flushing = null;
 
 const sessionOptions = computed(() => sessions.value.map(s => ({
   id: s.id,
@@ -293,19 +285,11 @@ const handleValue = (payload) => {
   if (labels.length > 300) { labels.shift(); data.shift(); }
   chartData.value = { ...chartData.value, labels, datasets: [{ ...chartData.value.datasets[0], data }] };
 
-  if (isRecording.value) {
-    const sample = { timestamp: new Date().toISOString(), value };
-    const deviceTime = deviceSeconds(payload);
-    if (deviceTime !== null) sample.device_timestamp = deviceTime;
-    buffer.add(sample);
-    recording.pending = buffer.size;
-    recording.dropped = buffer.dropped;
-    if (buffer.size >= MAX_BATCH) flush();
-  }
+  recorder.add(payload, value);
 };
 
 const connect = () => {
-  ws = new WebSocket('ws://localhost:8001/ws/heartrate');
+  ws = new WebSocket(HEARTRATE_URL);
 
   ws.onmessage = (event) => {
     let payload;
@@ -342,71 +326,29 @@ watch(() => form.session, () => {
   loadSessionStreams();
 });
 
-const flush = async () => {
-  if (flushing) return flushing;
-  if (!recording.streamId || buffer.size === 0) return;
-  const streamId = recording.streamId;
-  flushing = (async () => {
-    while (buffer.size > 0) {
-      const batch = buffer.take(MAX_BATCH);
-      try {
-        await api.post(`biosignal-streams/${streamId}/samples/`, batch, { hideToast: true, silentErrors: true });
-        recording.saved += batch.length;
-        recording.sendError = false;
-      } catch {
-        buffer.putBack(batch);
-        recording.sendError = true;
-        break;
-      }
-    }
-    recording.pending = buffer.size;
-    recording.dropped = buffer.dropped;
-  })();
-  try { await flushing; } finally { flushing = null; }
-};
-
 const startRecording = async () => {
   startError.value = '';
-  busy.value = true;
   try {
-    const response = await api.post('biosignal-streams/', {
-      session: form.session, modality: form.modality, device_instance: form.device_instance,
-      source: form.source, notes: form.notes, started_at: new Date().toISOString()
+    await recorder.start({
+      session: form.session, modality: form.modality, device_instance: form.device_instance, source: form.source, notes: form.notes
     });
-    buffer = createSampleBuffer();
-    Object.assign(recording, {
-      streamId: response.data.id, startedAt: Date.now(), elapsed: 0, saved: 0, pending: 0, dropped: 0, sendError: false
-    });
-    flushTimer = setInterval(flush, FLUSH_MS);
-    tickTimer = setInterval(() => { recording.elapsed = (Date.now() - recording.startedAt) / 1000; }, 1000);
     loadSessionStreams();
   } catch (error) {
     startError.value = error.response?.data?.device_instance?.[0] || t('views.biosignal.start_error');
-  } finally {
-    busy.value = false;
   }
 };
 
 const stopRecording = async () => {
-  busy.value = true;
-  clearInterval(flushTimer);
-  clearInterval(tickTimer);
   try {
-    await flush();
-    if (buffer.size > 0) {
+    const result = await recorder.stop();
+    if (!result.stopped) {
       showToast(t('views.biosignal.send_error'), 'error');
-      flushTimer = setInterval(flush, FLUSH_MS);
-      tickTimer = setInterval(() => { recording.elapsed = (Date.now() - recording.startedAt) / 1000; }, 1000);
       return;
     }
-    await api.post(`biosignal-streams/${recording.streamId}/stop/`, null, { hideToast: true });
-    showToast(t('views.biosignal.stopped', { count: recording.saved }));
-    recording.streamId = null;
+    showToast(t('views.biosignal.stopped', { count: result.saved }));
     loadSessionStreams();
   } catch (error) {
     reportApiError(error);
-  } finally {
-    busy.value = false;
   }
 };
 
@@ -459,19 +401,13 @@ onMounted(async () => {
   } catch (error) { reportApiError(error); }
 });
 
-onUnmounted(async () => {
+onUnmounted(() => {
   window.removeEventListener('beforeunload', beforeUnload);
   clearInterval(demoTimer);
-  clearInterval(tickTimer);
-  clearInterval(flushTimer);
   clearTimeout(liveTimeout);
   if (ws) {
     ws.onclose = null;
     ws.close();
-  }
-  if (isRecording.value) {
-    await flush();
-    try { await api.post(`biosignal-streams/${recording.streamId}/stop/`, null, { hideToast: true, silentErrors: true }); } catch {}
   }
 });
 </script>

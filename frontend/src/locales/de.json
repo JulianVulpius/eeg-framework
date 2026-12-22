@@ -74,7 +74,8 @@
     "test_centre": "Testzentrum",
     "areas": "Bereiche ein- und ausblenden",
     "quick_run": "Durchführen",
-    "quick_evaluate": "Auswerten"
+    "quick_evaluate": "Auswerten",
+    "server": "Server & Rechner"
   },
   "breadcrumb": {
     "history_single_report": "Einzelbericht",
@@ -840,8 +841,7 @@
       "preflight_group_todo": "Marker-Gruppe wählen",
       "preflight_roles_todo": "Marker des Ablaufs zuweisen",
       "preflight_engine_missing": "Engine nicht verbunden – das Programm schließen und neu starten",
-      "way_hint": "Die Marker gehen direkt an den Unicorn Recorder; die Aufnahme läuft dort und wird danach in der Sitzung hochgeladen. LSL brauchen Sie nur, wenn mehrere Geräte in eine Datei sollen.",
-      "way_hint_simple": "Die Marker gehen direkt an den Unicorn Recorder; die Aufnahme läuft dort und wird danach in der Sitzung hochgeladen.",
+      "way_hint": "Stimuli zeigen und Marker senden. Unter „Was wird aufgenommen?“ wählen Sie, womit Sie dabei messen.",
       "search_hint": "Tippen genügt: Die Felder suchen auch nach Studie, Proband und Kategorie."
     },
     "playlist": {
@@ -1246,7 +1246,8 @@
       "studies_phases": "Reiter Ablauf je Gruppe",
       "studies_subjects": "Reiter Probanden",
       "studies_staff": "Reiter Personal",
-      "studies_roles": "Reiter Studienrollen"
+      "studies_roles": "Reiter Studienrollen",
+      "server": "Server & Rechner"
     },
     "area_desc": {
       "studies": "Studien anlegen und alle Reiter einer Studie; die Reiter lassen sich einzeln einstellen",
@@ -1271,7 +1272,8 @@
       "analyses": "Analysen und eigene Analyse-Bausteine (Add-ons) bauen; fremde löschen nur mit Löschen",
       "addons": "Eigene Bausteine (Add-ons) für die Seiten einer Studie hochladen, Medien von Add-ons",
       "biosignals": "LSL-Datenströme, Aufnahmen als XDF einlesen",
-      "import": "Viele Zeilen auf einmal aus einer Datei einlesen (dazu das Recht der Daten selbst)"
+      "import": "Viele Zeilen auf einmal aus einer Datei einlesen (dazu das Recht der Daten selbst)",
+      "server": "Ansehen = Zustand und verbundene Rechner, Bearbeiten = Verbindung prüfen, Löschen = umziehen und umstellen (nur am Rechner selbst)"
     },
     "show_password": "Passwort anzeigen",
     "hide_password": "Passwort verbergen"
@@ -1305,7 +1307,7 @@
     "new_role": "Neue Rolle",
     "user_count": "{count} aktive Konten",
     "choose_role": "Links eine Rolle wählen.",
-    "admin_role_text": "Die Rolle Administrator darf alles und kann nicht geändert oder gelöscht werden.",
+    "admin_role_text": "Die Rolle Administrator darf alles. Einstellbar ist nur die Anmeldung.",
     "area": "Bereich",
     "implied": "liest dazu: {areas}",
     "levels_hint": "Die Stufen bauen aufeinander auf: Löschen enthält Bearbeiten, Bearbeiten enthält Ansehen.",
@@ -1329,7 +1331,15 @@
     "rights_of": "Rechte von {user}",
     "rights_admin": "Administrator: hat alle Rechte in allen Bereichen.",
     "rights_levels": "Bereiche (alle Rollen zusammen)",
-    "rights_studies": "Studienrollen"
+    "rights_studies": "Studienrollen",
+    "access_title": "Anmeldung",
+    "login_place": "Anmelden erlaubt",
+    "place_anywhere": "von überall",
+    "place_lab": "nur aus dem Labornetz",
+    "place_computer": "nur am Rechner selbst",
+    "login_place_hint": "Welche Netze zum Labor gehören, steht unter Verwaltung → Einstellungen. Hat ein Konto mehrere Rollen, gilt die strengste.",
+    "require_two_factor": "Zweiten Faktor verlangen",
+    "require_two_factor_hint": "Wer diese Rolle hat, richtet beim nächsten Anmelden eine Authenticator-App ein."
   },
   "kiosk": {
     "start_label": "Im Probandenmodus starten",
@@ -1478,7 +1488,18 @@
       "restore_ordered": "Wiederherstellung bestellt",
       "restore_cancelled": "Wiederherstellung abbestellt",
       "help_package_downloaded": "Hilfe-Paket heruntergeladen",
-      "demo_data": "Beispielstudie geändert"
+      "demo_data": "Beispielstudie geändert",
+      "server_ordered": "Wechsel zwischen Rechner und Server bestellt",
+      "server_order_cancelled": "Bestellung für den Server zurückgenommen",
+      "server_prepared": "Datenbank auf dem Server angelegt",
+      "two_factor_on": "Zweiter Faktor eingerichtet",
+      "two_factor_off": "Zweiter Faktor ausgeschaltet",
+      "two_factor_reset": "Zweiter Faktor zurückgesetzt",
+      "recovery_code_used": "Wiederherstellungscode benutzt",
+      "recovery_codes_renewed": "Neue Wiederherstellungscodes",
+      "invitation_created": "Einladung erstellt",
+      "invitation_deleted": "Einladung zurückgezogen",
+      "invitation_used": "Einladung geöffnet"
     },
     "export_csv": "Als CSV exportieren",
     "search": "Suche"
@@ -1614,7 +1635,8 @@
       "saved_restart": "Gespeichert. Engine und LabRecorder neu starten, damit der neue Modus gilt.",
       "labrecorder_path": "LabRecorder (Programmdatei)",
       "labrecorder_path_auto": "wird automatisch gesucht",
-      "labrecorder_path_hint": "Leer lassen: die App sucht LabRecorder im Programmordner und an den üblichen Orten. Sonst den Pfad zu LabRecorder.exe eintragen."
+      "labrecorder_path_hint": "Leer lassen: die App sucht LabRecorder im Programmordner und an den üblichen Orten. Sonst den Pfad zu LabRecorder.exe eintragen.",
+      "markers_recorder": "Marker an den Unicorn Recorder stellen Sie in der Präsentation ein:"
     },
     "streams": {
       "title": "Sichtbare Streams",
@@ -1731,8 +1753,7 @@
       "stop_failed": "Aufnahme konnte nicht gestoppt werden.",
       "not_ready": "LSL-Prüfung nicht bestanden – Aufnahme nicht gestartet.",
       "presentation_not_started": "Präsentation nicht gestartet: die LSL-Aufnahme lief nicht an (siehe LSL-Karte).",
-      "needs_engine": "Die Aufnahme lässt sich hier steuern, sobald die Engine läuft.",
-      "title_optional": "Aufnahme mit LSL und LabRecorder (optional)"
+      "needs_engine": "Die Aufnahme lässt sich hier steuern, sobald die Engine läuft."
     },
     "check": {
       "lsl": {
@@ -1771,7 +1792,7 @@
       },
       "eeg": {
         "ok": "EEG-Stream sichtbar: {names}",
-        "warn": "Kein EEG-Stream sichtbar – läuft „Unicorn LSL“ und streamt?"
+        "warn": "Kein EEG-Stream sichtbar. Nehmen Sie EEG auf, starten Sie „Unicorn LSL“. Für Puls und Marker allein ist das in Ordnung."
       },
       "eeg_test_only": {
         "warn": "Nur das Testsignal sichtbar, kein echtes EEG"
@@ -1785,6 +1806,9 @@
       },
       "duplicates": {
         "warn": "Doppelte Stream-Namen: {names}"
+      },
+      "foreign": {
+        "warn": "Auch Streams anderer Rechner kommen in die Datei: {names}. Soll nur dieser Rechner aufnehmen, wählen Sie unter „Biosignale & LSL“ → „Einstellungen und Technik“ den Modus „Lokal“."
       }
     },
     "sync": {
@@ -1962,7 +1986,19 @@
     "display_title": "Darstellung für alle (Standard des Labors)",
     "display_hint": "Gilt für jedes Konto, das unter „Darstellung & Bedienung“ nichts anderes gewählt hat, und für die Anmeldeseite. Persönliche Wahl geht vor.",
     "bands_from_masterdata": "Bandleistung mit den Frequenzbändern des Labors rechnen",
-    "bands_from_masterdata_hint": "Aus: die fünf klassischen Bänder (Delta 1–4, Theta 4–8, Alpha 8–13, Beta 13–30, Gamma 30–45 Hz). An: Bericht, Studienauswertung und Analyse-Baukasten rechnen mit der Liste unter Stammdaten →"
+    "bands_from_masterdata_hint": "Aus: die fünf klassischen Bänder (Delta 1–4, Theta 4–8, Alpha 8–13, Beta 13–30, Gamma 30–45 Hz). An: Bericht, Studienauswertung und Analyse-Baukasten rechnen mit der Liste unter Stammdaten →",
+    "access_title": "Zugang im Labornetz",
+    "access_hint": "Nur wichtig, wenn andere Geräte das EEG Framework öffnen (Tablets, Handys, Server).",
+    "lab_networks": "Netze des Labors",
+    "lab_networks_hint": "Mehrere mit Komma trennen. Leer: jedes private Netz zählt als Labor, auch ein Gäste-WLAN.",
+    "lab_networks_use": "{networks} übernehmen",
+    "participant_entrance": "Eigener Eingang für Teilnehmer",
+    "participant_entrance_hint": "Öffnet zusätzlich Port {port}. Dort gehen nur Einladungen und Probanden-Konten, das Team kann sich dort nicht anmelden. Im Router geben Sie dem Gäste-WLAN nur diesen Port frei.",
+    "participant_entrance_restart": "Gilt nach dem nächsten Start des EEG Frameworks.",
+    "participant_entrance_lan": "Wirkt nur, wenn das EEG Framework im Labornetz gestartet ist.",
+    "invitation_address": "Adresse in Einladungen (optional)",
+    "invitation_address_used": "Einladungen öffnen gerade {address}. Nur ausfüllen, wenn Handys eine andere Adresse brauchen.",
+    "invitation_address_none": "Handys erreichen gerade keinen Rechner. Starten Sie das EEG Framework im Labornetz."
   },
   "data_import": {
     "title": "Daten importieren",
@@ -2781,10 +2817,6 @@
           "title": "Vorabcheck",
           "body": "Vor dem Start prüft die App Engine, Marker-Verbindung und Medien. Rote Punkte zeigen, was noch fehlt."
         },
-        "lsl": {
-          "title": "LSL-Aufnahme",
-          "body": "Mit LabRecorder landen EEG, Marker und Smartwatch in einer XDF-Datei; die App startet und stoppt die Aufnahme."
-        },
         "log": {
           "title": "Protokoll",
           "body": "Jeder Marker erscheint hier mit Bestätigung und Laufzeit. Das Protokoll wird mit der Sitzung gespeichert."
@@ -2792,6 +2824,10 @@
         "done": {
           "title": "Fertig",
           "body": "Probieren Sie die Präsentation einmal ohne Probanden aus, bevor Sie messen."
+        },
+        "plan": {
+          "title": "Was wird aufgenommen?",
+          "body": "Hier wählen Sie, womit Sie messen: Unicorn Recorder, Puls der Uhr, LSL oder mehreres zugleich. Puls und LSL starten und stoppen mit der Präsentation."
         }
       }
     },
@@ -3733,7 +3769,26 @@
       "answers_invalid": "Die Antwortdatei enthält ungültige Antworten (verändert oder beschädigt). Nichts daraus wird gespeichert.",
       "answers_missing": "In der Antwortdatei fehlen Pflichtantworten. Nichts daraus wird gespeichert.",
       "answers_unknown": "Die Antwortdatei enthält Antworten auf Fragen, die nicht zum Fragebogen gehören. Nichts daraus wird gespeichert."
-    }
+    },
+    "mail_toggle": "E-Mail-Vorlage anzeigen",
+    "mail_deadline": "Bitte antworten bis (optional)",
+    "mail_subject": "Betreff",
+    "mail_text": "Text",
+    "mail_copy": "Betreff und Text kopieren",
+    "mail_copied": "E-Mail kopiert.",
+    "mail_open": "Im Mailprogramm öffnen",
+    "mail_attach": "Die Datei hängen Sie selbst an und tragen den Empfänger ein.",
+    "mail_attach_many": "Eine E-Mail je Proband: jeweils die Datei mit seiner Kennung anhängen und den Empfänger eintragen.",
+    "mail_subject_text": "Fragebogen zur Studie „{study}“, Termin {n}",
+    "mail_hello": "Guten Tag,",
+    "mail_intro": "im Anhang finden Sie den Fragebogen zur Studie „{study}“. So füllen Sie ihn aus:",
+    "mail_step_open": "Speichern Sie den Anhang und öffnen Sie ihn mit einem Browser, am besten an einem Computer.",
+    "mail_step_fill": "Beantworten Sie alle Seiten und klicken Sie am Ende auf „Antwortdatei speichern“.",
+    "mail_back_to": "Schicken Sie die Antwortdatei als Anhang an {address}.",
+    "mail_back_reply": "Antworten Sie auf diese E-Mail und hängen Sie die Antwortdatei an.",
+    "mail_code": "Klappt der Anhang nicht, kopieren Sie den Antwort-Code von der letzten Seite in die E-Mail. Er enthält dieselben Antworten.",
+    "mail_until": "Bitte antworten Sie bis {date}.",
+    "mail_thanks": "Vielen Dank für Ihre Teilnahme!"
   },
   "component_types": {
     "TEXT_BLOCK": "Text",
@@ -3789,14 +3844,16 @@
     "cancelled_toast": "Bestellung zurückgenommen.",
     "problem": {
       "unknown": "Diese Sicherung gibt es nicht (mehr).",
-      "not_sqlite": "Sicherungen in der App brauchen die SQLite-Datenbank.",
       "no_space": "Für die Sicherung ist nicht genug Platz auf dem Laufwerk (frei: {free} Byte).",
       "busy": "Gerade wird eine Sicherung geschrieben. Bitte einen Moment warten.",
       "failed": "Die Sicherung ließ sich nicht schreiben.",
       "not_manual": "Automatische Sicherungen und solche vor einem Update werden hier nicht gelöscht.",
       "pending": "Diese Sicherung ist zur Wiederherstellung bestellt. Bitte zuerst die Bestellung zurücknehmen.",
       "confirm": "Der eingetippte Name passt nicht zur Sicherung."
-    }
+    },
+    "kind_restore": "vor dem Zurückspielen",
+    "kind_server": "Wechsel des Servers",
+    "server_hint": "Gesichert wird die gemeinsame Datenbank des Servers. Zurückspielen betrifft alle Rechner: Das Programm muss dafür auf den anderen beendet sein."
   },
   "prefs": {
     "title": "Darstellung & Bedienung",
@@ -5015,6 +5072,10 @@
       "messen_unicorn_uhr": {
         "text": "EEG mit dem Unicorn Recorder aufnehmen, Marker dorthin senden und den Puls einer Uhr in der Sitzung speichern – ohne LSL.",
         "for": "Versuchsleitung am Messplatz"
+      },
+      "server_laptop": {
+        "text": "Mehrere Laborrechner mit gemeinsamen Daten: einen Server-Laptop vorbereiten, umziehen und weitere Rechner verbinden.",
+        "for": "alle, die mehr als einen Messplatz betreuen"
       }
     },
     "lab": {
@@ -5069,7 +5130,8 @@
     "copied": "Adresse kopiert.",
     "no_address": "Dieser Rechner hat gerade keine Adresse im Netz. Ist er mit dem WLAN oder einem Kabel verbunden? Danach das EEG Framework schließen und im Labornetz neu starten.",
     "keep_open": "Solange dieses Fenster offen ist, erreichen die Tablets das EEG Framework. Wer es schließt, beendet es auch für sie.",
-    "firewall": "Kommt ein Tablet nicht durch: Beim ersten Start im Labornetz fragt die Windows-Firewall – dort „Private Netzwerke“ zulassen. Beide Geräte müssen im selben Netz sein (Handbuch, Kapitel 10)."
+    "firewall": "Kommt ein Tablet nicht durch: Beim ersten Start im Labornetz fragt die Windows-Firewall – dort „Private Netzwerke“ zulassen. Beide Geräte müssen im selben Netz sein (Handbuch, Kapitel 10).",
+    "participants": "Eingang für Teilnehmer:"
   },
   "support": {
     "title": "Hilfe und Übung",
@@ -5327,5 +5389,226 @@
       "new": "Neues Konto",
       "edit": "Konto bearbeiten"
     }
+  },
+  "plan": {
+    "title": "Was wird aufgenommen?",
+    "needs_engine": "Einstellbar, sobald die Engine verbunden ist.",
+    "also_log": "Jeder Marker steht außerdem im Protokoll der Sitzung.",
+    "only_log": "Nichts ausgewählt: Die Marker stehen dann nur im Protokoll der Sitzung.",
+    "recorder": {
+      "title": "EEG mit dem Unicorn Recorder",
+      "desc": "Die Marker gehen in die Aufnahme des Unicorn Recorders.",
+      "target": "Marker gehen an {target} (UDP).",
+      "record_there": "Die Aufnahme starten Sie im Unicorn Recorder und laden sie danach in der Sitzung hoch.",
+      "off": "Es gehen keine Marker an den Unicorn Recorder.",
+      "unreachable": "Dieser Rechner wurde nicht gefunden: {error}",
+      "test": "Testmarker senden",
+      "change": "Ziel ändern",
+      "host": "Rechner mit dem Unicorn Recorder",
+      "change_hint": "Läuft der Unicorn Recorder auf diesem Rechner: 127.0.0.1. Der Port ist derselbe wie beim Marker-Eingang im Unicorn Recorder (Standard 1000).",
+      "test_sent": "Testmarker {code} um {time} an {target} gesendet. Er muss jetzt im Unicorn Recorder zu sehen sein.",
+      "test_lsl": "Marker {code} ging auch in den LSL-Marker-Stream.",
+      "test_nowhere": "Der Marker wurde angenommen, geht aber an kein Aufnahmeprogramm.",
+      "test_failed": "Der Testmarker ging nicht an {target}: {error}",
+      "test_not_sent": "Der Testmarker wurde nicht bestätigt: {error}"
+    },
+    "pulse": {
+      "title": "Puls der Uhr in die Sitzung",
+      "desc": "Startet und stoppt mit der Präsentation. Der Bericht zeigt Puls und Marker auf einer Zeitachse.",
+      "live": "Die Uhr sendet: {value}",
+      "waiting": "Noch kein Signal von der Uhr. Verbindung prüfen:",
+      "recording": "Puls wird aufgezeichnet: {time}, {count} Messwerte",
+      "signal": "Signal",
+      "needs_session": "Wählen Sie oben eine Sitzung. Ohne Sitzung gibt es keinen Ort zum Speichern.",
+      "note": "Mit der Präsentation aufgezeichnet: {playlist}",
+      "stop_failed": "Die Aufzeichnung ließ sich noch nicht abschließen. Die App versucht es gleich wieder – lassen Sie die Seite offen.",
+      "check_session": "Für den Puls eine Sitzung wählen",
+      "check_live": "Die Uhr sendet",
+      "check_waiting": "Noch kein Signal von der Uhr",
+      "presentation_not_started": "Präsentation nicht gestartet: Die Puls-Aufzeichnung lief nicht an (siehe „Was wird aufgenommen?“)."
+    },
+    "lsl": {
+      "title": "Alle Geräte in eine Datei (LSL)",
+      "desc": "LabRecorder schreibt EEG, Uhr und Marker mit gemeinsamer Zeit in eine XDF-Datei.",
+      "set_up": "Geräte einrichten: Biosignale & LSL"
+    }
+  },
+  "server": {
+    "title": "Server & Rechner",
+    "intro": "Normalerweise speichert jeder Rechner seine Daten selbst. Mit einem Server arbeiten mehrere Laborrechner mit denselben Studien, Probanden und Sitzungen. Geräte und Marker bleiben am jeweiligen Rechner.",
+    "load_failed": "Der Zustand ließ sich nicht laden. Bitte die Seite neu laden.",
+    "now": "Zurzeit",
+    "mode_local": "Dieser Rechner speichert seine Daten selbst.",
+    "mode_server": "Dieser Rechner arbeitet mit dem Server {host}.",
+    "content": "{studies} Studien, {subjects} Probanden, {sessions} Sitzungen",
+    "media_root": "Gemeinsamer Ordner: {path}",
+    "computers": "Gerade verbundene Rechner",
+    "computer": "Rechner",
+    "version": "Version",
+    "since": "Verbunden seit",
+    "this_one": "dieser Rechner",
+    "versions_differ": "Nicht alle Rechner haben dieselbe Version. Bitte überall dieselbe installieren.",
+    "fixed": "Die Verbindung ist über Umgebungsvariablen (EEG_DB_HOST) festgelegt und lässt sich hier nicht ändern.",
+    "no_driver": "Der Treiber für PostgreSQL fehlt in dieser Kopie. Im Projektordner hilft setup.bat, sonst das Programm neu installieren.",
+    "elsewhere": "Ändern geht nur an dem Rechner, auf dem das EEG Framework läuft – nicht vom Tablet aus.",
+    "connect_title": "Mit einem Server verbinden",
+    "connect_hint": "Der Server ist ein Rechner im selben Netz mit der kostenlosen Datenbank PostgreSQL: ein eigener Laptop im Labor oder ein Server der Hochschule.",
+    "guide": "Schritt für Schritt steht es im Handbuch",
+    "host": "Adresse des Servers",
+    "host_placeholder": "z. B. 192.168.1.10 oder EEG-SERVER",
+    "port": "Port",
+    "name": "Datenbank",
+    "user": "Benutzer",
+    "password": "Passwort",
+    "password_kept": "gespeichert – leer lassen, um es zu behalten",
+    "media": "Gemeinsamer Ordner für Bilder, Videos und Aufnahmen",
+    "media_placeholder": "z. B. \\\\EEG-SERVER\\eeg-medien",
+    "media_hint": "Eine Netzwerkfreigabe, die alle Laborrechner öffnen und beschreiben dürfen.",
+    "ssl": "Nur verschlüsselt verbinden (der Server braucht dafür ein Zertifikat)",
+    "check": "Verbindung prüfen",
+    "checking": "Wird geprüft …",
+    "found": "Verbindung klappt: PostgreSQL {version}.",
+    "encrypted": "Die Verbindung ist verschlüsselt.",
+    "not_encrypted": "Die Verbindung ist nicht verschlüsselt. In einem eigenen Labornetz mit WLAN-Passwort oder per Kabel ist das üblich, im Netz der Hochschule bitte verschlüsseln.",
+    "empty_title": "Der Server ist noch leer.",
+    "filled_title": "Auf dem Server liegen schon Daten.",
+    "filled_text": "Dieser Rechner arbeitet dann mit den Daten des Servers. Seine eigenen Daten bleiben unverändert auf diesem Rechner liegen, sind in der App aber nicht mehr zu sehen.",
+    "transfer": "Daten dieses Rechners umziehen",
+    "transfer_text": "Alles zieht auf den Server um: Studien, Probanden, Sitzungen, Konten, Bilder und Aufnahmen. Vorher schreibt die App eine Sicherung. Jede Tabelle wird danach gezählt; stimmt etwas nicht, bleibt alles beim Alten.",
+    "connect": "Nur verbinden",
+    "connect_empty": "Leer anfangen, die Daten dieses Rechners bleiben hier",
+    "confirm_transfer": "Beim nächsten Start ziehen die Daten dieses Rechners auf den Server {host} um. Fortfahren?",
+    "confirm_connect": "Ab dem nächsten Start arbeitet dieser Rechner mit dem Server {host}. Fortfahren?",
+    "confirm_local": "Ab dem nächsten Start speichert dieser Rechner wieder selbst. Fortfahren?",
+    "prepare_title": "Die Datenbank ist auf dem Server noch nicht angelegt?",
+    "prepare_text": "Mit dem Passwort, das Sie beim Installieren von PostgreSQL vergeben haben, legt die App Datenbank und Benutzer mit den Angaben oben an. Dieses Passwort wird nicht gespeichert.",
+    "admin_password": "Passwort von PostgreSQL (Benutzer postgres)",
+    "prepare": "Datenbank anlegen",
+    "prepared": "Angelegt. Jetzt die Verbindung prüfen.",
+    "pending_title": "Wechsel bestellt",
+    "pending_transfer": "Beim nächsten Start ziehen die Daten auf den Server {host} um.",
+    "pending_connect": "Beim nächsten Start verbindet sich dieser Rechner mit dem Server {host}.",
+    "pending_local": "Ab dem nächsten Start speichert dieser Rechner wieder selbst.",
+    "pending_how": "Jetzt das EEG Framework schließen und wieder starten. Ein Umzug mit vielen Videos kann beim Start einige Minuten dauern. Bis dahin ändert sich nichts.",
+    "cancel": "Bestellung zurücknehmen",
+    "done_transfer": "Umgezogen am {date}. Die Sicherung davor heißt {backup}.",
+    "done_connect": "Verbunden am {date}.",
+    "done_local": "Seit {date} speichert dieser Rechner wieder selbst.",
+    "failed": "Der letzte Wechsel am {date} hat nicht geklappt, es blieb alles beim Alten: {error}",
+    "local_title": "Zurück auf diesen Rechner",
+    "local_text": "Dieser Rechner speichert dann wieder selbst. Der Server und die anderen Rechner laufen unverändert weiter.",
+    "local_data": "Eine Kopie der Daten vom Server mitnehmen (sonst gilt wieder der Stand von vor dem Verbinden)",
+    "local": "Zurück auf diesen Rechner",
+    "ordered": "Bestellt. Es gilt ab dem nächsten Start.",
+    "cancelled": "Bestellung zurückgenommen.",
+    "problem": {
+      "host": "Der Server {host} antwortet nicht (Port {port}). Ist er eingeschaltet und im selben Netz? Lässt seine Firewall den Port zu?",
+      "host_missing": "Die Adresse des Servers fehlt.",
+      "password": "Der Server lehnt Benutzer oder Passwort ab ({user}).",
+      "access": "Der Server lässt diesen Rechner nicht zu. Auf dem Server fehlt der Eintrag für das Labornetz in der Datei pg_hba.conf.",
+      "database": "Auf dem Server gibt es die Datenbank „{name}“ noch nicht. Sie lässt sich unten anlegen.",
+      "ssl": "Der Server bietet keine verschlüsselte Verbindung an.",
+      "driver": "Der Treiber für PostgreSQL fehlt in dieser Kopie.",
+      "rights": "Der Benutzer {user} darf in der Datenbank „{name}“ keine Tabellen anlegen.",
+      "other_tables": "Die Datenbank „{name}“ gehört schon einem anderen Programm. Bitte einen anderen Namen wählen.",
+      "not_empty": "Auf dem Server liegen schon Daten. Ein Umzug würde sie überschreiben und wird deshalb nicht gemacht.",
+      "older": "Der Server wurde mit der neueren Version {stored} benutzt. Auf diesem Rechner läuft Version {program}. Bitte zuerst hier aktualisieren.",
+      "others": "Auf anderen Rechnern läuft das Programm noch: {computers}. Bitte dort zuerst beenden.",
+      "folder": "Der gemeinsame Ordner lässt sich nicht beschreiben: {path}",
+      "folder_missing": "Der gemeinsame Ordner fehlt.",
+      "folder_relative": "Der gemeinsame Ordner braucht einen vollständigen Pfad: {path}",
+      "password_empty": "Vergeben Sie oben zuerst ein Passwort für den Benutzer der Datenbank.",
+      "same_user": "Bitte einen eigenen Benutzer für das Framework wählen, nicht den Verwalter der Datenbank.",
+      "does_not_fit": "Einige Werte passen nicht in die Datenbank des Servers. Die Einzelheiten stehen in der Meldung: {detail}"
+    },
+    "order": "Beim nächsten Start ausführen"
+  },
+  "two_factor": {
+    "title": "Zweiter Faktor",
+    "hint": "Zusätzlich zum Passwort geben Sie beim Anmelden einen Code aus einer App auf Ihrem Handy ein. Ein gestohlenes Passwort allein reicht dann nicht mehr.",
+    "forced_hint": "Ihre Rolle verlangt einen zweiten Faktor. Richten Sie ihn jetzt ein, das dauert etwa zwei Minuten.",
+    "login_hint": "Geben Sie den Code aus der App auf Ihrem Handy ein.",
+    "lost_hint": "Handy nicht dabei? Hier geht auch ein Wiederherstellungscode. Sonst setzt ein Administrator den zweiten Faktor zurück.",
+    "on": "Eingerichtet seit {date}",
+    "off": "Nicht eingerichtet",
+    "left": "Übrige Wiederherstellungscodes: {n}",
+    "set_up": "Einrichten",
+    "new_device": "Neues Handy einrichten",
+    "new_codes": "Neue Wiederherstellungscodes",
+    "switch_off": "Ausschalten",
+    "switched_off": "Zweiter Faktor ausgeschaltet.",
+    "do_start": "Weiter",
+    "do_recovery": "Neue Codes erzeugen",
+    "do_off": "Zweiten Faktor ausschalten",
+    "current_code": "Code aus der App oder ein Wiederherstellungscode",
+    "step_app": "Öffnen Sie auf dem Handy eine Authenticator-App, zum Beispiel Aegis, Google Authenticator oder Microsoft Authenticator. Alle sind kostenlos.",
+    "step_scan": "Fügen Sie dort ein Konto hinzu und scannen Sie dieses Bild.",
+    "by_hand": "Scannen geht nicht? Schlüssel von Hand eingeben",
+    "step_code": "Geben Sie den Code ein, den die App jetzt anzeigt.",
+    "code": "Code",
+    "confirm": "Einschalten",
+    "server_time": "Uhrzeit des EEG Frameworks: {time}. Das Handy muss dieselbe Zeit zeigen.",
+    "codes_title": "Ihre Wiederherstellungscodes",
+    "codes_hint": "Damit melden Sie sich an, wenn das Handy fehlt. Jeder Code gilt einmal. Bewahren Sie sie getrennt vom Handy auf; sie werden nur jetzt angezeigt.",
+    "codes_copy": "Kopieren",
+    "codes_print": "Drucken",
+    "codes_saved": "Ich habe die Codes aufbewahrt",
+    "copied": "Codes kopiert.",
+    "sheet_title": "EEG Framework: Wiederherstellungscodes",
+    "sheet_hint": "Jeder Code gilt einmal. Bitte getrennt vom Handy aufbewahren.",
+    "badge": "Zweiter Faktor",
+    "reset": "Zweiten Faktor zurücksetzen",
+    "reset_confirm": "{user} meldet sich danach wieder nur mit dem Passwort an. Verlangt die Rolle einen zweiten Faktor, wird er beim nächsten Anmelden neu eingerichtet."
+  },
+  "invitation": {
+    "title_ask": "Teilnehmen",
+    "title_ready": "Willkommen",
+    "title_done": "Vielen Dank!",
+    "title_ended": "Einladung abgelaufen",
+    "title_other": "Einladung öffnen",
+    "ask_hint": "Geben Sie den Code von Ihrem Einladungszettel ein.",
+    "code": "Einladungscode",
+    "with_account": "Ich habe ein eigenes Konto",
+    "have_code": "Ich habe einen Einladungscode",
+    "entrance_hint": "Hier melden sich nur Teilnehmer mit eigenem Konto an.",
+    "other_account": "Auf diesem Gerät ist {name} angemeldet. Zum Ausfüllen wird dieses Konto abgemeldet.",
+    "switch": "Abmelden und Einladung öffnen",
+    "ready_hint": "Ihre Antworten werden nach jeder Seite gespeichert. Sie können unterbrechen und mit demselben Code weitermachen.",
+    "start": "Fragebogen öffnen",
+    "done_hint": "Der Fragebogen ist fertig ausgefüllt. Sie können diese Seite schließen.",
+    "ended_hint": "Bitte fragen Sie das Studienteam nach einer neuen Einladung.",
+    "finished_text": "Ihre Antworten sind gespeichert.",
+    "finish": "Fertig",
+    "launch_label": "Proband füllt am eigenen Handy aus",
+    "launch_hint": "Sie bekommen einen QR-Code. Er öffnet nur diesen Fragebogen, ein Konto ist nicht nötig.",
+    "launch_button": "Einladung erstellen",
+    "dialog_title": "Einladung für den Probanden",
+    "dialog_hint": "Mit dem Handy scannen oder die Adresse öffnen und den Code eingeben:",
+    "dialog_new": "Für diese Sitzung gibt es keine Einladung.",
+    "dialog_ended": "Die Einladung ist abgelaufen.",
+    "dialog_done": "Der Proband hat alle Seiten ausgefüllt.",
+    "not_reachable": "Handys erreichen diesen Rechner gerade nicht. Starten Sie das EEG Framework im Labornetz.",
+    "valid_until": "Gültig bis {date}",
+    "opened": "Geöffnet am {date}",
+    "copy": "Link kopieren",
+    "print": "Zettel drucken",
+    "withdraw": "Zurückziehen",
+    "days": "Gültig für",
+    "days_n": "{n} Tag | {n} Tage",
+    "create": "Einladung erstellen",
+    "sheet_title": "Einladung zum Fragebogen",
+    "sheet_step_wifi": "Verbinden Sie Ihr Handy mit dem WLAN, das Ihnen das Studienteam nennt.",
+    "sheet_step_scan": "Scannen Sie das Bild mit der Kamera oder öffnen Sie die Adresse darunter.",
+    "sheet_step_code": "Fragt die Seite nach einem Code, geben Sie den Code von diesem Zettel ein."
+  },
+  "sso": {
+    "button": "Mit Hochschul-Konto anmelden",
+    "off": "Die Anmeldung mit dem Hochschul-Konto ist hier nicht eingerichtet.",
+    "missing": "Die Hochschule hat keine Kennung übergeben. Bitte versuchen Sie es noch einmal oder fragen Sie die IT.",
+    "unknown": "Für Ihr Hochschul-Konto gibt es hier noch kein Konto. Bitte fragen Sie einen Administrator.",
+    "participants": "Diese Adresse ist nur für Teilnehmer.",
+    "place": "Mit Ihrer Rolle können Sie sich nur im Labor anmelden.",
+    "external_id": "Kennung der Hochschul-Anmeldung",
+    "external_id_hint": "So, wie die Hochschule sie übergibt, zum Beispiel abc123{'@'}hochschule.de. Leer: der Benutzername gilt."
   }
 }

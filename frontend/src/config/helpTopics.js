@@ -22,6 +22,7 @@ export const helpTopics = [
   ['/sessions/analysis/builder', '7a-analyse-baukasten'],
   ['/admin', '8-administration'],
   ['/admin/backups', '9-sicherung-und-wiederherstellung'],
+  ['/admin/server', '9b-mehrere-laborrechner-mit-einem-server'],
   ['/admin/tests', '8a-testzentrum'],
   ['/my-data', '11-meine-daten-probanden']
 ]

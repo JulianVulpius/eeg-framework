@@ -93,7 +93,7 @@ test('the schedule tab shows every group with its appointments and the pre-check
   await expect(page.getByTestId('control-options')).not.toHaveAttribute('open', '')
 })
 
-test('the live page shows and names every signal that arrives, the presentation folds the LSL recording', async ({ page }) => {
+test('the live page shows and names every signal that arrives, the presentation shows LSL only when chosen', async ({ page }) => {
   let hub = null
   await page.routeWebSocket(/:8001\/ws\/heartrate/, (socket) => { hub = socket })
   await page.goto('/sessions/heartrate')
@@ -118,9 +118,9 @@ test('the live page shows and names every signal that arrives, the presentation 
   await expect(page.getByTestId('hr-unknown-kind')).toHaveCount(0)
 
   await page.goto('/sessions/control')
-  await expect(page.getByTestId('control-way')).toContainText('Unicorn Recorder')
-  await expect(page.getByTestId('lsl-card')).not.toHaveAttribute('open', '')
-  await page.getByTestId('lsl-card').locator('summary').click()
+  await expect(page.getByTestId('control-way')).toContainText('Was wird aufgenommen?')
+  await expect(page.getByTestId('lsl-card')).toHaveCount(0)
+  await page.getByTestId('plan-lsl').check()
   await expect(page.getByTestId('lsl-needs-engine')).toBeVisible()
 })
 

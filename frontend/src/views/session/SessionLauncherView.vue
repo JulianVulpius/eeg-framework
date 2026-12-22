@@ -81,21 +81,28 @@
     </p>
 
     <div class="action-footer">
-      <label v-if="selectedSubjectHasAccount" class="checkbox-label subject-mode-toggle">
+      <label v-if="canInvite" class="checkbox-label subject-mode-toggle">
+        <input v-model="invite" type="checkbox" data-testid="launcher-invite" />
+        <span>
+          <strong>{{ $t('invitation.launch_label') }}</strong>
+          <small>{{ $t('invitation.launch_hint') }}</small>
+        </span>
+      </label>
+      <label v-if="selectedSubjectHasAccount && !invite" class="checkbox-label subject-mode-toggle">
         <input v-model="subjectEntry" type="checkbox" />
         <span>
           <strong>{{ $t('my_data.launch_label') }}</strong>
           <small>{{ $t('my_data.launch_hint') }}</small>
         </span>
       </label>
-      <label v-if="subjectEntry && selectedSubjectHasEmail" class="checkbox-label subject-mode-toggle">
+      <label v-if="subjectEntry && selectedSubjectHasEmail && !invite" class="checkbox-label subject-mode-toggle">
         <input v-model="notifySubject" type="checkbox" />
         <span>
           <strong>{{ $t('mail.notify_subject') }}</strong>
           <small>{{ $t('mail.notify_subject_hint') }}</small>
         </span>
       </label>
-      <label class="checkbox-label subject-mode-toggle">
+      <label v-if="!invite" class="checkbox-label subject-mode-toggle">
         <input v-model="subjectMode" type="checkbox" />
         <span>
           <strong>{{ $t('kiosk.start_label') }}</strong>
@@ -103,7 +110,7 @@
         </span>
       </label>
       <button class="btn-play-sync" data-tour="launcher-start" :disabled="!isLaunchable" @click="startSession" style="font-size: var(--fs-lg); padding: 15px 30px;">
-        <AppIcon name="play" /> {{ $t('views.launcher.start_session') }}
+        <AppIcon :name="invite ? 'qr' : 'play'" /> {{ $t(invite ? 'invitation.launch_button' : 'views.launcher.start_session') }}
       </button>
     </div>
 
@@ -115,6 +122,8 @@
       @saved="onSubjectCreated"
       @close="isSubjectModalOpen = false"
     />
+
+    <InvitationDialog :session-id="invitedSessionId" :study="selectedEventName" create-now @close="invitedSessionId = null" />
 
     <BaseModal :isOpen="isResumeModalOpen" :title="$t('views.launcher.session_exists_title')" @close="isResumeModalOpen = false">
       <div style="margin-bottom: 25px; line-height: 1.5; font-size: var(--fs-md); color: var(--text);">
@@ -150,6 +159,8 @@ import { onlyStudy } from '@/utils/studies'
 
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
+import InvitationDialog from '@/components/domain/runner/InvitationDialog.vue'
+import { phonesReachThis } from '@/utils/invitation'
 import LauncherSubjectModal from '@/components/domain/runner/LauncherSubjectModal.vue'
 
 const { t } = useI18n()
@@ -158,6 +169,9 @@ const auth = useAuth()
 const tour = useTour()
 
 const subjectMode = ref(false)
+const invite = ref(false)
+const invitedSessionId = ref(null)
+const canInvite = computed(() => phonesReachThis(auth.user.value))
 const openRunner = async (sessionId) => {
   const query = { sessionId, scope: selectedScope.value }
   if (subjectMode.value) {
@@ -347,7 +361,11 @@ const startSession = async () => {
       start_datetime: new Date().toISOString(),
       subject_entry: subjectEntry.value
     }
-    const response = await api.post('sessions/', payload)
+    const response = await api.post('sessions/', payload, { hideToast: invite.value })
+    if (invite.value) {
+      invitedSessionId.value = response.data.id
+      return
+    }
     if (subjectEntry.value) {
       if (!response.data.subject_entry) await api.patch(`sessions/${response.data.id}/`, { subject_entry: true })
       showToast(t('my_data.launch_done'), 'success')

@@ -79,22 +79,23 @@ export const menuStructure = [
       { labelKey: 'nav.settings', route: '/admin/settings' },
       { labelKey: 'nav.areas', route: '/admin/areas', also: 'Bereiche ausblenden einblenden Menü Menüs Funktionen verstecken Module Herzfrequenz Fragebogen zu Hause Areas hide show menu' },
       { labelKey: 'nav.backups', route: '/admin/backups', also: 'Backup Sicherung Wiederherstellung Restore zurückspielen' },
+      { labelKey: 'nav.server', route: '/admin/server', also: 'Server PostgreSQL Datenbank mehrere Rechner Laborrechner verbinden umziehen gemeinsame Daten Database several computers' },
       { labelKey: 'nav.test_centre', route: '/admin/tests', also: 'Tests testen Testseite Selbsttest Prüfung Testing Centre' }
     ]
   }
 ];
 
 export const quickActions = [
-  { group: 'run', route: '/sessions/launcher', labelKey: 'nav.session_launcher', icon: 'play', iconClass: 'qa-accent', also: 'Session starten Launch Session Launcher' },
-  { group: 'run', route: '/sessions/control', labelKey: 'nav.unicorn_sync', icon: 'film', iconClass: 'qa-success', also: 'Unicorn Play & Sync Sitzungssteuerung Session Control Playlist' },
-  { group: 'run', route: '/sessions/heartrate', labelKey: 'nav.heartrate_live', icon: 'heart', iconClass: 'qa-danger', also: 'Herzfrequenz Heart rate Puls Pulse Biosignale Biosignals Smartwatch EDA Atmung ohne LSL without LSL' },
-  { group: 'run', route: '/sessions/lsl', labelKey: 'nav.lsl', icon: 'waves', iconClass: 'qa-accent' },
-  { group: 'run', route: '/sessions/take-home', labelKey: 'nav.take_home', icon: 'mail', iconClass: 'qa-accent' },
-  { group: 'evaluate', route: '/sessions/history', labelKey: 'nav.session_history', icon: 'list', iconClass: 'qa-neutral', also: 'Session Historie Session History Berichte Reports' },
-  { group: 'evaluate', route: '/sessions/analysis', labelKey: 'nav.study_analysis', icon: 'sigma', iconClass: 'qa-neutral' },
-  { group: 'evaluate', route: '/sessions/analysis/builder', labelKey: 'nav.analysis_builder', icon: 'blocks', iconClass: 'qa-accent', also: 'Baukasten Analyse bauen Rezept LabChart Builder Auswertung selbst' },
-  { group: 'evaluate', route: '/sessions/import', labelKey: 'nav.data_import', icon: 'upload', iconClass: 'qa-neutral' },
-  { group: 'evaluate', route: '/sessions/export', labelKey: 'nav.session_export', icon: 'download', iconClass: 'qa-neutral' }
+  { group: 'run', route: '/sessions/launcher', labelKey: 'nav.session_launcher', icon: 'play', also: 'Session starten Launch Session Launcher' },
+  { group: 'run', route: '/sessions/control', labelKey: 'nav.unicorn_sync', icon: 'film', also: 'Unicorn Play & Sync Sitzungssteuerung Session Control Playlist' },
+  { group: 'run', route: '/sessions/heartrate', labelKey: 'nav.heartrate_live', icon: 'heart', also: 'Herzfrequenz Heart rate Puls Pulse Biosignale Biosignals Smartwatch EDA Atmung ohne LSL without LSL' },
+  { group: 'run', route: '/sessions/lsl', labelKey: 'nav.lsl', icon: 'waves' },
+  { group: 'run', route: '/sessions/take-home', labelKey: 'nav.take_home', icon: 'mail' },
+  { group: 'evaluate', route: '/sessions/history', labelKey: 'nav.session_history', icon: 'list', also: 'Session Historie Session History Berichte Reports' },
+  { group: 'evaluate', route: '/sessions/analysis', labelKey: 'nav.study_analysis', icon: 'sigma' },
+  { group: 'evaluate', route: '/sessions/analysis/builder', labelKey: 'nav.analysis_builder', icon: 'blocks', also: 'Baukasten Analyse bauen Rezept LabChart Builder Auswertung selbst' },
+  { group: 'evaluate', route: '/sessions/import', labelKey: 'nav.data_import', icon: 'upload' },
+  { group: 'evaluate', route: '/sessions/export', labelKey: 'nav.session_export', icon: 'download' }
 ]
 export const QUICK_GROUPS = ['run', 'evaluate']
 

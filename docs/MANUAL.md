@@ -330,6 +330,14 @@ Under *Administration → Users* every role of an account gets a date **Valid un
 role gives no rights any more. The same exists for the staff of a study. The eye in the row of an account shows all
 rights of that person together: roles with their end, the level per area and the study roles.
 
+**Sign-in per role.** Below the table of rights every role has, the administrator too:
+
+* **Signing in allowed:** *from anywhere*, *only from the lab network* or *only at the computer itself*. Which networks
+  belong to the lab is set under *Administration → Settings → Access in the lab network*. Signing in at the computer
+  itself always works, so nobody locks themselves out.
+* **Require a second factor:** whoever has the role sets up an authenticator app at the next sign-in
+  ([chapter 8](#8-administration)).
+
 ## 3. Building a study (study lead) {#3-eine-studie-aufbauen-studienleitung}
 
 **Terms.**
@@ -579,13 +587,25 @@ Forms of subjects can only be read with the right *Subjects*; the person themsel
 ![Start a session: choose study, subject, group and appointment](bilder/en/sitzung-starten.png)
 
 * *Simple:* the Unicorn Recorder records the EEG, the presentation sends every marker straight to it, and the file
-  is uploaded in the session afterwards. Pulse or another signal is shown and stored by *Pulse & signals live*.
-  This needs neither LSL nor LabRecorder.
+  is uploaded in the session afterwards. The app stores the pulse of a watch or another signal in the session. This
+  needs neither LSL nor LabRecorder.
 * *Everything in one file:* with LSL and LabRecorder EEG, markers and further devices land in one XDF file with a
   common time base (*Biosignals & LSL*). This is needed when two devices have to match to the millisecond.
 
+Both also work at once, and without EEG just as well, for example pulse and markers only. You choose it in the
+presentation under **What is recorded?**:
+
+* **EEG with the Unicorn Recorder:** the card shows where the markers go (standard: this computer, port 1000). *Send
+  test marker* sends one marker to try it out; it must be visible in the Unicorn Recorder. If the Unicorn Recorder
+  runs on another computer or with another port, *Change target* helps.
+* **Pulse of the watch into the session:** the recording starts and stops with the presentation. A session has to be
+  chosen for it. If the watch does not send yet, the pre-check points it out.
+* **All devices into one file (LSL):** LabRecorder starts and stops with the presentation.
+
+If nothing is ticked, the markers are only in the log of the session. They are always there.
+
 Whoever never needs LSL hides *EEG & biosignals* under *Administration → Show and hide areas*; the presentation
-then no longer shows an LSL recording.
+then no longer offers an LSL recording.
 
 **The procedure.**
 
@@ -617,9 +637,11 @@ versions are folded under *Settings and technical details*.
 * **LabRecorder:** if it is not running, the button **Start LabRecorder** starts it, with the remote control on.
   The app looks for LabRecorder in the program (the setup brings it along) and in the usual places. Another place
   you enter under *Settings and technical details*.
-* **In the presentation** the card *Recording with LSL and LabRecorder (optional)* is folded as long as *Start and
-  stop with the presentation* is not ticked. Without the tick a LabRecorder that is not running is only a grey
-  note.
+* **In the presentation** the LSL recording appears as soon as *All devices into one file (LSL)* is ticked. If the
+  recording is to run before it or go on after it, untick *Start and stop with the presentation* and start it by
+  hand.
+* **Several computers:** in the mode *Local* LabRecorder records only the streams of this computer. In the mode *Lab*
+  streams of other computers go into the file too; the check names them before the start.
 * **Free space:** the check shows the free space of the recording folder. Below 1 GB a warning appears with the
   approximate hours of EEG that still fit. Below 100 MB the recording does not start, because a full drive would
   stop it in the middle of the session.
@@ -651,7 +673,8 @@ Everything about it is on one page: *Run → Questionnaire for at home*.
    questionnaire) and **Note for the subjects** for the first page, e.g. “please fill in by Friday”. The session is created in
    the process if it does not exist yet.
 2. **Send it by e-mail.** Send the file to the subject as an attachment with your own mail program. Open it
-   yourself once before (double-click) – this is how the subject sees it.
+   yourself once before (double-click) – this is how the subject sees it. **Show e-mail template** gives you subject and
+   text with instructions and a deadline, to copy or straight in the mail program; you attach the file yourself.
 3. **The subject fills it in.** They open the attachment in the browser of their computer, answer the questions
    page by page (German or English; required questions and limits are checked as in the lab; a break is
    possible) and choose **Save the answer file** at the end. They send the file
@@ -867,6 +890,13 @@ To read up: the short guide **Creating add-ons with AI**; *Insert an example ans
   (1–30, default 3; also for accounts of subjects). The rules apply to every new password and every new user
   name; existing passwords stay valid until they are changed – nobody is locked out. Start passwords are made to
   fit the rules. An example stands below the fields.
+* **Second factor** (*My account*): in addition to the password the sign-in asks for a code from an authenticator app on
+  the phone, for example Aegis, Google Authenticator or Microsoft Authenticator. It costs nothing and needs no internet.
+  Every account can switch it on; a role can require it ([chapter 2](#2-rollen-im-uberblick)). The setup gives eight
+  recovery codes in case the phone is missing. If they are gone too, the administration resets the second factor under
+  *Administration → Users*. If a code does not fit, phone and lab computer usually show different times.
+* Signing in with the university account (Shibboleth): works with a web server in front that the IT sets up. Guide:
+  [`hochschul-login.en.md`](hochschul-login.en.md).
 * **Show and hide areas** (*Administration → Show and hide areas*): what
   your lab does not use you hide – stimuli &
   presentation, markers, EEG & biosignals (with devices, manufacturers, channels, frequency bands and biosignal
@@ -941,6 +971,43 @@ the program on **Everything**), then *Start the chosen tests*. Every step turns 
 the message names file, line and what to do. The tests change no real data. Which tests exist and what to do when
 one is red: [`TESTS.md`](TESTS.md) (German) and [`DEVELOPER.md`](DEVELOPER.md).
 
+## 9b. Several lab computers with one server {#9b-mehrere-laborrechner-mit-einem-server}
+
+Normally every computer keeps its own data. If several lab computers are to work with the same studies, subjects and
+sessions, the data is on a **server** in the same network: on a laptop of its own in the lab or on a server of the
+university. The free database PostgreSQL runs on the server, together with a shared folder for pictures, videos and
+recordings. Devices, markers and LSL stay at each lab computer. The short guide *Several lab computers with one
+server* prepares the server (**?** → *Short guides*).
+
+*Administration → Server & computers* shows what this computer works with and which computers are connected right
+now. It can only be changed at the computer itself, not from a tablet, and only with the right *Server & computers*.
+
+* **Connect:** enter address, database, user, password and the shared folder, then **Check the connection**. The app
+  says whether the server is empty or already holds data.
+* **Move the data of this computer** (only to an empty server): everything moves, including accounts, pictures and
+  recordings. **Only connect:** the computer works with the data of the server; its own data stays unchanged on the
+  computer.
+* **When it applies:** at the next start. Until then the order can be cancelled. Before a move the program writes a
+  backup, afterwards it counts every table. If something does not work, everything stays as it was, and the page
+  names the reason.
+* **Back to this computer:** the computer keeps its own data again, if you like with a copy of the data from the
+  server.
+* **Backups** hold the shared database. Every lab computer writes its own into its data folder. A backup can be
+  restored on the server and on a single computer. On the server this concerns everybody: the program has to be
+  closed on the other computers.
+* **Updates:** all computers need the same version. A computer with an older version does not start, so that it does
+  not damage the data. An update changes the shared database only when the program is closed on the other computers;
+  a backup is made before.
+* **If the server fails for a short time:** the app says so at every input. A running presentation goes on. Its
+  markers and the pulse are saved later, as soon as the server is back. If it ends before that, save the log by hand
+  with “CSV”; the page shows that entries are missing.
+* **If the server is lost:** in the folder `backend` of the program (`%LOCALAPPDATA%\Programs\EEG Framework`) run
+  `venv\Scripts\python.exe manage.py server_check --local`. The computer then starts with its own database again.
+  Restore the last backup there under *Backups*, prepare the new server and move again.
+* **Encryption:** the login to the server is always protected. The data on the way is only protected if the server
+  has a certificate (*Connect encrypted only*). In a lab network of its own the network itself is the protection; in
+  the network of the university please encrypt.
+
 ## 10. Lab operation in the network {#10-laborbetrieb-im-netzwerk}
 
 For tablets in the lab network the Start menu has the entry **EEG Framework in the lab network (for tablets)**.
@@ -957,11 +1024,25 @@ sources and recordings work only at the lab computer, and the pairing code of th
 there. Use it only in a trusted network (no encryption). In the project folder: `start.bat lan`, see
 [`DEVELOPER.md`](DEVELOPER.md).
 
+**Subjects on their own phone.** In the lab network *Start a session* has the box **Subject fills in on their own phone**.
+*Create invitation* shows a QR code and a code to type; both can be printed as a sheet. The invitation opens only the
+questionnaire of this session, without an account and without a name. It is valid for 14 days and ends as soon as all pages
+are filled in. *Withdraw* makes it invalid at once. In the *Session history* *Subject fills in* opens the invitation again.
+
+**Separate entrance for participants.** If phones are to join a guest Wi-Fi and not the lab network, switch on the separate
+entrance under *Administration → Settings → Access in the lab network* and restart. The EEG Framework then opens port 8002
+in addition. Only invitations and subject accounts work there; the team cannot sign in there, not even with the right
+password. In the router, open only this computer with port 8002 to the guest Wi-Fi. Also enter the **Networks of the lab**,
+otherwise the guest Wi-Fi counts as the lab too.
+
 ## 11. My data (subjects) {#11-meine-daten-probanden}
 
 Subjects with an account of their own see under *My data* their appointments, the questionnaires they may fill
 in themselves (*Fill in*), their saved answers, their details in the profile and the additional information of
 the study team. For changes or deletion they turn to the study team.
+
+An account is not needed for this: with an invitation ([chapter 10](#10-laborbetrieb-im-netzwerk)) a subject fills in exactly
+one questionnaire.
 
 ## 12. Frequent questions {#12-haufige-fragen}
 
@@ -983,6 +1064,8 @@ the study team. For changes or deletion they turn to the study team.
 | In the window of the EEG Framework I have to log in again. | Once: the window has its own browser profile and does not know the login from your browser. |
 | I closed the window – is anything still running? | No. All parts of the EEG Framework end with the window. A second open window keeps the EEG Framework running. |
 | Can a subject take part from home? | For questionnaires yes: *Questionnaire for at home* makes a file for the e-mail, the answer is read in ([chapter 5a](#5a-fragebogen-fur-zu-hause)). Measurements stay in the lab. |
+| My phone with the authenticator app is gone. | Sign in with a recovery code and choose **Set up a new phone** under *My account*. Without codes an administrator resets the second factor under *Administration → Users*. |
+| “Your role may only sign in from the lab.” | The role is limited to the lab network or the computer itself, or the network is missing under *Administration → Settings → Access in the lab network*. |
 | Which version do I have? | **?** at the top right – at the very bottom of the help menu. With folders: *Administration → Settings → This installation*. |
 | Something does not work. What do I send to support? | The help package: Start menu → *Create a help package*. It puts a file on the desktop, without database, answers and passwords. Have a look inside first (`README.txt`). |
 | At the start it says “This data was last used by version …”. | An **older** version was installed over a newer one on this computer. Install the version named (or a newer one) – nothing was changed in the data. |

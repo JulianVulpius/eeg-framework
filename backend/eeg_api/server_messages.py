@@ -50,6 +50,37 @@ GERMAN = {
     "Metadata can only be attached to tables of this app.":
         "Zusatzangaben lassen sich nur an Einträge dieser App hängen.",
     "Unknown table.": "Unbekannte Tabelle.",
+    "The database server does not answer. Check that it is switched on and in the same network, then try again.":
+        "Der Datenbank-Server antwortet nicht. Prüfen Sie, ob er eingeschaltet und im selben Netz ist, und versuchen Sie es noch einmal.",
+    "This address is only for participants. The study team uses the other address.":
+        "Diese Adresse ist nur für Teilnehmer. Das Studienteam benutzt die andere Adresse.",
+    "Your role may only sign in from the lab.": "Mit Ihrer Rolle können Sie sich nur im Labor anmelden.",
+    "Please set up the second factor first.": "Bitte richten Sie zuerst den zweiten Faktor ein.",
+    "The code is wrong or has been used already.": "Der Code ist falsch oder wurde schon benutzt.",
+    "Please sign in again with user name and password.": "Bitte melden Sie sich noch einmal mit Benutzername und Passwort an.",
+    "Please start the setup again.": "Bitte beginnen Sie die Einrichtung noch einmal.",
+    "This code does not fit. Compare the time on both devices and try the next code.":
+        "Dieser Code passt nicht. Vergleichen Sie die Uhrzeit auf beiden Geräten und nehmen Sie den nächsten Code.",
+    "The second factor is not set up.": "Der zweite Faktor ist nicht eingerichtet.",
+    "Your role requires the second factor.": "Ihre Rolle verlangt den zweiten Faktor.",
+    "Use start, confirm, recovery or off.": "Erlaubt sind start, confirm, recovery und off.",
+    "Only administrators may reset the second factor of an administrator.":
+        "Den zweiten Faktor eines Administrators können nur Administratoren zurücksetzen.",
+    "Only administrators may change the administrator role.": "Die Administrator-Rolle können nur Administratoren ändern.",
+    "Only administrators may change the identifier of an administrator.":
+        "Die Kennung eines Administrators können nur Administratoren ändern.",
+    "Another account already has this identifier.": "Diese Kennung gehört schon zu einem anderen Konto.",
+    "This code is not known. Please check it.": "Diesen Code gibt es nicht. Bitte prüfen Sie ihn.",
+    "This invitation has ended. Please ask the study team for a new one.":
+        "Diese Einladung ist abgelaufen. Bitte fragen Sie das Studienteam nach einer neuen.",
+    "This questionnaire has already been completed. Thank you!": "Dieser Fragebogen ist schon fertig ausgefüllt. Vielen Dank!",
+    "This appointment has no page for the subject to fill in.":
+        "In diesem Termin gibt es keine Seite, die der Proband ausfüllt.",
+    "An invitation only opens the questionnaire it belongs to.": "Eine Einladung öffnet nur den zugehörigen Fragebogen.",
+    "Write an address like http://192.168.1.10:8002.": "Bitte eine Adresse in der Form http://192.168.1.10:8002 angeben.",
+    "Write networks like 192.168.1.0/24.": "Bitte Netze in der Form 192.168.1.0/24 angeben.",
+    "This can only be changed at the computer the EEG Framework runs on.":
+        "Das lässt sich nur an dem Rechner ändern, auf dem das EEG Framework läuft.",
     "Every rule needs a numeric 'definition'.": "Jede Bedingung braucht eine Frage (Nummer in „definition“).",
     "Conditions from the forms of subjects need the right to read them (\"subjects\").":
         "Bedingungen aus Formularen von Probanden brauchen das Recht, sie zu lesen („Probanden“).",

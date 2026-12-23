@@ -91,7 +91,7 @@
       </template>
 
       <template #devices>
-        <DevicePanel :status="status" :sources="sources" :load-errors="loadErrors" :streams="streams" :loading="loadingStreams" @changed="refreshAll" @refresh="loadStreams" />
+        <DevicePanel :status="status" :sources="sources" :load-errors="loadErrors" :streams="streams" :loading="loadingStreams" @changed="refreshAll" @refresh="loadStreams" @watch="chosenId = `stream:${$event}`" />
         <details class="more" data-testid="hr-dev" @toggle="showRaw = $event.target.open">
           <summary>{{ $t('views.heartrate.dev_log_title') }}</summary>
           <p v-if="!raw.length" class="hint">{{ $t('views.heartrate.dev_log_empty') }}</p>
@@ -332,7 +332,7 @@ const sentence = computed(() => {
   if (running.value) return t('lsl.state.recording', { file: lslCard.value?.current?.filename || '' })
   if (lslPhase.value === 'stopping') return t('lsl.card.stopping')
   if (lslPhase.value === 'importing') return t('lsl.card.importing')
-  if (saved.value !== null) return t('views.biosignal.stopped', { count: saved.value })
+  if (saved.value !== null) return t('views.biosignal.stopped', { count: saved.value }, saved.value)
   if (!pulse.value && !lsl.value) return t('signals.say_nothing')
   if (pulse.value && !sessionId.value) return t('signals.say_session')
   const what = [pulse.value && t('signals.say_pulse', { subject: subject.value }), lsl.value && t('signals.say_file')].filter(Boolean)

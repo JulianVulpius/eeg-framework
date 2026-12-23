@@ -41,7 +41,7 @@ test('clean at first, everything open on demand, and the browser remembers it', 
   await page.getByTestId('dock-all').click()
   await expect(open).toHaveCount(await page.locator('.dock-tab').count())
   await page.reload()
-  await expect(page.getByTestId('dock-all')).toHaveText('Alles zu')
+  await expect(page.getByTestId('dock-all')).toHaveText('Alles schließen')
   await page.getByTestId('dock-all').click()
   await expect(open).toHaveCount(0)
   await page.getByTestId('dock-log').click()

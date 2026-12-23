@@ -173,7 +173,7 @@ const groupMissing = computed(() => asksGroup.value && !group.value)
 const describe = (row) => [
   personLine(row), row.birthday ? formatDay(row.birthday) : '',
   row.gender ? t(`master_data.gender_${{ M: 'male', F: 'female', O: 'other' }[row.gender]}`) : ''
-].filter(Boolean).join(', ') || '–'
+].filter(Boolean).join(', ') || '-'
 
 const take = (answer) => {
   const before = data.value?.accepted.length ?? null

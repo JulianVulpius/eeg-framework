@@ -1,6 +1,6 @@
 
 export function formatFileTime(seconds) {
-  if (seconds === null || seconds === undefined || !Number.isFinite(Number(seconds))) return '–'
+  if (seconds === null || seconds === undefined || !Number.isFinite(Number(seconds))) return '-'
   const totalMs = Math.max(0, Math.round(Number(seconds) * 1000))
   const ms = String(totalMs % 1000).padStart(3, '0')
   const total = Math.floor(totalMs / 1000)
@@ -22,5 +22,5 @@ export function visibleRows(rows, onlyProblems) {
 }
 
 export function isAnalysable(fileName) {
-  return /\.(csv|tsv|txt)$/i.test(fileName || '')
+  return /\.(csv|tsv|txt|bdf|edf)$/i.test(fileName || '')
 }

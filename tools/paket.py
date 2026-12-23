@@ -115,10 +115,10 @@ def version_state(program, noted, has_database):
 
 def older_program_lines(program, noted):
     german = [f'Diese Daten wurden zuletzt mit Version {noted} benutzt. Installiert ist die ältere Version {program}.',
-              'Ein älteres Programm könnte die Daten beschädigen - deshalb startet es nicht.',
+              'Ein älteres Programm könnte die Daten beschädigen. Deshalb startet es nicht.',
               f'Bitte Version {noted} (oder neuer) installieren. An den Daten wurde nichts verändert.']
     english = [f'This data was last used by version {noted}; the installed program is the older version {program}.',
-               'An older program could damage the data - that is why it does not start.',
+               'An older program could damage the data. That is why it does not start.',
                f'Please install version {noted} or newer. Nothing was changed.']
     return english + german if language() == 'en' else german + english
 

@@ -11,6 +11,7 @@ from django.conf import settings
 from django.core.files import File
 
 from eeg_api.models import Recording, TriggerEvent
+from eeg_api.services.signal_files import is_xdf, read_signal
 from eeg_api.services.xdf import XdfError, read_xdf
 
 logger = logging.getLogger(__name__)
@@ -123,10 +124,13 @@ def read_metadata(path: str, session) -> dict:
 
 
 def refresh_metadata(recording: Recording) -> dict:
-    try:
-        meta = read_metadata(recording.file.path, recording.session)
-    except (XdfError, OSError, ValueError) as exc:
-        meta = {'format': 'xdf', 'error': str(exc)}
+    if is_xdf(recording):
+        try:
+            meta = read_metadata(recording.file.path, recording.session)
+        except (XdfError, OSError, ValueError) as exc:
+            meta = {'format': 'xdf', 'error': str(exc)}
+    else:
+        meta = read_signal(recording)
     Recording.objects.filter(pk=recording.pk).update(metadata=meta)
     recording.metadata = meta
     return meta

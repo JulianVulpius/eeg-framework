@@ -1,7 +1,7 @@
 <template>
   <BaseModal
     :isOpen="isOpen"
-    :title="$t('master_data.edit_metadata') + (device ? ' - ' + device.name : '')"
+    :title="$t('master_data.edit_metadata') + (device ? ': ' + device.name : '')"
     @close="$emit('close')"
     customClass="large-modal"
   >
@@ -25,7 +25,7 @@
             {{ $t('master_data.missing_definition') }}
           </div>
 
-          <div v-for="def in currentDefinitions" :key="def.id" class="form-group">
+          <div v-for="def in shownOf(currentDefinitions, currentValues)" :key="def.id" class="form-group">
             <label :for="`dm-${activeTab}-${def.id}`" :id="`dml-${activeTab}-${def.id}`">{{ def.name }}</label>
             <MetadataValueInput :def="def" v-model="currentValues[def.id]" :input-id="`dm-${activeTab}-${def.id}`" :label-id="`dml-${activeTab}-${def.id}`" />
             <small class="hint-text" v-if="def.description">{{ def.description }}</small>
@@ -49,7 +49,8 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import MetadataValueInput from '@/components/ui/MetadataValueInput.vue'
-import { emptyFormValue, toApiValue, toFormValue } from '@/utils/metadataValues'
+import { emptyFormValue, toFormValue } from '@/utils/metadataValues'
+import { answersOf, shownOf } from '@/utils/conditions'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseTabs from '@/components/ui/BaseTabs.vue'
 import { panelIdFor, tabIdFor } from '@/utils/tabs'
@@ -124,13 +125,6 @@ const loadAllMetadata = async () => {
   isLoading.value = false
 }
 
-const formatValuesForApi = (valuesObj, definitions = []) => {
-  return Object.keys(valuesObj).map(defId => {
-    const def = definitions.find(d => d.id === parseInt(defId)) || { expected_data_type: 'STRING' }
-    return { definition: parseInt(defId), value: toApiValue(def, valuesObj[defId]) }
-  })
-}
-
 const saveAllMetadata = async () => {
   isSaving.value = true
   
@@ -141,7 +135,7 @@ const saveAllMetadata = async () => {
       savePromises.push(
         api.patch(`metadata-instances/${props.device.hardware_specs}/`, {
           group: props.device.current_hardware_specs_group_id,
-          values: formatValuesForApi(tabsState.value.hardware_specs.values, tabsState.value.hardware_specs.definitions)
+          values: answersOf(tabsState.value.hardware_specs.definitions, tabsState.value.hardware_specs.values)
         })
       )
     }
@@ -150,7 +144,7 @@ const saveAllMetadata = async () => {
       savePromises.push(
         api.patch(`metadata-instances/${props.device.default_settings}/`, {
           group: props.device.current_default_settings_group_id,
-          values: formatValuesForApi(tabsState.value.default_settings.values, tabsState.value.default_settings.definitions)
+          values: answersOf(tabsState.value.default_settings.definitions, tabsState.value.default_settings.values)
         })
       )
     }

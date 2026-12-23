@@ -4,21 +4,19 @@
     <template v-else>
       <ol v-if="chosen.length" class="picked">
         <li v-for="(image, i) in chosen" :key="image.id">
-          <img :src="getAbsoluteUrl(image.file)" alt="" />
+          <img v-if="image.media_type === 'IMAGE'" :src="getAbsoluteUrl(image.file)" alt="" />
+          <AppIcon v-else :name="image.media_type === 'AUDIO' ? 'music' : 'film'" :size="20" />
           <span class="picked-name">{{ image.original_filename }}</span>
           <span class="picked-tools">
-            <button type="button" class="btn-icon" :disabled="i === 0" :aria-label="$t('views.components.gallery_up', { name: image.original_filename })" @click="move(i, -1)"><AppIcon name="arrowUp" /></button>
-            <button type="button" class="btn-icon" :disabled="i === chosen.length - 1" :aria-label="$t('views.components.gallery_down', { name: image.original_filename })" @click="move(i, 1)"><AppIcon name="arrowDown" /></button>
+            <button v-if="chosen.length > 1" type="button" class="btn-icon" :disabled="i === 0" :aria-label="$t('views.components.gallery_up', { name: image.original_filename })" @click="move(i, -1)"><AppIcon name="arrowUp" /></button>
+            <button v-if="chosen.length > 1" type="button" class="btn-icon" :disabled="i === chosen.length - 1" :aria-label="$t('views.components.gallery_down', { name: image.original_filename })" @click="move(i, 1)"><AppIcon name="arrowDown" /></button>
             <button type="button" class="btn-icon" :aria-label="$t('views.components.gallery_remove', { name: image.original_filename })" @click="$emit('update:modelValue', modelValue.filter((_, at) => at !== i))"><AppIcon name="x" /></button>
           </span>
         </li>
       </ol>
-      <select :id="inputId || null" class="form-control" :aria-label="$t('views.components.gallery_add')" :disabled="!free.length" @change="pick">
-        <option value="">{{ free.length ? $t('views.components.gallery_add') : $t('views.components.gallery_no_more') }}</option>
-        <option v-for="choice in free" :key="choice.id" :value="choice.id">{{ choice.name }}</option>
-      </select>
+      <BaseSearchSelect v-if="free.length || !chosen.length" :key="modelValue.length" :modelValue="null" :options="free" :inputId="inputId" :placeholder="$t(chosen.length ? 'views.components.gallery_add' : 'common.search')" required @update:modelValue="pick" />
     </template>
-    <button type="button" class="btn-secondary btn-sm upload" :disabled="busy" data-testid="media-upload" @click="file.click()">
+    <button v-if="mayAdd" type="button" class="btn-secondary btn-sm upload" :disabled="busy" data-testid="media-upload" @click="file.click()">
       <AppIcon name="upload" /> {{ $t(busy ? 'common.loading' : multiple ? 'media_picker.upload_many' : 'media_picker.upload') }}
     </button>
     <input ref="file" type="file" class="sr-only" tabindex="-1" aria-hidden="true" :accept="ACCEPT[kinds[0]]" :multiple="multiple" data-testid="media-file" @change="upload" />
@@ -57,13 +55,11 @@ const known = computed(() => assets.value.filter(asset => props.kinds.includes(a
 const labelOf = (asset) => (props.kinds.length > 1 ? `${asset.original_filename} (${t(`media_picker.types.${asset.media_type}`)})` : asset.original_filename)
 const options = computed(() => known.value.map(asset => ({ id: asset.id, name: labelOf(asset) })))
 const chosen = computed(() => (props.multiple ? props.modelValue.map(id => known.value.find(asset => asset.id === id)).filter(Boolean) : []))
-const free = computed(() => options.value.filter(option => !props.modelValue.includes(option.id)))
+const mayAdd = computed(() => !props.multiple || chosen.value.every(asset => asset.media_type === 'IMAGE'))
+const free = computed(() => (mayAdd.value ? known.value : []).filter(asset => !props.modelValue.includes(asset.id) && (!chosen.value.length || asset.media_type === 'IMAGE'))
+  .map(asset => ({ id: asset.id, name: labelOf(asset) })))
 
-const pick = (event) => {
-  const id = Number(event.target.value)
-  event.target.value = ''
-  if (id) emit('update:modelValue', [...props.modelValue, id])
-}
+const pick = (id) => { if (id) emit('update:modelValue', [...props.modelValue, id]) }
 const move = (at, step) => {
   const ids = [...props.modelValue]
   ;[ids[at], ids[at + step]] = [ids[at + step], ids[at]]
@@ -77,6 +73,10 @@ const upload = async (event) => {
   const kindOf = (entry) => TYPE_OF[entry.type.split('/')[0]] || 'DOCUMENT'
   if (files.some(entry => !props.kinds.includes(kindOf(entry)))) {
     problem.value = t('media_picker.wrong_type')
+    return
+  }
+  if (props.multiple && files.length + chosen.value.length > 1 && files.some(entry => kindOf(entry) !== 'IMAGE')) {
+    problem.value = t('media_picker.several_only_images')
     return
   }
   busy.value = true

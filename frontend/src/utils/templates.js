@@ -18,11 +18,12 @@ export function packsFor (packs, place) {
 
 export const TASK_PREFIX = Object.freeze({ de: 'Vorlage', en: 'Template' })
 export function taskComponentName (title, language) {
-  return `${TASK_PREFIX[language === 'en' ? 'en' : 'de']} – ${String(title || '').trim()}`
+  return `${TASK_PREFIX[language === 'en' ? 'en' : 'de']}: ${String(title || '').trim()}`
 }
 
 export function taskAdded (titles, components) {
   const names = ['de', 'en'].map(language => taskComponentName(titles[language], language).toLowerCase())
+    .flatMap(name => [name, name.replace(': ', ' – ')])
   return (components || []).some(component => names.includes(String(component?.name || '').toLowerCase()))
 }
 

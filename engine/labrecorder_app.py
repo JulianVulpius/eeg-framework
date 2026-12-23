@@ -58,7 +58,7 @@ def build_config(settings: dict) -> str:
     return "\n".join([
         CONFIG_MARKER,
         "; LabRecorder reads this file when the EEG framework starts it (page 'Geraete & Aufnahme').",
-        "; Changes made here are overwritten - change the settings of the EEG framework instead.",
+        "; Changes made here are overwritten. Change the settings of the EEG Framework instead.",
         "",
         f'StudyRoot="{root}"',
         "RCSEnabled=1",
@@ -93,7 +93,7 @@ def start(client, settings: dict | None = None, wait_s: float = 12.0, popen=subp
     if reachable:
         return {"started": False, "already": True, "reachable": True, "app": None}
     if settings.get("labrecorder_host") not in LOCAL_HOSTS:
-        raise RuntimeError("LabRecorder runs on another computer - start it there")
+        raise RuntimeError("LabRecorder runs on another computer. Start it there")
     app = find(settings)
     if app is None:
         raise RuntimeError("LabRecorder was not found on this computer")

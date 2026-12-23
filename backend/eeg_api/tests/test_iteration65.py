@@ -35,10 +35,10 @@ class ReadyContentInPlaceTests(TestCase):
         before = {entry['id']: entry for entry in client.get('/api/templates/experiments/').data}
         self.assertIsNone(before['alpha_eyes']['page_group'])
         answer = client.post('/api/templates/experiments/', {
-            'experiment': 'alpha_eyes', 'tasks': {'rest_eeg': {'name': 'Vorlage – Ruhe-EEG', 'html': (TASKS / 'rest-eeg.html').read_text(encoding='utf-8')}}}, format='json')
+            'experiment': 'alpha_eyes', 'tasks': {'rest_eeg': {'name': 'Vorlage: Ruhe-EEG', 'html': (TASKS / 'rest-eeg.html').read_text(encoding='utf-8')}}}, format='json')
         self.assertIn(answer.status_code, (200, 201), answer.data)
         after = {entry['id']: entry for entry in answer.data['templates']}
-        appointment = PageGroup.objects.get(name__startswith='Vorlage – Experiment: Alpha')
+        appointment = PageGroup.objects.get(name__startswith='Vorlage: Experiment Alpha')
         self.assertEqual(after['alpha_eyes']['page_group'], appointment.id)
         self.assertTrue(after['alpha_eyes']['added'])
 

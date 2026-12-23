@@ -99,23 +99,24 @@
           </div>
           <div 
             v-for="(page, index) in blueprint.pages" 
-            :key="page.id" 
+            :key="index" 
             v-show="index === currentPageIndex"
           >
-            <div v-for="comp in page.components" :key="comp.id" class="component-wrapper" :class="{ 'is-wide': WIDE.includes(comp.type) }">
+            <div v-for="comp in page.components" :key="placeOf(comp)" class="component-wrapper" :class="{ 'is-wide': WIDE.includes(comp.type) }">
               
               <StandardTextBlock 
                 v-if="comp.type === 'TEXT_BLOCK'" 
-                :ref="el => setComponentRef(el, comp.id)"
+                :ref="el => setComponentRef(el, placeOf(comp))"
                 :parameters="comp.parameters" 
               />
               
               <StandardMetadataForm 
                 v-else-if="comp.type === 'METADATA_FORM'" 
-                :ref="el => setComponentRef(el, comp.id)"
+                :ref="el => setComponentRef(el, placeOf(comp))"
                 :parameters="comp.parameters" 
                 :form="comp.form"
                 :componentId="comp.id"
+                :repeat="comp.repeat || 0"
                 :sessionId="sessionId"
               />
 
@@ -128,9 +129,10 @@
 
               <StandardRecordingUpload 
                 v-else-if="comp.type === 'RECORDING_UPLOAD'" 
-                :ref="el => setComponentRef(el, comp.id)"
+                :ref="el => setComponentRef(el, placeOf(comp))"
                 :parameters="comp.parameters" 
                 :componentId="comp.id"
+                :repeat="comp.repeat || 0"
                 :componentName="comp.name"
                 :sessionId="sessionId"
                 :eventId="blueprint.event_id"
@@ -138,9 +140,17 @@
                 :eventGroupId="blueprint.event_group_id"
               />
               
+              <StandardGalleryBlock
+                v-else-if="comp.type === 'MEDIA' && comp.gallery"
+                :ref="el => setComponentRef(el, placeOf(comp))"
+                :parameters="comp.parameters"
+                :gallery="comp.gallery"
+                :active="index === currentPageIndex && !showPoster"
+              />
+
               <StandardMediaBlock
                 v-else-if="comp.type === 'MEDIA'"
-                :ref="el => setComponentRef(el, comp.id)"
+                :ref="el => setComponentRef(el, placeOf(comp))"
                 :parameters="comp.parameters"
                 :media="comp.media"
                 :active="index === currentPageIndex && !showPoster"
@@ -148,29 +158,23 @@
 
               <StandardDocumentBlock
                 v-else-if="comp.type === 'DOCUMENT'"
-                :ref="el => setComponentRef(el, comp.id)"
+                :ref="el => setComponentRef(el, placeOf(comp))"
                 :parameters="comp.parameters"
                 :media="comp.media"
                 :componentId="comp.id"
+                :repeat="comp.repeat || 0"
                 :sessionId="sessionId"
                 :confirmedAt="comp.confirmed_at || null"
                 :active="index === currentPageIndex && !showPoster"
               />
 
-              <StandardGalleryBlock
-                v-else-if="comp.type === 'GALLERY'"
-                :ref="el => setComponentRef(el, comp.id)"
-                :parameters="comp.parameters"
-                :gallery="comp.gallery || []"
-                :active="index === currentPageIndex && !showPoster"
-              />
-
               <StandardAddonBlock
                 v-else-if="comp.type === 'ADDON'"
-                :ref="el => setComponentRef(el, comp.id)"
+                :ref="el => setComponentRef(el, placeOf(comp))"
                 :parameters="comp.parameters"
                 :form="comp.form || null"
                 :componentId="comp.id"
+                :repeat="comp.repeat || 0"
                 :componentName="comp.name"
                 :sessionId="sessionId"
                 :media="comp.addon_media || []"
@@ -189,7 +193,7 @@
 
               <StandardDeviceSetup
                 v-else-if="comp.type === 'DEVICE_SETUP'"
-                :ref="el => setComponentRef(el, comp.id)"
+                :ref="el => setComponentRef(el, placeOf(comp))"
                 :parameters="comp.parameters"
                 :componentId="comp.id"
                 :sessionId="sessionId"
@@ -289,7 +293,7 @@ const selfMode = computed(() => route.path.startsWith('/my-data'))
 const invited = auth.isInvited
 const home = computed(() => (invited.value ? '/join' : selfMode.value ? '/my-data' : '/sessions/list'))
 const pause = () => router.push(home.value)
-const WIDE = ['ADDON', 'MEDIA', 'GALLERY', 'DOCUMENT', 'RECORDING_UPLOAD', 'DEVICE_SETUP', 'PRESENTATION']
+const WIDE = ['ADDON', 'MEDIA', 'DOCUMENT', 'RECORDING_UPLOAD', 'DEVICE_SETUP', 'PRESENTATION']
 const leave = async () => {
   await auth.refresh()
   router.push('/join')
@@ -323,8 +327,9 @@ const showFirstError = async () => {
 }
 const toStart = () => nextTick(() => document.querySelector('.session-runner')?.closest('.page-container, .kiosk-wrapper')?.scrollTo(0, 0))
 
-const setComponentRef = (el, compId) => {
-  if (el) componentRefs.value[compId] = el
+const placeOf = (comp) => `${comp.id}:${comp.repeat || 0}`
+const setComponentRef = (el, place) => {
+  if (el) componentRefs.value[place] = el
 }
 
 const getAbsoluteUrl = (path) => {
@@ -369,7 +374,7 @@ const markDirty = () => { if (!dirtyPages.value.includes(currentPageIndex.value)
 
 const savePage = async (index = currentPageIndex.value) => {
   for (const comp of blueprint.value.pages[index].components) {
-    const compInstance = componentRefs.value[comp.id]
+    const compInstance = componentRefs.value[placeOf(comp)]
     if (typeof compInstance?.submit !== 'function') continue
     try {
       await compInstance.submit()
@@ -392,15 +397,14 @@ const handleContinue = async () => {
 
 const openPresentation = async (comp) => {
   if (pageDirty.value && !(await savePage())) return
-  router.push({ path: '/sessions/control', query: { sessionId, component: comp.id, from: 'runner' } })
+  router.push({ path: '/sessions/control', query: { sessionId, component: comp.id, repeat: comp.repeat || 0, from: 'runner' } })
 }
 
 const refreshPages = async () => {
   if (selfMode.value) return
   try {
     const { data } = await api.get(`sessions/${sessionId}/blueprint/?scope=${scope}`, { silentErrors: true })
-    const states = new Map(data.pages.map(page => [page.id, page.complete]))
-    blueprint.value.pages.forEach(page => { page.complete = states.get(page.id) ?? page.complete })
+    blueprint.value.pages.forEach((page, index) => { page.complete = data.pages[index]?.complete ?? page.complete })
   } catch (error) { console.warn('The state of the pages is not up to date:', error) }
 }
 

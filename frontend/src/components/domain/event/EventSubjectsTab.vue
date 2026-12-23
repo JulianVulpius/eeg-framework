@@ -36,7 +36,7 @@
               <router-link v-if="showProgress" :to="sessionsLink(row)" class="name-link" :title="$t('subject_dialog.sessions')">{{ row.identifier }}</router-link>
               <strong v-else>{{ row.identifier }}</strong>
             </td>
-            <td v-if="list.has('name')">{{ row.name || '–' }}</td>
+            <td v-if="list.has('name')">{{ row.name || '-' }}</td>
             <td>
               <select v-if="canEdit && row.groups.length < 2" class="form-control group-select" :class="{ 'is-open': !row.groups.length }" :value="row.groups[0] ?? ''" :aria-label="`${$t('views.events.target_group')}: ${row.identifier}`" data-testid="subject-group" @change="moveOne(row, $event)">
                 <option value="">{{ $t('views.events.no_group') }}</option>
@@ -50,7 +50,7 @@
                 <span class="bar" aria-hidden="true"><span :style="{ width: `${Math.round(row.done / row.expected * 100)}%` }"></span></span>
                 {{ $t('study_subjects.progress', { done: row.done, expected: row.expected }) }}
               </span>
-              <span v-else class="text-muted">–</span>
+              <span v-else class="text-muted">-</span>
             </td>
             <td class="actions-cell">
               <TableActionButtons area="studies.subjects" :scope="{ event: eventId }" :itemLabel="row.identifier" :showEdit="false" :showDelete="canDelete" :extra="[

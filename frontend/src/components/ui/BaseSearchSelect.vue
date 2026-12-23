@@ -118,6 +118,7 @@ const {
 } = useSearchList({
   labelOf: option => option.name,
   chosen: () => chosen.value,
+  filled: () => !['', null, undefined].includes(props.modelValue),
   required: () => isRequired.value,
   disabled: () => props.disabled,
   options: q => all.value.filter(option => `${option.name ?? ''} ${option.also ?? ''}`.toLowerCase().includes(q)),

@@ -38,7 +38,7 @@ describe('no character stands for a symbol', () => {
   it('the questionnaire for at home, the tool windows and the manuals have no such character either', () => {
     const files = [...filesIn('backend/eeg_api/resources', ['.html']),
       ...filesIn('tools', ['.html']).filter(file => !file.includes(`${path.sep}installer${path.sep}`)),
-      ...['HANDBUCH.md', 'MANUAL.md', 'DEVELOPER.md', 'FEATURES.md', 'FUNKTIONEN.md', 'addons.md', 'datamodel.md'].map(name => path.join('docs', name)), 'README.md', 'README.de.md']
+      ...['HANDBUCH.md', 'MANUAL.md', 'DEVELOPER.md', 'FEATURES.md', 'FUNKTIONEN.md', 'addons.md', 'ai/README.md', 'ai/README.de.md', 'ai/datamodel.md'].map(name => path.join('docs', name)), 'README.md', 'README.de.md']
     const found = []
     for (const file of files) {
       read(file).split('\n').forEach((line, index) => {
@@ -83,7 +83,7 @@ describe('arrows in a text become symbols', () => {
     expect(section.html).toContain('role="img" aria-label="→"')
     expect(section.html).toContain('<code>a → b</code>')
     expect(section.html.replace(/aria-label="→"/g, '').replace(/<code>[^<]*<\/code>/g, '')).not.toMatch(/[←→↑↓↔]/)
-    const file = buildGuideHtml({ title: 'T', sections: [section], footer: 'Hilfe-Menü → Kurze Anleitungen' })
+    const file = buildGuideHtml({ title: 'T', sections: [section], footer: 'Hilfemenü → Kurze Anleitungen' })
     expect(file).toContain('.md-icon')
     expect(file.split('<footer>')[1]).toContain('<svg')
     expect(arrowsAsIcons('ohne')).toBe('ohne')

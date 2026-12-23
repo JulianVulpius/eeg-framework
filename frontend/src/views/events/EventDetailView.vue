@@ -104,7 +104,7 @@ const loadLists = async () => {
     categories.value = cats.data
     locations.value = places.data
     devices.value = models.data.map(model => ({
-      ...model, name: `${model.name}${model.manufacturer_name ? ` (${model.manufacturer_name})` : ''}${model.is_active ? '' : ` – ${t('common.inactive')}`}`
+      ...model, name: `${model.name}${model.manufacturer_name ? ` (${model.manufacturer_name})` : ''}${model.is_active ? '' : `, ${t('common.inactive')}`}`
     }))
   } catch (error) { reportApiError(error) }
 }

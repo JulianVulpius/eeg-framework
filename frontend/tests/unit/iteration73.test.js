@@ -151,7 +151,7 @@ describe('what an add-on gives back', () => {
     const done = collector.finish(key => key)
     expect(done.tables[0].columns.map(column => column.key)).toEqual([...RECORDING_COLUMNS.map(([key]) => key), 'channel', 'file_addon'])
     expect(done.tables[0].rows.map(row => [row.subject, row.channel, row.file_addon])).toEqual([['Beispiel', 'Pz', 'eigene'], ['P-2', 'Oz', 'x']])
-    expect(done.pictures).toEqual([{ label: 'Beispiel – Beispielaufnahme', name: 'B', src: 'data:image/png;base64,AA' }])
+    expect(done.pictures).toEqual([{ label: 'Beispiel, Beispielaufnahme', name: 'B', src: 'data:image/png;base64,AA' }])
     const table = storedTable({ data: { tables: done.tables }, table: '' })
     expect(table.columns[0]).toMatchObject({ key: 'subject', labelKey: 'builder.columns.subject' })
     expect(storedTable({ data: null })).toBeNull()

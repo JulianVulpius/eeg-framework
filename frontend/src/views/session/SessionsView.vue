@@ -61,7 +61,7 @@
         <div v-if="hasAnyMetadataInDb" class="form-group meta-filter">
           <button type="button" class="btn-secondary" @click="isFilterModalOpen = true"><AppIcon name="filter" /> {{ $t('metadata_filter.button') }}</button>
           <div v-if="metaFilterState.isActive" class="active-filter-badge">
-            <span>{{ $t('metadata_filter.active') }} <strong>{{ metaFilterState.ruleCount }} {{ $t('metadata_filter.rules') }}</strong></span>
+            <span>{{ $t('metadata_filter.active') }} <strong>{{ $t('metadata_filter.rules', metaFilterState.ruleCount) }}</strong></span>
             <button type="button" class="btn-clear" :title="$t('metadata_filter.clear')" @click="clearMetaFilter"><AppIcon name="x" /></button>
           </div>
         </div>

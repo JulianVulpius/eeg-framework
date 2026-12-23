@@ -1,9 +1,9 @@
 export const LIVE_WINDOW_S = 10
 
 export function formatBytes(bytes) {
-  if (bytes === null || bytes === undefined || bytes === '') return '–'
+  if (bytes === null || bytes === undefined || bytes === '') return '-'
   const n = Number(bytes)
-  if (!Number.isFinite(n) || n < 0) return '–'
+  if (!Number.isFinite(n) || n < 0) return '-'
   if (n < 1024) return `${n} B`
   const units = ['KB', 'MB', 'GB', 'TB']
   let value = n / 1024
@@ -22,6 +22,10 @@ export function parsePeers(text) {
   const items = String(text || '').split(/[\s,;]+/).map(s => s.trim()).filter(Boolean)
   return [...new Set(items)]
 }
+
+export const isWatched = (stream, sources) => (sources || []).some(source => source.running && (
+  source.kind === `lsl:${stream.uid}` ||
+  (!!stream.source_id && source.status?.stream?.source_id === stream.source_id && source.status.stream.name === stream.name)))
 
 export function triggerCheckState(check) {
   if (!check || !check.marker_stream) return 'none'

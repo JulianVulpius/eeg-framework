@@ -41,7 +41,8 @@ def _file_path(field_file):
 def _vacate_slot(current, stashed):
     if not current.component_id:
         return
-    others = Recording.objects.filter(session_id=current.session_id, component_id=current.component_id)
+    others = Recording.objects.filter(session_id=current.session_id, component_id=current.component_id,
+                                      repeat=current.repeat)
     if current.pk:
         others = others.exclude(pk=current.pk)
 
@@ -121,6 +122,8 @@ class Recording(AuditBaseModel):
     component = models.ForeignKey(
         'eeg_api.Component', on_delete=models.SET_NULL, null=True, blank=True, related_name='recordings'
     )
+    repeat = models.PositiveSmallIntegerField(
+        default=0, help_text="0 for the first time the component appears in the appointment, 1 for the second ...")
     slot_label = models.CharField(max_length=150, blank=True, help_text="Name of the upload slot at upload time.")
     recording_type = models.CharField(max_length=20, choices=RecordingType.choices, default=RecordingType.EEG)
     category = models.ForeignKey(
@@ -141,7 +144,7 @@ class Recording(AuditBaseModel):
         ordering = ['created_at', 'id']
         constraints = [
             models.UniqueConstraint(
-                fields=['session', 'component'],
+                fields=['session', 'component', 'repeat'],
                 condition=models.Q(component__isnull=False),
                 name='unique_recording_per_slot',
             ),

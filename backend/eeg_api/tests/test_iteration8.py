@@ -203,7 +203,7 @@ class LslImportTests(TempMediaMixin, StudyFixtureMixin, TestCase):
         csv_upload = SimpleUploadedFile('eeg.csv', b'a,b\n1,2\n', content_type='text/csv')
         other = self.client.post('/api/recordings/', {'session': self.session.id, 'recording_type': 'EEG',
                                                       'file': csv_upload}, format='multipart')
-        self.assertEqual(other.data['metadata'], {})
+        self.assertEqual(other.data['metadata'], {'format': 'csv'})
         self.assertEqual(self.client.post(f"/api/recordings/{other.data['id']}/xdf/").status_code, 400)
 
     def test_export_lists_the_streams_and_lsl_times(self):

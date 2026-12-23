@@ -213,7 +213,7 @@ test('the example "Fragebogen und Messung verbinden" - practice data, joined, dr
   await expect(page).toHaveURL(/\/sessions\/analysis\/builder\/\d+$/)
   await page.getByTestId('builder-test-value').selectOption({ label: 'Puls bei der Aufgabe' })
 
-  await expect(page.getByTestId('builder-step-0').locator('.warnings')).toContainText('Übungsdaten – erfunden')
+  await expect(page.getByTestId('builder-step-0').locator('.warnings')).toContainText('Übungsdaten. Sie sind erfunden')
   await expect(page.getByTestId('builder-step-1').locator('.warnings')).toContainText('20 von 20 Zeilen haben einen Partner')
   await expect(page.getByTestId('builder-step-2').locator('.chart-table')).toContainText('0.705')
   await expect(page.getByTestId('builder-step-3').getByTestId('builder-boxplot')).toBeVisible()

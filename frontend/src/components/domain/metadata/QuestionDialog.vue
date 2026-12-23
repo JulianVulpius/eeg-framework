@@ -3,7 +3,7 @@
     <form data-testid="question-dialog" @submit.prevent="save">
       <div class="form-group">
         <label for="question-name">{{ $t('views.metadata.question') }} *</label>
-        <input id="question-name" v-model="form.name" type="text" class="form-control" :class="{ 'input-invalid': errors.name }" :placeholder="$t('views.metadata.question_placeholder')" />
+        <textarea id="question-name" v-model="form.name" rows="2" maxlength="500" class="form-control" :class="{ 'input-invalid': errors.name }" :placeholder="$t('views.metadata.question_placeholder')" @keydown.enter.prevent="save"></textarea>
         <BaseInputError :message="errors.name" />
       </div>
       <div class="form-group">
@@ -173,7 +173,7 @@ const save = async () => {
   delete rest.choicesText
   delete rest.exclusive
   const payload = {
-    ...rest, name: rest.name.trim(), choices: choiceList.value, exclusive_choices: exclusive.value,
+    ...rest, name: rest.name.replace(/\s*\n\s*/g, ' ').trim(), choices: choiceList.value, exclusive_choices: exclusive.value,
     min_value: toNumber(rest.min_value), max_value: toNumber(rest.max_value), max_length: toNumber(rest.max_length)
   }
   saving.value = true

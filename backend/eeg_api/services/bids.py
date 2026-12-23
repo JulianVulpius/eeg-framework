@@ -8,6 +8,7 @@ from django.utils import timezone
 from eeg_api.models import Recording, TriggerEvent
 from eeg_api.services import bids_writer as bw
 from eeg_api.services.lsl_import import refresh_metadata
+from eeg_api.services.signal_files import carry_labels, has_signal, signal_path
 from eeg_api.services.xdf import XdfError
 from eeg_api.services.xdf_data import label_markers
 
@@ -18,10 +19,6 @@ def _age_on(birthday, day):
     if not birthday or not day:
         return None
     return day.year - birthday.year - ((day.month, day.day) < (birthday.month, birthday.day))
-
-
-def _is_xdf(recording):
-    return bool(recording.file) and recording.file.name.lower().endswith('.xdf')
 
 
 def _file_path(recording):
@@ -43,7 +40,7 @@ class BidsExport:
                               .select_related('device_instance').order_by('created_at', 'id')):
                 by_session.setdefault(recording.session_id, []).append(recording)
         for session in self.sessions:
-            recordings = [r for r in by_session.get(session.pk, []) if _is_xdf(r) and _file_path(r)]
+            recordings = [r for r in by_session.get(session.pk, []) if _file_path(r) and has_signal(r)]
             if recordings:
                 self.items.append((session, recordings))
         self.notes = []
@@ -146,6 +143,11 @@ class BidsExport:
             return 0
         archive.write(path, f"sourcedata/sub-{sub}/ses-{ses}/{os.path.basename(path)}",
                       compress_type=zipfile.ZIP_STORED)
+        try:
+            path = signal_path(recording)
+        except (XdfError, OSError) as exc:
+            self.notes.append(f"sub-{sub} ses-{ses}: {os.path.basename(path)} could not be read ({exc})")
+            return 0
         origin = meta.get('start_timestamp')
         streams = meta['streams']
 
@@ -155,6 +157,7 @@ class BidsExport:
                 continue
             items = bw.read_markers(path, stream)
             label_markers(items, events)
+            carry_labels(items, stream)
             offset = stream.get('clock_offset_mean') or 0.0
             for item in items:
                 item['rel'] = item['t'] + offset - (origin if origin is not None else 0.0)
@@ -235,7 +238,7 @@ class BidsExport:
             '',
             f"Created: {timezone.localtime():%Y-%m-%d %H:%M}  ",
             f"Studies: {', '.join(studies) or '-'}  ",
-            f"Sessions with LSL recording (XDF): {summary['xdf_sessions']} of {summary['sessions']} selected  ",
+            f"Sessions with a recording: {summary['xdf_sessions']} of {summary['sessions']} selected  ",
             f"Converted streams: {converted}",
             '',
             '## Contents',
@@ -245,13 +248,13 @@ class BidsExport:
             '* `*_events.tsv` - markers of the LSL marker stream(s); `trial_type` = text of the presentation log.',
             '* `*_physio.tsv.gz` - other streams (e.g. smartwatch heart rate). Irregular streams are interpolated',
             '  linearly onto a 1 Hz grid; `StartTime` is relative to the first EEG sample.',
-            '* `sourcedata/` - the original XDF files (all streams, original time stamps).',
+            '* `sourcedata/` - the original files as they were uploaded.',
             '* `participants.tsv`, `sub-*_sessions.tsv` - pseudonym, sex, age; study, group and phase per session.',
             '',
             '## Notes',
             '',
             f"* PowerLineFrequency is set to {bw.POWER_LINE_HZ} Hz (Europe); EEGReference is not recorded (`n/a`).",
-            '* Times use the common LSL time axis of each XDF file (stream clock + mean clock offset).',
+            '* Times use the common LSL time axis of each XDF file (stream clock + mean clock offset). CSV, BDF and EDF files bring their own time, starting at 0.',
             '* Read with MNE-BIDS (`mne_bids.read_raw_bids`) or EEGLAB (bids-matlab-tools); check with the',
             '  BIDS validator (https://bids-standard.github.io/bids-validator/).',
         ]

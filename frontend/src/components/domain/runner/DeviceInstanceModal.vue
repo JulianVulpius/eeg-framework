@@ -1,7 +1,7 @@
 <template>
   <BaseModal 
     :isOpen="isOpen" 
-    :title="$t('views.runner.configure_device') + (phaseConfig ? ' - ' + phaseConfig.device_name : '')"
+    :title="$t('views.runner.configure_device') + (phaseConfig ? ': ' + phaseConfig.device_name : '')"
     @close="$emit('close')"
     customClass="large-modal"
   >
@@ -49,7 +49,7 @@
             {{ $t('views.runner.device_settings_overwrite') }}
           </h4>
           
-          <div v-for="def in metadataDefinitions" :key="def.id" class="form-group mb-15">
+          <div v-for="def in shownOf(metadataDefinitions, metadataValues)" :key="def.id" class="form-group mb-15">
             <label :for="`dev-q-${def.id}`" :id="`dev-ql-${def.id}`">{{ def.name }} <span v-if="def.is_required !== false" class="required-mark">*</span></label>
             <MetadataValueInput
               :def="def"
@@ -90,7 +90,8 @@ const fieldErrors = ref({})
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import MetadataValueInput from '@/components/ui/MetadataValueInput.vue'
-import { emptyFormValue, toApiValue, toFormValue, validateValue } from '@/utils/metadataValues'
+import { emptyFormValue, toFormValue, validateValue } from '@/utils/metadataValues'
+import { answersOf, shownOf } from '@/utils/conditions'
 
 const props = defineProps({
   isOpen: { type: Boolean, default: false },
@@ -159,7 +160,7 @@ watch(() => props.isOpen, (newVal) => {
 const saveInstance = async () => {
   if (!props.phaseConfig) return
   const errors = {}
-  metadataDefinitions.value.forEach(def => {
+  shownOf(metadataDefinitions.value, metadataValues.value).forEach(def => {
     const error = validateValue(def, metadataValues.value[def.id], def.is_required !== false, translate)
     if (error) errors[def.id] = error
   })
@@ -168,17 +169,12 @@ const saveInstance = async () => {
   isSaving.value = true
 
   try {
-    const formattedMetadata = metadataDefinitions.value.map(def => ({
-      definition: def.id,
-      value: toApiValue(def, metadataValues.value[def.id])
-    }))
-
     const payload = {
       session: props.sessionId,
       device_model: props.phaseConfig.device_model_id || props.phaseConfig.device_from_pool,
       phase_config: props.phaseConfig.id,
       final_channels: channelStatuses.value,
-      metadata_overwrite_values: formattedMetadata 
+      metadata_overwrite_values: answersOf(metadataDefinitions.value, metadataValues.value)
     }
 
     const res = await api.post('device-instances/', payload)

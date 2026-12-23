@@ -6,6 +6,8 @@ from django.utils import timezone
 class DocumentConfirmation(models.Model):
     session = models.ForeignKey('eeg_api.Session', on_delete=models.CASCADE, related_name='document_confirmations')
     component_id = models.PositiveIntegerField(help_text="Component id in the session snapshot.")
+    repeat = models.PositiveSmallIntegerField(
+        default=0, help_text="0 for the first time the component appears in the appointment, 1 for the second ...")
     component_name = models.CharField(max_length=150, blank=True, default='')
     document_name = models.CharField(max_length=255, blank=True, default='')
     confirmed_at = models.DateTimeField(default=timezone.now)
@@ -17,7 +19,7 @@ class DocumentConfirmation(models.Model):
         db_table = 'DocumentConfirmation'
         ordering = ['confirmed_at', 'id']
         constraints = [
-            models.UniqueConstraint(fields=['session', 'component_id'], name='unique_document_confirmation'),
+            models.UniqueConstraint(fields=['session', 'component_id', 'repeat'], name='unique_document_confirmation'),
         ]
 
     def __str__(self):

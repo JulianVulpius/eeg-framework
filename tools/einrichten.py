@@ -394,8 +394,8 @@ class Setup:
             code = 1
         else:
             lines.append(tr(' Alles Nötige ist eingerichtet.', ' Everything needed is set up.'))
-            lines += [tr(f'   Hinweis: {step.title} - {step.detail or "fehlt"}',
-                         f'   Note: {step.title} - {step.detail or "missing"}') for step in notes]
+            lines += [tr(f'   Hinweis: {step.title}: {step.detail or "fehlt"}',
+                         f'   Note: {step.title}: {step.detail or "missing"}') for step in notes]
             if not check_only:
                 name = self.shortcut_list()[0][0]
                 lines.append(tr(f' Starten: Symbol "{name}" auf dem Desktop (oder start.bat).',

@@ -19,9 +19,9 @@ describe('the quick search knows the former names (iteration 26)', () => {
 
   it('leads from the old word to the page with its new name', () => {
     const expected = {
-      Events: '/events', 'Seiten-Gruppen': '/events/page-groups', 'page groups': '/events/page-groups', Phasen: '/events/page-groups',
-      'Metadaten-Definitionen': '/metadata/definitions', 'Metadata Definitions': '/metadata/definitions',
-      'Metadaten-Gruppen': '/metadata/groups', 'Session starten': '/sessions/list', 'Launch Session': '/sessions/list', 'Sitzung starten': '/sessions/list', Sitzungsverlauf: '/sessions/list',
+      Events: '/events', 'Seitengruppen': '/events/page-groups', 'page groups': '/events/page-groups', Phasen: '/events/page-groups',
+      'Metadatendefinitionen': '/metadata/definitions', 'Metadata Definitions': '/metadata/definitions',
+      'Metadatengruppen': '/metadata/groups', 'Session starten': '/sessions/list', 'Launch Session': '/sessions/list', 'Sitzung starten': '/sessions/list', Sitzungsverlauf: '/sessions/list',
       'Session Historie': '/sessions/list', 'Unicorn Play': '/sessions/control', Sitzungssteuerung: '/sessions/control',
       Items: '/stimuli/items', Stammdaten: '/masterdata/locations', Register: '/metadata/registry'
     }

@@ -16,7 +16,7 @@
 
     <p v-if="loadingMedia" class="hint">{{ $t('addons.runner.loading_media') }}</p>
     <div v-else-if="state === 'completed' && !showFrame" class="addon-done">
-      <p class="note note-success"><AppIcon name="check" /> {{ $t('addons.runner.done_at', { time: completedAt || '–' }) }}</p>
+      <p class="note note-success"><AppIcon name="check" /> {{ $t('addons.runner.done_at', { time: completedAt || '-' }) }}</p>
       <button type="button" class="btn-secondary" @click="runAgain">{{ $t('addons.runner.run_again') }}</button>
     </div>
 
@@ -69,6 +69,7 @@ const props = defineProps({
   parameters: { type: Object, required: true },
   form: { type: Object, default: null },
   componentId: { type: [Number, String], required: true },
+  repeat: { type: Number, default: 0 },
   componentName: { type: String, default: '' },
   sessionId: { type: [Number, String], required: true },
   media: { type: Array, default: () => [] },
@@ -121,7 +122,7 @@ const flushSave = () => {
     if (!payload.values.length || !groupId.value) return
     try {
       await api.post(`sessions/${props.sessionId}/save_metadata/`, {
-        group_id: groupId.value, component_id: props.componentId, values: payload.values
+        group_id: groupId.value, component_id: props.componentId, repeat: props.repeat, values: payload.values
       }, QUIET)
       saveError.value = ''
     } catch (error) {
@@ -173,7 +174,7 @@ const logEvents = (fields, finish = '') => {
     const events = current.unsent.splice(0)
     try {
       const response = await api.post(`sessions/${props.sessionId}/addon-events/`, {
-        component_id: props.componentId, run_id: current.id, events: events.map(toTriggerEventPayload), finish: finish || null
+        component_id: props.componentId, repeat: props.repeat, run_id: current.id, events: events.map(toTriggerEventPayload), finish: finish || null
       }, QUIET)
       current.id = response.data.run_id
       logError.value = false
@@ -268,7 +269,7 @@ onMounted(async () => {
   if (groupId.value) {
     try {
       const saved = (await api.get(`sessions/${props.sessionId}/saved_metadata/`, {
-        params: { group: groupId.value, component: props.componentId }
+        params: { group: groupId.value, component: props.componentId, repeat: props.repeat }
       })).data || {}
       const stamp = saved[outputsMap.value[COMPLETED_KEY]]
       if (stamp) {

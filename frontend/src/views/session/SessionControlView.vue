@@ -125,14 +125,12 @@
         </template>
       </template>
       <template #options>
-        <PresentationOptions
-          v-model:auto-transition="configAutoTransition"
-          v-model:transition-time="transitionTime"
-          v-model:blackscreen="configBlackscreen"
-          v-model:photodiode="configPhotodiode"
-          v-model:pause-enabled="configPauseEnabled"
-          :locked="locked"
-        />
+        <div v-if="plannedFlow" class="planned-flow" :class="{ 'is-changed': flowDiffers }" data-testid="control-flow">
+          <p>{{ $t(flowDiffers ? 'presentation_flow.differs' : 'presentation_flow.planned') }}</p>
+          <button v-if="!flowOpen" type="button" class="btn-secondary btn-sm" :disabled="locked" data-testid="control-flow-change" @click="flowOpen = true">{{ $t('presentation_flow.change') }}</button>
+          <button v-else type="button" class="btn-secondary btn-sm" :disabled="locked" data-testid="control-flow-back" @click="takePlannedFlow">{{ $t('presentation_flow.back') }}</button>
+        </div>
+        <PresentationOptions v-model="flow" :locked="locked || (!!plannedFlow && !flowOpen)" />
       </template>
       <template #schedule>
         <PlaylistPreviewCard v-if="activePlaylistItems.length" :schedule="playlistPreviewData" :show-transitions="configAutoTransition && !configBlackscreen" />
@@ -178,6 +176,8 @@ import TriggerLogTerminal from '@/components/domain/presentation/TriggerLogTermi
 import RecordingPlanCard from '@/components/domain/presentation/RecordingPlanCard.vue'
 import { pulseCheck } from '@/utils/recordingPlan'
 import { formatElapsed } from '@/utils/biosignal'
+import { choosePlanned, emptyFlow, flowOf, isSameFlow, mixedOrder } from '@/utils/presentationFlow'
+import { randomInt } from '@/utils/random'
 import { preflightState } from '@/utils/preflight'
 import { loadChoice, saveChoice } from '@/utils/desk'
 import { useAuth } from '@/composables/useAuth'
@@ -208,10 +208,9 @@ const plan = ref(null)
 const suggested = ref(null)
 const filled = { playlist: null, group: null }
 const nameIn = (list, id) => list.value.find(entry => entry.id === id)?.name || ''
-const plannedEntry = computed(() => {
-  const planned = plan.value?.planned || []
-  return planned.find(entry => entry.playlist === selectedPlaylist.value) || planned.find(entry => entry.component_id === Number(route.query.component)) || planned[0] || null
-})
+const askedPlace = ref({ component: Number(route.query.component) || null, repeat: Number(route.query.repeat) || 0 })
+const plannedEntry = computed(() => choosePlanned(plan.value?.planned || [], { playlist: selectedPlaylist.value, ...askedPlace.value }))
+const plannedNow = computed(() => (plannedEntry.value?.playlist === selectedPlaylist.value ? plannedEntry.value : null))
 const otherPlaylist = computed(() => (plannedEntry.value && selectedPlaylist.value && plannedEntry.value.playlist !== selectedPlaylist.value ? nameIn(playlists, plannedEntry.value.playlist) : ''))
 const otherGroup = computed(() => (plannedEntry.value?.trigger_group && !otherPlaylist.value && selectedGroup.value && plannedEntry.value.trigger_group !== selectedGroup.value ? nameIn(triggerGroups, plannedEntry.value.trigger_group) : ''))
 const fill = (target, key, list, id) => {
@@ -230,20 +229,33 @@ const loadPlan = async () => {
     if (id !== linkedSessionId.value) return
     plan.value = data
   } catch { return }
-  if (locked.value) return
-  const wanted = plan.value.planned.find(entry => entry.component_id === Number(route.query.component)) || plan.value.planned[0] || plan.value.last
+  if (locked.value || (askedPlace.value.next && plan.value.planned.every(entry => entry.shown))) return
+  const wanted = choosePlanned(plan.value.planned, askedPlace.value) || plan.value.last
   if (!wanted) return
   if (!plan.value.planned.length) suggested.value = wanted.playlist
   fill(selectedGroup, 'group', triggerGroups, wanted.trigger_group)
   fill(selectedPlaylist, 'playlist', playlists, wanted.playlist)
 }
 const backToSession = () => router.push({ path: '/sessions/runner', query: { sessionId: linkedSessionId.value } })
-const transitionTime = ref(15)
 const hotkeysEnabled = ref(false)
-const configPhotodiode = ref(false)
-const configBlackscreen = ref(false)
-const configPauseEnabled = ref(false)
-const configAutoTransition = ref(false)
+const flow = ref(emptyFlow())
+const flowOpen = ref(false)
+const transitionTime = computed(() => flow.value.transitionTimeS)
+const configPhotodiode = computed(() => flow.value.photodiode)
+const configBlackscreen = computed(() => flow.value.blackscreen)
+const configPauseEnabled = computed(() => flow.value.pauseEnabled)
+const configAutoTransition = computed(() => flow.value.autoTransition)
+const plannedFlow = computed(() => plannedNow.value?.flow || null)
+const flowDiffers = computed(() => !!plannedFlow.value && !isSameFlow(plannedFlow.value, flow.value))
+const takePlannedFlow = () => {
+  flow.value = flowOf(plannedFlow.value)
+  flowOpen.value = false
+}
+watch(plannedFlow, (now, before) => { if (now || before) takePlannedFlow() })
+const testOrder = randomInt(1e9)
+const orderSeed = computed(() => (linkedSessionId.value
+  ? [linkedSessionId.value, selectedPlaylist.value, plannedNow.value?.component_id || 0, plannedNow.value?.repeat || 0].join(':')
+  : `test:${testOrder}`))
 
 const roleStart = ref(null)
 const roleEnd = ref(null)
@@ -357,7 +369,8 @@ const activePlaylistItems = computed(() => {
   if (!selectedPlaylist.value) return []
   const playlist = playlists.value.find(p => p.id === selectedPlaylist.value)
   if (!playlist || !playlist.stimuli) return []
-  return playlist.stimuli.map(id => allStimuli.value.find(s => s.id === id)).filter(Boolean)
+  const items = playlist.stimuli.map(id => allStimuli.value.find(s => s.id === id)).filter(Boolean)
+  return flow.value.shuffle ? mixedOrder(items, orderSeed.value) : items
 })
 
 const currentItem = computed(() => {
@@ -414,8 +427,10 @@ const preflightChecks = computed(() => [
     label: otherPlaylist.value
       ? t('views.session_control.preflight_playlist_other', { name: otherPlaylist.value })
       : t(`views.session_control.preflight_playlist${selectedPlaylist.value ? '' : '_todo'}`),
-    hint: suggested.value && suggested.value === selectedPlaylist.value ? t('views.session_control.suggested_last') : null
+    hint: suggested.value && suggested.value === selectedPlaylist.value ? t('views.session_control.suggested_last')
+      : (plan.value?.planned.length > 1 && plannedNow.value?.name) || null
   },
+  ...(plannedFlow.value ? [{ key: 'flow', go: 'options', ok: true, warn: flowDiffers.value, label: t(`presentation_flow.check${flowDiffers.value ? '_differs' : ''}`) }] : []),
   {
     key: 'group', go: '#control-group', ok: !!selectedGroup.value, todo: true, warn: !!otherGroup.value,
     label: otherGroup.value
@@ -484,7 +499,7 @@ const sentence = computed(() => {
 const barState = computed(() => {
   const roundTrip = engineInfo.value.lastRoundTripMs
   const title = isEngineConnected.value && roundTrip != null ? t('views.session_control.round_trip', { ms: roundTrip.toFixed(1) }) : ''
-  if (triggerProblems.value > 0) return { tone: 'error', icon: 'alert', text: t('views.session_control.trigger_problems', { count: triggerProblems.value }), title }
+  if (triggerProblems.value > 0) return { tone: 'error', icon: 'alert', text: t('views.session_control.trigger_problems', { count: triggerProblems.value }, triggerProblems.value), title }
   if (isCompleted.value) {
     if (syncError.value) return { tone: 'error', icon: 'alert', text: t('views.session_control.log_sync_error', { error: syncError.value }), title: '' }
     if (!runId.value) return { tone: 'warn', icon: 'alert', text: t('views.session_control.state_not_saved'), title: '' }
@@ -694,11 +709,7 @@ const onMediaElementEnded = () => {
 }
 
 const currentSettings = () => ({
-  autoTransition: configAutoTransition.value,
-  transitionTimeS: Number(transitionTime.value) || 0,
-  blackscreen: configBlackscreen.value,
-  photodiode: configPhotodiode.value,
-  pauseEnabled: configPauseEnabled.value,
+  ...flowOf(flow.value),
   hotkeysEnabled: hotkeysEnabled.value,
   roles: {
     start: getTriggerChar(roleStart.value),
@@ -725,6 +736,8 @@ const startEngine = async () => {
 
   const createdRunId = await startRun({
     session: linkedSessionId.value,
+    component_id: plannedNow.value?.component_id ?? null,
+    repeat: plannedNow.value?.repeat ?? 0,
     playlist: selectedPlaylist.value,
     trigger_group: selectedGroup.value,
     playlist_name: playlistName,
@@ -885,6 +898,9 @@ const resetSession = async () => {
   await resetRun()
   isCompleted.value = false; currentIndex.value = 0; sessionDuration.value = 0; clearLog()
   triggerProblems.value = 0; runStartPerf = 0
+  if (plan.value?.planned.length < 2) return
+  askedPlace.value = { next: true }
+  await loadPlan()
 }
 
 const togglePause = () => {
@@ -954,6 +970,9 @@ onUnmounted(() => {
 
 <style scoped>
 .presentation-container.is-run { background: #000; }
+.planned-flow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--accent-subtle); font-size: var(--fs-sm); }
+.planned-flow p { margin: 0; flex: 1; min-width: 180px; }
+.planned-flow.is-changed { background: var(--warning-subtle); color: var(--warning-text); }
 .stage-home, .stage-host { position: absolute; inset: 0; }
 .stage-tools { position: absolute; top: 12px; right: 12px; z-index: 100; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
 .is-run .stage-tools { opacity: 0.45; transition: opacity 0.2s; }

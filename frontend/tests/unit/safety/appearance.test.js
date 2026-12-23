@@ -104,7 +104,7 @@ describe('lists and forms', () => {
         if (!/class="[^"]*\b(sr-only|hidden)\b/.test(match[0])) problems.push(`${rel(file)}: ${match[0].slice(0, 90)}`)
       }
     }
-    expect(problems, report(problems, 'Sichtbares Datei-Feld des Browsers (zeigt die Sprache von Windows):', 'components/ui/FileField.vue verwenden.')).toEqual([])
+    expect(problems, report(problems, 'Sichtbares Dateifeld des Browsers (zeigt die Sprache von Windows):', 'components/ui/FileField.vue verwenden.')).toEqual([])
   })
 
   it('spacing classes used in a page exist', () => {
@@ -122,7 +122,7 @@ describe('lists and forms', () => {
         }
       }
     }
-    expect([...new Set(problems)], report([...new Set(problems)], 'Abstands-Klasse ohne Stil:', 'In assets/styles/utilities.css ergänzen oder eine vorhandene Klasse nehmen.')).toEqual([])
+    expect([...new Set(problems)], report([...new Set(problems)], 'Abstandsklasse ohne Stil:', 'In assets/styles/utilities.css ergänzen oder eine vorhandene Klasse nehmen.')).toEqual([])
   })
 
   it('one filled colour for the main action: no violet button', () => {

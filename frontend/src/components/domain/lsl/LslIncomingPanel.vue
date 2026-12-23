@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="incoming-head">
-      <small class="text-muted">{{ $t('lsl.incoming.folder') }}: <code>{{ folder || '–' }}</code></small>
+      <small class="text-muted">{{ $t('lsl.incoming.folder') }}: <code>{{ folder || '-' }}</code></small>
       <button type="button" class="btn btn-secondary btn-sm" :disabled="loading" @click="load"><AppIcon name="refresh" /> {{ $t('lsl.incoming.refresh') }}</button>
     </div>
     <p v-if="files.length && !sessionId" class="hint">{{ $t('lsl.incoming.choose_session') }}</p>

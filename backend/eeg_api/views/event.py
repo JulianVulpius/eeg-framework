@@ -225,7 +225,7 @@ class EventSubjectAssignmentViewSet(AtomicModelViewSet):
         group = data['group'] if 'group' in data else (instance.group if instance else None)
 
         if group is not None and group.event_id != event.id:
-            raise ValidationError({"group": "This group belongs to a different event."})
+            raise ValidationError({"group": "This group belongs to a different study."})
 
         others = EventSubjectAssignment.objects.filter(event=event, subject=subject)
         if instance is not None:
@@ -233,7 +233,7 @@ class EventSubjectAssignmentViewSet(AtomicModelViewSet):
 
         if group is None:
             if others.exists():
-                raise ValidationError({"group": "The subject is already enrolled in this event."})
+                raise ValidationError({"group": "The subject is already in this study."})
         else:
             if others.filter(group=group).exists():
                 raise ValidationError({"group": "The subject is already in this group."})

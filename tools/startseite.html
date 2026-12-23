@@ -85,7 +85,7 @@
   var german = chosen ? chosen === 'de' : (navigator.language || 'de').toLowerCase().indexOf('de') === 0
   var T = german ? {
     starting: 'wird gestartet …',
-    opening: 'Alles läuft – die App wird geöffnet …',
+    opening: 'Alles läuft, die App wird geöffnet …',
     foot: 'Nach einem Update dauert der erste Start etwas länger. Dieses Fenster schließen beendet das EEG Framework.',
     states: { uebersprungen: 'übersprungen', fehler: 'fehlgeschlagen' },
     failedHead: 'konnte nicht gestartet werden.',
@@ -98,7 +98,7 @@
     lostAdvice: 'Bitte dieses Fenster schließen und das EEG Framework erneut starten.'
   } : {
     starting: 'is starting …',
-    opening: 'Everything is running – opening the app …',
+    opening: 'Everything is running, opening the app …',
     foot: 'After an update the first start takes a little longer. Closing this window stops the EEG Framework.',
     states: { uebersprungen: 'skipped', fehler: 'failed' },
     failedHead: 'could not be started.',

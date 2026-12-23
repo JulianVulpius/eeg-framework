@@ -159,7 +159,7 @@ class DemoDataCase(TestCase):
         try:
             call_command('demo_data', stdout=out, stderr=out)
         except Exception as exc:
-            raise AssertionError(f'Die Demo-Daten (demo_data.bat / manage.py demo_data) lassen sich nicht mehr '
+            raise AssertionError(f'Die Demodaten (demo_data.bat / manage.py demo_data) lassen sich nicht mehr '
                                  f'anlegen: {type(exc).__name__}: {exc}\n{out.getvalue()[-2000:]}') from exc
         cls.event = Event.objects.get(name='Emotionsstudie 2026')
         phase = EventGroupPageGroup.objects.filter(event_group__event=cls.event).order_by('event_group__name', 'order').first()
@@ -203,7 +203,7 @@ class DemoDataSmokeTests(DemoDataCase):
                 continue
             if response.status_code >= 500:
                 problems.append(f'{path}  ({label}) -> HTTP {response.status_code}')
-        self.assertEqual(problems, [], 'Diese Adressen stürzen mit den Demo-Daten ab (Serverfehler):\n'
+        self.assertEqual(problems, [], 'Diese Adressen stürzen mit den Demodaten ab (Serverfehler):\n'
                          + listing(problems) + '\nDie Seite dazu würde in der App einen Fehler zeigen. Ansicht/Serializer '
                            'der genannten Adresse prüfen (letzte Änderung rückgängig machen?).')
 
@@ -343,8 +343,8 @@ class DemoDataSmokeTests(DemoDataCase):
                                 break
                         if crash:
                             break
-        self.assertGreater(checked, 200, 'Die Felder der Schreib-Anfragen wurden nicht gefunden (BODY_PATTERNS)')
-        self.assertEqual(problems, [], 'Unsinn im Inhalt einer Schreib-Anfrage bringt den Server zum Absturz (statt '
+        self.assertGreater(checked, 200, 'Die Felder der Schreibanfragen wurden nicht gefunden (BODY_PATTERNS)')
+        self.assertEqual(problems, [], 'Unsinn im Inhalt einer Schreibanfrage bringt den Server zum Absturz (statt '
                          'einer Meldung):\n' + listing(problems) + '\nSo ein Inhalt entsteht, wenn eine Seite etwas '
                          'Falsches schickt (z. B. "undefined" statt einer Zahl). Zahlen aus dem Inhalt mit '
                          'eeg_api/query_params.py prüfen (body_id / body_ids), Texte mit str(...): dann antwortet der '

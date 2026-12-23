@@ -123,33 +123,33 @@
   const START_AFTER = __START_AFTER__
   const TEXTS = {
     de: {
-      page: 'EEG Framework – Einrichten', title: 'EEG Framework einrichten', now: 'Was gerade passiert',
+      page: 'EEG Framework: Einrichten', title: 'EEG Framework einrichten', now: 'Was gerade passiert',
       yes: 'Ja', no: 'Nein', start: 'EEG Framework starten', close: 'Schließen', steps: 'Schritte der Einrichtung',
-      keep_open: 'Dieses Fenster offen lassen, bis die Einrichtung fertig ist. Wer es vorher schließt, bricht sie ab – beim nächsten Mal geht sie dort weiter.',
+      keep_open: 'Lassen Sie dieses Fenster offen, bis die Einrichtung fertig ist. Schließen Sie es vorher, bricht sie ab und geht beim nächsten Mal dort weiter.',
       output: 'Was die Programme ausgeben', output_hint: 'Nur bei Problemen nötig. Alles steht auch in', show_output: 'Ausgabe zeigen',
-      start_failed: 'Starten hat nicht geklappt – bitte das Symbol auf dem Desktop nehmen',
+      start_failed: 'Das Starten hat nicht geklappt. Bitte das Symbol auf dem Desktop nehmen',
       states: { OK: 'OK', FEHLT: 'fehlt', FEHLER: 'Fehler', HINWEIS: 'Hinweis', OFFEN: 'offen', LAEUFT: 'läuft' },
       verdicts: {
         laeuft: ['Das EEG Framework wird eingerichtet …', 'Beim ersten Mal dauert das 5 bis 15 Minuten und braucht Internet. Danach sind es Sekunden.', 'läuft'],
-        fertig: ['Alles Nötige ist eingerichtet.', 'Starten: der Knopf unten oder das Symbol „EEG Framework“ auf dem Desktop.', 'fertig'],
-        startet: ['Alles Nötige ist eingerichtet – das EEG Framework startet jetzt.', 'Dieses Fenster schließt sich gleich.', 'fertig'],
-        fehler: ['Etwas hat nicht geklappt.', 'Der rote Schritt nennt, was zu tun ist. Danach das Symbol auf dem Desktop (oder setup.bat) noch einmal starten – was schon da ist, wird übersprungen. Hilfe: docs\\DEVELOPER.md, Abschnitt 9.', 'Fehler'],
-        neustart: ['Node.js ist installiert – Windows findet es erst beim nächsten Start.', 'Bitte dieses Fenster schließen und das Symbol auf dem Desktop (oder setup.bat) noch einmal starten.', 'neu starten']
+        fertig: ['Alles Nötige ist eingerichtet.', 'Starten Sie es mit dem Knopf unten oder dem Symbol „EEG Framework“ auf dem Desktop.', 'fertig'],
+        startet: ['Alles Nötige ist eingerichtet. Das EEG Framework startet jetzt.', 'Dieses Fenster schließt sich gleich.', 'fertig'],
+        fehler: ['Etwas hat nicht geklappt.', 'Beim roten Schritt steht, was zu tun ist. Starten Sie danach das Symbol auf dem Desktop (oder setup.bat) noch einmal. Was schon da ist, wird übersprungen. Hilfe: docs\\DEVELOPER.md, Abschnitt 9.', 'Fehler'],
+        neustart: ['Node.js ist installiert. Windows findet es erst beim nächsten Start.', 'Bitte dieses Fenster schließen und das Symbol auf dem Desktop (oder setup.bat) noch einmal starten.', 'neu starten']
       }
     },
     en: {
-      page: 'EEG Framework – Setup', title: 'Set up the EEG Framework', now: 'What is happening',
+      page: 'EEG Framework: Setup', title: 'Set up the EEG Framework', now: 'What is happening',
       yes: 'Yes', no: 'No', start: 'Start the EEG Framework', close: 'Close', steps: 'Steps of the setup',
-      keep_open: 'Keep this window open until the setup is finished. Closing it earlier stops the setup – next time it goes on from there.',
+      keep_open: 'Keep this window open until the setup is finished. Closing it earlier stops the setup. Next time it goes on from there.',
       output: 'What the programs print', output_hint: 'Only needed for problems. Everything is also in', show_output: 'Show output',
-      start_failed: 'Starting did not work – please use the symbol on the desktop',
+      start_failed: 'Starting did not work. Please use the symbol on the desktop',
       states: { OK: 'OK', FEHLT: 'missing', FEHLER: 'failed', HINWEIS: 'note', OFFEN: 'waiting', LAEUFT: 'running' },
       verdicts: {
         laeuft: ['The EEG Framework is being set up …', 'The first time this takes 5 to 15 minutes and needs the internet. After that it takes seconds.', 'running'],
-        fertig: ['Everything needed is set up.', 'Start: the button below or the symbol “EEG Framework” on the desktop.', 'done'],
-        startet: ['Everything needed is set up – the EEG Framework starts now.', 'This window closes in a moment.', 'done'],
-        fehler: ['Something did not work.', 'The red step says what to do. Then start the symbol on the desktop (or setup.bat) again – what is already there is skipped. Help: docs\\DEVELOPER.md, section 9.', 'failed'],
-        neustart: ['Node.js is installed – Windows finds it only at the next start.', 'Please close this window and start the symbol on the desktop (or setup.bat) again.', 'restart']
+        fertig: ['Everything needed is set up.', 'Start it with the button below or the symbol “EEG Framework” on the desktop.', 'done'],
+        startet: ['Everything needed is set up. The EEG Framework starts now.', 'This window closes in a moment.', 'done'],
+        fehler: ['Something did not work.', 'The red step says what to do. Then start the symbol on the desktop (or setup.bat) again. What is already there is skipped. Help: docs\\DEVELOPER.md, section 9.', 'failed'],
+        neustart: ['Node.js is installed. Windows finds it only at the next start.', 'Please close this window and start the symbol on the desktop (or setup.bat) again.', 'restart']
       }
     }
   }

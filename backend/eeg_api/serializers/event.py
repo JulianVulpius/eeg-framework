@@ -124,7 +124,7 @@ def _check_not_above_own(request, levels, scope):
         own = level_in_scope(request.user, area, scope)
         if LEVEL_RANK[level] > LEVEL_RANK[own]:
             raise ValidationError({'permissions': [
-                f"You cannot give '{area}: {level}' - your own level in this study is '{own}'."]})
+                f"You cannot give '{area}: {level}'. Your own level in this study is '{own}'."]})
 
 
 class EventRoleSerializer(serializers.ModelSerializer):
@@ -187,13 +187,13 @@ class EventGroupSerializer(serializers.ModelSerializer):
         if page_groups is not None:
             ids = [pg.id for pg in page_groups]
             if len(ids) != len(set(ids)):
-                raise ValidationError({"page_groups": "A phase can only be added once per group."})
+                raise ValidationError({"page_groups": "An appointment can only be added once per group."})
             if event is not None:
                 allowed = set(EventPageGroup.objects.filter(event=event).values_list('page_group_id', flat=True))
                 missing = [pg.name for pg in page_groups if pg.id not in allowed]
                 if missing:
                     raise ValidationError(
-                        {"page_groups": f"Not part of the study's page groups: {', '.join(missing)}."}
+                        {"page_groups": f"Not among the appointments of the study: {', '.join(missing)}."}
                     )
         return attrs
 
@@ -316,12 +316,12 @@ class EventGroupPageGroupDeviceSerializer(serializers.ModelSerializer):
 
         if event_group_id and target_page_group_id:
             if not EventGroup.objects.filter(id=event_group_id).exists():
-                raise ValidationError({"event_group_id": "Unknown event group."})
+                raise ValidationError({"event_group_id": "Unknown group."})
             if not PageGroup.objects.filter(id=target_page_group_id).exists():
-                raise ValidationError({"target_page_group_id": "Unknown page group."})
+                raise ValidationError({"target_page_group_id": "Unknown appointment."})
             group = EventGroup.objects.get(id=event_group_id)
             if not EventPageGroup.objects.filter(event_id=group.event_id, page_group_id=target_page_group_id).exists():
-                raise ValidationError({"target_page_group_id": "This page group is not part of the study."})
+                raise ValidationError({"target_page_group_id": "This appointment is not part of the study."})
             phase_obj = EventGroupPageGroup.objects.filter(
                 event_group_id=event_group_id, page_group_id=target_page_group_id
             ).first()
@@ -342,9 +342,9 @@ class EventGroupPageGroupDeviceSerializer(serializers.ModelSerializer):
                 )
                 attrs['device_from_pool'] = device_pool_obj
             except EventGroup.DoesNotExist:
-                raise ValidationError({"event_group_id": "Unknown event group."})
+                raise ValidationError({"event_group_id": "Unknown group."})
             except EventDeviceModel.DoesNotExist:
-                raise ValidationError({"master_device_id": "Device is not in Device-Pool."})
+                raise ValidationError({"master_device_id": "This device is not among the devices of the study."})
 
         if self.instance is None:
             if not attrs.get('phase'):
@@ -356,12 +356,12 @@ class EventGroupPageGroupDeviceSerializer(serializers.ModelSerializer):
         device = attrs.get('device_from_pool', getattr(self.instance, 'device_from_pool', None))
         if phase and device:
             if phase.event_group.event_id != device.event_id:
-                raise ValidationError({"device_from_pool": "Device pool entry belongs to a different event."})
+                raise ValidationError({"device_from_pool": "This device is assigned to a different study."})
             duplicates = EventGroupPageGroupDevice.objects.filter(phase=phase, device_from_pool=device)
             if self.instance is not None:
                 duplicates = duplicates.exclude(pk=self.instance.pk)
             if duplicates.exists():
-                raise ValidationError({"non_field_errors": ["Device already assigned."]})
+                raise ValidationError({"non_field_errors": ["This device is already assigned."]})
 
         return attrs
 

@@ -76,7 +76,7 @@
             </div>
             
             <div class="draft-fields">
-              <div v-for="def in activeDraftDefinitions" :key="def.id" class="form-group">
+              <div v-for="def in shownOf(activeDraftDefinitions, draftValues)" :key="def.id" class="form-group">
                 <label :for="`mm-new-${def.id}`" :id="`mml-new-${def.id}`">{{ def.name }}</label>
                 <MetadataValueInput :def="def" v-model="draftValues[def.id]" :input-id="`mm-new-${def.id}`" :label-id="`mml-new-${def.id}`" />
               </div>
@@ -119,13 +119,13 @@
             </div>
             
             <div class="draft-fields" v-if="!instance.isReadOnly && editValues[instance.id]">
-              <div v-for="val in getCompleteValues(instance)" :key="val.definition" class="form-group">
-                <label :for="`mm-${instance.id}-${val.definition}`" :id="`mml-${instance.id}-${val.definition}`">{{ getDefName(val.definition) }}</label>
+              <div v-for="def in shownOf(questionsOf(instance.group), editValues[instance.id])" :key="def.id" class="form-group">
+                <label :for="`mm-${instance.id}-${def.id}`" :id="`mml-${instance.id}-${def.id}`">{{ def.name }}</label>
                 <MetadataValueInput
-                  :def="getDef(val.definition)"
-                  v-model="editValues[instance.id][val.definition]"
-                  :input-id="`mm-${instance.id}-${val.definition}`"
-                  :label-id="`mml-${instance.id}-${val.definition}`"
+                  :def="def"
+                  v-model="editValues[instance.id][def.id]"
+                  :input-id="`mm-${instance.id}-${def.id}`"
+                  :label-id="`mml-${instance.id}-${def.id}`"
                 />
               </div>
               <button class="btn-primary mt-2" @click="saveExistingEdits(instance.id)">{{ $t('metadata_tool.save') }}</button>
@@ -155,7 +155,8 @@ import { useMetadataRegistry } from '@/composables/useMetadataRegistry'
 import api from '@/services/api'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import MetadataValueInput from '@/components/ui/MetadataValueInput.vue'
-import { emptyFormValue, formatAnswer, toApiValue, toFormValue } from '@/utils/metadataValues'
+import { emptyFormValue, formatAnswer, toFormValue } from '@/utils/metadataValues'
+import { answersOf, shownOf } from '@/utils/conditions'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 
 const { t, locale } = useI18n()
@@ -220,6 +221,7 @@ const filteredUnassignedGroups = computed(() => {
 const getGroupName = (id) => allGroups.value.find(g => g.id === id)?.name || id
 const getDefName = (id) => allDefinitions.value.find(d => d.id === id)?.name || id
 const getDefType = (id) => allDefinitions.value.find(d => d.id === id)?.expected_data_type || 'STRING'
+const questionsOf = (groupId) => allGroups.value.find(g => g.id === groupId)?.full_definitions || []
 const getDef = (id) => allDefinitions.value.find(d => d.id === id) || { id, expected_data_type: 'STRING' }
 
 const getCompleteValues = (instance) => {
@@ -282,9 +284,8 @@ watch(() => props.isOpen, (newVal) => {
 
 const initializeDraft = (groupId) => {
   if (!groupId) return cancelDraft()
-  const group = allGroups.value.find(g => g.id === groupId)
-  if (group && group.assigned_definitions) {
-    activeDraftDefinitions.value = group.assigned_definitions.map(id => allDefinitions.value.find(d => d.id === id)).filter(Boolean)
+  if (questionsOf(groupId).length) {
+    activeDraftDefinitions.value = questionsOf(groupId)
     draftValues.value = Object.fromEntries(activeDraftDefinitions.value.map(def => [def.id, emptyFormValue(def)]))
   }
 }
@@ -296,12 +297,7 @@ const cancelDraft = () => {
 }
 
 const saveDraft = async () => {
-  const valuesArray = activeDraftDefinitions.value.map(def => ({
-    definition: def.id,
-    value: toApiValue(def, draftValues.value[def.id])
-  }))
-
-  const result = await saveManualMetadataDraft(props.contentTypeId, props.objectId, draftGroup.value, valuesArray)
+  const result = await saveManualMetadataDraft(props.contentTypeId, props.objectId, draftGroup.value, answersOf(activeDraftDefinitions.value, draftValues.value))
   if (result) {
     cancelDraft()
     await loadData()
@@ -310,13 +306,8 @@ const saveDraft = async () => {
 }
 
 const saveExistingEdits = async (instanceId) => {
-  const instanceData = editValues.value[instanceId]
-  const valuesArray = Object.keys(instanceData).map(defId => ({
-    definition: parseInt(defId),
-    value: toApiValue(getDef(parseInt(defId)), instanceData[defId])
-  }))
-  
-  const success = await updateManualMetadata(instanceId, valuesArray)
+  const { group } = attachedInstances.value.find(instance => instance.id === instanceId)
+  const success = await updateManualMetadata(instanceId, answersOf(questionsOf(group), editValues.value[instanceId]))
   if (success) await loadData()
 }
 
@@ -366,7 +357,7 @@ const closeModal = () => emit('close')
 
 .flex-gap { display: flex; gap: 1rem; }
 
-.mode-toggle { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem; margin-top: -30px; }
+.mode-toggle { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
 .mode-toggle button { opacity: 0.6; }
 .mode-toggle button.active { opacity: 1; border-bottom: 2px solid var(--accent); border-radius: 0; }
 

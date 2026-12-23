@@ -6,7 +6,7 @@ describe('lsl helpers', () => {
     expect(formatBytes(512)).toBe('512 B')
     expect(formatBytes(1536)).toBe('1.5 KB')
     expect(formatBytes(250 * 1024 * 1024)).toBe('250 MB')
-    expect(formatBytes(null)).toBe('–')
+    expect(formatBytes(null)).toBe('-')
   })
 
   it('labels streams and splits computer lists', () => {

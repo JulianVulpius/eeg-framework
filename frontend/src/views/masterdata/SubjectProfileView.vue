@@ -32,7 +32,7 @@
               <span v-if="item.account" class="badge" :class="item.account.is_active ? 'badge-success' : 'badge-neutral'" :title="$t('subject_account.has_account')">
                 <AppIcon name="key" /> {{ item.account.username }}
               </span>
-              <span v-else class="text-muted">–</span>
+              <span v-else class="text-muted">-</span>
             </td>
             <td class="actions-cell">
               <TableActionButtons

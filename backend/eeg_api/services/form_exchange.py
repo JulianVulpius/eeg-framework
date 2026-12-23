@@ -5,9 +5,10 @@ from django.db import transaction
 
 from eeg_api.models import (MetaDataCategory, MetaDataDefinition, MetaDataGroup, MetaDataGroupCategory,
                             MetaDataGroupDefinition)
+from eeg_api.services.conditions import ConditionError, check_circles, clean_condition
 
 FORMAT = 'eeg-framework-form'
-VERSION = 1
+VERSION = 2
 MAX_QUESTIONS = 200
 SETTINGS = ('min_value', 'max_value', 'max_length', 'choices', 'exclusive_choices', 'scale_min_label', 'scale_max_label')
 
@@ -19,7 +20,8 @@ class FormFileError(Exception):
 
 
 def export_form(group):
-    links = MetaDataGroupDefinition.objects.filter(group=group).select_related('definition').order_by('order')
+    links = list(MetaDataGroupDefinition.objects.filter(group=group).select_related('definition').order_by('order'))
+    numbers = {link.definition_id: number for number, link in enumerate(links, start=1)}
     questions = []
     for link in links:
         definition = link.definition
@@ -28,9 +30,11 @@ def export_form(group):
                     'category': definition.category.name if definition.category_id else ''}
         for key in SETTINGS:
             question[key] = getattr(definition, key)
+        if (link.condition or {}).get('question') in numbers:
+            question['condition'] = {**link.condition, 'question': numbers[link.condition['question']]}
         questions.append(question)
     return {
-        'format': FORMAT, 'version': VERSION, 'app_version': settings.EEG_VERSION,
+        'format': FORMAT, 'version': VERSION if any('condition' in question for question in questions) else 1, 'app_version': settings.EEG_VERSION,
         'exported_at': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
         'form': {'name': group.name, 'description': group.description or '',
                  'category': group.category.name if group.category_id else ''},
@@ -47,7 +51,7 @@ def read_file(data):
     if not isinstance(data, dict) or data.get('format') != FORMAT:
         raise FormFileError('not_a_form', 'This is not a form file of the EEG Framework.')
     if not isinstance(data.get('version'), int) or data['version'] > VERSION:
-        raise FormFileError('too_new', 'This form file comes from a newer version of the EEG Framework - update first.')
+        raise FormFileError('too_new', 'This form file comes from a newer version of the EEG Framework. Please update first.')
     form = data.get('form') if isinstance(data.get('form'), dict) else {}
     name = _text(form.get('name'), 150)
     if not name:
@@ -60,7 +64,7 @@ def read_file(data):
     checked, problems = [], []
     for number, raw in enumerate(questions, start=1):
         raw = raw if isinstance(raw, dict) else {}
-        values = {'name': _text(raw.get('name'), 150), 'description': _text(raw.get('description'), 2000),
+        values = {'name': _text(raw.get('name'), 500), 'description': _text(raw.get('description'), 2000),
                   'expected_data_type': raw.get('type')}
         for key in SETTINGS:
             if raw.get(key) is not None:
@@ -79,9 +83,17 @@ def read_file(data):
             clean[key] = clean[key] or ''
         clean['required'] = raw.get('required') is not False
         clean['category'] = _text(raw.get('category'), 100)
+        clean['condition'] = raw.get('condition')
         checked.append(clean)
     if problems:
         raise FormFileError('bad_questions', 'Questions that cannot be taken over: ' + '; '.join(problems[:10]))
+    by_number = {number: {**question, 'id': number} for number, question in enumerate(checked, start=1)}
+    try:
+        for number, question in enumerate(checked, start=1):
+            question['condition'] = clean_condition(question['condition'], number, by_number)
+        check_circles({number: question['condition'] for number, question in enumerate(checked, start=1)})
+    except ConditionError as exc:
+        raise FormFileError('bad_questions', f'Questions that cannot be taken over: {exc}')
     return {'form': {'name': name, 'description': _text(form.get('description'), 2000),
                      'category': _text(form.get('category'), 100)}, 'questions': checked}
 
@@ -157,6 +169,12 @@ def import_form(spec, lang='de'):
                 step['id'] = definition.id
             MetaDataGroupDefinition.objects.create(group=group, definition=definition, order=order,
                                                    is_required=question['required'])
+        for order, question in enumerate(spec['questions'], start=1):
+            condition = question.get('condition')
+            if condition:
+                source = steps['questions'][condition['question'] - 1]['id']
+                MetaDataGroupDefinition.objects.filter(group=group, order=order).update(
+                    condition={**condition, 'question': source})
     return group, steps
 
 

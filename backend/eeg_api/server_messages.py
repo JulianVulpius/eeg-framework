@@ -24,34 +24,45 @@ GERMAN = {
     "'{0}' must be at most {1}.": "„{0}“ darf höchstens {1} sein.",
     "'{0}' must rank every option exactly once: {1}.":
         "„{0}“: Jede Antwortmöglichkeit muss genau einmal einen Rang bekommen: {1}.",
-    "'{0}': choose at least {1} option(s).": "„{0}“: Bitte mindestens {1} auswählen.",
-    "'{0}': choose at most {1} option(s).": "„{0}“: Bitte höchstens {1} auswählen.",
+    "'{0}': choose at least {1}.": "„{0}“: Bitte mindestens {1} auswählen.",
+    "'{0}': choose at most {1}.": "„{0}“: Bitte höchstens {1} auswählen.",
     "Value must be a finite number.": "Der Wert muss eine endliche Zahl sein.",
     "Every value needs a numeric '{0}'.": "Jeder Wert braucht eine Nummer in „{0}“.",
     "Expected a list of values.": "Erwartet wird eine Liste von Werten.",
-    "Unknown metadata definition(s): {0}.": "Unbekannte Frage(n): {0}.",
-    "A MetaDataGroup must have at least one filled value to be saved.":
+    "Unknown questions: {0}.": "Unbekannte Fragen: {0}.",
+    "A form needs at least one answer to be saved.":
         "Ein Formular braucht mindestens eine Antwort, damit es gespeichert wird.",
 
-    "A Metadata Group with this name already exists.": "Ein Formular mit diesem Namen gibt es schon.",
+    "Expected a condition with a question and an answer.":
+        "Eine Bedingung braucht eine Frage und eine Antwort.",
+    "The condition needs another question of the same form.":
+        "Die Bedingung braucht eine andere Frage aus demselben Fragebogen.",
+    "A condition works with choices, yes or no, scales and numbers.":
+        "Eine Bedingung geht bei Auswahl, Ja oder Nein, Skalen und Zahlen.",
+    "Enter the smallest or the largest answer.": "Bitte die kleinste oder die größte Antwort eintragen.",
+    "Choose at least one answer.": "Bitte mindestens eine Antwort wählen.",
+    "The conditions of the questions refer to each other in a circle.":
+        "Die Bedingungen der Fragen verweisen im Kreis aufeinander.",
+
+    "A form with this name already exists.": "Ein Formular mit diesem Namen gibt es schon.",
     "A question can only be used once per form.": "Eine Frage kann in einem Formular nur einmal vorkommen.",
     "A scale has at most {0} points.": "Eine Skala hat höchstens {0} Punkte.",
     "A scale needs at least two points.": "Eine Skala braucht mindestens zwei Punkte.",
     "A scale needs whole numbers as ends.": "Anfang und Ende einer Skala müssen ganze Zahlen sein.",
-    "At least two options are needed.": "Es braucht mindestens zwei Antwortmöglichkeiten.",
+    "At least two options are needed.": "Mindestens zwei Antwortmöglichkeiten sind nötig.",
     "Every option may appear only once.": "Jede Antwortmöglichkeit darf nur einmal vorkommen.",
     "Enter a whole number of options (0 or more).": "Bitte eine ganze Zahl eingeben (0 oder mehr).",
     "There are fewer options than that.": "So viele Antwortmöglichkeiten gibt es nicht.",
     "The maximum must not be smaller than the minimum.": "Das Maximum darf nicht kleiner als das Minimum sein.",
     "Expected a list of options.": "Erwartet wird eine Liste von Antwortmöglichkeiten.",
-    "Form '{0}' is not allowed for this table (see Metadata -> Registry).":
+    "Form '{0}' is not allowed for this table (see Questionnaires → Additional forms).":
         "Das Formular „{0}“ ist hier nicht vorgesehen (siehe Fragebögen → Zusatzformulare).",
-    "Forms can only be registered for: {0}.": "Formulare lassen sich nur hier zuordnen: {0}.",
-    "Metadata can only be attached to tables of this app.":
+    "Forms can only be assigned to: {0}.": "Formulare lassen sich nur hier zuordnen: {0}.",
+    "Additional data can only be attached to entries of this app.":
         "Zusatzangaben lassen sich nur an Einträge dieser App hängen.",
     "Unknown table.": "Unbekannte Tabelle.",
     "The database server does not answer. Check that it is switched on and in the same network, then try again.":
-        "Der Datenbank-Server antwortet nicht. Prüfen Sie, ob er eingeschaltet und im selben Netz ist, und versuchen Sie es noch einmal.",
+        "Der Datenbankserver antwortet nicht. Prüfen Sie, ob er eingeschaltet und im selben Netz ist, und versuchen Sie es noch einmal.",
     "This address is only for participants. The study team uses the other address.":
         "Diese Adresse ist nur für Teilnehmer. Das Studienteam benutzt die andere Adresse.",
     "Your role may only sign in from the lab.": "Mit Ihrer Rolle können Sie sich nur im Labor anmelden.",
@@ -66,7 +77,7 @@ GERMAN = {
     "Use start, confirm, recovery or off.": "Erlaubt sind start, confirm, recovery und off.",
     "Only administrators may reset the second factor of an administrator.":
         "Den zweiten Faktor eines Administrators können nur Administratoren zurücksetzen.",
-    "Only administrators may change the administrator role.": "Die Administrator-Rolle können nur Administratoren ändern.",
+    "Only administrators may change the administrator role.": "Die Administratorrolle können nur Administratoren ändern.",
     "Only administrators may change the identifier of an administrator.":
         "Die Kennung eines Administrators können nur Administratoren ändern.",
     "Another account already has this identifier.": "Diese Kennung gehört schon zu einem anderen Konto.",
@@ -103,26 +114,26 @@ GERMAN = {
 
     "A study named '{0}' already exists.": "Eine Studie mit dem Namen „{0}“ gibt es schon.",
     "A study with this name already exists.": "Eine Studie mit diesem Namen gibt es schon.",
-    "A phase can only be added once per group.": "Ein Termin kann in einer Gruppe nur einmal vorkommen.",
+    "An appointment can only be added once per group.": "Ein Termin kann in einer Gruppe nur einmal vorkommen.",
     "The group belongs to a different study.": "Die Gruppe gehört zu einer anderen Studie.",
-    "The phase belongs to a different group.": "Der Termin gehört zu einer anderen Gruppe.",
-    "This group belongs to a different event.": "Diese Gruppe gehört zu einer anderen Studie.",
-    "This group does not belong to the selected event.": "Diese Gruppe gehört nicht zur gewählten Studie.",
-    "This page group is not part of the study.": "Dieser Termin gehört nicht zur Studie.",
-    "This phase is not part of the selected group.": "Dieser Termin gehört nicht zur gewählten Gruppe.",
-    "Not part of the study's page groups: {0}.": "Gehört nicht zu den Terminen der Studie: {0}.",
-    "Unknown event group.": "Unbekannte Gruppe.",
-    "Unknown page group.": "Unbekannter Termin.",
-    "The subject is already enrolled in this event.": "Der Proband ist schon in dieser Studie.",
+    "The appointment belongs to a different group.": "Der Termin gehört zu einer anderen Gruppe.",
+    "This group belongs to a different study.": "Diese Gruppe gehört zu einer anderen Studie.",
+    "This group does not belong to the chosen study.": "Diese Gruppe gehört nicht zur gewählten Studie.",
+    "This appointment is not part of the study.": "Dieser Termin gehört nicht zur Studie.",
+    "This appointment is not part of the chosen group.": "Dieser Termin gehört nicht zur gewählten Gruppe.",
+    "Not among the appointments of the study: {0}.": "Gehört nicht zu den Terminen der Studie: {0}.",
+    "Unknown group.": "Unbekannte Gruppe.",
+    "Unknown appointment.": "Unbekannter Termin.",
+    "The subject is already in this study.": "Der Proband ist schon in dieser Studie.",
     "The subject is already in this group.": "Der Proband ist schon in dieser Gruppe.",
-    "The subject is not assigned to the selected group.": "Der Proband ist nicht in der gewählten Gruppe.",
+    "The subject is not in the chosen group.": "Der Proband ist nicht in der gewählten Gruppe.",
     "The practice study of the tours cannot be copied.":
         "Die Übungsstudie der Rundgänge lässt sich nicht kopieren.",
     "Copying a study creates a new study: the right \"studies: edit\" is needed.":
-        "Eine Kopie ist eine neue Studie: Dafür braucht es das Recht „Studien: bearbeiten“.",
+        "Eine Kopie ist eine neue Studie. Dafür brauchen Sie das Recht „Studien: bearbeiten“.",
     "Subject accounts have no practice study.": "Konten von Probanden haben keine Übungsstudie.",
-    "A gallery can only show images of the media library.":
-        "Eine Galerie zeigt nur Bilder aus der Mediathek.",
+    "Several files at once can only be images of the media library.":
+        "Mehrere Dateien auf einmal können nur Bilder aus der Mediathek sein.",
     "At most {0} images.": "Höchstens {0} Bilder.",
     "Choose at least one image from the media library.": "Bitte mindestens ein Bild aus der Mediathek wählen.",
     "The list must contain every file of this gallery exactly once.":
@@ -137,8 +148,8 @@ GERMAN = {
     "Unknown area '{0}'.": "Unbekannter Bereich „{0}“.",
     "Unknown level '{0}' (allowed: {1}).": "Unbekannte Stufe „{0}“ (möglich: {1}).",
     "Unknown level '{0}'.": "Unbekannte Stufe „{0}“.",
-    "You cannot give '{0}: {1}' - your own level in this study is '{2}'.":
-        "Sie können „{0}: {1}“ nicht vergeben – Ihre eigene Stufe in dieser Studie ist „{2}“.",
+    "You cannot give '{0}: {1}'. Your own level in this study is '{2}'.":
+        "Sie können „{0}: {1}“ nicht vergeben. Ihre eigene Stufe in dieser Studie ist „{2}“.",
     "This account already has this role here.": "Dieses Konto hat diese Rolle hier schon.",
     "Unknown role.": "Unbekannte Rolle.",
 
@@ -179,9 +190,9 @@ GERMAN = {
     "Provide 'phase' or both 'event_group_id' and 'target_page_group_id'.":
         "Bitte einen Termin angeben (oder Gruppe und Termin).",
     "This add-on is not part of the session.": "Dieses Add-on gehört nicht zu dieser Sitzung.",
-    "This component is not an upload slot.": "Dieser Baustein ist kein Platz für eine Aufnahme.",
-    "This upload slot is not part of the session's phase.":
-        "Dieser Platz für eine Aufnahme gehört nicht zum Termin dieser Sitzung.",
+    "This component is not meant for uploading a recording.": "Dieser Baustein ist nicht für den Upload einer Aufnahme gedacht.",
+    "This upload component is not part of the appointment of this session.":
+        "Dieser Baustein für den Upload gehört nicht zum Termin dieser Sitzung.",
     "This document is confirmed by the study team.": "Dieses Dokument bestätigt das Studienteam.",
     "This document is not part of the session.": "Dieses Dokument gehört nicht zu dieser Sitzung.",
     "This form component is not part of the session.": "Dieses Formular gehört nicht zu dieser Sitzung.",
@@ -191,13 +202,13 @@ GERMAN = {
 
     "A device setup needs its planned device configuration.":
         "Ein Geräte-Setup braucht die geplante Einstellung des Geräts.",
-    "Device already assigned.": "Dieses Gerät ist schon zugeordnet.",
-    "Device is not in Device-Pool.": "Dieses Gerät gehört nicht zu den Geräten der Studie.",
-    "Device pool entry belongs to a different event.": "Dieses Gerät ist einer anderen Studie zugeordnet.",
+    "This device is already assigned.": "Dieses Gerät ist schon zugeordnet.",
+    "This device is not among the devices of the study.": "Dieses Gerät gehört nicht zu den Geräten der Studie.",
+    "This device is assigned to a different study.": "Dieses Gerät ist einer anderen Studie zugeordnet.",
     "Provide 'device_from_pool' or 'master_device_id' (with 'event_group_id').":
         "Bitte ein Gerät der Studie angeben (oder ein Gerät mit seiner Gruppe).",
-    "This device configuration belongs to a different phase than the session.":
-        "Diese Geräte-Einstellung gehört zu einem anderen Termin als die Sitzung.",
+    "This device configuration belongs to a different appointment than the session.":
+        "Diese Geräteeinstellung gehört zu einem anderen Termin als die Sitzung.",
     "This device setup belongs to a different session.": "Dieses Geräte-Setup gehört zu einer anderen Sitzung.",
     "This device setup belongs to another session.": "Dieses Geräte-Setup gehört zu einer anderen Sitzung.",
 
@@ -205,6 +216,9 @@ GERMAN = {
     "Choose a document (e.g. a PDF) from the media library.":
         "Bitte ein Dokument (z. B. ein PDF) aus der Mediathek wählen.",
     "Choose a playlist.": "Bitte eine Playlist wählen.",
+    "The course of a presentation must be a set of switches.":
+        "Der Ablauf einer Präsentation ist nicht lesbar.",
+    "The transition may take 0 to {0} seconds.": "Der Übergang darf 0 bis {0} Sekunden dauern.",
     "Choose an image, audio or video file from the media library.":
         "Bitte ein Bild, eine Audio- oder Videodatei aus der Mediathek wählen.",
     "Only images, audio and video can be shown in the runner.":
@@ -219,13 +233,13 @@ GERMAN = {
     "Expected {{role: marker id}}.": "Erwartet wird {{Rolle: Marker}}.",
     "Role '{0}' needs a marker id.": "Die Rolle „{0}“ braucht einen Marker.",
     "Role(s) {0} use a marker that is not part of this group.":
-        "Rolle(n) {0} verwenden einen Marker, der nicht zu dieser Gruppe gehört.",
-    "Marker '{0}' is not part of marker group '{1}'.": "Der Marker „{0}“ gehört nicht zur Marker-Gruppe „{1}“.",
+        "Diese Rollen verwenden einen Marker, der nicht zur Gruppe gehört: {0}.",
+    "Marker '{0}' is not part of marker group '{1}'.": "Der Marker „{0}“ gehört nicht zur Markergruppe „{1}“.",
     "Marker value '{0}' is used twice ('{1}' and '{2}'). The recording could not tell them apart.":
-        "Der Marker-Wert „{0}“ kommt zweimal vor („{1}“ und „{2}“). Die Aufnahme könnte sie nicht unterscheiden.",
+        "Der Markerwert „{0}“ kommt zweimal vor („{1}“ und „{2}“). Die Aufnahme könnte sie nicht unterscheiden.",
     "Unknown role '{0}'. Roles: {1}.": "Unbekannte Rolle „{0}“. Möglich: {1}.",
     "Value '{0}' is already used by '{1}' in marker group '{2}'.":
-        "Der Wert „{0}“ gehört schon zu „{1}“ in der Marker-Gruppe „{2}“.",
+        "Der Wert „{0}“ gehört schon zu „{1}“ in der Markergruppe „{2}“.",
 
     "'{0}' is not in the LSL folder (any more).": "„{0}“ liegt nicht (mehr) im LSL-Ordner.",
     "Only .xdf files can be imported.": "Es lassen sich nur .xdf-Dateien übernehmen.",
@@ -235,32 +249,33 @@ GERMAN = {
         "Die Datei wird noch geschrieben (nimmt LabRecorder noch auf?).",
     "This recording has been stopped.": "Diese Aufnahme ist beendet.",
     "This recording has no file.": "Zu dieser Aufnahme gibt es keine Datei.",
-    "This recording is not an XDF file.": "Diese Aufnahme ist keine XDF-Datei.",
+    "This recording has no signals the app can read.":
+        "In dieser Datei findet die App keine Signale, die sie lesen kann.",
     "The file of this recording was not found.": "Die Datei dieser Aufnahme wurde nicht gefunden.",
     "At most {0} samples per request.": "Höchstens {0} Messwerte auf einmal.",
     "Expected a list of samples.": "Erwartet wird eine Liste von Messwerten.",
-    "The file has no marker column (e.g. TRIG).": "Die Datei hat keine Marker-Spalte (z. B. TRIG).",
+    "The file has no marker column (e.g. TRIG).": "Die Datei hat keine Markerspalte (z. B. TRIG).",
     "The file is empty.": "Die Datei ist leer.",
     "Sampling rate must be between 1 and 100000 Hz.": "Die Abtastrate muss zwischen 1 und 100000 Hz liegen.",
     "Tolerance must be between 1 and 5000 ms.": "Die Toleranz muss zwischen 1 und 5000 ms liegen.",
     "Choose a study.": "Bitte eine Studie wählen.",
     "channel must be a number.": "Der Kanal muss eine Zahl sein.",
     "unknown measure or band.": "Unbekanntes Maß oder Frequenzband.",
-    "This frequency band does not exist (any more) - choose another one.":
-        "Dieses Frequenzband gibt es nicht (mehr) – bitte ein anderes wählen.",
+    "This frequency band does not exist any more. Please choose another one.":
+        "Dieses Frequenzband gibt es nicht mehr. Bitte ein anderes wählen.",
     "min_seconds must be a whole number.": "min_seconds muss eine ganze Zahl sein.",
-    "a marker stream has no values": "Ein Marker-Stream hat keine Messwerte.",
-    "a marker stream has no values to draw": "Ein Marker-Stream hat keine Werte zum Zeichnen.",
+    "a marker stream has no values": "Ein Markerstream hat keine Messwerte.",
+    "a marker stream has no values to draw": "Ein Markerstream hat keine Werte zum Zeichnen.",
     "at most {0} channels at once": "Höchstens {0} Kanäle auf einmal.",
     "band power needs a regularly sampled stream with at least {0} Hz (this one: {1} Hz)":
         "Die Bandleistung braucht einen gleichmäßig abgetasteten Stream mit mindestens {0} Hz (dieser: {1} Hz).",
     "channel {0} does not exist (the stream has {1})": "Den Kanal {0} gibt es nicht (der Stream hat {1}).",
     "choose a stream": "Bitte einen Stream wählen.",
     "invalid channel '{0}'": "Ungültiger Kanal „{0}“.",
-    "invalid marker stream '{0}'": "Ungültiger Marker-Stream „{0}“.",
+    "invalid marker stream '{0}'": "Ungültiger Markerstream „{0}“.",
     "invalid window length '{0}'": "Ungültige Fensterlänge „{0}“.",
     "invalid {0} '{1}'": "Ungültiger Wert für {0}: „{1}“.",
-    "stream {0} is not a marker stream of this file": "Stream {0} ist kein Marker-Stream dieser Datei.",
+    "stream {0} is not a marker stream of this file": "Stream {0} ist kein Markerstream dieser Datei.",
     "stream {0} is not in the file": "Stream {0} ist nicht in der Datei.",
     "stream {0}: EEG without a fixed sampling rate cannot be exported":
         "Stream {0}: EEG ohne feste Abtastrate lässt sich nicht exportieren.",
@@ -270,19 +285,26 @@ GERMAN = {
     "the end of the time window must be after its start": "Das Ende des Zeitfensters muss nach seinem Anfang liegen.",
     "the stream has no channels": "Der Stream hat keine Kanäle.",
     "the stream is too long for the band power here (more than {0} samples); use the analysis script":
-        "Der Stream ist für die Bandleistung hier zu lang (mehr als {0} Messwerte); bitte das Auswertungsskript "
+        "Der Stream ist für die Bandleistung hier zu lang (mehr als {0} Messwerte). Bitte das Auswertungsskript "
         "verwenden.",
     "the window length must be 1, 2 or 4 seconds": "Die Fensterlänge muss 1, 2 oder 4 Sekunden sein.",
     "numpy is not installed (folder backend: venv\\Scripts\\python.exe -m pip install -r requirements.txt)":
         "numpy ist nicht installiert (im Ordner backend: venv\\Scripts\\python.exe -m pip install -r "
         "requirements.txt).",
     "not an XDF file": "Keine XDF-Datei.",
+    "the file does not say how many values there are per second":
+        "In der Datei steht nicht, wie viele Werte es pro Sekunde gibt. Eine Spalte mit der Zeit würde genügen.",
+    "the file has no values": "Die Datei enthält keine Messwerte.",
+    "the header of the file is damaged": "Der Kopf der Datei ist beschädigt.",
+    "the file cannot be read: {0}": "Die Datei lässt sich nicht lesen: {0}",
+    "The file cannot be read: {0}": "Die Datei lässt sich nicht lesen: {0}",
+    "no EEG columns": "Keine EEG-Spalten.",
     "not an XDF file (the file does not start with 'XDF:')":
         "Keine XDF-Datei (die Datei beginnt nicht mit „XDF:“).",
     "file ends inside a chunk header": "Die Datei endet mitten in einem Abschnitt (beschädigt oder unvollständig).",
     "invalid chunk length field ({0}) at byte {1}": "Ungültige Abschnittslänge ({0}) bei Byte {1}.",
     "invalid length field ({0})": "Ungültiges Längenfeld ({0}).",
-    "invalid timestamp field ({0})": "Ungültiges Zeitstempel-Feld ({0}).",
+    "invalid timestamp field ({0})": "Ungültiges Zeitstempelfeld ({0}).",
     "truncated length field": "Abgeschnittenes Längenfeld (Datei unvollständig).",
     "truncated samples chunk": "Abgeschnittene Messwerte (Datei unvollständig).",
     "unknown channel format {0}": "Unbekanntes Kanalformat {0}.",
@@ -319,14 +341,14 @@ GERMAN = {
     "'{0}': '{1}' cannot be combined with other options.": "„{0}“: „{1}“ lässt sich nicht mit anderen Antworten kombinieren.",
     "Not an option of this question: {0}.": "Keine Antwort dieser Frage: {0}.",
     "At least one option must stay combinable.": "Mindestens eine Antwort muss mit anderen kombinierbar bleiben.",
-    "This is not a form file of the EEG Framework.": "Das ist keine Formular-Datei des EEG Frameworks.",
-    "This form file comes from a newer version of the EEG Framework - update first.":
-        "Diese Formular-Datei stammt aus einer neueren Version des EEG Frameworks – bitte zuerst aktualisieren.",
+    "This is not a form file of the EEG Framework.": "Das ist keine Formulardatei des EEG Frameworks.",
+    "This form file comes from a newer version of the EEG Framework. Please update first.":
+        "Diese Formulardatei stammt aus einer neueren Version des EEG Frameworks. Bitte zuerst aktualisieren.",
     "The form in the file has no name.": "Das Formular in der Datei hat keinen Namen.",
     "The form in the file has no questions.": "Das Formular in der Datei hat keine Fragen.",
-    "A form file holds at most {0} questions.": "Eine Formular-Datei enthält höchstens {0} Fragen.",
+    "A form file holds at most {0} questions.": "Eine Formulardatei enthält höchstens {0} Fragen.",
     "Questions that cannot be taken over: {0}": "Fragen, die sich nicht übernehmen lassen: {0}",
-    "A form file has at most 2 MB.": "Eine Formular-Datei ist höchstens 2 MB groß.",
+    "A form file has at most 2 MB.": "Eine Formulardatei ist höchstens 2 MB groß.",
     "Form not found.": "Formular nicht gefunden.",
     "Allowed: {0}-{1}.": "Möglich: {0} bis {1}.",
     "Expected a version like 0.29.0.": "Erwartet wird eine Versionsnummer wie 0.29.0.",
@@ -342,14 +364,14 @@ GERMAN = {
     "Missing right to edit the areas of these templates.":
         "Für diese Vorlagen fehlt das Recht zum Bearbeiten der jeweiligen Bereiche.",
     "An experiment needs the rights to edit studies and forms.":
-        "Für ein Experiment braucht es die Rechte, Studien und Formulare zu bearbeiten.",
+        "Für ein Experiment brauchen Sie die Rechte, Studien und Formulare zu bearbeiten.",
     "The component type {0} is missing (migration 0031).": "Der Bausteintyp {0} fehlt (Migration 0031).",
     "A name is required.": "Bitte einen Namen eingeben.",
     "The steps must be a list.": "Die Bausteine müssen eine Liste sein.",
     "At most {0} building blocks.": "Höchstens {0} Bausteine.",
     "The analysis is too large.": "Die Analyse ist zu groß.",
     "Building block {0}: unknown type.": "Baustein {0}: unbekannte Art.",
-    "The data source comes first, and only once.": "Die Datenquelle kommt zuerst, und nur einmal.",
+    "The data source comes first, and only once.": "Die Datenquelle steht an erster Stelle und kommt nur einmal vor.",
     "Your role may not add add-ons with access to recordings.":
         "Mit Ihrer Rolle dürfen Sie keine Add-ons mit Zugriff auf Aufnahmen hinzufügen.",
     "This recording does not exist (any more).": "Diese Aufnahme gibt es nicht (mehr).",
@@ -370,8 +392,8 @@ GERMAN = {
     "Every picture must be an object.": "Jedes Bild muss ein Objekt sein.",
     "Only pictures (PNG, JPEG, WebP, SVG) are allowed.": "Erlaubt sind nur Bilder (PNG, JPEG, WebP, SVG).",
     "The recording is too long (more than {0} values).": "Die Aufnahme ist zu lang (mehr als {0} Messwerte).",
-    "Only the author changes or deletes this - make a copy instead.":
-        "Nur wer es angelegt hat, kann es ändern oder löschen – legen Sie stattdessen eine Kopie an.",
+    "Only the author can change or delete this. Make a copy instead.":
+        "Nur wer es angelegt hat, kann es ändern oder löschen. Legen Sie stattdessen eine Kopie an.",
     "A title is required.": "Bitte einen Titel eingeben.",
     "The guide has no text yet.": "Die Anleitung hat noch keinen Text.",
     "The guide is too long: at most {0} characters.": "Die Anleitung ist zu lang: höchstens {0} Zeichen.",
@@ -379,8 +401,8 @@ GERMAN = {
     "Only administrators may use the test centre.": "Nur Administratoren können das Testzentrum benutzen.",
     "The tests can only be started at the computer the EEG Framework runs on.":
         "Die Tests lassen sich nur an dem Rechner starten, auf dem das EEG Framework läuft.",
-    "This copy brings no tests - they belong to the project folder.":
-        "Diese Fassung enthält keine Tests – sie gehören zum Projektordner.",
+    "This copy contains no tests. They belong to the project folder.":
+        "Diese Fassung enthält keine Tests. Sie gehören zum Projektordner.",
     "The test page did not start.": "Die Testseite ließ sich nicht starten.",
     "tools/hilfepaket.py is missing in this copy.": "In dieser Fassung fehlt tools/hilfepaket.py.",
     "action must be create, reset or delete.": "action muss create, reset oder delete sein.",

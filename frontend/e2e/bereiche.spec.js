@@ -24,7 +24,7 @@ test('hiding "EEG & Biosignale" and "Puls der Uhr" takes them out of menu, searc
   await expect(menu.getByRole('link', { name: 'Geräte & Aufnahme' })).toHaveCount(0)
   await expect(menu.getByRole('link', { name: 'Sitzungen' })).toBeVisible()
   await expect(menu.getByRole('link', { name: 'Probanden' })).toBeVisible()
-  await menu.getByRole('link', { name: 'Labor-Listen' }).click()
+  await menu.getByRole('link', { name: 'Laborlisten' }).click()
   await expect(page.getByTestId('section-tabs').getByRole('link')).toHaveText(['Standorte', 'Kategorien'])
 
   await page.getByTestId('quick-search-open').click()

@@ -49,7 +49,7 @@ export const menuStructure = [
       {
         labelKey: 'nav.page_groups', route: '/events/page-groups', icon: 'steps',
         pages: [
-          { labelKey: 'nav.page_groups', route: '/events/page-groups', also: 'Seiten-Gruppen Seitengruppen Page Groups Phasen Phases fertige Experimente ready experiments Experiment' },
+          { labelKey: 'nav.page_groups', route: '/events/page-groups', also: 'Seitengruppen Seiten-Gruppen Page Groups Phasen Phases fertige Experimente ready experiments Experiment' },
           { labelKey: 'nav.pages', route: '/events/pages' },
           { labelKey: 'nav.components', route: '/events/components', also: 'Komponenten' }
         ]
@@ -57,8 +57,8 @@ export const menuStructure = [
       {
         labelKey: 'nav.questionnaires', route: '/metadata/groups', icon: 'form',
         pages: [
-          { labelKey: 'nav.metadata_groups', route: '/metadata/groups', also: 'Metadaten-Gruppen Metadata Groups Fragebogen Fragebögen Questionnaires' },
-          { labelKey: 'nav.metadata_definitions', route: '/metadata/definitions', also: 'Metadaten-Definitionen Metadata Definitions' },
+          { labelKey: 'nav.metadata_groups', route: '/metadata/groups', also: 'Metadatengruppen Metadata Groups Fragebogen Fragebögen Questionnaires' },
+          { labelKey: 'nav.metadata_definitions', route: '/metadata/definitions', also: 'Metadatendefinitionen Metadata Definitions' },
           { labelKey: 'nav.registry_setup', route: '/metadata/registry', also: 'Register Registry Metadaten Metadata Zusatzangaben' }
         ]
       },
@@ -74,7 +74,7 @@ export const menuStructure = [
         pages: [
           { labelKey: 'nav.trigger_groups', route: '/triggers/groups', also: 'Trigger Triggergruppe trigger group' },
           { labelKey: 'nav.trigger_pairs', route: '/triggers/pairs', also: 'Trigger Triggerpaar trigger pair' },
-          { labelKey: 'nav.trigger_definitions', route: '/triggers/definitions', also: 'Trigger Triggerwert trigger value TRIG Marker-Definitionen Marker definitions' }
+          { labelKey: 'nav.trigger_definitions', route: '/triggers/definitions', also: 'Trigger Triggerwert trigger value TRIG Markerdefinitionen Marker definitions' }
         ]
       }
     ]
@@ -112,7 +112,7 @@ export const menuStructure = [
         pages: [{ labelKey: 'nav.audit_log', route: '/admin/audit-log', also: 'Aufbewahrung Datenschutz retention' }, { labelKey: 'nav.mail', route: '/admin/mail' }]
       },
       { labelKey: 'nav.server', route: '/admin/server', icon: 'plug', also: 'Server PostgreSQL Datenbank mehrere Rechner Laborrechner verbinden umziehen gemeinsame Daten Database several computers' },
-      { labelKey: 'nav.test_centre', route: '/admin/tests', icon: 'lifebuoy', also: 'Tests testen Testseite Selbsttest Prüfung Testing Centre Systemprüfung Hilfe-Paket Version Installation Beispielstudie help package' }
+      { labelKey: 'nav.test_centre', route: '/admin/tests', icon: 'lifebuoy', also: 'Tests testen Testseite Selbsttest Prüfung Testing Centre Systemprüfung Hilfepaket Version Installation Beispielstudie help package' }
     ]
   }
 ]

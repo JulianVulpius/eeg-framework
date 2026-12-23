@@ -29,7 +29,7 @@ class MetaDataDefinition(AuditBaseModel):
         DATETIME = 'DATETIME', 'Date and time'
 
     category = models.ForeignKey(MetaDataCategory, on_delete=models.PROTECT, null=True, blank=True)
-    name = models.CharField(max_length=150)
+    name = models.CharField(max_length=500)
     description = models.TextField(blank=True, null=True)
 
     expected_data_type = models.CharField(
@@ -87,6 +87,9 @@ class MetaDataGroupDefinition(models.Model):
     definition = models.ForeignKey(MetaDataDefinition, on_delete=models.CASCADE)
     order = models.PositiveIntegerField()
     is_required = models.BooleanField(default=True)
+    condition = models.JSONField(
+        null=True, blank=True,
+        help_text="Asked only if an earlier question of the form has this answer; empty: always asked.")
 
     class Meta:
         db_table = 'MetaDataGroup_MetaDataDefinition'
@@ -123,6 +126,8 @@ class MetaDataGroupInstance(AuditBaseModel):
     component = models.ForeignKey(
         'eeg_api.Component', on_delete=models.SET_NULL, null=True, blank=True, related_name='metadata_instances'
     )
+    repeat = models.PositiveSmallIntegerField(
+        default=0, help_text="0 for the first time the component appears in the appointment, 1 for the second ...")
 
     class Meta:
         db_table = 'MetaDataGroupInstance'

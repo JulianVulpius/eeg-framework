@@ -196,7 +196,7 @@ class SessionMatcher:
         if len(candidates) == 1:
             return self._allowed(candidates[0])
         if len(candidates) > 1:
-            return None, None, issue('session_ambiguous', f"{len(candidates)} sessions fit - add the column group",
+            return None, None, issue('session_ambiguous', f"{len(candidates)} sessions fit, add the column group",
                                      n=len(candidates))
         label = f"{subject.identifier} / {page_group or bids_session}"
         if not allow_create or bids_session:
@@ -219,7 +219,7 @@ class SessionMatcher:
             return None, None, issue('phase_not_found', f"phase '{page_group}' not found", phase=page_group)
         if len(phases) > 1:
             return None, None, issue('phase_ambiguous', f"phase '{page_group}' exists in {len(phases)} groups/studies"
-                                     " - add group (and study)", phase=page_group, n=len(phases))
+                                     ", add group (and study)", phase=page_group, n=len(phases))
         phase = phases[0]
         if not EventSubjectAssignment.objects.filter(event_id=phase.event_group.event_id, subject=subject,
                                                      group_id=phase.event_group_id).exists():
@@ -520,7 +520,7 @@ def import_answers(request, raw, filename, options, dry_run=True):
                 continue
             if session is not None:
                 group = MetaDataGroup(pk=form.get('group_id'))
-                instance = form_instance(session, group, component_id)
+                instance = form_instance(session, group, *component_id)
                 if instance is not None:
                     existing = {v.definition_id: v.value for v in instance.values.all()}
             to_save, partial = _plan_values(definitions, raw_values, existing, mode, errors,
@@ -553,7 +553,7 @@ def import_answers(request, raw, filename, options, dry_run=True):
                     session.save(update_fields=['snapshot'])
                 for component_id, group_id, to_save in component_plans:
                     group = MetaDataGroup.objects.get(pk=group_id)
-                    instance = form_instance(session, group, component_id, create=True)
+                    instance = form_instance(session, group, *component_id, create=True)
                     upsert_metadata_values(instance, to_save)
                 if notes_value is not None:
                     session.notes = notes_value
@@ -793,7 +793,7 @@ def import_table_forms(request, raw, filename, options, dry_run=True):
             elif not found:
                 error = issue('row_unknown', f"'{raw_key}' does not exist", value=raw_key)
             else:
-                error = issue('row_ambiguous', f"'{raw_key}' exists {len(found)} times - use the column id",
+                error = issue('row_ambiguous', f"'{raw_key}' exists {len(found)} times, use the column id",
                               value=raw_key, n=len(found))
         else:
             error = issue('row_missing', 'neither id nor name given')

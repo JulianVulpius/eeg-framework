@@ -156,10 +156,10 @@ class Command(BaseCommand):
             if not (folder / PENDING).exists():
                 return
             if server_running() and not options['force']:
-                self.stdout.write('A restore is ordered, but the backend still runs (port 8000) - it waits for the '
+                self.stdout.write('A restore is ordered, but the backend still runs (port 8000). It waits for the '
                                   'next start.')
                 return
-            self.stdout.write('A restore was ordered in the app - it is carried out now ...')
+            self.stdout.write('A restore was ordered in the app. It is carried out now ...')
             result = carry_out_pending(log=self.stdout.write)
             if result and result.get('ok'):
                 self.stdout.write(self.style.SUCCESS('Backup restored. The app starts with it.'))
@@ -173,7 +173,7 @@ class Command(BaseCommand):
             for path in found:
                 self.stdout.write(f'  {path.name}   ({path.stat().st_size / 1e6:.1f} MB)')
             if not found:
-                self.stdout.write('  (none yet - backup.bat makes one)')
+                self.stdout.write('  (none yet, backup.bat makes one)')
             self.stdout.write('\nRestore one of them:  restore.bat <name of the backup>')
             return
         archive = find_archive(options['archive'], folder)

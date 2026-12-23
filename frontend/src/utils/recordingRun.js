@@ -21,7 +21,7 @@ export function decodeRecording (buffer) {
   return { ...header, times, values }
 }
 
-export const entryLabel = (entry) => [entry.subject, entry.phase].filter(Boolean).join(' – ') || entry.file || ''
+export const entryLabel = (entry) => [entry.subject, entry.phase].filter(Boolean).join(', ') || entry.file || ''
 
 export function fixedColumns (t) {
   return RECORDING_COLUMNS.map(([key, type]) => ({ key, label: t(`builder.columns.${key}`), labelKey: `builder.columns.${key}`, type }))

@@ -92,7 +92,7 @@ export function encodeRecording ({ times, values, ...header }) {
 export function sampleEntry (signal, language) {
   const words = sampleWords(language)
   const recording = sampleRecording(signal === 'pulse' ? 'pulse' : 'eeg', language)
-  return { key: 'sample', sample: true, session_id: 0, subject: words.subject, group: '–', phase_order: 1, phase: words.phase,
+  return { key: 'sample', sample: true, session_id: 0, subject: words.subject, group: '-', phase_order: 1, phase: words.phase,
     file: signal === 'pulse' ? 'beispiel-puls' : 'beispiel-eeg', signal: recording.signal, type: recording.type, channels: recording.channels, srate: recording.srate,
     samples: recording.samples, duration_s: recording.times[recording.samples - 1], recording }
 }

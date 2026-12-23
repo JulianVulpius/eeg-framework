@@ -43,7 +43,7 @@ describe('the panels beside the stage', () => {
     expect(later).toContain('Inhalt L')
     expect(later).toContain('Inhalt R')
     savePanels('probe', ['record', 'log', 'options'])
-    expect(await dock()).toContain('Alles zu')
+    expect(await dock()).toContain('Alles schließen')
   })
 
   it('storage that is broken or blocked falls back to the defaults', () => {

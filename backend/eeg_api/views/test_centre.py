@@ -25,7 +25,7 @@ class TestCentreOpenView(APIView):
             return _refuse('THIS_COMPUTER_ONLY', 'The tests can only be started at the computer the EEG Framework runs on.')
         available, reason = test_centre.availability()
         if not available:
-            return _refuse('NO_TESTS_HERE', 'This copy brings no tests - they belong to the project folder.',
+            return _refuse('NO_TESTS_HERE', 'This copy contains no tests. They belong to the project folder.',
                            status.HTTP_409_CONFLICT)
         url, own_window = test_centre.open_page()
         if not url:

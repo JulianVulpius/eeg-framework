@@ -44,7 +44,7 @@ export const ADDON_SKELETON = `<!DOCTYPE html>
     <!-- HIER: was während der Aufgabe zu sehen ist -->
   </div>
   <div id="done" class="screen hidden">
-    <p>Fertig – bitte unten auf „Weiter“ klicken.</p>
+    <p>Fertig. Bitte unten auf „Weiter“ klicken.</p>
   </div>
 <script>
 'use strict';
@@ -65,7 +65,7 @@ function fertig() {
 </body>
 </html>`
 
-const RULES = `## 2. Regeln – bitte ALLE einhalten
+const RULES = `## 2. Regeln: bitte ALLE einhalten
 1. Antworte NUR mit dem Code der Datei, von <!DOCTYPE html> bis </html>. Kein Text davor oder danach, keine Erklärung.
 2. Alles steht in dieser EINEN Datei: CSS im <style>-Block, JavaScript im <script>-Block. Keine externen Dateien und keine Bibliotheken: kein jQuery, kein React, keine CDN-Links, keine Google Fonts, keine Bilder aus dem Internet.
 3. Verboten, weil im geschützten Rahmen gesperrt: fetch, XMLHttpRequest, WebSocket, localStorage, sessionStorage, Cookies, alert, confirm, prompt und Links auf andere Seiten.
@@ -76,16 +76,16 @@ const RULES = `## 2. Regeln – bitte ALLE einhalten
    - "triggers": EEG-Marker mit kurzem "code" (z. B. "1" oder "11", ohne Leerzeichen) und "label". Leere Liste [], wenn keine Marker gebraucht werden.
    - "height": Höhe in Pixeln (200 bis 1600).
 5. Die App stellt das Objekt eeg bereit. Lege es NICHT selbst an (kein "const eeg", kein "var eeg", kein Ersatz zum Testen):
-   - eeg.settings.KEY – der eingestellte Wert eines Eintrags aus "settings"
-   - eeg.save({ KEY: wert }) – Zwischenstand speichern (nur keys aus "outputs")
-   - eeg.complete({ KEY: wert }) – am Ende GENAU EINMAL aufrufen: speichert die Endergebnisse und meldet „fertig“
-   - eeg.trigger("CODE", "Text") – EEG-Marker senden, genau im Moment des Ereignisses (nur Codes aus "triggers")
-   - eeg.media – Bilder und Töne, die das Studienteam in der App zuordnet: Liste von { name, type ("image" oder "audio"), url }; url direkt in <img src> oder new Audio(url) verwenden
-   - eeg.session – die laufende Nummer der Sitzung (im Testlauf 0); damit kann eine Reihenfolge reihum wechseln (Nummer modulo Anzahl)
-   - eeg.log("Text") – Hinweis, der im Testlauf der App angezeigt wird
-6. Zeiten mit performance.now() messen (Millisekunden). Zum Warten setTimeout oder requestAnimationFrame verwenden – NIE in einer Schleife warten und keine Endlosschleifen (kein while(true)), sonst friert die Seite ein. Tastatur über document.addEventListener("keydown", ...), für Tablets zusätzlich "pointerdown".
+   - eeg.settings.KEY: der eingestellte Wert eines Eintrags aus "settings"
+   - eeg.save({ KEY: wert }): Zwischenstand speichern (nur keys aus "outputs")
+   - eeg.complete({ KEY: wert }): am Ende GENAU EINMAL aufrufen: speichert die Endergebnisse und meldet „fertig“
+   - eeg.trigger("CODE", "Text"): EEG-Marker senden, genau im Moment des Ereignisses (nur Codes aus "triggers")
+   - eeg.media: Bilder und Töne, die das Studienteam in der App zuordnet: Liste von { name, type ("image" oder "audio"), url }; url direkt in <img src> oder new Audio(url) verwenden
+   - eeg.session: die laufende Nummer der Sitzung (im Testlauf 0); damit kann eine Reihenfolge reihum wechseln (Nummer modulo Anzahl)
+   - eeg.log("Text"): Hinweis, der im Testlauf der App angezeigt wird
+6. Zeiten mit performance.now() messen (Millisekunden). Zum Warten setTimeout oder requestAnimationFrame verwenden. NIE in einer Schleife warten und keine Endlosschleifen (kein while(true)), sonst friert die Seite ein. Tastatur über document.addEventListener("keydown", ...), für Tablets zusätzlich "pointerdown".
 7. Gestaltung: heller Hintergrund, große Schrift (mindestens 20px), Inhalt mittig, alles sichtbar ab 800 × 480 Pixeln. Texte auf Deutsch, in der Anrede der Beschreibung (du oder Sie).
-8. Ablauf: zuerst eine kurze Anleitung mit einem Knopf „Start“, dann die Aufgabe, am Ende ein Satz wie „Fertig – bitte unten auf „Weiter“ klicken.“ und eeg.complete(...).
+8. Ablauf: zuerst eine kurze Anleitung mit einem Knopf „Start“, dann die Aufgabe, am Ende ein Satz wie „Fertig. Bitte unten auf Weiter klicken.“ und eeg.complete(...).
 9. Einfacher, gut lesbarer Code mit kurzen deutschen Kommentaren. Im Zweifel eng an das Beispiel unten halten.`
 
 export const AI_WISH_PLACEHOLDER_EN = '<<< DESCRIBE HERE IN PLAIN WORDS: What does the person see? What should they do? ' +
@@ -132,7 +132,7 @@ export const ADDON_SKELETON_EN = `<!DOCTYPE html>
     <!-- HERE: what is shown during the task -->
   </div>
   <div id="done" class="screen hidden">
-    <p>Done – please click "Next" below.</p>
+    <p>Done. Please click "Next" below.</p>
   </div>
 <script>
 'use strict';
@@ -153,7 +153,7 @@ function finish() {
 </body>
 </html>`
 
-const RULES_EN = `## 2. Rules – please follow ALL of them
+const RULES_EN = `## 2. Rules: please follow ALL of them
 1. Answer ONLY with the code of the file, from <!DOCTYPE html> to </html>. No text before or after it, no explanation.
 2. Everything is in this ONE file: CSS in the <style> block, JavaScript in the <script> block. No external files and no libraries: no jQuery, no React, no CDN links, no Google Fonts, no images from the internet.
 3. Forbidden, because the protected frame blocks them: fetch, XMLHttpRequest, WebSocket, localStorage, sessionStorage, cookies, alert, confirm, prompt and links to other pages.
@@ -161,19 +161,19 @@ const RULES_EN = `## 2. Rules – please follow ALL of them
    - "name": name of the component. "description": one sentence.
    - "outputs": everything that should be saved. "key" only letters, digits and _ (e.g. "rt_mean_ms"), "label" is the column heading for the study team, "type" is "number" (decimal number), "integer" (whole number), "text", "boolean" (true/false) or "json" (list or object, e.g. all single values).
    - "settings": values the study team sets later in the app (e.g. number of trials). "type" is "integer", "number", "text", "boolean" or "choice" (then with "options": ["...", "..."]). Always with "default".
-   - "triggers": EEG markers with a short "code" (e.g. "1" or "11", no spaces) and a "label". Empty list [] if no triggers are needed.
+   - "triggers": EEG markers with a short "code" (e.g. "1" or "11", no spaces) and a "label". Empty list [] if no markers are needed.
    - "height": height in pixels (200 to 1600).
 5. The app provides the object eeg. Do NOT create it yourself (no "const eeg", no "var eeg", no stand-in for testing):
-   - eeg.settings.KEY – the value set for an entry of "settings"
-   - eeg.save({ KEY: value }) – save an intermediate result (only keys from "outputs")
-   - eeg.complete({ KEY: value }) – call EXACTLY ONCE at the end: saves the final results and reports "done"
-   - eeg.trigger("CODE", "Text") – send an EEG trigger exactly at the moment of the event (only codes from "triggers")
-   - eeg.media – images and sounds the study team assigns in the app: list of { name, type ("image" or "audio"), url }; use url directly in <img src> or new Audio(url)
-   - eeg.session – the running number of the session (0 in a test run); lets an order take turns (number modulo count)
-   - eeg.log("Text") – note shown in the test run of the app
-6. Measure times with performance.now() (milliseconds). For waiting use setTimeout or requestAnimationFrame – NEVER wait in a loop and no endless loops (no while(true)), otherwise the page freezes. Keyboard via document.addEventListener("keydown", ...), for tablets also "pointerdown".
+   - eeg.settings.KEY: the value set for an entry of "settings"
+   - eeg.save({ KEY: value }): save an intermediate result (only keys from "outputs")
+   - eeg.complete({ KEY: value }): call EXACTLY ONCE at the end: saves the final results and reports "done"
+   - eeg.trigger("CODE", "Text"): send an EEG marker exactly at the moment of the event (only codes from "triggers")
+   - eeg.media: images and sounds the study team assigns in the app: list of { name, type ("image" or "audio"), url }; use url directly in <img src> or new Audio(url)
+   - eeg.session: the running number of the session (0 in a test run); lets an order take turns (number modulo count)
+   - eeg.log("Text"): note shown in the test run of the app
+6. Measure times with performance.now() (milliseconds). For waiting use setTimeout or requestAnimationFrame. NEVER wait in a loop and no endless loops (no while(true)), otherwise the page freezes. Keyboard via document.addEventListener("keydown", ...), for tablets also "pointerdown".
 7. Design: light background, large font (at least 20px), content centred, everything visible from 800 × 480 pixels. Texts in the language of the description above.
-8. Flow: first short instructions with a "Start" button, then the task, at the end a sentence like "Done – please click "Next" below." and eeg.complete(...).
+8. Flow: first short instructions with a "Start" button, then the task, at the end a sentence like "Done. Please click Next below." and eeg.complete(...).
 9. Simple, readable code with short comments. When in doubt, stay close to the example below.`
 
 export function buildAiTemplate (wish = '', language = 'de') {
@@ -188,10 +188,10 @@ export function buildAiTemplate (wish = '', language = 'de') {
       '',
       RULES_EN,
       '',
-      '## 3. Template – build it exactly like this and only change the marked places',
+      '## 3. Template: build it exactly like this and only change the marked places',
       ADDON_SKELETON_EN,
       '',
-      '## 4. Complete example (reaction test, texts in German) – for orientation only',
+      '## 4. Complete example (reaction test, texts in German), for orientation only',
       REACTION_TIME_EXAMPLE.trim(),
       '',
       'Now answer only with the complete HTML file for the component of section 1.'
@@ -207,10 +207,10 @@ export function buildAiTemplate (wish = '', language = 'de') {
     '',
     RULES,
     '',
-    '## 3. Vorlage – genau so aufbauen und nur die markierten Stellen ändern',
+    '## 3. Vorlage: genau so aufbauen und nur die markierten Stellen ändern',
     ADDON_SKELETON,
     '',
-    '## 4. Vollständiges Beispiel (Reaktionstest) – nur zur Orientierung',
+    '## 4. Vollständiges Beispiel (Reaktionstest), nur zur Orientierung',
     REACTION_TIME_EXAMPLE.trim(),
     '',
     'Antworte jetzt nur mit der vollständigen HTML-Datei für den Baustein aus Abschnitt 1.'

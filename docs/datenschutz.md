@@ -1,178 +1,164 @@
-# Datenschutz: welche Daten die App speichert und wie lange
+# Datenschutz: welche Daten das Programm speichert
 
-Diese Seite beschreibt, welche personenbezogenen Daten das EEG Framework speichert, wo sie liegen und welche
-Werkzeuge die App für Datensparsamkeit, Zugriffsschutz und Löschung bietet. Sie ist eine technische
-Beschreibung als Grundlage für das Verzeichnis der Verarbeitungstätigkeiten und die Abstimmung mit dem
-Datenschutzbeauftragten der Einrichtung - **keine Rechtsberatung**.
+Diese Seite beschreibt, welche personenbezogenen Daten das EEG Framework speichert, wo sie liegen, wer sie sieht und wie
+sie gelöscht werden. Sie hilft beim Verzeichnis der Verarbeitungstätigkeiten und beim Gespräch mit der oder dem
+Datenschutzbeauftragten Ihrer Einrichtung. Sie ist eine technische Beschreibung, **keine Rechtsberatung**.
+
+## Das Wichtigste
+
+* Alle Daten bleiben auf dem Laborrechner oder auf einem Server im selben Netz. Es gibt keine Cloud, und nichts geht an
+  Dritte.
+* Verwenden Sie in Studien nur **Kennungen**. Name und Geburtsdatum sind freiwillig. Nur Rollen mit dem Recht
+  *Personenbezogene Daten* sehen sie.
+* Exporte enthalten keine Namen und kein Geburtsdatum.
+* Forschungsdaten werden nie automatisch gelöscht.
+* Die Datenbank ist nicht verschlüsselt. Verschlüsseln Sie deshalb das Laufwerk mit BitLocker und schützen Sie das
+  Windows-Konto mit einem Passwort.
 
 ## 1. Wo die Daten liegen
 
-Alles bleibt auf dem Laptop, auf dem die App läuft. Es gibt keine Cloud-Dienste und keine Übertragung an Dritte.
-Arbeiten mehrere Laborrechner zusammen, liegen Datenbank und Dateien stattdessen auf einem Server im selben Netz
-(Abschnitt 1a).
+Ist das Programm installiert, liegen alle Daten im Datenordner `%LOCALAPPDATA%\EEG Framework\Daten`. Im Projektordner für
+Entwickler verteilen sie sich auf den Hauptordner und die Ordner `backend` und `engine`.
 
-| Ort | Inhalt |
+| Datei oder Ordner | Inhalt |
 |---|---|
-| `backend\db.sqlite3` | Datenbank: Studien, Probandenprofile, Sitzungen, Antworten, Konten, Audit-Log, Postausgang, Einstellungen |
-| `media\` | hochgeladene Dateien: EEG-/XDF-Aufnahmen, Dokumente, Stimuli, Mediathek; `media\_trash\` = ersetzte/gelöschte Aufnahmen |
-| `lsl_recordings\` | XDF-Dateien von LabRecorder vor dem Import; `imported\` = Originale nach dem Import |
-| `python-paket\` | freiwilliges Zusatzpaket mit Python für Add-ons: nur Programmdateien, keine Daten |
-| `outbox\` | E-Mails als `.eml` (Modus `file`) |
-| `engine\logs\` | Trigger-Protokolle (Zeitstempel und Triggerwerte, keine Namen) |
-| `backups\` | Sicherungen (`backup.bat`, automatische Sicherung beim Start): Datenbank, `media\` und XDF-Dateien |
-| `backend\db_before_restore_*.sqlite3`, `media_before_restore_*\` | Stand vor einer Wiederherstellung (`restore.bat`), bis er von Hand gelöscht wird |
-| `backend\logs\` | Fehlerprotokoll des stabilen Servers (Iteration 14): Fehlermeldungen, Adressen der Anfragen, keine Inhalte |
-| `backend\.secret_key` | Schlüssel dieser Installation für Anmeldesitzungen (Iteration 14) - nicht weitergeben, nicht in git |
+| `db.sqlite3` | die Datenbank: Studien, Probanden, Sitzungen, Antworten, Konten, Protokoll, Postausgang, Einstellungen |
+| `media\` | hochgeladene Dateien: Aufnahmen, Dokumente, Stimuli. In `media\_trash\` liegen ersetzte und gelöschte Aufnahmen |
+| `lsl_recordings\` | XDF-Dateien von LabRecorder vor dem Import, in `imported\` die Originale danach |
+| `backups\` | Sicherungen mit Datenbank, Medien und XDF-Dateien |
+| `db_before_restore_*`, `media_before_restore_*` | der Stand vor dem Zurückspielen einer Sicherung, bis Sie ihn von Hand löschen |
+| `outbox\` | E-Mails als `.eml`-Dateien, wenn das Programm sie nicht selbst verschickt |
+| `logs\` | Fehlerprotokolle und Markerprotokolle: Zeitpunkte, Adressen und Markerwerte, keine Antworten und keine Namen |
+| `cache\` | Zwischenergebnisse der Auswertungen: berechnete Zahlen, die Texte der Marker und umgewandelte Kopien hochgeladener CSV-, BDF- und EDF-Dateien, keine Kennungen. Wird eine Aufnahme gelöscht, verschwindet ihre Kopie sofort. Was 90 Tage nicht gebraucht wurde, löscht das Programm |
+| `python-paket\` | das freiwillige Python-Paket für Add-ons, keine Daten |
+| `.secret_key` | der Schlüssel dieser Installation für Anmeldungen. Geben Sie ihn nicht weiter |
 
 ## 1a. Mit einem Server
+
+Arbeiten mehrere Laborrechner zusammen, liegen Datenbank und Dateien auf einem Server im selben Netz.
 
 | Ort | Inhalt |
 |---|---|
 | PostgreSQL auf dem Server | dieselbe Datenbank wie oben, gemeinsam für alle Laborrechner |
 | gemeinsamer Ordner auf dem Server | hochgeladene Dateien (sonst `media\`) |
 | `server.json` im Datenordner jedes Laborrechners | Adresse, Benutzer und **Passwort** der Datenbank im Klartext |
-| Datenordner jedes Laborrechners | eigene Sicherungen der gemeinsamen Datenbank und der Stand von vor dem Verbinden |
+| Datenordner jedes Laborrechners | eigene Sicherungen der gemeinsamen Datenbank und der Stand vor dem Verbinden |
 
-* **Wer betreibt den Server?** Steht er im Labor, ist das Labor für Updates, Verschlüsselung des Laufwerks,
-  Sicherungen außerhalb des Raums und den abgeschlossenen Raum verantwortlich. Steht er bei der IT, kommen deren
-  Administratoren technisch an die Daten; das gehört in das Verzeichnis der Verarbeitungstätigkeiten.
-* **Zugang:** Der Server ist nur aus dem Labornetz erreichbar, nie aus dem Internet. Er lässt nur den eigenen Benutzer
-  der Datenbank zu. Der Browser spricht nie direkt mit ihm; Anmeldung und Rechte der App gelten unverändert.
-* **Laufwerke der Laborrechner verschlüsseln** (BitLocker): Mit dem Passwort aus `server.json` ließe sich die
-  Datenbank im Labornetz ohne die Rechte der App lesen.
-* **Übertragung:** Das Passwort geht nie lesbar durch das Netz (SCRAM). Die Daten sind nur verschlüsselt, wenn der
-  Server ein Zertifikat hat (*Nur verschlüsselt verbinden*).
-* **Altbestand:** Nach einem Umzug liegt der bisherige Stand weiter auf dem Laborrechner (`db.sqlite3`, `media\`,
-  Sicherungen). Nach der Prüfung löschen, wenn er nicht mehr gebraucht wird.
+* **Wer betreibt den Server?** Steht er im Labor, ist das Labor für Updates, die Verschlüsselung des Laufwerks, Sicherungen
+  außerhalb des Raums und einen abgeschlossenen Raum verantwortlich. Steht er bei der IT, können deren Administratoren
+  technisch auf die Daten zugreifen. Das gehört in das Verzeichnis der Verarbeitungstätigkeiten.
+* **Zugang:** Der Server ist nur aus dem Labornetz erreichbar, nie aus dem Internet. Er lässt nur den eigenen Benutzer der
+  Datenbank zu. Der Browser spricht nie direkt mit ihm. Anmeldung und Rechte des Programms gelten unverändert.
+* **Laufwerke der Laborrechner verschlüsseln** (BitLocker): Mit dem Passwort aus `server.json` ließe sich die Datenbank im
+  Labornetz lesen, ohne dass die Rechte des Programms greifen.
+* **Übertragung:** Das Passwort geht nie lesbar durch das Netz. Die Daten sind nur verschlüsselt, wenn der Server ein
+  Zertifikat hat (*Nur verschlüsselt verbinden*).
+* **Alter Stand:** Nach einem Umzug liegen die bisherigen Daten weiter auf dem Laborrechner. Löschen Sie sie, sobald Sie
+  geprüft haben, dass alles angekommen ist.
 
 ## 2. Welche personenbezogenen Daten
 
-| Daten | Wo | Zugriff |
+| Daten | Wo | Wer sie sieht |
 |---|---|---|
-| Probanden-Kennung (z. B. S001) | Probandenprofil, Sitzungen, Export | alle mit Recht *Probanden* bzw. *Sitzungen* |
-| Vorname, Nachname, Geburtsdatum | Probandenprofil | nur mit Recht *Personenbezogene Daten: Ansehen*; sonst liefert die API leere Felder |
-| Geschlecht, Alter zur Sitzung | Profil, Export (`age_at_session` wird berechnet, das Geburtsdatum wird nicht exportiert) | Export-Recht |
-| Antworten aus Fragebögen, Notizen | Sitzungen | Rechte *Sitzungen*/*Berichte* (auch nur für eine Studie über Studienrollen) |
-| Zusatzformulare zu Probanden (Iteration 14, z. B. Händigkeit, Sehhilfe, Medikamente) | Probandenprofil | nur mit Recht *Probanden* (lesen und bearbeiten); die Person selbst sieht sie unter *Meine Daten* |
-| Biosignale (EEG, Herzfrequenz …) | Aufnahmen, Biosignal-Tabelle | wie oben |
-| Lesebestätigungen von Dokumenten | Sitzung (Zeitpunkt, bestätigendes Konto) | wie oben |
-| Benutzerkonten | Benutzername, E-Mail-Adresse, Rollen, Sprache, auf Wunsch Schlüssel des zweiten Faktors und Kennung der Hochschule | Administration (*Benutzer*); den Schlüssel zeigt die App nur beim Einrichten |
-| Einladungen | Code, Gültigkeit, Zeitpunkt des ersten Öffnens, zugehörige Sitzung | alle, die Sitzungen bearbeiten dürfen |
-| Selbstanmeldung | Nummer, Zeitpunkt der Einwilligung, Text der Einwilligung; bis zur Annahme die abgefragten Angaben | Namen und Geburtsdatum nur mit Recht *Personenbezogene Daten: Ansehen* |
-| Probandenkonten (optional) | Konto mit E-Mail-Adresse, verknüpft mit dem Profil | Administration; die Person selbst sieht unter *Meine Daten* nur ihre eigenen Daten |
-| Audit-Log | Benutzername, IP-Adresse, Aktion, Ziel | Administration |
-| Postausgang | Empfängeradresse, Betreff, Text der Mitteilung (nie ein Passwort) | Administration |
+| Kennung des Probanden (z. B. S001) | Proband, Sitzungen, Export | wer das Recht *Probanden* oder *Sitzungen* hat |
+| Vorname, Nachname, Geburtsdatum | Proband | nur mit dem Recht *Personenbezogene Daten: Ansehen*. Alle anderen bekommen leere Felder |
+| Geschlecht, Alter bei der Sitzung | Proband, Export | wer exportieren darf. Das Alter wird berechnet, das Geburtsdatum wird nicht exportiert |
+| Antworten aus Fragebögen, Notizen | Sitzungen | wer das Recht *Sitzungen* oder *Berichte* hat, auch nur für eine Studie |
+| Zusatzformulare (z. B. Händigkeit, Sehhilfe, Medikamente) | Proband | nur mit dem Recht *Probanden*. Die Person selbst sieht sie unter *Meine Daten* |
+| Biosignale (EEG, Herzfrequenz) | Aufnahmen | wer das Recht *Sitzungen* oder *Berichte* hat |
+| Lesebestätigungen von Dokumenten | Sitzung (Zeitpunkt und Konto) | wie die Sitzung |
+| Benutzerkonten | Benutzername, E-Mail-Adresse, Rollen, Sprache, auf Wunsch der zweite Faktor und die Kennung der Hochschule | wer Konten verwalten darf. Den Schlüssel des zweiten Faktors zeigt das Programm nur beim Einrichten |
+| Probandenkonten (freiwillig) | Konto, verknüpft mit dem Probanden | wer Konten verwalten darf. Die Person selbst sieht nur ihre eigenen Daten |
+| Einladungen | Code, Gültigkeit, Zeitpunkt des ersten Öffnens, zugehörige Sitzung | wer Sitzungen bearbeiten darf |
+| Selbstanmeldung | Nummer, Zeitpunkt und Text der Einwilligung, bis zur Annahme die abgefragten Angaben | Namen und Geburtsdatum nur mit dem Recht *Personenbezogene Daten: Ansehen* |
+| Protokoll | Benutzername, IP-Adresse, Aktion, betroffener Eintrag | wer das Protokoll lesen darf |
+| Postausgang | Empfänger, Betreff und Text der E-Mail, nie ein Passwort | wer das Protokoll lesen darf |
 
-Empfehlung: In Studien nur die **Kennung** verwenden und Namen/Geburtsdatum nur eintragen, wenn sie für die
-Studie gebraucht werden. Rollen ohne *Personenbezogene Daten* sehen dann ausschließlich Kennungen.
+## 3. Aufbewahren und löschen
 
-## 3. Aufbewahrung und Löschung
+* **Protokoll und Postausgang:** Die Frist stellen Sie in Tagen ein (*Verwaltung → Protokoll & E-Mails*, 0 heißt
+  unbegrenzt). Ältere Einträge löscht das Programm beim Start oder mit dem Knopf *Jetzt bereinigen*. Vorher können Sie das
+  Protokoll als CSV speichern. Auch die Bereinigung steht danach im Protokoll.
+* **Forschungsdaten** (Sitzungen, Antworten, Aufnahmen, Lesebestätigungen) löscht das Programm **nie von selbst**. Von Hand
+  geht es einzeln. Der Dialog zeigt vorher, was alles mitgelöscht wird, und verlangt bei einer Sitzung die Kennung des
+  Probanden. Dateien gelöschter Aufnahmen liegen zunächst in `media\_trash\`. Endgültig entfernt sie
+  `manage.py cleanup_orphans --empty-trash`.
+* **Probanden** lassen sich nur löschen, wenn sie keine Sitzungen mehr haben. Das schützt die Forschungsdaten. Um
+  Probanden zu anonymisieren, leeren Sie stattdessen Name und Geburtsdatum. Die Kennung bleibt.
+* **Konten** werden deaktiviert statt gelöscht. So bleibt lesbar, wer etwas angelegt hat.
+* **Sicherungen** enthalten alle Daten. Legen Sie sie nur auf verschlüsselten Laufwerken ab. Von den automatischen
+  Sicherungen behält das Programm nur die eingestellte Anzahl (*Verwaltung → Sicherungen*). Sicherungen von Hand löschen Sie
+  selbst, wenn die Aufbewahrungsfrist der Studie vorbei ist. Gelöschte Daten stecken in älteren Sicherungen, bis diese
+  wegfallen. Nennen Sie bei Löschanfragen (Art. 17 DSGVO) deshalb diese Frist oder löschen Sie die betroffenen Sicherungen.
+* **Nach dem Zurückspielen** bleibt der Stand davor als `db_before_restore_*` und `media_before_restore_*` liegen. Er enthält
+  alle Daten. Löschen Sie ihn, wenn Sie das Ergebnis geprüft haben.
+* **Übungsstudien** der Rundgänge enthalten nur erfundene Kennungen (`UEB-…`) und sind nur für das eigene Konto und für
+  Administratoren sichtbar. *Übungsstudie löschen* entfernt sie vollständig. Echte Daten gehören nicht hinein.
+* **Außerhalb der App:** Löschen Sie die XDF-Originale in `lsl_recordings\imported\` und alte Markerprotokolle von Hand, wenn
+  Sie sie nicht mehr brauchen.
 
-* **Audit-Log und Postausgang** (*Verwaltung → Protokoll & E-Mails*): Frist in Tagen
-  (0 = unbegrenzt, sonst 30-3650). Ältere Einträge löscht `start.bat` bei jedem Start
-  (`manage.py cleanup_logs`) oder der Knopf *Jetzt bereinigen*; beim Postausgang auch die `.eml`-Datei. Vorher
-  kann das Audit-Log als CSV gesichert werden. Die Bereinigung selbst wird im Audit-Log vermerkt.
-* **Forschungsdaten** (Sitzungen, Antworten, Aufnahmen, Lesebestätigungen) werden **nie automatisch**
-  gelöscht. Löschen geht einzeln über den Löschdialog (zeigt vorher alles, was mitgelöscht wird; eine Sitzung
-  braucht die Eingabe der Probanden-Kennung). Dateien gelöschter Aufnahmen landen in `media\_trash\` und werden
-  erst mit `manage.py cleanup_orphans --empty-trash` endgültig entfernt.
-* **Probandenprofil löschen**: geht nur, wenn keine Sitzungen mehr darauf zeigen (Schutz der Forschungsdaten).
-  Für eine Anonymisierung stattdessen Namen und Geburtsdatum leeren; die Kennung bleibt.
-* **Konten** werden deaktiviert statt gelöscht, damit *erstellt von*/Audit-Log lesbar bleiben.
-* **Sicherungen** enthalten alle Daten: nur auf verschlüsselten Laufwerken ablegen und alte Sicherungen nach
-  der Aufbewahrungsfrist der Studie löschen. Die **automatische Sicherung** (Iteration 14, *Administration →
-  Einstellungen*) behält nur die eingestellte Anzahl automatischer Sicherungen (Standard 14) und löscht ältere
-  selbst; von Hand angelegte Sicherungen bleiben, bis sie von Hand gelöscht werden. Gelöschte Daten sind in älteren
-  Sicherungen noch enthalten, bis diese wegfallen - bei Löschanfragen (Art. 17 DSGVO) die Frist der Sicherungen
-  angeben oder die betroffenen Sicherungen löschen.
-* **Wiederherstellung** (`restore.bat`): der Stand davor bleibt als `db_before_restore_*` / `media_before_restore_*`
-  erhalten und enthält damit alle Daten - nach der Prüfung löschen.
-* **Übungsstudien** der Rundgänge (Iteration 14) enthalten nur erfundene Kennungen (`UEB-…`) und Übungsantworten;
-  sie sind nur für das eigene Konto (und die Administration) sichtbar und werden mit *Übungsstudie löschen*
-  vollständig entfernt. Echte Probandendaten gehören nicht hinein.
-* Außerhalb der App: XDF-Originale in `lsl_recordings\imported\` und Trigger-Protokolle in `engine\logs\`
-  von Hand löschen, wenn sie nicht mehr gebraucht werden.
+## 4. Schutz vor fremdem Zugriff
 
-## 4. Zugriffsschutz
-
-* Anmeldung für jede Seite und jede Datei (`/media/` nur für angemeldete Konten).
-* Rechte je Bereich und Stufe (keine / ansehen / bearbeiten / löschen), Studienrollen für einzelne Studien.
-* Sperre nach falschen Passwörtern und automatische Abmeldung bei Inaktivität (beides einstellbar unter
-  *Verwaltung → Einstellungen*); Startpasswörter müssen bei der ersten Anmeldung geändert werden.
-* **Zweiter Faktor** (Code aus einer Authenticator-App): für jedes Konto möglich, je Rolle vorschreibbar. Der Schlüssel
-  liegt lesbar in der Datenbank und damit in jeder Sicherung; Wiederherstellungscodes liegen nur als Prüfwert dort.
-* **Ort der Anmeldung:** Rollen lassen sich auf das Labornetz oder den Rechner selbst beschränken. Geprüft wird bei
-  jeder Anfrage, nicht nur beim Anmelden.
-* **Einladung ohne Konto:** Ein Code öffnet den Fragebogen genau einer Sitzung, sonst nichts. Name und Kennung des
-  Probanden erscheinen dort nicht. Ist alles ausgefüllt, ist der Code verbraucht, damit ein liegengebliebener Zettel keine
-  Antworten zeigt. Ohne Anmeldung erreichbar sind deshalb jetzt auch: Code eingeben, zweiter Schritt der Anmeldung,
-  Hochschul-Anmeldung.
+* **Anmeldung:** Jede Seite und jede Datei verlangt eine Anmeldung. Nach falschen Passwörtern wird ein Konto gesperrt, bei
+  Inaktivität meldet das Programm ab (*Verwaltung → Einstellungen*). Startpasswörter müssen beim ersten Anmelden geändert
+  werden.
+* **Rechte:** Jede Rolle hat je Bereich eine Stufe: keine, ansehen, bearbeiten oder löschen. Studienrollen gelten nur für eine
+  Studie. Geprüft wird auf dem Server, nicht nur im Browser.
+* **Zweiter Faktor:** Ein Code aus einer Authenticator-App ist für jedes Konto möglich und lässt sich je Rolle verlangen. Der
+  Schlüssel liegt lesbar in der Datenbank und damit in jeder Sicherung. Wiederherstellungscodes liegen dort nur als Prüfwert.
+* **Ort der Anmeldung:** Rollen lassen sich auf das Labornetz oder den Rechner selbst beschränken. Das Programm prüft das bei
+  jeder Anfrage.
+* **Einladung ohne Konto:** Ein Code öffnet den Fragebogen genau einer Sitzung und sonst nichts. Name und Kennung erscheinen
+  dort nicht. Ist alles ausgefüllt, gilt der Code nicht mehr. So zeigt ein liegen gebliebener Zettel keine Antworten.
 * **Selbstanmeldung:** Wer den QR-Code einer Studie hat, sieht deren Namen und den Text der Einwilligung und kann sich
-  anmelden, sonst nichts. Ohne Einwilligung nimmt der Server nichts an. Als Proband angelegt wird eine Person erst, wenn
-  das Team sie annimmt; dann wandern ihre Angaben ins Profil und stehen nicht mehr in der Anmeldung. Ablehnen löscht alles
-  sofort. Wer nie angenommen wurde, wird 30 Tage nach dem Ende des Links gelöscht. Wartende sind je Link auf 200 begrenzt.
-  Das Audit-Log nennt nur die Nummer. Ohne Anmeldung erreichbar sind deshalb zusätzlich: Anmeldung absenden und den Stand
-  der eigenen Anmeldung abfragen (nur mit dem Geheimnis, das im Browser des Handys liegt).
-* **Eigener Eingang für Teilnehmer** (Port 8002): Dort kann sich das Team nicht anmelden. Das Gäste-WLAN braucht nur
-  diesen Port.
-* Dateien (`/media/`) sehen Probanden nur, wenn sie in einem für sie freigegebenen Fragebogen vorkommen.
-* **Hochschul-Anmeldung** (Shibboleth): Die Hochschule übergibt nur eine Kennung. Probanden melden sich damit nicht an,
-  sonst wäre ihre echte Identität mit den pseudonymen Studiendaten verknüpft.
-* Probandenmodus (Kiosk): der Browser ist auf die laufende Sitzung beschränkt, Verlassen nur mit PIN/Passwort.
-* Audit-Log für heikle Aktionen (Anmeldungen, Sperren, Konten, Rollen, Löschungen, Exporte, Importe,
-  Einstellungen).
-* Seit Iteration 14 hat jede Installation einen eigenen geheimen Schlüssel (`backend\.secret_key`, wird beim
-  ersten Start erzeugt); der stabile Server (`start.bat lan`) zeigt keine Fehlerdetails im Browser.
-* Zusatzformulare zu Probanden sind nur mit dem Recht *Probanden* lesbar, auch wenn ein Konto sonst Formulare lesen
-  darf (Liste, Suche, CSV).
-* **Grenzen:** Der Labornetz-Modus (`start.bat lan`) nutzt HTTP ohne Verschlüsselung - nur in einem
-  vertrauenswürdigen Netz verwenden. Seit Iteration 17 zeigt die Engine im Labornetz-Modus ihren Stand (LSL-Streams,
-  Quellen, Live-Ansicht der Herzrate) auch Tablets im Labornetz; die Engine hat keine Anmeldung, lesen kann das also
-  jedes Gerät im Labornetz, das die App-Adresse vorgibt. Namen stehen dort nicht (nur die Probanden-Kennung im
-  Dateinamen einer laufenden Aufnahme), der Kopplungscode der Smartwatch-Brücke bleibt am Laborrechner, Trigger und
-  Aufnahmen steuert nur der Laborrechner. LSL-Streams selbst sind im Labornetz ohnehin für alle Geräte sichtbar
-  (Modus *Labor*). Die Datenbank selbst ist nicht verschlüsselt: Laptop mit Festplattenverschlüsselung (BitLocker)
-  und gesperrtem Windows-Konto betreiben.
+  anmelden. Ohne Einwilligung nimmt der Server nichts an. Ein Proband entsteht erst, wenn das Team die Person annimmt.
+  Ablehnen löscht alle Angaben sofort. Wer nie angenommen wurde, wird 30 Tage nach dem Ende des Links gelöscht. Je Link können
+  höchstens 200 Personen warten. Das Protokoll nennt nur die Nummer.
+* **Eigener Eingang für Teilnehmer** (Port 8002): Dort kann sich das Team nicht anmelden. Ein Gäste-WLAN braucht nur diesen
+  Port.
+* **Probandenmodus:** Der Browser bleibt auf die laufende Sitzung beschränkt. Beenden lässt sich das nur mit PIN oder
+  Passwort.
+* **Hochschulanmeldung** (Shibboleth): Die Hochschule übergibt nur eine Kennung. Probanden melden sich damit nicht an, sonst
+  wäre ihre echte Identität mit den Studiendaten verknüpft.
+* **Protokoll:** Es hält Anmeldungen, Sperren, Konten, Rollen, Löschungen, Exporte, Importe, Einstellungen und jede Änderung an
+  Forschungsdaten fest.
+
+**Was ohne Anmeldung erreichbar ist:** die Anmeldeseite mit dem zweiten Schritt und der Hochschulanmeldung, die Eingabe eines
+Einladungscodes, das Absenden einer Selbstanmeldung und der Stand der eigenen Anmeldung.
+
+**Grenzen:**
+
+* Im Labornetzmodus überträgt das Programm ohne Verschlüsselung (HTTP). Benutzen Sie ihn nur in einem Netz, dem Sie vertrauen.
+* Die Engine hat keine Anmeldung. Im Labornetzmodus kann jedes Gerät im Netz ihren Stand lesen, z. B. LSL-Datenströme und die
+  Live-Ansicht der Herzfrequenz. Namen stehen dort nicht, höchstens die Kennung im Dateinamen einer laufenden Aufnahme. Marker
+  und Aufnahmen steuert nur der Laborrechner.
+* LSL-Datenströme sind im Labornetz grundsätzlich für alle Geräte sichtbar.
 
 ## 5. Export und Weitergabe
 
-* Der Export (*Sitzungen → Export*) enthält Kennung, Geschlecht, Alter zur Sitzung, Antworten, Geräte,
-  Aufnahmen und Marker - keine Namen und kein Geburtsdatum. Jeder Export steht im Audit-Log.
-* Aufnahmedateien können selbst personenbezogene Angaben enthalten (z. B. Dateinamen oder Kopfzeilen der
-  Aufnahmesoftware): vor einer Weitergabe prüfen.
-* Der BIDS-Export (Iteration 10) nutzt als Probanden-Kennung das Pseudonym (nur Buchstaben und Ziffern) und
-  enthält Geschlecht und Alter, aber keine Namen, Geburtsdaten oder Aufnahmezeiten. Die Original-XDF-Dateien in
-  `sourcedata/` enthalten die Kopfzeilen von LabRecorder (u. a. Rechnername und Datum der Aufnahme) - vor einer
-  Veröffentlichung prüfen oder `sourcedata/` weglassen.
-* **Import** (*Sitzungen → Daten importieren*, Iteration 11): Namen und Geburtsdatum aus einer Probandenliste werden
-  nur mit dem Recht *Personenbezogene Daten: Bearbeiten* übernommen, sonst ignoriert (mit Hinweis); Studien- und
-  Gruppenzuordnungen nur mit *Studien: Bearbeiten* für diese Studie. Antworten und Ergebnisse nur für Sitzungen, die
-  das Konto bearbeiten darf. Jede Datei wird erst geprüft; jeder Import steht mit Dateiname und Zählung (ohne Inhalte)
-  im Audit-Log. Die hochgeladene Datei selbst wird nicht gespeichert - die Quelldatei (z. B. eine Excel-Liste mit
-  Namen) nach dem Import sicher ablegen oder löschen.
-* **Add-ons** (eigene Bausteine, Iteration 12) laufen in einem abgeschotteten Rahmen: ohne Zugriff auf die App,
-  ihre Anmeldung und ihre Daten (auch keine Probandenkennung) und ohne Internet. Sie bekommen nur die eingestellten
-  Werte und die zugeordneten Bilder/Töne; ihre Ergebnisse werden wie Fragebogen-Antworten gespeichert. Die
-  KI-Vorlage enthält keine Studiendaten – in die Beschreibung für eine externe KI gehören keine personenbezogenen
-  Angaben. Den Code eines Add-ons sieht jedes Konto mit dem Recht *Studien: Ansehen*.
-* **Add-ons mit Zugriff auf Aufnahmen** (Analyse-Baukasten) bekommen Messwerte, Zeiten, Kanalnamen und Marker einer
-  Aufnahme, aber weder Kennung noch Gruppe, Termin oder Dateinamen; diese Angaben schreibt die App nach der Rechnung in
-  die Tabelle. Sie laufen in einem eigenen Rahmen ohne Internet und ohne Zugriff auf die App, auch in Python. EEG-Daten
-  selbst können eine Person wiedererkennbar machen; Ergebnisse und Bilder eines Add-ons sind deshalb wie der Export zu
-  behandeln. Marker können Texte enthalten, die jemand eingetippt hat – keine Namen in Marker schreiben. Wer solche Add-ons
-  benutzen oder hinzufügen darf, regelt der Bereich *Add-ons mit Zugriff auf Aufnahmen*. Das Python-Paket wird nur auf Klick
-  geladen (cdn.jsdelivr.net und files.pythonhosted.org); dabei wird nichts aus der App übertragen.
-* Die **Studienauswertung** zeigt Kennungen und zusammengefasste Werte (keine Namen); ihre CSV-Dateien sind wie der
-  Export zu behandeln.
-* **CSV der Zusatzformulare einer Tabelle** (Iteration 14): bei Probanden mit Kennung und allen Formularantworten -
-  nur mit Recht *Probanden*, wie personenbezogene Daten behandeln. Der passende Import prüft die Rechte je Zeile.
-* **Zwischenspeicher der Auswertungen** (Iteration 13): Bandleistung und Abschnittsmittelwerte von XDF-Dateien liegen
-  als kleine JSON-Dateien im Ordner `cache/` neben `media/` – nur berechnete Zahlen und die Texte der Marker
-  (Reiznamen), keine Namen oder Kennungen. Einträge, die 90 Tage nicht gebraucht wurden, löscht die App selbst; der
-  Ordner kann jederzeit gelöscht werden (er gehört nicht zur Sicherung). Wird eine Aufnahme gelöscht, verschwinden
-  ihre Einträge spätestens nach dieser Frist.
-* Der **Excel-Import** (Iteration 13) liest nur die Zellwerte des ersten sichtbaren Tabellenblatts; die Datei selbst
-  wird wie bei CSV nicht gespeichert.
-* Die Bluetooth-Herzfrequenz-Quelle verbindet sich nur mit dem gewählten Gerät (oder dem ersten mit
-  Herzfrequenz-Profil); die Gerätesuche zeigt Namen und Adressen von Bluetooth-Geräten in der Nähe nur an und
-  speichert sie nicht.
+* **Export** (*Auswerten → Export*): Er enthält Kennung, Geschlecht, Alter bei der Sitzung, Antworten, Geräte, Aufnahmen und
+  Marker. Namen und Geburtsdatum enthält er nicht. Jeder Export steht im Protokoll. Aufnahmedateien können selbst Angaben zu
+  Personen enthalten, z. B. im Dateinamen oder in den Kopfzeilen. Prüfen Sie sie, bevor Sie sie weitergeben.
+* **BIDS-Export:** Die Kennung besteht hier nur aus Buchstaben und Ziffern. Geschlecht und Alter sind dabei, Namen, Geburtsdaten
+  und Aufnahmezeiten nicht. Die Original-XDF-Dateien in `sourcedata/` enthalten aber die Kopfzeilen von LabRecorder, u. a.
+  Rechnername und Datum. BDF- und EDF-Dateien haben im Kopf ein Feld für die Person, das manche Aufnahmeprogramme mit Namen
+  füllen. Prüfen Sie die Originale vor einer Veröffentlichung oder lassen Sie `sourcedata/` weg.
+* **Import** (*Auswerten → Daten importieren*): Namen und Geburtsdatum übernimmt das Programm nur mit dem Recht
+  *Personenbezogene Daten: Bearbeiten*. Jede Datei wird zuerst geprüft. Im Protokoll stehen Dateiname und Zahl der Einträge,
+  nicht die Inhalte. Die hochgeladene Datei wird nicht gespeichert. Bewahren Sie Ihre Quelldatei sicher auf oder löschen Sie
+  sie, wenn sie Namen enthält.
+* **Studienauswertung und Tabellen als CSV:** Sie enthalten Kennungen und Werte, aber keine Namen. Behandeln Sie sie wie den
+  Export. Die CSV-Datei der Zusatzformulare enthält alle Antworten zu den Probanden, z. B. zu Medikamenten. Behandeln Sie sie
+  wie personenbezogene Daten.
+* **Add-ons in Sitzungen** laufen abgeschottet und ohne Internet. Sie sehen nur ihre Einstellungen und die zugeordneten Bilder
+  und Töne, aber keine Kennung. Ihre Ergebnisse werden wie Antworten gespeichert.
+* **Add-ons mit Zugriff auf Aufnahmen** bekommen Messwerte, Zeiten, Kanalnamen und Marker, aber weder Kennung noch Gruppe,
+  Termin oder Dateinamen. EEG-Daten können eine Person trotzdem wiedererkennbar machen. Behandeln Sie die Ergebnisse deshalb
+  wie den Export und schreiben Sie keine Namen in Marker. Wer solche Add-ons benutzen oder hinzufügen darf, regelt der Bereich
+  *Add-ons mit Zugriff auf Aufnahmen*.
+* **KI:** Das Programm sendet nichts an eine KI. Sie kopieren nur einen Auftrag, der keine Studiendaten enthält. Schreiben Sie
+  keine personenbezogenen Angaben hinein.
+* **Internet:** Das Programm braucht keins. Nur auf Ihren Klick lädt es das Python-Paket für Add-ons
+  (cdn.jsdelivr.net und files.pythonhosted.org). Dabei überträgt es nichts aus Ihren Studien.
+* **Bluetooth:** Die Gerätesuche zeigt Namen und Adressen von Geräten in der Nähe an, speichert sie aber nicht. Verbunden wird
+  nur das gewählte Gerät.

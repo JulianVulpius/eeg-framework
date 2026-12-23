@@ -219,7 +219,7 @@ class InstallerTests(unittest.TestCase):
                 self.assertIn(f'{language}.{message}=', script, f'Text {message} fehlt auf {language}')
         self.assertIn('tools\\paket.py', script, 'nach der Installation müssen die Pakete ihr Python finden')
         starts = [line for line in script.splitlines() if 'python' in line and 'Parameters:' in line]
-        self.assertEqual(len(starts), 6, 'Startmenü (App, Labornetz, Hilfe-Paket), Desktop, Start nach dem Setup und paket.py')
+        self.assertEqual(len(starts), 6, 'Startmenü (App, Labornetz, Hilfepaket), Desktop, Start nach dem Setup und paket.py')
         options = ' '.join(installer_bauen.SHORTCUT_OPTIONS)
         for line in starts:
             self.assertIn(f'Parameters: "{options} ""{{app}}\\tools\\', line,

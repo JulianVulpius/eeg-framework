@@ -66,7 +66,7 @@ class PresentationComponentTests(WorkflowTests):
         made = self.client.post('/api/components/', {'name': 'X', 'component_type': kind, 'parameter': {
             'playlist': self.playlist.id, 'trigger_group': 999, 'other': 1}}, format='json')
         self.assertEqual(made.status_code, 201)
-        self.assertEqual(made.data['parameter'], {'playlist': self.playlist.id, 'trigger_group': None, 'required': True})
+        self.assertEqual(made.data['parameter'], {'playlist': self.playlist.id, 'trigger_group': None, 'required': True, 'flow': None})
 
     def test_the_page_is_complete_once_the_playlist_ran_to_its_end(self):
         self.page(self.presentation())

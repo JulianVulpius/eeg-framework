@@ -66,16 +66,16 @@ class SessionLaunchSerializer(serializers.Serializer):
                 raise serializers.ValidationError({"phase": "Provide 'phase' or 'event_group' and 'page_group'."})
             event = attrs.get('event')
             if event is not None and event_group.event_id != event.id:
-                raise serializers.ValidationError({"event_group": "This group does not belong to the selected event."})
+                raise serializers.ValidationError({"event_group": "This group does not belong to the chosen study."})
             phase = EventGroupPageGroup.objects.filter(event_group=event_group, page_group=page_group).first()
             if phase is None:
-                raise serializers.ValidationError({"page_group": "This phase is not part of the selected group."})
+                raise serializers.ValidationError({"page_group": "This appointment is not part of the chosen group."})
         elif attrs.get('event_group') and attrs['event_group'].id != phase.event_group_id:
-            raise serializers.ValidationError({"event_group": "The phase belongs to a different group."})
+            raise serializers.ValidationError({"event_group": "The appointment belongs to a different group."})
 
         if not EventSubjectAssignment.objects.filter(
                 event_id=phase.event_group.event_id, subject=subject, group_id=phase.event_group_id).exists():
-            raise serializers.ValidationError({"subject": "The subject is not assigned to the selected group."})
+            raise serializers.ValidationError({"subject": "The subject is not in the chosen group."})
 
         attrs['phase'] = phase
         return attrs

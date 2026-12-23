@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 from eeg_api.models import MetaDataGroupInstance, Session
 from eeg_api.permissions import subject_profile_of
 from eeg_api.services.session_service import _ordered_answers, ensure_snapshot, entry_done, generate_blueprint
+from eeg_api.services.snapshots import places, snapshot_form_components
 
 
 class SubjectView(APIView):
@@ -81,18 +82,14 @@ class MyAnswersView(SubjectView):
         snapshot = ensure_snapshot(session)
         session_ct = ContentType.objects.get_for_model(Session)
         instances = {
-            inst.component_id: inst for inst in MetaDataGroupInstance.objects.filter(
+            (inst.component_id, inst.repeat): inst for inst in MetaDataGroupInstance.objects.filter(
                 content_type=session_ct, object_id=session.id, component__isnull=False)
         }
         forms = []
-        for page in snapshot.get('pages', []):
-            if (page.get('scope') or 'ALL') == 'ADMIN':
+        entries = snapshot_form_components(snapshot)
+        for page, comp, repeat in places(snapshot):
+            entry, inst = entries.get((comp.get('id'), repeat)), instances.get((comp.get('id'), repeat))
+            if (page.get('scope') or 'ALL') == 'ADMIN' or entry is None or inst is None:
                 continue
-            for comp in page.get('components', []):
-                form = comp.get('form')
-                inst = instances.get(comp.get('id'))
-                if comp.get('type') not in ('METADATA_FORM', 'ADDON') or not form or inst is None:
-                    continue
-                forms.append({'name': form.get('group_name') or comp.get('name') or '',
-                              'answers': _ordered_answers(inst, form)})
+            forms.append({'name': entry['label'] or comp.get('name') or '', 'answers': _ordered_answers(inst, entry['form'])})
         return Response({'session': _session_row(session), 'forms': forms})

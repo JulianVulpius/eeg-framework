@@ -117,7 +117,7 @@ class MetaDataGroupInstanceViewSet(AtomicModelViewSet):
         values_data = data.pop('values', [])
 
         if not values_data:
-            return Response({"error": "A MetaDataGroup must have at least one filled value to be saved."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "A form needs at least one answer to be saved."}, status=status.HTTP_400_BAD_REQUEST)
 
         data['creation_source'] = MetaDataGroupInstance.CreationSource.MANUAL
 

@@ -31,7 +31,7 @@ describe('EEG band power', () => {
     expect(bandValue(segment, 0, 'alpha', false)).toBe(50)
     expect(bandValue(segment, 1, 'alpha', true)).toBe(null)
     expect(formatBand(0.885, true)).toBe('88.5 %')
-    expect(formatBand(null, true)).toBe('–')
+    expect(formatBand(null, true)).toBe('-')
     expect([1234.4, 56.78, 3.214, 0.04567, 0].map(formatPower)).toEqual(['1234', '56.8', '3.21', '0.0457', '0'])
   })
 

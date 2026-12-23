@@ -82,6 +82,8 @@ test('real recordings of a study: one after the other, with subject and phase ad
   const event = events.find(entry => entry.name === DEMO)
   const table = await api(page, 'GET', `/api/analysis/table/?event=${event.id}`)
   const sessions = table.rows.slice(0, 2).map(row => row.session_id)
+  const known = (await api(page, 'GET', `/api/analysis/recordings/?event=${event.id}&signal=eeg`)).recordings.length
+  expect(known, 'die CSV-Dateien der Demostudie zählen als Aufnahmen').toBeGreaterThan(0)
   for (const session of sessions) {
     const status = await page.evaluate(async ({ bytes, session, name }) => {
       const body = new FormData()
@@ -96,7 +98,7 @@ test('real recordings of a study: one after the other, with subject and phase ad
   const entry = await addon(page, source('recording-response.html').replace('"Reaktion auf Marker"', '"Reaktion echt"'))
   await analysis(page, `Echte Aufnahmen ${Date.now()}`, { addon: String(entry.id), event: String(event.id), settings: { ziel: '1', vergleich: '' } })
   const box = first(page)
-  await expect(box.getByTestId('recording-found')).toContainText('2 Aufnahmen gefunden')
+  await expect(box.getByTestId('recording-found')).toContainText(`${known + 2} Aufnahmen gefunden`)
   await box.getByTestId('recording-run').click()
   await expect(box.getByTestId('builder-preview')).toContainText('16 Zeilen')
   for (const row of table.rows.slice(0, 2)) await expect(box.getByTestId('addon-picture-choice')).toContainText(row.subject)

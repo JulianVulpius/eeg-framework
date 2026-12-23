@@ -1,61 +1,63 @@
 # Installing the EEG Framework
 
-This guide is for everybody who wants to **use** the EEG Framework. No programming knowledge, no Python and no
-Node.js are needed. Who works on the program itself reads [`DEVELOPER.md`](DEVELOPER.md).
-Deutsche Fassung: [`INSTALLATION.md`](INSTALLATION.md).
+This guide is for everybody who wants to **use** the EEG Framework. You need no programming knowledge. If you work on the
+program itself, read [`DEVELOPER.md`](DEVELOPER.md). Deutsche Fassung: [`INSTALLATION.md`](INSTALLATION.md).
+
+The short version on one page: [First installation](anleitungen/erste-installation.en.md).
 
 ## What you need
 
 * a computer with **Windows 10 or 11** (64 bit),
+* **Microsoft Edge** or Google Chrome. Edge is on every Windows computer.
 * one of the two setup files. Both install the same program:
-  * **`EEG-Framework-Installer.exe`** (small): downloads the program during the installation and checks it. The
-    computer needs the **internet** for that. Direct:
+  * **`EEG-Framework-Installer.exe`** is small and downloads the program during the installation. The computer needs the
+    **internet** for that.
     <https://github.com/JulianVulpius/eeg-framework/releases/latest/download/EEG-Framework-Installer.exe>
-  * **`EEG-Framework-Offline-Installer.exe`** (about 50 MB): contains everything, e.g. for a USB stick. Direct:
+  * **`EEG-Framework-Offline-Installer.exe`** contains everything (about 50 MB), e.g. for a USB stick.
     <https://github.com/JulianVulpius/eeg-framework/releases/latest/download/EEG-Framework-Offline-Installer.exe>
 
   All files: <https://github.com/JulianVulpius/eeg-framework/releases/latest>
-* **Microsoft Edge** or Google Chrome. Edge is on every Windows computer.
 
-The installation needs **no** administrator rights. It applies to the Windows account it is run with.
+You need **no** administrator rights. The program is only installed for the Windows account you are logged in with.
 
 ## Installing
 
-1. Download the setup file. If the browser warns that the file is not commonly downloaded: in **Edge** click the
-   three dots **…** in the download list, then *Keep*, *Show more* and *Keep anyway*; in **Chrome** choose *Keep*. The
-   warning has the same reason as the note in step 3.
+1. Download the setup file. Your browser may warn you that the file is not commonly downloaded. Then click the three dots
+   **…** in the download list in **Edge**, then *Keep*, *Show more* and *Keep anyway*. In **Chrome** choose *Keep*.
 2. Double-click the setup file.
-3. If Windows shows a blue note **“Windows protected your PC”**: click *More info* and then *Run anyway*. The note appears because the setup file carries no bought digital
-   signature. Take the file only from the page of the project or from a person you trust.
-4. **Choose the language:** Deutsch or English. The choice applies to the setup **and** to the program: start page, login, manual and new accounts begin in this language. Every account can change its own language later
-   (language button at the top right of the program, *Deutsch* / *English*).
-5. Go through the pages with **Next**, then **Install**. This takes about a minute. On the page *Select
-   additional tasks* the box *Also install LabRecorder for LSL recordings* is ticked (when the setup file contains
-   it): LabRecorder is free software (MIT licence) and only needed for recordings with LSL. The EEG Framework then starts it itself.
-6. On the last page *Launch EEG Framework* is ticked: **Finish** opens the program.
+3. If Windows shows the blue notice **“Windows protected your PC”**, click *More info* and then *Run anyway*. This notice
+   and the warning of the browser have the same reason: the setup file has no paid digital signature. So take the file
+   only from the page of the project or from a person you trust.
+4. **Choose the language:** Deutsch or English. It applies to the setup **and** to the program, so to the start page, the
+   login, the manual and new accounts. In the program every account can change its own language at the top right with
+   *Deutsch* or *English*.
+5. Go through the pages with **Next** and click **Install**. This takes about a minute. On the page *Additional tasks*,
+   *Also install LabRecorder for LSL recordings* is already ticked. LabRecorder is free software (MIT licence). You need it
+   only for recordings with LSL, and the EEG Framework then starts it by itself.
+6. On the last page *Start EEG Framework* is ticked. **Finish** opens the program.
 
-After that the start menu has the entry **EEG Framework** and, if chosen, a symbol on the desktop.
+After that the Start menu has the entry **EEG Framework** and, if you like, there is a symbol on the desktop.
 
 ## The first start
 
-The EEG Framework opens in a window of its own. At the first start it sets up its database; the start page
-shows the steps, and this takes a few seconds longer than later. Then *Create the first administrator* appears:
-choose a name and a password. This is your account. How to go on the program shows itself: the welcome window,
-the tours and the manual (**?** at the top right or the key **F1**).
+The EEG Framework opens in a separate window. At the first start it sets up its database. This takes a few seconds longer
+than later, and the start page shows the steps. Then *Create the first administrator* appears. Choose a name and a password,
+this is your account. The program itself shows how to go on: with the welcome window, the tours and the manual (**?** at the
+top right or the **F1** key).
 
-**Closing the window ends the EEG Framework.**
+**When you close the window, the EEG Framework ends.**
 
-The start menu has a folder *EEG Framework* with five entries:
+The Start menu has a folder *EEG Framework* with five entries:
 
 | Entry | What for |
 |---|---|
-| **EEG Framework** | the normal start: this computer only, nothing can be reached in the network |
-| **EEG Framework in the lab network (for tablets)** | when subjects are to work on tablets in the same network; the program opens in its own window, at the top it says **Lab network**. A click shows the address and a QR code for the tablets |
-| **Open the data folder** | shows where database, media and backups lie |
-| **Create a help package** | when something does not work: one file with logs for support (see below) |
-| **Uninstall EEG Framework** | removes the program; the data only when you tick it explicitly |
+| **EEG Framework** | The normal start. Only this computer reaches the program, nothing is visible in the network. |
+| **EEG Framework in the lab network (for tablets)** | When subjects should work on tablets in the same network. The top of the window then says **Lab network**. A click on it shows the address and a QR code for the tablets. |
+| **Open the data folder** | Shows where database, media and backups are. |
+| **Create a help package** | When something does not work. It makes one file with logs for the person who looks after the program (see below). |
+| **Uninstall EEG Framework** | Removes the program. It deletes the data only if you tick that explicitly. |
 
-**Which version do I have?** In the program: **?** at the top right, at the very bottom of the help menu.
+**Which version do I have?** The program shows it at the very bottom of the help menu (**?** at the top right).
 
 ## Where is my data?
 
@@ -66,91 +68,91 @@ Program and data are separate:
 | Program | `%LOCALAPPDATA%\Programs\EEG Framework` |
 | **Data**: database, media, recordings, backups, logs | `%LOCALAPPDATA%\EEG Framework\Daten` |
 
-The data folder is opened by the entry **Open the data folder** in the start menu. `%LOCALAPPDATA%` is a folder
-of your Windows account (usually `C:\Users\<name>\AppData\Local`); it is not synchronised with OneDrive. That is how it should be for research data.
+You open the data folder from the Start menu with **Open the data folder**. `%LOCALAPPDATA%` is a folder of your Windows
+account, usually `C:\Users\<name>\AppData\Local`. OneDrive does not synchronise it, and that is how it should be for
+research data.
 
-**Backing up:** the EEG Framework makes backups by itself at the start (folder `backups` in the data folder; to
-be set under *Administration → Backups*). For a backup outside the computer copy the whole data folder to
-another drive while the EEG Framework is **closed**.
+**Backing up:** The EEG Framework backs up its data by itself at the start. You set how often under *Administration →
+Backups*. The backups are in the data folder under `backups`. Now and then copy the whole data folder to another drive while
+the EEG Framework is **closed**.
 
-**Backing up and restoring in the app:** *Administration → Backups* lists all backups, makes a new one
-(*Create backup*), downloads them and **orders** a restore: you type the name of the backup, close the EEG Framework and
-start it again. The start restores the backup before the app opens. The previous state is kept as a copy in the
-data folder (manual, chapter 9).
+**Restoring in the app:** *Administration → Backups* shows all backups. Click *Restore …* at the one you want and type its
+name. Then close the EEG Framework and start it again. The backup is restored at the start. The state before stays as a copy
+in the data folder (manual, chapter 9).
 
-**Restoring without the app:** close the EEG Framework. Double-click `restore.bat` in the program folder: it shows the backups. Then, in a command prompt in the program folder, `restore.bat <name from the list>`.
+**Restoring without the app:** Close the EEG Framework and double-click `restore.bat` in the program folder. It shows the
+backups. Then enter `restore.bat <name from the list>` in a command prompt in the program folder.
 
 ## Installing a new version (update)
 
-Close the EEG Framework and run the new setup file, as for the first installation. The setup replaces the
-program; **the data stays as it is**.
+Close the EEG Framework and run the new setup file, just like at the first installation. The setup replaces the program.
+**Your data stays as it is.** If the EEG Framework is still running, the setup waits until you close it.
 
 At the first start of the new version this happens by itself:
 
-1. **Backup before the update.** Before anything is changed in the database, the program makes a copy of it:
-   `eeg_backup_vor_update_von_<old version>_<date>.zip` in the data folder under `backups`. This backup is never
-   deleted automatically. If it fails (e.g. no space), the program does not start and changes nothing.
-2. Then it brings the database up to date.
+1. **Backup before the update.** Before the program changes the database, it makes a copy in the data folder under
+   `backups`: `eeg_backup_vor_update_von_<old version>_<date>.zip`. This backup is never deleted automatically. If it fails
+   (e.g. because there is no space), the program does not start and changes nothing.
+2. **Update of the database.** Then the program brings the database up to date.
 
-If the EEG Framework is still running, the setup says so and waits until it is closed.
+**Never install an older version over a newer one.** If it happens anyway, the older program does not start. It says “This
+data was last used by version …” and changes nothing. Then install the version named or a newer one.
 
-**Never install an older version over a newer one.** Should it happen all the same, the older program does not
-start: it reports “This data was last used by version …” and changes nothing. Install the version named (or a
-newer one), then it goes on.
-
-**Data folders from the development before version 1.0** cannot be taken over. The start then reports “This
-database comes from a development version before 1.0” and changes nothing. Remedy: rename the folder `Daten`; the
-program then begins with an empty data folder.
+**Data folders from the development before version 1.0** cannot be used any more. The start then says “This database comes from
+a development version before 1.0” and changes nothing. In this case rename the folder `Daten`. The program then begins with an
+empty data folder.
 
 ## Uninstalling
 
-*Windows Settings → Apps → Installed apps → EEG Framework → Uninstall* (or the entry in the start menu). What is
-removed is **the program** (and the remembered login of the window).
+Open *Windows Settings → Apps → Installed apps → EEG Framework → Uninstall* or take the entry in the Start menu. This removes
+**the program** together with the remembered login of the window.
 
-A window then asks what should happen to the data:
+Then a window asks what should happen to the data:
 
-- **Tick nothing, *Next*:** the data stays. At the end a note names the folder, and a new installation finds
-  everything again.
-- **Tick *Also delete all local data*:** after a second question the whole data folder is deleted, **the backups
-  in it too**. This cannot be undone. Copy a backup that you want to keep out of the folder first.
+- **Tick nothing and *Next*:** The data stays. At the end a note names the folder, and a new installation finds everything
+  again.
+- **Tick *Also delete all local data*:** After a second question the whole data folder is deleted, **including the backups in
+  it**. This cannot be undone. Copy out what you want to keep first.
 
-Data on a shared server is never deleted. If an IT department rolls out the removal without windows
-(`/VERYSILENT`), the data always stays.
+Data on a shared server is never deleted. If an IT department distributes the removal without a window (`/VERYSILENT`), the
+data always stays.
 
 ## Moving to another computer
 
-1. On the old computer close the EEG Framework and copy the data folder (e.g. to a USB stick).
-2. On the new computer install the EEG Framework, start it once and close it again.
-3. Copy the content of the copied data folder into the data folder of the new computer (replace existing files)
-   and start the EEG Framework.
+1. Close the EEG Framework on the old computer and copy the data folder, e.g. to a USB stick.
+2. Install the EEG Framework on the new computer, start it once and close it again.
+3. Copy the content of the old data folder into the data folder of the new computer and replace existing files. Then start the
+   EEG Framework.
 
 ## When something does not work
 
-**First: the help package.** Start menu → *Create a help package*. It puts the file
-`EEG-Framework-Hilfepaket_<date>.zip` on the desktop and shows it. Inside: version, folders, the state of the
-database **in numbers** and the logs of the last starts. **Not** inside: the database, answers, media,
-recordings, passwords, settings; e-mail addresses are removed from the logs. Logs can name accounts and
-identifiers of subjects. So have a look inside once (`README.txt`, in an installation in German
-`LIESMICH.txt`), then send the file to the person who looks after the EEG Framework. This
-also works when the program itself no longer starts. While the program runs, the same package is in it too:
-*Administration → Test centre → Help and practice* or *Download the help package* in the help menu (**?**) (with the right *Settings: View*).
+**Make a help package first.** Open *Create a help package* in the Start menu. It puts the file
+`EEG-Framework-Hilfepaket_<date>.zip` on the desktop. This also works when the program itself no longer starts. While the
+program runs, the package is also under *Administration → Test centre → Help and practice* and in the help menu (**?**) with
+*Download the help package* (you need the right *Settings: View* for that).
+
+- **It contains** version, folders, the state of the database **in numbers** and the logs of the last starts.
+- **It does not contain** the database, answers, media, recordings, passwords or settings. E-mail addresses are removed from the
+  logs.
+- The logs can name accounts and identifiers of subjects. So have a look inside once (`README.txt`, in an installation in
+  German `LIESMICH.txt`) before you send the file to the person who looks after the program.
 
 | What happens | What helps |
 |---|---|
-| At the start it says “This data was last used by version …”. | An older version is installed than the one the data was last used with. Install the version named or a newer one. Nothing was changed in the data. |
-| At the start “Backup before the update” fails. | Usually space is missing on the drive. Make space and start again – as long as the backup does not succeed, the database is not touched. |
-| Windows shows “Windows protected your PC” and “Unknown publisher”. | *More info* → *Run anyway* (see above). The notice comes because the setup file is not signed; a certificate for that costs money. |
-| A virus scanner holds the setup file back. | The file is new and unknown. Ask your IT support to release it, or hand the file over directly (USB stick) instead of by download. |
-| The setup says the EEG Framework is still running. | Close the window of the EEG Framework, choose *OK* in the setup. |
-| The program begins in the wrong language. | For the moment: the language button at the top right (*Deutsch* / *English*), also on the login page. For good: run the setup file once more and choose the other language on the first page – the data stays, the entries in the start menu change their language too. After the login the language of the account applies. |
-| After the start the start page stops with an error message. | The message names the step and a log file in the data folder (`logs`). Close the window, start once more; if it stays, pass the message and the file on to support. |
-| “A part is already running or a port is in use.” | Another program uses port 8000 or 8001, or an old window is still open. Close old windows; otherwise restart the computer. |
-| A black window and the normal browser open instead of the window of its own. | Edge and Chrome are missing on the computer. The program works all the same – it runs in the black window, the browser shows the app. |
-| Windows reports “MSVCP140.dll was not found”, or *Devices & recording* shows that LSL cannot be loaded. | The computer lacks the runtime “Microsoft Visual C++ Redistributable” (almost every Windows computer has it because many programs bring it). It is free from Microsoft: `https://aka.ms/vs/17/release/vc_redist.x64.exe` – installing it needs administrator rights, so ask your IT support. Everything except LSL works without it. |
-| I record with LabRecorder (LSL). | With the tick in the setup LabRecorder is included: click **Start LabRecorder** in the presentation or under *Devices & recording* – the app starts it with the remote control on. Without the tick: unzip LabRecorder (free, MIT licence) into `tools\LabRecorder` of the program folder or enter its path under *Devices & recording → settings*. The recordings lie in the data folder under `lsl_recordings`. |
-| Tablets in the lab are to take part (lab network). | Start menu → *EEG Framework in the lab network (for tablets)*. The first time the Windows firewall asks – allow it for *Private networks*. More in the manual, chapter 10. |
+| At the start it says “This data was last used by version …”. | The installed version is older than the one the data was last used with. Install the version named or a newer one. Nothing was changed in the data. |
+| At the start “Backup before the update” fails. | Usually space is missing on the drive. Make space and start again. As long as the backup does not succeed, the database is not touched. |
+| Windows shows “Windows protected your PC” and “Unknown publisher”. | Click *More info* → *Run anyway*. The setup file is not signed, because a certificate for that costs money. |
+| A virus scanner holds the setup file back. | The file is new and therefore unknown. Ask your IT to release it, or pass it on by USB stick instead of by download. |
+| The setup says the EEG Framework is still running. | Close the window of the EEG Framework and choose *OK* in the setup. |
+| The program begins in the wrong language. | Click *Deutsch* or *English* at the top right, this also works on the login page. To change it for good, run the setup file once more and choose the other language. Your data stays. After the login the language of the account applies. |
+| After the start the start page stops with an error message. | The message names the step and a log file in the data folder (`logs`). Close the window and start once more. If it stays, pass on the message and the file. |
+| “A part is already running or a port is in use.” | An old window is still open, or another program uses port 8000 or 8001. Close old windows or restart the computer. |
+| A black window and the normal browser open instead of the separate window. | Edge and Chrome are missing on the computer. The program works all the same: it runs in the black window, and the browser shows the app. |
+| Windows reports “MSVCP140.dll was not found”, or *Devices & recording* shows that LSL cannot be loaded. | The computer lacks “Microsoft Visual C++ Redistributable”. Most computers have it already. It is free from Microsoft: `https://aka.ms/vs/17/release/vc_redist.x64.exe`. Installing it needs administrator rights, so ask your IT. Everything except LSL works without it. |
+| You want to record with LabRecorder (LSL). | If you left the tick in the setup, LabRecorder is included. Click **Start LabRecorder** in the presentation or under *Devices & recording*. Without the tick, unzip LabRecorder (free, MIT licence) into `tools\LabRecorder` of the program folder or enter its path under *Devices & recording → Technical*. The recordings are in the data folder under `lsl_recordings`. |
+| Tablets in the lab should take part (lab network). | Start *EEG Framework in the lab network (for tablets)* from the Start menu. If the Windows firewall asks the first time, allow *Private networks*. The manual, chapter 10, has more. |
 
-## For support: building the setup file
+## Building the setup file yourself
 
-The setup files are built by `installer_bauen.bat` in the project folder, or by the workflow on GitHub after a tag
+Only developers need this. The setup files are built by `installer_bauen.bat` in the project folder, or by GitHub after a tag
 `v<version>`. The steps are in [`DEVELOPER.md`](DEVELOPER.md), section 6.

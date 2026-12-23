@@ -20,7 +20,7 @@
     <p v-if="recorder.isRecording.value && !isLive" class="note note-warning">{{ $t('views.biosignal.no_live_data') }}</p>
     <p v-if="recording.sendError" class="note note-warning">{{ $t('views.biosignal.send_error') }}</p>
     <p v-if="error" class="note note-danger">{{ error }}</p>
-    <p v-if="saved !== null" class="note note-success" role="status" data-testid="pulse-saved">{{ $t('views.biosignal.stopped', { count: saved }) }}</p>
+    <p v-if="saved !== null" class="note note-success" role="status" data-testid="pulse-saved">{{ $t('views.biosignal.stopped', { count: saved }, saved) }}</p>
   </div>
 </template>
 

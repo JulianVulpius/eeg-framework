@@ -20,8 +20,8 @@
       <p v-if="confirmedAt" class="m-0" role="status">
         <AppIcon name="check" /> {{ $t('views.runner.document_confirmed', { date: formatDate(confirmedAt) }) }}
       </p>
-      <label v-else class="checkbox-option" :for="`doc-confirm-${componentId}`">
-        <input :id="`doc-confirm-${componentId}`" v-model="ticked" type="checkbox" @change="errorText = ''" />
+      <label v-else class="checkbox-option" :for="`doc-confirm-${componentId}-${repeat}`">
+        <input :id="`doc-confirm-${componentId}-${repeat}`" v-model="ticked" type="checkbox" @change="errorText = ''" />
         <span>{{ parameters.confirm_text || $t('views.runner.document_confirm_default') }}</span>
       </label>
       <BaseInputError :message="errorText" />
@@ -42,6 +42,7 @@ const props = defineProps({
   parameters: { type: Object, default: () => ({}) },
   media: { type: Object, default: null },
   componentId: { type: [Number, String], required: true },
+  repeat: { type: Number, default: 0 },
   sessionId: { type: [Number, String], required: true },
   confirmedAt: { type: String, default: null },
   active: { type: Boolean, default: true }
@@ -64,7 +65,7 @@ const submit = async () => {
     throw new Error('document not confirmed')
   }
   try {
-    const res = await api.post(`sessions/${props.sessionId}/confirm-document/`, { component_id: props.componentId },
+    const res = await api.post(`sessions/${props.sessionId}/confirm-document/`, { component_id: props.componentId, repeat: props.repeat },
       { hideToast: true })
     savedAt.value = res.data.confirmed_at
   } catch (error) {

@@ -10,6 +10,7 @@ from eeg_api.query_params import filter_by_ids
 from eeg_api.serializers.recordings import RecordingSerializer
 from eeg_api.services.eeg_bands import BandPowerError, bands_csv, bands_in_use, cached_band_power
 from eeg_api.services.lsl_import import refresh_metadata
+from eeg_api.services.signal_files import has_signal, may_have_signal, signal_path
 from eeg_api.services.xdf import XdfError
 from eeg_api.services.xdf_data import DEFAULT_BUCKETS, segments_csv, stream_overview
 from eeg_api.services.trigger_analysis import TriggerAnalysisError, analyze_recording, rows_csv
@@ -38,14 +39,14 @@ class RecordingViewSet(BaseModelViewSet):
 
     @staticmethod
     def _read_xdf(recording):
-        if recording.file and recording.file.name.lower().endswith('.xdf'):
+        if may_have_signal(recording):
             refresh_metadata(recording)
 
     @action(detail=True, methods=['post'])
     def xdf(self, request, pk=None):
         recording = self.get_object()
-        if not (recording.file and recording.file.name.lower().endswith('.xdf')):
-            return Response({'error_code': 'NOT_XDF', 'detail': 'This recording is not an XDF file.'},
+        if not has_signal(recording):
+            return Response({'error_code': 'NOT_XDF', 'detail': 'This recording has no signals the app can read.'},
                             status=status.HTTP_400_BAD_REQUEST)
         refresh_metadata(recording)
         return Response(self.get_serializer(recording).data)
@@ -53,8 +54,8 @@ class RecordingViewSet(BaseModelViewSet):
     @action(detail=True, methods=['get'], url_path='xdf-stream')
     def xdf_stream(self, request, pk=None):
         recording = self.get_object()
-        if not (recording.file and recording.file.name.lower().endswith('.xdf')):
-            return Response({'error_code': 'NOT_XDF', 'detail': 'This recording is not an XDF file.'},
+        if not has_signal(recording):
+            return Response({'error_code': 'NOT_XDF', 'detail': 'This recording has no signals the app can read.'},
                             status=status.HTTP_400_BAD_REQUEST)
         meta = recording.metadata if isinstance(recording.metadata, dict) else {}
         if not meta.get('streams'):
@@ -64,7 +65,7 @@ class RecordingViewSet(BaseModelViewSet):
         events = list(TriggerEvent.objects.filter(run__session_id=recording.session_id, lsl_time__isnull=False)
                       .values('lsl_time', 'trigger_value', 'message'))
         try:
-            overview = stream_overview(recording.file.path, meta, params.get('stream'), channels=channels,
+            overview = stream_overview(signal_path(recording), meta, params.get('stream'), channels=channels,
                                        buckets=params.get('buckets') or DEFAULT_BUCKETS,
                                        marker_stream_id=params.get('markers'), events=events,
                                        start=params.get('start'), end=params.get('end'))
@@ -81,8 +82,8 @@ class RecordingViewSet(BaseModelViewSet):
     @action(detail=True, methods=['get'], url_path='xdf-bands')
     def xdf_bands(self, request, pk=None):
         recording = self.get_object()
-        if not (recording.file and recording.file.name.lower().endswith('.xdf')):
-            return Response({'error_code': 'NOT_XDF', 'detail': 'This recording is not an XDF file.'},
+        if not has_signal(recording):
+            return Response({'error_code': 'NOT_XDF', 'detail': 'This recording has no signals the app can read.'},
                             status=status.HTTP_400_BAD_REQUEST)
         meta = recording.metadata if isinstance(recording.metadata, dict) else {}
         if not meta.get('streams'):
@@ -93,7 +94,7 @@ class RecordingViewSet(BaseModelViewSet):
                       .values('lsl_time', 'trigger_value', 'message'))
         try:
             in_use = bands_in_use()
-            result = cached_band_power(getattr(settings, 'ANALYSIS_CACHE_DIR', None), recording.file.path, meta,
+            result = cached_band_power(getattr(settings, 'ANALYSIS_CACHE_DIR', None), signal_path(recording), meta,
                                        params.get('stream'), channels=channels, marker_stream_id=params.get('markers'),
                                        events=events, window_s=params.get('window'),
                                        bands=in_use['bands'] if in_use['custom'] else None)

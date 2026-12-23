@@ -5,7 +5,6 @@ export const STANDARD_TYPE_NAMES = {
   DEVICE_SETUP: 'Device Setup',
   MEDIA: 'Media',
   DOCUMENT: 'Document',
-  GALLERY: 'Gallery',
   PRESENTATION: 'Presentation',
   ADDON: 'Add-on'
 }

@@ -13,8 +13,8 @@ export const RECORDING_TEMPLATES = [
   },
   {
     id: 'bands', signal: 'eeg', icon: 'waves',
-    columns: [TEXT('channel', 'Kanal', 'Channel'), NUMBER('theta_uv2', 'Theta 4–8 Hz (µV²)', 'Theta 4–8 Hz (µV²)'), NUMBER('alpha_uv2', 'Alpha 8–13 Hz (µV²)', 'Alpha 8–13 Hz (µV²)'),
-      NUMBER('beta_uv2', 'Beta 13–30 Hz (µV²)', 'Beta 13–30 Hz (µV²)')],
+    columns: [TEXT('channel', 'Kanal', 'Channel'), NUMBER('theta_uv2', 'Theta 4 bis 8 Hz (µV²)', 'Theta 4 to 8 Hz (µV²)'), NUMBER('alpha_uv2', 'Alpha 8 bis 13 Hz (µV²)', 'Alpha 8 to 13 Hz (µV²)'),
+      NUMBER('beta_uv2', 'Beta 13 bis 30 Hz (µV²)', 'Beta 13 to 30 Hz (µV²)')],
     check: { column: 'alpha_uv2', match: 'Oz', expected: 18, tolerance: 4, unit: 'µV²' }
   },
   {
@@ -112,17 +112,17 @@ def analyse(${firstArgument[kind]}, settings):
 const RULES = {
   de: {
     start: 'Du bist ein sorgfältiger Programmierer mit Erfahrung in der Auswertung von EEG- und Pulsdaten. Schreibe EINE vollständige HTML-Datei für ein Add-on des ' +
-      'Analyse-Baukastens der Studien-App „EEG Framework“. Die Datei läuft abgeschottet im Hintergrund, ohne Internet und ohne sichtbare Seite.',
+      'Analysebaukastens der Studien-App „EEG Framework“. Die Datei läuft abgeschottet im Hintergrund, ohne Internet und ohne sichtbare Seite.',
     general: python => `1. Antworte NUR mit dem Code der Datei, von <!DOCTYPE html> bis </html>. Kein Text davor oder danach.
 2. Alles steht in dieser EINEN Datei. ${python ? 'Erlaubt sind nur diese Bibliotheken: numpy, scipy, pandas, matplotlib, scikit-learn, statsmodels, pywavelets, mne, neurokit2. Nichts mit pip installieren.'
     : 'Keine Bibliotheken, keine CDN-Links.'}
 3. Verboten, weil gesperrt: Internet${python ? ', Dateien auf der Festplatte, input()' : ' (fetch, XMLHttpRequest), document, canvas, localStorage, alert'}. ${python ? 'Diagramme nie mit plt.show() zeigen, sondern zurückgeben.' : ''}
 4. Im <head> steht genau ein Block <script type="application/json" id="eeg-analysis"> mit gültigem JSON (doppelte Anführungszeichen, keine Kommentare):`,
-    recording: `   - "kind": "recording" – das Add-on wird für JEDE Aufnahme einmal aufgerufen. "signal": "eeg", "pulse" oder "any".
+    recording: `   - "kind": "recording". Das Add-on wird für JEDE Aufnahme einmal aufgerufen. "signal": "eeg", "pulse" oder "any".
    - "settings": Werte, die man in der App einstellt. "type" ist "integer", "number", "text", "boolean", "choice" (mit "options": [...]), "marker" (die Person wählt einen Marker der Aufnahme) oder "channel" (einen Kanal). "optional": true = darf leer bleiben. Immer mit "default".`,
-    step: `   - "kind": "step" – das Add-on bekommt die Tabelle des Bausteins darüber und gibt eine neue zurück.
+    step: `   - "kind": "step". Das Add-on bekommt die Tabelle des Bausteins darüber und gibt eine neue zurück.
    - "settings": "type" ist "integer", "number", "text", "boolean", "choice" (mit "options": [...]) oder "column" (die Person wählt eine Spalte; "numbers": true = nur Zahlen, "optional": true = darf leer bleiben). Außer bei "column" immer mit "default".`,
-    source: `   - "kind": "source" – das Add-on liest Dateien ein. "accept": ".txt" (oder ".csv" …).
+    source: `   - "kind": "source". Das Add-on liest Dateien ein. "accept": ".txt" (oder ".csv" …).
    - "settings": "type" ist "integer", "number", "text", "boolean" oder "choice" (mit "options": [...]). Immer mit "default".`,
     language: '   - "language": "python" und "libraries": [die benutzten Bibliotheken].',
     js: `5. Rufe genau einmal eeg.analysis(function (input) { ... }) auf (eeg ist schon da, nicht selbst anlegen). input.settings.KEY ist der eingestellte Wert. input.recording ist EINE Aufnahme:
@@ -141,19 +141,19 @@ const RULES = {
     pythonStep: `5. Definiere genau eine Funktion: def analyse(table, settings). table ist ein pandas-DataFrame mit der Tabelle darüber; die Spalten heißen nach ihrem key, die lesbaren Namen stehen in table.attrs["labels"]. settings.KEY ist der eingestellte Wert; bei "column" der key der gewählten Spalte.`,
     pythonSource: `5. Definiere genau eine Funktion: def analyse(files, settings). files ist eine Liste der gewählten Dateien mit .name und .text (Inhalt als Text). settings.KEY ist der eingestellte Wert.`,
     result: python => `6. Rückgabe: ${python ? "ein pandas-DataFrame oder ein dict {'columns': [{'key', 'label', 'type'}], 'rows': [ {...} ], 'warnings': ['…']}" : '{ columns: [{ key, label, type }], rows: [ {...} ], warnings: ["…"] }'}. "type" ist "number" oder "text"; key nur Buchstaben, Ziffern und _; Zahlen als echte Zahlen, fehlende Werte als ${python ? 'None' : 'null'}. Fasse zusammen: wenige Zeilen, keine Rohdaten.
-   - Freiwillig ein Diagramm, das die App zeichnet: chart: { kind: "line" oder "bar", title, x: [...], xLabel, yLabel, series: [{ label, values: [so viele wie x] }] } – höchstens 2000 Punkte und 8 Reihen.
+   - Freiwillig ein Diagramm, das die App zeichnet: chart: { kind: "line" oder "bar", title, x: [...], xLabel, yLabel, series: [{ label, values: [so viele wie x] }] }, höchstens 2000 Punkte und 8 Reihen.
    - Freiwillig eigene Bilder: ${python ? "'pictures': [('Name des Bildes', figure)] mit matplotlib-Figuren" : 'pictures: [{ name: "…", svg: "<svg …>…</svg>" }]'}.
    - Freiwillig weitere Tabellen: ${python ? "'tables': {'Name': DataFrame}" : 'tables: [{ name, columns, rows }]'}.
-   - Bei einem Problem: ${python ? 'raise ValueError("verständlicher Satz")' : 'throw new Error("verständlicher Satz")'} – die App zeigt ihn an.
+   - Bei einem Problem: ${python ? 'raise ValueError("verständlicher Satz")' : 'throw new Error("verständlicher Satz")'}. Die App zeigt ihn an.
 7. Die App ergänzt Proband, Gruppe, Phase und Datei selbst. Das Add-on kennt sie nicht und fragt nicht danach.
 8. Rechne fachlich sauber und schreibe die Methode als kurzen Kommentar dazu (Filter, Fenster, Baseline, Einheiten). Rechne nicht mit Abschnitten, in denen Daten fehlen. Leere Werte überspringen, nicht als 0 zählen.
 9. Einfacher, gut lesbarer Code. Im Zweifel eng an das Beispiel unten halten.`,
     resultOther: () => `6. Rückgabe: ein pandas-DataFrame oder ein dict {'columns': [{'key', 'label', 'type'}], 'rows': [ {...} ], 'warnings': ['…']}. "type" ist "number" oder "text"; key nur Buchstaben, Ziffern und _; fehlende Werte als None.
    - Freiwillig 'pictures': [('Name des Bildes', figure)] mit matplotlib-Figuren und 'tables': {'Name': DataFrame} für weitere Tabellen.
-   - Bei einem Problem: raise ValueError("verständlicher Satz") – die App zeigt ihn an.
+   - Bei einem Problem: raise ValueError("verständlicher Satz"). Die App zeigt ihn an.
 7. Zahlen mit Komma ("2,5") vor dem Rechnen in Punkt umwandeln. Leere Werte überspringen, nicht als 0 zählen.
 8. Einfacher, gut lesbarer Code mit kurzen Kommentaren.`,
-    heads: ['## 1. Das soll das Add-on tun', '## 2. Regeln – bitte ALLE einhalten', '## 3. Vorlage – genau so aufbauen', '## 4. Vollständiges Beispiel („Reaktion auf Marker“)'],
+    heads: ['## 1. Das soll das Add-on tun', '## 2. Regeln: bitte ALLE einhalten', '## 3. Vorlage: genau so aufbauen', '## 4. Vollständiges Beispiel („Reaktion auf Marker“)'],
     headOther: '## 4. Beispiel in JavaScript, nur für den Aufbau der Datei („Prozent vom Maximum“)',
     columns: 'Gib genau diese Spalten zurück (weitere dürfen folgen), damit die App das Ergebnis prüfen kann:',
     end: 'Antworte jetzt nur mit der vollständigen HTML-Datei für das Add-on aus Abschnitt 1.',
@@ -167,11 +167,11 @@ const RULES = {
     : 'No libraries, no CDN links.'}
 3. Forbidden, because it is blocked: internet${python ? ', files on the disk, input()' : ' (fetch, XMLHttpRequest), document, canvas, localStorage, alert'}. ${python ? 'Never show charts with plt.show(), return them.' : ''}
 4. The <head> contains exactly one block <script type="application/json" id="eeg-analysis"> with valid JSON (double quotes, no comments):`,
-    recording: `   - "kind": "recording" - the add-on is called once for EVERY recording. "signal": "eeg", "pulse" or "any".
+    recording: `   - "kind": "recording". The add-on is called once for EVERY recording. "signal": "eeg", "pulse" or "any".
    - "settings": values set in the app. "type" is "integer", "number", "text", "boolean", "choice" (with "options": [...]), "marker" (the person chooses a marker of the recording) or "channel" (a channel). "optional": true = may stay empty. Always with "default".`,
-    step: `   - "kind": "step" - the add-on gets the table of the block above and returns a new one.
+    step: `   - "kind": "step". The add-on gets the table of the block above and returns a new one.
    - "settings": "type" is "integer", "number", "text", "boolean", "choice" (with "options": [...]) or "column" (the person chooses a column; "numbers": true = only numbers, "optional": true = may stay empty). Except for "column" always with "default".`,
-    source: `   - "kind": "source" - the add-on reads files. "accept": ".txt" (or ".csv" ...).
+    source: `   - "kind": "source". The add-on reads files. "accept": ".txt" (or ".csv" ...).
    - "settings": "type" is "integer", "number", "text", "boolean" or "choice" (with "options": [...]). Always with "default".`,
     language: '   - "language": "python" and "libraries": [the libraries used].',
     js: `5. Call eeg.analysis(function (input) { ... }) exactly once (eeg is already there, do not create it). input.settings.KEY is the value set. input.recording is ONE recording:
@@ -179,30 +179,30 @@ const RULES = {
    - channels: names of the channels, e.g. ["Fz", "C3", "Cz", "C4", "Pz", "PO7", "Oz", "PO8"]; for heart rate "heart_rate" (beats per minute) and, if the device sends it, "rr_interval" (distance to the previous beat in ms)
    - data: one Float32Array per channel; times: Float64Array with the time of every value in seconds since the start
    - markers: [{ time (seconds), value ("1"), label ("Target") }], sorted by time
-   - helpers: recording.channel("Pz") -> values or null; recording.markersOf("Target") -> matching markers; recording.indexAt(seconds) -> position in data; recording.between("Pz", from, to) -> values of this period`,
+   - helpers: recording.channel("Pz") gives values or null; recording.markersOf("Target") gives matching markers; recording.indexAt(seconds) gives the position in data; recording.between("Pz", from, to) gives the values of this period`,
     pythonRecording: `5. Define exactly one function: def analyse(recording, settings). settings.KEY is the value set. recording is ONE recording:
    - recording.signal ("eeg" or "pulse"), recording.srate (sampling rate in Hz; 0 = irregular, as with heart rate), recording.unit ("µV" for EEG), recording.duration (seconds)
    - recording.channels: names of the channels, e.g. ["Fz", "C3", "Cz", "C4", "Pz", "PO7", "Oz", "PO8"]; for heart rate "heart_rate" (beats per minute) and, if the device sends it, "rr_interval" (distance to the previous beat in ms)
    - recording.data: numpy array (channels x values), for EEG in µV; recording.times: time of every value in seconds since the start
    - recording.markers: list with .time (seconds), .value ("1"), .label ("Target"), sorted by time
-   - helpers: recording.channel("Pz") -> values or None; recording.markers_of("Target") -> matching markers; recording.index_at(seconds) -> position in data; recording.between("Pz", start, end) -> values of this period
+   - helpers: recording.channel("Pz") gives values or None; recording.markers_of("Target") gives matching markers; recording.index_at(seconds) gives the position in data; recording.between("Pz", start, end) gives the values of this period
    - For MNE always use recording.to_mne(): it returns an mne.io.Raw, already converted to volts, with electrode positions and the markers as annotations. For epochs build the events from recording.index_at(marker.time).`,
     pythonStep: `5. Define exactly one function: def analyse(table, settings). table is a pandas DataFrame with the table above; the columns are named by their key, the readable names are in table.attrs["labels"]. settings.KEY is the value set; for "column" the key of the chosen column.`,
     pythonSource: `5. Define exactly one function: def analyse(files, settings). files is a list of the chosen files with .name and .text (content as text). settings.KEY is the value set.`,
     result: python => `6. Return: ${python ? "a pandas DataFrame or a dict {'columns': [{'key', 'label', 'type'}], 'rows': [ {...} ], 'warnings': ['...']}" : '{ columns: [{ key, label, type }], rows: [ {...} ], warnings: ["..."] }'}. "type" is "number" or "text"; key only letters, digits and _; numbers as real numbers, missing values as ${python ? 'None' : 'null'}. Summarise: few rows, no raw data.
-   - Optionally a chart that the app draws: chart: { kind: "line" or "bar", title, x: [...], xLabel, yLabel, series: [{ label, values: [as many as x] }] } - at most 2000 points and 8 series.
+   - Optionally a chart that the app draws: chart: { kind: "line" or "bar", title, x: [...], xLabel, yLabel, series: [{ label, values: [as many as x] }] }, at most 2000 points and 8 series.
    - Optionally own pictures: ${python ? "'pictures': [('name of the picture', figure)] with matplotlib figures" : 'pictures: [{ name: "...", svg: "<svg ...>...</svg>" }]'}.
    - Optionally further tables: ${python ? "'tables': {'name': DataFrame}" : 'tables: [{ name, columns, rows }]'}.
-   - On a problem: ${python ? 'raise ValueError("an understandable sentence")' : 'throw new Error("an understandable sentence")'} - the app shows it.
+   - On a problem: ${python ? 'raise ValueError("an understandable sentence")' : 'throw new Error("an understandable sentence")'}. The app shows it.
 7. The app adds subject, group, phase and file itself. The add-on does not know them and does not ask for them.
 8. Calculate soundly and state the method in a short comment (filter, window, baseline, units). Do not use sections in which data is missing. Skip empty values, do not count them as 0.
 9. Simple, readable code. When in doubt, stay close to the example below.`,
     resultOther: () => `6. Return: a pandas DataFrame or a dict {'columns': [{'key', 'label', 'type'}], 'rows': [ {...} ], 'warnings': ['...']}. "type" is "number" or "text"; key only letters, digits and _; missing values as None.
    - Optionally 'pictures': [('name of the picture', figure)] with matplotlib figures and 'tables': {'name': DataFrame} for further tables.
-   - On a problem: raise ValueError("an understandable sentence") - the app shows it.
+   - On a problem: raise ValueError("an understandable sentence"). The app shows it.
 7. Turn numbers with a decimal comma ("2,5") into a point before calculating. Skip empty values, do not count them as 0.
 8. Simple, readable code with short comments.`,
-    heads: ['## 1. What the add-on should do', '## 2. Rules - please follow ALL of them', '## 3. Template - build it exactly like this', '## 4. Complete example ("Reaktion auf Marker", texts in German)'],
+    heads: ['## 1. What the add-on should do', '## 2. Rules: please follow ALL of them', '## 3. Template: build it exactly like this', '## 4. Complete example ("Reaktion auf Marker", texts in German)'],
     headOther: '## 4. Example in JavaScript, only for the structure of the file ("Prozent vom Maximum", texts in German)',
     columns: 'Return exactly these columns (more may follow), so that the app can check the result:',
     end: 'Now answer only with the complete HTML file for the add-on of section 1.',

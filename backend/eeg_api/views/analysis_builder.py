@@ -103,7 +103,7 @@ class OwnWorkMixin:
     def _check_author(self, entry):
         user = self.request.user
         if entry.created_by_id != user.id and not user_can(user, self.permission_area, 'delete'):
-            exc = PermissionDenied('Only the author changes or deletes this - make a copy instead.')
+            exc = PermissionDenied('Only the author can change or delete this. Make a copy instead.')
             exc.error_code = 'OWN_RECIPES_ONLY'
             raise exc
 

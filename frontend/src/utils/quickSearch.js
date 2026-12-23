@@ -6,7 +6,7 @@ export function wordScore (text, word) {
   if (!word) return 0
   if (text.startsWith(word)) return 3
   const at = text.indexOf(word)
-  if (at === -1) return 0
+  if (at === -1) return word.includes('-') ? wordScore(text, word.replace(/-/g, '')) : 0
   return /[\s\-_/.,(]/.test(text[at - 1]) ? 2 : 1
 }
 

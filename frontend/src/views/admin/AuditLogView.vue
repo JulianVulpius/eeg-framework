@@ -48,10 +48,10 @@
           <template v-else>
           <tr v-for="e in entries" :key="e.id">
             <td class="nowrap">{{ formatDate(e.created_at) }}</td>
-            <td>{{ e.username || '–' }}<small v-if="e.ip_address" class="text-muted d-block">{{ e.ip_address }}</small></td>
+            <td>{{ e.username || '-' }}<small v-if="e.ip_address" class="text-muted d-block">{{ e.ip_address }}</small></td>
             <td><span class="badge" :class="actionClass(e.action)">{{ actionLabel(e.action) }}</span></td>
             <td>
-              <span v-if="e.target_type" class="text-muted">{{ e.target_type }}<span v-if="e.target_id"> #{{ e.target_id }}</span>: </span>{{ e.target_label || '–' }}
+              <span v-if="e.target_type" class="text-muted">{{ e.target_type }}<span v-if="e.target_id"> #{{ e.target_id }}</span>: </span>{{ e.target_label || '-' }}
             </td>
             <td class="details">{{ detailText(e.details) }}</td>
           </tr>
@@ -106,7 +106,7 @@ const actionClass = (action) => {
 const detailText = (details) => {
   if (!details || !Object.keys(details).length) return ''
   const show = (value) => {
-    if (Array.isArray(value)) return value.join(', ') || '–'
+    if (Array.isArray(value)) return value.join(', ') || '-'
     if (value && typeof value === 'object') return Object.entries(value).map(([k, v]) => `${k}: ${show(v)}`).join('; ')
     return String(value)
   }

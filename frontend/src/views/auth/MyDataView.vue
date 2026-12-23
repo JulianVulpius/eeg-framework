@@ -54,8 +54,8 @@
           <h2 class="block-title">{{ $t('my_data.profile') }}</h2>
           <dl class="facts">
             <dt>{{ $t('master_data.identifier') }}</dt><dd><strong>{{ data.profile.identifier }}</strong></dd>
-            <dt>{{ $t('master_data.firstname') }}</dt><dd>{{ data.profile.firstname || '–' }}</dd>
-            <dt>{{ $t('master_data.lastname') }}</dt><dd>{{ data.profile.lastname || '–' }}</dd>
+            <dt>{{ $t('master_data.firstname') }}</dt><dd>{{ data.profile.firstname || '-' }}</dd>
+            <dt>{{ $t('master_data.lastname') }}</dt><dd>{{ data.profile.lastname || '-' }}</dd>
             <dt>{{ $t('master_data.birthday') }}</dt><dd>{{ formatDay(data.profile.birthday) }}</dd>
             <dt>{{ $t('master_data.gender') }}</dt><dd>{{ genderLabel(data.profile.gender) }}</dd>
           </dl>
@@ -131,7 +131,7 @@ const statusClass = (status) => ({
 
 const genderLabel = (code) => ({
   M: t('master_data.gender_male'), F: t('master_data.gender_female'), O: t('master_data.gender_other')
-}[code] || '–')
+}[code] || '-')
 
 const load = async () => {
   try {

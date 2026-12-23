@@ -8,6 +8,13 @@ export function useFormatters() {
   const formatDay = (value) => dayOf(value, language()) || '-'
   const formatTime = (value, seconds = true) => formatDayClock(value, seconds) || '-'
 
+  const formatPeriod = (from, to) => {
+    const start = formatDate(from)
+    if (!to || formatDate(to) === start) return start
+    const end = formatDay(from) === formatDay(to) ? formatTime(to, false) : formatDate(to)
+    return i18n.global.t('common.range', { from: start, to: end })
+  }
+
   const formatDuration = (seconds) => {
     if (!seconds && seconds !== 0) return '00:00:00'
     const totalMs = Math.round(Number(seconds) * 1000)
@@ -41,6 +48,7 @@ export function useFormatters() {
     formatDate,
     formatDay,
     formatTime,
+    formatPeriod,
     formatDuration,
     parseDuration,
     getAbsoluteUrl

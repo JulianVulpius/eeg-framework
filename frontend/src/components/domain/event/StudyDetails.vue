@@ -22,8 +22,8 @@
           <div v-for="side in SIDES" :key="side" class="form-group flex-1 date-time">
             <label>{{ $t(`views.events.${side}`) }}</label>
             <div class="flex-gap-10">
-              <DateInput v-model="form[`${side}_date`]" :disabled="!can('general')" :aria-label="`${$t(`views.events.${side}`)} – ${$t('common.date')}`" />
-              <DateInput v-model="form[`${side}_time`]" kind="time" keep-text :hint="false" :disabled="!can('general')" :aria-label="`${$t(`views.events.${side}`)} – ${$t('common.time')}`" :class="{ 'input-invalid': errors[side] }" />
+              <DateInput v-model="form[`${side}_date`]" :disabled="!can('general')" :aria-label="`${$t(`views.events.${side}`)}: ${$t('common.date')}`" />
+              <DateInput v-model="form[`${side}_time`]" kind="time" keep-text :hint="false" :disabled="!can('general')" :aria-label="`${$t(`views.events.${side}`)}: ${$t('common.time')}`" :class="{ 'input-invalid': errors[side] }" />
             </div>
             <BaseInputError :message="errors[side]" />
           </div>

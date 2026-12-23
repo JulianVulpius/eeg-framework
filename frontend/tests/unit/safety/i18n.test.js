@@ -135,6 +135,6 @@ describe('texts of the app (de.json / en.json)', () => {
     for (const key of needed) {
       for (const lang of LANGS) if (typeof texts[lang][key] !== 'string') problems.push(`${key} (fehlt in ${lang}.json)`)
     }
-    expect(problems, report(problems, 'Texte für Touren (Hilfe ?) oder Rechte-Bereiche fehlen:')).toEqual([])
+    expect(problems, report(problems, 'Texte für Touren (Hilfe ?) oder Rechtebereiche fehlen:')).toEqual([])
   })
 })

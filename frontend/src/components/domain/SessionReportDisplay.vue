@@ -48,7 +48,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="doc in report.documents" :key="doc.component_id">
+            <tr v-for="doc in report.documents" :key="`${doc.component_id}:${doc.repeat}`">
               <td><strong>{{ doc.document_name || '-' }}</strong><small v-if="doc.component_name" class="d-block text-2">{{ doc.component_name }}</small></td>
               <td>
                 <span v-if="doc.confirmed_at" class="badge badge-success"><AppIcon name="check" /> {{ formatDate(doc.confirmed_at) }}</span>
@@ -176,8 +176,13 @@
           </thead>
           <tbody>
             <tr v-for="run in report.presentation_runs" :key="run.id">
-              <td><strong>{{ run.playlist_name || '-' }}</strong></td>
-              <td>{{ formatDate(run.started_at) }}<span v-if="run.ended_at"> – {{ formatDate(run.ended_at) }}</span></td>
+              <td>
+                <strong>{{ run.playlist_name || '-' }}</strong>
+                <small v-if="run.place" class="d-block text-2">{{ run.place }}</small>
+                <small v-if="run.changes?.length" class="d-block run-changed" data-testid="run-changes"><AppIcon name="alert" :size="13" /> {{ $t('views.report.run_changed', { changes: run.changes.map(change => $t(`presentation_flow.change_${change.name}`, { state: change.used === true ? $t('presentation_flow.on') : $t('presentation_flow.off'), planned: change.planned, used: change.used })).join(', ') }) }}</small>
+                <details v-if="run.shuffled" class="run-order"><summary>{{ $t('views.report.run_shuffled') }}</summary>{{ run.order.join(', ') }}</details>
+              </td>
+              <td>{{ formatPeriod(run.started_at, run.ended_at) }}</td>
               <td><span class="badge" :class="run.status === 'COMPLETED' ? 'badge-success' : (run.status === 'RUNNING' ? 'badge-accent' : 'badge-warning')">{{ $t(`views.report.run_states.${run.status}`) }}</span></td>
               <td>
                 {{ run.trigger_count }}
@@ -197,13 +202,13 @@
           <strong>{{ modalityName(stream.modality, $t) }}</strong>
           <span v-if="stream.source" class="text-2"> · {{ stream.source }}</span>
           <span v-if="stream.device" class="text-2"> · {{ stream.device }}</span>
-          <span class="stream-time">{{ formatDate(stream.started_at) }}<span v-if="stream.ended_at"> – {{ formatDate(stream.ended_at) }}</span></span>
+          <span class="stream-time">{{ formatPeriod(stream.started_at, stream.ended_at) }}</span>
         </div>
         <div class="stream-stats">
           <span>{{ $t('views.biosignal.stat_samples') }}: <strong>{{ stream.summary.count }}</strong></span>
           <span v-if="stream.summary.duration_s !== null">{{ $t('views.biosignal.stat_duration') }}: <strong>{{ formatElapsed(stream.summary.duration_s) }}</strong></span>
           <span v-if="stream.summary.mean !== null">{{ $t('views.biosignal.stat_mean') }}: <strong>{{ stream.summary.mean }} {{ stream.unit }}</strong></span>
-          <span v-if="stream.summary.min !== null">{{ $t('views.biosignal.stat_range') }}: <strong>{{ stream.summary.min }}–{{ stream.summary.max }} {{ stream.unit }}</strong></span>
+          <span v-if="stream.summary.min !== null">{{ $t('views.biosignal.stat_range') }}: <strong>{{ $t('common.range', { from: stream.summary.min, to: stream.summary.max }) }} {{ stream.unit }}</strong></span>
         </div>
         <p v-if="stream.notes" class="stream-notes">{{ stream.notes }}</p>
         <BiosignalChart v-if="stream.summary.count > 0" :stream="stream" />
@@ -270,7 +275,7 @@ const props = defineProps({
   }
 })
 
-const { formatDate, getAbsoluteUrl } = useFormatters()
+const { formatDate, formatPeriod, getAbsoluteUrl } = useFormatters()
 const analysisFile = ref(null)
 const viewerFile = ref(null)
 const hasValues = (file) => numericStreams(file.lsl?.streams).length > 0
@@ -311,6 +316,9 @@ const formatAnswer = (answer) => formatAnswerValue(answer.type, answer.answer, t
 .run-problems { color: var(--danger-text); font-size: var(--fs-sm); }
 .trigger-check { display: block; background: none; border: none; padding: 0; margin-top: 4px; color: var(--accent-text); cursor: pointer; font-size: var(--fs-sm); }
 .trigger-check:hover { text-decoration: underline; }
+.run-changed { color: var(--warning-text); }
+.run-order { font-size: var(--fs-sm); color: var(--text-2); }
+.run-order summary { cursor: pointer; }
 .run-link { color: var(--accent-text); text-decoration: none; font-size: var(--fs-base); }
 .report-notes { margin-top: var(--space-4); }
 .report-notes label { display: block; font-size: var(--fs-xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }

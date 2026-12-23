@@ -161,7 +161,7 @@ test('the launcher makes the invitation when phones can reach the computer', asy
 
 test('home questionnaire: the e-mail template follows deadline and address', async ({ page }) => {
   await page.goto('/sessions/take-home')
-  await expect(page.locator('#take-home-study')).not.toHaveValue('')
+  await page.locator('#take-home-study').selectOption({ label: 'Emotionsstudie 2026' })
   await page.locator('[data-test="subjects"] tbody input[type="checkbox"]:not([disabled])').first().check()
   await page.locator('#take-home-reply').fill('labor@example.org')
   const download = page.waitForEvent('download')

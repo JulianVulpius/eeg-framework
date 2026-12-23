@@ -35,13 +35,13 @@ const text = (data, key) => key.split('.').reduce((node, part) => (node == null 
 
 export async function guideFiles (id, version = '') {
   const { markdown, guides } = await loadAppModules(['markdown', 'guides'])
-  if (!guides.findGuide(id)) throw new Error(`Unknown guide "${id}" - known: ${guides.GUIDES.map(guide => guide.id).join(', ')}`)
+  if (!guides.findGuide(id)) throw new Error(`Unknown guide "${id}", known: ${guides.GUIDES.map(guide => guide.id).join(', ')}`)
   return LANGUAGES.map(language => {
     const source = readFileSync(join(FRONTEND, '..', 'docs', 'anleitungen', guides.guideFile(id, language)), 'utf8')
     const words = JSON.parse(readFileSync(join(FRONTEND, 'src', 'locales', `${language}.json`), 'utf8'))
     const title = guides.guideTitle(source) || id
     const sections = markdown.renderMarkdown(source, { fileTitle: (file) => String(text(words, 'handbook.file_hint') || '{file}').replace('{file}', file), image: picture })
-    const footer = String(text(words, 'guides.file_footer') || '').replace('{version}', version || '–')
+    const footer = String(text(words, 'guides.file_footer') || '').replace('{version}', version || '-')
     return { language, title, html: guides.buildGuideHtml({ title, sections, language, footer }) }
   })
 }

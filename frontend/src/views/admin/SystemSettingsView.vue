@@ -94,7 +94,7 @@
 
       <div class="form-footer">
         <span v-if="data.changed_at" class="hint m-0">
-          {{ $t('settings.changed', { date: formatDate(data.changed_at), name: data.changed_by_name || '–' }) }}
+          {{ $t('settings.changed', { date: formatDate(data.changed_at), name: data.changed_by_name || '-' }) }}
         </span>
       </div>
     </form>

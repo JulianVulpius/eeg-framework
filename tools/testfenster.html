@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="/favicon.ico">
-<title>EEG Framework – Tests</title>
+<title>EEG Framework: Tests</title>
 <style>
   :root {
     --bg: #f4f6f9; --surface: #ffffff; --border: #e2e8f0; --border-strong: #cbd5e1;
@@ -153,10 +153,10 @@
   const GROUPS = __SUITES__
   const TEXTS = {
     de: {
-      title: 'EEG Framework – Tests', ready: 'Bereit', running_pill: 'Tests laufen …', done: 'Fertig', ended: 'Beendet',
-      lost: 'Die Testseite antwortet nicht mehr – sie wurde beendet. Neu öffnen: in der App im Testzentrum (Verwaltung) „Testseite öffnen“ oder tools\\testen.bat.',
+      title: 'EEG Framework: Tests', ready: 'Bereit', running_pill: 'Tests laufen …', done: 'Fertig', ended: 'Beendet',
+      lost: 'Die Testseite antwortet nicht mehr, sie wurde beendet. So öffnen Sie sie neu: in der App im Testzentrum (Verwaltung) mit „Testseite öffnen“ oder mit tools\\testen.bat.',
       choose: '1. Was soll geprüft werden?',
-      choose_hint: 'Ankreuzen, was laufen soll. Nach einer kleinen Änderung genügt der Schnelltest; vor einem Update im Labor „Alles“. Die App darf dabei laufen – nur die Startprobe braucht sie beendet.',
+      choose_hint: 'Kreuzen Sie an, was laufen soll. Nach einer kleinen Änderung genügt der Schnelltest, vor einem Update im Labor „Alles“. Die App darf dabei laufen. Nur für die Startprobe muss sie geschlossen sein.',
       presets: 'Schnellwahl:', presets_label: 'Schnellwahl', preset_quick: 'Nur Schnelltest', preset_all: 'Alles',
       preset_all_self: 'Alles + Selbsttest', preset_none: 'Nichts', start: 'Ausgewählte Tests starten', cancel: 'Abbrechen',
       result: '2. Ergebnis', open_run: 'Protokolle dieses Laufs öffnen', open_all: 'Ordner aller Ergebnisse öffnen',
@@ -169,20 +169,20 @@
       chosen: (n, names) => n + (n === 1 ? ' Test ausgewählt: ' : ' Tests ausgewählt: ') + names,
       all_fine: 'Alles in Ordnung.', cancelling: 'Wird abgebrochen …', running: 'Läuft: ',
       step: (step) => 'Schritt ' + step.number + ' von ' + step.of + ': ' + step.title,
-      wait: 'Bitte warten – die ersten Zeilen kommen gleich.', cancelled: 'Abgebrochen.', cancelled_more: 'Was bis dahin lief, steht unten.',
+      wait: 'Bitte warten, die ersten Zeilen kommen gleich.', cancelled: 'Abgebrochen.', cancelled_more: 'Was bis dahin lief, steht unten.',
       failed: (bad, all) => bad + ' von ' + all + (all === 1 ? ' Test' : ' Tests') + (bad === 1 ? ' ist' : ' sind') + ' fehlgeschlagen.',
-      failed_more: 'Nichts ignorieren: ein roter Test heißt, dass etwas nicht mehr so funktioniert wie geprüft. Was tun? docs\\TESTS.md, Abschnitt „Wenn ein Test rot ist“.',
+      failed_more: 'Bitte nichts ignorieren. Ein roter Test heißt, dass etwas nicht mehr richtig funktioniert. Was tun? docs\\TESTS.md, Abschnitt „Wenn ein Test rot ist“.',
       skipped: 'Keine Fehler, aber nicht alles konnte laufen.',
       skipped_more: 'Bei den gelben Zeilen steht, was fehlt. Meist hilft setup.bat im Projektordner.',
-      running_title: 'Läuft – ', start_failed: 'Konnte nicht starten: ',
-      folder_failed: 'Der Ordner ließ sich nicht öffnen – er liegt im Projektordner unter test-results.',
+      running_title: 'Läuft: ', start_failed: 'Konnte nicht starten: ',
+      folder_failed: 'Der Ordner ließ sich nicht öffnen. Er liegt im Projektordner unter test-results.',
       quit_done: 'Die Testseite ist beendet. Sie können dieses Fenster schließen.'
     },
     en: {
-      title: 'EEG Framework – Tests', ready: 'Ready', running_pill: 'Tests running …', done: 'Done', ended: 'Ended',
-      lost: 'The test page does not answer any more – it was closed. Open it again: in the app in the test centre (administration) "Open test page", or tools\\testen.bat.',
+      title: 'EEG Framework: Tests', ready: 'Ready', running_pill: 'Tests running …', done: 'Done', ended: 'Ended',
+      lost: 'The test page does not answer any more, it was closed. This is how you open it again: in the app in the test centre (administration) with "Open test page", or with tools\\testen.bat.',
       choose: '1. What should be checked?',
-      choose_hint: 'Tick what should run. After a small change the quick test is enough; before an update in the lab "All". The app may keep running – only the start probe needs it closed.',
+      choose_hint: 'Tick what should run. After a small change the quick test is enough, before an update in the lab take "All". The app may keep running. Only for the start probe it has to be closed.',
       presets: 'Quick choice:', presets_label: 'Quick choice', preset_quick: 'Quick test only', preset_all: 'All',
       preset_all_self: 'All + self-test', preset_none: 'Nothing', start: 'Start the chosen tests', cancel: 'Cancel',
       result: '2. Result', open_run: 'Open the logs of this run', open_all: 'Open the folder of all results',
@@ -195,13 +195,13 @@
       chosen: (n, names) => n + (n === 1 ? ' test chosen: ' : ' tests chosen: ') + names,
       all_fine: 'Everything is fine.', cancelling: 'Cancelling …', running: 'Running: ',
       step: (step) => 'Step ' + step.number + ' of ' + step.of + ': ' + step.title,
-      wait: 'Please wait – the first lines come in a moment.', cancelled: 'Cancelled.', cancelled_more: 'What ran until then is shown below.',
+      wait: 'Please wait, the first lines come in a moment.', cancelled: 'Cancelled.', cancelled_more: 'What ran until then is shown below.',
       failed: (bad, all) => bad + ' of ' + all + (all === 1 ? ' test' : ' tests') + ' failed.',
-      failed_more: 'Ignore nothing: a red test means something no longer works as checked. What to do? docs\\TESTS.md, section "Wenn ein Test rot ist".',
+      failed_more: 'Please ignore nothing. A red test means that something no longer works properly. What to do? docs\\TESTS.md, section "Wenn ein Test rot ist".',
       skipped: 'No errors, but not everything could run.',
       skipped_more: 'The yellow lines say what is missing. Usually setup.bat in the project folder helps.',
-      running_title: 'Running – ', start_failed: 'Could not start: ',
-      folder_failed: 'The folder could not be opened – it is in the project folder under test-results.',
+      running_title: 'Running: ', start_failed: 'Could not start: ',
+      folder_failed: 'The folder could not be opened. It is in the project folder under test-results.',
       quit_done: 'The test page has ended. You can close this window.'
     }
   }

@@ -1,8 +1,11 @@
 # Data model
 
-The backend app `eeg_api` keeps everything in one SQLite database. This page explains how the
-tables relate and the rules behind the delete behaviour. Diagrams are Mermaid (rendered by GitHub,
-VS Code with a Mermaid extension, or https://mermaid.live).
+> **Context for AI assistants.** This file describes every table, how the tables relate and what happens when something
+> is deleted. An AI needs it before it changes models, migrations or queries. It is not meant to be read from start to
+> end.
+
+The backend app `eeg_api` keeps everything in one database, SQLite on a single computer or PostgreSQL on a shared
+server. The diagrams are Mermaid. GitHub draws them, and so does VS Code with a Mermaid extension.
 
 ## The three kinds of data
 
@@ -15,8 +18,8 @@ VS Code with a Mermaid extension, or https://mermaid.live).
 Snapshots:
 
 * `Session.snapshot`: pages, components (incl. text), questionnaire fields (incl. required flag and
-  input limits), form description, the file of a MEDIA/DOCUMENT component (`media`) and the images of a
-  GALLERY (`gallery`; name, type, URL, alt text - the files stay in the media library), location name at
+  input limits), form description, the file of a MEDIA/DOCUMENT component (`media`) or the images of a MEDIA
+  component with several (`gallery`; name, type, URL, alt text - the files stay in the media library), location name at
   launch (taken again on *Reset*). The runner and the report use it, so editing a page later does not change
   how an existing session looks.
 * `DeviceInstance.device_snapshot`: device name, manufacturer, channels, expected channels at setup.
@@ -116,10 +119,25 @@ erDiagram
 * `Session.finished_at` is set once, when somebody finishes the last page (`POST sessions/<id>/finish/`). A session
   counts as complete when every page is complete and it holds data or was finished; so an appointment that only
   shows texts has an end too. Resetting a session clears the field.
-* A PRESENTATION component keeps `{playlist, trigger_group, required}` in `Component.parameter`; the snapshot of the
-  session also keeps both names. Its page is complete once a `PresentationRun` of this playlist ended `COMPLETED` in the
-  session. `GET sessions/<id>/presentation/` tells the page *Presentation* what to preset. A playlist or marker group
-  that a component uses cannot be deleted.
+* A PRESENTATION component keeps `{playlist, trigger_group, required, flow}` in `Component.parameter`; the snapshot of
+  the session also keeps both names. Its page is complete once a `PresentationRun` for this place (see below) ended
+  `COMPLETED` in the session. A run without a place (started without a plan, or from before migration 0007) counts for every
+  place with its playlist. `GET sessions/<id>/presentation/` tells the page *Presentation* what to preset. A playlist or
+  marker group that a component uses cannot be deleted.
+* `flow` is the planned course: `{autoTransition, transitionTimeS, blackscreen, photodiode, pauseEnabled, shuffle}` or
+  `null` (left open). A run stores the same names in `PresentationRun.settings`; the report compares both
+  (`services/presentation_flow.py`) and lists the order of a mixed run from `settings.stimuli`.
+
+## The same component more than once in an appointment (migration 0007)
+
+* A component can stand on several pages of one appointment, e.g. a questionnaire before and after the task. Its **place** is
+  `(component id, repeat)`: `repeat` is 0 for the first time in the order of the pages, 1 for the second and so on.
+* `MetaDataGroupInstance`, `Recording`, `DocumentConfirmation` and `PresentationRun` carry `repeat` (default 0, so rows from
+  before belong to the first time). The order cannot change afterwards, because the session keeps its snapshot.
+* The API takes `repeat` beside `component_id` (`save_metadata`, `saved_metadata`, `confirm-document`, `addon-events`,
+  `recordings`, `presentation-runs`); the blueprint sends it with every component. In the file for at home and its answers the
+  key is `"<id>"` or `"<id>.<repeat>"` (`place_key`).
+* Report, export, import and evaluation tell the places apart by the name of the page (`snapshot_form_components`: `label`).
 
 ## Recordings
 
@@ -140,7 +158,7 @@ erDiagram
 ```
 
 * One table for all recording types (formerly `EEGDataFile`, `HeartRateDataFile`, `GenericRecording`).
-* The upload slot is the RECORDING_UPLOAD component: `unique(session, component)`. Uploading into a
+* The upload slot is the place of a RECORDING_UPLOAD component: `unique(session, component, repeat)`. Uploading into a
   used slot replaces the old recording; the old file goes to the trash after the commit.
 * `RESTRICT` on the device setup: a setup with recordings cannot be deleted on its own, but deleting
   the session removes both.
@@ -152,6 +170,11 @@ erDiagram
   trigger of the session with an `lsl_time` inside the recording must appear in the marker stream with the
   same value within 1 ms. `POST recordings/<id>/xdf/` reads the file again. Path:
   `recordings/lsl/<study>/<file>`.
+* **CSV, BDF and EDF:** an upload of type EEG, HEART_RATE or LSL with one of these endings is translated into an XDF file in
+  the analysis cache (`services/signal_files.py`, folder `signals`, at most 4 GB); `metadata` then looks like that of an XDF file
+  plus `source: csv|bdf|edf`. Everything below works on this copy (`signal_path`), the uploaded file stays untouched. A table
+  without EEG columns stays a plain file (`metadata = {"format": "csv"}`). Old rows with empty metadata are read when an
+  evaluation first needs them. `trigger_check` comes from the trigger analysis here, because the file has no LSL clock.
 * **Content viewer (iteration 9):** `GET recordings/<id>/xdf-stream/?stream=<id>&channels=0,1&buckets=600&markers=<id>`
   (`services/xdf_data.py`) reads the samples of one numeric stream in one pass and returns min/max/mean per time
   bucket (max. 8 channels, max. 2000 buckets; streams with more than 200 000 samples are thinned out, `stride`),
@@ -192,13 +215,15 @@ erDiagram
 * Component type `DOCUMENT`: `parameter = {media_asset_id, caption, require_confirm, confirm_text}`; the file is a
   `MediaAsset` of type DOCUMENT. With `require_confirm` the runner asks "I have read it" and saves a
   `DocumentConfirmation` (`POST sessions/<id>/confirm-document/ {component_id}`, also allowed for subject
-  accounts on their released sessions); `unique(session, component_id)`, repeating it keeps the first time.
+  accounts on their released sessions); `unique(session, component_id, repeat)`, repeating it keeps the first time.
   The confirmation survives *Reset* (documentation, like recordings). Report: `documents`; export column
   `documents_confirmed`.
-* Component type `GALLERY`: `parameter = {media_asset_ids (order), caption, layout grid|slideshow,
-  auto_advance_seconds, require_all_viewed}`; only images, at most 50.
-* A media file used by a MEDIA, DOCUMENT or GALLERY component cannot be deleted (delete preview lists the
-  components; galleries are checked in Python because SQLite has no JSON "contains").
+* Component type `MEDIA`: one file `{media_asset_id, caption, min_seconds, require_complete, autoplay}` or several images
+  `{media_asset_ids (order), caption, layout grid|slideshow, auto_advance_seconds, require_all_viewed}` (at most 50).
+  The former type `GALLERY` became `MEDIA` (migration 0008); snapshots from before still say `GALLERY`, the blueprint
+  sends them as `MEDIA`.
+* A media file used by a MEDIA or DOCUMENT component cannot be deleted (delete preview lists the
+  components; lists of images are checked in Python because SQLite has no JSON "contains").
 
 ## Metadata (generic forms)
 
@@ -218,9 +243,11 @@ erDiagram
         int object_id "parent row"
         string creation_source
         fk component "runner answers: the form component"
+        int repeat "0 = first time in the appointment"
     }
     MetaDataGroupDefinition {
         bool is_required "per form"
+        json condition "asked only after this answer; null = always"
     }
     MetaDataDefinition {
         string expected_data_type "STRING INTEGER FLOAT BOOLEAN JSON SCALE CHOICE MULTI_CHOICE RANKING DATE DATETIME"
@@ -246,9 +273,14 @@ erDiagram
 * Device metadata is linked twice on purpose: the direct 1:1 field says which *role* it has
   (`hardware_specs` vs `default_settings`), the generic link makes it findable like any other form.
   `cleanup_orphans` reports rows where both links disagree.
-* Runner answers are stored per form component (`MetaDataGroupInstance.component`), so the same form
-  can be used twice in one phase (e.g. before and after a task); the report and the export label the
-  second use with the component name.
+* Runner answers are stored per place (`MetaDataGroupInstance.component` + `repeat`), so the same form
+  can be used twice in one phase (e.g. before and after a task); the report and the export add the name of
+  the component or of the page.
+* `MetaDataGroupDefinition.condition` is `{question: <definition id>, values: [...]}` (choices, yes/no as `"true"` /
+  `"false"`) or `{question, min, max}` (scale, numbers). `services/conditions.py` decides which questions are asked;
+  `utils/conditions.js` and `resources/fragebogen.html` follow the same rules. A question that is not asked is not required and
+  its answer is not stored. A condition that no longer fits (question gone, option renamed) counts as no condition,
+  so no data get lost.
 * Required is decided per form (`MetaDataGroupDefinition.is_required`, default yes); limits per
   question (`min_value`/`max_value` for numbers, `max_length` for text) are checked by the API for
   every answer. An empty answer is stored as "no row".
@@ -299,7 +331,8 @@ erDiagram
   (`pylsl.local_clock()`, the clock LabRecorder stores for the marker stream). Empty without LSL. Used by the
   sync check of LSL recordings and exported in `markers.csv`.
 * Trigger analysis (`GET recordings/<id>/trigger-analysis/`, no table of its own): reads the trigger column
-  of an uploaded CSV (Unicorn Recorder: `TRIG`, sample index from `CNT`, rate default 250 Hz) and pairs its
+  of an uploaded CSV (Unicorn Recorder: `TRIG`, sample index from `CNT`, rate default 250 Hz) or the markers of a
+  BDF or EDF file and pairs its
   onsets with the session's sent triggers (`engine_wall_ns`, else `client_time`). Offset and clock drift
   are fitted from the pairs; the result lists found / missing / not sent / extra triggers and the
   deviation of each from the fitted line (`?sampling_rate`, `?tolerance_ms`, `?download=1` for CSV).

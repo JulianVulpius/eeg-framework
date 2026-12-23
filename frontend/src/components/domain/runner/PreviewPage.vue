@@ -5,10 +5,10 @@
       <StandardTextBlock v-if="comp.type === 'TEXT_BLOCK'" :parameters="comp.parameters" />
       <StandardMetadataForm v-else-if="comp.type === 'METADATA_FORM'" :parameters="comp.parameters" :form="comp.form"
                             :componentId="comp.id" :sessionId="0" preview />
+      <StandardGalleryBlock v-else-if="comp.type === 'MEDIA' && comp.gallery" :parameters="comp.parameters" :gallery="comp.gallery" active />
       <StandardMediaBlock v-else-if="comp.type === 'MEDIA'" :parameters="comp.parameters" :media="comp.media" active />
       <StandardDocumentBlock v-else-if="comp.type === 'DOCUMENT'" :parameters="comp.parameters" :media="comp.media"
                              :componentId="comp.id" :sessionId="0" :confirmedAt="null" active />
-      <StandardGalleryBlock v-else-if="comp.type === 'GALLERY'" :parameters="comp.parameters" :gallery="comp.gallery || []" active />
       <div v-else-if="comp.type === 'ADDON'" class="card preview-stand-in">
         <AppIcon name="puzzle" :size="20" />
         <div>

@@ -27,7 +27,7 @@ AUTO_OUTPUTS = (
     {'key': '_duration_s', 'label': 'Dauer (s)', 'type': 'number'},
 )
 GROUP_DESCRIPTION = ('Automatically kept for an add-on component (results of the add-on). Please do not change '
-                     'the questions by hand - edit the add-on instead.')
+                     'the questions by hand. Edit the add-on instead.')
 
 KEY_PATTERN = re.compile(r'^[A-Za-z][A-Za-z0-9_]{0,39}$')
 TRIGGER_PATTERN = re.compile(r'^[A-Za-z0-9_.:\-]{1,20}$')

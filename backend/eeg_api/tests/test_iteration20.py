@@ -139,6 +139,6 @@ class RoadmapDemoTests(DemoDataCase):
         expected = sum(phases_of[row.group_id] for row in assigned.exclude(group__isnull=True))
         sessions = numbers(data, 'sessions')
         self.assertEqual(sessions['expected'], expected)
-        self.assertGreaterEqual(sessions['complete'], 1, 'die Demo-Studie hat fertige Sitzungen')
+        self.assertGreaterEqual(sessions['complete'], 1, 'die Demostudie hat fertige Sitzungen')
         self.assertLess(sessions['complete'], expected)
         self.assertEqual(states(data)['evaluate'], 'ready')

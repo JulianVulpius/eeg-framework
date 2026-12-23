@@ -306,8 +306,8 @@ class Build:
     def build_web_app(self):
         if not rt.NODE:
             if (rt.FRONTEND / 'dist' / 'index.html').is_file():
-                return self.say('HINWEIS', 'Node.js fehlt - die vorhandene gebaute Oberfläche wird verwendet (frontend/dist)')
-            return self.say('FEHLER', 'Node.js fehlt und die Oberfläche ist nicht gebaut (frontend/dist) - setup.bat ausführen')
+                return self.say('HINWEIS', 'Node.js fehlt. Die vorhandene gebaute Oberfläche wird verwendet (frontend/dist)')
+            return self.say('FEHLER', 'Node.js fehlt und die Oberfläche ist nicht gebaut (frontend/dist). Bitte setup.bat ausführen')
         code, text = self.run([rt.NODE, 'scripts/build-if-needed.mjs'], rt.FRONTEND, rt.child_env(), log='oberflaeche.log')
         if code != 0 or not (rt.FRONTEND / 'dist' / 'index.html').is_file():
             self.say('FEHLER', 'Die Oberfläche ließ sich nicht bauen (frontend: npm run build)')
@@ -338,11 +338,11 @@ class Build:
         if PACKAGE.exists():
             shutil.rmtree(PACKAGE, ignore_errors=True)
         if PACKAGE.exists():
-            return self.say('FEHLER', f'{PACKAGE} lässt sich nicht leeren - läuft das Paket noch? Bitte beenden.')
+            return self.say('FEHLER', f'{PACKAGE} lässt sich nicht leeren. Läuft das Paket noch? Bitte beenden.')
         PACKAGE.mkdir(parents=True)
         for part in ('backend', 'engine'):
             if not rt.venv_python(self.root / part).exists():
-                return self.say('FEHLER', f'{part}/venv fehlt - bitte zuerst setup.bat ausführen')
+                return self.say('FEHLER', f'{part}/venv fehlt. Bitte zuerst setup.bat ausführen')
         files = size = 0
         for folder in ('backend', 'engine', 'frontend/dist', 'tools', 'docs'):
             if (self.root / folder).is_dir():
@@ -365,7 +365,7 @@ class Build:
             size = sum(f.stat().st_size for f in (PACKAGE / 'tools' / 'LabRecorder').rglob('*') if f.is_file())
             self.say('OK', f'LabRecorder aus {recorder}: {size / 1e6:.0f} MB (im Setup ein Haken, angehakt)')
         else:
-            self.say('HINWEIS', 'LabRecorder ist nicht dabei - tools\\installer_bauen.bat labrecorder lädt ihn einmal '
+            self.say('HINWEIS', 'LabRecorder ist nicht dabei: tools\\installer_bauen.bat labrecorder lädt ihn einmal '
                                 f'({LABRECORDER["file"]}, MIT-Lizenz), oder ihn nach tools\\LabRecorder entpacken')
         paket.repair(PACKAGE)
         missing = [name for name in ('backend/manage.py', 'backend/serve.py', 'engine/main.py', 'frontend/dist/index.html',
@@ -381,10 +381,10 @@ class Build:
         for name, users in sorted(needs.items()):
             self.say('HINWEIS', f'{name} (Microsoft Visual C++ Laufzeit) bringt das Paket nicht mit; geladen von '
                                 f'{", ".join(users[:3])}{" ..." if len(users) > 3 else ""}. Auf fast jedem Windows '
-                                'vorhanden - fehlt sie auf einem Rechner: docs/INSTALLATION.md, "Wenn etwas nicht klappt"')
+                                'vorhanden. Fehlt sie auf einem Rechner: docs/INSTALLATION.md, "Wenn etwas nicht klappt"')
         if not needs:
-            self.say('OK', 'Laufzeit-Bibliotheken (Microsoft Visual C++): alles, was das Paket lädt, bringt es selbst mit')
-        return self.say('OK', f'Paket {version} liegt in {PACKAGE} - ohne Datenbank, Medien, Schlüssel und Einstellungen')
+            self.say('OK', 'Laufzeitbibliotheken (Microsoft Visual C++): alles, was das Paket lädt, bringt es selbst mit')
+        return self.say('OK', f'Paket {version} liegt in {PACKAGE}, ohne Datenbank, Medien, Schlüssel und Einstellungen')
 
     def clean_env(self, data):
         system = os.environ.get('SystemRoot') or r'C:\Windows'
@@ -442,7 +442,7 @@ class Build:
                     self.say('FEHLER', f'{label}: Fensterprobe nicht bestanden (Code {code})')
                     self.tail(text, 25)
                     return False
-                self.say('OK', f'{label}: Fensterprobe bestanden - gestartet wie vom Startmenü (eigenes Fenster, App '
+                self.say('OK', f'{label}: Fensterprobe bestanden, gestartet wie vom Startmenü (eigenes Fenster, App '
                                'geladen, Schließen beendet alles)')
             return True
         finally:
@@ -454,7 +454,7 @@ class Build:
                               folder, env, 300, log='hilfepaket.log')
         found = sorted(target.glob('EEG-Framework-Hilfepaket_*.zip')) if target.is_dir() else []
         if code != 0 or not found:
-            self.say('FEHLER', f'{label}: das Hilfe-Paket wurde nicht geschrieben (Code {code})')
+            self.say('FEHLER', f'{label}: das Hilfepaket wurde nicht geschrieben (Code {code})')
             self.tail(text)
             return False
         with zipfile.ZipFile(found[-1]) as archive:
@@ -462,16 +462,16 @@ class Build:
         database = members.get('datenbank.txt', b'').decode('utf-8', errors='replace')
         packages = members.get('pakete_backend.txt', b'').decode('utf-8', errors='replace')
         if 'Migrationen:' not in database or 'Zeilen je Tabelle' not in database or 'django==' not in packages.lower():
-            self.say('FEHLER', f'{label}: dem Hilfe-Paket fehlt der Zustand der Datenbank oder die Liste der Bausteine')
+            self.say('FEHLER', f'{label}: dem Hilfepaket fehlt der Zustand der Datenbank oder die Liste der Bausteine')
             self.tail(database or text)
             return False
         key = (Path(env['EEG_DATA_DIR']) / '.secret_key').read_text(encoding='utf-8', errors='replace').strip()
         leaked = [name for name, content in members.items()
                   if b'SQLite format 3' in content or (key and key.encode() in content) or not hilfepaket.allowed(name)]
         if leaked:
-            return self.say('FEHLER', f'{label}: das Hilfe-Paket enthält Daten oder den Schlüssel: {", ".join(leaked)}')
-        return self.say('OK', f'{label}: Hilfe-Paket geschrieben ({len(members)} Textdateien, Zustand der Datenbank in '
-                              'Zahlen) - ohne Datenbank und ohne Schlüssel')
+            return self.say('FEHLER', f'{label}: das Hilfepaket enthält Daten oder den Schlüssel: {", ".join(leaked)}')
+        return self.say('OK', f'{label}: Hilfepaket geschrieben ({len(members)} Textdateien, Zustand der Datenbank in '
+                              'Zahlen), ohne Datenbank und ohne Schlüssel')
 
     def version_probe(self, folder, python, data, env, label):
         version, start = paket.program_version(folder), [python, folder / 'tools' / 'starten.py', 'probe']
@@ -482,7 +482,7 @@ class Build:
         code, text = self.run(start, folder, env, 900, log='startprobe_update.log')
         backups = sorted((data / 'backups').glob('eeg_backup_vor_update_von_0.0.1_*.zip'))
         if code != 0 or not backups or paket.data_version(data) != version:
-            self.say('FEHLER', f'{label}: Daten einer älteren Version - ' + (
+            self.say('FEHLER', f'{label}: Daten einer älteren Version: ' + (
                 'der Start ist gescheitert' if code != 0 else
                 'es gibt keine Sicherung vor dem Update' if not backups else 'die neue Version wurde nicht gemerkt'))
             self.tail(text, 20)
@@ -491,7 +491,7 @@ class Build:
             inside = archive.namelist()
         if not any(name.endswith('db.sqlite3') for name in inside):
             return self.say('FEHLER', f'{label}: die Sicherung vor dem Update enthält keine Datenbank ({", ".join(inside[:5])})')
-        self.say('OK', f'{label}: Daten einer älteren Version - erst die Sicherung der Datenbank ({backups[-1].name}), '
+        self.say('OK', f'{label}: Daten einer älteren Version: erst die Sicherung der Datenbank ({backups[-1].name}), '
                        'dann der Start; die neue Version ist gemerkt')
         paket.write_data_version(data, '99.0.0')
         before = hashlib.sha256((data / 'db.sqlite3').read_bytes()).hexdigest()
@@ -588,21 +588,21 @@ class Build:
         target.unlink(missing_ok=True)
         if labrecorder_folder(self.root) is None:
             return self.say('FEHLER', f'Im Archiv fehlt {LABRECORDER_EXE}')
-        return self.say('OK', f'LabRecorder {LABRECORDER["version"]} liegt in {goal} ({count} Dateien) - der nächste Bau nimmt ihn mit')
+        return self.say('OK', f'LabRecorder {LABRECORDER["version"]} liegt in {goal} ({count} Dateien). Der nächste Bau nimmt ihn mit')
 
     def copy_to_root(self, setup):
         goal = self.root / ROOT_INSTALLER
         try:
             shutil.copy2(setup, goal)
         except OSError as exc:
-            return self.say('HINWEIS', f'{ROOT_INSTALLER} ließ sich nicht in den Projektordner legen ({exc}) - '
+            return self.say('HINWEIS', f'{ROOT_INSTALLER} ließ sich nicht in den Projektordner legen ({exc}): '
                                        f'die Datei liegt in {setup}')
         return self.say('OK', f'{ROOT_INSTALLER} liegt im Projektordner: {goal}')
 
     def write_guides(self, folders):
         script = rt.FRONTEND / 'scripts' / 'guide-files.mjs'
         if not rt.NODE or not script.is_file():
-            return self.say('HINWEIS', 'Die Anleitung „Erste Installation“ wurde nicht neben das Setup gelegt (Node.js fehlt) - '
+            return self.say('HINWEIS', 'Die Anleitung „Erste Installation“ wurde nicht neben das Setup gelegt (Node.js fehlt): '
                                        'sie steht in der App unter ? -> Kurze Anleitungen')
         scratch = Path(tempfile.mkdtemp(prefix='eeg-anleitung-'))
         try:
@@ -611,7 +611,7 @@ class Build:
             made = [scratch / name for name in ROOT_GUIDES]
             problem = guide_problem(made) if code == 0 else f'Code {code}'
             if problem:
-                self.say('HINWEIS', f'Die Anleitung „Erste Installation“ ließ sich nicht als Datei erzeugen ({problem}) - '
+                self.say('HINWEIS', f'Die Anleitung „Erste Installation“ ließ sich nicht als Datei erzeugen ({problem}): '
                                     'sie steht in der App unter ? -> Kurze Anleitungen')
                 self.tail(text, 5)
                 return True
@@ -689,7 +689,7 @@ class Build:
                 lines.append(f'{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}')
         (RELEASE_DIR / SUMS).write_text('\n'.join(lines) + '\n', encoding='utf-8')
         return self.say('OK', f'Release {version} liegt in {RELEASE_DIR}: hochladen unter dem Tag v{version} '
-                              f'({page}/releases) - die Setup-Datei, die herunterlädt, holt sich genau dieses Zip')
+                              f'({page}/releases). Die Setup-Datei, die herunterlädt, holt sich genau dieses Zip')
 
     def installation_probe(self, setup):
         if PROBE_DIR.exists():
@@ -746,7 +746,7 @@ class Build:
         missing = [line for line in ('Start probe passed.', 'Language of the installation (en): the login page starts in it')
                    if line not in text]
         if missing:
-            return self.say('FEHLER', 'Die auf Englisch installierte Fassung meldet sich nicht auf Englisch - es fehlt: '
+            return self.say('FEHLER', 'Die auf Englisch installierte Fassung meldet sich nicht auf Englisch. Es fehlt: '
                                       + ' | '.join(missing) + ' (startprobe_installation.log)')
         return self.say('OK', 'Auf Englisch installiert: das Fenster des Starts spricht Englisch, und die Anmeldeseite '
                               'beginnt auf Englisch')
@@ -785,13 +785,13 @@ class Build:
             self.say('FEHLER', 'Nach dem Update startet das Backend der Installation nicht mehr')
             self.tail(text)
             return False
-        return self.say('OK', 'Update: ein Setup über die Installation ersetzt das Programm vollständig - Dateien der '
+        return self.say('OK', 'Update: ein Setup über die Installation ersetzt das Programm vollständig. Dateien der '
                               'alten Version sind entfernt, die Pakete finden ihr Python, die neu gewählte Sprache gilt')
 
     def report(self, title):
         REPORT_DIR.mkdir(parents=True, exist_ok=True)
         text = '\n'.join([f' {title}   ({datetime.now():%d.%m.%Y %H:%M})', ' ' + '=' * 70, *self.lines, '',
-                          ' NICHT in Ordnung - siehe oben.' if self.failed else ' Alles in Ordnung.', ''])
+                          ' NICHT in Ordnung, siehe oben.' if self.failed else ' Alles in Ordnung.', ''])
         (REPORT_DIR / 'bericht.txt').write_text(text, encoding='utf-8')
 
 
@@ -812,7 +812,7 @@ def main(argv, out=print):
     import starten
     busy = [str(part.port) for part in starten.services('paket') if starten.port_open(part.port)]
     if busy:
-        build.say('FEHLER', f'Port {", ".join(busy)} ist belegt - läuft das EEG Framework gerade? Die Proben starten es '
+        build.say('FEHLER', f'Port {", ".join(busy)} ist belegt. Läuft das EEG Framework gerade? Die Proben starten es '
                             'selbst: bitte erst beenden.')
     good = not busy and build.build_web_app() and build.fill_package() and build.probe_copy(PACKAGE, 'Paket')
     if good and 'paket' not in words:
@@ -830,11 +830,11 @@ def main(argv, out=print):
                     build.release(setup)
                 out('')
                 out(f' Fertig: {build.root / ROOT_INSTALLER}')
-                out(' Diese eine Datei weitergeben - Doppelklick installiert das EEG Framework.')
+                out(' Geben Sie diese eine Datei weiter. Ein Doppelklick installiert das EEG Framework.')
                 out(f' Dazu passt die Anleitung daneben: {ROOT_GUIDES[0]} (Englisch: {ROOT_GUIDES[1]}).')
     build.report('Setup-Programm bauen')
     out('')
-    out(' Alles in Ordnung.' if not build.failed else ' NICHT in Ordnung - siehe oben.')
+    out(' Alles in Ordnung.' if not build.failed else ' NICHT in Ordnung, siehe oben.')
     return 1 if build.failed else 0
 
 

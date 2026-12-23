@@ -314,7 +314,7 @@ function runCompute (table, step) {
       if (a === null) return null
       let i = 0
       while (i < cuts.length && a >= cuts[i]) i++
-      return i === 0 ? `< ${cuts[0]}` : i === cuts.length ? `≥ ${cuts[i - 1]}` : `${cuts[i - 1]} – < ${cuts[i]}`
+      return i === 0 ? `< ${cuts[0]}` : i === cuts.length ? `≥ ${cuts[i - 1]}` : `≥ ${cuts[i - 1]}, < ${cuts[i]}`
     }
   } else {
     const pairs = String(step.map ?? '').split(/[;\n]+/).map(part => part.split('='))
@@ -642,7 +642,7 @@ export function pearson (xs, ys) {
 }
 
 export function scatterData (table, step) {
-  const label = (value) => (isEmpty(value) ? '–' : String(value))
+  const label = (value) => (isEmpty(value) ? '-' : String(value))
   const groups = new Map()
   for (const row of table.rows) {
     const x = toNumber(row[step.x])
@@ -1185,7 +1185,7 @@ export const alphaWord = (alpha) => (!Number.isFinite(Number(alpha)) ? null : al
   : alpha >= 0.6 ? 'questionable' : 'poor')
 
 export function meansData (table, step) {
-  const label = (value) => (isEmpty(value) ? '–' : String(value))
+  const label = (value) => (isEmpty(value) ? '-' : String(value))
   const labels = []
   const series = []
   const cells = new Map()
@@ -1240,7 +1240,7 @@ export function histogramData (table, step) {
     counts[i] += 1
   }
   const tidy = (value) => String(Number(value.toPrecision(6)))
-  const labels = counts.map((unused, i) => `${tidy(edges[i])} – ${tidy(edges[i + 1])}`)
+  const labels = counts.map((unused, i) => `${tidy(edges[i])} … ${tidy(edges[i + 1])}`)
   return { kind: 'hist', labels, datasets: [{ label: '', data: counts }], edges, n: numbers.length }
 }
 
@@ -1267,7 +1267,7 @@ export function boxStats (values) {
 }
 
 export function boxData (table, step) {
-  const label = (value) => (isEmpty(value) ? '–' : String(value))
+  const label = (value) => (isEmpty(value) ? '-' : String(value))
   const labels = []
   const series = []
   const groups = new Map()
@@ -1365,7 +1365,7 @@ export function joinTables (left, right, step) {
   for (const row of left.rows) {
     const key = keyOf(row, 'left')
     if (doubled.has(key)) {
-      return fail('join_many', { value: on.map(pair => (isEmpty(row[pair.left]) ? '–' : String(row[pair.left]))).join(' · ') })
+      return fail('join_many', { value: on.map(pair => (isEmpty(row[pair.left]) ? '-' : String(row[pair.left]))).join(' · ') })
     }
     const partner = key === blank ? null : index.get(key)
     if (partner) matched += 1
@@ -1377,7 +1377,7 @@ export function joinTables (left, right, step) {
 }
 
 export function chartData (table, step) {
-  const label = (value) => (isEmpty(value) ? '–' : String(value))
+  const label = (value) => (isEmpty(value) ? '-' : String(value))
   const labels = []
   const series = []
   const sums = new Map()
@@ -1599,7 +1599,7 @@ export function biosignalTable (data) {
     const short = key.replace(/^band_/, '')
     const band = known.get(key)
     if (!data?.custom_bands && BANDS.includes(short)) return { key, label: short, labelKey: `builder.bands.${short}`, type: 'number' }
-    return { key, label: band ? `${band.name || band.key} (${band.low}–${band.high} Hz)` : short, type: 'number' }
+    return { key, label: band ? `${band.name || band.key} (${band.low}-${band.high} Hz)` : short, type: 'number' }
   }
   const base = (key, type) => ({ key, label: key, labelKey: `builder.columns.${key}`, type })
   const columns = BIOSIGNAL_COLUMNS.flatMap(([key, type]) => (key === 'value' && bandKeys.length ? bandKeys.map(bandColumn) : [base(key, type)]))
@@ -1647,7 +1647,7 @@ export function tableToCsv (table, labelOf = (column) => column.label) {
 }
 
 export function formatCell (value, type, column = null) {
-  if (value === null || value === undefined || value === '') return '–'
+  if (value === null || value === undefined || value === '') return '-'
   if (type === 'number' && typeof value === 'number') {
     if (column?.format === 'p') return value < 0.001 ? '< 0.001' : value.toFixed(3)
     if (Number.isInteger(value)) return String(value)

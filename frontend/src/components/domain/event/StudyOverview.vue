@@ -36,7 +36,7 @@ const failed = ref(false)
 const day = (value) => (value ? formatDay(String(value)) : '')
 const period = computed(() => {
   const [from, to] = [day(props.event.event_start), day(props.event.event_end)]
-  if (from && to) return `${from} – ${to}`
+  if (from && to) return t('common.range', { from, to })
   if (from) return t('study.from', { day: from })
   return to ? t('study.until', { day: to }) : ''
 })

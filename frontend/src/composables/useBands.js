@@ -25,7 +25,7 @@ export function useBands () {
     return bands.value
   }
   const label = (band) => bandName(band, t)
-  const labelWithRange = (band) => `${label(band)} (${bandRange(band)})`
+  const labelWithRange = (band) => `${label(band)} (${bandRange(band, t)})`
   const validKey = (key) => (bands.value.some(band => band.key === key) ? key
     : bands.value.some(band => band.key === 'alpha') ? 'alpha' : bands.value[0]?.key || 'alpha')
 

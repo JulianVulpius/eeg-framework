@@ -58,8 +58,8 @@ ENGLISH = {
     'Server mit App und Daten': 'Server with app and data',
 }
 CONSOLE_ENGLISH = (
-    ('Das EEG Framework läuft gerade - die Startprobe braucht die Ports selbst. Bitte erst beenden.',
-     'The EEG Framework is running - the start probe needs the ports itself. Please close it first.'),
+    ('Das EEG Framework läuft gerade. Die Startprobe braucht die Ports selbst. Bitte erst beenden.',
+     'The EEG Framework is running. The start probe needs the ports itself. Please close it first.'),
     ('Das EEG Framework läuft bereits. Die App wird im Browser geöffnet:',
      'The EEG Framework is already running. The app opens in the browser:'),
     ('Ein Teil läuft schon oder ein Port ist belegt:', 'A part is already running or a port is in use:'),
@@ -69,10 +69,10 @@ CONSOLE_ENGLISH = (
     ('Zum Neustart dieses Fenster schließen und das EEG Framework erneut starten.',
      'To restart, close this window and start the EEG Framework again.'),
     ('Die Teile starten (das dauert einige Sekunden) ...', 'The parts are starting (this takes a few seconds) ...'),
-    ('Nach dem Beenden ist noch ein Port belegt - ein Teil läuft weiter.',
-     'A port is still in use after closing - a part keeps running.'),
+    ('Nach dem Beenden ist noch ein Port belegt. Ein Teil läuft weiter.',
+     'A port is still in use after closing. A part keeps running.'),
     ('Nach dem Beenden sind alle Ports wieder frei', 'After closing all ports are free again'),
-    ('Startprobe NICHT bestanden - siehe oben.', 'Start probe NOT passed - see above.'),
+    ('Startprobe NICHT bestanden, siehe oben.', 'Start probe NOT passed, see above.'),
     ('Startprobe bestanden.', 'Start probe passed.'),
     ('Die App ist im Browser geöffnet:', 'The app is open in the browser:'),
     ('Dieses Fenster offen lassen, solange Sie arbeiten.', 'Keep this window open while you work.'),
@@ -301,14 +301,14 @@ class Launcher:
                 self.out(f' [OK]     {title}')
                 self.note(title, 'ok')
             elif required:
-                self.out(f' [FEHLER] {title} - hat nicht geklappt. Die letzten Zeilen:')
+                self.out(f' [FEHLER] {title}: hat nicht geklappt. Die letzten Zeilen:')
                 for line in [line for line in lines if line.strip()][-12:]:
                     self.out(f'            {line}')
                 self.out(f'          Alles dazu steht in {log}')
                 self.note(title, 'fehler', lines[-12:], log)
                 return False
             else:
-                self.out(f' [--]     {title} - übersprungen (Einzelheiten in {log.name})')
+                self.out(f' [--]     {title}: übersprungen (Einzelheiten in {log.name})')
                 self.note(title, 'uebersprungen')
         if state in ('neu', 'update') or (state == 'gleich' and noted != program):
             paket.write_data_version(folder, program)
@@ -478,7 +478,7 @@ def main(argv):
     state, busy = launcher.ports_state()
     if state == 'laeuft':
         if probe:
-            out(' Das EEG Framework läuft gerade - die Startprobe braucht die Ports selbst. Bitte erst beenden.')
+            out(' Das EEG Framework läuft gerade. Die Startprobe braucht die Ports selbst. Bitte erst beenden.')
             return 2
         out(f' Das EEG Framework läuft bereits. Die App wird im Browser geöffnet: {url}')
         launcher.open_browser(url)
@@ -505,9 +505,9 @@ def main(argv):
         launcher.stop_all()
         closed = launcher.ports_closed()
         out(f' [{"OK" if closed else "FEHLER"}]     Nach dem Beenden sind alle Ports wieder frei' if closed else
-            ' [FEHLER] Nach dem Beenden ist noch ein Port belegt - ein Teil läuft weiter.')
+            ' [FEHLER] Nach dem Beenden ist noch ein Port belegt. Ein Teil läuft weiter.')
         out('')
-        out(' Startprobe bestanden.' if good and closed else ' Startprobe NICHT bestanden - siehe oben.')
+        out(' Startprobe bestanden.' if good and closed else ' Startprobe NICHT bestanden, siehe oben.')
         return 0 if good and closed else 1
     out('')
     out(f' Die App ist im Browser geöffnet: {url}')

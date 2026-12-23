@@ -157,7 +157,7 @@ class DeviceInstanceSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"phase_config": "A device setup needs its planned device configuration."})
         if session is not None and phase_config is not None and phase_config.phase_id != session.phase_id:
             raise serializers.ValidationError(
-                {"phase_config": "This device configuration belongs to a different phase than the session."}
+                {"phase_config": "This device configuration belongs to a different appointment than the session."}
             )
         if phase_config is not None:
             attrs['device_model'] = phase_config.device_from_pool.device_model

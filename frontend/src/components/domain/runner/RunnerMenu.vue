@@ -9,7 +9,7 @@
       <div v-if="pages.length > 1" class="menu-pages" role="group" :aria-label="$t('views.runner.pages')">
         <span class="menu-caption">{{ $t('views.runner.pages') }}</span>
         <button
-          v-for="(page, index) in pages" :key="page.id" type="button" class="menu-item" role="menuitem" data-testid="runner-page"
+          v-for="(page, index) in pages" :key="index" type="button" class="menu-item" role="menuitem" data-testid="runner-page"
           :class="{ current: index === current }" :aria-current="index === current ? 'page' : null" @click="$emit('go', index); open = false"
         >
           <span class="page-no">{{ index + 1 }}</span>

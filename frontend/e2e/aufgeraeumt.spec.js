@@ -24,7 +24,7 @@ test('the start page shows the signpost only; the menu has its groups in the ord
   const menu = page.locator('[data-tour="nav-menu"]')
   await expect(menu.locator('.nav-caption')).toHaveText(['Durchführen', 'Vorbereiten', 'Auswerten', 'Verwaltung'])
   await expect(menu.locator('.nav-link')).toHaveText(['Startseite', 'Sitzungen', 'Probanden', 'Präsentation', 'Geräte & Aufnahme', 'Fragebogen für zu Hause',
-    'Studien', 'Termine', 'Fragebögen', 'Stimuli', 'Marker', 'Studienauswertung', 'Analyse-Baukasten', 'Daten importieren', 'Export'])
+    'Studien', 'Termine', 'Fragebögen', 'Stimuli', 'Marker', 'Studienauswertung', 'Analysebaukasten', 'Daten importieren', 'Export'])
 
   await expect(page.locator('.top-bar .theme-switcher')).toHaveCount(0)
   await page.locator('.user-button').click()
@@ -39,7 +39,7 @@ test('categories are one page of the lab lists; it offers every list and the sea
   await page.goto('/')
   const menu = page.locator('[data-tour="nav-menu"]')
   await menu.getByTestId('menu-toggle-admin').click()
-  await menu.getByRole('link', { name: 'Labor-Listen' }).click()
+  await menu.getByRole('link', { name: 'Laborlisten' }).click()
   await page.getByTestId('section-tabs').getByRole('link', { name: 'Kategorien', exact: true }).click()
   await expect(page).toHaveURL(/\/categories\/event$/)
 
@@ -49,7 +49,7 @@ test('categories are one page of the lab lists; it offers every list and the sea
   await expect(page).toHaveURL(/\/categories\/stimulus$/)
   await expect(page.getByTestId('category-kind')).toHaveValue('/categories/stimulus')
   await expect(page.getByTestId('category-hint-link')).toHaveAttribute('href', '/stimuli/items')
-  await expect(menu.getByRole('link', { name: 'Labor-Listen' })).toHaveClass(/active-nav-link/)
+  await expect(menu.getByRole('link', { name: 'Laborlisten' })).toHaveClass(/active-nav-link/)
 
   await page.getByTestId('quick-search-open').click()
   await page.locator('#quick-search-input').fill('Kategorien Playlist')
@@ -133,7 +133,7 @@ test('the presentation asks for three things; the marker cards come with the mar
   const setup = page.locator('[data-tour="control-setup"]')
   await expect(setup.getByRole('combobox')).toHaveCount(3)
   await page.getByTestId('dock-markers').click()
-  await expect(page.locator('[data-panel="markers"]')).toContainText('Wählen Sie oben eine Marker-Gruppe')
+  await expect(page.locator('[data-panel="markers"]')).toContainText('Wählen Sie oben eine Markergruppe')
   await expect(page.locator('[data-tour="control-roles"]')).toHaveCount(0)
   await expect(page.getByText('Marker von Hand (Tasten)')).toHaveCount(0)
 

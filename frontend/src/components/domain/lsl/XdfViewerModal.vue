@@ -86,7 +86,7 @@
                 <span v-if="segment.marker === null" class="text-muted">{{ $t('lsl.viewer.before_first') }}</span>
                 <template v-else><code>{{ segment.marker }}</code><small v-if="segment.label" class="d-block">{{ segment.label }}</small></template>
               </td>
-              <td class="mono">{{ formatSeconds(segment.start_s) }} – {{ formatSeconds(segment.end_s) }}</td>
+              <td class="mono">{{ $t('common.range', { from: formatSeconds(segment.start_s), to: formatSeconds(segment.end_s) }) }}</td>
               <td class="mono">{{ formatSeconds(segmentDuration(segment)) }}</td>
               <td v-for="(mean, k) in segment.mean" :key="k" class="mono num">{{ formatValue(mean) }}</td>
               <td>
@@ -118,7 +118,7 @@
             <div class="form-group narrow">
               <label for="band-key">{{ $t('lsl.bands.band') }}</label>
               <select id="band-key" v-model="bandKey" class="form-control">
-                <option v-for="b in shownBands" :key="b.key" :value="b.key">{{ bandName(b, $t) }} ({{ bandRange(b) }})</option>
+                <option v-for="b in shownBands" :key="b.key" :value="b.key">{{ bandName(b, $t) }} ({{ bandRange(b, $t) }})</option>
               </select>
             </div>
             <fieldset class="scale-pick">
@@ -149,7 +149,7 @@
                     <span v-if="segment.marker === null" class="text-muted">{{ $t('lsl.viewer.before_first') }}</span>
                     <template v-else><code>{{ segment.marker }}</code><small v-if="segment.label" class="d-block">{{ segment.label }}</small></template>
                   </td>
-                  <td class="mono">{{ formatSeconds(segment.start_s) }} – {{ formatSeconds(segment.end_s) }}</td>
+                  <td class="mono">{{ $t('common.range', { from: formatSeconds(segment.start_s), to: formatSeconds(segment.end_s) }) }}</td>
                   <td v-for="(label, k) in bands.labels" :key="k" class="mono num" :title="segment.windows ? '' : $t('lsl.bands.too_short')">
                     {{ formatBand(bandValue(segment, k, bandKey, bandRelative, shownBands), bandRelative) }}
                   </td>

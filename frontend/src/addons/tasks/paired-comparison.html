@@ -8,12 +8,12 @@
 {
   "name": "Paarvergleich",
   "version": "1.0",
-  "description": "Jeder zugeordnete Reiz (Bild oder Ton) wird mit jedem anderen verglichen: Welcher gefällt besser? Daraus entsteht eine Rangliste – genauer als eine einzelne Reihung, und sie zeigt, wie widerspruchsfrei jemand urteilt. Höchstens 12 Reize (66 Paare).",
+  "description": "Jeder zugeordnete Reiz (Bild oder Ton) wird mit jedem anderen verglichen: Welcher gefällt besser? Daraus entsteht eine Rangliste. Sie ist genauer als eine einzelne Reihung und zeigt, wie widerspruchsfrei jemand urteilt. Höchstens 12 Reize (66 Paare).",
   "outputs": [
     {"key": "pairs_stimuli", "label": "Paarvergleich: Reize", "type": "integer"},
     {"key": "pairs_ranking", "label": "Paarvergleich: Rangliste (bester zuerst)", "type": "text"},
     {"key": "pairs_circular", "label": "Paarvergleich: Zirkel (A vor B vor C vor A)", "type": "integer"},
-    {"key": "pairs_consistency", "label": "Paarvergleich: Konsistenz (0–1)", "type": "number"},
+    {"key": "pairs_consistency", "label": "Paarvergleich: Konsistenz (0 bis 1)", "type": "number"},
     {"key": "pairs_entries", "label": "Paarvergleich: Einzelwerte je Reiz", "type": "json"},
     {"key": "pairs_choices", "label": "Paarvergleich: alle Entscheidungen", "type": "json"}
   ],
@@ -93,13 +93,13 @@ function iconOf(name, size) {
 var english = eeg.language === 'en';
 var TEXT = english ? {
   title: 'Which one do you like better?',
-  intro: 'You always get two things at a time. Choose the one you like better – there is no right or wrong.',
+  intro: 'You always get two things at a time. Choose the one you like better. There is no right or wrong.',
   plan: '{n} pairs.', empty: 'At least two pictures or sounds are needed (choose them under "Media" in the add-on).',
   progress: 'Pair {n} of {total}', choose: 'This one', listenBoth: 'Please listen to both first.', play: 'play',
   left: 'left', right: 'right', pair: 'Pair', decision: 'Decision', thanks: 'Thank you!', done: 'Finished. Please click "Next" below.'
 } : {
   title: 'Was gefällt Ihnen besser?',
-  intro: 'Sie bekommen immer zwei Dinge zugleich. Wählen Sie das, was Ihnen besser gefällt – es gibt kein Richtig oder Falsch.',
+  intro: 'Sie bekommen immer zwei Dinge zugleich. Wählen Sie das, was Ihnen besser gefällt. Es gibt kein Richtig oder Falsch.',
   plan: '{n} Paare.', empty: 'Es braucht mindestens zwei Bilder oder Töne (im Add-on unter „Medien“ auswählen).',
   progress: 'Paar {n} von {total}', choose: 'Dieses', listenBoth: 'Bitte zuerst beide anhören.', play: 'abspielen',
   left: 'links', right: 'rechts', pair: 'Paar', decision: 'Entscheidung', thanks: 'Danke!', done: 'Fertig. Bitte unten auf „Weiter“ klicken.'

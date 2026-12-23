@@ -72,7 +72,7 @@
           <li v-for="(question, index) in importPlan.questions" :key="index" :data-action="question.action">
             <span class="badge" :class="`badge-${question.action}`">{{ $t(`form_file.action_${question.action}`) }}</span>
             <strong>{{ question.name }}</strong>
-            <span v-if="question.action === 'renamed'" class="hint-text"> – {{ $t('form_file.renamed_from', { name: question.original }) }}</span>
+            <span v-if="question.action === 'renamed'" class="hint-text">: {{ $t('form_file.renamed_from', { name: question.original }) }}</span>
           </li>
         </ul>
         <p class="hint-text">{{ $t('form_file.preview_hint') }}</p>

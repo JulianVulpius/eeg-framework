@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 import { api, QUIET_TUTORIAL } from './helpers.mjs'
 
 const DEMO = 'Emotionsstudie 2026'
-const QUESTIONS = ['Schlaf letzte Nacht (Stunden)', 'Heute schon Koffein getrunken?', 'Aktuelle Stimmung (1–10)', 'Bemerkungen']
+const QUESTIONS = ['Schlaf letzte Nacht (Stunden)', 'Heute schon Koffein getrunken?', 'Aktuelle Stimmung (1 bis 10)', 'Bemerkungen']
 
 test.beforeEach(async ({ page }) => {
   await api(page, 'PATCH', '/api/tutorial/', QUIET_TUTORIAL)
@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 async function demoStudy (page) {
   const answer = await api(page, 'GET', '/api/events/')
   const demo = (Array.isArray(answer) ? answer : answer.results).find(study => study.name === DEMO)
-  expect(demo, `Die Demo-Studie "${DEMO}" fehlt (manage.py demo_data)`).toBeTruthy()
+  expect(demo, `Die Demostudie "${DEMO}" fehlt (manage.py demo_data)`).toBeTruthy()
   return demo
 }
 
@@ -38,8 +38,8 @@ test('a questionnaire goes home as a file and comes back as answers of the sessi
   test.setTimeout(120_000)
   const row = await openPage(page, 'P-006')
   await expect(page.locator('#take-home-appointment option')).toHaveCount(2)
-  await expect(page.locator('[data-test="content"]')).toContainText('2 Seite(n) mit 4 Frage(n)')
-  await expect(page.locator('[data-test="content"]')).toContainText('1 Seite(n) nur für die Studienleitung sind nicht in der Datei.')
+  await expect(page.locator('[data-test="content"]')).toContainText('Seiten: 2, Fragen: 4.')
+  await expect(page.locator('[data-test="content"]')).toContainText('Nicht in der Datei sind Seiten nur für die Studienleitung (1).')
   await expect(row).toContainText('noch keine Datei')
 
   await chooseOnly(page, 'P-006')
@@ -49,7 +49,7 @@ test('a questionnaire goes home as a file and comes back as answers of the sessi
   expect(made.suggestedFilename()).toBe('Fragebogen_P-006_Termin1.html')
   const questionnaire = testInfo.outputPath(made.suggestedFilename())
   await made.saveAs(questionnaire)
-  await expect(page.locator('[data-test="made"]')).toContainText('„Fragebogen_P-006_Termin1.html“ liegt jetzt im Download-Ordner.')
+  await expect(page.locator('[data-test="made"]')).toContainText('„Fragebogen_P-006_Termin1.html“ liegt jetzt im Downloadordner.')
   await expect(row).toContainText('Datei erstellt, Antwort fehlt')
   const carried = fs.readFileSync(questionnaire, 'utf8').match(/<script id="daten" type="application\/json">([\s\S]*?)<\/script>/)[1]
   expect(carried).toContain('"identifier":"P-006"')
@@ -85,7 +85,7 @@ test('a questionnaire goes home as a file and comes back as answers of the sessi
   await home.getByLabel(QUESTIONS[2]).fill('8')
 
   await home.reload()
-  await expect(home.locator('#restored')).toHaveText('Die bisherigen Eingaben sind wieder da.')
+  await expect(home.locator('#restored')).toHaveText('Ihre bisherigen Eingaben sind wieder da.')
   await home.locator('#start').click()
   await expect(home.locator('h1')).toHaveText('Seite 2 von 2')
   await expect(home.getByLabel(QUESTIONS[0])).toHaveValue('7,5')
@@ -106,11 +106,11 @@ test('a questionnaire goes home as a file and comes back as answers of the sessi
   await page.locator('#take-home-files').setInputFiles([answerFile, questionnaire])
   await page.locator('[data-test="check"]').click()
   const result = page.locator('[data-test="result"]')
-  await expect(result.locator('.result-title')).toHaveText('Ergebnis der Prüfung – noch ist nichts gespeichert')
+  await expect(result.locator('.result-title')).toHaveText('Ergebnis der Prüfung, noch ist nichts gespeichert')
   const answers = result.locator('li.answer')
   await expect(answers).toHaveCount(2)
   await expect(answers.nth(0)).toContainText(`P-006 · Termin 1 · ${DEMO}`)
-  await expect(answers.nth(0)).toContainText('4 Antwort(en) werden gespeichert.')
+  await expect(answers.nth(0)).toContainText('4 Antworten werden gespeichert.')
   await expect(answers.nth(1)).toContainText('Das ist der Fragebogen selbst, nicht die Antwortdatei.')
   await answers.nth(0).locator('summary').click()
   const lines = answers.nth(0).locator('tbody tr')
@@ -120,7 +120,7 @@ test('a questionnaire goes home as a file and comes back as answers of the sessi
   await expect(lines.nth(3)).toContainText('Alles gut – „Grüße“')
   await page.locator('[data-test="save"]').click()
   await expect(result.locator('.result-title')).toHaveText('Gespeichert')
-  await expect(answers.nth(0)).toContainText('4 Antwort(en) gespeichert.')
+  await expect(answers.nth(0)).toContainText('4 Antworten gespeichert.')
   await expect(row).toContainText('Antwort eingelesen')
 
   await answers.nth(0).getByRole('link', { name: 'Zum Bericht' }).click()
@@ -133,7 +133,7 @@ test('an answer code from a mail is read, and an answer that is already there st
   const demo = await demoStudy(page)
   const overview = await api(page, 'GET', `/api/take-home/overview/?event=${demo.id}`)
   const target = overview.rows.find(entry => entry.identifier === 'P-005' && entry.order === 1)
-  expect(target, 'P-005 fehlt in der Demo-Studie').toBeTruthy()
+  expect(target, 'P-005 fehlt in der Demostudie').toBeTruthy()
   const token = (await page.context().cookies()).find(cookie => cookie.name === 'csrftoken')?.value || ''
   const made = await page.request.post('/api/take-home/files/', {
     data: { items: [{ subject: target.subject, phase: target.phase }] }, headers: { 'X-CSRFToken': token }
@@ -149,19 +149,19 @@ test('an answer code from a mail is read, and an answer that is already there st
   })
   const pack = (object) => Buffer.from(JSON.stringify(object), 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
   const code = pack(answer('4')).match(/.{1,64}/g)
-  const mail = ['Hallo,', 'hier mein Antwort-Code:', '> EEG-ANTWORT:', ...code.map(line => `> ${line}`), '> :ENDE', 'Viele Grüße'].join('\n')
+  const mail = ['Hallo,', 'hier mein Antwortcode:', '> EEG-ANTWORT:', ...code.map(line => `> ${line}`), '> :ENDE', 'Viele Grüße'].join('\n')
 
   const row = await openPage(page, 'P-005')
   await expect(row).toContainText('Datei erstellt, Antwort fehlt')
-  await page.getByRole('button', { name: 'Antwort-Code aus einer E-Mail einfügen' }).click()
+  await page.getByRole('button', { name: 'Antwortcode aus einer E-Mail einfügen' }).click()
   await page.locator('#take-home-code').fill(mail)
   await page.locator('[data-test="check"]').click()
   const answers = page.locator('[data-test="result"] li.answer')
   await expect(answers).toHaveCount(1)
-  await expect(answers.first()).toContainText('Antwort-Code 1')
-  await expect(answers.first()).toContainText('4 Antwort(en) werden gespeichert.')
+  await expect(answers.first()).toContainText('Antwortcode 1')
+  await expect(answers.first()).toContainText('4 Antworten werden gespeichert.')
   await page.locator('[data-test="save"]').click()
-  await expect(answers.first()).toContainText('4 Antwort(en) gespeichert.')
+  await expect(answers.first()).toContainText('4 Antworten gespeichert.')
   await expect(row).toContainText('Antwort eingelesen')
 
   const changed = testInfo.outputPath('Antwort_P-005_geaendert.json')
@@ -169,14 +169,14 @@ test('an answer code from a mail is read, and an answer that is already there st
   await page.getByRole('button', { name: 'Weitere Antworten einlesen' }).click()
   await page.locator('#take-home-files').setInputFiles([changed])
   await page.locator('[data-test="check"]').click()
-  await expect(answers.first()).toContainText('1 Antwort(en) stehen schon anders in der Sitzung und bleiben, wie sie sind.')
+  await expect(answers.first()).toContainText('1 Antwort steht schon anders in der Sitzung und bleibt, wie sie ist.')
   await expect(page.locator('[data-test="save"]')).toHaveCount(0)
   await page.locator('[data-test="overwrite"]').check()
-  await expect(answers.first()).toContainText('1 Antwort(en) werden gespeichert.')
+  await expect(answers.first()).toContainText('1 Antwort wird gespeichert.')
   await answers.first().locator('summary').click()
   await expect(answers.first().locator('tbody tr').filter({ hasText: QUESTIONS[2] })).toContainText('ersetzt die Antwort in der Sitzung')
   await page.locator('[data-test="save"]').click()
-  await expect(answers.first()).toContainText('1 Antwort(en) gespeichert.')
+  await expect(answers.first()).toContainText('1 Antwort gespeichert.')
   const report = await api(page, 'GET', `/api/sessions/${data.session}/saved_metadata/`)
   expect(report[id(QUESTIONS[2])]).toBe('9')
 

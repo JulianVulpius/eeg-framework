@@ -179,7 +179,7 @@ class ServerPageTests(TestCase):
             with mock.patch.object(server_link, 'overview', side_effect=OperationalError('gone')):
                 response = self.client.get(self.URL, headers={'accept-language': 'de'})
             self.assertEqual((response.status_code, response.data['error_code']), (503, 'DATABASE_UNREACHABLE'))
-            self.assertIn('Datenbank-Server antwortet nicht', response.data['detail'])
+            self.assertIn('Datenbankserver antwortet nicht', response.data['detail'])
             try:
                 raise OperationalError('gone')
             except OperationalError:

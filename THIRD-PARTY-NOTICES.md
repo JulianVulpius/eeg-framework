@@ -44,7 +44,7 @@ The versions are those pinned in `backend/requirements.txt`, `engine/requirement
 | websockets | 16.0 | BSD-3-Clause |
 | pylsl | 1.18.6 | MIT (contains liblsl, MIT) |
 | numpy | 2.5.4 | BSD-3-Clause |
-| bleak (optional, installed by hand) | – | MIT |
+| bleak (optional, installed by hand) | - | MIT |
 
 ## Web app (JavaScript)
 

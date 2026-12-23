@@ -143,7 +143,7 @@ describe('the rules of the questionnaire', () => {
     const code = L.code({ ...answer, study: 'Schlaf – Grüße 😀' })
     const lines = code.split('\n')
     expect([lines[0], lines[lines.length - 1]]).toEqual(['EEG-ANTWORT:', ':ENDE'])
-    expect(lines.slice(1, -1).every(line => /^[A-Za-z0-9_-]{1,64}$/.test(line)), 'takeHomeFile: der Antwort-Code enthält Zeichen, die E-Mails verändern').toBe(true)
+    expect(lines.slice(1, -1).every(line => /^[A-Za-z0-9_-]{1,64}$/.test(line)), 'takeHomeFile: der Antwortcode enthält Zeichen, die E-Mails verändern').toBe(true)
     const decoded = JSON.parse(Buffer.from(lines.slice(1, -1).join('').replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'))
     expect(decoded).toEqual({ ...answer, study: 'Schlaf – Grüße 😀' })
   })

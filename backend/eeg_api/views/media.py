@@ -16,6 +16,6 @@ class MediaAssetViewSet(BaseModelViewSet):
 
     def get_delete_blockers(self, instance):
         single = list(Component.objects.filter(parameter__media_asset_id=instance.id))
-        galleries = [c for c in Component.objects.filter(component_type__identifier__in=('GALLERY', 'ADDON'))
+        galleries = [c for c in Component.objects.filter(component_type__identifier__in=('MEDIA', 'ADDON'))
                      if instance.id in ((c.parameter or {}).get('media_asset_ids') or [])]
         return [(Component, single + galleries)]

@@ -300,14 +300,14 @@ describe('a whole analysis as one report file (iteration 47)', () => {
 
   it('what was set in a block is said in the words of the app', () => {
     const say = { t: (key) => key, column: (key) => ({ extra: 'Mehr Schlaf', medicine: 'Mittel', subject: 'Proband' }[key] || ''), study: () => 'Schlafstudie', group: () => '',
-      phase: () => '', addon: () => 'LabChart', analysis: () => 'Herzfrequenz pro Person', band: () => 'Alpha (8–13 Hz)', sourceEvent: '3' }
+      phase: () => '', addon: () => 'LabChart', analysis: () => 'Herzfrequenz pro Person', band: () => 'Alpha (8 bis 13 Hz)', sourceEvent: '3' }
     expect(stepSettings({ type: 'filter', column: 'medicine', op: 'eq', value: 'A' }, say)).toEqual(['Mittel builder.filter.ops.eq A'])
     expect(stepSettings({ type: 'filter', column: 'medicine', op: 'filled', value: '' }, say)).toEqual(['Mittel builder.filter.ops.filled'])
     expect(stepSettings({ type: 'test', kind: 'welch', value: 'extra', group: 'medicine' }, say))
       .toEqual(['builder.test.kind: builder.test.kinds.welch', 'builder.test.value: Mehr Schlaf · builder.test.group: Mittel'])
     expect(stepSettings({ type: 'chart', kind: 'scatter', x: 'extra', y: 'extra', series: 'medicine' }, say)[1]).toBe('x: Mehr Schlaf · y: Mehr Schlaf · builder.chart.series: Mittel')
     expect(stepSettings({ type: 'source', kind: 'eeg', event: '3', channel: 2, band: 'alpha', relative: true }, say))
-      .toEqual(['builder.source.kind: builder.source.kinds.eeg', 'analysis.study: Schlafstudie', 'builder.source.channel: 3', 'builder.source.band: Alpha (8–13 Hz)',
+      .toEqual(['builder.source.kind: builder.source.kinds.eeg', 'analysis.study: Schlafstudie', 'builder.source.channel: 3', 'builder.source.band: Alpha (8 bis 13 Hz)',
         'builder.source.relative'])
     expect(stepSettings({ type: 'join', kind: 'analysis', recipe: '7', on: [{ left: 'subject', right: 'subject' }], how: 'inner' }, say))
       .toEqual(['builder.join.analysis: Herzfrequenz pro Person', 'builder.join.on: Proband = subject', 'builder.join.how: builder.join.hows.inner'])

@@ -19,7 +19,6 @@ describe('the words of the pages', () => {
       'tour.data.steps.export.body', 'views.metadata.uses', 'tour.forms.steps.forms.body'
     ],
     en: [
-      'addons.editor.example_countdown',
       'views.export.format_bids_desc', 'views.metadata.uses', 'tour.forms.steps.forms.body'
     ]
   }
@@ -139,7 +138,7 @@ describe('the colours keep every text readable', () => {
   it('the log boxes, dark in both themes, are readable as well', () => {
     const pairs = [['terminal-text', 'terminal-bg'], ['terminal-muted', 'terminal-bg']]
     const found = [...weak('light', pairs), ...weak('dark', pairs)]
-    expect(found, report(found, 'Protokoll-Kästen:', HELP)).toEqual([])
+    expect(found, report(found, 'Protokollkästen:', HELP)).toEqual([])
   })
 
   it('status texts use the colours made for text', () => {

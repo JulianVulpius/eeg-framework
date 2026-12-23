@@ -27,16 +27,16 @@ export function wishText (form, language = 'de') {
   const parts = [wish]
   if (source) {
     parts.push(english
-      ? 'Kind of add-on: "kind": "source" - it reads files the person chooses and turns them into one table.'
-      : 'Art des Add-ons: "kind": "source" – es liest Dateien ein, die die Person auswählt, und macht daraus eine Tabelle.')
+      ? 'Kind of add-on: "kind": "source". It reads files the person chooses and turns them into one table.'
+      : 'Art des Add-ons: "kind": "source". Es liest Dateien ein, die die Person auswählt, und macht daraus eine Tabelle.')
     const sample = String(form?.sample || '').trim().slice(0, SAMPLE_MAX)
     if (sample) {
       parts.push(`${english ? 'This is how the first lines of such a file look:' : 'So sehen die ersten Zeilen einer solchen Datei aus:'}\n<<<\n${sample}\n>>>`)
     }
   } else {
     parts.push(english
-      ? 'Kind of add-on: "kind": "step" - it gets the table of the block above and returns a new table. The column to work on is chosen by the person in a setting of the type "column".'
-      : 'Art des Add-ons: "kind": "step" – es bekommt die Tabelle des Bausteins darüber und gibt eine neue Tabelle zurück. Mit welcher Spalte gerechnet wird, wählt die Person in einer Einstellung vom Typ "column".')
+      ? 'Kind of add-on: "kind": "step". It gets the table of the block above and returns a new table. The column to work on is chosen by the person in a setting of the type "column".'
+      : 'Art des Add-ons: "kind": "step". Es bekommt die Tabelle des Bausteins darüber und gibt eine neue Tabelle zurück. Mit welcher Spalte gerechnet wird, wählt die Person in einer Einstellung vom Typ "column".')
   }
   return parts.join('\n\n')
 }

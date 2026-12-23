@@ -36,7 +36,7 @@ test('the test page starts a ticked suite and shows its steps and result', async
   const { server, address } = startTestPage()
   try {
     await page.goto(await address)
-    await expect(page.getByRole('heading', { name: 'EEG Framework – Tests' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'EEG Framework: Tests' })).toBeVisible()
     await expect(page.locator('#groups input[type=checkbox]')).toHaveCount(10)
 
     expect(await page.evaluate(() => fetch('/api/state').then(response => response.status))).toBe(403)

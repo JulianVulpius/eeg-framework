@@ -267,7 +267,7 @@ class ServerMessageTests(TestCase):
         self.assertEqual(german.status_code, 400)
         self.assertEqual(german.data['name'], ['Ein Formular mit diesem Namen gibt es schon.'])
         english = client.post('/api/metadata/groups/', {'name': 'vorab'}, format='json', HTTP_ACCEPT_LANGUAGE='en')
-        self.assertEqual(english.data['name'], ['A Metadata Group with this name already exists.'])
+        self.assertEqual(english.data['name'], ['A form with this name already exists.'])
         blank = client.post('/api/metadata/groups/', {'name': ''}, format='json', HTTP_ACCEPT_LANGUAGE='de')
         self.assertEqual(blank.status_code, 400)
         self.assertNotIn('may not be blank', str(blank.data))

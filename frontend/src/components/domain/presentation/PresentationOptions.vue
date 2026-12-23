@@ -1,12 +1,16 @@
 <template>
   <div class="options" :class="{ 'is-locked': locked }" data-testid="control-options">
     <label class="option">
+      <input type="checkbox" v-model="mixed" :disabled="locked" />
+      <span><strong>{{ $t('presentation_flow.shuffle') }}</strong><small>{{ $t('presentation_flow.shuffle_info') }}</small></span>
+    </label>
+    <label class="option">
       <input type="checkbox" v-model="autoTransition" :disabled="locked" />
       <span><strong>{{ $t('views.session_control.auto_transition') }}</strong><small>{{ $t('views.session_control.auto_transition_info') }}</small></span>
     </label>
     <div v-if="autoTransition" class="form-group transition-time">
       <label for="transition-time">{{ $t('views.session_control.transition_time') }}</label>
-      <input id="transition-time" type="number" v-model="transitionTime" min="0" step="0.001" class="form-control" :disabled="locked" />
+      <input id="transition-time" type="number" v-model.number="transitionTime" min="0" step="0.001" class="form-control" :disabled="locked" />
     </div>
     <label class="option">
       <input type="checkbox" v-model="blackscreen" :disabled="locked" />
@@ -24,13 +28,24 @@
 </template>
 
 <script setup>
-defineProps({ locked: { type: Boolean, default: false } })
+import { computed } from 'vue'
 
-const autoTransition = defineModel('autoTransition', { type: Boolean })
-const transitionTime = defineModel('transitionTime')
-const blackscreen = defineModel('blackscreen', { type: Boolean })
-const photodiode = defineModel('photodiode', { type: Boolean })
-const pauseEnabled = defineModel('pauseEnabled', { type: Boolean })
+const props = defineProps({
+  modelValue: { type: Object, required: true },
+  locked: { type: Boolean, default: false }
+})
+const emit = defineEmits(['update:modelValue'])
+
+const field = (name) => computed({
+  get: () => props.modelValue[name],
+  set: (value) => emit('update:modelValue', { ...props.modelValue, [name]: value })
+})
+const autoTransition = field('autoTransition')
+const transitionTime = field('transitionTimeS')
+const blackscreen = field('blackscreen')
+const photodiode = field('photodiode')
+const pauseEnabled = field('pauseEnabled')
+const mixed = field('shuffle')
 </script>
 
 <style scoped>

@@ -32,7 +32,7 @@ class PresentationRunSerializer(serializers.ModelSerializer):
     class Meta:
         model = PresentationRun
         fields = [
-            'id', 'session', 'playlist', 'trigger_group', 'playlist_name', 'settings', 'udp_target',
+            'id', 'session', 'component_id', 'repeat', 'playlist', 'trigger_group', 'playlist_name', 'settings', 'udp_target',
             'status', 'started_at', 'ended_at', 'trigger_count', 'problem_count',
         ]
         read_only_fields = ['status', 'ended_at']

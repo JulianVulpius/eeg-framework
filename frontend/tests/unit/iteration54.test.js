@@ -86,7 +86,7 @@ describe('shaping data (iteration 54)', () => {
   it('classes from limits and recoding of values', () => {
     const table = { columns: [number('age'), text('smoker')], rows: [[17, 'ja'], [18, 'Nein'], [29.9, 'ja'], [50, ''], ['', 'vielleicht']].map(([age, smoker]) => ({ age, smoker })) }
     const bins = applyStep(table, step('compute', { kind: 'bins', columns: ['age'], cuts: '50; 18 30' }))
-    expect(bins.table.rows.map(row => row.calc_k)).toEqual(['< 18', '18 – < 30', '18 – < 30', '≥ 50', null])
+    expect(bins.table.rows.map(row => row.calc_k)).toEqual(['< 18', '≥ 18, < 30', '≥ 18, < 30', '≥ 50', null])
     expect(bins.table.columns.at(-1).type).toBe('text')
     expect(applyStep(table, step('compute', { kind: 'bins', columns: ['age'], cuts: 'jung alt' })).error.code).toBe('bins_cuts')
 
@@ -203,7 +203,7 @@ describe('means with error bars and a histogram (iteration 55)', () => {
     const four = histogramData({ columns: [], rows: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(v => ({ v })) }, { y: 'v', bins: 5 })
     expect(four.edges).toEqual([0, 2, 4, 6, 8, 10])
     expect(four.datasets[0].data).toEqual([2, 2, 2, 2, 3])
-    expect(four.labels[0]).toBe('0 – 2')
+    expect(four.labels[0]).toBe('0 … 2')
     expect(histogramData({ columns: [], rows: [] }, { y: 'v' }).n).toBe(0)
     expect(histogramData({ columns: [], rows: [{ v: 3 }, { v: 3 }] }, { y: 'v' }).datasets[0].data).toEqual([2])
     expect(applyStep(table, { ...newStep('chart'), kind: 'hist', y: 'group' }).error.code).toBe('not_a_number')
@@ -460,7 +460,7 @@ describe('the measurement as a table (iteration 57)', () => {
     const ratio = applyStep(classic, step('compute', { kind: 'ratio', columns: ['band_alpha', 'band_beta'] }))
     expect(ratio.table.rows[0].calc_k).toBe(2)
     const own = biosignalTable({ rows: [{ ...row, band_smr: 0.1 }], band_columns: ['band_smr'], custom_bands: true, bands: [{ key: 'smr', name: 'SMR', low: 12, high: 15 }] })
-    expect(own.columns[6]).toEqual({ key: 'band_smr', label: 'SMR (12–15 Hz)', type: 'number' })
+    expect(own.columns[6]).toEqual({ key: 'band_smr', label: 'SMR (12-15 Hz)', type: 'number' })
     expect(keys(biosignalTable({ rows: [row] }))).toEqual(['subject', 'group', 'phase_order', 'phase', 'label', 'condition', 'value', 'segment', 'start_s', 'end_s', 'session_id', 'file'])
   })
 })
@@ -532,7 +532,7 @@ describe('the new parts are known everywhere (iterations 54-56)', () => {
     expect(stepSettings({ type: 'test', kind: 'onesample', value: 'value', mu: '' }, say)[1]).toBe('builder.test.value: Alpha · builder.test.mu: 0')
     expect(stepSettings({ type: 'test', kind: 'wilcoxon', first: 'q1', second: 'q2' }, say)[1]).toBe('Frage 1 − Frage 2')
     expect(stepSettings({ type: 'source', kind: 'eeg', event: '3', channel: 0, band: ALL_BANDS, relative: false, exclude: ' Störung ', exclude_buffer: 2 }, say))
-      .toEqual(['builder.source.kind: builder.source.kinds.eeg', 'analysis.study: –', 'builder.source.channel: 1', 'builder.source.band: builder.source.all_bands',
+      .toEqual(['builder.source.kind: builder.source.kinds.eeg', 'analysis.study: -', 'builder.source.channel: 1', 'builder.source.band: builder.source.all_bands',
         'builder.source.exclude: Störung (± 2 s)'])
     for (const type of [...BLOCK_TYPES, 'source', 'addon']) expect(stepSettings(newStep(type), say).length > 0, type).toBe(true)
   })

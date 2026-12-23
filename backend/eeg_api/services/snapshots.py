@@ -35,6 +35,7 @@ def _form_snapshot(group_id, models):
                 "description": gd.definition.description or "",
                 "expected_data_type": gd.definition.expected_data_type,
                 "is_required": getattr(gd, 'is_required', True),
+                "condition": getattr(gd, 'condition', None),
                 "min_value": getattr(gd.definition, 'min_value', None),
                 "max_value": getattr(gd.definition, 'max_value', None),
                 "max_length": getattr(gd.definition, 'max_length', None),
@@ -83,9 +84,9 @@ def _component_snapshot(comp, models):
     if entry["type"] == "ADDON":
         files = [_media_snapshot(asset_id, models) for asset_id in (comp.parameter or {}).get("media_asset_ids") or []]
         entry["addon_media"] = [file for file in files if file]
-    elif entry["type"] in ("MEDIA", "DOCUMENT"):
+    elif entry["type"] == "DOCUMENT" or entry["type"] == "MEDIA" and not (comp.parameter or {}).get("media_asset_ids"):
         entry["media"] = _media_snapshot((comp.parameter or {}).get("media_asset_id"), models)
-    elif entry["type"] == "GALLERY":
+    elif entry["type"] in ("MEDIA", "GALLERY"):
         images = [_media_snapshot(asset_id, models) for asset_id in (comp.parameter or {}).get("media_asset_ids") or []]
         entry["gallery"] = [image for image in images if image]
     elif entry["type"] == "PRESENTATION":
@@ -174,30 +175,69 @@ def snapshot_forms(snapshot):
     return forms
 
 
-def snapshot_component(snapshot, component_id):
+def places(snapshot):
+    seen = {}
     for page in (snapshot or {}).get("pages", []):
         for comp in page.get("components", []):
-            if comp.get("id") == component_id:
-                return comp
-    return None
+            repeat = seen.get(comp.get("id"), 0)
+            seen[comp.get("id")] = repeat + 1
+            yield page, comp, repeat
+
+
+def place_key(component_id, repeat=0):
+    return f"{component_id}.{repeat}" if repeat else str(component_id)
+
+
+def snapshot_component(snapshot, component_id, repeat=0):
+    return next((comp for _page, comp, at in places(snapshot) if comp.get("id") == component_id and at == repeat), None)
+
+
+def place_name(snapshot, component_id, repeat=0):
+    found = [(page, comp, at) for page, comp, at in places(snapshot) if comp.get("id") == component_id]
+    name, page_name = next(((comp.get("name") or "", page.get("name") or "") for page, comp, at in found if at == repeat),
+                           ("", ""))
+    if len(found) < 2 or not page_name:
+        return name
+    same_page = [at for page, _comp, at in found if (page.get("name") or "") == page_name]
+    number = f" ({same_page.index(repeat) + 1})" if len(same_page) > 1 else ""
+    return f"{name} · {page_name}{number}"
 
 
 def snapshot_document_components(snapshot):
     result = {}
-    for page in (snapshot or {}).get("pages", []):
-        for comp in page.get("components", []):
-            if comp.get("type") == "DOCUMENT" and comp.get("id") not in result:
-                result[comp["id"]] = {"position": len(result) + 1, "name": comp.get("name") or "",
-                                      "media": comp.get("media") or {}, "parameters": comp.get("parameters") or {},
-                                      "scope": page.get("scope") or "ALL"}
+    for page, comp, repeat in places(snapshot):
+        if comp.get("type") == "DOCUMENT":
+            result[(comp["id"], repeat)] = {
+                "position": len(result) + 1, "name": place_name(snapshot, comp["id"], repeat),
+                "media": comp.get("media") or {}, "parameters": comp.get("parameters") or {},
+                "scope": page.get("scope") or "ALL"}
     return result
 
 
 def snapshot_form_components(snapshot):
     result = {}
-    for page in (snapshot or {}).get("pages", []):
-        for comp in page.get("components", []):
-            form = comp.get("form")
-            if comp.get("type") in FORM_COMPONENT_TYPES and form and comp.get("id") not in result:
-                result[comp["id"]] = {"position": len(result) + 1, "name": comp.get("name") or "", "form": form}
+    for page, comp, repeat in places(snapshot):
+        form = comp.get("form")
+        if comp.get("type") in FORM_COMPONENT_TYPES and form:
+            result[(comp["id"], repeat)] = {"position": len(result) + 1, "name": comp.get("name") or "", "form": form,
+                                            "page": page.get("name") or ""}
+    _label_forms(result)
     return result
+
+
+def _label_forms(entries):
+    by_form = {}
+    for place, entry in entries.items():
+        by_form.setdefault(entry["form"].get("group_id"), []).append((place, entry))
+    for uses in by_form.values():
+        components = {place[0] for place, _entry in uses}
+        taken = {}
+        for (component_id, _repeat), entry in uses:
+            parts = [entry["form"].get("group_name") or ""]
+            if len(components) > 1:
+                parts.append(entry["name"])
+            if sum(1 for place, _entry in uses if place[0] == component_id) > 1:
+                parts.append(entry["page"])
+            label = " · ".join(part for part in parts if part)
+            taken[label] = taken.get(label, 0) + 1
+            entry["label"] = f"{label} ({taken[label]})" if taken[label] > 1 else label

@@ -168,7 +168,7 @@ export const lslApi = {
   sources: () => engineApi.get('sources').then(r => r.data),
   discover: (kind) => engineApi.get(`sources/${kind}/discover`, { timeout: 10000 }).then(r => r.data),
   startSource: (kind, config) => engineApi.post(`sources/${kind}/start`, { config }, { timeout: 15000 }).then(r => r.data),
-  stopSource: (kind) => engineApi.post(`sources/${kind}/stop`, {}, { timeout: 10000 }).then(r => r.data),
+  stopSource: (kind) => engineApi.post(`sources/${encodeURIComponent(kind)}/stop`, {}, { timeout: 10000 }).then(r => r.data),
   newPairingCode: () => engineApi.post('sources/smartwatch/pairing', {}).then(r => r.data)
 }
 

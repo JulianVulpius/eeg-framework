@@ -23,7 +23,7 @@
       </div>
 
       <div v-if="!recipe.mine" class="info-box" role="note" data-testid="builder-readonly">
-        {{ $t('builder.readonly', { name: recipe.created_by_name || '–' }) }}
+        {{ $t('builder.readonly', { name: recipe.created_by_name || '-' }) }}
         <button type="button" class="btn-primary btn-sm" @click="saveCopy">{{ $t('builder.save_copy') }}</button>
       </div>
 
@@ -1330,12 +1330,12 @@ const downloadReport = async () => {
       title,
       description: description.value,
       language: locale.value,
-      meta: t('builder.report.meta', { date: new Date().toLocaleString(locale.value, { dateStyle: 'long', timeStyle: 'short' }), blocks: steps.value.length }),
+      meta: t('builder.report.meta', { date: new Date().toLocaleString(locale.value, { dateStyle: 'long', timeStyle: 'short' }), blocks: steps.value.length }, steps.value.length),
       intro: t('builder.report.intro'),
       steps: blocks,
       result: { title: t('builder.report.result'), caption: sized(finalTable.value),
         html: reportTable(finalTable.value, { labelOf: columnLabel, limit: REPORT_RESULT_ROWS, texts }) },
-      footer: t('builder.report.footer', { version: auth.version.value || '–' }),
+      footer: t('builder.report.footer', { version: auth.version.value || '-' }),
       texts: { skipped: t('builder.skipped') }
     })
     downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), imageFileName(title, 'html'))

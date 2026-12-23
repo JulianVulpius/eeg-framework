@@ -113,7 +113,7 @@ export function axisDecimals(win) {
 
 export function formatSeconds(seconds, decimals = 1) {
   const value = Number(seconds)
-  if (!Number.isFinite(value)) return '–'
+  if (!Number.isFinite(value)) return '-'
   const sign = value < 0 ? '-' : ''
   const abs = Math.abs(value)
   const minutes = Math.floor(abs / 60)
@@ -123,7 +123,7 @@ export function formatSeconds(seconds, decimals = 1) {
 }
 
 export function formatValue(value) {
-  if (value === null || value === undefined || !Number.isFinite(Number(value))) return '–'
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) return '-'
   const number = Number(value)
   if (number === 0) return '0'
   const digits = Math.abs(number) >= 1000 ? 0 : Math.max(0, 3 - Math.floor(Math.log10(Math.abs(number))))

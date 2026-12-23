@@ -190,7 +190,7 @@ def step_project():
 
 
 def step_backend_safety():
-    return Step('Backend-Sicherheitsnetz (Anmeldung, Rechte, Migrationen, Pakete, Export-Spalten)',
+    return Step('Backend-Sicherheitsnetz (Anmeldung, Rechte, Migrationen, Pakete, Exportspalten)',
                 [str(BACKEND_PY), 'manage.py', 'test', 'eeg_api.tests.test_safety_net', '--noinput'], BACKEND,
                 need=need_backend)
 
@@ -294,7 +294,7 @@ def need_start_probe():
     import starten
     busy = [str(part.port) for part in starten.services() if starten.port_open(part.port)]
     if busy:
-        return False, (f'Port {", ".join(busy)} ist belegt - läuft das EEG Framework gerade? Die Startprobe startet '
+        return False, (f'Port {", ".join(busy)} ist belegt. Läuft das EEG Framework gerade? Die Startprobe startet '
                        'es selbst: bitte erst beenden.'), None
     return True, '', None
 
@@ -317,7 +317,7 @@ def step_installer(title, *words):
 
 
 def step_golden():
-    return Step('Golden-Dateien neu schreiben (Export-Spalten)',
+    return Step('Golden-Dateien neu schreiben (Exportspalten)',
                 [str(BACKEND_PY), 'manage.py', 'test', 'eeg_api.tests.test_safety_net.GoldenFileTests', '--noinput'],
                 BACKEND, need=need_backend, env={'EEG_UPDATE_GOLDEN': '1'})
 
@@ -340,11 +340,11 @@ SUITES = {
                    None),
     'abdeckung': ('Abdeckung', 'ca. 5 Min.', 'Wie viel Programmcode die Tests ausführen (Bericht im Browser)',
                   lambda run, labels: steps_coverage(run)),
-    'golden': ('Golden-Dateien aktualisieren', '', 'Nur nach einer GEWOLLTEN Änderung an Export-Spalten',
+    'golden': ('Golden-Dateien aktualisieren', '', 'Nur nach einer GEWOLLTEN Änderung an Exportspalten',
                lambda run, labels: [step_golden()]),
     'pakete': ('Backend-Pakete packen', 'ca. 10 s', 'Django & Co. als Zip für Tests auf einem zweiten Rechner',
                lambda run, labels: [step_pack()]),
-    'audit': ('Schwachstellen-Bericht', 'ca. 10 s', 'npm audit der Frontend-Pakete (braucht Internet)',
+    'audit': ('Schwachstellenbericht', 'ca. 10 s', 'npm audit der Frontend-Pakete (braucht Internet)',
               lambda run, labels: [step_npm_audit()]),
     'audit-fix': ('Schwachstellen beheben', 'ca. 1-3 Min.', 'npm audit fix: kostenlose Updates ohne Versionssprung, '
                   'danach Frontend-Tests und Build; zum Schluss test.bat alles',
@@ -356,7 +356,7 @@ SUITES = {
     'einrichtung': ('Einrichtung prüfen', 'ca. 10 s', 'Ist alles eingerichtet? Python, Node.js, Pakete, Datenbank, '
                     'Testbrowser, Symbole (ändert nichts)',
                     lambda run, labels: [step_setup_check()]),
-    'startprobe': ('Startprobe', 'ca. 1 Min.', 'Startet das EEG Framework wie das Desktop-Symbol - im Konsolenfenster und '
+    'startprobe': ('Startprobe', 'ca. 1 Min.', 'Startet das EEG Framework wie das Desktop-Symbol, im Konsolenfenster und '
                    'im eigenen Fenster -, prüft jede Antwort und beendet es wieder',
                    lambda run, labels: [step_start_probe(), step_window_probe()]),
     'paket': ('Paketprobe', 'ca. 2 Min.', 'Schnürt das Paket einer Installation (eigenes Python, gebaute Oberfläche) '
@@ -369,7 +369,7 @@ SUITES = {
                            'es und legt es nach build\\werkzeug',
                            lambda run, labels: [step_installer('Inno Setup holen (einmaliger Download)', 'werkzeug')]),
     'installer-labrecorder': ('LabRecorder holen', 'ca. 1 Min.', 'Lädt LabRecorder einmal aus dem Internet (12 MB, '
-                              'MIT-Lizenz), prüft die Prüfsumme und legt ihn nach build\\werkzeug - der nächste Bau '
+                              'MIT-Lizenz), prüft die Prüfsumme und legt ihn nach build\\werkzeug. Der nächste Bau '
                               'des Setup-Programms nimmt ihn mit',
                               lambda run, labels: [step_installer('LabRecorder holen (einmaliger Download)', 'labrecorder')]),
 }

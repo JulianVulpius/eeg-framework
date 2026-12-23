@@ -78,9 +78,9 @@ def check_metadata_limits(definition, value):
         if alone and ticked > 1:
             raise ValueError(f"'{definition.name}': '{alone[0]}' cannot be combined with other options.")
         if definition.min_value is not None and ticked < definition.min_value:
-            raise ValueError(f"'{definition.name}': choose at least {_format_limit(definition.min_value)} option(s).")
+            raise ValueError(f"'{definition.name}': choose at least {_format_limit(definition.min_value)}.")
         if definition.max_value is not None and ticked > definition.max_value:
-            raise ValueError(f"'{definition.name}': choose at most {_format_limit(definition.max_value)} option(s).")
+            raise ValueError(f"'{definition.name}': choose at most {_format_limit(definition.max_value)}.")
 
 
 def normalize_metadata_value(definition, raw_value):

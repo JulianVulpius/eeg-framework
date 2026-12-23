@@ -2,7 +2,7 @@
 #define LabEn "EEG Framework in the lab network (for tablets)"
 #define DataDe "Datenordner öffnen"
 #define DataEn "Open the data folder"
-#define HelpDe "Hilfe-Paket erstellen"
+#define HelpDe "Hilfepaket erstellen"
 #define HelpEn "Create a help package"
 #define RemoveDe AppName + " entfernen"
 #define RemoveEn "Uninstall " + AppName

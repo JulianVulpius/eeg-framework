@@ -58,7 +58,7 @@ COMP_UPLOAD = "EEG-Upload"
 MD_GROUP = "Fragebogen vor der Messung"
 MD_SLEEP = "Schlaf letzte Nacht (Stunden)"
 MD_COFFEE = "Heute schon Koffein getrunken?"
-MD_MOOD = "Aktuelle Stimmung (1–10)"
+MD_MOOD = "Aktuelle Stimmung (1 bis 10)"
 MD_NOTES = "Bemerkungen"
 MD_DEFINITIONS = [
     (MD_SLEEP, MetaDataDefinition.DataType.FLOAT, "In Stunden, z. B. 7,5"),
@@ -97,7 +97,7 @@ PLAYLISTS = {
 }
 PLAYLIST_FOR_PHASE = {PHASE_EMOTION: PLAYLIST_EMOTION, PHASE_NEUTRAL: PLAYLIST_NEUTRAL}
 
-TRIGGER_GROUP = "Emotionsstudie – Standard"
+TRIGGER_GROUP = "Emotionsstudie: Standard"
 TRIGGERS = [
     ("start", "Stimulus Start", "1"),
     ("end", "Stimulus Ende", "2"),
@@ -157,13 +157,13 @@ STAFF_NOTE_HTML = (
 
 
 class Command(BaseCommand):
-    help = "Legt die Demo-Studie 'Emotionsstudie 2026' mit Probanden, Terminen und Beispieldaten an."
+    help = "Legt die Demostudie 'Emotionsstudie 2026' mit Probanden, Terminen und Beispieldaten an."
 
     def add_arguments(self, parser):
         parser.add_argument('--reset', action='store_true',
-                            help="Vorhandene Demo-Daten löschen und neu anlegen.")
+                            help="Vorhandene Demodaten löschen und neu anlegen.")
         parser.add_argument('--delete', action='store_true',
-                            help="Nur die Demo-Daten löschen.")
+                            help="Nur die Demodaten löschen.")
 
     def handle(self, *args, **options):
         if options['reset'] and options['delete']:
@@ -177,13 +177,13 @@ class Command(BaseCommand):
         if options['delete'] or options['reset']:
             with transaction.atomic():
                 self._delete_demo()
-            self.stdout.write(self.style.SUCCESS("Demo-Daten gelöscht.") if exists
-                              else f"Keine Demo-Studie '{EVENT_NAME}' gefunden (Reste wurden aufgeräumt).")
+            self.stdout.write(self.style.SUCCESS("Demodaten gelöscht.") if exists
+                              else f"Keine Demostudie '{EVENT_NAME}' gefunden (Reste wurden aufgeräumt).")
             if options['delete']:
                 return
         elif exists:
             self.stdout.write(self.style.WARNING(
-                f"Die Demo-Studie '{EVENT_NAME}' gibt es schon. Nichts geändert.\n"
+                f"Die Demostudie '{EVENT_NAME}' gibt es schon. Nichts geändert.\n"
                 "Neu anlegen mit:  python manage.py demo_data --reset"
             ))
             return
@@ -214,12 +214,12 @@ class Command(BaseCommand):
         checks = [
             (Stimulus, 'name', [STIM_FIXATION, STIM_SOUND] + [f[0] for f in FACES], "Stimulus"),
             (Playlist, 'name', list(PLAYLISTS), "Playlist"),
-            (TriggerGroup, 'name', [TRIGGER_GROUP], "Marker-Gruppe"),
-            (TriggerPair, 'name', [p[0] for p in TRIGGER_PAIRS], "Marker-Paar"),
+            (TriggerGroup, 'name', [TRIGGER_GROUP], "Markergruppe"),
+            (TriggerPair, 'name', [p[0] for p in TRIGGER_PAIRS], "Markerpaar"),
             (TriggerDefinition, 'name', [t[1] for t in TRIGGERS], "Marker"),
             (SubjectProfile, 'identifier', [s[0] for s in SUBJECTS], "Proband"),
-            (MetaDataGroup, 'name', [MD_GROUP], "Metadaten-Gruppe"),
-            (MetaDataDefinition, 'name', [d[0] for d in MD_DEFINITIONS], "Metadaten-Definition"),
+            (MetaDataGroup, 'name', [MD_GROUP], "Metadatengruppe"),
+            (MetaDataDefinition, 'name', [d[0] for d in MD_DEFINITIONS], "Metadatendefinition"),
             (PageGroup, 'name', [PHASE_EMOTION, PHASE_NEUTRAL], "Seitengruppe"),
             (Page, 'name', [PAGE_WELCOME, PAGE_QUESTIONNAIRE, PAGE_UPLOAD], "Seite"),
             (Component, 'name', [COMP_WELCOME, COMP_QUESTIONNAIRE, COMP_STAFF_NOTE, COMP_UPLOAD], "Komponente"),
@@ -290,10 +290,10 @@ class Command(BaseCommand):
 
         for group in MetaDataGroup.objects.filter(name=MD_GROUP):
             definitions = list(group.definitions.filter(name__in=[d[0] for d in MD_DEFINITIONS]))
-            if self._try_delete(group, "Metadaten-Gruppe"):
+            if self._try_delete(group, "Metadatengruppe"):
                 for definition in definitions:
                     if not definition.groups.exists():
-                        self._try_delete(definition, "Metadaten-Definition")
+                        self._try_delete(definition, "Metadatendefinition")
 
         Playlist.objects.filter(name__in=list(PLAYLISTS)).delete()
         stimulus_names = [STIM_FIXATION, STIM_SOUND] + [f[0] for f in FACES]
@@ -304,7 +304,7 @@ class Command(BaseCommand):
             self._try_delete(stimulus, "Stimulus")
 
         for tg in TriggerGroup.objects.filter(name=TRIGGER_GROUP):
-            self._try_delete(tg, "Marker-Gruppe")
+            self._try_delete(tg, "Markergruppe")
         TriggerPair.objects.filter(name__in=[p[0] for p in TRIGGER_PAIRS]).delete()
         for _key, name, char in TRIGGERS:
             for definition in TriggerDefinition.objects.filter(name=name, trigger_character=char):
@@ -393,7 +393,7 @@ class Command(BaseCommand):
         staff_note = component(COMP_STAFF_NOTE, "TEXT_BLOCK", {"text": STAFF_NOTE_HTML},
                                "Kurze Anleitung für das Team")
         upload = component(COMP_UPLOAD, "RECORDING_UPLOAD", {},
-                           "Upload der EEG-Aufnahme (eigener Upload-Platz)")
+                           "Upload der EEG-Aufnahme (eigener Uploadplatz)")
         self.upload_component = upload
 
         info_cat = self._category(PageCategory, ["Information"])
@@ -533,7 +533,7 @@ class Command(BaseCommand):
 
         SubjectProfileInfo.objects.create(
             subject=self.subjects["P-003"], title="Sehhilfe",
-            description="Trägt Kontaktlinsen – Bildschirm in normalem Abstand gut lesbar.",
+            description="Trägt Kontaktlinsen, Bildschirm in normalem Abstand gut lesbar.",
         )
 
     def _create_past_sessions(self):
@@ -584,7 +584,7 @@ class Command(BaseCommand):
         eeg = Recording(
             session=session, component=self.upload_component, slot_label=self.upload_component.name,
             recording_type=Recording.RecordingType.EEG, device_instance=device, trigger_group=self.trigger_group,
-            description="Synthetische Demo-Aufnahme (kein echtes EEG)",
+            description="Synthetische Demoaufnahme (kein echtes EEG)",
             file=ContentFile(_eeg_csv(self.channels, seconds=30, seed=session.id),
                              name=f"{subject_id}_{_slug(phase_name)}_{started:%Y%m%d}.csv"),
         )

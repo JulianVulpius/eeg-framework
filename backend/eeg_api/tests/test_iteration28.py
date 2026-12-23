@@ -203,7 +203,7 @@ class PendingRestoreTests(BackupFolderMixin, SimpleTestCase):
 
     def test_a_damaged_order_never_blocks_the_start(self):
         (self.folder / backups.PENDING).write_text('{kaputt', encoding='utf-8')
-        self.assertEqual(self.run_pending(), 'A restore was ordered in the app - it is carried out now ...\n')
+        self.assertEqual(self.run_pending(), 'A restore was ordered in the app. It is carried out now ...\n')
         self.assertFalse((self.folder / backups.PENDING).exists())
         self.assertEqual(read_database(self.database), 'heute')
 

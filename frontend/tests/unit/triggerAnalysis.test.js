@@ -5,7 +5,7 @@ describe('trigger analysis helpers', () => {
   it('formats file times', () => {
     expect(formatFileTime(35.66)).toBe('0:35.660')
     expect(formatFileTime(3725.004)).toBe('1:02:05.004')
-    expect(formatFileTime(null)).toBe('–')
+    expect(formatFileTime(null)).toBe('-')
   })
 
   it('judges the result', () => {

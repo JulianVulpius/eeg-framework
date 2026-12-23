@@ -21,7 +21,7 @@
           <tr v-for="u in list.rows.value" :key="u.id" :class="{ 'row-inactive': !u.is_active }">
             <td v-if="showId" class="id-column">{{ u.id }}</td>
             <td><RowName :name="u.username" @open="openEdit(u)" /><span v-if="u.id === me?.id" class="you"> ({{ $t('admin.you') }})</span></td>
-            <td>{{ fullName(u) || '–' }}<small v-if="u.email" class="text-muted d-block"><AppIcon name="mail" :size="13" /> {{ u.email }}</small></td>
+            <td>{{ fullName(u) || '-' }}<small v-if="u.email" class="text-muted d-block"><AppIcon name="mail" :size="13" /> {{ u.email }}</small></td>
             <td>
               <span v-for="rid in u.roles" :key="rid" class="badge role-badge"
                     :class="[roleById(rid)?.is_admin ? 'badge-danger' : 'badge-accent', { 'role-ended': ended(u, rid) }]">
@@ -30,7 +30,7 @@
               <span v-if="u.subject" class="badge badge-warning role-badge" :title="$t('subject_account.subject_badge_hint')">
                 {{ $t('my_data.subject_label', { id: u.subject.identifier }) }}
               </span>
-              <span v-if="!u.roles.length && !u.subject" class="text-muted">–</span>
+              <span v-if="!u.roles.length && !u.subject" class="text-muted">-</span>
             </td>
             <td>
               <span class="badge" :class="STATUS_BADGE[statusOf(u)]">{{ $t(`admin.${statusOf(u)}`) }}</span>
@@ -85,7 +85,7 @@
           <legend>{{ $t('auth.roles') }}</legend>
           <label v-for="role in roles" :key="role.id" class="checkbox-label role-option">
             <input v-model="form.roles" type="checkbox" :value="role.id" :disabled="role.is_admin && !isAdmin" />
-            <span><strong>{{ role.name }}</strong><small v-if="role.description"> – {{ standardDescription('roles', role.key, role.description, $t) }}</small></span>
+            <span><strong>{{ role.name }}</strong><small v-if="role.description">: {{ standardDescription('roles', role.key, role.description, $t) }}</small></span>
             <DateInput v-if="form.roles.includes(role.id) && !role.is_admin" v-model="form.role_valid_until[role.id]"
                    class="until-input" :aria-label="`${$t('admin.valid_until')}: ${role.name}`"
                    :title="$t('admin.valid_until')" :data-until="role.id" />
@@ -119,7 +119,7 @@
             <li v-for="role in rights.roles" :key="role.id" :class="{ 'text-muted': !role.active }">
               {{ role.name }}<template v-if="role.valid_until"> · {{ role.active ? $t('admin.until', { day: formatDay(role.valid_until) }) : $t('admin.ended', { day: formatDay(role.valid_until) }) }}</template>
             </li>
-            <li v-if="!rights.roles.length" class="text-muted">–</li>
+            <li v-if="!rights.roles.length" class="text-muted">-</li>
           </ul>
           <h3 class="rights-title">{{ $t('admin.rights_levels') }}</h3>
           <table class="data-table rights-table">
@@ -133,9 +133,9 @@
           <h3 class="rights-title">{{ $t('admin.rights_studies') }}</h3>
           <ul class="rights-roles">
             <li v-for="(grant, index) in rights.study_grants" :key="index">
-              <strong>{{ grant.event_name }}</strong><template v-if="grant.group_name"> ({{ grant.group_name }})</template> – {{ grant.role }}
+              <strong>{{ grant.event_name }}</strong><template v-if="grant.group_name"> ({{ grant.group_name }})</template>: {{ grant.role }}
             </li>
-            <li v-if="!rights.study_grants.length" class="text-muted">–</li>
+            <li v-if="!rights.study_grants.length" class="text-muted">-</li>
           </ul>
         </template>
       </div>

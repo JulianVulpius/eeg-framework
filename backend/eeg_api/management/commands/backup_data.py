@@ -193,7 +193,7 @@ class Command(BaseCommand):
         keep = None
         if options.get('before_update'):
             if not (Path(db_path).is_file() if db_path else connection.introspection.table_names()):
-                self.stdout.write("No database yet - nothing to back up before the update.")
+                self.stdout.write("No database yet, so there is nothing to back up before the update.")
                 return
             prefix, with_media = update_prefix(options['before_update']), False
             self.stdout.write("Backup of the database before the update ...")
@@ -209,7 +209,7 @@ class Command(BaseCommand):
                 self.stdout.write("Automatic backup is switched off (Administration -> Einstellungen).")
                 return
             if not auto_backup_due(output_dir, system.auto_backup_days):
-                self.stdout.write(f"Automatic backup: the last one is younger than {system.auto_backup_days} day(s).")
+                self.stdout.write(f"Automatic backup: the last one is younger than {system.auto_backup_days} days.")
                 return
             prefix, keep, with_media = AUTO_PREFIX, system.auto_backup_keep, system.auto_backup_media
             self.stdout.write("Automatic backup is being written (this may take a moment) ...")

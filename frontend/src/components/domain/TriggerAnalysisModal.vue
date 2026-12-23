@@ -36,8 +36,8 @@
         <div><dt>{{ $t('views.trigger_analysis.extra') }}</dt><dd :class="{ bad: summary.extra }">{{ summary.extra }}</dd></div>
         <div><dt>{{ $t('views.trigger_analysis.not_sent') }}</dt><dd>{{ summary.not_sent }}</dd></div>
         <div><dt>{{ $t('views.trigger_analysis.deviation') }}</dt><dd>{{ ms(summary.deviation_mean_ms) }} / {{ ms(summary.deviation_max_ms) }}</dd></div>
-        <div><dt>{{ $t('views.trigger_analysis.drift') }}</dt><dd>{{ summary.drift_ppm ?? '–' }} ppm</dd></div>
-        <div><dt>{{ $t('views.trigger_analysis.file_start') }}</dt><dd>{{ summary.file_start ? formatDate(summary.file_start) : '–' }}</dd></div>
+        <div><dt>{{ $t('views.trigger_analysis.drift') }}</dt><dd>{{ summary.drift_ppm ?? '-' }} ppm</dd></div>
+        <div><dt>{{ $t('views.trigger_analysis.file_start') }}</dt><dd>{{ summary.file_start ? formatDate(summary.file_start) : '-' }}</dd></div>
         <div><dt>{{ $t('views.trigger_analysis.file_info') }}</dt><dd>{{ formatFileTime(summary.duration_s) }} · {{ summary.file_triggers }} {{ $t('views.trigger_analysis.triggers') }}</dd></div>
       </dl>
       <p class="hint">{{ $t('views.trigger_analysis.resolution_hint', { ms: summary.sample_ms }) }}</p>
@@ -68,7 +68,7 @@
               <td class="mono">{{ formatFileTime(row.file_time_s) }}<span v-if="row.result === 'missing' || row.result === 'not_sent'" class="expected"> ({{ $t('views.trigger_analysis.expected') }})</span></td>
               <td class="mono">{{ row.trigger_value }}</td>
               <td><span class="badge" :class="badgeClass(row.result)">{{ $t(`views.trigger_analysis.result_${row.result}`) }}</span></td>
-              <td class="mono">{{ row.deviation_ms === null || row.deviation_ms === undefined ? '–' : `${row.deviation_ms > 0 ? '+' : ''}${row.deviation_ms} ms` }}</td>
+              <td class="mono">{{ row.deviation_ms === null || row.deviation_ms === undefined ? '-' : `${row.deviation_ms > 0 ? '+' : ''}${row.deviation_ms} ms` }}</td>
               <td>
                 <span v-if="row.sequence">{{ row.playlist || '-' }} · #{{ row.sequence }}</span>
                 <span v-if="row.message" class="message">{{ row.message }}</span>
@@ -112,7 +112,7 @@ const state = computed(() => verdict(summary.value))
 const rows = computed(() => visibleRows(result.value?.rows, onlyProblems.value))
 
 const params = () => ({ sampling_rate: samplingRate.value || undefined, tolerance_ms: toleranceMs.value || undefined })
-const ms = (value) => (value === null || value === undefined ? '–' : `${value} ms`)
+const ms = (value) => (value === null || value === undefined ? '-' : `${value} ms`)
 const badgeClass = (res) => ({ ok: 'badge-success', missing: 'badge-danger', extra: 'badge-warning', not_sent: '' }[res] || '')
 
 const load = async () => {

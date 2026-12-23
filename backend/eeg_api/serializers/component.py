@@ -1,9 +1,11 @@
 import json
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
+from eeg_api.query_params import parse_id
 from eeg_api.serializers.fields import CreatorField
 from eeg_api.models import Component, ComponentType, MediaAsset, Playlist, TriggerGroup
 from eeg_api.services.addons import AddonError, check_media, clean_addon_parameters, sync_output_form
+from eeg_api.services.presentation_flow import FLOW_SWITCHES
 
 class ComponentTypeSerializer(serializers.ModelSerializer):
     class Meta:
@@ -37,16 +39,30 @@ class ComponentSerializer(serializers.ModelSerializer):
             attrs['parameter'] = self._clean_media_parameters(params)
         elif identifier == 'DOCUMENT':
             attrs['parameter'] = self._clean_document_parameters(params)
-        elif identifier == 'GALLERY':
-            attrs['parameter'] = self._clean_gallery_parameters(params)
         elif identifier == 'ADDON':
             attrs['parameter'] = self._clean_addon_parameters(params)
         elif identifier == 'PRESENTATION':
             attrs['parameter'] = self._clean_presentation_parameters(params)
         return attrs
 
-    @staticmethod
-    def _clean_presentation_parameters(params):
+    MAX_TRANSITION_S = 3600
+
+    @classmethod
+    def _clean_flow(cls, flow):
+        if not flow:
+            return None
+        if not isinstance(flow, dict):
+            raise ValidationError({"parameter": "The course of a presentation must be a set of switches."})
+        try:
+            seconds = float(flow.get('transitionTimeS') or 0)
+        except (TypeError, ValueError):
+            seconds = -1.0
+        if not 0 <= seconds <= cls.MAX_TRANSITION_S:
+            raise ValidationError({"parameter": f"The transition may take 0 to {cls.MAX_TRANSITION_S} seconds."})
+        return {**{name: bool(flow.get(name)) for name in FLOW_SWITCHES}, 'transitionTimeS': seconds}
+
+    @classmethod
+    def _clean_presentation_parameters(cls, params):
         params = dict(params or {})
         playlist = Playlist.objects.filter(pk=params.get('playlist') or 0).first()
         if playlist is None:
@@ -56,6 +72,7 @@ class ComponentSerializer(serializers.ModelSerializer):
             'playlist': playlist.pk,
             'trigger_group': group.pk if group else None,
             'required': params.get('required', True) is not False,
+            'flow': cls._clean_flow(params.get('flow')),
         }
 
     def _clean_addon_parameters(self, params):
@@ -125,7 +142,7 @@ class ComponentSerializer(serializers.ModelSerializer):
             raise ValidationError({"parameter": f"At most {self.MAX_GALLERY_IMAGES} images."})
         images = set(MediaAsset.objects.filter(pk__in=ids, media_type='IMAGE').values_list('pk', flat=True))
         if images != set(ids):
-            raise ValidationError({"parameter": "A gallery can only show images of the media library."})
+            raise ValidationError({"parameter": "Several files at once can only be images of the media library."})
         layout = params.get('layout') if params.get('layout') in ('grid', 'slideshow') else 'grid'
         return {
             'media_asset_ids': ids,
@@ -138,7 +155,12 @@ class ComponentSerializer(serializers.ModelSerializer):
 
     def _clean_media_parameters(self, params):
         params = dict(params or {})
-        asset = MediaAsset.objects.filter(pk=params.get('media_asset_id') or 0).first()
+        several = params.get('media_asset_ids') or []
+        if isinstance(several, list) and len(several) == 1:
+            params['media_asset_id'] = several[0]
+        elif several:
+            return self._clean_gallery_parameters(params)
+        asset = MediaAsset.objects.filter(pk=parse_id(params.get('media_asset_id')) or 0).first()
         if asset is None:
             raise ValidationError({"parameter": "Choose an image, audio or video file from the media library."})
         if asset.media_type not in self.MEDIA_TYPES:

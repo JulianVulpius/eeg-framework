@@ -73,7 +73,7 @@ class LanguageBeforeLoginTests(TestCase):
 
 class FreshInstallationTests(TestCase):
 
-    STANDARD = {'TEXT_BLOCK', 'METADATA_FORM', 'RECORDING_UPLOAD', 'DEVICE_SETUP', 'MEDIA', 'DOCUMENT', 'GALLERY', 'ADDON', 'PRESENTATION'}
+    STANDARD = {'TEXT_BLOCK', 'METADATA_FORM', 'RECORDING_UPLOAD', 'DEVICE_SETUP', 'MEDIA', 'DOCUMENT', 'ADDON', 'PRESENTATION'}
 
     def test_a_new_database_has_every_standard_component_type_once(self):
         found = list(ComponentType.objects.values_list('identifier', flat=True))

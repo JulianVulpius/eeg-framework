@@ -61,13 +61,13 @@ class BatchFileTests(unittest.TestCase):
         for path in bat_files():
             data = path.read_bytes()
             if data.startswith(b'\xef\xbb\xbf'):
-                problems.append(f'{rel(path)}: beginnt mit einer BOM-Markierung (in UTF-8 "mit BOM" gespeichert) - '
+                problems.append(f'{rel(path)}: beginnt mit einer BOM-Markierung (in UTF-8 "mit BOM" gespeichert). '
                                 'die erste Zeile wird dann nicht erkannt')
             if re.search(rb'(?<!\r)\n', data):
-                problems.append(f'{rel(path)}: Zeilenenden nur mit LF (Unix) - cmd.exe verliert dann Sprungmarken; '
+                problems.append(f'{rel(path)}: Zeilenenden nur mit LF (Unix). cmd.exe verliert dann Sprungmarken, '
                                 'mit Windows-Zeilenenden (CRLF) speichern')
             if any(byte > 127 for byte in data):
-                problems.append(f'{rel(path)}: enthält Umlaute/Sonderzeichen - das Konsolenfenster zeigt sie falsch an '
+                problems.append(f'{rel(path)}: enthält Umlaute oder Sonderzeichen. Das Konsolenfenster zeigt sie falsch an '
                                 '(ae, oe, ue, ss schreiben)')
         self.assertEqual(problems, [], 'Batch-Dateien, die so nicht zuverlässig laufen:\n' + listing(problems))
 
@@ -121,7 +121,7 @@ class GitHookTests(unittest.TestCase):
         for path in sorted((ROOT / 'tools' / 'githooks').glob('*')):
             data = path.read_bytes()
             if b'\r\n' in data:
-                problems.append(f'{rel(path)}: Windows-Zeilenenden (CRLF) - git kann den Hook dann nicht starten '
+                problems.append(f'{rel(path)}: Windows-Zeilenenden (CRLF). git kann den Hook dann nicht starten '
                                 '("bad interpreter"); mit Unix-Zeilenenden (LF) speichern')
             if not data.startswith(b'#!/bin/sh'):
                 problems.append(f'{rel(path)}: die erste Zeile muss #!/bin/sh sein')
@@ -133,7 +133,7 @@ class GitHookTests(unittest.TestCase):
         attributes = ROOT / '.gitattributes'
         text = attributes.read_text(encoding='utf-8') if attributes.exists() else ''
         self.assertIn('tools/githooks/* text eol=lf', text, '.gitattributes muss "tools/githooks/* text eol=lf" '
-                      'enthalten - sonst macht git auf Windows beim Auschecken CRLF daraus und der Hook startet nicht.')
+                      'enthalten. Sonst macht git auf Windows beim Auschecken CRLF daraus und der Hook startet nicht.')
 
 
 class InstructionTests(unittest.TestCase):
@@ -177,8 +177,8 @@ class InstructionTests(unittest.TestCase):
 
     def test_links_in_the_documentation_exist(self):
         problems = []
-        for path in [ROOT / 'README.md', ROOT / 'README.de.md', *sorted((ROOT / 'docs').glob('*.md')),
-                     *sorted((ROOT / 'docs' / 'anleitungen').glob('*.md')),
+        for path in [ROOT / 'README.md', ROOT / 'README.de.md', ROOT / 'AGENTS.md', *sorted((ROOT / 'docs').glob('*.md')),
+                     *sorted((ROOT / 'docs' / 'anleitungen').glob('*.md')), *sorted((ROOT / 'docs' / 'ai').glob('*.md')),
                      *(ROOT / part / name for part in ('backend', 'engine', 'frontend', 'tools')
                        for name in ('README.md', 'README.de.md'))]:
             if not path.exists():
@@ -235,7 +235,7 @@ class SourceFileTests(unittest.TestCase):
             try:
                 data.decode('utf-8')
             except UnicodeDecodeError as exc:
-                problems.append(f'{rel(path)}: nicht UTF-8 (Byte {exc.start}) - z. B. als "ANSI" gespeichert')
+                problems.append(f'{rel(path)}: nicht UTF-8 (Byte {exc.start}), z. B. als "ANSI" gespeichert')
                 continue
             if path.suffix.lower() in NO_BOM_SUFFIXES and data.startswith(b'\xef\xbb\xbf'):
                 problems.append(f'{rel(path)}: mit BOM gespeichert')
@@ -324,7 +324,7 @@ class ConfigurationTests(unittest.TestCase):
             de, en = (flat(json.loads((ROOT / 'frontend' / 'src' / 'locales' / f'{lang}.json').read_text(encoding='utf-8')))
                       for lang in ('de', 'en'))
         except (ValueError, OSError):
-            self.skipTest('Textdatei ungültig - siehe test_json_files_are_valid')
+            self.skipTest('Textdatei ungültig, siehe test_json_files_are_valid')
         problems = [f'fehlt in en.json: {k}' for k in sorted(set(de) - set(en))]
         problems += [f'fehlt in de.json: {k}' for k in sorted(set(en) - set(de))]
         self.assertEqual(problems, [], 'Deutsch und Englisch haben nicht dieselben Texte:\n' + listing(problems))

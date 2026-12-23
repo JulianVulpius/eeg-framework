@@ -10,7 +10,7 @@ let demo = null
 test.beforeEach(async ({ page }) => {
   await api(page, 'PATCH', '/api/tutorial/', QUIET_TUTORIAL)
   demo = (await api(page, 'GET', '/api/events/')).find(study => study.name === DEMO)
-  expect(demo, `Die Demo-Studie "${DEMO}" fehlt (manage.py demo_data)`).toBeTruthy()
+  expect(demo, `Die Demostudie "${DEMO}" fehlt (manage.py demo_data)`).toBeTruthy()
 })
 
 test('a session goes from "up next" to "in progress", is interrupted and continued where it stopped', async ({ page }) => {
@@ -24,14 +24,14 @@ test('a session goes from "up next" to "in progress", is interrupted and continu
   await expect(page.getByRole('main')).not.toContainText('P-005')
   await page.getByTestId('runner-menu').click()
   await expect(page.getByRole('menu')).toContainText('P-005 · Gruppe A')
-  await expect(page.getByRole('menuitem', { name: 'Stimulus-Präsentation' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Stimuluspräsentation' })).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Weiter' }).click()
 
   const coffee = page.getByRole('radiogroup', { name: /Koffein/ })
   await expect(coffee.getByRole('radio', { name: 'Nein' }), 'nichts ist vorausgewählt').not.toBeChecked()
   await page.getByRole('button', { name: 'Weiter' }).click()
-  await expect(page.getByRole('main'), 'ohne Antwort geht es nicht weiter').toContainText('Dies ist ein Pflichtfeld.')
+  await expect(page.getByRole('main'), 'ohne Antwort geht es nicht weiter').toContainText('Bitte ausfüllen, das ist ein Pflichtfeld.')
   await page.getByLabel(/Schlaf letzte Nacht/).fill('7')
   await coffee.getByText('Nein', { exact: true }).click()
   await page.getByLabel(/Aktuelle Stimmung/).fill('6')

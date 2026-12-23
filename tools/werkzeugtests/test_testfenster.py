@@ -75,7 +75,7 @@ class TestPageTests(unittest.TestCase):
         port = self.window.port
         self.assertEqual(self.ask('GET', '/')[0], 200)
         self.assertEqual(self.ask('GET', '/', host=f'boese.example:{port}')[0], 403,
-                         'ein fremder Name im Host-Kopf: so leiten andere Webseiten ihren Namen auf diesen Rechner um')
+                         'ein fremder Name im Hostkopf: so leiten andere Webseiten ihren Namen auf diesen Rechner um')
         self.assertEqual(self.ask('GET', '/api/state', key=False)[0], 403, 'ohne Schlüssel darf niemand den Stand lesen')
         self.assertEqual(self.ask('POST', '/api/run', {'suites': ['schnell']}, key=False)[0], 403,
                          'ohne Schlüssel darf niemand Tests starten')

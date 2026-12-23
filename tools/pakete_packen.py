@@ -52,7 +52,7 @@ def main():
             compiled = sorted({path.suffix for path, _ in files if path.suffix.lower() in COMPILED})
             if compiled:
                 skipped.append({'name': dist.metadata['Name'], 'version': dist.version,
-                                'reason': f'compiled parts ({", ".join(compiled)}) - only for this operating system'})
+                                'reason': f'compiled parts ({", ".join(compiled)}), only for this operating system'})
                 continue
             for path, arcname in files:
                 archive.write(path, arcname)

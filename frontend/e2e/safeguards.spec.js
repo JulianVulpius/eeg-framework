@@ -97,7 +97,7 @@ test('a building block is copied from its row', async ({ page }) => {
 test('the design of a study is copied without its subjects', async ({ page }) => {
   const studies = await api(page, 'GET', '/api/events/')
   const original = studies.find(study => study.name === 'Emotionsstudie 2026')
-  expect(original, 'Demo-Studie fehlt').toBeTruthy()
+  expect(original, 'Demostudie fehlt').toBeTruthy()
   const name = `E2E Kopie ${Date.now()}`
   let copyId = null
   try {

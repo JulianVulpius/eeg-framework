@@ -55,7 +55,7 @@ describe('short guides inside the app (iteration 41)', () => {
     const html = buildGuideHtml({ title: guideTitle(source), sections: renderMarkdown(source), language: 'de-DE', footer: 'Version 0.41.0 <b>' })
     expect(html.startsWith('<!DOCTYPE html>')).toBe(true)
     expect(html).toContain('<html lang="de">')
-    expect(html).toContain('<title>Erste Installation – kurze Anleitung</title>')
+    expect(html).toContain('<title>Erste Installation</title>')
     expect(html).toContain('<table')
     expect(html).toContain('Version 0.41.0 &lt;b&gt;')
     expect(html).not.toMatch(/<script|<link|<img|<iframe|src=|@import|url\(/i)
@@ -64,7 +64,7 @@ describe('short guides inside the app (iteration 41)', () => {
   })
 
   it('file names, languages and the search', () => {
-    expect(guideFileName('Add-ons mit KI erstellen – kurze Anleitung')).toBe('Add-ons mit KI erstellen - kurze Anleitung.html')
+    expect(guideFileName('Add-ons mit KI erstellen')).toBe('Add-ons mit KI erstellen.html')
     expect(guideFileName('a/b:c*?"<>|')).toBe('a b c.html')
     expect(guideFileName('')).toBe('Anleitung.html')
     expect([guideLanguage('de'), guideLanguage('de-AT'), guideLanguage('en'), guideLanguage('fr'), guideLanguage(undefined)]).toEqual(['de', 'de', 'en', 'en', 'en'])

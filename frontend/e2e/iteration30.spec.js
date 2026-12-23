@@ -5,9 +5,9 @@ test('"Nichts davon" stands alone - in the editor of a question and in its previ
   await page.goto('/metadata/definitions')
   await page.locator('[data-tour="crud-add"]').click()
   const dialog = page.getByRole('dialog')
-  await dialog.locator('input.form-control').first().fill(`Koffein e2e ${Date.now()}`)
+  await dialog.locator('#question-name').fill(`Koffein e2e ${Date.now()}`)
   await dialog.locator('select:has(option[value="MULTI_CHOICE"])').selectOption('MULTI_CHOICE')
-  await dialog.locator('textarea').first().fill('Kaffee\nTee\nNichts davon')
+  await dialog.locator('textarea:not(#question-name)').first().fill('Kaffee\nTee\nNichts davon')
   const exclusive = dialog.getByTestId('exclusive-choices')
   await expect(exclusive).toBeVisible()
   await exclusive.getByLabel('Nichts davon').check()
@@ -100,5 +100,5 @@ test('a form as a file: save it, take it over again with a preview, nothing doub
   await page.getByTestId('form-import-file').setInputFiles({
     name: 'kaputt.json', mimeType: 'application/json', buffer: Buffer.from('{"kein": "formular"}')
   })
-  await expect(page.getByTestId('toasts')).toContainText('keine Formular-Datei')
+  await expect(page.getByTestId('toasts')).toContainText('keine Formulardatei')
 })

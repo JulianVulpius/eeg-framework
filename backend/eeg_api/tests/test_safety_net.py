@@ -196,7 +196,7 @@ class AccessRuleTests(TestCase):
         registered = {basename for _prefix, _viewset, basename in router.registry}
         missing = sorted(b for _p, viewset, b in router.registry
                          if b not in perm.BASENAME_AREAS and not isinstance(getattr(viewset, 'permission_area', None), str))
-        self.assertEqual(missing, [], f'Diese Router-Adressen haben keinen Bereich in BASENAME_AREAS: {missing}. '
+        self.assertEqual(missing, [], f'Diese Routeradressen haben keinen Bereich in BASENAME_AREAS: {missing}. '
                                       'Eintrag in eeg_api/permissions.py ergänzen (z. B. {"area": "studies"}).')
         stale = sorted(set(perm.BASENAME_AREAS) - registered)
         self.assertEqual(stale, [], f'BASENAME_AREAS nennt Adressen, die es nicht (mehr) gibt: {stale} '
@@ -343,7 +343,7 @@ class SecuritySettingTests(SimpleTestCase):
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
         values = json.loads(result.stdout.strip().splitlines()[-1])
         self.assertTrue(values['serve'])
-        self.assertFalse(values['debug'], 'Im Labornetz-Modus (serve.py) sind die Debug-Seiten an: DEBUG in '
+        self.assertFalse(values['debug'], 'Im Labornetzmodus (serve.py) sind die Debug-Seiten an: DEBUG in '
                                           'core/settings.py prüfen.')
         self.assertNotIn('*', values['hosts'])
 
@@ -400,14 +400,14 @@ class StableServerRoutingTests(SimpleTestCase):
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
         answered = json.loads(result.stdout.strip().splitlines()[-1])
         wrong = [f'{page} -> {answered.get(page)}' for page in pages if answered.get(page) != 'app']
-        self.assertEqual(wrong, [], 'Diese Seiten der App zeigen im Labornetz-Modus (start.bat lan) nach dem '
+        self.assertEqual(wrong, [], 'Diese Seiten der App zeigen im Labornetzmodus (start.bat lan) nach dem '
                          'Neuladen etwas anderes als die App:\n' + listing(wrong) + '\nIhre Adresse beginnt wie eine '
                          'Adresse des Servers (SERVER_PREFIXES in backend/core/urls.py: api/, media/, static/, '
                          'django-admin/). Die Seite in frontend/src/router/index.js anders nennen oder die Adresse '
                          'des Servers in backend/core/urls.py ändern.')
         mixed = [f'{address} -> {answered.get(address)} (erwartet: {kind})' for address, kind in server.items()
                  if answered.get(address) != kind]
-        self.assertEqual(mixed, [], 'Adressen des Servers landen im Labornetz-Modus bei der falschen Stelle:\n'
+        self.assertEqual(mixed, [], 'Adressen des Servers landen im Labornetzmodus bei der falschen Stelle:\n'
                          + listing(mixed) + '\nReihenfolge und Muster in backend/core/urls.py prüfen.')
 
 

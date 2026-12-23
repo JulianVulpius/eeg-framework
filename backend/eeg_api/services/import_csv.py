@@ -195,7 +195,7 @@ def multi_from_flags(flags: dict, choices: list):
         return None
     unknown = [option for option in filled if option not in [str(c) for c in choices]]
     if unknown:
-        raise ValueError(f"unknown option(s): {', '.join(unknown)}")
+        raise ValueError(f"unknown options: {', '.join(unknown)}")
     wrong = [option for option, value in filled.items() if value not in _TICKED | _NOT_TICKED]
     if wrong:
         raise ValueError(f"use 1 (ticked) or 0 (not ticked): {', '.join(wrong)}")

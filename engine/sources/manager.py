@@ -64,6 +64,11 @@ class SourceManager:
         cls = self.registry.get(kind)
         if cls is None:
             raise SourceError(f"unknown source '{kind}'")
+        if cls.several:
+            chosen = str((config or {}).get("stream") or "").strip()
+            if not chosen:
+                raise SourceError("choose a stream")
+            kind = f"{kind}:{chosen}"
         async with self._lock:
             existing = self.running.get(kind)
             if existing is not None and existing.state != "error":
@@ -84,7 +89,7 @@ class SourceManager:
             if source.publishes_lsl and lsl_support.LSL_AVAILABLE:
                 run.outlet = lsl_support.make_outlet(spec)
             run.live = self.hub.add_stream(LiveStream(
-                kind, spec.name, spec.labels, spec.nominal_srate, spec.unit, kind, cls.modality))
+                kind, spec.name, spec.labels, spec.nominal_srate, spec.unit, kind, source.modality))
             run.state = "running"
             self.running[kind] = run
             run.task = asyncio.create_task(self._run(kind, run), name=f"source-{kind}")
@@ -205,8 +210,14 @@ class SourceManager:
 
     def list(self) -> list[dict]:
         items = []
+        entries = []
         for kind, cls in sorted(self.registry.items(), key=lambda kv: kv[1].label or kv[0]):
+            entries += [(key, cls) for key in self.running if key.startswith(f"{kind}:")] if cls.several else [(kind, cls)]
+        for kind, cls in entries:
             item = cls.describe_class()
+            item["kind"] = kind
+            if cls.several and self.running[kind].source.spec is not None:
+                item["label"] = self.running[kind].source.spec.name
             item["running"] = kind in self.running
             item["status"] = self.describe_running(kind) if kind in self.running else None
             missing = cls.requirement_error()

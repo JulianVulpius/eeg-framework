@@ -2,10 +2,9 @@
 
 Deutsch: [README.de.md](README.de.md)
 
-Small programs around the EEG Framework: the start window, the setup of a project folder, the test page, the help
-package, and the build of the setup files (`installer_bauen.py`, the setup scripts in `installer/`). They use only
-the Python standard library, so they still run and say what is missing when nothing else is set up. To use the
-program you do nothing here.
+Small programs around the EEG Framework: the start window, the setup of a project folder, the test page, the help package and
+the build of the setup files (`installer_bauen.py`, the setup scripts in `installer/`). They need only the Python standard
+library. So they still run and say what is missing when nothing else is set up yet. To use the program you do nothing here.
 
-Details: [docs/DEVELOPER.md](../docs/DEVELOPER.md) and [docs/ENTWICKLUNG.md](../docs/ENTWICKLUNG.md), section
-*Tools*.
+**For developers:** the commands are in the [developer guide](../docs/DEVELOPER.md), every file in detail is in
+[docs/ai/modules.md](../docs/ai/modules.md), section *Tools*.

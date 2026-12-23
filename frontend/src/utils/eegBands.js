@@ -29,8 +29,8 @@ export function bandIndex(key, bands = BANDS) {
   return bands.findIndex(b => b.key === key)
 }
 
-export function bandRange(band) {
-  return band ? `${band.low}–${band.high} Hz` : ''
+export function bandRange(band, t) {
+  return band ? `${t('common.range', { from: band.low, to: band.high })} Hz` : ''
 }
 
 export function bandValue(part, channel, bandKey, relative, bands = BANDS) {
@@ -41,7 +41,7 @@ export function bandValue(part, channel, bandKey, relative, bands = BANDS) {
 }
 
 export function formatPower(value) {
-  if (value === null || value === undefined || !Number.isFinite(Number(value))) return '–'
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) return '-'
   const number = Number(value)
   const size = Math.abs(number)
   if (size >= 100) return number.toFixed(0)
@@ -52,7 +52,7 @@ export function formatPower(value) {
 }
 
 export function formatBand(value, relative) {
-  if (value === null || value === undefined || !Number.isFinite(Number(value))) return '–'
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) return '-'
   return relative ? `${(Number(value) * 100).toFixed(1)} %` : formatPower(value)
 }
 

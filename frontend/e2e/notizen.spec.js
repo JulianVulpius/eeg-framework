@@ -90,14 +90,14 @@ test('templates are added with one click and never twice', async ({ page }) => {
   if (!(await card.getByText('schon da').isVisible())) {
     await card.getByRole('checkbox').check()
     await page.getByTestId('templates-add').click()
-    await expect(page.getByText(/Einträge aus Vorlagen angelegt/)).toBeVisible()
+    await expect(page.getByText(/(Eintrag|Einträge) aus Vorlagen angelegt/)).toBeVisible()
     await expect(page.locator('.template-picker')).toHaveCount(0)
     await page.getByTestId('template-open').click()
   }
   await expect(card.getByText('schon da')).toBeVisible()
   await expect(card.getByRole('checkbox')).toBeDisabled()
   await page.keyboard.press('Escape')
-  await expect(page.locator('.table-container')).toContainText('Vorlage – EEG-Protokoll')
+  await expect(page.locator('.table-container')).toContainText('Vorlage: EEG-Protokoll')
 })
 
 test('password rules of the settings tick themselves off while typing', async ({ page }) => {
@@ -156,7 +156,7 @@ test('"Lernpfad aufräumen" removes the entries of the hands-on tours and nothin
   const confirm = page.getByRole('dialog').filter({ hasText: 'Lernpfad aufräumen' })
   await expect(confirm).toContainText('Frage')
   await confirm.getByRole('button', { name: /Löschen|Bestätigen|Ja/ }).last().click()
-  await expect(page.getByText(/Lernpfad-Einträge entfernt|Einträge entfernt/)).toBeVisible()
+  await expect(page.getByText(/aus dem Lernpfad entfernt|Einträge entfernt/)).toBeVisible()
   const names = (await api(page, 'GET', '/api/metadata/definitions/')).map(d => d.name)
   expect(names).toContain(`Echte Frage ${stamp}`)
   expect(names).not.toContain(`Lernpfad: Probe ${stamp}`)

@@ -226,7 +226,7 @@ const canGo = computed(() => auth.canOpen(target.value.path))
 const canWrite = computed(() => auth.can('guides', 'edit'))
 const canDelete = computed(() => auth.can('guides', 'delete'))
 const changedLine = (guide) => t('guides.lab.changed', {
-  date: formatDay(guide.changedAt), name: guide.changedBy || '–'
+  date: formatDay(guide.changedAt), name: guide.changedBy || '-'
 })
 
 const form = ref(null)

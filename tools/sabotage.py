@@ -138,7 +138,7 @@ PROBES = [
     Probe('Eine Komponente wird umbenannt', 'frontend',
           ('frontend/src/components/ui/BaseInputError.vue', 'frontend/src/components/ui/BaseInputFehler.vue'),
           rename('frontend/src/components/ui/BaseInputError.vue', 'BaseInputFehler.vue'), 'BaseInputError'),
-    Probe('Eine Tour-Markierung (data-tour) wird entfernt', 'frontend', ('frontend/src/components/domain/session/SessionStartCard.vue',),
+    Probe('Eine Tourmarkierung (data-tour) wird entfernt', 'frontend', ('frontend/src/components/domain/session/SessionStartCard.vue',),
           replace('frontend/src/components/domain/session/SessionStartCard.vue', ' data-tour="launcher-event"', ''), 'launcher-event'),
     Probe('Ein Menüeintrag bekommt einen Tippfehler', 'frontend', ('frontend/src/config/menuConfig.js',),
           replace('frontend/src/config/menuConfig.js', "route: '/stimuli/items'", "route: '/stimuli/item'"), '/stimuli/item'),
@@ -175,7 +175,7 @@ PROBES = [
     Probe('Ein Modell bekommt ein Feld, aber keine Migration', 'backend', ('backend/eeg_api/models/masterdata.py',),
           into_class('backend/eeg_api/models/masterdata.py', 'Location', "    probe_note = models.TextField(blank=True, default='')\n"),
           'makemigrations', (f'{SAFETY}.CodeHealthTests.test_no_model_change_without_migration',)),
-    Probe('Eine Export-Spalte wird umbenannt', 'backend', ('backend/eeg_api/services/export.py',),
+    Probe('Eine Exportspalte wird umbenannt', 'backend', ('backend/eeg_api/services/export.py',),
           replace('backend/eeg_api/services/export.py',
                   "'session_id', 'study', 'group', 'phase_order', 'page_group', 'subject', 'gender'",
                   "'session_id', 'studie', 'group', 'phase_order', 'page_group', 'subject', 'gender'"),
@@ -208,7 +208,7 @@ PROBES = [
                   ':title="$t(\'tour.menu_title\')" :aria-label="$t(\'tour.menu_title\')" @click="toggle"',
                   '@click="toggle"'),
           'TourMenu.vue'),
-    Probe('Ein Schreib-Endpunkt nimmt group_id ungeprüft an', 'backend', ('backend/eeg_api/views/session.py',),
+    Probe('Ein Schreibendpunkt nimmt group_id ungeprüft an', 'backend', ('backend/eeg_api/views/session.py',),
           replace('backend/eeg_api/views/session.py',
                   "group = get_object_or_404(MetaDataGroup, id=body_id(request.data, 'group_id', required=True))",
                   "group = get_object_or_404(MetaDataGroup, id=request.data.get('group_id'))"),
@@ -328,13 +328,13 @@ PROBES = [
           ('tools/starten.py',),
           replace('tools/starten.py', "            env['EEG_LAN'] = '0'\n", "            env['EEG_LAN'] = '1'\n"),
           'nichts lauscht im Netz'),
-    Probe('Nach dem Installieren zeigen die Pakete weiter auf das Python des Bau-Rechners', 'projekt',
+    Probe('Nach dem Installieren zeigen die Pakete weiter auf das Python des Baurechners', 'projekt',
           ('tools/paket.py',),
           replace('tools/paket.py',
                   "        if old.get('home') and same_folder(old['home'], python_dir(root)):\n",
                   "        if old.get('home'):\n"),
           'test_the_packages_follow_the_copy_wherever_it_is_installed'),
-    Probe('Das Bau-Werkzeug prüft die geladene Datei nicht mehr gegen ihre Prüfsumme', 'projekt',
+    Probe('Das Bauwerkzeug prüft die geladene Datei nicht mehr gegen ihre Prüfsumme', 'projekt',
           ('tools/installer_bauen.py',),
           replace('tools/installer_bauen.py',
                   "        if digest != INNO['sha256'] or not low <= size <= high:\n", "        if size > high:\n"),
@@ -349,7 +349,7 @@ PROBES = [
     Probe('Ein Update ändert die Datenbank, ohne sie vorher zu sichern', 'projekt', ('tools/starten.py',),
           replace('tools/starten.py', "        if state == 'update' and steps:", "        if state == 'nie' and steps:"),
           'test_an_update_backs_up_the_database_before_anything_changes_it'),
-    Probe('Das Hilfe-Paket nimmt E-Mail-Adressen aus den Protokollen mit', 'projekt', ('tools/hilfepaket.py',),
+    Probe('Das Hilfepaket nimmt E-Mail-Adressen aus den Protokollen mit', 'projekt', ('tools/hilfepaket.py',),
           replace('tools/hilfepaket.py', "    text = MAIL.sub('<E-Mail>', text)\n", "    text = text.strip('\\0')\n"),
           'das gehört nicht in ein Paket'),
     Probe('Die Sicherung vor einem Update zählt als automatische und wird beim Aufräumen gelöscht', 'backend',
@@ -359,7 +359,7 @@ PROBES = [
                   "            prefix, with_media = AUTO_PREFIX, False\n"),
           'test_the_backup_before_an_update_holds_the_database_and_is_never_cleaned_up',
           ('eeg_api.tests.test_iteration24',)),
-    Probe('Die App nennt ihre Version nicht mehr (Hilfe-Menü, Einstellungen)', 'backend',
+    Probe('Die App nennt ihre Version nicht mehr (Hilfemenü, Einstellungen)', 'backend',
           ('backend/eeg_api/views/auth.py',),
           replace('backend/eeg_api/views/auth.py', "            'version': settings.EEG_VERSION,\n", "            'version': '',\n"),
           'test_everybody_sees_the_version_and_only_administrators_see_the_folders', ('eeg_api.tests.test_iteration24',)),
@@ -375,7 +375,7 @@ PROBES = [
           replace('frontend/src/components/tour/TourMenu.vue', '  toggleHelp(pageHelp.value)\n',
                   "  window.location.assign('/help#' + pageHelp.value)\n"),
           'unsavedInput'),
-    Probe('Die Hilfe-Leiste nimmt einem offenen Dialog den Fokus weg', 'frontend',
+    Probe('Die Hilfeleiste nimmt einem offenen Dialog den Fokus weg', 'frontend',
           ('frontend/src/components/help/HelpDrawer.vue',),
           replace('frontend/src/components/help/HelpDrawer.vue',
                   """  if (!document.querySelector('[role="dialog"][aria-modal="true"]')) heading.value?.focus()\n""",
@@ -432,7 +432,7 @@ PROBES = [
     Probe('Vor den Klicktests wird nur einer ihrer zwei Ports geprüft', 'projekt', ('tools/run_tests.py',),
           replace('tools/run_tests.py', '    for port in (E2E_PORT, E2E_EMPTY_PORT):', '    for port in (E2E_PORT,):'),
           'test_the_runner_wants_both_ports_free_before_the_click_tests'),
-    Probe('Der Server der neuen Installation bekommt doch die Demo-Studie', 'projekt',
+    Probe('Der Server der neuen Installation bekommt doch die Demostudie', 'projekt',
           ('frontend/playwright.config.js', 'tools/werkzeugtests/test_klicktests.py'),
           replace('frontend/playwright.config.js', "EEG_E2E_DEMO: '0', ", ''),
           'test_config_helpers_and_runner_name_the_same_ports'),
@@ -490,7 +490,7 @@ PROBES = [
           replace('frontend/src/views/admin/BackupView.vue', ':disabled="!!busy" data-testid="backup-now"',
                   ':disabled="busy" data-testid="backup-now"'),
           'yes/no attributes are not bound to a text that starts empty'),
-    Probe('Ein Werkzeug lässt sich nicht mehr laden – seine Tests fallen still weg', 'projekt', ('tools/hilfepaket.py',),
+    Probe('Ein Werkzeug lässt sich nicht mehr laden, seine Tests fallen still weg', 'projekt', ('tools/hilfepaket.py',),
           replace('tools/hilfepaket.py', 'import zipfile\n', 'import zipfile\nimport ein_paket_das_es_nicht_gibt\n'),
           'werkzeugtests.test_update'),
     Probe('Die Passwortregeln der Einstellungen werden umgangen', 'backend', ('backend/core/settings.py',),
@@ -529,32 +529,32 @@ PROBES = [
           ('backend/eeg_api/resources/fragebogen.html',),
           replace('backend/eeg_api/resources/fragebogen.html', "    else if (alone.indexOf(option) >= 0) next = [option]\n", ''),
           'clears the others, ticking another clears it'),
-    Probe('Der Labor-Standard der Darstellung wird übergangen', 'backend', ('backend/eeg_api/preferences.py',),
+    Probe('Der Laborstandard der Darstellung wird übergangen', 'backend', ('backend/eeg_api/preferences.py',),
           replace('backend/eeg_api/preferences.py', "    for layer in (base, stored):", "    for layer in (stored,):"),
           'test_accounts_without_a_choice_follow_the_standard', ('eeg_api.tests.test_iteration30',)),
     Probe('Ein importiertes Formular nimmt eine gleichnamige Frage mit anderen Einstellungen', 'backend',
           ('backend/eeg_api/services/form_exchange.py',),
           replace('backend/eeg_api/services/form_exchange.py', "        if mine != theirs:\n            return False\n", ''),
           'test_the_import_uses_equal_questions_and_renames_changed_ones', ('eeg_api.tests.test_iteration30',)),
-    Probe('Die Vorschau eines Formular-Imports legt das Formular schon an', 'backend', ('backend/eeg_api/views/form_exchange.py',),
+    Probe('Die Vorschau eines Formularimports legt das Formular schon an', 'backend', ('backend/eeg_api/views/form_exchange.py',),
           replace('backend/eeg_api/views/form_exchange.py', "        if str(data.get('dry_run', '')).lower() in ('1', 'true'):",
                   "        if str(data.get('dry_run', '')).lower() in ('never',):"),
           'test_a_dry_run_writes_nothing_and_says_what_would_happen', ('eeg_api.tests.test_iteration30',)),
     Probe('Die Kopie eines Formulars macht alle Fragen zur Pflicht', 'backend', ('backend/eeg_api/services/form_exchange.py',),
           replace('backend/eeg_api/services/form_exchange.py', "'required': bool(link.is_required),", "'required': True,"),
           'test_a_copy_uses_the_same_questions_and_keeps_required', ('eeg_api.tests.test_iteration31',)),
-    Probe('Die Kategorie einer Frage geht in der Formular-Datei verloren', 'backend', ('backend/eeg_api/services/form_exchange.py',),
+    Probe('Die Kategorie einer Frage geht in der Formulardatei verloren', 'backend', ('backend/eeg_api/services/form_exchange.py',),
           replace('backend/eeg_api/services/form_exchange.py',
                   "'category': definition.category.name if definition.category_id else ''}", "'category': ''}"),
           'test_the_category_travels_by_name', ('eeg_api.tests.test_iteration31',)),
-    Probe('Die Sicherungs-Erinnerung übergeht den Abstand der automatischen Sicherung', 'backend',
+    Probe('Die Sicherungserinnerung übergeht den Abstand der automatischen Sicherung', 'backend',
           ('backend/eeg_api/services/backups.py',),
           replace('backend/eeg_api/services/backups.py', "    return max(7, 2 * int(current.auto_backup_days or 1))", "    return 7"),
           'test_at_least_seven_days_and_twice_the_interval', ('eeg_api.tests.test_iteration31',)),
     Probe('Eine Aufnahme startet auch bei fast vollem Laufwerk', 'engine', ('engine/labrecorder.py',),
           replace('engine/labrecorder.py', '    level = "error" if free < SPACE_ERROR_BYTES else', '    level = "error" if free < 0 else'),
           'test_levels_follow_the_free_space', ('test_iteration32',)),
-    Probe('Die Kategorie-Listen zählen die Einträge nicht mehr', 'backend', ('backend/eeg_api/views/category.py',),
+    Probe('Die Kategorielisten zählen die Einträge nicht mehr', 'backend', ('backend/eeg_api/views/category.py',),
           replace('backend/eeg_api/views/category.py',
                   "        total = total + Coalesce(Subquery(count, output_field=IntegerField()), Value(0))\n", ''),
           'test_the_page_list_counts_the_entries_of_each_category', ('eeg_api.tests.test_iteration33',)),
@@ -569,7 +569,7 @@ PROBES = [
                   "        if entry.created_by_id != user.id and not user_can(user, self.permission_area, 'delete'):",
                   "        if False:"),
           'test_own_analyses_with_reading_rights_only', ('eeg_api.tests.test_iteration35',)),
-    Probe('Der Analyse-Baukasten mittelt still über weniger Fragen', 'frontend', ('frontend/src/utils/analysisBuilder.js',),
+    Probe('Der Analysebaukasten mittelt still über weniger Fragen', 'frontend', ('frontend/src/utils/analysisBuilder.js',),
           replace('frontend/src/utils/analysisBuilder.js', "      if (numbers.length < need) return null\n", ''),
           'a missing value leaves the new column empty'),
     Probe('Ein Analyse-Add-on ohne eeg.analysis wird angenommen', 'backend', ('backend/eeg_api/services/analysis_addons.py',),
@@ -585,7 +585,7 @@ PROBES = [
                   "    return request.META.get('REMOTE_ADDR') in ('127.0.0.1', '::1', '::ffff:127.0.0.1')\n", '    return True\n'),
           'test_only_with_the_right_and_only_from_this_computer',
           ('eeg_api.tests.test_iteration38.TestCentreTests',)),
-    Probe('Ein Entwurf der Labor-Anleitungen ist für alle sichtbar', 'backend', ('backend/eeg_api/views/lab_guides.py',),
+    Probe('Ein Entwurf der Laboranleitungen ist für alle sichtbar', 'backend', ('backend/eeg_api/views/lab_guides.py',),
           replace('backend/eeg_api/views/lab_guides.py', '            guides = guides.filter(published=True)\n',
                   '            guides = guides.all()\n'),
           'test_a_draft_is_only_seen_by_those_who_write', ('eeg_api.tests.test_iteration46.LabGuideTests',)),
@@ -602,7 +602,7 @@ PROBES = [
     Probe('Eine Skala darf wieder beliebig viele Punkte haben', 'backend', ('backend/eeg_api/serializers/metadata.py',),
           replace('backend/eeg_api/serializers/metadata.py', '    MAX_SCALE_POINTS = 101', '    MAX_SCALE_POINTS = 100000'),
           'test_a_scale_may_run_from_0_to_100_but_not_further', ('eeg_api.tests.test_iteration54.WideScaleTests',)),
-    Probe('Der Analyse-Baukasten speichert den Baustein „Umformen“ nicht mehr', 'backend', ('backend/eeg_api/views/analysis_builder.py',),
+    Probe('Der Analysebaukasten speichert den Baustein „Umformen“ nicht mehr', 'backend', ('backend/eeg_api/views/analysis_builder.py',),
           replace('backend/eeg_api/views/analysis_builder.py', "'compute', 'reshape', 'summarize',", "'compute', 'summarize',"),
           'test_a_recipe_with_the_new_blocks_is_saved', ('eeg_api.tests.test_iteration54.BlockTests',)),
     Probe('Die Adressen des Labornetzes erscheinen auch ohne Labornetz', 'backend', ('backend/eeg_api/serializers/auth.py',),
@@ -610,7 +610,7 @@ PROBES = [
                   "    if not getattr(settings, 'EEG_LAN', False):\n        return {'on': False, 'addresses': []}\n", ''),
           'test_the_app_learns_the_addresses_for_tablets_only_in_the_lab_network',
           ('eeg_api.tests.test_iteration62.LabNetworkTests',)),
-    Probe('Das Hilfe-Paket bekommt jedes angemeldete Konto', 'backend', ('backend/eeg_api/views/support.py',),
+    Probe('Das Hilfepaket bekommt jedes angemeldete Konto', 'backend', ('backend/eeg_api/views/support.py',),
           into_class('backend/eeg_api/views/support.py', 'HelpPackageView', '    auth_endpoint = True\n'),
           'test_a_role_without_the_administration_gets_no_package', ('eeg_api.tests.test_iteration62.HelpPackageTests',)),
     Probe('Die Beispielstudie wird ein zweites Mal angelegt', 'backend', ('backend/eeg_api/services/support.py',),
@@ -678,9 +678,9 @@ PROBES = [
           replace('tools/fenster.py', "    if state == 'laeuft' and launcher.mode == 'netz' and not starten.http_json(",
                   "    if False and not starten.http_json("),
           'test_a_server_for_this_computer_only_gets_no_second_window_in_the_lab_network'),
-    Probe('Das Hilfe-Paket aus dem Startmenü verschweigt sein Ergebnis', 'projekt', ('tools/hilfepaket.py',),
-          replace('tools/hilfepaket.py', "    if no_console:\n        show(T(f'Das Hilfe-Paket ist fertig",
-                  "    if False:\n        show(T(f'Das Hilfe-Paket ist fertig"),
+    Probe('Das Hilfepaket aus dem Startmenü verschweigt sein Ergebnis', 'projekt', ('tools/hilfepaket.py',),
+          replace('tools/hilfepaket.py', "    if no_console:\n        show(T(f'Das Hilfepaket ist fertig",
+                  "    if False:\n        show(T(f'Das Hilfepaket ist fertig"),
           'test_without_a_console_the_result_is_a_dialog'),
     Probe('Die Liste der Vorlagen bleibt allen ohne Studienrecht verschlossen', 'backend', ('backend/eeg_api/views/templates.py',),
           replace('backend/eeg_api/views/templates.py', "    permission_any_areas = ('studies', 'metadata', 'triggers')\n", ''),
@@ -720,7 +720,7 @@ PROBES = [
                   "  const url = match && options.image ? options.image(`${match[1]}/${match[2]}.png`) : ''\n",
                   "  const url = options.image ? target : ''\n"),
           'the app shows a picture only from docs/bilder'),
-    Probe('Der Knopf „Zurück“ der Sitzung bekommt wieder einen Zeichen-Pfeil', 'frontend', ('frontend/src/views/session/SessionRunnerView.vue',),
+    Probe('Der Knopf „Zurück“ der Sitzung bekommt wieder einen Zeichenpfeil', 'frontend', ('frontend/src/views/session/SessionRunnerView.vue',),
           replace('frontend/src/views/session/SessionRunnerView.vue',
                   '<button class="btn-secondary" @click="goBackFromFinished"><AppIcon name="arrowLeft" />',
                   '<button class="btn-secondary" @click="goBackFromFinished">&larr;'),
@@ -801,7 +801,7 @@ def run(run_dir, interactive=False, runner=None):
             baseline[layer] = ''
             print('  -> grün')
             continue
-        baseline[layer] = 'rot (schon ohne eingebauten Fehler - erst die normalen Tests reparieren)'
+        baseline[layer] = 'rot (schon ohne eingebauten Fehler, erst die normalen Tests reparieren)'
         print(f'  -> {baseline[layer]}')
         if layer == 'backend':
             red_tests |= {m.group(1) for m in (re.match(r'^(?:FAIL|ERROR): \S+ \(([\w.]+)\)', line) for line in lines) if m}
@@ -822,7 +822,7 @@ def run(run_dir, interactive=False, runner=None):
             applied, probe.detail = False, str(exc)
         if not applied:
             probe.status = 'nicht anwendbar'
-            probe.detail = probe.detail or 'die Stelle im Code gibt es nicht mehr - tools/sabotage.py anpassen'
+            probe.detail = probe.detail or 'die Stelle im Code gibt es nicht mehr, tools/sabotage.py anpassen'
             print(probe.status)
             restore(copy, probe.files)
             continue
@@ -837,7 +837,7 @@ def run(run_dir, interactive=False, runner=None):
             probe.status = 'erkannt'
         elif code != 0:
             probe.status = 'rot, anderer Grund'
-            probe.detail = f'Test schlug fehl, nennt aber "{probe.expect}" nicht - Protokoll prüfen'
+            probe.detail = f'Test schlug fehl, nennt aber "{probe.expect}" nicht, Protokoll prüfen'
         else:
             probe.status = 'NICHT erkannt'
             probe.detail = 'der Test blieb grün: diese Art Fehler würde niemand bemerken'

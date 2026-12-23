@@ -23,11 +23,11 @@ SECRET = re.compile(r'(?i)\b(passwor[dt]|kennwort|secret|token|api[_-]?key|sessi
 LONG_KEY = re.compile(r'[A-Za-z0-9_-]{32,}')
 DATE = re.compile(r'\d{4}-\d{2}-\d{2}')
 
-README_GERMAN = """EEG Framework - Hilfe-Paket
+README_GERMAN = """EEG Framework - Hilfepaket
 ===========================
 
 Dieses Paket hilft der Person, die das EEG Framework betreut, einen Fehler zu finden.
-Bitte vor dem Verschicken einmal hineinsehen - es sind nur Textdateien.
+Es enthält nur Textdateien. Bitte sehen Sie einmal hinein, bevor Sie es verschicken.
 
 Was drin ist
   uebersicht.txt   Version, Ordner, Windows, freier Speicher, welche Teile gerade laufen
@@ -40,7 +40,7 @@ Was NICHT drin ist
   Kennwörter, der Schlüssel der Installation, die Werte der Einstellungen (.env).
 
 Was drin sein KANN
-  Protokolle nennen, was getan wurde - darin können Kontonamen, Kennungen von Probanden
+  Protokolle nennen, was getan wurde. Darin können Kontonamen, Kennungen von Probanden
   (z. B. P-007), Namen von Studien und Adressen von Geräten im Labornetz vorkommen.
   E-Mail-Adressen wurden durch <E-Mail> ersetzt. Wer das nicht weitergeben möchte,
   löscht den Ordner logs aus dem Paket und schickt den Rest.
@@ -52,7 +52,7 @@ README_ENGLISH = """EEG Framework - help package
 This package helps the person who looks after the EEG Framework to find an error. It holds text files
 only: versions, folders, the state of the database (numbers only) and the logs of the last starts.
 It never holds the database, answers, media, recordings, backups, e-mails, passwords or the values of
-settings. Logs may mention account names, subject identifiers and study names; e-mail addresses were
+settings. Logs may mention account names, subject identifiers and study names. E-mail addresses were
 replaced by <E-Mail>. Have a look before you send it.
 
 What is inside
@@ -61,8 +61,8 @@ What is inside
   pakete_*.txt     versions of the building blocks
   logs/            logs of the last starts (the end of each), the last test run
 
-Who does not want to pass on account names or subject identifiers deletes the folder
-logs from the package and sends the rest.
+If you do not want to pass on account names or subject identifiers, delete the folder
+logs from the package and send the rest.
 """
 
 SEPARATOR = "\n" + "-" * 87 + "\n"
@@ -148,11 +148,11 @@ def overview(root=ROOT, env=None, now=None):
     data = rt.data_dir(env, root)
     place = data if data is not None else root / 'backend'
     logs = (data / 'logs') if data is not None else root / 'logs'
-    lines = [f'EEG Framework - Hilfe-Paket vom {(now or datetime.now()):%d.%m.%Y %H:%M}', '',
+    lines = [f'EEG Framework - Hilfepaket vom {(now or datetime.now()):%d.%m.%Y %H:%M}', '',
              f'Version des Programms:   {paket.program_version(root) or "?"}',
              f'Installierte Fassung:    {"ja" if rt.installation(root) else "nein (Projektordner)"}',
              f'Programmordner:          {root}',
-             f'Datenordner:             {data if data is not None else "(keiner - die Daten liegen im Projektordner)"}',
+             f'Datenordner:             {data if data is not None else "(keiner, die Daten liegen im Projektordner)"}',
              f'Version laut Datenordner: {paket.data_version(data) or "(keine Notiz)" if data is not None else "-"}',
              f'Protokolle:              {logs}', '',
              f'Windows / System:        {platform.platform()}',
@@ -172,8 +172,8 @@ def overview(root=ROOT, env=None, now=None):
               f'  LSL-Aufnahmen: {size_text(Path(place) / "lsl_recordings")}', '',
               'Antwortet gerade etwas auf den Ports des EEG Frameworks?']
     lines += [f'  Port {port}: {"ja" if port_answers(port) else "nein"}' for port in PORTS]
-    for title, file in (('Einstellungen im Datenordner (.env) - nur die Namen:', (data / '.env') if data is not None else None),
-                        ('Einstellungen des Backends (backend/.env) - nur die Namen:', root / 'backend' / '.env')):
+    for title, file in (('Einstellungen im Datenordner (.env), nur die Namen:', (data / '.env') if data is not None else None),
+                        ('Einstellungen des Backends (backend/.env), nur die Namen:', root / 'backend' / '.env')):
         if file is not None:
             names = setting_names(file)
             lines += ['', title, '  ' + (', '.join(names) if names else '(keine)')]
@@ -285,7 +285,7 @@ def main(argv, show=dialog):
             ctypes.windll.kernel32.SetConsoleTitleW('EEG Framework - help package')
         except Exception:
             pass
-    print(T('\n EEG Framework - Hilfe-Paket\n ', '\n EEG Framework - help package\n ') + '=' * 60)
+    print(T('\n EEG Framework - Hilfepaket\n ', '\n EEG Framework - help package\n ') + '=' * 60)
     print(T(' Sammelt Protokolle und technische Angaben in EINE Datei für die Betreuung.',
             ' Collects logs and technical details in ONE file for the person who looks after the framework.'))
     print(T(' Nicht dabei: Datenbank, Antworten, Medien, Aufnahmen, Kennwörter, Einstellungen.\n',
@@ -295,7 +295,7 @@ def main(argv, show=dialog):
     except OSError as exc:
         print(T(f' [FEHLER] Das Paket konnte nicht geschrieben werden: {exc}', f' [ERROR] The package could not be written: {exc}'))
         if no_console:
-            show(T(f'Das Hilfe-Paket konnte nicht geschrieben werden:\n\n{exc}',
+            show(T(f'Das Hilfepaket konnte nicht geschrieben werden:\n\n{exc}',
                    f'The help package could not be written:\n\n{exc}'), True)
         return 1
     print(T(f'\n Fertig: {path}  ({path.stat().st_size / 1000:.0f} KB)', f'\n Done: {path}  ({path.stat().st_size / 1000:.0f} KB)'))
@@ -304,7 +304,7 @@ def main(argv, show=dialog):
     if not quiet and os.name == 'nt':
         subprocess.Popen(['explorer', f'/select,{path}'])
     if no_console:
-        show(T(f'Das Hilfe-Paket ist fertig:\n{path}\n\nBitte einmal hineinsehen (LIESMICH.txt) und die Datei dann der '
+        show(T(f'Das Hilfepaket ist fertig:\n{path}\n\nBitte einmal hineinsehen (LIESMICH.txt) und die Datei dann der '
                'Person schicken, die das EEG Framework betreut.',
                f'The help package is ready:\n{path}\n\nPlease have a look inside (README.txt), then send the file to the '
                'person who looks after the EEG Framework.'), False)

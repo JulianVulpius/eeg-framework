@@ -1,67 +1,74 @@
-# Eigene Komponenten mit einer KI bauen (Add-ons)
+# Add-ons: eigene Aufgaben und Auswertungen
 
-Neben den eingebauten Komponenten (Text, Fragebogen, Medien, Dokument, Galerie, Upload, Geräte-Setup) kann das
-Studienteam eigene Bausteine einsetzen: kleine Aufgaben wie einen Reaktionstest, einen Schieberegler, eine
-Bildbewertung oder eine Ruhephase. Programmieren muss dafür niemand – eine KI schreibt den Code nach einer
-Vorlage, die App prüft ihn, und ein Testlauf zeigt, ob alles funktioniert.
+Mit Add-ons ergänzen Sie das EEG Framework um eigene Teile. Ein Add-on ist eine einzige HTML-Datei. Schreiben lassen
+können Sie sie von einer KI, Programmieren müssen Sie dafür nicht. Es gibt zwei Sorten:
 
-## Schritt für Schritt
+| Sorte | Wo es läuft | Beispiele |
+|---|---|---|
+| **Aufgabe** | als Baustein auf einer Seite der Sitzung | Reaktionstest, Ruhe-EEG, Reize bewerten und ordnen |
+| **Auswertung** | als Baustein im Analysebaukasten | LabChart-Datei einlesen, Prozent vom Maximum, Reaktion auf Marker |
 
-1. **Events → Bausteine → Hinzufügen**, als Typ **Add-on** wählen.
-2. Im Feld **„Was soll der Baustein tun?“** in normalen Worten beschreiben, was gebraucht wird (die
-   Beispiele zum Anklicken zeigen, wie genau), zum Beispiel:
-   > Ein Stroop-Test: 24 Durchgänge, das Wort ROT, GRÜN, BLAU oder GELB erscheint in einer zufälligen Farbe.
-   > Die Person drückt R, G, B oder Y für die Farbe der Schrift. Speichere die mittlere Reaktionszeit für
-   > passende und für nicht passende Durchgänge und die Zahl der Fehler. Marker 30 beim Wort, 31 beim Tastendruck.
-3. **„KI-Vorlage kopieren“** klicken – die Beschreibung steht schon darin – und in eine KI einfügen: ChatGPT,
-   Gemini, Copilot, die KI der Hochschule, ein lokales Modell (z. B. über Ollama oder LM Studio); auch kostenlose
-   oder kleine Modelle reichen meist. (Geht das Kopieren nicht – im Labornetz ohne https –, erscheint der Text zum
-   Markieren; oder **„Vorlage herunterladen“** und die Datei öffnen.) Die Vorlage folgt der Sprache der App. Wer
-   das Feld leer lässt, bekommt die Vorlage mit einem Platzhalter in **Abschnitt 1** und ersetzt ihn in der KI.
-4. Die Antwort der KI in das Feld **„Code des Add-ons“** einfügen (Text vor und nach dem Code entfernt die App
-   selbst) oder die gespeicherte `.html`-Datei mit **„HTML-Datei laden“** öffnen.
-5. Die App prüft sofort: grün = erkannt, rot = so nicht verwendbar, gelbe Hinweise = läuft, aber etwas fehlt oder
-   ist gesperrt. Bei Problemen **„Probleme für die KI kopieren“** und der KI als nächste Nachricht geben – sie
-   liefert dann eine korrigierte Datei.
-6. **Einstellungen** wählen (z. B. Anzahl Durchgänge – welche es gibt, legt das Add-on selbst fest), bei Bedarf
-   **Bilder oder Töne** aus der Mediathek zuordnen, **„Testlauf“** starten. Im Testlauf wird nichts gespeichert;
-   unter dem Add-on stehen die gemeldeten Werte und das Protokoll (Marker, Zwischenstände, Fehler mit
-   Zeilennummer). Fehler aus dem Testlauf lassen sich ebenfalls für die KI kopieren. Bei jedem Marker steht die
-   gemessene Verzögerung vom Aufruf im Add-on bis zur App (meist unter 1 ms), mit „Marker wirklich senden (Engine)“ auch der
-   Rundlauf zur Engine.
-7. **Speichern** und den Baustein wie jeden anderen auf eine Seite setzen (Events → Seiten).
+Die kurzen Anleitungen reichen für den Alltag: [Add-ons mit KI erstellen](anleitungen/addons-mit-ki.de.md) und
+[Add-ons für Aufnahmen](anleitungen/aufnahmen-auswerten.de.md). Diese Seite beschreibt alles genauer, auch für Leute, die in
+den Code schauen.
 
-Beispiele zum Ausprobieren und als Vorbild für eigene Wünsche: **„Beispiel laden …“** (Reaktionstest mit
-Markern, Schieberegler/VAS, Ruhephase mit Countdown, Bildbewertung mit Bildern aus der Mediathek). Die Dateien
-liegen auch in `frontend/src/addons/examples/`.
+## Eine Aufgabe für die Sitzung erstellen
+
+Acht fertige Aufgaben bringt das Programm schon mit (*Vorbereiten → Termine → Bausteine → Aus Vorlage …*). Eine eigene
+entsteht so:
+
+1. Öffnen Sie *Vorbereiten → Termine → Bausteine*, klicken Sie auf **Neuer Baustein** und wählen Sie als Typ **Add-on**.
+2. Beschreiben Sie bei **Was soll der Baustein tun?** in normalen Worten, was Sie brauchen. Die Beispiele zum Anklicken
+   zeigen, wie genau. Zum Beispiel:
+   > Ein Stroop-Test: 24 Durchgänge, das Wort ROT, GRÜN, BLAU oder GELB erscheint in einer zufälligen Farbe. Die Person
+   > drückt R, G, B oder Y für die Farbe der Schrift. Speichere die mittlere Reaktionszeit für passende und für nicht
+   > passende Durchgänge und die Zahl der Fehler. Marker 30 beim Wort, 31 beim Tastendruck.
+3. Klicken Sie auf **KI-Vorlage kopieren** und fügen Sie die Vorlage in eine KI ein. Ihre Beschreibung steht schon darin.
+   Geeignet sind ChatGPT, Gemini, Copilot, Claude, die KI Ihrer Hochschule oder ein Modell auf dem eigenen Rechner. Auch
+   kostenlose Modelle reichen meist. Im Labornetz lässt der Browser das Kopieren nicht zu. Dann erscheint der Text zum
+   Markieren, oder Sie nehmen **Vorlage herunterladen**.
+4. Fügen Sie die Antwort der KI bei **Code des Add-ons** ein. Text vor und nach dem Code entfernt die App selbst. Eine
+   gespeicherte Datei öffnen Sie mit **HTML-Datei laden**.
+5. Die App prüft sofort. Grün heißt: erkannt. Rot heißt: So lässt sich das Add-on nicht verwenden. Gelb heißt: Es läuft, aber
+   etwas fehlt oder ist gesperrt. Klicken Sie bei Problemen auf **Probleme für die KI kopieren** und geben Sie den Text der KI.
+   Sie liefert dann eine verbesserte Datei.
+6. Stellen Sie das Add-on ein, z. B. die Zahl der Durchgänge. Was sich einstellen lässt, legt das Add-on selbst fest. Ordnen
+   Sie bei Bedarf Bilder oder Töne aus der Mediathek zu.
+7. Starten Sie den **Testlauf**. Dabei wird nichts gespeichert. Unter dem Add-on stehen die gemeldeten Werte und das
+   Protokoll mit Markern, Zwischenständen und Fehlern. Auch Fehler aus dem Testlauf können Sie für die KI kopieren. Bei jedem
+   Marker steht, wie lange er bis zur App gebraucht hat (meist unter 1 ms). Mit **Marker wirklich senden (Engine)** sehen Sie
+   zusätzlich den Weg zur Engine und zurück.
+8. Speichern Sie den Baustein und setzen Sie ihn wie jeden anderen auf eine Seite.
+
+Zum Ausprobieren und als Vorbild gibt es **Beispiel laden …**: ein Reaktionstest mit Markern und alle fertigen Aufgaben.
+Das Beispiel liegt in `frontend/src/addons/examples/`, die Aufgaben in `frontend/src/addons/tasks/`. Einen Schieberegler
+brauchen Sie nicht als Add-on: Das kann jede Skalenfrage ab 12 Punkten, z. B. von 0 bis 100.
 
 ## Was in der Sitzung passiert
 
-* Das Add-on startet, wenn seine Seite im Runner erscheint, und läuft **abgeschottet**: kein Zugriff auf die App,
-  ihre Anmeldung oder ihre Daten, kein Internet. Es kann nur Werte melden, Marker anfordern und „fertig“ sagen.
-* **Ergebnisse** landen wie Fragebogen-Antworten im eigenen Formular „Add-on: <Name>“ – im Sitzungsbericht, im
-  Export (Spalten `Add-on: <Name> - <Wert>`), im Import und in der Studienauswertung. Automatisch dazu kommen
-  „Abgeschlossen um“ und „Dauer (s)“. Lange Listen (z. B. alle Einzeldurchgänge) zeigt der Bericht gekürzt, der
-  Export vollständig.
-* **Marker** gehen über die Engine an die Aufnahme-Software und den LSL-Marker-Stream – wie bei der
-  Reizpräsentation. Sie stehen als Lauf „Add-on: <Name>“ im Bericht (mit CSV), zählen beim Marker-Abgleich der
-  XDF-Datei und benennen die Abschnitte in der Biosignal-Auswertung. Die Leiste über dem Add-on zeigt, ob die
-  Engine verbunden ist; ohne Verbindung werden Marker als „nicht gesendet“ protokolliert.
-* **„Weiter“** geht standardmäßig erst, wenn das Add-on fertig gemeldet hat (abschaltbar). Beim erneuten Öffnen
-  einer Sitzung zeigt ein fertiges Add-on „Schon abgeschlossen“ und kann noch einmal durchgeführt werden.
-* **Vollbild** und **Neu starten** stehen über dem Add-on. Probanden, die zu Hause unter „Meine Daten“ ausfüllen,
-  bekommen das Add-on ohne Marker.
-* **Wächter** (Iteration 13): Das Add-on meldet sich jede Sekunde. Bleibt das 5 Sekunden aus, zeigt die App „reagiert
-  nicht“ mit „Neu starten“ und vermerkt es im Marker-Protokoll. Grenze: In Chrome und Edge läuft das Add-on im
-  selben Prozess wie die App – eine Endlosschleife friert dort die ganze Seite ein, und auch der Wächter steht still.
-  Dann hilft nur Neuladen (die Sitzung lässt sich fortsetzen). Deshalb warnt schon die Prüfung vor typischen
-  Endlosschleifen, und neue Add-ons gehören zuerst in den Testlauf.
-* Jede Sitzung speichert den Code, mit dem sie lief: spätere Änderungen am Add-on ändern alte Sitzungen nicht.
+* **Start:** Das Add-on startet, wenn seine Seite in der Sitzung erscheint. Es läuft **abgeschottet**, also ohne Zugriff auf
+  die App, ihre Anmeldung oder ihre Daten und ohne Internet. Es kann nur Werte melden, Marker anfordern und „fertig“ sagen.
+* **Ergebnisse:** Sie werden wie Fragebogenantworten im eigenen Formular „Add-on: &lt;Name&gt;“ gespeichert. Sie finden sie im
+  Bericht, im Export (Spalten `Add-on: <Name> - <Wert>`), im Import und in der Studienauswertung. „Abgeschlossen um“ und „Dauer
+  (s)“ kommen von selbst dazu. Lange Listen kürzt der Bericht, der Export enthält sie vollständig.
+* **Marker:** Sie gehen über die Engine an das Aufnahmeprogramm und an den LSL-Markerstream, genau wie bei der
+  Präsentation. Im Bericht stehen sie als Lauf „Add-on: &lt;Name&gt;“ (auch als CSV). Sie zählen beim
+  Markerabgleich der XDF-Datei mit und benennen die Abschnitte in der Auswertung der Biosignale. Über dem Add-on
+  sehen Sie, ob die Engine verbunden ist. Ohne Verbindung stehen die Marker als „nicht gesendet“ im Protokoll.
+* **Weiter:** Der Knopf geht normalerweise erst, wenn das Add-on „fertig“ gemeldet hat. Das lässt sich abschalten. Öffnen Sie
+  die Sitzung später noch einmal, zeigt ein fertiges Add-on „Schon abgeschlossen“. Sie können es trotzdem wiederholen.
+* **Vollbild und Neu starten** stehen über dem Add-on. Probanden, die unter *Meine Daten* zu Hause ausfüllen, bekommen das
+  Add-on ohne Marker.
+* **Wächter:** Das Add-on meldet sich jede Sekunde. Bleibt das 5 Sekunden aus, zeigt die App „reagiert nicht“ mit *Neu
+  starten* und vermerkt es im Markerprotokoll. Gegen eine Endlosschleife hilft das nicht, denn in Chrome und Edge friert sie die
+  ganze Seite ein. Dann müssen Sie die Seite neu laden, die Sitzung geht danach weiter. Die Prüfung warnt vor typischen
+  Endlosschleifen. Testen Sie neue Add-ons deshalb immer zuerst im Testlauf.
+* **Alte Sitzungen bleiben gleich:** Jede Sitzung speichert den Code, mit dem sie lief. Spätere Änderungen am Add-on ändern
+  sie nicht.
 
-## Für Neugierige: wie ein Add-on aufgebaut ist
+## So ist eine Aufgabe aufgebaut
 
-Eine einzige HTML-Datei. Im `<head>` beschreibt ein JSON-Block, was das Add-on speichert, einstellen lässt und
-sendet:
+Im `<head>` beschreibt ein JSON-Block, was das Add-on speichert, einstellen lässt und sendet:
 
 ```html
 <script type="application/json" id="eeg-addon">
@@ -78,104 +85,98 @@ sendet:
 
 | Feld | Bedeutung |
 |---|---|
-| `outputs` | was gespeichert wird; `type`: `number`, `integer`, `text`, `boolean`, `json` (Liste/Objekt) |
-| `settings` | was das Studienteam je Komponente einstellt; `type`: `integer`, `number`, `text`, `boolean`, `choice` (mit `options`) |
-| `triggers` | Marker-Codes (1–20 Zeichen, ohne Leerzeichen) mit Beschriftung |
-| `height` | Höhe im Runner in Pixeln (200–1600, Standard 480) |
+| `outputs` | was gespeichert wird. `type` ist `number`, `integer`, `text`, `boolean` oder `json` (Liste oder Objekt) |
+| `settings` | was das Studienteam einstellt. `type` ist `integer`, `number`, `text`, `boolean` oder `choice` (mit `options`) |
+| `triggers` | die Marker: ein Code mit 1 bis 20 Zeichen ohne Leerzeichen und eine Beschriftung |
+| `height` | Höhe in der Sitzung in Pixeln (200 bis 1600, normalerweise 480) |
 
 Im Code stellt die App das Objekt `eeg` bereit:
 
 | Aufruf | Wirkung |
 |---|---|
-| `eeg.settings.trials` | eingestellter Wert |
-| `eeg.save({ key: wert })` | Zwischenstand speichern |
-| `eeg.complete({ key: wert })` | Endergebnis speichern und „fertig“ melden (einmal) |
-| `eeg.trigger('1', 'Kreis erscheint')` | Marker senden; liefert ein Promise mit `{ ok, sent }` |
-| `eeg.media` | zugeordnete Bilder/Töne: `[{ name, type: 'image' \| 'audio', url }]` |
-| `eeg.next()` | zur nächsten Seite (wenn erlaubt) |
-| `eeg.log('Text')` | Zeile im Protokoll des Testlaufs |
-| `eeg.mode` | `'run'` in der Sitzung, `'test'` im Testlauf |
+| `eeg.settings.trials` | liefert den eingestellten Wert |
+| `eeg.save({ key: wert })` | speichert einen Zwischenstand |
+| `eeg.complete({ key: wert })` | speichert das Endergebnis und meldet „fertig“ (einmal aufrufen) |
+| `eeg.trigger('1', 'Kreis erscheint')` | sendet einen Marker und liefert ein Promise mit `{ ok, sent }` |
+| `eeg.media` | liefert die zugeordneten Bilder und Töne: `[{ name, type: 'image' \| 'audio', url }]` |
+| `eeg.next()` | geht zur nächsten Seite, wenn es erlaubt ist |
+| `eeg.log('Text')` | schreibt eine Zeile in das Protokoll des Testlaufs |
+| `eeg.mode` | ist `'run'` in der Sitzung und `'test'` im Testlauf |
 | `eeg.language` | Sprache der App: `'de'` oder `'en'` |
-| `eeg.session` | Nummer der Sitzung (im Testlauf 0) – z. B. um eine Reihenfolge von Sitzung zu Sitzung zu wechseln |
+| `eeg.session` | Nummer der Sitzung (im Testlauf 0), z. B. um die Reihenfolge von Sitzung zu Sitzung zu wechseln |
 
-Gesperrt sind: Laden aus dem Internet (CDN-Bibliotheken, Schriften, Bilder), `fetch`/`XMLHttpRequest`/`WebSocket`,
-`localStorage`/`sessionStorage`/Cookies, `alert`/`confirm`/`prompt`, Links auf andere Seiten. Größe höchstens
-300 KB, Bilder/Töne zusammen höchstens 15 MB.
+**Gesperrt sind** das Laden aus dem Internet (Bibliotheken, Schriften, Bilder), `fetch`, `XMLHttpRequest`, `WebSocket`,
+`localStorage`, `sessionStorage`, Cookies, `alert`, `confirm`, `prompt` und Links auf andere Seiten. Eine Datei darf höchstens
+300 KB groß sein, Bilder und Töne zusammen höchstens 15 MB.
 
 ## Wenn es hakt
 
 | Problem | Lösung |
 |---|---|
-| Rot: „Der Beschreibungs-Block fehlt“ | Die KI hat den JSON-Block vergessen: „Probleme für die KI kopieren“ und zurückgeben. |
-| Rot: „kein gültiges JSON“ | Meist ein Komma nach dem letzten Eintrag oder einfache Anführungszeichen – zurück an die KI. |
-| Gelb: „lädt etwas aus dem Internet“ | Die KI hat eine Bibliothek eingebunden (z. B. jQuery). Der KI sagen: ohne Bibliotheken, alles in der Datei. |
-| Testlauf zeigt nichts / Fehler „eeg is not defined“ | Die Datei hat `eeg` selbst angelegt oder ist kaputt – Fehler aus dem Testlauf kopieren und an die KI geben. |
-| Tasten reagieren nicht | Einmal in das Add-on klicken (es braucht den Fokus); im Vollbild klappt es sofort. |
-| Gelb: „while(true) oder for(;;)“ / „wartet in einer Schleife“ | Die KI hat eine Schleife gebaut, die die Seite blockieren kann. Hinweis für die KI kopieren: „Bitte ohne Endlosschleife und zum Warten setTimeout verwenden.“ |
-| Seite friert ein | Fast immer eine Endlosschleife im Add-on. Tab schließen oder neu laden; Fehler beschreiben und die KI um eine Version ohne solche Schleife bitten. |
-| Marker „nicht gesendet“ | Engine-Fenster läuft nicht (`start.bat`) – siehe DEVELOPER.md, Abschnitt 3. |
-| Werte fehlen im Export | Der `key` in `eeg.save`/`eeg.complete` muss genau so in `outputs` stehen; der Testlauf markiert unbekannte Werte rot. |
+| Rot: „Der Beschreibungsblock fehlt“ | Die KI hat den JSON-Block vergessen. Klicken Sie auf **Probleme für die KI kopieren** und geben Sie ihr den Text. |
+| Rot: „kein gültiges JSON“ | Meist steht ein Komma nach dem letzten Eintrag, oder die Anführungszeichen sind einfach statt doppelt. Geben Sie das Problem der KI zurück. |
+| Gelb: „lädt etwas aus dem Internet“ | Die KI hat eine Bibliothek eingebunden. Schreiben Sie ihr: „Bitte ohne Bibliotheken, alles in der einen Datei.“ |
+| Der Testlauf zeigt nichts oder „eeg is not defined“ | Die Datei hat `eeg` selbst angelegt oder ist beschädigt. Kopieren Sie den Fehler aus dem Testlauf und geben Sie ihn der KI. |
+| Tasten reagieren nicht | Klicken Sie einmal in das Add-on. Im Vollbild klappt es sofort. |
+| Gelb: „while(true) oder for(;;)“ | Eine Schleife kann die Seite blockieren. Schreiben Sie der KI: „Bitte ohne Endlosschleife und zum Warten setTimeout verwenden.“ |
+| Die Seite friert ein | Fast immer ist es eine Endlosschleife im Add-on. Laden Sie die Seite neu und bitten Sie die KI um eine Fassung ohne solche Schleife. |
+| Marker „nicht gesendet“ | Die Engine läuft nicht. Schließen Sie das EEG Framework und starten Sie es neu. |
+| Werte fehlen im Export | Der `key` in `eeg.save` und `eeg.complete` muss genau so in `outputs` stehen. Der Testlauf markiert unbekannte Werte rot. |
 
 ## Datenschutz
 
-Die KI-Vorlage enthält keine Daten der Studie – nur Regeln und Beispielcode. In die Beschreibung für die KI
-gehören keine Namen oder andere personenbezogenen Angaben. Das Add-on selbst sieht keine Daten der App (auch keine
-Probandenkennung) und kann nichts ins Internet senden; es bekommt nur die eingestellten Werte und die zugeordneten
-Bilder/Töne.
+Die KI-Vorlage enthält nur Regeln und Beispielcode, keine Daten der Studie. Schreiben Sie auch in die Beschreibung keine Namen
+oder andere personenbezogene Angaben. Das Add-on sieht keine Daten der App, auch keine Kennung, und kann nichts ins Internet
+senden. Es bekommt nur seine Einstellungen und die zugeordneten Bilder und Töne.
 
-## Add-ons für den Analyse-Baukasten
+## Add-ons für den Analysebaukasten
 
-Auch der **Analyse-Baukasten** (*Auswerten → Analyse-Baukasten*) nimmt Add-ons: eine HTML-Datei, die nicht in
-der Sitzung läuft, sondern rechnet. Es gibt drei Arten:
+Im *Analysebaukasten* (*Auswerten → Analysebaukasten*) rechnen Add-ons, statt etwas zu zeigen. Es gibt drei Arten:
 
-* **liest Dateien ein** (`"kind": "source"`): der erste Baustein einer Analyse – z. B. **„LabChart-Text einlesen“**
-  für die Text-Exporte von LabChart Lightning aus dem EMG-Praktikum (*File → Export → Export Recording* als .txt).
-  Es rechnet pro Datei, Abschnitt (LabChart-Block und/oder Kommentar) und Kanal Mittelwert, RMS, Maximum und
-  Minimum. Mehrere Dateien auf einmal gehen auch.
-* **Baustein** (`"kind": "step"`): bekommt die Tabelle des Bausteins darüber und gibt eine neue zurück – z. B.
-  **„Prozent vom Maximum“** (% MVC, auf Wunsch je Proband oder je Datei).
-* **liest Aufnahmen** (`"kind": "recording"`): bekommt die Messwerte jeder Aufnahme, eine nach der anderen – z. B.
-  **„Reaktion auf Marker“**. Mehr dazu unten bei *Add-ons für Aufnahmen*.
+* **Liest Dateien ein** (`"kind": "source"`): Der erste Baustein einer Analyse. Ein Beispiel ist *LabChart-Text einlesen* für die
+  Textexporte von LabChart Lightning aus dem EMG-Praktikum (dort *File → Export → Export Recording* als .txt). Es rechnet je
+  Datei, Abschnitt und Kanal Mittelwert, RMS, Maximum und Minimum, auch für mehrere Dateien auf einmal.
+* **Baustein** (`"kind": "step"`): Er bekommt die Tabelle des Bausteins darüber und gibt eine neue zurück. Ein Beispiel ist
+  *Prozent vom Maximum* (% MVC, auf Wunsch je Proband oder je Datei).
+* **Liest Aufnahmen** (`"kind": "recording"`): Er bekommt die Messwerte jeder Aufnahme, eine nach der anderen. Ein Beispiel ist
+  *Reaktion auf Marker*. Mehr dazu steht unten.
 
-So geht es:
+So fügen Sie eins hinzu:
 
-1. Auf der Seite *Analyse-Baukasten* unten bei **Add-ons**: ein Beispiel mit einem Klick hinzufügen, oder
-   **„KI-Vorlage kopieren“**, in eine KI einfügen, oben beschreiben, was gerechnet werden soll, und die Antwort als
-   `.html`-Datei speichern → **„Add-on-Datei hochladen“**. Die App prüft die Datei sofort.
-2. In einer Analyse: Datenquelle **„Datei mit einem Add-on einlesen“**, das Add-on wählen, **„Dateien wählen und
-   einlesen“**. Die Tabelle, die das Add-on daraus macht, wird mit der Analyse gespeichert (höchstens 5000 Zeilen);
-   die Datei selbst nicht. Ändern sich die Einstellungen, die Dateien noch einmal einlesen.
-3. Add-on-Bausteine erscheinen bei **„+ Baustein hinzufügen“** unter den eingebauten Bausteinen.
+1. Gehen Sie auf der Seite *Analysebaukasten* nach unten zu **Add-ons**. Klicken Sie auf ein Beispiel, laden Sie eine Datei mit
+   **Add-on-Datei hochladen** oder erstellen Sie ein eigenes mit **Add-on mit KI erstellen**. Der Assistent führt Sie durch vier
+   Schritte: beschreiben, KI fragen, Antwort einfügen, ausprobieren und speichern.
+2. Liest das Add-on Dateien ein, wählen Sie in der Analyse bei *Daten* die Art *Datei mit einem Add-on einlesen*, dann das
+   Add-on und **Dateien wählen und einlesen**. Die Tabelle wird mit der Analyse gespeichert (höchstens 5000 Zeilen), die Datei
+   selbst nicht. Ändern Sie die Einstellungen, lesen Sie die Dateien noch einmal ein.
+3. Bausteine finden Sie bei **+ Baustein hinzufügen** unter den eingebauten.
 
-Für Neugierige: Im `<head>` steht ein Block `<script type="application/json" id="eeg-analysis">` mit `name`,
-`description`, `kind`, bei Dateien `accept` (z. B. `".txt"`) und `settings` – die Typen der Komponenten-Add-ons
-plus `"column"` (die Person wählt eine Spalte; `"numbers": true` nur Zahlenspalten, `"optional": true` darf leer
-bleiben). Der Code ruft einmal `eeg.analysis(function (input) { … })` auf; `input.table` ist die Tabelle darüber,
-`input.files` die gewählten Dateien als Text, `input.settings` die Einstellungen. Zurück kommt
-`{ columns: [{ key, label, type }], rows: [...], warnings: [...] }`; bei einem Problem `throw new Error("…")` – die
-App zeigt den Satz an. Das Add-on läuft abgeschottet ohne Internet und sieht nur die Daten, die es bekommt. Die
-Beispiele liegen in `frontend/src/addons/analysis/`.
+**Aufbau:** Im `<head>` steht ein Block `<script type="application/json" id="eeg-analysis">` mit `name`, `description`, `kind`,
+bei Dateien `accept` (z. B. `".txt"`) und `settings`. Für die Einstellungen gibt es dieselben Typen wie bei Aufgaben und dazu
+`"column"`: Die Person wählt eine Spalte. `"numbers": true` erlaubt nur Spalten mit Zahlen, mit `"optional": true` darf das Feld
+leer bleiben. Der Code ruft einmal `eeg.analysis(function (input) { … })` auf:
 
-**Ein eigenes Diagramm**: Ein Add-on darf neben der Tabelle die Daten für *ein* Diagramm zurückgeben –
-`chart: { kind: "line" | "bar", title, x: [Beschriftungen], xLabel, yLabel, series: [{ label, values: [Zahlen] }] }`,
-höchstens 2000 Punkte und 8 Reihen. Die App zeichnet es über der Tabelle; das Add-on selbst zeichnet nie und bleibt
-abgeschottet. Passt das Diagramm nicht, erscheint ein Hinweis – die Tabelle bleibt. Das Beispiel „LabChart-Text
-einlesen“ zeigt so die Messkurve der ersten Datei (Einstellung *Kurve zeigen*; verdichtet auf höchstens 1000 Punkte,
-pro Zeitabschnitt der Wert mit dem größten Ausschlag). Ein Beispiel, das Sie schon hinzugefügt haben, bringt der
-Knopf *… – neue Fassung* (mit dem Kreispfeil) bei den Add-ons auf den Stand.
+| Feld | Inhalt |
+|---|---|
+| `input.table` | die Tabelle des Bausteins darüber |
+| `input.files` | die gewählten Dateien als Text |
+| `input.settings` | die Einstellungen |
 
-### Der Assistent „Add-on mit KI erstellen“
+Zurück kommt `{ columns: [{ key, label, type }], rows: [...], warnings: [...] }`. Bei einem Problem schreibt der Code
+`throw new Error("…")`, und die App zeigt den Satz an. Die Beispiele liegen in `frontend/src/addons/analysis/`.
 
-Am einfachsten geht es mit dem Assistenten auf der Seite *Analyse-Baukasten* (bei den Add-ons): **beschreiben** →
-**Auftrag für die KI kopieren** → **Antwort der KI einfügen** (kein Speichern als Datei nötig) → **ausprobieren und
-speichern**. Meldet die App ein Problem, kopiert *Problem für die KI kopieren* einen Text, den Sie der KI
-zurückgeben. In die KI gehören nur der Auftrag und höchstens ein paar unverfängliche Beispielzeilen – keine
-Forschungsdaten, keine Namen. Die Rundgänge 20 und 21 üben das Hinzufügen und das Erstellen.
+**Diagramm:** Neben der Tabelle darf ein Add-on die Daten für *ein* Diagramm zurückgeben:
+`chart: { kind: "line" | "bar", title, x: [Beschriftungen], xLabel, yLabel, series: [{ label, values: [Zahlen] }] }`, höchstens
+2000 Punkte und 8 Reihen. Die App zeichnet es über der Tabelle, das Add-on zeichnet nie selbst. Passt das Diagramm nicht,
+erscheint ein Hinweis, und die Tabelle bleibt.
+
+**Neue Fassung:** Gibt es ein Beispiel, das Sie schon hinzugefügt haben, in einer neueren Fassung, steht das bei den Add-ons
+dabei. Ein Klick aktualisiert es.
 
 ## Add-ons für Aufnahmen
 
-Schritt für Schritt steht das in der kurzen Anleitung [Add-ons für Aufnahmen](anleitungen/aufnahmen-auswerten.de.md).
-Hier stehen die Einzelheiten für alle, die in den Code schauen.
+Schritt für Schritt steht das in der Anleitung [Add-ons für Aufnahmen](anleitungen/aufnahmen-auswerten.de.md). Hier stehen
+die Einzelheiten.
 
 Im Block `eeg-analysis` steht `"kind": "recording"` und `"signal": "eeg"`, `"pulse"` oder `"any"`. Zu den Typen der
 Einstellungen kommen `"marker"` (ein Marker, der in den Aufnahmen vorkommt) und `"channel"` (ein Kanal).
@@ -184,7 +185,7 @@ Die Funktion wird **einmal je Aufnahme** aufgerufen. `input.recording` enthält:
 
 | Feld | Inhalt |
 | --- | --- |
-| `signal`, `type` | `"eeg"`, `"pulse"` oder `"other"`; der Typ des Datenstroms, z. B. `"EEG"` |
+| `signal`, `type` | `"eeg"`, `"pulse"` oder `"other"` und der Typ des Datenstroms, z. B. `"EEG"` |
 | `srate`, `unit`, `duration` | Abtastrate in Hz (0 = unregelmäßig, so beim Puls), Einheit (`"µV"` beim EEG), Dauer in Sekunden |
 | `channels`, `data` | Namen der Kanäle und je Kanal ein `Float32Array` |
 | `times` | `Float64Array`: Zeit jedes Messwerts in Sekunden seit Beginn der Aufnahme |
@@ -193,7 +194,7 @@ Die Funktion wird **einmal je Aufnahme** aufgerufen. `input.recording` enthält:
 | `channel(name)`, `markersOf(name)`, `indexAt(sekunden)`, `between(kanal, von, bis)` | kleine Helfer |
 
 Wer aufgenommen wurde, steht nicht darin. Proband, Gruppe, Termin, Sitzung und Datei schreibt die App danach vor jede
-Zeile; heißt eine Spalte des Add-ons genauso, bekommt sie die Endung `_addon`.
+Zeile. Heißt eine Spalte des Add-ons genauso, bekommt sie die Endung `_addon`.
 
 Beim EEG kommen nur die Elektroden, nicht die Zusatzkanäle des Unicorn (Lage, Batterie, Zähler). Grenzen: 40 Millionen
 Messwerte je Aufnahme (8 Kanäle bei 250 Hz: gut fünf Stunden), 500 Aufnahmen auf einmal, 20 000 Zeilen im Ergebnis.
@@ -217,11 +218,11 @@ def analyse(recording, settings):
 * `recording` hat dieselben Felder wie oben, die Helfer heißen `markers_of` und `index_at`. `recording.data` ist ein
   numpy-Array (Kanäle × Messwerte) in µV.
 * `recording.to_mne()` gibt ein `mne.io.Raw` zurück: in Volt, mit Elektrodenpositionen (10-20) und den Markern als
-  Annotations. Die Zeiten der Marker richten sich nach dem Messwert, auf den sie fallen; Lücken und eine leicht
+  Annotations. Die Zeiten der Marker richten sich nach dem Messwert, auf den sie fallen. Lücken und eine leicht
   abweichende Abtastrate verschieben sie deshalb nicht.
 * Zurück kommt ein DataFrame, eine Liste von Zeilen oder ein dict mit `columns`, `rows`, `tables`, `pictures`, `chart`,
   `warnings`. `pictures` nimmt Matplotlib-Figuren.
 * Für Bausteine heißt die Funktion `analyse(table, settings)` (`table` = DataFrame), für Dateien `analyse(files, settings)`.
 
 Das Python kommt von [Pyodide](https://pyodide.org) und läuft im Browser. Welche Dateien zum Paket gehören, steht mit
-Adresse und Prüfsumme in `backend/eeg_api/resources/python_pack.json`; `tools/python_paket.py` schreibt diese Liste neu.
+Adresse und Prüfsumme in `backend/eeg_api/resources/python_pack.json`. `tools/python_paket.py` schreibt diese Liste neu.

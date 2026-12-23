@@ -108,7 +108,7 @@ class WindowTests(unittest.TestCase):
         self.assertRegex(page, r'^http://127\.0\.0\.1:803\d/$', 'das Fenster öffnet zuerst die Startseite dieses Rechners')
         self.assertIn(f'--user-data-dir={self.dir / "profil"}', words, 'eigenes Browser-Profil: nur so endet der Browser mit dem Fenster')
         self.assertIn('--start-maximized', words, 'beim allerersten Start groß')
-        self.assertFalse([word for word in words if 'remote-debugging' in word], 'kein Fernsteuer-Port im normalen Betrieb')
+        self.assertFalse([word for word in words if 'remote-debugging' in word], 'kein Fernsteuerport im normalen Betrieb')
         state = json.loads(urllib.request.urlopen(page + 'status', timeout=5).read())
         self.assertEqual((state['state'], state['url']), ('bereit', 'http://localhost:5173'))
         self.assertEqual([(step['title'], step['state']) for step in state['steps']],

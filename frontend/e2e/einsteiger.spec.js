@@ -62,7 +62,7 @@ test('Daten exportieren - the download goes on and the page says where the file 
       await Promise.all([page.waitForEvent('download'), page.locator('.download-btn').click()])
     }
   })
-  await expect(page.getByTestId('export-done')).toContainText('Download-Ordner')
+  await expect(page.getByTestId('export-done')).toContainText('Downloadordner')
 })
 
 test('Stimulus und Playlist anlegen - a stimulus without a file, then a playlist with it', async ({ page }) => {
@@ -103,7 +103,7 @@ test('Stimulus und Playlist anlegen - a stimulus without a file, then a playlist
   })
 })
 
-test('Marker übernehmen - "Aus Vorlage" on the marker groups adds "Standard-Marker" (or it is there)', async ({ page }) => {
+test('Marker übernehmen - "Aus Vorlage" on the marker groups adds "Standardmarker" (or it is there)', async ({ page }) => {
   await startTour(page, 'Marker übernehmen')
   await walk(page, {
     'Aus Vorlage': () => page.getByTestId('template-open').click(),
@@ -120,7 +120,7 @@ test('Marker übernehmen - "Aus Vorlage" on the marker groups adds "Standard-Mar
     }
   })
   await expect(page).toHaveURL(/\/triggers\/groups/)
-  await expect(page.getByRole('row').filter({ hasText: 'Standard-Marker' }).first()).toBeVisible()
+  await expect(page.getByRole('row').filter({ hasText: 'Standardmarker' }).first()).toBeVisible()
 })
 
 test('Präsentation abspielen - every element is there up to the start (no engine here)', async ({ page }) => {

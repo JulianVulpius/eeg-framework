@@ -42,7 +42,7 @@ class HelpPackageView(APIView):
         except OSError as exc:
             return Response({'error_code': 'HELP_PACKAGE_FAILED', 'detail': str(exc)},
                             status=status.HTTP_503_SERVICE_UNAVAILABLE)
-        log_action(request, 'help_package_downloaded', label=f'Hilfe-Paket: {path.name}',
+        log_action(request, 'help_package_downloaded', label=f'Hilfepaket: {path.name}',
                    details={'size': path.stat().st_size})
         handle = _Cleanup(open(path, 'rb'), path.parent)
         return FileResponse(handle, as_attachment=True, filename=path.name, content_type='application/zip')

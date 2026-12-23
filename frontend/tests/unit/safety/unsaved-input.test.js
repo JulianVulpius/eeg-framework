@@ -51,7 +51,7 @@ describe('unsaved input is protected', () => {
       if (menu.includes(leaving)) problems.push(`${rel(HELP_MENU)}: "${leaving}" verlässt die Seite - Eingaben in einem offenen Dialog wären weg`)
     }
     if (!read(LAYOUT).includes('<HelpDrawer v-if="help.open.value" />')) {
-      problems.push(`${rel(LAYOUT)}: die Hilfe-Leiste (HelpDrawer) wird nicht mehr neben der Seite gezeigt`)
+      problems.push(`${rel(LAYOUT)}: die Hilfeleiste (HelpDrawer) wird nicht mehr neben der Seite gezeigt`)
     }
     if (!drawer.includes(`if (!document.querySelector('[role="dialog"][aria-modal="true"]')) heading.value?.focus()`)) {
       problems.push(`${rel(HELP_DRAWER)}: die Hilfe nimmt einem offenen Dialog den Fokus weg - wer weitertippt, tippt ins Leere`)

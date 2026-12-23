@@ -16,8 +16,9 @@ from eeg_api.models import MetaDataDefinition, MetaDataGroup, Session
 from eeg_api.permissions import can_in_scope
 from eeg_api.server_messages import translate
 from eeg_api.services.accounts import display_name
+from eeg_api.services.conditions import shown_questions
 from eeg_api.services.session_service import ensure_snapshot, form_instance, session_statuses
-from eeg_api.services.snapshots import build_session_snapshot
+from eeg_api.services.snapshots import build_session_snapshot, place_key, snapshot_form_components
 from eeg_api.services.templates import plain_name
 from eeg_api.services.utils import normalize_metadata_value, upsert_metadata_values
 
@@ -179,18 +180,25 @@ def _question(definition):
         'exclusive': [str(choice) for choice in definition.get('exclusive_choices') or [] if str(choice) != ''],
         'min_label': definition.get('scale_min_label') or '',
         'max_label': definition.get('scale_max_label') or '',
+        'condition': definition.get('condition') or None,
     }
 
 
 def home_content(snapshot):
     pages, forms, left_out = [], [], []
     team_pages = questions = 0
+    labels = snapshot_form_components(snapshot)
+    seen = {}
     for page in (snapshot or {}).get('pages', []):
+        placed = []
+        for comp in page.get('components', []):
+            placed.append((comp, seen.get(comp.get('id'), 0)))
+            seen[comp.get('id')] = placed[-1][1] + 1
         if (page.get('scope') or 'ALL') == 'ADMIN':
             team_pages += 1
             continue
         components = []
-        for comp in page.get('components', []):
+        for comp, repeat in placed:
             kind = comp.get('type') or ''
             params = comp.get('parameters') or {}
             form = comp.get('form') or {}
@@ -201,18 +209,19 @@ def home_content(snapshot):
             elif kind == 'METADATA_FORM' and form.get('definitions') and form.get('group_id') is not None:
                 definitions = form['definitions']
                 components.append({
-                    'id': comp['id'], 'type': 'form',
+                    'id': place_key(comp['id'], repeat) if repeat else comp['id'], 'type': 'form',
                     'title': plain_name(form.get('group_name')) if params.get('show_title', True) else '',
                     'description': form.get('group_description') or '',
                     'matrix': params.get('scale_matrix') is not False,
                     'questions': [_question(definition) for definition in definitions],
                 })
-                forms.append({'component': comp['id'], 'group_id': form['group_id'],
-                              'name': form.get('group_name') or comp.get('name') or '',
+                forms.append({'component': place_key(comp['id'], repeat), 'place': (comp['id'], repeat),
+                              'group_id': form['group_id'],
+                              'name': labels[(comp['id'], repeat)]['label'] or comp.get('name') or '',
                               'page': page.get('name') or '', 'definitions': definitions})
                 questions += len(definitions)
             else:
-                left_out.append({'type': kind, 'name': comp.get('name') or '', 'page': page.get('name') or ''})
+                left_out.append({'type': 'MEDIA' if kind == 'GALLERY' else kind, 'name': comp.get('name') or '', 'page': page.get('name') or ''})
         if components:
             pages.append({'name': page.get('name') or '', 'components': components})
     return {'pages': pages, 'forms': forms, 'left_out': left_out, 'team_pages': team_pages,
@@ -359,26 +368,27 @@ def plan_answer(user, data, mode='fill'):
     definition_ids = {d['id'] for form in content['forms'] for d in form['definitions']}
     definitions = MetaDataDefinition.objects.in_bulk(definition_ids)
     groups = MetaDataGroup.objects.in_bulk({form['group_id'] for form in content['forms']})
-    known = {str(form['component']) for form in content['forms']}
+    known = {form['component'] for form in content['forms']}
     unknown = sum(1 for component in answers if str(component) not in known)
 
     summary = {name: 0 for name in ('new', 'same', 'kept', 'overwrite', 'empty', 'missing', 'invalid')}
     forms, to_save = [], []
     for form in content['forms']:
-        given = answers.get(str(form['component']))
+        given = answers.get(form['component'])
         given = given if isinstance(given, dict) else {}
         ids = {str(d['id']) for d in form['definitions']}
         unknown += sum(1 for definition_id in given if str(definition_id) not in ids)
         group = groups.get(form['group_id'])
-        instance = form_instance(session, group, form['component']) if group is not None else None
+        instance = form_instance(session, group, *form['place']) if group is not None else None
         stored = {v.definition_id: v.value for v in instance.values.all()} if instance is not None else {}
         questions, values = [], []
+        asked = shown_questions(form['definitions'], given)
         for frozen in form['definitions']:
             definition = definitions.get(frozen['id'])
             entry = {'id': frozen['id'], 'name': frozen.get('name') or '',
                      'type': frozen.get('expected_data_type') or 'STRING', 'value': '',
                      'old': stored.get(frozen['id'], ''), 'state': 'empty', 'message': ''}
-            raw = given.get(str(frozen['id']))
+            raw = given.get(str(frozen['id'])) if frozen['id'] in asked else ''
             if definition is None or group is None:
                 entry.update(state='invalid', message='This question no longer exists.')
             else:
@@ -388,8 +398,12 @@ def plan_answer(user, data, mode='fill'):
                     entry.update(state='invalid', message=translate(str(exc)), value=str(raw)[:200])
             if entry['state'] != 'invalid':
                 value = entry['value']
-                if value == '':
-                    required = frozen.get('is_required', True) is not False
+                if value == '' and entry['old'] and frozen['id'] not in asked:
+                    entry['state'] = 'overwrite' if mode == 'overwrite' else 'kept'
+                    if mode == 'overwrite':
+                        values.append({'definition': frozen['id'], 'value': ''})
+                elif value == '':
+                    required = frozen['id'] in asked and frozen.get('is_required', True) is not False
                     entry['state'] = 'missing' if required else 'empty'
                 elif entry['old'] == value:
                     entry['state'] = 'same'
@@ -403,7 +417,7 @@ def plan_answer(user, data, mode='fill'):
         forms.append({'component': form['component'], 'name': form['name'], 'page': form['page'],
                       'questions': questions})
         if values:
-            to_save.append((group, form['component'], values))
+            to_save.append((group, form['place'], values))
 
     problems = []
     if summary['invalid']:
@@ -451,11 +465,11 @@ def read_answer(request, raw, name, mode='fill', dry_run=True):
     with transaction.atomic():
         state = dict(session.take_home or {})
         marks = {component: dict(values) for component, values in (state.get('home_answers') or {}).items()}
-        for group, component_id, values in to_save:
-            instance = form_instance(session, group, component_id, create=True)
+        for group, place, values in to_save:
+            instance = form_instance(session, group, *place, create=True)
             upsert_metadata_values(instance, values)
             saved = instance.values.filter(definition_id__in=[v['definition'] for v in values])
-            marks.setdefault(str(component_id), {}).update(
+            marks.setdefault(place_key(*place), {}).update(
                 {str(value.definition_id): answer_mark(value.value) for value in saved})
         now = timezone.now().isoformat()
         state.update(answered_at=plan['filled_at'] or now, imported_at=now,

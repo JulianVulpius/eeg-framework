@@ -65,12 +65,12 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual(sorted(names), ['DataDe', 'DataEn', 'HelpDe', 'HelpEn', 'LabDe', 'LabEn', 'RemoveDe', 'RemoveEn'])
         for name in names:
             self.assertIn('Type: files; Name: "{group}\\{#' + name + '}.lnk"', script,
-                          f'der Startmenü-Eintrag {name} bliebe nach einem Setup in der anderen Sprache doppelt stehen')
+                          f'der Startmenüeintrag {name} bliebe nach einem Setup in der anderen Sprache doppelt stehen')
             self.assertIn(f'{name[-2:].lower()}.' + {'Lab': 'LabNetwork', 'Data': 'DataFolder', 'Help': 'HelpPackage',
                                                     'Remove': 'Remove'}[name[:-2]] + '={#' + name + '}', script)
         for message in ('LabNetwork', 'DataFolder', 'HelpPackage', 'Remove'):
             self.assertIn('Name: "{group}\\{cm:' + message + '}"', script)
-        self.assertNotIn('Name: "{group}"', script, 'nie den ganzen Startmenü-Ordner löschen')
+        self.assertNotIn('Name: "{group}"', script, 'nie den ganzen Startmenüordner löschen')
         self.assertNotIn('{cm:UninstallProgram', script, 'der Name des Eintrags zum Entfernen steht im Skript selbst (RemoveDe/RemoveEn)')
         build = (ROOT / 'tools' / 'installer_bauen.py').read_text(encoding='utf-8')
         self.assertIn("'/LANG=en'", build)
@@ -134,8 +134,8 @@ class LanguageTests(unittest.TestCase):
             for line in (' EEG Framework - Startprobe (Labornetz)', ' Das EEG Framework läuft bereits. Die App wird im Browser geöffnet: x',
                          ' Ein Teil läuft schon oder ein Port ist belegt: 8000.', ' Bitte diese Fenster schließen und dann erneut starten.',
                          ' Vermutlich ist noch ein altes Fenster offen (Backend, Engine, Frontend oder "EEG Framework").',
-                         ' Die Teile starten (das dauert einige Sekunden) ...', ' Startprobe bestanden.', ' Startprobe NICHT bestanden - siehe oben.',
-                         ' [OK]     Nach dem Beenden sind alle Ports wieder frei', ' [FEHLER] Nach dem Beenden ist noch ein Port belegt - ein Teil läuft weiter.',
+                         ' Die Teile starten (das dauert einige Sekunden) ...', ' Startprobe bestanden.', ' Startprobe NICHT bestanden, siehe oben.',
+                         ' [OK]     Nach dem Beenden sind alle Ports wieder frei', ' [FEHLER] Nach dem Beenden ist noch ein Port belegt. Ein Teil läuft weiter.',
                          ' Die App ist im Browser geöffnet: x', ' Dieses Fenster offen lassen, solange Sie arbeiten.', ' Beenden: dieses Fenster schließen.',
                          ' Protokolle der Teile: x', ' Beendet.', '          Zum Neustart dieses Fenster schließen und das EEG Framework erneut starten.',
                          ' [OK]     Sprache der Installation (en): die Anmeldeseite beginnt in ihr',
@@ -171,13 +171,13 @@ class LanguageTests(unittest.TestCase):
             german = package('de')
             self.assertIn('LIESMICH.txt', german)
             self.assertNotIn('README.txt', german)
-            self.assertLess(german['LIESMICH.txt'].index('Hilfe-Paket'), german['LIESMICH.txt'].index('help package'))
+            self.assertLess(german['LIESMICH.txt'].index('Hilfepaket'), german['LIESMICH.txt'].index('help package'))
             self.assertIn('Sprache laut Setup:      (keine gewählt)', german['uebersicht.txt'])
             (root / paket.LANGUAGE_FILE).write_text('[Setup]\nSprache=en\n', encoding='utf-8')
             english = package('en')
             self.assertIn('README.txt', english)
             self.assertNotIn('LIESMICH.txt', english)
-            self.assertLess(english['README.txt'].index('help package'), english['README.txt'].index('Hilfe-Paket'))
+            self.assertLess(english['README.txt'].index('help package'), english['README.txt'].index('Hilfepaket'))
             self.assertIn('NICHT drin', english['README.txt'], 'beide Sprachen stehen in jeder Fassung')
             self.assertIn('Sprache laut Setup:      en', english['uebersicht.txt'])
         self.assertIn("SetConsoleTitleW('EEG Framework - help package')", (ROOT / 'tools' / 'hilfepaket.py').read_text(encoding='utf-8'))
@@ -213,7 +213,7 @@ class ToolLanguageTests(unittest.TestCase):
         page = (ROOT / 'tools' / 'testfenster.html').read_text(encoding='utf-8')
         self.assertIn("const LANG = '__LANG__' === 'en' ? 'en' : 'de'", page)
         setup_page = (ROOT / 'tools' / 'einrichtfenster.html').read_text(encoding='utf-8')
-        for word in ("page: 'EEG Framework – Einrichten'", "page: 'EEG Framework – Setup'"):
+        for word in ("page: 'EEG Framework: Einrichten'", "page: 'EEG Framework: Setup'"):
             self.assertIn(word, setup_page)
 
 

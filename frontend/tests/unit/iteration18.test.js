@@ -211,6 +211,7 @@ describe('quick search (iteration 18)', () => {
     expect(labels('ubungs')).toEqual(['Übungs-Studie'])
     expect(labels('MÜLLER')).toEqual([])
     expect(labels('p-004')).toEqual(['P-004'])
+    expect(labels('Emotions-Studie')).toEqual(['Emotionsstudie 2026'])
   })
 
   it('ranks: start of the label, start of a word, somewhere, only the section', () => {

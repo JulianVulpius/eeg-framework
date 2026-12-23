@@ -14,8 +14,9 @@ CAFFEINE_EN = ['Coffee', 'Black tea', 'Green tea', 'Mate', 'Energy drink', 'Cola
                'Chocolate or cocoa', 'Caffeine tablets', 'None of these']
 
 
-def q(de, en, data_type, required=False, **settings):
-    return {'name': {'de': de, 'en': en}, 'type': data_type, 'required': required, 'settings': settings}
+def q(de, en, data_type, required=False, after_yes=False, **settings):
+    return {'name': {'de': de, 'en': en}, 'type': data_type, 'required': required, 'after_yes': after_yes,
+            'settings': settings}
 
 
 def choices(de, en):
@@ -24,7 +25,7 @@ def choices(de, en):
 
 FORMS = {
     'demographics': {
-        'name': {'de': 'Vorlage – Soziodemografie', 'en': 'Template – Demographics'},
+        'name': {'de': 'Vorlage: Soziodemografie', 'en': 'Template: Demographics'},
         'description': {'de': 'Alter, Geschlecht, Händigkeit, Bildung, Muttersprache.',
                         'en': 'Age, gender, handedness, education, first language.'},
         'questions': [
@@ -43,7 +44,7 @@ FORMS = {
         ],
     },
     'day_form': {
-        'name': {'de': 'Vorlage – Tagesform vor der Messung', 'en': 'Template – Condition before the measurement'},
+        'name': {'de': 'Vorlage: Tagesform vor der Messung', 'en': 'Template: Condition before the measurement'},
         'description': {'de': 'Schlaf, Müdigkeit, Koffein, Mahlzeit, Medikamente.',
                         'en': 'Sleep, tiredness, caffeine, meal, medication.'},
         'questions': [
@@ -54,11 +55,11 @@ FORMS = {
               exclusive_choices={'de': ['Nichts davon'], 'en': ['None of these']}),
             q('Letzte Mahlzeit vor (Stunden)', 'Last meal (hours ago)', 'FLOAT', False, min_value=0, max_value=48),
             q('Medikamente heute', 'Medication today', 'BOOLEAN'),
-            q('Welche Medikamente?', 'Which medication?', 'STRING', False, max_length=200),
+            q('Welche Medikamente?', 'Which medication?', 'STRING', False, after_yes=True, max_length=200),
         ],
     },
     'after_form': {
-        'name': {'de': 'Vorlage – Befinden nach der Messung', 'en': 'Template – How it went'},
+        'name': {'de': 'Vorlage: Befinden nach der Messung', 'en': 'Template: How it went'},
         'description': {'de': 'Anstrengung, Konzentration, Unwohlsein, Kommentar.',
                         'en': 'Effort, concentration, discomfort, comment.'},
         'questions': [
@@ -71,7 +72,7 @@ FORMS = {
         ],
     },
     'eeg_protocol': {
-        'name': {'de': 'Vorlage – EEG-Protokoll (Versuchsleitung)', 'en': 'Template – EEG protocol (experimenter)'},
+        'name': {'de': 'Vorlage: EEG-Protokoll (Versuchsleitung)', 'en': 'Template: EEG protocol (experimenter)'},
         'description': {'de': 'Für die Versuchsleitung: Kappe, Signal, Raum, Besonderheiten.',
                         'en': 'For the experimenter: cap, signal, room, remarks.'},
         'questions': [
@@ -85,7 +86,7 @@ FORMS = {
 
 FORMS.update({
     'eeg_conditions': {
-        'name': {'de': 'Vorlage – EEG-Vorbedingungen', 'en': 'Template – Before an EEG measurement'},
+        'name': {'de': 'Vorlage: EEG-Vorbedingungen', 'en': 'Template: Before an EEG measurement'},
         'description': {'de': 'Was eine EEG-Messung beeinflussen kann: Erkrankungen, Medikamente, Schreibhand, Sehhilfe, '
                               'Haare, Alkohol und Nikotin.',
                         'en': 'What can influence an EEG measurement: conditions, medication, writing hand, glasses, hair, '
@@ -93,9 +94,9 @@ FORMS.update({
         'questions': [
             q('Neurologische Erkrankung bekannt (z. B. Epilepsie, Migräne)', 'Known neurological condition (e.g. epilepsy, migraine)',
               'BOOLEAN', True),
-            q('Welche Erkrankung?', 'Which condition?', 'STRING', False, max_length=200),
+            q('Welche Erkrankung?', 'Which condition?', 'STRING', False, after_yes=True, max_length=200),
             q('Regelmäßige Medikamente', 'Regular medication', 'BOOLEAN', True),
-            q('Welche Medikamente regelmäßig?', 'Which regular medication?', 'STRING', False, max_length=200),
+            q('Welche Medikamente regelmäßig?', 'Which regular medication?', 'STRING', False, after_yes=True, max_length=200),
             q('Schreibhand', 'Writing hand', 'CHOICE', True, **choices(['rechts', 'links', 'beide'], ['right', 'left', 'both'])),
             q('Sehhilfe heute', 'Vision aid today', 'CHOICE', False, **choices(['keine', 'Brille', 'Kontaktlinsen'],
                                                                               ['none', 'glasses', 'contact lenses'])),
@@ -107,7 +108,7 @@ FORMS.update({
         ],
     },
     'sleep': {
-        'name': {'de': 'Vorlage – Schlaf letzte Nacht', 'en': 'Template – Sleep last night'},
+        'name': {'de': 'Vorlage: Schlaf letzte Nacht', 'en': 'Template: Sleep last night'},
         'description': {'de': 'Dauer, Einschlafen, Aufwachen, Qualität und Erholung.',
                         'en': 'Duration, falling asleep, waking up, quality and how rested.'},
         'questions': [
@@ -122,7 +123,7 @@ FORMS.update({
         ],
     },
     'mood': {
-        'name': {'de': 'Vorlage – Befinden jetzt (kurz)', 'en': 'Template – How I feel right now (short)'},
+        'name': {'de': 'Vorlage: Befinden jetzt (kurz)', 'en': 'Template: How I feel right now (short)'},
         'description': {'de': 'Wie fühlen Sie sich in diesem Moment?',
                         'en': 'How do you feel at this moment?'},
         'questions': [
@@ -134,17 +135,17 @@ FORMS.update({
 })
 
 CONSENT = {
-    'name': {'de': 'Vorlage – Einverständnis', 'en': 'Template – Consent'},
+    'name': {'de': 'Vorlage: Einverständnis', 'en': 'Template: Consent'},
     'text': {
         'de': ('<h2>Einverständniserklärung</h2>'
-               '<p><em>Muster – bitte durch den Text Ihrer Ethikkommission ersetzen.</em></p>'
+               '<p><em>Dies ist ein Muster. Bitte ersetzen Sie es durch den Text Ihrer Ethikkommission.</em></p>'
                '<p>Ich wurde über Ziel, Ablauf und Dauer der Studie <strong>[Name der Studie]</strong> informiert. '
                'Die Teilnahme ist freiwillig; ich kann sie jederzeit ohne Angabe von Gründen beenden, ohne dass mir '
                'Nachteile entstehen.</p>'
                '<p>Meine Daten werden pseudonymisiert gespeichert und nur für die Studie ausgewertet. '
                'Ansprechpartner: [Name, E-Mail].</p>'),
         'en': ('<h2>Informed consent</h2>'
-               '<p><em>Sample – please replace with the text of your ethics committee.</em></p>'
+               '<p><em>This is a sample. Please replace it with the text of your ethics committee.</em></p>'
                '<p>I was informed about the aim, the course and the duration of the study <strong>[name of the '
                'study]</strong>. Taking part is voluntary; I can stop at any time without giving reasons and without '
                'any disadvantage.</p>'
@@ -154,23 +155,23 @@ CONSENT = {
 }
 
 TEXTS = [
-    ({'de': 'Vorlage – Begrüßung', 'en': 'Template – Welcome'},
+    ({'de': 'Vorlage: Begrüßung', 'en': 'Template: Welcome'},
      {'de': '<h2>Willkommen!</h2><p>Schön, dass Sie da sind. Auf den nächsten Seiten erklären wir den Ablauf. '
             'Bei Fragen wenden Sie sich jederzeit an die Versuchsleitung.</p>',
       'en': '<h2>Welcome!</h2><p>Thank you for coming. The next pages explain what happens. If you have a question, '
             'ask the experimenter at any time.</p>'}),
-    ({'de': 'Vorlage – Instruktion Ruhe-EEG', 'en': 'Template – Instruction resting EEG'},
+    ({'de': 'Vorlage: Instruktion Ruhe-EEG', 'en': 'Template: Instruction resting EEG'},
      {'de': '<h2>Ruhemessung</h2><p>Bitte sitzen Sie entspannt, bewegen Sie sich möglichst wenig und schauen Sie auf '
             'das Kreuz in der Mitte. Wenn die Augen geschlossen bleiben sollen, sagen wir es Ihnen.</p>',
       'en': '<h2>Resting measurement</h2><p>Please sit relaxed, move as little as possible and look at the cross in '
             'the middle. We tell you when to keep your eyes closed.</p>'}),
-    ({'de': 'Vorlage – Verabschiedung', 'en': 'Template – Goodbye'},
+    ({'de': 'Vorlage: Verabschiedung', 'en': 'Template: Goodbye'},
      {'de': '<h2>Vielen Dank!</h2><p>Die Messung ist beendet. Danke für Ihre Zeit und Ihre Mithilfe.</p>',
       'en': '<h2>Thank you!</h2><p>The measurement is over. Thank you for your time and your help.</p>'}),
 ]
 
 MARKERS = {
-    'name': {'de': 'Vorlage – Standard-Marker', 'en': 'Template – Standard markers'},
+    'name': {'de': 'Vorlage: Standardmarker', 'en': 'Template: Standard markers'},
     'description': {'de': 'Stimulus, Übergang und Pause automatisch, dazu Taste M für eine Markierung von Hand.',
                     'en': 'Stimulus, transition and pause automatically, key M for a manual marker.'},
     'triggers': [
@@ -187,8 +188,8 @@ MARKERS = {
 
 DISTURBANCE_WORD = {'de': 'Störung', 'en': 'Disturbance'}
 DISTURBANCE_MARKERS = {
-    'name': {'de': 'Vorlage – Marker mit Störungen', 'en': 'Template – Markers with disturbances'},
-    'description': {'de': 'Wie die Standard-Marker, dazu Tasten für Störungen: B Bewegung, G Geräusch, V Visuelles, '
+    'name': {'de': 'Vorlage: Marker mit Störungen', 'en': 'Template: Markers with disturbances'},
+    'description': {'de': 'Wie die Standardmarker, dazu Tasten für Störungen: B Bewegung, G Geräusch, V Visuelles, '
                           'S Sonstiges, E Ende der Störung. Die Auswertung kann diese Zeiten auslassen.',
                     'en': 'Like the standard markers, plus keys for disturbances: B movement, G noise, V visual, S other, '
                           'E end of the disturbance. The analysis can leave these times out.'},
@@ -225,7 +226,7 @@ class TemplateError(Exception):
 
 
 def plain_name(name):
-    return re.sub(r'^(Vorlage|Template) – (Experiment: )?', '', name or '')
+    return re.sub(r'^(Vorlage|Template)(?:: | – )(Experiment:? )?', '', name or '')
 
 
 def _names(pack_id):
@@ -239,7 +240,7 @@ def _names(pack_id):
 
 
 def is_added(pack_id):
-    names = list(_names(pack_id).values())
+    names = [form for name in _names(pack_id).values() for form in (name, name.replace(': ', ' – ', 1))]
     if pack_id in FORMS:
         return MetaDataGroup.objects.filter(name__in=names).exists()
     if pack_id in ('consent', 'texts'):
@@ -272,6 +273,7 @@ def _form(spec, lang, user):
     form = MetaDataGroup.objects.create(
         name=_pick(spec['name'], lang), description=_pick(spec.get('description', {'de': ''}), lang),
         category=MetaDataGroupCategory.objects.get_or_create(name='Fragebogen' if lang == 'de' else 'Questionnaire')[0])
+    previous = None
     for order, question in enumerate(spec['questions'], start=1):
         settings = {key: _pick(value, lang) for key, value in question['settings'].items()}
         base = _pick(question['name'], lang)
@@ -280,8 +282,10 @@ def _form(spec, lang, user):
             name, n = f"{base} ({n})", n + 1
         definition = MetaDataDefinition.objects.create(
             name=name, expected_data_type=question['type'], category=category, **settings)
-        MetaDataGroupDefinition.objects.create(group=form, definition=definition, order=order,
-                                               is_required=question['required'])
+        MetaDataGroupDefinition.objects.create(
+            group=form, definition=definition, order=order, is_required=question['required'],
+            condition={'question': previous.pk, 'values': ['true']} if question.get('after_yes') else None)
+        previous = definition
     return form
 
 
@@ -301,7 +305,7 @@ def add_pack(pack_id, lang='de', user=None):
             text = Component.objects.create(name=_pick(CONSENT['name'], lang), component_type=_component_type('TEXT_BLOCK'),
                                             parameter={'text': _pick(CONSENT['text'], lang)})
             answer = Component.objects.create(
-                name=f"{_pick(CONSENT['name'], lang)} – {'Zustimmung' if lang == 'de' else 'agreement'}",
+                name=f"{_pick(CONSENT['name'], lang)} ({'Zustimmung' if lang == 'de' else 'agreement'})",
                 component_type=_component_type('METADATA_FORM'), parameter={'metadata_group_id': form.id, 'show_title': False})
             created += [text.name, answer.name, form.name]
         elif pack_id == 'texts':
@@ -343,16 +347,16 @@ EXPERIMENT_TEXTS = {
     'stimuli_compare': {
         'de': ('<h2>Ansehen, anhören, bewerten</h2><p>Nach einer kurzen Ruhemessung sehen Sie Bilder oder hören Töne. Nach '
                'jedem sagen Sie, wie es Ihnen gefallen hat. Am Ende bringen Sie alle in eine Reihenfolge.</p>'
-               '<p>Es gibt kein Richtig oder Falsch – uns interessiert Ihr Eindruck. Bitte sitzen Sie dabei möglichst ruhig.</p>'),
+               '<p>Es gibt kein Richtig oder Falsch. Uns interessiert Ihr Eindruck. Bitte sitzen Sie dabei möglichst ruhig.</p>'),
         'en': ('<h2>Look, listen, rate</h2><p>After a short resting measurement you see pictures or hear sounds. After each '
                'one you say how you liked it. At the end you put all of them in order.</p>'
-               '<p>There is no right or wrong – we are interested in your impression. Please sit as still as you can.</p>'),
+               '<p>There is no right or wrong. We are interested in your impression. Please sit as still as you can.</p>'),
     },
 }
 EXPERIMENTS = {
     'alpha_eyes': {
-        'name': {'de': 'Vorlage – Experiment: Alpha bei geschlossenen Augen', 'en': 'Template – Experiment: alpha with eyes closed'},
-        'description': {'de': 'Ruhe-EEG mit offenen und geschlossenen Augen. Auswertung: Analyse-Baukasten, Vorlage '
+        'name': {'de': 'Vorlage: Experiment Alpha bei geschlossenen Augen', 'en': 'Template: Experiment Alpha with eyes closed'},
+        'description': {'de': 'Ruhe-EEG mit offenen und geschlossenen Augen. Auswertung: Analysebaukasten, Vorlage '
                               '„Alpha bei geschlossenen Augen“.',
                         'en': 'Resting EEG with eyes open and closed. Analysis: analysis builder, template "Alpha with eyes closed".'},
         'forms': ('mood',),
@@ -361,8 +365,8 @@ EXPERIMENTS = {
                   ('task', 'ALL', ('task', 'rest_eeg')), ('upload', 'ADMIN', ('upload',))],
     },
     'stimuli_compare': {
-        'name': {'de': 'Vorlage – Experiment: Reize vergleichen', 'en': 'Template – Experiment: comparing stimuli'},
-        'description': {'de': 'Befinden, Ruhemessung, Reize mit Bewertung, Rangliste, Befinden. Auswertung: Analyse-Baukasten, '
+        'name': {'de': 'Vorlage: Experiment Reize vergleichen', 'en': 'Template: Experiment Comparing stimuli'},
+        'description': {'de': 'Befinden, Ruhemessung, Reize mit Bewertung, Rangliste, Befinden. Auswertung: Analysebaukasten, '
                               'Vorlage „Reize vergleichen“.',
                         'en': 'Mood, rest, stimuli with a rating, ranking, mood. Analysis: analysis builder, template '
                               '"Comparing stimuli".'},
@@ -435,7 +439,7 @@ def add_experiment(experiment_id, tasks, lang='de', user=None):
             forms[pack_id] = MetaDataGroup.objects.filter(name__in=list(FORMS[pack_id]['name'].values())).order_by('id').first()
         page_group = PageGroup.objects.create(name=title, description=_pick(spec['description'], lang))
         for order, (key, scope, part) in enumerate(spec['pages'], start=1):
-            page_name = f"{_pick(PAGE_NAMES[key], lang)} – {plain_name(title)}"[:150]
+            page_name = f"{_pick(PAGE_NAMES[key], lang)} ({plain_name(title)})"[:150]
             kind = part[0]
             if kind == 'text':
                 component = Component.objects.create(name=page_name, component_type=_component_type('TEXT_BLOCK'),

@@ -52,7 +52,7 @@ class TakeHomeFixture(StudyFixtureMixin):
         self.sport = MetaDataDefinition.objects.create(name='Sport', expected_data_type=Type.MULTI_CHOICE,
                                                        choices=['Laufen', 'Rad', 'Schwimmen'])
         self.note = MetaDataDefinition.objects.create(name='Anmerkung', expected_data_type=Type.STRING)
-        self.form = MetaDataGroup.objects.create(name='Vorab-Fragebogen', description='Bitte ehrlich antworten.')
+        self.form = MetaDataGroup.objects.create(name='Vorabfragebogen', description='Bitte ehrlich antworten.')
         for order, (definition, required) in enumerate(((self.age, True), (self.mood, True), (self.sport, False),
                                                         (self.note, False)), start=1):
             MetaDataGroupDefinition.objects.create(group=self.form, definition=definition, order=order,
@@ -131,7 +131,7 @@ class FileTests(TakeHomeFixture, TestCase):
         self.assertEqual([page['name'] for page in data['pages']], ['Vorab'])
         text, form = data['pages'][0]['components']
         self.assertEqual((text['type'], flat(text['nodes'])), ('text', 'HalloDanke fürs Mitmachen.'))
-        self.assertEqual((form['title'], form['description']), ('Vorab-Fragebogen', 'Bitte ehrlich antworten.'))
+        self.assertEqual((form['title'], form['description']), ('Vorabfragebogen', 'Bitte ehrlich antworten.'))
         self.assertEqual([(q['name'], q['type'], q['required']) for q in form['questions']],
                          [('Alter', 'INTEGER', True), ('Stimmung', 'SCALE', True), ('Sport', 'MULTI_CHOICE', False),
                           ('Anmerkung', 'STRING', False)])
@@ -173,7 +173,7 @@ class FileTests(TakeHomeFixture, TestCase):
         self.form.name = 'Umbenannt'
         self.form.save()
         _, data = self.made()
-        self.assertEqual(data['pages'][0]['components'][1]['title'], 'Vorab-Fragebogen')
+        self.assertEqual(data['pages'][0]['components'][1]['title'], 'Vorabfragebogen')
 
     def test_several_subjects_get_a_zip(self):
         other = SubjectProfile.objects.create(identifier='S 002/x')
@@ -281,7 +281,7 @@ class ContentTests(TakeHomeFixture, TestCase):
         content = home_content(Session.objects.get().snapshot)
         self.assertEqual((content['questions'], content['team_pages'], content['usable']), (4, 1, True))
         self.assertEqual(content['left_out'], [{'type': 'DEVICE_SETUP', 'name': 'EEG-Haube', 'page': 'Im Labor'}])
-        self.assertEqual([form['name'] for form in content['forms']], ['Vorab-Fragebogen'])
+        self.assertEqual([form['name'] for form in content['forms']], ['Vorabfragebogen'])
 
     def test_overview_of_a_study(self):
         self.made()

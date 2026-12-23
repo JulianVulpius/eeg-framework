@@ -30,7 +30,7 @@
           <label for="take-home-appointment">{{ $t('take_home.appointment') }}</label>
           <select id="take-home-appointment" v-model.number="order" class="form-control" :disabled="!appointmentOptions.length">
             <option v-for="option in appointmentOptions" :key="option.order" :value="option.order">
-              {{ $t('take_home.appointment_option', { n: option.order, names: option.names.join(' / ') }) }}{{ option.usable ? '' : ` – ${$t('take_home.appointment_none')}` }}
+              {{ $t('take_home.appointment_option', { n: option.order, names: option.names.join(' / ') }) }}{{ option.usable ? '' : `, ${$t('take_home.appointment_none')}` }}
             </option>
           </select>
         </div>
@@ -168,8 +168,8 @@
                 <small v-if="row.identifier">{{ fileLabel(row.file) }}<template v-if="row.filled_at"> · {{ $t('take_home.filled_at', { date: formatDate(row.filled_at) }) }}</template></small>
                 <span v-if="row.status === 'error'" class="answer-problem">{{ rowProblem(row) }}</span>
                 <span v-else-if="!row.summary.save">{{ $t('take_home.answer_nothing') }}</span>
-                <span v-else>{{ $t(result.dry_run ? 'take_home.answer_would_save' : 'take_home.answer_saved', { n: row.summary.save }) }}</span>
-                <span v-if="row.status === 'ok' && row.summary.kept" class="answer-kept">{{ $t('take_home.answer_kept', { n: row.summary.kept }) }}</span>
+                <span v-else>{{ $t(result.dry_run ? 'take_home.answer_would_save' : 'take_home.answer_saved', row.summary.save) }}</span>
+                <span v-if="row.status === 'ok' && row.summary.kept" class="answer-kept">{{ $t('take_home.answer_kept', row.summary.kept) }}</span>
               </div>
               <router-link
                 v-if="!result.dry_run && row.status === 'ok'" class="btn-secondary btn-sm no-underline"

@@ -108,7 +108,7 @@ test('builder: from long to wide by clicking, then Wilcoxon; a reference per per
   await test2.getByTestId('builder-test-first').selectOption({ label: 'A' })
   await test2.getByTestId('builder-test-second').selectOption({ label: 'B' })
   await expect(test2.getByTestId('builder-test-result').locator('.test-sentence')).toContainText('W = 0, p = 0.009, r = -1')
-  await expect(test2.locator('.warnings')).toContainText('1 Paar(e) haben die Differenz 0')
+  await expect(test2.locator('.warnings')).toContainText('Paare mit der Differenz 0: 1.')
   await expect(test2.locator('.warnings')).toContainText('genähert')
 
   await test2.getByTestId('builder-test-kind').selectOption('paired')
@@ -182,7 +182,7 @@ test('ready tasks: one click makes a component of a task; its markers and settin
   await expect(page.getByTestId('task-add-rest_eeg')).toHaveCount(0)
 
   const components = await api(page, 'GET', '/api/components/')
-  const made = components.find(component => component.name === 'Vorlage – Ruhe-EEG (Augen auf / Augen zu)')
+  const made = components.find(component => component.name === 'Vorlage: Ruhe-EEG (Augen auf / Augen zu)')
   cleanup.push(`/api/components/${made.id}/`)
   expect(made.parameter.manifest.triggers.map(trigger => trigger.code)).toEqual(['21', '22', '29'])
   expect(made.parameter.settings).toEqual({ seconds: 60, repeats: 2, first: 'Augen auf', tone: true, countdown: 5 })
@@ -203,7 +203,7 @@ test('a scale from 0 to 100 is a slider: no answer until it is moved', async ({ 
   const slider = page.getByTestId('scale-slider')
   await expect(slider).toBeVisible()
   await expect(slider).toContainText('gar nicht')
-  await expect(slider.locator('output')).toHaveText('–')
+  await expect(slider.locator('output')).toHaveText('-')
   await expect(slider).toContainText('Bitte den Regler bewegen oder anklicken')
   await slider.locator('input[type=range]').focus()
   await page.keyboard.press('ArrowRight')
@@ -251,7 +251,7 @@ test('ready experiments: "From a template" on the appointments page makes the wh
   await page.getByTestId('experiment-add-alpha_eyes').click()
   await expect(card.getByText('schon da')).toBeVisible()
   await page.locator('.template-picker .modal-close-x').click()
-  const name = 'Vorlage – Experiment: Alpha bei geschlossenen Augen'
+  const name = 'Vorlage: Experiment Alpha bei geschlossenen Augen'
   await expect(page.locator('.data-table')).toContainText(name)
   await page.goto('/events/components')
   await page.getByTestId('template-open').click()
@@ -263,7 +263,7 @@ test('ready experiments: "From a template" on the appointments page makes the wh
   const appointment = (await api(page, 'GET', '/api/page-groups/')).find(entry => entry.name === name)
   cleanup.push(`/api/page-groups/${appointment.id}/`)
   for (const page_ of (await api(page, 'GET', '/api/pages/')).filter(entry => entry.name.startsWith(name))) cleanup.push(`/api/pages/${page_.id}/`)
-  for (const component of (await api(page, 'GET', '/api/components/')).filter(entry => entry.name.startsWith(name) || entry.name === 'Vorlage – Ruhe-EEG (Augen auf / Augen zu)')) {
+  for (const component of (await api(page, 'GET', '/api/components/')).filter(entry => entry.name.startsWith(name) || entry.name === 'Vorlage: Ruhe-EEG (Augen auf / Augen zu)')) {
     cleanup.push(`/api/components/${component.id}/`)
   }
 })

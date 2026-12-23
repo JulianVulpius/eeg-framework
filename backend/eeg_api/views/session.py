@@ -21,8 +21,9 @@ from eeg_api.serializers.session import SessionSerializer, SessionLaunchSerializ
 from eeg_api.services.session_service import (ensure_snapshot, form_instance, generate_blueprint, generate_report,
                                               session_presentation, session_status, session_statuses)
 from eeg_api.serializers.presentation import TriggerEventSerializer
-from eeg_api.services.snapshots import (build_session_snapshot, snapshot_component, snapshot_document_components,
-                                        snapshot_form_components)
+from eeg_api.services.conditions import shown_questions
+from eeg_api.services.snapshots import (build_session_snapshot, places, snapshot_component,
+                                        snapshot_document_components, snapshot_form_components)
 from eeg_api.services.utils import upsert_metadata_values
 from eeg_api.views.base import AtomicModelViewSet
 
@@ -31,9 +32,15 @@ def _is_blank(value):
     return value is None or value == [] or str(value).strip() == ''
 
 
-def _subject_component_ids(snapshot):
-    return {comp.get('id') for page in (snapshot or {}).get('pages', [])
-            if (page.get('scope') or 'ALL') != 'ADMIN' for comp in page.get('components', [])}
+def _subject_places(snapshot):
+    return {(comp.get('id'), repeat) for page, comp, repeat in places(snapshot) if (page.get('scope') or 'ALL') != 'ADMIN'}
+
+
+def _place(data):
+    try:
+        return int(data.get('component_id')), max(0, int(data.get('repeat') or 0))
+    except (TypeError, ValueError):
+        raise ValidationError({"component_id": "Expected a component id."})
 
 
 class SessionViewSet(AtomicModelViewSet):
@@ -147,44 +154,45 @@ class SessionViewSet(AtomicModelViewSet):
         return Response(session_presentation(self.get_object()))
 
     @staticmethod
-    def _form_instance(session, group, component_id, create=False):
-        return form_instance(session, group, component_id, create=create)
+    def _form_instance(session, group, component_id, repeat=0, create=False):
+        return form_instance(session, group, component_id, repeat, create=create)
 
     @action(detail=True, methods=['post', 'put'])
     def save_metadata(self, request: Request, pk: Optional[int] = None) -> Response:
         session = self.get_object()
         group = get_object_or_404(MetaDataGroup, id=body_id(request.data, 'group_id', required=True))
         values = request.data.get('values', [])
-        component_id = request.data.get('component_id')
+        place = (None, 0)
 
-        if component_id not in (None, ''):
-            try:
-                component_id = int(component_id)
-            except (TypeError, ValueError):
-                raise ValidationError({"component_id": "Expected a component id."})
+        if request.data.get('component_id') not in (None, ''):
+            place = _place(request.data)
             snapshot = ensure_snapshot(session)
-            entry = snapshot_form_components(snapshot).get(component_id)
+            entry = snapshot_form_components(snapshot).get(place)
             if entry is None or entry['form'].get('group_id') != group.id:
                 raise ValidationError({"component_id": "This form component is not part of the session."})
-            if is_subject_only(request.user) and component_id not in _subject_component_ids(snapshot):
+            if is_subject_only(request.user) and place not in _subject_places(snapshot):
                 raise ValidationError({"component_id": "This form is filled in by the study team."})
             given = {}
             for item in values if isinstance(values, list) else []:
                 if isinstance(item, dict):
                     given[str(item.get('definition_id'))] = item.get('value')
+            asked = shown_questions(entry['form'].get('definitions', []), given)
             missing = {
                 str(d['id']): f"'{d['name']}' is required."
                 for d in entry['form'].get('definitions', [])
-                if d.get('is_required', True) and _is_blank(given.get(str(d['id'])))
+                if d['id'] in asked and d.get('is_required', True) and _is_blank(given.get(str(d['id'])))
             }
             if missing:
                 raise ValidationError({"values": missing})
-        else:
-            component_id = None
+            not_asked = {str(d['id']) for d in entry['form'].get('definitions', []) if d['id'] not in asked}
+            if not_asked and isinstance(values, list):
+                values = [item for item in values
+                          if not (isinstance(item, dict) and str(item.get('definition_id')) in not_asked)]
+                values += [{'definition_id': int(question), 'value': ''} for question in sorted(not_asked)]
 
         with transaction.atomic():
-            existed = self._form_instance(session, group, component_id) is not None
-            instance = self._form_instance(session, group, component_id, create=True)
+            existed = self._form_instance(session, group, *place) is not None
+            instance = self._form_instance(session, group, *place, create=True)
             upsert_metadata_values(instance, values, definition_key='definition_id')
 
         return Response({"status": "success", "updated": existed})
@@ -200,40 +208,34 @@ class SessionViewSet(AtomicModelViewSet):
     @action(detail=True, methods=['post'], url_path='confirm-document')
     def confirm_document(self, request: Request, pk: Optional[int] = None) -> Response:
         session = self.get_object()
-        try:
-            component_id = int(request.data.get('component_id'))
-        except (TypeError, ValueError):
-            raise ValidationError({"component_id": "Expected a component id."})
+        place = _place(request.data)
         snapshot = ensure_snapshot(session)
-        entry = snapshot_document_components(snapshot).get(component_id)
+        entry = snapshot_document_components(snapshot).get(place)
         if entry is None:
             raise ValidationError({"component_id": "This document is not part of the session."})
-        if is_subject_only(request.user) and component_id not in _subject_component_ids(snapshot):
+        if is_subject_only(request.user) and place not in _subject_places(snapshot):
             raise ValidationError({"component_id": "This document is confirmed by the study team."})
         kiosk = request.session.get('kiosk_session') if hasattr(request, 'session') else None
         by_subject = bool(session.subject.user_id and session.subject.user_id == request.user.id) \
             or (kiosk is not None and str(kiosk) == str(session.id)) or invited_session(request.user) == session.id
         confirmation, created = DocumentConfirmation.objects.get_or_create(
-            session=session, component_id=component_id,
+            session=session, component_id=place[0], repeat=place[1],
             defaults={
                 'component_name': entry['name'][:150],
                 'document_name': str((entry['media'] or {}).get('name') or '')[:255],
                 'confirmed_by': request.user,
                 'by_subject': by_subject,
             })
-        return Response({"component_id": component_id, "confirmed_at": confirmation.confirmed_at,
+        return Response({"component_id": place[0], "repeat": place[1], "confirmed_at": confirmation.confirmed_at,
                          "by_subject": confirmation.by_subject, "created": created},
                         status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
     @action(detail=True, methods=['post'], url_path='addon-events')
     def addon_events(self, request: Request, pk: Optional[int] = None) -> Response:
         session = self.get_object()
-        try:
-            component_id = int(request.data.get('component_id'))
-        except (TypeError, ValueError):
-            raise ValidationError({"component_id": "Expected a component id."})
+        component_id, repeat = _place(request.data)
         snapshot = ensure_snapshot(session)
-        component = snapshot_component(snapshot, component_id)
+        component = snapshot_component(snapshot, component_id, repeat)
         if component is None or component.get('type') != 'ADDON':
             raise ValidationError({"component_id": "This add-on is not part of the session."})
         events = request.data.get('events') or []
@@ -251,6 +253,7 @@ class SessionViewSet(AtomicModelViewSet):
                 params = component.get('parameters') or {}
                 run = PresentationRun.objects.create(
                     session=session, playlist_name=f"Add-on: {component.get('name') or ''}"[:150],
+                    component_id=component_id, repeat=repeat,
                     settings={'addon': {'component_id': component_id, 'name': component.get('name') or '',
                                         'checksum': params.get('checksum') or ''}},
                     started_at=timezone.now(), status=PresentationRun.Status.RUNNING)
@@ -269,10 +272,11 @@ class SessionViewSet(AtomicModelViewSet):
         session_ct = ContentType.objects.get_for_model(Session)
         group_id = id_param(request.query_params, 'group')
         component_id = id_param(request.query_params, 'component')
+        repeat = parse_id(request.query_params.get('repeat')) or 0
 
         if group_id and component_id:
             group = get_object_or_404(MetaDataGroup, id=group_id)
-            instance = self._form_instance(session, group, component_id)
+            instance = self._form_instance(session, group, component_id, repeat)
             instances = [instance] if instance else []
         else:
             instances = MetaDataGroupInstance.objects.filter(content_type=session_ct, object_id=session.id)

@@ -244,7 +244,7 @@ async def recording_forget(request: Request):
 
 
 def _source_class(kind: str):
-    cls = REGISTRY.get(kind)
+    cls = REGISTRY.get(kind.split(":", 1)[0])
     if cls is None:
         raise HTTPException(status_code=404, detail=f"unknown source '{kind}'")
     return cls

@@ -245,14 +245,14 @@ class SmartwatchSource(BiomarkerSource):
                    "/ws/heartrate). Die Engine macht daraus einen LSL-Stream, den LabRecorder mit aufzeichnet.")
     needs_lsl = False
     config_fields = [
-        {"key": "stream_name", "label": "Stream-Name", "type": "text", "default": "Smartwatch-HR"},
+        {"key": "stream_name", "label": "Streamname", "type": "text", "default": "Smartwatch-HR"},
         {"key": "channels", "label": "Kanäle (durch Komma getrennt)", "type": "text", "default": "heart_rate"},
         {"key": "unit", "label": "Einheit", "type": "text", "default": "bpm"},
         {"key": "lsl_type", "label": "LSL-Typ", "type": "select", "default": "HeartRate",
          "options": [{"value": v, "label": v} for v in ("HeartRate", "PPG", "EDA", "ECG", "Other")]},
         {"key": "pairing", "label": "Kopplungscode verlangen", "type": "select", "default": "off",
-         "options": [{"value": "off", "label": "Nein - jedes Gerät im Netz darf senden"},
-                     {"value": "code", "label": "Ja - Gerät muss den 6-stelligen Code senden"}]},
+         "options": [{"value": "off", "label": "Nein, jedes Gerät im Netz darf senden"},
+                     {"value": "code", "label": "Ja, das Gerät muss den sechsstelligen Code senden"}]},
     ]
 
     def __init__(self, config=None):

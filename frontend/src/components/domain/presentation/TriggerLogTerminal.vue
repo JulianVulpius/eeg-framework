@@ -12,7 +12,7 @@
         <span class="terminal-msg" :class="{ warning: log.isWarning }">{{ log.msg }}</span>
         <span v-if="log.kind === 'trigger'" class="terminal-status" :class="statusClass(log)"><AppIcon v-if="triggerStatusIcon(log)" :name="triggerStatusIcon(log).name" :size="12" /> {{ triggerStatusText(log, t) }}</span>
       </div>
-      <div v-if="logs.length > visibleLogs.length" class="terminal-empty">{{ $t('views.session_control.log_older_entries', { count: logs.length - visibleLogs.length }) }}</div>
+      <div v-if="logs.length > visibleLogs.length" class="terminal-empty">{{ $t('views.session_control.log_older_entries', { count: logs.length - visibleLogs.length }, logs.length - visibleLogs.length) }}</div>
       <div v-if="logs.length === 0" class="terminal-empty">{{ $t('views.session_control.waiting_events') }}</div>
     </div>
   </div>
@@ -42,7 +42,7 @@ const statusClass = (log) => log.status === 'confirmed' ? 'ok' : (log.status ===
 const syncClass = computed(() => props.sync.error ? 'failed' : (props.sync.unsynced > 0 ? 'pending' : 'ok'))
 const syncText = computed(() => {
   if (props.sync.error) return t('views.session_control.log_sync_error', { error: props.sync.error })
-  if (props.sync.unsynced > 0) return t('views.session_control.log_sync_pending', { count: props.sync.unsynced })
+  if (props.sync.unsynced > 0) return t('views.session_control.log_sync_pending', { count: props.sync.unsynced }, props.sync.unsynced)
   return t('views.session_control.log_sync_ok')
 })
 </script>

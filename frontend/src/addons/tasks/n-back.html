@@ -22,13 +22,13 @@
   "settings": [
     {"key": "n", "label": "n (wie viele Schritte zurück)", "type": "integer", "default": 2, "min": 1, "max": 3},
     {"key": "trials", "label": "Anzahl Buchstaben", "type": "integer", "default": 40, "min": 10, "max": 300},
-    {"key": "target_percent", "label": "Anteil Treffer-Buchstaben (%)", "type": "integer", "default": 30, "min": 10, "max": 50},
+    {"key": "target_percent", "label": "Anteil Trefferbuchstaben (%)", "type": "integer", "default": 30, "min": 10, "max": 50},
     {"key": "stimulus_ms", "label": "Anzeigedauer eines Buchstabens (ms)", "type": "integer", "default": 500, "min": 200, "max": 3000},
     {"key": "pause_ms", "label": "Pause bis zum nächsten Buchstaben (ms)", "type": "integer", "default": 2000, "min": 500, "max": 5000},
     {"key": "practice", "label": "Übungsbuchstaben mit Rückmeldung", "type": "integer", "default": 12, "min": 0, "max": 40}
   ],
   "triggers": [
-    {"code": "61", "label": "Treffer-Buchstabe"},
+    {"code": "61", "label": "Trefferbuchstabe"},
     {"code": "62", "label": "anderer Buchstabe"},
     {"code": "63", "label": "Reaktion"}
   ],
@@ -82,15 +82,15 @@ var back = Math.min(3, Math.max(1, Math.round(Number(eeg.settings.n) || 2)));
 var TEXT = english ? {
   title: back + '-back',
   intro: 'Letters appear one after the other. Press the space bar (or the button) whenever the letter is the SAME as the one {n} step(s) before. Otherwise do not press.',
-  practice: 'First some letters to practise.', between: 'Practice is over. Now it counts – without feedback.', goOn: 'Continue',
+  practice: 'First some letters to practise.', between: 'Practice is over. Now it counts, without feedback.', goOn: 'Continue',
   press: 'Same', right: 'Right', missed: 'Missed', wrong: 'Not the same', thanks: 'Thank you!', done: 'Finished. Please click "Next" below.',
   target: 'Target letter', other: 'Other letter', response: 'Response'
 } : {
   title: back + '-back',
   intro: 'Nacheinander erscheinen Buchstaben. Drücken Sie die Leertaste (oder den Knopf) immer dann, wenn der Buchstabe DERSELBE ist wie {n} Schritt(e) zuvor. Sonst drücken Sie nicht.',
-  practice: 'Zuerst einige Buchstaben zum Üben.', between: 'Die Übung ist vorbei. Jetzt zählt es – ohne Rückmeldung.', goOn: 'Weiter',
+  practice: 'Zuerst einige Buchstaben zum Üben.', between: 'Die Übung ist vorbei. Jetzt zählt es, ohne Rückmeldung.', goOn: 'Weiter',
   press: 'Derselbe', right: 'Richtig', missed: 'Verpasst', wrong: 'Nicht derselbe', thanks: 'Danke!', done: 'Fertig. Bitte unten auf „Weiter“ klicken.',
-  target: 'Treffer-Buchstabe', other: 'anderer Buchstabe', response: 'Reaktion'
+  target: 'Trefferbuchstabe', other: 'anderer Buchstabe', response: 'Reaktion'
 };
 var LETTERS = 'BCDFGHJKLMNPQRSTVWXZ';
 function byId(id) { return document.getElementById(id); }

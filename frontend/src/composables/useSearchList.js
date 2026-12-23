@@ -1,7 +1,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useComboboxKeys } from '@/composables/useComboboxKeys'
 
-export function useSearchList ({ labelOf, chosen, options, required = () => false, disabled = () => false, choose, extra = () => [] }) {
+export function useSearchList ({ labelOf, chosen, options, required = () => false, disabled = () => false, choose, extra = () => [], filled = () => !!chosen() }) {
   const isOpen = ref(false)
   const searchQuery = ref('')
   const nameOfChosen = () => { const entry = chosen(); return entry ? labelOf(entry) : '' }
@@ -17,7 +17,7 @@ export function useSearchList ({ labelOf, chosen, options, required = () => fals
     isOpen.value = false
     showChosen()
   }
-  const onFocus = () => open()
+  const onFocus = () => { if (!filled()) open() }
   const onClick = () => { if (!isOpen.value) open() }
   const onInput = (event) => { if (!isOpen.value) open(event.data ?? '') }
   const onFocusout = (event) => { if (!event.currentTarget.contains(event.relatedTarget)) close() }

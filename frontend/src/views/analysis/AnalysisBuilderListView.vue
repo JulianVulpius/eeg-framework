@@ -19,8 +19,8 @@
           <router-link :to="`/sessions/analysis/builder/${recipe.id}`" class="builder-card-title">{{ recipe.name }}</router-link>
           <p class="builder-card-meta">
             {{ recipe.event_name || $t('builder.study_none') }} ·
-            {{ $t('builder.blocks_count', { n: Math.max(0, (recipe.steps || []).length - 1) }) }} ·
-            {{ $t('builder.by', { name: recipe.created_by_name || '–' }) }} ·
+            {{ $t('builder.blocks_count', { n: Math.max(0, (recipe.steps || []).length - 1) }, Math.max(0, (recipe.steps || []).length - 1)) }} ·
+            {{ $t('builder.by', { name: recipe.created_by_name || '-' }) }} ·
             {{ $t('builder.changed', { date: formatDate(recipe.changed_at) }) }}
           </p>
           <p v-if="recipe.description" class="builder-card-desc">{{ recipe.description }}</p>
@@ -57,7 +57,7 @@
         <button v-for="example in examples" :key="example.key" type="button" class="btn-secondary btn-sm" :disabled="example.installed && !example.outdated"
                 :data-example="example.key" :data-outdated="example.outdated ? 'yes' : null" :title="example.outdated ? $t('builder.addons.example_update') : null"
                 @click="example.outdated ? updateExample(example) : addExample(example)">
-          <AppIcon :name="example.outdated ? 'refresh' : example.installed ? 'check' : 'plus'" :tone="example.installed && !example.outdated ? 'ok' : ''" :size="14" /> {{ example.name }}{{ example.outdated ? ` – ${$t('builder.addons.example_newer')}` : '' }}
+          <AppIcon :name="example.outdated ? 'refresh' : example.installed ? 'check' : 'plus'" :tone="example.installed && !example.outdated ? 'ok' : ''" :size="14" /> {{ example.name }}{{ example.outdated ? ` (${$t('builder.addons.example_newer')})` : '' }}
         </button>
       </div>
       <details v-if="canAddons" class="pack" data-testid="python-details" :open="packOpen" @toggle="packOpen = $event.target.open">
@@ -71,7 +71,7 @@
             <span class="builder-card-title">{{ addon.name }}</span>
             <span class="kind-badge" :class="{ 'reads-recordings': addon.kind === 'recording' }">{{ $t(`builder.addons.kinds.${addon.kind}`) }}</span>
             <span v-if="addon.manifest?.language === 'python'" class="kind-badge">Python</span>
-            <p class="builder-card-meta">{{ $t('builder.by', { name: addon.created_by_name || '–' }) }} · {{ $t('builder.changed', { date: formatDate(addon.changed_at) }) }}</p>
+            <p class="builder-card-meta">{{ $t('builder.by', { name: addon.created_by_name || '-' }) }} · {{ $t('builder.changed', { date: formatDate(addon.changed_at) }) }}</p>
             <p v-if="addon.description" class="builder-card-desc">{{ addon.description }}</p>
           </div>
           <div class="builder-card-actions">

@@ -53,7 +53,7 @@
           </tbody>
         </table>
         <p v-else class="hint">{{ $t('addons.test.no_values') }}</p>
-        <p v-if="completed" class="note note-success"><AppIcon name="check" /> {{ $t('addons.test.completed', { seconds: duration ?? '–' }) }}</p>
+        <p v-if="completed" class="note note-success"><AppIcon name="check" /> {{ $t('addons.test.completed', { seconds: duration ?? '-' }) }}</p>
       </section>
       <section :aria-label="$t('addons.test.log')">
         <h3 class="block-title">{{ $t('addons.test.log') }}</h3>
@@ -127,14 +127,14 @@ const valueRows = computed(() => Object.entries(values.value).map(([key, value])
 
 const onSave = ({ values: given }) => {
   values.value = { ...values.value, ...given }
-  add('save', t('addons.test.kind_save', { keys: Object.keys(given).join(', ') || '–' }))
+  add('save', t('addons.test.kind_save', { keys: Object.keys(given).join(', ') || '-' }))
 }
 
 const onComplete = ({ values: given, duration_s: seconds }) => {
   values.value = { ...values.value, ...given }
   completed.value = true
   duration.value = seconds
-  add('complete', t('addons.test.kind_complete', { keys: Object.keys(given).join(', ') || '–' }))
+  add('complete', t('addons.test.kind_complete', { keys: Object.keys(given).join(', ') || '-' }))
 }
 
 const timing = (delay, roundTrip) => [
@@ -147,13 +147,13 @@ const onTrigger = async ({ id, code, label, sentAt }) => {
   const declared = (props.manifest?.triggers || []).some(trigger => trigger.code === code)
   if (!sendTriggers.value) {
     frame.value?.sendTriggerResult(id, { ok: true, sent: false, test: true })
-    add('trigger', t('addons.test.kind_trigger', { code, label }) + (declared ? '' : ` – ${t('addons.test.undeclared')}`) +
+    add('trigger', t('addons.test.kind_trigger', { code, label }) + (declared ? '' : `, ${t('addons.test.undeclared')}`) +
       timing(delay, null))
     return
   }
   const result = await sendWSTrigger(code, label || '')
   frame.value?.sendTriggerResult(id, { ok: !!result.ok, sent: !!result.sent, lslTime: result.lslTime ?? null })
-  add('trigger', `${t('addons.test.kind_trigger', { code, label })} – ${t(`addons.test.status_${triggerStatus(result)}`)}` +
+  add('trigger', `${t('addons.test.kind_trigger', { code, label })}: ${t(`addons.test.status_${triggerStatus(result)}`)}` +
     timing(delay, result.roundTripMs ?? null))
 }
 

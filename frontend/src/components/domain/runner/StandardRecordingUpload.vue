@@ -193,6 +193,7 @@ import FileField from '@/components/ui/FileField.vue'
 const props = defineProps({
   parameters: Object,
   componentId: { type: [String, Number], required: true },
+  repeat: { type: Number, default: 0 },
   componentName: { type: String, default: '' },
   sessionId: [String, Number],
   eventId: [String, Number],
@@ -351,6 +352,7 @@ const submit = () => {
     formData.append('file', file.value, uploadFileName)
     formData.append('session', props.sessionId) 
     formData.append('component', props.componentId)
+    formData.append('repeat', props.repeat)
     formData.append('recording_type', recordingType.value)
     
     if (finalInstanceId.value) {

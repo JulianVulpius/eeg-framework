@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0.."
-title EEG Framework - Hilfe-Paket
+title EEG Framework - Hilfepaket
 set "PY=backend\venv\Scripts\python.exe"
 if exist python\python.exe set "PY=python\python.exe"
 if exist "%PY%" goto :run
@@ -9,7 +9,7 @@ set "PY=python"
 where python >nul 2>nul
 if errorlevel 1 (
     echo.
-    echo  Python wurde nicht gefunden - das Hilfe-Paket kann so nicht erstellt werden.
+    echo  Python wurde nicht gefunden. Das Hilfepaket kann so nicht erstellt werden.
     echo  Bitte der Betreuung stattdessen ein Foto der Fehlermeldung schicken.
     pause
     exit /b 1

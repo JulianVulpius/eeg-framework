@@ -8,6 +8,7 @@ from eeg_api.models import BiosignalStream, Recording, Session, TriggerEvent
 from eeg_api.services.biosignal import session_markers, stream_window
 from eeg_api.services.eeg_bands import EXTRA_CHANNEL_WORDS, BandPowerError, np, read_channels
 from eeg_api.services.lsl_import import refresh_metadata
+from eeg_api.services.signal_files import has_signal, signal_path
 from eeg_api.services.xdf import XdfError
 from eeg_api.services.xdf_data import _marker_stream, label_markers
 
@@ -125,7 +126,7 @@ def list_recordings(sessions, signal='any'):
     for session in sessions:
         found = []
         for recording in session.recordings.all():
-            if not (recording.file and recording.file.name.lower().endswith('.xdf')):
+            if not has_signal(recording):
                 continue
             meta, streams = _xdf_streams(recording)
             if meta.get('error'):
@@ -173,7 +174,7 @@ def list_recordings(sessions, signal='any'):
 
 def _load_xdf(recording_id, stream_id, sessions):
     recording = Recording.objects.filter(pk=recording_id, session__in=sessions).select_related('session').first()
-    if recording is None or not (recording.file and recording.file.name.lower().endswith('.xdf')):
+    if recording is None or not has_signal(recording):
         raise RecordingDataError('NOT_FOUND', 'This recording does not exist (any more).')
     meta, streams = _xdf_streams(recording)
     stream = next((s for s in streams if int(s['id']) == stream_id), None)
@@ -183,7 +184,7 @@ def _load_xdf(recording_id, stream_id, sessions):
     if int(stream.get('sample_count') or 0) * max(1, len(picked)) > MAX_VALUES:
         raise RecordingDataError('TOO_LONG', f'The recording is too long (more than {MAX_VALUES} values).')
     try:
-        times, values = read_channels(recording.file.path, stream, picked, max_samples=MAX_SAMPLES)
+        times, values = read_channels(signal_path(recording), stream, picked, max_samples=MAX_SAMPLES)
     except (BandPowerError, XdfError, OSError, ValueError) as exc:
         raise RecordingDataError('UNREADABLE', str(exc))
     offset = stream.get('clock_offset_mean') or 0.0

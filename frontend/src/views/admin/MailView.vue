@@ -29,7 +29,7 @@
           </dd>
           <dt>{{ $t('mail.lab_network') }}</dt>
           <dd>
-            {{ status.lan ? $t('mail.lan_on', { addresses: status.lan_addresses.join(', ') || '–' }) : $t('mail.lan_off') }}
+            {{ status.lan ? $t('mail.lan_on', { addresses: status.lan_addresses.join(', ') || '-' }) : $t('mail.lan_off') }}
           </dd>
         </dl>
         <p class="hint">{{ $t('mail.settings_hint') }}</p>
@@ -77,7 +77,7 @@
           <tr v-if="!entries.length"><td colspan="6" class="empty-state">{{ loading ? $t('common.loading') : $t('common.no_data') }}</td></tr>
           <tr v-for="e in entries" :key="e.id">
             <td class="nowrap">{{ formatDate(e.created_at) }}</td>
-            <td>{{ e.recipient_name || '–' }}<small class="d-block text-muted">{{ e.to_address || $t('mail.no_address') }}</small></td>
+            <td>{{ e.recipient_name || '-' }}<small class="d-block text-muted">{{ e.to_address || $t('mail.no_address') }}</small></td>
             <td>{{ $t(`mail.templates.${e.template}`) }}</td>
             <td>{{ e.subject }}</td>
             <td>

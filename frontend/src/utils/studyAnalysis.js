@@ -22,7 +22,7 @@ export function conditionParams(value) {
   return match ? { condition_question: match[2], condition_from: match[1] } : {}
 }
 
-export function questionCellLabel(cell, { noAnswer = '–', option = (value) => value } = {}) {
+export function questionCellLabel(cell, { noAnswer = '-', option = (value) => value } = {}) {
   if (!cell) return ''
   if (cell.condition !== undefined && cell.condition !== null) {
     const answer = cell.condition === '' ? noAnswer : option(cell.condition)
@@ -32,7 +32,7 @@ export function questionCellLabel(cell, { noAnswer = '–', option = (value) => 
 }
 
 export function formatNumber(value, digits = 2) {
-  if (value === null || value === undefined || value === '' || !Number.isFinite(Number(value))) return '–'
+  if (value === null || value === undefined || value === '' || !Number.isFinite(Number(value))) return '-'
   const number = Number(value)
   return Number.isInteger(number) && digits > 0 && Math.abs(number) >= 1000 ? String(number) : number.toFixed(digits)
 }

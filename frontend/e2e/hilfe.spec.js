@@ -18,8 +18,8 @@ test('F1 in the middle of a form: the help opens beside the dialog and nothing t
   const drawer = page.getByTestId('help-drawer')
   const chapter = page.getByTestId('help-drawer-chapter')
   await expect(drawer).toBeVisible()
-  await expect(chapter).toHaveValue('3c-labor-listen-und-kategorien')
-  await expect(drawer.getByRole('heading', { name: '3c. Labor-Listen und Kategorien' })).toBeVisible()
+  await expect(chapter).toHaveValue('3c-laborlisten-und-kategorien')
+  await expect(drawer.getByRole('heading', { name: '3c. Laborlisten und Kategorien' })).toBeVisible()
   await expect(page).toHaveURL(/\/masterdata\/locations$/)
   await expect(dialog).toBeVisible()
   await expect(name).toHaveValue('Labor Hilfe')
@@ -28,7 +28,7 @@ test('F1 in the middle of a form: the help opens beside the dialog and nothing t
   await expect(name).toHaveValue('Labor Hilfe 2')
   const dialogBox = await dialog.boundingBox()
   const drawerBox = await drawer.boundingBox()
-  expect(dialogBox.x + dialogBox.width, 'Der Dialog liegt unter der Hilfe-Leiste').toBeLessThanOrEqual(drawerBox.x + 1)
+  expect(dialogBox.x + dialogBox.width, 'Der Dialog liegt unter der Hilfeleiste').toBeLessThanOrEqual(drawerBox.x + 1)
 
   await chapter.selectOption('glossar')
   await expect(drawer.getByRole('heading', { name: 'Glossar', exact: true })).toBeVisible()
@@ -71,7 +71,7 @@ test('the help drawer: links stay inside, the whole manual opens in its own wind
   await expect(page).toHaveURL(/\/masterdata\/locations$/)
   await expect(chapter).toHaveValue('5a-fragebogen-fur-zu-hause')
   await page.keyboard.press('F1')
-  await expect(chapter).toHaveValue('3c-labor-listen-und-kategorien')
+  await expect(chapter).toHaveValue('3c-laborlisten-und-kategorien')
   await page.keyboard.press('F1')
   await expect(drawer).toHaveCount(0)
 

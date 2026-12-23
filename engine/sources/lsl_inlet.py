@@ -55,7 +55,7 @@ class LslInletSource(BiomarkerSource):
                 break
         if chosen is None:
             raise SourceError("stream not visible (any more): refresh the list, is the device app running?"
-                              if wanted else "no matching LSL stream found - is the device app streaming?")
+                              if wanted else "no matching LSL stream found. Is the device app streaming?")
         self.inlet = lsl_support.pylsl.StreamInlet(chosen, max_buflen=30, recover=True)
         full = await asyncio.to_thread(self.inlet.info, 3.0)
         labels = lsl_support.channel_labels(full)

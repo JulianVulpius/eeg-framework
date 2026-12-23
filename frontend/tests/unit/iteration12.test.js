@@ -49,8 +49,8 @@ describe('Add-on check', () => {
   })
 
   it('warns about what the sealed-off frame blocks', () => {
-    const code = ADDON_EXAMPLES[2].code
-      .replace("eeg.trigger('20', 'Ruhephase beginnt');", "localStorage.x = 1; alert('x'); fetch('/api/'); eeg.trigger('7'); var eeg;")
+    const code = ADDON_EXAMPLES[0].code
+      .replace("eeg.trigger('1', 'Kreis erscheint');", "localStorage.x = 1; alert('x'); fetch('/api/'); eeg.trigger('7'); var eeg;")
       .replace('</head>', '<link rel="stylesheet" href="https://fonts.example.org/a.css"></head>')
     const notes = Object.fromEntries(checkAddon(code).notes.map(n => [n.code, n.params]))
     expect(Object.keys(notes).sort()).toEqual(['dialog_used', 'eeg_redefined', 'external_url', 'network_used', 'storage_used', 'trigger_undeclared'])
@@ -79,7 +79,7 @@ describe('Add-on check', () => {
 
 describe('Add-on frame', () => {
   it('puts the security policy and the bridge into the head without shifting line numbers', () => {
-    const code = ADDON_EXAMPLES[1].code
+    const code = ADDON_EXAMPLES[0].code
     const doc = buildSrcdoc(code, { settings: { question: 'Wie <b>gut</b>?</script><script>alert(1)</script>' } })
     expect(doc.split('\n').length).toBe(code.split('\n').length)
     expect(doc.startsWith('<!DOCTYPE html>')).toBe(true)

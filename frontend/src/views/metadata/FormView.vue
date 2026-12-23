@@ -19,6 +19,8 @@
                 <span class="kind"><AppIcon :name="questionType(question.expected_data_type).icon" :size="13" /> {{ questionTypeName(question.expected_data_type, $t) }}
                   <span v-if="usesOf(question.id) > 1" class="badge badge-warning" :title="$t('form_builder.shared_hint')">{{ $t('form_builder.shared', { n: usesOf(question.id) - 1 }, usesOf(question.id) - 1) }}</span>
                 </span>
+                <component :is="canEdit ? 'button' : 'span'" v-if="question.condition" :type="canEdit ? 'button' : null" class="condition" data-testid="question-condition" @click="canEdit && (conditioned = question)"><AppIcon name="filter" :size="13" /> {{ conditionText(question, questions, $t) }}</component>
+                <small v-if="isBelow(question, questions)" class="below" data-testid="question-below"><AppIcon name="alert" :size="13" /> {{ $t('conditions.below') }}</small>
               </div>
               <label class="required"><input type="checkbox" :checked="question.is_required !== false" :disabled="!canEdit" :aria-label="`${$t('form_builder.required')}: ${question.name}`" @change="toggle(question, $event.target.checked)" /> {{ $t('form_builder.required') }}</label>
               <span v-if="canEdit" class="tools">
@@ -26,6 +28,7 @@
                 <button type="button" class="btn-icon" :disabled="i === questions.length - 1" :title="$t('flow.down')" :aria-label="`${$t('flow.down')}: ${question.name}`" @click="move(question, 1)"><AppIcon name="chevronDown" /></button>
                 <RowMenu :label="`${$t('list.more_actions')}: ${question.name}`" :actions="[
                   { key: 'edit-question', icon: 'pencil', label: $t('records.question.edit'), run: () => { target = { question } } },
+                  ...(possibleSources(questions, question).length ? [{ key: 'condition-question', icon: 'filter', label: $t('conditions.action'), run: () => { conditioned = question } }] : []),
                   { key: 'copy-question', icon: 'copy', label: $t('form_builder.copy'), run: () => copy(question) },
                   { key: 'remove-question', icon: 'x', label: $t('form_builder.remove'), run: () => remove(question) }
                 ]" />
@@ -43,6 +46,7 @@
         </div>
       </div>
       <QuestionDialog v-if="target" :question="target.question" :template="target.from || null" :kind="target.kind" :uses="target.question ? usesOf(target.question.id) : 0" adding @close="target = null" @saved="questionSaved" />
+      <ConditionDialog v-if="conditioned" :question="conditioned" :sources="possibleSources(questions, conditioned)" @close="conditioned = null" @save="setCondition" />
     </template>
   </div>
 </template>
@@ -52,6 +56,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import BuilderHead from '@/components/domain/event/BuilderHead.vue'
+import ConditionDialog from '@/components/domain/metadata/ConditionDialog.vue'
 import QuestionDialog from '@/components/domain/metadata/QuestionDialog.vue'
 import StandardMetadataForm from '@/components/domain/runner/StandardMetadataForm.vue'
 import RowMenu from '@/components/table/RowMenu.vue'
@@ -60,6 +65,7 @@ import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import api, { apiErrorMessage } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useSaveQueue } from '@/composables/useSaveQueue'
+import { conditionText, isBelow, keptCondition, possibleSources } from '@/utils/conditions'
 import { QUESTION_TYPES, questionType, questionTypeName } from '@/utils/questionTypes'
 
 const { t } = useI18n()
@@ -75,6 +81,7 @@ const library = ref([])
 const forms = ref([])
 const places = ref([])
 const target = ref(null)
+const conditioned = ref(null)
 
 const questions = computed(() => record.value?.full_definitions || [])
 const free = computed(() => library.value.filter(entry => !questions.value.some(question => question.id === entry.id))
@@ -113,7 +120,8 @@ const store = (next) => enqueue(async () => {
   error.value = ''
   const list = next(questions.value)
   const { data } = await api.patch(`metadata/groups/${id}/`, {
-    definitions: list.map(question => question.id), optional_definitions: list.filter(question => question.is_required === false).map(question => question.id)
+    definitions: list.map(question => question.id), optional_definitions: list.filter(question => question.is_required === false).map(question => question.id),
+    conditions: Object.fromEntries(list.filter(question => keptCondition(question, list)).map(question => [question.id, question.condition]))
   }, { hideToast: true })
   take(data)
   await loadLibrary()
@@ -128,6 +136,11 @@ const move = (question, step) => store((list) => {
   return next
 })
 const toggle = (question, required) => store(list => list.map(entry => (entry.id === question.id ? { ...entry, is_required: required } : entry)))
+const setCondition = (condition) => {
+  const { id: questionId } = conditioned.value
+  conditioned.value = null
+  store(list => list.map(entry => (entry.id === questionId ? { ...entry, condition } : entry)))
+}
 const remove = (question) => store(list => list.filter(entry => entry.id !== question.id))
 const add = (questionId) => { if (questionId) store(list => [...list, { id: questionId, is_required: true }]) }
 const copy = (question) => { target.value = { question: null, kind: question.expected_data_type, from: question } }
@@ -162,6 +175,10 @@ onMounted(async () => {
 .name { padding: 0; border: none; background: none; cursor: pointer; font: inherit; font-weight: var(--fw-semibold); color: var(--text); text-align: left; overflow-wrap: anywhere; }
 .name:hover { color: var(--accent-text); text-decoration: underline; }
 .kind { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--text-muted); font-size: var(--fs-xs); }
+.condition { justify-self: start; display: inline-flex; align-items: center; gap: 4px; padding: 0; border: none; background: none; font: inherit; font-size: var(--fs-xs); color: var(--accent-text); text-align: left; }
+button.condition { cursor: pointer; }
+.below { color: var(--warning-text); font-size: var(--fs-xs); }
+button.condition:hover { text-decoration: underline; }
 .required { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: normal; font-size: var(--fs-sm); white-space: nowrap; cursor: pointer; }
 .tools { display: inline-flex; gap: 2px; }
 .add { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius); }

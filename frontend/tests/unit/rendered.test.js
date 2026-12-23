@@ -39,6 +39,6 @@ describe('the backups page as it is drawn', () => {
     const html = await render(BackupView)
     expect(html).toMatch(/<h1[^>]*>Sicherungen<\/h1>/)
     expect(html).not.toContain('href="/admin/settings"')
-    expect(html).toContain('Lädt...')
+    expect(html).toContain('Wird geladen …')
   })
 })

@@ -27,7 +27,7 @@ describe('pages and menu', () => {
     const source = read(path.join(SRC, 'router', 'index.js'))
     const missing = [...source.matchAll(/['"]@\/((?:views|layouts)\/[^'"]+\.vue)['"]/g)]
       .map(m => m[1]).filter(file => !isFile(path.join(SRC, file)))
-    expect(missing, report(missing, 'Der Router verweist auf Seiten-Dateien, die es nicht gibt:')).toEqual([])
+    expect(missing, report(missing, 'Der Router verweist auf Seitendateien, die es nicht gibt:')).toEqual([])
   })
 
   it('every menu entry opens a page and has a name in both languages', () => {
@@ -41,7 +41,7 @@ describe('pages and menu', () => {
       const pagesOf = (item) => [item, ...(item.pages || []).flatMap(pagesOf)]
       for (const item of group.items.flatMap(pagesOf)) {
         if (!routeExists(item.route, routes)) problems.push(`${item.route}: keine Seite im Router (Tippfehler?)`)
-        if (!areaForPath(item.route)) problems.push(`${item.route}: kein Rechte-Bereich (PATH_AREAS in utils/permissions.js)`)
+        if (!areaForPath(item.route)) problems.push(`${item.route}: kein Rechtebereich (PATH_AREAS in utils/permissions.js)`)
         if (!(item.labelKey in de) || !(item.labelKey in en)) problems.push(`${item.route}: Text ${item.labelKey} fehlt`)
       }
     }
@@ -62,7 +62,7 @@ describe('rights areas', () => {
     }
     const tabs = frontend.STUDY_TABS.map(tab => `studies.${tab}`)
     if (JSON.stringify(frontend.STUDY_AREAS) !== JSON.stringify(['studies', 'sessions', ...tabs])) problems.push('STUDY_AREAS: studies, sessions und die Reiter')
-    expect(problems, report(problems, 'Die Rechte-Listen von Frontend (utils/permissions.js) und Backend ' +
+    expect(problems, report(problems, 'Die Rechtelisten von Frontend (utils/permissions.js) und Backend ' +
       '(eeg_api/permissions.py) unterscheiden sich:', 'Beide Listen müssen gleich sein (gleiche Namen, gleiche Reihenfolge).')).toEqual([])
   })
 
@@ -88,7 +88,7 @@ describe('tours (help menu ?)', () => {
     const cases = [[false, true, true], [true, true, false], [false, false, false], [true, false, false]]
     const wrong = cases.filter(([before, now, want]) => shouldAdvance(before, now) !== want)
       .map(([before, now, want]) => `vorher ${before ? 'erledigt' : 'offen'}, jetzt ${now ? 'erledigt' : 'offen'}: erwartet ${want ? 'weiter' : 'stehen bleiben'}`)
-    expect(wrong, report(wrong, 'Ein wartender Rundgang-Schritt verhält sich falsch (utils/tours.js, shouldAdvance):',
+    expect(wrong, report(wrong, 'Ein wartender Rundgangschritt verhält sich falsch (utils/tours.js, shouldAdvance):',
       'Nur ein Wechsel von offen zu erledigt, während der Schritt zu sehen ist, darf ihn weiterschalten.')).toEqual([])
   })
 

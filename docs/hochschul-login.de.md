@@ -1,12 +1,12 @@
-# Anmeldung mit dem Hochschul-Konto (Shibboleth)
+# Anmeldung mit dem Hochschulkonto (Shibboleth)
 
-Für die IT oder die Person, die den Server betreut. Das Labor meldet sich danach mit dem Konto der Hochschule an, auf Wunsch mit deren zweitem Faktor. Konten mit Benutzername und Passwort bleiben daneben bestehen.
+Diese Anleitung ist für die IT oder die Person, die den Server betreut. Das Labor meldet sich danach mit dem Konto der Hochschule an, auf Wunsch mit deren zweitem Faktor. Konten mit Benutzername und Passwort bleiben daneben bestehen.
 
 ## So funktioniert es
 
-Vor dem EEG Framework steht ein Webserver mit https, zum Beispiel Apache mit dem Shibboleth Service Provider (`mod_shib`). Er übernimmt die Anmeldung bei der Hochschule und gibt danach nur die Kennung der Person weiter. Das EEG Framework sucht das Konto mit dieser Kennung. Rollen und Rechte vergibt weiter das Labor; wer kein Konto hat, kommt nicht hinein.
+Vor dem EEG Framework steht ein Webserver mit https, zum Beispiel Apache mit dem Shibboleth Service Provider (`mod_shib`). Er übernimmt die Anmeldung bei der Hochschule und gibt danach nur die Kennung der Person weiter. Das EEG Framework sucht das Konto mit dieser Kennung. Rollen und Rechte vergibt weiter das Labor. Wer kein Konto hat, kommt nicht hinein.
 
-Mit SAML selbst hat das EEG Framework nichts zu tun. Deshalb geht derselbe Weg auch mit OpenID Connect (`mod_auth_openidc`) oder Kerberos, solange der Webserver eine Kennung liefert.
+Mit SAML selbst hat das EEG Framework nichts zu tun. Deshalb funktioniert derselbe Weg auch mit OpenID Connect (`mod_auth_openidc`) oder Kerberos, solange der Webserver eine Kennung liefert.
 
 ## Was Sie brauchen
 
@@ -43,39 +43,39 @@ Die erste `RequestHeader`-Zeile ist wichtig: Sie löscht einen Header, den jeman
 
 ## 2. EEG Framework einstellen
 
-In die Datei `.env` im Datenordner:
+Tragen Sie das in die Datei `.env` im Datenordner ein:
 
 ```
 EEG_PUBLIC_URL=https://eeg.hochschule.de
 EEG_PROXY_ADDRESSES=127.0.0.1
 EEG_SSO_HEADER=X-Remote-User
-EEG_SSO_LABEL=Mit Hochschul-Konto anmelden
+EEG_SSO_LABEL=Mit Hochschulkonto anmelden
 ```
 
 | Einstellung | Bedeutung |
 | --- | --- |
 | `EEG_PUBLIC_URL` | die Adresse, unter der Browser das EEG Framework öffnen |
-| `EEG_PROXY_ADDRESSES` | Adressen des Webservers; nur von dort gilt der Header. Mehrere mit Komma |
-| `EEG_SSO_HEADER` | Name des Headers mit der Kennung. Ohne diese Zeile ist die Hochschul-Anmeldung aus |
+| `EEG_PROXY_ADDRESSES` | Adressen des Webservers. Nur von dort gilt der Header. Mehrere trennen Sie mit Komma |
+| `EEG_SSO_HEADER` | Name des Headers mit der Kennung. Ohne diese Zeile ist die Hochschulanmeldung aus |
 | `EEG_SSO_LABEL` | Beschriftung des Knopfs auf der Anmeldeseite |
 | `EEG_SSO_SECOND_FACTOR=1` | nur setzen, wenn die Hochschule selbst einen zweiten Faktor verlangt. Dann fragt das EEG Framework nicht noch einmal |
 
-Danach neu starten.
+Starten Sie das EEG Framework danach neu.
 
 ## 3. Konten verbinden
 
-*Verwaltung → Konten & Rollen*, Konto bearbeiten: Unter *Kennung der Hochschul-Anmeldung* steht, was der Webserver liefert. Ist das Feld leer, gilt der Benutzername. Neue Personen legt das Labor wie bisher an; das Startpasswort brauchen sie bei der Hochschul-Anmeldung nicht.
+Bearbeiten Sie unter *Verwaltung → Konten & Rollen* das Konto. Tragen Sie bei *Kennung der Hochschulanmeldung* ein, was der Webserver liefert. Ist das Feld leer, gilt der Benutzername. Neue Personen legt das Labor wie bisher an. Das Startpasswort brauchen sie bei der Hochschulanmeldung nicht.
 
 ## 4. Prüfen
 
-1. `https://eeg.hochschule.de` öffnen und den neuen Knopf wählen. Nach der Anmeldung bei der Hochschule erscheint die Startseite.
-2. Mit einem Hochschul-Konto ohne Konto im EEG Framework anmelden. Es kommt eine Meldung, kein Zugang.
+1. Öffnen Sie `https://eeg.hochschule.de` und klicken Sie auf den neuen Knopf. Nach der Anmeldung bei der Hochschule erscheint die Startseite.
+2. Melden Sie sich mit einem Hochschulkonto an, zu dem es im EEG Framework kein Konto gibt. Es muss eine Meldung kommen und kein Zugang.
 3. Im *Protokoll* steht bei der Anmeldung die Adresse des Browsers, nicht die des Webservers.
 
 ## Sicherheit
 
-- Port 8000 darf von außen nicht erreichbar sein, nur der Webserver.
+- Von außen darf nur der Webserver erreichbar sein, nicht Port 8000.
 - Sollen Teilnehmer von außen einen Fragebogen öffnen, das Team aber nicht, legen Sie dafür einen zweiten Namen an und leiten ihn auf Port 8002 weiter (*Eigener Eingang für Teilnehmer*). `EEG_PUBLIC_URL` steht dann auf diesem Namen, weil die Einladungen ihn verwenden.
-- Die Regeln der Rollen gelten weiter: *nur aus dem Labornetz* sperrt auch die Hochschul-Anmeldung von zu Hause.
+- Die Regeln der Rollen gelten weiter: *nur aus dem Labornetz* sperrt auch die Hochschulanmeldung von zu Hause.
 
-Geprüft ist dieser Aufbau mit Apache 2.4.58 und einer einfachen Passwort-Anmeldung an Stelle von `mod_shib`. Mit einem echten Identity Provider ist er noch nicht erprobt.
+Geprüft ist dieser Aufbau mit Apache 2.4.58 und einer einfachen Passwortanmeldung anstelle von `mod_shib`. Mit einem echten Identity Provider ist er noch nicht erprobt.

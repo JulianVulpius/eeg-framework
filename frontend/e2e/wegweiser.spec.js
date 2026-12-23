@@ -12,7 +12,7 @@ async function openSignpost (page) {
   const answer = await api(page, 'GET', '/api/events/')
   const studies = (Array.isArray(answer) ? answer : answer.results).filter(study => !study.is_practice)
   const demo = studies.find(study => study.name === DEMO)
-  expect(demo, `Die Demo-Studie "${DEMO}" fehlt (manage.py demo_data)`).toBeTruthy()
+  expect(demo, `Die Demostudie "${DEMO}" fehlt (manage.py demo_data)`).toBeTruthy()
   const roadmap = await api(page, 'GET', `/api/events/${demo.id}/roadmap/`)
   await page.goto('/')
   const card = page.getByTestId('roadmap')

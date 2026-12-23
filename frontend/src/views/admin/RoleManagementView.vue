@@ -15,7 +15,7 @@
           @click="select(role)"
         >
           <span class="role-name">{{ role.name }} <AppIcon v-if="role.is_admin" name="lock" :size="14" /></span>
-          <small>{{ $t('admin.user_count', { count: role.user_count }) }}</small>
+          <small>{{ $t('admin.user_count', { count: role.user_count }, role.user_count) }}</small>
         </button>
         <div v-if="!roles.length" class="text-muted empty">{{ $t('common.no_data') }}</div>
       </nav>

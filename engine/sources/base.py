@@ -48,6 +48,7 @@ class BiomarkerSource:
     description: str = ""
     publishes_lsl: bool = True
     needs_lsl: bool = True
+    several: bool = False
     config_fields: list[dict] = []
 
     def __init__(self, config: dict | None = None):

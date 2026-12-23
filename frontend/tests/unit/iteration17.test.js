@@ -39,7 +39,7 @@ describe('question summary split by a condition (iteration 17)', () => {
     expect(questionCellLabel({ condition: null, group: 'Placebo', phase_order: 1, phase: 'Intro' }, yesNo))
       .toBe('1. Intro (Placebo)')
     expect(questionCellLabel({ group: '', phase: 'Alle' }, yesNo)).toBe('Alle')
-    expect(questionCellLabel({ condition: '', phase: 'Intro' })).toBe('– · Intro')
+    expect(questionCellLabel({ condition: '', phase: 'Intro' })).toBe('- · Intro')
     expect(questionCellLabel(null)).toBe('')
   })
 

@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from eeg_api.models import Recording
-from eeg_api.services.snapshots import snapshot_component
+from eeg_api.services.snapshots import place_name, snapshot_component
 
 
 class RecordingSerializer(serializers.ModelSerializer):
@@ -9,7 +9,7 @@ class RecordingSerializer(serializers.ModelSerializer):
     class Meta:
         model = Recording
         fields = [
-            'id', 'session', 'component', 'slot_label', 'recording_type', 'category',
+            'id', 'session', 'component', 'repeat', 'slot_label', 'recording_type', 'category',
             'device_instance', 'trigger_group', 'file', 'file_name', 'description', 'created_at', 'metadata',
         ]
         read_only_fields = ['slot_label', 'created_at', 'metadata']
@@ -34,8 +34,10 @@ class RecordingSerializer(serializers.ModelSerializer):
 
         if component is not None:
             if component.component_type.identifier != 'RECORDING_UPLOAD':
-                raise serializers.ValidationError({"component": "This component is not an upload slot."})
-            if session is not None and session.snapshot and snapshot_component(session.snapshot, component.id) is None:
-                raise serializers.ValidationError({"component": "This upload slot is not part of the session's phase."})
-            attrs['slot_label'] = component.name
+                raise serializers.ValidationError({"component": "This component is not meant for uploading a recording."})
+            repeat = attrs.get('repeat', getattr(self.instance, 'repeat', 0))
+            if session is not None and session.snapshot and snapshot_component(session.snapshot, component.id, repeat) is None:
+                raise serializers.ValidationError({"component": "This upload component is not part of the appointment of this session."})
+            planned = place_name(session.snapshot, component.id, repeat) if session is not None and session.snapshot else ''
+            attrs['slot_label'] = (planned or component.name)[:150]
         return attrs

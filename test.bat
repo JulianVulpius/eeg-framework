@@ -6,7 +6,7 @@ if exist "%PY%" goto :run
 set "PY=python"
 where python >nul 2>nul
 if errorlevel 1 (
-    echo Python was not found. Run setup.bat first - see docs\DEVELOPER.md, section 2.
+    echo Python was not found. Run setup.bat first, see docs\DEVELOPER.md, section 2.
     pause
     exit /b 1
 )

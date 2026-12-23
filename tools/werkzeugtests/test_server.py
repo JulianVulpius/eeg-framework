@@ -32,7 +32,7 @@ class ServerStartTests(unittest.TestCase):
             self.ran.append(words)
             if after:
                 after(words)
-            return code if words == 'server_check' else 0, ['Der Datenbank-Server antwortet nicht.']
+            return code if words == 'server_check' else 0, ['Der Datenbankserver antwortet nicht.']
         for patch in (mock.patch.object(run_tests, 'run_command', run), mock.patch.object(paket, 'program_version', lambda root=None: '1.1.0')):
             patch.start()
             self.addCleanup(patch.stop)

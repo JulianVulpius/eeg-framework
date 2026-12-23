@@ -52,7 +52,7 @@ pushd frontend
 call node scripts\build-if-needed.mjs
 if errorlevel 1 (
     popd
-    echo The frontend could not be built - see the messages above.
+    echo The frontend could not be built, see the messages above.
     pause
     exit /b 1
 )

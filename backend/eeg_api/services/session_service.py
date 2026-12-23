@@ -1,4 +1,5 @@
 import os
+from collections import Counter
 from typing import Dict, Any
 
 from django.contrib.contenttypes.models import ContentType
@@ -7,9 +8,13 @@ from django.urls import reverse
 from eeg_api.models import Session, MetaDataGroupInstance, MetaDataGroupDefinition, Recording
 from eeg_api.services.biosignal import stream_summary
 from eeg_api.services.xdf import summary as xdf_summary
-from eeg_api.services.snapshots import (build_session_snapshot, snapshot_forms, snapshot_form_components,
-                                       snapshot_document_components)
+from eeg_api.services.conditions import shown_questions
+from eeg_api.services.snapshots import (build_session_snapshot, place_name, places, snapshot_document_components,
+                                       snapshot_form_components, snapshot_forms)
+from eeg_api.server_messages import translate
 from eeg_api.services.accounts import display_name
+from eeg_api.services.presentation_flow import flow_changes
+from eeg_api.services.signal_files import has_signal
 
 
 def entry_done(session: Session, pages) -> bool:
@@ -24,18 +29,18 @@ def ensure_snapshot(session: Session) -> Dict[str, Any]:
     return session.snapshot
 
 
-def form_instance(session: Session, group, component_id, create=False):
+def form_instance(session: Session, group, component_id, repeat=0, create=False):
     session_ct = ContentType.objects.get_for_model(Session)
-    base = MetaDataGroupInstance.objects.filter(content_type=session_ct, object_id=session.id, group=group)
+    base = MetaDataGroupInstance.objects.filter(content_type=session_ct, object_id=session.id, group=group, repeat=repeat)
     instance = base.filter(component_id=component_id).first()
-    if instance is None and component_id is not None:
+    if instance is None and component_id is not None and not repeat:
         instance = base.filter(component__isnull=True).first()
         if instance is not None and create:
             instance.component_id = component_id
             instance.save(update_fields=['component', 'changed_at'])
     if instance is None and create:
         instance = MetaDataGroupInstance.objects.create(
-            group=group, content_type=session_ct, object_id=session.id, component_id=component_id,
+            group=group, content_type=session_ct, object_id=session.id, component_id=component_id, repeat=repeat,
             creation_source=MetaDataGroupInstance.CreationSource.COMPONENT,
         )
     return instance
@@ -54,7 +59,8 @@ def load_progress_data(sessions) -> Dict[int, Dict[str, Any]]:
     from eeg_api.models import DeviceInstance, DocumentConfirmation, EventGroupPageGroupDevice, PresentationRun
     sessions = list(sessions)
     data = {session.id: {'instances': [], 'uploaded': set(), 'confirmed': set(), 'planned_configs': set(),
-                         'configs_set_up': set(), 'ran': False, 'shown': set()} for session in sessions}
+                         'configs_set_up': set(), 'ran': False, 'shown': set(), 'shown_lists': set()}
+            for session in sessions}
     if not data:
         return data
     session_ct = ContentType.objects.get_for_model(Session)
@@ -70,28 +76,37 @@ def load_progress_data(sessions) -> Dict[int, Dict[str, Any]]:
                 content_type=session_ct, object_id__in=ids,
                 creation_source=MetaDataGroupInstance.CreationSource.COMPONENT).prefetch_related('values'):
             data[inst.object_id]['instances'].append(inst)
-        for session_id, component_id in Recording.objects.filter(
-                session_id__in=ids, component__isnull=False).values_list('session_id', 'component_id'):
-            data[session_id]['uploaded'].add(component_id)
-        for session_id, component_id in DocumentConfirmation.objects.filter(
-                session_id__in=ids).values_list('session_id', 'component_id'):
-            data[session_id]['confirmed'].add(component_id)
-        for session_id, playlist_id, run_status in PresentationRun.objects.filter(
-                session_id__in=ids).values_list('session_id', 'playlist_id', 'status'):
+        for session_id, *place in Recording.objects.filter(
+                session_id__in=ids, component__isnull=False).values_list('session_id', 'component_id', 'repeat'):
+            data[session_id]['uploaded'].add(tuple(place))
+        for session_id, *place in DocumentConfirmation.objects.filter(
+                session_id__in=ids).values_list('session_id', 'component_id', 'repeat'):
+            data[session_id]['confirmed'].add(tuple(place))
+        for session_id, playlist_id, run_status, component_id, repeat in PresentationRun.objects.filter(
+                session_id__in=ids).values_list('session_id', 'playlist_id', 'status', 'component_id', 'repeat'):
             data[session_id]['ran'] = True
-            if run_status == PresentationRun.Status.COMPLETED and playlist_id:
-                data[session_id]['shown'].add(playlist_id)
+            if run_status != PresentationRun.Status.COMPLETED or not playlist_id:
+                continue
+            if component_id:
+                data[session_id]['shown'].add((component_id, repeat, playlist_id))
+            else:
+                data[session_id]['shown_lists'].add(playlist_id)
         for session_id, config_id in DeviceInstance.objects.filter(
                 session_id__in=ids).exclude(phase_config=None).values_list('session_id', 'phase_config_id'):
             data[session_id]['configs_set_up'].add(config_id)
     return data
 
 
+def _was_shown(data, comp, repeat):
+    playlist = (comp.get('parameters') or {}).get('playlist')
+    return (comp.get('id'), repeat, playlist) in data['shown'] or playlist in data['shown_lists']
+
+
 def _page_progress(session: Session, pages, data=None):
     if data is None:
         data = load_progress_data([session])[session.id]
     instances = data['instances']
-    by_component = {inst.component_id: inst for inst in instances if inst.component_id}
+    by_place = {(inst.component_id, inst.repeat): inst for inst in instances if inst.component_id}
     legacy_by_group = {inst.group_id: inst for inst in instances if not inst.component_id}
     uploaded = data['uploaded']
     confirmed = data['confirmed']
@@ -99,13 +114,19 @@ def _page_progress(session: Session, pages, data=None):
     configs_set_up = data['configs_set_up']
 
     progress = []
+    seen = {}
     for page in pages:
         complete, has_data = True, False
         for comp in page.get('components', []):
+            repeat = comp.get('repeat')
+            if repeat is None:
+                repeat = seen.get(comp.get('id'), 0)
+                seen[comp.get('id')] = repeat + 1
+            place = (comp.get('id'), repeat)
             if comp.get('type') in ('METADATA_FORM', 'ADDON') and comp.get('form'):
                 form = comp['form']
-                inst = by_component.get(comp['id'])
-                if inst is None and comp['type'] == 'METADATA_FORM':
+                inst = by_place.get(place)
+                if inst is None and comp['type'] == 'METADATA_FORM' and not repeat:
                     inst = legacy_by_group.get(form.get('group_id'))
                 if inst is None:
                     complete = complete and not form.get('definitions')
@@ -118,21 +139,23 @@ def _page_progress(session: Session, pages, data=None):
                     if params.get('require_complete', True) and not str(answers.get(done_id, '')).strip():
                         complete = False
                     continue
+                asked = shown_questions(form.get('definitions', []), answers)
                 for definition in form.get('definitions', []):
-                    if definition.get('is_required', True) and not str(answers.get(definition['id'], '')).strip():
+                    if definition['id'] in asked and definition.get('is_required', True) \
+                            and not str(answers.get(definition['id'], '')).strip():
                         complete = False
             elif comp.get('type') == 'RECORDING_UPLOAD':
-                if comp['id'] in uploaded:
+                if place in uploaded:
                     has_data = True
                 else:
                     complete = False
             elif comp.get('type') == 'DOCUMENT':
-                if comp['id'] in confirmed:
+                if place in confirmed:
                     has_data = True
                 elif (comp.get('parameters') or {}).get('require_confirm'):
                     complete = False
             elif comp.get('type') == 'PRESENTATION':
-                if (comp.get('parameters') or {}).get('playlist') in data['shown']:
+                if _was_shown(data, comp, repeat):
                     has_data = True
                 elif (comp.get('parameters') or {}).get('required', True):
                     complete = False
@@ -183,10 +206,10 @@ def session_status(session: Session, data=None) -> Dict[str, Any]:
     progress = _page_progress(session, pages, data)
     recordings = list(session.recordings.all())
     setups = list(session.device_instances.all())
-    confirmed = {c.component_id for c in session.document_confirmations.all()}
-    documents_open = sum(1 for page in pages for comp in page.get('components', [])
+    confirmed = {(c.component_id, c.repeat) for c in session.document_confirmations.all()}
+    documents_open = sum(1 for _page, comp, repeat in places(snapshot)
                          if comp.get('type') == 'DOCUMENT' and (comp.get('parameters') or {}).get('require_confirm')
-                         and comp.get('id') not in confirmed)
+                         and (comp.get('id'), repeat) not in confirmed)
     complete = all(p['complete'] for p in progress)
     has_data = any(p['has_data'] for p in progress) or bool(recordings) or data['ran'] or session.finished_at is not None
     return {
@@ -206,11 +229,16 @@ def session_status(session: Session, data=None) -> Dict[str, Any]:
 
 def session_presentation(session) -> Dict[str, Any]:
     from eeg_api.models import PresentationRun
-    planned = [{'component_id': comp.get('id'), 'name': comp.get('name') or '',
-                'playlist': (comp.get('parameters') or {}).get('playlist'),
-                'trigger_group': (comp.get('parameters') or {}).get('trigger_group')}
-               for page in ensure_snapshot(session).get('pages', []) for comp in page.get('components', [])
-               if comp.get('type') == 'PRESENTATION']
+    snapshot = ensure_snapshot(session)
+    data = load_progress_data([session])[session.id]
+    planned = []
+    for _page, comp, repeat in places(snapshot):
+        if comp.get('type') != 'PRESENTATION':
+            continue
+        params = comp.get('parameters') or {}
+        planned.append({'component_id': comp.get('id'), 'repeat': repeat, 'name': place_name(snapshot, comp.get('id'), repeat),
+                        'playlist': params.get('playlist'), 'trigger_group': params.get('trigger_group'),
+                        'flow': params.get('flow'), 'shown': _was_shown(data, comp, repeat)})
     last = None if planned else (
         PresentationRun.objects.filter(session__phase__page_group_id=session.page_group_id, playlist__isnull=False)
         .order_by('-started_at').values('playlist', 'trigger_group').first())
@@ -220,13 +248,16 @@ def session_presentation(session) -> Dict[str, Any]:
 RUNNER_KEYS = ("id", "name", "type", "parameters", "form", "media", "gallery", "addon_media", "presentation")
 
 
-def _runner_component(comp, confirmations, shown=()):
+def _runner_component(comp, repeat, confirmations, data):
     entry = {key: comp.get(key) for key in RUNNER_KEYS if key in comp}
-    if comp.get('type') == 'DOCUMENT':
-        confirmation = confirmations.get(comp.get('id'))
+    entry['repeat'] = repeat
+    if comp.get('type') == 'GALLERY':
+        entry['type'] = 'MEDIA'
+    elif comp.get('type') == 'DOCUMENT':
+        confirmation = confirmations.get((comp.get('id'), repeat))
         entry['confirmed_at'] = confirmation.confirmed_at.isoformat() if confirmation else None
     elif comp.get('type') == 'PRESENTATION':
-        entry['shown'] = (comp.get('parameters') or {}).get('playlist') in shown
+        entry['shown'] = _was_shown(data, comp, repeat)
     return entry
 
 
@@ -236,10 +267,16 @@ def generate_blueprint(session: Session, scope: str = 'ALL') -> Dict[str, Any]:
     logo = event.logo if event.logo_id else None
     poster = event.poster if event.poster_id else None
 
-    confirmations = {c.component_id: c for c in session.document_confirmations.all()}
+    confirmations = {(c.component_id, c.repeat): c for c in session.document_confirmations.all()}
     data = load_progress_data([session])[session.id]
+    seen = {}
     pages = []
     for page in snapshot.get('pages', []):
+        components = []
+        for comp in page.get("components", []):
+            repeat = seen.get(comp.get('id'), 0)
+            seen[comp.get('id')] = repeat + 1
+            components.append(_runner_component(comp, repeat, confirmations, data))
         page_scope = page.get('scope') or 'ALL'
         if scope == 'ADMIN' and page_scope != 'ADMIN':
             continue
@@ -248,7 +285,7 @@ def generate_blueprint(session: Session, scope: str = 'ALL') -> Dict[str, Any]:
         pages.append({
             "id": page["id"],
             "name": page["name"],
-            "components": [_runner_component(comp, confirmations, data['shown']) for comp in page.get("components", [])],
+            "components": components,
         })
 
     progress = _page_progress(session, pages, data)
@@ -337,10 +374,6 @@ def generate_report(session: Session) -> Dict[str, Any]:
     session_ct = ContentType.objects.get_for_model(Session)
 
     form_components = snapshot_form_components(snapshot)
-    uses_per_form = {}
-    for entry in form_components.values():
-        group_id = entry['form'].get('group_id')
-        uses_per_form[group_id] = uses_per_form.get(group_id, 0) + 1
 
     instances = MetaDataGroupInstance.objects.filter(
         content_type=session_ct,
@@ -350,11 +383,9 @@ def generate_report(session: Session) -> Dict[str, Any]:
     subject_user_id = session.subject.user_id
     report_data = []
     for inst in instances:
-        entry = form_components.get(inst.component_id)
+        entry = form_components.get((inst.component_id, inst.repeat))
         form = entry['form'] if entry else forms.get(inst.group_id)
-        name = form['group_name'] if form else inst.group.name
-        if entry and uses_per_form.get(inst.group_id, 0) > 1:
-            name = f"{name} · {entry['name']}"
+        name = entry['label'] if entry else form['group_name'] if form else inst.group.name
         report_data.append({
             "group_name": name,
             "component_id": inst.component_id,
@@ -368,20 +399,21 @@ def generate_report(session: Session) -> Dict[str, Any]:
     report_data.sort(key=lambda g: (g['position'] is None, g['position'] or 0, g['timestamp']))
 
     slot_positions = {}
-    for page in snapshot.get('pages', []):
-        for comp in page.get('components', []):
-            if comp.get('type') == 'RECORDING_UPLOAD':
-                slot_positions.setdefault(comp['id'], len(slot_positions) + 1)
+    for _page, comp, repeat in places(snapshot):
+        if comp.get('type') == 'RECORDING_UPLOAD':
+            slot_positions[(comp['id'], repeat)] = len(slot_positions) + 1
 
     files_list = []
     for rec in Recording.objects.filter(session=session).select_related('category', 'component', 'device_instance__device_model'):
+        if not rec.metadata:
+            has_signal(rec)
         files_list.append({
             "id": rec.id,
             "type": rec.get_recording_type_display(),
             "recording_type": rec.recording_type,
             "category": rec.category.name if rec.category_id else "",
             "slot": rec.slot_label or (rec.component.name if rec.component_id else ""),
-            "slot_position": slot_positions.get(rec.component_id),
+            "slot_position": slot_positions.get((rec.component_id, rec.repeat)),
             "name": os.path.basename(rec.file.name) if rec.file and rec.file.name else "",
             "description": rec.description,
             "device": device_label(rec.device_instance) if rec.device_instance_id else "",
@@ -391,16 +423,24 @@ def generate_report(session: Session) -> Dict[str, Any]:
                 "streams": xdf_summary(rec.metadata),
                 "duration_s": rec.metadata.get('duration_s'),
                 "warnings": rec.metadata.get('warnings', []),
-                "error": rec.metadata.get('error'),
+                "error": translate(rec.metadata['error']) if rec.metadata.get('error') else None,
                 "trigger_check": rec.metadata.get('trigger_check'),
             } if isinstance(rec.metadata, dict) and rec.metadata.get('format') == 'xdf' else None,
         })
     files_list.sort(key=lambda f: (f['slot_position'] is None, f['slot_position'] or 0, f['id']))
 
+    times = Counter(comp.get('id') for _page, comp, _repeat in places(snapshot))
+    planned_flows = {(comp.get('id'), repeat): (comp.get('parameters') or {}).get('flow')
+                     for _page, comp, repeat in places(snapshot) if comp.get('type') == 'PRESENTATION'}
     presentation_runs = [
         {
             "id": run.id,
             "playlist_name": run.playlist_name,
+            "place": place_name(snapshot, run.component_id, run.repeat) if times[run.component_id] > 1 else "",
+            "changes": flow_changes(planned_flows.get((run.component_id, run.repeat)), run.settings),
+            "shuffled": bool((run.settings or {}).get('shuffle')),
+            "order": [stimulus.get('name') or '' for stimulus in (run.settings or {}).get('stimuli') or []
+                      if isinstance(stimulus, dict)] if (run.settings or {}).get('shuffle') else [],
             "status": run.status,
             "started_at": run.started_at,
             "ended_at": run.ended_at,
@@ -444,21 +484,22 @@ def generate_report(session: Session) -> Dict[str, Any]:
 
 def document_report(session: Session, snapshot=None):
     snapshot = snapshot if snapshot is not None else ensure_snapshot(session)
-    confirmations = {c.component_id: c for c in session.document_confirmations.select_related('confirmed_by')}
+    confirmations = {(c.component_id, c.repeat): c for c in session.document_confirmations.select_related('confirmed_by')}
     items = []
-    for component_id, entry in snapshot_document_components(snapshot).items():
-        items.append(_document_item(component_id, entry['name'], (entry['media'] or {}).get('name') or '',
+    for place, entry in snapshot_document_components(snapshot).items():
+        items.append(_document_item(place, entry['name'], (entry['media'] or {}).get('name') or '',
                                     bool(entry['parameters'].get('require_confirm')),
-                                    confirmations.pop(component_id, None)))
-    for component_id, confirmation in confirmations.items():
-        items.append(_document_item(component_id, confirmation.component_name, confirmation.document_name,
+                                    confirmations.pop(place, None)))
+    for place, confirmation in confirmations.items():
+        items.append(_document_item(place, confirmation.component_name, confirmation.document_name,
                                     True, confirmation))
     return items
 
 
-def _document_item(component_id, name, document_name, require_confirm, confirmation):
+def _document_item(place, name, document_name, require_confirm, confirmation):
     return {
-        "component_id": component_id,
+        "component_id": place[0],
+        "repeat": place[1],
         "component_name": name,
         "document_name": document_name,
         "require_confirm": require_confirm,

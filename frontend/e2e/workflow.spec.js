@@ -6,7 +6,7 @@ let demo = { event: null, session: null, subject: null, pageGroup: null }
 test.beforeEach(async ({ page }) => {
   await api(page, 'PATCH', '/api/tutorial/', QUIET_TUTORIAL)
   demo = await demoIds(page)
-  test.skip(!demo.event, 'Die Demo-Studie fehlt (manage.py demo_data ist beim Start fehlgeschlagen - siehe Server-Ausgabe).')
+  test.skip(!demo.event, 'Die Demostudie fehlt (manage.py demo_data ist beim Start fehlgeschlagen - siehe Server-Ausgabe).')
 })
 
 test('history lists the sessions of the demo study', async ({ page }) => {
@@ -18,14 +18,14 @@ test('history lists the sessions of the demo study', async ({ page }) => {
 })
 
 test('the report of a demo session shows its answers', async ({ page }) => {
-  expect(demo.session, 'Die Demo-Studie hat keine Sitzung').toBeTruthy()
+  expect(demo.session, 'Die Demostudie hat keine Sitzung').toBeTruthy()
   const result = await checkPage(page, `/sessions/reports/single?sessionId=${demo.session}`)
   expect(result.problems).toEqual([])
   await expect(page.locator('.report-content')).toBeVisible()
 })
 
 test('the combined and the phase report show the demo sessions', async ({ page }) => {
-  expect(demo.subject && demo.pageGroup, 'Die Demo-Sitzung hat keinen Probanden / keinen Termin').toBeTruthy()
+  expect(demo.subject && demo.pageGroup, 'Die Demositzung hat keinen Probanden / keinen Termin').toBeTruthy()
   let result = await checkPage(page, `/sessions/reports/combined?eventId=${demo.event}&subjectId=${demo.subject}`)
   expect(result.problems).toEqual([])
   await expect(page.locator('.report-content')).toBeVisible()

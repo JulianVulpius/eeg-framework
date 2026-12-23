@@ -122,7 +122,7 @@ describe('one framework, license and test window', () => {
     expect(read('frontend/src/composables/useAuth.js')).not.toMatch(/development/)
     for (const language of ['de', 'en']) {
       expect(locale(language).app, language).toBeUndefined()
-      expect(JSON.stringify(locale(language))).not.toMatch(/Entwicklerkopie|Entwickler-Fassung|development copy/)
+      expect(JSON.stringify(locale(language))).not.toMatch(/Entwicklerkopie|Entwicklerfassung|development copy/)
     }
   })
 
@@ -161,7 +161,7 @@ describe('no comments in the code', () => {
   const templateComments = (node) => (node.type === 3 ? 1 : 0) +
     [...(node.children || []), ...(node.branches || [])].reduce((sum, child) => sum + templateComments(child), 0)
 
-  it('the web app carries no comments - the reasons are in docs/ENTWICKLUNG.md', () => {
+  it('the web app carries no comments - the reasons are in docs/ENTWICKLUNG.md and docs/ai', () => {
     const found = []
     for (const file of filesIn('frontend/src', ['.vue', '.js', '.css'])) {
       const text = read(file)

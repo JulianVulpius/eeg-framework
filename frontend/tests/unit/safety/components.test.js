@@ -111,7 +111,7 @@ describe('imports between the files of the app', () => {
         if (texts.has(match[2])) problems.push(`${rel(file)}:${lineOf(source, match.index)} :${match[1]}="${match[2]}…"`)
       }
     }
-    expect(problems, report(problems, 'Diese Attribute hängen an einem Text, der leer beginnt – Vue setzt sie dann (leerer Text = an):',
+    expect(problems, report(problems, 'Diese Attribute hängen an einem Text, der leer beginnt. Vue setzt sie dann (leerer Text = an):',
       'In der genannten Zeile !!name schreiben (oder den Ref mit false/null beginnen lassen).')).toEqual([])
   })
 })

@@ -73,7 +73,7 @@
           @keydown.enter.prevent="update(Number($event.target.value))"
         />
         <span class="scale-end">{{ def.scale_max_label || range.max }}</span>
-        <output class="slider-value" aria-hidden="true">{{ answered ? modelValue : '–' }}</output>
+        <output class="slider-value" aria-hidden="true">{{ answered ? modelValue : '-' }}</output>
       </div>
       <p v-if="!answered" class="slider-hint">{{ $t('views.runner.slider_hint') }}</p>
     </div>

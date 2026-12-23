@@ -1,6 +1,7 @@
 from django.core.exceptions import ObjectDoesNotExist
 from rest_framework import serializers
 from django.contrib.contenttypes.models import ContentType
+from eeg_api.services.conditions import ConditionError, check_circles, clean_condition
 from eeg_api.services.utils import upsert_metadata_values
 from eeg_api.serializers.fields import CreatorField
 from eeg_api.models.metadata import MANUAL_METADATA_TABLES, EntityMetaDataRegistry, MetaDataDefinition, MetaDataGroup, MetaDataGroupDefinition, MetaDataValue, MetaDataGroupInstance
@@ -18,7 +19,7 @@ class EntityMetaDataRegistrySerializer(serializers.ModelSerializer):
     def validate_target_table(self, value):
         if value.app_label != 'eeg_api' or value.model not in MANUAL_METADATA_TABLES:
             raise serializers.ValidationError(
-                f"Forms can only be registered for: {', '.join(MANUAL_METADATA_TABLES)}."
+                f"Forms can only be assigned to: {', '.join(MANUAL_METADATA_TABLES)}."
             )
         return value
 
@@ -112,6 +113,11 @@ class MetaDataGroupSerializer(serializers.ModelSerializer):
         write_only=True,
         required=False
     )
+    conditions = serializers.DictField(
+        child=serializers.JSONField(allow_null=True),
+        write_only=True,
+        required=False
+    )
     assigned_definitions = serializers.SerializerMethodField(read_only=True)
 
     full_definitions = serializers.SerializerMethodField(read_only=True)
@@ -122,12 +128,12 @@ class MetaDataGroupSerializer(serializers.ModelSerializer):
         if self.instance:
             query = query.exclude(pk=self.instance.pk)
         if query.exists():
-            raise serializers.ValidationError("A Metadata Group with this name already exists.")
+            raise serializers.ValidationError("A form with this name already exists.")
         return value.strip()
 
     class Meta:
         model = MetaDataGroup
-        fields = ['id', 'category', 'name', 'description', 'definitions', 'optional_definitions',
+        fields = ['id', 'category', 'name', 'description', 'definitions', 'optional_definitions', 'conditions',
                   'assigned_definitions', 'full_definitions', 'creator']
         validators = []
 
@@ -137,40 +143,66 @@ class MetaDataGroupSerializer(serializers.ModelSerializer):
         known = set(MetaDataDefinition.objects.filter(id__in=value).values_list('id', flat=True))
         unknown = [str(v) for v in value if v not in known]
         if unknown:
-            raise serializers.ValidationError(f"Unknown metadata definition(s): {', '.join(unknown)}.")
+            raise serializers.ValidationError(f"Unknown questions: {', '.join(unknown)}.")
         return value
+
+    def validate(self, attrs):
+        given = attrs.get('conditions')
+        if given is None:
+            return attrs
+        ids = attrs.get('definitions')
+        if ids is None:
+            ids = list(MetaDataGroupDefinition.objects.filter(group=self.instance).values_list('definition_id', flat=True)) \
+                if self.instance else []
+        by_id = MetaDataDefinition.objects.in_bulk(ids)
+        try:
+            cleaned = {int(key): clean_condition(value, int(key), by_id) for key, value in given.items()
+                       if str(key).isdigit() and int(key) in by_id}
+            check_circles(cleaned)
+        except ConditionError as exc:
+            raise serializers.ValidationError({"conditions": str(exc)})
+        attrs['conditions'] = cleaned
+        return attrs
 
     def get_assigned_definitions(self, obj):
         mgds = MetaDataGroupDefinition.objects.filter(group=obj).order_by('order')
         return [mgd.definition.id for mgd in mgds]
 
     def get_full_definitions(self, obj):
-        mgds = MetaDataGroupDefinition.objects.filter(group=obj).select_related('definition').order_by('order')
+        mgds = list(MetaDataGroupDefinition.objects.filter(group=obj).select_related('definition').order_by('order'))
+        present = {mgd.definition_id for mgd in mgds}
         result = []
         for mgd in mgds:
             data = dict(MetaDataDefinitionSerializer(mgd.definition).data)
             data['is_required'] = mgd.is_required
+            data['condition'] = mgd.condition if (mgd.condition or {}).get('question') in present else None
             result.append(data)
         return result
 
-    def _write_definitions(self, group, definition_ids, optional_ids):
+    def _write_definitions(self, group, definition_ids, optional_ids, conditions=None):
         optional = set(optional_ids or [])
+        if conditions is None:
+            conditions = dict(MetaDataGroupDefinition.objects.filter(group=group).values_list('definition_id', 'condition'))
+        present = set(definition_ids)
         MetaDataGroupDefinition.objects.filter(group=group).delete()
         for index, def_id in enumerate(definition_ids):
             MetaDataGroupDefinition.objects.create(
-                group=group, definition_id=def_id, order=index + 1, is_required=def_id not in optional
+                group=group, definition_id=def_id, order=index + 1, is_required=def_id not in optional,
+                condition=conditions.get(def_id) if (conditions.get(def_id) or {}).get('question') in present else None
             )
 
     def create(self, validated_data):
         definitions_data = validated_data.pop('definitions', [])
         optional_data = validated_data.pop('optional_definitions', [])
+        conditions = validated_data.pop('conditions', {})
         group = MetaDataGroup.objects.create(**validated_data)
-        self._write_definitions(group, definitions_data, optional_data)
+        self._write_definitions(group, definitions_data, optional_data, conditions)
         return group
 
     def update(self, instance, validated_data):
         definitions_data = validated_data.pop('definitions', None)
         optional_data = validated_data.pop('optional_definitions', None)
+        conditions = validated_data.pop('conditions', None)
         instance.name = validated_data.get('name', instance.name)
         instance.category = validated_data.get('category', instance.category)
         instance.description = validated_data.get('description', instance.description)
@@ -180,10 +212,16 @@ class MetaDataGroupSerializer(serializers.ModelSerializer):
             if optional_data is None:
                 optional_data = list(MetaDataGroupDefinition.objects.filter(
                     group=instance, is_required=False).values_list('definition_id', flat=True))
-            self._write_definitions(instance, definitions_data, optional_data)
-        elif optional_data is not None:
-            MetaDataGroupDefinition.objects.filter(group=instance).update(is_required=True)
-            MetaDataGroupDefinition.objects.filter(group=instance, definition_id__in=optional_data).update(is_required=False)
+            self._write_definitions(instance, definitions_data, optional_data, conditions)
+            return instance
+        links = MetaDataGroupDefinition.objects.filter(group=instance)
+        if optional_data is not None:
+            links.update(is_required=True)
+            links.filter(definition_id__in=optional_data).update(is_required=False)
+        if conditions is not None:
+            links.update(condition=None)
+            for definition_id, condition in conditions.items():
+                links.filter(definition_id=definition_id).update(condition=condition)
         return instance
 
 class MetaDataValueSerializer(serializers.ModelSerializer):
@@ -215,7 +253,7 @@ class MetaDataGroupInstanceSerializer(serializers.ModelSerializer):
 
         if content_type is not None:
             if content_type.app_label != 'eeg_api':
-                raise serializers.ValidationError({"content_type": "Metadata can only be attached to tables of this app."})
+                raise serializers.ValidationError({"content_type": "Additional data can only be attached to entries of this app."})
             model = content_type.model_class()
             if model is None:
                 raise serializers.ValidationError({"content_type": "Unknown table."})
@@ -231,7 +269,7 @@ class MetaDataGroupInstanceSerializer(serializers.ModelSerializer):
             ).exists()
             if not allowed:
                 raise serializers.ValidationError(
-                    {"group": f"Form '{group.name}' is not allowed for this table (see Metadata -> Registry)."}
+                    {"group": f"Form '{group.name}' is not allowed for this table (see Questionnaires → Additional forms)."}
                 )
         return attrs
 

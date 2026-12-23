@@ -117,7 +117,7 @@ Ein, zwei Sätze: Was kann man danach, und wann braucht man es?
 
 ## Schritt für Schritt
 
-1. Erster Schritt – was man tut und woran man sieht, dass es geklappt hat.
+1. Erster Schritt: was man tut und woran man sieht, dass es geklappt hat.
 2. Zweiter Schritt.
 3. Dritter Schritt.
 
@@ -144,7 +144,7 @@ One or two sentences: what can you do afterwards, and when do you need it?
 
 ## Step by step
 
-1. First step – what to do and how to see that it worked.
+1. First step: what to do and how to see that it worked.
 2. Second step.
 3. Third step.
 

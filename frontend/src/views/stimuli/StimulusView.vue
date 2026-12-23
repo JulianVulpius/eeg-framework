@@ -44,7 +44,7 @@
             <td v-if="list.has('trigger_code')"><span v-if="item.trigger_code" class="badge">{{ item.trigger_code }}</span><span v-else class="text-faint">-</span></td>
             <td v-if="list.has('duration')" class="duration-cell">
               <span v-if="item.duration !== null && item.duration !== undefined && item.duration !== ''">{{ formatDuration(item.duration) }}</span>
-              <span v-else class="text-faint" :title="$t('views.playlist.untimed')">–</span>
+              <span v-else class="text-faint" :title="$t('views.playlist.untimed')">-</span>
             </td>
             <td v-if="list.has('description')" class="col-extra">{{ item.description || '-' }}</td>
             <td v-if="showCreator">{{ item.creator || '-' }}</td>

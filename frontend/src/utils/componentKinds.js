@@ -3,7 +3,6 @@ export const COMPONENT_KINDS = Object.freeze([
   { id: 'METADATA_FORM', icon: 'form' },
   { id: 'PRESENTATION', icon: 'film' },
   { id: 'MEDIA', icon: 'image' },
-  { id: 'GALLERY', icon: 'columns' },
   { id: 'DOCUMENT', icon: 'file' },
   { id: 'DEVICE_SETUP', icon: 'plug' },
   { id: 'RECORDING_UPLOAD', icon: 'upload' },
@@ -13,9 +12,11 @@ export const COMPONENT_KINDS = Object.freeze([
 const EMPTY = {
   TEXT_BLOCK: () => ({ text: '' }),
   METADATA_FORM: () => ({ metadata_group_id: null, show_title: true, scale_matrix: true }),
-  PRESENTATION: () => ({ playlist: null, trigger_group: null, required: true }),
-  MEDIA: () => ({ media_asset_id: null, caption: '', min_seconds: 0, require_complete: false, autoplay: false }),
-  GALLERY: () => ({ media_asset_ids: [], caption: '', layout: 'grid', auto_advance_seconds: 0, require_all_viewed: false }),
+  PRESENTATION: () => ({ playlist: null, trigger_group: null, required: true, flow: null }),
+  MEDIA: () => ({
+    media_asset_ids: [], caption: '', min_seconds: 0, require_complete: false, autoplay: false,
+    layout: 'grid', auto_advance_seconds: 0, require_all_viewed: false
+  }),
   DOCUMENT: () => ({ media_asset_id: null, caption: '', require_confirm: false, confirm_text: '' }),
   DEVICE_SETUP: () => ({ require_all_devices: false }),
   ADDON: () => ({ html: '', settings: {}, media_asset_ids: [], require_complete: true })
@@ -29,7 +30,8 @@ export function parameterOf (kind, stored) {
     try { given = JSON.parse(stored) } catch { given = {} }
   }
   const empty = EMPTY[kind]?.() || {}
-  const known = given && typeof given === 'object' ? given : {}
+  const known = given && typeof given === 'object' ? { ...given } : {}
+  if (kind === 'MEDIA' && !known.media_asset_ids && known.media_asset_id) known.media_asset_ids = [known.media_asset_id]
   if (!EMPTY[kind]) return { ...known }
   return Object.fromEntries(Object.entries(empty).map(([key, value]) => [key, known[key] ?? value]))
 }
@@ -47,8 +49,7 @@ const READY = {
   TEXT_BLOCK: parameter => !!plain(parameter.text),
   METADATA_FORM: parameter => !!parameter.metadata_group_id,
   PRESENTATION: parameter => !!parameter.playlist,
-  MEDIA: parameter => !!parameter.media_asset_id,
-  GALLERY: parameter => parameter.media_asset_ids.length > 0,
+  MEDIA: parameter => parameter.media_asset_ids.length > 0,
   DOCUMENT: parameter => !!parameter.media_asset_id,
   ADDON: parameter => !!String(parameter.html || '').trim()
 }

@@ -1,7 +1,7 @@
 <template>
   <BaseModal
     :isOpen="isOpen"
-    :title="$t('views.events.edit_settings') + (configName ? ' - ' + configName : '')"
+    :title="$t('views.events.edit_settings') + (configName ? ': ' + configName : '')"
     @close="$emit('close')"
   >
     <div v-if="isLoading" class="loading-state">
@@ -13,7 +13,7 @@
     </div>
 
     <form v-else @submit.prevent="saveMetadata">
-      <div v-for="def in definitions" :key="def.id" class="form-group">
+      <div v-for="def in shownOf(definitions, editValues)" :key="def.id" class="form-group">
         <label :for="`pc-${def.id}`" :id="`pcl-${def.id}`">{{ def.name }}</label>
         <MetadataValueInput :def="def" v-model="editValues[def.id]" :input-id="`pc-${def.id}`" :label-id="`pcl-${def.id}`" />
       </div>
@@ -32,7 +32,8 @@
 import { ref, watch } from 'vue'
 import api, { reportApiError } from '@/services/api'
 import MetadataValueInput from '@/components/ui/MetadataValueInput.vue'
-import { emptyFormValue, toApiValue, toFormValue } from '@/utils/metadataValues'
+import { emptyFormValue, toFormValue } from '@/utils/metadataValues'
+import { answersOf, shownOf } from '@/utils/conditions'
 import BaseModal from '@/components/ui/BaseModal.vue'
 
 const props = defineProps({
@@ -79,15 +80,10 @@ const saveMetadata = async () => {
   if (!instanceData.value) return
   isSaving.value = true
 
-  const formattedValues = definitions.value.map(def => ({
-    definition: def.id,
-    value: toApiValue(def, editValues.value[def.id])
-  }))
-
   try {
     await api.put(`metadata-instances/${props.instanceId}/`, {
       group: instanceData.value.group,
-      values: formattedValues
+      values: answersOf(definitions.value, editValues.value)
     })
     emit('saved')
     emit('close')

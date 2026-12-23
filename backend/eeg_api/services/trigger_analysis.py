@@ -260,6 +260,18 @@ def _iso(seconds):
     return timezone.localtime(moment).isoformat(timespec='milliseconds')
 
 
+def _record_triggers(recording):
+    from eeg_api.services.signal_files import file_triggers
+    from eeg_api.services.xdf import XdfError
+    try:
+        parsed = file_triggers(recording)
+    except (XdfError, OSError) as exc:
+        raise TriggerAnalysisError('NO_FILE', f'The file cannot be read: {exc}')
+    if parsed is None:
+        raise TriggerAnalysisError('NO_TRIGGER_COLUMN', 'The file has no marker column (e.g. TRIG).', columns=[])
+    return parsed
+
+
 def analyze_recording(recording, sampling_rate=None, tolerance_ms=None):
     if not recording.file or not recording.file.name:
         raise TriggerAnalysisError('NO_FILE', 'This recording has no file.')
@@ -267,16 +279,20 @@ def analyze_recording(recording, sampling_rate=None, tolerance_ms=None):
         raw = recording.file.open('rb')
     except (FileNotFoundError, OSError, ValueError):
         raise TriggerAnalysisError('NO_FILE', 'The file of this recording was not found.')
+    records = recording.file.name.lower().endswith(('.bdf', '.edf'))
     try:
-        with io.TextIOWrapper(raw, encoding='utf-8-sig', errors='replace', newline='') as handle:
-            parsed = read_file_triggers(handle)
+        if records:
+            parsed = _record_triggers(recording)
+        else:
+            with io.TextIOWrapper(raw, encoding='utf-8-sig', errors='replace', newline='') as handle:
+                parsed = read_file_triggers(handle)
     finally:
         try:
             raw.close()
         except Exception:
             pass
 
-    rate = float(sampling_rate) if sampling_rate else DEFAULT_SAMPLING_RATE
+    rate = parsed['estimated_rate'] if records else float(sampling_rate) if sampling_rate else DEFAULT_SAMPLING_RATE
     if not 1 <= rate <= 100_000:
         raise TriggerAnalysisError('BAD_RATE', 'Sampling rate must be between 1 and 100000 Hz.')
     tolerance = float(tolerance_ms) if tolerance_ms else DEFAULT_TOLERANCE_MS

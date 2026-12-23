@@ -21,12 +21,12 @@ test('guides: found from the help menu, searched, read, downloaded as one file a
   await page.locator('[data-guide="addons-mit-ki"]').getByTestId('guide-open').click()
   await expect(page).toHaveURL(/\/guides\/addons-mit-ki$/)
   const text = page.getByTestId('guide-text')
-  await expect(text.getByRole('heading', { name: 'Add-ons mit KI erstellen – kurze Anleitung', level: 1 })).toBeVisible()
+  await expect(text.getByRole('heading', { name: 'Add-ons mit KI erstellen', level: 1 })).toBeVisible()
   await expect(text.locator('table').first()).toBeVisible()
   await expect(page.getByTestId('guide-go')).toBeVisible()
 
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('guide-download').click()])
-  expect(download.suggestedFilename()).toBe('Add-ons mit KI erstellen - kurze Anleitung.html')
+  expect(download.suggestedFilename()).toBe('Add-ons mit KI erstellen.html')
   const file = fs.readFileSync(await download.path(), 'utf8')
   expect(file.startsWith('<!DOCTYPE html>')).toBe(true)
   expect(file).toContain('Problem für die KI kopieren')
@@ -96,7 +96,7 @@ test('own frequency bands: status line, the switch above the list, and the build
 
     recipe = await api(page, 'POST', '/api/analysis/recipes/', { name: `Lernpfad: Bänder ${Date.now()}`, steps: [{ id: 'a', type: 'source', kind: 'eeg' }] })
     await page.goto(`/sessions/analysis/builder/${recipe.id}`)
-    await expect(page.locator('select[id^="src-band-"]')).toContainText(`${band.name} (8–13 Hz)`)
+    await expect(page.locator('select[id^="src-band-"]')).toContainText(`${band.name} (8 bis 13 Hz)`)
   } finally {
     await api(page, 'PATCH', '/api/admin/settings/', { bands_from_masterdata: false })
     if (recipe) await api(page, 'DELETE', `/api/analysis/recipes/${recipe.id}/`)

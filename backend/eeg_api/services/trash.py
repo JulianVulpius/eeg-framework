@@ -33,6 +33,8 @@ def move_to_trash(storage, name, source_path=None):
         target = f"{stem}_{datetime.now():%H%M%S%f}{ext}"
     shutil.move(source, target)
     logger.info("Moved %s to the trash (%s)", name, target)
+    from eeg_api.services.signal_files import forget
+    forget(storage.path(name))
     return target
 
 

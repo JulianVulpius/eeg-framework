@@ -143,7 +143,7 @@ class Window:
             self.log(f'Der gestartete Browser-Prozess endete nach {self.lifetime:.1f} s (Code {self.process.returncode}).')
             if self._lock_appears():
                 self.followed_by = 'profil'
-                self.log('Ein anderer Browser-Prozess hält das Profil - das Fenster wird über das Profil verfolgt.')
+                self.log('Ein anderer Browserprozess hält das Profil. Das Fenster wird über das Profil verfolgt.')
                 self._until_free()
             else:
                 self.followed_by = ''
@@ -396,15 +396,15 @@ def run(mode=None, launcher=None, browser=None, profile=None, env=None, notify=m
 
     state, busy = launcher.ports_state()
     if state == 'laeuft' and launcher.mode == 'netz' and not starten.http_json(f'{url}/api/auth/state/').get('lab_network'):
-        out('Das EEG Framework läuft schon, aber nur für diesen Rechner - das Labornetz startet nicht.')
-        notify(tr('Das EEG Framework läuft schon – aber nur für diesen Rechner, Tablets erreichen es so nicht.\n\n'
+        out('Das EEG Framework läuft schon, aber nur für diesen Rechner. Das Labornetz startet nicht.')
+        notify(tr('Das EEG Framework läuft schon, aber nur für diesen Rechner. Tablets erreichen es so nicht.\n\n'
                   'Bitte das Fenster des EEG Frameworks schließen und dann „EEG Framework im Labornetz“ starten.',
-                  'The EEG Framework is already running – but for this computer only, tablets cannot reach it.\n\n'
+                  'The EEG Framework is already running, but for this computer only. Tablets cannot reach it.\n\n'
                   'Please close the window of the EEG Framework, then start “EEG Framework in the lab network”.'),
                'warnung')
         return 1
     if state == 'laeuft':
-        out(f'Das EEG Framework läuft bereits - ein weiteres Fenster wird geöffnet: {url}')
+        out(f'Das EEG Framework läuft bereits. Ein weiteres Fenster wird geöffnet: {url}')
         Window(browser_command(browser, url, profile, first_start, None, extra))
         return 0
     if state == 'teilweise':
@@ -432,12 +432,12 @@ def run(mode=None, launcher=None, browser=None, profile=None, env=None, notify=m
             launcher.start_all()
             good = launcher.wait_ready()
         if launcher.cancel():
-            out('Das Fenster wurde während des Starts geschlossen - alles wird beendet.')
+            out('Das Fenster wurde während des Starts geschlossen. Alles wird beendet.')
             return 0
         if not good:
             launcher.stop_all()
             status.failed('Start', [], str(launcher.logs / 'fenster.log'))
-            out('Der Start ist fehlgeschlagen - die Startseite zeigt den Grund.')
+            out('Der Start ist fehlgeschlagen. Die Startseite zeigt den Grund.')
             if window.handed_over():
                 return 1
             window.ended.wait()
@@ -453,10 +453,10 @@ def run(mode=None, launcher=None, browser=None, profile=None, env=None, notify=m
                     out(f'{part.title} wurde beendet (Code {part.process.returncode}).')
                     threading.Thread(target=notify, args=(part_ended_text(part), 'warnung'), daemon=True).start()
         if window.handed_over():
-            out('Das Fenster lässt sich nicht verfolgen - ein Dialog beendet das EEG Framework.')
+            out('Das Fenster lässt sich nicht verfolgen. Ein Dialog beendet das EEG Framework.')
             ask_stop()
         else:
-            out(f'Das Fenster wurde geschlossen (verfolgt über: {window.followed_by}) - alles wird beendet.')
+            out(f'Das Fenster wurde geschlossen (verfolgt über: {window.followed_by}). Alles wird beendet.')
         return 0
     finally:
         launcher.stop_all()
@@ -490,7 +490,7 @@ def close_pages(port):
 def probe(mode=None, out=print, launcher=None, browser=None, timeout=None, url=None):
     browser = browser or find_browser()
     if not browser:
-        out(' [--]     Kein Edge, Chrome oder Chromium gefunden - das eigene Fenster gibt es auf diesem Rechner nicht')
+        out(' [--]     Kein Edge, Chrome oder Chromium gefunden. Das eigene Fenster gibt es auf diesem Rechner nicht')
         out('          (das Symbol startet dann wie bisher im Standardbrowser). Fensterprobe übersprungen.')
         return 0
     mode = mode or starten.default_mode()
@@ -502,7 +502,7 @@ def probe(mode=None, out=print, launcher=None, browser=None, timeout=None, url=N
 
     def check(ok, text, detail=''):
         result['good'] = result['good'] and bool(ok)
-        out(f' [{"OK" if ok else "FEHLER"}]{"     " if ok else " "}{text}{"" if ok or not detail else " - " + detail}')
+        out(f' [{"OK" if ok else "FEHLER"}]{"     " if ok else " "}{text}{"" if ok or not detail else ": " + detail}')
 
     def driver(window, status, running):
         seen.update(window=window, status=status)
@@ -551,7 +551,7 @@ def probe(mode=None, out=print, launcher=None, browser=None, timeout=None, url=N
               'ein Teil läuft weiter')
         time.sleep(0.5)
     out('')
-    out(' Fensterprobe bestanden.' if result['good'] else ' Fensterprobe NICHT bestanden - siehe oben.')
+    out(' Fensterprobe bestanden.' if result['good'] else ' Fensterprobe NICHT bestanden, siehe oben.')
     return 0 if result['good'] else 1
 
 

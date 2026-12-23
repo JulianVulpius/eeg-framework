@@ -45,7 +45,7 @@ export function useGuides () {
 
   const fileOf = (id, version = '') => {
     const title = isLabGuide(id) ? (labRow(id)?.title || id) : (guideTitle(guideSource(id, locale.value)) || id)
-    const footer = t(isLabGuide(id) ? 'guides.lab.file_footer' : 'guides.file_footer', { version: version || '–' })
+    const footer = t(isLabGuide(id) ? 'guides.lab.file_footer' : 'guides.file_footer', { version: version || '-' })
     return { title, html: buildGuideHtml({ title, sections: render(id), language: locale.value, footer }) }
   }
 

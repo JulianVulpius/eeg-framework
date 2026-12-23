@@ -27,7 +27,7 @@
             <small v-if="row.eventGroupName" class="muted"> · {{ row.eventGroupName }}</small>
           </td>
           <td class="date-cell">
-            {{ row.displayDate || '–' }}
+            {{ row.displayDate || '-' }}
             <small v-if="row.locationName || row.performedBy" class="muted">{{ [row.locationName, row.performedBy].filter(Boolean).join(' · ') }}</small>
           </td>
           <td>

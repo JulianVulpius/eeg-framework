@@ -36,7 +36,7 @@ ENGLISH_SUITES = {
     'selbsttest': ('Self-test', 'about 40 min', 'Checks the tests: errors built in on purpose have to be found'),
     'einrichtung': ('Check the setup', 'about 10 s', 'Is everything set up? Python, Node.js, packages, database, '
                     'test browser, symbol (changes nothing)'),
-    'startprobe': ('Start probe', 'about 1 min', 'Starts the EEG Framework like the desktop symbol - in the console '
+    'startprobe': ('Start probe', 'about 1 min', 'Starts the EEG Framework like the desktop symbol, in the console '
                    'window and in its own window -, checks every answer and stops it again'),
     'abdeckung': ('Coverage', 'about 5 min', 'How much program code the tests run (report in the browser)'),
 }
@@ -351,11 +351,11 @@ def main(argv):
         return 1
     starten.console_title('EEG Framework - Tests (Fenster schließen = beenden)')
     print(paket.tr(f' Die Testseite ist im Browser geöffnet: {window.url}\n'
-                   ' Dort die Tests ankreuzen und starten. Dieses Fenster offen lassen - hier läuft mit, was die Tests\n'
+                   ' Dort die Tests ankreuzen und starten. Dieses Fenster offen lassen. Hier läuft mit, was die Tests\n'
                    ' ausgeben. Beenden: dieses Fenster schließen (oder "Beenden" auf der Seite).\n'
                    f' Ergebnisse und Protokolle: {rt.RESULTS}\n',
                    f' The test page is open in the browser: {window.url}\n'
-                   ' Tick the tests there and start them. Keep this window open - it shows what the tests print.\n'
+                   ' Tick the tests there and start them. Keep this window open. It shows what the tests print.\n'
                    ' End: close this window (or "end the test page" on the page).\n'
                    f' Results and logs: {rt.RESULTS}\n'))
     if in_window:

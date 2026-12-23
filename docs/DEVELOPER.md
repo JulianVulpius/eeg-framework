@@ -1,17 +1,18 @@
 # Developer guide
 
-How to get the project folder running, test it and publish a release. Why each part is built the way it is:
-[ENTWICKLUNG.md](ENTWICKLUNG.md). Users of the program need none of this: they take the installer
-([INSTALLATION.en.md](INSTALLATION.en.md)).
+How to get the project folder running, test it and publish a release. If you only want to use the program, take the
+installer instead ([INSTALLATION.en.md](INSTALLATION.en.md)). Why each part is built the way it is, is in the
+[design notes](ENTWICKLUNG.md). Every file and every table in detail is in [`docs/ai/`](ai/README.md), written as
+context for AI assistants.
 
 ## 1. The parts
 
 | Part | Folder | Technique | Port | Job |
 |---|---|---|---|---|
-| Backend | `backend/` | Django, Django REST framework, SQLite | 8000 | data, rights, reports, exports, backups |
+| Backend | `backend/` | Django, Django REST framework, SQLite or PostgreSQL | 8000 | data, rights, reports, exports, backups |
 | Engine | `engine/` | FastAPI, uvicorn | 8001 | markers, LSL, LabRecorder, devices, live view |
 | Web app | `frontend/` | Vue 3, vue-i18n, Chart.js, Vite | 5173 | the user interface |
-| Tools | `tools/` | Python standard library | 8010–8039 | start window, setup, tests, help package, setup files |
+| Tools | `tools/` | Python standard library | 8010 to 8039 | start window, setup, tests, help package, setup files |
 
 An installed copy has no port 5173: the backend serves the built web app (`backend/serve.py`).
 
@@ -118,12 +119,12 @@ Double-click `test.bat` and choose a suite, or open the test page in the app: *V
 
 | Command | Checks | Takes |
 |---|---|---|
-| `test.bat schnell` | project checks, safety net of backend and web app | 1–2 min |
-| `test.bat backend` | all server tests | 3–5 min |
-| `test.bat frontend` | logic, texts, components, build, code style | 2–3 min |
-| `test.bat klick` | a real browser clicks through the app | 5–10 min |
+| `test.bat schnell` | project checks, safety net of backend and web app | 1 to 2 min |
+| `test.bat backend` | all server tests | 3 to 5 min |
+| `test.bat frontend` | logic, texts, components, build, code style | 2 to 3 min |
+| `test.bat klick` | a real browser clicks through the app | 5 to 10 min |
 | `test.bat engine` | markers, LSL, sources (simulated) | 1 min |
-| `test.bat alles` | all of the above | 15–20 min |
+| `test.bat alles` | all of the above | 15 to 20 min |
 | `test.bat selbsttest` | builds typical errors into a copy and checks that the tests find them | 40 min |
 
 Run the quick test after every change and everything before a release. Red means: read the summary, it names
@@ -195,8 +196,8 @@ database, answers or passwords.
 
 ## 8. Project rules
 
-- **No comments in code.** The reason for a decision goes into [ENTWICKLUNG.md](ENTWICKLUNG.md), in the section of
-  the module.
+- **No comments in code.** The reason goes into the section of the file in [`docs/ai/modules.md`](ai/modules.md), a
+  decision for the whole program into [ENTWICKLUNG.md](ENTWICKLUNG.md).
 - **Every text in two languages:** `frontend/src/locales/de.json` and `en.json` carry the same keys.
 - **Plain words for users.** No database words in the German interface (Metadaten, Event, Session). One word per
   thing, the same in app, guides and manual.
@@ -206,6 +207,7 @@ database, answers or passwords.
 - **Research data and keys never go into git.** `.gitignore` covers media, recordings, backups, databases, keys and
   logs.
 - **Line endings:** batch, PowerShell and Inno Setup files use CRLF, the git hook LF (`.gitattributes`).
+- **No en or em dashes in texts.** Use a full stop, a comma or a colon, and write ranges with words ("1 to 10").
 - **Guides and manuals come in pairs.** German and English files have the same headings in the same order. The
   headings of the manuals are jump targets of F1 (`frontend/src/config/helpTopics.js`).
 

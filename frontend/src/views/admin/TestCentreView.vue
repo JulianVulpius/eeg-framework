@@ -41,7 +41,7 @@
         <p>{{ $t('test_centre.start_text') }}</p>
         <ul class="suite-list">
           <li v-for="key in ['schnell', 'alles', 'selbsttest']" :key="key">
-            <strong>{{ $t(`test_centre.suites.${key}`) }}</strong> – {{ $t(`test_centre.suite_help.${key}`) }}
+            <strong>{{ $t(`test_centre.suites.${key}`) }}</strong>: {{ $t(`test_centre.suite_help.${key}`) }}
           </li>
         </ul>
         <button v-if="mayOpen" type="button" class="btn-primary" :disabled="opening || !state.local" data-testid="tests-open" @click="open">
@@ -85,7 +85,7 @@
                       </li>
                     </ul>
                   </details>
-                  <span v-else class="hint-text">–</span>
+                  <span v-else class="hint-text">-</span>
                 </td>
               </tr>
             </tbody>

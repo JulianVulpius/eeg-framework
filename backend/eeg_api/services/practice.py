@@ -39,7 +39,7 @@ class PracticeError(Exception):
 
 
 def label(user, text):
-    return f"{PREFIX} – {text} ({user.username})"
+    return f"{PREFIX}: {text} ({user.username})"
 
 
 def _component_type(identifier, name):
@@ -109,7 +109,7 @@ def create_practice(user, profile):
         event = Event.objects.create(
             name=label(user, 'Studie'), is_practice=True, event_start=now - timedelta(days=1),
             event_end=now + timedelta(days=30),
-            description='Übungsstudie der Rundgänge (im Hilfe-Menü unter Rundgänge). Wird mit „Übungsstudie löschen“ entfernt.')
+            description='Übungsstudie der Rundgänge (im Hilfemenü unter Rundgänge). Wird mit „Übungsstudie löschen“ entfernt.')
         EventPageGroup.objects.create(event=event, page_group=page_group)
         group = EventGroup.objects.create(event=event, name='Übungsgruppe', description='Rundgang')
         phase = EventGroupPageGroup.objects.create(event_group=group, page_group=page_group, order=1)

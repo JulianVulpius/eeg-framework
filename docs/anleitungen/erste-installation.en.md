@@ -1,48 +1,48 @@
-# First installation – short guide
+# First installation
 
 ## What you need
 
-- Windows 10 or 11 and about 5 minutes. No administrator rights are needed; the program costs nothing.
-- **`EEG-Framework-Installer.exe`** (blue icon with a pulse line), direct: https://github.com/JulianVulpius/eeg-framework/releases/latest/download/EEG-Framework-Installer.exe – all files: https://github.com/JulianVulpius/eeg-framework/releases/latest. It downloads the program during the installation, so the computer needs the internet.
-- Without internet: **`EEG-Framework-Offline-Installer.exe`** (about 50 MB, everything inside).
+- Windows 10 or 11 and about 5 minutes. You need no administrator rights, and the program costs nothing.
+- **`EEG-Framework-Installer.exe`** (blue icon with a pulse line): https://github.com/JulianVulpius/eeg-framework/releases/latest/download/EEG-Framework-Installer.exe
+- The computer needs the internet during the installation. Without internet take **`EEG-Framework-Offline-Installer.exe`** (about 50 MB, everything inside) from the page with all files: https://github.com/JulianVulpius/eeg-framework/releases/latest
 
 ## Installing
 
-1. Download the setup file. If the browser warns that it is not commonly downloaded: in Edge **…** in the download list → **Keep** → **Show more** → **Keep anyway**, in Chrome **Keep**.
+1. Download the setup file. If the browser warns you, choose in Edge **…** in the download list → **Keep** → **Show more** → **Keep anyway**, in Chrome **Keep**.
 2. Double-click the setup file.
-3. If Windows shows "Windows protected your PC": **More info**, then **Run anyway**. Both messages appear because the file is not signed with a paid certificate.
+3. If Windows shows “Windows protected your PC”, click **More info** and then **Run anyway**. Both messages appear because the file is not signed with a paid certificate.
 4. **Choose the language** (Deutsch or English).
-5. **Next** until **Install** (about a minute), then **Finish**. The program starts.
+5. Click **Next** until **Install** (about a minute), then **Finish**. The program starts.
 
-Later it starts from the Start menu: **EEG Framework**. The setup also installs LabRecorder for recordings over LSL (the box is already ticked).
+Later you start the program from the Start menu with **EEG Framework**. The setup also installs LabRecorder for recordings over LSL. The box for it is already ticked.
 
 ## First start
 
 1. The program sets itself up (a few seconds).
-2. **"Create the first administrator":** enter a name and a password (at least 8 characters, not only digits), then **Create administrator**. This account may do everything.
-3. The **welcome window** offers the **learning path**: you build a small study yourself, about 40 minutes, to be interrupted at any time. *Later* skips it; continue through the **?** at the top right.
+2. **“Create the first administrator”:** Enter a name and a password (at least 8 characters, not only digits) and click **Create administrator**. This account may do everything.
+3. The **welcome window** offers the **learning path**. In it you build a small study yourself. It takes about 40 minutes, and you can pause at any time. *Later* skips it. You can continue it through the **?** at the top right.
 
-Help is under the **?** at the top right or **F1**. Closing the window ends the program; the data stays saved.
+You find help under the **?** at the top right or with **F1**. When you close the window, the program ends. Your data stays saved.
 
 ## Starting from scratch (for testing)
 
-Only when the program has been installed before and you want to see the first start again. The old data is put aside, not deleted.
+You only need this if the program has been installed before and you want to see the first start again. The old data is only renamed, not deleted.
 
 1. **Close the EEG Framework.**
-2. **Remove the program:** Windows key, type `Uninstall EEG Framework`, Enter, confirm with **Yes**. At the question about the data tick nothing, *Next*, then **OK**. Or through *Settings → Apps → Installed apps → EEG Framework → … → Uninstall*.
-3. **Put the old data aside:** Windows key + **R**, `%LOCALAPPDATA%\EEG Framework`, Enter. Click the folder **Daten**, **F2**, `Daten_alt`, Enter.
-4. **Install** as above. The first start creates an empty data folder; then come the administrator, the welcome window and the tours, as for a newcomer. The version is shown under the **?** at the top right, at the very bottom.
+2. **Remove the program:** Press the Windows key, type `Uninstall EEG Framework`, press Enter and confirm with **Yes**. At the question about the data tick nothing, click *Next* and then **OK**. You can also do this through *Settings → Apps → Installed apps → EEG Framework → … → Uninstall*.
+3. **Rename the data folder:** Press Windows key + **R**, enter `%LOCALAPPDATA%\EEG Framework` and press Enter. Click the folder **Daten**, press **F2** and call it `Daten_alt`.
+4. **Install** as above. The first start creates an empty data folder. Then come the administrator, the welcome window and the tours, just like the very first time. The version is at the very bottom of the menu **?** at the top right.
 
-**Back to the old state:** close the program, delete the new folder `Daten`, rename `Daten_alt` to `Daten`.
+**Back to the old state:** Close the program, delete the new folder `Daten` and rename `Daten_alt` to `Daten`.
 
 ## When something does not work
 
 | Problem | Solution |
 | --- | --- |
 | The virus protection holds the file back | Pass the file on by USB stick or ask IT to release it. |
-| "A part is already running or a port is in use" | Close old windows of the program. If that does not help: restart the computer. |
+| “A part is already running or a port is in use” | Close old windows of the program. If that does not help, restart the computer. |
 | The start page stops with an error message | Close the window and start once more. |
-| The program is in the wrong language | Click *Deutsch* / *English* at the top right. |
-| It still does not work | Start menu → **Create a help package**. Send the file on the desktop to your support. It contains no research data and no passwords. |
+| The program is in the wrong language | Click *Deutsch* or *English* at the top right. |
+| It still does not work | Start menu → **Create a help package**. Send the file on the desktop to the person who looks after the program. It contains no research data and no passwords. |
 
-In detail: the installation guide on the page of the project, https://github.com/JulianVulpius/eeg-framework/blob/main/docs/INSTALLATION.en.md
+Everything in detail is in the installation guide on the page of the project: https://github.com/JulianVulpius/eeg-framework/blob/main/docs/INSTALLATION.en.md

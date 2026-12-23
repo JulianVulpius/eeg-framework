@@ -12,7 +12,7 @@
         <div class="setup-main">
           <strong>{{ cfg.device_name }}</strong>
           <span class="text-muted setup-meta">
-            {{ $t('views.runner.device_setup_channels', { count: (cfg.expected_channels || []).length }) }}
+            {{ $t('views.runner.device_setup_channels', { count: (cfg.expected_channels || []).length }, (cfg.expected_channels || []).length) }}
           </span>
           <ul v-if="setupsFor(cfg).length" class="setup-instances">
             <li v-for="inst in setupsFor(cfg)" :key="inst.id">

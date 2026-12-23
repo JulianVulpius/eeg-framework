@@ -109,7 +109,7 @@ describe('the building blocks (iteration 35)', () => {
 describe('page, tours and texts (iteration 35)', () => {
   it('the builder is in the menu with its own help chapter, a tour of its page and one on the learning path', () => {
     expect(menuRoutes).toContain('/sessions/analysis/builder')
-    expect(read('src', 'config', 'helpTopics.js')).toMatch(/'\/sessions\/analysis\/builder', '7a-analyse-baukasten'/)
+    expect(read('src', 'config', 'helpTopics.js')).toMatch(/'\/sessions\/analysis\/builder', '7a-analysebaukasten'/)
     expect(TOURS.find(t => t.id === 'builder').pages).toContain('/sessions/analysis/builder')
     expect(LEARNING_PATH).toContain('build_analysis')
     expect(TOURS.find(t => t.id === 'build_analysis').steps.some(s => s.waitFor)).toBe(true)

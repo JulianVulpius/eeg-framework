@@ -96,7 +96,7 @@ class BiosignalAnalysisView(APIView):
                             status=status.HTTP_400_BAD_REQUEST)
         in_use = bands_in_use()
         if measure == 'band' and band not in [entry['key'] for entry in in_use['bands']]:
-            return Response({'error_code': 'UNKNOWN_BAND', 'detail': 'This frequency band does not exist (any more) - choose another one.'},
+            return Response({'error_code': 'UNKNOWN_BAND', 'detail': 'This frequency band does not exist any more. Please choose another one.'},
                             status=status.HTTP_400_BAD_REQUEST)
         own_bands = in_use['bands'] if in_use['custom'] else None
         relative = str(params.get('relative', '1')).lower() not in ('0', 'false', 'no')

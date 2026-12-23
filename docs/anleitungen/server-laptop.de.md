@@ -1,68 +1,68 @@
-# Mehrere Laborrechner mit einem Server – kurze Anleitung
+# Mehrere Laborrechner mit einem Server
 
 ## Das bekommen Sie
 
-Mehrere Laborrechner arbeiten mit denselben Studien, Probanden und Sitzungen. Die Daten liegen auf einem Server im selben Netz. Geräte, Marker und Aufnahmen bleiben am jeweiligen Laborrechner. Für einen einzigen Messplatz brauchen Sie das nicht: Dort speichert das Programm alles selbst.
+Mehrere Laborrechner arbeiten mit denselben Studien, Probanden und Sitzungen. Die Daten liegen auf einem Server im selben Netz. Geräte, Marker und Aufnahmen bleiben am jeweiligen Laborrechner. Für einen einzigen Messplatz brauchen Sie das nicht, dort speichert das Programm alles selbst.
 
 | Aufbau | Passt, wenn … |
 | --- | --- |
-| Ein Laborrechner | es einen Messplatz gibt. Nichts einzurichten. |
+| Ein Laborrechner | es einen Messplatz gibt. Sie müssen nichts einrichten. |
 | Server-Laptop im Labor | mehrere Messplätze zusammenarbeiten und die Daten im Labor bleiben sollen. |
-| Server der Hochschule | die IT einen Server mit PostgreSQL stellt oder Zugang über das VPN gebraucht wird. |
+| Server der Hochschule | die IT einen Server mit PostgreSQL stellt oder Sie Zugang über das VPN brauchen. |
 
-Stellt die IT den Server, lassen Sie sich Adresse, Datenbank, Benutzer, Passwort und eine Netzwerkfreigabe geben und beginnen bei *Ersten Laborrechner umziehen*.
+Stellt die IT den Server, lassen Sie sich Adresse, Datenbank, Benutzer, Passwort und eine Netzwerkfreigabe geben. Beginnen Sie dann bei *Ersten Laborrechner umziehen*.
 
 ## Server-Laptop vorbereiten
 
-Etwa 30 Minuten, einmalig. Sie brauchen Administratorrechte auf dem Server-Laptop.
+Das dauert etwa 30 Minuten und ist nur einmal nötig. Sie brauchen Administratorrechte auf dem Server-Laptop.
 
-1. **Name und Betrieb:** Windows einen festen Namen geben, zum Beispiel `EEG-SERVER`. In den Energieoptionen den Ruhezustand ausschalten, auch beim Zuklappen. Laufwerk mit BitLocker verschlüsseln.
-2. **PostgreSQL installieren:** kostenlos von postgresql.org, Windows-Installer. Alle Vorschläge übernehmen, den Port 5432 lassen und das Passwort für den Benutzer `postgres` gut aufbewahren. *Stack Builder* am Ende abwählen.
-3. **Labornetz zulassen:** die Datei `pg_hba.conf` im Ordner `data` von PostgreSQL mit dem Editor als Administrator öffnen und unten diese Zeile ergänzen. Danach den Laptop neu starten.
+1. **Name und Betrieb:** Geben Sie Windows einen festen Namen, zum Beispiel `EEG-SERVER`. Schalten Sie in den Energieoptionen den Ruhezustand aus, auch beim Zuklappen. Verschlüsseln Sie das Laufwerk mit BitLocker.
+2. **PostgreSQL installieren:** Es ist kostenlos, den Windows-Installer gibt es auf postgresql.org. Übernehmen Sie alle Vorschläge, auch den Port 5432. Bewahren Sie das Passwort für den Benutzer `postgres` gut auf. Wählen Sie *Stack Builder* am Ende ab.
+3. **Labornetz zulassen:** Öffnen Sie den Editor als Administrator und darin die Datei `pg_hba.conf` aus dem Ordner `data` von PostgreSQL. Ergänzen Sie ganz unten diese Zeile und starten Sie den Laptop danach neu.
 
    `host eeg eeg samenet scram-sha-256`
-4. **Firewall und Ordner:** die *Windows PowerShell* als Administrator öffnen und diese Zeilen nacheinander ausführen. Beim zweiten Befehl vergeben Sie ein Passwort; mit diesem Konto öffnen die Laborrechner den Ordner.
+4. **Firewall und Ordner:** Öffnen Sie die *Windows PowerShell* als Administrator und führen Sie diese Zeilen nacheinander aus. Beim zweiten Befehl vergeben Sie ein Passwort. Mit diesem Konto öffnen die Laborrechner den Ordner.
 
    `New-NetFirewallRule -DisplayName "EEG Framework PostgreSQL" -Direction Inbound -Protocol TCP -LocalPort 5432 -Action Allow -Profile Private -RemoteAddress LocalSubnet`
 
    `New-LocalUser -Name "eeg-labor" -Password (Read-Host "Passwort" -AsSecureString) -PasswordNeverExpires`
 
    `New-Item -ItemType Directory C:\EEG-Medien; icacls C:\EEG-Medien /grant "eeg-labor:(OI)(CI)M"; New-SmbShare -Name eeg-medien -Path C:\EEG-Medien -ChangeAccess "eeg-labor"`
-5. **Datenbank anlegen:** das EEG Framework auch auf dem Server-Laptop installieren. *Verwaltung → Server & Rechner* öffnen, als Adresse `localhost` eintragen und ein eigenes, langes Passwort für den Benutzer `eeg` vergeben. Unter *Die Datenbank ist auf dem Server noch nicht angelegt?* das Passwort von `postgres` eingeben und **Datenbank anlegen** wählen.
+5. **Datenbank anlegen:** Installieren Sie das EEG Framework auch auf dem Server-Laptop. Öffnen Sie *Verwaltung → Server & Rechner*, tragen Sie als Adresse `localhost` ein und vergeben Sie ein eigenes, langes Passwort für den Benutzer `eeg`. Geben Sie unter *Die Datenbank ist auf dem Server noch nicht angelegt?* das Passwort von `postgres` ein und klicken Sie auf **Datenbank anlegen**.
 
-Am Router bleibt alles zu: keine Portfreigabe, kein Fernzugriff.
+Am Router ändern Sie nichts: keine Portfreigabe, kein Fernzugriff.
 
 ## Ersten Laborrechner umziehen
 
-1. Im Explorer `\\EEG-SERVER\eeg-medien` öffnen, mit dem Konto `eeg-labor` anmelden und *Anmeldedaten speichern* ankreuzen.
-2. *Verwaltung → Server & Rechner*: Adresse `EEG-SERVER`, Benutzer `eeg` mit seinem Passwort und den Ordner `\\EEG-SERVER\eeg-medien` eintragen. **Verbindung prüfen**.
-3. **Daten dieses Rechners umziehen** wählen, das EEG Framework schließen und wieder starten.
+1. Öffnen Sie im Explorer `\\EEG-SERVER\eeg-medien`, melden Sie sich mit dem Konto `eeg-labor` an und kreuzen Sie *Anmeldedaten speichern* an.
+2. Tragen Sie unter *Verwaltung → Server & Rechner* die Adresse `EEG-SERVER`, den Benutzer `eeg` mit seinem Passwort und den Ordner `\\EEG-SERVER\eeg-medien` ein. Klicken Sie auf **Verbindung prüfen**.
+3. Wählen Sie **Daten dieses Rechners umziehen**. Schließen Sie das EEG Framework und starten Sie es wieder.
 
-Beim Start sichert das Programm zuerst alles, kopiert dann Datenbank und Dateien und zählt jede Tabelle nach. Stimmt etwas nicht, bleibt alles beim Alten, und die Seite nennt den Grund.
+Beim Start sichert das Programm zuerst alles. Dann kopiert es Datenbank und Dateien und zählt jede Tabelle nach. Stimmt etwas nicht, bleibt alles beim Alten, und die Seite nennt den Grund.
 
 ## Weitere Laborrechner verbinden
 
-Dieselben Schritte, am Ende aber **Nur verbinden**. Der Rechner zeigt danach die gemeinsamen Daten, und Sie melden sich mit den gemeinsamen Konten an. Alle Rechner brauchen dieselbe Version des Programms.
+Gehen Sie genauso vor, wählen Sie am Ende aber **Nur verbinden**. Der Rechner zeigt danach die gemeinsamen Daten, und Sie melden sich mit den gemeinsamen Konten an. Auf allen Rechnern muss dieselbe Version des Programms installiert sein.
 
-## Handys der Probanden (optional)
+## Handys der Probanden (freiwillig)
 
-Probanden füllen Fragebögen am eigenen Handy aus, ohne ins Labornetz zu kommen.
+Probanden können Fragebögen am eigenen Handy ausfüllen, ohne ins Labornetz zu kommen.
 
-1. Auch den Server-Laptop selbst verbinden: Adresse `localhost`, Ordner `C:\EEG-Medien`, **Nur verbinden**.
-2. Dort unter *Verwaltung → Einstellungen → Zugang im Labornetz* die Netze des Labors eintragen und **Eigener Eingang für Teilnehmer** einschalten. Danach das EEG Framework über den Startmenü-Eintrag für das Labornetz neu starten und offen lassen.
-3. Im Router ein Gäste-WLAN einrichten, das nur den Server-Laptop mit Port 8002 erreicht. Nicht jeder Router kann das; trennt er das Gäste-WLAN ganz ab, geht es damit nicht.
-4. An jedem Laborrechner unter *Sitzungen* bei *Wer füllt aus?* **Mit dem Handy** wählen. Der QR-Code öffnet genau diesen Fragebogen auf dem Server-Laptop.
+1. Verbinden Sie auch den Server-Laptop selbst: Adresse `localhost`, Ordner `C:\EEG-Medien`, **Nur verbinden**.
+2. Tragen Sie dort unter *Verwaltung → Einstellungen → Zugang im Labornetz* die Netze des Labors ein und schalten Sie **Eigener Eingang für Teilnehmer** ein. Starten Sie das EEG Framework danach über den Startmenüeintrag für das Labornetz neu und lassen Sie es offen.
+3. Richten Sie im Router ein Gäste-WLAN ein, das nur den Server-Laptop mit Port 8002 erreicht. Nicht jeder Router kann das. Trennt Ihrer das Gäste-WLAN ganz ab, geht es damit nicht.
+4. Wählen Sie an jedem Laborrechner unter *Sitzungen* bei *Wer füllt aus?* **Mit dem Handy**. Der QR-Code öffnet genau diesen Fragebogen auf dem Server-Laptop.
 
-Für das Team empfiehlt sich dazu der zweite Faktor: *Verwaltung → Konten & Rollen → Rollen → Zweiten Faktor verlangen*.
+Für das Team empfiehlt sich dann der zweite Faktor: *Verwaltung → Konten & Rollen → Rollen → Zweiten Faktor verlangen*.
 
 ## Wenn etwas nicht klappt
 
 | Problem | Lösung |
 | --- | --- |
-| „antwortet nicht“ | Ist der Server an und im selben Netz? Ist das Netz in Windows als *Privat* eingestellt? Hilft statt des Namens die IP-Adresse? |
+| „antwortet nicht“ | Ist der Server an und im selben Netz? Ist das Netz in Windows als *Privat* eingestellt? Klappt es mit der IP-Adresse statt des Namens? |
 | „lässt diesen Rechner nicht zu“ | Die Zeile in `pg_hba.conf` fehlt, oder der Laptop wurde danach nicht neu gestartet. |
-| „lässt sich nicht beschreiben“ | Den Ordner einmal im Explorer öffnen und die Anmeldedaten speichern. |
-| Update des Programms | Zuerst auf allen Rechnern schließen, dann überall dieselbe Version installieren. Der erste Start bringt die gemeinsame Datenbank auf Stand und sichert sie vorher. |
-| Der Server ist ausgefallen | Server ersetzen, leere Datenbank anlegen, auf einem Laborrechner zurück auf den eigenen Speicher wechseln, die letzte Sicherung zurückspielen und erneut umziehen. Schritt für Schritt: Handbuch, Kapitel 9b. |
+| „lässt sich nicht beschreiben“ | Öffnen Sie den Ordner einmal im Explorer und speichern Sie die Anmeldedaten. |
+| Update des Programms | Schließen Sie es zuerst auf allen Rechnern und installieren Sie dann überall dieselbe Version. Der erste Start sichert die gemeinsame Datenbank und bringt sie auf den neuen Stand. |
+| Der Server ist ausgefallen | Ersetzen Sie den Server und legen Sie eine leere Datenbank an. Stellen Sie einen Laborrechner wieder auf eigenen Speicher um, spielen Sie dort die letzte Sicherung zurück und ziehen Sie erneut um. Schritt für Schritt steht es im Handbuch, Kapitel 9b. |
 
 Ausführlich: Handbuch, Kapitel 9b (**?** → *Handbuch öffnen*).

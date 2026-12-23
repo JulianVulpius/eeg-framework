@@ -24,6 +24,6 @@ if (!force && lastBuild && lastBuild >= lastChange) {
   console.log('Frontend is up to date (dist/).')
   process.exit(0)
 }
-console.log(lastBuild ? 'Frontend files changed - building ...' : 'Building the frontend for the first time ...')
+console.log(lastBuild ? 'Frontend files changed, building ...' : 'Building the frontend for the first time ...')
 const result = spawnSync('npm', ['run', 'build'], { cwd: root, stdio: 'inherit', shell: true })
 process.exit(result.status === null ? 1 : result.status)

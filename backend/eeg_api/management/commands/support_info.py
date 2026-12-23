@@ -39,7 +39,7 @@ class Command(BaseCommand):
         database = settings.DATABASES['default']
         out(f'Version des Programms: {settings.EEG_VERSION or "?"}')
         out(f'Installierte Fassung: {"ja" if settings.EEG_INSTALLED else "nein (Projektordner)"}')
-        out(f'Datenordner: {settings.DATA_DIR or "(keiner - alles liegt im Projektordner)"}')
+        out(f'Datenordner: {settings.DATA_DIR or "(keiner, alles liegt im Projektordner)"}')
         out(f'Python {sys.version.split()[0]}, Django {django.get_version()}')
         if connection.vendor == 'sqlite':
             out(f'Datenbank: {database["NAME"]} ({megabytes(size_of(str(database["NAME"])))})')
@@ -61,7 +61,7 @@ class Command(BaseCommand):
                     out(f'Prüfung der Datenbank (quick_check): {check}   Journal: {journal}')
                 else:
                     cursor.execute('SHOW server_version')
-                    out(f'Version des Datenbank-Servers: {cursor.fetchone()[0]}')
+                    out(f'Version des Datenbankservers: {cursor.fetchone()[0]}')
             executor = MigrationExecutor(connection)
             applied = executor.loader.applied_migrations
             pending = [f'{migration.app_label}.{migration.name}'

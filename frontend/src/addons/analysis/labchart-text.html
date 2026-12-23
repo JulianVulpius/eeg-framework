@@ -6,7 +6,7 @@
 <script type="application/json" id="eeg-analysis">
 {
   "name": "LabChart-Text einlesen",
-  "description": "Liest Text-Exporte von LabChart und LabChart Lightning (.txt, z. B. aus dem EMG-Praktikum) und rechnet pro Datei, Abschnitt und Kanal Mittelwert, RMS, Maximum und Minimum.",
+  "description": "Liest Textexporte von LabChart und LabChart Lightning (.txt, z. B. aus dem EMG-Praktikum) und rechnet pro Datei, Abschnitt und Kanal Mittelwert, RMS, Maximum und Minimum.",
   "kind": "source",
   "version": "2",
   "accept": ".txt",
@@ -136,7 +136,7 @@ function readFile (file, settings, rows, warnings, charts) {
     }
   }
   if (!segments.length) {
-    warnings.push(file.name + ': keine Messwerte gefunden – ist das ein Text-Export von LabChart?')
+    warnings.push(file.name + ': keine Messwerte gefunden. Ist das ein Textexport von LabChart?')
     return
   }
   if (wantCurve) {

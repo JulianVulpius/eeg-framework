@@ -7,14 +7,14 @@ from django.core.management.base import BaseCommand
 from eeg_api.services import server_link
 
 TEXTS = {
-    'host': ('Der Datenbank-Server {host} antwortet nicht (Port {port}). Ist er eingeschaltet und im selben Netz?',
+    'host': ('Der Datenbankserver {host} antwortet nicht (Port {port}). Ist er eingeschaltet und im selben Netz?',
              'The database server {host} does not answer (port {port}). Is it switched on and in the same network?'),
-    'password': ('Der Datenbank-Server {host} lehnt Benutzer oder Passwort ab ({user}).',
+    'password': ('Der Datenbankserver {host} lehnt Benutzer oder Passwort ab ({user}).',
                  'The database server {host} refuses the user or the password ({user}).'),
-    'access': ('Der Datenbank-Server {host} lässt diesen Rechner nicht zu (Datei pg_hba.conf).',
+    'access': ('Der Datenbankserver {host} lässt diesen Rechner nicht zu (Datei pg_hba.conf).',
                'The database server {host} does not admit this computer (file pg_hba.conf).'),
     'database': ('Auf dem Server {host} gibt es die Datenbank {name} nicht.', 'There is no database {name} on the server {host}.'),
-    'ssl': ('Der Datenbank-Server {host} bietet keine verschlüsselte Verbindung an.',
+    'ssl': ('Der Datenbankserver {host} bietet keine verschlüsselte Verbindung an.',
             'The database server {host} offers no encrypted connection.'),
     'driver': ('Der Treiber für PostgreSQL fehlt. Bitte das Programm neu installieren (Projektordner: setup.bat).',
                'The driver for PostgreSQL is missing. Please install the program again (project folder: setup.bat).'),

@@ -17,7 +17,7 @@ export function accessSheetHtml(data, texts, lang = 'de') {
 <html lang="${escapeHtml(lang)}">
 <head>
 <meta charset="utf-8">
-<title>${escapeHtml(texts.title)} – ${escapeHtml(data.username)}</title>
+<title>${escapeHtml(texts.title)}: ${escapeHtml(data.username)}</title>
 <style>
   @page { size: A4; margin: 18mm; }
   * { box-sizing: border-box; }

@@ -17,12 +17,12 @@
           :model-value="formValues"
           :errors="fieldErrors"
           :is-required="isRequired"
-          :id-prefix="componentId || 'f'"
+          :id-prefix="place"
           @select="selectScale"
         />
         <template v-else>
         <div v-for="def in [block.def]" :key="def.id" class="form-group mb-15">
-          <label :id="`ql-${componentId || 'f'}-${def.id}`" :for="`q-${componentId || 'f'}-${def.id}`">{{ def.name }}<span v-if="isRequired(def)" class="required-mark" :title="$t('views.runner.required_title')"> *</span></label>
+          <label :id="`ql-${place}-${def.id}`" :for="`q-${place}-${def.id}`">{{ def.name }}<span v-if="isRequired(def)" class="required-mark" :title="$t('views.runner.required_title')"> *</span></label>
           <p v-if="def.description" class="def-desc">{{ def.description }}</p>
         
           <MetadataValueInput
@@ -30,8 +30,8 @@
             v-model="formValues[def.id]"
             :required="isRequired(def)"
             :invalid="!!fieldErrors[def.id]"
-            :input-id="`q-${componentId || 'f'}-${def.id}`"
-            :label-id="`ql-${componentId || 'f'}-${def.id}`"
+            :input-id="`q-${place}-${def.id}`"
+            :label-id="`ql-${place}-${def.id}`"
             @input="clearError(def.id)"
           />
 
@@ -52,6 +52,7 @@ import BaseInputError from '@/components/ui/BaseInputError.vue'
 import MetadataValueInput from '@/components/ui/MetadataValueInput.vue'
 import ScaleMatrix from '@/components/domain/runner/ScaleMatrix.vue'
 import { emptyFormValue, groupScaleBlocks, toApiValue, toFormValue, validateValue } from '@/utils/metadataValues'
+import { shownQuestions } from '@/utils/conditions'
 import { plainName } from '@/utils/names'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 
@@ -60,6 +61,7 @@ const props = defineProps({
   sessionId: { type: [String, Number], required: true },
   form: { type: Object, default: null },
   componentId: { type: [String, Number], default: null },
+  repeat: { type: Number, default: 0 },
   preview: { type: Boolean, default: false }
 })
 
@@ -80,7 +82,10 @@ const showTitle = computed(() => {
   return true 
 })
 
-const blocks = computed(() => groupScaleBlocks(activeDefinitions.value, props.parameters?.scale_matrix !== false))
+const place = computed(() => (props.repeat ? `${props.componentId}-${props.repeat}` : props.componentId || 'f'))
+const shownIds = computed(() => shownQuestions(activeDefinitions.value, formValues.value))
+const shown = computed(() => activeDefinitions.value.filter(def => shownIds.value.has(def.id)))
+const blocks = computed(() => groupScaleBlocks(shown.value, props.parameters?.scale_matrix !== false))
 
 const selectScale = (defId, point) => {
   formValues.value[defId] = point
@@ -88,7 +93,7 @@ const selectScale = (defId, point) => {
 }
 
 const isRequired = (def) => def.is_required !== false
-const hasRequired = computed(() => activeDefinitions.value.some(def => isRequired(def)))
+const hasRequired = computed(() => shown.value.some(def => isRequired(def)))
 
 const limitText = (def) => {
   if (['SCALE', 'CHOICE', 'MULTI_CHOICE', 'RANKING', 'BOOLEAN', 'DATE', 'DATETIME'].includes(def.expected_data_type)) return ''
@@ -112,7 +117,7 @@ const loadFormDefinition = async () => {
     const groupId = props.form?.group_id || props.parameters.metadata_group_id
     if (!groupId) return
 
-    const params = props.componentId ? { group: groupId, component: props.componentId } : { group: groupId }
+    const params = props.componentId ? { group: groupId, component: props.componentId, repeat: props.repeat } : { group: groupId }
     const savedRequest = props.preview ? Promise.resolve({ data: {} }) : api.get(`sessions/${props.sessionId}/saved_metadata/`, { params })
 
     if (props.form) {
@@ -146,7 +151,7 @@ const submit = async () => {
   let hasErrors = false
   
   for (const def of activeDefinitions.value) {
-    const error = validate(def, formValues.value[def.id])
+    const error = shownIds.value.has(def.id) ? validate(def, formValues.value[def.id]) : ''
     fieldErrors.value[def.id] = error
     if (error) hasErrors = true
   }
@@ -158,12 +163,13 @@ const submit = async () => {
   try {
     const valuesArray = activeDefinitions.value.map(def => ({
       definition_id: def.id,
-      value: toApiValue(def, formValues.value[def.id])
+      value: shownIds.value.has(def.id) ? toApiValue(def, formValues.value[def.id]) : ''
     }))
 
     await api.post(`sessions/${props.sessionId}/save_metadata/`, {
       group_id: props.form?.group_id || props.parameters.metadata_group_id,
       component_id: props.componentId || null,
+      repeat: props.repeat,
       values: valuesArray
     })
     

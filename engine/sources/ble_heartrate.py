@@ -102,7 +102,7 @@ class BleHeartRateSource(BiomarkerSource):
     @classmethod
     def requirement_error(cls) -> str | None:
         if bleak is None:
-            return f"Paket „bleak“ fehlt (im Ordner engine: venv\\Scripts\\python.exe -m pip install bleak) – {BLEAK_ERROR}"
+            return f"Paket „bleak“ fehlt (im Ordner engine: venv\\Scripts\\python.exe -m pip install bleak): {BLEAK_ERROR}"
         return None
 
     @classmethod
@@ -140,14 +140,14 @@ class BleHeartRateSource(BiomarkerSource):
         if self.address:
             device = await bleak.BleakScanner.find_device_by_address(self.address, timeout=SCAN_SECONDS * 2)
             if device is None:
-                raise SourceError(f"Gerät {self.address} nicht gefunden – ist „Herzfrequenz senden“ an "
+                raise SourceError(f"Gerät {self.address} nicht gefunden. Ist „Herzfrequenz senden“ an "
                                   "und das Gerät in der Nähe?")
             return device
         found = await bleak.BleakScanner.discover(timeout=SCAN_SECONDS, return_adv=True)
         for _address, (device, adv) in found.items():
             if HR_SERVICE in [str(u).lower() for u in (getattr(adv, "service_uuids", None) or [])]:
                 return device
-        raise SourceError("kein Gerät mit Herzfrequenz-Profil gefunden – Senden an der Uhr einschalten "
+        raise SourceError("kein Gerät mit Herzfrequenzprofil gefunden. Senden an der Uhr einschalten "
                           "oder das Gerät in der Liste wählen")
 
     async def run(self, emit) -> None:

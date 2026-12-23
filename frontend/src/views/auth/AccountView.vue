@@ -74,7 +74,7 @@
       <section class="card" data-tour="account-rights">
         <h2 class="card-title">{{ $t('auth.my_rights') }}</h2>
         <p v-if="user?.is_admin" class="admin-note">{{ $t('auth.admin_all') }}</p>
-        <p class="roles-line"><strong>{{ $t('auth.roles') }}:</strong> {{ roleNames || '–' }}</p>
+        <p class="roles-line"><strong>{{ $t('auth.roles') }}:</strong> {{ roleNames || '-' }}</p>
         <p v-for="item in roleEnds" :key="item.name" class="roles-line" data-testid="account-role-until">
           {{ item.name }}: {{ $t('admin.until', { day: item.day }) }}
         </p>
@@ -96,7 +96,7 @@
           <h3 class="sub-title">{{ $t('study_roles.my_study_roles') }}</h3>
           <ul class="grant-list">
             <li v-for="(g, i) in user.study_grants" :key="i">
-              <strong>{{ g.event_name }}</strong><span v-if="g.group_name"> · {{ g.group_name }}</span> – {{ g.role }}:
+              <strong>{{ g.event_name }}</strong><span v-if="g.group_name"> · {{ g.group_name }}</span>, {{ g.role }}:
               <span v-for="(level, area) in g.levels" :key="area" class="badge badge-accent grant-badge">{{ $t(`auth.areas.${areaKey(area)}`) }}: {{ $t(`auth.levels.${level}`) }}</span>
             </li>
           </ul>

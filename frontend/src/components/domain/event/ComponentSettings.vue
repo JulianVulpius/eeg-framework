@@ -34,18 +34,41 @@
         <label for="component-markers">{{ $t('views.components.presentation_markers') }}</label>
         <BaseSearchSelect :modelValue="modelValue.trigger_group" inputId="component-markers" :options="triggerGroups" :placeholder="$t('views.components.presentation_markers_none')" :nullLabel="$t('views.components.presentation_markers_none')" @update:modelValue="set({ trigger_group: $event })" />
       </div>
+      <div class="form-group">
+        <button ref="flowButton" type="button" class="btn-secondary btn-sm" data-testid="component-flow" @click="flowOpen = true"><AppIcon name="sliders" /> {{ $t('presentation_flow.title') }}</button>
+        <small class="hint-text flow-state" data-testid="component-flow-state">{{ modelValue.flow ? $t('presentation_flow.is_set', { summary: flowSummary(modelValue.flow, $t) }) : $t('presentation_flow.is_open') }}</small>
+      </div>
+      <Teleport to="body">
+        <FlowDialog v-if="flowOpen" :flow="modelValue.flow" @close="flowOpen = false" @save="saveFlow" />
+      </Teleport>
       <label class="config-check"><input type="checkbox" :checked="modelValue.required" @change="set({ required: $event.target.checked })" /> {{ $t('views.components.presentation_required') }}</label>
       <small class="hint-text">{{ $t('views.components.presentation_hint') }}</small>
     </template>
 
     <template v-else-if="kind === 'MEDIA'">
       <label for="component-media" class="config-title">{{ $t('views.components.media_title') }} *</label>
-      <MediaPicker :modelValue="modelValue.media_asset_id" :kinds="['IMAGE', 'AUDIO', 'VIDEO']" inputId="component-media" @loaded="assets = $event" @update:modelValue="set({ media_asset_id: $event })" />
+      <MediaPicker :modelValue="modelValue.media_asset_ids" :kinds="['IMAGE', 'AUDIO', 'VIDEO']" multiple inputId="component-media" @loaded="assets = $event" @update:modelValue="set({ media_asset_ids: $event })" />
       <div class="form-group spaced">
         <label for="component-caption">{{ $t('views.components.media_caption') }}</label>
         <textarea id="component-caption" :value="modelValue.caption" rows="2" class="form-control" @input="set({ caption: $event.target.value })"></textarea>
       </div>
-      <div v-if="mediaType === 'IMAGE'" class="form-group">
+      <template v-if="modelValue.media_asset_ids.length > 1">
+        <div class="form-row form-columns">
+          <div class="form-group flex-1">
+            <label for="component-layout">{{ $t('views.components.gallery_layout') }}</label>
+            <select id="component-layout" class="form-control" :value="modelValue.layout" @change="set({ layout: $event.target.value })">
+              <option value="grid">{{ $t('views.components.gallery_layout_grid') }}</option>
+              <option value="slideshow">{{ $t('views.components.gallery_layout_slideshow') }}</option>
+            </select>
+          </div>
+          <div v-if="modelValue.layout === 'slideshow'" class="form-group flex-1">
+            <label for="component-advance">{{ $t('views.components.gallery_auto_advance') }}</label>
+            <input id="component-advance" type="number" min="0" max="120" step="1" class="form-control" :value="modelValue.auto_advance_seconds" @input="set({ auto_advance_seconds: Number($event.target.value) || 0 })" />
+          </div>
+        </div>
+        <label v-if="modelValue.layout === 'slideshow'" class="config-check"><input type="checkbox" :checked="modelValue.require_all_viewed" @change="set({ require_all_viewed: $event.target.checked })" /> {{ $t('views.components.gallery_require_all') }}</label>
+      </template>
+      <div v-else-if="mediaType === 'IMAGE'" class="form-group">
         <label for="component-seconds">{{ $t('views.components.media_min_seconds') }}</label>
         <input id="component-seconds" type="number" min="0" step="1" :value="modelValue.min_seconds" class="form-control narrow" @input="set({ min_seconds: Number($event.target.value) || 0 })" />
       </div>
@@ -69,29 +92,6 @@
       </div>
     </template>
 
-    <template v-else-if="kind === 'GALLERY'">
-      <label for="component-gallery" class="config-title">{{ $t('views.components.gallery_title') }} *</label>
-      <MediaPicker :modelValue="modelValue.media_asset_ids" :kinds="['IMAGE']" multiple inputId="component-gallery" @loaded="assets = $event" @update:modelValue="set({ media_asset_ids: $event })" />
-      <div class="form-group spaced">
-        <label for="component-caption">{{ $t('views.components.media_caption') }}</label>
-        <textarea id="component-caption" :value="modelValue.caption" rows="2" class="form-control" @input="set({ caption: $event.target.value })"></textarea>
-      </div>
-      <div class="form-row form-columns">
-        <div class="form-group flex-1">
-          <label for="component-layout">{{ $t('views.components.gallery_layout') }}</label>
-          <select id="component-layout" class="form-control" :value="modelValue.layout" @change="set({ layout: $event.target.value })">
-            <option value="grid">{{ $t('views.components.gallery_layout_grid') }}</option>
-            <option value="slideshow">{{ $t('views.components.gallery_layout_slideshow') }}</option>
-          </select>
-        </div>
-        <div v-if="modelValue.layout === 'slideshow'" class="form-group flex-1">
-          <label for="component-advance">{{ $t('views.components.gallery_auto_advance') }}</label>
-          <input id="component-advance" type="number" min="0" max="120" step="1" class="form-control" :value="modelValue.auto_advance_seconds" @input="set({ auto_advance_seconds: Number($event.target.value) || 0 })" />
-        </div>
-      </div>
-      <label v-if="modelValue.layout === 'slideshow'" class="config-check"><input type="checkbox" :checked="modelValue.require_all_viewed" @change="set({ require_all_viewed: $event.target.checked })" /> {{ $t('views.components.gallery_require_all') }}</label>
-    </template>
-
     <AddonComponentEditor v-else-if="kind === 'ADDON'" :modelValue="modelValue" :mediaAssets="assets" :componentName="name" @update:modelValue="$emit('update:modelValue', $event)" @suggest-name="suggest" />
 
     <template v-else-if="kind === 'DEVICE_SETUP'">
@@ -113,13 +113,16 @@ import { QuillEditor } from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
 import AddonComponentEditor from '@/components/domain/addon/AddonComponentEditor.vue'
 import MediaPicker from '@/components/domain/event/MediaPicker.vue'
+import FlowDialog from '@/components/domain/presentation/FlowDialog.vue'
 import StandardTextBlock from '@/components/domain/runner/StandardTextBlock.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { firstWords } from '@/utils/componentKinds'
 import { toQuill2Html } from '@/utils/editorHtml'
+import { flowSummary } from '@/utils/presentationFlow'
 
 const props = defineProps({
   kind: { type: String, default: '' },
@@ -139,10 +142,18 @@ const loaded = ref(false)
 const created = ref(null)
 const startText = ref('')
 
+const flowOpen = ref(false)
+const flowButton = ref(null)
+const saveFlow = (flow) => {
+  flowOpen.value = false
+  set({ flow })
+  flowButton.value?.dispatchEvent(new Event('change', { bubbles: true }))
+}
+
 const set = (part) => emit('update:modelValue', { ...props.modelValue, ...part })
 const suggest = (name) => emit('suggest', name || '')
 
-const mediaType = computed(() => assets.value.find(asset => asset.id === props.modelValue.media_asset_id)?.media_type || '')
+const mediaType = computed(() => assets.value.find(asset => asset.id === props.modelValue.media_asset_ids?.[0])?.media_type || '')
 const freshForm = computed(() => created.value !== null && created.value === props.modelValue.metadata_group_id)
 
 const createForm = async (name) => {
@@ -179,8 +190,9 @@ const nameFrom = computed(() => {
   if (props.kind === 'TEXT_BLOCK') return firstWords(value.text)
   if (props.kind === 'METADATA_FORM') return named(forms.value, value.metadata_group_id)
   if (props.kind === 'PRESENTATION') return named(playlists.value, value.playlist)
-  if (props.kind === 'MEDIA' || props.kind === 'DOCUMENT') return named(assets.value, value.media_asset_id, 'original_filename').replace(/\.[a-z0-9]{1,5}$/i, '')
-  if (['GALLERY', 'DEVICE_SETUP', 'RECORDING_UPLOAD'].includes(props.kind)) return t(`component_types.${props.kind}`)
+  if (props.kind === 'MEDIA' && value.media_asset_ids.length > 1) return t('views.components.media_several')
+  if (props.kind === 'MEDIA' || props.kind === 'DOCUMENT') return named(assets.value, value.media_asset_ids?.[0] ?? value.media_asset_id, 'original_filename').replace(/\.[a-z0-9]{1,5}$/i, '')
+  if (['DEVICE_SETUP', 'RECORDING_UPLOAD'].includes(props.kind)) return t(`component_types.${props.kind}`)
   return null
 })
 watch(nameFrom, (name) => { if (name !== null) suggest(name) }, { immediate: true })
@@ -212,6 +224,7 @@ const labelEditorToolbar = (quill) => {
 .config-check { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-weight: normal; cursor: pointer; }
 .spaced { margin-top: var(--space-3); }
 .narrow { max-width: 160px; }
+.flow-state { display: block; margin-top: 4px; }
 .editor :deep(.ql-editor) { min-height: 160px; }
 :deep(.ql-toolbar) { border-top-left-radius: var(--radius); border-top-right-radius: var(--radius); background: var(--surface); }
 :deep(.ql-container) { border-bottom-left-radius: var(--radius); border-bottom-right-radius: var(--radius); font-size: var(--fs-md); }

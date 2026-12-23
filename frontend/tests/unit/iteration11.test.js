@@ -151,8 +151,8 @@ describe('Study evaluation', () => {
   it('formats numbers and shares', () => {
     expect(formatNumber(3.14159)).toBe('3.14')
     expect(formatNumber(2, 1)).toBe('2.0')
-    expect(formatNumber(null)).toBe('–')
-    expect(formatNumber('abc')).toBe('–')
+    expect(formatNumber(null)).toBe('-')
+    expect(formatNumber('abc')).toBe('-')
     expect(percent(1, 3)).toBe(33)
     expect(percent(2, 0)).toBe(0)
   })

@@ -100,11 +100,11 @@ describe('ready content where it is needed', () => {
   })
 
   it('a ready task counts as there in either language', () => {
-    expect(taskComponentName(' Oddball (Töne) ', 'de')).toBe('Vorlage – Oddball (Töne)')
-    expect(taskComponentName('Oddball (tones)', 'en')).toBe('Template – Oddball (tones)')
+    expect(taskComponentName(' Oddball (Töne) ', 'de')).toBe('Vorlage: Oddball (Töne)')
+    expect(taskComponentName('Oddball (tones)', 'en')).toBe('Template: Oddball (tones)')
     const titles = { de: 'Oddball (Töne)', en: 'Oddball (tones)' }
     expect(taskAdded(titles, [{ name: 'template – oddball (TONES)' }])).toBe(true)
-    expect(taskAdded(titles, [{ name: 'Vorlage – Stroop' }])).toBe(false)
+    expect(taskAdded(titles, [{ name: 'Vorlage: Stroop' }])).toBe(false)
   })
 
   it('the page "Vorlagen" is gone - its content is on four pages, the ready experiments on the appointments', () => {

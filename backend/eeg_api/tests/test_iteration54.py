@@ -204,12 +204,12 @@ class NewTemplateTests(TestCase):
         answer = self.client.post('/api/templates/', {'packs': ['eeg_conditions', 'sleep', 'mood']}, format='json')
         self.assertEqual(answer.status_code, 201, answer.data)
         self.assertEqual(set(answer.data['created']), {'eeg_conditions', 'sleep', 'mood'})
-        mood = MetaDataGroup.objects.get(name='Vorlage – Befinden jetzt (kurz)')
+        mood = MetaDataGroup.objects.get(name='Vorlage: Befinden jetzt (kurz)')
         questions = list(MetaDataDefinition.objects.filter(metadatagroupdefinition__group=mood).order_by('metadatagroupdefinition__order'))
         self.assertEqual([q.name for q in questions], ['Entspannt (jetzt)', 'Wohl (jetzt)', 'Müde (jetzt)'])
         self.assertEqual({(q.expected_data_type, q.min_value, q.max_value, q.scale_min_label, q.scale_max_label) for q in questions},
                          {('SCALE', 1, 10, 'gar nicht', 'sehr')})
-        eeg = MetaDataGroup.objects.get(name='Vorlage – EEG-Vorbedingungen')
+        eeg = MetaDataGroup.objects.get(name='Vorlage: EEG-Vorbedingungen')
         self.assertEqual(MetaDataDefinition.objects.filter(metadatagroupdefinition__group=eeg).count(), 10)
         self.assertTrue(MetaDataDefinition.objects.filter(name='Schlafqualität', expected_data_type='SCALE').exists())
         listing = {pack['id']: pack for pack in self.client.get('/api/templates/').data}
@@ -221,15 +221,15 @@ class NewTemplateTests(TestCase):
     def test_markers_with_keys_for_disturbances(self):
         answer = self.client.post('/api/templates/', {'packs': ['disturbance_markers', 'markers']}, format='json')
         self.assertEqual(answer.status_code, 201, answer.data)
-        group = TriggerGroup.objects.get(name='Vorlage – Marker mit Störungen')
+        group = TriggerGroup.objects.get(name='Vorlage: Marker mit Störungen')
         self.assertEqual(set(group.default_roles), set(TriggerGroup.ROLE_KEYS))
         keys = {mapping.key_code: mapping.definition.name for mapping in group.hotkey_mappings.all()}
         self.assertEqual(keys, {'m': 'Manuelle Markierung', 'b': 'Störung: Bewegung', 'g': 'Störung: Geräusch', 'v': 'Störung: Visuell',
                                 's': 'Störung: Sonstiges', 'e': 'Störung Ende'})
         self.assertEqual(group.triggers.filter(name='Stimulus Start').count(), 1)
-        self.assertEqual(TriggerGroup.objects.get(name='Vorlage – Standard-Marker').triggers.get(name='Stimulus Start'),
+        self.assertEqual(TriggerGroup.objects.get(name='Vorlage: Standardmarker').triggers.get(name='Stimulus Start'),
                          group.triggers.get(name='Stimulus Start'))
-        self.assertEqual(TriggerGroup.objects.get(name='Vorlage – Standard-Marker').hotkey_mappings.get().key_code, 'm')
+        self.assertEqual(TriggerGroup.objects.get(name='Vorlage: Standardmarker').hotkey_mappings.get().key_code, 'm')
 
     def test_the_names_of_the_markers_are_what_the_analysis_looks_for(self):
         for lang in ('de', 'en'):
@@ -250,8 +250,8 @@ class ExperimentTemplateTests(TestCase):
 
     def setUp(self):
         self.client = login(make_user('leitung', role_keys=['study_lead']))
-        self.rest = {'rest_eeg': {'name': 'Vorlage – Ruhe-EEG (Augen auf / Augen zu)', 'html': (TASKS / 'rest-eeg.html').read_text(encoding='utf-8')}}
-        self.block = {'stimulus_block': {'name': 'Vorlage – Reize bewerten und ordnen',
+        self.rest = {'rest_eeg': {'name': 'Vorlage: Ruhe-EEG (Augen auf / Augen zu)', 'html': (TASKS / 'rest-eeg.html').read_text(encoding='utf-8')}}
+        self.block = {'stimulus_block': {'name': 'Vorlage: Reize bewerten und ordnen',
                                          'html': (TASKS / 'stimulus-block.html').read_text(encoding='utf-8')}}
 
     def post(self, experiment, tasks, client=None):
@@ -263,21 +263,21 @@ class ExperimentTemplateTests(TestCase):
                          [('alpha_eyes', False, True, ['rest_eeg']), ('stimuli_compare', False, True, ['stimulus_block'])])
         answer = self.post('alpha_eyes', self.rest)
         self.assertEqual(answer.status_code, 201, answer.data)
-        appointment = PageGroup.objects.get(name='Vorlage – Experiment: Alpha bei geschlossenen Augen')
+        appointment = PageGroup.objects.get(name='Vorlage: Experiment Alpha bei geschlossenen Augen')
         pages = list(Page.objects.filter(pagegrouppage__page_group=appointment).order_by('pagegrouppage__order'))
-        self.assertEqual([(page.name.split(' – ', 1)[0], page.scope) for page in pages],
+        self.assertEqual([(page.name.split(' (', 1)[0], page.scope) for page in pages],
                          [('Begrüßung', 'ALL'), ('Befinden', 'ALL'), ('Geräte-Setup', 'ALL'), ('Aufgabe', 'ALL'), ('Aufnahme', 'ADMIN')])
         kinds = [page.components.get().component_type.identifier for page in pages]
         self.assertEqual(kinds, ['TEXT_BLOCK', 'METADATA_FORM', 'DEVICE_SETUP', 'ADDON', 'RECORDING_UPLOAD'])
         task = pages[3].components.get()
-        self.assertEqual(task.name, 'Vorlage – Ruhe-EEG (Augen auf / Augen zu)')
+        self.assertEqual(task.name, 'Vorlage: Ruhe-EEG (Augen auf / Augen zu)')
         self.assertEqual([t['code'] for t in task.parameter['manifest']['triggers']], ['21', '22', '29'])
         self.assertEqual(task.parameter['settings']['seconds'], 60)
         self.assertEqual(task.parameter['warnings'], [])
         self.assertTrue(MetaDataGroup.objects.filter(pk=task.parameter['metadata_group_id']).exists())
-        mood = MetaDataGroup.objects.get(name='Vorlage – Befinden jetzt (kurz)')
+        mood = MetaDataGroup.objects.get(name='Vorlage: Befinden jetzt (kurz)')
         self.assertEqual(pages[1].components.get().parameter['metadata_group_id'], mood.id)
-        self.assertEqual(pages[0].name, 'Begrüßung – Alpha bei geschlossenen Augen')
+        self.assertEqual(pages[0].name, 'Begrüßung (Alpha bei geschlossenen Augen)')
         self.assertEqual({question.description or '' for question in mood.definitions.all()}, {''})
         self.assertIn(appointment.name, answer.data['created'])
         self.assertTrue(answer.data['templates'][0]['added'])
@@ -290,34 +290,34 @@ class ExperimentTemplateTests(TestCase):
     def test_comparing_stimuli_uses_what_is_there_and_asks_the_mood_twice(self):
         self.client.post('/api/templates/', {'packs': ['mood']}, format='json')
         existing = self.client.post('/api/components/', {
-            'name': 'Vorlage – Reize bewerten und ordnen', 'component_type': ComponentType.objects.get(identifier='ADDON').id,
+            'name': 'Vorlage: Reize bewerten und ordnen', 'component_type': ComponentType.objects.get(identifier='ADDON').id,
             'parameter': {'html': self.block['stimulus_block']['html'], 'settings': {'rest_seconds': 30}}}, format='json')
         self.assertEqual(existing.status_code, 201, existing.data)
         answer = self.post('stimuli_compare', self.block)
         self.assertEqual(answer.status_code, 201, answer.data)
-        appointment = PageGroup.objects.get(name='Vorlage – Experiment: Reize vergleichen')
+        appointment = PageGroup.objects.get(name='Vorlage: Experiment Reize vergleichen')
         pages = list(Page.objects.filter(pagegrouppage__page_group=appointment).order_by('pagegrouppage__order'))
-        self.assertEqual([page.name.split(' – ', 1)[0] for page in pages],
+        self.assertEqual([page.name.split(' (', 1)[0] for page in pages],
                          ['Begrüßung', 'Befinden', 'Geräte-Setup', 'Aufgabe', 'Befinden danach', 'Aufnahme'])
         self.assertEqual(pages[3].components.get().id, existing.data['id'])
         self.assertEqual(pages[3].components.get().parameter['settings']['rest_seconds'], 30)
-        self.assertEqual(MetaDataGroup.objects.filter(name='Vorlage – Befinden jetzt (kurz)').count(), 1)
+        self.assertEqual(MetaDataGroup.objects.filter(name='Vorlage: Befinden jetzt (kurz)').count(), 1)
         before, after = pages[1].components.get(), pages[4].components.get()
         self.assertNotEqual(before.id, after.id)
         self.assertEqual(before.parameter['metadata_group_id'], after.parameter['metadata_group_id'])
 
     def test_a_new_task_of_an_experiment_gets_the_settings_of_the_experiment(self):
         self.post('stimuli_compare', self.block)
-        task = Component.objects.get(name='Vorlage – Reize bewerten und ordnen')
+        task = Component.objects.get(name='Vorlage: Reize bewerten und ordnen')
         self.assertEqual((task.parameter['settings']['rest_seconds'], task.parameter['settings']['points']), (60, 10))
 
     def test_what_is_refused(self):
         self.assertEqual(self.post('nonsense', {}).status_code, 400)
         missing = self.post('alpha_eyes', {})
         self.assertEqual((missing.status_code, missing.data['error_code']), (400, 'TASK_MISSING'))
-        broken = self.post('alpha_eyes', {'rest_eeg': {'name': 'Vorlage – Ruhe', 'html': '<p>kein Add-on</p>'}})
+        broken = self.post('alpha_eyes', {'rest_eeg': {'name': 'Vorlage: Ruhe', 'html': '<p>kein Add-on</p>'}})
         self.assertEqual((broken.status_code, broken.data['error_code']), (400, 'TASK_INVALID'))
-        self.assertFalse(PageGroup.objects.filter(name__startswith='Vorlage – Experiment').exists())
-        self.assertFalse(MetaDataGroup.objects.filter(name='Vorlage – Befinden jetzt (kurz)').exists())
+        self.assertFalse(PageGroup.objects.filter(name__startswith='Vorlage: Experiment').exists())
+        self.assertFalse(MetaDataGroup.objects.filter(name='Vorlage: Befinden jetzt (kurz)').exists())
         reader = login(make_user('lesen', role_keys=['analyst']))
         self.assertEqual(self.post('alpha_eyes', self.rest, client=reader).status_code, 403)

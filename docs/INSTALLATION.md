@@ -1,65 +1,68 @@
 # EEG Framework installieren
 
-Diese Anleitung ist für alle, die das EEG Framework **benutzen** wollen. Programmierkenntnisse, Python oder
-Node.js sind nicht nötig. Wer am Programm selbst arbeitet, liest [`DEVELOPER.md`](DEVELOPER.md).
+Diese Anleitung ist für alle, die das EEG Framework **benutzen** möchten. Sie brauchen dafür keine
+Programmierkenntnisse. Wenn Sie am Programm selbst arbeiten, lesen Sie [`DEVELOPER.md`](DEVELOPER.md).
 English version: [`INSTALLATION.en.md`](INSTALLATION.en.md).
+
+Die kurze Fassung auf einer Seite: [Erste Installation](anleitungen/erste-installation.de.md).
 
 ## Was Sie brauchen
 
 * einen Rechner mit **Windows 10 oder 11** (64 Bit),
+* **Microsoft Edge** oder Google Chrome. Edge ist auf jedem Windows-Rechner vorhanden.
 * eine der beiden Setup-Dateien. Beide installieren dasselbe Programm:
-  * **`EEG-Framework-Installer.exe`** (klein): lädt das Programm während der Installation herunter und prüft es.
-    Der Rechner braucht dafür **Internet**. Direkt:
+  * **`EEG-Framework-Installer.exe`** ist klein und lädt das Programm bei der Installation herunter. Der Rechner
+    braucht dafür **Internet**.
     <https://github.com/JulianVulpius/eeg-framework/releases/latest/download/EEG-Framework-Installer.exe>
-  * **`EEG-Framework-Offline-Installer.exe`** (etwa 50 MB): enthält alles, z. B. für den USB-Stick. Direkt:
+  * **`EEG-Framework-Offline-Installer.exe`** enthält alles (etwa 50 MB), z. B. für den USB-Stick.
     <https://github.com/JulianVulpius/eeg-framework/releases/latest/download/EEG-Framework-Offline-Installer.exe>
 
   Alle Dateien: <https://github.com/JulianVulpius/eeg-framework/releases/latest>
-* **Microsoft Edge** oder Google Chrome. Edge ist auf jedem Windows-Rechner vorhanden.
 
-Administratorrechte braucht die Installation **nicht**. Sie gilt für das Windows-Konto, mit dem sie ausgeführt wird.
+Administratorrechte brauchen Sie **nicht**. Das Programm wird nur für das Windows-Konto installiert, mit dem Sie gerade
+angemeldet sind.
 
 ## Installieren
 
-1. Die Setup-Datei herunterladen. Warnt der Browser, die Datei werde selten heruntergeladen: in **Edge** in der
-   Download-Liste auf die drei Punkte **…** klicken, dann *Beibehalten*, *Mehr anzeigen* und *Trotzdem beibehalten*;
-   in **Chrome** *Behalten* wählen. Die Warnung hat denselben Grund wie der Hinweis in Schritt 3.
-2. Die Setup-Datei doppelklicken.
-3. Zeigt Windows einen blauen Hinweis **„Der Computer wurde durch Windows geschützt“**: auf *Weitere
-   Informationen* und dann *Trotzdem ausführen* klicken. Der Hinweis erscheint, weil die Setup-Datei keine gekaufte
-   digitale Unterschrift trägt. Nehmen Sie die Datei nur von der Seite des Projekts oder von einer Person, der Sie
-   vertrauen.
-4. **Sprache wählen:** Deutsch oder English. Die Wahl gilt für das Setup **und** für das Programm: Startseite,
-   Anmeldung, Handbuch und neue Konten beginnen in dieser Sprache. Jedes Konto kann seine Sprache später selbst
-   wechseln (Sprachknopf oben rechts im Programm, *Deutsch* / *English*).
-5. Mit **Weiter** durch die Seiten gehen, dann **Installieren**. Das dauert etwa eine Minute. Auf der Seite
-   *Zusätzliche Aufgaben* ist *LabRecorder für LSL-Aufnahmen mitinstallieren* angehakt (wenn die Setup-Datei ihn
-   enthält): LabRecorder ist freie Software (MIT-Lizenz) und nur für Aufnahmen mit LSL nötig. Das EEG Framework
-   startet ihn dann selbst.
-6. Auf der letzten Seite ist *EEG Framework starten* angehakt: **Fertigstellen** öffnet das Programm.
+1. Laden Sie die Setup-Datei herunter. Vielleicht warnt der Browser, die Datei werde selten heruntergeladen. Klicken Sie
+   dann in **Edge** in der Downloadliste auf die drei Punkte **…** und auf *Beibehalten*, *Mehr anzeigen* und *Trotzdem
+   beibehalten*. In **Chrome** wählen Sie *Behalten*.
+2. Doppelklicken Sie auf die Setup-Datei.
+3. Zeigt Windows den blauen Hinweis **„Der Computer wurde durch Windows geschützt“**, klicken Sie auf *Weitere
+   Informationen* und dann auf *Trotzdem ausführen*. Dieser Hinweis und die Warnung des Browsers haben denselben Grund:
+   Die Setup-Datei hat keine gekaufte digitale Unterschrift. Nehmen Sie die Datei deshalb nur von der Seite des Projekts
+   oder von einer Person, der Sie vertrauen.
+4. **Wählen Sie die Sprache:** Deutsch oder English. Sie gilt für das Setup **und** für das Programm, also für
+   Startseite, Anmeldung, Handbuch und neue Konten. Im Programm kann jedes Konto seine Sprache oben rechts mit *Deutsch*
+   oder *English* selbst ändern.
+5. Gehen Sie mit **Weiter** durch die Seiten und klicken Sie auf **Installieren**. Das dauert etwa eine Minute. Auf der
+   Seite *Zusätzliche Aufgaben* ist *LabRecorder für LSL-Aufnahmen mitinstallieren* schon angehakt. LabRecorder ist
+   freie Software (MIT-Lizenz). Sie brauchen ihn nur für Aufnahmen mit LSL, und das EEG Framework startet ihn dann
+   selbst.
+6. Auf der letzten Seite ist *EEG Framework starten* angehakt. **Fertigstellen** öffnet das Programm.
 
-Danach gibt es im Startmenü den Eintrag **EEG Framework** und, wenn gewählt, ein Symbol auf dem Desktop.
+Danach gibt es im Startmenü den Eintrag **EEG Framework** und auf Wunsch ein Symbol auf dem Desktop.
 
 ## Der erste Start
 
-Das EEG Framework öffnet sich in einem eigenen Fenster. Beim ersten Start richtet es seine Datenbank ein; die
-Startseite zeigt die Schritte, das dauert einige Sekunden länger als später. Dann erscheint *Ersten Administrator
-anlegen*: Name und Passwort wählen. Das ist Ihr Konto. Wie es weitergeht, zeigt das Programm selbst: das
-Willkommensfenster, die Rundgänge und das Handbuch (**?** oben rechts oder die Taste **F1**).
+Das EEG Framework öffnet sich in einem eigenen Fenster. Beim ersten Start richtet es seine Datenbank ein. Das dauert ein
+paar Sekunden länger als später, und die Startseite zeigt die Schritte. Danach erscheint *Ersten Administrator anlegen*.
+Wählen Sie Name und Passwort, das ist Ihr Konto. Wie es weitergeht, zeigt das Programm selbst: mit dem Willkommensfenster,
+den Rundgängen und dem Handbuch (**?** oben rechts oder die Taste **F1**).
 
-**Fenster schließen beendet das EEG Framework.**
+**Wenn Sie das Fenster schließen, endet das EEG Framework.**
 
 Im Startmenü liegt ein Ordner *EEG Framework* mit fünf Einträgen:
 
 | Eintrag | Wozu |
 |---|---|
-| **EEG Framework** | der normale Start: nur dieser Rechner, nichts ist im Netz erreichbar |
-| **EEG Framework im Labornetz (für Tablets)** | wenn Probanden an Tablets im selben Netz arbeiten sollen; das Programm öffnet sich im eigenen Fenster, oben steht **Labornetz**. Ein Klick zeigt die Adresse und einen QR-Code für die Tablets |
-| **Datenordner öffnen** | zeigt, wo Datenbank, Medien und Sicherungen liegen |
-| **Hilfe-Paket erstellen** | wenn etwas nicht klappt: eine Datei mit Protokollen für die Betreuung (siehe unten) |
-| **EEG Framework entfernen** | entfernt das Programm; die Daten nur, wenn Sie es ausdrücklich ankreuzen |
+| **EEG Framework** | Der normale Start. Nur dieser Rechner erreicht das Programm, im Netz ist nichts sichtbar. |
+| **EEG Framework im Labornetz (für Tablets)** | Wenn Probanden an Tablets im selben Netz arbeiten sollen. Oben im Fenster steht dann **Labornetz**. Ein Klick darauf zeigt die Adresse und einen QR-Code für die Tablets. |
+| **Datenordner öffnen** | Zeigt, wo Datenbank, Medien und Sicherungen liegen. |
+| **Hilfepaket erstellen** | Wenn etwas nicht klappt. Es entsteht eine Datei mit Protokollen für die Person, die das Programm betreut (siehe unten). |
+| **EEG Framework entfernen** | Entfernt das Programm. Die Daten löscht es nur, wenn Sie das ausdrücklich ankreuzen. |
 
-**Welche Version habe ich?** Im Programm: **?** oben rechts, ganz unten im Hilfe-Menü.
+**Welche Version habe ich?** Das steht im Programm ganz unten im Hilfemenü (**?** oben rechts).
 
 ## Wo liegen meine Daten?
 
@@ -70,95 +73,94 @@ Programm und Daten sind getrennt:
 | Programm | `%LOCALAPPDATA%\Programs\EEG Framework` |
 | **Daten**: Datenbank, Medien, Aufnahmen, Sicherungen, Protokolle | `%LOCALAPPDATA%\EEG Framework\Daten` |
 
-Den Datenordner öffnet der Eintrag **Datenordner öffnen** im Startmenü. `%LOCALAPPDATA%` ist ein Ordner Ihres
-Windows-Kontos (meist `C:\Users\<Name>\AppData\Local`); er wird nicht mit OneDrive abgeglichen. So soll es für
-Forschungsdaten sein.
+Den Datenordner öffnen Sie im Startmenü mit **Datenordner öffnen**. `%LOCALAPPDATA%` ist ein Ordner Ihres Windows-Kontos,
+meist `C:\Users\<Name>\AppData\Local`. OneDrive gleicht ihn nicht ab, und so soll es für Forschungsdaten auch sein.
 
-**Sichern:** Das EEG Framework legt beim Start von selbst Sicherungen an (Ordner `backups` im Datenordner;
-einstellbar unter *Verwaltung → Sicherungen*). Für eine Sicherung außerhalb des Rechners kopieren Sie den ganzen
-Datenordner auf ein anderes Laufwerk, während das EEG Framework **geschlossen** ist.
+**Sichern:** Das EEG Framework sichert seine Daten beim Start von selbst. Wie oft, stellen Sie unter *Verwaltung →
+Sicherungen* ein. Die Sicherungen liegen im Datenordner unter `backups`. Kopieren Sie den ganzen Datenordner ab und zu auf
+ein anderes Laufwerk, während das EEG Framework **geschlossen** ist.
 
-**Sichern und zurückspielen in der App:** *Verwaltung → Sicherungen* zeigt alle Sicherungen, legt eine
-neue an (*Sicherung erstellen*), lädt sie herunter und **bestellt** das Zurückspielen: Sie tippen den Namen der Sicherung
-ein, schließen das EEG Framework und starten es wieder. Der Start spielt die Sicherung ein, bevor die App öffnet.
-Der Stand von vorher bleibt als Kopie im Datenordner (Handbuch, Kapitel 9).
+**Zurückspielen in der App:** *Verwaltung → Sicherungen* zeigt alle Sicherungen. Klicken Sie bei der gewünschten auf
+*Zurückspielen …* und tippen Sie ihren Namen ein. Schließen Sie dann das EEG Framework und starten Sie es wieder. Beim
+Start wird die Sicherung eingespielt. Der Stand davor bleibt als Kopie im Datenordner (Handbuch, Kapitel 9).
 
-**Ohne die App zurückspielen:** Das EEG Framework schließen. Im Programmordner `restore.bat` doppelklicken: Es
-zeigt die Sicherungen. Dann in einer Eingabeaufforderung im Programmordner `restore.bat <Name aus der Liste>`.
+**Zurückspielen ohne die App:** Schließen Sie das EEG Framework und doppelklicken Sie im Programmordner auf `restore.bat`.
+Es zeigt die Sicherungen. Geben Sie dann in einer Eingabeaufforderung im Programmordner `restore.bat <Name aus der Liste>`
+ein.
 
 ## Eine neue Version installieren (Update)
 
-Das EEG Framework schließen und die neue Setup-Datei ausführen, wie bei der ersten Installation. Das Setup
-ersetzt das Programm; **die Daten bleiben, wie sie sind**.
+Schließen Sie das EEG Framework und führen Sie die neue Setup-Datei aus, genau wie bei der ersten Installation. Das Setup
+ersetzt das Programm. **Ihre Daten bleiben, wie sie sind.** Läuft das EEG Framework noch, wartet das Setup, bis Sie es
+schließen.
 
 Beim ersten Start der neuen Version geschieht von selbst:
 
-1. **Sicherung vor dem Update.** Bevor irgendetwas an der Datenbank geändert wird, legt das Programm eine Kopie von
-   ihr an: `eeg_backup_vor_update_von_<alte Version>_<Datum>.zip` im Datenordner unter `backups`. Diese Sicherung
-   wird nie automatisch gelöscht. Klappt sie nicht (z. B. kein Platz), startet das Programm nicht und ändert nichts.
-2. Dann bringt es die Datenbank auf den neuen Stand.
+1. **Sicherung vor dem Update.** Bevor das Programm die Datenbank ändert, legt es im Datenordner unter `backups` eine Kopie
+   an: `eeg_backup_vor_update_von_<alte Version>_<Datum>.zip`. Diese Sicherung wird nie automatisch gelöscht. Klappt sie
+   nicht (z. B. weil der Platz fehlt), startet das Programm nicht und ändert nichts.
+2. **Datenbank aktualisieren.** Danach bringt das Programm die Datenbank auf den neuen Stand.
 
-Läuft das EEG Framework noch, sagt das Setup das und wartet, bis es geschlossen ist.
+**Installieren Sie nie eine ältere Version über eine neuere.** Sollte es doch passieren, startet das ältere Programm nicht.
+Es meldet „Diese Daten wurden zuletzt mit Version … benutzt“ und verändert nichts. Installieren Sie dann die genannte
+Version oder eine neuere.
 
-**Nie eine ältere Version über eine neuere installieren.** Sollte es doch geschehen, startet das ältere Programm
-nicht: Es meldet „Diese Daten wurden zuletzt mit Version … benutzt“ und verändert nichts. Die genannte (oder eine
-neuere) Version installieren, dann geht es weiter.
-
-**Datenordner aus der Entwicklung vor Version 1.0** lassen sich nicht übernehmen. Der Start meldet dann „This
-database comes from a development version before 1.0“ und ändert nichts. Abhilfe: den Ordner `Daten` umbenennen;
-das Programm beginnt dann mit einem leeren Datenordner.
+**Datenordner aus der Entwicklung vor Version 1.0** lassen sich nicht übernehmen. Der Start meldet dann „This database
+comes from a development version before 1.0“ und ändert nichts. Benennen Sie in diesem Fall den Ordner `Daten` um. Das
+Programm beginnt dann mit einem leeren Datenordner.
 
 ## Deinstallieren
 
-*Windows-Einstellungen → Apps → Installierte Apps → EEG Framework → Deinstallieren* (oder der Eintrag im
-Startmenü). Entfernt wird **das Programm** (und die gemerkte Anmeldung des Fensters).
+Öffnen Sie *Windows-Einstellungen → Apps → Installierte Apps → EEG Framework → Deinstallieren* oder nehmen Sie den Eintrag
+im Startmenü. Entfernt wird **das Programm** mit der gemerkten Anmeldung des Fensters.
 
-Ein Fenster fragt danach, was mit den Daten passieren soll:
+Danach fragt ein Fenster, was mit den Daten passieren soll:
 
-- **Nichts ankreuzen, *Weiter*:** Die Daten bleiben. Am Ende nennt ein Hinweis den Ordner, und eine neue
-  Installation findet alles wieder.
-- ***Auch alle lokalen Daten löschen* ankreuzen:** Nach einer zweiten Rückfrage wird der ganze Datenordner
-  gelöscht, **auch die Sicherungen darin**. Das lässt sich nicht rückgängig machen. Eine Sicherung, die Sie
-  behalten wollen, kopieren Sie vorher heraus.
+- **Nichts ankreuzen und *Weiter*:** Die Daten bleiben. Am Ende nennt ein Hinweis den Ordner, und eine neue Installation
+  findet alles wieder.
+- ***Auch alle lokalen Daten löschen* ankreuzen:** Nach einer zweiten Rückfrage wird der ganze Datenordner gelöscht,
+  **auch die Sicherungen darin**. Das lässt sich nicht rückgängig machen. Kopieren Sie vorher heraus, was Sie behalten
+  möchten.
 
-Daten auf einem gemeinsamen Server werden nie gelöscht. Verteilt eine IT-Abteilung die Deinstallation ohne
-Fenster (`/VERYSILENT`), bleiben die Daten immer liegen.
+Daten auf einem gemeinsamen Server werden nie gelöscht. Verteilt eine IT-Abteilung die Deinstallation ohne Fenster
+(`/VERYSILENT`), bleiben die Daten immer liegen.
 
 ## Auf einen anderen Rechner umziehen
 
-1. Auf dem alten Rechner das EEG Framework schließen und den Datenordner kopieren (z. B. auf einen USB-Stick).
-2. Auf dem neuen Rechner das EEG Framework installieren, einmal starten und wieder schließen.
-3. Den Inhalt des kopierten Datenordners in den Datenordner des neuen Rechners kopieren (vorhandene Dateien
-   ersetzen) und das EEG Framework starten.
+1. Schließen Sie auf dem alten Rechner das EEG Framework und kopieren Sie den Datenordner, z. B. auf einen USB-Stick.
+2. Installieren Sie das EEG Framework auf dem neuen Rechner, starten Sie es einmal und schließen Sie es wieder.
+3. Kopieren Sie den Inhalt des alten Datenordners in den Datenordner des neuen Rechners und ersetzen Sie dabei vorhandene
+   Dateien. Starten Sie dann das EEG Framework.
 
 ## Wenn etwas nicht klappt
 
-**Zuerst: das Hilfe-Paket.** Startmenü → *Hilfe-Paket erstellen*. Es legt die Datei
-`EEG-Framework-Hilfepaket_<Datum>.zip` auf den Desktop und zeigt sie an. Darin: Version, Ordner, der Zustand der
-Datenbank **in Zahlen** und die Protokolle der letzten Starts. **Nicht** darin: die Datenbank, Antworten, Medien,
-Aufnahmen, Kennwörter, Einstellungen; E-Mail-Adressen sind aus den Protokollen entfernt. Protokolle können
-Kontonamen und Kennungen von Probanden nennen. Deshalb einmal hineinsehen (`LIESMICH.txt`, bei einer Installation
-auf Englisch `README.txt`), dann die Datei der Person schicken, die das EEG Framework
-betreut. Das geht auch, wenn das Programm selbst nicht mehr startet. Läuft das Programm, gibt es dasselbe Paket
-auch darin: *Verwaltung → Testzentrum → Hilfe und Übung* oder im Hilfe-Menü (**?**) *Hilfe-Paket herunterladen*
-(mit dem Recht *Einstellungen: Ansehen*).
+**Erstellen Sie zuerst ein Hilfepaket.** Öffnen Sie im Startmenü *Hilfepaket erstellen*. Auf dem Desktop entsteht die
+Datei `EEG-Framework-Hilfepaket_<Datum>.zip`. Das klappt auch, wenn das Programm selbst nicht mehr startet. Läuft das
+Programm, gibt es das Paket auch unter *Verwaltung → Testzentrum → Hilfe und Übung* und im Hilfemenü (**?**) mit
+*Hilfepaket herunterladen* (dafür brauchen Sie das Recht *Einstellungen: Ansehen*).
+
+- **Enthalten sind** Version, Ordner, der Zustand der Datenbank **in Zahlen** und die Protokolle der letzten Starts.
+- **Nicht enthalten sind** Datenbank, Antworten, Medien, Aufnahmen, Kennwörter und Einstellungen. E-Mail-Adressen sind aus den
+  Protokollen entfernt.
+- Die Protokolle können Kontonamen und Kennungen von Probanden nennen. Sehen Sie deshalb einmal hinein (`LIESMICH.txt`, bei
+  einer Installation auf Englisch `README.txt`), bevor Sie die Datei an die Person schicken, die das Programm betreut.
 
 | Was passiert | Was hilft |
 |---|---|
-| Beim Start steht „Diese Daten wurden zuletzt mit Version … benutzt“. | Es ist eine ältere Version installiert als die, mit der die Daten zuletzt benutzt wurden. Die genannte oder eine neuere Version installieren. An den Daten wurde nichts verändert. |
-| Beim Start scheitert „Sicherung vor dem Update“. | Meist fehlt Platz auf dem Laufwerk. Platz schaffen und neu starten – solange die Sicherung nicht gelingt, wird die Datenbank nicht angefasst. |
-| Windows zeigt „Der Computer wurde durch Windows geschützt“ und „Unbekannter Herausgeber“. | *Weitere Informationen* → *Trotzdem ausführen* (siehe oben). Der Hinweis kommt, weil die Setup-Datei nicht signiert ist; ein Zertifikat dafür kostet Geld. |
-| Ein Virenschutz hält die Setup-Datei zurück. | Die Datei ist neu und unbekannt. Die IT-Betreuung bitten, sie freizugeben, oder die Datei direkt (USB-Stick) statt per Download übergeben. |
-| Das Setup sagt, das EEG Framework laufe noch. | Das Fenster des EEG Frameworks schließen, im Setup *OK* wählen. |
-| Das Programm beginnt in der falschen Sprache. | Für den Moment: der Sprachknopf oben rechts (*Deutsch* / *English*), auch auf der Anmeldeseite. Auf Dauer: die Setup-Datei noch einmal ausführen und auf der ersten Seite die andere Sprache wählen – die Daten bleiben, die Einträge im Startmenü wechseln die Sprache mit. Nach der Anmeldung gilt die Sprache des Kontos. |
-| Nach dem Start bleibt die Startseite mit einer Fehlermeldung stehen. | Die Meldung nennt den Schritt und eine Protokolldatei im Datenordner (`logs`). Fenster schließen, noch einmal starten; bleibt es dabei, Meldung und Datei an die Betreuung geben. |
-| „Ein Teil läuft schon oder ein Port ist belegt.“ | Ein anderes Programm benutzt Port 8000 oder 8001, oder ein altes Fenster ist noch offen. Alte Fenster schließen; sonst den Rechner neu starten. |
-| Es öffnet sich ein schwarzes Fenster und der normale Browser statt des eigenen Fensters. | Auf dem Rechner fehlen Edge und Chrome. Das Programm arbeitet trotzdem – im schwarzen Fenster läuft es, der Browser zeigt die App. |
-| Windows meldet „MSVCP140.dll wurde nicht gefunden“, oder *Geräte & Aufnahme* zeigt, dass LSL nicht geladen werden kann. | Dem Rechner fehlt die Laufzeit „Microsoft Visual C++ Redistributable“ (fast jeder Windows-Rechner hat sie, weil viele Programme sie mitbringen). Sie ist kostenlos von Microsoft: `https://aka.ms/vs/17/release/vc_redist.x64.exe` – die Installation braucht Administratorrechte, also die IT-Betreuung bitten. Alles außer LSL arbeitet auch ohne sie. |
-| Ich nehme mit LabRecorder auf (LSL). | Mit dem Haken im Setup ist LabRecorder dabei: in der Präsentation oder unter *Geräte & Aufnahme* auf **LabRecorder starten** klicken – die App startet ihn mit eingeschalteter Fernsteuerung. Ohne den Haken: LabRecorder (kostenlos, MIT-Lizenz) nach `tools\LabRecorder` im Programmordner entpacken oder den Pfad unter *Geräte & Aufnahme → Einstellungen* eintragen. Die Aufnahmen liegen im Datenordner unter `lsl_recordings`. |
-| Tablets im Labor sollen mitarbeiten (Labornetz). | Startmenü → *EEG Framework im Labornetz (für Tablets)*. Beim ersten Mal fragt die Windows-Firewall – für *Private Netzwerke* zulassen. Mehr im Handbuch, Kapitel 10. |
+| Beim Start steht „Diese Daten wurden zuletzt mit Version … benutzt“. | Installiert ist eine ältere Version als die, mit der die Daten zuletzt benutzt wurden. Installieren Sie die genannte oder eine neuere. An den Daten wurde nichts verändert. |
+| Beim Start scheitert „Sicherung vor dem Update“. | Meist fehlt Platz auf dem Laufwerk. Schaffen Sie Platz und starten Sie neu. Solange die Sicherung nicht gelingt, bleibt die Datenbank unberührt. |
+| Windows zeigt „Der Computer wurde durch Windows geschützt“ und „Unbekannter Herausgeber“. | Klicken Sie auf *Weitere Informationen* → *Trotzdem ausführen*. Die Setup-Datei ist nicht signiert, weil ein Zertifikat dafür Geld kostet. |
+| Ein Virenschutz hält die Setup-Datei zurück. | Die Datei ist neu und deshalb unbekannt. Bitten Sie die IT, sie freizugeben, oder geben Sie sie per USB-Stick statt per Download weiter. |
+| Das Setup sagt, das EEG Framework laufe noch. | Schließen Sie das Fenster des EEG Frameworks und wählen Sie im Setup *OK*. |
+| Das Programm beginnt in der falschen Sprache. | Klicken Sie oben rechts auf *Deutsch* oder *English*, das geht auch auf der Anmeldeseite. Dauerhaft ändern Sie die Sprache, indem Sie die Setup-Datei noch einmal ausführen und die andere Sprache wählen. Ihre Daten bleiben dabei erhalten. Nach der Anmeldung gilt die Sprache des Kontos. |
+| Nach dem Start bleibt die Startseite mit einer Fehlermeldung stehen. | Die Meldung nennt den Schritt und eine Protokolldatei im Datenordner (`logs`). Schließen Sie das Fenster und starten Sie noch einmal. Bleibt es dabei, geben Sie Meldung und Datei weiter. |
+| „Ein Teil läuft schon oder ein Port ist belegt.“ | Ein altes Fenster ist noch offen, oder ein anderes Programm benutzt Port 8000 oder 8001. Schließen Sie alte Fenster oder starten Sie den Rechner neu. |
+| Es öffnen sich ein schwarzes Fenster und der normale Browser statt des eigenen Fensters. | Auf dem Rechner fehlen Edge und Chrome. Das Programm arbeitet trotzdem: Es läuft im schwarzen Fenster, und der Browser zeigt die App. |
+| Windows meldet „MSVCP140.dll wurde nicht gefunden“, oder *Geräte & Aufnahme* zeigt, dass LSL nicht geladen werden kann. | Dem Rechner fehlt „Microsoft Visual C++ Redistributable“. Die meisten Rechner haben es schon. Es ist kostenlos von Microsoft: `https://aka.ms/vs/17/release/vc_redist.x64.exe`. Die Installation braucht Administratorrechte, fragen Sie also die IT. Alles außer LSL funktioniert auch ohne. |
+| Sie möchten mit LabRecorder aufnehmen (LSL). | Haben Sie den Haken im Setup gelassen, ist LabRecorder dabei. Klicken Sie in der Präsentation oder unter *Geräte & Aufnahme* auf **LabRecorder starten**. Ohne den Haken entpacken Sie LabRecorder (kostenlos, MIT-Lizenz) nach `tools\LabRecorder` im Programmordner oder tragen seinen Pfad unter *Geräte & Aufnahme → Technik* ein. Die Aufnahmen liegen im Datenordner unter `lsl_recordings`. |
+| Tablets im Labor sollen mitarbeiten (Labornetz). | Starten Sie im Startmenü *EEG Framework im Labornetz (für Tablets)*. Fragt beim ersten Mal die Windows-Firewall, lassen Sie *Private Netzwerke* zu. Mehr steht im Handbuch, Kapitel 10. |
 
-## Für die Betreuung: die Setup-Datei bauen
+## Die Setup-Datei selbst bauen
 
-Die Setup-Dateien baut `installer_bauen.bat` im Projektordner oder der Ablauf auf GitHub nach einem Tag
+Das ist nur für Entwickler nötig. Die Setup-Dateien baut `installer_bauen.bat` im Projektordner oder GitHub nach einem Tag
 `v<Version>`. Die Schritte stehen in [`DEVELOPER.md`](DEVELOPER.md), Abschnitt 6.

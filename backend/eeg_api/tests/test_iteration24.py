@@ -102,7 +102,7 @@ class SupportInfoTests(TestCase):
         self.assertIn(f'Version des Programms: {settings.EEG_VERSION}', text)
         self.assertIn('Migrationen:', text)
         self.assertIn(', 0 offen', text, 'in den Tests sind alle Migrationen angewendet')
-        self.assertIn('quick_check' if connection.vendor == 'sqlite' else 'Version des Datenbank-Servers', text)
+        self.assertIn('quick_check' if connection.vendor == 'sqlite' else 'Version des Datenbankservers', text)
         self.assertIn('eeg_api.SubjectProfile: 1', text)
         for secret in ('Geheimnis', 'Traeger', 'P-GEHEIM-007', settings.SECRET_KEY):
-            self.assertNotIn(secret, text, 'das Hilfe-Paket nennt Zahlen, nie Inhalte')
+            self.assertNotIn(secret, text, 'das Hilfepaket nennt Zahlen, nie Inhalte')

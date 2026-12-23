@@ -11,7 +11,7 @@
 
     <template v-else-if="state">
       <p v-if="state.last?.ok" class="note note-success" role="status" data-testid="server-last">
-        {{ $t(`server.done_${state.last.action}`, { date: formatDate(state.last.done_at), backup: state.last.backup || '–' }) }}
+        {{ $t(`server.done_${state.last.action}`, { date: formatDate(state.last.done_at), backup: state.last.backup || '-' }) }}
       </p>
       <p v-else-if="state.last" class="note note-danger" role="alert" data-testid="server-last">
         {{ $t('server.failed', { date: formatDate(state.last.done_at), error: problemText(state.last, t, te) }) }}
@@ -24,7 +24,7 @@
           <strong>{{ onServer ? $t('server.mode_server', { host: state.connection.host }) : $t('server.mode_local') }}</strong>
         </p>
         <p class="hint">{{ $t('server.content', state.content) }}</p>
-        <p v-if="onServer" class="hint">{{ $t('server.media_root', { path: state.connection.media_root || '–' }) }}</p>
+        <p v-if="onServer" class="hint">{{ $t('server.media_root', { path: state.connection.media_root || '-' }) }}</p>
         <template v-if="onServer">
           <h3 class="sub-title">{{ $t('server.computers') }}</h3>
           <div class="table-scroll">

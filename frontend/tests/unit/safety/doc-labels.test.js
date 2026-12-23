@@ -33,7 +33,7 @@ function known (label, values) {
   const wanted = normalise(label.replace(/^\+ /, '').replace(/^\d+\.? /, ''))
   if (!wanted) return true
   return values.some(value => value === wanted ||
-    (value.startsWith(wanted) && [': ', ' (', ', ', ' –'].some(next => value.startsWith(next, wanted.length))))
+    (value.startsWith(wanted) && [': ', ' (', ', ', '. '].some(next => value.startsWith(next, wanted.length))))
 }
 
 function labels (file) {
@@ -44,7 +44,7 @@ function labels (file) {
   const found = []
   const add = span => span.split('→').map(part => part.trim()).filter(Boolean).forEach(part => found.push(part))
   for (const match of text.matchAll(/\*\*([^*\n]+?)\*\*/g)) {
-    const span = match[1]
+    const span = match[1].replace(/\s+/g, ' ')
     if (span.includes('→') || (!/[.:?!]$/.test(span) && span.split(' ').length <= 6)) add(span)
   }
   const rest = text.replace(/\*\*[^*\n]+?\*\*/g, '')

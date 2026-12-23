@@ -17,7 +17,7 @@ from eeg_api.models import BiosignalSample, MetaDataGroupInstance, Recording, Se
 from eeg_api.query_params import parse_id
 from eeg_api.services.xdf import summary_text as xdf_summary_text
 from eeg_api.services.session_service import device_label, ensure_snapshot
-from eeg_api.services.snapshots import snapshot_form_components
+from eeg_api.services.snapshots import place_key, snapshot_form_components
 from eeg_api.services.take_home import answer_mark, home_answers
 
 FORMATS = ('wide', 'long', 'zip', 'bids')
@@ -130,17 +130,8 @@ def filter_sessions(params):
 
 
 def _form_labels(snapshot):
-    components = snapshot_form_components(snapshot)
-    uses = {}
-    for entry in components.values():
-        uses[entry['form'].get('group_id')] = uses.get(entry['form'].get('group_id'), 0) + 1
-    labels = {}
-    for comp_id, entry in components.items():
-        name = entry['form'].get('group_name') or ''
-        if uses.get(entry['form'].get('group_id'), 0) > 1:
-            name = f"{name} · {entry['name']}"
-        labels[comp_id] = (name, entry['name'], entry['form'])
-    return labels
+    return {place: (entry['label'], entry['name'], entry['form'])
+            for place, entry in snapshot_form_components(snapshot).items()}
 
 
 def _local_minutes(value):
@@ -200,7 +191,7 @@ class SessionExport:
             from_home = home_answers(session)
 
             for inst in loaded['instances'].get(session.id, []):
-                label, component_name, form = labels.get(inst.component_id, (inst.group.name, '', None))
+                label, component_name, form = labels.get((inst.component_id, inst.repeat), (inst.group.name, '', None))
                 if inst.creation_source == MetaDataGroupInstance.CreationSource.MANUAL:
                     source = 'manual'
                 else:
@@ -231,7 +222,7 @@ class SessionExport:
                         **{c: base[c] for c in LONG_COLUMNS if c in base},
                         'form': label, 'component': component_name, 'question': value.definition.name,
                         'data_type': value.definition.expected_data_type, 'value': value.value,
-                        'source': 'home' if from_home.get((str(inst.component_id), str(value.definition_id)))
+                        'source': 'home' if from_home.get((place_key(inst.component_id, inst.repeat), str(value.definition_id)))
                                   == answer_mark(value.value) else source,
                     })
 
@@ -373,7 +364,8 @@ class SessionExport:
         }
 
     def has_xdf(self):
-        return any(isinstance(rec.metadata, dict) and rec.metadata.get('format') == 'xdf' for _row, rec in self.files)
+        return any(isinstance(rec.metadata, dict) and rec.metadata.get('format') == 'xdf'
+                   and not rec.metadata.get('source') for _row, rec in self.files)
 
     def zip_file(self, delimiter=';'):
         handle = tempfile.SpooledTemporaryFile(max_size=50 * 1024 * 1024)
@@ -444,7 +436,7 @@ def _readme(summary, delimiter):
         '                   on one LSL time base; open with pyxdf, MNE-Python or EEGLAB).',
         'biosignals.csv     every biosignal sample (e.g. heart rate), one row per sample.',
         'analysis/          only with LSL recordings (XDF): xdf_analysis.py computes segment means between',
-        '                   the markers (e.g. heart rate per stimulus) with pyxdf - see analysis/README.txt.',
+        '                   the markers (e.g. heart rate per stimulus) with pyxdf, see analysis/README.txt.',
         'markers.csv        presentation log (triggers and events) of all runs. lsl_time = timestamp of',
         '                   the same marker in the XDF file (LSL recordings).',
         '                   Both use the clock of the lab laptop (timestamp / client_time), so they can',

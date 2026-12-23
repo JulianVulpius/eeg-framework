@@ -231,7 +231,7 @@ class DocumentGalleryTests(TempMediaMixin, StudyFixtureMixin, TestCase):
     def setUp(self):
         super().setUp()
         self.doc_type, _ = ComponentType.objects.get_or_create(identifier='DOCUMENT', defaults={'name': 'Document'})
-        self.gallery_type, _ = ComponentType.objects.get_or_create(identifier='GALLERY', defaults={'name': 'Gallery'})
+        self.gallery_type, _ = ComponentType.objects.get_or_create(identifier='MEDIA', defaults={'name': 'Media'})
         self.pdf = self.asset('DOCUMENT', 'info.pdf')
         self.img1 = self.asset('IMAGE', 'a.png')
         self.img2 = self.asset('IMAGE', 'b.png')
@@ -271,13 +271,13 @@ class DocumentGalleryTests(TempMediaMixin, StudyFixtureMixin, TestCase):
         self.assertEqual(slideshow.data['parameter'], {
             'media_asset_ids': [self.img2.id, self.img1.id], 'caption': '', 'layout': 'slideshow',
             'auto_advance_seconds': 120, 'require_all_viewed': True})
-        grid = self.component(self.gallery_type, {'media_asset_ids': [self.img1.id], 'layout': 'other',
+        grid = self.component(self.gallery_type, {'media_asset_ids': [self.img1.id, self.img2.id], 'layout': 'other',
                                                   'auto_advance_seconds': 5, 'require_all_viewed': True})
         self.assertEqual(grid.data['parameter']['layout'], 'grid')
         self.assertEqual((grid.data['parameter']['auto_advance_seconds'], grid.data['parameter']['require_all_viewed']),
                          (0, False))
         for bad in ({'media_asset_ids': []}, {'media_asset_ids': [self.pdf.id]}, {'media_asset_ids': 'x'},
-                    {'media_asset_ids': ['a']}, {'media_asset_ids': [999999]}):
+                    {'media_asset_ids': ['a']}, {'media_asset_ids': ['a', 'b']}, {'media_asset_ids': [999999]}):
             self.assertEqual(self.component(self.gallery_type, bad).status_code, 400, bad)
 
     def test_documents_may_be_framed_by_the_app_itself(self):
@@ -290,8 +290,9 @@ class DocumentGalleryTests(TempMediaMixin, StudyFixtureMixin, TestCase):
 
     def test_files_used_by_documents_and_galleries_cannot_be_deleted(self):
         self.component(self.doc_type, {'media_asset_id': self.pdf.id})
-        self.component(self.gallery_type, {'media_asset_ids': [self.img1.id]})
-        for asset in (self.pdf, self.img1):
+        img3 = self.asset('IMAGE', 'c.png')
+        self.component(self.gallery_type, {'media_asset_ids': [self.img1.id, img3.id]})
+        for asset in (self.pdf, self.img1, img3):
             self.assertFalse(self.client.get(f'/api/media/assets/{asset.id}/delete-preview/').data['can_delete'])
         self.assertEqual(self.client.delete(f'/api/media/assets/{self.img1.id}/').status_code, 400)
         self.assertTrue(self.client.get(f'/api/media/assets/{self.img2.id}/delete-preview/').data['can_delete'])

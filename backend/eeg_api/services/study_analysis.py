@@ -14,6 +14,7 @@ from eeg_api.services.eeg_bands import BAND_KEYS, BandPowerError, cached_band_po
 from eeg_api.services.export import SessionExport, _ids, filter_sessions
 from eeg_api.services.lsl_import import refresh_metadata
 from eeg_api.services.session_service import session_statuses
+from eeg_api.services.signal_files import has_signal, signal_path
 from eeg_api.services.xdf import XdfError
 from eeg_api.services.xdf_data import stream_overview
 
@@ -203,7 +204,7 @@ def question_rows(data):
 
 
 def _xdf_recordings(session):
-    return [r for r in session.recordings.all() if r.file and r.file.name.lower().endswith('.xdf')]
+    return [recording for recording in session.recordings.all() if has_signal(recording)]
 
 
 def _numeric_streams(meta):
@@ -219,7 +220,7 @@ def band_column(key):
 
 
 def _segment_values(recording, meta, stream, channel, events, measure, band, relative, bands=None, exclude=None):
-    path = recording.file.path
+    path = signal_path(recording)
     cache_dir = getattr(settings, 'ANALYSIS_CACHE_DIR', None)
     if measure in ('band', 'bands'):
         result = cached_band_power(cache_dir, path, meta, stream['id'], channels=[channel], events=events, bands=bands,

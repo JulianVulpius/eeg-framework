@@ -59,7 +59,7 @@
             {{ status.available ? $t('lsl.status.available') : $t('lsl.status.not_available') }}
           </span>
           <small v-if="status.available" class="d-block text-muted">pylsl {{ status.versions.pylsl || '?' }} · liblsl {{ status.versions.liblsl || '?' }}</small>
-          <small v-else class="d-block text-muted">{{ status.error }} – {{ $t('lsl.status.install_hint') }}</small>
+          <small v-else class="d-block text-muted">{{ status.error }}. {{ $t('lsl.status.install_hint') }}</small>
         </dd>
         <dt>{{ $t('lsl.status.mode') }}</dt>
         <dd>
@@ -85,7 +85,7 @@
             <AppIcon name="dot" tone="error" filled /> {{ status.recording.current.filename }}
             <button v-if="engineControl" type="button" class="btn btn-secondary btn-sm ml" @click="forget">{{ $t('lsl.status.forget') }}</button>
           </template>
-          <template v-else>–</template>
+          <template v-else>-</template>
         </dd>
         <dt>{{ $t('lsl.status.computer') }}</dt>
         <dd>{{ status.hostname }} <small class="d-block text-muted">{{ status.lan_addresses.join(', ') || $t('lsl.sources.no_lan') }}</small></dd>

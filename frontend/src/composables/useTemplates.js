@@ -67,7 +67,7 @@ export function useTemplates () {
       const res = await api.post('templates/', { packs: ids }, { hideToast: true })
       packs.value = res.data.templates
       const names = Object.values(res.data.created).flat()
-      showToast(names.length ? t('templates.done', { n: names.length }) : t('templates.nothing'), names.length ? 'success' : 'info')
+      showToast(names.length ? t('templates.done', { n: names.length }, names.length) : t('templates.nothing'), names.length ? 'success' : 'info')
       return names.length > 0
     } catch {
       showToast(t('errors.save_failed'), 'error')

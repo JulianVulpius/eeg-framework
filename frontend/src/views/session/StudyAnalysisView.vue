@@ -49,7 +49,7 @@
       <section v-else-if="tab === 'progress' && data" class="card" role="tabpanel">
         <div class="section-head">
           <div class="summary-chips">
-            <span class="chip">{{ $t('analysis.planned', { n: data.progress.totals.planned || 0 }) }}</span>
+            <span class="chip">{{ $t('analysis.planned', { n: data.progress.totals.planned || 0 }, data.progress.totals.planned || 0) }}</span>
             <span v-for="s in PROGRESS_STATES" :key="s" class="chip" :class="`state-${s}`">
               <AppIcon :name="stateIcon(s).name" :tone="stateIcon(s).tone" :size="14" /> {{ $t(`analysis.state_${s}`) }}: {{ data.progress.totals[s] || 0 }}
             </span>
@@ -62,7 +62,7 @@
         </div>
         <p v-if="!data.progress.groups.length" class="hint">{{ $t('analysis.no_groups') }}</p>
         <div v-for="group in data.progress.groups" :key="group.id" class="group-block">
-          <h3 class="group-title">{{ group.name }} <small class="text-muted">· {{ $t('analysis.subjects', { n: group.subjects.length }) }}</small></h3>
+          <h3 class="group-title">{{ group.name }} <small class="text-muted">· {{ $t('analysis.subjects', { n: group.subjects.length }, group.subjects.length) }}</small></h3>
           <div v-if="progressShares(groupCounts(group)).length" class="progress-stack" role="img"
                :aria-label="progressLabel(groupCounts(group))" :title="progressLabel(groupCounts(group))">
             <span v-for="part in progressShares(groupCounts(group))" :key="part.state" :class="`stack-${part.state}`" :style="{ width: `${part.pct}%` }"></span>
@@ -113,7 +113,7 @@
               </optgroup>
             </select>
           </div>
-          <span class="hint m-0">{{ $t('analysis.sessions_counted', { n: data.questions.sessions }) }}</span>
+          <span class="hint m-0">{{ $t('analysis.sessions_counted', { n: data.questions.sessions }, data.questions.sessions) }}</span>
           <button type="button" class="btn-secondary btn-sm" @click="download('questions')"><AppIcon name="download" /> CSV</button>
         </div>
         <template v-if="data.questions.grouped_by">
@@ -145,7 +145,7 @@
                   <td class="num mono">{{ formatNumber(cell.mean) }}</td>
                   <td class="num mono">{{ formatNumber(cell.sd) }}</td>
                   <td class="num mono">{{ formatNumber(cell.median) }}</td>
-                  <td class="num mono">{{ formatNumber(cell.min) }} – {{ formatNumber(cell.max) }}</td>
+                  <td class="num mono">{{ $t('common.range', { from: formatNumber(cell.min), to: formatNumber(cell.max) }) }}</td>
                 </template>
                 <td v-else-if="q.total.kind === 'categories'">
                   <div v-for="c in categoryRows(cell)" :key="c.option" class="bar-line">
@@ -155,7 +155,7 @@
                   </div>
                 </td>
                 <td v-else-if="q.total.kind === 'dates'" class="mono">
-                  {{ cell.min ? formatDateValue(cell.min, q.data_type === 'DATETIME', locale) : '–' }}<template v-if="cell.max && cell.max !== cell.min"> – {{ formatDateValue(cell.max, q.data_type === 'DATETIME', locale) }}</template>
+                  {{ dayRange(cell, q.data_type === 'DATETIME') }}
                 </td>
                 <td v-else-if="q.total.kind === 'ranking'">
                   <span v-for="r in rankRows(cell)" :key="r.option" class="rank-item">{{ r.option }}: {{ formatNumber(r.rank, 1) }}</span>
@@ -174,7 +174,7 @@
             <label for="bio-type">{{ $t('analysis.stream_type') }}</label>
             <select id="bio-type" v-model="bio.streamType" class="form-control" @change="bio.channel = '0'">
               <option value="">{{ bio.available.length ? $t('analysis.choose_stream') : $t('analysis.no_streams') }}</option>
-              <option v-for="a in bio.available" :key="a.type" :value="a.type">{{ a.type }} ({{ $t('analysis.files', { n: a.files }) }})</option>
+              <option v-for="a in bio.available" :key="a.type" :value="a.type">{{ a.type }} ({{ $t('analysis.files', { n: a.files }, a.files) }})</option>
             </select>
           </div>
           <div class="form-group flex-1">
@@ -188,7 +188,7 @@
             <select id="bio-measure" v-model="bio.measure" class="form-control">
               <option value="mean">{{ $t('analysis.measure_mean') }}</option>
               <option v-for="b in lab.bands.value" :key="b.key" :value="`band:${b.key}`">
-                {{ $t('analysis.measure_band', { band: lab.label(b), range: bandRange(b) }) }}
+                {{ $t('analysis.measure_band', { band: lab.label(b), range: bandRange(b, $t) }) }}
               </option>
             </select>
           </div>
@@ -214,7 +214,7 @@
         </div>
         <template v-if="bio.result">
           <div class="section-head">
-            <span class="hint m-0">{{ $t('analysis.bio_files', { n: bio.result.files }) }}</span>
+            <span class="hint m-0">{{ $t('analysis.bio_files', { n: bio.result.files }, bio.result.files) }}</span>
             <button type="button" class="btn-secondary btn-sm" :disabled="!bio.result.rows.length" @click="downloadBio"><AppIcon name="download" /> CSV</button>
           </div>
           <p v-for="(w, i) in bio.result.warnings" :key="i" class="note note-warning">{{ w }}</p>
@@ -229,12 +229,12 @@
             </thead>
             <tbody>
               <tr v-for="(s, i) in bio.result.summary" :key="i">
-                <td>{{ s.label || (bio.result.grouped_by ? '–' : $t('analysis.before_first')) }}</td>
+                <td>{{ s.label || (bio.result.grouped_by ? '-' : $t('analysis.before_first')) }}</td>
                 <td>{{ phaseLabel(s) }}</td>
                 <td class="num mono">{{ s.n }}</td>
                 <td class="num mono">{{ formatMeasure(s.mean, bio.result, formatNumber) }}</td>
                 <td class="num mono">{{ formatMeasure(s.sd, bio.result, formatNumber) }}</td>
-                <td class="num mono">{{ formatMeasure(s.min, bio.result, formatNumber) }} – {{ formatMeasure(s.max, bio.result, formatNumber) }}</td>
+                <td class="num mono">{{ $t('common.range', { from: formatMeasure(s.min, bio.result, formatNumber), to: formatMeasure(s.max, bio.result, formatNumber) }) }}</td>
               </tr>
             </tbody>
           </table>
@@ -314,11 +314,16 @@ const progressLabel = (counts) => t('analysis.progress_bar', {
   complete: counts?.complete || 0, started: counts?.started || 0, empty: counts?.empty || 0, missing: counts?.missing || 0
 })
 
+const dayRange = (cell, withTime) => {
+  const day = (value) => formatDateValue(value, withTime, locale.value)
+  if (!cell.min) return '-'
+  return cell.max && cell.max !== cell.min ? t('common.range', { from: day(cell.min), to: day(cell.max) }) : day(cell.min)
+}
 const optionLabel = (option) => (option === 'true' ? t('common.yes') : (option === 'false' ? t('common.no') : option))
 const cellTitle = (cell) => [
   formatDay(cell.date), cell.pages_total ? t('analysis.pages', { done: cell.pages_complete, total: cell.pages_total }) : '',
-  cell.recordings ? t('analysis.recordings', { n: cell.recordings }) : '',
-  cell.documents_open ? t('analysis.documents_open', { n: cell.documents_open }) : '',
+  cell.recordings ? t('analysis.recordings', { n: cell.recordings }, cell.recordings) : '',
+  cell.documents_open ? t('analysis.documents_open', { n: cell.documents_open }, cell.documents_open) : '',
   cell.trigger_check ? t(`analysis.trigger_${cell.trigger_check}`) : ''
 ].filter(Boolean).join(' · ')
 

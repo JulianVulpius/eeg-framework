@@ -5,13 +5,13 @@
         {{ $t(`views.history.state_${status.state}`) }}
         <small v-if="stateBadge(status).pages"> · {{ $t('views.history.pages', { pages: stateBadge(status).pages }) }}</small>
       </span>
-      <span v-if="status.recordings" class="data-chip" :title="$t('views.history.recordings_n', { n: status.recordings })"><AppIcon name="headphones" /> {{ status.recordings }}</span>
+      <span v-if="status.recordings" class="data-chip" :title="$t('views.history.recordings_n', { n: status.recordings }, status.recordings)"><AppIcon name="headphones" /> {{ status.recordings }}</span>
       <span v-if="status.trigger_check" class="data-chip" :class="status.trigger_check === 'ok' ? 'is-ok' : 'is-warn'"
             :title="$t(`views.history.trigger_${status.trigger_check}`)">
         LSL <AppIcon :name="status.trigger_check === 'ok' ? 'check' : 'alert'" :tone="status.trigger_check === 'ok' ? 'ok' : 'warn'" :size="14" />
       </span>
       <span v-if="status.documents_open" class="data-chip is-warn" :title="$t('views.history.documents_open', { n: status.documents_open })"><AppIcon name="file" /> {{ status.documents_open }}</span>
-      <span v-if="status.channels_not_good" class="data-chip is-warn" :title="$t('views.history.channels_not_good', { n: status.channels_not_good })"><AppIcon name="waves" /> {{ status.channels_not_good }}</span>
+      <span v-if="status.channels_not_good" class="data-chip is-warn" :title="$t('views.history.channels_not_good', { n: status.channels_not_good }, status.channels_not_good)"><AppIcon name="waves" /> {{ status.channels_not_good }}</span>
       <span v-if="(status.forms_missing || []).length" class="data-chip is-warn" :title="$t('metadata_tool.missing', { names: status.forms_missing.join(', ') })"><AppIcon name="alert" /> {{ $t('views.history.forms_missing_chip') }}</span>
     </template>
     <button v-if="session.subjectEntry && invitable" type="button" class="btn-link performed-by" :title="$t('invitation.dialog_title')" @click="$emit('invitation')"><AppIcon name="qr" :size="13" /> {{ $t('views.history.subject_entry') }}</button>

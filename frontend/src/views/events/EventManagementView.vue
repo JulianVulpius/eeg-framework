@@ -82,11 +82,11 @@
           <div class="form-group flex-1 date-time">
             <label>{{ $t('views.events.start') }}</label>
             <div class="flex-gap-10">
-              <DateInput v-model="formData.event_start" :aria-label="`${$t('views.events.start')} – ${$t('common.date')}`" />
+              <DateInput v-model="formData.event_start" :aria-label="`${$t('views.events.start')}: ${$t('common.date')}`" />
               <DateInput
                 v-if="formData.event_start" 
                 kind="time" keep-text :hint="false"
-                v-model="formData.event_start_time" :aria-label="`${$t('views.events.start')} – ${$t('common.time')}`" 
+                v-model="formData.event_start_time" :aria-label="`${$t('views.events.start')}: ${$t('common.time')}`" 
                 :title="$t('common.time_optional')"
                 :class="{ 'input-invalid': timeErrors.start_time || crud.fieldErrors.value.event_start_time }"
                 @blur="validateTimeField(formData.event_start_time, 'start_time', $t('errors.invalid_time', 'Enter valid time'))"
@@ -97,11 +97,11 @@
           <div class="form-group flex-1 date-time">
             <label>{{ $t('views.events.end') }}</label>
             <div class="flex-gap-10">
-              <DateInput v-model="formData.event_end" :aria-label="`${$t('views.events.end')} – ${$t('common.date')}`" />
+              <DateInput v-model="formData.event_end" :aria-label="`${$t('views.events.end')}: ${$t('common.date')}`" />
               <DateInput
                 v-if="formData.event_end" 
                 kind="time" keep-text :hint="false"
-                v-model="formData.event_end_time" :aria-label="`${$t('views.events.end')} – ${$t('common.time')}`" 
+                v-model="formData.event_end_time" :aria-label="`${$t('views.events.end')}: ${$t('common.time')}`" 
                 :title="$t('common.time_optional')"
                 :class="{ 'input-invalid': timeErrors.end_time || crud.fieldErrors.value.event_end_time }"
                 @blur="validateTimeField(formData.event_end_time, 'end_time', $t('errors.invalid_time', 'Enter valid time'))"

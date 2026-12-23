@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
   await api(page, 'PATCH', '/api/tutorial/', QUIET_TUTORIAL)
 })
 
-test('Hilfe-Menü und Testzentrum nennen die Version dieser Installation', async ({ page }) => {
+test('Hilfemenü und Testzentrum nennen die Version dieser Installation', async ({ page }) => {
   expect(VERSION, 'Die Datei VERSION nennt drei Zahlen wie 0.24.0').toMatch(/^\d+\.\d+\.\d+$/)
   await page.goto('/')
   await page.locator('[data-tour="help-button"] .help-button').click()

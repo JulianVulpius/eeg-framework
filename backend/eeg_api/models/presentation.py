@@ -17,6 +17,10 @@ class PresentationRun(AuditBaseModel):
     playlist = models.ForeignKey('eeg_api.Playlist', on_delete=models.SET_NULL, null=True, blank=True, related_name='runs')
     trigger_group = models.ForeignKey('eeg_api.TriggerGroup', on_delete=models.SET_NULL, null=True, blank=True, related_name='runs')
     playlist_name = models.CharField(max_length=150, blank=True)
+    component_id = models.PositiveIntegerField(
+        null=True, blank=True, help_text="Component id in the session snapshot; empty: started without a plan.")
+    repeat = models.PositiveSmallIntegerField(
+        default=0, help_text="0 for the first time the component appears in the appointment, 1 for the second ...")
     settings = models.JSONField(
         default=dict, blank=True,
         help_text="Presentation settings and trigger role assignment at the start of the run."

@@ -98,17 +98,17 @@
     <section v-if="result" class="card import-card" aria-live="polite">
       <h2 class="block-title">3. {{ result.dry_run ? $t('data_import.step_check') : $t('data_import.step_done') }}</h2>
       <div class="summary-chips">
-        <span class="chip">{{ $t('data_import.rows', { n: result.summary.rows }) }}</span>
+        <span class="chip">{{ $t('data_import.rows', { n: result.summary.rows }, result.summary.rows) }}</span>
         <span class="chip chip-ok"><AppIcon name="check" /> {{ $t(result.dry_run ? 'data_import.would_save' : 'data_import.saved', { n: result.summary.ok }) }}</span>
         <span v-if="result.summary.create" class="chip">{{ $t('data_import.new_entries', { n: result.summary.create }) }}</span>
         <span v-if="result.summary.update" class="chip">{{ $t('data_import.updated_entries', { n: result.summary.update }) }}</span>
-        <span class="chip">{{ $t('data_import.changes', { n: result.summary.changes }) }}</span>
+        <span class="chip">{{ $t('data_import.changes', { n: result.summary.changes }, result.summary.changes) }}</span>
         <span v-if="result.summary.unchanged" class="chip">= {{ $t('data_import.unchanged', { n: result.summary.unchanged }) }}</span>
         <span v-if="result.summary.error" class="chip chip-error"><AppIcon name="alert" /> {{ $t('data_import.with_errors', { n: result.summary.error }) }}</span>
       </div>
       <p v-for="w in result.warnings" :key="w" class="note note-warning">{{ $t(`data_import.warning_${w}`) }}</p>
       <p v-if="result.ignored_columns.length" class="hint">
-        {{ $t('data_import.ignored_columns', { n: result.ignored_columns.length }) }}
+        {{ $t('data_import.ignored_columns', { n: result.ignored_columns.length }, result.ignored_columns.length) }}
         <code v-for="c in result.ignored_columns.slice(0, 12)" :key="c" class="ignored">{{ c }}</code>
         <span v-if="result.ignored_columns.length > 12">…</span>
       </p>
@@ -117,7 +117,7 @@
           <input v-model="onlyProblems" type="checkbox" /> {{ $t('data_import.only_problems') }}
         </label>
         <button v-if="canApply(result)" type="button" class="btn-primary" :disabled="busy" @click="run(false)">
-          {{ $t('data_import.apply', { n: result.summary.ok }) }}
+          {{ $t('data_import.apply', { n: result.summary.ok }, result.summary.ok) }}
         </button>
         <button v-if="!result.dry_run" type="button" class="btn-secondary" @click="startOver">{{ $t('data_import.next_file') }}</button>
       </div>
@@ -138,7 +138,7 @@
             <tr v-for="row in visibleRows(result, onlyProblems)" :key="row.line" :class="rowClass(row.status)">
               <td class="mono">{{ row.line }}</td>
               <td>{{ $t(`data_import.state_${row.status}`) }}<small v-if="row.action && row.status !== 'error'" class="d-block text-muted">{{ $t(`data_import.action_${row.action}`) }}</small></td>
-              <td><IconText :text="row.target || '–'" /></td>
+              <td><IconText :text="row.target || '-'" /></td>
               <td class="num mono">{{ row.status === 'ok' ? row.changes : '' }}</td>
               <td>
                 <ul v-if="row.errors.length || row.notes.length" class="issue-list">

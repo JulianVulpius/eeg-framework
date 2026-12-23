@@ -40,13 +40,13 @@ export function reportTable (table, { labelOf = (column) => column.label, limit 
 
 export function stepSettings (step, say) {
   const t = say.t
-  const col = (key) => (key ? say.column(key) || key : '–')
-  const list = (keys) => (keys || []).map(col).join(', ') || '–'
+  const col = (key) => (key ? say.column(key) || key : '-')
+  const list = (keys) => (keys || []).map(col).join(', ') || '-'
   const line = (label, value) => `${String(label).replace(/\s*[?:]\s*$/, '')}: ${value}`
   const lines = []
   const sourceLines = (source, eventId) => {
     if (source.kind === 'analysis') {
-      lines.push(line(t('builder.join.analysis'), say.analysis(source.recipe) || '–'))
+      lines.push(line(t('builder.join.analysis'), say.analysis(source.recipe) || '-'))
       return
     }
     lines.push(line(t('builder.source.kind'), t(`builder.source.kinds.${source.kind}`)))
@@ -55,15 +55,15 @@ export function stepSettings (step, say) {
       return
     }
     if (source.kind === 'addon') {
-      lines.push(line(t('builder.addons.which'), say.addon(source.addon) || '–'))
+      lines.push(line(t('builder.addons.which'), say.addon(source.addon) || '-'))
       if (source.files?.length) lines.push(line(t('builder.report.files'), source.files.map(file => file.name).join(', ')))
       return
     }
     if (source.kind === 'recording') {
-      lines.push(line(t('builder.recording.which'), say.addon(source.addon) || source.run?.addon || '–'))
+      lines.push(line(t('builder.recording.which'), say.addon(source.addon) || source.run?.addon || '-'))
       if (source.run) {
         const { version, checksum, count, libraries = [] } = source.run
-        lines.push(line(t('builder.recording.report_version'), [version, checksum, ...libraries].filter(Boolean).join(', ') || '–'))
+        lines.push(line(t('builder.recording.report_version'), [version, checksum, ...libraries].filter(Boolean).join(', ') || '-'))
         lines.push(line(t('builder.recording.report_count'), String(count)))
         for (const [key, value] of Object.entries(source.run.from?.settings || {})) lines.push(line(key, String(value)))
       }
@@ -72,7 +72,7 @@ export function stepSettings (step, say) {
         return
       }
     }
-    lines.push(line(t('analysis.study'), say.study(eventId) || '–'))
+    lines.push(line(t('analysis.study'), say.study(eventId) || '-'))
     if (source.group) lines.push(line(t('builder.columns.group'), say.group(source.group) || source.group))
     if (source.page_group) lines.push(line(t('analysis.phase'), say.phase(source.page_group) || source.page_group))
     if (source.kind === 'heartrate' || source.kind === 'eeg') {
@@ -109,10 +109,10 @@ export function stepSettings (step, say) {
       }
       if (step.kind === 'rank') lines.push(line(t('builder.compute.direction'), t(`builder.compute.rank_${step.direction === 'asc' ? 'asc' : 'desc'}`)))
       if (step.kind === 'baseline') {
-        lines.push(`${t('builder.compute.condition')}: ${col(step.condition)} = ${step.reference || '–'} · ${t(`builder.compute.mode_${step.mode === 'percent' ? 'percent' : 'difference'}`)}`)
+        lines.push(`${t('builder.compute.condition')}: ${col(step.condition)} = ${step.reference || '-'} · ${t(`builder.compute.mode_${step.mode === 'percent' ? 'percent' : 'difference'}`)}`)
       }
-      if (step.kind === 'bins') lines.push(line(t('builder.compute.cuts'), step.cuts || '–'))
-      if (step.kind === 'recode') lines.push(line(t('builder.compute.map'), step.map || '–'))
+      if (step.kind === 'bins') lines.push(line(t('builder.compute.cuts'), step.cuts || '-'))
+      if (step.kind === 'recode') lines.push(line(t('builder.compute.map'), step.map || '-'))
       if (['zscore', 'rank', 'baseline', 'outlier'].includes(step.kind) && step.by?.length) lines.push(line(t('builder.report.by'), list(step.by)))
       break
     case 'reshape':
@@ -152,7 +152,7 @@ export function stepSettings (step, say) {
       else lines.push(`${t('builder.test.value')}: ${col(step.value)} · ${t('builder.test.group')}: ${col(step.group)}`)
       break
     case 'addon': {
-      lines.push(line(t('builder.blocks.addon.title'), say.addon(step.addon) || '–'))
+      lines.push(line(t('builder.blocks.addon.title'), say.addon(step.addon) || '-'))
       for (const [key, value] of Object.entries(step.settings || {})) {
         if (value !== '' && value !== null && value !== undefined) lines.push(`${key}: ${Array.isArray(value) ? value.join(', ') : value}`)
       }

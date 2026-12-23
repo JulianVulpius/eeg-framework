@@ -4,7 +4,7 @@
     <template v-else-if="state === 'warn'"><AppIcon name="alert" /> {{ $t('lsl.sync.warn', { matched: check.matched, total: check.triggers_in_file_window }) }}</template>
     <template v-else-if="state === 'markers_only'">{{ $t('lsl.sync.markers_only', { n: check.markers }) }}</template>
     <template v-else>{{ $t('lsl.sync.none') }}</template>
-    <small v-if="check && check.triggers_without_lsl_time" class="d-block">{{ $t('lsl.sync.without_lsl_time', { n: check.triggers_without_lsl_time }) }}</small>
+    <small v-if="check && check.triggers_without_lsl_time" class="d-block">{{ $t('lsl.sync.without_lsl_time', { n: check.triggers_without_lsl_time }, check.triggers_without_lsl_time) }}</small>
     <small v-if="check && check.markers_truncated" class="d-block">{{ $t('lsl.sync.truncated') }}</small>
   </p>
 </template>

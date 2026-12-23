@@ -427,13 +427,51 @@ var EEGLogik = (function () {
     return copy
   }
 
+  function usable (condition, source) {
+    if (!condition || !source) return false
+    if (source.type === 'SCALE' || source.type === 'INTEGER' || source.type === 'FLOAT') {
+      return hasLimit(condition.min) || hasLimit(condition.max)
+    }
+    var wanted = condition.values instanceof Array ? condition.values : []
+    var options = source.type === 'BOOLEAN' ? ['true', 'false']
+      : (source.type === 'CHOICE' || source.type === 'MULTI_CHOICE' ? choicesOf(source) : [])
+    for (var i = 0; i < wanted.length; i++) if (options.indexOf(String(wanted[i])) >= 0) return true
+    return false
+  }
+  function fulfilled (condition, source, value) {
+    if (isEmpty(value)) return false
+    if (source.type === 'SCALE' || source.type === 'INTEGER' || source.type === 'FLOAT') {
+      var number = toNumber(value)
+      return !isNaN(number) && (!hasLimit(condition.min) || number >= Number(condition.min)) &&
+        (!hasLimit(condition.max) || number <= Number(condition.max))
+    }
+    var given = value instanceof Array ? value : [String(value)]
+    for (var i = 0; i < condition.values.length; i++) if (given.indexOf(String(condition.values[i])) >= 0) return true
+    return false
+  }
+  function shown (questions, values) {
+    var byId = {}
+    for (var i = 0; i < questions.length; i++) byId[questions[i].id] = questions[i]
+    function visible (question, trail) {
+      var condition = question.condition
+      var source = condition ? byId[condition.question] : null
+      if (!usable(condition, source) || trail.indexOf(source.id) >= 0) return true
+      return visible(source, trail.concat([question.id])) && fulfilled(condition, source, (values || {})[source.id])
+    }
+    var result = {}
+    for (var q = 0; q < questions.length; q++) result[questions[q].id] = visible(questions[q], [])
+    return result
+  }
+
   function pageErrors (page, values) {
     var errors = []
     for (var c = 0; c < page.components.length; c++) {
       var form = page.components[c]
       if (form.type !== 'form') continue
+      var asked = shown(form.questions, values[form.id])
       for (var q = 0; q < form.questions.length; q++) {
         var question = form.questions[q]
+        if (!asked[question.id]) continue
         var error = validate(question, (values[form.id] || {})[question.id])
         if (error) errors.push({ form: form.id, question: question.id, error: error })
       }
@@ -447,9 +485,10 @@ var EEGLogik = (function () {
     for (var f = 0; f < list.length; f++) {
       var form = list[f]
       answers[form.id] = {}
+      var asked = shown(form.questions, values[form.id])
       for (var q = 0; q < form.questions.length; q++) {
         var question = form.questions[q]
-        answers[form.id][question.id] = apiValue(question, (values[form.id] || {})[question.id])
+        answers[form.id][question.id] = asked[question.id] ? apiValue(question, (values[form.id] || {})[question.id]) : ''
       }
     }
     return { format: ANSWER_FORMAT, version: 1, session: data.session, key: data.key, identifier: data.identifier,
@@ -472,7 +511,7 @@ var EEGLogik = (function () {
 
   return { scaleRange: scaleRange, scalePoints: scalePoints, isSlider: isSlider, choicesOf: choicesOf, emptyValue: emptyValue,
            validate: validate, apiValue: apiValue, blocks: blocks, forms: forms, restore: restore, toggle: toggle,
-           move: move, pageErrors: pageErrors, answer: answer, code: code, fileName: fileName, hasLimit: hasLimit,
+           move: move, shown: shown, pageErrors: pageErrors, answer: answer, code: code, fileName: fileName, hasLimit: hasLimit,
            dateParts: dateParts, toNumber: toNumber }
 })()
 </script>
@@ -486,59 +525,59 @@ var EEGLogik = (function () {
       introTitle: 'Willkommen zum Fragebogen',
       introLead: 'Vielen Dank für die Teilnahme an der Studie „{study}“.',
       how: [
-        'Die Fragen bitte der Reihe nach beantworten. „Weiter“ führt zur nächsten Seite, mit „Zurück“ lässt sich alles noch ändern.',
-        'Eine Pause ist jederzeit möglich: Die Eingaben bleiben in diesem Browser gespeichert. Zum Weitermachen einfach dieselbe Datei wieder öffnen.',
-        'Am Ende entsteht eine Antwortdatei. Bitte per E-Mail zurückschicken – erst dann kommen die Antworten bei der Studienleitung an.'
+        'Beantworten Sie bitte die Fragen der Reihe nach. „Weiter“ führt zur nächsten Seite, mit „Zurück“ können Sie alles noch ändern.',
+        'Sie können jederzeit eine Pause machen. Ihre Eingaben bleiben in diesem Browser gespeichert. Zum Weitermachen öffnen Sie dieselbe Datei noch einmal.',
+        'Am Ende entsteht eine Antwortdatei. Schicken Sie sie bitte per E-Mail zurück. Erst dann kommen Ihre Antworten bei der Studienleitung an.'
       ],
       privacy: 'Diese Datei arbeitet nur auf diesem Gerät. Sie lädt nichts aus dem Internet und sendet nichts dorthin.',
       noteTitle: 'Hinweis der Studienleitung',
-      noStorage: 'Dieser Browser kann die Eingaben nicht zwischenspeichern. Bitte den Fragebogen in einem Durchgang ausfüllen.',
-      restored: 'Die bisherigen Eingaben sind wieder da.',
+      noStorage: 'Dieser Browser kann die Eingaben nicht zwischenspeichern. Füllen Sie den Fragebogen bitte in einem Durchgang aus.',
+      restored: 'Ihre bisherigen Eingaben sind wieder da.',
       restart: 'Neu beginnen', restartSure: 'Wirklich alle Eingaben löschen?', restartYes: 'Ja, alles löschen', restartNo: 'Abbrechen',
       start: 'Los geht’s', resume: 'Weitermachen', back: 'Zurück', next: 'Weiter', toEnd: 'Weiter zum Abschluss',
       pageOf: 'Seite {n} von {total}',
       requiredHint: 'Fragen mit * sind Pflichtfragen.', requiredMark: 'Pflichtfrage', yes: 'Ja', no: 'Nein',
-      rankHint: 'Mit den Pfeilen sortieren. Stimmt die Reihenfolge schon?', rankKeep: 'Ja, so lassen',
+      rankQuestion: 'Stimmt die Reihenfolge schon?', rankKeep: 'Ja, so lassen',
       sliderHint: 'Bitte den Regler bewegen oder anklicken.',
       fixOne: 'Eine Frage braucht noch eine Antwort.', fixMany: '{n} Fragen brauchen noch eine Antwort.',
       error: {
         required: 'Bitte diese Frage beantworten.', number: 'Bitte eine Zahl eingeben.',
         integer: 'Bitte eine ganze Zahl eingeben.', min: 'Mindestens {min}.', max: 'Höchstens {max}.',
         between: 'Bitte einen Wert von {min} bis {max} wählen.', length: 'Höchstens {max} Zeichen.',
-        multi_min: 'Bitte mindestens {min} Option(en) wählen.', multi_max: 'Bitte höchstens {max} Option(en) wählen.',
+        multi_min: 'Bitte mindestens {min} auswählen.', multi_max: 'Bitte höchstens {max} auswählen.',
         date: 'Bitte ein gültiges Datum eingeben (TT.MM.JJJJ).',
         datetime: 'Bitte Datum und Uhrzeit eingeben (TT.MM.JJJJ HH:MM).', json: 'Das ist kein gültiges JSON.'
       },
       limit: { between: 'Erlaubt: {min} bis {max}', min: 'Mindestens {min}', max: 'Höchstens {max}',
-               length: 'Höchstens {max} Zeichen', multiBetween: '{min} bis {max} Option(en) wählen',
-               multiMin: 'Mindestens {min} Option(en) wählen', multiMax: 'Höchstens {max} Option(en) wählen' },
-      rankHint: 'Mit den Pfeilen in die gewünschte Reihenfolge bringen. Oben steht Platz 1.',
+               length: 'Höchstens {max} Zeichen', multiBetween: '{min} bis {max} auswählen',
+               multiMin: 'Mindestens {min} auswählen', multiMax: 'Höchstens {max} auswählen' },
+      rankHint: 'Bringen Sie alles mit den Pfeilen in Ihre Reihenfolge. Oben steht Platz 1.',
       rankUp: '{item} nach oben', rankDown: '{item} nach unten',
       endTitle: 'Fast geschafft', endLead: 'Alle Fragen sind beantwortet. Jetzt fehlen noch zwei Schritte.',
       step1: 'Antwortdatei speichern',
-      step1Text: 'Die Datei „{file}“ wird im Ordner für Downloads abgelegt.',
+      step1Text: 'Die Datei „{file}“ liegt danach in Ihrem Ordner „Downloads“.',
       save: 'Antwortdatei speichern', saveAgain: 'Noch einmal speichern', saved: 'Gespeichert: {file}',
       step2: 'Antwortdatei per E-Mail zurückschicken',
-      step2To: 'Bitte die Antwortdatei als Anhang senden an:',
-      step2Reply: 'Bitte die Antwortdatei als Anhang an die Studienleitung senden – am einfachsten als Antwort auf die E-Mail, mit der dieser Fragebogen kam.',
-      mail: 'E-Mail vorbereiten', mailHint: 'Der Anhang muss in der E-Mail von Hand hinzugefügt werden.',
+      step2To: 'Schicken Sie die Antwortdatei bitte als Anhang an:',
+      step2Reply: 'Schicken Sie die Antwortdatei bitte als Anhang an die Studienleitung. Am einfachsten antworten Sie auf die E-Mail, mit der dieser Fragebogen kam.',
+      mail: 'E-Mail vorbereiten', mailHint: 'Den Anhang fügen Sie in der E-Mail selbst hinzu.',
       mailSubject: 'Antwort zum Fragebogen: {id}, Termin {n}',
       mailBody: 'Guten Tag,\n\nim Anhang ist meine Antwortdatei „{file}“.\n\nViele Grüße',
       codeTitle: 'Der Anhang funktioniert nicht?',
-      codeText: 'Dann diesen Antwort-Code vollständig kopieren und in die E-Mail einfügen. Er enthält dieselben Antworten.',
-      codeLabel: 'Antwort-Code', copy: 'Code kopieren', copied: 'Kopiert', copyManual: 'Bitte den Code markieren und von Hand kopieren.',
-      done: 'Danach kann dieses Fenster geschlossen werden. Vielen Dank!',
+      codeText: 'Kopieren Sie dann diesen Antwortcode vollständig und fügen Sie ihn in die E-Mail ein. Er enthält dieselben Antworten.',
+      codeLabel: 'Antwortcode', copy: 'Code kopieren', copied: 'Kopiert', copyManual: 'Bitte markieren Sie den Code und kopieren Sie ihn von Hand.',
+      done: 'Danach können Sie dieses Fenster schließen. Vielen Dank!',
       review: 'Antworten noch einmal ansehen',
-      broken: 'Diese Datei ist beschädigt und kann nicht angezeigt werden. Bitte die Studienleitung um eine neue Datei bitten.'
+      broken: 'Diese Datei ist beschädigt und lässt sich nicht anzeigen. Bitte fragen Sie die Studienleitung nach einer neuen.'
     },
     en: {
       title: 'Questionnaire', meta: 'ID {id} · appointment {n}', other: 'Deutsch', otherLabel: 'Auf Deutsch umschalten',
       introTitle: 'Welcome to the questionnaire',
       introLead: 'Thank you for taking part in the study "{study}".',
       how: [
-        'Please answer the questions one after the other. "Next" leads to the next page; with "Back" everything can still be changed.',
-        'You can take a break at any time: your entries stay saved in this browser. To go on, simply open the same file again.',
-        'At the end you get an answer file. Please send it back by e-mail – only then do your answers reach the study team.'
+        'Please answer the questions one after the other. "Next" takes you to the next page, with "Back" you can still change everything.',
+        'You can take a break at any time. Your entries stay saved in this browser. To go on, open the same file again.',
+        'At the end you get an answer file. Please send it back by e-mail. Only then do your answers reach the study team.'
       ],
       privacy: 'This file works on this device only. It loads nothing from the internet and sends nothing to it.',
       noteTitle: 'Note from the study team',
@@ -548,29 +587,29 @@ var EEGLogik = (function () {
       start: 'Let’s go', resume: 'Continue', back: 'Back', next: 'Next', toEnd: 'Go to the last step',
       pageOf: 'Page {n} of {total}',
       requiredHint: 'Questions with * must be answered.', requiredMark: 'required', yes: 'Yes', no: 'No',
-      rankHint: 'Sort with the arrows. Is the order right already?', rankKeep: 'Yes, keep it',
+      rankQuestion: 'Is the order right already?', rankKeep: 'Yes, keep it',
       sliderHint: 'Please move or click the slider.',
       fixOne: 'One question still needs an answer.', fixMany: '{n} questions still need an answer.',
       error: {
         required: 'Please answer this question.', number: 'Please enter a number.',
         integer: 'Please enter a whole number.', min: 'At least {min}.', max: 'At most {max}.',
         between: 'Please choose a value from {min} to {max}.', length: 'At most {max} characters.',
-        multi_min: 'Please choose at least {min} option(s).', multi_max: 'Please choose at most {max} option(s).',
+        multi_min: 'Please choose at least {min}.', multi_max: 'Please choose at most {max}.',
         date: 'Please enter a valid date (DD.MM.YYYY).',
         datetime: 'Please enter date and time (DD.MM.YYYY HH:MM).', json: 'This is not valid JSON.'
       },
       limit: { between: 'Allowed: {min} to {max}', min: 'At least {min}', max: 'At most {max}',
-               length: 'At most {max} characters', multiBetween: 'Choose {min} to {max} option(s)',
-               multiMin: 'Choose at least {min} option(s)', multiMax: 'Choose at most {max} option(s)' },
+               length: 'At most {max} characters', multiBetween: 'Choose {min} to {max}',
+               multiMin: 'Choose at least {min}', multiMax: 'Choose at most {max}' },
       rankHint: 'Use the arrows to bring the items into your order. The top one is rank 1.',
       rankUp: 'Move {item} up', rankDown: 'Move {item} down',
       endTitle: 'Almost done', endLead: 'All questions are answered. Two steps are left.',
       step1: 'Save the answer file',
-      step1Text: 'The file "{file}" is put into your downloads folder.',
+      step1Text: 'The file "{file}" is then in your folder "Downloads".',
       save: 'Save answer file', saveAgain: 'Save again', saved: 'Saved: {file}',
       step2: 'Send the answer file back by e-mail',
       step2To: 'Please send the answer file as an attachment to:',
-      step2Reply: 'Please send the answer file as an attachment to the study team – the easiest way is to reply to the e-mail this questionnaire came with.',
+      step2Reply: 'Please send the answer file as an attachment to the study team. The easiest way is to reply to the e-mail this questionnaire came with.',
       mail: 'Prepare e-mail', mailHint: 'You have to add the attachment to the e-mail yourself.',
       mailSubject: 'Answer to the questionnaire: {id}, appointment {n}',
       mailBody: 'Hello,\n\nattached is my answer file "{file}".\n\nKind regards',
@@ -731,6 +770,23 @@ var EEGLogik = (function () {
     keep()
     var key = keyOf(form, question)
     if (shownErrors[key]) showError(form, question, L.validate(question, value))
+    refreshShown(form)
+  }
+  function refreshShown (form) {
+    var asked = L.shown(form.questions, values[form.id])
+    var blocks = []
+    for (var q = 0; q < form.questions.length; q++) {
+      var control = controls[keyOf(form, form.questions[q])]
+      if (!control) continue
+      control.box.hidden = !asked[form.questions[q].id]
+      if (control.block) {
+        if (blocks.indexOf(control.block) < 0) {
+          blocks.push(control.block)
+          control.block.hidden = true
+        }
+        if (!control.box.hidden) control.block.hidden = false
+      }
+    }
   }
   function errorText (error) {
     if (!error) return ''
@@ -805,7 +861,7 @@ var EEGLogik = (function () {
     } else if (type === 'SCALE' && L.isSlider(question)) {
       var range = L.scaleRange(question)
       var answered = typeof value === 'number'
-      var shown = el('output', { 'class': 'slider-value', 'aria-hidden': 'true', text: answered ? String(value) : '–' })
+      var shown = el('output', { 'class': 'slider-value', 'aria-hidden': 'true', text: answered ? String(value) : '-' })
       var hint = el('p', { 'class': 'slider-hint', text: T().sliderHint })
       hint.hidden = answered
       var pick = function (event) {
@@ -885,7 +941,7 @@ var EEGLogik = (function () {
     var list = el('ol', { 'class': 'ranking', 'aria-labelledby': idOf(form, question) + '-label' })
     box.appendChild(list)
     if (!answered && order.length) {
-      box.appendChild(el('p', { 'class': 'ranking-hint' }, [T().rankHint + ' ', el('button', {
+      box.appendChild(el('p', { 'class': 'ranking-hint' }, [T().rankQuestion + ' ', el('button', {
         type: 'button', 'class': 'btn btn-small', text: T().rankKeep, onclick: function () {
           setValue(form, question, order.slice())
           fillRanking(box, form, question)
@@ -964,7 +1020,7 @@ var EEGLogik = (function () {
       errorLine.style.gridColumn = '1 / -1'
       row.appendChild(errorLine)
       box.appendChild(row)
-      controls[keyOf(form, question)] = { box: row, errorLine: errorLine, marks: marks, focus: marks[0] }
+      controls[keyOf(form, question)] = { box: row, block: box, errorLine: errorLine, marks: marks, focus: marks[0] }
     }
     return box
   }
@@ -983,6 +1039,7 @@ var EEGLogik = (function () {
     for (var b = 0; b < blocks.length; b++) {
       box.appendChild(blocks[b].kind === 'matrix' ? matrixBox(form, blocks[b]) : questionBox(form, blocks[b].question))
     }
+    refreshShown(form)
     return box
   }
 
@@ -1170,7 +1227,7 @@ var EEGLogik = (function () {
   function header () {
     var t = T()
     document.documentElement.lang = lang
-    document.title = t.title + ' – ' + data.study
+    document.title = t.title + ': ' + data.study
     byId('study').textContent = data.study
     byId('meta').textContent = fill(t.meta, { id: data.identifier, n: data.appointment })
     var button = byId('language')

@@ -15,7 +15,7 @@
           <select :id="`src-${source.kind}-${field.key}`" v-model="config[field.key]" class="form-control">
             <option value="">{{ field.type === 'device' ? $t('lsl.sources.auto_device') : $t('lsl.sources.auto_pick') }}</option>
             <option v-for="s in candidates" :key="s.uid" :value="s.uid">
-              {{ field.type === 'device' ? deviceLabel(s) : `${streamLabel(s, $t('lsl.irregular'))} (${s.hostname})` }}{{ s.suggested ? ` – ${$t('lsl.sources.suggested')}` : '' }}
+              {{ field.type === 'device' ? deviceLabel(s) : `${streamLabel(s, $t('lsl.irregular'))} (${s.hostname})` }}{{ s.suggested ? ` (${$t('lsl.sources.suggested')})` : '' }}
             </option>
           </select>
           <button type="button" class="btn btn-secondary btn-sm" :disabled="discovering" :aria-label="$t('lsl.sources.rediscover')" :title="$t('lsl.sources.rediscover')" @click="discover"><AppIcon name="refresh" /></button>
@@ -46,7 +46,7 @@
         </dd>
         <template v-if="status.last_values && status.last_values.length <= 4">
           <dt>{{ $t('lsl.sources.last_value') }}</dt>
-          <dd>{{ status.last_values.map(v => (v === null ? '–' : Number(v).toFixed(1))).join(' · ') }}
+          <dd>{{ status.last_values.map(v => (v === null ? '-' : Number(v).toFixed(1))).join(' · ') }}
             <small v-if="status.seconds_since_last != null" class="text-muted"> ({{ $t('lsl.sources.ago', { s: status.seconds_since_last }) }})</small>
           </dd>
         </template>
@@ -91,7 +91,7 @@
         </dd>
         <template v-if="ble.device || ble.address">
           <dt>{{ $t('lsl.sources.device') }}</dt>
-          <dd>{{ ble.device || '–' }} <small class="text-muted">{{ ble.address }}</small></dd>
+          <dd>{{ ble.device || '-' }} <small class="text-muted">{{ ble.address }}</small></dd>
         </template>
         <template v-if="ble.battery !== null && ble.battery !== undefined">
           <dt>{{ $t('lsl.sources.ble_battery') }}</dt>

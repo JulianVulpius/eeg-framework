@@ -35,7 +35,7 @@
             <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
             <td><RowName :name="item.name" @open="crud.openEditDialog(item.id, () => populateForm(item))" /></td>
             <td v-if="list.has('description')">{{ item.description }}</td>
-            <td data-testid="category-used">{{ item.used ?? '–' }}</td>
+            <td data-testid="category-used">{{ item.used ?? '-' }}</td>
             <td class="actions-cell">
               <TableActionButtons 
                 @edit="crud.openEditDialog(item.id, () => populateForm(item))" 

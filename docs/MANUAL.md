@@ -102,11 +102,11 @@ The most common tasks and where to find them in the app. Even faster: press **Ct
 | check whether EEG or smartwatch send data | *Run → Devices & recording* | [Chapter 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
 | start LabRecorder | button *Start LabRecorder* in the presentation or under *Devices & recording* | [Chapter 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
 | start or continue a session | *Run → Sessions* | [Chapter 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
-| let the subject fill in alone | when starting the session: *Start in subject mode* | [Chapter 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
+| let the subject fill in alone | when starting the session: *Who fills in?* → *On this computer, locked* | [Chapter 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
 | have a questionnaire filled in at home | *Run → Questionnaire for at home*: create the file, send it by e-mail, read in the answer | [Chapter 5a](#5a-fragebogen-fur-zu-hause) |
 | see which sessions are still missing | Start page → signpost, or *Study evaluation → Progress* | [Chapter 7](#7-auswertung) |
 | read or print a session | *Run → Sessions* → report | [Chapter 6](#6-nach-der-sitzung-verlauf-berichte-export-import) |
-| correct a wrong answer | *Run → Sessions* → *View and change answers* | [Chapter 12](#12-haufige-fragen) |
+| correct a wrong answer | *Run → Sessions* → menu **⋯** → *View or change answers* | [Chapter 12](#12-haufige-fragen) |
 | enter paper questionnaires later | *Evaluate → Import data* | [Chapter 6](#6-nach-der-sitzung-verlauf-berichte-export-import) |
 | get data for Excel, SPSS, JASP or R | *Evaluate → Export* or the CSV buttons of the study evaluation | [Chapter 6](#6-nach-der-sitzung-verlauf-berichte-export-import) |
 | compare groups or appointments | *Evaluate → Study evaluation* | [Chapter 7](#7-auswertung) |
@@ -356,7 +356,7 @@ row per area. *Show explanations* says what belongs to each area.
 
 Nobody can give out more rights than they have. Higher levels are locked in the editor, and the server refuses them
 too. An account with more rights than your own cannot be changed either, e.g. its password. Whoever has the level
-*Edit* in the area *Roles* may create roles, change them and copy them with **Create a copy**, even without being
+*Edit* in the area *Roles* may create roles, change them and copy them with **Copy as new role**, even without being
 an administrator. Under *Administration → Accounts & roles* you can give every role of an account a date **Valid
 until** (empty means no end). After that the role gives no more rights. The same works for the staff of a study.
 The eye in the row of an account shows all rights of that person together: roles with their end, the level per area
@@ -398,7 +398,8 @@ Click the name of an existing study to open it.
     * **New group** adds another column. If you create no groups, all subjects belong to one.
 * **Subjects:** who takes part, in which group and how far they are.
     * **Add subjects** picks existing ones or creates new ones, also many at once. The first identifier (`S-041`)
-      and the number (200 at most) become `S-041`, `S-042` and so on.
+      and the number (200 at most) become `S-041`, `S-042` and so on. You take over a list from Excel there with *Read
+      in a list*.
     * You choose the group, or the app distributes all of them randomly and evenly. **Randomize** distributes
       subjects who are already in the study. It suggests all without a group.
     * In the list, the field *Group* changes the assignment at once. To change several subjects, tick their boxes.
@@ -517,7 +518,7 @@ changes stay. Everyone who may create entries on the page sees the button.
 The names start with “Template: …” and come in the language of your account. Replace the sample consent with the
 text that your ethics committee has approved. The questions are general and were written for this project. You
 enter published questionnaires with a licence yourself. For texts and consent you need the right *Studies: Edit*,
-for forms *Questions & forms: Edit* and for markers *Markers: Edit*. You can create a whole example study with
+for forms *Forms: Edit* and for markers *Markers: Edit*. You can create a whole example study with
 pictures, subjects and sessions under *Administration → Test centre → Help and practice* (only on a practice
 computer). The keys for disturbances work in the presentation of the stimuli, not while an add-on task is running.
 
@@ -554,7 +555,7 @@ welcome, a short question about how the person feels, the device setup, the task
 only the experimenter sees. “Comparing stimuli” also asks how the person feels afterwards. The app creates the task
 and the form too if they are missing. You set groups, devices and subjects in the study. For the analysis, the
 analysis builder has a template with the same name, and under *New analysis* there are practice templates with
-invented data. You need the rights *Studies: Edit* and *Questions & forms: Edit*. The guide **Two ready
+invented data. You need the rights *Studies: Edit* and *Forms: Edit*. The guide **Two ready
 experiments** shows it step by step.
 
 ## 3c. Lab lists and categories {#3c-laborlisten-und-kategorien}
@@ -684,8 +685,6 @@ Only accounts with the right *Subjects* see forms of subjects. A subject with th
 
 **Two ways to record.**
 
-![The page Sessions: start a new session at the top, all sessions with their state below](bilder/en/sitzung-starten.png)
-
 * *Simple:* The Unicorn Recorder records the EEG, the presentation sends every marker straight to it, and you
   upload the file in the session afterwards. The app stores the pulse of a watch or another signal in the session.
   You need neither LSL nor LabRecorder for this.
@@ -709,6 +708,8 @@ If you never need LSL, hide *EEG & biosignals* under *Administration → Setting
 presentation then no longer offers an LSL recording.
 
 **The procedure.**
+
+![The page Sessions: start a new session at the top, all sessions with their state below](bilder/en/sitzung-starten.png)
 
 1. **Start:** Under *Run → Sessions* choose study and subject at the top. If there is only one study, it is already
    chosen. **New** next to it creates a new subject, the next free identifier is already there. The next open
@@ -756,7 +757,7 @@ picture shows its duration and marker code, and a red line shows where the run i
 * **Panels on the right.** You open and close *Recording*, *Signals*, *Markers*, *Options*, *Schedule* and *Log*
   one by one. **Open all** shows everything at once, **Close all** tidies up again. The browser remembers what was
   open.
-* **Options.** Here are the mixed order, transition markers, the black screen between the stimuli, the square for
+* **Options.** Here are the mixed order, transition markers, the wait after each stimulus (black screen), the square for
   the photodiode and the break. If the study has fixed the course, they are locked. **Change for this session**
   unlocks them, **As planned** restores the fixed course. The pre-check shows a difference, and the report names
   it.
@@ -794,8 +795,18 @@ at the bottom there is a single button, *Start recording*.
   Unicorn over LSL or a test signal without a device. *Visible streams* lists what LabRecorder would record.
   **Watch live** next to a stream shows it at once, no matter who made the device.
 * **Quality.** As soon as an EEG sends, this shows for each electrode whether the signal is good.
-* **Files.** Here are the recordings of the session. With *Import* you take XDF files from the recording folder
-  into the chosen session.
+* **Files.** Here are the recordings of the session. Below them are the files of the recording folder (XDF, CSV, BDF
+  and EDF). With *Choose files* or by dropping them in, you add files from another folder.
+    * **Many sessions at once:** Every file has a field *Session*. If the file name holds identifier and appointment,
+      for example `VP08_Music.csv`, the session is already filled in. This also works with the identifier alone if the
+      subject had exactly one session on the day of the recording. If something is not clear, the field stays empty.
+      **Import all assigned files** takes all files that have a session. Afterwards you see for every file what
+      happened.
+    * **One file:** Choose the session next to the file or at the top of the page and click *Import*.
+    * If the file name holds the identifier of another subject, the app warns you, here and when uploading in the
+      session. You can still take the file.
+    * If the appointment has exactly one free place for uploading a recording, the app puts the file there and the page
+      counts as done. Files from the recording folder are then in the subfolder `imported`.
 * **Technical.** Network, folder, name of the marker stream and versions.
 
 Details on LabRecorder and the network:
@@ -838,22 +849,44 @@ about it is on the page *Run → Questionnaire for at home*.
 **How it works:**
 
 1. **Make the file.** Choose study and appointment. The list shows all subjects of the study with their state (*no
-   file yet*, *file made, no answer yet*, *answer read*, *started in the lab*). Tick the subjects and click **Make
-   the file**. For one subject you get `Fragebogen_<identifier>_Termin<no>.html`, for several a ZIP file with one
+   file yet*, *file made, no answer yet*, *answer read*, *started in the lab*). If you are waiting for answers of an
+   appointment, it is already chosen. Tick the subjects and click **Make the file**. For one subject you get `Fragebogen_<identifier>_Termin<no>.html`, for several a ZIP file with one
    file per subject. Two fields are optional: **Answer to (e-mail address)** appears at the end of the
    questionnaire, **Note for the subjects** on the first page, e.g. “please fill in by Friday”. If the session does
    not exist yet, the app creates it.
 2. **Send it by e-mail.** First open the file yourself with a double click. This is how the subject sees it. Then
    send it as an attachment with your own mail program. **Show e-mail template** gives you subject and text with
-   instructions and a deadline, to copy or straight in the mail program. You attach the file yourself.
+   instructions and a deadline, to copy or straight in the mail program. You attach the file yourself. For many
+   subjects, the tick *Add e-mail drafts* helps, see below.
 3. **The subject fills it in.** They open the attachment in the browser of their computer, answer the questions
    page by page (German or English, required questions and limits are checked as in the lab, a break is possible)
    and choose **Save answer file** at the end. They send the file `Antwort_<identifier>_Termin<no>.json` back as an
    attachment.
-4. **Read the answer.** On the same page, under *Read the answer*, choose one or more answer files and click
-   **Check**. For every file the app shows which subject and appointment it belongs to and what it would save. Only
-   **Save answers** writes the answers into the session. Report, export and evaluation then treat them like answers
-   entered in the lab.
+4. **Read the answer.** On the same page, under *Read the answer*, choose the answer files or drop them into the field,
+   also many at once. A ZIP file with answer files and saved e-mails (`.eml`) work too: the app takes out the answer
+   file or the answer code itself. Then click **Check**. For every file the app shows which subject and appointment it
+   belongs to and what it would save. Files with problems are at the top. Only **Save answers** writes the answers into
+   the session. Report, export and evaluation then treat them like answers entered in the lab. If a subject has sent
+   two answer files, the app takes the newer one and reports the older one.
+
+**E-mails to many subjects.** With the tick **Add e-mail drafts**, the ZIP holds a folder `E-Mails` with one draft per
+subject, for example `E-Mail_VP07_Termin3.eml`. Subject line, text and the right questionnaire as an attachment are
+already in it. You change the text on the page before making the files. Unpack the ZIP, open a draft, enter the recipient
+and send it. The app never asks for the addresses of your subjects and stores none. This works with classic Outlook and
+with Thunderbird (there: *Edit As New Message*). The new Outlook and mail pages in the browser do not open such drafts
+reliably. In that case, attach the files yourself.
+
+**Reminding of missing answers.** Below the list, **Write a reminder** opens a text for everyone whose answer is still
+missing and names their identifiers. Anyone who has already answered every question in the lab is not included (*filled in
+in the lab*). You do not need a new file for this, the old one stays valid. The *since* in the list counts from the first
+file, even if you make a new one later.
+
+**Links instead of files.** If the app runs in the lab network or under a public address, the button **Links instead of
+files** is next to *Make the file*. Every chosen subject gets their own link with a code and fills in the questionnaire on
+the phone or on a computer. The answers are in the session at once. You get a table with identifier, link, code and
+validity, for example for a mail merge, and you can **Print all sheets**. Links that are still valid keep their code.
+Whoever is already done gets none. Treat the table and the sheets like a password. In the lab network the links only work
+there, not at home.
 
 **What goes into the file.** The texts and questionnaires of the pages that subjects may see (scope *all* or
 *subject only*), with all types of questions. Pages for the team only, pictures, sounds, videos, documents with
@@ -874,6 +907,7 @@ of the name.
 | The subject cannot send an attachment back. | They open *The attachment does not work?* at the end of the questionnaire and copy the **answer code** (text between `EEG-ANTWORT:` and `:ENDE`) into their e-mail. On the page you choose *Paste an answer code from an e-mail* and paste the text of the e-mail. |
 | The subject sends back the questionnaire itself instead of the answer file. | The app recognises that and says so. The subject opens the file once more and chooses *Save answer file* at the end. Their input is still there. |
 | The attachment cannot be filled in on a phone. | The file is made for the browser on a computer (Firefox, Chrome, Edge, Safari). |
+| A saved e-mail ends in `.msg`. | The app does not read this format of Outlook. Open the e-mail, save the attachment and choose it. |
 | The session already holds another answer. | It stays as it is, and the check shows it. It is only overwritten with the tick *Replace answers that are already in the session by those of the file*. |
 | “The session was reset …” | When a session is reset, files made before are no longer valid. Make a new file and send it. |
 | A file went to the wrong subject. | The answer always goes into the session you made the file for. You recognise it by the identifier in the head of the questionnaire and in the check. If in doubt, reset the session and make new files. |
@@ -888,22 +922,78 @@ You need the right *Sessions: Edit*, also as a study role.
   notes. If a study is chosen at the top, the list only shows this study. *Filter* has period, appointment, place,
   data (no recording, marker deviation, open reading confirmation, channel problems, notes, required form missing)
   and additional data. The state shows filled-in pages, recordings, LSL matching and problems. *Export* at the top
-  right takes the sessions of the list along.
+  right exports exactly the sessions of the list. The export page then says how many there are. *Remove this limit*
+  next to it takes all of them again.
 * **Reports:** *Report* in the row shows one session, a click on the subject all of their sessions, a click on the
   appointment all sessions of that appointment. You can print all of them.
-* **Export** (*Evaluate → Export*): a ZIP file with the answers (wide with one row per session and long with one
-  row per answer), device setups, files, a script to evaluate XDF files and, if you want, a BIDS data set. Names
-  and dates of birth are not included, only the age at the session. Practice studies are left out of the export of
-  all studies.
-    * **Semicolon or comma:** With a semicolon, decimal numbers have a comma (`7,5`), the way German Excel reads
-      them. With a comma as separator they have a point (`7.5`) for R and Python. In R, `read.csv2` reads the files
-      with a semicolon.
-    * If an answer begins like a formula (e.g. with `=`), a `'` is put in front so that Excel does not run it. When
-      the file is read in again, the app removes it.
+* **Export** (*Evaluate → Export*): On the left you choose the sessions. *Completed sessions only* leaves out those in
+  progress, under *Questionnaires* you tick which ones go into the file. On the right you choose one of five formats:
+    * **Table per session (wide):** one row per session, one column per question. This is for comparing groups. You can
+      also correct this table and read it in again.
+    * **Table per subject:** one row per subject, the answers of all appointments side by side. The columns are named
+      “Appointment - Form - Question”. SPSS and JASP need them like this if you compare the same people under several
+      conditions. A subject in two groups has a row for each.
+    * **Table per answer (long):** one row per answer, for further work in R or Python.
+    * **ZIP with everything:** all three tables plus device setups, recordings, biosignals, markers and a script to
+      evaluate XDF files.
+    * **BIDS (EEG standard):** folders in the standard of brain research, for analysis with MNE or EEGLAB or for
+      publishing. They contain recordings and markers, no answers. The original files are included under the
+      identifier. Their headers can contain names. *Leave out the original files* keeps them out.
+
+![The export: sessions and questionnaires on the left, format and file type on the right](bilder/en/export.png)
+
+* **What the columns mean:** **Download the explanation of the columns** gives you a list of every column with its
+  question and the possible values, for scales with the direction (e.g. “1 = not at all, 5 = very”). In an Excel file it
+  is the second sheet, in the ZIP it is called `codebook`.
+* **Kind of file:** an Excel file or CSV. With a semicolon, decimal numbers have a comma (`7,5`), with a comma they have
+  a point (`7.5`). If an answer begins like a formula (e.g. with `=`), the CSV file has a `'` in front so that Excel does
+  not run it. When the file is read in again, the app removes it.
+* **Next time:** The name of the file tells the study, the content and the time. Above **Download** you see how you last
+  exported this study in this browser. *Use these settings again* takes over the choice.
+* **Names:** The tables contain neither names nor dates of birth, only the age at the session. Notes and recordings can
+  contain names. Practice studies are left out of the export of all studies.
+
+  Open the file in:
+
+  | Program | Kind of file | How to do it |
+  | --- | --- | --- |
+  | Excel | Excel file | Double click. German Excel opens a CSV file with semicolon the same way. |
+  | SPSS | Excel file | *File → Import Data → Excel*, first sheet, variable names from the first row. SPSS shortens long column names and keeps the whole name as a label. |
+  | JASP | Excel file | *Open → Computer*. Then check for each variable whether JASP reads it as a scale or as a group. |
+  | R | Excel file or CSV | `readxl::read_excel("file.xlsx")`. CSV with semicolon: `read.csv2("file.csv", check.names = FALSE, fileEncoding = "UTF-8-BOM")`, with comma `read.csv` instead of `read.csv2`. |
+
 * **Import** (*Evaluate → Import data*): lists of subjects, questionnaire answers (e.g. from paper), additional
   information per session (e.g. results from MNE, EEGLAB or R) and forms of a table, as CSV or Excel. *Check* first
   shows for every row what would happen. Only *Import* saves. The mode that fills gaps only fills empty fields, the
   mode that overwrites replaces existing values. Empty cells never delete anything.
+    * **List of subjects from Excel:** The quickest way starts in the study: tab *Subjects*, *Add subjects*, then *Read
+      in a list*. The study is already chosen there.
+    * **Assign columns:** If columns have other names than expected, the app asks after the check what they contain. It
+      proposes questions with the same wording itself. If the appointment is missing, you choose one for all rows. *Check
+      again* shows the new result. The browser remembers the assignment for the next file with the same columns.
+    * **Before and after:** A click on the number in the column *Values* shows every change with the old and the new
+      value. If existing values are replaced, a yellow note above the list says so.
+    * **Rows with errors:** The import skips rows with errors. The link for downloading the rows with errors gives them as
+      a file of their own with the reason in the last column. Correct them there and read in only this file again.
+    * **Taking back:** After the import you find *Take the import back*. Created subjects and sessions disappear again,
+      replaced values come back. Whatever somebody has changed in the meantime stays. This works only while the page is
+      open.
+    * **Paper questionnaires:** Choose *Questionnaire answers* and the study, tick the box for creating missing sessions
+      and download the template. It contains every assigned subject with every appointment and every question. The import
+      skips rows without answers.
+
+![Reading in a survey: the app asks what the unknown columns contain and proposes questions with the same wording](bilder/en/import-zuordnen.png)
+
+You read in surveys from other programs as *Questionnaire answers*. Ask for the identifier in the survey, otherwise the
+app does not know whom a row belongs to.
+
+| Survey from | How to download the answers there | What to watch for |
+| --- | --- | --- |
+| LimeSurvey | *Export responses*, format CSV or Excel, headings as “Full question text”, responses as “Full answers” | The app cannot use answer codes such as `A4` |
+| SoSci Survey | “Collected Data”, there “Download Data”, format CSV | The columns there are named after variables, e.g. `AB01`. Assign them the first time. A second row with labels is reported as a row with an error and skipped |
+| Google Forms | Tab *Responses*, menu with the three dots, *Download responses (.csv)* | The CSV file is in a ZIP, unpack it first. The app recognises several answers in one cell |
+
+The names of the menus come from the instructions of these programs (as of December 2026) and may change.
 
 ![The report of a session with the answers of the subject](bilder/en/bericht.png)
 
@@ -947,7 +1037,7 @@ small table under every block shows what the step did to the data.
 
 1. Click **New analysis** and choose a template. Without a name of its own the analysis is called like the
    template. The templates are in three groups: *For your data* (empty, questionnaire, heart rate, alpha power,
-   LabChart file, *Alpha with eyes closed*, *Comparing stimuli*), *Practice with the tours* and **Examples: every
+   LabChart file, *Recordings with an add-on*, *Alpha with eyes closed*, *Comparing stimuli*), *Practice with invented data* and **Examples: every
    function once** (five ready analyses of an invented example study that together show every block, every
    calculation, every chart and every test).
 2. In the first block **Data**, choose the kind and the study and, if you like, the group and appointment.
@@ -1189,7 +1279,7 @@ is twice this interval (28 days for “every 14 days”). *Later* hides the card
 computer ran for a long time without a restart, because the automatic backup is made at the start, or the automatic
 backup is switched off.
 
-* **Automatic:** Before the start, the program backs up database, media and XDF files into the folder `backups` of
+* **Automatic:** Before the start, the program backs up database, media and recordings into the folder `backups` of
   the data folder if the last automatic backup is older than set. The preset is one backup a day. The newest 14
   stay, the app deletes older automatic ones. Setting and state are at the top of the page *Backups*.
 * **By hand:** *Administration → Backups* → **Create backup**. The app never deletes these backups by itself.
@@ -1206,7 +1296,7 @@ backup is switched off.
 * **Disk space:** The page *Backups* shows the size of all backups and the free space of the drive and warns you
   when it runs short. If there is not enough space for a backup and a reserve of 500 MB, the app leaves out the
   automatic backup and starts all the same. Then move old backups to another drive, reduce *Number to keep* or
-  switch off *Include media and XDF files*.
+  switch off *Include media and recordings*.
 
 ## 9a. After changes: the tests {#9a-nach-anderungen-die-tests}
 
@@ -1274,7 +1364,8 @@ network is not encrypted, so only use a network you trust. In the project folder
 *Create invitation* shows a QR code and a code to type. You can print both as a sheet. The invitation only opens
 the questionnaire of this session, without an account and without a name. It is valid for 14 days and ends as soon
 as all pages are filled in. *Withdraw* makes it invalid at once. In the list of sessions, *Subject fills in* opens
-the invitation again.
+the invitation again. You make invitations for many subjects at once under *Questionnaire for at home* with *Links
+instead of files* ([chapter 5a](#5a-fragebogen-fur-zu-hause)).
 
 **Self-registration by QR code.** For many people at once, for example a whole seminar, you do not have to create
 anyone beforehand:
@@ -1338,7 +1429,7 @@ in exactly one questionnaire.
 | Where is my data? | In the data folder: Start menu → *Open the data folder* (`%LOCALAPPDATA%\EEG Framework\Daten`). The program itself contains no data. |
 | How do I install a new version? | Close the EEG Framework and run the new setup file. The program is replaced, the data stays. At the next start it brings the database up to date ([`INSTALLATION.en.md`](INSTALLATION.en.md)). |
 | I uninstalled the EEG Framework. Is the data gone? | Only if you ticked “Also delete all local data” while removing and confirmed the second question. Otherwise the data folder is still there, and a new installation finds everything again. |
-| The subject made a typing mistake. | Under *Sessions* choose *View and change answers* in the menu **⋯** of the row. To change many answers at once, import them in the mode that overwrites. You need the right *Sessions: Edit*. |
+| The subject made a typing mistake. | Under *Sessions* choose *View or change answers* in the menu **⋯** of the row. To change many answers at once, import them in the mode that overwrites. You need the right *Sessions: Edit*. |
 | The app is in the wrong language. | Change it at the top right with *Deutsch* or *English*, also on the login page. Your account remembers it. The start page and new accounts begin in the language chosen during the installation. To change it, run the setup file again. |
 
 ## Glossary {#glossar}

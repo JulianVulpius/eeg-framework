@@ -16,9 +16,9 @@ If the IT department provides the server, ask for address, database, user, passw
 
 This takes about 30 minutes and is needed only once. You need administrator rights on the server laptop.
 
-1. **Name and operation:** Give Windows a fixed name, for example `EEG-SERVER`. Switch off sleep in the power options, also when the lid is closed. Encrypt the drive with BitLocker.
+1. **Name and operation:** Give Windows a fixed name, for example `EEG-SERVER`. Switch off sleep in the power options, also when the lid is closed. Set the lab network to *Private* in the network settings, otherwise the firewall locks the other computers out. Encrypt the drive with BitLocker.
 2. **Install PostgreSQL:** It is free, the Windows installer is on postgresql.org. Accept all suggestions, including port 5432. Keep the password for the user `postgres` in a safe place. Untick *Stack Builder* at the end.
-3. **Admit the lab network:** Open the editor as administrator and in it the file `pg_hba.conf` from the folder `data` of PostgreSQL. Add this line at the very end and then restart the laptop.
+3. **Admit the lab network:** Open the editor as administrator and in it the file `pg_hba.conf` from the folder `data` of PostgreSQL (usually `C:\Program Files\PostgreSQL\<version>\data`). The editor shows it only when you choose *All files* while opening. Add this line at the very end and then restart the laptop.
 
    `host eeg eeg samenet scram-sha-256`
 4. **Firewall and folder:** Open the *Windows PowerShell* as administrator and run these lines one after the other. The second command asks you for a password. The lab computers open the folder with this account.

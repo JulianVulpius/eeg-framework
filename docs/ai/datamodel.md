@@ -388,9 +388,10 @@ only hides a model from selection lists.
 ## Export
 
 `GET /api/export/sessions/` exports many sessions at once (filters: study, groups, page groups,
-subject, date range, age at the session). Formats: `wide` (one row per session, one column per
-"Form - Question"), `long` (one row per answer) and `zip` (both CSVs, devices.csv, files.csv, all
-recording files, biosignals.csv, markers.csv and a README), chosen with `?layout=wide|long|zip`.
+subject, date range, age at the session, completed only, forms). Formats: `wide` (one row per session, one column per
+"Form - Question"), `subject` (one row per subject and group, all appointments side by side), `long` (one row per answer)
+and `zip` (all three tables, codebook, devices, files, all recording files, biosignals.csv, markers.csv and a README), chosen with
+`?layout=wide|subject|long|zip`; `?file_type=xlsx|semicolon|comma`, `?codebook=1` returns the explanation of the columns.
 `?preview=1` returns only the counts. With XDF recordings the ZIP also contains `analysis/xdf_analysis.py` and
 `analysis/README.txt` (source: `backend/eeg_api/analysis/`). The wide CSV has the columns `documents_confirmed` and
 (iteration 27) `filled_at_home`; `answers_long.csv` names the `source` of each answer: `runner`, `manual` or `home`
@@ -424,7 +425,9 @@ logged by `POST sessions/<id>/addon-events/` {component_id, run_id?, events, fin
 `group_id`, `create_sessions`) reads a CSV or (iteration 13) an Excel workbook (`services/import_csv.py` reads the
 table, `services/xlsx_reader.py` the first visible worksheet of an .xlsx without extra packages - dates as
 `YYYY-MM-DD` / `YYYY-MM-DD HH:MM`, the line numbers are the Excel row numbers, `file.delimiter` = `xlsx`;
-`services/imports.py` matches and saves); `GET /api/import/<kind>/template/` returns an empty template.
+`services/imports.py` matches and saves); `GET /api/import/<kind>/template/` returns an empty template (with
+`create_sessions=1` also the planned appointments without a session). `columns` and `page_group` assign foreign columns,
+`failed_rows=1` returns the rows with mistakes, `POST /api/import/<kind>/undo/` takes an import back.
 
 | kind | writes | matching |
 |---|---|---|
@@ -440,13 +443,14 @@ in one transaction. Each saving import adds an audit log entry `import`.
 ## Questionnaire for at home (iteration 22)
 
 `Session.take_home` (JSON, migration 0030; empty = never used) is the only stored state of the questionnaire for at
-home (`services/take_home.py`): `{key, created_at, created_by, files, answered_at, imported_at, imported_by}`.
+home (`services/take_home.py`): `{key, created_at, last_made_at, created_by, files, answered_at, imported_at, imported_by}`.
 
 * `key`: 32 random hex characters, made with the first file of a session and written into every file for it. An
   answer file or answer code must carry the key of the session it names. Kept in the database (not derived from
   `SECRET_KEY`): a restored backup still accepts the answers that are on their way. Never returned by the API
   (`public_state()` for `sessions/`, the report and `take-home/overview/`).
-* `created_*`, `files`: when and by whom the last file was made, how many were made.
+* `created_at`: when the first file was made (waiting counts from here); `last_made_at`, `created_by`, `files`: when and by
+  whom the last one was made, how many were made.
 * `answered_at`: when the subject saved the answer (the clock of their computer); `imported_*`: when and by whom
   the answer was read.
 * `POST sessions/<id>/reset/` empties the field: answers of files made before the reset would belong to content

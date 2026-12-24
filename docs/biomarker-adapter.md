@@ -4,7 +4,7 @@ Diese Anleitung gilt für jedes Gerät, das Werte über die Zeit liefert: Hautle
 fNIRS, Bewegung und andere. Am Ende erscheint das Gerät auf der Seite **Geräte & Aufnahme**, zeigt seine Werte live und
 landet mit EEG und Markern **in derselben Datei**, mit gemeinsamer Zeit.
 
-Fertig dabei sind das g.tec Unicorn, Smartwatches und Brustgurte. Für sie brauchen Sie diese Anleitung nicht.
+Schon eingebaut sind das g.tec Unicorn, Smartwatches und Brustgurte. Für sie brauchen Sie diese Anleitung nicht.
 
 **Ihr Gerät sendet schon über LSL?** Dann brauchen Sie sie auch nicht. Öffnen Sie *Geräte & Aufnahme*, dort das Fenster
 *Geräte*. Unter *Sichtbare Streams* zeigt **Live ansehen** das Signal, und LabRecorder nimmt es ohne weitere Schritte auf.
@@ -14,9 +14,9 @@ Fertig dabei sind das g.tec Unicorn, Smartwatches und Brustgurte. Für sie brauc
 Es gibt zwei Wege:
 
 * **Ohne LSL (einfach).** Der Unicorn Recorder nimmt das EEG auf, und die *Präsentation* schickt die Marker direkt dorthin.
-  Jedes langsame Signal (Puls, Hautleitwert, Atmung, Temperatur) nehmen Sie auf der Seite **Geräte & Aufnahme** auf. Sie
-  versieht jeden Wert mit der Uhr des Laptops. Das ist dieselbe Uhr wie bei den Markern, deshalb zeigt der Bericht beides auf
-  einer Zeitachse. Die Genauigkeit ist so gut wie die Übertragung, bei Bluetooth also einige zehn Millisekunden.
+  Jedes langsame Signal (Puls, Hautleitwert, Atmung, Temperatur) nehmen Sie auf der Seite **Geräte & Aufnahme** auf. Jeder
+  Wert bekommt dort die Uhrzeit des Laptops. Auch die Marker richten sich nach dieser Uhr, deshalb zeigt der Bericht beides
+  auf einer Zeitachse. Die Genauigkeit ist so gut wie die Übertragung, bei Bluetooth also einige zehn Millisekunden.
 * **Mit LSL (alles in einer Datei).** Das ist nötig, wenn zwei Geräte auf Millisekunden zusammenpassen müssen oder wenn ein
   schnelles Signal mit dem EEG in eine XDF-Datei soll. Darum geht es ab Abschnitt 1.
 
@@ -65,8 +65,9 @@ Nehmen Sie im Zweifel A vor B und B vor C. Die LSL-App des Herstellers ist fast 
 
 * **Stream:** eine Datenquelle mit Name, Typ (`EEG`, `HeartRate`, `EDA`, `Markers` …), Kanälen und Rate in Hz. Die Rate `0`
   heißt unregelmäßig, z. B. ein Wert pro Herzschlag.
-* **Zeitstempel:** Jeder Wert trägt die LSL-Zeit (`lsl_support.local_clock()`) des Augenblicks, in dem er *gemessen* wurde,
-  nicht der Ankunft. Hat das Gerät eine eigene Uhr, rechnen Sie dessen Zeit um. So macht es die Smartwatch-Brücke.
+* **Zeitstempel:** Jeder Wert trägt die LSL-Zeit (`lsl_support.local_clock()`) des Augenblicks, in dem er *gemessen*
+  wurde, nicht die Zeit seiner Ankunft. Hat das Gerät eine eigene Uhr, rechnen Sie deren Zeit in die LSL-Zeit um. So
+  macht es die Smartwatch-Brücke.
 * **source_id:** die feste Kennung des Streams. Bleibt sie gleich, verbindet sich LabRecorder nach einem Neustart der Quelle
   von selbst wieder.
 
@@ -151,8 +152,8 @@ Quelle *Smartwatch*. Jede Nachricht ist ein JSON-Objekt:
 ## 6. Prüfen, ob alles stimmt
 
 1. Unter *Geräte & Aufnahme → Sichtbare Streams* steht der neue Stream und ist nicht als „doppelt“ markiert.
-2. Die Live-Ansicht zeigt glaubhafte Werte. Bei EEG mit fester Rate kommt die Signalqualität je Elektrode von selbst dazu. Kanäle
-   wie `AccX`, `Battery` oder `Counter` übergeht sie.
+2. Die Live-Ansicht zeigt glaubhafte Werte. Bei EEG mit fester Rate kommt die Signalqualität je Elektrode von selbst
+   dazu. Kanäle wie `AccX`, `Battery` oder `Counter` werden dabei übergangen.
 3. Machen Sie mit LabRecorder eine kurze Testaufnahme und importieren Sie die Datei. Im Bericht stehen Stream, Zahl der Werte und
    Dauer. Die tatsächliche Rate sollte nahe an der eingestellten liegen.
 4. Prüfen Sie die Zeit: Senden Sie einen Marker, während am Gerät etwas Eindeutiges passiert, z. B. ein Klatschen. Vergleichen Sie

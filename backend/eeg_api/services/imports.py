@@ -9,16 +9,19 @@ from django.utils import timezone
 
 from eeg_api.models import (
     EntityMetaDataRegistry, Event, EventGroup, EventGroupPageGroup, EventSubjectAssignment, MetaDataDefinition,
-    MetaDataGroup, MetaDataGroupDefinition, MetaDataGroupInstance, Session, SubjectProfile,
+    MetaDataGroup, MetaDataGroupDefinition, MetaDataGroupInstance, PageGroup, Session, SubjectProfile,
 )
 from eeg_api.models.metadata import MANUAL_METADATA_TABLES
-from eeg_api.permissions import MODEL_AREAS, _session_scope, can_in_scope, own_row_allowed, scope_of, user_can
+from eeg_api.permissions import MODEL_AREAS, _session_scope, can_in_scope, own_row_allowed, scope_of, user_can, visible_subjects
 from eeg_api.query_params import parse_id
+from eeg_api.server_messages import translate
 from eeg_api.services import import_csv as ic
 from eeg_api.services.bids_writer import bids_label
 from eeg_api.services.csv_output import number
 from eeg_api.services.export import BASE_COLUMNS, NUMBER_TYPES, _form_labels, option_columns, visible_people, visible_rows
 from eeg_api.services.form_columns import OPTION_TYPES, QuestionNames, as_entry, column_lookup, named_columns
+from eeg_api.services.import_columns import ERROR_COLUMNS, Table, describe, friendly
+from eeg_api.services.import_undo import Record, field_values
 from eeg_api.services.session_service import ensure_snapshot, form_instance
 from eeg_api.services.snapshots import build_session_snapshot
 from eeg_api.services.utils import frozen_definition, normalize_metadata_value, upsert_metadata_values
@@ -27,6 +30,7 @@ KINDS = ('subjects', 'answers', 'session-forms', 'table-forms')
 MODES = ('fill', 'overwrite')
 MAX_REPORTED_ROWS = 500
 SUBJECT_TEMPLATE = ['identifier', 'gender', 'birthday', 'firstname', 'lastname', 'study', 'group']
+MAX_SHOWN = 200
 SESSION_COLUMNS = ['session_id', 'subject', 'study', 'group', 'page_group']
 
 
@@ -58,25 +62,34 @@ class ImportResult:
         self.summary = Counter()
         self.ignored_columns = []
         self.warnings = []
+        self.columns = {}
+        self.undo = ''
+        self.failed = []
 
-    def add(self, line, status, target='', action='', changes=0, errors=(), notes=()):
+    def add(self, line, status, target='', action='', changes=0, errors=(), notes=(), details=()):
         self.summary['rows'] += 1
         self.summary[status] += 1
         if status == 'ok' and action:
             self.summary[action] += 1
-        self.summary['changes'] += changes if status == 'ok' else 0
+        replaced = sum(1 for entry in details if entry['old'])
+        if status == 'ok':
+            self.summary['changes'] += changes
+            self.summary['replaced'] += replaced
+        if status == 'error':
+            self.failed.append((line, list(errors)))
         if len(self.rows) < MAX_REPORTED_ROWS:
             self.rows.append({'line': line, 'status': status, 'target': target, 'action': action,
-                              'changes': changes, 'errors': list(errors), 'notes': list(notes)})
+                              'changes': changes, 'errors': list(errors), 'notes': list(notes),
+                              'details': list(details), 'replaced': replaced})
 
     def as_dict(self):
         return {
             'kind': self.kind, 'dry_run': self.dry_run, 'mode': self.mode,
             'file': {'name': self.filename, 'rows': self.row_count, 'delimiter': self.delimiter},
             'summary': {key: self.summary.get(key, 0) for key in
-                        ('rows', 'ok', 'unchanged', 'error', 'create', 'update', 'changes')},
+                        ('rows', 'ok', 'unchanged', 'error', 'create', 'update', 'changes', 'replaced')},
             'rows': self.rows, 'rows_truncated': self.summary['rows'] > len(self.rows),
-            'ignored_columns': self.ignored_columns, 'warnings': self.warnings,
+            'ignored_columns': self.ignored_columns, 'warnings': self.warnings, 'columns': self.columns, 'undo': self.undo,
         }
 
 
@@ -120,9 +133,10 @@ def _start_of(value):
 
 class SessionMatcher:
 
-    def __init__(self, user, event=None):
+    def __init__(self, user, event=None, page_group=''):
         self.user = user
         self.event = event
+        self.page_group = page_group
         sessions = Session.objects.select_related('subject', 'phase__event_group__event', 'phase__page_group')
         if event is not None:
             sessions = sessions.filter(phase__event_group__event=event)
@@ -157,8 +171,8 @@ class SessionMatcher:
     def find(self, values, cols, allow_create=False):
         get = lambda field: values.get(cols[field], '').strip() if field in cols else ''
         session_value, subject_value = get('session_id'), get('subject')
-        if session_value.isdigit():
-            session = self.by_id.get(int(session_value))
+        if session_value.isdecimal():
+            session = self.by_id.get(parse_id(session_value))
             if session is None:
                 where = f" in study '{self.event.name}'" if self.event else ''
                 return None, None, issue('session_unknown', f"session {session_value} does not exist{where}",
@@ -180,7 +194,7 @@ class SessionMatcher:
             return None, None, issue('subject_unknown', f"unknown subject '{subject_value}'", subject=subject_value)
         candidates = list(self.by_subject.get(subject.pk, []))
         bids_session = ic.strip_prefix(session_value, 'ses-') if session_value else ''
-        page_group, group, study = get('page_group'), get('group'), get('study')
+        page_group, group, study = get('page_group') or self.page_group, get('group'), get('study')
         if bids_session:
             target = bids_session.casefold()
             candidates = [s for s in candidates
@@ -217,7 +231,13 @@ class SessionMatcher:
         if study:
             phases = [p for p in phases if _casefold(p.event_group.event.name) == _casefold(study)]
         if not phases:
-            return None, None, issue('phase_not_found', f"phase '{page_group}' not found", phase=page_group)
+            known = sorted({p.page_group.name for p in self.phases()}) if self.event is not None else []
+            return None, None, issue('phase_unknown' if known else 'phase_not_found', f"phase '{page_group}' not found",
+                                     phase=page_group, known=', '.join(known))
+        if len(phases) > 1:
+            groups = set(EventSubjectAssignment.objects.filter(
+                subject=subject, group__in=[p.event_group_id for p in phases]).values_list('group_id', flat=True))
+            phases = [p for p in phases if p.event_group_id in groups] or phases
         if len(phases) > 1:
             return None, None, issue('phase_ambiguous', f"phase '{page_group}' exists in {len(phases)} groups/studies"
                                      ", add group (and study)", phase=page_group, n=len(phases))
@@ -239,9 +259,14 @@ class SessionMatcher:
 def _target(session=None, plan=None):
     if plan is not None:
         phase = plan['phase']
-        return f"{plan['subject'].identifier} · {phase.page_group.name} ({phase.event_group.name}) · new"
+        return f"{plan['subject'].identifier} · {phase.page_group.name} ({phase.event_group.name})"
     phase = session.phase
     return f"{session.subject.identifier} · {phase.page_group.name} ({phase.event_group.name}) · #{session.id}"
+
+
+def _details(to_save, column_of):
+    return [{'name': column_of(entry['definition']), 'old': str(entry['old'])[:MAX_SHOWN], 'new': str(entry['value'])[:MAX_SHOWN]}
+            for entry in to_save]
 
 
 def _plan_values(definitions, raw_values, existing, mode, errors, column_of, frozen=None):
@@ -257,7 +282,7 @@ def _plan_values(definitions, raw_values, existing, mode, errors, column_of, fro
             value = normalize_metadata_value(rules, raw)
         except ValueError as exc:
             errors.append(issue('value_invalid', f"{column_of(def_id)}: {exc}", column=column_of(def_id),
-                                value=raw, message=exc))
+                                value=raw, message=translate(str(exc))))
             continue
         if value == '':
             continue
@@ -269,7 +294,7 @@ def _plan_values(definitions, raw_values, existing, mode, errors, column_of, fro
             counts['unchanged'] += 1
             continue
         counts['changed' if current else 'new'] += 1
-        to_save.append({'definition': def_id, 'value': value})
+        to_save.append({'definition': def_id, 'value': value, 'old': current})
     return to_save, counts
 
 
@@ -279,7 +304,7 @@ def _column_values(values, columns, definitions, errors):
         if choice is None:
             names.setdefault(definition_id, column)
             if values.get(column, '').strip():
-                raw[definition_id] = values[column]
+                raw[definition_id] = friendly(definitions[definition_id], values[column])
         else:
             parts[definition_id][choice] = values.get(column, '')
     for definition_id, cells in parts.items():
@@ -290,7 +315,7 @@ def _column_values(values, columns, definitions, errors):
             combined = (ic.ranking_from_ranks if ranking else ic.multi_from_flags)(cells, entry.get('choices') or [])
         except ValueError as exc:
             errors.append(issue('ranking_invalid' if ranking else 'multi_invalid', f"{entry['name']}: {exc}",
-                                question=entry['name'], message=exc))
+                                question=entry['name'], message=translate(str(exc))))
             continue
         if combined is not None:
             raw[definition_id] = json.dumps(combined, ensure_ascii=False) if combined else ''
@@ -321,9 +346,9 @@ def _audit(request, kind, result, filename):
                details={'file': filename, 'mode': result.mode, 'summary': result.as_dict()['summary']})
 
 
-def import_subjects(request, raw, filename, options, dry_run=True):
+def import_subjects(request, table, filename, options, dry_run=True):
     user = request.user
-    header, rows, delimiter = ic.read_table(raw)
+    header, rows, delimiter = table.header, table.rows, table.delimiter
     cols = ic.find_columns(header)
     if 'subject' not in cols:
         raise ic.ImportFileError('need_subject_column',
@@ -346,6 +371,7 @@ def import_subjects(request, raw, filename, options, dry_run=True):
             raise ImportOptionError('group_other_study', 'The group does not belong to the study.')
     known = set(cols.values())
     result.ignored_columns = [c for c in header if c and c not in known]
+    result.columns = describe('subjects', user, table, options)
 
     existing, existing_ci = {}, {}
     for subject in SubjectProfile.objects.all():
@@ -353,7 +379,7 @@ def import_subjects(request, raw, filename, options, dry_run=True):
         existing_ci.setdefault(_casefold(subject.identifier), subject)
     events = list(Event.objects.all())
     groups = list(EventGroup.objects.select_related('event'))
-    seen = set()
+    seen = {}
     plans = []
     for line, values in rows:
         identifier = values.get(cols['subject'], '').strip()
@@ -367,8 +393,8 @@ def import_subjects(request, raw, filename, options, dry_run=True):
         if len(identifier) > 100:
             errors.append(issue('identifier_long', 'identifier longer than 100 characters'))
         if _casefold(identifier) in seen:
-            errors.append(issue('identifier_twice', 'identifier appears twice in the file'))
-        seen.add(_casefold(identifier))
+            errors.append(issue('identifier_twice', 'identifier appears twice in the file', line=seen[_casefold(identifier)]))
+        seen.setdefault(_casefold(identifier), line)
         fields = {}
         try:
             fields['gender'] = ic.parse_gender(get('gender'))
@@ -408,7 +434,8 @@ def import_subjects(request, raw, filename, options, dry_run=True):
                 found = [g for g in groups if g.event_id == event.pk and _casefold(g.name) == _casefold(group_name)]
                 if not found:
                     errors.append(issue('group_not_found', f"group '{group_name}' not found in '{event.name}'",
-                                        group=group_name, study=event.name))
+                                        group=group_name, study=event.name,
+                                        known=', '.join(g.name for g in groups if g.event_id == event.pk) or '-'))
                 else:
                     group = found[0]
         if event is not None and not can_in_scope(user, 'studies', 'edit', (event.pk, group.pk if group else None)):
@@ -437,6 +464,8 @@ def import_subjects(request, raw, filename, options, dry_run=True):
             if not exists:
                 assign = (event, group)
         count = len(changes) + (1 if assign else 0)
+        details = [{'name': field, 'field': True, 'new': str(value),
+                    'old': str(getattr(subject, field) or '') if subject is not None else ''} for field, value in changes.items()]
         target = identifier + (f" → {event.name}" + (f" / {group.name}" if group else '') if event else '')
         if errors:
             result.add(line, 'error', target, action, errors=errors, notes=notes)
@@ -444,22 +473,30 @@ def import_subjects(request, raw, filename, options, dry_run=True):
         if subject is not None and not count:
             result.add(line, 'unchanged', target, action, notes=notes)
             continue
-        result.add(line, 'ok', target, action, changes=max(count, 1), notes=notes)
+        result.add(line, 'ok', target, action, changes=max(count, 1), notes=notes, details=details)
         plans.append((identifier, subject, changes, assign))
 
     if not dry_run and plans:
+        record = Record()
         with transaction.atomic():
             for identifier, subject, changes, assign in plans:
                 if subject is None:
                     subject = SubjectProfile.objects.create(identifier=identifier, **changes)
+                    record.subjects.append([subject.pk, field_values(subject, ('gender', 'birthday', 'firstname', 'lastname'))])
                 elif changes:
+                    before = field_values(subject, changes)
                     for field, value in changes.items():
                         setattr(subject, field, value)
                     subject.save()
+                    after = field_values(subject, changes)
+                    record.fields += [[subject.pk, field, before[field], after[field]] for field in changes]
                 if assign:
-                    EventSubjectAssignment.objects.get_or_create(event=assign[0], subject=subject, group=assign[1])
+                    made, new = EventSubjectAssignment.objects.get_or_create(event=assign[0], subject=subject, group=assign[1])
+                    if new:
+                        record.assignments.append(made.pk)
+        result.undo = record.token(user, 'subjects')
         _audit(request, 'subjects', result, filename)
-    return result.as_dict()
+    return result
 
 
 def _answer_columns(header, cols):
@@ -467,22 +504,35 @@ def _answer_columns(header, cols):
     return [c for c in header if c and c not in known]
 
 
-def import_answers(request, raw, filename, options, dry_run=True):
-    header, rows, delimiter = ic.read_table(raw)
+def _page_group_name(options):
+    value = options.get('page_group')
+    if value in (None, ''):
+        return ''
+    page_group = _record(PageGroup, value)
+    if page_group is None:
+        raise ImportOptionError('page_group_unknown', 'Unknown phase.')
+    return page_group.name
+
+
+def import_answers(request, table, filename, options, dry_run=True):
+    header, rows, delimiter = table.header, table.rows, table.delimiter
     cols = ic.find_columns(header)
+    if 'age_at_first_session' in header and not {'session_id', 'page_group'} & set(cols):
+        raise ic.ImportFileError('per_subject_table', 'This is the table per subject. Only the table per session (wide) can be read in.')
     mode = _mode(options)
     result = ImportResult('answers', dry_run, filename, delimiter, len(rows), mode)
     if 'session_id' not in cols and 'subject' not in cols:
         raise ic.ImportFileError('need_session_column',
                                  "A column 'session_id' or 'subject' (with 'page_group') is needed.")
-    matcher = SessionMatcher(request.user, _event_from_options(options))
+    event = _event_from_options(options)
+    matcher = SessionMatcher(request.user, event, _page_group_name(options))
     allow_create = _truthy(options.get('create_sessions', ''))
     columns = _answer_columns(header, cols)
     used = set()
     definitions = {}
     current_names = dict(MetaDataDefinition.objects.values_list('id', 'name'))
     plans = []
-    targets = set()
+    targets = {}
     for line, values in rows:
         session, new, error = matcher.find(values, cols, allow_create)
         if error:
@@ -491,9 +541,9 @@ def import_answers(request, raw, filename, options, dry_run=True):
         key = ('session', session.id) if session is not None else ('new', new['subject'].pk, new['phase'].pk)
         if key in targets:
             result.add(line, 'error', _target(session, new),
-                       errors=[issue('session_twice', 'this session appears twice in the file')])
+                       errors=[issue('session_twice', 'this session appears twice in the file', line=targets[key])])
             continue
-        targets.add(key)
+        targets[key] = line
         if new is not None:
             snapshot = build_session_snapshot(SimpleNamespace(phase=new['phase'], location_id=None, location=None))
         else:
@@ -521,7 +571,7 @@ def import_answers(request, raw, filename, options, dry_run=True):
         missing = {d for values_ in raw_by_component.values() for d in values_ if d not in definitions}
         if missing:
             definitions.update(MetaDataDefinition.objects.in_bulk(list(missing)))
-        component_plans, counts = [], Counter()
+        component_plans, counts, details = [], Counter(), []
         for component_id, raw_values in raw_by_component.items():
             form = labels[component_id][2]
             existing = {}
@@ -534,28 +584,37 @@ def import_answers(request, raw, filename, options, dry_run=True):
                 instance = form_instance(session, group, *component_id)
                 if instance is not None:
                     existing = {v.definition_id: v.value for v in instance.values.all()}
-            to_save, partial = _plan_values(definitions, raw_values, existing, mode, errors,
-                                            lambda def_id, c=component_id: names.get((c, def_id), str(def_id)),
-                                            frozen=entries[component_id])
+            column_of = lambda def_id, c=component_id: names.get((c, def_id), str(def_id))
+            to_save, partial = _plan_values(definitions, raw_values, existing, mode, errors, column_of, frozen=entries[component_id])
             counts.update(partial)
+            details += _details(to_save, column_of)
             if to_save:
                 component_plans.append((component_id, form.get('group_id'), to_save, entries[component_id]))
         notes_value = _notes_change(session, values.get(cols['notes'], '').strip() if 'notes' in cols else '', mode)
         if counts['kept']:
             notes.append(issue('kept', f"{counts['kept']} answer(s) kept (mode fill)", n=counts['kept']))
         change_count = sum(len(p[2]) for p in component_plans) + (1 if notes_value is not None else 0)
+        if notes_value is not None:
+            details.append({'name': 'notes', 'field': True, 'new': notes_value[:MAX_SHOWN],
+                            'old': (session.notes or '')[:MAX_SHOWN] if session is not None else ''})
         target = _target(session, new)
         action = 'create' if new is not None else 'update'
         if errors:
             result.add(line, 'error', target, action, errors=errors, notes=notes)
+        elif not change_count and new is not None and not values.get(cols.get('start', ''), '').strip():
+            result.add(line, 'unchanged', target, action, notes=[*notes, issue('row_empty', 'empty row, no session created')])
         elif not change_count and new is None:
             result.add(line, 'unchanged', target, action, notes=notes)
         else:
-            result.add(line, 'ok', target, action, changes=change_count, notes=notes)
+            result.add(line, 'ok', target, action, changes=change_count, notes=notes, details=details)
             plans.append((session, new, component_plans, notes_value))
     result.ignored_columns = [c for c in columns if c not in used]
+    result.columns = describe('answers', request.user, table, options, event, unused=result.ignored_columns)
+    if columns and not used and 'notes' not in cols and result.summary['rows'] > result.summary['error']:
+        raise ic.ImportFileError('no_answer_column', 'No column matches a question of these appointments.')
 
     if not dry_run and plans:
+        record = Record()
         with transaction.atomic():
             for session, new, component_plans, notes_value in plans:
                 if new is not None:
@@ -563,15 +622,19 @@ def import_answers(request, raw, filename, options, dry_run=True):
                                                      start_datetime=new['start'])
                     session.snapshot = build_session_snapshot(session)
                     session.save(update_fields=['snapshot'])
+                    record.sessions.append(session.pk)
                 for component_id, group_id, to_save, frozen in component_plans:
                     group = MetaDataGroup.objects.get(pk=group_id)
                     instance = form_instance(session, group, *component_id, create=True)
                     upsert_metadata_values(instance, to_save, frozen=frozen)
+                    record.saved(instance, to_save)
                 if notes_value is not None:
+                    record.notes.append([session.pk, session.notes or '', notes_value])
                     session.notes = notes_value
                     session.save(update_fields=['notes'])
+        result.undo = record.token(request.user, 'answers')
         _audit(request, 'answers', result, filename)
-    return result.as_dict()
+    return result
 
 
 def session_form_group(group_id):
@@ -608,8 +671,8 @@ def _add_form_row(result, plans, line, target, obj, instance, values, columns, d
     existing = {v.definition_id: v.value for v in instance.values.all()} if instance else {}
     errors, notes = [], []
     raw_values, names = _column_values(values, columns, entries, errors)
-    to_save, counts = _plan_values(definitions, raw_values, existing, result.mode, errors,
-                                   lambda def_id: names.get(def_id, str(def_id)))
+    column_of = lambda def_id: names.get(def_id, str(def_id))
+    to_save, counts = _plan_values(definitions, raw_values, existing, result.mode, errors, column_of)
     if counts['kept']:
         notes.append(issue('kept', f"{counts['kept']} value(s) kept (mode fill)", n=counts['kept']))
     action = 'update' if instance else 'create'
@@ -618,11 +681,12 @@ def _add_form_row(result, plans, line, target, obj, instance, values, columns, d
     elif not to_save:
         result.add(line, 'unchanged', target, action, notes=notes)
     else:
-        result.add(line, 'ok', target, action, changes=len(to_save), notes=notes)
+        result.add(line, 'ok', target, action, changes=len(to_save), notes=notes, details=_details(to_save, column_of))
         plans.append((obj, instance, to_save))
 
 
 def _save_forms(request, kind, result, filename, plans, group, content_type):
+    record = Record()
     with transaction.atomic():
         for obj, instance, to_save in plans:
             if instance is None:
@@ -630,6 +694,8 @@ def _save_forms(request, kind, result, filename, plans, group, content_type):
                     group=group, content_type=content_type, object_id=obj.pk,
                     creation_source=MetaDataGroupInstance.CreationSource.MANUAL)
             upsert_metadata_values(instance, to_save)
+            record.saved(instance, to_save)
+    result.undo = record.token(request.user, kind)
     _audit(request, kind, result, filename)
 
 
@@ -639,8 +705,8 @@ def _latest_forms(content_type, group):
     ).prefetch_related('values').order_by('created_at', 'id')}
 
 
-def import_session_forms(request, raw, filename, options, dry_run=True):
-    header, rows, delimiter = ic.read_table(raw)
+def import_session_forms(request, table, filename, options, dry_run=True):
+    header, rows, delimiter = table.header, table.rows, table.delimiter
     group = session_form_group(options.get('group_id'))
     result = ImportResult('session-forms', dry_run, filename, delimiter, len(rows), _mode(options))
     definitions, entries = _form_entries(group)
@@ -652,10 +718,13 @@ def import_session_forms(request, raw, filename, options, dry_run=True):
     columns = _form_columns(group, entries, header, SESSION_COLUMNS)
     known = set(cols.values()) | set(BASE_COLUMNS) | {'phase_order'}
     result.ignored_columns = [c for c in header if c and c not in known and c not in columns]
+    event = _event_from_options(options)
+    result.columns = describe('session-forms', request.user, table, options, event, entries.values(), group.name,
+                              unused=result.ignored_columns)
     session_ct = ContentType.objects.get_for_model(Session)
     existing_forms = _latest_forms(session_ct, group)
-    matcher = SessionMatcher(request.user, _event_from_options(options))
-    plans, targets = [], set()
+    matcher = SessionMatcher(request.user, event, _page_group_name(options))
+    plans, targets = [], {}
     for line, values in rows:
         session, _new, error = matcher.find(values, cols, allow_create=False)
         if error:
@@ -663,14 +732,14 @@ def import_session_forms(request, raw, filename, options, dry_run=True):
             continue
         if session.id in targets:
             result.add(line, 'error', _target(session),
-                       errors=[issue('session_twice', 'this session appears twice in the file')])
+                       errors=[issue('session_twice', 'this session appears twice in the file', line=targets[session.id])])
             continue
-        targets.add(session.id)
+        targets[session.id] = line
         _add_form_row(result, plans, line, _target(session), session, existing_forms.get(session.id), values, columns,
                       definitions, entries)
     if not dry_run and plans:
         _save_forms(request, 'session-forms', result, filename, plans, group, session_ct)
-    return result.as_dict()
+    return result
 
 
 TABLE_KEYS = {
@@ -760,8 +829,8 @@ def table_forms_template(options):
     return f"import_{content_type.model}_{bids_label(group.name, 'form')}.csv", ['id', key] + names, rows
 
 
-def import_table_forms(request, raw, filename, options, dry_run=True):
-    header, rows, delimiter = ic.read_table(raw)
+def import_table_forms(request, table, filename, options, dry_run=True):
+    header, rows, delimiter = table.header, table.rows, table.delimiter
     content_type = table_of(options.get('model'))
     group = table_form_group(content_type, options.get('group_id'))
     area = MODEL_AREAS.get(content_type.model, 'metadata')
@@ -776,22 +845,21 @@ def import_table_forms(request, raw, filename, options, dry_run=True):
     definitions, entries = _form_entries(group)
     columns = _form_columns(group, entries, header, (id_column, key_column))
     result.ignored_columns = [c for c in header if c and c not in (id_column, key_column) and c not in columns]
+    result.columns = describe('table-forms', request.user, table, options, None, entries.values(), group.name, key,
+                              unused=result.ignored_columns)
     model = content_type.model_class()
     objects = {obj.pk: obj for obj in model.objects.all()}
     by_key = defaultdict(list)
     for obj in objects.values():
         by_key[_casefold(getattr(obj, key))].append(obj)
     existing_forms = _latest_forms(content_type, group)
-    plans, targets = [], set()
+    plans, targets = [], {}
     for line, values in rows:
         obj, error = None, None
         raw_id = values.get(id_column, '').strip() if id_column else ''
         raw_key = values.get(key_column, '').strip() if key_column else ''
         if raw_id:
-            try:
-                obj = objects.get(int(float(raw_id)))
-            except ValueError:
-                obj = None
+            obj = objects.get(parse_id(raw_id.removesuffix('.0')))
             if obj is None:
                 error = issue('row_unknown', f"id {raw_id} does not exist", value=raw_id)
         elif raw_key:
@@ -810,20 +878,50 @@ def import_table_forms(request, raw, filename, options, dry_run=True):
             continue
         target = f"{getattr(obj, key)} (#{obj.pk})"
         if obj.pk in targets:
-            result.add(line, 'error', target, errors=[issue('row_twice', 'this row appears twice in the file')])
+            result.add(line, 'error', target, errors=[issue('row_twice', 'this row appears twice in the file', line=targets[obj.pk])])
             continue
-        targets.add(obj.pk)
+        targets[obj.pk] = line
         if not can_in_scope(request.user, area, 'edit', scope_of(obj)) or not own_row_allowed(request.user, obj, 'edit'):
             result.add(line, 'error', target, errors=[issue('no_right_row', 'no right to change this row')])
             continue
         _add_form_row(result, plans, line, target, obj, existing_forms.get(obj.pk), values, columns, definitions, entries)
     if not dry_run and plans:
         _save_forms(request, 'table-forms', result, filename, plans, group, content_type)
-    return result.as_dict()
+    return result
 
 
 IMPORTERS = {'subjects': import_subjects, 'answers': import_answers, 'session-forms': import_session_forms,
              'table-forms': import_table_forms}
+
+
+def _columns_of_problem(kind, user, table, options):
+    try:
+        event = _event_from_options(options)
+        if kind in ('subjects', 'answers'):
+            return describe(kind, user, table, options, event)
+        if kind == 'session-forms':
+            group = session_form_group(options.get('group_id'))
+            return describe(kind, user, table, options, event, _form_entries(group)[1].values(), group.name)
+        content_type = table_of(options.get('model'))
+        group = table_form_group(content_type, options.get('group_id'))
+        return describe(kind, user, table, options, None, _form_entries(group)[1].values(), group.name, TABLE_KEYS[content_type.model])
+    except ImportOptionError:
+        return {}
+
+
+def run_import(kind, request, raw, filename, options, dry_run=True):
+    table = Table(raw, options)
+    try:
+        result = IMPORTERS[kind](request, table, filename, options, dry_run=dry_run)
+    except ic.ImportFileError as exc:
+        if exc.code != 'per_subject_table':
+            exc.columns = _columns_of_problem(kind, request.user, table, options)
+        raise
+    if options.get('failed_rows'):
+        header = [column for column in table.original if column and ic.plain(column) not in ERROR_COLUMNS]
+        return {'header': header, 'rows': [{'cells': [table.records[line].get(column, '') for column in header], 'errors': errors}
+                                           for line, errors in result.failed]}
+    return result.as_dict()
 
 
 def _question_columns(snapshot):
@@ -831,13 +929,28 @@ def _question_columns(snapshot):
             for name, _id, _choice in named_columns(form.get('definitions', []))]
 
 
-def template(kind, options):
+def _with_planned(keys, event, phases, there, user):
+    assignments = EventSubjectAssignment.objects.filter(event=event, group__isnull=False).select_related('subject')
+    of_group = defaultdict(list)
+    for assignment in visible_subjects(assignments, user, prefix='subject__'):
+        of_group[assignment.group_id].append(assignment.subject)
+    order = {(phase.event_group.name, phase.page_group.name): n for n, phase in enumerate(phases)}
+    for phase in phases:
+        if not can_in_scope(user, 'sessions', 'edit', (event.pk, phase.event_group_id)):
+            continue
+        keys += [['', subject.identifier, event.name, phase.event_group.name, phase.page_group.name, '']
+                 for subject in of_group[phase.event_group_id] if (subject.pk, phase.pk) not in there]
+    return sorted(keys, key=lambda row: (row[1].casefold(), order.get((row[3], row[4]), 0)))
+
+
+def template(kind, options, user=None):
     if kind == 'subjects':
         return 'import_subjects.csv', SUBJECT_TEMPLATE, []
     event = _event_from_options(options)
     if kind == 'answers':
         if event is None:
             raise ImportOptionError('study_required', 'Choose a study.')
+        planned = _truthy(options.get('create_sessions', ''))
         phases = EventGroupPageGroup.objects.filter(event_group__event=event).select_related(
             'event_group__event', 'page_group').order_by('event_group__name', 'order')
         if options.get('page_group'):
@@ -858,9 +971,13 @@ def template(kind, options):
                     columns.append(column)
         sessions = visible_rows(Session.objects.filter(phase__in=list(phases))).select_related(
             'subject', 'phase__event_group__event', 'phase__page_group').order_by('subject__identifier', 'phase__order')
-        rows = [[s.id, s.subject.identifier, event.name, s.phase.event_group.name, s.phase.page_group.name]
-                + [''] * len(columns) for s in sessions]
-        return f"import_answers_{bids_label(event.name, 'study')}.csv", SESSION_COLUMNS + columns, rows
+        keys = [[s.id, s.subject.identifier, event.name, s.phase.event_group.name, s.phase.page_group.name,
+                 f'{timezone.localtime(s.start_datetime):%Y-%m-%d %H:%M}'] for s in sessions]
+        if planned:
+            keys = _with_planned(keys, event, list(phases), {(s.subject_id, s.phase_id) for s in sessions}, user)
+        head = SESSION_COLUMNS + (['start'] if planned else [])
+        rows = [key[:len(head)] + [''] * len(columns) for key in keys]
+        return f"import_answers_{bids_label(event.name, 'study')}.csv", head + columns, rows
     if kind == 'session-forms':
         group = session_form_group(options.get('group_id'))
         names = _form_names(group)

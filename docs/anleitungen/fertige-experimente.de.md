@@ -15,7 +15,7 @@ Sie können auch ohne Messung üben: Die Übungsvorlagen **Alpha bei geschlossen
 
 1. **Experiment übernehmen.** Öffnen Sie *Vorbereiten → Termine* → **Aus Vorlage …** und klicken Sie beim Experiment auf **Übernehmen**. So entsteht ein Termin mit Begrüßung, kurzer Frage nach dem Befinden, Geräte-Setup, der Aufgabe und einer Seite für die Aufnahme.
 2. **Studie anlegen.** Gehen Sie zu *Vorbereiten → Studien* → **Neue Studie**. Fügen Sie im Reiter *Aufbau* den Termin über das Suchfeld hinzu und wählen Sie bei *Gerät* das Unicorn. Die Probanden legen Sie an wie in der Anleitung „Die erste Studie“.
-3. **Messen.** Starten Sie unter *Sitzungen* die Sitzung des Probanden und gehen Sie die Seiten durch. Die Aufnahme läuft über *Geräte & Aufnahme*. Die Aufgabe sendet ihre **Marker von selbst**.
+3. **Messen.** Starten Sie zuerst die Aufnahme, unter *Geräte & Aufnahme* oder im Unicorn Recorder. Starten Sie dann unter *Sitzungen* die Sitzung des Probanden und gehen Sie die Seiten durch. Die Aufgabe sendet ihre **Marker von selbst**. Beenden Sie die Aufnahme erst nach der Aufgabe.
 4. **Aufnahme hochladen.** Laden Sie auf der letzten Seite des Termins die Aufnahme hoch (XDF, CSV, BDF oder EDF).
 5. **Auswerten.** Öffnen Sie *Analysebaukasten → Neue Analyse*, nehmen Sie die Vorlage mit dem Namen des Experiments und wählen Sie im ersten Baustein die Studie.
 
@@ -25,7 +25,7 @@ Die Aufgabe **Ruhe-EEG** zeigt ein Kreuz und wechselt zwischen *Augen auf* und *
 
 Die Vorlage **Alpha bei geschlossenen Augen** im Baukasten rechnet so:
 
-1. **Daten**: der Alpha-Anteil jedes Abschnitts. Übrig bleiben nur die Abschnitte mit *Augen*.
+1. **Daten**: der Alpha-Anteil jedes Abschnitts. Behalten werden nur die Abschnitte *Augen auf* und *Augen zu*.
 2. **Zusammenfassen**: ein Mittelwert pro Person und Bedingung.
 3. **Diagramm**: die Mittelwerte mit Fehlerbalken.
 4. **Umformen**: eine Zeile pro Person, eine Spalte je Bedingung.
@@ -50,7 +50,7 @@ Die Vorlage **Reize vergleichen** im Baukasten rechnet so:
 2. **Verbinden** holt den Alpha-Anteil des Reizes aus derselben Sitzung dazu.
 3. **Bezug zur Ruhe** zieht vom Alpha die Ruhe derselben Person ab.
 4. **Zusammenfassen** rechnet für jede Person, wie gut Bewertung und Alpha zusammenpassen (ρ).
-5. **Test** prüft, ob die ρ aller Personen im Mittel von 0 verschieden sind.
+5. **Test** prüft, ob ρ im Mittel über alle Personen von 0 abweicht.
 
 **Wichtig:** Testen Sie nicht die Punkte aller Personen zusammen. Die Werte einer Person hängen miteinander zusammen, und ein Test über alle Punkte wirkt deshalb sicherer, als er ist. Die Übungsvorlage *Reize vergleichen* zeigt das an einem Beispiel.
 
@@ -58,7 +58,7 @@ Mit wenigen Reizen ist das ρ einer einzelnen Person sehr unsicher. Aussagekräf
 
 ## Weitere fertige Aufgaben
 
-*Vorbereiten → Termine → Bausteine → Aus Vorlage …* bietet acht Aufgaben. **Hinzufügen** macht daraus einen Baustein für jede Seite.
+*Vorbereiten → Termine → Bausteine → Aus Vorlage …* bietet acht Aufgaben. **Hinzufügen** macht daraus einen Baustein, den Sie in jede Seite einbauen können.
 
 | Aufgabe | Was sie misst | Marker |
 | --- | --- | --- |
@@ -78,9 +78,9 @@ Jede Aufgabe speichert die **Einzelwerte** aller Durchgänge als Liste. Im Bauka
 | Problem | Lösung |
 | --- | --- |
 | In der Aufnahme fehlen die Marker | Lief die Aufnahme unter *Geräte & Aufnahme* schon, bevor die Aufgabe begann? Im **Testlauf** der Aufgabe lässt sich „Marker wirklich senden“ einschalten. |
-| Die Vorlage meldet „Die Spalte … gibt es hier nicht mehr“ | Die Marker heißen so wie in der Sprache der Sitzung („Augen auf“ oder „Eyes open“). Lief die Sitzung auf Englisch, legen Sie die Analyse mit englischer Oberfläche an. Oder Sie wählen im Baustein **Zeilen filtern** das Wort und im **Test** die beiden Spalten neu. |
-| Kein Ton | Prüfen Sie die Lautstärke. Der Browser spielt erst nach dem Klick auf **Start**. |
+| Die Vorlage meldet „Die Spalte … gibt es hier nicht mehr“ | Die Marker haben Namen in der Sprache der Sitzung („Augen auf“ oder „Eyes open“). Lief die Sitzung auf Englisch, legen Sie die Analyse mit englischer Oberfläche an. Oder Sie wählen im Baustein **Zeilen filtern** das Wort und im **Test** die beiden Spalten neu. |
+| Kein Ton | Prüfen Sie die Lautstärke. Der Browser spielt Töne erst nach dem Klick auf **Start** ab. |
 | Im Baukasten steht „In dieser Spalte steht keine Liste“ | Wählen Sie bei **Umformen** die Spalte mit den Einzelwerten, nicht eine Spalte mit Zahlen. |
-| Die Rangliste lässt sich nicht ziehen | Fassen Sie den Eintrag am Griff an (drei Striche). Mit der Tastatur gehen die Pfeile nach oben und unten. |
+| Die Rangliste lässt sich nicht ziehen | Fassen Sie den Eintrag am Griff an (drei Striche). Mit der Tastatur verschieben Sie ihn mit den Pfeiltasten nach oben und unten. |
 
 Ausführlich: Handbuch, Kapitel 3b und 7a.

@@ -45,6 +45,7 @@ import api from '@/services/api'
 import { useChartColours } from '@/composables/useChartColours'
 import { buildChartData, formatElapsed, markerLabel } from '@/utils/biosignal'
 import { themed } from '@/utils/chartTheme'
+import { latestOnly } from '@/utils/latest'
 
 ChartJS.register(LinearScale, PointElement, LineElement, LineController, ScatterController, Tooltip, Legend)
 
@@ -57,16 +58,18 @@ const data = ref(null)
 const loading = ref(false)
 const error = ref('')
 
+const ask = latestOnly()
 const load = async () => {
+  const isLatest = ask()
   loading.value = true
   error.value = ''
   try {
     const response = await api.get(`biosignal-streams/${props.stream.id}/data/`)
-    data.value = response.data
+    if (isLatest()) data.value = response.data
   } catch {
-    error.value = t('views.biosignal.load_error')
+    if (isLatest()) error.value = t('views.biosignal.load_error')
   } finally {
-    loading.value = false
+    if (isLatest()) loading.value = false
   }
 }
 

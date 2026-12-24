@@ -1,7 +1,7 @@
 <template>
   <div v-if="user" ref="root" class="user-menu">
     <button
-      type="button" class="user-button" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="menu"
+      type="button" class="user-button" :aria-label="user.display_name" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="menu"
       @click="open = !open"
     >
       <span class="avatar" aria-hidden="true">{{ initials }}</span>

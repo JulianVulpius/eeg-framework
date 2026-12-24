@@ -241,7 +241,7 @@ class SmartwatchSource(BiomarkerSource):
     kind = "smartwatch"
     label = "Smartwatch (über die Engine)"
     modality = "HR"
-    description = ("Uhr oder Handy-App sendet Werte per WebSocket an die Engine (/ws/biomarker, auch das alte "
+    description = ("Eine Uhr oder Handy-App sendet Werte per WebSocket an die Engine (/ws/biomarker oder "
                    "/ws/heartrate). Die Engine macht daraus einen LSL-Stream, den LabRecorder mit aufzeichnet.")
     needs_lsl = False
     config_fields = [

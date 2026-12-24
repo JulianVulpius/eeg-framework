@@ -13,6 +13,7 @@ export const t = i18n.global.t
 class ClassList extends Set {
   remove (name) { this.delete(name) }
   contains (name) { return this.has(name) }
+  toggle (name, on = !this.has(name)) { on ? this.add(name) : this.delete(name); return on }
 }
 
 class PageNode {
@@ -159,7 +160,7 @@ export function fakeServer (client, answer = () => ({})) {
   const server = { answer, calls: [], of: (part) => server.calls.filter(call => `${call.method} ${call.url}`.includes(part)) }
   client.defaults.adapter = async (config) => {
     const data = typeof config.data === 'string' ? JSON.parse(config.data) : config.data
-    const call = { method: config.method, url: config.url, data, params: config.params }
+    const call = { method: config.method, url: config.url, data, params: config.params, timeout: config.timeout }
     server.calls.push(call)
     try {
       return { data: await server.answer(call), status: 200, headers: {}, config }

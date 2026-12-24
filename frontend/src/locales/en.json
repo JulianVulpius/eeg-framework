@@ -408,7 +408,7 @@
       "file_name": "Name",
       "file_desc": "Description",
       "file_link": "File",
-      "file_slot": "Upload slot",
+      "file_slot": "Component",
       "content_version": "Content as of",
       "content_version_hint": "This is how pages and questionnaires looked when the session was started or reset.",
       "devices_title": "Devices",
@@ -453,7 +453,7 @@
       "unknown_component": "Unknown component type",
       "empty_page": "This page has no configured content.",
       "view_report": "View recorded data",
-      "empty_blueprint": "No tasks for this audience in the chosen appointment.",
+      "empty_blueprint": "For the chosen view this appointment has no pages.",
       "upload_title": "Upload measurements",
       "upload_type": "Kind of measurement",
       "upload_type_eeg": "EEG data",
@@ -500,7 +500,7 @@
       "add": "Add",
       "warning_select_configure_device": "Choose a device and set it up before you upload.",
       "warning_device_missing": "Device missing",
-      "upload_slot": "Upload slot",
+      "upload_slot": "Component",
       "required_hint": "Fields marked * are required and must be filled in before you can continue.",
       "required_title": "Required",
       "limit_between": "Allowed: {min} to {max}",
@@ -698,7 +698,7 @@
       "type_audio": "Audio",
       "type_video": "Video",
       "type_image": "Image",
-      "type_custom": "Custom",
+      "type_custom": "Text on the screen",
       "file": "File / source",
       "duration": "Duration",
       "duration_placeholder": "00:00:00",
@@ -951,15 +951,12 @@
       "age_max": "Age to (years)",
       "age_hint": "The age on the day of the session counts. With an age filter, subjects without a birthday are left out.",
       "format": "Format",
-      "format_wide": "Wide CSV",
-      "format_wide_desc": "One row per session, one column per question. Ready for Excel, SPSS or R.",
-      "format_long": "Long CSV",
-      "format_long_desc": "One row per answer (session, form, question, value). Flexible for R or Python.",
+      "format_wide": "Table per session (wide)",
+      "format_wide_desc": "One row per session, one column per question. The right choice to start with and for comparing groups.",
+      "format_long": "Table per answer (long)",
+      "format_long_desc": "One row per answer with session, form, question and value. For further work in R or Python.",
       "format_zip": "ZIP with everything",
-      "format_zip_desc": "Both CSV files, device setups, file list, all recording files, biosignals with presentation markers and a README.",
-      "delimiter": "Delimiter",
-      "delimiter_semicolon": "Semicolon ; (Excel with German settings)",
-      "delimiter_comma": "Comma , (international, R, Python)",
+      "format_zip_desc": "All three tables with an explanation of the columns, plus device setups, recordings, biosignals and markers.",
       "preview_sessions": "Sessions",
       "preview_subjects": "Subjects",
       "preview_columns": "Answer columns",
@@ -970,12 +967,33 @@
       "preview_biosignals": "biosignal samples",
       "biosignals_only_zip": "Biosignals and presentation markers are only included in the ZIP.",
       "format_bids": "BIDS (EEG standard)",
-      "format_bids_desc": "Recordings as a dataset for MNE-BIDS and EEGLAB, with markers and channel status, without names.",
+      "format_bids_desc": "Folders in the standard of brain research, for analysis with MNE or EEGLAB or for publishing. Contains recordings and markers, no answers.",
       "preview_bids_sessions": "sessions with a readable recording (of {n} selected)",
       "preview_bids_files": "Recordings ({size})",
       "bids_none": "None of the selected sessions has a recording that can be read (XDF, CSV, BDF or EDF). The BIDS export needs one.",
-      "bids_partial": "Sessions without a readable recording are missing in the BIDS dataset. Their answers are in the CSV or ZIP export.",
-      "saved_as": "Saved as “{name}” in the download folder of your browser (usually “Downloads”)."
+      "bids_partial": "Sessions without a readable recording are missing in the BIDS dataset. Their answers are in the tables and in the ZIP.",
+      "saved_as": "Saved as “{name}” in the download folder of your browser (usually “Downloads”).",
+      "from_list": "Only {n} session from the session list is exported. | Only the {n} sessions from the session list are exported.",
+      "from_list_off": "Remove this limit",
+      "format_subject": "Table per subject",
+      "format_subject_desc": "One row per subject, the answers of all appointments side by side. For comparing the same people in SPSS and JASP.",
+      "file_type": "Kind of file",
+      "file_xlsx": "Excel file (.xlsx)",
+      "file_semicolon": "CSV with semicolon (German Excel)",
+      "file_comma": "CSV with comma (international, R, Python)",
+      "file_xlsx_hint": "The explanation of the columns is the second sheet of the file.",
+      "file_xlsx_zip": "Biosignals and markers stay CSV files because they can become too long for Excel.",
+      "forms": "Questionnaires",
+      "only_complete": "Completed sessions only",
+      "subject_rows": "The table has {n} rows: someone in two groups or studies has a row for each.",
+      "leave_out": "Leave out the original files",
+      "leave_out_hint": "The originals are named after identifier and appointment. Their headers can still contain names.",
+      "leave_out_done": "The package only contains the converted recordings. The originals stay in the app.",
+      "codebook": "Download the explanation of the columns",
+      "last": "Last export on {date}: {what}.",
+      "last_again": "Use these settings again",
+      "last_filtered": "with a filter",
+      "last_sessions": "{n} session | {n} sessions"
     },
     "biosignal": {
       "device_setup": "Device (session setup)",
@@ -1054,7 +1072,7 @@
       "col_value": "Value",
       "col_result": "Result",
       "col_deviation": "Deviation",
-      "col_stimulus": "Run / entry",
+      "col_stimulus": "Playlist / entry",
       "expected": "expected",
       "result_ok": "found",
       "result_missing": "missing",
@@ -1329,7 +1347,7 @@
     "roles_readonly": "Creating and changing roles needs the level “Edit” in the area “Roles”.",
     "new_role": "New role",
     "user_count": "{count} active account | {count} active accounts",
-    "choose_role": "Choose a role on the left.",
+    "choose_role": "Choose a role.",
     "admin_role_text": "The Administrator role may do everything. Only the sign-in can be set.",
     "area": "Area",
     "implied": "also reads: {areas}",
@@ -1432,7 +1450,7 @@
     "subject_badge_hint": "Subject account: sees “My data”"
   },
   "study_roles": {
-    "hint": "A study role gives rights only in this study or in one of its groups. It is added to the roles of the account. Everybody may view every study.",
+    "hint": "A study role gives rights only in this study or in one of its groups. It is added to the roles of the account. The account can also view all other studies.",
     "staff_count": "Accounts",
     "no_rights": "no additional rights",
     "rights_title": "Rights in this study",
@@ -1575,15 +1593,45 @@
       "date_to": "session until",
       "age_min": "age from",
       "age_max": "age to",
-      "reset": "reset"
+      "reset": "reset",
+      "unchanged": "unchanged",
+      "error": "with errors",
+      "ok": "taken over",
+      "create": "created",
+      "update": "updated",
+      "changes": "values",
+      "new": "new",
+      "same": "same",
+      "missing": "missing",
+      "empty": "empty",
+      "invalid": "invalid",
+      "overwrite": "overwritten",
+      "undone": "Taken back",
+      "replaced": "replaced",
+      "values": "values",
+      "subjects": "subjects",
+      "assignments": "assignments",
+      "file_type": "kind of file",
+      "forms": "questionnaires",
+      "complete": "completed only",
+      "originals": "originals"
     },
     "values": {
       "semicolon": "semicolon",
       "comma": "comma",
-      "wide": "wide CSV",
-      "long": "long CSV",
+      "wide": "table per session",
+      "long": "table per answer",
       "zip": "ZIP",
-      "bids": "BIDS"
+      "bids": "BIDS",
+      "fill": "only empty fields filled",
+      "overwrite": "values overwritten",
+      "subjects": "subjects",
+      "answers": "questionnaire answers",
+      "session-forms": "additional data",
+      "table-forms": "forms of a table",
+      "take-home": "questionnaire for home",
+      "xlsx": "Excel file",
+      "subject": "table per subject"
     }
   },
   "mail": {
@@ -1789,11 +1837,21 @@
       "title": "Import recordings",
       "folder": "Folder",
       "refresh": "Refresh",
-      "empty": "No new XDF files.",
+      "empty": "There is no new recording in the recording folder.",
       "in_use": "still being written",
       "import": "Import",
       "imported": "“{file}” imported.",
-      "choose_session": "To import a file, choose a session above."
+      "choose_session": "Choose the session for each file, or one for all at the top. If the file name holds identifier and appointment, the session is already filled in.",
+      "other": "From another folder (XDF, CSV, BDF, EDF):",
+      "choose_or_above": "Without a choice of its own, a file goes into the session chosen at the top. If the file name holds identifier and appointment, the session is already filled in.",
+      "session": "Session",
+      "session_none": "Choose a session",
+      "session_above": "session chosen at the top",
+      "import_all": "Import all assigned files ({n})",
+      "running": "File {n} of {total}: {file}",
+      "from_here": "from this computer",
+      "imported_into": "“{file}” is now in the session {session}.",
+      "foreign": "The file name says {named}, the session belongs to {own}."
     },
     "card": {
       "engine_unreachable": "Engine not reachable. Please close the program and start it again",
@@ -2003,11 +2061,11 @@
     "error_range": "Allowed: {min} to {max}.",
     "error_retention": "0 (forever) or {min} to {max} days.",
     "backup_title": "Automatic backup",
-    "backup_hint": "If the last automatic backup is too old, the app backs up the database, media and XDF files into the folder backups at the start. It deletes surplus automatic backups, never those made by hand.",
+    "backup_hint": "If the last automatic backup is too old, the app backs up the database, media and recordings into the folder backups at the start. It deletes surplus automatic backups, never those made by hand.",
     "auto_backup": "Back up automatically at the start",
     "auto_backup_days": "Every … days",
     "auto_backup_keep": "Number to keep",
-    "auto_backup_media": "Include media and XDF files",
+    "auto_backup_media": "Include media and recordings",
     "auto_backup_media_hint": "Without media the backup is smaller but holds no stimuli, recordings and documents.",
     "backup_last": "Last backup: {date} ({size})",
     "backup_none": "No backup yet.",
@@ -2051,7 +2109,7 @@
   },
   "data_import": {
     "title": "Import data",
-    "intro": "Here you read in Excel and CSV files, for example from an online survey, an analysis program or the export of the app. The app checks every file first and saves only when you click “Import”. Empty cells never delete anything.",
+    "intro": "Here you read in Excel and CSV files, for example from an online survey, an analysis program or the export of the app. The app checks every file first and only saves when you click “Import”. If columns have other names than expected, you assign them after the check. Empty cells never delete anything.",
     "kind_label": "Kind of import",
     "kind_subjects": "Subjects",
     "kind_subjects_desc": "List of subjects with pseudonym, sex, birthday, names and study/group assignment",
@@ -2064,9 +2122,9 @@
     "step_file": "Choose and check the file",
     "step_check": "Result of the check (nothing saved yet)",
     "step_done": "Import finished",
-    "help_subjects": "Columns: identifier (or Kennung, pseudonym) is required. Optional are gender (M/F/O or m/w/d), birthday (YYYY-MM-DD or DD.MM.YYYY), firstname, lastname, study, group. Names and birthday only with the right “personal data”, assignments only with “studies: edit”.",
-    "help_answers": "Columns: session_id or subject + page_group (if the appointment exists in two groups, also group), then one column per question “Form - Question” as in the wide export. Rankings have one column per option “Question [Option]” with the rank (1 = first). Optional: notes.",
-    "help_session-forms": "Columns: session_id or subject + page_group (or participant_id and session_id of a BIDS dataset, e.g. sub-S001 and ses-Intro), then one column per question of the chosen form, named like the question.",
+    "help_subjects": "Only the column “identifier” is needed. Optional are “sex” (M, F, O), “birthday” (YYYY-MM-DD), “firstname”, “lastname”, “study” and “group”. The app only takes over names and dates of birth with the right “Personal data”, study and group only with “Studies: Edit”.",
+    "help_answers": "Needed are “subject” and “page_group” (the appointment) or the number of the session (“session_id”), plus one column per question. If a subject has the appointment in two groups, add “group”. The app recognises columns named “Form - Question” as in the wide export at once. You assign others after the check. “notes” is optional.",
+    "help_session-forms": "Needed are “subject” and “page_group” (the appointment) or the number of the session (“session_id”), plus one column per question of the chosen form. The app also recognises “participant_id” and “session_id” from a BIDS dataset (e.g. sub-S001 and ses-Intro).",
     "form": "Form",
     "choose_form": "Choose a form",
     "no_session_forms": "No additional form is allowed for sessions yet (Prepare → Questionnaires → Additional forms: table Session and the category of the form).",
@@ -2085,14 +2143,14 @@
     "create_sessions_hint": "Every row then needs subject, group and page_group, and the subject must be assigned to the group. The column start (date, optionally time) sets the appointment.",
     "template": "Download template",
     "template_hint_subjects": "Empty list with all columns.",
-    "template_hint_answers": "All sessions of the chosen study with one column per question, to fill in and upload again. Choose a study above for this.",
+    "template_hint_answers": "The template contains all sessions of the chosen study with one column per question. Once filled in, you read it in again here.",
     "template_hint_session-forms": "One column per question of the form. If a study is chosen, there is already one row per session.",
     "file_hint": "Excel file (.xlsx, first worksheet) or CSV (UTF-8 or Excel CSV, separated by semicolon, comma or tab), at most 5000 rows and 5 MB.",
     "check": "Check",
     "checking": "Checking …",
     "rows": "{n} row | {n} rows",
-    "would_save": "{n} will be imported",
-    "saved": "{n} imported",
+    "would_save": "{n} will be taken over | {n} will be taken over",
+    "saved": "{n} taken over | {n} taken over",
     "new_entries": "{n} new",
     "updated_entries": "{n} completed/changed",
     "changes": "{n} value | {n} values",
@@ -2103,7 +2161,7 @@
     "only_problems": "only rows with errors",
     "apply": "Import ({n} row) | Import ({n} rows)",
     "next_file": "Next file",
-    "errors_skipped": "Rows with errors are skipped. Correct them in the file and import it again. Rows already imported do not change.",
+    "errors_skipped": "Rows with errors are skipped. Download them as a file of their own, correct them and read in only this file again.",
     "line": "Line",
     "status": "Status",
     "target": "Matched to",
@@ -2130,29 +2188,31 @@
       "no_right_create": "No permission to create sessions in this study/group",
       "start_invalid": "Unknown appointment “{value}” (DD.MM.YYYY HH:MM)",
       "question_gone": "{column}: this question no longer exists",
-      "value_invalid": "{column}: “{value}” does not fit ({message})",
+      "value_invalid": "{message}",
       "identifier_empty": "Identifier is empty",
       "identifier_long": "Identifier is longer than 100 characters",
-      "identifier_twice": "Identifier appears twice in the file",
+      "identifier_twice": "This identifier is also in row {line}",
       "gender_invalid": "Unknown sex “{value}” (M, F, O or m, w, d)",
       "birthday_invalid": "Unknown birthday “{value}” (YYYY-MM-DD or DD.MM.YYYY)",
       "name_long": "{field} is longer than 150 characters",
       "study_not_found": "Study “{study}” not found",
       "study_ambiguous": "Study “{study}” exists more than once",
       "group_needs_study": "Group “{group}” needs a study",
-      "group_not_found": "Group “{group}” does not exist in “{study}”",
+      "group_not_found": "There is no group “{group}” in “{study}”. Available: {known}",
       "no_right_assign": "No permission to assign subjects in this study",
       "field_kept": "{field}: existing value kept",
-      "session_twice": "This session appears twice in the file",
-      "ranking_invalid": "{question}: ranking incomplete or duplicated ({message})",
+      "session_twice": "This session is also in row {line}",
+      "ranking_invalid": "{question}: {message}",
       "form_gone": "{form}: the form of this component no longer exists",
       "kept": "{n} existing values kept (mode “keep”)",
-      "multi_invalid": "{question}: invalid multiple choice ({message})",
+      "multi_invalid": "{question}: {message}",
       "row_unknown": "“{value}” does not exist in this table",
       "row_ambiguous": "“{value}” exists {n} times, please use the column id",
       "row_missing": "neither id nor name given",
-      "row_twice": "this entry appears twice in the file",
-      "no_right_row": "no right to change this entry"
+      "row_twice": "This entry is also in row {line}",
+      "no_right_row": "no right to change this entry",
+      "phase_unknown": "There is no appointment “{phase}” in this study. Available: {known}",
+      "row_empty": "Empty row, no session is created"
     },
     "file": {
       "file_empty": "The file is empty.",
@@ -2163,8 +2223,8 @@
       "too_many_rows": "At most {max} rows per file.",
       "csv_invalid": "The file is not a valid CSV file ({message}).",
       "no_rows": "The file has no data rows.",
-      "need_subject_column": "A column identifier (or subject, pseudonym, Kennung) is missing.",
-      "need_session_column": "A column session_id or subject (with page_group) is missing.",
+      "need_subject_column": "The column with the identifiers of the subjects is missing.",
+      "need_session_column": "The column with the identifiers of the subjects or the numbers of the sessions is missing.",
       "no_form_column": "No column matches a question of “{form}”.",
       "file_missing": "Please choose a CSV or Excel file.",
       "xls_unsupported": "Old Excel files (.xls) and files with a password cannot be read. Please save them in Excel as “Excel Workbook (.xlsx)” without password or as CSV.",
@@ -2172,7 +2232,10 @@
       "xlsx_no_sheet": "The Excel file has no worksheet.",
       "xlsx_too_large": "The worksheet is too large (more than {mb} MB unpacked).",
       "xlsx_too_wide": "The worksheet has more than {max} columns.",
-      "need_table_column": "A column “id” or “{column}” is needed."
+      "need_table_column": "A column “id” or “{column}” is needed.",
+      "no_answer_column": "No column matches a question of these appointments.",
+      "mapping_invalid": "The assignment of the columns could not be read. Please check the file again.",
+      "per_subject_table": "This is the table per subject. Only the table per session (wide) can be read in."
     },
     "option": {
       "mode_invalid": "Unknown mode.",
@@ -2185,7 +2248,8 @@
       "kind_unknown": "Unknown import.",
       "table_unknown": "Please choose a table.",
       "form_not_allowed_table": "This form is not allowed for this table (Prepare → Questionnaires → Additional forms).",
-      "page_group_unknown": "Unknown appointment."
+      "page_group_unknown": "Unknown appointment.",
+      "undo_gone": "This import can no longer be taken back. This works only with the same account and within one day."
     },
     "file_label": "CSV or Excel file",
     "table": "Table",
@@ -2193,9 +2257,62 @@
     "no_table_forms": "No form is allowed for this table yet (Prepare → Questionnaires → Additional forms).",
     "kind_table-forms": "Forms of a table",
     "kind_table-forms_desc": "Additional forms of stimuli, places, studies, subjects and others, one row per entry",
-    "help_table-forms": "Columns: id or name (subjects: identifier), then one column per question of the chosen form, named like the question. Multiple choice and ranking: one column per option “Question [Option]” holding 1 or 0 or the rank, like the CSV export of the table.",
+    "help_table-forms": "Needed is “id” or “name” (for subjects “identifier”), plus one column per question of the chosen form.",
     "template_hint_table-forms": "One row per entry of the table (id and name), one column per question.",
-    "take_home_hint": "Answer files of a questionnaire for at home are read in on a separate page:"
+    "take_home_hint": "Answer files of a questionnaire for at home are read in on a separate page:",
+    "mapping": {
+      "title": "Assign columns",
+      "hint": "The app does not know these columns. Choose what they contain. Leave what you do not need at “do not use”.",
+      "hint_missing": "The app does not know which column holds the identifiers of the subjects. Choose the meaning of the columns and check again. You do not have to change the file.",
+      "study_needed": "Choose a study above. Then its questions are offered here too.",
+      "remembered": "The assignment from last time is already set.",
+      "phase": "All rows belong to the appointment",
+      "phase_choose": "Choose an appointment",
+      "column": "In your file",
+      "example": "Example",
+      "meaning": "Meaning",
+      "meaning_of": "Meaning of {column}",
+      "unused": "do not use",
+      "fields": "Details",
+      "whole": "{question} (all answers in one cell)",
+      "check": "Check again",
+      "changed": "The assignment does not match the result yet. Please choose “Check again” first.",
+      "hint_phase": "The file does not say which appointment the rows belong to. Choose it here and check again.",
+      "title_phase": "Choose an appointment",
+      "suggested": "Proposals are already selected. Please look through them briefly."
+    },
+    "field": {
+      "subject": "Identifier of the subject",
+      "session_id": "Number of the session",
+      "page_group": "Appointment",
+      "group": "Group",
+      "study": "Study",
+      "start": "Start of the session",
+      "notes": "Notes",
+      "gender": "Sex",
+      "birthday": "Date of birth",
+      "firstname": "First name",
+      "lastname": "Last name",
+      "id": "Number (id)",
+      "name": "Name",
+      "identifier": "Identifier"
+    },
+    "will_replace": "{n} existing value will be replaced | {n} existing values will be replaced",
+    "replaced": "{n} existing value replaced | {n} existing values replaced",
+    "only_replaced": "only rows that replace something",
+    "show_values": "Show the values of row {line}",
+    "value_name": "Entry",
+    "value_old": "before",
+    "value_new": "new",
+    "undo": "Take the import back",
+    "undo_question": "Created subjects and sessions are deleted, replaced values come back. Whatever somebody has changed or added since then stays.",
+    "undone": "The import has been taken back.",
+    "undone_kept": "{n} entry stayed because it was changed or used since then: {names} | {n} entries stayed because they were changed or used since then: {names}",
+    "failed_rows": "Download the row with an error | Download {n} rows with errors",
+    "failed_column": "Note from the import",
+    "failed_file": "{name}_errors.csv",
+    "template_hint_answers_planned": "The template also contains every assigned subject with every appointment whose session is still missing. The import skips rows without answers. The column start is optional.",
+    "template_hint_answers_study": "Choose a study above, then there is a template with one column per question here."
   },
   "analysis": {
     "title": "Study evaluation",
@@ -2473,7 +2590,7 @@
         },
         "menu": {
           "title": "The menu",
-          "body": "On the left are all pages in the order of the work: run, prepare, evaluate. Administration opens with a click. You only see what your role may do. If something is missing, an administrator can switch it on."
+          "body": "On the left are all pages, grouped into “Run”, “Prepare” and “Evaluate”. Administration opens with a click. You only see what your role may do. If something is missing, an administrator can switch it on."
         },
         "quick": {
           "title": "Run",
@@ -2505,7 +2622,7 @@
         },
         "guides": {
           "title": "Guides",
-          "body": "If you prefer to read: here are short guides to read, download and print. “Tours” holds the whole learning path with your practice study, “Keyboard shortcuts” the keys and the technical terms."
+          "body": "If you prefer to read: here are short guides to read, download and print. “Tours” holds the whole learning path with your practice study, “Keyboard shortcuts” all keys and, with “Terms explained”, the technical terms."
         }
       }
     },
@@ -2560,7 +2677,7 @@
       }
     },
     "history": {
-      "title": "Find sessions & reports",
+      "title": "Sessions & reports",
       "desc": "Find, filter and open all sessions as reports",
       "steps": {
         "list": {
@@ -2599,7 +2716,7 @@
         },
         "add": {
           "title": "New study",
-          "body": "“New study” only asks for name and period and then opens the design right away."
+          "body": "“New study” only requires a name. You can add period, location and description later. After “Save” the design opens right away."
         },
         "detail": {
           "title": "The design of a study",
@@ -2723,7 +2840,7 @@
       "steps": {
         "items": {
           "title": "Stimuli",
-          "body": "Pictures, sounds, videos and tasks the subject sees or hears. Each stimulus has a duration and, if you like, a start code of its own for the recording."
+          "body": "Pictures, sounds, videos and tasks the subject sees or hears. Each stimulus has a duration and, if you like, a start marker of its own for the recording."
         },
         "add": {
           "title": "New stimulus",
@@ -2771,11 +2888,11 @@
         },
         "make": {
           "title": "1. Make the file",
-          "body": "Choose study, subject and appointment and make the file. It only contains the identifier, never the name. If the session does not exist yet, the app creates it."
+          "body": "Choose study, appointment and subjects and make the files. The file holds the identifier only, never the name. For many subjects, “Add e-mail drafts” adds the finished e-mails. If answers are missing, “Write a reminder” writes the text for it."
         },
         "read": {
           "title": "2. Read in the answer",
-          "body": "Choose the answer files from the e-mails, several at once are fine. They are checked first, then saved."
+          "body": "Drop the answer files, whole e-mails (.eml) or a ZIP into the field, also many at once. Click “Check” and then “Save answers”. Nothing is saved before that."
         },
         "limits": {
           "title": "Good to know",
@@ -2831,7 +2948,7 @@
         },
         "roles": {
           "title": "Markers",
-          "body": "“Markers” shows which marker is sent at start, end, transition and pause. A stimulus can also have a start code of its own."
+          "body": "“Markers” shows which marker is sent at start, end, transition and pause. If a stimulus has a start marker of its own, it is sent instead of the general one."
         },
         "preflight": {
           "title": "Pre-check",
@@ -2865,7 +2982,7 @@
         },
         "filters": {
           "title": "Filters",
-          "body": "Narrow down study, group, appointment, period and age. Every table is also available as CSV for R, SPSS, JASP or Python."
+          "body": "Here you narrow down the data by study, group, appointment and period. Every table is also available as CSV for R, SPSS, JASP or Python."
         },
         "progress": {
           "title": "Progress and questions",
@@ -2887,19 +3004,19 @@
       "steps": {
         "export": {
           "title": "Export",
-          "body": "Choose study and filters and download a ZIP: answers (wide and long), device setups, files and optionally a BIDS dataset."
+          "body": "On the left you choose study, questionnaires and sessions, on the right the format: one row per session, per subject or per answer, as an Excel file or CSV. “ZIP with everything” also contains recordings and markers. For MNE or EEGLAB there is a format of its own (BIDS)."
         },
         "import": {
           "title": "Import",
-          "body": "Subject lists, questionnaire answers (e.g. from paper), additional data per session and forms of other tables can be read from CSV or Excel."
+          "body": "Subject lists, questionnaire answers (e.g. from paper or an online survey), additional data per session and forms of other tables can be read from CSV or Excel."
         },
         "check": {
           "title": "Check first, then save",
-          "body": "Download the template, fill it in and have the file checked. The app only saves after the check. Rows with errors are skipped."
+          "body": "Download the template and fill it in, or take your own file. If columns have other names, you assign them after the check. The app only saves when you click “Import”. Afterwards you can take the import back."
         },
         "done": {
           "title": "Done",
-          "body": "Every import is in the audit log. The order in the menu follows the work: evaluation, import, export."
+          "body": "Every import is in the audit log. You find import and export in the menu under “Evaluate”."
         }
       }
     },
@@ -2994,7 +3111,7 @@
     "learning_cleanup": "Clean up the learning path",
     "learning_nothing": "There are no learning path entries of yours.",
     "learning_cleaned": "{n} entry of the learning path removed. | {n} entries of the learning path removed.",
-    "learning_cleaned_kept": "{n} entries removed, {kept} stayed because they are still used.",
+    "learning_cleaned_kept": "Removed: {n}. Kept because still used: {kept}.",
     "learning_confirm": "This removes what you made in the hands-on tours (names starting with “Learning path” or “Lernpfad”, subjects “LP-…”): {list}. Everything else stays.",
     "learning_kinds": {
       "sessions": "sessions: {n}",
@@ -3030,7 +3147,7 @@
         },
         "fill": {
           "title": "Fill in the question",
-          "body": "Name: “Learning path: tiredness”, from 1 to 5, left “wide awake”, right “very tired”. Click “Save”, then the tour goes on by itself."
+          "body": "Question: “Learning path: tiredness”. Scale from 1 to 5. Left label: “wide awake”, right: “very tired”. Click “Add”, then the tour goes on by itself."
         },
         "done": {
           "title": "Form ready",
@@ -3102,7 +3219,7 @@
         },
         "fill": {
           "title": "Name and period",
-          "body": "Name: “Learning path study”, start today, end in a few weeks. Then the design of the study opens, and the tour goes on."
+          "body": "Name: “Learning path study”. Start date: today. End date: in a few weeks. Click “Save”. Then the design of the study opens, and the tour goes on."
         },
         "group_add": {
           "title": "Several groups?",
@@ -3202,7 +3319,7 @@
       "steps": {
         "intro": {
           "title": "Answers as a table",
-          "body": "Here you save the answers of many sessions as one file. Choose your “Learning path study” under “Study” at the top. As a format “Wide CSV” with one row per session is right to start with. Every spreadsheet program opens it."
+          "body": "Here you save the answers of many sessions as one file. Choose your “Learning path study” under “Study” at the top. As a format “Table per session (wide)” is right to start with. Under “Kind of file” you can choose an Excel file."
         },
         "download": {
           "title": "Download",
@@ -3210,7 +3327,7 @@
         },
         "done": {
           "title": "Where is the file?",
-          "body": "The file is in the download folder of your browser (usually “Downloads”). Open it with Excel or LibreOffice Calc: every row is a session, every column a question."
+          "body": "The file is in the download folder of your browser (usually “Downloads”). Open it with Excel or LibreOffice Calc: every row is a session, every column a question. What a column means and which number stands for what is in “Download the explanation of the columns” below the button."
         }
       }
     },
@@ -3314,7 +3431,7 @@
         },
         "log": {
           "title": "The log",
-          "body": "Click “Log”. It lists every marker sent, with time and confirmation. A warning triangle would mean: a marker did not arrive. From there you also save the log as TXT or CSV."
+          "body": "Click “Log”. It lists every marker sent, with time and confirmation. A warning triangle means that a marker was not confirmed. There you can also save the log as TXT or CSV."
         },
         "done": {
           "title": "Done",
@@ -3336,7 +3453,7 @@
         },
         "read": {
           "title": "Read in the answer",
-          "body": "The file is in your download folder. Open it once with a double click, that is how the subject sees it. When the answer file comes back, choose it here and save it."
+          "body": "The file is in your download folder. Open it once with a double click, then you see what the subject sees. When the answer file comes back, choose it here, click “Check” and then “Save answers”."
         },
         "done": {
           "title": "Almost done",
@@ -3538,7 +3655,7 @@
         },
         "files": {
           "title": "Files",
-          "body": "The recordings of the session are kept here. From here you also import XDF files from the recording folder into the session."
+          "body": "Here are the recordings of the session. Below, you take over files from the recording folder, also for many sessions at once. If the file name holds identifier and appointment, the session is already filled in."
         },
         "done": {
           "title": "Done",
@@ -3729,7 +3846,7 @@
     "made_step_send_many": "Unpack the ZIP and send every subject the file with their identifier as an attachment.",
     "made_step_read": "When the answer file comes back, read it in below.",
     "read_title": "2. Read the answer",
-    "read_hint": "Choose the answer files from the e-mails (several at once are possible). They are checked first and saved afterwards.",
+    "read_hint": "Choose the answer files from the e-mails or drop them here, also many at once. A ZIP with answer files and saved e-mails (.eml) work too. They are checked first and saved afterwards.",
     "files_label": "Answer files",
     "code_toggle": "Paste an answer code from an e-mail",
     "code_label": "Answer code",
@@ -3778,7 +3895,7 @@
       "nothing_given": "Please choose an answer file or paste an answer code.",
       "too_large": "The file is too large for an answer file.",
       "empty": "The file is empty.",
-      "not_answer": "This is not an answer file. It is called “Antwort_….json” and is made at the end of the questionnaire.",
+      "not_answer": "This is not an answer file. It is called “Antwort_P-001_Termin1.json”, for example, and is made at the end of the questionnaire.",
       "is_questionnaire": "This is the questionnaire itself, not the answer file. The subject has to choose “Save answer file” at the end and send that file.",
       "code_cut": "The answer code is incomplete, its end (“:ENDE”) is missing.",
       "code_damaged": "The answer code is damaged. Please ask the subject to copy it completely once more.",
@@ -3788,7 +3905,19 @@
       "key_wrong": "This answer does not belong to a questionnaire of this installation.",
       "answers_invalid": "The answer file holds answers that are not valid (changed or damaged). Nothing of it is saved.",
       "answers_missing": "Required answers are missing in the answer file. Nothing of it is saved.",
-      "answers_unknown": "The answer file holds answers to questions that are not part of the questionnaire. Nothing of it is saved."
+      "answers_unknown": "The answer file holds answers to questions that are not part of the questionnaire. Nothing of it is saved.",
+      "older": "There is a newer answer file of this subject. This one is skipped.",
+      "twice": "This answer file is included twice. It only counts once.",
+      "pack_too_large": "The chosen files are too large when unpacked (at most {mb} MB). Please read them in several steps.",
+      "zip_damaged": "The ZIP file is damaged. Please save it again.",
+      "zip_empty": "There is no file in the ZIP file.",
+      "zip_locked": "The ZIP file is protected with a password. Please unpack it first and choose the files in it.",
+      "zip_nested": "The app does not read a ZIP inside a ZIP. Please unpack the outer one first.",
+      "outlook_msg": "The app cannot read e-mails in Outlook format (.msg). Open the e-mail, save the attachment and choose it here.",
+      "mail_empty": "This e-mail holds neither an answer file nor an answer code.",
+      "mail_text_missing": "The e-mail needs a subject and a text.",
+      "days_invalid": "A link is valid for at least {min} and at most {max} days.",
+      "not_reachable": "Phones cannot reach this computer right now. Start the EEG Framework in the lab network."
     },
     "mail_toggle": "Show e-mail template",
     "mail_deadline": "Please reply by (optional)",
@@ -3809,7 +3938,56 @@
     "mail_code": "If the attachment does not work, copy the answer code from the last page into the e-mail. It contains the same answers.",
     "mail_until": "Please reply by {date}.",
     "mail_thanks": "Thank you for taking part!",
-    "kind_PRESENTATION": "presentation"
+    "kind_PRESENTATION": "presentation",
+    "state_linked": "link made, no answer yet",
+    "state_link_ended": "link ended, no answer yet",
+    "state_link_done": "filled in with the link",
+    "state_until": "valid until {date}",
+    "state_renewed": "last made on {date}",
+    "remind": "Write a reminder ({n})",
+    "remind_missing": "Still missing:",
+    "remind_copy": "Copy identifiers",
+    "remind_copied": "Identifiers copied.",
+    "remind_hint": "A new file is not needed, the old one stays valid. Enter the recipients under “Bcc” in the mail program so that nobody sees the addresses of the others.",
+    "drafts": "Add e-mail drafts",
+    "drafts_hint": "The ZIP then holds one finished e-mail per subject with the right file attached. You open it, enter the recipient and send it.",
+    "drafts_programs": "This works with classic Outlook and with Thunderbird. The new Outlook and mail pages in the browser do not open such drafts reliably. In that case, attach the files yourself as usual.",
+    "make_drafts": "Make file and draft (ZIP) | Make {n} files and drafts (ZIP)",
+    "made_step_unpack": "Unpack the ZIP. The folder “E-Mails” holds one draft per subject, with the identifier in its name.",
+    "made_step_draft": "Open the draft, enter the recipient and send the e-mail. In Thunderbird, first choose “Edit As New Message”.",
+    "links": "Links instead of files ({n})",
+    "links_intro": "Every subject gets their own link with a code and fills in the questionnaire on the phone or on a computer. The answers are in the session at once. Links that are still valid stay valid.",
+    "links_make": "Make links ({n})",
+    "links_made": "{n} link is in “{file}” in the download folder. | {n} links are in “{file}” in the download folder.",
+    "links_secret": "Treat the table and the sheets like a password: whoever has a link can open and fill in the questionnaire of that subject.",
+    "links_lab": "The links only work in the lab network, not at home. For use at home, the app needs a public address (settings, “Address in invitations”).",
+    "links_left_out": "Without a new link: {names}",
+    "links_reason_done": "already filled in",
+    "links_reason_empty": "nothing to fill in",
+    "links_table": "Download table",
+    "links_print": "Print all sheets",
+    "links_column_link": "Link",
+    "links_column_code": "Code",
+    "links_column_until": "Valid until",
+    "links_sheet_who": "Identifier {id}",
+    "links_sheet_open": "Scan the picture with the camera or open the address below it.",
+    "mail_subject_remind": "Reminder: questionnaire for the study “{study}”, appointment {n}",
+    "mail_remind": "we have not received your answer to the questionnaire for the study “{study}” yet. If you have already sent it, there is nothing more to do.",
+    "mail_remind_file": "The file from our first e-mail is still valid. This is how you fill it in:",
+    "mail_remind_link": "The link you received from us is still valid.",
+    "mail_remind_both": "The file or the link you received from us is still valid.",
+    "mail_link": "here is your link to the questionnaire of the study “{study}”:",
+    "mail_link_place": "[paste the link from the table]",
+    "mail_link_how": "Open it on your phone or on a computer. You can stop at any time and continue later with the same link. The link is only for you, please do not pass it on.",
+    "mail_link_hint": "One e-mail per subject, or a mail merge with the table.",
+    "total": "{n} files: {parts}",
+    "total_ok": "{n} fine",
+    "total_error": "{n} with a problem | {n} with problems",
+    "total_skipped": "{n} skipped",
+    "answer_there": "already in the session",
+    "state_lab_done": "filled in in the lab",
+    "mail_step_open_again": "Save the attachment of the first e-mail and open it with a browser, best on a computer.",
+    "mail_remind_lost": "If you cannot find the first e-mail any more, just write to us and we will send it again."
   },
   "component_types": {
     "TEXT_BLOCK": "Text",
@@ -3823,7 +4001,7 @@
   },
   "backups": {
     "title": "Backups",
-    "intro": "A backup holds the database and, if you like, media and XDF files. It is restored at the next start of the app, because a database in use cannot be replaced. The current state is kept.",
+    "intro": "A backup holds the database and, if you like, media and recordings. It is restored at the next start of the app, because a database in use cannot be replaced. The current state is kept.",
     "load_failed": "The backups could not be loaded. Please reload the page.",
     "restored": "Restored: {name} on {date} (ordered by {by}).",
     "previous_kept": "The previous state is next to the database as {file}.",
@@ -3833,7 +4011,7 @@
     "pending_how": "Close the EEG Framework now and start it again. Until then nothing changes.",
     "cancel_restore": "Cancel the order",
     "now_title": "Back up now",
-    "with_media": "Include media and XDF files (currently about {size})",
+    "with_media": "Include media and recordings (currently about {size})",
     "creating": "Backing up …",
     "create": "Create backup",
     "space": "All backups together: {total} · free on the drive: {free}",
@@ -4240,8 +4418,8 @@
     "move_up": "Move up",
     "move_down": "Move down",
     "remove": "Remove block",
-    "size": "{rows} rows · {columns} columns",
-    "more_rows": "… and {n} more rows (all are in the CSV file)",
+    "size": "Rows: {rows} · Columns: {columns}",
+    "more_rows": "… and {n} more row (all are in the CSV file) | … and {n} more rows (all are in the CSV file)",
     "no_rows": "No rows. The filter or the selection leaves nothing.",
     "show_table": "Show the table of the chart",
     "skipped": "Waiting for the block above.",
@@ -4461,20 +4639,20 @@
       "error": "What do the bars show?",
       "errors": {
         "se": "± 1 standard error",
-        "ci": "95 % range of the mean"
+        "ci": "95 % confidence interval of the mean"
       },
       "bins": "Number of classes",
       "bins_auto": "automatic",
       "y_hist": "Which column?",
-      "note_means": "The dot is the mean of the rows of a category, the bar the standard error or the 95 % range. The chart needs the single rows (e.g. one per person). Use it before summarising. Always state in your report what the bars show.",
+      "note_means": "The dot is the mean of the rows of a category, the bar the standard error or the 95 % confidence interval. The chart needs the single rows (e.g. one per person). Use it before summarising. Always state in your report what the bars show.",
       "note_hist": "The histogram shows how often values fall into classes of the same width. You see quickly whether the values are roughly bell-shaped or skewed.",
       "means_title": {
         "se": "{name}: n = {n}, mean {mean}, ± 1 standard error: {low} to {high}",
-        "ci": "{name}: n = {n}, mean {mean}, 95 % range {low} to {high}"
+        "ci": "{name}: n = {n}, mean {mean}, 95 % confidence interval {low} to {high}"
       },
       "means_numbers": {
         "se": "The numbers (bar = ± 1 standard error)",
-        "ci": "The numbers (bar = 95 % range of the mean)"
+        "ci": "The numbers (bar = 95 % confidence interval of the mean)"
       }
     },
     "stats": {
@@ -4556,7 +4734,7 @@
       "join_analysis_empty": "The analysis “{name}” gives no table. The study or the file that was read is still missing there.",
       "join_analysis_failed": "The analysis “{name}” does not run through: its block {step} reports an error. Please look there.",
       "join_nested": "The chosen analysis adds a further analysis itself. That works only one level deep.",
-      "test_too_few": "Too few values: each side needs at least 2 numbers (here {n}).",
+      "test_too_few": "Too few values: each group or column needs at least 2 numbers (here {n}).",
       "test_no_spread": "All values are the same. No test is possible with them.",
       "test_choose_groups": "The group column has {n} different values. Please choose two different groups or narrow it to two groups with “Filter rows” first.",
       "test_group_gone": "The group “{value}” does not exist in the table (any more). Please choose again.",
@@ -4764,7 +4942,7 @@
       "join_matched": "{matched} of {total} rows found a partner in the second table.",
       "addon_chart_invalid": "The chart of the add-on could not be drawn (it needs “x” and “series” with numbers). The table is right all the same.",
       "addon_chart_too_long": "The chart of the add-on has {n} points, at most {max} are possible. The table is right all the same.",
-      "test_small": "Only {n} values on one side: with so few values a test is uncertain. A difference is easily missed, and single values weigh heavily.",
+      "test_small": "Only {n} values in one group or column: with so few values a test is uncertain. A difference is easily missed, and single values weigh heavily.",
       "test_repeated": "The same subject appears several times. The test needs one row per person, otherwise the result looks more certain than it is. Average per subject with “Summarise” first.",
       "test_many": "This analysis contains {n} tests. With every further test the risk of a chance hit grows. Name all tests in the report, not only the significant ones.",
       "outliers_removed": "Rows removed as outliers: {n}.",
@@ -4808,12 +4986,12 @@
         "cronbach": "Alpha says how consistently the questions of a scale are answered (0 to 1). It uses the rows in which every question is answered. The item-total r is the relationship of a question with the sum of the others. “α without this question” shows whether the scale would be more consistent without it. Reverse questions asked the other way round first, with “Calculate a new column”."
       },
       "sentence": {
-        "welch": "{value}: {a} on average {ma} (n = {na}), {b} on average {mb} (n = {nb}). Difference {diff}, 95 % range {low} to {high}, t({df}) = {t}, {p}, d = {d}.",
-        "paired": "{a} on average {ma}, {b} on average {mb} (n = {n} pairs). Mean difference {diff}, 95 % range {low} to {high}, t({df}) = {t}, {p}, d_z = {d}.",
+        "welch": "{value}: {a} on average {ma} (n = {na}), {b} on average {mb} (n = {nb}). Difference {diff}, 95 % confidence interval {low} to {high}, t({df}) = {t}, {p}, d = {d}.",
+        "paired": "{a} on average {ma}, {b} on average {mb} (n = {n} pairs). Mean difference {diff}, 95 % confidence interval {low} to {high}, t({df}) = {t}, {p}, d_z = {d}.",
         "mannwhitney": "{value}: {a} median {mda} (n = {na}), {b} median {mdb} (n = {nb}). U = {u}, {p}, r = {rb}.",
         "wilcoxon": "{a} median {mda}, {b} median {mdb} (n = {n} pairs, {used} of them with a difference). W = {w}, {p}, r = {rb}.",
         "anova": "{value} in {groups} groups: F({df1}, {df2}) = {f}, {p}, η² = {eta2}.",
-        "onesample": "{a}: mean {ma} (n = {n}), compared with {mu}. Difference {diff}, 95 % range {low} to {high}, t({df}) = {t}, {p}, d = {d}.",
+        "onesample": "{a}: mean {ma} (n = {n}), compared with {mu}. Difference {diff}, 95 % confidence interval {low} to {high}, t({df}) = {t}, {p}, d = {d}.",
         "chi2": "{a} and {b} (n = {n}): χ²({df}) = {chi2}, {p}, V = {v}.",
         "cronbach": "Cronbach's α = {alpha} ({items} questions, n = {n} complete rows)."
       },
@@ -5146,7 +5324,7 @@
         },
         "backups": {
           "title": "Backups",
-          "ok": "{count} backups, the newest is {days} days old.",
+          "ok": "Backups: {count}. Age of the newest in days: {days}.",
           "warn": "No backup younger than {limit} days. Make one under Administration → Backups."
         },
         "engine": {
@@ -5179,7 +5357,7 @@
     "no_hits": "No guide contains “{q}”.",
     "unknown": "This guide does not exist (any more). Here are all guides:",
     "for": "For: {who}",
-    "minutes": "about {n} minutes",
+    "minutes": "about {n} minute | about {n} minutes",
     "open": "Read",
     "download": "Download",
     "print": "Print / save as PDF",
@@ -5273,7 +5451,7 @@
     "copy": "Copy address",
     "copied": "Address copied.",
     "no_address": "This computer has no address in a network right now. Is it connected to Wi-Fi or a cable? Then close the EEG Framework and start it in the lab network again.",
-    "keep_open": "As long as this window is open, the tablets reach the EEG Framework. Closing it ends it for them too.",
+    "keep_open": "As long as the EEG Framework runs on this computer, the tablets can reach it. If you close the program window, it stops working on the tablets too.",
     "firewall": "A tablet does not get through? Both devices have to be in the same network. If the Windows firewall asks at the first start in the lab network, allow “Private networks” (manual, chapter 10).",
     "participants": "Entrance for participants:"
   },
@@ -5378,7 +5556,7 @@
     "new_page": "New page",
     "new_page_name": "Name of the new page",
     "preview_of": "Preview: {name}",
-    "preview_empty": "Choose a page on the left.",
+    "preview_empty": "Choose a page.",
     "shared_one": "also in one other appointment",
     "edit_questions": "Edit questions",
     "state_saving": "Saving …",
@@ -5402,7 +5580,9 @@
   "file_field": {
     "choose": "Choose file",
     "choose_many": "Choose files",
-    "none": "No file chosen"
+    "none": "or drop a file here",
+    "none_many": "or drop files here",
+    "chosen": "{n} files chosen"
   },
   "modalities": {
     "EEG": "EEG",
@@ -5887,7 +6067,7 @@
     "do_line": "mains hum 50 Hz",
     "quality_hint": "A rough estimate over the last two seconds, not an impedance measurement.",
     "ago_minutes": "{n} minute ago | {n} minutes ago",
-    "ago_seconds": "{n} seconds ago",
+    "ago_seconds": "{n} second ago | {n} seconds ago",
     "say_left_out": "No pulse arrives. Tick “All devices into one file”, then LabRecorder records the other signals.",
     "state_left_out": "“{name}” is not recorded this way",
     "state_empty": "No samples"
@@ -5915,7 +6095,7 @@
     "found": "{found} of {total}",
     "total": "no entries | {n} entry | {n} entries",
     "nothing_found": "Nothing matches your search.",
-    "empty_add": "No entries yet. Create the first one with “{button}” at the top right.",
+    "empty_add": "No entries yet. Create the first one with “{button}” at the top.",
     "more": "Show {n} more",
     "sort_by": "Sort by “{column}”",
     "more_actions": "More actions",
@@ -5933,7 +6113,7 @@
   },
   "media_picker": {
     "upload": "Upload a file …",
-    "upload_many": "Upload a file …",
+    "upload_many": "Upload files …",
     "wrong_type": "This kind of file does not fit here.",
     "types": {
       "IMAGE": "image",
@@ -6054,7 +6234,9 @@
     "save": "Add | Add {n} subject | Add {n} subjects",
     "saved": "{n} subjects added | {n} subject added | {n} subjects added",
     "partly": "{n} subjects were already added. | {n} subject was already added. | {n} subjects were already added.",
-    "too_many": "At most {max} at a time. Add the others afterwards."
+    "too_many": "At most {max} at a time. Add the others afterwards.",
+    "from_list": "You have a list in Excel?",
+    "from_list_link": "Read in a list"
   },
   "study_subjects": {
     "picked": "{n} selected | {n} selected | {n} selected",

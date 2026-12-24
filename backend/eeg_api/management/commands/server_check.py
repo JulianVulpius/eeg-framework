@@ -23,7 +23,7 @@ TEXTS = {
               'The server was last used by version {stored}; this computer has the older version {program}. Please install '
               'version {stored} or newer. Nothing was changed on the server.'),
     'others': ('Dieses Update ({stored} auf {program}) verändert die gemeinsame Datenbank. Das geht erst, wenn das Programm '
-               'auf den anderen Rechnern beendet ist: {computers}. Danach dort ebenfalls Version {program} installieren.',
+               'auf den anderen Rechnern beendet ist: {computers}. Installieren Sie danach dort ebenfalls Version {program}.',
                'This update ({stored} to {program}) changes the shared database. That only works when the program is closed '
                'on the other computers: {computers}. Then install version {program} there too.'),
     'folder': ('Der gemeinsame Ordner für Dateien ist nicht erreichbar: {path}', 'The shared folder for files cannot be reached: {path}'),

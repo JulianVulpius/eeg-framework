@@ -5,7 +5,7 @@ from typing import Dict, Any
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Count, Q
 from django.urls import reverse
-from eeg_api.models import Session, MetaDataGroupInstance, MetaDataGroupDefinition, Recording
+from eeg_api.models import MetaDataGroupDefinition, MetaDataGroupInstance, MetaDataValue, Recording, Session
 from eeg_api.services.biosignal import stream_summary
 from eeg_api.services.xdf import summary as xdf_summary
 from eeg_api.services.conditions import shown_questions
@@ -73,10 +73,16 @@ def load_progress_data(sessions) -> Dict[int, Dict[str, Any]]:
     for session in sessions:
         data[session.id]['planned_configs'] = planned.get(session.phase_id, set())
     for ids in _chunks(data):
-        for inst in MetaDataGroupInstance.objects.filter(
-                content_type=session_ct, object_id__in=ids,
-                creation_source=MetaDataGroupInstance.CreationSource.COMPONENT).prefetch_related('values'):
+        forms = MetaDataGroupInstance.objects.filter(
+            content_type=session_ct, object_id__in=ids, creation_source=MetaDataGroupInstance.CreationSource.COMPONENT)
+        answers = {}
+        for inst in forms:
+            inst.answers = answers.setdefault(inst.pk, {})
             data[inst.object_id]['instances'].append(inst)
+        for instance_id, definition_id, value in MetaDataValue.objects.filter(instance__in=forms).values_list(
+                'instance_id', 'definition_id', 'value'):
+            if instance_id in answers:
+                answers[instance_id][definition_id] = value
         for session_id, *place in Recording.objects.filter(
                 session_id__in=ids, component__isnull=False).values_list('session_id', 'component_id', 'repeat'):
             data[session_id]['uploaded'].add(tuple(place))
@@ -112,7 +118,7 @@ def _was_shown(data, comp, repeat):
         or playlist in data['shown_lists'] or bool(name) and name in data['shown_names']
 
 
-def _page_progress(session: Session, pages, data=None):
+def page_progress(session: Session, pages, data=None):
     if data is None:
         data = load_progress_data([session])[session.id]
     instances = data['instances']
@@ -142,7 +148,7 @@ def _page_progress(session: Session, pages, data=None):
                     complete = complete and not form.get('definitions')
                     continue
                 has_data = True
-                answers = {v.definition_id: v.value for v in inst.values.all()}
+                answers = inst.answers
                 if comp['type'] == 'ADDON':
                     params = comp.get('parameters') or {}
                     done_id = (params.get('outputs_map') or {}).get('_completed_at')
@@ -213,7 +219,7 @@ def session_status(session: Session, data=None) -> Dict[str, Any]:
         data = load_progress_data([session])[session.id]
     snapshot = ensure_snapshot(session)
     pages = snapshot.get('pages') or []
-    progress = _page_progress(session, pages, data)
+    progress = page_progress(session, pages, data)
     recordings = list(session.recordings.all())
     setups = list(session.device_instances.all())
     confirmed = {(c.component_id, c.repeat) for c in session.document_confirmations.all()}
@@ -298,7 +304,7 @@ def generate_blueprint(session: Session, scope: str = 'ALL') -> Dict[str, Any]:
             "components": components,
         })
 
-    progress = _page_progress(session, pages, data)
+    progress = page_progress(session, pages, data)
     for page, status in zip(pages, progress):
         page["complete"] = status["complete"]
         page["has_data"] = status["has_data"]

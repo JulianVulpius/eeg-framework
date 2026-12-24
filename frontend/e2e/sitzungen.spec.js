@@ -44,7 +44,7 @@ test('a session goes from "up next" to "in progress", is interrupted and continu
   await expect(page).toHaveURL(/\/sessions\/list$/)
   await expect(row(page, 'planned', 'P-005')).toHaveCount(0)
   const open = row(page, 'open', 'P-005')
-  await expect(open).toContainText('begonnen')
+  await expect(open).toContainText('angefangen')
   await open.getByTestId('session-continue').click()
   await expect(page.getByRole('progressbar'), 'weiter auf der Seite, auf der unterbrochen wurde').toHaveAttribute('aria-valuenow', '100')
 })

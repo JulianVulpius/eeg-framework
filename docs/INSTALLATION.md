@@ -30,7 +30,7 @@ angemeldet sind.
 2. Doppelklicken Sie auf die Setup-Datei.
 3. Zeigt Windows den blauen Hinweis **„Der Computer wurde durch Windows geschützt“**, klicken Sie auf *Weitere
    Informationen* und dann auf *Trotzdem ausführen*. Dieser Hinweis und die Warnung des Browsers haben denselben Grund:
-   Die Setup-Datei hat keine gekaufte digitale Unterschrift. Nehmen Sie die Datei deshalb nur von der Seite des Projekts
+   Die Setup-Datei hat keine kostenpflichtige digitale Signatur. Nehmen Sie die Datei deshalb nur von der Seite des Projekts
    oder von einer Person, der Sie vertrauen.
 4. **Wählen Sie die Sprache:** Deutsch oder English. Sie gilt für das Setup **und** für das Programm, also für
    Startseite, Anmeldung, Handbuch und neue Konten. Im Programm kann jedes Konto seine Sprache oben rechts mit *Deutsch*
@@ -45,10 +45,10 @@ Danach gibt es im Startmenü den Eintrag **EEG Framework** und auf Wunsch ein Sy
 
 ## Der erste Start
 
-Das EEG Framework öffnet sich in einem eigenen Fenster. Beim ersten Start richtet es seine Datenbank ein. Das dauert ein
-paar Sekunden länger als später, und die Startseite zeigt die Schritte. Danach erscheint *Ersten Administrator anlegen*.
-Wählen Sie Name und Passwort, das ist Ihr Konto. Wie es weitergeht, zeigt das Programm selbst: mit dem Willkommensfenster,
-den Rundgängen und dem Handbuch (**?** oben rechts oder die Taste **F1**).
+Das EEG Framework öffnet sich in einem eigenen Fenster. Beim ersten Start richtet es seine Datenbank ein und zeigt dabei
+die einzelnen Schritte. Das dauert ein paar Sekunden länger als bei späteren Starts. Danach erscheint *Ersten
+Administrator anlegen*. Wählen Sie Name und Passwort. Damit legen Sie Ihr eigenes Konto an. Wie es weitergeht, zeigt das
+Programm selbst: mit dem Willkommensfenster, den Rundgängen und dem Handbuch (**?** oben rechts oder die Taste **F1**).
 
 **Wenn Sie das Fenster schließen, endet das EEG Framework.**
 
@@ -85,8 +85,8 @@ ein anderes Laufwerk, während das EEG Framework **geschlossen** ist.
 Start wird die Sicherung eingespielt. Der Stand davor bleibt als Kopie im Datenordner (Handbuch, Kapitel 9).
 
 **Zurückspielen ohne die App:** Schließen Sie das EEG Framework und doppelklicken Sie im Programmordner auf `restore.bat`.
-Es zeigt die Sicherungen. Geben Sie dann in einer Eingabeaufforderung im Programmordner `restore.bat <Name aus der Liste>`
-ein.
+Ein Fenster listet die vorhandenen Sicherungen auf. Geben Sie dann in einer Eingabeaufforderung im Programmordner
+`restore.bat <Name aus der Liste>` ein.
 
 ## Eine neue Version installieren (Update)
 
@@ -94,7 +94,7 @@ Schließen Sie das EEG Framework und führen Sie die neue Setup-Datei aus, genau
 ersetzt das Programm. **Ihre Daten bleiben, wie sie sind.** Läuft das EEG Framework noch, wartet das Setup, bis Sie es
 schließen.
 
-Beim ersten Start der neuen Version geschieht von selbst:
+Beim ersten Start der neuen Version passiert von selbst Folgendes:
 
 1. **Sicherung vor dem Update.** Bevor das Programm die Datenbank ändert, legt es im Datenordner unter `backups` eine Kopie
    an: `eeg_backup_vor_update_von_<alte Version>_<Datum>.zip`. Diese Sicherung wird nie automatisch gelöscht. Klappt sie
@@ -105,14 +105,14 @@ Beim ersten Start der neuen Version geschieht von selbst:
 Es meldet „Diese Daten wurden zuletzt mit Version … benutzt“ und verändert nichts. Installieren Sie dann die genannte
 Version oder eine neuere.
 
-**Datenordner aus der Entwicklung vor Version 1.0** lassen sich nicht übernehmen. Der Start meldet dann „This database
+**Datenordner aus der Entwicklung vor Version 1.0** lassen sich nicht übernehmen. Das Programm meldet dann „This database
 comes from a development version before 1.0“ und ändert nichts. Benennen Sie in diesem Fall den Ordner `Daten` um. Das
 Programm beginnt dann mit einem leeren Datenordner.
 
 ## Deinstallieren
 
-Öffnen Sie *Windows-Einstellungen → Apps → Installierte Apps → EEG Framework → Deinstallieren* oder nehmen Sie den Eintrag
-im Startmenü. Entfernt wird **das Programm** mit der gemerkten Anmeldung des Fensters.
+Öffnen Sie *Windows-Einstellungen → Apps → Installierte Apps → EEG Framework → Deinstallieren* oder wählen Sie im Startmenü
+*EEG Framework entfernen*. Entfernt werden **das Programm** und die Anmeldung, die sich sein Fenster gemerkt hat.
 
 Danach fragt ein Fenster, was mit den Daten passieren soll:
 
@@ -122,8 +122,8 @@ Danach fragt ein Fenster, was mit den Daten passieren soll:
   **auch die Sicherungen darin**. Das lässt sich nicht rückgängig machen. Kopieren Sie vorher heraus, was Sie behalten
   möchten.
 
-Daten auf einem gemeinsamen Server werden nie gelöscht. Verteilt eine IT-Abteilung die Deinstallation ohne Fenster
-(`/VERYSILENT`), bleiben die Daten immer liegen.
+Daten auf einem gemeinsamen Server werden nie gelöscht. Deinstalliert die IT das Programm ohne Fenster
+(`/VERYSILENT`), bleiben die Daten immer erhalten.
 
 ## Auf einen anderen Rechner umziehen
 
@@ -140,10 +140,11 @@ Programm, gibt es das Paket auch unter *Verwaltung → Testzentrum → Hilfe und
 *Hilfepaket herunterladen* (dafür brauchen Sie das Recht *Einstellungen: Ansehen*).
 
 - **Enthalten sind** Version, Ordner, der Zustand der Datenbank **in Zahlen** und die Protokolle der letzten Starts.
-- **Nicht enthalten sind** Datenbank, Antworten, Medien, Aufnahmen, Kennwörter und Einstellungen. E-Mail-Adressen sind aus den
-  Protokollen entfernt.
-- Die Protokolle können Kontonamen und Kennungen von Probanden nennen. Sehen Sie deshalb einmal hinein (`LIESMICH.txt`, bei
-  einer Installation auf Englisch `README.txt`), bevor Sie die Datei an die Person schicken, die das Programm betreut.
+- **Nicht enthalten sind** Datenbank, Antworten, Medien, Aufnahmen, Passwörter und Einstellungen. E-Mail-Adressen sind
+  aus den Protokollen entfernt.
+- Die Protokolle können Kontonamen und Kennungen von Probanden nennen. Sehen Sie deshalb kurz hinein,
+  bevor Sie die Datei an die Person schicken, die das Programm betreut. Was alles darin ist, erklärt `LIESMICH.txt` (bei
+  einer Installation auf Englisch `README.txt`).
 
 | Was passiert | Was hilft |
 |---|---|
@@ -152,15 +153,15 @@ Programm, gibt es das Paket auch unter *Verwaltung → Testzentrum → Hilfe und
 | Windows zeigt „Der Computer wurde durch Windows geschützt“ und „Unbekannter Herausgeber“. | Klicken Sie auf *Weitere Informationen* → *Trotzdem ausführen*. Die Setup-Datei ist nicht signiert, weil ein Zertifikat dafür Geld kostet. |
 | Ein Virenschutz hält die Setup-Datei zurück. | Die Datei ist neu und deshalb unbekannt. Bitten Sie die IT, sie freizugeben, oder geben Sie sie per USB-Stick statt per Download weiter. |
 | Das Setup sagt, das EEG Framework laufe noch. | Schließen Sie das Fenster des EEG Frameworks und wählen Sie im Setup *OK*. |
-| Das Programm beginnt in der falschen Sprache. | Klicken Sie oben rechts auf *Deutsch* oder *English*, das geht auch auf der Anmeldeseite. Dauerhaft ändern Sie die Sprache, indem Sie die Setup-Datei noch einmal ausführen und die andere Sprache wählen. Ihre Daten bleiben dabei erhalten. Nach der Anmeldung gilt die Sprache des Kontos. |
-| Nach dem Start bleibt die Startseite mit einer Fehlermeldung stehen. | Die Meldung nennt den Schritt und eine Protokolldatei im Datenordner (`logs`). Schließen Sie das Fenster und starten Sie noch einmal. Bleibt es dabei, geben Sie Meldung und Datei weiter. |
+| Das Programm erscheint in der falschen Sprache. | Klicken Sie oben rechts auf *Deutsch* oder *English*, das geht auch auf der Anmeldeseite. Dauerhaft ändern Sie die Sprache, indem Sie die Setup-Datei noch einmal ausführen und die andere Sprache wählen. Ihre Daten bleiben dabei erhalten. Nach der Anmeldung gilt die Sprache des Kontos. |
+| Das Programm bleibt beim Start mit einer Fehlermeldung stehen. | Die Meldung nennt den Schritt und eine Protokolldatei im Datenordner (`logs`). Schließen Sie das Fenster und starten Sie noch einmal. Hilft das nicht, schicken Sie Meldung und Datei an die Person, die das Programm betreut. |
 | „Ein Teil läuft schon oder ein Port ist belegt.“ | Ein altes Fenster ist noch offen, oder ein anderes Programm benutzt Port 8000 oder 8001. Schließen Sie alte Fenster oder starten Sie den Rechner neu. |
 | Es öffnen sich ein schwarzes Fenster und der normale Browser statt des eigenen Fensters. | Auf dem Rechner fehlen Edge und Chrome. Das Programm arbeitet trotzdem: Es läuft im schwarzen Fenster, und der Browser zeigt die App. |
 | Windows meldet „MSVCP140.dll wurde nicht gefunden“, oder *Geräte & Aufnahme* zeigt, dass LSL nicht geladen werden kann. | Dem Rechner fehlt „Microsoft Visual C++ Redistributable“. Die meisten Rechner haben es schon. Es ist kostenlos von Microsoft: `https://aka.ms/vs/17/release/vc_redist.x64.exe`. Die Installation braucht Administratorrechte, fragen Sie also die IT. Alles außer LSL funktioniert auch ohne. |
-| Sie möchten mit LabRecorder aufnehmen (LSL). | Haben Sie den Haken im Setup gelassen, ist LabRecorder dabei. Klicken Sie in der Präsentation oder unter *Geräte & Aufnahme* auf **LabRecorder starten**. Ohne den Haken entpacken Sie LabRecorder (kostenlos, MIT-Lizenz) nach `tools\LabRecorder` im Programmordner oder tragen seinen Pfad unter *Geräte & Aufnahme → Technik* ein. Die Aufnahmen liegen im Datenordner unter `lsl_recordings`. |
+| Sie möchten mit LabRecorder aufnehmen (LSL). | Haben Sie im Setup den Haken nicht entfernt, ist LabRecorder schon installiert. Klicken Sie in der Präsentation oder unter *Geräte & Aufnahme* auf **LabRecorder starten**. Ohne den Haken entpacken Sie LabRecorder (kostenlos, MIT-Lizenz) nach `tools\LabRecorder` im Programmordner oder tragen seinen Pfad unter *Geräte & Aufnahme → Technik* ein. Die Aufnahmen liegen im Datenordner unter `lsl_recordings`. |
 | Tablets im Labor sollen mitarbeiten (Labornetz). | Starten Sie im Startmenü *EEG Framework im Labornetz (für Tablets)*. Fragt beim ersten Mal die Windows-Firewall, lassen Sie *Private Netzwerke* zu. Mehr steht im Handbuch, Kapitel 10. |
 
 ## Die Setup-Datei selbst bauen
 
-Das ist nur für Entwickler nötig. Die Setup-Dateien baut `installer_bauen.bat` im Projektordner oder GitHub nach einem Tag
-`v<Version>`. Die Schritte stehen in [`DEVELOPER.md`](DEVELOPER.md), Abschnitt 6.
+Das ist nur für Entwickler nötig. Die Setup-Dateien baut entweder `installer_bauen.bat` im Projektordner oder GitHub,
+sobald ein Tag `v<Version>` hochgeladen wird. Die Schritte stehen in [`DEVELOPER.md`](DEVELOPER.md), Abschnitt 6.

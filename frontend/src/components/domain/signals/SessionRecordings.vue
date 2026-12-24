@@ -1,7 +1,7 @@
 <template>
   <div class="session-recordings" data-testid="session-recordings">
     <p v-if="!sessionId" class="hint">{{ $t('signals.choose_session') }}</p>
-    <p v-else-if="!streams.length" class="hint">{{ $t('signals.none_recorded') }}</p>
+    <p v-else-if="!streams.length && !files.length" class="hint">{{ $t('signals.none_recorded') }}</p>
     <ul v-else>
       <li v-for="stream in streams" :key="stream.id">
         <strong>{{ modalityName(stream.modality_name, $t) }}</strong> <span v-if="!stream.ended_at" class="badge badge-warning">{{ $t('views.biosignal.open') }}</span>
@@ -10,6 +10,10 @@
           <button v-if="!stream.ended_at" type="button" class="btn-link" @click="closeStream(stream)">{{ $t('views.biosignal.close_open') }}</button>
           <button type="button" class="btn-link btn-link-danger" @click="deleteStream(stream)">{{ $t('actions.delete') }}</button>
         </span>
+      </li>
+      <li v-for="file in files" :key="`file-${file.id}`" data-testid="session-file">
+        <strong>{{ file.file_name }}</strong>
+        <small>{{ formatDate(file.created_at) }}<template v-if="file.slot_label"> · {{ file.slot_label }}</template></small>
       </li>
     </ul>
     <router-link v-if="sessionId && auth.offers('/sessions/reports')" :to="{ path: '/sessions/reports/single', query: { sessionId } }" class="small-link">
@@ -35,11 +39,18 @@ const auth = useAuth()
 const { formatDate } = useFormatters()
 const { requireConfirmation } = useGlobalModal()
 const streams = ref([])
+const files = ref([])
 
 const load = async () => {
-  if (!props.sessionId) { streams.value = []; return }
+  if (!props.sessionId) { streams.value = []; files.value = []; return }
+  const session = props.sessionId
   try {
-    streams.value = (await api.get('biosignal-streams/', { params: { session: props.sessionId } })).data
+    const [own, uploads] = await Promise.all([
+      api.get('biosignal-streams/', { params: { session } }), api.get('recordings/', { params: { session } })
+    ])
+    if (session !== props.sessionId) return
+    streams.value = own.data
+    files.value = uploads.data
   } catch (error) { reportApiError(error) }
 }
 

@@ -81,6 +81,7 @@ describe('the recording in a file by LabRecorder', () => {
     expect(story).toEqual(['check', 'start P02_1.xdf', 'stop P02_1.xdf', 'check', 'start P02_2.xdf'])
     expect(lab.running.filename).toBe('P02_2.xdf')
     expect(imports).toEqual([{ session: 2, file: 'P02_1.xdf' }])
+    expect(server.of('lsl/import/')[0].timeout).toBe(0)
     expect(page.use.phase).toBe('recording')
   })
 

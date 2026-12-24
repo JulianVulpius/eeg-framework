@@ -307,6 +307,9 @@ EMAIL_USE_TLS = _env_flag('EMAIL_USE_TLS', '1') and not EMAIL_USE_SSL
 EMAIL_TIMEOUT = 15
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'EEG Framework <noreply@localhost>')
 
+DATA_UPLOAD_MAX_NUMBER_FILES = 200
+DATA_UPLOAD_MAX_MEMORY_SIZE = 50_000_000
+
 EEG_LSL_INCOMING_DIR = (os.environ.get('EEG_LSL_INCOMING_DIR', '').strip()
                         or str(_place('lsl_recordings', BASE_DIR.parent / 'lsl_recordings')))
 

@@ -366,7 +366,7 @@ class Build:
             self.say('OK', f'LabRecorder aus {recorder}: {size / 1e6:.0f} MB (im Setup ein Haken, angehakt)')
         else:
             self.say('HINWEIS', 'LabRecorder ist nicht dabei: tools\\installer_bauen.bat labrecorder lädt ihn einmal '
-                                f'({LABRECORDER["file"]}, MIT-Lizenz), oder ihn nach tools\\LabRecorder entpacken')
+                                f'({LABRECORDER["file"]}, MIT-Lizenz). Oder Sie entpacken ihn selbst nach tools\\LabRecorder')
         paket.repair(PACKAGE)
         missing = [name for name in ('backend/manage.py', 'backend/serve.py', 'engine/main.py', 'frontend/dist/index.html',
                                      'tools/fenster.py', 'tools/symbole/app.ico', 'backend/venv/pyvenv.cfg',
@@ -462,7 +462,7 @@ class Build:
         database = members.get('datenbank.txt', b'').decode('utf-8', errors='replace')
         packages = members.get('pakete_backend.txt', b'').decode('utf-8', errors='replace')
         if 'Migrationen:' not in database or 'Zeilen je Tabelle' not in database or 'django==' not in packages.lower():
-            self.say('FEHLER', f'{label}: dem Hilfepaket fehlt der Zustand der Datenbank oder die Liste der Bausteine')
+            self.say('FEHLER', f'{label}: dem Hilfepaket fehlt der Zustand der Datenbank oder die Liste der Python-Pakete')
             self.tail(database or text)
             return False
         key = (Path(env['EEG_DATA_DIR']) / '.secret_key').read_text(encoding='utf-8', errors='replace').strip()
@@ -532,8 +532,8 @@ class Build:
         low, high = INNO['megabytes']
         if digest != INNO['sha256'] or not low <= size <= high:
             target.unlink(missing_ok=True)
-            return self.say('FEHLER', f'Die geladene Datei ist nicht die erwartete (Prüfsumme {digest[:16]}…, {size:.1f} MB) '
-                                      '- sie wurde gelöscht und nicht ausgeführt')
+            return self.say('FEHLER', f'Die geladene Datei ist nicht die erwartete (Prüfsumme {digest[:16]}…, {size:.1f} MB). '
+                                      'Sie wurde gelöscht und nicht ausgeführt')
         self.say('OK', f'{INNO["file"]} geladen: {size:.1f} MB, Prüfsumme stimmt')
         code, text = self.run(['powershell', '-NoProfile', '-NonInteractive', '-Command',
                                "$s = Get-AuthenticodeSignature -LiteralPath $env:EEG_SIGNED_FILE; "
@@ -542,8 +542,8 @@ class Build:
         signature = text.strip().splitlines()[-1] if text.strip() else ''
         if code != 0 or not signature.startswith('Valid|') or INNO['signer'].lower() not in signature.lower():
             target.unlink(missing_ok=True)
-            return self.say('FEHLER', f'Die Signatur der Datei ist nicht gültig ({signature or "keine Antwort"}) '
-                                      '- sie wurde gelöscht und nicht ausgeführt')
+            return self.say('FEHLER', f'Die Signatur der Datei ist nicht gültig ({signature or "keine Antwort"}). '
+                                      'Sie wurde gelöscht und nicht ausgeführt')
         self.say('OK', f'Signatur gültig: {signature.split("|", 1)[1][:70]}')
         goal = TOOLBOX / 'innosetup'
         code, text = self.run([target, '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', '/PORTABLE=1',
@@ -575,8 +575,8 @@ class Build:
         low, high = LABRECORDER['megabytes']
         if digest != LABRECORDER['sha256'] or not low <= size <= high:
             target.unlink(missing_ok=True)
-            return self.say('FEHLER', f'Die geladene Datei ist nicht die erwartete (Prüfsumme {digest[:16]}…, {size:.1f} MB) '
-                                      '- sie wurde gelöscht')
+            return self.say('FEHLER', f'Die geladene Datei ist nicht die erwartete (Prüfsumme {digest[:16]}…, {size:.1f} MB). '
+                                      'Sie wurde gelöscht')
         self.say('OK', f'{LABRECORDER["file"]} geladen: {size:.1f} MB, Prüfsumme stimmt')
         goal = TOOLBOX / f"LabRecorder-{LABRECORDER['version']}"
         shutil.rmtree(goal, ignore_errors=True)

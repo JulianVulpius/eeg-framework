@@ -9,7 +9,7 @@
 ## Installing
 
 1. Download the setup file. If the browser warns you, choose in Edge **…** in the download list → **Keep** → **Show more** → **Keep anyway**, in Chrome **Keep**.
-2. Double-click the setup file.
+2. Double-click the setup file in the folder *Downloads*.
 3. If Windows shows “Windows protected your PC”, click **More info** and then **Run anyway**. Both messages appear because the file is not signed with a paid certificate.
 4. **Choose the language** (Deutsch or English).
 5. Click **Next** until **Install** (about a minute), then **Finish**. The program starts.

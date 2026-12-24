@@ -2,7 +2,7 @@
   <div class="role-management">
     <div class="page-header">
       <h1 class="page-title">{{ $t('nav.roles') }}</h1>
-      <button v-if="mayChange" type="button" class="btn-primary" data-tour="role-new" @click="startNew">{{ $t('admin.new_role') }}</button>
+      <button v-if="mayChange" type="button" class="btn-primary" data-tour="role-new" @click="startNew"><AppIcon name="plus" /> {{ $t('admin.new_role') }}</button>
     </div>
     <p class="page-lead">{{ $t('admin.roles_hint') }}</p>
     <p v-if="!mayChange" class="page-lead readonly-note">{{ $t('admin.roles_readonly') }}</p>
@@ -122,7 +122,7 @@ const toDraft = (role) => ({
   login_place: role.login_place || 'anywhere', require_two_factor: !!role.require_two_factor
 })
 
-const { dirty, keep, reset } = useDraft(() => draft.value, { save: () => save(), apply: value => { draft.value = value } })
+const { dirty, keep, reset, sent, receive } = useDraft(() => draft.value, { save: () => save(), apply: value => { draft.value = value } })
 
 const show = (role, next) => {
   selected.value = role
@@ -164,13 +164,12 @@ const copyRole = async () => {
     require_two_factor: source.require_two_factor })
 }
 
-const load = async (keepId = null) => {
+const load = async () => {
   try {
     const [r, meta] = await Promise.all([api.get('roles/'), api.get('auth/meta/')])
     roles.value = r.data
     implied.value = meta.data.implied_read || {}
-    const again = roles.value.find(x => x.id === keepId)
-    if (again) show(again, toDraft(again))
+    selected.value = roles.value.find(role => role.id === selected.value?.id) || selected.value
   } catch (error) { reportApiError(error) }
 }
 
@@ -178,6 +177,7 @@ const save = async () => {
   errors.name = ''; errors.general = ''
   if (!draft.value.name.trim()) { errors.name = t('errors.required_field'); return }
   saving.value = true
+  const [edited, before] = [draft.value, sent()]
   const access = { login_place: draft.value.login_place, require_two_factor: draft.value.require_two_factor }
   const payload = { name: draft.value.name, description: draft.value.description, permissions: compactLevels(draft.value.permissions), ...access }
   try {
@@ -185,7 +185,11 @@ const save = async () => {
     if (draft.value.is_admin) res = await api.patch(`roles/${draft.value.id}/`, access, { authRequest: true })
     else if (draft.value.id) res = await api.put(`roles/${draft.value.id}/`, payload, { authRequest: true })
     else res = await api.post('roles/', payload, { authRequest: true })
-    await load(res.data.id)
+    if (draft.value === edited) {
+      selected.value = res.data
+      receive(toDraft(res.data), before)
+    }
+    await load()
     auth.refresh()
   } catch (error) {
     const data = error.response?.data || {}

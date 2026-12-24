@@ -150,7 +150,7 @@ const read = (event) => ({
   end_date: localDay(event.event_end || ''), end_time: localClock(event.event_end || '')
 })
 const form = ref(read(props.event))
-const { dirty, keep, reset } = useDraft(() => form.value, { save: () => save(), apply: value => { form.value = value } })
+const { dirty, keep, reset, sent, receive } = useDraft(() => form.value, { save: () => save(), apply: value => { form.value = value } })
 keep()
 
 const check = () => {
@@ -169,12 +169,12 @@ const save = async () => {
   const { name, category, location, description } = form.value
   const moment = (side) => momentOf(form.value[`${side}_date`], form.value[`${side}_time`] || '00:00')
   saving.value = true
+  const before = sent()
   try {
     const { data } = await api.patch(`events/${props.event.id}/`, {
       name: name.trim(), category, location, description, event_start: moment('start'), event_end: moment('end')
     }, { hideToast: true, silentErrors: true })
-    form.value = read(data)
-    keep()
+    receive(read(data), before)
     showToast(t('toast.updated'), 'success')
     emit('event')
   } catch (error) {

@@ -1,11 +1,16 @@
 from rest_framework import status
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from eeg_api.models import DeviceInstance, Session
+from eeg_api.parsers import BodyParser
 from eeg_api.query_params import body_id, parse_id
 from eeg_api.serializers.recordings import RecordingSerializer
-from eeg_api.services.lsl_import import LslImportError, import_file, incoming_dir, list_incoming
+from eeg_api.services.lsl_import import LslImportError, import_file, import_upload, incoming_dir, list_incoming
+from eeg_api.services.recording_match import RecordingMatcher, day_of
+
+MAX_NAMES = 500
 
 
 def _error(exc: LslImportError):
@@ -17,12 +22,25 @@ class LslIncomingView(APIView):
 
     def get(self, request):
         folder = incoming_dir()
-        return Response({'folder': str(folder), 'exists': folder.is_dir(), 'files': list_incoming()})
+        return Response({'folder': str(folder), 'exists': folder.is_dir(), 'files': list_incoming(matcher=RecordingMatcher(request.user))})
+
+
+class LslMatchView(APIView):
+    permission_area = 'sessions'
+    study_scope_per_row = True
+
+    def post(self, request):
+        given = request.data.get('files')
+        given = [entry for entry in given if isinstance(entry, dict)][:MAX_NAMES] if isinstance(given, list) else []
+        matcher = RecordingMatcher(request.user)
+        return Response({'subject': matcher.identifier_of(parse_id(request.data.get('session'))), 'files': [
+            {'name': str(entry.get('name') or ''), **matcher.match(entry.get('name'), day_of(entry.get('day')))} for entry in given]})
 
 
 class LslImportView(APIView):
     permission_area = 'sessions'
     study_scope_from_data = True
+    parser_classes = [BodyParser, MultiPartParser, FormParser]
 
     def post(self, request):
         from eeg_api.permissions import _forbidden, require_visible_session, user_can
@@ -37,10 +55,11 @@ class LslImportView(APIView):
         device_id = body_id(request.data, 'device_instance')
         if device_id is not None:
             device = DeviceInstance.objects.filter(pk=device_id).first()
+        upload = request.FILES.get('upload')
         try:
-            recording, info = import_file(session, request.data.get('file'),
-                                          description=str(request.data.get('description') or '')[:2000],
-                                          device_instance=device)
+            recording, info = (import_upload if upload else import_file)(
+                session, upload or request.data.get('file'),
+                description=str(request.data.get('description') or '')[:2000], device_instance=device)
         except LslImportError as exc:
             return _error(exc)
         data = RecordingSerializer(recording, context={'request': request}).data

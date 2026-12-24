@@ -339,7 +339,7 @@ def resample(times: list[float], values: list[list[float]], start: float, end: f
 
 
 def write_physio(open_entry, prefix: str, path: str, stream: dict, origin, reference_rel: float | None,
-                 recording_label: str, units: list[str] | None = None, description: str = "") -> dict:
+                 recording_label: str, units: list[str] | None = None, description: str = "", originals: bool = True) -> dict:
     n_channels = int(stream["channel_count"])
     relative, report = _relative(stream, origin), {}
     times, values = [], []
@@ -376,8 +376,8 @@ def write_physio(open_entry, prefix: str, path: str, stream: dict, origin, refer
         "StartTime": round(start - (reference_rel if reference_rel is not None else start), 6),
         "Columns": columns,
         "Description": (description or f"LSL stream {stream.get('name')} ({stream.get('type')})")
-                       + ("; irregular samples, linearly interpolated onto a 1 Hz grid (original values: "
-                          "XDF file in sourcedata/)" if irregular else ""),
+                       + ("; irregular samples, linearly interpolated onto a 1 Hz grid"
+                          + (" (original values: XDF file in sourcedata/)" if originals else "") if irregular else ""),
     }
     for i, column in enumerate(columns):
         unit = (units or [None] * n_channels)[i] if units and i < len(units) else None

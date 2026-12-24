@@ -1,7 +1,7 @@
 # Add-ons: eigene Aufgaben und Auswertungen
 
-Mit Add-ons ergänzen Sie das EEG Framework um eigene Teile. Ein Add-on ist eine einzige HTML-Datei. Schreiben lassen
-können Sie sie von einer KI, Programmieren müssen Sie dafür nicht. Es gibt zwei Sorten:
+Mit Add-ons ergänzen Sie das EEG Framework um eigene Teile. Ein Add-on ist eine einzige HTML-Datei. Eine
+KI kann sie für Sie schreiben, programmieren müssen Sie nicht. Es gibt zwei Sorten:
 
 | Sorte | Wo es läuft | Beispiele |
 |---|---|---|
@@ -18,8 +18,8 @@ Acht fertige Aufgaben bringt das Programm schon mit (*Vorbereiten → Termine �
 entsteht so:
 
 1. Öffnen Sie *Vorbereiten → Termine → Bausteine*, klicken Sie auf **Neuer Baustein** und wählen Sie als Typ **Add-on**.
-2. Beschreiben Sie bei **Was soll der Baustein tun?** in normalen Worten, was Sie brauchen. Die Beispiele zum Anklicken
-   zeigen, wie genau. Zum Beispiel:
+2. Beschreiben Sie bei **Was soll der Baustein tun?** in eigenen Worten, was Sie brauchen. Die Beispiele zum Anklicken
+   zeigen, wie genau die Beschreibung sein sollte. Zum Beispiel:
    > Ein Stroop-Test: 24 Durchgänge, das Wort ROT, GRÜN, BLAU oder GELB erscheint in einer zufälligen Farbe. Die Person
    > drückt R, G, B oder Y für die Farbe der Schrift. Speichere die mittlere Reaktionszeit für passende und für nicht
    > passende Durchgänge und die Zahl der Fehler. Marker 30 beim Wort, 31 beim Tastendruck.
@@ -41,8 +41,8 @@ entsteht so:
 8. Speichern Sie den Baustein und setzen Sie ihn wie jeden anderen auf eine Seite.
 
 Zum Ausprobieren und als Vorbild gibt es **Beispiel laden …**: ein Reaktionstest mit Markern und alle fertigen Aufgaben.
-Das Beispiel liegt in `frontend/src/addons/examples/`, die Aufgaben in `frontend/src/addons/tasks/`. Einen Schieberegler
-brauchen Sie nicht als Add-on: Das kann jede Skalenfrage ab 12 Punkten, z. B. von 0 bis 100.
+Das Beispiel liegt in `frontend/src/addons/examples/`, die Aufgaben in `frontend/src/addons/tasks/`. Für einen Schieberegler
+brauchen Sie kein Add-on: Jede Skalenfrage ab 12 Punkten erscheint als Regler, z. B. von 0 bis 100.
 
 ## Was in der Sitzung passiert
 
@@ -55,10 +55,11 @@ brauchen Sie nicht als Add-on: Das kann jede Skalenfrage ab 12 Punkten, z. B. vo
   Präsentation. Im Bericht stehen sie als Lauf „Add-on: &lt;Name&gt;“ (auch als CSV). Sie zählen beim
   Markerabgleich der XDF-Datei mit und benennen die Abschnitte in der Auswertung der Biosignale. Über dem Add-on
   sehen Sie, ob die Engine verbunden ist. Ohne Verbindung stehen die Marker als „nicht gesendet“ im Protokoll.
-* **Weiter:** Der Knopf geht normalerweise erst, wenn das Add-on „fertig“ gemeldet hat. Das lässt sich abschalten. Öffnen Sie
-  die Sitzung später noch einmal, zeigt ein fertiges Add-on „Schon abgeschlossen“. Sie können es trotzdem wiederholen.
-* **Vollbild und Neu starten** stehen über dem Add-on. Probanden, die unter *Meine Daten* zu Hause ausfüllen, bekommen das
-  Add-on ohne Marker.
+* **Weiter:** Der Knopf lässt sich normalerweise erst anklicken, wenn das Add-on „fertig“ gemeldet hat. Diese Sperre
+  können Sie abschalten. Öffnen Sie die Sitzung später noch einmal, zeigt ein fertiges Add-on „Schon abgeschlossen“. Sie
+  können es trotzdem wiederholen.
+* **Vollbild und Neu starten** stehen über dem Add-on. Probanden, die ihre Sitzung unter *Meine Daten* zu Hause ausfüllen,
+  bekommen das Add-on ohne Marker.
 * **Wächter:** Das Add-on meldet sich jede Sekunde. Bleibt das 5 Sekunden aus, zeigt die App „reagiert nicht“ mit *Neu
   starten* und vermerkt es im Markerprotokoll. Gegen eine Endlosschleife hilft das nicht, denn in Chrome und Edge friert sie die
   ganze Seite ein. Dann müssen Sie die Seite neu laden, die Sitzung geht danach weiter. Die Prüfung warnt vor typischen
@@ -170,8 +171,8 @@ Zurück kommt `{ columns: [{ key, label, type }], rows: [...], warnings: [...] }
 2000 Punkte und 8 Reihen. Die App zeichnet es über der Tabelle, das Add-on zeichnet nie selbst. Passt das Diagramm nicht,
 erscheint ein Hinweis, und die Tabelle bleibt.
 
-**Neue Fassung:** Gibt es ein Beispiel, das Sie schon hinzugefügt haben, in einer neueren Fassung, steht das bei den Add-ons
-dabei. Ein Klick aktualisiert es.
+**Neue Fassung:** Gibt es für ein Beispiel, das Sie schon hinzugefügt haben, eine neuere Fassung, erscheint bei den Add-ons
+ein Hinweis. Ein Klick aktualisiert das Beispiel.
 
 ## Add-ons für Aufnahmen
 
@@ -196,8 +197,9 @@ Die Funktion wird **einmal je Aufnahme** aufgerufen. `input.recording` enthält:
 Wer aufgenommen wurde, steht nicht darin. Proband, Gruppe, Termin, Sitzung und Datei schreibt die App danach vor jede
 Zeile. Heißt eine Spalte des Add-ons genauso, bekommt sie die Endung `_addon`.
 
-Beim EEG kommen nur die Elektroden, nicht die Zusatzkanäle des Unicorn (Lage, Batterie, Zähler). Grenzen: 40 Millionen
-Messwerte je Aufnahme (8 Kanäle bei 250 Hz: gut fünf Stunden), 500 Aufnahmen auf einmal, 20 000 Zeilen im Ergebnis.
+Beim EEG bekommt das Add-on nur die Elektroden, nicht die Zusatzkanäle des Unicorn (Lage, Batterie, Zähler). Grenzen: 40
+Millionen Messwerte je Aufnahme (8 Kanäle bei 250 Hz: gut fünf Stunden), 500 Aufnahmen auf einmal, 20 000 Zeilen im
+Ergebnis.
 
 **Mehr als eine Tabelle:** `tables: [{ name, columns, rows }]`, höchstens 8. **Bilder:** `pictures: [{ name, svg }]`
 (auch `src` mit einer `data:image/…`-Adresse), höchstens 12 je Aufnahme.

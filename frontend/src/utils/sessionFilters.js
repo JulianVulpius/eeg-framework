@@ -46,7 +46,7 @@ export function activeFilterCount(filters) {
     .filter(([, value]) => String(value || '').trim() !== '').length
 }
 
-export function exportQuery(filters, sessions) {
+export function exportQuery(filters, sessions, all = sessions) {
   const query = {}
   if (filters?.dateFrom) query.date_from = filters.dateFrom
   if (filters?.dateTo) query.date_to = filters.dateTo
@@ -55,6 +55,9 @@ export function exportQuery(filters, sessions) {
   if (events.length === 1 && events[0] != null) query.event = String(events[0])
   const subjects = [...new Set((sessions || []).map(s => s.subject))]
   if (subjects.length === 1 && subjects[0] != null) query.subject = String(subjects[0])
+  const taken = (all || []).filter(s => sessionMatches(s, null, { dateFrom: query.date_from, dateTo: query.date_to, pageGroup: query.page_group })
+    && (!query.event || String(s.event) === query.event) && (!query.subject || String(s.subject) === query.subject))
+  if (taken.length !== (sessions || []).length) query.sessions = sessions.map(s => s.id).join(',')
   return query
 }
 

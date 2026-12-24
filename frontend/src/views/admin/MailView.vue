@@ -123,6 +123,7 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
+import { latestOnly } from '@/utils/latest'
 import { MAIL_STATUSES, mailStatusText } from '@/utils/mail'
 
 const { t } = useI18n()
@@ -159,13 +160,16 @@ const loadStatus = async () => {
   } catch (error) { reportApiError(error) }
 }
 
+const ask = latestOnly()
 const load = async (target = 1) => {
+  const isLatest = ask()
   loading.value = true
   try {
     const params = { page: target, page_size: pageSize }
     if (filters.status) params.status = filters.status
     if (filters.template) params.template = filters.template
     const res = await api.get('mail-log/', { params })
+    if (!isLatest()) return
     entries.value = res.data.results
     count.value = res.data.count
     if (!canSee.value) templates.value = [...new Set([...templates.value, ...entries.value.map(e => e.template)])].sort()
@@ -174,7 +178,7 @@ const load = async (target = 1) => {
     if (error.response?.status === 404 && target > 1) return load(1)
     reportApiError(error)
   } finally {
-    loading.value = false
+    if (isLatest()) loading.value = false
   }
 }
 

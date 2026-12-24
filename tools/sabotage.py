@@ -901,9 +901,9 @@ def report(run_dir, baseline):
     out.append('-' * width)
     out.append(f' {len(caught)} von {len(PROBES)} eingebauten Fehlern wurden von den Tests gefunden.')
     if blind:
-        out.append(f' {len(blind)} Fehler blieben UNBEMERKT: dort ist das Sicherheitsnetz blind - Test ergänzen!')
+        out.append(f' {len(blind)} Fehler blieben UNBEMERKT: Dort ist das Sicherheitsnetz blind. Bitte einen Test ergänzen.')
     if other:
-        out.append(f' {len(other)} Probe(n) ohne Aussage (übersprungen / nicht anwendbar / anderer Grund) - siehe oben.')
+        out.append(f' {len(other)} Probe(n) ohne Aussage (übersprungen / nicht anwendbar / anderer Grund), siehe oben.')
     for layer, state in baseline.items():
         if state:
             out.append(f' Ausgangslage {layer}: {state}')

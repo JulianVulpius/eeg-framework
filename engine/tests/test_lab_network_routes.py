@@ -51,8 +51,14 @@ def socket(path, origin, host, *messages):
     return sent
 
 
+def all_routes(found):
+    for route in found:
+        included = getattr(route, "original_router", None)
+        yield from all_routes(included.routes) if included else [route]
+
+
 def routes():
-    for route in main.app.routes:
+    for route in all_routes(main.app.routes):
         if isinstance(route, APIRoute):
             for method in sorted(route.methods):
                 yield method, route.path, route.path.replace("{kind}", "smartwatch")
@@ -75,6 +81,10 @@ class LabNetworkRouteTests(unittest.TestCase):
         self.assertEqual({path for path, status in refused.items() if status != 403}, set())
         self.assertEqual(lsl_api.recorder.method_calls + lsl_api.labrecorder_app.method_calls + lsl_api.bridge.method_calls, [])
 
+    def test_the_engine_shows_no_list_of_its_addresses(self):
+        self.assertEqual({path: http("GET", path, *LAPTOP)[0] for path in ("/docs", "/redoc", "/openapi.json")},
+                         {"/docs": 404, "/redoc": 404, "/openapi.json": 404})
+
     def test_this_computer_may_steer(self):
         lsl_api.recorder.status.return_value = {"recording": False}
         self.assertEqual(http("POST", "/lsl/recording/forget", *LAPTOP), (200, {"recording": False}))
@@ -96,7 +106,7 @@ class LabNetworkRouteTests(unittest.TestCase):
         log.assert_not_called()
 
     def test_the_list_of_sockets_without_control_is_known(self):
-        paths = {route.path for route in main.app.routes if isinstance(route, APIWebSocketRoute)}
+        paths = {route.path for route in all_routes(main.app.routes) if isinstance(route, APIWebSocketRoute)}
         self.assertEqual(paths, {"/ws"} | OPEN_SOCKETS)
 
     def test_the_live_view_stays_in_the_lab_network(self):

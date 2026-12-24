@@ -1,8 +1,9 @@
 from django.db import models
 from .base import AuditBaseModel
+from eeg_api.file_names import safe_file
 
 def stimulus_directory_path(instance, filename):
-    return f'stimuli/{instance.type.lower()}/{filename}'
+    return f'stimuli/{instance.type.lower()}/{safe_file(filename)}'
 
 class StimulusCategory(models.Model):
     name = models.CharField(max_length=100, unique=True)

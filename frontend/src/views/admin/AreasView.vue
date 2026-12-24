@@ -28,7 +28,7 @@
       <BaseInputError :message="error" />
       <p v-if="!canEdit" class="hint-text m-0">{{ $t('modules.no_right') }}</p>
     </form>
-    <SaveBar :dirty="changed" :saving="saving" @save="save" @reset="reset" />
+    <SaveBar :dirty="dirty" :saving="saving" @save="save" @reset="reset" />
   </div>
 </template>
 
@@ -40,7 +40,7 @@ import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
-import { useUnsaved } from '@/composables/useUnsaved'
+import { useDraft } from '@/composables/useUnsaved'
 import SaveBar from '@/components/ui/SaveBar.vue'
 import { MODULES, cleanHidden } from '@/utils/modules'
 
@@ -51,22 +51,18 @@ const loading = ref(true)
 const saving = ref(false)
 const error = ref('')
 const hidden = ref([])
-const saved = ref([])
 const canEdit = computed(() => auth.can('areas', 'edit'))
-const changed = computed(() => JSON.stringify(hidden.value) !== JSON.stringify(saved.value))
+const { dirty, reset, sent, receive } = useDraft(() => hidden.value, { save: () => save(), apply: value => { hidden.value = value } })
 
 const toggle = (id, shown) => {
   const rest = hidden.value.filter(item => item !== id)
   hidden.value = cleanHidden(shown ? rest : [...rest, id])
 }
-const reset = () => { hidden.value = [...saved.value] }
-useUnsaved(() => changed.value, { save: () => save(), discard: reset })
 
 const load = async () => {
   loading.value = true
   try {
-    saved.value = cleanHidden((await api.get('admin/settings/')).data.hidden_modules)
-    hidden.value = [...saved.value]
+    receive(cleanHidden((await api.get('admin/settings/')).data.hidden_modules))
   } catch (problem) {
     reportApiError(problem)
   } finally {
@@ -75,13 +71,13 @@ const load = async () => {
 }
 
 const save = async () => {
-  if (saving.value || !changed.value) return
+  if (saving.value || !dirty.value) return
   saving.value = true
+  const before = sent()
   error.value = ''
   try {
     const answer = await api.put('admin/settings/', { hidden_modules: hidden.value }, { hideToast: true })
-    saved.value = cleanHidden(answer.data.hidden_modules)
-    hidden.value = [...saved.value]
+    receive(cleanHidden(answer.data.hidden_modules), before)
     await auth.refresh()
     showToast(t('toast.updated'), 'success')
   } catch (problem) {

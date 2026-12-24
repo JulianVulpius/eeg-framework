@@ -17,7 +17,7 @@ from eeg_api.services.utils import upsert_metadata_values
 PREFIX = 'Übung'
 WELCOME_HTML = (
     '<h2>Willkommen zur Übung</h2>'
-    '<p>Das ist eine Übungsstudie. Hier kann nichts kaputtgehen: alles, was Sie hier eingeben, wird mit '
+    '<p>Das ist eine Übungsstudie. Hier kann nichts kaputtgehen. Alles, was Sie eingeben, wird mit '
     '„Übungsstudie löschen“ wieder entfernt.</p>'
     '<p><em>This is a practice study. Everything entered here is removed again with “Delete practice study”.</em></p>'
 )

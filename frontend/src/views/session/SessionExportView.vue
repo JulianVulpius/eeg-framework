@@ -8,6 +8,10 @@
     <div class="export-layout">
       <section class="card export-card">
         <h3>{{ $t('views.export.filters') }}</h3>
+        <p v-if="listed.length" class="note listed" data-testid="export-listed">
+          {{ $t('views.export.from_list', { n: listed.length }, listed.length) }}
+          <button type="button" class="btn-link" @click="listed = []">{{ $t('views.export.from_list_off') }}</button>
+        </p>
 
         <div class="form-group">
           <BaseSearchSelect
@@ -30,6 +34,16 @@
             <p class="hint-text">{{ $t('views.export.none_means_all') }}</p>
           </div>
         </div>
+
+        <div v-if="filters.event && format !== 'bids' && formOptions.length > 1" class="form-group" data-testid="export-forms">
+          <label>{{ $t('views.export.forms') }}</label>
+          <SearchableCheckboxGroup v-model="filters.forms" :options="formOptions" :searchable="formOptions.length > 8" :searchPlaceholder="$t('common.search')" />
+          <p class="hint-text">{{ $t('views.export.none_means_all') }}</p>
+        </div>
+
+        <label class="export-check">
+          <input v-model="filters.complete" type="checkbox" data-testid="export-complete" /> {{ $t('views.export.only_complete') }}
+        </label>
 
         <div class="form-group">
           <BaseSearchSelect
@@ -79,19 +93,27 @@
             <div class="preview-grid">
               <div><span class="preview-number">{{ preview.sessions }}</span>{{ $t('views.export.preview_sessions') }}</div>
               <div><span class="preview-number">{{ preview.subjects }}</span>{{ $t('views.export.preview_subjects') }}</div>
-              <div><span class="preview-number">{{ preview.answer_columns }}</span>{{ $t('views.export.preview_columns') }}</div>
+              <div><span class="preview-number">{{ format === 'subject' ? preview.subject_columns : preview.answer_columns }}</span>{{ $t('views.export.preview_columns') }}</div>
               <div><span class="preview-number">{{ preview.files }}</span>{{ $t('views.export.preview_files', { size: formatBytes(preview.files_bytes) }) }}</div>
               <div v-if="preview.biosignal_samples"><span class="preview-number">{{ preview.biosignal_samples }}</span>{{ $t('views.export.preview_biosignals') }}</div>
             </div>
+            <p v-if="format === 'subject' && preview.subject_rows > preview.subjects" class="hint-text">{{ $t('views.export.subject_rows', { n: preview.subject_rows }) }}</p>
             <p v-if="format !== 'zip' && preview.files" class="hint-text">{{ $t('views.export.files_only_zip') }}</p>
             <p v-if="format !== 'zip' && preview.biosignal_samples" class="hint-text">{{ $t('views.export.biosignals_only_zip') }}</p>
           </template>
         </div>
 
-        <button class="btn-primary download-btn" :disabled="isDownloading || !preview || !preview.sessions || (format === 'bids' && !preview.xdf_sessions)" @click="download">
+        <p v-if="last" class="hint-text" data-testid="export-last">
+          {{ $t('views.export.last', { date: formatDay(last.at), what: lastText }) }}
+          <button type="button" class="btn-link" @click="repeat">{{ $t('views.export.last_again') }}</button>
+        </p>
+        <button class="btn-primary download-btn" :disabled="isDownloading || !preview || !preview.sessions || (format === 'bids' && !preview.xdf_sessions)" @click="download()">
           {{ isDownloading ? $t('views.export.downloading') : $t('views.export.download') }}
         </button>
         <p v-if="lastFile" class="hint-text export-done" data-testid="export-done" role="status">{{ $t('views.export.saved_as', { name: lastFile }) }}</p>
+        <button v-if="isTable" type="button" class="btn-link codebook-link" data-testid="export-codebook" :disabled="isDownloading || !preview || !preview.sessions" @click="download(true)">
+          {{ $t('views.export.codebook') }}
+        </button>
         </div>
       </section>
 
@@ -106,12 +128,18 @@
         </label>
 
         <div v-if="format !== 'bids'" class="form-group mt-15">
-          <label>{{ $t('views.export.delimiter') }}</label>
-          <select v-model="delimiter" class="form-control">
-            <option value="semicolon">{{ $t('views.export.delimiter_semicolon') }}</option>
-            <option value="comma">{{ $t('views.export.delimiter_comma') }}</option>
+          <label for="export-file-type">{{ $t('views.export.file_type') }}</label>
+          <select id="export-file-type" v-model="fileType" class="form-control">
+            <option v-for="type in FILE_TYPES" :key="type" :value="type">{{ $t(`views.export.file_${type}`) }}</option>
           </select>
+          <p v-if="fileType === 'xlsx'" class="hint-text">{{ $t(format === 'zip' ? 'views.export.file_xlsx_zip' : 'views.export.file_xlsx_hint') }}</p>
         </div>
+        <template v-else>
+          <label class="export-check mt-15">
+            <input v-model="leaveOut" type="checkbox" data-testid="export-leave-out" /> {{ $t('views.export.leave_out') }}
+          </label>
+          <p class="hint-text">{{ $t(leaveOut ? 'views.export.leave_out_done' : 'views.export.leave_out_hint') }}</p>
+        </template>
       </section>
     </div>
   </div>
@@ -126,33 +154,46 @@ import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import SearchableCheckboxGroup from '@/components/ui/SearchableCheckboxGroup.vue'
+import { useExportMemory } from '@/composables/useExportMemory'
+import { useFormatters } from '@/composables/useFormatters'
 import { useStudyMemory } from '@/composables/useStudyMemory'
-import { localClock, localDay } from '@/utils/dates'
-import { downloadBlob, formatBytes } from '@/utils/files'
+import { localDay } from '@/utils/dates'
+import { downloadBlob, fileNameOf, formatBytes } from '@/utils/files'
+import { latestOnly } from '@/utils/latest'
+
+const FILE_TYPES = ['xlsx', 'semicolon', 'comma']
+const NO_FILTERS = { event: null, groups: [], pageGroups: [], forms: [], complete: false, subject: null, dateFrom: '', dateTo: '', ageMin: '', ageMax: '' }
 
 const { t } = useI18n()
 const route = useRoute()
 
 const { recallStudy, rememberStudy } = useStudyMemory()
+const { recallExport, rememberExport } = useExportMemory()
+const { formatDay } = useFormatters()
 const events = ref([])
 const groups = ref([])
 const pageGroups = ref([])
 const subjects = ref([])
 
-const filters = ref({ event: null, groups: [], pageGroups: [], subject: null, dateFrom: '', dateTo: '', ageMin: '', ageMax: '' })
+const filters = ref({ ...NO_FILTERS })
+const formOptions = ref([])
+const listed = ref([])
 const format = ref('wide')
-const delimiter = ref('semicolon')
+const fileType = ref('semicolon')
+const leaveOut = ref(false)
 const preview = ref(null)
 const isPreviewLoading = ref(false)
 const isDownloading = ref(false)
 
 const formatOptions = computed(() => [
   { value: 'wide', label: t('views.export.format_wide'), desc: t('views.export.format_wide_desc') },
+  { value: 'subject', label: t('views.export.format_subject'), desc: t('views.export.format_subject_desc') },
   { value: 'long', label: t('views.export.format_long'), desc: t('views.export.format_long_desc') },
   { value: 'zip', label: t('views.export.format_zip'), desc: t('views.export.format_zip_desc') },
   { value: 'bids', label: t('views.export.format_bids'), desc: t('views.export.format_bids_desc') }
 ])
 
+const isTable = computed(() => ['wide', 'subject', 'long'].includes(format.value))
 const selectedEvent = computed(() => events.value.find(e => e.id === filters.value.event))
 const groupOptions = computed(() => groups.value.filter(g => g.event === filters.value.event))
 const pageGroupOptions = computed(() => {
@@ -163,10 +204,15 @@ const subjectOptions = computed(() => subjects.value.map(s => ({ id: s.id, name:
 
 const params = computed(() => {
   const f = filters.value
-  const result = { layout: format.value, delimiter: delimiter.value }
+  const result = { layout: format.value }
+  if (format.value !== 'bids') result.file_type = fileType.value
+  else if (leaveOut.value) result.originals = 0
+  if (listed.value.length) result.sessions = listed.value.join(',')
   if (f.event) result.event = f.event
   if (f.groups.length) result.group = f.groups.join(',')
   if (f.pageGroups.length) result.page_group = f.pageGroups.join(',')
+  if (f.forms.length && format.value !== 'bids') result.forms = f.forms.join(',')
+  if (f.complete) result.complete = 1
   if (f.subject) result.subject = f.subject
   if (f.dateFrom) result.date_from = f.dateFrom
   if (f.dateTo) result.date_to = f.dateTo
@@ -177,40 +223,75 @@ const params = computed(() => {
 
 
 let previewTimer = null
-let previewRequest = 0
+const askPreview = latestOnly()
 const loadPreview = () => {
   clearTimeout(previewTimer)
+  const isLatest = askPreview()
   previewTimer = setTimeout(async () => {
-    const requestId = ++previewRequest
     isPreviewLoading.value = true
     try {
       const res = await api.get('export/sessions/', { params: { ...params.value, preview: 1 }, timeout: 0 })
-      if (requestId === previewRequest) preview.value = res.data
+      if (!isLatest()) return
+      preview.value = res.data
+      const known = new Set(formOptions.value.map(form => form.id))
+      formOptions.value = [...formOptions.value, ...(res.data.forms || []).filter(form => !known.has(form.id))]
+        .sort((a, b) => a.name.localeCompare(b.name))
     } catch (error) {
       reportApiError(error)
     } finally {
-      if (requestId === previewRequest) isPreviewLoading.value = false
+      if (isLatest()) isPreviewLoading.value = false
     }
   }, 300)
 }
 
-watch(params, loadPreview, { deep: true })
+watch(params, () => {
+  lastFile.value = ''
+  loadPreview()
+}, { deep: true })
 watch(() => filters.value.event, (id) => {
   filters.value.groups = []
   filters.value.pageGroups = []
+  filters.value.forms = []
+  formOptions.value = []
   if (id) rememberStudy(id)
 })
 
 const lastFile = ref('')
-const download = async () => {
+const remembered = ref(0)
+const settings = computed(() => ({ format: format.value, fileType: fileType.value, leaveOut: leaveOut.value, ...filters.value, event: undefined }))
+const last = computed(() => {
+  const found = remembered.value >= 0 && !listed.value.length ? recallExport(filters.value.event) : null
+  return found && JSON.stringify(found.settings) !== JSON.stringify(settings.value) ? found : null
+})
+const namesOf = (options, chosen) => options.filter(option => (chosen || []).includes(option.id)).map(option => option.name)
+const lastText = computed(() => {
+  const s = last.value?.settings || {}
+  return [
+    formatOptions.value.find(option => option.value === s.format)?.label, ...namesOf(groupOptions.value, s.groups), ...namesOf(pageGroupOptions.value, s.pageGroups),
+    ...namesOf(formOptions.value, s.forms), s.complete && t('views.export.only_complete'),
+    (s.subject || s.dateFrom || s.dateTo || s.ageMin || s.ageMax) && t('views.export.last_filtered'),
+    t('views.export.last_sessions', { n: last.value?.sessions ?? 0 }, last.value?.sessions ?? 0)
+  ].filter(Boolean).join(', ')
+})
+const repeat = () => {
+  const { format: layout, fileType: type, leaveOut: lean, ...chosen } = last.value.settings
+  format.value = formatOptions.value.some(option => option.value === layout) ? layout : 'wide'
+  fileType.value = FILE_TYPES.includes(type) ? type : 'semicolon'
+  leaveOut.value = Boolean(lean)
+  filters.value = { ...NO_FILTERS, ...chosen, event: filters.value.event }
+}
+
+const download = async (explained = false) => {
   isDownloading.value = true
   try {
-    const res = await api.get('export/sessions/', { params: params.value, responseType: 'blob', timeout: 0 })
-    const stamp = `${localDay()}${localClock()}`.replace(/[-:]/g, '')
-    const name = format.value === 'bids' ? `bids_${stamp}.zip`
-      : (format.value === 'zip' ? `sessions_${stamp}.zip` : `sessions_${format.value}_${stamp}.csv`)
+    const res = await api.get('export/sessions/', { params: explained ? { ...params.value, codebook: 1 } : params.value, responseType: 'blob', timeout: 0 })
+    const ending = !isTable.value ? 'zip' : fileType.value === 'xlsx' ? 'xlsx' : 'csv'
+    const name = fileNameOf(res, `export_${localDay()}.${ending}`)
     downloadBlob(res.data, name)
     lastFile.value = name
+    if (explained || listed.value.length) return
+    rememberExport(filters.value.event, settings.value, preview.value?.sessions ?? 0)
+    remembered.value++
   } catch (error) {
     reportApiError(error)
   } finally {
@@ -221,7 +302,8 @@ const download = async () => {
 const ids = (value) => String(value || '').split(',').map(Number).filter(n => Number.isInteger(n) && n > 0)
 const applyQueryFilters = async () => {
   const q = route.query
-  const study = q.subject && !q.event ? null : recallStudy(events.value, q.event)
+  listed.value = ids(q.sessions)
+  const study = (q.subject || q.sessions) && !q.event ? null : recallStudy(events.value, q.event)
   if (study) {
     filters.value.event = study
     await nextTick()
@@ -238,7 +320,7 @@ onMounted(async () => {
     const [evRes, grpRes, pgRes, subRes] = await Promise.all([
       api.get('events/'), api.get('event-management/groups/'), api.get('page-groups/'), api.get('subjects/')
     ])
-    events.value = evRes.data.filter(e => !e.is_practice)
+    events.value = evRes.data.filter(e => !e.is_practice || String(e.id) === route.query.event)
     groups.value = grpRes.data
     pageGroups.value = pgRes.data
     subjects.value = subRes.data
@@ -262,10 +344,16 @@ onMounted(async () => {
 .format-option.is-selected { border-color: var(--accent); background: var(--accent-subtle); }
 .format-option span { display: flex; flex-direction: column; gap: 2px; }
 .format-option small { color: var(--text-muted); }
-.export-result { position: sticky; bottom: 0; z-index: 2; margin: var(--space-4) calc(-1 * var(--space-5)) calc(-1 * var(--space-5)); padding: var(--space-3) var(--space-5) var(--space-4); background: var(--surface); border-top: 1px solid var(--border); border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+.export-result { position: sticky; bottom: calc(-1 * var(--space-6)); z-index: 2; margin: var(--space-4) calc(-1 * var(--space-5)) calc(-1 * var(--space-5)); padding: var(--space-3) var(--space-5) var(--space-4); background: var(--surface); border-top: 1px solid var(--border); border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
 .preview-box { margin: 0 0 var(--space-3); padding: var(--space-3); background: var(--surface-2); border-radius: var(--radius); min-height: 60px; }
+.preview-box p { margin-bottom: 0; }
 .preview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--space-2); font-size: var(--fs-sm); color: var(--text-2); }
 .preview-number { display: block; font-size: var(--fs-xl); font-weight: var(--fw-semibold); color: var(--text); }
 .download-btn { width: 100%; }
+.export-result > .hint-text { margin: 0 0 var(--space-2); }
+.export-result > .export-done { margin: var(--space-2) 0 0; }
+.codebook-link { margin-top: var(--space-2); }
+.export-check { display: flex; align-items: center; gap: var(--space-2); font-weight: normal; margin: 0 0 var(--space-4); }
+.export-check.mt-15 { margin-bottom: 0; }
 .mt-15 { margin-top: 15px; }
 </style>

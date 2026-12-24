@@ -25,9 +25,9 @@ from .views.component import ComponentTypeViewSet, ComponentViewSet
 from .views.page import PageViewSet, PageGroupViewSet
 from .views.presentation import PresentationRunViewSet
 from .views.export import SessionExportView
-from .views.imports import ImportTemplateView, ImportView
+from .views.imports import ImportTemplateView, ImportUndoView, ImportView
 from .views.enrolment import EnrolmentEndView, EnrolmentView, RegistrationView
-from .views.take_home import TakeHomeAnswersView, TakeHomeFilesView, TakeHomeOverviewView
+from .views.take_home import TakeHomeAnswersView, TakeHomeFilesView, TakeHomeLinksView, TakeHomeOverviewView
 from .views.analysis import AnalysisBandsView, BiosignalAnalysisView, StudyAnalysisView
 from .views.analysis_builder import (
     AnalysisAddonViewSet, AnalysisRecipeViewSet, AnalysisRecordingDataView, AnalysisRecordingsView, AnalysisTableView,
@@ -43,7 +43,7 @@ from .views.users import RoleViewSet, UserViewSet
 from .views.audit_log import AuditLogViewSet
 from .views.my_data import MyAnswersView, MyDataView
 from .views.mail import MailLogViewSet, MailStatusView, MailTestView
-from .views.lsl import LslImportView, LslIncomingView
+from .views.lsl import LslImportView, LslIncomingView, LslMatchView
 from .views.system_settings import RetentionView, SystemSettingsView
 from .views.preview import PreviewView
 from .views.templates import ExperimentTemplatesView, TemplatesView
@@ -123,9 +123,11 @@ router.register(r'lab-guides', LabGuideViewSet, basename='lab-guides')
 urlpatterns = [
     path('export/sessions/', SessionExportView.as_view(), name='export-sessions'),
     path('import/<str:kind>/template/', ImportTemplateView.as_view(), name='import-template'),
+    path('import/<str:kind>/undo/', ImportUndoView.as_view(), name='import-undo'),
     path('import/<str:kind>/', ImportView.as_view(), name='import'),
     path('take-home/overview/', TakeHomeOverviewView.as_view(), name='take-home-overview'),
     path('take-home/files/', TakeHomeFilesView.as_view(), name='take-home-files'),
+    path('take-home/links/', TakeHomeLinksView.as_view(), name='take-home-links'),
     path('take-home/answers/', TakeHomeAnswersView.as_view(), name='take-home-answers'),
     path('analysis/study/', StudyAnalysisView.as_view(), name='analysis-study'),
     path('analysis/biosignals/', BiosignalAnalysisView.as_view(), name='analysis-biosignals'),
@@ -167,6 +169,7 @@ urlpatterns = [
     path('mail/status/', MailStatusView.as_view(), name='mail-status'),
     path('mail/test/', MailTestView.as_view(), name='mail-test'),
     path('lsl/incoming/', LslIncomingView.as_view(), name='lsl-incoming'),
+    path('lsl/match/', LslMatchView.as_view(), name='lsl-match'),
     path('lsl/import/', LslImportView.as_view(), name='lsl-import'),
     path('admin/settings/', SystemSettingsView.as_view(), name='system-settings'),
     path('admin/retention/', RetentionView.as_view(), name='retention'),

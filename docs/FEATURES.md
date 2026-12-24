@@ -66,8 +66,8 @@ You choose in the presentation what is recorded. Several at once are possible:
 * **Simple:** The Unicorn Recorder records the EEG and receives the markers. The program shows the pulse of a watch live
   and stores it with the session.
 * **Without EEG:** Only pulse and markers are recorded.
-* **Everything in one file:** With LSL and LabRecorder, EEG, markers and further devices go into one XDF file with a
-  common time. LabRecorder comes with the setup, and the program starts and stops it.
+* **Everything in one file:** Through LSL, a common time base for measuring devices, LabRecorder records EEG, markers and
+  further devices in one XDF file. LabRecorder comes with the setup, and the program starts and stops it.
 
 The program reads recordings of the Unicorn Recorder (CSV and BDF) and EDF files of other devices by itself after the
 upload. You watch any device that sends over LSL live with one click.
@@ -83,7 +83,9 @@ self-registration a whole group scans the same QR code, gives consent and waits 
 
 **At home:** The program makes a file with the questionnaire of an appointment, and you send it by e-mail. The subject
 fills it in in the browser, without an account and without internet, and sends an answer file back. The program reads the
-answer into the session. The file holds only the identifier of the subject, never the name.
+answer into the session. The file holds only the identifier of the subject, never the name. For many subjects it adds
+finished e-mail drafts, writes a reminder and also reads whole e-mails and ZIP files. Instead of files, it makes a table
+with one link per subject if you wish.
 
 ![Questionnaire for at home](bilder/en/fragebogen-zu-hause.png)
 
@@ -123,13 +125,16 @@ like, they use Python with MNE, SciPy and NeuroKit2
 
 ![An analysis in the builder](bilder/en/analyse-baukasten.png)
 
-## Take the data with you
+## Export and import data
 
 *Evaluate → Export* and *Evaluate → Import data*
 
-The export is a ZIP file with the answers as CSV, the device setups, the recordings and, if you like, a BIDS data set. It
-contains no names and no dates of birth. The import reads subject lists and answers from CSV or Excel. Before it saves
-anything, it shows for every row what would happen.
+You export the answers as an Excel or CSV file, with one row per session, per subject or per answer. An explanation of the
+columns gives the question and the meaning for every number. The ZIP also contains device setups and recordings. If you
+like, the recordings are available as a BIDS data set, a common folder structure for brain research data. The tables
+contain no names and no dates of birth. The import reads subject lists, paper questionnaires and online surveys from
+CSV or Excel. If the columns have other names, you assign them in the app. Before it saves anything, it shows the old and the
+new value for every row. An import can be taken back.
 
 ## Decide who may do what
 
@@ -169,6 +174,6 @@ program and all help texts are in English and German.
 ## What it cannot do
 
 * It runs on Windows 10 and 11 only.
-* It supports the g.tec Unicorn and smartwatches. Other EEG devices work only if they send through LSL.
+* It supports the g.tec Unicorn, smartwatches and chest straps. Other EEG devices work only if they send through LSL.
 * It does not clean EEG data. Band power is a rough overview without a filter and without removing artefacts.
 * It has no cloud and cannot be reached from the internet. Tablets and further lab computers work in the same network.

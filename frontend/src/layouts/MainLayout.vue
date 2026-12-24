@@ -9,7 +9,7 @@
     <div v-if="over" class="sidebar-backdrop" data-testid="sidebar-backdrop" @click="isSidebarOpen = false"></div>
     <aside v-if="!calm" :class="['sidebar', { 'sidebar-closed': !isSidebarOpen && !fills, 'sidebar-rail': rail, 'sidebar-over': over }]" :aria-label="$t('nav.menu')" @keydown.esc="over && toggleSidebar()">
       <div class="sidebar-header">
-        <router-link to="/" class="app-brand-link">
+        <router-link to="/" class="app-brand-link" :aria-label="$t('nav.title')">
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="18" height="18">
               <path d="M2 12h3.5l2-5 3 10 3-14 3 13 2-4H22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />

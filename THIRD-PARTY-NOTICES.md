@@ -10,11 +10,11 @@ The versions are those pinned in `backend/requirements.txt`, `engine/requirement
 
 | Package | Version | License |
 |---|---|---|
-| Django | 6.0.3 | BSD-3-Clause |
-| asgiref | 3.11.1 | BSD-3-Clause |
-| sqlparse | 0.5.5 | BSD-3-Clause |
-| tzdata | 2025.3 | Apache-2.0 |
-| djangorestframework | 3.16.1 | BSD-3-Clause |
+| Django | 6.0.11 | BSD-3-Clause |
+| asgiref | 3.14.0 | BSD-3-Clause |
+| sqlparse | 0.6.1 | BSD-3-Clause |
+| tzdata | 2026.6 | Apache-2.0 |
+| djangorestframework | 3.18.3 | BSD-3-Clause |
 | django-cors-headers | 4.9.0 | MIT |
 | numpy | 2.5.4 | BSD-3-Clause (the Windows wheel bundles OpenBLAS and other libraries under BSD-style licenses) |
 | waitress | 3.0.2 | ZPL-2.1 |
@@ -25,16 +25,16 @@ The versions are those pinned in `backend/requirements.txt`, `engine/requirement
 
 | Package | Version | License |
 |---|---|---|
-| fastapi | 0.135.1 | MIT |
-| starlette | 0.52.1 | BSD-3-Clause |
+| fastapi | 0.141.1 | MIT |
+| starlette | 1.11.2 | BSD-3-Clause |
 | pydantic | 2.12.5 | MIT |
 | pydantic_core | 2.41.5 | MIT |
 | annotated-doc | 0.0.4 | MIT |
 | annotated-types | 0.7.0 | MIT |
 | typing-inspection | 0.4.2 | MIT |
-| typing_extensions | 4.15.0 | PSF-2.0 |
-| anyio | 4.12.1 | MIT |
-| idna | 3.11 | BSD-3-Clause |
+| typing_extensions | 4.16.0 | PSF-2.0 |
+| anyio | 4.16.0 | MIT |
+| idna | 3.22 | BSD-3-Clause |
 | uvicorn | 0.41.0 | BSD-3-Clause |
 | h11 | 0.16.0 | MIT |
 | click | 8.3.1 | BSD-3-Clause |
@@ -61,9 +61,10 @@ part of the program and are not listed.
 | @babel/parser | 7.29.14 | MIT |
 | @babel/types | 7.29.14 | MIT |
 | @fontsource-variable/inter | 5.3.0 | OFL-1.1 |
-| @intlify/core-base | 9.14.5 | MIT |
-| @intlify/message-compiler | 9.14.5 | MIT |
-| @intlify/shared | 9.14.5 | MIT |
+| @intlify/core-base | 11.6.0 | MIT |
+| @intlify/devtools-types | 11.6.0 | MIT |
+| @intlify/message-compiler | 11.6.0 | MIT |
+| @intlify/shared | 11.6.0 | MIT |
 | @jridgewell/gen-mapping | 0.3.13 | MIT |
 | @jridgewell/remapping | 2.3.5 | MIT |
 | @jridgewell/resolve-uri | 3.1.2 | MIT |
@@ -87,7 +88,7 @@ part of the program and are not listed.
 | ast-kit | 2.2.0 | MIT |
 | ast-walker-scope | 0.8.3 | MIT |
 | asynckit | 0.4.0 | MIT |
-| axios | 1.21.1 | MIT |
+| axios | 1.23.0 | MIT |
 | birpc | 2.9.0 | MIT |
 | call-bind-apply-helpers | 1.0.2 | MIT |
 | chart.js | 4.5.1 | MIT |
@@ -97,7 +98,7 @@ part of the program and are not listed.
 | csstype | 3.2.3 | MIT |
 | debug | 4.4.3 | MIT |
 | delayed-stream | 1.0.0 | MIT |
-| dompurify | 3.4.18 | (MPL-2.0 OR Apache-2.0) |
+| dompurify | 3.5.2 | (MPL-2.0 OR Apache-2.0) |
 | dunder-proto | 1.0.1 | MIT |
 | entities | 7.0.1 | BSD-2-Clause |
 | es-define-property | 1.0.1 | MIT |
@@ -143,7 +144,6 @@ part of the program and are not listed.
 | picomatch | 4.0.7 | MIT |
 | pkg-types | 2.3.0 | MIT |
 | postcss | 8.5.33 | MIT |
-| proxy-from-env | 2.1.0 | MIT |
 | quansync | 0.2.11 | MIT |
 | quill | 2.0.2 | BSD-3-Clause |
 | quill-delta | 5.1.0 | MIT |
@@ -156,7 +156,7 @@ part of the program and are not listed.
 | unplugin-utils | 0.3.1 | MIT |
 | vue | 3.5.45 | MIT |
 | vue-chartjs | 5.3.3 | MIT |
-| vue-i18n | 9.14.5 | MIT |
+| vue-i18n | 11.6.0 | MIT |
 | vue-i18n/@vue/devtools-api | 6.6.4 | MIT |
 | vue-router | 5.0.3 | MIT |
 | vue-router/@vue/devtools-api | 8.0.7 | MIT |

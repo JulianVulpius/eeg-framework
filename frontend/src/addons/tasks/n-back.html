@@ -8,13 +8,13 @@
 {
   "name": "n-back (Buchstaben)",
   "version": "1.0",
-  "description": "Arbeitsgedächtnis: Buchstaben erscheinen nacheinander; die Person drückt die Leertaste, wenn der Buchstabe derselbe ist wie n Schritte zuvor. Marker bei jedem Buchstaben und jeder Reaktion.",
+  "description": "Arbeitsgedächtnis: Buchstaben erscheinen nacheinander, und der Proband drückt die Leertaste, wenn der Buchstabe derselbe ist wie n Schritte zuvor. Marker bei jedem Buchstaben und jeder Reaktion.",
   "outputs": [
     {"key": "nback_n", "label": "n-back: n", "type": "integer"},
     {"key": "nback_hits", "label": "n-back: Treffer", "type": "integer"},
     {"key": "nback_misses", "label": "n-back: verpasst", "type": "integer"},
     {"key": "nback_false_alarms", "label": "n-back: falsche Reaktionen", "type": "integer"},
-    {"key": "nback_correct_rejections", "label": "n-back: richtig nicht gedrückt", "type": "integer"},
+    {"key": "nback_correct_rejections", "label": "n-back: zu Recht nicht gedrückt", "type": "integer"},
     {"key": "nback_accuracy", "label": "n-back: richtig (%)", "type": "number"},
     {"key": "nback_rt_mean", "label": "n-back: mittlere Reaktionszeit der Treffer (ms)", "type": "number"},
     {"key": "nback_trials", "label": "n-back: Einzelwerte", "type": "json"}
@@ -22,13 +22,13 @@
   "settings": [
     {"key": "n", "label": "n (wie viele Schritte zurück)", "type": "integer", "default": 2, "min": 1, "max": 3},
     {"key": "trials", "label": "Anzahl Buchstaben", "type": "integer", "default": 40, "min": 10, "max": 300},
-    {"key": "target_percent", "label": "Anteil Trefferbuchstaben (%)", "type": "integer", "default": 30, "min": 10, "max": 50},
+    {"key": "target_percent", "label": "Anteil Zielbuchstaben (%)", "type": "integer", "default": 30, "min": 10, "max": 50},
     {"key": "stimulus_ms", "label": "Anzeigedauer eines Buchstabens (ms)", "type": "integer", "default": 500, "min": 200, "max": 3000},
     {"key": "pause_ms", "label": "Pause bis zum nächsten Buchstaben (ms)", "type": "integer", "default": 2000, "min": 500, "max": 5000},
     {"key": "practice", "label": "Übungsbuchstaben mit Rückmeldung", "type": "integer", "default": 12, "min": 0, "max": 40}
   ],
   "triggers": [
-    {"code": "61", "label": "Trefferbuchstabe"},
+    {"code": "61", "label": "Zielbuchstabe"},
     {"code": "62", "label": "anderer Buchstabe"},
     {"code": "63", "label": "Reaktion"}
   ],
@@ -83,14 +83,14 @@ var TEXT = english ? {
   title: back + '-back',
   intro: 'Letters appear one after the other. Press the space bar (or the button) whenever the letter is the SAME as the one {n} step(s) before. Otherwise do not press.',
   practice: 'First some letters to practise.', between: 'Practice is over. Now it counts, without feedback.', goOn: 'Continue',
-  press: 'Same', right: 'Right', missed: 'Missed', wrong: 'Not the same', thanks: 'Thank you!', done: 'Finished. Please click "Next" below.',
+  press: 'Same', right: 'Right', missed: 'Missed', wrong: 'Not the same', thanks: 'Thank you!', done: 'Finished. Go on with the button at the bottom right.',
   target: 'Target letter', other: 'Other letter', response: 'Response'
 } : {
   title: back + '-back',
-  intro: 'Nacheinander erscheinen Buchstaben. Drücken Sie die Leertaste (oder den Knopf) immer dann, wenn der Buchstabe DERSELBE ist wie {n} Schritt(e) zuvor. Sonst drücken Sie nicht.',
-  practice: 'Zuerst einige Buchstaben zum Üben.', between: 'Die Übung ist vorbei. Jetzt zählt es, ohne Rückmeldung.', goOn: 'Weiter',
-  press: 'Derselbe', right: 'Richtig', missed: 'Verpasst', wrong: 'Nicht derselbe', thanks: 'Danke!', done: 'Fertig. Bitte unten auf „Weiter“ klicken.',
-  target: 'Trefferbuchstabe', other: 'anderer Buchstabe', response: 'Reaktion'
+  intro: 'Nacheinander erscheinen Buchstaben. Drücken Sie die Leertaste (oder den Knopf) immer dann, wenn der Buchstabe DERSELBE ist wie der {n}. Buchstabe davor. Sonst drücken Sie nicht.',
+  practice: 'Zuerst einige Buchstaben zum Üben.', between: 'Die Übung ist vorbei. Ab jetzt zählt es, und Sie bekommen keine Rückmeldung mehr.', goOn: 'Weiter',
+  press: 'Derselbe', right: 'Richtig', missed: 'Verpasst', wrong: 'Nicht derselbe', thanks: 'Danke!', done: 'Fertig. Weiter geht es mit dem Knopf unten rechts.',
+  target: 'Zielbuchstabe', other: 'anderer Buchstabe', response: 'Reaktion'
 };
 var LETTERS = 'BCDFGHJKLMNPQRSTVWXZ';
 function byId(id) { return document.getElementById(id); }

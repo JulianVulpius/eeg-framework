@@ -1,6 +1,6 @@
 <template>
   <div class="card preflight-card">
-    <h3 class="preflight-title">{{ $t('views.session_control.preflight_title') }}</h3>
+    <h2 class="preflight-title">{{ $t('views.session_control.preflight_title') }}</h2>
     <div v-if="!open.length" class="pf-item pf-ok" data-testid="preflight-ready">
       <span class="pf-icon" aria-hidden="true"><AppIcon name="check" tone="ok" :size="14" /></span>
       <span>{{ $t('views.session_control.preflight_ready') }}</span>
@@ -47,7 +47,7 @@ const iconOf = (check) => preflightIcon(preflightState(check))
 </script>
 
 <style scoped>
-.preflight-title { margin: 0 0 var(--space-3); }
+.preflight-title { margin: 0 0 var(--space-3); font-size: var(--fs-md); }
 .preflight-list { display: flex; flex-direction: column; gap: var(--space-2); }
 .pf-done { margin-top: var(--space-3); font-size: var(--fs-sm); color: var(--text-muted); }
 .pf-done summary { cursor: pointer; }

@@ -14,7 +14,7 @@ Der Baukasten **beschreibt** die Daten (Anzahl, Mittelwert, Streuung), zeichnet 
 2. Wählen Sie eine **Vorlage**, z. B. *Fragebogen pro Gruppe und Termin*, geben Sie einen Namen ein und legen Sie die Analyse an.
 3. Wählen Sie im ersten Baustein **Daten** die Studie. Darunter erscheint die Tabelle: eine Zeile pro Sitzung, eine Spalte pro Frage.
 4. Wählen Sie im Baustein **Zusammenfassen**, welcher Wert zusammengefasst wird. Darunter erscheinen Anzahl, Mittelwert und Streuung pro Gruppe.
-5. Der Baustein **Diagramm** zeigt das Ergebnis als Bild. **Ergebnis als CSV** speichert die letzte Tabelle. **Als Bericht speichern** legt die ganze Analyse in eine Datei, die Sie weitergeben oder drucken können.
+5. Der Baustein **Diagramm** zeigt das Ergebnis als Bild. **Ergebnis als CSV** speichert die letzte Tabelle. **Als Bericht speichern** speichert die ganze Analyse in einer Datei, die Sie weitergeben oder drucken können.
 
 Jede Änderung wird von selbst gespeichert.
 
@@ -27,7 +27,7 @@ Zum Üben gibt es den Rundgang **Eigene Analyse bauen** (**?** oben rechts → *
 | **Daten** | Bestimmt, woher die Zahlen kommen: Fragebogen, Herzfrequenz, EEG-Bandleistung (ein Band oder alle), Aufnahmen für ein Add-on, eine Datei für ein Add-on oder erfundene Übungsdaten |
 | **Zeilen filtern** | Behält nur Zeilen, die eine Bedingung erfüllen, z. B. nur eine Gruppe oder *ohne Ausreißer* |
 | **Spalten auswählen** | Behält nur die Spalten, die Sie brauchen, und benennt sie auf Wunsch um |
-| **Neue Spalte berechnen** | Rechnet Mittelwert oder Summe mehrerer Spalten (z. B. einen Skalenwert), Differenz, Verhältnis, Umpolen, z-Wert, Rang, Bezug zur Ruhe, Klassen, Umkodieren oder markiert Ausreißer |
+| **Neue Spalte berechnen** | Berechnet Mittelwert oder Summe mehrerer Spalten (z. B. einen Skalenwert), Differenz, Verhältnis, z-Wert, Rang oder Bezug zur Ruhe, polt Skalen um, bildet Klassen, kodiert Werte um oder markiert Ausreißer |
 | **Umformen** | *Breit*: eine Zeile pro Person, eine Spalte je Bedingung. *Lang*: mehrere Spalten untereinander. *Liste aufklappen*: die Einzelwerte eines Add-ons als Zeilen |
 | **Zusammenfassen** | Rechnet pro Gruppe Anzahl, Mittelwert, Standardabweichung, Median, Minimum und Maximum oder den Zusammenhang zweier Spalten |
 | **Verbinden** | Holt die Spalten einer zweiten Tabelle dazu, z. B. zu jeder Messung die Antworten des Fragebogens. Auch das Ergebnis einer anderen Analyse geht |
@@ -40,13 +40,13 @@ Zum Üben gibt es den Rundgang **Eigene Analyse bauen** (**?** oben rechts → *
 
 ## Häufige Aufgaben
 
-**Einen Skalenwert rechnen.** Nehmen Sie den Baustein *Neue Spalte berechnen* mit der Rechnung *Mittelwert mehrerer Spalten* und kreuzen Sie die Fragen der Skala an. Fehlt eine Antwort, bleibt der Wert leer. Soll er trotzdem gerechnet werden, tragen Sie ein, wie viele Antworten mindestens da sein müssen.
+**Einen Skalenwert berechnen.** Nehmen Sie den Baustein *Neue Spalte berechnen* mit der Rechnung *Mittelwert mehrerer Spalten* und kreuzen Sie die Fragen der Skala an. Fehlt eine Antwort, bleibt der Wert leer. Soll er trotzdem berechnet werden, tragen Sie ein, wie viele Antworten mindestens da sein müssen.
 
 **Fragebogen und Messung zusammenbringen.** Wählen Sie als *Daten* die Herzfrequenz oder das EEG. Holen Sie dann im Baustein *Verbinden* den Fragebogen als zweite Tabelle dazu. Die App verbindet beide über die Sitzung.
 
 **Verteilungen vergleichen.** Nehmen Sie den Baustein *Diagramm* mit der Art *Boxplot*. Er braucht die einzelnen Zeilen und gehört deshalb vor das Zusammenfassen.
 
-**Einen Zusammenhang zeigen.** Nehmen Sie den Baustein *Diagramm* mit der Art *Punktwolke* und wählen Sie zwei Spalten mit Zahlen. Darunter steht die Korrelation r. Nahe 0 gibt es keinen geraden Zusammenhang, nahe 1 oder −1 einen starken. Was die Ursache ist, sagt sie nicht.
+**Einen Zusammenhang zeigen.** Nehmen Sie den Baustein *Diagramm* mit der Art *Punktwolke* und wählen Sie zwei Spalten mit Zahlen. Darunter steht die Korrelation r. Nahe 0 gibt es keinen geradlinigen Zusammenhang, nahe 1 oder −1 einen starken. Was die Ursache ist, sagt sie nicht.
 
 **Zwei Gruppen vergleichen.** Wählen Sie im Baustein *Test* den Wert und die Spalte mit den Gruppen. Der Test braucht eine Zeile pro Person. Bei mehreren Zeilen pro Person kommt vorher *Zusammenfassen*. Das Ergebnis steht als ganzer Satz da, mit p und der Effektstärke d.
 

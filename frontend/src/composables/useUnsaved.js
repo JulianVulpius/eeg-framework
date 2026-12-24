@@ -70,12 +70,26 @@ export function useUnsaved (isDirty, options = {}) {
 }
 
 const frozen = (value) => JSON.stringify(value ?? null)
+const thawed = (text) => JSON.parse(text ?? 'null')
+
+const withLaterEdits = (value, now, before) => {
+  if (now === null || before === null || frozen(now) === frozen(before)) return value
+  if (Array.isArray(value)) return now
+  const edited = Object.keys(value).filter(key => frozen(now[key]) !== frozen(before[key]))
+  return { ...value, ...Object.fromEntries(edited.map(key => [key, now[key]])) }
+}
 
 export function useDraft (read, { save, apply } = {}) {
   const stored = ref(null)
   const dirty = computed(() => stored.value !== null && frozen(read()) !== stored.value)
   const keep = () => { stored.value = frozen(read()) }
-  const reset = () => { if (stored.value !== null) apply?.(JSON.parse(stored.value)) }
+  const reset = () => { if (stored.value !== null) apply?.(thawed(stored.value)) }
+  const sent = () => thawed(frozen(read()))
+  const receive = (value, before = thawed(stored.value)) => {
+    const now = sent()
+    stored.value = frozen(value)
+    apply?.(withLaterEdits(value, now, before))
+  }
   useUnsaved(() => dirty.value, { save, discard: apply ? reset : keep })
-  return { dirty, keep, reset }
+  return { dirty, keep, reset, sent, receive }
 }

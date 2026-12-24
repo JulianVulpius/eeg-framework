@@ -213,7 +213,7 @@ const waitForLog = async () => {
 const sendImport = async (session, file) => {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await api.post('lsl/import/', { session, file }, { hideToast: true })
+      return await api.post('lsl/import/', { session, file }, { hideToast: true, timeout: 0 })
     } catch (err) {
       if (err.response?.data?.error_code !== 'FILE_IN_USE' || attempt === IN_USE_TRIES) throw err
       await new Promise(r => setTimeout(r, 2000))

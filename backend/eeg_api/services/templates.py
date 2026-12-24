@@ -346,7 +346,7 @@ EXPERIMENT_TEXTS = {
     },
     'stimuli_compare': {
         'de': ('<h2>Ansehen, anhören, bewerten</h2><p>Nach einer kurzen Ruhemessung sehen Sie Bilder oder hören Töne. Nach '
-               'jedem sagen Sie, wie es Ihnen gefallen hat. Am Ende bringen Sie alle in eine Reihenfolge.</p>'
+               'jedem Bild oder Ton sagen Sie, wie Ihnen das gefallen hat. Am Ende bringen Sie alle in eine Reihenfolge.</p>'
                '<p>Es gibt kein Richtig oder Falsch. Uns interessiert Ihr Eindruck. Bitte sitzen Sie dabei möglichst ruhig.</p>'),
         'en': ('<h2>Look, listen, rate</h2><p>After a short resting measurement you see pictures or hear sounds. After each '
                'one you say how you liked it. At the end you put all of them in order.</p>'

@@ -70,12 +70,12 @@ var TEXT = english ? {
   title: 'Breathing in time',
   intro: 'Breathe in while the circle grows and breathe out while it shrinks. Breathe calmly, through the nose if you can. If you feel dizzy, breathe normally and tell the experimenter.',
   plan: '{rate} breaths per minute. Duration: {minutes} min.', inhale: 'Breathe in', exhale: 'Breathe out', left: '{n} s left',
-  start: 'Breathing guide start', end: 'Breathing guide end', thanks: 'Thank you!', done: 'Finished. Breathe as you like again. Please click "Next" below.'
+  start: 'Breathing guide start', end: 'Breathing guide end', thanks: 'Thank you!', done: 'Finished. Breathe as you like again. Go on with the button at the bottom right.'
 } : {
   title: 'Atmen im Takt',
   intro: 'Atmen Sie ein, während der Kreis wächst, und aus, während er schrumpft. Atmen Sie ruhig und möglichst durch die Nase. Wird Ihnen schwindelig, atmen Sie normal weiter und sagen Sie der Versuchsleitung Bescheid.',
   plan: '{rate} Atemzüge pro Minute. Dauer: {minutes} min.', inhale: 'Einatmen', exhale: 'Ausatmen', left: 'noch {n} s',
-  start: 'Atemführung Start', end: 'Atemführung Ende', thanks: 'Danke!', done: 'Fertig. Atmen Sie wieder, wie Sie möchten. Bitte unten auf „Weiter“ klicken.'
+  start: 'Atemführung Start', end: 'Atemführung Ende', thanks: 'Danke!', done: 'Fertig. Atmen Sie wieder, wie Sie möchten. Weiter geht es mit dem Knopf unten rechts.'
 };
 function byId(id) { return document.getElementById(id); }
 function show(id) { ['intro', 'task', 'done'].forEach(function (name) { byId(name).classList.toggle('hidden', name !== id); }); }

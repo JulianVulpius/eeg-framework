@@ -101,7 +101,7 @@ test('settings: networks of the lab and the entrance for participants', async ({
   await page.getByTestId('save-bar-save').click()
   await expect(card).toContainText('192.168.1.0/24 angeben')
   await card.getByLabel('Netze des Labors').fill('192.168.10.0/24, 10.0.0.0/8')
-  await card.getByLabel('Eigener Eingang für Teilnehmer').check()
+  await card.getByLabel('Eigener Zugang für Probanden').check()
   await expect(card.getByTestId('entrance-restart')).toContainText('Labornetz')
   await page.getByTestId('save-bar-save').click()
   await expect.poll(async () => (await api(page, 'GET', '/api/admin/settings/')).lab_networks).toEqual(['192.168.10.0/24', '10.0.0.0/8'])

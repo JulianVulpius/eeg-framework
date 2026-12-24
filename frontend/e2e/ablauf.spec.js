@@ -138,7 +138,7 @@ test('small helps: next identifier, missing pages, numbers of the export in sigh
   await page.setViewportSize({ width: 1366, height: 768 })
   const { event } = await demoIds(page)
   await page.goto(`/sessions/export?event=${event}`)
-  await expect(page.getByRole('button', { name: 'Herunterladen' })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('button', { name: 'Herunterladen', exact: true })).toBeInViewport({ ratio: 1 })
 })
 
 test('a marker group can be saved with the right to edit alone, and only the changed key changes', async ({ page, browser }) => {

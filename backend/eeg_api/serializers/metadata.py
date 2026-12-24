@@ -3,6 +3,7 @@ import math
 from django.core.exceptions import ObjectDoesNotExist
 from rest_framework import serializers
 from django.contrib.contenttypes.models import ContentType
+from eeg_api.query_params import parse_id
 from eeg_api.services.conditions import ConditionError, check_circles, clean_condition
 from eeg_api.services.utils import upsert_metadata_values
 from eeg_api.serializers.fields import CreatorField
@@ -145,7 +146,7 @@ class MetaDataGroupSerializer(serializers.ModelSerializer):
     def validate_definitions(self, value):
         if len(value) != len(set(value)):
             raise serializers.ValidationError("A question can only be used once per form.")
-        known = set(MetaDataDefinition.objects.filter(id__in=value).values_list('id', flat=True))
+        known = set(MetaDataDefinition.objects.filter(id__in=[v for v in value if parse_id(v) is not None]).values_list('id', flat=True))
         unknown = [str(v) for v in value if v not in known]
         if unknown:
             raise serializers.ValidationError(f"Unknown questions: {', '.join(unknown)}.")
@@ -161,8 +162,8 @@ class MetaDataGroupSerializer(serializers.ModelSerializer):
                 if self.instance else []
         by_id = MetaDataDefinition.objects.in_bulk(ids)
         try:
-            cleaned = {int(key): clean_condition(value, int(key), by_id) for key, value in given.items()
-                       if str(key).isdigit() and int(key) in by_id}
+            cleaned = {parse_id(key): clean_condition(value, parse_id(key), by_id) for key, value in given.items()
+                       if parse_id(key) in by_id}
             check_circles(cleaned)
         except ConditionError as exc:
             raise serializers.ValidationError({"conditions": str(exc)})
@@ -273,6 +274,13 @@ class MetaDataGroupInstanceSerializer(serializers.ModelSerializer):
                     {"group": f"Form '{group.name}' is not allowed for this table (see Questionnaires → Additional forms)."}
                 )
         return attrs
+
+    def create(self, validated_data):
+        values_data = validated_data.pop('values', None)
+        instance = super().create(validated_data)
+        if values_data:
+            upsert_metadata_values(instance, [dict(v) for v in values_data])
+        return instance
 
     def update(self, instance, validated_data):
         values_data = validated_data.pop('values', None)

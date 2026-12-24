@@ -7,6 +7,8 @@ import zipfile
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta
 
+from eeg_api.services.utils import ZIP_PROBLEMS
+
 MAIN = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
 REL = '{http://schemas.openxmlformats.org/officeDocument/2006/relationships}'
 PACKAGE_REL = '{http://schemas.openxmlformats.org/package/2006/relationships}'
@@ -44,7 +46,7 @@ def _xml(archive: zipfile.ZipFile, name: str):
             data = handle.read(MAX_XML_BYTES + 1)
     except KeyError:
         raise XlsxError('xlsx_invalid', f'part {name} is missing', message=f'{name} fehlt')
-    except (zipfile.BadZipFile, OSError, RuntimeError, NotImplementedError) as exc:
+    except (*ZIP_PROBLEMS, OSError) as exc:
         raise XlsxError('xlsx_invalid', f'part {name} cannot be unpacked: {exc}', message=exc)
     if len(data) > MAX_XML_BYTES:
         raise XlsxError('xlsx_too_large', 'the worksheet is too large', mb=MAX_XML_BYTES // (1024 * 1024))
@@ -198,7 +200,7 @@ def _cell_value(cell, strings: list[str], kinds: list, date1904: bool) -> str:
     if date_kind:
         try:
             return excel_date(float(text), date_kind, date1904)
-        except ValueError:
+        except (ValueError, OverflowError):
             return text
     return number_text(text)
 
@@ -208,7 +210,7 @@ def read_xlsx(raw: bytes) -> list[tuple[int, list[str]]]:
         raise XlsxError('xls_unsupported', 'old .xls files and files with a password cannot be read')
     try:
         archive = zipfile.ZipFile(io.BytesIO(raw))
-    except zipfile.BadZipFile as exc:
+    except (*ZIP_PROBLEMS, OSError) as exc:
         raise XlsxError('xlsx_invalid', f'not a valid .xlsx file: {exc}', message=exc)
     with archive:
         path, date1904 = _first_sheet(archive)

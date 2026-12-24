@@ -182,7 +182,7 @@ venv\Scripts\python.exe manage.py cleanup_logs --dry-run    :: what the retentio
 venv\Scripts\python.exe manage.py create_admin              :: new administrator or new password
 ```
 
-**Backup:** `backup.bat` writes `backups\eeg_backup_<date>.zip` with database, media and XDF files
+**Backup:** `backup.bat` writes `backups\eeg_backup_<date>.zip` with database, media and recordings
 (`--no-media`: database only). `start.bat` makes an automatic backup when the last one is older than set.
 `restore.bat` lists the backups, `restore.bat <zip>` restores one and keeps the replaced data as
 `backend\db_before_restore_<time>.sqlite3` and `media_before_restore_<time>`. In the app: *Verwaltung →
@@ -190,6 +190,11 @@ Sicherungen*.
 
 **Server mode:** `venv\Scripts\python.exe manage.py server_check` checks connection, shared folder and version,
 `--pending` carries out a change ordered in the app, `--local` goes back to the database file when the server is lost.
+
+**New package versions:** change the numbers in `backend/requirements.txt`, `engine/requirements.txt` or with `npm
+install <package>` in `frontend`, then the same numbers in `THIRD-PARTY-NOTICES.md` (the project checks compare them)
+and run all tests. `setup.bat` installs them. Known security holes: `npm audit --omit=dev`, for Python `pip-audit -r
+requirements.txt` (a free tool, not part of the project).
 
 **Help package:** `tools\hilfepaket.bat` writes one file with logs and technical details to the desktop, without
 database, answers or passwords.
@@ -206,6 +211,10 @@ database, answers or passwords.
 - **Nothing that costs money:** every dependency, service and tool is free.
 - **Research data and keys never go into git.** `.gitignore` covers media, recordings, backups, databases, keys and
   logs.
+- **Names of files and folders** made from typed text go through `backend/eeg_api/file_names.py` (Windows reserves some
+  names and cuts others).
+- **A page that loads data for a choice** checks with `latestOnly()` (`frontend/src/utils/latest.js`) whether an answer
+  still belongs to the current choice.
 - **Line endings:** batch, PowerShell and Inno Setup files use CRLF, the git hook LF (`.gitattributes`).
 - **No en or em dashes in texts.** Use a full stop, a comma or a colon, and write ranges with words ("1 to 10").
 - **Guides and manuals come in pairs.** German and English files have the same headings in the same order. The

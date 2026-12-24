@@ -104,10 +104,10 @@
 
       <template #files>
         <h3>{{ $t('views.biosignal.previous') }}</h3>
-        <SessionRecordings :key="recordingsKey" :session-id="sessionId" :active-id="recording.streamId" />
+        <SessionRecordings :key="`${recordingsKey}-${importsKey}`" :session-id="sessionId" :active-id="recording.streamId" />
         <template v-if="lslOffered">
           <h3 class="files-title">{{ $t('lsl.incoming.title') }}</h3>
-          <LslIncomingPanel :key="recordingsKey" :session-id="sessionId" />
+          <LslIncomingPanel :key="recordingsKey" :session-id="sessionId" :sessions="sessions" @imported="importsKey++" />
         </template>
       </template>
 
@@ -144,6 +144,7 @@ import { useSignalKinds } from '@/composables/useSignalKinds'
 import { useSignalRecorder } from '@/composables/useSignalRecorder'
 import { formatElapsed, formatSample, PULSE_KIND } from '@/utils/biosignal'
 import { loadFlag, saveFlag } from '@/utils/lsl'
+import { sessionLabel } from '@/utils/recordingMatch'
 import { pulsePaths, pulseSpan, recentPoints, sparkline, valueAxis } from '@/utils/pulse'
 
 const FLAGS = { pulse: 'eeg.devices.pulse', lsl: 'eeg.devices.lsl' }
@@ -165,7 +166,7 @@ const deviceSetups = ref([])
 const form = reactive({ device_instance: null, source: 'Smartwatch (live)', notes: '' })
 const sessionOptions = computed(() => sessions.value.map(s => ({
   id: s.id,
-  name: [s.subject_identifier, s.event_name, s.event_group_name, s.page_group_name, formatDate(s.start_datetime)].filter(Boolean).join(' · ')
+  name: sessionLabel(s, formatDate)
 })))
 const subject = computed(() => sessions.value.find(s => s.id === sessionId.value)?.subject_identifier || '')
 
@@ -273,6 +274,7 @@ const error = ref('')
 const saved = ref(null)
 const startedAt = ref(0)
 const recordingsKey = ref(0)
+const importsKey = ref(0)
 
 const lslPhase = computed(() => (lsl.value && lslCard.value ? lslCard.value.phase : 'idle'))
 const running = computed(() => isRecording.value || lslPhase.value === 'recording')
@@ -358,7 +360,10 @@ watch(sessionId, async (id) => {
   form.device_instance = null
   deviceSetups.value = []
   if (!id) return
-  try { deviceSetups.value = (await api.get('device-instances/', { params: { session: id } })).data } catch (err) { reportApiError(err) }
+  try {
+    const { data } = await api.get('device-instances/', { params: { session: id } })
+    if (id === sessionId.value) deviceSetups.value = data
+  } catch (err) { reportApiError(err) }
 }, { immediate: true })
 
 const demoSignal = ref(false)

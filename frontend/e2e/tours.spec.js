@@ -110,7 +110,7 @@ test('welcome dialog is offered once', async ({ page }) => {
 })
 
 for (const [title, desc, route] of [
-  ['Laborlisten', 'Orte, Geräte, Kanäle und Biosignalarten', '/masterdata/locations'],
+  ['Laborlisten', 'Standorte, Geräte, Kanäle und Biosignalarten', '/masterdata/locations'],
   ['Probanden', 'Alle Probanden, ihre Angaben', '/masterdata/subjects'],
   ['Studie aufbauen', 'Studien, Seiten, Bausteine', '/events'],
   ['Formulare & Zusatzangaben', 'Formulare, Fragen', '/metadata/groups'],

@@ -3,23 +3,24 @@ import os
 import uuid
 
 from django.db import models, transaction
-from django.utils.text import get_valid_filename
 from rest_framework.exceptions import APIException
 from .base import AuditBaseModel
+from eeg_api.file_names import safe_file, safe_name
 from eeg_api.services.trash import move_to_trash
 
 logger = logging.getLogger(__name__)
 
 
 def recording_directory_path(instance, filename):
-    event_name = get_valid_filename(instance.session.event.name)
+    event_name = safe_name(instance.session.event.name, 'study')
+    filename = safe_file(filename)
     if instance.recording_type == Recording.RecordingType.EEG:
         return f'recordings/eeg/{event_name}/{filename}'
     if instance.recording_type == Recording.RecordingType.HEART_RATE:
         return f'recordings/heartrate/{event_name}/{filename}'
     if instance.recording_type == Recording.RecordingType.LSL:
         return f'recordings/lsl/{event_name}/{filename}'
-    cat_name = get_valid_filename(instance.category.name) if instance.category_id else "Uncategorized"
+    cat_name = safe_name(instance.category.name, "Uncategorized") if instance.category_id else "Uncategorized"
     return f'recordings/custom/{cat_name}/{event_name}/{filename}'
 
 

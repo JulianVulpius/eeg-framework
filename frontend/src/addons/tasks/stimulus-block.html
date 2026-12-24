@@ -31,8 +31,8 @@
     {"key": "extra_2", "label": "Weitere Frage 2 (leer = keine)", "type": "text", "default": ""},
     {"key": "extra_3", "label": "Weitere Frage 3 (leer = keine)", "type": "text", "default": ""},
     {"key": "ranking", "label": "Am Ende eine Rangliste", "type": "boolean", "default": true},
-    {"key": "ranking_question", "label": "Frage zur Rangliste", "type": "text", "default": "Bitte ordnen Sie: oben, was Ihnen am besten gefallen hat."},
-    {"key": "rank_rest", "label": "Die Ruhemessung steht mit in der Rangliste", "type": "boolean", "default": false},
+    {"key": "ranking_question", "label": "Frage zur Rangliste", "type": "text", "default": "Bitte ordnen Sie: Ganz oben steht, was Ihnen am besten gefallen hat."},
+    {"key": "rank_rest", "label": "Die Ruhemessung in die Rangliste aufnehmen", "type": "boolean", "default": false},
     {"key": "show_names", "label": "Namen der Dateien in der Rangliste zeigen", "type": "boolean", "default": false}
   ],
   "triggers": [
@@ -138,23 +138,31 @@ var TEXT = english ? {
   rest: 'Rest', restText: 'Please sit still and look at the cross.', pause: 'Pause', listening: 'Please listen.', next: 'Next',
   rankHelp: 'Drag an entry by the handle (three lines) or use the arrows. The triangle plays a sound again.', confirm: 'Confirm the order',
   restEntry: 'Rest (nothing shown)', up: 'up', down: 'down', play: 'play', handle: 'move', stimulus: 'Stimulus {n}',
-  rated: 'Rating', ranking: 'Ranking', end: 'Stimuli end', thanks: 'Thank you!', done: 'Finished. Please click "Next" below.'
+  rated: 'Rating', ranking: 'Ranking', end: 'Stimuli end', thanks: 'Thank you!', done: 'Finished. Go on with the button at the bottom right.'
 } : {
   title: 'Ansehen, anhören und bewerten',
   intro: 'Sie sehen gleich nacheinander Bilder oder hören Töne. Bitte sitzen Sie entspannt und schauen Sie auf den Bildschirm.',
-  planRate: 'Nach jedem beantworten Sie eine kurze Frage.', planRank: 'Am Ende bringen Sie alle in eine Reihenfolge.',
+  planRate: 'Nach jedem Bild oder Ton beantworten Sie eine kurze Frage.', planRank: 'Am Ende bringen Sie alle in eine Reihenfolge.',
   empty: 'Es sind keine Bilder oder Töne zugeordnet (im Add-on unter „Medien“ auswählen).',
   rest: 'Ruhe', restText: 'Bitte ruhig sitzen und auf das Kreuz schauen.', pause: 'Pause', listening: 'Bitte zuhören.', next: 'Weiter',
-  rankHelp: 'Einen Eintrag am Griff (drei Striche) ziehen oder die Pfeile benutzen. Das Dreieck spielt einen Ton noch einmal.', confirm: 'Reihenfolge bestätigen',
+  rankHelp: 'Ziehen Sie einen Eintrag am Griff (drei Striche) oder benutzen Sie die Pfeile. Das Dreieck spielt einen Ton noch einmal ab.', confirm: 'Reihenfolge bestätigen',
   restEntry: 'Ruhe (ohne Reiz)', up: 'nach oben', down: 'nach unten', play: 'abspielen', handle: 'verschieben', stimulus: 'Reiz {n}',
-  rated: 'Bewertung', ranking: 'Rangliste', end: 'Reize Ende', thanks: 'Danke!', done: 'Fertig. Bitte unten auf „Weiter“ klicken.'
+  rated: 'Bewertung', ranking: 'Rangliste', end: 'Reize Ende', thanks: 'Danke!', done: 'Fertig. Weiter geht es mit dem Knopf unten rechts.'
 };
 function byId(id) { return document.getElementById(id); }
 function show(id) {
   ['intro', 'show', 'rating', 'rank', 'done'].forEach(function (name) { byId(name).classList.toggle('hidden', name !== id); });
 }
 function number(key, fallback) { var value = Number(eeg.settings[key]); return isFinite(value) && value >= 0 ? value : fallback; }
-function text(key) { return String(eeg.settings[key] == null ? '' : eeg.settings[key]).trim(); }
+var ENGLISH_FOR = {
+  'Wie hat Ihnen das gefallen?': 'How did you like it?', 'gar nicht': 'not at all', 'sehr': 'very much',
+  'Bitte ordnen Sie: Ganz oben steht, was Ihnen am besten gefallen hat.': 'Please sort: what you liked best goes to the top.',
+  'Bitte ordnen Sie: oben, was Ihnen am besten gefallen hat.': 'Please sort: what you liked best goes to the top.'
+};
+function text(key) {
+  var value = String(eeg.settings[key] == null ? '' : eeg.settings[key]).trim();
+  return english && ENGLISH_FOR[value] ? ENGLISH_FOR[value] : value;
+}
 function shuffle(list) {
   for (var i = list.length - 1; i > 0; i--) {
     var j = Math.floor(Math.random() * (i + 1));

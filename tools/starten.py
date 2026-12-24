@@ -43,7 +43,7 @@ def services(mode='lokal'):
 
 
 ENGLISH = {
-    'Bestellte Wiederherstellung (wenn eine bestellt ist)': 'Ordered restore (if one is ordered)',
+    'Vorgemerkte Wiederherstellung (falls es eine gibt)': 'Ordered restore (if one is ordered)',
     'Sicherung (wenn eine fällig ist)': 'Backup (if one is due)',
     'Datenbank auf Stand bringen': 'Bring the database up to date',
     'Version prüfen': 'Check the version',
@@ -124,7 +124,7 @@ LONG_TIMEOUT = 5 * 3600
 
 def preparation(mode='lokal'):
     python = str(rt.BACKEND_PY)
-    steps = [('Bestellte Wiederherstellung (wenn eine bestellt ist)', [python, 'manage.py', 'restore_backup', '--pending'],
+    steps = [('Vorgemerkte Wiederherstellung (falls es eine gibt)', [python, 'manage.py', 'restore_backup', '--pending'],
               rt.BACKEND, False),
              ('Sicherung (wenn eine fällig ist)', [python, 'manage.py', 'backup_data', '--auto'], rt.BACKEND, False),
              ('Datenbank auf Stand bringen', [python, 'manage.py', 'migrate', '--no-input'], rt.BACKEND, True),

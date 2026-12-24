@@ -96,13 +96,13 @@ var TEXT = english ? {
   intro: 'You always get two things at a time. Choose the one you like better. There is no right or wrong.',
   plan: '{n} pairs.', empty: 'At least two pictures or sounds are needed (choose them under "Media" in the add-on).',
   progress: 'Pair {n} of {total}', choose: 'This one', listenBoth: 'Please listen to both first.', play: 'play',
-  left: 'left', right: 'right', pair: 'Pair', decision: 'Decision', thanks: 'Thank you!', done: 'Finished. Please click "Next" below.'
+  left: 'left', right: 'right', pair: 'Pair', decision: 'Decision', thanks: 'Thank you!', done: 'Finished. Go on with the button at the bottom right.'
 } : {
   title: 'Was gefällt Ihnen besser?',
-  intro: 'Sie bekommen immer zwei Dinge zugleich. Wählen Sie das, was Ihnen besser gefällt. Es gibt kein Richtig oder Falsch.',
-  plan: '{n} Paare.', empty: 'Es braucht mindestens zwei Bilder oder Töne (im Add-on unter „Medien“ auswählen).',
-  progress: 'Paar {n} von {total}', choose: 'Dieses', listenBoth: 'Bitte zuerst beide anhören.', play: 'abspielen',
-  left: 'links', right: 'rechts', pair: 'Paar', decision: 'Entscheidung', thanks: 'Danke!', done: 'Fertig. Bitte unten auf „Weiter“ klicken.'
+  intro: 'Sie vergleichen immer zwei Bilder oder Töne. Wählen Sie, was Ihnen besser gefällt. Es gibt kein Richtig oder Falsch.',
+  plan: '{n} Paare.', empty: 'Für den Vergleich sind mindestens zwei Bilder oder Töne nötig (im Add-on unter „Medien“ auswählen).',
+  progress: 'Paar {n} von {total}', choose: 'Auswählen', listenBoth: 'Bitte zuerst beide anhören.', play: 'abspielen',
+  left: 'links', right: 'rechts', pair: 'Paar', decision: 'Entscheidung', thanks: 'Danke!', done: 'Fertig. Weiter geht es mit dem Knopf unten rechts.'
 };
 var MAX_STIMULI = 12;
 function byId(id) { return document.getElementById(id); }
@@ -135,7 +135,8 @@ var players = [];
 byId('t-title').textContent = TEXT.title;
 byId('t-intro').textContent = stimuli.length >= 2 ? TEXT.intro : TEXT.empty;
 byId('t-plan').textContent = stimuli.length >= 2 ? TEXT.plan.replace('{n}', pairs.length) : '';
-byId('question').textContent = String(eeg.settings.question || '').trim() || TEXT.title;
+var question = String(eeg.settings.question || '').trim();
+byId('question').textContent = !question || (english && question === 'Was gefällt Ihnen besser?') ? TEXT.title : question;
 byId('t-thanks').textContent = TEXT.thanks;
 byId('t-done').textContent = TEXT.done;
 

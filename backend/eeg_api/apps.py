@@ -6,4 +6,6 @@ class EegApiConfig(AppConfig):
 
     def ready(self):
         from . import server_guard, signals  # noqa: F401
+        from .serializers.fields import use_plausible_dates
+        use_plausible_dates()
         server_guard.connect(self)

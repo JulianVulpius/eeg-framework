@@ -6,19 +6,19 @@
 <script type="application/json" id="eeg-analysis">
 {
   "name": "LabChart-Text einlesen",
-  "description": "Liest Textexporte von LabChart und LabChart Lightning (.txt, z. B. aus dem EMG-Praktikum) und rechnet pro Datei, Abschnitt und Kanal Mittelwert, RMS, Maximum und Minimum.",
+  "description": "Liest Textexporte von LabChart und LabChart Lightning (.txt, z. B. aus dem EMG-Praktikum) und berechnet pro Datei, Abschnitt und Kanal Mittelwert, RMS, Maximum und Minimum.",
   "kind": "source",
   "version": "2",
   "accept": ".txt",
   "settings": [
     {"key": "sections", "label": "Abschnitte", "type": "choice",
      "options": ["Blöcke und Kommentare", "nur Blöcke", "nur Kommentare", "ganze Datei"], "default": "Blöcke und Kommentare",
-     "help": "Ein neuer Abschnitt beginnt bei jedem LabChart-Block und/oder bei jedem Kommentar."},
+     "help": "Ein neuer Abschnitt beginnt je nach Auswahl bei jedem LabChart-Block, bei jedem Kommentar oder bei beidem."},
     {"key": "channels", "label": "Nur diese Kanäle (durch Komma getrennt, leer = alle)", "type": "text", "default": ""},
     {"key": "skip_s", "label": "Am Anfang jedes Abschnitts weglassen (Sekunden)", "type": "number", "default": 0, "min": 0, "max": 60},
     {"key": "curve", "label": "Kurve zeigen", "type": "choice",
      "options": ["erster Kanal", "alle Kanäle (höchstens 6)", "keine"], "default": "erster Kanal",
-     "help": "Die Messkurve der ersten Datei über der Tabelle. Sie ist verdichtet: pro Zeitabschnitt der Wert mit dem größten Ausschlag."}
+     "help": "Zeigt über der Tabelle die Messkurve der ersten Datei. Sie ist verdichtet: Pro Zeitabschnitt steht nur der Wert mit dem größten Ausschlag."}
   ]
 }
 </script>

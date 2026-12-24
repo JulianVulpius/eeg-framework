@@ -91,6 +91,7 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import { useFormatters } from '@/composables/useFormatters'
 import { formatFileTime, verdict, visibleRows } from '@/utils/triggerAnalysis'
 import { downloadBlob } from '@/utils/files'
+import { latestOnly } from '@/utils/latest'
 
 const props = defineProps({
   isOpen: { type: Boolean, default: false },
@@ -117,15 +118,19 @@ const params = () => ({ sampling_rate: samplingRate.value || undefined, toleranc
 const ms = (value) => (value === null || value === undefined ? '-' : `${value} ms`)
 const badgeClass = (res) => ({ ok: 'badge-success', missing: 'badge-danger', extra: 'badge-warning', not_sent: '' }[res] || '')
 
+const ask = latestOnly()
 const load = async () => {
+  const isLatest = ask()
   if (!props.recording) return
   isLoading.value = true
   error.value = null
   try {
     const res = await api.get(`recordings/${props.recording.id}/trigger-analysis/`, { params: params(), timeout: 120000 })
+    if (!isLatest()) return
     result.value = res.data
     samplingRate.value = res.data.summary?.sampling_rate ?? samplingRate.value
   } catch (err) {
+    if (!isLatest()) return
     const data = err.response?.data
     result.value = null
     if (data?.error_code) {
@@ -135,7 +140,7 @@ const load = async () => {
       error.value = { text: t('common.error_loading') }
     }
   } finally {
-    isLoading.value = false
+    if (isLatest()) isLoading.value = false
   }
 }
 

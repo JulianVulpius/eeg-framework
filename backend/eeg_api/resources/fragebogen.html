@@ -527,10 +527,10 @@ var EEGLogik = (function () {
       how: [
         'Beantworten Sie bitte die Fragen der Reihe nach. „Weiter“ führt zur nächsten Seite, mit „Zurück“ können Sie alles noch ändern.',
         'Sie können jederzeit eine Pause machen. Ihre Eingaben bleiben in diesem Browser gespeichert. Zum Weitermachen öffnen Sie dieselbe Datei noch einmal.',
-        'Am Ende entsteht eine Antwortdatei. Schicken Sie sie bitte per E-Mail zurück. Erst dann kommen Ihre Antworten bei der Studienleitung an.'
+        'Am Ende entsteht eine Antwortdatei. Schicken Sie sie bitte per E-Mail zurück. Erst dann kommen Ihre Antworten beim Studienteam an.'
       ],
-      privacy: 'Diese Datei arbeitet nur auf diesem Gerät. Sie lädt nichts aus dem Internet und sendet nichts dorthin.',
-      noteTitle: 'Hinweis der Studienleitung',
+      privacy: 'Der Fragebogen läuft nur auf diesem Gerät. Er lädt nichts aus dem Internet und sendet nichts dorthin.',
+      noteTitle: 'Hinweis des Studienteams',
       noStorage: 'Dieser Browser kann die Eingaben nicht zwischenspeichern. Füllen Sie den Fragebogen bitte in einem Durchgang aus.',
       restored: 'Ihre bisherigen Eingaben sind wieder da.',
       restart: 'Neu beginnen', restartSure: 'Wirklich alle Eingaben löschen?', restartYes: 'Ja, alles löschen', restartNo: 'Abbrechen',
@@ -539,7 +539,7 @@ var EEGLogik = (function () {
       requiredHint: 'Fragen mit * sind Pflichtfragen.', requiredMark: 'Pflichtfrage', yes: 'Ja', no: 'Nein',
       rankQuestion: 'Stimmt die Reihenfolge schon?', rankKeep: 'Ja, so lassen',
       sliderHint: 'Bitte den Regler bewegen oder anklicken.',
-      fixOne: 'Eine Frage braucht noch eine Antwort.', fixMany: '{n} Fragen brauchen noch eine Antwort.',
+      fixOne: 'Eine Antwort fehlt noch oder passt nicht.', fixMany: '{n} Antworten fehlen noch oder passen nicht.',
       error: {
         required: 'Bitte diese Frage beantworten.', number: 'Bitte eine Zahl eingeben.',
         integer: 'Bitte eine ganze Zahl eingeben.', min: 'Mindestens {min}.', max: 'Höchstens {max}.',
@@ -553,14 +553,14 @@ var EEGLogik = (function () {
                multiMin: 'Mindestens {min} auswählen', multiMax: 'Höchstens {max} auswählen' },
       rankHint: 'Bringen Sie alles mit den Pfeilen in Ihre Reihenfolge. Oben steht Platz 1.',
       rankUp: '{item} nach oben', rankDown: '{item} nach unten',
-      endTitle: 'Fast geschafft', endLead: 'Alle Fragen sind beantwortet. Jetzt fehlen noch zwei Schritte.',
+      endTitle: 'Fast geschafft', endLead: 'Das waren alle Fragen. Jetzt fehlen noch zwei Schritte.',
       step1: 'Antwortdatei speichern',
       step1Text: 'Die Datei „{file}“ liegt danach in Ihrem Ordner „Downloads“.',
       save: 'Antwortdatei speichern', saveAgain: 'Noch einmal speichern', saved: 'Gespeichert: {file}',
       step2: 'Antwortdatei per E-Mail zurückschicken',
       step2To: 'Schicken Sie die Antwortdatei bitte als Anhang an:',
-      step2Reply: 'Schicken Sie die Antwortdatei bitte als Anhang an die Studienleitung. Am einfachsten antworten Sie auf die E-Mail, mit der dieser Fragebogen kam.',
-      mail: 'E-Mail vorbereiten', mailHint: 'Den Anhang fügen Sie in der E-Mail selbst hinzu.',
+      step2Reply: 'Schicken Sie die Antwortdatei bitte als Anhang an das Studienteam. Am einfachsten antworten Sie auf die E-Mail, mit der dieser Fragebogen kam.',
+      mail: 'E-Mail vorbereiten', mailHint: 'Die Antwortdatei müssen Sie noch selbst an die E-Mail anhängen.',
       mailSubject: 'Antwort zum Fragebogen: {id}, Termin {n}',
       mailBody: 'Guten Tag,\n\nim Anhang ist meine Antwortdatei „{file}“.\n\nViele Grüße',
       codeTitle: 'Der Anhang funktioniert nicht?',
@@ -568,7 +568,7 @@ var EEGLogik = (function () {
       codeLabel: 'Antwortcode', copy: 'Code kopieren', copied: 'Kopiert', copyManual: 'Bitte markieren Sie den Code und kopieren Sie ihn von Hand.',
       done: 'Danach können Sie dieses Fenster schließen. Vielen Dank!',
       review: 'Antworten noch einmal ansehen',
-      broken: 'Diese Datei ist beschädigt und lässt sich nicht anzeigen. Bitte fragen Sie die Studienleitung nach einer neuen.'
+      broken: 'Diese Datei ist beschädigt und lässt sich nicht anzeigen. Bitte fragen Sie das Studienteam nach einer neuen.'
     },
     en: {
       title: 'Questionnaire', meta: 'ID {id} · appointment {n}', other: 'Deutsch', otherLabel: 'Auf Deutsch umschalten',
@@ -589,7 +589,7 @@ var EEGLogik = (function () {
       requiredHint: 'Questions with * must be answered.', requiredMark: 'required', yes: 'Yes', no: 'No',
       rankQuestion: 'Is the order right already?', rankKeep: 'Yes, keep it',
       sliderHint: 'Please move or click the slider.',
-      fixOne: 'One question still needs an answer.', fixMany: '{n} questions still need an answer.',
+      fixOne: 'One answer is missing or does not fit.', fixMany: '{n} answers are missing or do not fit.',
       error: {
         required: 'Please answer this question.', number: 'Please enter a number.',
         integer: 'Please enter a whole number.', min: 'At least {min}.', max: 'At most {max}.',
@@ -603,7 +603,7 @@ var EEGLogik = (function () {
                multiMin: 'Choose at least {min}', multiMax: 'Choose at most {max}' },
       rankHint: 'Use the arrows to bring the items into your order. The top one is rank 1.',
       rankUp: 'Move {item} up', rankDown: 'Move {item} down',
-      endTitle: 'Almost done', endLead: 'All questions are answered. Two steps are left.',
+      endTitle: 'Almost done', endLead: 'Those were all the questions. Two steps are left.',
       step1: 'Save the answer file',
       step1Text: 'The file "{file}" is then in your folder "Downloads".',
       save: 'Save answer file', saveAgain: 'Save again', saved: 'Saved: {file}',

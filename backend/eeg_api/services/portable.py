@@ -228,7 +228,7 @@ def export_sqlite(path, log=lambda text: None):
 
 
 def import_sqlite(path, log=lambda text: None):
-    with tempfile.TemporaryDirectory(prefix='eeg_portable_') as folder:
+    with tempfile.TemporaryDirectory(prefix='eeg_portable_', ignore_cleanup_errors=True) as folder:
         import sqlite3
         copy = Path(folder) / 'db.sqlite3'
         source, target = sqlite3.connect(str(path)), sqlite3.connect(copy)

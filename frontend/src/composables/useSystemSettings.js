@@ -19,12 +19,11 @@ export function useSystemSettings (fields) {
   const errors = reactive({})
   const clearErrors = () => Object.keys(errors).forEach(key => delete errors[key])
 
-  const { dirty, keep, reset: undo } = useDraft(() => form.value, { save: () => save(), apply: value => { form.value = value } })
+  const { dirty, reset: undo, sent, receive } = useDraft(() => form.value, { save: () => save(), apply: value => { form.value = value } })
 
-  const take = (answer) => {
+  const take = (answer, before) => {
     data.value = answer
-    form.value = Object.fromEntries(fields.map(key => [key, answer[key]]))
-    keep()
+    receive(Object.fromEntries(fields.map(key => [key, answer[key]])), before)
   }
 
   const reset = () => {
@@ -51,8 +50,9 @@ export function useSystemSettings (fields) {
       return
     }
     saving.value = true
+    const before = sent()
     try {
-      take((await api.put('admin/settings/', form.value, { hideToast: true })).data)
+      take((await api.put('admin/settings/', form.value, { hideToast: true })).data, before)
       showToast(t('settings.saved'), 'success')
       await auth.refresh()
     } catch (error) {

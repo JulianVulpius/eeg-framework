@@ -12,8 +12,11 @@ export function appointments (overview) {
 export function rowState (row, phases) {
   if (!phases?.[row.phase]?.usable) return 'none'
   if (row.take_home?.imported_at) return 'answered'
+  if (row.link?.done) return 'link_done'
+  if (row.state === 'complete' || row.filled) return 'lab_done'
   if (row.take_home?.created_at) return 'waiting'
-  if (row.state === 'started' || row.state === 'complete') return 'lab'
+  if (row.link) return row.link.ended ? 'link_ended' : 'linked'
+  if (row.state === 'started') return 'lab'
   return 'open'
 }
 
@@ -31,7 +34,23 @@ export function rowsOf (overview, order) {
       String(a.group_name).localeCompare(String(b.group_name)))
 }
 
+const SENT = ['answered', 'waiting', 'linked', 'link_ended', 'link_done']
+export const missing = (rows) => rows.filter(row => row.selectable && ['waiting', 'linked', 'link_ended'].includes(row.status))
+export const reminded = (rows) => missing(rows).filter(row => row.status !== 'link_ended')
+export const wayOf = (rows) => {
+  const ways = new Set(rows.map(row => (row.status === 'linked' ? 'link' : 'file')))
+  return ways.size > 1 ? 'both' : [...ways][0] || 'file'
+}
+
+export function startOrder (overview) {
+  const usable = appointments(overview).filter(option => option.usable)
+  const since = (option) => reminded(rowsOf(overview, option.order)).map(row => row.take_home?.created_at || row.link?.created_at || '').sort().at(-1)
+  const open = usable.map(option => [option, since(option)]).filter(([, day]) => day !== undefined).sort((a, b) => b[1].localeCompare(a[1]) || b[0].order - a[0].order)
+  return (open[0]?.[0] || usable[0] || appointments(overview)[0] || { order: null }).order
+}
+
 export function suggested (rows) {
+  if (rows.some(row => ['lab', 'lab_done'].includes(row.status)) && !rows.some(row => SENT.includes(row.status))) return []
   return rows.filter(row => row.selectable && row.status === 'open').map(row => row.key)
 }
 
@@ -53,11 +72,15 @@ export function contentOf (overview, order) {
   }
 }
 
-export function filesRequest (rows, chosen, replyTo, note) {
+export const chosenItems = (rows, chosen) =>
+  rows.filter(row => chosen.includes(row.key) && row.selectable).map(row => ({ subject: row.subject, phase: row.phase }))
+
+export function filesRequest (rows, chosen, replyTo, note, mail = null) {
   return {
-    items: rows.filter(row => chosen.includes(row.key) && row.selectable).map(row => ({ subject: row.subject, phase: row.phase })),
+    items: chosenItems(rows, chosen),
     reply_to: String(replyTo || '').trim(),
-    note: String(note || '').trim()
+    note: String(note || '').trim(),
+    ...(mail ? { mail } : {})
   }
 }
 
@@ -75,7 +98,12 @@ export function problemText (data, t, te) {
   return data?.code && te(key) ? t(key, data.params || {}) : (data?.detail || data?.message || '')
 }
 
+const PLACE = { error: 0, ok: 1, nothing: 2 }
+export const problemsFirst = (rows) =>
+  rows.map((row, index) => ({ row, index })).sort((a, b) => PLACE[answerOutcome(a.row)] - PLACE[answerOutcome(b.row)] || a.index - b.index).map(({ row }) => row)
+
 export function answerOutcome (row) {
+  if (row.status === 'skipped') return 'nothing'
   if (row.status !== 'ok') return 'error'
   return row.summary.save ? 'ok' : 'nothing'
 }
@@ -85,13 +113,17 @@ export function replyAddressOk (value) {
   return text === '' || /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(text)
 }
 
-export function mailTemplate ({ study, n, reply, deadline }, t) {
+export function mailTemplate ({ study, n, reply, deadline, kind = 'first', way = 'file' }, t) {
   const back = reply ? t('take_home.mail_back_to', { address: reply }) : t('take_home.mail_back_reply')
-  const lines = [t('take_home.mail_hello'), '', t('take_home.mail_intro', { study }), '',
-    `1. ${t('take_home.mail_step_open')}`, `2. ${t('take_home.mail_step_fill')}`, `3. ${back}`, '', t('take_home.mail_code')]
+  const steps = [`1. ${t(kind === 'reminder' ? 'take_home.mail_step_open_again' : 'take_home.mail_step_open')}`, `2. ${t('take_home.mail_step_fill')}`, `3. ${back}`, '', t('take_home.mail_code')]
+  const lines = [t('take_home.mail_hello'), '', ...{
+    first: [t('take_home.mail_intro', { study }), '', ...steps],
+    reminder: [t('take_home.mail_remind', { study }), '', t(`take_home.mail_remind_${way}`), ...(way === 'file' ? ['', ...steps] : []), '', t('take_home.mail_remind_lost')],
+    link: [t('take_home.mail_link', { study }), '', t('take_home.mail_link_place'), '', t('take_home.mail_link_how')]
+  }[kind]]
   if (deadline) lines.push(t('take_home.mail_until', { date: deadline }))
   lines.push('', t('take_home.mail_thanks'))
-  return { subject: t('take_home.mail_subject_text', { study, n }), body: lines.join('\n') }
+  return { subject: t(kind === 'reminder' ? 'take_home.mail_subject_remind' : 'take_home.mail_subject_text', { study, n }), body: lines.join('\n') }
 }
 
 export const mailLink = (subject, body) =>

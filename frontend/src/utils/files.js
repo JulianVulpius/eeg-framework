@@ -21,6 +21,10 @@ export function downloadBlob(blob, fileName) {
 export const downloadText = (text, fileName, type) => downloadBlob(new Blob([text], { type: `${type};charset=utf-8` }), fileName)
 
 export function fileNameOf(response, fallback) {
-  const match = String(response?.headers?.['content-disposition'] || '').match(/filename="([^"]+)"/)
-  return match ? match[1] : fallback
+  const header = String(response?.headers?.['content-disposition'] || '')
+  const coded = header.match(/filename\*=utf-8''([^;]+)/i)
+  if (coded) {
+    try { return decodeURIComponent(coded[1]) } catch {}
+  }
+  return header.match(/filename="([^"]+)"/)?.[1] || fallback
 }

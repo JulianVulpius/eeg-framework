@@ -70,10 +70,10 @@ class ComponentSerializer(serializers.ModelSerializer):
     @classmethod
     def _clean_presentation_parameters(cls, params):
         params = dict(params or {})
-        playlist = Playlist.objects.filter(pk=params.get('playlist') or 0).first()
+        playlist = Playlist.objects.filter(pk=parse_id(params.get('playlist')) or 0).first()
         if playlist is None:
             raise ValidationError({"parameter": "Choose a playlist."})
-        group = TriggerGroup.objects.filter(pk=params.get('trigger_group') or 0).first()
+        group = TriggerGroup.objects.filter(pk=parse_id(params.get('trigger_group')) or 0).first()
         return {
             'playlist': playlist.pk,
             'trigger_group': group.pk if group else None,
@@ -119,7 +119,7 @@ class ComponentSerializer(serializers.ModelSerializer):
 
     def _clean_document_parameters(self, params):
         params = dict(params or {})
-        asset = MediaAsset.objects.filter(pk=params.get('media_asset_id') or 0).first()
+        asset = MediaAsset.objects.filter(pk=parse_id(params.get('media_asset_id')) or 0).first()
         if asset is None or asset.media_type != 'DOCUMENT':
             raise ValidationError({"parameter": "Choose a document (e.g. a PDF) from the media library."})
         return {
@@ -136,9 +136,8 @@ class ComponentSerializer(serializers.ModelSerializer):
             raise ValidationError({"parameter": "media_asset_ids must be a list."})
         ids = []
         for value in raw_ids:
-            try:
-                number = int(value)
-            except (TypeError, ValueError):
+            number = parse_id(value)
+            if number is None:
                 raise ValidationError({"parameter": "media_asset_ids must contain ids."})
             if number not in ids:
                 ids.append(number)

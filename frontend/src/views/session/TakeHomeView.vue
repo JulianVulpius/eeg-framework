@@ -82,7 +82,8 @@
                 <td>{{ row.group_name }}</td>
                 <td>
                   <span class="state" :class="`state-${row.status}`">{{ $t(`take_home.state_${row.status}`) }}</span>
-                  <small v-if="row.status === 'waiting'" class="state-date">{{ $t('take_home.state_since', { date: formatDate(row.take_home.created_at) }) }}</small>
+                  <small v-if="row.status === 'waiting'" class="state-date">{{ $t('take_home.state_since', { date: formatDate(row.take_home.created_at) }) }}<template v-if="renewed(row)">, {{ $t('take_home.state_renewed', { date: formatDate(row.take_home.last_made_at) }) }}</template></small>
+                  <small v-else-if="row.status === 'linked'" class="state-date">{{ $t('take_home.state_until', { date: formatDate(row.link.valid_until) }) }}</small>
                   <small v-else-if="row.status === 'answered'" class="state-date">{{ formatDate(row.take_home.imported_at) }}</small>
                   <small v-if="row.selectable === false && row.status !== 'none'" class="state-date">{{ $t('take_home.no_right') }}</small>
                 </td>
@@ -90,6 +91,20 @@
             </tbody>
           </table>
         </div>
+
+        <div v-if="canEdit && missingRows.length" class="action-line">
+          <button type="button" class="btn-secondary btn-sm" @click="chosen = missingRows.map(row => row.key)">
+            {{ $t('take_home.choose_waiting', { n: missingRows.length }) }}
+          </button>
+          <button
+            v-if="remindRows.length" type="button" class="btn-secondary btn-sm" data-testid="remind" :aria-expanded="showReminder ? 'true' : 'false'"
+            @click="showReminder = !showReminder"
+          ><AppIcon name="mail" /> {{ $t('take_home.remind', { n: remindRows.length }) }}</button>
+        </div>
+        <TakeHomeMail
+          v-if="canEdit && showReminder && remindRows.length" kind="reminder" :way="wayOf(remindRows)" :study="currentStudy" :appointment="order"
+          :reply-to="replyTo.trim()" :identifiers="remindRows.map(row => row.identifier)"
+        />
 
         <template v-if="currentAppointment.usable && canEdit">
           <div class="form-row form-columns options">
@@ -107,26 +122,40 @@
               <small id="take-home-note-hint" class="hint-text">{{ $t('take_home.note_hint') }}</small>
             </div>
           </div>
+          <label class="checkbox-line">
+            <input v-model="drafts" type="checkbox" aria-describedby="take-home-drafts-hint" data-testid="drafts" />
+            <span>{{ $t('take_home.drafts') }}</span>
+          </label>
+          <small id="take-home-drafts-hint" class="hint-text">{{ $t('take_home.drafts_hint') }}</small>
+          <p v-if="drafts" class="note note-info drafts-note">{{ $t('take_home.drafts_programs') }}</p>
+          <TakeHomeMail v-if="drafts" draft :study="currentStudy" :appointment="order" :reply-to="replyTo.trim()" @change="mail = $event" />
           <div class="action-line">
             <button type="button" class="btn-primary" data-test="make-files" :disabled="!chosen.length || !replyOk || busy" @click="makeFiles">
-              <AppIcon name="download" /> {{ chosen.length > 1 ? $t('take_home.make_many', { n: chosen.length }) : $t('take_home.make_one') }}
+              <AppIcon name="download" /> {{ makeLabel }}
             </button>
-            <button v-if="waitingKeys.length" type="button" class="btn-secondary btn-sm" @click="chosen = [...waitingKeys]">
-              {{ $t('take_home.choose_waiting', { n: waitingKeys.length }) }}
+            <button v-if="byPhone" type="button" class="btn-secondary" data-testid="links" :disabled="!chosen.length && !showLinks" :aria-expanded="showLinks ? 'true' : 'false'" @click="showLinks = !showLinks">
+              {{ $t('take_home.links', { n: chosen.length }) }}
             </button>
             <small class="hint m-0">{{ $t('take_home.make_hint') }}</small>
           </div>
+          <TakeHomeLinks v-if="showLinks" :key="order" :study="currentStudy" :appointment="order" :items="chosenItems(rows, chosen)" :lab-only="Boolean(overview.links_lab_only)" @made="loadOverview(true)" />
         </template>
         <p v-if="problem" class="note note-danger" role="alert">{{ problem }}</p>
         <div v-if="made" class="note note-success made" role="status" data-test="made">
           <strong>{{ $t(made.count > 1 ? 'take_home.made_many' : 'take_home.made_one', { file: made.file, n: made.count }) }}</strong>
           <ol>
-            <li>{{ $t('take_home.made_step_open') }}</li>
-            <li>{{ $t(made.count > 1 ? 'take_home.made_step_send_many' : 'take_home.made_step_send') }}</li>
+            <template v-if="made.drafts">
+              <li>{{ $t('take_home.made_step_unpack') }}</li>
+              <li>{{ $t('take_home.made_step_draft') }}</li>
+            </template>
+            <template v-else>
+              <li>{{ $t('take_home.made_step_open') }}</li>
+              <li>{{ $t(made.count > 1 ? 'take_home.made_step_send_many' : 'take_home.made_step_send') }}</li>
+            </template>
             <li>{{ $t('take_home.made_step_read') }}</li>
           </ol>
-          <button type="button" class="btn-link" data-testid="mail-toggle" :aria-expanded="showMail ? 'true' : 'false'" @click="showMail = !showMail">{{ $t('take_home.mail_toggle') }}</button>
-          <TakeHomeMail v-if="showMail" :study="currentStudy" :appointment="order" :reply-to="replyTo.trim()" :many="made.count > 1" />
+          <button v-if="!made.drafts" type="button" class="btn-link" data-testid="mail-toggle" :aria-expanded="showMail ? 'true' : 'false'" @click="showMail = !showMail">{{ $t('take_home.mail_toggle') }}</button>
+          <TakeHomeMail v-if="showMail && !made.drafts" :study="currentStudy" :appointment="order" :reply-to="replyTo.trim()" :many="made.count > 1" />
         </div>
       </template>
     </section>
@@ -137,7 +166,7 @@
       <template v-if="canEdit">
         <div class="action-line">
           <label for="take-home-files" class="sr-only">{{ $t('take_home.files_label') }}</label>
-          <FileField ref="fileInput" input-id="take-home-files" multiple accept=".json,.txt,application/json,text/plain" @change="onFiles" />
+          <FileField ref="fileInput" input-id="take-home-files" multiple accept=".json,.txt,.zip,.eml,.msg,application/json,text/plain,application/zip,message/rfc822" @change="onFiles" />
           <button type="button" class="btn-link" :aria-expanded="showCode ? 'true' : 'false'" aria-controls="take-home-code-box" @click="showCode = !showCode">
             {{ $t('take_home.code_toggle') }}
           </button>
@@ -158,45 +187,9 @@
 
       <div v-if="result" class="result" aria-live="polite" data-test="result">
         <h3 class="result-title">{{ result.dry_run ? $t('take_home.result_check') : $t('take_home.result_done') }}</h3>
+        <p v-if="total" class="total" data-test="total">{{ total }}</p>
         <ul class="answers">
-          <li v-for="(row, index) in result.rows" :key="index" class="answer" :class="`is-${answerOutcome(row)}`">
-            <div class="answer-head">
-              <span class="answer-sign" aria-hidden="true"><AppIcon :name="{ ok: 'check', nothing: 'minus', error: 'x' }[answerOutcome(row)]" :tone="{ ok: 'ok', nothing: 'muted', error: 'error' }[answerOutcome(row)]" :size="14" /></span>
-              <div class="answer-text">
-                <strong v-if="row.identifier">{{ $t('take_home.answer_of', { id: row.identifier, n: row.appointment, study: row.study }) }}</strong>
-                <strong v-else>{{ fileLabel(row.file) }}</strong>
-                <small v-if="row.identifier">{{ fileLabel(row.file) }}<template v-if="row.filled_at"> · {{ $t('take_home.filled_at', { date: formatDate(row.filled_at) }) }}</template></small>
-                <span v-if="row.status === 'error'" class="answer-problem">{{ rowProblem(row) }}</span>
-                <span v-else-if="!row.summary.save">{{ $t('take_home.answer_nothing') }}</span>
-                <span v-else>{{ $t(result.dry_run ? 'take_home.answer_would_save' : 'take_home.answer_saved', row.summary.save) }}</span>
-                <span v-if="row.status === 'ok' && row.summary.kept" class="answer-kept">{{ $t('take_home.answer_kept', row.summary.kept) }}</span>
-              </div>
-              <router-link
-                v-if="!result.dry_run && row.status === 'ok'" class="btn-secondary btn-sm no-underline"
-                :to="{ path: '/sessions/reports/single', query: { sessionId: row.session } }"
-              >{{ $t('take_home.to_report') }}</router-link>
-            </div>
-            <details v-if="row.forms && row.forms.length" class="answer-details">
-              <summary>{{ $t('take_home.show_answers') }}</summary>
-              <table v-for="form in row.forms" :key="form.component" class="report-table answer-table">
-                <caption>{{ form.name }}</caption>
-                <thead>
-                  <tr><th>{{ $t('take_home.question') }}</th><th>{{ $t('take_home.answer') }}</th><th>{{ $t('take_home.what_happens') }}</th></tr>
-                </thead>
-                <tbody>
-                  <tr v-for="question in form.questions" :key="question.id" :class="`q-${question.state}`">
-                    <td>{{ question.name }}</td>
-                    <td>{{ shown(question, question.value) }}</td>
-                    <td>
-                      {{ $t(`take_home.q_${question.state}`) }}
-                      <small v-if="['kept', 'overwrite'].includes(question.state)" class="state-date">{{ $t('take_home.q_stored', { value: shown(question, question.old) }) }}</small>
-                      <small v-if="question.state === 'invalid' && question.message" class="state-date">{{ question.message }}</small>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </details>
-          </li>
+          <TakeHomeAnswer v-for="(row, index) in shownRows" :key="index" :row="row" :checked="result.dry_run" :short="result.rows.length >= 6" />
         </ul>
         <label v-if="result.summary.kept || mode === 'overwrite'" class="checkbox-line">
           <input v-model="overwrite" type="checkbox" data-test="overwrite" @change="readAnswers(true)" />
@@ -230,19 +223,22 @@ import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
 import { downloadBlob, fileNameOf } from '@/utils/files'
-import { formatAnswer } from '@/utils/metadataValues'
+import { phonesReachThis } from '@/utils/invitation'
+import { latestOnly } from '@/utils/latest'
+import TakeHomeAnswer from '@/components/domain/session/TakeHomeAnswer.vue'
+import TakeHomeLinks from '@/components/domain/session/TakeHomeLinks.vue'
 import TakeHomeMail from '@/components/domain/session/TakeHomeMail.vue'
 import FileField from '@/components/ui/FileField.vue'
 import { useStudyMemory } from '@/composables/useStudyMemory'
 import {
-  answerOutcome, answersFormData, appointments, contentOf, filesRequest, problemText,
-  replyAddressOk, rowsOf, suggested
+  answersFormData, appointments, chosenItems, contentOf, filesRequest, missing, problemsFirst, problemText, reminded,
+  replyAddressOk, rowsOf, startOrder, suggested, wayOf
 } from '@/utils/takeHome'
 
-const { t, te, locale } = useI18n()
+const { t, te } = useI18n()
 const route = useRoute()
 const auth = useAuth()
-const { formatDate } = useFormatters()
+const { formatDate, formatDay } = useFormatters()
 
 const canEdit = computed(() => auth.canSomewhere('sessions', 'edit'))
 const events = ref([])
@@ -257,6 +253,11 @@ const busy = ref(false)
 const problem = ref('')
 const made = ref(null)
 const showMail = ref(false)
+const drafts = ref(false)
+const mail = ref(null)
+const showReminder = ref(false)
+const showLinks = ref(false)
+const byPhone = computed(() => phonesReachThis(auth.user.value))
 const currentStudy = computed(() => events.value.find(event => String(event.id) === eventId.value)?.name || '')
 
 const appointmentOptions = computed(() => appointments(overview.value))
@@ -264,7 +265,14 @@ const currentAppointment = computed(() => appointmentOptions.value.find(option =
 const rows = computed(() => (order.value === null ? [] : rowsOf(overview.value, order.value)))
 const selectableRows = computed(() => rows.value.filter(row => row.selectable))
 const content = computed(() => contentOf(overview.value, order.value))
-const waitingKeys = computed(() => rows.value.filter(row => row.selectable && row.status === 'waiting').map(row => row.key))
+const missingRows = computed(() => missing(rows.value))
+const remindRows = computed(() => reminded(rows.value))
+const renewed = (row) => row.take_home.last_made_at && formatDay(row.take_home.last_made_at) !== formatDay(row.take_home.created_at)
+const makeLabel = computed(() => {
+  const n = chosen.value.length
+  if (drafts.value) return t('take_home.make_drafts', { n }, Math.max(1, n))
+  return n > 1 ? t('take_home.make_many', { n }) : t('take_home.make_one')
+})
 const allChosen = computed(() => selectableRows.value.length > 0 && selectableRows.value.every(row => chosen.value.includes(row.key)))
 const someChosen = computed(() => chosen.value.length > 0)
 const replyOk = computed(() => replyAddressOk(replyTo.value))
@@ -275,24 +283,25 @@ const toggleAll = (on) => { chosen.value = on ? selectableRows.value.map(row => 
 const REPLY_KEY = 'eeg-take-home-reply'
 try { replyTo.value = window.localStorage.getItem(REPLY_KEY) || '' } catch {}
 
+const askOverview = latestOnly()
 const loadOverview = async (keepChoice = false) => {
+  const isLatest = askOverview()
   if (!eventId.value) {
     overview.value = null
     return
   }
-  loading.value = true
+  loading.value = !keepChoice
   try {
-    overview.value = (await api.get('take-home/overview/', { params: { event: eventId.value } })).data
-    const options = appointments(overview.value)
-    if (!options.some(option => option.order === order.value)) {
-      order.value = (options.find(option => option.usable) || options[0] || { order: null }).order
-    }
+    const { data } = await api.get('take-home/overview/', { params: { event: eventId.value } })
+    if (!isLatest()) return
+    overview.value = data
+    if (!appointments(overview.value).some(option => option.order === order.value)) order.value = startOrder(overview.value)
     if (!keepChoice) chosen.value = suggested(rows.value)
   } catch (error) {
-    overview.value = null
+    if (isLatest()) overview.value = null
     reportApiError(error)
   } finally {
-    loading.value = false
+    if (isLatest()) loading.value = false
   }
 }
 
@@ -305,22 +314,24 @@ watch(eventId, (id) => {
   loadOverview()
 })
 watch(order, () => {
+  showReminder.value = false
+  showLinks.value = false
   chosen.value = suggested(rows.value)
   made.value = null
   problem.value = ''
 })
 
 const makeFiles = async () => {
-  const body = filesRequest(rows.value, chosen.value, replyTo.value, note.value)
+  const body = filesRequest(rows.value, chosen.value, replyTo.value, note.value, drafts.value ? mail.value : null)
   if (!body.items.length) return
   busy.value = true
   problem.value = ''
   made.value = null
   try {
     const res = await api.post('take-home/files/', body, { responseType: 'blob', timeout: 0, hideToast: true })
-    const file = fileNameOf(res, body.items.length > 1 ? 'Frageboegen.zip' : 'Fragebogen.html')
+    const file = fileNameOf(res, body.items.length > 1 || body.mail ? 'Frageboegen.zip' : 'Fragebogen.html')
     downloadBlob(res.data, file)
-    made.value = { file, count: body.items.length }
+    made.value = { file, count: body.items.length, drafts: !!body.mail }
     try { window.localStorage.setItem(REPLY_KEY, body.reply_to) } catch {}
     await loadOverview(true)
     chosen.value = []
@@ -343,6 +354,14 @@ const checking = ref(false)
 const overwrite = ref(false)
 const mode = computed(() => (overwrite.value ? 'overwrite' : 'fill'))
 const hasAnswers = computed(() => files.value.length > 0 || codeText.value.trim() !== '')
+
+const shownRows = computed(() => problemsFirst(result.value?.rows || []))
+const total = computed(() => {
+  const { files: n = 0, ok = 0, error = 0, skipped = 0 } = result.value?.summary || {}
+  if (n < 2) return ''
+  const parts = Object.entries({ ok, error, skipped }).filter(([, amount]) => amount).map(([key, amount]) => t(`take_home.total_${key}`, { n: amount }, amount))
+  return t('take_home.total', { n, parts: parts.join(', ') })
+})
 
 const resetResult = () => {
   result.value = null
@@ -385,13 +404,6 @@ const readAnswers = async (dryRun) => {
   }
 }
 
-const fileLabel = (name) => {
-  const match = /^code (\d+)$/.exec(name)
-  return match ? t('take_home.code_n', { n: match[1] }) : name
-}
-const rowProblem = (row) => problemText({ code: row.code, params: row.params, detail: row.message }, t, te)
-const shown = (question, value) => formatAnswer(question.type, value, t, null, locale.value)
-
 onMounted(async () => {
   try {
     events.value = (await api.get('events/')).data
@@ -429,25 +441,8 @@ tr.is-off .row-label { font-weight: normal; cursor: default; }
 .result { margin-top: var(--space-4); border-top: 1px solid var(--border); padding-top: var(--space-3); }
 .result-title { margin: 0 0 var(--space-2); font-size: var(--fs-md); }
 .answers { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: var(--space-2); }
-.answer { border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--radius); padding: var(--space-3); background: var(--surface); }
-.answer.is-ok { border-left-color: var(--success); }
-.answer.is-error { border-left-color: var(--danger); }
-.answer-head { display: flex; align-items: flex-start; gap: var(--space-3); }
-.answer-sign { flex: none; width: 24px; text-align: center; font-weight: var(--fw-semibold); }
-.is-ok .answer-sign { color: var(--success-text); }
-.is-error .answer-sign { color: var(--danger-text); }
-.answer-text { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
-.answer-text small { color: var(--text-muted); font-size: var(--fs-xs); }
-.answer-problem { color: var(--danger-text); }
-.answer-kept { color: var(--warning-text); }
-.answer-details { margin: var(--space-2) 0 0 36px; }
-.answer-details summary { cursor: pointer; font-size: var(--fs-sm); color: var(--accent-text); }
-.answer-table { margin-top: var(--space-2); width: 100%; }
-.answer-table caption { text-align: left; font-weight: var(--fw-semibold); font-size: var(--fs-sm); padding: var(--space-2) 0; }
-.answer-table td { overflow-wrap: anywhere; }
-tr.q-same td, tr.q-empty td { color: var(--text-muted); }
-tr.q-invalid td, tr.q-missing td { background: color-mix(in srgb, var(--danger) 8%, transparent); }
-tr.q-kept td { background: color-mix(in srgb, var(--warning, #d97706) 8%, transparent); }
+.drafts-note { margin: var(--space-2) 0 0; }
+.total { margin: 0 0 var(--space-2); font-weight: var(--fw-semibold); }
 .checkbox-line { display: flex; align-items: center; gap: var(--space-2); font-weight: normal; margin-top: var(--space-2); }
 .limits ul { margin: 0; padding-left: 1.2em; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.6; }
 </style>

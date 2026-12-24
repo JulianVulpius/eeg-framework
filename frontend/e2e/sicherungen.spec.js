@@ -38,14 +38,14 @@ test('a backup is made, its restore ordered and taken back, and it is deleted ag
     await order.click()
     await expect(dialog).toBeHidden()
     const pending = page.getByTestId('restore-pending')
-    await expect(pending).toContainText('Wiederherstellung bestellt')
+    await expect(pending).toContainText('Wiederherstellung vorgemerkt')
     await expect(pending).toContainText(name)
     await expect(row().getByRole('button', { name: 'Zurückspielen …' })).toBeDisabled()
     await expect(row().getByRole('button', { name: 'Löschen' })).toHaveCount(0)
   })
 
   await test.step('the order is taken back', async () => {
-    await page.getByRole('button', { name: 'Bestellung zurücknehmen' }).click()
+    await page.getByRole('button', { name: 'Vormerkung aufheben' }).click()
     await expect(page.getByTestId('restore-pending')).toHaveCount(0)
     await expect(row().getByRole('button', { name: 'Zurückspielen …' })).toBeEnabled()
   })

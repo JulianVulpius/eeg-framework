@@ -24,8 +24,8 @@ Entwickler verteilen sie sich auf den Hauptordner und die Ordner `backend` und `
 |---|---|
 | `db.sqlite3` | die Datenbank: Studien, Probanden, Sitzungen, Antworten, Konten, Protokoll, Postausgang, Einstellungen |
 | `media\` | hochgeladene Dateien: Aufnahmen, Dokumente, Stimuli. In `media\_trash\` liegen ersetzte und gelöschte Aufnahmen |
-| `lsl_recordings\` | XDF-Dateien von LabRecorder vor dem Import, in `imported\` die Originale danach |
-| `backups\` | Sicherungen mit Datenbank, Medien und XDF-Dateien |
+| `lsl_recordings\` | XDF-Dateien von LabRecorder. Nach dem Import liegen die Originale in `imported\` |
+| `backups\` | Sicherungen mit Datenbank, Medien und Aufnahmen |
 | `db_before_restore_*`, `media_before_restore_*` | der Stand vor dem Zurückspielen einer Sicherung, bis Sie ihn von Hand löschen |
 | `outbox\` | E-Mails als `.eml`-Dateien, wenn das Programm sie nicht selbst verschickt |
 | `logs\` | Fehlerprotokolle und Markerprotokolle: Zeitpunkte, Adressen und Markerwerte, keine Antworten und keine Namen |
@@ -47,8 +47,9 @@ Arbeiten mehrere Laborrechner zusammen, liegen Datenbank und Dateien auf einem S
 * **Wer betreibt den Server?** Steht er im Labor, ist das Labor für Updates, die Verschlüsselung des Laufwerks, Sicherungen
   außerhalb des Raums und einen abgeschlossenen Raum verantwortlich. Steht er bei der IT, können deren Administratoren
   technisch auf die Daten zugreifen. Das gehört in das Verzeichnis der Verarbeitungstätigkeiten.
-* **Zugang:** Der Server ist nur aus dem Labornetz erreichbar, nie aus dem Internet. Er lässt nur den eigenen Benutzer der
-  Datenbank zu. Der Browser spricht nie direkt mit ihm. Anmeldung und Rechte des Programms gelten unverändert.
+* **Zugang:** Der Server ist nur aus dem Labornetz erreichbar, nie aus dem Internet. Er lässt nur den Datenbankbenutzer
+  zu, der für das EEG Framework angelegt wurde. Der Browser spricht nie direkt mit ihm. Anmeldung und Rechte des
+  Programms gelten unverändert.
 * **Laufwerke der Laborrechner verschlüsseln** (BitLocker): Mit dem Passwort aus `server.json` ließe sich die Datenbank im
   Labornetz lesen, ohne dass die Rechte des Programms greifen.
 * **Übertragung:** Das Passwort geht nie lesbar durch das Netz. Die Daten sind nur verschlüsselt, wenn der Server ein
@@ -56,14 +57,14 @@ Arbeiten mehrere Laborrechner zusammen, liegen Datenbank und Dateien auf einem S
 * **Alter Stand:** Nach einem Umzug liegen die bisherigen Daten weiter auf dem Laborrechner. Löschen Sie sie, sobald Sie
   geprüft haben, dass alles angekommen ist.
 
-## 2. Welche personenbezogenen Daten
+## 2. Welche personenbezogenen Daten es gibt
 
-| Daten | Wo | Wer sie sieht |
+| Daten | Wo oder was genau | Wer sie sieht |
 |---|---|---|
-| Kennung des Probanden (z. B. S001) | Proband, Sitzungen, Export | wer das Recht *Probanden* oder *Sitzungen* hat |
+| Kennung des Probanden (z. B. P-001) | Proband, Sitzungen, Export | wer das Recht *Probanden* oder *Sitzungen* hat |
 | Vorname, Nachname, Geburtsdatum | Proband | nur mit dem Recht *Personenbezogene Daten: Ansehen*. Alle anderen bekommen leere Felder |
 | Geschlecht, Alter bei der Sitzung | Proband, Export | wer exportieren darf. Das Alter wird berechnet, das Geburtsdatum wird nicht exportiert |
-| Antworten aus Fragebögen, Notizen | Sitzungen | wer das Recht *Sitzungen* oder *Berichte* hat, auch nur für eine Studie |
+| Antworten aus Fragebögen, Notizen | Sitzungen | wer das Recht *Sitzungen* oder *Berichte* hat, auch wenn es nur für eine Studie gilt |
 | Zusatzformulare (z. B. Händigkeit, Sehhilfe, Medikamente) | Proband | nur mit dem Recht *Probanden*. Die Person selbst sieht sie unter *Meine Daten* |
 | Biosignale (EEG, Herzfrequenz) | Aufnahmen | wer das Recht *Sitzungen* oder *Berichte* hat |
 | Lesebestätigungen von Dokumenten | Sitzung (Zeitpunkt und Konto) | wie die Sitzung |
@@ -79,17 +80,18 @@ Arbeiten mehrere Laborrechner zusammen, liegen Datenbank und Dateien auf einem S
 * **Protokoll und Postausgang:** Die Frist stellen Sie in Tagen ein (*Verwaltung → Protokoll & E-Mails*, 0 heißt
   unbegrenzt). Ältere Einträge löscht das Programm beim Start oder mit dem Knopf *Jetzt bereinigen*. Vorher können Sie das
   Protokoll als CSV speichern. Auch die Bereinigung steht danach im Protokoll.
-* **Forschungsdaten** (Sitzungen, Antworten, Aufnahmen, Lesebestätigungen) löscht das Programm **nie von selbst**. Von Hand
-  geht es einzeln. Der Dialog zeigt vorher, was alles mitgelöscht wird, und verlangt bei einer Sitzung die Kennung des
-  Probanden. Dateien gelöschter Aufnahmen liegen zunächst in `media\_trash\`. Endgültig entfernt sie
+* **Forschungsdaten** (Sitzungen, Antworten, Aufnahmen, Lesebestätigungen) löscht das Programm **nie von selbst**. Von
+  Hand löschen Sie sie einzeln. Der Dialog zeigt vorher, was alles mitgelöscht wird, und verlangt bei einer Sitzung die
+  Kennung des Probanden. Dateien gelöschter Aufnahmen liegen zunächst in `media\_trash\`. Endgültig entfernt sie
   `manage.py cleanup_orphans --empty-trash`.
-* **Probanden** lassen sich nur löschen, wenn sie keine Sitzungen mehr haben. Das schützt die Forschungsdaten. Um
-  Probanden zu anonymisieren, leeren Sie stattdessen Name und Geburtsdatum. Die Kennung bleibt.
+* **Probanden** lassen sich nur löschen, wenn sie keine Sitzungen mehr haben. Das schützt die Forschungsdaten. Sollen
+  Name und Geburtsdatum verschwinden, leeren Sie stattdessen diese beiden Felder. Die Kennung bleibt.
 * **Konten** werden deaktiviert statt gelöscht. So bleibt lesbar, wer etwas angelegt hat.
 * **Sicherungen** enthalten alle Daten. Legen Sie sie nur auf verschlüsselten Laufwerken ab. Von den automatischen
-  Sicherungen behält das Programm nur die eingestellte Anzahl (*Verwaltung → Sicherungen*). Sicherungen von Hand löschen Sie
-  selbst, wenn die Aufbewahrungsfrist der Studie vorbei ist. Gelöschte Daten stecken in älteren Sicherungen, bis diese
-  wegfallen. Nennen Sie bei Löschanfragen (Art. 17 DSGVO) deshalb diese Frist oder löschen Sie die betroffenen Sicherungen.
+  Sicherungen behält das Programm nur die eingestellte Anzahl (*Verwaltung → Sicherungen*). Von Hand angelegte
+  Sicherungen löschen Sie selbst, wenn die Aufbewahrungsfrist der Studie vorbei ist. Gelöschte Daten stecken in älteren
+  Sicherungen, bis diese wegfallen. Nennen Sie bei Löschanfragen (Art. 17 DSGVO) deshalb diese Frist oder löschen Sie
+  die betroffenen Sicherungen.
 * **Nach dem Zurückspielen** bleibt der Stand davor als `db_before_restore_*` und `media_before_restore_*` liegen. Er enthält
   alle Daten. Löschen Sie ihn, wenn Sie das Ergebnis geprüft haben.
 * **Übungsstudien** der Rundgänge enthalten nur erfundene Kennungen (`UEB-…`) und sind nur für das eigene Konto und für
@@ -99,22 +101,27 @@ Arbeiten mehrere Laborrechner zusammen, liegen Datenbank und Dateien auf einem S
 
 ## 4. Schutz vor fremdem Zugriff
 
-* **Anmeldung:** Jede Seite und jede Datei verlangt eine Anmeldung. Nach falschen Passwörtern wird ein Konto gesperrt, bei
-  Inaktivität meldet das Programm ab (*Verwaltung → Einstellungen*). Startpasswörter müssen beim ersten Anmelden geändert
-  werden.
+* **Anmeldung:** Jede Seite und jede Datei verlangt eine Anmeldung. Nach mehreren falschen Passwörtern wird das Konto
+  vorübergehend gesperrt, bei Inaktivität meldet das Programm ab (*Verwaltung → Einstellungen*). Startpasswörter müssen
+  beim ersten Anmelden geändert werden.
 * **Rechte:** Jede Rolle hat je Bereich eine Stufe: keine, ansehen, bearbeiten oder löschen. Studienrollen gelten nur für eine
   Studie. Geprüft wird auf dem Server, nicht nur im Browser.
 * **Zweiter Faktor:** Ein Code aus einer Authenticator-App ist für jedes Konto möglich und lässt sich je Rolle verlangen. Der
   Schlüssel liegt lesbar in der Datenbank und damit in jeder Sicherung. Wiederherstellungscodes liegen dort nur als Prüfwert.
 * **Ort der Anmeldung:** Rollen lassen sich auf das Labornetz oder den Rechner selbst beschränken. Das Programm prüft das bei
   jeder Anfrage.
-* **Einladung ohne Konto:** Ein Code öffnet den Fragebogen genau einer Sitzung und sonst nichts. Name und Kennung erscheinen
-  dort nicht. Ist alles ausgefüllt, gilt der Code nicht mehr. So zeigt ein liegen gebliebener Zettel keine Antworten.
+* **Einladung ohne Konto:** Ein Code öffnet den Fragebogen genau einer Sitzung und sonst nichts. Name und Kennung
+  erscheinen dort nicht. Ist alles ausgefüllt, gilt der Code nicht mehr. Ein liegen gebliebener Zettel mit dem Code
+  verrät dann nichts mehr. Die Tabelle mit den Links für viele Probanden enthält Kennungen und gültige Zugänge. Bewahren
+  Sie sie wie ein Passwort auf und löschen Sie sie nach dem Verschicken. Im Protokoll steht nur, wie viele Links es waren.
+* **E-Mails an Probanden:** Das Programm verschickt keine E-Mails an Probanden und kennt ihre Adressen nicht. Die Entwürfe
+  für das Mailprogramm haben keinen Empfänger, den tragen Sie selbst ein. Aus gespeicherten E-Mails übernimmt das Programm
+  nur die Antwortdatei oder den Antwortcode. Absender, Text und andere Anhänge speichert es nicht.
 * **Selbstanmeldung:** Wer den QR-Code einer Studie hat, sieht deren Namen und den Text der Einwilligung und kann sich
   anmelden. Ohne Einwilligung nimmt der Server nichts an. Ein Proband entsteht erst, wenn das Team die Person annimmt.
   Ablehnen löscht alle Angaben sofort. Wer nie angenommen wurde, wird 30 Tage nach dem Ende des Links gelöscht. Je Link können
   höchstens 200 Personen warten. Das Protokoll nennt nur die Nummer.
-* **Eigener Eingang für Teilnehmer** (Port 8002): Dort kann sich das Team nicht anmelden. Ein Gäste-WLAN braucht nur diesen
+* **Eigener Zugang für Probanden** (Port 8002): Dort kann sich das Team nicht anmelden. Ein Gäste-WLAN braucht nur diesen
   Port.
 * **Probandenmodus:** Der Browser bleibt auf die laufende Sitzung beschränkt. Beenden lässt sich das nur mit PIN oder
   Passwort.
@@ -140,12 +147,14 @@ Einladungscodes, das Absenden einer Selbstanmeldung und der Stand der eigenen An
   Marker. Namen und Geburtsdatum enthält er nicht. Jeder Export steht im Protokoll. Aufnahmedateien können selbst Angaben zu
   Personen enthalten, z. B. im Dateinamen oder in den Kopfzeilen. Prüfen Sie sie, bevor Sie sie weitergeben.
 * **BIDS-Export:** Die Kennung besteht hier nur aus Buchstaben und Ziffern. Geschlecht und Alter sind dabei, Namen, Geburtsdaten
-  und Aufnahmezeiten nicht. Die Original-XDF-Dateien in `sourcedata/` enthalten aber die Kopfzeilen von LabRecorder, u. a.
+  und Aufnahmezeiten nicht. Die Originale in `sourcedata/` heißen nach Kennung und Termin, ihr Inhalt bleibt unverändert. XDF-Dateien
+  enthalten die Kopfzeilen von LabRecorder, u. a.
   Rechnername und Datum. BDF- und EDF-Dateien haben im Kopf ein Feld für die Person, das manche Aufnahmeprogramme mit Namen
-  füllen. Prüfen Sie die Originale vor einer Veröffentlichung oder lassen Sie `sourcedata/` weg.
+  füllen. Setzen Sie vor einer Veröffentlichung den Haken *Originaldateien weglassen*.
 * **Import** (*Auswerten → Daten importieren*): Namen und Geburtsdatum übernimmt das Programm nur mit dem Recht
   *Personenbezogene Daten: Bearbeiten*. Jede Datei wird zuerst geprüft. Im Protokoll stehen Dateiname und Zahl der Einträge,
-  nicht die Inhalte. Die hochgeladene Datei wird nicht gespeichert. Bewahren Sie Ihre Quelldatei sicher auf oder löschen Sie
+  nicht die Inhalte. Die hochgeladene Datei wird nicht gespeichert. Der Browser merkt sich nur, welche Spalte was bedeutet, keine
+  Inhalte. Die bisherigen Werte zum Zurücknehmen liegen nur in der geöffneten Seite. Bewahren Sie Ihre Quelldatei sicher auf oder löschen Sie
   sie, wenn sie Namen enthält.
 * **Studienauswertung und Tabellen als CSV:** Sie enthalten Kennungen und Werte, aber keine Namen. Behandeln Sie sie wie den
   Export. Die CSV-Datei der Zusatzformulare enthält alle Antworten zu den Probanden, z. B. zu Medikamenten. Behandeln Sie sie

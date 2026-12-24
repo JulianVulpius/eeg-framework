@@ -15,7 +15,7 @@ You can also practise without a measurement: the practice templates **Alpha with
 
 1. **Add the experiment.** Open *Prepare → Appointments* → **From a template …** and click **Add** on the experiment. You get an appointment with a welcome, a short question about how the person feels, the device setup, the task and a page for the recording.
 2. **Create the study.** Go to *Prepare → Studies* → **New study**. In the tab *Design* add the appointment with the search field and choose the Unicorn at *Device*. You create the subjects as in the guide “The first study”.
-3. **Measure.** Under *Sessions* start the session of the subject and go through the pages. The recording runs through *Devices & recording*. The task sends its **markers by itself**.
+3. **Measure.** Start the recording first, under *Devices & recording* or in the Unicorn Recorder. Then start the session of the subject under *Sessions* and go through the pages. The task sends its **markers by itself**. End the recording only after the task.
 4. **Upload the recording.** Upload the recording (XDF, CSV, BDF or EDF) on the last page of the appointment.
 5. **Analyse.** Open *Analysis builder → New analysis*, take the template with the name of the experiment and choose the study in the first block.
 

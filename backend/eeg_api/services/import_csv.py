@@ -14,21 +14,22 @@ MAX_ROWS = 5000
 COLUMN_ALIASES = {
     'session_id': ('session_id', 'session', 'sitzung', 'sitzung_id', 'sitzungs_id', 'ses'),
     'subject': ('subject', 'identifier', 'pseudonym', 'proband', 'probandin', 'kennung', 'participant_id',
-                'participant', 'sub', 'teilnehmer'),
+                'participant', 'sub', 'teilnehmer', 'teilnehmerin', 'code', 'vp', 'vpn', 'vp_nr', 'vp_code', 'versuchsperson',
+                'probandencode', 'probandennummer', 'teilnehmercode', 'subject_id', 'participant_code'),
     'study': ('study', 'studie', 'event'),
     'group': ('group', 'gruppe', 'event_group', 'arm'),
     'page_group': ('page_group', 'phase', 'phase_name', 'phasenname', 'termin'),
     'start': ('start', 'datum', 'date', 'start_datetime', 'zeitpunkt'),
     'notes': ('notes', 'notizen', 'notiz', 'bemerkung', 'bemerkungen'),
-    'gender': ('gender', 'sex', 'geschlecht'),
-    'birthday': ('birthday', 'geburtstag', 'geburtsdatum', 'birth_date', 'date_of_birth', 'dob'),
+    'gender': ('gender', 'sex', 'geschlecht', 'geschl.', 'geschl'),
+    'birthday': ('birthday', 'geburtstag', 'geburtsdatum', 'birth_date', 'date_of_birth', 'dob', 'geb.', 'geb', 'geb._datum'),
     'firstname': ('firstname', 'first_name', 'vorname'),
     'lastname': ('lastname', 'last_name', 'nachname', 'name'),
 }
 
 _GENDER = {
-    'M': ('m', 'male', 'mann', 'maennlich', 'männlich', 'man'),
-    'F': ('f', 'w', 'female', 'frau', 'weiblich', 'woman'),
+    'M': ('m', 'male', 'mann', 'maennlich', 'männlich', 'man', 'männl', 'maennl'),
+    'F': ('f', 'w', 'female', 'frau', 'weiblich', 'woman', 'weibl'),
     'O': ('o', 'd', 'x', 'other', 'divers', 'andere', 'anderes', 'diverse'),
 }
 _DATE_PATTERNS = (
@@ -44,6 +45,10 @@ class ImportFileError(Exception):
         super().__init__(text)
         self.code = code
         self.params = {key: str(value) for key, value in params.items()}
+
+
+def plain(text) -> str:
+    return re.sub(r'\s+', ' ', str(text or '')).strip().rstrip('.:?!*').strip().casefold()
 
 
 def _key(text) -> str:
@@ -125,7 +130,7 @@ def find_columns(header) -> dict:
 
 
 def parse_gender(value):
-    text = str(value or '').strip().lower()
+    text = str(value or '').strip().lower().rstrip('.')
     if not text:
         return None
     for code, words in _GENDER.items():
@@ -181,7 +186,9 @@ def ranking_from_ranks(ranks: dict, choices: list):
     if not filled:
         return None
     try:
-        numbers = {option: int(float(value.replace(',', '.'))) for option, value in filled.items()}
+        numbers = {option: float(value.replace(',', '.')) for option, value in filled.items()}
+        if not all(rank.is_integer() for rank in numbers.values()):
+            raise ValueError
     except ValueError:
         raise ValueError('ranks must be whole numbers (1 = first)')
     expected = [str(c) for c in choices]
@@ -193,8 +200,8 @@ def ranking_from_ranks(ranks: dict, choices: list):
     return [option for option, _rank in sorted(numbers.items(), key=lambda item: item[1])]
 
 
-_TICKED = {'1', 'x', 'ja', 'yes', 'true', 'wahr', 'y', 'j'}
-_NOT_TICKED = {'0', 'nein', 'no', 'false', 'falsch', 'n', '-'}
+TICKED = {'1', 'x', 'ja', 'yes', 'true', 'wahr', 'y', 'j'}
+NOT_TICKED = {'0', 'nein', 'no', 'false', 'falsch', 'n', '-'}
 
 
 def multi_from_flags(flags: dict, choices: list):
@@ -204,7 +211,7 @@ def multi_from_flags(flags: dict, choices: list):
     unknown = [option for option in filled if option not in [str(c) for c in choices]]
     if unknown:
         raise ValueError(f"unknown options: {', '.join(unknown)}")
-    wrong = [option for option, value in filled.items() if value not in _TICKED | _NOT_TICKED]
+    wrong = [option for option, value in filled.items() if value not in TICKED | NOT_TICKED]
     if wrong:
         raise ValueError(f"use 1 (ticked) or 0 (not ticked): {', '.join(wrong)}")
-    return [str(c) for c in choices if filled.get(str(c)) in _TICKED]
+    return [str(c) for c in choices if filled.get(str(c)) in TICKED]

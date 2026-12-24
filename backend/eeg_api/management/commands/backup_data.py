@@ -12,6 +12,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import DatabaseError, connection
 
 from eeg_api.services import portable
+from eeg_api.services.utils import RECORDING_SUFFIXES
 
 
 def database_source():
@@ -35,7 +36,7 @@ def write_backup(target, db_path, media_root=None, lsl_root=None):
                 left_over.unlink()
         except OSError:
             pass
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         db_copy = Path(tmp) / 'db.sqlite3'
         if db_path is None:
             portable.export_sqlite(db_copy)
@@ -69,8 +70,8 @@ def _fill(part, db_copy, media_root, lsl_root):
                     file_count += 1
         if lsl_root is not None and Path(lsl_root).is_dir():
             lsl_root = Path(lsl_root)
-            for path in lsl_root.rglob('*.xdf'):
-                if path.is_file():
+            for path in lsl_root.rglob('*'):
+                if path.is_file() and path.suffix.lower() in RECORDING_SUFFIXES:
                     archive.write(path, Path('lsl_recordings') / path.relative_to(lsl_root))
                     lsl_count += 1
     return file_count, lsl_count
@@ -97,14 +98,14 @@ def format_size(size):
     return f"{size / 1024 ** 2:.1f} MB"
 
 
-def tree_size(folder, pattern='*'):
+def tree_size(folder, suffixes=None):
     folder = Path(folder)
     if not folder.is_dir():
         return 0
     total = 0
-    for path in folder.rglob(pattern):
+    for path in folder.rglob('*'):
         try:
-            if path.is_file():
+            if path.is_file() and (suffixes is None or path.suffix.lower() in suffixes):
                 total += path.stat().st_size
         except OSError:
             pass
@@ -130,7 +131,7 @@ def estimated_size(db_path, media_root=None, lsl_root=None):
     if media_root is not None:
         size += tree_size(media_root)
     if lsl_root is not None:
-        size += tree_size(lsl_root, '*.xdf')
+        size += tree_size(lsl_root, RECORDING_SUFFIXES)
     return size
 
 
@@ -150,7 +151,7 @@ def space_problem(folder, needed, reserve=RESERVE_BYTES):
         return None
     return (f"Not enough free disk space for the backup: about {format_size(needed)} are needed plus "
             f"{format_size(reserve)} reserve, but only {format_size(free)} are free on the drive of {folder}. "
-            f"Delete old backups there, switch off 'Medien und XDF-Dateien mitsichern' "
+            f"Delete old backups there, switch off 'Medien und Aufnahmen mitsichern' "
             f"(Administration -> Einstellungen) or choose another folder (backup.bat --output <folder>).")
 
 
@@ -254,7 +255,7 @@ class Command(BaseCommand):
                 return
             raise CommandError(f"Backup failed: {exc}")
 
-        media_info = "without media" if not with_media else f"{file_count} media files, {lsl_count} XDF files"
+        media_info = "without media" if not with_media else f"{file_count} media files, {lsl_count} recordings"
         self.stdout.write(self.style.SUCCESS(
             f"Backup written: {target} ({format_size(os.path.getsize(target))}, database + {media_info})"))
         if keep:

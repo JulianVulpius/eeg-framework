@@ -10,7 +10,7 @@ where python >nul 2>nul
 if errorlevel 1 (
     echo.
     echo  Python wurde nicht gefunden. Das Hilfepaket kann so nicht erstellt werden.
-    echo  Bitte der Betreuung stattdessen ein Foto der Fehlermeldung schicken.
+    echo  Bitte stattdessen der Person, die das EEG Framework betreut, ein Foto der Fehlermeldung schicken.
     pause
     exit /b 1
 )

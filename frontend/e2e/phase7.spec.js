@@ -29,7 +29,7 @@ test('lab network: the header says how tablets reach the app, with a QR code', a
   await expect(dialog).toBeVisible()
   await expect(dialog.getByTestId('lab-network-address')).toHaveText('http://192.168.1.20:8000')
   await expect(dialog.locator('.qr svg')).toHaveCount(1)
-  await expect(dialog).toContainText('Solange dieses Fenster offen ist')
+  await expect(dialog).toContainText('Solange das EEG Framework auf diesem Rechner läuft')
   await dialog.getByRole('button', { name: 'Schließen' }).last().click()
   await expect(dialog).toHaveCount(0)
 

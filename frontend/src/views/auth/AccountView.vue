@@ -133,16 +133,10 @@ const pin = ref('')
 const pinPassword = ref('')
 const pinError = ref('')
 
-const { keep } = useDraft(() => profile, { save: () => saveProfile(), apply: value => Object.assign(profile, value) })
+const { sent, receive } = useDraft(() => profile, { save: () => saveProfile(), apply: value => Object.assign(profile, value) })
 
-watch(user, (u) => {
-  if (!u) return
-  profile.first_name = u.first_name
-  profile.last_name = u.last_name
-  profile.email = u.email || ''
-  profile.language = u.language
-  keep()
-}, { immediate: true })
+const profileOf = (u) => ({ first_name: u.first_name, last_name: u.last_name, email: u.email || '', language: u.language })
+watch(user, (u) => { if (u) receive(profileOf(u)) }, { immediate: true })
 
 const roleNames = computed(() => (user.value?.roles || []).map(r => r.name).join(', '))
 const roleEnds = computed(() => (user.value?.roles || [])
@@ -152,8 +146,9 @@ const levelOf = (area) => (user.value?.is_admin ? 'delete' : (user.value?.levels
 
 const saveProfile = async () => {
   savingProfile.value = true
+  const before = sent()
   try {
-    await auth.updateMe({ ...profile })
+    receive(profileOf(await auth.updateMe({ ...profile })), before)
     showToast(t('toast.updated'), 'success')
   } catch (error) {
     const emailError = error.response?.data?.email

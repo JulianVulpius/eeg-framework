@@ -145,7 +145,7 @@ const RULES = {
    - Freiwillig eigene Bilder: ${python ? "'pictures': [('Name des Bildes', figure)] mit matplotlib-Figuren" : 'pictures: [{ name: "…", svg: "<svg …>…</svg>" }]'}.
    - Freiwillig weitere Tabellen: ${python ? "'tables': {'Name': DataFrame}" : 'tables: [{ name, columns, rows }]'}.
    - Bei einem Problem: ${python ? 'raise ValueError("verständlicher Satz")' : 'throw new Error("verständlicher Satz")'}. Die App zeigt ihn an.
-7. Die App ergänzt Proband, Gruppe, Phase und Datei selbst. Das Add-on kennt sie nicht und fragt nicht danach.
+7. Die App ergänzt Proband, Gruppe, Termin und Datei selbst. Das Add-on kennt sie nicht und fragt nicht danach.
 8. Rechne fachlich sauber und schreibe die Methode als kurzen Kommentar dazu (Filter, Fenster, Baseline, Einheiten). Rechne nicht mit Abschnitten, in denen Daten fehlen. Leere Werte überspringen, nicht als 0 zählen.
 9. Einfacher, gut lesbarer Code. Im Zweifel eng an das Beispiel unten halten.`,
     resultOther: () => `6. Rückgabe: ein pandas-DataFrame oder ein dict {'columns': [{'key', 'label', 'type'}], 'rows': [ {...} ], 'warnings': ['…']}. "type" ist "number" oder "text"; key nur Buchstaben, Ziffern und _; fehlende Werte als None.

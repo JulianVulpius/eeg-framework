@@ -139,7 +139,7 @@ def need_click_tests():
             (FRONTEND, npx('playwright', 'install', 'chromium'))
     for port in (E2E_PORT, E2E_EMPTY_PORT):
         if not port_free(port):
-            return False, f'Port {port} ist belegt (läuft noch ein Klicktest-Server?). Das Fenster schließen.', None
+            return False, f'Port {port} ist belegt (läuft noch ein Klicktest-Server?). Bitte dessen Fenster schließen.', None
     return True, '', None
 
 
@@ -333,7 +333,7 @@ SUITES = {
               lambda run, labels: [step_click()]),
     'engine': ('Engine', 'ca. 1 Min.', 'Marker, LSL, Smartwatch-Quellen (simuliert)',
                lambda run, labels: [step_engine()]),
-    'alles': ('Alles', 'ca. 15-20 Min.', '1-5 zusammen: vor einem Update im Labor',
+    'alles': ('Alles', 'ca. 15-20 Min.', 'Alle Bereiche zusammen, vor einem Update im Labor',
               lambda run, labels: [step_project(), step_backend_all(), step_frontend_unit(), step_frontend_build(run),
                                    step_frontend_style(), step_engine(), step_click()]),
     'selbsttest': ('Selbsttest', 'ca. 40 Min.', 'Prüft die Tests: absichtlich eingebaute Fehler müssen auffallen',
@@ -356,8 +356,8 @@ SUITES = {
     'einrichtung': ('Einrichtung prüfen', 'ca. 10 s', 'Ist alles eingerichtet? Python, Node.js, Pakete, Datenbank, '
                     'Testbrowser, Symbole (ändert nichts)',
                     lambda run, labels: [step_setup_check()]),
-    'startprobe': ('Startprobe', 'ca. 1 Min.', 'Startet das EEG Framework wie das Desktop-Symbol, im Konsolenfenster und '
-                   'im eigenen Fenster -, prüft jede Antwort und beendet es wieder',
+    'startprobe': ('Startprobe', 'ca. 1 Min.', 'Startet das EEG Framework wie das Symbol auf dem Desktop, einmal im '
+                   'Konsolenfenster und einmal im eigenen Fenster, prüft jede Antwort und beendet es wieder',
                    lambda run, labels: [step_start_probe(), step_window_probe()]),
     'paket': ('Paketprobe', 'ca. 2 Min.', 'Schnürt das Paket einer Installation (eigenes Python, gebaute Oberfläche) '
               'und startet es für sich allein',
@@ -485,8 +485,8 @@ def summary(title, steps, run_dir, extra=''):
         for step in failed:
             out.append(f'  [{step.short}]  Protokoll: {step.log.name}')
             out += [f'    {line.strip()[:150]}' for line in step.highlights]
-        out.append(' Was tun? docs\\TESTS.md, Abschnitt "Wenn ein Test rot ist". Nichts ignorieren:')
-        out.append(' ein roter Test heißt, dass etwas nicht mehr so funktioniert wie geprüft.')
+        out.append(' Was tun? docs\\TESTS.md, Abschnitt "Wenn ein Test rot ist".')
+        out.append(' Ein roter Test heißt, dass etwas nicht mehr so funktioniert wie geprüft.')
     elif skipped:
         out.append(f' Keine Fehler, aber {len(skipped)} Prüfung(en) übersprungen (Voraussetzung fehlt, siehe oben).')
     else:

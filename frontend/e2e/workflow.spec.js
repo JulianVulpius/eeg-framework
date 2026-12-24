@@ -63,6 +63,34 @@ test('the export has the documented columns and pseudonyms only', async ({ page 
   expect(result.problems).toEqual([])
 })
 
+test('the export of the list takes the sessions shown and lets go of them again', async ({ page }) => {
+  await page.goto('/sessions/list')
+  const shown = page.getByTestId('sessions-view-complete')
+  await expect(shown.locator('.count')).toHaveText(/[1-9]/)
+  await page.locator('#sessions-search').fill('P-00')
+  await shown.click()
+  const number = Number(await shown.locator('.count').textContent())
+  const button = page.getByTestId('history-export')
+  await expect(button).toHaveText('Gefilterte exportieren')
+  await button.click()
+  await expect(page).toHaveURL(/\/sessions\/export/)
+  const listed = page.getByTestId('export-listed')
+  await expect(listed).toContainText(`${number} Sitzung`)
+  await expect(page.locator('.export-layout')).toContainText(new RegExp(`${number}\\s*Sitzung`))
+  await listed.getByRole('button', { name: 'Aufheben' }).click()
+  await expect(listed).toHaveCount(0)
+})
+
+test('checking a file saves nothing, says so and shows the result', async ({ page }) => {
+  await page.goto('/sessions/import')
+  await page.locator('#import-file').setInputFiles({ name: 'liste.csv', mimeType: 'text/csv', buffer: Buffer.from('identifier;gender\nNEU-901;F\n') })
+  await page.getByRole('button', { name: 'Prüfen', exact: true }).click()
+  await expect(page.getByRole('heading', { name: /noch nichts gespeichert/ })).toBeInViewport()
+  await expect(page.getByText('Gespeichert', { exact: true })).toHaveCount(0)
+  const people = await api(page, 'GET', '/api/subjects/')
+  expect(people.filter(person => person.identifier === 'NEU-901')).toEqual([])
+})
+
 test('the evaluation opens with the demo study', async ({ page }) => {
   const result = await checkPage(page, `/sessions/analysis?event=${demo.event}`)
   expect(result.problems).toEqual([])

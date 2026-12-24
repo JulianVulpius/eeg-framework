@@ -8,7 +8,7 @@
 {
   "name": "Oddball (Töne)",
   "version": "1.0",
-  "description": "Auditives Oddball-Paradigma (P300): häufige und seltene Töne. Die Person drückt beim seltenen Ton die Leertaste oder zählt still mit. Ein Marker bei jedem Ton.",
+  "description": "Auditives Oddball-Paradigma (P300): häufige und seltene Töne. Der Proband drückt beim seltenen Ton die Leertaste oder zählt still mit. Zu jedem Ton gibt es einen Marker.",
   "outputs": [
     {"key": "oddball_targets", "label": "Oddball: seltene Töne", "type": "integer"},
     {"key": "oddball_hits", "label": "Oddball: Treffer", "type": "integer"},
@@ -107,14 +107,14 @@ var TEXT = english ? {
   introPress: 'You will hear many tones: a frequent one and, now and then, a different rare one. Press the space bar (or the button) as quickly as you can whenever you hear the RARE tone. Please look at the cross and sit still.',
   introCount: 'You will hear many tones: a frequent one and, now and then, a different rare one. Silently count the RARE tones. Please look at the cross and sit still.',
   frequent: 'frequent tone', rare: 'rare tone', task: 'Rare tone: space bar', taskCount: 'Count the rare tones', press: 'Rare tone',
-  count: 'How many rare tones did you count?', thanks: 'Thank you!', done: 'Finished. Please click "Next" below.',
+  count: 'How many rare tones did you count?', thanks: 'Thank you!', done: 'Finished. Go on with the button at the bottom right.',
   standard: 'Frequent tone', target: 'Rare tone', response: 'Response'
 } : {
   title: 'Töne hören',
   introPress: 'Sie hören gleich viele Töne: einen häufigen und ab und zu einen anderen, seltenen. Drücken Sie so schnell wie möglich die Leertaste (oder den Knopf), sobald Sie den SELTENEN Ton hören. Bitte schauen Sie auf das Kreuz und sitzen Sie ruhig.',
   introCount: 'Sie hören gleich viele Töne: einen häufigen und ab und zu einen anderen, seltenen. Zählen Sie still die SELTENEN Töne. Bitte schauen Sie auf das Kreuz und sitzen Sie ruhig.',
   frequent: 'häufiger Ton', rare: 'seltener Ton', task: 'Seltener Ton: Leertaste', taskCount: 'Seltene Töne mitzählen', press: 'Seltener Ton',
-  count: 'Wie viele seltene Töne haben Sie gezählt?', thanks: 'Danke!', done: 'Fertig. Bitte unten auf „Weiter“ klicken.',
+  count: 'Wie viele seltene Töne haben Sie gezählt?', thanks: 'Danke!', done: 'Fertig. Weiter geht es mit dem Knopf unten rechts.',
   standard: 'Häufiger Ton', target: 'Seltener Ton', response: 'Reaktion'
 };
 function byId(id) { return document.getElementById(id); }

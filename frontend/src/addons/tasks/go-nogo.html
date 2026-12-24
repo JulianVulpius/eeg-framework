@@ -8,12 +8,12 @@
 {
   "name": "Go/No-Go",
   "version": "1.0",
-  "description": "Reaktionshemmung: beim grünen Kreis schnell die Leertaste drücken, beim orangen Quadrat nicht. Marker bei jedem Reiz und jeder Reaktion; Treffer, Fehler und Reaktionszeiten werden gespeichert.",
+  "description": "Reaktionshemmung: beim grünen Kreis schnell die Leertaste drücken, beim orangefarbenen Quadrat nicht. Marker bei jedem Reiz und jeder Reaktion; Treffer, Fehler und Reaktionszeiten werden gespeichert.",
   "outputs": [
     {"key": "gonogo_hits", "label": "Go/No-Go: Treffer (Go gedrückt)", "type": "integer"},
     {"key": "gonogo_misses", "label": "Go/No-Go: Auslassungen (Go nicht gedrückt)", "type": "integer"},
     {"key": "gonogo_false_alarms", "label": "Go/No-Go: Fehlreaktionen (No-Go gedrückt)", "type": "integer"},
-    {"key": "gonogo_correct_rejections", "label": "Go/No-Go: richtig nicht gedrückt", "type": "integer"},
+    {"key": "gonogo_correct_rejections", "label": "Go/No-Go: zu Recht nicht gedrückt", "type": "integer"},
     {"key": "gonogo_rt_mean", "label": "Go/No-Go: mittlere Reaktionszeit (ms)", "type": "number"},
     {"key": "gonogo_rt_sd", "label": "Go/No-Go: Streuung der Reaktionszeit (ms)", "type": "number"},
     {"key": "gonogo_trials", "label": "Go/No-Go: Einzelwerte", "type": "json"}
@@ -88,13 +88,13 @@ var TEXT = english ? {
   intro: 'Shapes appear one after the other. Press the space bar (or the button) as quickly as you can at the green circle. Do NOT press at the orange square.',
   go: 'press', nogo: 'do not press', practice: 'First a few rounds to practise.', between: 'Practice is over. Now it counts, without feedback.',
   goOn: 'Continue', press: 'Press', right: 'Right', tooSlow: 'Too slow', wrong: 'Do not press here', thanks: 'Thank you!',
-  done: 'Finished. Please click "Next" below.', response: 'Response'
+  done: 'Finished. Go on with the button at the bottom right.', response: 'Response'
 } : {
   title: 'Schnell reagieren oder gar nicht',
-  intro: 'Nacheinander erscheinen Formen. Drücken Sie beim grünen Kreis so schnell wie möglich die Leertaste (oder den Knopf). Beim orangen Quadrat drücken Sie NICHT.',
-  go: 'drücken', nogo: 'nicht drücken', practice: 'Zuerst einige Durchgänge zum Üben.', between: 'Die Übung ist vorbei. Jetzt zählt es, ohne Rückmeldung.',
+  intro: 'Nacheinander erscheinen Formen. Drücken Sie beim grünen Kreis so schnell wie möglich die Leertaste (oder den Knopf). Beim orangefarbenen Quadrat drücken Sie NICHT.',
+  go: 'drücken', nogo: 'nicht drücken', practice: 'Zuerst einige Durchgänge zum Üben.', between: 'Die Übung ist vorbei. Ab jetzt zählt es, und Sie bekommen keine Rückmeldung mehr.',
   goOn: 'Weiter', press: 'Drücken', right: 'Richtig', tooSlow: 'Zu langsam', wrong: 'Hier nicht drücken', thanks: 'Danke!',
-  done: 'Fertig. Bitte unten auf „Weiter“ klicken.', response: 'Reaktion'
+  done: 'Fertig. Weiter geht es mit dem Knopf unten rechts.', response: 'Reaktion'
 };
 function byId(id) { return document.getElementById(id); }
 function show(id) {

@@ -1,6 +1,7 @@
 <template>
   <div class="category-manager">
     <CrudHeader :title="$t('nav.subjects')" @add="open(null)">
+      <router-link v-if="mayImport" to="/sessions/import?kind=subjects" class="btn-secondary no-underline" data-testid="subjects-import"><AppIcon name="upload" /> {{ $t('add_subjects.from_list_link') }}</router-link>
       <MetadataHeaderActions :meta="meta" />
     </CrudHeader>
     <p v-if="!showPersonal" class="page-lead"><AppIcon name="lock" /> {{ $t('subject_account.personal_hidden') }}</p>
@@ -81,6 +82,7 @@ import { GENDERS } from '@/utils/subjects'
 const { t } = useI18n()
 const router = useRouter()
 const auth = useAuth()
+const mayImport = computed(() => auth.can('subjects', 'edit') && auth.can('import', 'edit'))
 const crud = useCrud()
 const { formatDay } = useFormatters()
 

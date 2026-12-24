@@ -33,6 +33,7 @@
           <p v-if="count > MAX" class="note note-info" data-testid="series-limit">{{ $t('add_subjects.too_many', { max: MAX }) }}</p>
         </template>
       </div>
+      <p v-if="mayImport" class="hint-text">{{ $t('add_subjects.from_list') }} <router-link :to="{ path: '/sessions/import', query: { kind: 'subjects', event: eventId } }" data-testid="add-subjects-import">{{ $t('add_subjects.from_list_link') }}</router-link></p>
 
       <fieldset class="group-choice">
         <legend>{{ $t('add_subjects.group') }}</legend>
@@ -80,6 +81,7 @@ const auth = useAuth()
 const { showToast } = useToast()
 
 const mayCreate = computed(() => auth.can('subjects', 'edit'))
+const mayImport = computed(() => mayCreate.value && auth.can('import', 'edit'))
 const inStudy = computed(() => new Set(props.assignments.map(entry => entry.subject)))
 const free = computed(() => props.subjects.filter(person => !inStudy.value.has(person.id))
   .sort((a, b) => a.identifier.localeCompare(b.identifier, undefined, { numeric: true })))

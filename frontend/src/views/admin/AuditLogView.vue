@@ -51,7 +51,7 @@
             <td>{{ e.username || '-' }}<small v-if="e.ip_address" class="text-muted d-block">{{ e.ip_address }}</small></td>
             <td><span class="badge" :class="actionClass(e.action)">{{ actionLabel(e.action) }}</span></td>
             <td>
-              <span v-if="e.target_type" class="text-muted">{{ e.target_type }}<span v-if="e.target_id"> #{{ e.target_id }}</span>: </span>{{ e.target_label || '-' }}
+              <span v-if="e.target_type" class="text-muted">{{ e.target_type }}<span v-if="e.target_id"> #{{ e.target_id }}</span>: </span>{{ entryLabel(e.target_label) }}
             </td>
             <td class="details">{{ detailText(e.details) }}</td>
           </tr>
@@ -81,6 +81,7 @@ import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
 import { downloadBlob } from '@/utils/files'
 import { localDay } from '@/utils/dates'
+import { latestOnly } from '@/utils/latest'
 
 const { t, te } = useI18n()
 const { formatDate } = useFormatters()
@@ -104,6 +105,7 @@ const actionClass = (action) => {
   return 'badge-neutral'
 }
 
+const entryLabel = (label) => String(label || '-').replace(/\(([\w-]+)\)/, (all, word) => (te(`audit.values.${word}`) ? `(${t(`audit.values.${word}`)})` : all))
 const labelOf = (key) => (te(`audit.keys.${key}`) ? t(`audit.keys.${key}`) : key)
 const detailText = (details) => {
   if (!details || !Object.keys(details).length) return ''
@@ -115,12 +117,15 @@ const detailText = (details) => {
   return Object.entries(details).map(([key, value]) => `${labelOf(key)}: ${show(value)}`).join(' · ')
 }
 
+const ask = latestOnly()
 const search = async (target = 1) => {
+  const isLatest = ask()
   loading.value = true
   try {
     const params = { page: target, page_size: pageSize }
     for (const [key, value] of Object.entries(filters)) if (value) params[key] = value
     const res = await api.get('audit-log/', { params })
+    if (!isLatest()) return
     entries.value = res.data.results
     count.value = res.data.count
     actions.value = res.data.actions || actions.value
@@ -129,7 +134,7 @@ const search = async (target = 1) => {
     if (error.response?.status === 404 && target > 1) return search(1)
     reportApiError(error)
   } finally {
-    loading.value = false
+    if (isLatest()) loading.value = false
   }
 }
 

@@ -8,10 +8,10 @@ export const ADDON_SKELETON = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NAME DER KOMPONENTE</title>
+<title>NAME DES BAUSTEINS</title>
 <script type="application/json" id="eeg-addon">
 {
-  "name": "NAME DER KOMPONENTE",
+  "name": "NAME DES BAUSTEINS",
   "description": "Ein Satz: was der Baustein tut.",
   "outputs": [
     {"key": "beispiel_wert", "label": "Beispielwert", "type": "number"}
@@ -44,7 +44,7 @@ export const ADDON_SKELETON = `<!DOCTYPE html>
     <!-- HIER: was während der Aufgabe zu sehen ist -->
   </div>
   <div id="done" class="screen hidden">
-    <p>Fertig. Bitte unten auf „Weiter“ klicken.</p>
+    <p>Fertig. Weiter geht es mit dem Knopf unten rechts.</p>
   </div>
 <script>
 'use strict';
@@ -132,7 +132,7 @@ export const ADDON_SKELETON_EN = `<!DOCTYPE html>
     <!-- HERE: what is shown during the task -->
   </div>
   <div id="done" class="screen hidden">
-    <p>Done. Please click "Next" below.</p>
+    <p>Done. Go on with the button at the bottom right.</p>
   </div>
 <script>
 'use strict';
@@ -173,7 +173,7 @@ const RULES_EN = `## 2. Rules: please follow ALL of them
    - eeg.log("Text"): note shown in the test run of the app
 6. Measure times with performance.now() (milliseconds). For waiting use setTimeout or requestAnimationFrame. NEVER wait in a loop and no endless loops (no while(true)), otherwise the page freezes. Keyboard via document.addEventListener("keydown", ...), for tablets also "pointerdown".
 7. Design: light background, large font (at least 20px), content centred, everything visible from 800 × 480 pixels. Texts in the language of the description above.
-8. Flow: first short instructions with a "Start" button, then the task, at the end a sentence like "Done. Please click Next below." and eeg.complete(...).
+8. Flow: first short instructions with a "Start" button, then the task, at the end a sentence like "Done. Go on with the button at the bottom right." and eeg.complete(...).
 9. Simple, readable code with short comments. When in doubt, stay close to the example below.`
 
 export function buildAiTemplate (wish = '', language = 'de') {

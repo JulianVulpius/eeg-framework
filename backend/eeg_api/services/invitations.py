@@ -1,5 +1,7 @@
+import ipaddress
 import secrets
 from datetime import timedelta
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -7,7 +9,8 @@ from django.db import transaction
 from django.utils import timezone
 
 from eeg_api.models import Invitation, SystemSettings, UserProfile
-from eeg_api.services.session_service import entry_done, generate_blueprint
+from eeg_api.services.session_service import ensure_snapshot, entry_done, generate_blueprint, page_progress
+from eeg_api.services.snapshots import places
 
 ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 LENGTH = 10
@@ -57,6 +60,33 @@ def has_questions(session):
     return bool(generate_blueprint(session, 'SUBJECT')['pages'])
 
 
+def links_of(sessions, data):
+    found = {row.session_id: row for row in Invitation.objects.filter(session__in=sessions)}
+    return {session.pk: {'created_at': found[session.pk].created_at, 'valid_until': found[session.pk].valid_until, 'opened_at': found[session.pk].first_used_at,
+                         'ended': found[session.pk].valid_until <= timezone.now(),
+                         'done': entry_done(session, page_progress(session, subject_pages(session), data[session.pk]))}
+            for session in sessions if session.pk in found}
+
+
+def subject_pages(session):
+    pages = {}
+    for page, comp, repeat in places(ensure_snapshot(session)):
+        if (page.get('scope') or 'ALL') != 'ADMIN':
+            pages.setdefault(id(page), {**page, 'components': []})['components'].append({**comp, 'repeat': repeat})
+    return list(pages.values())
+
+
+def keep_or_issue(session, user, days=DEFAULT_DAYS):
+    current = valid(Invitation.objects.filter(session=session)).first()
+    if current is None:
+        return issue(session, user, days), False
+    until = timezone.now() + timedelta(days=days)
+    if until > current.valid_until:
+        current.valid_until = until
+        current.save(update_fields=['valid_until'])
+    return current, True
+
+
 def issue(session, user, days=DEFAULT_DAYS):
     if not has_questions(session):
         raise InvitationError('INVITATION_EMPTY', 'This appointment has no page for the subject to fill in.')
@@ -89,6 +119,14 @@ def redeem(code):
         invitation.first_used_at = timezone.now()
         invitation.save(update_fields=['first_used_at'])
     return invitation
+
+
+def only_in_lab_network():
+    host = urlsplit(next(iter(bases()), '')).hostname or ''
+    try:
+        return ipaddress.ip_address(host).is_private
+    except ValueError:
+        return '.' not in host or host.endswith(('.local', '.lan', '.internal'))
 
 
 def bases():

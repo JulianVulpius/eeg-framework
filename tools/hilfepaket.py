@@ -32,12 +32,12 @@ Es enthält nur Textdateien. Bitte sehen Sie einmal hinein, bevor Sie es verschi
 Was drin ist
   uebersicht.txt   Version, Ordner, Windows, freier Speicher, welche Teile gerade laufen
   datenbank.txt    Zustand der Datenbank und wie viele Einträge jede Tabelle hat (nur Zahlen)
-  pakete_*.txt     Versionen der mitgelieferten Bausteine
+  pakete_*.txt     Versionen der mitgelieferten Python-Pakete
   logs/            Protokolle der letzten Starts (jeweils das Ende), letzter Testlauf
 
 Was NICHT drin ist
   die Datenbank, Antworten, Medien, Aufnahmen, Sicherungen, E-Mails aus dem Postausgang,
-  Kennwörter, der Schlüssel der Installation, die Werte der Einstellungen (.env).
+  Passwörter, der Schlüssel der Installation, die Werte der Einstellungen (.env).
 
 Was drin sein KANN
   Protokolle nennen, was getan wurde. Darin können Kontonamen, Kennungen von Probanden
@@ -246,7 +246,7 @@ def build(root=ROOT, env=None, target=None, now=None, out=print, with_programs=T
         out(T(' [OK]  Zustand der Datenbank (nur Zahlen)', ' [OK]  State of the database (numbers only)'))
         members['pakete_backend.txt'] = package_versions(backend_python, root / 'backend', child)
         members['pakete_engine.txt'] = package_versions(engine_python, root / 'engine', child)
-        out(T(' [OK]  Versionen der Bausteine', ' [OK]  Versions of the building blocks'))
+        out(T(' [OK]  Versionen der Python-Pakete', ' [OK]  Versions of the building blocks'))
     count = 0
     for name, file in log_files(root, env):
         text = log_tail(file)
@@ -286,9 +286,9 @@ def main(argv, show=dialog):
         except Exception:
             pass
     print(T('\n EEG Framework - Hilfepaket\n ', '\n EEG Framework - help package\n ') + '=' * 60)
-    print(T(' Sammelt Protokolle und technische Angaben in EINE Datei für die Betreuung.',
+    print(T(' Sammelt Protokolle und technische Angaben in einer Datei für die Person, die das EEG Framework betreut.',
             ' Collects logs and technical details in ONE file for the person who looks after the framework.'))
-    print(T(' Nicht dabei: Datenbank, Antworten, Medien, Aufnahmen, Kennwörter, Einstellungen.\n',
+    print(T(' Nicht dabei: Datenbank, Antworten, Medien, Aufnahmen, Passwörter, Einstellungen.\n',
             ' Not included: database, answers, media, recordings, passwords, settings.\n'))
     try:
         path = build(target=target or None)
@@ -299,7 +299,7 @@ def main(argv, show=dialog):
                    f'The help package could not be written:\n\n{exc}'), True)
         return 1
     print(T(f'\n Fertig: {path}  ({path.stat().st_size / 1000:.0f} KB)', f'\n Done: {path}  ({path.stat().st_size / 1000:.0f} KB)'))
-    print(T(' Bitte einmal hineinsehen (LIESMICH.txt) und die Datei dann der Betreuung schicken.',
+    print(T(' Bitte einmal hineinsehen (LIESMICH.txt) und die Datei dann der Person schicken, die das EEG Framework betreut.',
             ' Please have a look inside (README.txt), then send the file to the person who looks after the framework.'))
     if not quiet and os.name == 'nt':
         subprocess.Popen(['explorer', f'/select,{path}'])

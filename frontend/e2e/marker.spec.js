@@ -48,7 +48,7 @@ test('every marker carries its value, in order, also with pause, key and transit
   await page.getByTestId('dock-options').click()
   await page.getByLabel(/Pausefunktion/).check()
   await page.getByLabel(/Automatische Übergangsmarker/).check()
-  await page.getByLabel(/Abstand zum Stimuluswechsel/).fill('0.4')
+  await page.locator('#transition-time').fill('0.4')
   await page.getByTestId('dock-markers').click()
   await page.getByLabel('Tasten aktivieren').check()
   await button(page, 'Start').click()

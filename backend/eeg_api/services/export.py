@@ -1,38 +1,48 @@
 import json
 import os
+import re
 import tempfile
+import unicodedata
 import zipfile
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from django.contrib.contenttypes.models import ContentType
-from django.utils import timezone
+from django.db.models import prefetch_related_objects
+from django.utils import timezone, translation
 from django.utils.dateparse import parse_datetime
-from django.utils.text import get_valid_filename
 
+from eeg_api.file_names import safe_name
 from eeg_api.models import (BiosignalSample, MetaDataDefinition, MetaDataGroupInstance, Recording, Session,
                             TriggerEvent)
 from eeg_api.query_params import parse_id
+from eeg_api.services import export_codebook as codebook
 from eeg_api.services.csv_output import csv_text, number
-from eeg_api.services.form_columns import OPTION_TYPES, QuestionNames
+from eeg_api.services.form_columns import OPTION_TYPES, QuestionNames, as_entry
 from eeg_api.services.xdf import summary_text as xdf_summary_text
-from eeg_api.services.session_service import device_label, ensure_snapshot
+from eeg_api.services.session_service import device_label, ensure_snapshot, session_statuses
 from eeg_api.services.snapshots import place_key, snapshot_form_components
 from eeg_api.services.take_home import answer_mark, home_answers
 from eeg_api.services.utils import age_on
+from eeg_api.services.xlsx_output import MAX_COLUMNS, MAX_ROWS, xlsx_file
 
-FORMATS = ('wide', 'long', 'zip', 'bids')
+TABLES = ('wide', 'subject', 'long')
+FORMATS = (*TABLES, 'zip', 'bids')
 ANALYSIS_DIR = Path(__file__).resolve().parent.parent / 'analysis'
 ANALYSIS_FILES = ('xdf_analysis.py', 'README.txt')
+README_DIR = Path(__file__).resolve().parent.parent / 'resources'
 DELIMITERS = {'semicolon': ';', 'comma': ','}
+FILE_TYPES = ('xlsx', *DELIMITERS)
 
 BASE_COLUMNS = [
     'session_id', 'study', 'group', 'phase_order', 'page_group', 'subject', 'gender', 'age_at_session',
     'start', 'location', 'notes', 'device_setups', 'recordings', 'documents_confirmed',
     'filled_at_home',
 ]
+SUBJECT_COLUMNS = ['subject', 'study', 'group', 'gender', 'age_at_first_session', 'sessions']
 NUMBER_TYPES = ('FLOAT', 'INTEGER')
+MOMENTS = {'start', 'set_up_at', 'filled_at_home'}
 
 
 def option_columns(definition, raw, name=None):
@@ -115,8 +125,10 @@ def filter_sessions(params):
         'subject', 'location', 'phase__event_group__event', 'phase__page_group'
     ).order_by('start_datetime', 'id')
     sessions = visible_rows(sessions)
-    if not any(params.get(key) for key in ('event', 'group', 'page_group', 'subject')):
+    if not any(params.get(key) for key in ('event', 'group', 'page_group', 'subject', 'sessions')):
         sessions = sessions.filter(phase__event_group__event__is_practice=False)
+    if params.get('sessions'):
+        sessions = sessions.filter(pk__in=_ids(params['sessions']))
 
     if params.get('event'):
         sessions = sessions.filter(phase__event_group__event_id__in=_ids(params['event']))
@@ -140,7 +152,17 @@ def filter_sessions(params):
             if age is None or (age_min is not None and age < age_min) or (age_max is not None and age > age_max):
                 continue
         result.append(session)
+    if str(params.get('complete') or '') == '1' and result:
+        prefetch_related_objects(result, 'recordings', 'device_instances', 'document_confirmations')
+        states = session_statuses(result)
+        result = [session for session in result if states[session.pk]['state'] == 'complete']
     return result
+
+
+def _entry_of(definition):
+    return {**as_entry(definition), 'min_value': definition.min_value, 'max_value': definition.max_value,
+            'scale_min_label': definition.scale_min_label, 'scale_max_label': definition.scale_max_label,
+            'description': definition.description or ''}
 
 
 def _form_labels(snapshot):
@@ -157,10 +179,32 @@ def _local_minutes(value):
     return timezone.localtime(parsed).strftime('%Y-%m-%d %H:%M')
 
 
+def _countable(entry):
+    choices = [str(choice) for choice in entry.get('choices') or []]
+    return entry.get('expected_data_type') == 'SCALE' or entry.get('expected_data_type') == 'CHOICE' and bool(choices) and all(
+        choice.isascii() and choice.isdigit() and choice == str(int(choice)) for choice in choices)
+
+
+def _base_kind(column):
+    return 'DATETIME' if column in MOMENTS else None
+
+
+def _typed(value, kind):
+    if kind in ('DATE', 'DATETIME') and value:
+        try:
+            moment = datetime.fromisoformat(value)
+        except (TypeError, ValueError):
+            return value
+        return moment.date() if kind == 'DATE' else moment
+    return number(value) if kind in (*NUMBER_TYPES, 'SCALE', 'DIGITS') else value
+
+
 class SessionExport:
 
-    def __init__(self, sessions):
+    def __init__(self, sessions, forms=()):
         self.sessions = sessions
+        self.only_forms = set(forms)
+        self.forms = {}
         self.answer_columns = []
         self.wide_rows = []
         self.long_rows = []
@@ -186,16 +230,32 @@ class SessionExport:
             'notes': session.notes,
         }
 
-    def _add_answer_column(self, key):
+    def _add_answer_column(self, key, session):
+        self._asked[session.id].add(key)
         if key not in self._seen_columns:
             self._seen_columns.add(key)
             self.answer_columns.append(key)
+
+    def _remember(self, question, entry):
+        meta = self.question_meta.setdefault(question, {
+            'data_type': entry.get('expected_data_type'), 'choices': entry.get('choices') or [], 'entries': []})
+        rules = {rule: entry.get(rule) for rule in codebook.RULES}
+        if rules not in meta['entries']:
+            meta['entries'].append(rules)
+
+    def _add_option(self, question, choice, session):
+        key = (question[0], f'{question[1]} [{choice}]')
+        self._option_of[key] = (question, choice)
+        self._add_answer_column(key, session)
+        return key
 
     def _build(self):
         self._seen_columns = set()
         self._names = defaultdict(lambda: QuestionNames(self._current))
         self._current = dict(MetaDataDefinition.objects.values_list('id', 'name'))
         self.question_meta = {}
+        self._option_of = {}
+        self._asked = defaultdict(set)
         self._subjects = {}
         loaded = self._load()
         for session in self.sessions:
@@ -213,6 +273,9 @@ class SessionExport:
                 while label in used_labels:
                     label, repeated = f'{base_label} ({repeated})', repeated + 1
                 used_labels.add(label)
+                self.forms.setdefault(inst.group_id, inst.group.name)
+                if self.only_forms and inst.group_id not in self.only_forms:
+                    continue
                 names = self._names[label]
                 if inst.creation_source == MetaDataGroupInstance.CreationSource.MANUAL:
                     source = 'manual'
@@ -222,25 +285,22 @@ class SessionExport:
                 values = sorted(inst.values.all(), key=lambda v: (order.get(v.definition_id, 10_000), v.definition.name.lower()))
                 for definition in (form or {}).get('definitions', []):
                     name = names.of(definition['id'], definition['name'])
-                    self.question_meta.setdefault((label, name), {
-                        'data_type': definition.get('expected_data_type'), 'choices': definition.get('choices') or []})
+                    self._remember((label, name), definition)
                     if definition.get('expected_data_type') in OPTION_TYPES:
                         for choice in definition.get('choices') or []:
-                            self._add_answer_column((label, f"{name} [{choice}]"))
+                            self._add_option((label, name), str(choice), session)
                     else:
-                        self._add_answer_column((label, name))
+                        self._add_answer_column((label, name), session)
                 for value in values:
                     name = names.of(value.definition_id, value.definition.name)
-                    self.question_meta.setdefault((label, name), {
-                        'data_type': value.definition.expected_data_type, 'choices': value.definition.choices or []})
+                    if (label, name) not in self.question_meta:
+                        self._remember((label, name), _entry_of(value.definition))
                     if value.definition.expected_data_type in OPTION_TYPES:
                         for column, cell in option_columns(value.definition, value.value, name):
-                            key = (label, column)
-                            self._add_answer_column(key)
-                            row[key] = cell
+                            row[self._add_option((label, name), column[len(name) + 2:-1], session)] = cell
                     else:
                         key = (label, name)
-                        self._add_answer_column(key)
+                        self._add_answer_column(key, session)
                         row[key] = value.value
                     self.long_rows.append({
                         **{c: base[c] for c in LONG_COLUMNS if c in base},
@@ -270,9 +330,9 @@ class SessionExport:
             recordings = loaded['recordings'].get(session.id, [])
             for rec in recordings:
                 name = os.path.basename(rec.file.name) if rec.file and rec.file.name else ''
-                folder = get_valid_filename(f"{base['subject']}") or 'subject'
-                phase = get_valid_filename(f"{base['phase_order']}_{base['page_group']}") or 'phase'
-                slot = get_valid_filename(rec.slot_label or rec.get_recording_type_display()) or 'file'
+                folder = safe_name(base['subject'], 'subject')
+                phase = safe_name(f"{base['phase_order']}_{base['page_group']}")
+                slot = safe_name(rec.slot_label or rec.get_recording_type_display())
                 path = f"files/{folder}/{phase}/{slot}_{name}" if name else ''
                 self.files.append(({
                     'session_id': session.id, 'subject': base['subject'], 'slot': rec.slot_label,
@@ -313,28 +373,119 @@ class SessionExport:
                 loaded['confirmations'][confirmation.session_id].append(confirmation)
         return loaded
 
-    def wide_header(self):
-        return BASE_COLUMNS + [f"{form} - {question}" for form, question in self.answer_columns]
+    def _kind(self, key):
+        question, option = self._option_of.get(key, (key, None))
+        meta = self.question_meta.get(question)
+        if option is not None or meta is None:
+            return None
+        return 'DIGITS' if meta['entries'] and all(_countable(entry) for entry in meta['entries']) else meta['data_type']
 
-    def wide_csv(self, delimiter=';'):
-        numeric = {key for key, meta in self.question_meta.items() if meta['data_type'] in NUMBER_TYPES}
+    def _wide_table(self):
+        header = BASE_COLUMNS + [f"{form} - {question}" for form, question in self.answer_columns]
+        kinds = [_base_kind(column) for column in BASE_COLUMNS] + [self._kind(key) for key in self.answer_columns]
+        return header, kinds, ([row.get(key, '') for key in (*BASE_COLUMNS, *self.answer_columns)] for row in self.wide_rows)
 
-        def values(row):
-            return [row.get(c, '') for c in BASE_COLUMNS] + [
-                number(row.get(key, '')) if key in numeric else row.get(key, '') for key in self.answer_columns]
-        return csv_text(self.wide_header(), (values(r) for r in self.wide_rows), delimiter)
+    def _appointments(self):
+        order, names = {}, {}
+        for session in self.sessions:
+            place = session.page_group
+            order[place.pk] = min(order.get(place.pk, session.phase.order), session.phase.order)
+            names[place.pk] = place.name
+        unique = QuestionNames()
+        return {pk: unique.of(pk, names[pk]) for pk in sorted(order, key=lambda pk: (order[pk], pk))}
 
-    def long_csv(self, delimiter=';'):
-        def values(row):
-            value = number(row['value']) if row['data_type'] in NUMBER_TYPES else row['value']
-            return [value if c == 'value' else row.get(c, '') for c in LONG_COLUMNS]
-        return csv_text(LONG_COLUMNS, (values(r) for r in self.long_rows), delimiter)
+    def _subject_columns(self):
+        asked = defaultdict(set)
+        for session in self.sessions:
+            asked[session.page_group.pk] |= self._asked[session.id]
+        return [(pk, name, key) for pk, name in self._appointments().items()
+                for key in ('start', *(key for key in self.answer_columns if key in asked[pk]))]
 
-    def devices_csv(self, delimiter=';'):
-        return csv_text(DEVICE_COLUMNS, ([r.get(c, '') for c in DEVICE_COLUMNS] for r in self.device_rows), delimiter)
+    def _subject_table(self):
+        columns = self._subject_columns()
+        header = SUBJECT_COLUMNS + [self._subject_column(name, key) for _pk, name, key in columns]
+        kinds = [None] * len(SUBJECT_COLUMNS) + [_base_kind(key) if key == 'start' else self._kind(key) for _pk, _name, key in columns]
+        people = defaultdict(dict)
+        for session, row in zip(self.sessions, self.wide_rows):
+            people[(session.event_group.pk, session.subject_id)][session.page_group.pk] = row
+        rows = []
+        for places in people.values():
+            first = min(places.values(), key=lambda row: row['start'])
+            base = {**first, 'age_at_first_session': first['age_at_session'], 'sessions': len(places)}
+            rows.append([base.get(column, '') for column in SUBJECT_COLUMNS]
+                        + [places.get(pk, {}).get(key, '') for pk, _name, key in columns])
+        return header, kinds, sorted(rows, key=lambda row: [str(row[at]).casefold() for at in (1, 2, 0)])
 
-    def files_csv(self, delimiter=';'):
-        return csv_text(FILE_COLUMNS, ([row.get(c, '') for c in FILE_COLUMNS] for row, _rec in self.files), delimiter)
+    @staticmethod
+    def _subject_column(name, key):
+        return f"{name} - {key if key == 'start' else ' - '.join(key)}"
+
+    def _long_table(self):
+        kinds = [_base_kind(column) for column in LONG_COLUMNS]
+        return LONG_COLUMNS, kinds, ([row.get(column, '') for column in LONG_COLUMNS] for row in self.long_rows)
+
+    def _devices_table(self):
+        return DEVICE_COLUMNS, [_base_kind(c) for c in DEVICE_COLUMNS], ([r.get(c, '') for c in DEVICE_COLUMNS] for r in self.device_rows)
+
+    def _files_table(self):
+        return FILE_COLUMNS, [None] * len(FILE_COLUMNS), ([row.get(c, '') for c in FILE_COLUMNS] for row, _rec in self.files)
+
+    def _biosignals_table(self):
+        return BIOSIGNAL_COLUMNS, [None] * len(BIOSIGNAL_COLUMNS), self.biosignal_rows()
+
+    def _markers_table(self):
+        return MARKER_COLUMNS, [None] * len(MARKER_COLUMNS), self.marker_rows()
+
+    def table(self, name, typed=False):
+        header, kinds, rows = getattr(self, f'_{name}_table')()
+        by_row = header.index('data_type') if name == 'long' else None
+
+        def cells(row):
+            own = [*kinds[:-2], row[by_row], kinds[-1]] if by_row is not None else kinds
+            return [_typed(value, kind) if typed else number(value) if kind in NUMBER_TYPES else value for value, kind in zip(row, own)]
+        return header, (cells(row) for row in rows)
+
+    def csv(self, name, delimiter=';'):
+        return csv_text(*self.table(name), delimiter)
+
+    def _question_row(self, column, key, table):
+        question, option = self._option_of.get(key, (key, None))
+        return codebook.question_row(column, *question, option, self.question_meta[question]['entries'], table)
+
+    def _codebook_rows(self, name):
+        if name == 'wide':
+            return codebook.base_rows(name, BASE_COLUMNS) + [
+                self._question_row(f"{form} - {question}", (form, question), name) for form, question in self.answer_columns]
+        if name == 'subject':
+            return codebook.base_rows(name, SUBJECT_COLUMNS) + [
+                codebook.start_row(self._subject_column(place, key)) if key == 'start'
+                else self._question_row(self._subject_column(place, key), key, name) for _pk, place, key in self._subject_columns()]
+        return codebook.base_rows(name, LONG_COLUMNS) + [
+            codebook.question_row('value', *question, None, meta['entries'], name) for question, meta in self.question_meta.items()]
+
+    def codebook(self, layout):
+        if layout in TABLES:
+            return codebook.header(), self._codebook_rows(layout)
+        rows = [['sessions_wide', *row] for row in self._codebook_rows('wide')]
+        rows += [['subjects_wide', *row] for row in codebook.base_rows('subject', SUBJECT_COLUMNS) + [codebook.side_by_side_row()]]
+        for name, file, columns in (('long', 'answers_long', LONG_COLUMNS), ('devices', 'devices', DEVICE_COLUMNS),
+                                    ('files', 'files', FILE_COLUMNS), ('biosignals', 'biosignals', BIOSIGNAL_COLUMNS),
+                                    ('markers', 'markers', MARKER_COLUMNS)):
+            rows += [[file, *row] for row in codebook.base_rows(name, columns)]
+        return codebook.header(with_table=True), rows
+
+    def too_large_for_excel(self, layout):
+        wide = {'wide': 0, 'long': 0}.get(layout, len(self._subject_columns()))
+        return max(len(self.long_rows), len(self.files)) >= MAX_ROWS or max(len(self.answer_columns), wide) + len(BASE_COLUMNS) > MAX_COLUMNS
+
+    def codebook_file(self, layout, file_type):
+        header, rows = self.codebook(layout)
+        return _packed(header, rows, file_type, codebook.title())
+
+    def file(self, layout, file_type):
+        if file_type != 'xlsx':
+            return self.csv(layout, DELIMITERS[file_type])
+        return xlsx_file([(codebook.title(layout), *self.table(layout, typed=True)), (codebook.title(), *self.codebook(layout))])
 
     def biosignal_rows(self):
         samples = (BiosignalSample.objects
@@ -366,12 +517,6 @@ class SessionExport:
                 '' if event.lsl_time is None else event.lsl_time,
             ]
 
-    def biosignals_csv(self, delimiter=';'):
-        return csv_text(BIOSIGNAL_COLUMNS, self.biosignal_rows(), delimiter)
-
-    def markers_csv(self, delimiter=';'):
-        return csv_text(MARKER_COLUMNS, self.marker_rows(), delimiter)
-
     def summary(self):
         size = 0
         count = 0
@@ -386,7 +531,10 @@ class SessionExport:
             'sessions': len(self.wide_rows),
             'subjects': len({r['subject'] for r in self.wide_rows}),
             'answer_columns': len(self.answer_columns),
+            'subject_rows': len({(session.event_group.pk, session.subject_id) for session in self.sessions}),
+            'subject_columns': sum(key != 'start' for _pk, _name, key in self._subject_columns()),
             'answers': len(self.long_rows),
+            'forms': [{'id': pk, 'name': name} for pk, name in sorted(self.forms.items(), key=lambda form: form[1].casefold())],
             'device_setups': len(self.device_rows),
             'files': count,
             'files_bytes': size,
@@ -397,16 +545,19 @@ class SessionExport:
         return any(isinstance(rec.metadata, dict) and rec.metadata.get('format') == 'xdf'
                    and not rec.metadata.get('source') for _row, rec in self.files)
 
-    def zip_file(self, delimiter=';'):
+    def zip_file(self, file_type='semicolon'):
+        delimiter = DELIMITERS.get(file_type, ';')
+        ending = 'xlsx' if file_type == 'xlsx' else 'csv'
         handle = tempfile.SpooledTemporaryFile(max_size=50 * 1024 * 1024)
         with zipfile.ZipFile(handle, 'w', zipfile.ZIP_DEFLATED) as archive:
-            archive.writestr('sessions_wide.csv', self.wide_csv(delimiter))
-            archive.writestr('answers_long.csv', self.long_csv(delimiter))
-            archive.writestr('devices.csv', self.devices_csv(delimiter))
-            archive.writestr('files.csv', self.files_csv(delimiter))
-            archive.writestr('biosignals.csv', self.biosignals_csv(delimiter))
-            archive.writestr('markers.csv', self.markers_csv(delimiter))
-            archive.writestr('README.txt', _readme(self.summary(), delimiter))
+            for name, file in (('wide', 'sessions_wide'), ('subject', 'subjects_wide'), ('long', 'answers_long'),
+                               ('devices', 'devices'), ('files', 'files')):
+                header, rows = self.table(name, typed=file_type == 'xlsx')
+                archive.writestr(f'{file}.{ending}', _content(_packed(header, rows, file_type, file)))
+            for name in ('biosignals', 'markers'):
+                archive.writestr(f'{name}.csv', self.csv(name, delimiter))
+            archive.writestr(f'codebook.{ending}', _content(self.codebook_file('zip', file_type)))
+            archive.writestr('README.txt', _readme(self.summary(), delimiter, ending))
             if self.has_xdf():
                 for name in ANALYSIS_FILES:
                     source = ANALYSIS_DIR / name
@@ -437,36 +588,34 @@ def _iso(moment):
     return timezone.localtime(moment).isoformat(timespec='milliseconds') if moment else ''
 
 
-def _readme(summary, delimiter):
-    lines = [
-        'EEG Framework - session export',
-        f"Created: {timezone.localtime():%Y-%m-%d %H:%M}",
-        '',
-        f"Sessions: {summary['sessions']}   Subjects: {summary['subjects']}   Answers: {summary['answers']}",
-        f"Device setups: {summary['device_setups']}   Files: {summary['files']}",
-        f"Biosignal samples: {summary.get('biosignal_samples', 0)}",
-        '',
-        'sessions_wide.csv  one row per session; answer columns are "Form - Question".',
-        '                   A ranking has one column per option ("Question [Option]") with its rank (1 = first).',
-        '                   A form used twice in one phase appears as "Form · Component - Question".',
-        'answers_long.csv   one row per answer (source: runner = questionnaire in the lab, manual = added by hand,',
-        '                   home = questionnaire for at home, read back and not changed since).',
-        'devices.csv        device setups with channel quality and settings.',
-        'files.csv          all recordings; path_in_zip points into the files/ folder.',
-        '                   lsl_streams: the streams of an XDF file (LabRecorder: EEG, markers, smartwatch',
-        '                   on one LSL time base; open with pyxdf, MNE-Python or EEGLAB).',
-        'biosignals.csv     every biosignal sample (e.g. heart rate), one row per sample.',
-        'analysis/          only with LSL recordings (XDF): xdf_analysis.py computes segment means between',
-        '                   the markers (e.g. heart rate per stimulus) with pyxdf, see analysis/README.txt.',
-        'markers.csv        presentation log (triggers and events) of all runs. lsl_time = timestamp of',
-        '                   the same marker in the XDF file (LSL recordings).',
-        '                   Both use the clock of the lab laptop (timestamp / client_time), so they can',
-        '                   be aligned directly; precision is that of the device link (about 10-100 ms).',
-        '',
-        f"Delimiter: '{delimiter}'   Decimal {'comma' if delimiter == ';' else 'point'}   Encoding: UTF-8 with BOM   Booleans: true/false",
-        "Text that starts with =, +, - or @ has an apostrophe in front, so a spreadsheet does not run it as a formula.",
-        'age_at_session is computed from the birthday and the session date.',
-        'documents_confirmed lists the documents (e.g. participant information) confirmed as read, with time.',
-        'filled_at_home is the time the subject filled the questionnaire for at home (empty: not at home).',
-    ]
-    return '\n'.join(lines) + '\n'
+def _packed(header, rows, file_type, title):
+    return xlsx_file([(title, header, rows)]) if file_type == 'xlsx' else csv_text(header, rows, DELIMITERS[file_type])
+
+
+def _content(packed):
+    return packed if isinstance(packed, str) else packed.read()
+
+
+def german():
+    return (translation.get_language() or '').lower().startswith('de')
+
+
+def _readme(summary, delimiter, ending):
+    text = (README_DIR / f"export_readme.{'de' if german() else 'en'}.txt").read_text(encoding='utf-8')
+    decimal = {';': ('Komma', 'comma'), ',': ('Punkt', 'point')}[delimiter][0 if german() else 1]
+    return text.format(created=f"{timezone.localtime():%Y-%m-%d %H:%M}", ending=ending, delimiter=delimiter, decimal=decimal, **summary)
+
+
+FILE_WORDS = {
+    'wide': ('Sitzungen', 'Sessions'), 'subject': ('Probanden', 'Subjects'), 'long': ('Antworten', 'Answers'),
+    'zip': ('alles', 'all'), 'bids': ('BIDS', 'BIDS'), 'codebook': ('Erklaerung', 'Codebook'),
+}
+_UMLAUTS = str.maketrans({'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'Ä': 'Ae', 'Ö': 'Oe', 'Ü': 'Ue', 'ß': 'ss'})
+
+
+def file_name(sessions, layout, ending, explained=False):
+    studies = {session.event.name for session in sessions}
+    plain = unicodedata.normalize('NFKD', studies.pop().translate(_UMLAUTS)) if len(studies) == 1 else ''
+    study = re.sub(r'[^A-Za-z0-9]+', '_', plain.encode('ascii', 'ignore').decode()).strip('_')[:60].rstrip('_')
+    words = [FILE_WORDS[word][0 if german() else 1] for word in ((layout, 'codebook') if explained else (layout,))]
+    return '_'.join([*([study] if study else []), *words, f"{timezone.localtime():%Y-%m-%d_%H%M}"]) + f'.{ending}'

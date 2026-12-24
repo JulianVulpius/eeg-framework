@@ -38,9 +38,9 @@ Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [CustomMessages]
-de.Working=Git, Python, Node.js und das Projekt werden eingerichtet. Das Fenster mit der Konsole zeigt, was geschieht ...
+de.Working=Git, Python, Node.js und das Projekt werden eingerichtet. Das Konsolenfenster zeigt, was geschieht ...
 en.Working=Git, Python, Node.js and the project are being set up. The window with the console shows what happens ...
-de.Failed=Die Einrichtung ist nicht fertig geworden (Code %1). Was fehlte, stand im Fenster mit der Konsole. Das Protokoll liegt in:%n%n%2%n%nDie Setup-Datei darf noch einmal gestartet werden. Was schon da ist, wird übersprungen.
+de.Failed=Die Einrichtung ist nicht fertig geworden (Code %1). Was fehlte, stand im Konsolenfenster. Das Protokoll liegt in:%n%n%2%n%nSie können die Setup-Datei noch einmal starten. Was schon da ist, wird übersprungen.
 en.Failed=The setup did not finish (code %1). What was missing was shown in the window with the console. The log is in:%n%n%2%n%nThe setup file may be started again. What is already there is skipped.
 de.NotEmpty=Der Ordner ist nicht leer und enthält kein EEG Framework:%n%n%1%n%nBitte einen leeren oder neuen Ordner wählen.
 en.NotEmpty=The folder is not empty and holds no EEG Framework:%n%n%1%n%nPlease choose an empty or new folder.

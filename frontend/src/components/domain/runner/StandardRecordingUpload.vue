@@ -9,7 +9,7 @@
     <form v-else @submit.prevent>
       
       <div class="device-context-section mb-4 p-3" style="background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius);">
-        <h4 style="margin-top: 0; color: var(--text); font-size: var(--fs-md);">{{ $t('views.runner.select_recording_device') }}</h4>
+        <h3 style="margin-top: 0; color: var(--text); font-size: var(--fs-md);">{{ $t('views.runner.select_recording_device') }}</h3>
         
         <div class="form-group mb-3">
           <label>{{ $t('views.runner.planned_devices_phase') }}</label>
@@ -103,6 +103,7 @@
       <div class="form-group mb-15">
         <label>{{ $t('views.runner.upload_file') }}</label>
         <div><FileField @change="onFileChange" /></div>
+        <p v-if="foreign" class="note note-warning" role="alert" data-testid="foreign-name">{{ $t('lsl.incoming.foreign', foreign) }}</p>
       </div>
 
       <div class="form-group mb-15">
@@ -189,6 +190,7 @@ import DeviceInstanceModal from '@/components/domain/runner/DeviceInstanceModal.
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useFormatters } from '@/composables/useFormatters'
 import FileField from '@/components/ui/FileField.vue'
+import { foreignName } from '@/utils/recordingMatch'
 
 const props = defineProps({
   parameters: Object,
@@ -306,8 +308,17 @@ const onTypeChange = () => {
   fieldErrors.value.category = ''
 }
 
-const onFileChange = (e) => { 
-  file.value = e.target.files[0] || null 
+const foreign = ref(null)
+const onFileChange = async (e) => {
+  const picked = e.target.files[0] || null
+  file.value = picked
+  foreign.value = null
+  if (!picked) return
+  try {
+    const { files, subject } = (await api.post('lsl/match/', { session: props.sessionId, files: [{ name: picked.name }] }, { hideToast: true })).data
+    const named = foreignName(files[0]?.named, subject)
+    if (named && file.value === picked) foreign.value = { named, own: subject }
+  } catch {}
 }
 
 const onConfirmSkip = () => {

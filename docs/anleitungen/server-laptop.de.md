@@ -6,7 +6,7 @@ Mehrere Laborrechner arbeiten mit denselben Studien, Probanden und Sitzungen. Di
 
 | Aufbau | Passt, wenn … |
 | --- | --- |
-| Ein Laborrechner | es einen Messplatz gibt. Sie müssen nichts einrichten. |
+| Ein Laborrechner | es nur einen Messplatz gibt. Sie müssen nichts einrichten. |
 | Server-Laptop im Labor | mehrere Messplätze zusammenarbeiten und die Daten im Labor bleiben sollen. |
 | Server der Hochschule | die IT einen Server mit PostgreSQL stellt oder Sie Zugang über das VPN brauchen. |
 
@@ -16,9 +16,9 @@ Stellt die IT den Server, lassen Sie sich Adresse, Datenbank, Benutzer, Passwort
 
 Das dauert etwa 30 Minuten und ist nur einmal nötig. Sie brauchen Administratorrechte auf dem Server-Laptop.
 
-1. **Name und Betrieb:** Geben Sie Windows einen festen Namen, zum Beispiel `EEG-SERVER`. Schalten Sie in den Energieoptionen den Ruhezustand aus, auch beim Zuklappen. Verschlüsseln Sie das Laufwerk mit BitLocker.
+1. **Name und Betrieb:** Geben Sie dem Laptop in Windows einen festen Namen, zum Beispiel `EEG-SERVER`. Stellen Sie in den Energieoptionen ein, dass der Laptop nie in den Energiesparmodus oder Ruhezustand geht, auch nicht beim Zuklappen. Stellen Sie das Labornetz in den Netzwerkeinstellungen auf *Privat*, sonst sperrt die Firewall die anderen Rechner aus. Verschlüsseln Sie das Laufwerk mit BitLocker.
 2. **PostgreSQL installieren:** Es ist kostenlos, den Windows-Installer gibt es auf postgresql.org. Übernehmen Sie alle Vorschläge, auch den Port 5432. Bewahren Sie das Passwort für den Benutzer `postgres` gut auf. Wählen Sie *Stack Builder* am Ende ab.
-3. **Labornetz zulassen:** Öffnen Sie den Editor als Administrator und darin die Datei `pg_hba.conf` aus dem Ordner `data` von PostgreSQL. Ergänzen Sie ganz unten diese Zeile und starten Sie den Laptop danach neu.
+3. **Labornetz zulassen:** Öffnen Sie den Editor als Administrator und darin die Datei `pg_hba.conf` aus dem Ordner `data` von PostgreSQL (meist `C:\Program Files\PostgreSQL\<Version>\data`). Der Editor zeigt sie erst, wenn Sie beim Öffnen *Alle Dateien* wählen. Ergänzen Sie ganz unten diese Zeile und starten Sie den Laptop danach neu.
 
    `host eeg eeg samenet scram-sha-256`
 4. **Firewall und Ordner:** Öffnen Sie die *Windows PowerShell* als Administrator und führen Sie diese Zeilen nacheinander aus. Beim zweiten Befehl vergeben Sie ein Passwort. Mit diesem Konto öffnen die Laborrechner den Ordner.
@@ -49,7 +49,7 @@ Gehen Sie genauso vor, wählen Sie am Ende aber **Nur verbinden**. Der Rechner z
 Probanden können Fragebögen am eigenen Handy ausfüllen, ohne ins Labornetz zu kommen.
 
 1. Verbinden Sie auch den Server-Laptop selbst: Adresse `localhost`, Ordner `C:\EEG-Medien`, **Nur verbinden**.
-2. Tragen Sie dort unter *Verwaltung → Einstellungen → Zugang im Labornetz* die Netze des Labors ein und schalten Sie **Eigener Eingang für Teilnehmer** ein. Starten Sie das EEG Framework danach über den Startmenüeintrag für das Labornetz neu und lassen Sie es offen.
+2. Tragen Sie dort unter *Verwaltung → Einstellungen → Zugang im Labornetz* die Netze des Labors ein und schalten Sie **Eigener Zugang für Probanden** ein. Starten Sie das EEG Framework danach über den Startmenüeintrag für das Labornetz neu und lassen Sie es offen.
 3. Richten Sie im Router ein Gäste-WLAN ein, das nur den Server-Laptop mit Port 8002 erreicht. Nicht jeder Router kann das. Trennt Ihrer das Gäste-WLAN ganz ab, geht es damit nicht.
 4. Wählen Sie an jedem Laborrechner unter *Sitzungen* bei *Wer füllt aus?* **Mit dem Handy**. Der QR-Code öffnet genau diesen Fragebogen auf dem Server-Laptop.
 

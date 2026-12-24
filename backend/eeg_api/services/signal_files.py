@@ -8,6 +8,7 @@ import re
 import struct
 import tempfile
 import time
+from datetime import date
 from itertools import islice
 from pathlib import Path
 
@@ -34,6 +35,7 @@ ELECTRODE = re.compile(r'^(?:fp|af|fc|ft|cp|tp|po|f|c|t|p|o|i|n)(?:z|\d{1,2})h?(
 EEG_NAME = re.compile(r'^eeg(?:\b|[ _-]?\d)', re.I)
 MOTION = re.compile(r'^(?:acc|gyr|mag)', re.I)
 BODY = re.compile(r'^(ecg|ekg|emg|eog|ppg|hr|pulse|bpm)\b', re.I)
+HEART = re.compile(r'\b(?:heart ?rate|hr|pulse?|bpm|ppg|ecg|ekg)\b', re.I)
 PROBE_ROWS = 200
 TIME_UNITS = ((0.05, 1.0), (50.0, 1e-3), (5e4, 1e-6), (float('inf'), 1e-9))
 PIECE_S = 2.0
@@ -479,6 +481,24 @@ def converted(path):
             os.unlink(part)
     _prune(folder)
     return str(target)
+
+
+def record_day(path):
+    try:
+        with open(path, 'rb') as handle:
+            fixed = handle.read(176).decode('latin-1')
+        day, month, year = (int(part) for part in fixed[168:176].split('.'))
+        return date(year + (1900 if year >= 85 else 2000), month, day).isoformat()
+    except (OSError, ValueError):
+        return ''
+
+
+def heart_columns(path):
+    if suffix(path) not in TABLES:
+        return False
+    with open(path, encoding='utf-8-sig', errors='replace', newline='') as handle:
+        _delimiter, names = _header(handle.readline())
+    return any(HEART.search(re.sub(r'[\W_]+', ' ', name)) for name in names)
 
 
 def is_xdf(recording):

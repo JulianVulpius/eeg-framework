@@ -13,6 +13,8 @@ from pathlib import Path
 
 from django.conf import settings
 
+from eeg_api.services.utils import ZIP_PROBLEMS
+
 RESOURCE = Path(__file__).resolve().parent.parent / 'resources' / 'python_pack.json'
 LOCK_NAME = 'pyodide-lock.json'
 BLOCK = 1 << 18
@@ -63,9 +65,9 @@ def installed():
 
 def status():
     data = pack()
-    open_files = missing()
     with _guard:
         job = dict(_job)
+    open_files = missing()
     return {
         'installed': not open_files, 'number': data['number'], 'python': data['python'], 'pyodide': data['pyodide'],
         'size': sum(entry['size'] for entry in data['files']), 'missing_size': sum(entry['size'] for entry in open_files),
@@ -182,7 +184,7 @@ def install_from(upload):
     _stop.clear()
     try:
         archive = zipfile.ZipFile(upload)
-    except (zipfile.BadZipFile, OSError):
+    except (*ZIP_PROBLEMS, OSError):
         raise PythonPackError('not_a_pack', 'This file is not a Python package of the EEG Framework.')
     with archive:
         inside = {Path(name).name: name for name in archive.namelist() if not name.endswith('/')}
@@ -196,7 +198,7 @@ def install_from(upload):
             try:
                 with archive.open(inside[entry['name']]) as source:
                     _checked_copy(source, entry)
-            except (zipfile.BadZipFile, RuntimeError, NotImplementedError):
+            except ZIP_PROBLEMS:
                 raise PythonPackError('checksum', f"{entry['name']} is damaged.", name=entry['name'])
     with _guard:
         _job.update(state='idle', error='')

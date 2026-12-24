@@ -5,7 +5,7 @@ für Sie wurde ein Zugang zum EEG Framework angelegt.
 Benutzername: {{ username }}
 Adresse: {{ login_url }}
 
-Das Startpasswort bekommen Sie persönlich von der Studienleitung (aus Sicherheitsgründen nie per E-Mail). Bei der ersten Anmeldung wählen Sie ein eigenes Passwort.
+Das Startpasswort bekommen Sie persönlich vom Studienteam (aus Sicherheitsgründen nie per E-Mail). Bei der ersten Anmeldung wählen Sie ein eigenes Passwort.
 {% if is_subject %}
 Unter „Meine Daten“ sehen Sie danach Ihre Angaben und können Fragebögen ausfüllen, die für Sie freigegeben wurden.
 {% endif %}

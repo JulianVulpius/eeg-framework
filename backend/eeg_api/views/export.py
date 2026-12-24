@@ -1,12 +1,19 @@
-from django.http import FileResponse
-from django.utils import timezone
+from django.http import FileResponse, HttpResponse
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from eeg_api.file_names import name_download
 from eeg_api.services.audit_log import log_action
 from eeg_api.services.bids import BidsExport
-from eeg_api.services.csv_output import csv_response
-from eeg_api.services.export import DELIMITERS, FORMATS, SessionExport, filter_sessions
+from eeg_api.services.export import FILE_TYPES, FORMATS, TABLES, SessionExport, _ids, file_name, filter_sessions
+from eeg_api.services.xlsx_output import CONTENT_TYPE
+
+
+def _download(content, name):
+    if not isinstance(content, str):
+        kind = CONTENT_TYPE if name.endswith('.xlsx') else 'application/zip'
+        return FileResponse(content, content_type=kind, as_attachment=True, filename=name)
+    return name_download(HttpResponse(content, content_type='text/csv; charset=utf-8'), name)
 
 
 class SessionExportView(APIView):
@@ -14,32 +21,34 @@ class SessionExportView(APIView):
 
     def get(self, request):
         params = request.query_params
-        export_format = params.get('layout', 'wide')
-        if export_format not in FORMATS:
+        layout = params.get('layout', 'wide')
+        if layout not in FORMATS:
             return Response({"layout": f"Choose one of: {', '.join(FORMATS)}."}, status=400)
-        delimiter = DELIMITERS.get(params.get('delimiter', 'semicolon'), ';')
-        stamp = f"{timezone.localtime():%Y%m%d_%H%M}"
-        filters = {key: value for key, value in params.items() if key not in ('preview',) and value}
+        file_type = params.get('file_type') or params.get('delimiter')
+        file_type = file_type if file_type in FILE_TYPES else 'semicolon'
+        sessions = filter_sessions(params)
 
-        if export_format == 'bids':
-            bids = BidsExport(filter_sessions(params))
+        if layout == 'bids':
+            bids = BidsExport(sessions, originals=params.get('originals') != '0')
             if params.get('preview'):
                 return Response(bids.summary())
-            log_action(request, 'export', label='Sessions (bids)', target_type='SessionExport',
-                       details={'filters': filters})
-            return FileResponse(bids.zip_file(), content_type='application/zip', as_attachment=True,
-                                filename=f"bids_{stamp}.zip")
+            self._log(request, layout)
+            return _download(bids.zip_file(), file_name(sessions, layout, 'zip'))
 
-        export = SessionExport(filter_sessions(params))
+        export = SessionExport(sessions, _ids(params.get('forms')))
         if params.get('preview'):
             return Response(export.summary())
+        if file_type == 'xlsx' and export.too_large_for_excel(layout):
+            return Response({'detail': 'This export is too large for an Excel file. Choose CSV.'}, status=400)
+        ending = 'xlsx' if file_type == 'xlsx' else 'csv'
+        if params.get('codebook'):
+            return _download(export.codebook_file(layout, file_type), file_name(sessions, layout, ending, explained=True))
+        self._log(request, layout)
+        if layout in TABLES:
+            return _download(export.file(layout, file_type), file_name(sessions, layout, ending))
+        return _download(export.zip_file(file_type), file_name(sessions, layout, 'zip'))
 
-        log_action(request, 'export', label=f'Sessions ({export_format})', target_type='SessionExport',
-                   details={'filters': filters})
-        if export_format == 'zip':
-            response = FileResponse(export.zip_file(delimiter), content_type='application/zip',
-                                    as_attachment=True, filename=f"sessions_{stamp}.zip")
-            return response
-
-        content = export.wide_csv(delimiter) if export_format == 'wide' else export.long_csv(delimiter)
-        return csv_response(f'sessions_{export_format}_{stamp}.csv', content)
+    @staticmethod
+    def _log(request, layout):
+        filters = {key: value for key, value in request.query_params.items() if key != 'preview' and value}
+        log_action(request, 'export', label=f'Sessions ({layout})', target_type='SessionExport', details={'filters': filters})

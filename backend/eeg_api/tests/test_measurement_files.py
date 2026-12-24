@@ -357,7 +357,7 @@ class ExportAndBackTests(TempMediaMixin, PlanMixin, TestCase):
         self.assertEqual(answer.status_code, 200, answer.data)
 
     def wide(self, session_id, delimiter=';'):
-        text = SessionExport([Session.objects.get(pk=session_id)]).wide_csv(delimiter)
+        text = SessionExport([Session.objects.get(pk=session_id)]).csv('wide', delimiter)
         return text, next(csv.DictReader(io.StringIO(text.lstrip('﻿')), delimiter=delimiter))
 
     def read_back(self, text, kind='answers', **options):

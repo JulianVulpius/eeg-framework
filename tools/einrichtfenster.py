@@ -237,10 +237,10 @@ def main(argv):
     if not browser:
         fenster.message_box(einrichten.tr('Für das Fenster der Einrichtung fehlt Microsoft Edge oder Google Chrome.\n\n'
                                           'Bitte im Projektordner setup.bat doppelklicken. Dann läuft die Einrichtung '
-                                          'im schwarzen Fenster wie bisher.',
+                                          'im schwarzen Fenster.',
                                           'The setup window needs Microsoft Edge or Google Chrome.\n\n'
                                           'Please double-click setup.bat in the project folder. Then the setup runs in '
-                                          'the black window as before.'), 'warnung')
+                                          'the black window.'), 'warnung')
         return 1
     already = running_instance()
     if already:

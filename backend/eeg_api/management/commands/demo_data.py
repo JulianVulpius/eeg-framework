@@ -62,7 +62,7 @@ MD_MOOD = "Aktuelle Stimmung (1 bis 10)"
 MD_NOTES = "Bemerkungen"
 MD_DEFINITIONS = [
     (MD_SLEEP, MetaDataDefinition.DataType.FLOAT, "In Stunden, z. B. 7,5"),
-    (MD_COFFEE, MetaDataDefinition.DataType.BOOLEAN, "Kaffee, Tee, Energy-Drink oder Cola"),
+    (MD_COFFEE, MetaDataDefinition.DataType.BOOLEAN, "Kaffee, Tee, Energydrink oder Cola"),
     (MD_MOOD, MetaDataDefinition.DataType.INTEGER, "1 = sehr schlecht, 10 = sehr gut"),
     (MD_NOTES, MetaDataDefinition.DataType.STRING, "Alles, was das Studienteam wissen sollte"),
 ]
@@ -151,8 +151,8 @@ WELCOME_HTML = (
     "<p>Der Termin dauert etwa 20 Minuten. Sie können jederzeit eine Pause machen oder abbrechen.</p>"
 )
 STAFF_NOTE_HTML = (
-    "<p><strong>Für das Studienteam:</strong> Nach der Präsentation die Aufnahme im "
-    "Unicorn Recorder stoppen und die CSV-Datei hier hochladen.</p>"
+    "<p><strong>Für das Studienteam:</strong> Stoppen Sie nach der Präsentation "
+    "die Aufnahme im Unicorn Recorder und laden Sie die CSV-Datei hier hoch.</p>"
 )
 
 
@@ -178,12 +178,12 @@ class Command(BaseCommand):
             with transaction.atomic():
                 self._delete_demo()
             self.stdout.write(self.style.SUCCESS("Demodaten gelöscht.") if exists
-                              else f"Keine Demostudie '{EVENT_NAME}' gefunden (Reste wurden aufgeräumt).")
+                              else f"Keine Beispielstudie '{EVENT_NAME}' gefunden (Reste wurden entfernt).")
             if options['delete']:
                 return
         elif exists:
             self.stdout.write(self.style.WARNING(
-                f"Die Demostudie '{EVENT_NAME}' gibt es schon. Nichts geändert.\n"
+                f"Die Beispielstudie '{EVENT_NAME}' gibt es schon. Es wurde nichts geändert.\n"
                 "Neu anlegen mit:  python manage.py demo_data --reset"
             ))
             return
@@ -191,10 +191,10 @@ class Command(BaseCommand):
         collisions = self._collisions()
         if collisions:
             raise CommandError(
-                "Diese Namen gibt es in der Datenbank schon (nicht von der Demo):\n  "
+                "Diese Namen gibt es in der Datenbank schon, sie gehören aber nicht zur Beispielstudie:\n  "
                 + "\n  ".join(collisions)
-                + "\nDie Demo wurde nicht angelegt, damit keine eigenen Daten übernommen oder später "
-                  "mitgelöscht werden. Bitte diese Einträge umbenennen und erneut starten."
+                + "\nDie Beispielstudie wurde nicht angelegt, damit keine eigenen Daten übernommen oder später "
+                  "mitgelöscht werden. Bitte benennen Sie diese Einträge um und versuchen Sie es noch einmal."
             )
 
         self.written_files = []
@@ -218,12 +218,12 @@ class Command(BaseCommand):
             (TriggerPair, 'name', [p[0] for p in TRIGGER_PAIRS], "Markerpaar"),
             (TriggerDefinition, 'name', [t[1] for t in TRIGGERS], "Marker"),
             (SubjectProfile, 'identifier', [s[0] for s in SUBJECTS], "Proband"),
-            (MetaDataGroup, 'name', [MD_GROUP], "Metadatengruppe"),
-            (MetaDataDefinition, 'name', [d[0] for d in MD_DEFINITIONS], "Metadatendefinition"),
-            (PageGroup, 'name', [PHASE_EMOTION, PHASE_NEUTRAL], "Seitengruppe"),
+            (MetaDataGroup, 'name', [MD_GROUP], "Formular"),
+            (MetaDataDefinition, 'name', [d[0] for d in MD_DEFINITIONS], "Frage"),
+            (PageGroup, 'name', [PHASE_EMOTION, PHASE_NEUTRAL], "Termin"),
             (Page, 'name', [PAGE_WELCOME, PAGE_QUESTIONNAIRE, PAGE_UPLOAD], "Seite"),
-            (Component, 'name', [COMP_WELCOME, COMP_QUESTIONNAIRE, COMP_STAFF_NOTE, COMP_UPLOAD], "Komponente"),
-            (Location, 'name', [LOCATION_NAME], "Ort"),
+            (Component, 'name', [COMP_WELCOME, COMP_QUESTIONNAIRE, COMP_STAFF_NOTE, COMP_UPLOAD], "Baustein"),
+            (Location, 'name', [LOCATION_NAME], "Standort"),
         ]
         found = []
         for model, field, names, label in checks:
@@ -274,7 +274,7 @@ class Command(BaseCommand):
             if pg.events.exists():
                 continue
             pages.update(pg.pages.filter(name__in=[PAGE_WELCOME, PAGE_QUESTIONNAIRE, PAGE_UPLOAD]))
-            self._try_delete(pg, "Seitengruppe")
+            self._try_delete(pg, "Termin")
         pages.update(Page.objects.filter(name__in=[PAGE_WELCOME, PAGE_QUESTIONNAIRE, PAGE_UPLOAD],
                                          page_groups__isnull=True))
         components.update(Component.objects.filter(
@@ -286,14 +286,14 @@ class Command(BaseCommand):
                 self._try_delete(page, "Seite")
         for comp in components:
             if not comp.pages.exists():
-                self._try_delete(comp, "Komponente")
+                self._try_delete(comp, "Baustein")
 
         for group in MetaDataGroup.objects.filter(name=MD_GROUP):
             definitions = list(group.definitions.filter(name__in=[d[0] for d in MD_DEFINITIONS]))
-            if self._try_delete(group, "Metadatengruppe"):
+            if self._try_delete(group, "Formular"):
                 for definition in definitions:
                     if not definition.groups.exists():
-                        self._try_delete(definition, "Metadatendefinition")
+                        self._try_delete(definition, "Frage")
 
         Playlist.objects.filter(name__in=list(PLAYLISTS)).delete()
         stimulus_names = [STIM_FIXATION, STIM_SOUND] + [f[0] for f in FACES]
@@ -317,7 +317,7 @@ class Command(BaseCommand):
 
         for location in Location.objects.filter(name=LOCATION_NAME):
             if not location.events.exists() and not location.sessions.exists():
-                self._try_delete(location, "Ort")
+                self._try_delete(location, "Standort")
 
         for model in (EventCategory, MetaDataGroupCategory, MetaDataCategory, StimulusCategory,
                       PlaylistCategory, PageCategory, PageGroupCategory, TriggerGroupCategory):
@@ -393,7 +393,7 @@ class Command(BaseCommand):
         staff_note = component(COMP_STAFF_NOTE, "TEXT_BLOCK", {"text": STAFF_NOTE_HTML},
                                "Kurze Anleitung für das Team")
         upload = component(COMP_UPLOAD, "RECORDING_UPLOAD", {},
-                           "Upload der EEG-Aufnahme (eigener Uploadplatz)")
+                           "Zum Hochladen der EEG-Aufnahme")
         self.upload_component = upload
 
         info_cat = self._category(PageCategory, ["Information"])
@@ -647,7 +647,7 @@ class Command(BaseCommand):
             return self.rng.uniform(0.0, 0.016)
 
         elapsed = 0.0
-        log(elapsed, f"Session gestartet: {playlist.name}")
+        log(elapsed, f"Durchlauf gestartet: {playlist.name}")
         last = len(items) - 1
         for index, stimulus in enumerate(items):
             elapsed += self.rng.uniform(0.016, 0.034)
@@ -666,7 +666,7 @@ class Command(BaseCommand):
             suffix = " (Playlist End)" if index == last else ""
             log(elapsed, f"[Trigger {end_char}] End: {stimulus.name}{suffix}", end_char)
         elapsed += 0.002
-        log(elapsed, "Session erfolgreich abgeschlossen")
+        log(elapsed, "Durchlauf erfolgreich abgeschlossen")
         TriggerEvent.objects.bulk_create(events)
 
         run_end = run_start + timedelta(seconds=elapsed + 1.2)
@@ -679,13 +679,13 @@ class Command(BaseCommand):
 
     def _print_summary(self):
         ok = self.style.SUCCESS
-        self.stdout.write(ok(f"\nDemo-Studie '{EVENT_NAME}' angelegt."))
+        self.stdout.write(ok(f"\nBeispielstudie '{EVENT_NAME}' angelegt."))
         self.stdout.write(f"  Gruppen:      {GROUP_A} (erst Emotion), {GROUP_B} (erst Neutral)")
         self.stdout.write(f"  Termine:      {PHASE_EMOTION}, {PHASE_NEUTRAL} (je 3 Seiten, Fragebogen mit 4 Fragen)")
         self.stdout.write(f"  Probanden:    {len(SUBJECTS)} (P-007 und P-008 noch ohne Gruppe -> Randomisierung)")
         self.stdout.write(f"  Stimuli:      {len(self.stimuli)}, Playlists: {', '.join(PLAYLISTS)}")
-        self.stdout.write(f"  Trigger:      Gruppe '{TRIGGER_GROUP}', Taste M = Manuelle Markierung")
-        self.stdout.write(f"  Übergang:     automatisch, {TRANSITION_S} s vor Ende / nach Start (Trigger 3 und 4)")
+        self.stdout.write(f"  Marker:       Gruppe '{TRIGGER_GROUP}', Taste M = Manuelle Markierung")
+        self.stdout.write(f"  Übergang:     automatisch, {TRANSITION_S} s vor Ende / nach Start (Marker 3 und 4)")
         self.stdout.write("  Sitzungen:")
         for identifier, phase_name, measured in self.created_sessions:
             state = "mit Präsentation und EEG-Datei" if measured else "nur Fragebogen (Messung offen)"

@@ -1,4 +1,4 @@
-# Tests des EEG Framework
+# Tests des EEG Frameworks
 
 Diese Anleitung erklärt die automatischen Tests: welche es gibt, was sie prüfen und was Sie tun, wenn einer rot
 wird. Sie ist für alle, die etwas am Programm ändern. Programmieren müssen Sie dafür nicht können.
@@ -12,8 +12,8 @@ wird. Sie ist für alle, die etwas am Programm ändern. Programmieren müssen Si
 2. Kreuzen Sie die Tests an und klicken Sie auf *Ausgewählte Tests starten*. Jeder Schritt wird grün oder rot.
 
 Die Testseite hat ein eigenes Fenster und bleibt offen, wenn Sie die App schließen. `test.bat` startet dieselben
-Tests in der Kommandozeile. Seite und Einrichtung sprechen die Sprache von Windows, die Protokolle der Tests sind
-deutsch.
+Tests in der Kommandozeile. Testseite und Einrichtung erscheinen in der Sprache von Windows, die Protokolle der Tests
+sind immer auf Deutsch.
 
 | Wann | Welche Tests | Dauer |
 |---|---|---|
@@ -36,7 +36,7 @@ Selbsttest mit einer Kopie des Projekts. Alle Werkzeuge sind kostenlos (Django, 
 
 * **Forschungsdaten lassen sich nicht wiederholen.** Ein Fehler, der Antworten nicht speichert oder eine Sicherung
   unbrauchbar macht, kostet echte Messungen.
-* **Datenschutz ist Pflicht.** Ein vergessenes Recht genügt, und im Labornetz kann jeder Namen oder Antworten
+* **Datenschutz ist Pflicht.** Eine vergessene Rechteprüfung genügt, und im Labornetz kann jeder Namen oder Antworten
   lesen. Deshalb fragen die Tests jede Adresse des Servers mit jeder Rolle ab.
 * **Die häufigsten Fehler sind winzig.** Ein fehlendes Komma in `de.json` oder eine Batchdatei mit falschen
   Zeilenenden sieht man nicht, aber die App startet nicht mehr. Die Tests nennen Datei, Zeile und was zu tun ist.
@@ -54,13 +54,13 @@ Testläufe selbst melden deshalb größere Zahlen.
 
 | Teil | Dateien | Tests |
 |---|---|---|
-| Projektprüfungen und Werkzeugtests | <!--n:projekt_dateien-->11<!--/n--> | <!--n:projekt_tests-->127<!--/n--> |
-| Backend | <!--n:backend_dateien-->77<!--/n--> | <!--n:backend_tests-->853<!--/n--> |
-| Frontend: Logik | <!--n:logik_dateien-->67<!--/n--> | <!--n:logik_tests-->616<!--/n--> |
+| Projektprüfungen und Werkzeugtests | <!--n:projekt_dateien-->11<!--/n--> | <!--n:projekt_tests-->128<!--/n--> |
+| Backend | <!--n:backend_dateien-->84<!--/n--> | <!--n:backend_tests-->954<!--/n--> |
+| Frontend: Logik | <!--n:logik_dateien-->74<!--/n--> | <!--n:logik_tests-->679<!--/n--> |
 | Frontend: Sicherheitsnetz | <!--n:sicherheit_dateien-->16<!--/n--> | <!--n:sicherheit_tests-->109<!--/n--> |
-| Klicktests | <!--n:klick_dateien-->38<!--/n--> | <!--n:klick_tests-->170<!--/n--> |
-| Engine | <!--n:engine_dateien-->15<!--/n--> | <!--n:engine_tests-->85<!--/n--> |
-| Selbsttest | 1 | <!--n:proben-->269<!--/n--> Proben |
+| Klicktests | <!--n:klick_dateien-->41<!--/n--> | <!--n:klick_tests-->182<!--/n--> |
+| Engine | <!--n:engine_dateien-->15<!--/n--> | <!--n:engine_tests-->86<!--/n--> |
+| Selbsttest | 1 | <!--n:proben-->328<!--/n--> Proben |
 
 ---
 
@@ -76,7 +76,7 @@ Testläufe selbst melden deshalb größere Zahlen.
 | 4 | **Klicktests** (`klick`) | 5 bis 10 Min. | ein echter Browser: jede Seite in beiden Sprachen, dunkel und auf dem Tablet, jede Rolle, ganze Abläufe | nach größeren Änderungen |
 | 5 | **Engine** (`engine`) | 1 Min. | Marker, LSL, simulierte Geräte, Pakete | nach Änderungen an der Engine |
 | 6 | **Alles** (`alles`) | 15 bis 20 Min. | 1 bis 5 zusammen | vor einer Weitergabe |
-| 7 | **Selbsttest** (`selbsttest`) | etwa 40 Min. | <!--n:proben-->269<!--/n--> eingebaute Fehler müssen auffallen | nach Änderungen an Tests |
+| 7 | **Selbsttest** (`selbsttest`) | etwa 40 Min. | <!--n:proben-->328<!--/n--> eingebaute Fehler müssen auffallen | nach Änderungen an Tests |
 | 8 | **Abdeckung** (`abdeckung`) | 5 Min. | welchen Code die Tests ausführen (Bericht im Browser) | vor neuen Tests |
 | 9 | **Golden-Dateien aktualisieren** (`golden`) | Sekunden | schreibt die aktuellen Exportspalten in die Golden-Datei | nur nach einer gewollten Änderung |
 
@@ -92,8 +92,8 @@ sein:
 
 | Name (`test.bat …`) | Dauer | Was wird geprüft |
 |---|---|---|
-| **Paketprobe** (`paket`) | etwa 1 Min. | Packt den Ordner, den das Setup installiert, und startet ihn allein: ohne Node.js, mit eigenem Python und leerem Datenordner. Nichts darf im Programmordner landen. Dazu Hilfepaket, Sicherung vor einem Update und der Schutz vor einer älteren Version |
-| **Setup-Programm bauen** (`installer`) | etwa 3 Min. | Paketprobe, dann baut Inno Setup die Setup-Datei. Ein zweites Setup mit eigenem Namen wird installiert, gestartet, aktualisiert und wieder entfernt |
+| **Paketprobe** (`paket`) | 1 bis 2 Min. | Packt den Ordner, den das Setup installiert, und startet ihn allein: ohne Node.js, mit eigenem Python und leerem Datenordner. Nichts darf im Programmordner landen. Geprüft werden außerdem das Hilfepaket, die Sicherung vor einem Update und der Schutz vor einer älteren Version |
+| **Setup-Programm bauen** (`installer`) | 3 bis 10 Min. | Paketprobe, dann baut Inno Setup die Setup-Datei. Ein zweites Setup mit eigenem Namen wird installiert, gestartet, aktualisiert und wieder entfernt |
 
 `test.bat installer-werkzeug` lädt dafür einmal das kostenlose Inno Setup (13,7 MB) und prüft seine Prüfsumme und
 Signatur.
@@ -110,7 +110,7 @@ Signatur.
 
 **Ergebnisse.** Jeder Lauf legt den Ordner `test-results\<Datum_Uhrzeit>_<Name>\` an, mit einem Protokoll je
 Schritt und `zusammenfassung.txt`. `test-results\letzter-lauf.txt` enthält immer die letzte Zusammenfassung. Die
-neuesten 20 Läufe bleiben. Der Rückgabewert von `test.bat` ist 0 (alles grün), 1 (Fehler) oder 2 (etwas
+neuesten 20 Läufe bleiben erhalten. Der Rückgabewert von `test.bat` ist 0 (alles grün), 1 (Fehler) oder 2 (etwas
 übersprungen).
 
 **Voraussetzungen.** `test.bat` prüft sie selbst: die Python-Umgebungen (`setup.bat`), die Frontend-Pakete
@@ -137,23 +137,23 @@ python tools\project_checks.py           :: Projektprüfungen
 
 ## Was die Tests prüfen
 
-Unten stehen viele schnelle Prüfungen ohne Server, oben wenige langsame, die wie ein Mensch durch die App klicken.
-Jede Schicht fängt andere Fehler.
+Die Tests bilden Schichten: viele schnelle Prüfungen ohne Server und wenige langsame, die wie ein Mensch durch die App
+klicken. Jede Schicht findet andere Fehler.
 
-### 1. Projektprüfungen: `tools/project_checks.py` (<!--n:projekt_tests-->127<!--/n--> Tests, etwa 30 s)
+### 1. Projektprüfungen: `tools/project_checks.py` (<!--n:projekt_tests-->128<!--/n--> Tests, etwa 30 s)
 
 Sie prüfen Dateien, die von Hand bearbeitet werden, und brauchen keine Pakete:
 
 | Prüfung | Findet z. B. |
 |---|---|
 | Batchdateien haben Windows-Zeilenenden, keine BOM und keine Umlaute | eine `.bat`, die mit einem Unix-Editor gespeichert wurde |
-| Sprungmarken und genannte Dateien gibt es | eine umbenannte Marke in `start.bat` |
+| Alle Sprungmarken und genannten Dateien sind vorhanden | eine umbenannte Marke in `start.bat` |
 | Jeder Start in `start.bat` aktualisiert vorher die Datenbank | Serverfehler nach einem Update |
 | Python und JSON sind gültig, alle Texte sind UTF-8 | ein fehlendes Komma in `de.json` |
 | Keine Konfliktmarken und keine vergessenen Haltepunkte | `<<<<<<<`, `debugger`, `breakpoint()` |
 | Anforderungsdateien sind gültig und passen zusammen | `waitress=3.0.2` mit nur einem `=` |
 | Deutsch und Englisch haben dieselben Texte | einen Text in nur einer Sprache |
-| Links und Befehle in den Anleitungen stimmen, keine `pip.exe` des venv | eine umbenannte Anleitung |
+| Links und Befehle in den Anleitungen stimmen, und kein Befehl ruft die `pip.exe` des venv direkt auf | eine umbenannte Anleitung |
 | `.gitignore` schützt Datenbank, Medien, Sicherungen und Passwörter | Studiendaten im nächsten Commit |
 | Der Git-Hook behält seine Unix-Zeilenenden | einen Hook, den git nicht starten kann |
 
@@ -163,14 +163,14 @@ das echte Projekt nicht an. Einzeln starten Sie sie z. B. mit `python tools\werk
 
 ### 2. Sicherheitsnetz des Backends: `test_safety_net.py` (<!--n:sicherheitsnetz_tests-->26<!--/n--> Tests)
 
-Es gilt für das ganze Backend und liest alle Adressen selbst aus. Eine neue Adresse ist also von Anfang an mit
-geprüft.
+Es gilt für das ganze Backend und liest alle Adressen selbst aus. Eine neue Adresse wird also von Anfang an
+mitgeprüft.
 
 * **Code:** Jedes Modul lässt sich laden, kein Modell ist ohne Migration, Migrationen haben keine Konflikte.
 * **Anmeldung:** Ohne Anmeldung antwortet jede Adresse mit 401, außer den wenigen, die als öffentlich eingetragen
   sind.
 * **Rechte:** Jede Ansicht prüft Rechte. „Nur Auswertung“ kann nichts ändern, „Versuchsleitung“ nichts löschen, ein
-  Probandenkonto erreicht nur „Meine Daten“, und im Probandenmodus geht nur die eine Sitzung.
+  Probandenkonto erreicht nur „Meine Daten“, und im Probandenmodus ist nur die eine Sitzung erreichbar.
 * **Standardrollen:** Eine neue Installation hat genau die beschriebenen Rechte.
 * **Sicherheit:** Schutz vor fremden Seiten, Passwortregeln, zufälliger Schlüssel, keine Debug-Seiten im Labornetz.
 * **Labornetz:** Jede Seite der App lässt sich dort neu laden.
@@ -200,7 +200,8 @@ einem Server. Welche Datei was prüft, steht in der [Abdeckungskarte](#abdeckung
 Drei Gruppen halten die Regeln fest, an denen Forschungsdaten hängen:
 
 * **Nur eigene Einträge:** `test_own_entries`, `test_subject_mode_rows` und `test_foreign_accounts_and_forms` legen
-  zwei Personen mit eigenen Daten an und fragen jede Adresse als die eine ab. Nirgends darf etwas der anderen stehen.
+  zwei Personen mit eigenen Daten an und rufen jede Adresse als eine der beiden auf. Nirgends dürfen Daten der anderen
+  auftauchen.
 * **Zeit:** `test_time_axis` vergleicht Aufnahmen mit einer von Hand gerechneten Zeitachse, auch bei zwei Uhren,
   Lücken und Drift.
 * **Hin und zurück:** `test_export_rows` und `test_import_rules` prüfen Werte statt Spaltennamen. Ein eigener Export
@@ -223,21 +224,21 @@ Diese Tests lesen die Dateien direkt und vergleichen Stellen, die zusammenpassen
 | `doc-labels` | Die Anleitungen nennen Knöpfe und Menüs genau so wie die App. Namen von Windows, Browser oder Setup stehen in `doc-labels.exceptions.json` |
 | `doc-pictures` | Deutsch und Englisch haben dieselben Bilder, und kein Bild liegt ungenutzt herum |
 | `wording` | Einfache Wörter, durchgehend „Sie“, lesbare Farben im hellen und dunklen Design |
-| `appearance` | Ein einheitliches Bild auf jeder Seite: Datum, Seitenkopf, Listen, Symbole |
+| `appearance` | Alle Seiten sehen einheitlich aus: Datum, Seitenkopf, Listen, Symbole |
 | `lists` | Listen und Dialoge nennen, was sie enthalten, die Spalte „Ersteller“ erscheint nur bei mehreren |
 | `take-home-file` | Der Fragebogen für zu Hause hält seine Regeln ein |
 | `analysis-builder`, `analysis-statistics` | Die Vorlagen des Analysebaukastens nutzen jeden Baustein und jeden Test, die Statistik stimmt mit SciPy überein |
 
-### 6. Logiktests des Frontends: `tests/unit/` (<!--n:logik_dateien-->67<!--/n--> Dateien, <!--n:logik_tests-->616<!--/n--> Tests)
+### 6. Logiktests des Frontends: `tests/unit/` (<!--n:logik_dateien-->74<!--/n--> Dateien, <!--n:logik_tests-->679<!--/n--> Tests)
 
 Sie prüfen die Rechenlogik der Oberfläche ohne Browser: Zeitplan der Präsentation, Randomisierung, Fragebogenwerte,
 Signalqualität, Import, Filter, Auswertung, Add-ons, Rundgänge, Schnellsuche und Fehlermeldungen.
-`rendered.test.js` zeichnet einige Komponenten wirklich und prüft das Ergebnis.
+`rendered.test.js` rendert einige Komponenten tatsächlich und prüft das Ergebnis.
 
-Einige Tests zeichnen ganze Seiten und klicken darin, ohne Browser und in Sekunden: `control-page` (Präsentation),
+Einige Tests rendern ganze Seiten und klicken darin, ohne Browser und in Sekunden: `control-page` (Präsentation),
 `recording-cards` und `recording-loss` (Aufnahmen und verlorene Verbindungen), `addon-block`, `questionnaire-block`
-und `runner-next` (Sitzung) und `shared-views`. Der Baukasten dafür ist `mountPage.js`. Ersetzt sind nur Server,
-Engine und Browser.
+und `runner-next` (Sitzung) und `shared-views`. Das Hilfsmittel dafür ist `mountPage.js`. Nur Server, Engine
+und Browser sind durch Attrappen ersetzt.
 
 `conditions.json` im Golden-Ordner des Backends beschreibt die Bedingungen der Folgefragen. Backend, App und der
 Fragebogen für zu Hause rechnen dieselben Fälle und müssen dasselbe Ergebnis liefern.
@@ -245,15 +246,16 @@ Fragebogen für zu Hause rechnen dieselben Fälle und müssen dasselbe Ergebnis 
 ### 7. Build und Code-Stil
 
 Der Build ist derselbe wie bei `start.bat lan` und landet in einem Testordner. ESLint liest die App, die Tests und
-die Skripte und muss ohne Meldung durchlaufen. Meist ist eine Meldung eine unbenutzte Variable oder ein Tippfehler im Template.
+die Skripte und muss ohne Meldung durchlaufen. Meist steckt hinter einer Meldung eine
+unbenutzte Variable oder ein Tippfehler im Template.
 
-### 8. Engine: `engine/tests/` (<!--n:engine_dateien-->15<!--/n--> Dateien, <!--n:engine_tests-->85<!--/n--> Tests)
+### 8. Engine: `engine/tests/` (<!--n:engine_dateien-->15<!--/n--> Dateien, <!--n:engine_tests-->86<!--/n--> Tests)
 
 Sie prüfen Live-Ansicht, Signalqualität, simulierte Quellen (Testsignal, Uhr, Unicorn, Brustgurt), Marker über LSL,
 die Steuerung von LabRecorder, das Markerprotokoll und **wer was darf**: Ein Tablet im Labornetz sieht den Stand,
 kann aber keine Marker senden und nichts steuern.
 
-### 9. Klicktests: `frontend/e2e/` (<!--n:klick_dateien-->38<!--/n--> Dateien, <!--n:klick_tests-->170<!--/n--> Tests)
+### 9. Klicktests: `frontend/e2e/` (<!--n:klick_dateien-->41<!--/n--> Dateien, <!--n:klick_tests-->182<!--/n--> Tests)
 
 Ein echter Browser (Chromium) klickt durch die App. Dafür laufen zwei Testserver: einer mit der Demostudie und
 einer mit einer Datenbank wie nach einer neuen Installation.
@@ -279,10 +281,10 @@ Auf jeder geöffneten Seite prüfen die Klicktests außerdem:
 * **Platz:** Kein Feld und kein Knopf ist abgeschnitten oder schmaler als 44 Pixel, keine Seite breiter als das
   Fenster.
 
-Eine Seite hat höchstens 15 Sekunden. Danach meldet der Test sie und prüft die nächste. Bei Fehlern gibt es
+Jede Seite muss innerhalb von 15 Sekunden erscheinen. Sonst meldet der Test sie und prüft die nächste. Bei Fehlern gibt es
 Bildschirmfotos und eine Aufzeichnung: `npm run test:e2e:report` im Ordner `frontend`.
 
-### 10. Selbsttest: `tools/sabotage.py` (<!--n:proben-->269<!--/n--> Proben)
+### 10. Selbsttest: `tools/sabotage.py` (<!--n:proben-->328<!--/n--> Proben)
 
 Ein Test, der nie fehlschlägt, ist wertlos. Deshalb baut der Selbsttest nacheinander typische Fehler in eine Kopie
 des Projekts ein und prüft, dass der passende Test jeden davon meldet.
@@ -431,10 +433,10 @@ Sie eine Spalte **absichtlich** geändert:
 | Studien, Gruppen, Termine | test_phases, test_assignments, test_my_studies, test_preview, test_iteration75, 77 | assignments, random, iteration75, 77 | aufbau, erststart, planung |
 | Sitzungen | test_sessions, test_session_state, test_presentation, test_iteration74 | presentation, runner-next, shared-views, iteration9, 74 | sitzungen, workflow, ablauf |
 | Fragebögen, Zusatzangaben, Pflichtformulare | test_metadata, test_question_types, test_question_snapshot, test_conditions, test_entry_checks, test_iteration14, 30, 31, 77 | metadataValues, conditions, questionnaire-block, iteration14, 30, 31, 77 | metadata, iteration30, planung |
-| Fragebogen für zu Hause | test_iteration22 | iteration22, safety/take-home-file | fragebogen |
+| Fragebogen für zu Hause | test_iteration22, test_home_by_mail, test_links_for_many | iteration22, home-for-many, safety/take-home-file | fragebogen, viele-auf-einmal |
 | Stimuli, Marker, Markeranalyse | test_stimuli, test_triggers, test_trigger_analysis, test_time_axis | presentation, control-page, recording-loss, triggerAnalysis | regie, marker |
-| Geräte, Aufnahmen, LabRecorder, Bandleistung | test_devices, test_recordings, test_biosignals, test_measurement_files, test_time_axis, test_file_names, test_iteration8, 10, 13, 77 | biosignal, lsl, recording-cards, engine-connection, iteration10, 13, 72, 77 | aufnahme, planung, Engine-Tests |
-| Export, BIDS, Import | test_export, test_export_rows, test_import_rules, test_iteration10, 11, 14 | iteration11, 15, csv-text | workflow, Golden-Datei |
+| Geräte, Aufnahmen, LabRecorder, Bandleistung | test_devices, test_recordings, test_biosignals, test_measurement_files, test_time_axis, test_file_names, test_recording_match, test_damaged_input, test_iteration8, 10, 13, 77 | biosignal, lsl, recording-cards, recording-import, engine-connection, iteration10, 13, 72, 77 | aufnahme, planung, viele-auf-einmal, Engine-Tests |
+| Export, BIDS, Import | test_export, test_export_rows, test_import_rules, test_files_in_and_out, test_export_formats, test_import_helps, test_damaged_input, test_iteration10, 11, 14 | iteration11, 15, csv-text, files-in-and-out, export-page, import-page, late-answers | workflow, export, import-hilfen, Golden-Datei |
 | Auswertung, Analysebaukasten, Add-ons | test_study_tasks, test_iteration11, 12, 13, 35, 36, 38, 41, 46, 54, 73 | addon-block, addon-manifest, iteration11, 12, 13, 35, 36, 38, 41, 46, 54, 73, safety/analysis-builder, safety/analysis-statistics | baukasten, phase5, phase6, aufnahmen-addons |
 | Sicherung, Wiederherstellung, Update | test_upgrade, test_iteration9, 14, 15, 24, 28 | iteration14, 28, rendered | sicherungen, Paketprobe |
 | Mehrere Rechner mit einem Server, Labornetz | test_server_mode, test_iteration62 | server, iteration62 | server, phase7 |

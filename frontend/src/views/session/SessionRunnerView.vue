@@ -379,9 +379,15 @@ const loadBlueprint = async () => {
 
 const dirtyPages = ref([])
 const pageDirty = computed(() => dirtyPages.value.length > 0)
-const markDirty = () => { if (!dirtyPages.value.includes(currentPageIndex.value)) dirtyPages.value.push(currentPageIndex.value) }
+const edits = {}
+const markDirty = () => {
+  const index = currentPageIndex.value
+  edits[index] = (edits[index] || 0) + 1
+  if (!dirtyPages.value.includes(index)) dirtyPages.value.push(index)
+}
 
 const savePage = async (index = currentPageIndex.value) => {
+  const seen = edits[index]
   for (const comp of blueprint.value.pages[index].components) {
     const compInstance = componentRefs.value[placeOf(comp)]
     if (typeof compInstance?.submit !== 'function') continue
@@ -394,6 +400,7 @@ const savePage = async (index = currentPageIndex.value) => {
       return false
     }
   }
+  if (edits[index] !== seen) return savePage(index)
   dirtyPages.value = dirtyPages.value.filter(entry => entry !== index)
   return true
 }

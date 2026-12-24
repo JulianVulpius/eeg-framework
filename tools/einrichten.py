@@ -384,8 +384,8 @@ class Setup:
                          ' Please close this window and double-click setup.bat again.'])
             code = 3
         elif bad:
-            lines.append(tr(f' {len(bad)} Punkt(e) fehlen noch:', f' {len(bad)} item(s) are still missing:') if check_only
-                         else tr(f' {len(bad)} Punkt(e) haben nicht geklappt:', f' {len(bad)} item(s) did not work:'))
+            lines.append(tr(f' Es fehlt noch ({len(bad)}):', f' {len(bad)} item(s) are still missing:') if check_only
+                         else tr(f' Nicht geklappt hat ({len(bad)}):', f' {len(bad)} item(s) did not work:'))
             lines += [f'  - {step.title}' + (f'\n    {step.detail}' if step.detail else '') for step in bad]
             lines.append(tr(' Abhilfe: setup.bat doppelklicken (richtet alles Fehlende ein).',
                             ' Remedy: double-click setup.bat (sets up everything missing).') if check_only else

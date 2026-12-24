@@ -77,6 +77,17 @@ const PICTURES = [
   }, 'allow'],
   ['puls-live', ids => `/sessions/devices?sessionId=${ids.session}`, async page => { await page.waitForTimeout(28_000) }],
   ['fragebogen-zu-hause', ids => `/sessions/take-home?event=${ids.event}`],
+  ['export', ids => `/sessions/export?event=${ids.event}`, async page => { await page.locator('input[name="export-format"]').nth(1).check() }],
+  ['import-zuordnen', ids => `/sessions/import?kind=answers&event=${ids.event}`, async (page, ids, language) => {
+    const template = await (await page.request.get(`/api/import/answers/template/?event=${ids.event}`)).text()
+    const questions = template.split(/\r?\n/)[0].split(';').slice(5).filter(name => !name.includes('[')).map(name => name.split(' - ').pop().replace(/"/g, ''))
+    const [time, code, ...rest] = language === 'de' ? ['Zeitstempel', 'Ihr Code', ...questions.slice(0, 2)] : ['Timestamp', 'Your code', ...questions.slice(0, 2)]
+    const text = `${[time, code, ...rest].join(';')}\n24.12.2026 10:02;P-001;7;ja\n24.12.2026 11:15;P-002;6;nein\n`
+    await page.locator('#import-file').setInputFiles({ name: language === 'de' ? 'umfrage.csv' : 'survey.csv', mimeType: 'text/csv', buffer: Buffer.from(text) })
+    await page.locator('.file-line .btn-primary').click()
+    await page.getByTestId('column-mapping').waitFor()
+    await page.waitForTimeout(700)
+  }],
   ['bericht', ids => `/sessions/reports/single?sessionId=${ids.session}&eventId=${ids.event}&subjectId=${ids.subject}`],
   ['auswertung', ids => `/sessions/analysis?event=${ids.event}`],
   ['analyse-baukasten', ids => `/sessions/analysis/builder/${ids.recipe}`, scrollTo('[data-testid="builder-step-2"]')],
@@ -126,7 +137,7 @@ for (const language of ['de', 'en']) {
         await page.waitForLoadState('networkidle')
         await page.locator('main h1, main h2, .page-title').first().waitFor({ timeout: 15_000 })
         await page.evaluate(() => document.fonts.ready)
-        if (prepare) await prepare(page)
+        if (prepare) await prepare(page, ids, language)
         await page.addStyleTag({ content: '.toast-container, .toast { display: none !important } * { caret-color: transparent !important }' })
         await page.waitForTimeout(400)
         await page.screenshot({ path: path.join(folder, `${name}.png`), animations })

@@ -1,3 +1,6 @@
+import { formatDateValue } from '@/utils/metadataValues'
+import { GENDERS } from '@/utils/subjects'
+
 export const IMPORT_KINDS = [
   { key: 'subjects', area: 'subjects' },
   { key: 'answers', area: 'sessions' },
@@ -15,11 +18,23 @@ export function importAllowed(kind, canSomewhere) {
   return areas.some(area => canSomewhere(area, 'edit'))
 }
 
+export const fieldName = (field, t, te) => (te(`data_import.field.${field}`) ? t(`data_import.field.${field}`) : field)
+
 export function issueText(issue, t, te) {
   if (!issue) return ''
   if (typeof issue === 'string') return issue
   const key = `data_import.issue.${issue.code}`
-  return te && te(key) ? t(key, issue.params || {}) : (issue.text || issue.code || '')
+  const params = { ...issue.params }
+  if (te && params.field) params.field = fieldName(params.field, t, te)
+  return te && te(key) ? t(key, params) : (issue.text || issue.code || '')
+}
+
+export function valueText(value, t, field = '', locale = 'de') {
+  if (field === 'gender' && GENDERS[value]) return t(GENDERS[value])
+  if (value === 'true' || value === 'false') return t(value === 'true' ? 'common.yes' : 'common.no')
+  if (/^\d{4}-\d\d-\d\d(T\d\d:\d\d(:\d\d)?)?$/.test(value)) return formatDateValue(value, true, locale)
+  if (!String(value).startsWith('[')) return String(value)
+  try { return JSON.parse(value).join(', ') } catch { return String(value) }
 }
 
 export function problemText(data, t, te) {
@@ -48,7 +63,36 @@ export function canApply(result) {
   return Boolean(result && result.dry_run && result.summary && result.summary.ok > 0)
 }
 
-export function visibleRows(result, onlyProblems = false) {
+export function visibleRows(result, onlyProblems = false, onlyReplaced = false) {
   const rows = result?.rows || []
-  return onlyProblems ? rows.filter(r => r.status === 'error') : rows
+  if (!onlyProblems && !onlyReplaced) return rows
+  return rows.filter(r => (onlyProblems && r.status === 'error') || (onlyReplaced && r.status === 'ok' && r.replaced > 0))
 }
+
+const KEY = 'eeg-import-columns'
+const KEPT = 30
+const readKept = () => {
+  try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} }
+}
+const placeOf = (kind, event, info) => [kind, event || '', ...info.columns.map(column => column.name).sort()].join('\u0001')
+
+export function keepMapping(kind, event, info, mapping, phase) {
+  const all = readKept()
+  const place = placeOf(kind, event, info)
+  delete all[place]
+  const entries = [...Object.entries(all), [place, { mapping, phase }]].slice(-KEPT)
+  try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(entries))) } catch {}
+}
+
+export function keptMapping(kind, event, info) {
+  const found = readKept()[placeOf(kind, event, info)]
+  if (!found) return null
+  const offered = new Set([...info.fields, ...info.questions.map(question => question.value), ''])
+  const mapping = Object.fromEntries(Object.entries(found.mapping || {}).filter(([, target]) => offered.has(target)))
+  const phase = info.phases.some(entry => String(entry.id) === found.phase) ? found.phase : ''
+  return Object.values(mapping).some(Boolean) || phase ? { mapping, phase } : null
+}
+
+export const draftOf = (info) => Object.fromEntries(info.columns.map(column => [column.name, column.target || '']))
+export const sameMapping = (one, other) => [...new Set([...Object.keys(one || {}), ...Object.keys(other || {})])]
+  .every(name => (one?.[name] || '') === (other?.[name] || ''))

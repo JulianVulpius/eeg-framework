@@ -161,14 +161,15 @@ class TakeHomeExportTests(TakeHomeFixture, TestCase):
         listed = self.client.get(f'/api/sessions/{session.id}/').data
         self.assertNotIn('home_answers', str(listed))
 
-    def test_the_readme_of_the_export_explains_both(self):
-        readme = export_service._readme({'sessions': 1, 'subjects': 1, 'answers': 1, 'device_setups': 0, 'files': 0}, ';')
-        self.assertIn('filled_at_home is the time the subject filled the questionnaire for at home', readme)
-        self.assertIn('home = questionnaire for at home, read back and not changed since', readme)
+    def test_the_explanation_of_the_columns_covers_both(self):
+        _header, rows = export_service.SessionExport([]).codebook('zip')
+        explained = {(row[0], row[1]): ' '.join(row[2:]) for row in rows}
+        self.assertIn('questionnaire for at home was filled in', explained['sessions_wide', 'filled_at_home'])
+        self.assertIn('home = questionnaire for at home, read back and not changed since', explained['answers_long', 'source'])
 
 
 SOURCES = Path(__file__).resolve().parent.parent
-CODE_TRANSLATED = {'addons.py', 'analysis_addons.py', 'take_home.py', 'imports.py', 'xlsx_reader.py', 'import_csv.py',
+CODE_TRANSLATED = {'addons.py', 'analysis_addons.py', 'answer_files.py', 'take_home.py', 'imports.py', 'xlsx_reader.py', 'import_csv.py',
                    'server_link.py', 'portable.py'}
 
 

@@ -3,7 +3,7 @@
     <div class="page-header">
       <h1>{{ $t('nav.sessions') }}</h1>
       <button v-if="auth.offers('/sessions/export')" type="button" class="btn-secondary" :disabled="!shownSessions.length" data-testid="history-export" @click="exportShown">
-        <AppIcon name="download" /> {{ $t(filtered ? 'views.history.export_filtered' : 'nav.session_export') }}
+        <AppIcon name="download" /> {{ $t(filtered || view !== 'all' || text.trim() ? 'views.history.export_filtered' : 'nav.session_export') }}
       </button>
     </div>
 
@@ -183,6 +183,7 @@ const { recallStudy, rememberStudy } = useStudyMemory()
 const chooseStudy = (id) => {
   study.value = id ?? null
   preselected = null
+  if (filters.pageGroup && !usedPageGroups.value.some(pg => String(pg.id) === filters.pageGroup)) filters.pageGroup = ''
   rememberStudy(id)
 }
 watch(() => tour.active.value, (running) => {
@@ -251,7 +252,7 @@ const counts = computed(() => {
 const shownSessions = computed(() => (view.value === 'planned' ? [] : [...(view.value === 'complete' ? [] : groups.value.open), ...(view.value === 'open' ? [] : groups.value.complete)]))
 const peopleWithSessions = computed(() => new Set(sessions.value.map(s => `${s.event}_${s.subject}`)))
 const usedPageGroups = computed(() => {
-  const ids = new Set(sessions.value.map(s => s.page_group))
+  const ids = new Set(sessions.value.filter(s => !study.value || s.event === study.value).map(s => s.page_group))
   return pageGroups.value.filter(pg => ids.has(pg.id)).sort((a, b) => String(a.name).localeCompare(String(b.name)))
 })
 
@@ -271,7 +272,7 @@ const resetFilters = () => {
   clearMetaFilter()
 }
 
-const exportShown = () => router.push({ path: '/sessions/export', query: exportQuery(filters, shownSessions.value.map(row => row.raw)) })
+const exportShown = () => router.push({ path: '/sessions/export', query: exportQuery(filters, shownSessions.value.map(row => row.raw), sessions.value) })
 const report = (kind, query) => router.push({ path: `/sessions/reports/${kind}`, query })
 const continueSession = (row) => startCard.value?.open(row.id)
 

@@ -56,7 +56,7 @@ Setzen Sie im Assistenten den Haken **Mit Python-Bibliotheken schreiben lassen**
 Dafür braucht jeder Computer einmal ein Zusatzpaket (69 MB). Fehlt es, bietet die App zwei Wege an:
 
 - **Aus dem Internet holen**
-- **Aus einer Datei (USB-Stick)**: Klicken Sie auf einem Computer mit Paket auf **Paket für andere Computer speichern** und nehmen Sie die Datei mit.
+- **Aus einer Datei (USB-Stick)**: Klicken Sie auf einem Computer, der das Paket schon hat, auf **Paket für andere Computer speichern** und nehmen Sie die Datei mit.
 
 Danach läuft alles ohne Internet. Der erste Lauf dauert etwas länger, weil Python erst starten muss. Das Paket hinzufügen darf, wer die Einstellungen ändern darf.
 
@@ -68,9 +68,9 @@ Unter dem Knopf steht, wann gerechnet wurde, mit welchem Add-on (Fassung und Pr�
 
 | Problem | Lösung |
 | --- | --- |
-| „In dieser Auswahl gibt es keine EEG-Aufnahme“ | Gehört zu den Sitzungen eine Datei, die die App lesen kann (XDF, CSV, BDF oder EDF)? Unter *Sitzungen* zeigt ein Kopfhörer die Zahl der Aufnahmen. Wählen Sie sonst eine andere Gruppe oder einen anderen Termin. |
+| „In dieser Auswahl gibt es keine EEG-Aufnahme“ | Gehört zu den Sitzungen eine Datei, die die App lesen kann (XDF, CSV, BDF oder EDF)? Unter *Sitzungen* steht neben dem Kopfhörersymbol die Zahl der Aufnahmen. Wählen Sie sonst eine andere Gruppe oder einen anderen Termin. |
 | Der Marker steht nicht in der Liste | In der Aufnahme fehlt der Datenstrom mit den Markern. Haken Sie bei der Messung mit LabRecorder auch *EEGFramework-Markers* an. |
-| Einige Aufnahmen ließen sich nicht auswerten | Der Hinweis unter dem Knopf nennt jede mit ihrem Grund. Die übrigen sind ausgewertet. |
+| Einige Aufnahmen ließen sich nicht auswerten | Der Hinweis unter dem Knopf nennt jede davon mit dem Grund. Die übrigen sind ausgewertet. |
 | „Die Auswahl hat sich geändert“ | Die Tabelle gehört noch zur alten Auswahl. Klicken Sie auf **Neu auswerten**. |
 | Das Add-on rechnet sehr lange | **Abbrechen** geht jederzeit. Nach fünf Minuten an einer Aufnahme bricht die App von selbst ab. |
 | Das Ergebnis ist zu groß | Das Add-on gibt Rohdaten zurück. Bitten Sie die KI, die Werte zusammenzufassen: wenige Zeilen pro Aufnahme. |

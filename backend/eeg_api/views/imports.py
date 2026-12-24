@@ -6,14 +6,16 @@ from rest_framework.views import APIView
 from eeg_api.permissions import MODEL_AREAS, _forbidden, user_can
 from eeg_api.services import import_csv as ic
 from eeg_api.services.csv_output import csv_response, csv_text
-from eeg_api.services.imports import IMPORTERS, KINDS, ImportOptionError, template
+from eeg_api.services.import_undo import UndoError, undo_import
+from eeg_api.services.imports import KINDS, ImportOptionError, run_import, template
 
 AREAS = {'subjects': 'subjects', 'answers': 'sessions', 'session-forms': 'sessions'}
-OPTIONS = ('mode', 'event', 'group', 'group_id', 'create_sessions', 'model')
+OPTIONS = ('mode', 'event', 'group', 'group_id', 'create_sessions', 'model', 'columns', 'page_group', 'failed_rows')
 
 
 def _problem(error_code, exc):
-    return Response({'error_code': error_code, 'code': exc.code, 'params': exc.params, 'detail': str(exc)},
+    return Response({'error_code': error_code, 'code': exc.code, 'params': exc.params, 'detail': str(exc),
+                     'columns': getattr(exc, 'columns', {})},
                     status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -46,7 +48,8 @@ class ImportView(_ImportBase):
         options = {key: request.data.get(key) for key in OPTIONS}
         dry_run = str(request.data.get('dry_run', '1')).strip().lower() not in ('0', 'false', 'no')
         try:
-            result = IMPORTERS[kind](request, upload.read(ic.MAX_BYTES + 1), upload.name, options, dry_run=dry_run)
+            result = run_import(kind, request, upload.read(ic.MAX_BYTES + 1), upload.name, options,
+                                dry_run=dry_run or bool(options['failed_rows']))
         except ic.ImportFileError as exc:
             return _problem('IMPORT_FILE', exc)
         except ImportOptionError as exc:
@@ -54,12 +57,25 @@ class ImportView(_ImportBase):
         return Response(result)
 
 
+class ImportUndoView(_ImportBase):
+
+    def post(self, request, kind):
+        if kind not in KINDS:
+            return Response({'detail': 'Unknown import.'}, status=status.HTTP_404_NOT_FOUND)
+        if not user_can(request.user, 'import', 'edit'):
+            raise _forbidden('PERMISSION_DENIED', 'Missing right: import (edit).')
+        try:
+            return Response(undo_import(request, kind, request.data.get('undo')))
+        except UndoError as exc:
+            return _problem('IMPORT_OPTIONS', exc)
+
+
 class ImportTemplateView(_ImportBase):
     def get(self, request, kind):
         if kind not in KINDS:
             return Response({'detail': 'Unknown import.'}, status=status.HTTP_404_NOT_FOUND)
         try:
-            name, header, rows = template(kind, request.query_params)
+            name, header, rows = template(kind, request.query_params, request.user)
         except ImportOptionError as exc:
             return _problem('IMPORT_OPTIONS', exc)
         return csv_response(name, csv_text(header, rows))

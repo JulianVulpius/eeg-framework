@@ -71,6 +71,8 @@ def fulfilled(condition, source, raw):
 
 def shown_questions(definitions, answers):
     by_id = {_id(definition): definition for definition in definitions or []}
+    if not any(_read(definition, 'condition') for definition in by_id.values()):
+        return set(by_id)
     given = {str(key): value for key, value in (answers or {}).items()}
     known = {}
 

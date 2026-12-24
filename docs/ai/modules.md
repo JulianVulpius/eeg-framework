@@ -92,6 +92,17 @@ SecureCookieMiddleware marks cookies as secure when the request came by https. N
 answers by http in the lab network.
 ```
 
+### `backend/eeg_api/file_names.py`
+
+```text
+One place for every file and folder name the app makes from a text somebody typed (study, subject, slot, upload).
+safe_name(text, fallback, limit) and safe_file(name) keep letters, digits, "-", "_" and "."; they shorten long names,
+cut dots at the end and add "_" to names Windows reserves (CON, AUX, COM1 ..., also "com1.txt" -> "com1_.txt").
+Before, a study called "Aux" or "???" or one with 150 letters could not take a recording on Windows or broke the export.
+name_download(response, name) writes the header of a download with the name in UTF-8 (RFC 6266), so that letters
+outside Western Europe survive. The page reads it in utils/files.js (fileNameOf).
+```
+
 ### `backend/eeg_api/network.py`
 
 ```text
@@ -122,14 +133,14 @@ Creates a backup of all study data: the database and (optionally) the media fold
                                                  # and the last automatic one is older than the set interval;
                                                  # keeps the newest N automatic backups (eeg_backup_auto_*.zip)
 
-Besides media/ the zip contains the LSL folder (XDF files of LabRecorder that were not imported yet,
+Besides media/ the zip contains the LSL folder (recordings, XDF, CSV, BDF and EDF, that were not imported yet,
 and the originals in lsl_recordings/imported); --no-media leaves both out.
 
 The database is copied with SQLite's backup function, so the copy is consistent even while
 the backend is running. With a PostgreSQL server the zip holds a SQLite file as well (services/portable.py), so
 every backup fits every setup. Restore: restore.bat / manage.py restore_backup <zip>.
 
-Free disk space: before writing, the size of the backup is estimated (database + media + XDF files,
+Free disk space: before writing, the size of the backup is estimated (database + media + recordings,
 media are stored uncompressed) and compared with the free space of the target drive. Without enough room (plus a
 reserve of 500 MB for the database, the logs and Windows) nothing is written; the file is called .teil until it is complete,
 so an interrupted backup is never taken for a finished one: the automatic backup only reports it,
@@ -218,7 +229,7 @@ LabRecorder and without devices:
 ### `backend/eeg_api/management/commands/restore_backup.py`
 
 ```text
-Restores a backup of backup_data: database, media folder and XDF files of the LSL folder.
+Restores a backup of backup_data: database, media folder and recordings of the LSL folder.
 
     python manage.py restore_backup                    shows the backups and the folder they lie in
     python manage.py restore_backup..\backups\eeg_backup_2026-11-15_08-00-00.zip
@@ -261,6 +272,16 @@ of the database and how many rows every table has. Numbers and names of tables o
 person, an answer or a setting's value.
 
     python manage.py support_info
+```
+
+### `backend/eeg_api/parsers.py`
+
+```text
+BodyParser reads the body of every write request. It refuses a body above DATA_UPLOAD_MAX_MEMORY_SIZE (50 MB,
+core/settings.py) before reading it: answer 413. Files are not affected, they come as multipart. The largest honest
+body is an analysis with pictures (about 18 MB). Without the limit anybody in the lab network could fill the memory
+with one request, even without an account. It also removes NUL and half emoji characters, which SQLite takes but
+PostgreSQL and the next export do not, and answers 400 for thousands of nested levels.
 ```
 
 ### `backend/eeg_api/password_policy.py`
@@ -485,6 +506,15 @@ because it has beat intervals and the exact clock.
 The name of a marker is the text of the presentation log without the part in brackets and "Start:".
 ```
 
+### `backend/eeg_api/services/answer_files.py`
+
+```text
+What may be handed in as answers of the questionnaire for at home: answer files, a zip of them, saved e-mails (.eml, also inside
+a zip or with a zip attached, forwarded ones too). Out of an e-mail comes the attachment with the answer, or the answer code in its
+text (plain or HTML); nothing else of the e-mail is kept. Limits: MAX_FILES files, 30 MB per upload, 60 MB unpacked per request, no
+zip inside a zip. Every file that cannot be used becomes a row with a code (take_home.problem.* in the locales).
+```
+
 ### `backend/eeg_api/services/analysis_table.py`
 
 ```text
@@ -519,7 +549,7 @@ Earlier a backup was made with backup.bat (or automatically at the start) and re
 a console window, outside the app. Now the administration does it on a page:
 
   * list the backups of the backup folder (made by hand, automatic, before an update) with size and time;
-  * make a backup now (database, optionally with media and XDF files) - the same zip as backup.bat;
+  * make a backup now (database, optionally with media and recordings) - the same zip as backup.bat;
   * download a backup (to keep a copy on another drive) or delete one made by hand;
   * order a restore. A database cannot be replaced while the server uses it, so the page only leaves an order in
     the backup folder (restore_pending.json); the next start of the app carries it out before anything else
@@ -543,7 +573,7 @@ Dataset layout (EEG-BIDS 1.10):
     sub-<pseudonym>/sub-<pseudonym>_sessions.tsv/.json
     sub-<pseudonym>/ses-<phase>/eeg/sub-<pseudonym>_ses-<phase>_task-<study>[_acq-<stream>][_run-<n>]_...
         _eeg.vhdr/.vmrk/.eeg, _channels.tsv, _eeg.json, _events.tsv/.json, _recording-<stream>_physio.tsv.gz/.json
-    sourcedata/sub-<pseudonym>/ses-<phase>/<original file>.xdf
+    sourcedata/sub-<pseudonym>/ses-<phase>/sub-<pseudonym>_ses-<phase>[_run-<n>]_original.xdf
 
 Labels: the pseudonym of the subject (letters and digits only), the phase name as session, the study name
 as task. Names, birthdays and other personal data are not exported; participants.tsv holds sex and age.
@@ -655,16 +685,38 @@ No Django here, so the functions can be tested on their own.
 Export of many sessions at once (GET /api/export/sessions/).
 
 Formats (chosen by the user):
-  * wide  - one row per session, one column per question ("Form - Question"); for Excel, SPSS, R
-  * long  - one row per answer (session, form, question, value); for R/Python (tidy data)
-  * zip   - both CSV files, a device CSV, a file list, all recording files and a README,
-            plus biosignal samples and the presentation markers (laptop time)
-  * bids  - the LSL recordings (XDF) as EEG-BIDS dataset (services/bids.py)
+  * wide    - one row per session, one column per question ("Form - Question")
+  * subject - one row per subject and group, the appointments side by side ("Appointment - Form - Question"); has no session_id but
+              age_at_first_session, so the import can tell it from the wide table
+  * long    - one row per answer (session, form, question, value); for R/Python (tidy data)
+  * zip     - all three tables, codebook, device setups, file list, all recording files and a README,
+              plus biosignal samples and the presentation markers (laptop time)
+  * bids    - the LSL recordings (XDF) as EEG-BIDS dataset (services/bids.py)
+
+Parameters: layout, file_type (xlsx, semicolon, comma), complete=1 (completed sessions only), forms (ids), sessions (ids), originals=0
+(bids without sourcedata/), codebook=1 (explanation of the columns, services/export_codebook.py), preview=1 (numbers and the forms on offer).
+Excel files are written by services/xlsx_output.py. In a ZIP with Excel tables biosignals and markers stay CSV: they can be longer than a
+worksheet, and analysis/xdf_analysis.py reads markers.csv. File names: study, content, time (file_name).
 
 Answers are labelled with the form name as it was frozen in the session snapshot. When a session
 uses the same form twice (e.g. before and after a task), the component name is added to the label,
 so both answer sets get their own columns.
 Practice studies are left out unless a study, group, appointment or subject is chosen.
+```
+
+### `backend/eeg_api/services/export_codebook.py`
+
+```text
+Explanation of the columns of the export: meaning, form, question, type of answer, possible values, what an empty cell means. The
+fixed columns are listed in TABLES, the questions come from the frozen forms of the sessions; if a scale was changed between two sessions,
+both versions are shown. Texts are English and translated with server_messages.
+```
+
+### `backend/eeg_api/services/xlsx_output.py`
+
+```text
+Writes .xlsx files without an extra package: inline strings, numbers as numbers, dates as dates, header bold and frozen. Text is always
+text, so no cell can become a formula. xlsx_file([(sheet title, header, rows), ...]) -> open file. The counterpart is xlsx_reader.py.
 ```
 
 ### `backend/eeg_api/services/csv_output.py`
@@ -743,6 +795,26 @@ German/English aliases (see COLUMN_ALIASES), so the export of the app, a typed l
 read directly as well (services/xlsx_reader.py, no extra package).
 ```
 
+### `backend/eeg_api/services/import_columns.py`
+
+```text
+Assigning the columns of a foreign table before an import looks at it. Table reads the file, renames the columns with the
+option "columns" ({"name in the file": "field or question"}, "" = leave out) and keeps the original names and cells.
+describe() is part of every answer and of every refusal about a missing column: the columns nobody knows (with an example and
+a proposal), the fields and questions to choose from, and the appointments when the file names none (option "page_group" sets
+one for all rows). Proposals are never applied by the server. friendly() understands common ways of writing (Y/N, upper and
+lower case, several options in one cell) only when the meaning is certain; codes such as A4 stay a mistake.
+```
+
+### `backend/eeg_api/services/import_undo.py`
+
+```text
+Taking an import back: POST /api/import/<kind>/undo/ with the signed text the import returned ("undo"). The server stores nothing:
+the text holds what was created and the old and new value of every change, works for the same account for one day and is left out
+when it would be larger than 1.5 MB. A value goes back only while it is still what the import wrote; created sessions and subjects
+go only while nothing hangs on them; every right is checked again. The answer counts what went back and names what stayed.
+```
+
 ### `backend/eeg_api/services/imports.py`
 
 ```text
@@ -794,7 +866,8 @@ A code opens the questionnaire of one session without an account. Behind it is o
 (UserProfile.technical), shared by all invitations and hidden everywhere; which session may be used is in the browser
 session (invitation) and is looked up again for every request, so a withdrawn or ended invitation stops at once. Ten
 characters out of 31 (about 50 bits): guessing is hopeless, no lock needed. The code lies readable in the database so
-the team can show it again; whoever reads the database has the answers anyway. A completed questionnaire is closed: the
+the team can show it again; whoever reads the database has the answers anyway. `keep_or_issue` (links for many subjects) keeps the
+code of an invitation that is still valid and only extends it. A completed questionnaire is closed: the
 paper with the code could be found.
 ```
 
@@ -824,7 +897,9 @@ GET lists the counts (the help menu asks before it deletes), DELETE removes them
 ### `backend/eeg_api/services/lsl_import.py`
 
 ```text
-LSL recordings: XDF files of LabRecorder in the incoming folder -> Recording of a session.
+Recordings from the incoming folder (XDF of LabRecorder, CSV, BDF, EDF) or uploaded from the browser -> Recording of a session.
+XDF becomes type LSL, tables and BDF/EDF become EEG, or HEART_RATE if they only hold pulse or ECG. A file without readable
+signals is refused and stays where it is. The only free upload place of the appointment is filled.
 
 * incoming folder: settings.EEG_LSL_INCOMING_DIR (default <project>/lsl_recordings); the engine tells
   LabRecorder to write there. Imported files are moved to <incoming>/imported/ (never deleted), so the
@@ -833,6 +908,14 @@ LSL recordings: XDF files of LabRecorder in the incoming folder -> Recording of 
   session that the engine also pushed as LSL marker (TriggerEvent.lsl_time) must be in the XDF file
   with the same value and the same timestamp. If the file holds the marker streams of several lab computers, the one
   with the most matches counts.
+```
+
+### `backend/eeg_api/services/mail_drafts.py`
+
+```text
+Drafts of e-mails (.eml, X-Unsent: 1, no recipient) with the questionnaire for at home as an attachment. The app never asks
+for addresses of subjects. Classic Outlook opens them as a draft, Thunderbird with "Edit As New Message", the new Outlook
+not reliably.
 ```
 
 ### `backend/eeg_api/services/notifications.py`
@@ -1529,15 +1612,29 @@ admin/retention/    GET   preview of the clean-up
                     POST  remove audit log / outbox entries older than the retention (and their.eml files)
 ```
 
+### `backend/eeg_api/services/recording_match.py`
+
+```text
+Which session does a recording belong to? Only a clear answer counts: exactly one identifier in the file name plus the name or
+number of the appointment, or the day of the recording if the subject had one session on it. File names of the own LabRecorder
+remote control carry the session number. Identifiers match as a whole (VP1 not in VP12). `named` lists the identifiers of the
+file name for the warning about somebody else's recording; short numbers are left out.
+```
+
 ### `backend/eeg_api/views/take_home.py`
 
 ```text
 Questionnaire for at home (services/take_home.py):
     GET  /api/take-home/overview/?event=<id>   every subject of the study with every appointment: is there a
                                                questionnaire for at home, was a file made, is the answer back?
-    POST /api/take-home/files/                 {items: [{subject, phase}], reply_to, note} -> the file (one item:
+                                               filled: every question of the file is already answered in the
+                                               session (pages for the team do not count), nobody is reminded
+    POST /api/take-home/files/                 {items: [{subject, phase}], reply_to, note, mail} -> the file (one item:
                                                .html, several:.zip). Creates the sessions that do not exist yet.
-    POST /api/take-home/answers/               answer files (files) and/or answer codes (text), mode=fill|overwrite,
+                                               mail {subject, body}: always a zip, with one draft (.eml) per subject
+    POST /api/take-home/links/                 {items, days} -> one invitation per subject as JSON, valid ones keep their code
+    POST /api/take-home/answers/               answer files, zips and saved e-mails (files, services/answer_files.py)
+                                               and/or answer codes (text), mode=fill|overwrite,
                                                dry_run=1 (default: only check) -> one row per answer
 Rights: "sessions: view" for the overview, "sessions: edit" in the study/group of every session for the rest
 (a study role is enough: every item / answer is checked on its own).
@@ -2470,6 +2567,11 @@ One place that knows about unsaved input. A page or dialog registers itself (use
 the tabs of a study, logging out and the browser ask here before something is left. LeaveQuestion offers "save",
 "discard" and "stay"; "save" only when every open part can save. useDraft compares a form with the state it was
 loaded with (as JSON, so nested values count).
+
+An answer of the server never replaces what somebody typed in the meantime: sent() takes a copy before the request,
+receive(answer, copy) takes every field from the answer except those that differ from the copy. These stay and count
+as unsaved. Without a copy (a refresh from elsewhere, for example the language switch beside the profile) the state
+last stored is the measure. Before, a page on a slow server went back to the answer and the typing was gone.
 ```
 
 ### `frontend/src/composables/useSaveQueue.js`
@@ -2862,6 +2964,14 @@ differently (Windows shows flags as two letters) and which did not match the log
 
 Every symbol is a list of path data for <AppIcon name="..." /> (components/ui/AppIcon.vue). A dot is a path of
 length zero ("M12 17h.01") - the round end makes it round. Only plain shapes: nothing here comes from a user.
+```
+
+### `frontend/src/utils/latest.js`
+
+```text
+latestOnly() returns ask(); each call of ask() returns isLatest(). After every await a page asks isLatest() before it
+writes the answer. Without it, a slow answer for the study chosen before could overwrite the page of the study chosen
+now: the head named study B, the numbers belonged to study A. Used on every page where a choice loads data.
 ```
 
 ### `frontend/src/utils/layout.js`
@@ -3286,7 +3396,8 @@ Test centre: the tests of the project from inside the app - the last runs with t
 
 ```text
 Analysis builder: one saved analysis - building blocks from top to bottom, under each the table
-       it makes (utils/analysisBuilder.js runs them in the browser). Changes are saved by themselves.
+       it makes (utils/analysisBuilder.js runs them in the browser). Changes are saved by themselves, one request after
+       the other (useSaveQueue), so an older version never arrives last. When saving failed, leaving the page asks.
 ```
 
 ### `frontend/src/views/session/DevicesView.vue`

@@ -25,7 +25,8 @@ The program shows the short guides and the manual itself: **?** at the top right
 | [ENTWICKLUNG.md](ENTWICKLUNG.md) | how the program is built and why |
 | [TESTS.md](TESTS.md) (German) | what every test checks and what to do when one fails |
 | [addons.md](addons.md) (German) | the format of add-ons and what they can do |
-| [biomarker-adapter.md](biomarker-adapter.md), [biomarker-sync-design.md](biomarker-sync-design.md) | connecting a new device, how devices share one time |
+| [biomarker-adapter.md](biomarker-adapter.md) (German) | connecting a new device |
+| [biomarker-sync-design.md](biomarker-sync-design.md) | how several devices share one time |
 | [ai/](ai/) | every module and table in detail, meant as context for AI assistants |
 
 The pictures of the guides are in [`bilder/`](bilder/).

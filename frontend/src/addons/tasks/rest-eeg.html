@@ -8,7 +8,7 @@
 {
   "name": "Ruhe-EEG (Augen auf / Augen zu)",
   "version": "1.0",
-  "description": "Ruhemessung mit Fixationskreuz: Abschnitte mit offenen und geschlossenen Augen im Wechsel, ein Ton am Wechsel, die Marker kommen automatisch.",
+  "description": "Ruhemessung mit Fixationskreuz: Abschnitte mit offenen und geschlossenen Augen im Wechsel. Beim Wechsel kommt ein Ton, die Marker werden automatisch gesendet.",
   "outputs": [
     {"key": "rest_sections", "label": "Ruhe-EEG: Abschnitte", "type": "integer"},
     {"key": "rest_seconds", "label": "Ruhe-EEG: Sekunden je Abschnitt", "type": "number"},
@@ -19,7 +19,7 @@
     {"key": "seconds", "label": "Sekunden je Abschnitt", "type": "integer", "default": 60, "min": 5, "max": 600},
     {"key": "repeats", "label": "Wie oft jede Bedingung (auf und zu)", "type": "integer", "default": 2, "min": 1, "max": 10},
     {"key": "first", "label": "Beginn mit", "type": "choice", "options": ["Augen auf", "Augen zu"], "default": "Augen auf"},
-    {"key": "tone", "label": "Ton am Wechsel", "type": "boolean", "default": true},
+    {"key": "tone", "label": "Ton beim Wechsel", "type": "boolean", "default": true},
     {"key": "countdown", "label": "Sekunden Vorlauf nach dem Start", "type": "integer", "default": 5, "min": 0, "max": 30}
   ],
   "triggers": [
@@ -70,15 +70,15 @@ var TEXT = english ? {
   intro: 'Please sit relaxed and move as little as possible. With your eyes open, look at the cross in the middle. With your eyes closed, keep them closed until you hear the tone or the experimenter tells you.',
   plan: '{n} sections of {s} seconds each, starting with: {first}.',
   open: 'Eyes open', closed: 'Eyes closed', closeNow: 'Please close your eyes', openNow: 'Please open your eyes',
-  keepClosed: 'Keep your eyes closed until the tone.', lookAt: 'Look at the cross.', ready: 'It starts in {n} …',
-  end: 'End of the resting measurement', thanks: 'Thank you!', done: 'The resting measurement is finished. Please click "Next" below.'
+  keepClosed: 'Keep your eyes closed until you hear a tone or the experimenter tells you.', lookAt: 'Look at the cross.', ready: 'It starts in {n} …',
+  end: 'End of the resting measurement', thanks: 'Thank you!', done: 'The resting measurement is finished. Go on with the button at the bottom right.'
 } : {
   title: 'Ruhemessung',
-  intro: 'Bitte sitzen Sie entspannt und bewegen Sie sich möglichst wenig. Bei offenen Augen schauen Sie auf das Kreuz in der Mitte. Bei geschlossenen Augen lassen Sie die Augen zu, bis der Ton kommt oder die Versuchsleitung es sagt.',
+  intro: 'Bitte sitzen Sie entspannt und bewegen Sie sich möglichst wenig. Bei offenen Augen schauen Sie auf das Kreuz in der Mitte. Sind die Augen geschlossen, lassen Sie sie zu, bis ein Ton kommt oder die Versuchsleitung Bescheid sagt.',
   plan: '{n} Abschnitte von je {s} Sekunden, Beginn mit: {first}.',
   open: 'Augen auf', closed: 'Augen zu', closeNow: 'Bitte die Augen schließen', openNow: 'Bitte die Augen öffnen',
-  keepClosed: 'Augen geschlossen halten, bis der Ton kommt.', lookAt: 'Auf das Kreuz schauen.', ready: 'Es beginnt in {n} …',
-  end: 'Ruhe-EEG Ende', thanks: 'Danke!', done: 'Die Ruhemessung ist beendet. Bitte unten auf „Weiter“ klicken.'
+  keepClosed: 'Augen geschlossen halten, bis ein Ton kommt oder die Versuchsleitung Bescheid sagt.', lookAt: 'Auf das Kreuz schauen.', ready: 'Es beginnt in {n} …',
+  end: 'Ruhe-EEG Ende', thanks: 'Danke!', done: 'Die Ruhemessung ist beendet. Weiter geht es mit dem Knopf unten rechts.'
 };
 function fill(text, values) { return text.replace(/\{(\w+)\}/g, function (all, key) { return values[key]; }); }
 function byId(id) { return document.getElementById(id); }

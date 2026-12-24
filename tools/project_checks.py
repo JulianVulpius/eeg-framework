@@ -62,10 +62,10 @@ class BatchFileTests(unittest.TestCase):
             data = path.read_bytes()
             if data.startswith(b'\xef\xbb\xbf'):
                 problems.append(f'{rel(path)}: beginnt mit einer BOM-Markierung (in UTF-8 "mit BOM" gespeichert). '
-                                'die erste Zeile wird dann nicht erkannt')
+                                'Die erste Zeile wird dann nicht erkannt')
             if re.search(rb'(?<!\r)\n', data):
-                problems.append(f'{rel(path)}: Zeilenenden nur mit LF (Unix). cmd.exe verliert dann Sprungmarken, '
-                                'mit Windows-Zeilenenden (CRLF) speichern')
+                problems.append(f'{rel(path)}: Zeilenenden nur mit LF (Unix). cmd.exe verliert dann Sprungmarken. '
+                                'Bitte mit Windows-Zeilenenden (CRLF) speichern')
             if any(byte > 127 for byte in data):
                 problems.append(f'{rel(path)}: enthält Umlaute oder Sonderzeichen. Das Konsolenfenster zeigt sie falsch an '
                                 '(ae, oe, ue, ss schreiben)')
@@ -297,6 +297,20 @@ class ConfigurationTests(unittest.TestCase):
                 problems.append(f'{package}: verschiedene Versionen {where} (Backend und Engine sollten gleich sein)')
         self.assertEqual(problems, [], 'Probleme in den requirements-Dateien (setup.bat würde scheitern):\n'
                          + listing(problems))
+
+    def test_the_licence_list_names_the_packages_in_use(self):
+        path, lock = ROOT / 'THIRD-PARTY-NOTICES.md', ROOT / 'frontend' / 'package-lock.json'
+        if not path.is_file() or not lock.is_file():
+            self.skipTest('Lizenzliste oder package-lock.json fehlt')
+        listed = set(re.findall(r'^\| ([^\s|]+) \| ([^\s|]+) \|', path.read_text(encoding='utf-8'), re.M))
+        used = set()
+        for name in ('backend', 'engine'):
+            used |= set(re.findall(r'^([\w.-]+)(?:\[[^\]]*\])?==([^\s;]+)', (ROOT / name / 'requirements.txt').read_text(encoding='utf-8'), re.M))
+        for place, entry in json.loads(lock.read_text(encoding='utf-8'))['packages'].items():
+            if 'node_modules/' in place and not entry.get('dev'):
+                used.add((place.split('node_modules/', 1)[1].replace('/node_modules/', '/'), entry['version']))
+        problems = [f'{name} {version} fehlt in der Liste' for name, version in sorted(used - listed)]
+        self.assertEqual(problems, [], 'THIRD-PARTY-NOTICES.md passt nicht zu den Paketen:\n' + listing(problems))
 
     def test_numbers_in_tests_md_are_current(self):
         sys.path.insert(0, str(Path(__file__).resolve().parent))

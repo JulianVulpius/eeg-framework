@@ -4,12 +4,13 @@ import socket
 import sqlite3
 import tempfile
 import zipfile
-import zlib
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
+
+from eeg_api.services.utils import RECORDING_SUFFIXES, ZIP_PROBLEMS
 
 DB_ENTRY = 'backend/db.sqlite3'
 
@@ -39,7 +40,8 @@ def find_archive(name, folder):
 
 def safe_member(name: str, prefix: str):
     path = PurePosixPath(name)
-    if path.is_absolute() or '..' in path.parts or not path.parts or path.parts[0] != prefix or name.endswith('/'):
+    if path.is_absolute() or '..' in path.parts or not path.parts or path.parts[0] != prefix \
+            or name.endswith('/') or ':' in name or '\\' in name:
         return None
     rest = path.parts[1:]
     return Path(*rest) if rest else None
@@ -78,7 +80,7 @@ def unpack_database(archive, target):
             state = connection.execute('PRAGMA quick_check(1)').fetchone()[0]
         finally:
             connection.close()
-    except (sqlite3.Error, zipfile.BadZipFile, zlib.error) as exc:
+    except (sqlite3.Error, *ZIP_PROBLEMS) as exc:
         raise CommandError(f'The database in this backup is damaged ({exc}). Nothing was changed.')
     if state != 'ok':
         raise CommandError(f'The database in this backup is damaged ({state}). Nothing was changed.')
@@ -111,7 +113,7 @@ def restore_server_database(archive, stamp, log, forced=False):
     if others:
         raise CommandError('Other computers still work with the server: '
                            + ', '.join(sorted({entry['computer'] for entry in others})) + '. Close the program there first.')
-    with tempfile.TemporaryDirectory(prefix='eeg_restore_') as folder:
+    with tempfile.TemporaryDirectory(prefix='eeg_restore_', ignore_cleanup_errors=True) as folder:
         extracted = Path(folder) / 'db.sqlite3'
         unpack_database(archive, extracted)
         kept = str(keep_server_state(stamp, log)) if server_link.has_content() else None
@@ -133,7 +135,7 @@ def restore(archive_path, db_path, media_root, lsl_root, stamp=None, log=print, 
         media_members = [(n, safe_member(n, 'media')) for n in names]
         media_members = [(n, rel) for n, rel in media_members if rel is not None]
         lsl_members = [(n, safe_member(n, 'lsl_recordings')) for n in names]
-        lsl_members = [(n, rel) for n, rel in lsl_members if rel is not None and rel.suffix.lower() == '.xdf']
+        lsl_members = [(n, rel) for n, rel in lsl_members if rel is not None and rel.suffix.lower() in RECORDING_SUFFIXES]
 
         result = {'db_backup': None, 'media_backup': None, 'media_files': 0, 'xdf_files': 0}
         new_db = db_path.with_name(f'db_restore_{stamp}.teil') if db_path is not None else None
@@ -180,12 +182,12 @@ def restore(archive_path, db_path, media_root, lsl_root, stamp=None, log=print, 
                 extract(archive, name, target.with_name(target.name + '.teil'))
                 os.replace(target.with_name(target.name + '.teil'), target)
                 result['xdf_files'] += 1
-            log(f"{result['xdf_files']} XDF files added to the LSL folder")
+            log(f"{result['xdf_files']} recordings added to the LSL folder")
     return result
 
 
 class Command(BaseCommand):
-    help = "Restores a backup zip of backup_data (database, media, XDF files); keeps the current state."
+    help = "Restores a backup zip of backup_data (database, media, recordings); keeps the current state."
 
     def add_arguments(self, parser):
         parser.add_argument('archive', nargs='?', default='',

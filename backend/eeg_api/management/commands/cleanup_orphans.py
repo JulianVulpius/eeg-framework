@@ -88,7 +88,7 @@ class Command(BaseCommand):
         for model_class in FILE_MODELS:
             for name in model_class.objects.exclude(file='').values_list('file', flat=True):
                 if name:
-                    referenced.add(os.path.normcase(os.path.normpath(str(media_root / name))))
+                    referenced.add(os.path.normcase(os.path.realpath(str(media_root / name))))
 
         orphan_files = []
         for folder in MANAGED_FOLDERS:
@@ -96,7 +96,7 @@ class Command(BaseCommand):
             if not base.is_dir():
                 continue
             for path in base.rglob('*'):
-                if path.is_file() and os.path.normcase(os.path.normpath(str(path))) not in referenced:
+                if path.is_file() and os.path.normcase(os.path.realpath(str(path))) not in referenced:
                     orphan_files.append(path)
                     size_mb = path.stat().st_size / 1_000_000
                     self.stdout.write(f"  {path.relative_to(media_root)}  ({size_mb:.1f} MB)")

@@ -6,6 +6,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from eeg_api.file_names import name_download
 from eeg_api.models import MetaDataGroup
 from eeg_api.services.accounts import get_profile
 from eeg_api.services.audit_log import log_action
@@ -28,8 +29,7 @@ class FormExportView(APIView):
             return Response({'detail': 'Form not found.'}, status=status.HTTP_404_NOT_FOUND)
         body = json.dumps(export_form(group), ensure_ascii=False, indent=2)
         response = HttpResponse(body, content_type='application/json; charset=utf-8')
-        response['Content-Disposition'] = f'attachment; filename="{file_name(group.name)}"'
-        return response
+        return name_download(response, file_name(group.name))
 
 
 class FormImportView(APIView):

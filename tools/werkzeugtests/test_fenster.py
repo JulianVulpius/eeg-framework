@@ -268,7 +268,7 @@ class WindowTests(unittest.TestCase):
     def test_the_start_page_is_bilingual_and_writes_no_markup_from_the_state(self):
         page = fenster.PAGE.read_text(encoding='utf-8')
         for text in ('wird gestartet', 'is starting', 'Der Start hat nicht geklappt', 'The start did not work',
-                     'Dieses Fenster schließen beendet das EEG Framework', 'Closing this window stops the EEG Framework'):
+                     'Wenn Sie dieses Fenster schließen, wird das EEG Framework beendet', 'Closing this window stops the EEG Framework'):
             self.assertIn(text, page)
         self.assertNotIn('innerHTML', page, 'Texte aus dem Stand kommen als Text auf die Seite, nie als HTML')
         self.assertIn('if (state.state === \'bereit\' && local(state.url))', page, 'geöffnet wird nur eine Adresse dieses Rechners')

@@ -83,7 +83,7 @@ class BidsExportTests(TempMediaMixin, StudyFixtureMixin, TestCase):
     def test_dataset_is_bids(self):
         response = self.get()
         self.assertEqual(response.status_code, 200)
-        self.assertIn('attachment; filename="bids_', response['Content-Disposition'])
+        self.assertIn('attachment; filename="Test_Study_BIDS_', response['Content-Disposition'])
         archive = zipfile.ZipFile(io.BytesIO(b''.join(response.streaming_content)))
         names = set(archive.namelist())
         second = f"Intro{self.phase_b_intro.pk}"
@@ -93,7 +93,7 @@ class BidsExportTests(TempMediaMixin, StudyFixtureMixin, TestCase):
                      f'{base}_eeg.json', f'{base}_channels.tsv', f'{base}_events.tsv', f'{base}_events.json',
                      f'{base}_recording-HeartRate_physio.tsv.gz', f'{base}_recording-HeartRate_physio.json',
                      f'sub-S001/ses-{second}/eeg/sub-S001_ses-{second}_task-TestStudy_eeg.vhdr',
-                     'sourcedata/sub-S001/ses-Intro/rec.xdf'):
+                     'sourcedata/sub-S001/ses-Intro/sub-S001_ses-Intro_original.xdf'):
             self.assertIn(name, names)
         self.assertFalse(any('Recording' in n for n in names))
 

@@ -257,6 +257,15 @@ class PythonPackTests(TestCase):
         self.assertFalse(self.change({'action': 'remove'}, format='json').data['installed'])
         self.assertTrue(self.folder.is_dir())
 
+    def test_a_download_that_ends_while_the_page_asks_is_not_called_missing(self):
+        def finishing():
+            python_pack._job['state'] = 'idle'
+            return [{'size': 600}]
+
+        with mock.patch.dict(python_pack._job, state='running'), mock.patch.object(python_pack, 'missing', finishing):
+            state = python_pack.status()
+        self.assertEqual((state['installed'], state['job']['state']), (False, 'running'))
+
     def test_a_broken_line_keeps_what_is_there(self):
         state = self.download({'pyodide.mjs': OSError('offline'), 'eins.whl': SMALL['eins.whl']})
         self.assertEqual((state['installed'], state['job']['state'], state['job']['error'], state['missing_size']), (False, 'failed', 'no_connection', 200))

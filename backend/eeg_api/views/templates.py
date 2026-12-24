@@ -26,7 +26,7 @@ class TemplatesView(APIView):
             return Response({'error_code': 'NO_RIGHT', 'detail': 'Missing right to edit the areas of these templates.'},
                             status=status.HTTP_403_FORBIDDEN)
         packs = request.data.get('packs') if hasattr(request.data, 'get') else None
-        if not isinstance(packs, list) or not packs or any(p not in PACKS for p in packs):
+        if not isinstance(packs, list) or not packs or any(not isinstance(p, str) or p not in PACKS for p in packs):
             return Response({'packs': [f"Choose one or more of: {', '.join(PACKS)}."]}, status=status.HTTP_400_BAD_REQUEST)
         wanted = list(dict.fromkeys(packs))
         if not any(all(user_can(request.user, area, 'edit') for area in PACKS[pack_id][1]) for pack_id in wanted):

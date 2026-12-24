@@ -17,7 +17,7 @@ function Stop-With([int]$code, [string]$de, [string]$en) {
     Write-Host ''
     Say "FEHLER: $de" "ERROR: $en"
     Stop-Transcript | Out-Null
-    Read-Host (& { if ($Language -eq 'de') { 'Enter drücken zum Schließen' } else { 'Press Enter to close' } }) | Out-Null
+    Read-Host (& { if ($Language -eq 'de') { 'Zum Schließen Enter drücken' } else { 'Press Enter to close' } }) | Out-Null
     exit $code
 }
 
@@ -67,7 +67,7 @@ Say "Ordner: $Target" "Folder: $Target"
 Write-Host ''
 
 if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-    Stop-With 3 'winget fehlt (App-Installer aus dem Microsoft Store, kostenlos). Danach diese Setup-Datei noch einmal starten.' 'winget is missing (App Installer from the Microsoft Store, free). Then start this setup file again.'
+    Stop-With 3 'winget fehlt. Bitte den App-Installer aus dem Microsoft Store installieren (kostenlos) und danach diese Setup-Datei noch einmal starten.' 'winget is missing. Please install the App Installer from the Microsoft Store (free), then start this setup file again.'
 }
 
 Say '[1/4] Git' '[1/4] Git'

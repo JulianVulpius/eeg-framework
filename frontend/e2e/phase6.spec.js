@@ -55,7 +55,7 @@ test('builder: error bars, a histogram, ANOVA with the numbers of R, and all of 
   const means = page.getByTestId('builder-step-1')
   await expect(means.getByTestId('builder-means')).toBeVisible()
   await expect(means.getByTestId('builder-means').locator('circle.mean')).toHaveCount(3)
-  await expect(means.locator('.chart-table summary')).toContainText('95-%-Bereich')
+  await expect(means.locator('.chart-table summary')).toContainText('95-%-Konfidenzintervall')
   await expect(means.locator('.chart-table')).toContainText('5.032')
   await expect(means.locator('.chart-table')).toContainText('4.615')
   await means.getByTestId('builder-chart-error').selectOption('se')
@@ -142,7 +142,7 @@ test('builder: the single values of an add-on become rows; agreement per person,
   expect((await unpack.getByTestId('builder-reshape-list').locator('option').allTextContents()).slice(1)).toEqual(['Reize: Einzelwerte'])
   await unpack.getByTestId('builder-reshape-list').selectOption({ label: 'Reize: Einzelwerte' })
   await expect(unpack.locator('thead th')).toHaveText(['Proband', 'Nr.', 'stimulus', 'rating', 'rank', 'alpha'])
-  await expect(unpack.locator('.step-result')).toContainText('30 Zeilen')
+  await expect(unpack.locator('.step-result')).toContainText('Zeilen: 30')
 
   await addBlock(page, 'summarize')
   const per = page.getByTestId('builder-step-2')
@@ -176,7 +176,7 @@ test('ready tasks: one click makes a component of a task; its markers and settin
   await expect(grid.locator('[data-task="stimulus_block"]')).toContainText('braucht Bilder oder Töne')
   if (!(await card.getByText('schon da').isVisible())) {
     await page.getByTestId('task-add-rest_eeg').click()
-    await expect(page.getByText(/ist jetzt unter Bausteine/)).toBeVisible()
+    await expect(page.getByText(/steht jetzt unter „Bausteine“/)).toBeVisible()
   }
   await expect(card.getByText('schon da')).toBeVisible()
   await expect(page.getByTestId('task-add-rest_eeg')).toHaveCount(0)

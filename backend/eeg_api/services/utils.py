@@ -1,10 +1,14 @@
 import json
+import lzma
 import math
 import re
+import zipfile
+import zlib
 from datetime import date, datetime
 from types import SimpleNamespace
 
 from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import RequestDataTooBig
 from django.db.models import ProtectedError, RestrictedError
 from rest_framework import status
 from rest_framework.exceptions import NotAuthenticated, PermissionDenied, ValidationError
@@ -19,6 +23,8 @@ from eeg_api.server_errors import UNREACHABLE, server_lost
 def custom_exception_handler(exc, context):
     if server_lost(exc):
         return Response(dict(UNREACHABLE), status=status.HTTP_503_SERVICE_UNAVAILABLE)
+    if isinstance(exc, RequestDataTooBig):
+        return Response({'detail': 'The request is too large.'}, status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE)
 
     response = exception_handler(exc, context)
 
@@ -207,6 +213,9 @@ def _normalize_type(definition, raw_value):
     return str(text)
 
 
+RECORDING_SUFFIXES = ('.xdf', '.csv', '.bdf', '.edf')
+ZIP_PROBLEMS = (zipfile.BadZipFile, zlib.error, lzma.LZMAError, EOFError, RuntimeError, ValueError)
+
 _GERMAN_DATE = re.compile(r'^(\d{1,2})\.(\d{1,2})\.(\d{4})$')
 _TIME = re.compile(r'^(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?$')
 
@@ -261,7 +270,10 @@ def parse_datetime_value(value):
                 return None
     if parsed.tzinfo is not None:
         from django.utils import timezone
-        parsed = timezone.localtime(parsed).replace(tzinfo=None)
+        try:
+            parsed = timezone.localtime(parsed).replace(tzinfo=None)
+        except OverflowError:
+            return None
     return parsed.replace(microsecond=0)
 
 

@@ -8,7 +8,7 @@
 {
   "name": "Reaktionstest",
   "version": "1.0",
-  "description": "Nach einer zufälligen Wartezeit erscheint ein roter Kreis; die Person drückt so schnell wie möglich die Leertaste oder tippt auf den Bildschirm.",
+  "description": "Nach einer zufälligen Wartezeit erscheint ein roter Kreis. Der Proband drückt so schnell wie möglich die Leertaste oder tippt auf den Bildschirm.",
   "outputs": [
     {"key": "rt_mean_ms", "label": "Mittlere Reaktionszeit (ms)", "type": "number"},
     {"key": "rt_median_ms", "label": "Median der Reaktionszeit (ms)", "type": "number"},
@@ -49,7 +49,7 @@
   <div id="intro" class="screen">
     <h1>Reaktionstest</h1>
     <p>Gleich erscheint in der Mitte ein roter Kreis.<br>
-       Drücke dann so schnell wie möglich die <strong>Leertaste</strong> oder tippe auf den Bildschirm.</p>
+       Drücken Sie dann so schnell wie möglich die <strong>Leertaste</strong> oder tippen Sie auf den Bildschirm.</p>
     <button id="start" type="button">Start</button>
   </div>
   <div id="stage" class="hidden">
@@ -57,9 +57,9 @@
     <div id="dot" class="dot hidden"></div>
   </div>
   <div id="done" class="screen hidden">
-    <h1>Fertig!</h1>
+    <h1>Fertig</h1>
     <p id="summary"></p>
-    <p class="hint">Bitte unten auf „Weiter“ klicken.</p>
+    <p class="hint">Weiter geht es mit dem Knopf unten rechts.</p>
   </div>
 <script>
 'use strict';
@@ -138,8 +138,8 @@ function finish() {
   var times = results.filter(function (r) { return !r.missed; }).map(function (r) { return r.rt_ms; });
   var mean = times.length ? times.reduce(function (sum, t) { return sum + t; }, 0) / times.length : null;
   document.getElementById('summary').textContent = mean === null
-    ? 'Diesmal wurde kein Kreis rechtzeitig erwischt.'
-    : 'Deine mittlere Reaktionszeit: ' + Math.round(mean) + ' ms';
+    ? 'Diesmal haben Sie bei keinem Kreis rechtzeitig reagiert.'
+    : 'Ihre mittlere Reaktionszeit: ' + Math.round(mean) + ' ms';
   show('done');
   eeg.complete({
     rt_mean_ms: mean === null ? null : round1(mean),

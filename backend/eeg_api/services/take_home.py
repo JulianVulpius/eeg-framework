@@ -17,7 +17,7 @@ from eeg_api.permissions import can_in_scope, own_row_allowed, visible_sessions,
 from eeg_api.server_messages import translate
 from eeg_api.services.accounts import display_name
 from eeg_api.services.conditions import shown_questions
-from eeg_api.services.session_service import ensure_snapshot, form_instance, session_statuses
+from eeg_api.services.session_service import ensure_snapshot, entry_done, form_instance, load_progress_data, page_progress, session_status
 from eeg_api.services.snapshots import build_session_snapshot, place_key, snapshot_form_components
 from eeg_api.services.templates import plain_name
 from eeg_api.services.utils import frozen_definition, normalize_metadata_value, upsert_metadata_values
@@ -241,7 +241,7 @@ def public_state(session):
     state = session.take_home or {}
     if not state.get('key'):
         return None
-    return {name: state.get(name) for name in ('created_at', 'created_by', 'files', 'answered_at', 'imported_at',
+    return {name: state.get(name) for name in ('created_at', 'last_made_at', 'created_by', 'files', 'answered_at', 'imported_at',
                                                'imported_by')}
 
 
@@ -274,7 +274,8 @@ def build_file(session, user, reply_to='', note=''):
     if not state.get('key'):
         state = {'key': secrets.token_hex(16)}
     now = timezone.now().isoformat()
-    state.update(created_at=now, created_by=display_name(user), files=int(state.get('files') or 0) + 1)
+    state.update(created_at=state.get('created_at') or now, last_made_at=now, created_by=display_name(user),
+                 files=int(state.get('files') or 0) + 1)
     session.take_home = state
     session.save(update_fields=['take_home', 'changed_at'])
 
@@ -447,15 +448,64 @@ def home_answers(session):
             for definition, mark in values.items()}
 
 
-def read_answer(request, raw, name, mode='fill', dry_run=True):
+def _is_newer(data, other):
+    when, than = (parse_datetime(_filled_at(entry) or '') for entry in (data, other))
+    return when is not None and (than is None or when > than)
+
+
+def _newest(user, answers, mode):
+    chosen = {}
+    named = [str(data.get('session')) for data, _error in answers if data is not None]
+    for index, (data, _error) in enumerate(answers):
+        if data is None or named.count(str(data.get('session'))) < 2:
+            continue
+        try:
+            plan = plan_answer(user, data, mode)
+        except TakeHomeError:
+            continue
+        if plan['problems']:
+            continue
+        old = chosen.get(plan['session'])
+        if old is None or _is_newer(data, answers[old][0]):
+            chosen[plan['session']] = index
+    return chosen
+
+
+def read_answers(request, sources, mode='fill', dry_run=True):
+    answers = []
+    for _name, raw in sources:
+        try:
+            if isinstance(raw, TakeHomeError):
+                raise raw
+            answers.append((parse_answer(raw), None))
+        except TakeHomeError as exc:
+            answers.append((None, exc))
+    newest = _newest(request.user, answers, mode)
+    rows = []
+    for index, ((name, _raw), (data, error)) in enumerate(zip(sources, answers)):
+        chosen = newest.get(data.get('session')) if data and isinstance(data.get('session'), int) else None
+        if chosen is not None and chosen != index and not _is_newer(data, answers[chosen][0]):
+            same = answers[chosen][0].get('answers') == data.get('answers')
+            error = TakeHomeError('twice' if same else 'older', 'There is a newer answer file of this subject among the files.')
+        rows.append(read_answer(request, data, name, mode=mode, dry_run=dry_run, error=error))
+    return rows
+
+
+def read_answer(request, data, name, mode='fill', dry_run=True, error=None):
     row = {'file': name, 'status': 'ok', 'code': '', 'message': '', 'params': {}}
     try:
-        plan = plan_answer(request.user, parse_answer(raw), mode)
+        if error is not None and data is None:
+            raise error
+        plan = plan_answer(request.user, data, mode)
     except TakeHomeError as exc:
         row.update(status='error', code=exc.code, message=str(exc), params=exc.params)
         return row
     session, to_save = plan.pop('_session'), plan.pop('_to_save')
     row.update(plan)
+    if error is not None:
+        row['summary'] = {name: 0 for name in plan['summary']}
+        row.update(status='skipped', code=error.code, message=str(error))
+        return row
     if plan['problems']:
         row.update(status='error', code='answers_' + plan['problems'][0],
                    message='The answer file is incomplete or was changed; nothing of it is saved.')
@@ -472,8 +522,9 @@ def read_answer(request, raw, name, mode='fill', dry_run=True):
             marks.setdefault(place_key(*place), {}).update(
                 {str(value.definition_id): answer_mark(value.value) for value in saved})
         now = timezone.now().isoformat()
-        state.update(answered_at=plan['filled_at'] or now, imported_at=now,
-                     imported_by=display_name(request.user), home_answers=marks)
+        if to_save or not state.get('answered_at'):
+            state['answered_at'] = plan['filled_at'] or now
+        state.update(imported_at=now, imported_by=display_name(request.user), home_answers=marks)
         session.take_home = state
         session.save(update_fields=['take_home', 'changed_at'])
     row['imported_at'] = now
@@ -483,8 +534,19 @@ def read_answer(request, raw, name, mode='fill', dry_run=True):
     return row
 
 
+def _questions_done(session, data):
+    from eeg_api.services.invitations import subject_pages
+    pages = []
+    for page in subject_pages(session):
+        forms = [comp for comp in page['components'] if comp.get('type') == 'METADATA_FORM' and comp.get('form')]
+        if forms:
+            pages.append({**page, 'components': forms})
+    return entry_done(session, page_progress(session, pages, data))
+
+
 def overview(event, user):
     from eeg_api.models import EventGroupPageGroup, EventSubjectAssignment
+    from eeg_api.services import invitations
 
     phases = list(EventGroupPageGroup.objects.filter(event_group__event=event)
                   .select_related('event_group', 'page_group').order_by('event_group_id', 'order', 'id'))
@@ -494,8 +556,9 @@ def overview(event, user):
     sessions = list(visible_sessions(Session.objects.filter(phase__in=phases), user)
                     .select_related('subject', 'phase__event_group__event', 'phase__page_group')
                     .prefetch_related('recordings', 'device_instances', 'document_confirmations'))
-    states = session_statuses(sessions)
+    progress = load_progress_data(sessions)
     by_key = {(session.subject_id, session.phase_id): session for session in sessions}
+    links = invitations.links_of(sessions, progress)
     allowed = {group_id: can_in_scope(user, 'sessions', 'edit', (event.pk, group_id)) for group_id in by_group}
 
     rows = []
@@ -508,13 +571,15 @@ def overview(event, user):
                 'subject': assignment.subject_id, 'identifier': assignment.subject.identifier,
                 'group': assignment.group_id, 'phase': phase.pk, 'order': phase.order,
                 'session': session.pk if session else None,
-                'state': states[session.pk]['state'] if session else None,
+                'state': session_status(session, progress[session.pk])['state'] if session else None,
+                'filled': _questions_done(session, progress[session.pk]) if session else False,
                 'take_home': public_state(session) if session else None,
+                'link': links.get(session.pk) if session else None,
                 'allowed': allowed.get(assignment.group_id, False),
             })
     return {
         'phases': {str(phase.pk): {**phase_content(phase), 'order': phase.order, 'group': phase.event_group_id,
                                    'group_name': phase.event_group.name,
                                    'page_group_name': phase.page_group.name} for phase in phases},
-        'rows': rows,
+        'rows': rows, 'links_lab_only': invitations.only_in_lab_network(),
     }

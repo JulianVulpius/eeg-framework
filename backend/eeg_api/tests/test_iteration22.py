@@ -318,7 +318,7 @@ class AnswerTests(TakeHomeFixture, TestCase):
         self.assertEqual([(q['name'], q['value'], q['state']) for q in row['forms'][0]['questions']],
                          [('Alter', '31', 'new'), ('Stimmung', '5', 'new'), ('Sport', '["Rad"]', 'new'),
                           ('Anmerkung', 'alles gut', 'new')])
-        self.assertEqual(check.data['summary'], {'files': 1, 'ok': 1, 'error': 0, 'save': 4, 'kept': 0})
+        self.assertEqual(check.data['summary'], {'files': 1, 'ok': 1, 'error': 0, 'skipped': 0, 'save': 4, 'kept': 0})
         self.assertEqual(self.stored(session), {})
         before = self.client.get('/api/sessions/status/', {'event': self.event.id}).data[str(session.id)]
         self.assertEqual((before['state'], before['pages_complete']), ('empty', 1))

@@ -3,8 +3,8 @@
 A free program for studies with EEG and other biosignals. You plan a study, run its sessions, record and analyse the
 data, all in one program.
 
-It runs on a Windows computer in your lab. You need no server, no administrator rights and no subscription. If you
-like, several lab computers can share their data. The program speaks German and English.
+It runs on a Windows computer in your lab. You need no programming skills, no administrator rights, no server and no
+subscription. If you like, several lab computers can share their data. The program is available in German and English.
 
 Deutsche Fassung: [README.de.md](README.de.md)
 
@@ -19,8 +19,8 @@ No internet on the lab computer? Take the
 [offline version](https://github.com/JulianVulpius/eeg-framework/releases/latest/download/EEG-Framework-Offline-Installer.exe)
 (about 50 MB, everything inside, e.g. for a USB stick).
 
-You need Windows 10 or 11 and about 5 minutes. The files and folders above this text are the source code. You do not
-need them to use the program.
+You need Windows 10 or 11 and about 5 minutes. The other files and folders on this project page are the source
+code. You do not need them to use the program.
 
 ## Install in six steps
 
@@ -36,8 +36,8 @@ need them to use the program.
    program starts.
 5. **First account.** Enter a name and a password (at least 8 characters, not only digits) and click **Create
    administrator**. This account may do everything. You create further accounts later in the program.
-6. **Learning path.** The welcome window offers the learning path. You build a small practice study with the real
-   buttons. It takes about 40 minutes, and you can stop at any point. *Later* skips it.
+6. **Learning path.** The welcome window offers the learning path. Step by step you build a small study and run its
+   first session. It takes about 40 minutes, and you can stop at any point. *Later* skips it.
 
 From now on you start the program from the Start menu: **EEG Framework**. When you close the window, the program ends.
 Your data stays saved.
@@ -62,7 +62,8 @@ To read outside the program: [what the program can do](docs/FEATURES.md), [short
   saves at every step.
 - **Involve subjects:** they answer in the lab, on their own phone or at home. With a QR code a whole group can
   register for a study.
-- **Record:** EEG from the g.tec Unicorn and the pulse of a smartwatch, with markers on the same time axis.
+- **Record:** EEG from the g.tec Unicorn and the pulse of a smartwatch, both on the same time axis. Markers note when a
+  stimulus began.
 - **Analyse and export:** reports per session, an analysis builder for statistics and charts, add-ons for everything
   else, export for Excel, JASP, SPSS and R.
 - **Protect data:** roles decide who sees what, every change is logged, and backups run by themselves.
@@ -78,7 +79,7 @@ With pictures: [what the program can do](docs/FEATURES.md).
 | "A part is already running or a port is in use" | Close old windows of the program. If that does not help, restart the computer. |
 | The start page stops with an error message | Close the window and start again. |
 | The program is in the wrong language | Click *Deutsch* or *English* at the top right. |
-| It still does not work | Start menu → **Create a help package**. Send the file from the desktop to the person who looks after the program. It contains no research data and no passwords. |
+| It still does not work | Start menu → **Create a help package**. Send the file that appears on the desktop to the person who looks after the program. It contains no answers and no passwords, but it may mention identifiers of subjects. |
 
 You can report a bug or ask a question under [Issues](https://github.com/JulianVulpius/eeg-framework/issues). You need
 a free GitHub account for that.

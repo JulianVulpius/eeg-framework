@@ -44,9 +44,10 @@
     <div v-if="!filters.event" class="card empty-state">{{ $t('analysis.choose_study_hint') }}</div>
     <template v-else>
       <BaseTabs class="analysis-tabs" :model-value="tab" :tabs="tabList" :label="$t('analysis.title')" id-prefix="analysis" @update:model-value="openTab" />
+      <div :id="panelIdFor('analysis')" role="tabpanel" :aria-labelledby="tabIdFor('analysis', tab)">
       <p v-if="loading" class="loading-state">{{ $t('common.loading') }}…</p>
 
-      <section v-else-if="tab === 'progress' && data" class="card" role="tabpanel">
+      <section v-else-if="tab === 'progress' && data" class="card">
         <div class="section-head">
           <div class="summary-chips">
             <span class="chip">{{ $t('analysis.planned', { n: data.progress.totals.planned || 0 }, data.progress.totals.planned || 0) }}</span>
@@ -98,7 +99,7 @@
         <p class="hint-text">{{ $t('analysis.progress_hint') }}</p>
       </section>
 
-      <section v-else-if="tab === 'questions' && data" class="card" role="tabpanel" data-tour="analysis-questions">
+      <section v-else-if="tab === 'questions' && data" class="card" data-tour="analysis-questions">
         <div class="section-head">
           <div class="form-group m-0 search-box">
             <label for="analysis-search" class="sr-only">{{ $t('common.search') }}</label>
@@ -167,7 +168,7 @@
         <p class="hint-text">{{ $t('analysis.questions_hint') }}</p>
       </section>
 
-      <section v-else-if="tab === 'biosignals'" class="card" role="tabpanel">
+      <section v-else-if="tab === 'biosignals'" class="card">
         <p class="hint bio-intro">{{ $t('analysis.bio_intro') }}</p>
         <div class="form-row form-columns">
           <div class="form-group flex-1">
@@ -242,6 +243,7 @@
           <p v-if="bio.result.measure === 'band'" class="hint-text">{{ $t('analysis.bio_band_hint') }}</p>
         </template>
       </section>
+      </div>
     </template>
   </div>
 </template>
@@ -255,6 +257,7 @@ import { useI18n } from 'vue-i18n'
 import BaseTabs from '@/components/ui/BaseTabs.vue'
 import api, { reportApiError } from '@/services/api'
 import { downloadBlob, fileNameOf } from '@/utils/files'
+import { latestOnly } from '@/utils/latest'
 import {
   PROGRESS_STATES, analysisParams, categoryRows, conditionParams, formatNumber, groupCounts, phaseCounts, phaseLabel,
   progressShares, questionCellLabel, rankRows, stateIcon
@@ -264,6 +267,7 @@ import { useAuth } from '@/composables/useAuth'
 import { useBands } from '@/composables/useBands'
 import { useTour } from '@/composables/useTour'
 import { formatDateValue } from '@/utils/metadataValues'
+import { panelIdFor, tabIdFor } from '@/utils/tabs'
 import { useStudyMemory } from '@/composables/useStudyMemory'
 import { useFormatters } from '@/composables/useFormatters'
 
@@ -327,13 +331,18 @@ const cellTitle = (cell) => [
   cell.trigger_check ? t(`analysis.trigger_${cell.trigger_check}`) : ''
 ].filter(Boolean).join(' · ')
 
+const askAnswers = latestOnly()
+const askStreams = latestOnly()
+const askSignals = latestOnly()
 const load = async () => {
+  const isLatest = askAnswers()
   if (!filters.event) return
   loading.value = true
   try {
     const res = await api.get('analysis/study/', {
       params: { ...analysisParams(filters), ...conditionParams(questionSplit.value) }, timeout: 0
     })
+    if (!isLatest()) return
     const offered = res.data.questions?.condition_questions || []
     if (questionSplit.value && !offered.some(q => `${q.source}:${q.id}` === questionSplit.value)) {
       questionSplit.value = ''
@@ -341,11 +350,13 @@ const load = async () => {
     }
     data.value = res.data
   } catch (err) {
-    data.value = null
-    questionSplit.value = ''
+    if (isLatest()) {
+      data.value = null
+      questionSplit.value = ''
+    }
     reportApiError(err)
   } finally {
-    loading.value = false
+    if (isLatest()) loading.value = false
   }
 }
 
@@ -356,8 +367,10 @@ const startWithSignal = () => {
 }
 
 const loadStreams = async () => {
+  const isLatest = askStreams()
   try {
     const res = await api.get('analysis/biosignals/', { params: analysisParams(filters), timeout: 0 })
+    if (!isLatest()) return
     bio.available = res.data.available
     bio.questions = res.data.stimulus_questions || []
     if (!bio.questions.some(q => String(q.id) === bio.condition)) bio.condition = ''
@@ -371,9 +384,13 @@ const loadStreams = async () => {
 }
 
 const reload = () => {
+  askSignals()
   bio.result = null
+  bio.loading = false
   load()
-  if (tab.value === 'biosignals') loadStreams()
+  if (tab.value === 'biosignals') return loadStreams()
+  askStreams()
+  bio.available = []
 }
 
 const onEventChange = () => {
@@ -396,14 +413,15 @@ const bioParams = () => ({
 })
 
 const computeBio = async () => {
+  const isLatest = askSignals()
   bio.loading = true
   try {
     const res = await api.get('analysis/biosignals/', { params: bioParams(), timeout: 0 })
-    bio.result = res.data
+    if (isLatest()) bio.result = res.data
   } catch (err) {
     reportApiError(err)
   } finally {
-    bio.loading = false
+    if (isLatest()) bio.loading = false
   }
 }
 

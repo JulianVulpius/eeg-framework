@@ -370,7 +370,7 @@ class Log:
 
 def part_ended_text(part):
     return tr(f'Ein Teil des EEG Frameworks wurde beendet: {part.title}.\n\n'
-              f'Zum Neustart das Fenster des EEG Frameworks schließen und es erneut starten.\n'
+              f'Zum Neustart schließen Sie das Fenster und starten Sie das EEG Framework erneut.\n'
               f'Einzelheiten: {part.log_path}',
               f'A part of the EEG Framework has ended: {ENGLISH.get(part.title, part.title)}.\n\n'
               f'To restart, close the window of the EEG Framework and start it again.\nDetails: {part.log_path}')
@@ -491,7 +491,7 @@ def probe(mode=None, out=print, launcher=None, browser=None, timeout=None, url=N
     browser = browser or find_browser()
     if not browser:
         out(' [--]     Kein Edge, Chrome oder Chromium gefunden. Das eigene Fenster gibt es auf diesem Rechner nicht')
-        out('          (das Symbol startet dann wie bisher im Standardbrowser). Fensterprobe übersprungen.')
+        out('          (das Symbol öffnet die App dann im Standardbrowser). Fensterprobe übersprungen.')
         return 0
     mode = mode or starten.default_mode()
     launcher = launcher or starten.Launcher(mode, out=lambda text: None, hidden=True, job=Job())

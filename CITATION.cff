@@ -5,7 +5,7 @@ title: "EEG Framework"
 abstract: >-
   A free, open-source lab framework for EEG and biosignal studies: build studies with groups and appointments,
   run sessions with questionnaires, stimuli and markers, record EEG (Unicorn) and smartwatch data over the Lab
-  Streaming Layer, and analyse and export the results - installed on a lab computer without a server.
+  Streaming Layer, and analyse and export the results. It is installed on a lab computer and needs no server.
 authors:
   - given-names: Julian
     family-names: Vulpius

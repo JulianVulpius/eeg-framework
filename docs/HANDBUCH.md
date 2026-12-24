@@ -27,19 +27,19 @@ Dieses Kapitel ist für alle, die zum ersten Mal mit der App arbeiten. Unbekannt
 
 **Der Weg in acht Schritten:**
 
-1. **App starten.** Wählen Sie im Startmenü **EEG Framework** (oder das Symbol auf dem Desktop). Es öffnet sich ein
-   eigenes Fenster, zuerst mit der Startseite, dann mit der App. Melden Sie sich dort an. Wenn Sie das Fenster
-   schließen, endet das Programm. Fehlt der Eintrag, ist das Programm noch nicht installiert:
+1. **App starten.** Wählen Sie im Startmenü **EEG Framework** (oder das Symbol auf dem Desktop). Ein eigenes Fenster
+   öffnet sich und zeigt erst den Fortschritt beim Start, dann die App. Melden Sie sich dort an. Wenn Sie das
+   Fenster schließen, endet das Programm. Fehlt der Eintrag, ist das Programm noch nicht installiert:
    [`INSTALLATION.md`](INSTALLATION.md).
 2. **Erst üben.** Beim ersten Anmelden bietet die App den **Lernpfad** an. Er dauert etwa 40 Minuten, und Sie
    können ihn in Etappen machen. Was eine einzelne Seite kann, zeigt **?** → *Diese Seite erklären*. Fertige
-   Fragebögen, Texte und Marker holt **Aus Vorlage …** oben auf den Seiten *Formulare*, *Bausteine* und
-   *Markergruppen* ([Kapitel 3b](#3b-fertige-inhalte-fragebogen-texte-marker-aufgaben-und-experimente)).
+   Fragebögen, Texte und Marker bekommen Sie mit **Aus Vorlage …** unter *Vorbereiten → Fragebögen*, *Termine →
+   Bausteine* und *Marker* ([Kapitel 3b](#3b-fertige-inhalte-fragebogen-texte-marker-aufgaben-und-experimente)).
 3. **Ablauf festlegen.** Überlegen Sie zuerst auf Papier, was bei einem Termin nacheinander passiert (Begrüßung,
-   Einwilligung, Fragebogen, Messung, Abschluss). In der App wird daraus ein **Termin** mit **Seiten**, darauf
-   **Bausteine** (ein Text, ein Fragebogen …). Legen Sie dann die **Studie** an. Im Reiter *Aufbau* ist jede Spalte
-   eine **Gruppe** mit ihren Terminen. Einen neuen Termin tippen Sie dort einfach ein. Ein Klick auf seinen Namen
-   öffnet ihn. Einzelheiten: [Kapitel 3](#3-eine-studie-aufbauen-studienleitung), Fragebögen:
+   Einwilligung, Fragebogen, Messung, Abschluss). In der App wird daraus ein **Termin** mit **Seiten**, und
+   jede Seite besteht aus **Bausteinen** (ein Text, ein Fragebogen …). Legen Sie dann die **Studie** an. Im Reiter
+   *Aufbau* ist jede Spalte eine **Gruppe** mit ihren Terminen. Für einen neuen Termin tippen Sie dort seinen Namen
+   ein. Ein Klick darauf öffnet ihn. Einzelheiten: [Kapitel 3](#3-eine-studie-aufbauen-studienleitung), Fragebögen:
    [Kapitel 4](#4-formulare-und-zusatzangaben). Schneller geht es mit **Aus Vorlage …** im Aufbau. Damit legen Sie
    einen ganzen fertigen Termin an
    ([Kapitel 3b](#3b-fertige-inhalte-fragebogen-texte-marker-aufgaben-und-experimente)).
@@ -47,7 +47,7 @@ Dieses Kapitel ist für alle, die zum ersten Mal mit der App arbeiten. Unbekannt
    an, wie Sie brauchen, und verteilt sie auf die Gruppen. Statt Namen bekommen sie Kennungen wie `P-001`. Ohne
    Gruppe lässt sich keine Sitzung starten.
 5. **Geräte festlegen** (nur wenn Sie messen). Klicken Sie im Aufbau der Studie beim Termin auf *Gerät* und wählen
-   Sie Unicorn-EEG oder Smartwatch. Beide sind schon angelegt, der *Unicorn Hybrid Black* mit seinen acht Kanälen
+   Sie Unicorn-EEG oder Smartwatch. Beide sind schon angelegt, das *Unicorn Hybrid Black* mit seinen acht Kanälen
    in der richtigen Reihenfolge. Ändern können Sie sie unter *Verwaltung → Laborlisten → Gerätemodelle*. Ob ein
    Gerät verbunden ist und Daten liefert, zeigt *Geräte & Aufnahme*.
 6. **Proben.** Spielen Sie alles einmal mit sich selbst oder jemandem aus dem Team durch, am Messplatz und mit den
@@ -83,8 +83,8 @@ paar Buchstaben.
 | die App starten oder beenden | Startmenü → **EEG Framework**. Zum Beenden das Fenster schließen | [Kapitel 1](#1-erste-schritte) |
 | gefahrlos üben | **?** → *Diese Seite erklären* oder *Als Nächstes* (Übungsstudie) | [Kapitel 1](#1-erste-schritte) |
 | alles einmal selbst von null anlegen | **?** → *Rundgänge* → Lernpfad, danach dort *Lernpfad aufräumen* | [Kapitel 1](#1-erste-schritte) |
-| fertige Fragebögen, Texte oder Marker übernehmen | **Aus Vorlage …** auf *Formulare*, *Bausteine*, *Markergruppen* | [Kapitel 3b](#3b-fertige-inhalte-fragebogen-texte-marker-aufgaben-und-experimente) |
-| Meldungen, Textgröße oder Dichte einstellen | Konto oben rechts → *Darstellung & Bedienung* | [Kapitel 1](#1-erste-schritte) |
+| fertige Fragebögen, Texte oder Marker übernehmen | *Vorbereiten → Fragebögen*, *Termine → Bausteine* oder *Marker* → **Aus Vorlage …** | [Kapitel 3b](#3b-fertige-inhalte-fragebogen-texte-marker-aufgaben-und-experimente) |
+| Meldungen, Textgröße oder Abstände einstellen | Konto oben rechts → *Darstellung & Bedienung* | [Kapitel 1](#1-erste-schritte) |
 | die App im Vollbild nutzen | Knopf mit den vier Ecken oben rechts oder **F11** | [Kapitel 1](#1-erste-schritte) |
 | alle Tastenkürzel sehen | Taste **?** (nicht beim Tippen) oder **?** → *Tastenkürzel* | [Kapitel 1](#1-erste-schritte) |
 | sehen, was als Nächstes zu tun ist | Startseite → **Wegweiser** | [Einstieg](#einstieg-der-weg-zur-ersten-studie) |
@@ -94,7 +94,7 @@ paar Buchstaben.
 | einen Text oder eine Einwilligung zeigen | *Vorbereiten → Termine* → Termin öffnen → **Neuer Baustein** (Text bzw. Dokument mit Lesebestätigung) | [Kapitel 3](#3-eine-studie-aufbauen-studienleitung) |
 | einen Fragebogen bauen | *Vorbereiten → Fragebögen* → **Neues Formular**, danach im Termin als Baustein „Fragebogen“ | [Kapitel 4](#4-formulare-und-zusatzangaben) |
 | einen Fragebogen an ein anderes Labor geben oder von dort übernehmen | *Vorbereiten → Fragebögen* → Menü **⋯** → *Als Datei speichern*, im anderen Labor *Formular aus Datei …* | [Kapitel 4](#4-formulare-und-zusatzangaben) |
-| „Nichts davon“ oder „Keine Angabe“ allein ankreuzbar machen | Frage vom Typ Mehrfachauswahl → *Antworten, die allein stehen* | [Kapitel 4](#4-formulare-und-zusatzangaben) |
+| festlegen, dass „Nichts davon“ oder „Keine Angabe“ nur allein angekreuzt werden kann | Frage vom Typ Mehrfachauswahl → *Antworten, die allein stehen* | [Kapitel 4](#4-formulare-und-zusatzangaben) |
 | den Ablauf eines Termins festlegen | *Vorbereiten → Termine* → auf den Namen klicken | [Kapitel 3](#3-eine-studie-aufbauen-studienleitung) |
 | Gruppen bilden (z. B. Kontrolle und Intervention) | Studie öffnen → Reiter *Aufbau* → **Neue Gruppe** | [Kapitel 3](#3-eine-studie-aufbauen-studienleitung) |
 | Probanden anlegen und in die Studie aufnehmen (auch viele auf einmal) | Studie öffnen → Reiter *Probanden* → **Probanden hinzufügen** | [Kapitel 3](#3-eine-studie-aufbauen-studienleitung) |
@@ -105,30 +105,30 @@ paar Buchstaben.
 | prüfen, ob EEG oder Smartwatch Daten liefern | *Durchführen → Geräte & Aufnahme* | [Kapitel 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
 | LabRecorder starten | Knopf *LabRecorder starten* in der Präsentation oder unter *Geräte & Aufnahme* | [Kapitel 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
 | eine Sitzung starten oder fortsetzen | *Durchführen → Sitzungen* | [Kapitel 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
-| den Probanden allein ausfüllen lassen | beim Start der Sitzung: *Im Probandenmodus starten* | [Kapitel 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
+| den Probanden allein ausfüllen lassen | beim Start der Sitzung: *Wer füllt aus?* → *An diesem Computer, gesperrt* | [Kapitel 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
 | einen Fragebogen zu Hause ausfüllen lassen | *Durchführen → Fragebogen für zu Hause*: Datei erstellen, per E-Mail schicken, Antwort einlesen | [Kapitel 5a](#5a-fragebogen-fur-zu-hause) |
 | sehen, welche Sitzungen noch fehlen | Startseite → Wegweiser, oder *Studienauswertung → Fortschritt* | [Kapitel 7](#7-auswertung) |
 | eine Sitzung nachlesen oder drucken | *Durchführen → Sitzungen* → Bericht | [Kapitel 6](#6-nach-der-sitzung-verlauf-berichte-export-import) |
-| eine falsche Antwort berichtigen | *Durchführen → Sitzungen* → *Antworten ansehen und ändern* | [Kapitel 12](#12-haufige-fragen) |
+| eine falsche Antwort berichtigen | *Durchführen → Sitzungen* → Menü **⋯** → *Antworten ansehen oder ändern* | [Kapitel 12](#12-haufige-fragen) |
 | Papierfragebögen nachtragen | *Auswerten → Daten importieren* | [Kapitel 6](#6-nach-der-sitzung-verlauf-berichte-export-import) |
 | Daten für Excel, SPSS, JASP oder R | *Auswerten → Export* oder die CSV-Knöpfe der Studienauswertung | [Kapitel 6](#6-nach-der-sitzung-verlauf-berichte-export-import) |
 | Gruppen oder Termine vergleichen | *Auswerten → Studienauswertung* | [Kapitel 7](#7-auswertung) |
 | die Daten sichern oder zurückspielen | *Verwaltung → Sicherungen* | [Kapitel 9](#9-sicherung-und-wiederherstellung) |
-| ein Konto für jemanden aus dem Team anlegen | *Verwaltung → Konten & Rollen* → **Neues Konto** (mit dem Recht dazu) | [Kapitel 8](#8-administration) |
+| ein Konto für jemanden aus dem Team anlegen | *Verwaltung → Konten & Rollen* → **Neues Konto** (nur mit dem passenden Recht) | [Kapitel 8](#8-administration) |
 | Regeln für Passwörter und Benutzernamen festlegen | *Verwaltung → Einstellungen → Sicherheit* | [Kapitel 8](#8-administration) |
 | die Darstellung für das ganze Labor festlegen | *Verwaltung → Einstellungen → Darstellung für alle* | [Kapitel 8](#8-administration) |
-| ungenutzte Teile ausblenden (z. B. Puls der Uhr, Fragebogen für zu Hause, EEG) | *Verwaltung → Einstellungen → Bereiche ein- und ausblenden* | [Kapitel 8](#8-administration) |
+| ungenutzte Teile ausblenden (z. B. Puls von der Uhr, Fragebogen für zu Hause, EEG) | *Verwaltung → Einstellungen → Bereiche ein- und ausblenden* | [Kapitel 8](#8-administration) |
 | prüfen, ob die Installation in Ordnung ist | *Verwaltung → Testzentrum → Systemprüfung* | [Kapitel 8a](#8a-testzentrum) |
 | mit dem Tablet im Labor arbeiten | Startmenü → *EEG Framework im Labornetz (für Tablets)* | [Kapitel 10](#10-laborbetrieb-im-netzwerk) |
 
 ## 1. Erste Schritte
 
 **Starten und beenden.** Wählen Sie im Startmenü **EEG Framework** (oder das Symbol auf dem Desktop). Das Programm
-öffnet sich in einem eigenen Fenster ohne Adresszeile und Tabs. Eine Startseite zeigt, was gerade gestartet wird.
-Sobald alles läuft, erscheint die App. **Wenn Sie das Fenster schließen, endet das Programm.** Starten Sie es ein
-zweites Mal, während es läuft, öffnet sich nur ein weiteres Fenster. Klappt der Start nicht, nennt die Startseite
-den Schritt, die letzten Meldungen und die Datei mit den Einzelheiten (Ordner `logs`). Das Fenster merkt sich die
-Anmeldung getrennt von Ihrem Browser.
+öffnet sich in einem eigenen Fenster ohne Adresszeile und Tabs. Dort sehen Sie zuerst, was gerade gestartet wird.
+Sobald alles läuft, erscheint die App. **Wenn Sie das Fenster schließen, endet das Programm.** Wenn Sie es ein
+zweites Mal starten, während es läuft, öffnet sich nur ein weiteres Fenster. Klappt der Start nicht, nennt das
+Fenster den fehlgeschlagenen Schritt, die letzten Meldungen und die Datei mit den Einzelheiten (Ordner `logs`). Das
+Fenster merkt sich die Anmeldung getrennt von Ihrem Browser.
 
 **Programm und Daten.** Datenbank, Medien, Aufnahmen, Sicherungen und Protokolle liegen im **Datenordner**
 (`%LOCALAPPDATA%\EEG Framework\Daten`; im Startmenü: *Datenordner öffnen*), getrennt vom Programm. Eine neue
@@ -145,7 +145,7 @@ nutzt den Projektordner mit `setup.bat` und `start.bat`: [`DEVELOPER.md`](DEVELO
   erstellen*.
 * **Hilfepaket:** Wenn etwas nicht klappt, sammelt *Hilfepaket erstellen* die Protokolle und technischen Angaben in
   **einer** Datei auf dem Desktop. Diese schicken Sie an die Person, die das Programm betreut. Nicht dabei sind
-  Datenbank, Antworten, Medien, Aufnahmen, Kennwörter und Einstellungen. E-Mail-Adressen werden aus den Protokollen
+  Datenbank, Antworten, Medien, Aufnahmen, Passwörter und Einstellungen. E-Mail-Adressen werden aus den Protokollen
   entfernt, Kontonamen und Kennungen von Probanden können aber vorkommen. Was drin ist, sagt die Datei
   `LIESMICH.txt` im Paket (bei einer Installation auf Englisch `README.txt`). In der laufenden App gibt es das
   Paket unter *Verwaltung → Testzentrum → Hilfe und Übung* → **Hilfepaket herunterladen** (Recht *Einstellungen:
@@ -161,7 +161,7 @@ schwarze Fenster offen. Wenn Sie es schließen, endet das Programm. Tablets im L
 
 **Anmelden.** Beim allerersten Start legen Sie das erste Konto an, das alles darf. Weitere Konten entstehen unter
 *Verwaltung → Konten & Rollen*. Jedes bekommt ein Startpasswort, das bei der ersten Anmeldung geändert werden muss.
-Nach einigen falschen Passwörtern ist ein Konto kurz gesperrt, und nach längerer Inaktivität meldet die App ab.
+Nach einigen falschen Passwörtern ist ein Konto kurz gesperrt, und nach längerer Inaktivität meldet die App Sie ab.
 Beides und die Regeln für Passwörter (Länge, Ziffern, Groß- und Kleinbuchstaben, Sonderzeichen) stellt ein
 Administrator unter *Verwaltung → Einstellungen* ein. Beim Eintippen eines neuen Passworts hakt eine Liste unter
 dem Feld die erfüllten Regeln ab. Das **Auge** rechts im Passwortfeld zeigt, was Sie getippt haben. Ein zweiter
@@ -187,7 +187,7 @@ Konto*) stellen Sie ein:
 * **wo Meldungen erscheinen** (sechs Stellen: oben oder unten, links, in der Mitte oder rechts),
 * **wie lange** sie bleiben (kurz, normal oder lang, Fehler bleiben immer länger),
 * die **Textgröße** (normal, groß, sehr groß),
-* die **Dichte** (kompakt zeigt mehr Zeilen auf kleinen Bildschirmen),
+* die **Abstände** (kompakt zeigt mehr Zeilen auf kleinen Bildschirmen),
 * ob es **Animationen** gibt,
 * ob Listen eine **ID-Spalte** zeigen (die interne Nummer eines Eintrags, nützlich für Rückfragen).
 
@@ -203,11 +203,10 @@ Standard zurück.
 * Ein Klick auf den **Namen** öffnet den Eintrag.
 * **Ein Suchfeld** durchsucht alle Spalten. Daneben stehen Auswahlfelder, z. B. für die Kategorie, und die Zahl der
   Einträge.
-* Ein Klick auf eine **Spalte** sortiert, ein zweiter dreht die Reihenfolge um. Spalten, in denen bei keinem
-  Eintrag etwas steht, fehlen.
+* Ein Klick auf eine **Spalte** sortiert, ein zweiter dreht die Reihenfolge um. Leere Spalten blendet die App aus.
 * Rechts in der Zeile stehen die häufigsten Knöpfe, alles Weitere liegt im Menü **⋯**.
 * Der Knopf oben rechts nennt, was er anlegt (**Neue Studie**, **Neuer Proband** …).
-* Die App merkt sich Suche und Sortierung, bis Sie sie schließen.
+* Suche und Sortierung bleiben erhalten, bis Sie die App schließen.
 
 Lange Listen zeigen zuerst 50 Einträge und unten einen Knopf für weitere. Die Spalte **Ersteller** erscheint erst,
 wenn Einträge von mehr als einem Konto stammen. Ist das Fenster schmaler als 900 Pixel, bleibt das Menü
@@ -258,7 +257,7 @@ wählen Sie mit ↑ ↓ und öffnen Sie den Treffer mit Enter. Die Suche findet 
 * **Dialoge** speichern mit ihrem Knopf. Haben Sie schon etwas eingetragen und wollen den Dialog schließen (mit
   Esc, dem **Kreuz** oder einem Klick daneben), fragt die App nach.
 
-Verlassen Sie eine Seite mit ungespeicherten Änderungen oder Antworten, fragt die App ebenfalls nach.
+Wenn Sie eine Seite mit ungespeicherten Änderungen oder Antworten verlassen, fragt die App ebenfalls nach.
 
 **Fehlermeldungen.** Schlägt etwas fehl, nennt die Meldung den Grund: *Der Server ist nicht erreichbar* (schließen
 Sie das Fenster und starten Sie neu, am Tablet prüfen Sie, ob es im selben Netz ist), *nicht rechtzeitig
@@ -279,14 +278,14 @@ Darunter stehen die Wege zu den *Rundgängen*, den *Kurzen Anleitungen* und zum 
 
 Ein Rundgang besteht aus Schritten. Jeder Schritt hebt ein Element hervor und erklärt es. Schritte mit einem
 pulsierenden Punkt warten auf Ihre Aktion (z. B. „Studie wählen“) und gehen danach von selbst weiter. War die
-Aktion schon erledigt, als der Schritt kam (z. B. weil die Seite den einzigen Termin selbst gewählt hat), sagt der
-Schritt *Das ist schon erledigt*. Dann geht es mit *Weiter* weiter. *Schritt überspringen* geht ohne die Aktion
-weiter, das **Kreuz** oder die Esc-Taste beendet den Rundgang. Der letzte Schritt bietet mit *Weiter mit …* den
+Aktion schon erledigt, als der Schritt kam (z. B. weil die Seite den einzigen Termin selbst gewählt hat), steht dort
+*Das ist schon erledigt*. Klicken Sie dann auf *Weiter*. *Schritt überspringen* führt ohne die Aktion zum nächsten
+Schritt, das **Kreuz** oder die Esc-Taste beendet den Rundgang. Der letzte Schritt bietet mit *Weiter mit …* den
 nächsten Rundgang an.
 
 Den ganzen Lernpfad zeigt **?** → *Rundgänge* (die Seite *Anleitungen*, Reiter *Rundgänge*): Erledigte Rundgänge
 tragen einen Haken, der nächste ist markiert. *Fortschritt zurücksetzen* entfernt die Haken. Einen kurzen Rundgang
-zum Erklären gibt es für jeden Bereich: Startseite, Sitzung durchführen, Sitzungen finden & Berichte, Probanden,
+zum Erklären gibt es für jeden Bereich: Startseite, Sitzung durchführen, Sitzungen & Berichte, Probanden,
 Auswertung, Analysebaukasten, Import & Export, Fragebogen für zu Hause, Studie aufbauen, Laborlisten, Formulare &
 Zusatzangaben, Kategorien, Stimuli & Playlisten, Marker, Präsentation & Marker, Geräte & Aufnahme, Mein Konto &
 Darstellung und Administration.
@@ -295,8 +294,9 @@ Darstellung und Administration.
 *Grundlagen*, *Fragebogen anlegen*, *Termin aufbauen* (ein Termin mit Seite und Fragebogen, von oben nach unten),
 *Studie anlegen* (mit Gruppe und Ablauf), *Probanden aufnehmen*, *Erste eigene Sitzung*, *Bericht öffnen*,
 *Auswertung*, *Daten exportieren*, *Stimulus anlegen*, *Playlist anlegen*, *Marker übernehmen*, *Präsentation
-abspielen* (ohne EEG-Gerät), *Fragebogen für zu Hause erstellen* und *Eigene Analyse bauen*. Zusammen etwa 40
-Minuten, in Etappen. Jeder Schritt wartet, bis Sie den Dialog geöffnet oder gespeichert haben.
+abspielen* (ohne EEG-Gerät), *Fragebogen für zu Hause erstellen* und *Eigene Analyse bauen*. Zusammen dauern
+sie etwa 40 Minuten, und Sie können sie in Etappen machen. Jeder Schritt wartet, bis Sie den Dialog geöffnet oder
+gespeichert haben.
 
 Sie legen dabei **echte Einträge** an. Die Rundgänge schlagen Namen vor, die mit „Lernpfad“ beginnen (Probanden:
 „LP-001“). **?** → *Rundgänge* → *Lernpfad aufräumen* entfernt genau diese Einträge Ihres Kontos wieder. Vorher
@@ -350,7 +350,7 @@ Hauben, wen fragt man, was gilt im Messraum? Lesen und herunterladen können sie
 | **Nur Auswertung** | Berichte lesen, exportieren, auswerten | Sitzungen (nur ansehen), Export, Auswertung |
 | **Probandenkonto** | Fragebögen ausfüllen, eigene Daten ansehen | *Meine Daten* |
 
-Diese Rollen sind ein Anfang. Sie können sie ändern und eigene anlegen. Rechte gibt es je Bereich in vier Stufen
+Diese Rollen bringt die App mit. Sie können sie ändern und eigene anlegen. Rechte gibt es je Bereich in vier Stufen
 (keine, ansehen, bearbeiten, löschen). Eine **Studienrolle** gibt Rechte nur für eine Studie oder eine Gruppe, z.
 B. „Versuchsleitung nur in Studie A“.
 
@@ -360,24 +360,24 @@ eine Zeile je Bereich. *Erklärungen anzeigen* sagt zu jedem Bereich, was dazuge
 * Die Verwaltung besteht aus einzelnen Bereichen: *Konten*, *Rollen*, *Einstellungen*, *Bereiche ein- und
   ausblenden*, *Sicherungen*, *Protokoll und Postausgang*, *Testzentrum*. So kann jemand Sicherungen machen, ohne
   Konten zu verwalten.
-* Eigene Bereiche haben auch *Analysebaukasten*, *Add-ons*, *Geräte & Aufnahme* und *Daten importieren*.
+* Eigene Bereiche sind auch *Analysebaukasten*, *Add-ons*, *Geräte & Aufnahme* und *Daten importieren*.
 * *Add-ons mit Zugriff auf Aufnahmen* hat dieselbe Stufe wie der *Analysebaukasten*, bis Sie eine eigene setzen.
-  Mit *Ansehen* wertet jemand Aufnahmen mit einem Add-on aus, mit *Bearbeiten* fügt er solche Add-ons hinzu.
+  Mit *Ansehen* darf jemand Aufnahmen mit einem Add-on auswerten, mit *Bearbeiten* solche Add-ons hinzufügen.
 * Unter *Studien* öffnet **Teile der Studie einzeln einstellen** eine Zeile je Teil einer Studie: Angaben, Termine
   der Studie, Gruppen, Ablauf je Gruppe, Probanden der Studie, Geräte der Studie und, hinter *Mehr*, Logo & Poster,
   Mediengalerie, Mitarbeitende, Studienrollen. Ohne eigene Stufe gilt für einen Teil die Stufe des Bereichs
-  *Studien*. *Ansehen* zeigt ihn, *Bearbeiten* ändert ihn, *Löschen* entfernt Einträge darin. Für die Studienrollen
-  einer Studie ist es genauso.
+  *Studien*. *Ansehen* zeigt ihn, *Bearbeiten* ändert ihn, *Löschen* entfernt Einträge darin. Bei Studienrollen
+  stellen Sie die Teile genauso ein.
 * Bei *Sitzungen* und *Probanden* gilt die Stufe mit **nur eigene** nur für Einträge, die jemand selbst angelegt
   hat. Das gilt überall, auch für Aufnahmen, Import, Export, Auswertung und Dateien.
 
 Niemand kann mehr Rechte vergeben, als er selbst hat. Höhere Stufen sind im Editor gesperrt, und auch der Server
-lehnt sie ab. Auch ein Konto, das mehr Rechte hat als man selbst, lässt sich nicht ändern, z. B. sein Passwort. Wer
-im Bereich *Rollen* die Stufe *Bearbeiten* hat, darf Rollen anlegen, ändern und mit **Kopie anlegen** kopieren,
-auch ohne Administrator zu sein. Unter *Verwaltung → Konten & Rollen* können Sie jeder Rolle eines Kontos ein Datum
-**Gültig bis** geben (leer heißt ohne Ende). Danach gibt die Rolle keine Rechte mehr. Dasselbe geht für die
-Mitarbeitenden einer Studie. Das Auge in der Zeile eines Kontos zeigt alle Rechte dieser Person zusammen: Rollen
-mit ihrem Ende, die Stufe je Bereich und die Studienrollen.
+lehnt sie ab. Ebenso wenig können Sie ein Konto ändern, das mehr Rechte hat als Ihr eigenes, auch nicht sein Passwort.
+Wer im Bereich *Rollen* die Stufe *Bearbeiten* hat, darf Rollen anlegen, ändern und kopieren (**Als neue Rolle
+kopieren**), auch ohne Administrator zu sein. Unter *Verwaltung → Konten & Rollen* können Sie jeder Rolle eines Kontos
+ein Datum **Gültig bis** geben (leer bedeutet unbefristet). Danach gibt die Rolle keine Rechte mehr. Dasselbe geht für
+die Mitarbeitenden einer Studie. Das Auge in der Zeile eines Kontos zeigt alle Rechte dieser Person zusammen: Rollen
+mit Ablaufdatum, die Stufe je Bereich und die Studienrollen.
 
 **Anmeldung je Rolle.** Unter der Tabelle der Rechte stellen Sie bei jeder Rolle ein, auch beim Administrator:
 
@@ -395,29 +395,32 @@ mit ihrem Ende, die Stufe je Bereich und die Studienrollen.
 
 * **Studie:** Ihr Vorhaben mit Zeitraum, Ort, Gruppen, Terminen, Probanden und Team.
 * **Gruppe:** ein Teil der Probanden, der dieselben Termine durchläuft, z. B. „Kontrolle“ oder „Intervention“. Jede
-  Gruppe hat ihre eigene Reihenfolge, auch ein Crossover ist möglich.
+  Gruppe hat ihre eigene Reihenfolge. So geht auch ein Crossover (dieselben Messungen, je Gruppe anders geordnet).
 * **Termin:** die Folge von Seiten, die ein Proband an einem Stück durchläuft, z. B. „Vorgespräch“, „Messung A“.
 * **Seite:** fasst Bausteine zusammen und legt fest, wer sie sieht: alle, nur der Proband oder nur das Studienteam.
 * **Baustein:** ein Element einer Seite, z. B. Text, Fragebogen, Präsentation, Bilder, Ton oder Video, Dokument mit
   Lesebestätigung, Geräte-Setup, Upload einer Aufnahme oder ein eigenes Add-on.
 
 **Eine Studie in fünf Reitern.** *Vorbereiten → Studien* → **Neue Studie** fragt nach Name und Zeitraum und öffnet
-danach den Aufbau. Eine vorhandene Studie öffnet ein Klick auf ihren Namen.
+danach den Aufbau. Eine vorhandene Studie öffnen Sie mit einem Klick auf ihren Namen.
 
 * **Übersicht:** der Wegweiser dieser Studie mit dem, was erledigt ist und was als Nächstes kommt.
 * **Aufbau:** Jede Spalte ist eine Gruppe, darin stehen von oben nach unten ihre Termine.
-    * Das Suchfeld unten in der Spalte fügt einen Termin hinzu. Gibt es ihn noch nicht, legt ein neuer Name ihn an.
+    * Im Suchfeld unten in der Spalte fügen Sie einen Termin hinzu. Einen neuen legen Sie an, indem Sie seinen Namen
+      eintippen.
     * Ein Klick auf den Termin öffnet seinen Aufbau, die Pfeile ändern die Reihenfolge.
-    * Ein Termin ohne Seiten sagt es, und **Seiten anlegen** führt direkt dorthin.
-    * *Gerät* wählt, womit an diesem Termin gemessen wird. Ein Klick auf das Gerät zeigt Kanäle und Einstellungen.
-    * **Neue Gruppe** legt eine weitere Spalte an. Legen Sie keine Gruppen an, gehören alle Probanden zu einer.
+    * Hat ein Termin noch keine Seiten, steht das dabei, und **Seiten anlegen** führt direkt zu seinem Aufbau.
+    * Bei *Gerät* wählen Sie, womit an diesem Termin gemessen wird. Ein Klick auf das Gerät zeigt Kanäle und
+      Einstellungen.
+    * **Neue Gruppe** legt eine weitere Spalte an. Wenn Sie das nicht tun, gibt es nur die Gruppe *Alle Probanden*.
 * **Probanden:** wer mitmacht, in welcher Gruppe und mit welchem Stand.
     * **Probanden hinzufügen** wählt vorhandene aus oder legt neue an, auch viele auf einmal: Aus der ersten
-      Kennung (`S-041`) und der Anzahl (höchstens 200) werden `S-041`, `S-042` und so weiter.
-    * Die Gruppe wählen Sie dabei fest, oder die App verteilt alle zufällig und gleichmäßig. **Randomisieren**
-      verteilt Probanden, die schon in der Studie sind. Vorgeschlagen sind alle ohne Gruppe.
-    * In der Liste ändert das Feld *Gruppe* die Zuordnung sofort. Für mehrere Probanden zugleich setzen Sie die
-      Haken.
+      Kennung (`S-041`) und der Anzahl (höchstens 200) werden `S-041`, `S-042` und so weiter. Eine Liste aus Excel
+      nehmen Sie dort über *Liste einlesen* auf.
+    * Wählen Sie dabei eine Gruppe für alle, oder lassen Sie die App zufällig und gleichmäßig verteilen.
+      **Randomisieren** verteilt Probanden, die schon in der Studie sind. Alle ohne Gruppe sind dort schon angehakt.
+    * In der Liste ändert das Feld *Gruppe* die Zuordnung sofort. Mehrere Probanden haken Sie an und verschieben sie
+      dann zusammen in eine Gruppe.
 * **Team:** Mitarbeitende mit Studienrollen, die nur in dieser Studie gelten.
 * **Angaben & Medien:** Name, Zeitraum, Ort, Beschreibung, Logo, Poster und Mediengalerie.
 
@@ -432,8 +435,8 @@ gewählte Seite so, wie sie in der Sitzung erscheint.
 * **Neue Seite** unten legt eine Seite an, das Suchfeld daneben fügt eine vorhandene ein.
 * **Neuer Baustein** fragt, was gezeigt werden soll: Text, Fragebogen, Präsentation, Bilder, Dokument … Bilder und
   Dokumente laden Sie im selben Dialog hoch. Den Namen schlägt die App vor.
-* **Bilder, Ton oder Video** nimmt eine Datei oder mehrere Bilder. Bei mehreren Bildern wählen Sie, ob sie als
-  Raster oder als Diashow erscheinen.
+* Der Baustein **Bilder, Ton oder Video** enthält eine Datei oder mehrere Bilder. Bei mehreren Bildern wählen Sie, ob
+  sie als Raster oder als Diashow erscheinen.
 * Ein Klick auf einen Baustein ändert ihn. Ein neuer Fragebogen ist zuerst leer: **Fragen hinzufügen** daneben
   öffnet ihn, *Zurück* führt wieder zum Termin. Später führt das Menü **⋯** zu seinen Fragen.
 * Die Pfeile ändern die Reihenfolge. Über das Menü **⋯** nehmen Sie Seiten oder Bausteine heraus. In den Listen
@@ -472,33 +475,34 @@ verweist die Kopie auf dieselben Bausteine bzw. Seiten.
 In der Liste der Studien kopiert *Kopie anlegen* den **Aufbau** einer Studie unter einem neuen Namen: Beschreibung,
 Ort und Zeitraum, Termine, Gruppen mit ihrem Ablauf, Geräte mit ihren Einstellungen, Studienrollen, Galerie und die
 Formulare der Studie. **Nicht** kopiert werden Probanden, Sitzungen, Aufnahmen und Mitarbeitende. Die neue Studie
-beginnt also leer, z. B. für eine Folgestudie oder einen Pilotlauf. Dafür brauchen Sie das Recht *Studien:
+beginnt also ohne Daten, z. B. als Folgestudie oder Pilotlauf. Dafür brauchen Sie das Recht *Studien:
 Bearbeiten*. Die Kopie steht im Protokoll.
 
 **Vorschau eines Textbausteins.** Beim Bearbeiten eines Textbausteins zeigt *Vorschau: So sieht der Text in der
 Sitzung aus* unter dem Editor, wie der Text später für den Probanden aussieht.
 
 **Stimuli und Playlisten.** Unter *Vorbereiten → Stimuli* liegen Bilder, Töne, Videos und Aufgaben mit ihrer Dauer.
-Jeder Stimulus kann einen eigenen Startcode haben.
+Jeder Stimulus kann einen eigenen Startmarker haben.
 
 * **Mehrere hinzufügen** nimmt viele Dateien auf einmal. Name und Art kommen aus der Datei, die Dauer gilt für alle
   Bilder. Auf Wunsch landet alles gleich in einer Playlist.
-* Eine **Playlist** ordnet Stimuli, auch gemischt. Beim Anlegen eines einzelnen Bildes oder Tons macht
+* Eine **Playlist** ordnet Stimuli, auch verschiedene Arten. Beim Anlegen eines einzelnen Bildes oder Tons macht
   **Beispielbild verwenden** bzw. **Beispielton verwenden** eine einfache Datei zum Ausprobieren.
 
 **Marker.** Unter *Vorbereiten → Marker* fasst eine **Markergruppe** alles zusammen, was eine Präsentation sendet.
 **Neuer Marker** im Dialog der Gruppe legt einen einzelnen Zeitpunkt oder einen Abschnitt mit Start und Ende an.
-Den nächsten freien Wert schlägt die App vor. Tasten für Marker von Hand tragen Sie an der Zeile ein.
+Den nächsten freien Wert schlägt die App vor. Soll eine Taste den Marker von Hand setzen, tragen Sie sie in seiner
+Zeile ein.
 
 **Präsentation in einem Termin.** Der Baustein *Präsentation* verbindet einen Termin mit Playlist und Markergruppe.
 In der Sitzung öffnet die Versuchsleitung damit die Präsentation, und Sitzung, Playlist und Marker sind schon
-gewählt. Zurück in der Sitzung steht dort, ob alles gezeigt wurde.
+gewählt. Danach steht in der Sitzung, ob alles gezeigt wurde.
 
-**Ablauf einstellen** im selben Dialog legt fest, wie gezeigt wird: Reihenfolge je Sitzung mischen,
-Übergangsmarker, Warten nach jedem Stimulus, Quadrat für die Fotodiode und Pause. So läuft es bei jedem Probanden
-gleich. Legen Sie nichts fest, stellt die Versuchsleitung den Ablauf vor jedem Start selbst ein. Beim Mischen
-bekommt jede Sitzung eine eigene Reihenfolge. Sie bleibt gleich, auch wenn Sie die Präsentation neu öffnen, und
-steht im Bericht.
+**Ablauf einstellen** im Dialog dieses Bausteins legt fest, wie die Präsentation abläuft: Reihenfolge je Sitzung
+mischen, Übergangsmarker, Warten nach jedem Stimulus, Quadrat für die Fotodiode und Pause. So läuft es bei jedem
+Probanden gleich. Wenn Sie nichts festlegen, stellt die Versuchsleitung den Ablauf vor jedem Start selbst ein. Beim
+Mischen bekommt jede Sitzung eine eigene Reihenfolge. Sie bleibt gleich, auch wenn Sie die Präsentation neu öffnen,
+und steht im Bericht.
 
 **Add-ons.** Ein Add-on ist eine eigene Aufgabe (z. B. eine Reaktionszeitmessung) in einer HTML-Datei. Die App gibt
 Ihnen eine Vorlage, mit der eine KI das Add-on schreiben kann. Prüfen Sie es vor dem Einsatz im Testfenster.
@@ -516,9 +520,9 @@ Die App bringt fertige Teile für den Anfang mit. Sie finden sie dort, wo Sie si
 | *Vorbereiten → Termine* oder Studie → Reiter *Aufbau* | **Aus Vorlage …** | die zwei fertigen Experimente (je ein ganzer Termin) |
 
 Setzen Sie die Haken und klicken Sie auf **Hinzufügen** (bei den Experimenten **Übernehmen**). Danach sind es
-gewöhnliche Einträge, die Sie ändern, umbenennen oder löschen können. Nichts entsteht doppelt: Was schon da ist,
-trägt *schon da*. Fügen Sie eine Vorlage ein zweites Mal hinzu, bleiben Ihre Änderungen erhalten. Den Knopf sehen
-alle, die auf der Seite etwas anlegen dürfen.
+gewöhnliche Einträge, die Sie ändern, umbenennen oder löschen können. Nichts entsteht doppelt: Was es schon gibt,
+ist mit *schon da* markiert. Wenn Sie eine Vorlage ein zweites Mal hinzufügen, bleiben Ihre Änderungen erhalten. Den
+Knopf sehen alle, die auf der Seite etwas anlegen dürfen.
 
 | Vorlage | Was entsteht |
 |---|---|
@@ -537,7 +541,7 @@ alle, die auf der Seite etwas anlegen dürfen.
 Die Namen beginnen mit „Vorlage: …“ und kommen in der Sprache Ihres Kontos. Ersetzen Sie den Mustertext der
 Einverständniserklärung durch den Text, den Ihre Ethikkommission genehmigt hat. Die Fragen sind allgemein gehalten
 und für dieses Projekt geschrieben. Veröffentlichte Fragebögen mit Lizenz tragen Sie selbst ein. Für Texte und
-Einverständnis brauchen Sie das Recht *Studien: Bearbeiten*, für Formulare *Fragen & Formulare: Bearbeiten* und für
+Einverständnis brauchen Sie das Recht *Studien: Bearbeiten*, für Formulare *Formulare: Bearbeiten* und für
 Marker *Marker: Bearbeiten*. Eine ganze Beispielstudie mit Bildern, Probanden und Sitzungen legt *Verwaltung →
 Testzentrum → Hilfe und Übung* an (nur auf einem Übungsrechner). Die Tasten für Störungen wirken in der
 Präsentation der Stimuli, nicht während eine Add-on-Aufgabe läuft.
@@ -552,7 +556,7 @@ ihre Marker selbst und speichert ihre Ergebnisse als Antworten. Dazu kommt jeder
 | Ruhe-EEG (Augen auf / Augen zu) | Fixationskreuz, Augen im Wechsel offen und geschlossen, ein Ton bei jedem Wechsel | 21, 22, 29 |
 | Atemführung | ein Kreis wächst und schrumpft im Atemtakt, z. B. 6 Atemzüge pro Minute | 71, 72, 73, 79 |
 | Oddball (Töne) | häufige und seltene Töne, bei seltenen die Leertaste drücken oder still mitzählen | 31, 32, 33 |
-| Go/No-Go | beim grünen Kreis drücken, beim orangen Quadrat nicht. Ergebnis: Treffer, Fehlreaktionen, Reaktionszeit | 41, 42, 43 |
+| Go/No-Go | beim grünen Kreis drücken, beim orangefarbenen Quadrat nicht. Ergebnis: Treffer, Fehlreaktionen, Reaktionszeit | 41, 42, 43 |
 | Stroop (Farbe und Wort) | Farbwörter in passender oder unpassender Schriftfarbe. Ergebnis: Unterschied der Reaktionszeiten | 51 bis 54 |
 | n-back (Buchstaben) | drücken, wenn der Buchstabe derselbe ist wie n Schritte zuvor (n = 1 bis 3) | 61, 62, 63 |
 | Reize bewerten und ordnen | Bilder und Töne nacheinander, nach jedem eine Bewertung und bis zu drei weitere Fragen, am Ende eine Rangliste zum Ziehen | 80 bis 84, 89 |
@@ -567,17 +571,17 @@ ihre Marker selbst und speichert ihre Ergebnisse als Antworten. Dazu kommt jeder
 * Die Marker entstehen im Browser in dem Moment, in dem ein Reiz erscheint oder ein Ton startet. Für ganze
   Abschnitte reicht das. Für ereigniskorrelierte Potenziale, die auf die Millisekunde stimmen müssen, brauchen Sie
   einen Laboraufbau, der die Verzögerung von Bildschirm und Ton misst.
-* Sie brauchen dafür das Recht *Studien: Bearbeiten*.
+* Für die fertigen Aufgaben brauchen Sie das Recht *Studien: Bearbeiten*.
 
 **Fertige Experimente.** Unter *Vorbereiten → Termine* bietet **Aus Vorlage …** zwei ganze Experimente: **Alpha bei
 geschlossenen Augen** und **Reize vergleichen**. **Übernehmen** legt einen Termin „Vorlage: Experiment …“ an, wenn
 es ihn noch nicht gibt. In eine Studie nehmen Sie ihn wie jeden Termin auf (Studie → Reiter *Aufbau*). Der Termin
 besteht aus Begrüßung, kurzer Frage nach dem Befinden, Geräte-Setup, Aufgabe und einer Seite für die Aufnahme, die
-nur die Versuchsleitung sieht. Bei „Reize vergleichen“ kommt das Befinden danach dazu. Die Aufgabe und das Formular
-legt die App mit an, wenn sie noch fehlen. Gruppen, Geräte und Probanden legen Sie in der Studie fest. Zum
-Auswerten gibt es im Analysebaukasten die gleichnamige Vorlage, und unter *Neue Analyse* stehen Übungsvorlagen mit
-erfundenen Daten. Sie brauchen die Rechte *Studien: Bearbeiten* und *Fragen & Formulare: Bearbeiten*. Schritt für
-Schritt zeigt es die Anleitung **Zwei fertige Experimente**.
+nur die Versuchsleitung sieht. Bei „Reize vergleichen“ kommt die Frage nach dem Befinden danach noch einmal. Die
+Aufgabe und das Formular legt die App mit an, wenn sie noch fehlen. Gruppen, Geräte und Probanden legen Sie in der
+Studie fest. Zum Auswerten gibt es im Analysebaukasten die gleichnamige Vorlage, und unter *Neue Analyse* stehen
+Übungsvorlagen mit erfundenen Daten. Sie brauchen die Rechte *Studien: Bearbeiten* und *Formulare: Bearbeiten*.
+Schritt für Schritt zeigt es die Anleitung **Zwei fertige Experimente**.
 
 ## 3c. Laborlisten und Kategorien
 
@@ -603,8 +607,8 @@ niedrigsten und der höchsten Bandgrenze.
 personenbezogen sind. Ein Klick auf die Kennung öffnet alles zu einem Probanden: *Angaben* (Name und Geburtsdatum
 freiwillig), *Zusatzinfos* und *Konto*. Eine Kennung genügt.
 
-Orte, Hersteller, Frequenzbänder, Kanäle und Probanden können eigene Zusatzformulare bekommen, z. B.
-„Raumtemperatur“ für einen Ort ([Kapitel 4](#4-formulare-und-zusatzangaben)).
+Standorte, Hersteller, Frequenzbänder, Kanäle und Probanden können eigene Zusatzformulare bekommen, z. B.
+„Raumtemperatur“ für einen Standort ([Kapitel 4](#4-formulare-und-zusatzangaben)).
 
 **Kategorien** (*Verwaltung → Laborlisten → Kategorien*) sind Etiketten zum Ordnen, z. B. Studien nach „Pilot“ und
 „Hauptstudie“. Oben auf der Seite wählen Sie unter *Kategorien für*, was geordnet wird. Jede Art von Eintrag hat
@@ -641,11 +645,11 @@ Probanden.
 * Die Pfeile ändern die Reihenfolge. Über das Menü **⋯** bearbeiten Sie eine Frage, kopieren sie als neue oder
   nehmen sie heraus.
 * **Nur zeigen, wenn …** im selben Menü macht eine Frage von einer früheren Antwort abhängig. *Welche Medikamente?*
-  erscheint dann nur, wenn *Medikamente heute* mit *Ja* beantwortet ist. Das geht nach Fragen mit Auswahl, Ja/Nein,
-  Skala oder Zahl und gilt nur in diesem Formular. Eine verborgene Frage ist keine Pflicht und speichert nichts. Im
-  Export bleibt ihre Zelle leer. Die Bedingung wirkt überall, wo Sie das Formular ausfüllen: in der Sitzung, im
-  Fragebogen für zu Hause, beim Einrichten eines Geräts und bei Zusatzangaben. Nur beim Import aus einer Tabelle
-  übernimmt die App die Antworten so, wie sie dort stehen.
+  erscheint dann nur, wenn *Medikamente heute* mit *Ja* beantwortet ist. Die frühere Frage muss vom Typ Auswahl,
+  Ja/Nein, Skala oder Zahl sein. Die Bedingung gilt nur in diesem Formular. Eine verborgene Frage ist keine Pflicht
+  und speichert nichts. Im Export bleibt ihre Zelle leer. Die Bedingung wirkt überall, wo Sie das Formular ausfüllen:
+  in der Sitzung, im Fragebogen für zu Hause, beim Einrichten eines Geräts und bei Zusatzangaben. Nur beim Import aus
+  einer Tabelle übernimmt die App die Antworten so, wie sie dort stehen.
 * Gehört eine Frage zu mehreren Formularen, steht das dabei. Eine Änderung gilt dann überall.
 
 Die App speichert sofort. In einem Termin erscheint das Formular über den Baustein *Fragebogen*. Der Reiter
@@ -682,18 +686,18 @@ Fragen, Einstellungen und Kategorien als `<Name>.eeg-form.json`, ohne Antworten 
 Installation öffnen Sie die Datei mit *Formular aus Datei …*. Die App zeigt zuerst, was mit jeder Frage passiert:
 **neu**, **schon da, wird mitbenutzt** (gleicher Name, gleiche Einstellungen) oder **neu, anderer Name** (gleicher
 Name, andere Einstellungen, dann „Name (2)“). Erst *Importieren* legt etwas an. Was schon da ist, bleibt
-unverändert. Zum Speichern genügt das Recht, Formulare zu lesen, zum Übernehmen müssen Sie sie bearbeiten dürfen.
+unverändert. Zum Speichern genügt das Recht, Formulare anzusehen. Zum Übernehmen müssen Sie sie bearbeiten dürfen.
 
 **Ein Formular kopieren.** *Kopieren* im selben Menü legt „Name (2)“ mit denselben Fragen, Pflichtfeldern und
 derselben Kategorie an, z. B. für eine Variante eines Fragebogens. Beide Formulare benutzen dieselben Fragen, sie
 werden nicht verdoppelt.
 
 **Zusatzformulare an Tabellen (Metadaten).** Formulare lassen sich auch an Einträge anderer Tabellen hängen, z. B.
-an Stimuli („Valenz“, „Erregung“), Orte, Studien, Playlists, Markergruppen, Hersteller, Kanäle, Sitzungen und
+an Stimuli („Valenz“, „Erregung“), Standorte, Studien, Playlisten, Markergruppen, Hersteller, Kanäle, Sitzungen und
 **Probanden** (z. B. Händigkeit, Sehhilfe). Welche Tabelle welche Formular-**Kategorie** bekommt, legen Sie unter
 *Vorbereiten → Fragebögen → Zusatzformulare* fest. Dort kann eine Kategorie auch **Pflicht** sein: Einträge ohne
 ein solches Formular zeigen in ihrer Tabelle ein Warndreieck, und *Nur unvollständige* zeigt genau diese Einträge.
-Bei Sitzungen steht in der Liste der Hinweis „Pflichtformular“, und unter *Daten* gibt es den Filter
+Bei Sitzungen steht in der Liste der Hinweis „Formular fehlt“, und unter *Daten* gibt es den Filter
 *Pflichtformular fehlt*.
 
 In jeder Tabelle mit Zusatzformularen:
@@ -710,9 +714,7 @@ seine unter *Meine Daten*.
 
 ## 5. Eine Sitzung durchführen (Versuchsleitung)
 
-**Zwei Wege aufzunehmen.**
-
-![Die Seite Sitzungen: oben eine neue Sitzung starten, darunter alle Sitzungen mit ihrem Stand](bilder/de/sitzung-starten.png)
+**Zwei Wege für die Aufnahme.**
 
 * *Einfach:* Der Unicorn Recorder nimmt das EEG auf, die Präsentation schickt jeden Marker direkt dorthin, und Sie
   laden die Datei danach in der Sitzung hoch. Den Puls einer Uhr oder ein anderes Signal speichert die App in der
@@ -721,14 +723,14 @@ seine unter *Meine Daten*.
   gemeinsamer Zeitbasis (*Geräte & Aufnahme*). Das ist nötig, wenn zwei Geräte auf Millisekunden zusammenpassen
   müssen.
 
-Beides geht auch zugleich, und ebenso ohne EEG, zum Beispiel nur mit Puls und Markern. Sie wählen es in der
-Präsentation rechts im Fenster **Aufnahme**:
+Beide Wege lassen sich verbinden. Es geht auch ohne EEG, zum Beispiel nur mit Puls und Markern. Was aufgenommen
+wird, wählen Sie in der Präsentation rechts im Fenster **Aufnahme**:
 
 * **EEG mit dem Unicorn Recorder:** Das Fenster zeigt, wohin die Marker gehen (Standard: dieser Rechner, Port
   1000). *Testmarker senden* schickt einen Marker zur Probe. Er muss im Unicorn Recorder zu sehen sein. Läuft der
-  Unicorn Recorder auf einem anderen Rechner oder mit einem anderen Port, hilft *Ziel ändern*. Laden Sie die Datei
-  danach in der Sitzung hoch, liest die App sie selbst (siehe Kapitel 7, *Biosignale*).
-* **Puls der Uhr in die Sitzung:** Die Aufzeichnung startet und stoppt mit der Präsentation. Dafür muss eine
+  Unicorn Recorder auf einem anderen Rechner oder mit einem anderen Port, hilft *Ziel ändern*. Wenn Sie die
+  Datei danach in der Sitzung hochladen, liest die App sie selbst (siehe Kapitel 7, *Biosignale*).
+* **Puls von der Uhr in die Sitzung:** Die Aufzeichnung startet und stoppt mit der Präsentation. Dafür muss eine
   Sitzung gewählt sein. Sendet die Uhr noch nicht, weist die Vorprüfung darauf hin.
 * **Alle Geräte in eine Datei (LSL):** LabRecorder startet und stoppt mit der Präsentation.
 
@@ -739,26 +741,29 @@ ausblenden* aus. Die Präsentation bietet dann keine LSL-Aufnahme mehr an.
 
 **Der Ablauf.**
 
+![Die Seite Sitzungen: oben eine neue Sitzung starten, darunter alle Sitzungen mit ihrem Stand](bilder/de/sitzung-starten.png)
+
 1. **Starten:** Wählen Sie unter *Durchführen → Sitzungen* oben Studie und Proband. Gibt es nur eine Studie, ist
    sie schon gewählt. Einen neuen Probanden legen Sie mit **Neu** daneben an, die nächste freie Kennung steht schon
    da. Der nächste offene Termin ist eingetragen, Sie können ihn ändern. *Wer füllt aus?* legt fest, wo: *An diesem
    Computer*, *An diesem Computer, gesperrt* (Probandenmodus), *Mit dem Handy* (im Labornetz) oder *Im eigenen
-   Konto*. Ort und *Seiten zeigen für* (alle, nur Proband, nur Versuchsleitung) stehen eingeklappt unter *Weitere
+   Konto*. Standort und *Seiten zeigen für* (alle, nur Proband, nur Versuchsleitung) stehen eingeklappt unter *Weitere
    Angaben*. Noch schneller geht es über die Liste darunter: Unter *Als Nächstes* steht, wer mit welchem Termin
    dran ist, mit einem Knopf *Starten*.
 2. **Durchführen:** Die Sitzung zeigt eine Seite nach der anderen und sonst nur oben einen Balken für den
    Fortschritt. Was nur die Versuchsleitung braucht, steht oben rechts unter *Versuchsleitung*: Proband und Gruppe,
    *Stimuluspräsentation*, *Geräte & Aufnahme* und *Unterbrechen*. Die App speichert die Antworten bei jedem
    Seitenwechsel. Eine unterbrochene Sitzung steht unter *Sitzungen* ganz oben bei *Angefangen*. **Fortsetzen**
-   öffnet sie an derselben Stelle. Ungültige Eingaben und fehlende Pflichtfragen zeigt die App sofort. Schließen
-   Sie die Seite mit ungespeicherten Antworten oder laden Sie sie neu, fragt die App vorher nach. Hat der Proband
-   bei diesem Termin schon eine Sitzung, wählen Sie *Fortsetzen* oder *Löschen & neu starten*. Das löscht die
-   Antworten. Aufnahmen, Geräteaufbau, Lesebestätigungen und die Protokolle früherer Präsentationen bleiben.
+   öffnet sie an derselben Stelle. Ungültige Eingaben und fehlende Pflichtfragen zeigt die App sofort. Wenn Sie
+   die Seite mit ungespeicherten Antworten schließen oder neu laden, fragt die App vorher nach. Hat der Proband
+   bei diesem Termin schon eine Sitzung, wählen Sie *Fortsetzen* oder *Antworten löschen & neu beginnen*. Der Neustart
+   löscht die Antworten. Aufnahmen, Geräte-Setups, Lesebestätigungen und die Protokolle früherer Präsentationen
+   bleiben erhalten.
 3. **Präsentation:** Hat der Termin einen Baustein *Präsentation*, öffnet **Präsentation öffnen** sie mit Sitzung,
    Playlist und Markern, und *Zurück zur Sitzung* führt an dieselbe Stelle. Wurde sie noch nicht ganz gezeigt,
    fragt *Weiter* nach. Fehlt am Ende der Sitzung noch etwas, nennt die letzte Seite, welche Seiten offen sind.
-   Sonst öffnen Sie *Durchführen → Präsentation*, wählen oben Sitzung, Playlist und Markergruppe und klicken auf
-   **Start**. Mehr dazu steht unten bei *Die Präsentation*.
+   Hat der Termin keinen solchen Baustein, öffnen Sie *Durchführen → Präsentation*, wählen oben Sitzung, Playlist und
+   Markergruppe und klicken auf **Start**. Mehr dazu steht unten bei *Die Präsentation*.
 4. **Alle Geräte in eine Datei (LSL)** (freiwillig): LabRecorder schreibt EEG, Marker und Smartwatch in eine
    XDF-Datei. Die App startet und stoppt die Aufnahme und ordnet die Datei der Sitzung zu. Mehr dazu steht unten
    bei *Geräte & Aufnahme*.
@@ -766,16 +771,16 @@ ausblenden* aus. Die Präsentation bietet dann keine LSL-Aufnahme mehr an.
 6. **Notizen:** Vorkommnisse und Abweichungen schreiben Sie unter *Sitzungen* (Stift) oder im Bericht auf.
 
 **Die Präsentation.** In der Mitte steht die Bühne. Dort laufen die Stimuli. Darunter liegt die Playlist als
-Filmstreifen: Unter jedem Bild stehen Dauer und Markercode, ein roter Strich zeigt, wo der Durchlauf gerade ist.
+Filmstreifen: Unter jedem Bild stehen Dauer und Markerwert, ein roter Strich zeigt, wo der Durchlauf gerade ist.
 Ganz unten sind **Start** und **Stopp**, die Zeit und ein Satz, was gerade läuft und was danach kommt.
 
 ![Präsentation: Bühne, Filmstreifen und Fenster](bilder/de/praesentation.png)
 
-* **Drei Angaben oben.** Sitzung, Playlist und Markergruppe. Die Felder suchen beim Tippen auch nach Studie,
-  Proband und Kategorie. Ohne Sitzung ist es ein Testlauf. Nach dem ersten Durchlauf merkt sich die App, welche
-  Markergruppe und welche Marker zu einer Playlist gehören, und trägt sie beim nächsten Mal ein. Plant der Termin
-  eine andere Playlist, warnt die Vorprüfung. Sind mehrere Präsentationen geplant, wählt **Noch eine Präsentation**
-  nach dem Ende die nächste aus, die noch fehlt.
+* **Drei Angaben oben.** Dort wählen Sie Sitzung, Playlist und Markergruppe. Die Felder suchen beim Tippen auch nach
+  Studie, Proband und Kategorie. Ohne Sitzung ist es ein Testlauf. Nach dem ersten Durchlauf merkt sich die App,
+  welche Markergruppe und welche Marker zu einer Playlist gehören, und trägt sie beim nächsten Mal ein. Ist für den
+  Termin eine andere Playlist geplant, warnt die Vorprüfung. Sind mehrere Präsentationen geplant, wählt **Noch eine
+  Präsentation** nach dem Ende die nächste aus, die noch fehlt.
 * **Vorprüfung.** Auf der Bühne steht, was noch fehlt. Ein Klick auf eine Zeile führt direkt dorthin. Ein grauer
   leerer Kreis heißt, dass Sie noch etwas wählen müssen. Rot ist ein echtes Problem (z. B. Engine nicht verbunden).
   Was in Ordnung ist, steht eingeklappt darunter.
@@ -786,26 +791,26 @@ Ganz unten sind **Start** und **Stopp**, die Zeit und ein Satz, was gerade läuf
 * **Fenster rechts.** *Aufnahme*, *Signale*, *Marker*, *Optionen*, *Ablauf* und *Protokoll* öffnen und schließen
   Sie einzeln. **Alles öffnen** zeigt alles auf einmal, **Alles schließen** räumt wieder auf. Der Browser merkt
   sich, was offen war.
-* **Optionen.** Hier stehen die gemischte Reihenfolge, Übergangsmarker, das schwarze Bild zwischen den Stimuli, das
-  Quadrat für die Fotodiode und die Pause. Hat die Studie den Ablauf festgelegt, sind sie gesperrt. **Für diese
-  Sitzung ändern** gibt sie frei, **Wie geplant** stellt den festgelegten Ablauf wieder her. Eine Abweichung zeigt
-  die Vorprüfung, und der Bericht nennt sie.
+* **Optionen.** Hier stehen die gemischte Reihenfolge, Übergangsmarker, das Warten nach jedem Stimulus (schwarzes
+  Bild), das Quadrat für die Fotodiode und die Pause. Hat die Studie den Ablauf festgelegt, sind sie gesperrt. **Für
+  diese Sitzung ändern** gibt sie frei, **Wie geplant** stellt den festgelegten Ablauf wieder her. Eine Abweichung
+  zeigt die Vorprüfung, und der Bericht nennt sie.
 * **Probandenfenster.** Der Knopf auf der Bühne öffnet ein zweites Fenster nur für den Probanden. Ziehen Sie es auf
   den zweiten Bildschirm und klicken Sie einmal hinein, dann füllt es den Bildschirm. Der Proband sieht nur die
-  Stimuli, ohne Knöpfe und ohne Mauszeiger. Sie behalten die Steuerung und eine kleine Ansicht. Vor dem Start steht
-  dort „Gleich geht es los.“
+  Stimuli, ohne Knöpfe und ohne Mauszeiger. Sie behalten die Steuerung und eine kleine Ansicht. Vor dem Start liest
+  der Proband dort „Gleich geht es los.“
     * Schließt jemand das Fenster mitten im Durchlauf, laufen die Stimuli in Ihrem Fenster weiter. Ein Film macht
       an derselben Stelle weiter. Das Protokoll vermerkt es.
     * Ist das Fenster verdeckt, warnt die App. Der Durchlauf geht weiter, aber der Proband sieht nichts.
     * Auf *Nächster Stimulus* klickt die Versuchsleitung. Soll der Proband selbst weiterklicken, nehmen Sie
       *Vollbild* ohne Probandenfenster.
-    * Mit Probandenfenster kommt ein Marker einige Millisekunden später und etwas unruhiger als ohne. Kommt es auf
-      jede Millisekunde an, nehmen Sie *Vollbild* oder messen Sie mit der Fotodiode nach.
+    * Mit Probandenfenster kommen Marker einige Millisekunden später an, und die Verzögerung schwankt etwas mehr.
+      Kommt es auf jede Millisekunde an, nehmen Sie *Vollbild* oder messen Sie mit der Fotodiode nach.
 * **Töne.** Bei einem Ton zeigt die Bühne nur ein Notensymbol. Den Namen der Datei sehen nur Sie, in der Leiste
   unten.
 * **Protokoll.** Jeder Marker steht dort mit Bestätigung. Läuft ein Film oder Ton nicht an, steht das dort und in
   der Leiste unten, und mit *Nächster Stimulus* geht es weiter.
-* **Wenn der Server kurz weg ist.** Die Präsentation läuft weiter, und die App speichert das Protokoll, sobald er
+* **Wenn der Server kurz ausfällt.** Die Präsentation läuft weiter, und die App speichert das Protokoll, sobald er
   wieder da ist. Lassen Sie die Seite so lange offen. Verlassen Sie sie mitten im Durchlauf, fragt die App nach.
 
 **Geräte & Aufnahme.** Hier verbinden Sie Uhr und EEG, sehen ihre Signale live und nehmen ohne Stimuli auf. Die
@@ -814,9 +819,9 @@ als Kachel, ganz unten ist ein einziger Knopf: *Aufnahme starten*.
 
 ![Geräte & Aufnahme: der Puls der letzten Minuten](bilder/de/puls-live.png)
 
-* **Puls.** Links steht der aktuelle Wert groß, darunter Mittel, tiefster und höchster Wert. Rechts läuft der
-  Verlauf bis zu zwei Minuten. Kommt zehn Sekunden nichts an, steht dort *kein Signal*, und die Linie bekommt eine
-  Lücke.
+* **Puls.** Links steht der aktuelle Wert groß, darunter der mittlere, niedrigste und höchste Wert. Rechts sehen Sie den
+  Verlauf der letzten zwei Minuten. Kommt zehn Sekunden nichts an, steht dort *kein Signal*, und die Linie bekommt
+  eine Lücke.
 * **Aufnahme.** Haken Sie rechts an, was aufgenommen wird: *Puls in die Sitzung*, *Alle Geräte in eine Datei (LSL)*
   oder beides. Für den Puls muss oben eine Sitzung gewählt sein. Unter *Gerät, Quelle und Notizen* ergänzen Sie
   Einzelheiten. Kommt kein Puls an, während ein anderes Gerät sendet, sagt die App, dass dieses Gerät so nicht
@@ -825,9 +830,19 @@ als Kachel, ganz unten ist ein einziger Knopf: *Aufnahme starten*.
   Unicorn über LSL oder ein Testsignal ohne Gerät. *Sichtbare Streams* nennt, was LabRecorder aufnehmen würde.
   **Live ansehen** daneben zeigt den Stream sofort, egal von welchem Hersteller das Gerät ist.
 * **Qualität.** Sobald ein EEG sendet, steht hier für jede Elektrode, ob das Signal gut ist.
-* **Dateien.** Hier liegen die Aufnahmen der Sitzung. XDF-Dateien aus dem Aufnahmeordner übernehmen Sie mit
-  *Importieren* in die gewählte Sitzung.
-* **Technik.** Netzwerk, Ordner, Name des Markerstreams und Versionen.
+* **Dateien.** Hier liegen die Aufnahmen der Sitzung. Darunter stehen die Dateien aus dem Aufnahmeordner (XDF, CSV,
+  BDF und EDF). Mit *Dateien wählen* oder durch Hineinziehen kommen Dateien aus einem anderen Ordner dazu.
+    * **Viele Sitzungen auf einmal:** Jede Datei hat ein Feld *Sitzung*. Nennt der Dateiname Kennung und Termin, zum
+      Beispiel `VP08_Musik.csv`, ist die Sitzung schon eingetragen. Das klappt auch mit der Kennung allein, wenn der
+      Proband am Tag der Aufnahme genau eine Sitzung hatte. Ist etwas nicht eindeutig, bleibt das Feld leer.
+      **Alle zugeordneten importieren** übernimmt alle Dateien, bei denen eine Sitzung steht. Danach steht je Datei
+      da, was passiert ist.
+    * **Eine Datei:** Wählen Sie die Sitzung bei der Datei oder oben auf der Seite und klicken Sie auf *Importieren*.
+    * Nennt der Dateiname die Kennung eines anderen Probanden, warnt die App, hier und beim Hochladen in der Sitzung.
+      Übernehmen können Sie die Datei trotzdem.
+    * Ist im Termin noch genau ein Platz zum Hochladen einer Aufnahme frei, legt die App die Datei dort ab und die
+      Seite gilt als erledigt. Dateien aus dem Aufnahmeordner liegen danach im Unterordner `imported`.
+* **Technik.** Hier stehen Netzwerk, Ordner, Name des Markerstreams und Versionen.
 
 Einzelheiten zu LabRecorder und zum Netzwerk:
 
@@ -844,19 +859,19 @@ Einzelheiten zu LabRecorder und zum Netzwerk:
   Die Datei kommt immer in die Sitzung, für die sie aufgenommen wurde.
 * **Mehrere Rechner:** Im Modus *Lokal* nimmt LabRecorder nur die Streams dieses Rechners auf. Im Modus *Labor*
   kommen auch Streams anderer Rechner in die Datei. Die Prüfung nennt sie vor dem Start.
-* **Speicherplatz:** Die Prüfung zeigt den freien Speicherplatz des Aufnahmeordners. Unter 1 GB kommt eine Warnung
-  mit den ungefähren Stunden EEG, die noch passen. Unter 100 MB startet die Aufnahme nicht, weil eine volle
+* **Speicherplatz:** Die Prüfung zeigt den freien Speicherplatz des Aufnahmeordners. Unter 1 GB warnt die App und
+  nennt, wie viele Stunden EEG ungefähr noch passen. Unter 100 MB startet die Aufnahme nicht, weil eine volle
   Festplatte sie mitten in der Sitzung abbrechen würde.
 * **Andere Signale:** Schickt eine Uhr, ein Handy oder ein kleines Programm ein anderes Signal (z. B.
   Hautleitwert), bekommt es eine eigene Kachel. Name und Einheit kommen aus *Verwaltung → Laborlisten →
   Biosignalarten* (gleiches Kürzel). Sendet das Gerät über das WLAN, starten Sie das Programm mit **EEG Framework
   im Labornetz (für Tablets)**. Beim normalen Start ist es im Netz nicht erreichbar.
 
-**Fragebogen zu Hause.** Soll der Proband einen Fragebogen schon vor dem Termin ausfüllen, geht das ohne Konto per
+**Fragebogen für zu Hause.** Soll der Proband einen Fragebogen schon vor dem Termin ausfüllen, geht das ohne Konto per
 E-Mail: [Kapitel 5a](#5a-fragebogen-fur-zu-hause).
 
 **Probandenmodus.** Das Fenster zeigt nur diese Sitzung. Verlassen lässt es sich nur mit PIN oder Passwort. Nach
-fünf falschen Versuchen ist das Konto fünf Minuten gesperrt.
+fünf falschen Versuchen ist das Konto fünf Minuten gesperrt (voreingestellt).
 
 ## 5a. Fragebogen für zu Hause
 
@@ -869,28 +884,51 @@ steht auf der Seite *Durchführen → Fragebogen für zu Hause*.
 **So läuft es ab:**
 
 1. **Datei erstellen.** Wählen Sie Studie und Termin. Die Liste zeigt alle Probanden der Studie mit ihrem Stand
-   (*noch keine Datei*, *Datei erstellt, Antwort fehlt*, *Antwort eingelesen*, *im Labor begonnen*). Haken Sie die
+   (*noch keine Datei*, *Datei erstellt, Antwort fehlt*, *Antwort eingelesen*, *im Labor angefangen*). Warten Sie bei
+   einem Termin auf Antworten, ist er schon gewählt. Haken Sie die
    Probanden an und klicken Sie auf **Datei erstellen**. Bei einem Probanden entsteht
-   `Fragebogen_<Kennung>_Termin<Nr>.html`, bei mehreren eine ZIP-Datei mit einer Datei je Proband. Freiwillig sind
-   **Antwort an (E-Mail-Adresse)**, sie steht dann am Ende des Fragebogens, und **Hinweis für die Probanden** für
-   die erste Seite, z. B. „Bitte bis Freitag ausfüllen“. Gibt es die Sitzung noch nicht, legt die App sie dabei an.
+   `Fragebogen_<Kennung>_Termin<Nr>.html`, bei mehreren eine ZIP-Datei mit einer Datei je Proband. Zwei Felder
+   sind freiwillig: **Antwort an (E-Mail-Adresse)** erscheint am Ende des Fragebogens, **Hinweis für die Probanden**
+   auf der ersten Seite, z. B. „Bitte bis Freitag ausfüllen“. Gibt es die Sitzung noch nicht, legt die App sie dabei an.
 2. **Per E-Mail schicken.** Öffnen Sie die Datei zuerst selbst mit einem Doppelklick. So sieht sie auch der
    Proband. Senden Sie sie dann mit Ihrem eigenen Mailprogramm als Anhang. **E-Mail-Vorlage anzeigen** gibt Ihnen
    Betreff und Text mit Anleitung und Frist, zum Kopieren oder direkt im Mailprogramm. Die Datei hängen Sie selbst
-   an.
+   an. Bei vielen Probanden hilft der Haken *E-Mail-Entwürfe dazulegen*, siehe unten.
 3. **Der Proband füllt aus.** Er öffnet den Anhang im Browser seines Computers, beantwortet die Fragen Seite für
    Seite (Deutsch oder Englisch, Pflichtfragen und Grenzwerte werden wie im Labor geprüft, eine Pause ist möglich)
    und wählt am Ende **Antwortdatei speichern**. Die Datei `Antwort_<Kennung>_Termin<Nr>.json` schickt er als
    Anhang zurück.
-4. **Antwort einlesen.** Wählen Sie auf derselben Seite unter *Antwort einlesen* eine oder mehrere Antwortdateien
-   und klicken Sie auf **Prüfen**. Die App zeigt je Datei, zu welchem Probanden und Termin sie gehört und was sie
-   speichern würde. Erst **Antworten speichern** schreibt die Antworten in die Sitzung. Bericht, Export und
-   Auswertung behandeln sie dann wie im Labor eingegebene.
+4. **Antwort einlesen.** Wählen Sie auf derselben Seite unter *Antwort einlesen* die Antwortdateien oder ziehen Sie sie
+   in das Feld, auch viele auf einmal. Es gehen auch eine ZIP-Datei mit Antwortdateien und gespeicherte E-Mails
+   (`.eml`): Die App holt die Antwortdatei oder den Antwortcode selbst heraus. Klicken Sie dann auf **Prüfen**. Die App
+   zeigt je Datei, zu welchem Probanden und Termin sie gehört und was sie speichern würde. Dateien mit Problemen
+   stehen oben. Erst **Antworten speichern** schreibt die Antworten in die Sitzung. Bericht, Export und Auswertung
+   behandeln sie dann wie Antworten aus dem Labor. Hat ein Proband zwei Antwortdateien geschickt, nimmt die App die
+   neuere und meldet die ältere.
+
+**E-Mails an viele Probanden.** Mit dem Haken **E-Mail-Entwürfe dazulegen** liegt im ZIP ein Ordner `E-Mails` mit einem
+Entwurf je Proband, zum Beispiel `E-Mail_VP07_Termin3.eml`. Betreff, Text und der richtige Fragebogen im Anhang sind
+schon darin. Den Text ändern Sie vor dem Erstellen auf der Seite. Entpacken Sie das ZIP, öffnen Sie einen Entwurf,
+tragen Sie den Empfänger ein und senden Sie ihn. Die App fragt nie nach den Adressen Ihrer Probanden und speichert
+keine. Das klappt mit dem klassischen Outlook und mit Thunderbird (dort *Als neue Nachricht bearbeiten*). Das neue
+Outlook und Mailseiten im Browser öffnen solche Entwürfe nicht zuverlässig. Dann hängen Sie die Dateien selbst an.
+
+**An fehlende Antworten erinnern.** Unter der Liste öffnet **Erinnerung schreiben** einen Text für alle, deren Antwort
+noch fehlt, und nennt ihre Kennungen. Wer alle Fragen schon im Labor beantwortet hat, zählt nicht dazu (*im Labor
+ausgefüllt*). Eine neue Datei brauchen Sie dafür nicht, die alte gilt weiter. Das *seit* in der Liste zählt
+ab der ersten Datei, auch wenn Sie später eine neue erstellen.
+
+**Links statt Dateien.** Läuft die App im Labornetz oder unter einer öffentlichen Adresse, steht neben *Datei erstellen*
+der Knopf **Links statt Dateien**. Jeder gewählte Proband bekommt einen eigenen Link mit Code und füllt den Fragebogen auf
+dem Handy oder am Computer aus. Die Antworten stehen sofort in der Sitzung. Sie bekommen eine Tabelle mit Kennung, Link,
+Code und Gültigkeit, zum Beispiel für einen Serienbrief, und können **Alle Zettel drucken**. Links, die noch gelten,
+behalten ihren Code. Wer schon fertig ist, bekommt keinen. Behandeln Sie die Tabelle und die Zettel wie ein Passwort.
+Im Labornetz gehen die Links nur dort, nicht zu Hause.
 
 **Was in die Datei kommt.** Die Texte und Fragebögen der Seiten, die Probanden sehen dürfen (Umfang *Alle* oder
 *Nur Proband*), mit allen Fragetypen. **Nicht** in der Datei sind Seiten nur für das Team, Bilder, Töne, Videos,
-Dokumente mit Lesebestätigung, Add-ons, Geräte-Setup und Aufnahmen. Sie brauchen den Laborrechner und bleiben für
-den Termin im Labor. Die Seite nennt vor dem Erstellen, was in der Datei ist und was für das Labor bleibt. Ein
+Dokumente mit Lesebestätigung, Add-ons, Geräte-Setup und Aufnahmen. Diese Teile brauchen den Laborrechner und bleiben
+für den Termin im Labor. Die Seite nennt vor dem Erstellen, was in der Datei ist und was für das Labor bleibt. Ein
 Termin kann also zu Hause beginnen (Fragebogen) und im Labor weitergehen (Messung).
 
 **Datenschutz.** In der Datei und in der Antwort steht nur die **Kennung** des Probanden, nie der Name und nie die
@@ -904,11 +942,12 @@ Namens darin.
 |---|---|
 | Das Mailprogramm lehnt den HTML-Anhang ab. | Packen Sie die Datei in eine ZIP-Datei (Rechtsklick → *Senden an → ZIP-komprimierter Ordner*) oder teilen Sie sie über die Cloud Ihrer Hochschule. |
 | Der Proband kann keinen Anhang zurückschicken. | Er öffnet am Ende des Fragebogens *Der Anhang funktioniert nicht?* und kopiert den **Antwortcode** (Text zwischen `EEG-ANTWORT:` und `:ENDE`) in seine E-Mail. Sie wählen auf der Seite *Antwortcode aus einer E-Mail einfügen* und fügen den Text der E-Mail ein. |
-| Der Proband schickt den Fragebogen selbst zurück statt der Antwortdatei. | Die App erkennt das und sagt es. Der Proband öffnet die Datei noch einmal und wählt am Ende *Antwortdatei speichern*. Seine Eingaben sind noch da. |
+| Der Proband schickt den Fragebogen selbst zurück statt der Antwortdatei. | Die App erkennt das und weist Sie darauf hin. Der Proband öffnet die Datei noch einmal und wählt am Ende *Antwortdatei speichern*. Seine Eingaben sind noch da. |
 | Der Anhang lässt sich am Handy nicht ausfüllen. | Die Datei ist für den Browser an einem Computer gemacht (Firefox, Chrome, Edge, Safari). |
-| In der Sitzung steht schon eine andere Antwort. | Sie bleibt, wie sie ist, und die Prüfung zeigt es. Überschrieben wird sie nur mit dem Haken *Antworten … durch die aus der Datei ersetzen*. |
+| Eine gespeicherte E-Mail endet auf `.msg`. | Dieses Format von Outlook liest die App nicht. Öffnen Sie die E-Mail, speichern Sie den Anhang und wählen Sie ihn aus. |
+| In der Sitzung steht schon eine andere Antwort. | Die vorhandene Antwort bleibt, und die Prüfung weist darauf hin. Überschrieben wird sie nur mit dem Haken *Antworten … durch die aus der Datei ersetzen*. |
 | „Die Sitzung wurde zurückgesetzt …“ | Beim Zurücksetzen einer Sitzung verfallen vorher erstellte Dateien. Erstellen und schicken Sie eine neue. |
-| Eine Datei ging an den falschen Probanden. | Die Antwort landet immer in der Sitzung, für die Sie die Datei erstellt haben. Sie erkennen sie an der Kennung im Kopf des Fragebogens und in der Prüfung. Setzen Sie im Zweifel die Sitzung zurück und erstellen Sie neue Dateien. |
+| Eine Datei ging an den falschen Probanden. | Die Antwort landet immer in der Sitzung, für die Sie die Datei erstellt haben. Welche das ist, zeigen die Kennung im Kopf des Fragebogens und die Prüfung. Setzen Sie im Zweifel die Sitzung zurück und erstellen Sie neue Dateien. |
 
 Ein Briefumschlag unter *Sitzungen* und im Bericht zeigt, ob eine Datei erstellt wurde und ob die Antwort schon
 eingelesen ist. Sie brauchen das Recht *Sitzungen: Bearbeiten*, auch als Studienrolle.
@@ -917,25 +956,82 @@ eingelesen ist. Sie brauchen das Recht *Sitzungen: Bearbeiten*, auch als Studien
 
 * **Sitzungen** (*Durchführen → Sitzungen*): alle Sitzungen in den drei Abschnitten *Angefangen*, *Als Nächstes*
   (noch nicht gestartet) und *Abgeschlossen*. Die Knöpfe darüber zeigen nur einen Abschnitt, das Suchfeld findet
-  Probanden, Termine, Orte und Notizen. Ist oben eine Studie gewählt, zeigt die Liste nur diese. Unter *Filter*
+  Probanden, Termine, Standorte und Notizen. Ist oben eine Studie gewählt, zeigt die Liste nur diese. Unter *Filter*
   stehen Zeitraum, Termin, Standort, Daten (ohne Aufnahme, Markerabweichung, offene Lesebestätigung, Kanalprobleme,
-  Notizen, Pflichtformular fehlt) und Zusatzangaben. Der Stand zeigt ausgefüllte Seiten, Aufnahmen, LSL-Abgleich
-  und Probleme. *Export* oben rechts nimmt die Sitzungen der Liste mit.
+  Notizen, Pflichtformular fehlt) und Zusatzangaben. Der Stand zeigt ausgefüllte Seiten, Aufnahmen, Markerabgleich
+  und Probleme. *Export* oben rechts exportiert genau die Sitzungen der Liste. Auf der Exportseite steht dann, wie
+  viele es sind. *Aufheben* daneben nimmt wieder alle.
 * **Berichte:** *Bericht* in der Zeile zeigt eine Sitzung, ein Klick auf den Probanden alle seine Sitzungen, ein
   Klick auf den Termin alle Sitzungen dieses Termins. Alles lässt sich drucken.
-* **Export** (*Auswerten → Export*): eine ZIP-Datei mit den Antworten (breit mit einer Zeile je Sitzung und lang
-  mit einer Zeile je Antwort), Geräte-Setups, Dateien, einem Auswerteskript für XDF und auf Wunsch einem
-  BIDS-Datensatz. Namen und Geburtsdatum sind nicht dabei, nur das Alter bei der Sitzung. Übungsstudien fehlen im
-  Export über alle Studien.
-    * **Semikolon oder Komma:** Mit Semikolon stehen Dezimalzahlen mit Komma (`7,5`), so liest sie das deutsche
-      Excel. Mit Komma als Trennzeichen stehen sie mit Punkt (`7.5`) für R und Python. In R liest `read.csv2` die
-      Dateien mit Semikolon.
-    * Beginnt eine Antwort wie eine Formel (z. B. mit `=`), steht ein `'` davor, damit Excel sie nicht ausführt.
-      Beim Einlesen nimmt die App es wieder weg.
+* **Export** (*Auswerten → Export*): Links wählen Sie die Sitzungen. *Nur abgeschlossene Sitzungen* lässt angefangene
+  weg, unter *Fragebögen* haken Sie an, welche in die Datei sollen. Rechts wählen Sie eines von fünf Formaten:
+    * **Tabelle je Sitzung (breit):** eine Zeile je Sitzung, eine Spalte je Frage. Damit vergleichen Sie Gruppen.
+      Diese Tabelle können Sie auch korrigieren und wieder einlesen.
+    * **Tabelle je Proband:** eine Zeile je Proband, die Antworten aller Termine nebeneinander. Die Spalten heißen
+      „Termin - Formular - Frage“. SPSS und JASP brauchen sie so, wenn Sie dieselben Personen unter mehreren
+      Bedingungen vergleichen. Ist ein Proband in zwei Gruppen, hat er für jede eine Zeile.
+    * **Tabelle je Antwort (lang):** eine Zeile je Antwort, zum Weiterverarbeiten in R oder Python.
+    * **ZIP mit allem:** alle drei Tabellen, dazu Geräte-Setups, Aufnahmen, Biosignale, Marker und ein
+      Auswerteskript für XDF.
+    * **BIDS (EEG-Standard):** Ordner nach dem Standard der Hirnforschung, zum Auswerten mit MNE oder EEGLAB oder zum
+      Veröffentlichen. Er enthält Aufnahmen und Marker, keine Antworten. Die Originaldateien liegen unter der Kennung
+      bei. In ihren Kopfdaten können Namen stehen. Mit *Originaldateien weglassen* bleiben sie draußen.
+
+![Der Export: links die Sitzungen und Fragebögen, rechts das Format und die Dateiart](bilder/de/export.png)
+
+* **Was die Spalten bedeuten:** **Erklärung der Spalten herunterladen** gibt Ihnen eine Liste mit jeder Spalte, ihrer
+  Frage und den möglichen Werten, bei Skalen mit der Richtung (z. B. „1 = gar nicht, 5 = sehr“). In einer Excel-Datei
+  liegt sie als zweites Blatt bei, im ZIP als `codebook`.
+* **Dateiart:** eine Excel-Datei oder CSV. Mit Semikolon haben Dezimalzahlen ein Komma (`7,5`), mit Komma einen Punkt
+  (`7.5`). Beginnt eine Antwort wie eine Formel (z. B. mit `=`), steht in der CSV-Datei ein `'` davor, damit Excel sie
+  nicht ausführt. Beim Einlesen nimmt die App es wieder weg.
+* **Beim nächsten Mal:** Der Dateiname nennt die Studie, den Inhalt und die Zeit. Über **Herunterladen** steht, wie Sie
+  diese Studie in diesem Browser zuletzt exportiert haben. *Wieder so einstellen* übernimmt die Auswahl.
+* **Namen:** Die Tabellen enthalten weder Namen noch Geburtsdatum, nur das Alter bei der Sitzung. Notizen und Aufnahmen
+  können Namen enthalten. Übungsstudien fehlen im Export über alle Studien.
+
+  Datei öffnen in:
+
+  | Programm | Dateiart | So geht es |
+  | --- | --- | --- |
+  | Excel | Excel-Datei | Doppelklick. Eine CSV-Datei mit Semikolon öffnet das deutsche Excel genauso. |
+  | SPSS | Excel-Datei | *Datei → Daten importieren → Excel*, erstes Blatt, Variablennamen aus der ersten Zeile. Lange Spaltennamen kürzt SPSS, der ganze Name steht dann als Beschriftung dabei. |
+  | JASP | Excel-Datei | *Öffnen → Computer*. Danach bei jeder Variablen prüfen, ob JASP sie als Skala oder als Gruppe liest. |
+  | R | Excel-Datei oder CSV | `readxl::read_excel("Datei.xlsx")`. CSV mit Semikolon: `read.csv2("Datei.csv", check.names = FALSE, fileEncoding = "UTF-8-BOM")`, mit Komma `read.csv` statt `read.csv2`. |
+
 * **Import** (*Auswerten → Daten importieren*): Probandenlisten, Fragebogenantworten (z. B. von Papierbögen),
   Zusatzangaben je Sitzung (z. B. Ergebnisse aus MNE, EEGLAB oder R) und Formulare einer Tabelle, als CSV oder
-  Excel. *Prüfen* zeigt zuerst für jede Zeile, was passieren würde. Erst *Importieren* speichert. Modus *Ergänzen*
-  füllt nur leere Felder, *Überschreiben* ersetzt vorhandene Werte. Leere Zellen löschen nie etwas.
+  Excel. *Prüfen* zeigt zuerst für jede Zeile, was passieren würde. Erst *Importieren* speichert. Unter
+  *Vorhandene Werte* wählen Sie, ob die App nur leere Felder füllt oder vorhandene Werte überschreibt. Leere Zellen
+  löschen nie etwas.
+    * **Probandenliste aus Excel:** Am schnellsten geht es aus der Studie heraus: Reiter *Probanden*, *Probanden
+      hinzufügen*, dann *Liste einlesen*. Die Studie ist dort schon gewählt.
+    * **Spalten zuordnen:** Heißen Spalten anders als erwartet, fragt die App nach dem Prüfen, was darin steht. Fragen
+      mit demselben Wortlaut schlägt sie selbst vor. Fehlt der Termin, wählen Sie einen für alle Zeilen. *Noch einmal
+      prüfen* zeigt das neue Ergebnis. Der Browser merkt sich die Zuordnung für die nächste Datei mit denselben Spalten.
+    * **Alt und neu:** Ein Klick auf die Zahl in der Spalte *Werte* zeigt jede Änderung mit dem bisherigen und dem neuen
+      Wert. Werden vorhandene Werte ersetzt, steht es gelb über der Liste.
+    * **Fehlerzeilen:** Zeilen mit Fehlern überspringt der Import. *Fehlerzeilen herunterladen* gibt sie als eigene
+      Datei mit dem Grund in der letzten Spalte. Verbessern Sie sie dort und lesen Sie nur diese Datei noch einmal ein.
+    * **Zurücknehmen:** Nach dem Import steht dort *Import zurücknehmen*. Angelegte Probanden und Sitzungen verschwinden
+      wieder, ersetzte Werte kommen zurück. Was inzwischen jemand geändert hat, bleibt. Das geht nur, solange die Seite
+      offen ist.
+    * **Papierbögen:** Wählen Sie *Fragebogenantworten* und die Studie, haken Sie *Fehlende Sitzungen anlegen* an und
+      laden Sie die Vorlage herunter. Sie enthält jeden zugeordneten Probanden mit jedem Termin und jeder Frage. Zeilen
+      ohne Antworten überspringt der Import.
+
+![Eine Umfrage einlesen: Die App fragt, was in den unbekannten Spalten steht, und schlägt gleichlautende Fragen vor](bilder/de/import-zuordnen.png)
+
+Umfragen aus anderen Programmen lesen Sie als *Fragebogenantworten* ein. Fragen Sie in der Umfrage nach der Kennung,
+sonst weiß die App nicht, zu wem eine Zeile gehört.
+
+| Umfrage aus | So laden Sie die Antworten dort herunter | Darauf achten |
+| --- | --- | --- |
+| LimeSurvey | *Antworten exportieren*, Format CSV oder Excel, als Überschrift „Vollständiger Fragetext“, Antworten als „Vollständige Antworten“ | Mit Antwortcodes wie `A4` kann die App nichts anfangen |
+| SoSci Survey | „Erhobene Daten“, dort „Daten herunterladen“, Format CSV | Die Spalten heißen dort nach Variablen, z. B. `AB01`. Ordnen Sie sie beim ersten Mal zu. Eine zweite Zeile mit Beschriftungen meldet die Prüfung als Fehlerzeile und überspringt sie |
+| Google Formulare | Reiter *Antworten*, Menü mit den drei Punkten, *Antworten herunterladen (.csv)* | Die CSV-Datei liegt in einem ZIP, entpacken Sie es zuerst. Mehrere Antworten in einer Zelle erkennt die App |
+
+Die Namen der Menüs stammen aus den Anleitungen dieser Programme (Stand Dezember 2026) und können sich ändern.
 
 ![Der Bericht einer Sitzung mit den Antworten des Probanden](bilder/de/bericht.png)
 
@@ -945,7 +1041,7 @@ Wählen Sie unter *Auswerten → Studienauswertung* eine Studie. Die Seite hat d
 
 ![Die Studienauswertung, Reiter „Fortschritt“: Stand jedes Probanden je Termin](bilder/de/auswertung.png)
 
-* **Fortschritt:** Für jeden Probanden und Termin sehen Sie, ob die Sitzung fehlt, leer, begonnen oder vollständig
+* **Fortschritt:** Für jeden Probanden und Termin sehen Sie, ob die Sitzung fehlt, leer, angefangen oder abgeschlossen
   ist. Auch geplante Termine sind dabei.
 * **Fragen:** Für jede Frage, Gruppe und jeden Termin stehen dort bei Zahlen und Skalen n, Mittelwert, SD, Median
   und Spannweite, bei einer Auswahl die Verteilung (bei Mehrfachauswahl als Anteil der Antwortenden), bei
@@ -955,14 +1051,14 @@ Wählen Sie unter *Auswerten → Studienauswertung* eine Studie. Die Seite hat d
   getrennt. Sitzungen ohne Antwort stehen unter *keine Antwort*. Zur Wahl stehen Fragen mit wenigen möglichen
   Antworten. Wurde die Frage in einer Sitzung zweimal gestellt, zählt hier die letzte Antwort.
 * **Biosignale:** Mittelwert eines Signals (z. B. Herzfrequenz) oder EEG-Bandleistung (Delta bis Gamma) je
-  Stimulus, Gruppe und Termin. Wählen Sie bei *Zusammenfassen nach* eine Frage aus den Zusatzformularen der Stimuli
-  (z. B. „Valenz“), fasst die App alle Stimuli mit derselben Antwort zu einer **Bedingung** zusammen.
+  Stimulus, Gruppe und Termin. Wenn Sie bei *Zusammenfassen nach* eine Frage aus den Zusatzformularen der Stimuli
+  wählen (z. B. „Valenz“), fasst die App alle Stimuli mit derselben Antwort zu einer **Bedingung** zusammen.
     * **Welche Dateien die App liest:** XDF von LabRecorder, CSV und BDF des Unicorn Recorders und EDF anderer
       Geräte. Laden Sie die Datei in der Sitzung hoch und lassen Sie als Art *EEG-Daten* stehen. Der Bericht zeigt
       dann ihre Kanäle und Marker und unter *Inhalt ansehen* die Kurven.
     * Beim EEG beginnt die Seite mit der Bandleistung Alpha, bei anderen Signalen mit dem Mittelwert. Kanäle ohne
       EEG (Trigger, Batterie, Zähler, Bewegung) zählen nicht mit.
-    * Lücken in der Aufnahme rechnet die App nicht mit. Ist eine Datei beschädigt, steht das am Ergebnis.
+    * Lücken in der Aufnahme rechnet die App nicht mit. Ist eine Datei beschädigt, steht das beim Ergebnis.
     * Marker aus der Datei bekommen den Namen des Stimulus, wenn die Präsentation in derselben Sitzung lief.
     * Eine CSV-Datei braucht EEG-Spalten (z. B. *EEG 1* oder *Fz*) und eine Angabe zur Zeit: eine Zeitspalte oder
       den Zähler des Unicorn Recorders. Die hochgeladene Datei bleibt, wie sie ist.
@@ -979,14 +1075,14 @@ ein Rezept. Unter jedem Baustein zeigt eine kleine Tabelle, was der Schritt aus 
 
 1. Klicken Sie auf **Neue Analyse** und wählen Sie eine Vorlage. Ohne eigenen Namen heißt die Analyse wie die
    Vorlage. Die Vorlagen stehen in drei Gruppen: *Für Ihre Daten* (leer, Fragebogen, Herzfrequenz, Alpha-Leistung,
-   LabChart-Datei, *Alpha bei geschlossenen Augen*, *Reize vergleichen*), *Üben mit den Rundgängen* und
-   **Beispiele: jede Funktion einmal** (fünf fertige Analysen einer erfundenen Beispielstudie, die zusammen jeden
-   Baustein, jede Rechnung, jedes Diagramm und jeden Test zeigen).
+   LabChart-Datei, *Aufnahmen mit einem Add-on*, *Alpha bei geschlossenen Augen*, *Reize vergleichen*), *Üben mit
+   erfundenen Daten* und **Beispiele: jede Funktion einmal** (fünf fertige Analysen einer erfundenen Beispielstudie,
+   die zusammen jeden Baustein, jede Rechnung, jedes Diagramm und jeden Test zeigen).
 2. Wählen Sie im ersten Baustein **Daten** die Art und die Studie, auf Wunsch auch Gruppe und Termin.
 3. Fügen Sie mit **+ Baustein hinzufügen** weitere Bausteine an. Mit ↑ und ↓ ändern Sie die Reihenfolge, das Kreuz
    entfernt einen Baustein.
 4. **Ergebnis als CSV** speichert die Tabelle des letzten Bausteins, z. B. für JASP, R oder Excel.
-5. **Als Bericht speichern** legt die ganze Analyse in eine Datei: jeden Baustein mit seinen Einstellungen, den
+5. **Als Bericht speichern** speichert die ganze Analyse in einer Datei: jeden Baustein mit seinen Einstellungen, den
    ersten Zeilen seiner Tabelle, Diagrammen und Testergebnissen, am Ende die Ergebnistabelle. Sie öffnen die Datei
    mit einem Doppelklick im Browser und können sie drucken, auch als PDF.
 
@@ -994,7 +1090,7 @@ ein Rezept. Unter jedem Baustein zeigt eine kleine Tabelle, was der Schritt aus 
 
 * **Daten** holt die Zeilen, mit denen Sie rechnen. Zur Wahl stehen:
     * *Fragebogenantworten:* eine Zeile pro Sitzung, eine Spalte pro Frage.
-    * *Herzfrequenz* der Smartwatch und *EEG-Bandleistung* der Unicorn: eine Zeile pro Sitzung und Abschnitt
+    * *Herzfrequenz* der Smartwatch und *EEG-Bandleistung* des Unicorn: eine Zeile pro Sitzung und Abschnitt
       zwischen zwei Markern, meist ein Stimulus. Die Bandleistung ist ein grober Überblick ohne Filter und ohne
       Bereinigung von Artefakten.
     * *Beispielstudie* und *Übungsdaten:* erfundene Zahlen zum Ausprobieren (siehe unten).
@@ -1012,18 +1108,18 @@ ein Rezept. Unter jedem Baustein zeigt eine kleine Tabelle, was der Schritt aus 
     * *Klassen bilden*, z. B. Altersgruppen.
     * *Umkodieren:* ersetzt Werte, z. B. „ja“ durch 1.
     * *Ausreißer markieren.*
-    * Rang, z-Wert und Ausreißer rechnen auf Wunsch je Gruppe, z. B. je Person.
+    * Rang, z-Wert und Ausreißer berechnet die App auf Wunsch je Gruppe, z. B. je Person.
 * **Umformen** ordnet die Tabelle neu. *Breit* macht aus den Werten einer Spalte eigene Spalten, also eine Zeile
-  pro Person und eine Spalte je Bedingung. So braucht es der gepaarte Test. Gibt es für eine Person und Bedingung
-  mehrere Zeilen, mittelt *Breit* sie und sagt es. *Lang* stellt mehrere Spalten untereinander. *Liste aufklappen*
-  macht aus den Einzelwerten eines Add-ons eine Zeile je Durchgang oder Reiz.
+  pro Person und eine Spalte je Bedingung. Diese Form braucht der gepaarte Test. Gibt es für eine Person und Bedingung
+  mehrere Zeilen, mittelt *Breit* sie und weist darauf hin. *Lang* stellt mehrere Spalten untereinander. *Liste
+  aufklappen* macht aus den Einzelwerten eines Add-ons eine Zeile je Durchgang oder Reiz.
 * **Zusammenfassen** rechnet pro Gruppe (bis zu drei Spalten) n, Mittelwert, SD, Standardfehler, Median, Minimum
   und Maximum aus oder zählt nur. Dazu gibt es den *Zusammenhang zweier Spalten je Gruppe* (n, r, Spearmans ρ und
   Kendalls τ). Er zeigt z. B. für jede Person, wie gut Bewertung und Messwert zusammenpassen.
 * **Verbinden** holt die Spalten einer zweiten Tabelle dazu, z. B. zu jeder Zeile mit Herzfrequenz die Antworten
   des Fragebogens. Die App verbindet über die Sitzung, sonst über den Probanden. Andere Spalten wählen Sie selbst.
-  Die zweite Tabelle darf pro Schlüssel nur eine Zeile haben. Zeilen ohne Partner bleiben mit leeren Spalten stehen
-  oder fallen weg.
+  Die zweite Tabelle darf dabei nur eine Zeile je Sitzung (oder Proband) haben. Zeilen ohne Partner bleiben mit leeren
+  Spalten stehen oder fallen weg.
     * Die zweite Tabelle kann auch das *Ergebnis einer anderen Analyse* sein. So fassen Sie eine Messung erst pro
       Person zusammen und holen sie dann zum Fragebogen. Die andere Analyse rechnet mit ihren eigenen Daten und
       darf selbst keine weitere Analyse dazuholen.
@@ -1040,7 +1136,7 @@ ein Rezept. Unter jedem Baustein zeigt eine kleine Tabelle, was der Schritt aus 
 * Bei Herzfrequenz und EEG können Sie eine **Eigenschaft der Reize** als Spalte „Bedingung“ dazuholen. Das ist eine
   Frage aus dem Zusatzformular der Stimuli, z. B. das Genre.
 * Die **Beispielstudie** hat 30 erfundene Personen in drei Gruppen (Training, Entspannung, Kontrolle) mit Alter,
-  Geschlecht, Kaffee, Schlaf und fünf Fragen zum Wohlbefinden. Die dritte Frage ist umgekehrt gestellt, eine
+  Geschlecht, Kaffee, Schlaf und fünf Fragen zum Wohlbefinden. Die dritte Frage ist umgekehrt gepolt, eine
   Antwort fehlt. Dazu kommt eine Messung in Ruhe, Aufgabe und Erholung. Die fünf Beispiele heißen *Fragebogen
   auswerten*, *Messwiederholung*, *Zusammenhänge*, *Reaktionszeiten* und *Häufigkeiten*. Nur *Liste aufklappen*
   kommt nicht vor, denn es braucht die Liste eines Add-ons.
@@ -1052,7 +1148,7 @@ ein Rezept. Unter jedem Baustein zeigt eine kleine Tabelle, was der Schritt aus 
 | Diagramm | Was es zeigt |
 |---|---|
 | Balken oder Linie | einen Wert je Kategorie, mehrere Zeilen derselben Kategorie werden gemittelt |
-| Mittelwerte mit Fehlerbalken | Mittelwerte mit ± einem Standardfehler oder dem 95-%-Bereich, darunter die Zahlen |
+| Mittelwerte mit Fehlerbalken | Mittelwerte mit ± einem Standardfehler oder dem 95-%-Konfidenzintervall, darunter die Zahlen |
 | Histogramm | die Verteilung einer Spalte |
 | Boxplot | Verteilungen: Kasten = mittlere Hälfte, Strich = Median, Kreise = Ausreißer. Er braucht die einzelnen Zeilen, gehört also vor das Zusammenfassen |
 | Punktwolke | den Zusammenhang zweier Zahlenspalten mit einer Ausgleichsgeraden, darunter n, r, r², p, Steigung, Achsenabschnitt, Spearmans ρ und Kendalls τ (bis 2000 Zeilen), mit „Farben nach“ auch je Gruppe |
@@ -1063,16 +1159,16 @@ ein Rezept. Unter jedem Baustein zeigt eine kleine Tabelle, was der Schritt aus 
 
 | Test | Wofür | Ergebnis |
 |---|---|---|
-| t-Test, zwei Gruppen | zwei Gruppen verschiedener Personen (nach Welch), bei mehr Gruppen wählen Sie zwei | t, df, p, 95-%-Bereich, d |
-| t-Test, dieselben Personen zweimal | zwei Zahlenspalten, z. B. vorher und nachher (gepaart) | t, df, p, 95-%-Bereich, d |
-| Einstichproben-t-Test | eine Gruppe gegen einen festen Wert, z. B. gegen 0 | t, df, p, 95-%-Bereich, d |
+| t-Test, zwei Gruppen | zwei Gruppen verschiedener Personen (nach Welch), bei mehr Gruppen wählen Sie zwei | t, df, p, 95-%-Konfidenzintervall, d |
+| t-Test, dieselben Personen zweimal | zwei Zahlenspalten, z. B. vorher und nachher (gepaart) | t, df, p, 95-%-Konfidenzintervall, d |
+| Einstichproben-t-Test | eine Gruppe gegen einen festen Wert, z. B. gegen 0 | t, df, p, 95-%-Konfidenzintervall, d |
 | Mann-Whitney-U-Test | zwei Gruppen ohne Normalverteilung, z. B. Ränge oder kurze Skalen | U, p, r (rangbiserial) |
 | Wilcoxon-Test | dieselben Personen zweimal ohne Normalverteilung | W, p, r (rangbiserial) |
 | Einfaktorielle ANOVA | mehr als zwei Gruppen verschiedener Personen | F, df, p, η². Sie sagt, *dass* sich Gruppen unterscheiden, nicht welche |
 | Chi-Quadrat-Test | zwei Merkmale mit Kategorien, z. B. Gruppe und ja oder nein | χ², df, p, Cramérs V, die Kreuztabelle |
 | Cronbachs Alpha | Passen die Fragen einer Skala zusammen? | α, je Frage die Trennschärfe und α ohne diese Frage |
 
-* Das Ergebnis steht als Satz da, darunter ein Satz, was es bedeutet, und die Zahlen als Tabelle.
+* Das Ergebnis steht als ganzer Satz da. Darunter stehen eine kurze Erklärung und die Zahlen als Tabelle.
 * Alle Tests rechnen zweiseitig und brauchen **eine Zeile pro Person**. Der Baukasten warnt, wenn ein Proband
   mehrfach vorkommt, bei weniger als zehn Werten und bei mehreren Tests in einer Analyse.
 * d ist Cohens d mit der gemeinsamen Standardabweichung, beim gepaarten Test d_z (mittlere Differenz geteilt durch
@@ -1082,7 +1178,7 @@ ein Rezept. Unter jedem Baustein zeigt eine kleine Tabelle, was der Schritt aus 
   die Normalverteilung. Der Chi-Quadrat-Test nimmt bei einer 2×2-Tabelle die Korrektur nach Yates und warnt bei
   kleinen erwarteten Häufigkeiten. Alle Zahlen sind gegen SciPy geprüft.
 
-**Speichern und teilen.** Jede Änderung wird von selbst gespeichert. Alle mit dem Recht *Berichte: ansehen* sehen
+**Speichern und teilen.** Jede Änderung wird von selbst gespeichert. Alle mit dem Recht *Berichte: Ansehen* sehen
 die Analysen des Teams und bauen eigene. Ändern oder löschen kann eine Analyse nur, wer sie angelegt hat, die
 anderen machen eine Kopie.
 
@@ -1097,7 +1193,7 @@ Test) und *Reize vergleichen* (Bezug zur Ruhe, und warum man nicht alle Punkte a
 
 **Add-ons.** Unten auf der Seite stehen eigene Bausteine. Jeder ist eine HTML-Datei, die zum Beispiel eine KI
 geschrieben hat (*KI-Vorlage kopieren*, Anleitung in [`addons.md`](addons.md)). Add-ons laufen abgeschottet im
-Browser, ohne Internet. Neben der Tabelle dürfen sie die Daten für ein Diagramm mitgeben, das die App darüber
+Browser, ohne Internet. Außer einer Tabelle können sie Daten für ein Diagramm liefern, das die App darüber
 zeichnet. Zwei Beispiele fügen Sie mit einem Klick hinzu:
 
 * **LabChart-Text einlesen** liest Textexporte von LabChart Lightning und rechnet pro Abschnitt und Kanal
@@ -1127,8 +1223,8 @@ Anleitung **Add-ons mit KI erstellen**.
 Wählen Sie im Baustein **Daten** die Art *Aufnahme mit einem Add-on auswerten*, dann Add-on und Studie, und klicken
 Sie auf **Auswerten**. Die App gibt dem Add-on eine Aufnahme nach der anderen und zeigt den Fortschritt.
 *Abbrechen* geht jederzeit. Lässt sich eine Aufnahme nicht lesen, geht es mit der nächsten weiter. Tabelle und
-Bilder werden mit der Analyse gespeichert. Ändern Sie danach die Auswahl, sagt der Baustein, dass Sie neu auswerten
-müssen.
+Bilder werden mit der Analyse gespeichert. Wenn Sie danach die Auswahl ändern, weist der Baustein darauf hin, dass Sie
+neu auswerten müssen.
 
 ![Der Baustein „Daten“ wertet Aufnahmen mit einem Add-on aus](bilder/de/aufnahme-addon.png)
 
@@ -1175,17 +1271,17 @@ Nachlesen können Sie alles in der Anleitung **Add-ons für Aufnahmen**.
   kostet nichts und braucht kein Internet. Jedes Konto kann ihn einschalten, und eine Rolle kann ihn verlangen
   ([Kapitel 2](#2-rollen-im-uberblick)). Beim Einrichten gibt es acht Wiederherstellungscodes für den Fall, dass
   das Handy fehlt. Sind auch die weg, setzt ein Administrator den zweiten Faktor unter *Verwaltung → Konten &
-  Rollen* zurück. Passt ein Code nicht, gehen die Uhren von Handy und Laborrechner meist verschieden.
-* **Anmeldung mit dem Hochschulkonto** (Shibboleth): Dafür braucht es einen Webserver davor, den die IT einrichtet.
+  Rollen* zurück. Wird ein Code abgelehnt, stimmt meist die Uhrzeit auf dem Handy oder am Laborrechner nicht.
+* **Anmeldung mit dem Hochschulkonto** (Shibboleth): Dafür muss die IT einen Webserver vor das EEG Framework schalten.
   Anleitung: [`hochschul-login.de.md`](hochschul-login.de.md).
 * **Bereiche ein- und ausblenden** (*Verwaltung → Einstellungen → Bereiche ein- und ausblenden*): Blenden Sie aus,
   was Ihr Labor nicht nutzt: Stimuli & Präsentation, Marker, EEG & Biosignale (mit Geräten, Herstellern, Kanälen,
-  Frequenzbändern und Biosignalarten), Puls der Uhr, Fragebogen für zu Hause, Analysebaukasten oder Daten
+  Frequenzbändern und Biosignalarten), Puls von der Uhr, Fragebogen für zu Hause, Analysebaukasten oder Daten
   importieren. Ein Labor, das nur mit Fragebögen arbeitet, sieht dann kein EEG mehr. Ausgeblendete Bereiche fehlen
   für alle Konten im Menü, in der Suche und in den Rundgängen. Daten und Rechte bleiben, wie sie sind, und ein Link
   auf eine ausgeblendete Seite funktioniert weiter. Einschalten bringt alles zurück.
 * **Darstellung für alle** (*Verwaltung → Einstellungen*): der Standard des Labors für Platz und Dauer der
-  Meldungen, Textgröße, Dichte und Animationen. Er gilt für die Anmeldeseite und für jedes Konto, das unter
+  Meldungen, Textgröße, Abstände und Animationen. Er gilt für die Anmeldeseite und für jedes Konto, das unter
   *Darstellung & Bedienung* nichts anderes gewählt hat.
 * **Protokoll** (*Verwaltung → Protokoll & E-Mails*): Anmeldungen, Rechte, Löschungen, Exporte, Importe und
   Einstellungen, auch als CSV. Dort stellen Sie auch ein, wie lange die App Einträge aufbewahrt.
@@ -1197,7 +1293,7 @@ Nachlesen können Sie alles in der Anleitung **Add-ons für Aufnahmen**.
 ## 8a. Testzentrum
 
 Das *Testzentrum* steht unter *Verwaltung*. Ganz oben ist die **Systemprüfung**. Sie ändert nichts und prüft
-Programm und Version, Datenbank (auf Fehler), Stand der Datenbank, Datenordner (beschreibbar?), freier Platz (unter
+Programm und Version, Datenbank (auf Fehler), Stand der Datenbank, Datenordner (beschreibbar?), freien Platz (unter
 1 GB ein Hinweis, unter 100 MB ein Fehler), Sicherungen (wie alt ist die neueste?), Engine, Lab Streaming Layer und
 LabRecorder. Grün ist in Ordnung, gelb ein Hinweis, rot ein Fehler. Jede Zeile sagt, was zu tun ist. Ist *EEG &
 Biosignale* ausgeblendet, prüft sie LSL und LabRecorder nicht.
@@ -1215,18 +1311,18 @@ die letzten Testläufe mit ihrem Ergebnis. **Testseite öffnen** öffnet die Tes
 ## 9. Sicherung und Wiederherstellung
 
 **In der App.** *Verwaltung → Sicherungen* zeigt alle Sicherungen. Dort erstellen Sie eine neue (mit oder ohne
-Medien), laden eine herunter oder löschen von Hand erstellte. Auch das **Zurückspielen** bestellen Sie dort und
+Medien), laden eine herunter oder löschen von Hand erstellte. Auch das **Zurückspielen** merken Sie dort vor und
 tippen zur Bestätigung den Namen der Sicherung ein. Es läuft beim nächsten Start der App, bevor irgendetwas die
-Datenbank benutzt. Danach meldet die Seite, ob es geklappt hat. Bis zum Neustart können Sie die Bestellung
-zurücknehmen. Alles steht im Protokoll.
+Datenbank benutzt. Danach meldet die Seite, ob es geklappt hat. Bis zum Neustart können Sie die Vormerkung
+aufheben. Alles steht im Protokoll.
 
 **Erinnerung.** Gibt es noch keine Sicherung oder ist die letzte älter als sieben Tage, sehen alle, die Sicherungen
-machen dürfen, auf der Startseite die Karte *Zeit für eine Sicherung*. Liegt zwischen zwei automatischen
-Sicherungen mehr Zeit, ist die Frist doppelt so lang wie dieser Abstand (bei „alle 14 Tage“ also 28 Tage). *Später*
-blendet die Karte bis zur nächsten Anmeldung aus. Meistens lief der Laborrechner lange ohne Neustart, denn die
-automatische Sicherung entsteht beim Start, oder sie ist ausgeschaltet.
+machen dürfen, auf der Startseite die Karte *Zeit für eine Sicherung*. Sichert die App seltener als alle drei Tage
+automatisch, gilt statt der sieben Tage der doppelte Abstand (bei „alle 14 Tage“ also 28 Tage). *Später* blendet die
+Karte bis zur nächsten Anmeldung aus. Die automatische Sicherung entsteht beim Start der App. Meist erscheint die
+Karte also, weil die App lange nicht neu gestartet wurde oder weil die automatische Sicherung ausgeschaltet ist.
 
-* **Automatisch:** Vor dem Start sichert das Programm Datenbank, Medien und XDF-Dateien in den Ordner `backups` des
+* **Automatisch:** Vor dem Start sichert das Programm Datenbank, Medien und Aufnahmen in den Ordner `backups` des
   Datenordners, wenn die letzte automatische Sicherung älter ist als eingestellt. Voreingestellt ist eine Sicherung
   am Tag. Die neuesten 14 bleiben, ältere automatische löscht die App. Einstellung und Stand stehen oben auf der
   Seite *Sicherungen*.
@@ -1238,21 +1334,21 @@ automatische Sicherung entsteht beim Start, oder sie ist ausgeschaltet.
   Datenordner erhalten.
 * **Im Projektordner** (Entwickler): `backup.bat` und `restore.bat backups\<Datei>.zip`, siehe
   [`DEVELOPER.md`](DEVELOPER.md), Abschnitt 7.
-* **Vor einem Update** sichert der Start die Datenbank von selbst (`eeg_backup_vor_update_von_<Version>_…zip`, ohne
+* **Vor einem Update** sichert das Programm die Datenbank von selbst (`eeg_backup_vor_update_von_<Version>_…zip`, ohne
   Medien, denn die ändert ein Update nicht). Diese Sicherungen zählen als „von Hand“ und werden nie aufgeräumt.
 * **Zweiter Ort:** Kopieren Sie Sicherungen regelmäßig auf ein anderes, verschlüsseltes Laufwerk.
 * **Speicherplatz:** Die Seite *Sicherungen* zeigt die Größe aller Sicherungen und den freien Platz des Laufwerks
   und warnt, wenn er knapp wird. Reicht der Platz für eine Sicherung und 500 MB Reserve nicht, lässt die App die
   automatische Sicherung aus und startet trotzdem. Verschieben Sie dann alte Sicherungen auf ein anderes Laufwerk,
-  verringern Sie *Anzahl behalten* oder schalten Sie *Medien und XDF-Dateien mitsichern* aus.
+  verringern Sie *Aufbewahrte Sicherungen* oder schalten Sie *Medien und Aufnahmen mitsichern* aus.
 
 ## 9a. Nach Änderungen: die Tests
 
 Dieses Kapitel ist nur für Personen, die im Projektordner am Programm selbst arbeiten. Klicken Sie nach jeder
 Änderung an Texten, Batchdateien oder Code unter *Verwaltung → Testzentrum* auf **Testseite öffnen**. Kreuzen Sie
 **Schnelltest** an, vor einer Weitergabe **Alles**, und klicken Sie auf *Ausgewählte Tests starten*. Jeder Schritt
-wird grün oder rot. Bei Rot nennt die Meldung Datei, Zeile und was zu tun ist. Echte Daten verändern die Tests
-nicht. Mehr dazu: [`TESTS.md`](TESTS.md) und [`DEVELOPER.md`](DEVELOPER.md).
+wird grün oder rot. Bei Rot nennt die Meldung Datei, Zeile und was zu tun ist. Die Tests verändern keine echten
+Daten. Mehr dazu: [`TESTS.md`](TESTS.md) und [`DEVELOPER.md`](DEVELOPER.md).
 
 ## 9b. Mehrere Laborrechner mit einem Server
 
@@ -1271,7 +1367,7 @@ Anleitungen*).
 * **Daten dieses Rechners umziehen** (nur auf einen leeren Server): Alles zieht um, auch Konten, Bilder und
   Aufnahmen. **Nur verbinden:** Der Rechner arbeitet mit den Daten des Servers. Seine eigenen bleiben unverändert
   auf dem Rechner liegen.
-* **Wann es gilt:** beim nächsten Start. Bis dahin lässt sich die Bestellung zurücknehmen. Vor einem Umzug schreibt
+* **Ab wann es gilt:** ab dem nächsten Start. Bis dahin lässt sich die Vormerkung aufheben. Vor einem Umzug schreibt
   das Programm eine Sicherung, danach zählt es jede Tabelle nach. Klappt etwas nicht, bleibt alles beim Alten, und
   die Seite nennt den Grund.
 * **Zurück auf diesen Rechner:** Der Rechner speichert wieder selbst, auf Wunsch mit einer Kopie der Daten vom
@@ -1313,7 +1409,8 @@ Labornetz ist nicht verschlüsselt, benutzen Sie also nur ein Netz, dem Sie vert
 Handy**. *Einladung erstellen* zeigt einen QR-Code und einen Code zum Eintippen. Beides lässt sich als Zettel
 drucken. Die Einladung öffnet nur den Fragebogen dieser Sitzung, ohne Konto und ohne Namen. Sie gilt 14 Tage und
 endet, sobald alle Seiten ausgefüllt sind. *Zurückziehen* macht sie sofort ungültig. In der Liste der Sitzungen
-öffnet *Proband füllt aus* die Einladung noch einmal.
+öffnet *Proband füllt aus* die Einladung noch einmal. Einladungen für viele Probanden auf einmal erstellen Sie unter
+*Fragebogen für zu Hause* mit *Links statt Dateien* ([Kapitel 5a](#5a-fragebogen-fur-zu-hause)).
 
 **Selbstanmeldung per QR-Code.** Für viele Personen auf einmal, zum Beispiel ein ganzes Seminar, müssen Sie
 niemanden vorher anlegen:
@@ -1328,7 +1425,7 @@ niemanden vorher anlegen:
    an, mit der nächsten freien Kennung und in ihrer Gruppe. **Alle annehmen** erledigt die ganze Liste,
    **Ablehnen** löscht die Anmeldung mit allen Angaben.
 5. Das Handy geht von selbst weiter: Es zeigt die Kennung und öffnet den Fragebogen des ersten Termins. Hat der
-   erste Termin keine Seite für Probanden, sagt es, dass das Team übernimmt.
+   erste Termin keine Seite für Probanden, steht dort, dass das Team übernimmt.
 
 *Link beenden* schließt die Anmeldung. Wer schon wartet, lässt sich weiter annehmen. Unter *Angenommen* steht, wer
 wann in welchen Text eingewilligt hat. An einem gemeinsamen Tablet beginnt *Andere Person an diesem Gerät anmelden*
@@ -1336,8 +1433,8 @@ von vorn. Den Link erstellen dürfen alle, die Probanden der Studie bearbeiten d
 Sitzungen starten dürfen. Klären Sie vorher mit Ihrer Ethikkommission, ob eine Einwilligung am Handy genügt,
 besonders bei Minderjährigen.
 
-**Eigener Eingang für Teilnehmer.** Sollen Handys in ein Gäste-WLAN und nicht ins Labornetz, schalten Sie unter
-*Verwaltung → Einstellungen → Zugang im Labornetz* den eigenen Eingang ein und starten neu. Das EEG Framework
+**Eigener Zugang für Probanden.** Sollen Handys in ein Gäste-WLAN und nicht ins Labornetz, schalten Sie unter
+*Verwaltung → Einstellungen → Zugang im Labornetz* den eigenen Zugang ein und starten neu. Das EEG Framework
 öffnet dann zusätzlich Port 8002. Dort funktionieren nur Einladungen, die Selbstanmeldung und Probandenkonten. Das
 Team kann sich dort nicht anmelden, auch nicht mit dem richtigen Passwort. Im Router geben Sie dem Gäste-WLAN nur
 diesen Rechner mit Port 8002 frei. Tragen Sie außerdem die **Netze des Labors** ein, sonst zählt auch das
@@ -1360,7 +1457,7 @@ genau einen Fragebogen aus.
 | Ich habe eine Vorlage geändert, aber die Sitzung zeigt die alte Fassung. | Das ist gewollt. Gestartete Sitzungen sind eingefroren, neue nutzen die neue Fassung. |
 | Ein Rundgang hängt. | Er wartet auf Ihre Aktion (pulsierender Punkt). *Schritt überspringen* geht weiter, **?** startet ihn neu. |
 | Ein Element im Rundgang ist nicht zu sehen. | Die Seite hat sich geändert, oder Ihre Rolle sieht den Knopf nicht. Der Schritt erscheint dann in der Mitte. |
-| Kann ich in der Übungsstudie etwas kaputt machen? | Nein. Sie betrifft nur sich selbst und wird mit *Übungsstudie löschen* entfernt. |
+| Kann ich in der Übungsstudie etwas kaputt machen? | Nein. Sie ist von allen anderen Studien getrennt und lässt sich mit *Übungsstudie löschen* entfernen. |
 | Wie bekomme ich die Daten nach R oder SPSS? | *Auswerten → Export* (ZIP) oder die CSV-Dateien der Studienauswertung. |
 | Nach einer Änderung am Programm startet die App nicht mehr oder eine Seite ist leer. | Das betrifft nur den Projektordner. Starten Sie `test.bat schnell`. Die Meldung nennt Datei und Zeile. Mehr dazu: [`TESTS.md`](TESTS.md). |
 | Wo finde ich eine Seite schnell? | Drücken Sie **Strg+K**, tippen Sie ein paar Buchstaben und drücken Sie Enter. |
@@ -1375,13 +1472,13 @@ genau einen Fragebogen aus.
 | Mein Handy mit der Authenticator-App ist weg. | Melden Sie sich mit einem Wiederherstellungscode an und wählen Sie unter *Mein Konto* **Neues Handy einrichten**. Ohne Codes setzt ein Administrator den zweiten Faktor unter *Verwaltung → Konten & Rollen* zurück. |
 | „Mit Ihrer Rolle können Sie sich nur im Labor anmelden.“ | Die Rolle ist auf das Labornetz oder den Rechner selbst beschränkt, oder das Netz fehlt unter *Verwaltung → Einstellungen → Zugang im Labornetz*. |
 | Welche Version habe ich? | Sie steht ganz unten im Hilfemenü (**?** oben rechts) und mit den Ordnern unter *Verwaltung → Testzentrum → Diese Installation*. |
-| Etwas klappt nicht. Was schicke ich der Person, die das Programm betreut? | Das Hilfepaket: Startmenü → *Hilfepaket erstellen*. Es legt eine Datei auf den Desktop, ohne Datenbank, Antworten und Kennwörter. Was drin ist, steht in `LIESMICH.txt`. |
+| Etwas klappt nicht. Was schicke ich der Person, die das Programm betreut? | Das Hilfepaket: Startmenü → *Hilfepaket erstellen*. Es legt eine Datei auf den Desktop, ohne Datenbank, Antworten und Passwörter. Was drin ist, steht in `LIESMICH.txt`. |
 | Beim Start steht „Diese Daten wurden zuletzt mit Version … benutzt“. | Auf dem Rechner wurde eine **ältere** Version über eine neuere installiert. Installieren Sie die genannte oder eine neuere Version. An den Daten wurde nichts verändert. |
 | Wo liegen meine Daten? | Im Datenordner: Startmenü → *Datenordner öffnen* (`%LOCALAPPDATA%\EEG Framework\Daten`). Das Programm selbst enthält keine Daten. |
 | Wie installiere ich eine neue Version? | Schließen Sie das EEG Framework und führen Sie die neue Setup-Datei aus. Das Programm wird ersetzt, die Daten bleiben. Beim nächsten Start bringt es die Datenbank auf den neuen Stand ([`INSTALLATION.md`](INSTALLATION.md)). |
 | Ich habe das EEG Framework deinstalliert. Sind die Daten weg? | Nur wenn Sie beim Entfernen „Auch alle lokalen Daten löschen“ angekreuzt und die zweite Rückfrage bestätigt haben. Sonst liegt der Datenordner noch da, und eine neue Installation findet alles wieder. |
-| Der Proband hat sich vertippt. | Wählen Sie unter *Sitzungen* im Menü **⋯** der Zeile *Antworten ansehen und ändern*. Viele Antworten auf einmal ändern Sie per Import im Modus *Überschreiben*. Sie brauchen das Recht *Sitzungen: Bearbeiten*. |
-| Die App hat die falsche Sprache. | Wechseln Sie sie oben rechts mit *Deutsch* oder *English*, auch auf der Anmeldeseite. Ihr Konto merkt sie sich. Startseite und neue Konten beginnen in der Sprache, die bei der Installation gewählt wurde. Um sie zu ändern, führen Sie die Setup-Datei noch einmal aus. |
+| Der Proband hat sich vertippt. | Wählen Sie unter *Sitzungen* im Menü **⋯** der Zeile *Antworten ansehen oder ändern*. Viele Antworten auf einmal ändern Sie mit einem Import, bei dem Sie unter *Vorhandene Werte* das Überschreiben wählen. Sie brauchen das Recht *Sitzungen: Bearbeiten*. |
+| Die App hat die falsche Sprache. | Wechseln Sie sie oben rechts mit *Deutsch* oder *English*, auch auf der Anmeldeseite. Ihr Konto merkt sie sich. Die Anzeige beim Start und neue Konten beginnen in der Sprache, die bei der Installation gewählt wurde. Um sie zu ändern, führen Sie die Setup-Datei noch einmal aus. |
 
 ## Glossar
 
@@ -1405,7 +1502,7 @@ Kapitel neben der Seite.
 | Formular | Liste von Fragen in fester Reihenfolge. Als Baustein „Fragebogen“ erscheint es in einer Sitzung |
 | Frage | eine einzelne Frage mit ihrem Typ: Text, Zahl, Skala, Auswahl, Datum … |
 | Fragebogen für zu Hause | Datei mit dem Fragebogen eines Termins, die Sie per E-Mail schicken. Der Proband füllt sie im Browser aus, ohne Konto und ohne Internet |
-| Frequenzband | Bereich von Hirnwellen, z. B. Alpha mit 8 bis 13 Hz |
+| Frequenzband | Frequenzbereich der Hirnwellen, z. B. Alpha mit 8 bis 13 Hz |
 | Gerätemodell | ein Gerätetyp, z. B. das Unicorn, mit seinen Kanälen und Standardeinstellungen |
 | Gruppe | Teil der Probanden mit denselben Terminen in fester Reihenfolge, z. B. „Kontrolle“ und „Intervention“ |
 | Kategorie | Etikett zum Ordnen von Einträgen, z. B. „Pilot“. Jede Art von Eintrag hat ihre eigene Liste |
@@ -1414,8 +1511,8 @@ Kapitel neben der Seite.
 | Laborlisten | was für alle Studien gilt: Standorte, Geräte, Kanäle, Frequenzbänder, Biosignalarten und Kategorien |
 | Lernpfad | die Rundgänge zum Mitmachen (**?** → *Rundgänge*). Ihre Einträge („Lernpfad …“) entfernt dort *Lernpfad aufräumen* |
 | LSL / XDF | Lab Streaming Layer, eine gemeinsame Zeitbasis für EEG, Marker und Smartwatch. XDF ist das Dateiformat der Aufnahme |
-| Marker | Markierung in der EEG-Aufnahme: ein Name und ein Wert, der festhält, wann genau ein Stimulus begann. Im Labor heißt er oft „Trigger“, auch bei der Unicorn (Spalte TRIG) |
-| Pflichtformular | Kategorie von Zusatzformularen, die jeder Eintrag einer Tabelle haben soll |
+| Marker | Markierung in der EEG-Aufnahme: ein Name und ein Wert, der festhält, wann genau ein Stimulus begann. Im Labor heißt er oft „Trigger“, auch beim Unicorn (Spalte TRIG) |
+| Pflichtformular | Zusatzformular, das jeder Eintrag einer Art haben soll, z. B. jeder Proband. Festgelegt wird das für eine Kategorie von Formularen |
 | Playlist | Reihenfolge von Stimuli für die Präsentation |
 | Präsentation | zeigt die Stimuli einer Playlist und sendet dabei die Marker an die Aufnahme |
 | Proband | die Person, die an der Studie teilnimmt |
@@ -1425,15 +1522,15 @@ Kapitel neben der Seite.
 | Schnellsuche | Lupe oben oder Strg+K: findet Seiten, Studien, Probanden und Geräte |
 | Seite | das, was der Proband auf einmal vor sich sieht, zusammengesetzt aus Bausteinen |
 | Sicherung | Kopie aller Daten als ZIP-Datei, um nach einem Fehler alles wiederherzustellen |
-| Sitzung | ein Termin eines Probanden: einmal gestartet, Seite für Seite ausgefüllt, abgeschlossen |
+| Sitzung | der Durchlauf eines Termins mit einem Probanden, vom Start über alle Seiten bis zum Abschluss |
 | Standort | Raum oder Labor, in dem gemessen wird |
-| Stimulus | ein Bild, Ton, Video oder eine Aufgabe, die dem Probanden gezeigt wird |
+| Stimulus | ein Bild, Ton, Video oder eine Aufgabe, die dem Probanden gezeigt wird. In den fertigen Aufgaben und im Analysebaukasten heißt er auch „Reiz“ |
 | Studie | Ihr Forschungsvorhaben in der App: Gruppen, Termine, Probanden, Geräte |
 | Studienrolle | Rechte nur für eine Studie, z. B. „Versuchsleitung nur in Studie A“ |
 | Termin | die Folge von Seiten, die ein Proband an einem Stück durchläuft, z. B. „Vorgespräch“ oder „Messung A“ |
 | Trigger | anderer Name für Marker (siehe dort) |
 | Übungsstudie | Ihre persönliche Studie zum Üben. Beim Löschen verschwindet sie vollständig |
-| Vorlage | fertiger Fragebogen, Text, Satz Marker, fertige Aufgabe oder ganzes Experiment zum Übernehmen (**Aus Vorlage …** auf der jeweiligen Seite, Experimente unter *Termine*) |
+| Vorlage | fertiger Inhalt zum Übernehmen: Fragebogen, Text, Satz Marker, Aufgabe oder ganzes Experiment (**Aus Vorlage …** auf der jeweiligen Seite, Experimente unter *Termine*) |
 | Wegweiser | Karte auf der Startseite: die Schritte einer Studie mit ihrem Stand und dem nächsten Schritt |
 | Zusatzangaben | die ausgefüllten Zusatzformulare eines Eintrags, z. B. die Händigkeit eines Probanden |
 | Zusatzformular | Formular mit weiteren Angaben zu einem Eintrag, z. B. „Händigkeit“ am Probanden. Welche Einträge eines bekommen, steht unter *Fragebögen → Zusatzformulare* |

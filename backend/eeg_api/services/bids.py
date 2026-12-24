@@ -16,6 +16,10 @@ from eeg_api.services.xdf_data import label_markers
 SEX = {'M': 'M', 'F': 'F', 'O': 'O'}
 
 
+def _ending(path):
+    return os.path.splitext(path)[1].lower() or 'recording'
+
+
 def _file_path(recording):
     try:
         path = recording.file.path
@@ -25,8 +29,9 @@ def _file_path(recording):
 
 
 class BidsExport:
-    def __init__(self, sessions):
+    def __init__(self, sessions, originals=True):
         self.sessions = list(sessions)
+        self.originals = originals
         self.items = []
         by_session = {}
         ids = [session.pk for session in self.sessions]
@@ -130,15 +135,17 @@ class BidsExport:
         path = _file_path(recording)
         meta = current_metadata(recording)
         if meta.get('error') or not meta.get('streams'):
-            self.notes.append(f"sub-{sub} ses-{ses}: {os.path.basename(path)} could not be read "
-                              f"({meta.get('error') or 'no streams'})")
+            reason = meta.get('error') or 'no streams'
+            reason = 'damaged file' if os.path.basename(path) in reason else reason
+            self.notes.append(f"sub-{sub} ses-{ses}{run_part}: the {_ending(path)} file could not be read ({reason})")
             return 0
-        archive.write(path, f"sourcedata/sub-{sub}/ses-{ses}/{os.path.basename(path)}",
-                      compress_type=zipfile.ZIP_STORED)
+        if self.originals:
+            archive.write(path, f"sourcedata/sub-{sub}/ses-{ses}/sub-{sub}_ses-{ses}{run_part}_original{os.path.splitext(path)[1].lower()}",
+                          compress_type=zipfile.ZIP_STORED)
         try:
             path = signal_path(recording)
         except (XdfError, OSError) as exc:
-            self.notes.append(f"sub-{sub} ses-{ses}: {os.path.basename(path)} could not be read ({exc})")
+            self.notes.append(f"sub-{sub} ses-{ses}{run_part}: the {_ending(path)} file could not be read ({type(exc).__name__})")
             return 0
         origin = meta.get('start_timestamp')
         streams = meta['streams']
@@ -206,7 +213,7 @@ class BidsExport:
                                     stream.get('id'))
             try:
                 result = bw.write_physio(open_entry, base_prefix, path, stream, origin, reference, label,
-                                         units=self._units(stream))
+                                         units=self._units(stream), originals=self.originals)
                 if result.get('missing'):
                     self.notes.append(f"{base_prefix}: stream {stream.get('name')}: {result['missing']} sample(s) could "
                                       "not be read (damaged file)")
@@ -247,7 +254,8 @@ class BidsExport:
             '* `*_events.tsv` - markers of the LSL marker stream(s); `trial_type` = text of the presentation log.',
             '* `*_physio.tsv.gz` - other streams (e.g. smartwatch heart rate). Irregular streams are interpolated',
             '  linearly onto a 1 Hz grid; `StartTime` is relative to the first EEG sample.',
-            '* `sourcedata/` - the original files as they were uploaded.',
+            '* `sourcedata/` - the original files as they were uploaded, renamed. Their headers can still contain names or dates of birth.'
+            if self.originals else '* The original files were left out of this package. They are in the EEG Framework.',
             '* `participants.tsv`, `sub-*_sessions.tsv` - pseudonym, sex, age; study, group and phase per session.',
             '',
             '## Notes',

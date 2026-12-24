@@ -3,16 +3,23 @@ from __future__ import annotations
 import bisect
 import logging
 import os
+import tempfile
 import time
+from contextlib import contextmanager, suppress
 from datetime import datetime, timezone as dt_timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 from django.conf import settings
 from django.core.files import File
 
 from eeg_api.models import Recording, TriggerEvent
 from eeg_api.server_messages import translate
-from eeg_api.services.signal_files import is_xdf, read_signal
+from eeg_api.services.recording_match import day_of
+from eeg_api.services.session_service import ensure_snapshot
+from eeg_api.services.signal_files import RECORDS, forget, heart_columns, is_xdf, read_signal, record_day, suffix
+from eeg_api.services.snapshots import place_name, places
+from eeg_api.services.utils import RECORDING_SUFFIXES
 from eeg_api.services.xdf import PARSER_VERSION, XdfError, read_xdf
 from eeg_api.services.xdf_data import marker_streams
 
@@ -20,6 +27,7 @@ logger = logging.getLogger(__name__)
 
 IN_USE_SECONDS = 3.0
 MATCH_TOLERANCE_S = 0.001
+HEART = {'ECG', 'HR', 'PULSE', 'BPM', 'PPG'}
 
 
 class LslImportError(Exception):
@@ -38,20 +46,23 @@ def _in_use(stat) -> bool:
     return time.time() - stat.st_mtime < IN_USE_SECONDS
 
 
-def list_incoming(with_streams: bool = True) -> list[dict]:
+def list_incoming(with_streams: bool = True, matcher=None) -> list[dict]:
     folder = incoming_dir()
     if not folder.is_dir():
         return []
     items = []
     for path in folder.iterdir():
-        if not path.is_file() or path.suffix.lower() != '.xdf':
+        if not path.is_file() or path.suffix.lower() not in RECORDING_SUFFIXES:
             continue
         stat = path.stat()
+        kind = path.suffix.lower()
         item = {
             'name': path.name, 'size': stat.st_size, 'in_use': _in_use(stat),
             'modified': datetime.fromtimestamp(stat.st_mtime, tz=dt_timezone.utc).isoformat(timespec='seconds'),
         }
-        if with_streams and not item['in_use']:
+        if kind != '.xdf':
+            item.update(kind=kind[1:].upper(), recorded_at=record_day(path) if kind in RECORDS and not item['in_use'] else '')
+        elif with_streams and not item['in_use']:
             try:
                 meta = read_xdf(str(path))
                 item.update(streams=[{k: s.get(k) for k in ('name', 'type', 'channel_count', 'nominal_srate',
@@ -61,6 +72,8 @@ def list_incoming(with_streams: bool = True) -> list[dict]:
                             warnings=translate(meta['warnings']))
             except (XdfError, OSError, ValueError) as exc:
                 item['error'] = translate(str(exc))
+        if matcher is not None:
+            item['match'] = matcher.match(path.name, day_of(item.get('recorded_at')) or day_of(item['modified']))
         items.append(item)
     items.sort(key=lambda i: i['modified'], reverse=True)
     return items
@@ -70,8 +83,8 @@ def resolve_incoming(name: str) -> Path:
     name = str(name or '')
     if not name or name != os.path.basename(name) or '/' in name or '\\' in name or name.startswith('.'):
         raise LslImportError('INVALID_FILE_NAME', 'Only a file name from the list is allowed.')
-    if not name.lower().endswith('.xdf'):
-        raise LslImportError('NOT_XDF', 'Only .xdf files can be imported.')
+    if suffix(name) not in RECORDING_SUFFIXES:
+        raise LslImportError('NOT_XDF', 'Only XDF, CSV, BDF and EDF files can be imported.')
     folder = incoming_dir().resolve()
     path = (folder / name).resolve()
     if path.parent != folder:
@@ -162,29 +175,80 @@ def _move_to_imported(path: Path) -> str | None:
     return str(target)
 
 
-def import_file(session, name: str, description: str = '', device_instance=None) -> tuple[Recording, dict]:
-    path = resolve_incoming(name)
-    if _in_use(path.stat()):
-        raise LslImportError('FILE_IN_USE', 'The file is still being written (is LabRecorder still recording?).', 409)
+def free_upload_place(session):
+    taken = set(Recording.objects.filter(session=session).values_list('component_id', 'repeat'))
+    free = [(comp['id'], repeat) for _page, comp, repeat in places(ensure_snapshot(session))
+            if comp.get('type') == 'RECORDING_UPLOAD' and (comp['id'], repeat) not in taken]
+    return free[0] if len(free) == 1 else None
+
+
+def _checked(path, session) -> tuple[dict, str]:
+    if suffix(path) == '.xdf':
+        try:
+            return read_metadata(str(path), session), Recording.RecordingType.LSL
+        except (XdfError, OSError, ValueError) as exc:
+            raise LslImportError('NOT_XDF', f'The file cannot be read as XDF: {exc}')
+    meta = read_signal(SimpleNamespace(file=SimpleNamespace(name=str(path), path=str(path)), session=session))
+    if meta.get('error'):
+        raise LslImportError('NOT_SIGNAL', f"The file cannot be read as a recording: {meta['error']}")
+    kinds = {str(stream.get('type') or '').upper() for stream in meta.get('streams') or [] if stream.get('channel_format') != 'string'}
+    if not kinds and not heart_columns(path):
+        raise LslImportError('NOT_SIGNAL', 'This recording has no signals the app can read.')
+    return meta, Recording.RecordingType.EEG if kinds - HEART else Recording.RecordingType.HEART_RATE
+
+
+@contextmanager
+def _on_disk(upload):
+    name = os.path.basename(str(upload.name or '').replace('\\', '/'))
+    if not name or suffix(name) not in RECORDING_SUFFIXES:
+        raise LslImportError('NOT_XDF', 'Only XDF, CSV, BDF and EDF files can be imported.')
+    with tempfile.TemporaryDirectory(prefix='eeg_import_', ignore_cleanup_errors=True) as folder:
+        path = Path(folder) / f'recording{suffix(name)}'
+        with open(path, 'wb') as target:
+            for chunk in upload.chunks():
+                target.write(chunk)
+        yield path, name
+
+
+def _save(session, path, name, description, device_instance) -> Recording:
     if device_instance is not None and device_instance.session_id != session.id:
         raise LslImportError('INVALID_DEVICE', 'This device setup belongs to a different session.')
-    try:
-        meta = read_metadata(str(path), session)
-    except XdfError as exc:
-        raise LslImportError('NOT_XDF', f'The file cannot be read as XDF: {exc}')
-
-    recording = Recording(session=session, recording_type=Recording.RecordingType.LSL,
-                          description=description or '', device_instance=device_instance, metadata=meta)
+    meta, kind = _checked(path, session)
+    recording = Recording(session=session, recording_type=kind, description=description or '',
+                          device_instance=device_instance, metadata=meta)
+    place = free_upload_place(session)
+    if place:
+        recording.component_id, recording.repeat = place
+        recording.slot_label = place_name(session.snapshot, *place)[:150]
     with open(path, 'rb') as handle:
-        recording.file.save(path.name, File(handle), save=False)
+        recording.file.save(name, File(handle), save=False)
     try:
         recording.save()
     except Exception:
         recording.file.storage.delete(recording.file.name)
         raise
+    return recording
+
+
+def import_upload(session, upload, description: str = '', device_instance=None) -> tuple[Recording, dict]:
+    with _on_disk(upload) as (path, name):
+        try:
+            return _save(session, path, name, description, device_instance), {'moved_to': None, 'move_error': None}
+        finally:
+            with suppress(OSError):
+                os.unlink(path)
+            forget(path)
+
+
+def import_file(session, name: str, description: str = '', device_instance=None) -> tuple[Recording, dict]:
+    path = resolve_incoming(name)
+    if _in_use(path.stat()):
+        raise LslImportError('FILE_IN_USE', 'The file is still being written (is LabRecorder still recording?).', 409)
+    recording = _save(session, path, path.name, description, device_instance)
     info = {'moved_to': None, 'move_error': None}
     try:
         info['moved_to'] = _move_to_imported(path)
+        forget(path)
     except OSError as exc:
         info['move_error'] = str(exc)
         logger.warning("Imported %s but could not move it to 'imported': %s", path, exc)

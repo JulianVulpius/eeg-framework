@@ -715,7 +715,9 @@ import PythonPackCard from '@/components/domain/PythonPackCard.vue'
 import RecordingSource from '@/components/domain/RecordingSource.vue'
 import { useBands } from '@/composables/useBands'
 import { useAuth } from '@/composables/useAuth'
+import { useSaveQueue } from '@/composables/useSaveQueue'
 import { useToast } from '@/composables/useToast'
+import { useUnsaved } from '@/composables/useUnsaved'
 import { downloadText } from '@/utils/files'
 import {
   ALL_BANDS, BLOCK_ICONS, BLOCK_TYPES, CHART_KINDS, COLUMN_TESTS, COMPUTE_KINDS, ERROR_BARS, FILTER_OPS, GROUPED, GROUP_TESTS, JOIN_HOW, JOIN_KINDS,
@@ -760,6 +762,7 @@ const stimulusQuestions = ref([])
 
 const saveState = ref('saved')
 let saveTimer = null
+const { enqueue } = useSaveQueue(reportApiError)
 let sourceTimer = null
 let snapshot = ''
 
@@ -992,7 +995,8 @@ const keepPictures = (step, found) => {
   if (found?.length) next[step.id] = found
   else delete next[step.id]
   pictures.value = next
-  if (recipe.value?.mine) api.patch(`analysis/recipes/${recipe.value.id}/`, { pictures: next }, { timeout: 0, hideToast: true }).catch(reportApiError)
+  const own = recipe.value?.mine && `analysis/recipes/${recipe.value.id}/`
+  if (own) enqueue(() => api.patch(own, { pictures: next }, { timeout: 0, hideToast: true }))
 }
 const picturesOfStep = (index) => {
   const step = steps.value[index]
@@ -1217,8 +1221,7 @@ const payload = () => ({
   steps: steps.value
 })
 
-const save = async () => {
-  clearTimeout(saveTimer)
+const send = async () => {
   if (!recipe.value?.mine) return
   const body = payload()
   const text = JSON.stringify(body)
@@ -1233,9 +1236,15 @@ const save = async () => {
     saveState.value = JSON.stringify(payload()) === snapshot ? 'saved' : 'unsaved'
   } catch (error) {
     saveState.value = 'failed'
-    reportApiError(error)
+    throw error
   }
 }
+const save = () => {
+  clearTimeout(saveTimer)
+  return enqueue(send)
+}
+const isOpen = () => ['unsaved', 'failed'].includes(saveState.value)
+useUnsaved(() => saveState.value === 'failed', { save })
 watch([name, description, steps], () => {
   if (!recipe.value) return
   if (!recipe.value.mine) {
@@ -1390,7 +1399,7 @@ const load = async (id) => {
 watch(() => steps.value.some(step => step.type === 'join' && step.kind === 'analysis'), (wanted) => { if (wanted) loadOthers() })
 watch(() => route.params.id, (id) => { if (id) load(id) })
 onMounted(() => load(route.params.id))
-onBeforeRouteLeave(async () => { if (saveState.value === 'unsaved') await save() })
+onBeforeRouteLeave(async () => { if (isOpen()) await save() })
 onBeforeUnmount(() => {
   clearTimeout(sourceTimer)
   if (saveState.value === 'unsaved') save()

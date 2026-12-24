@@ -4,7 +4,8 @@ import re
 from decimal import Decimal, InvalidOperation
 
 from django.http import HttpResponse
-from django.utils.text import get_valid_filename
+
+from eeg_api.file_names import name_download
 
 _FORMULA = re.compile(r"^'*[=+\-@\t\r]")
 _GUARDED = re.compile(r"^''*[=+\-@\t\r]")
@@ -31,6 +32,10 @@ def cell(value, delimiter=';'):
     return value
 
 
+def guarded_again(text):
+    return "'" + text if _GUARDED.match(text) and not _NUMBER.match(text[1:]) else text
+
+
 def unguarded(text):
     return text[1:] if _GUARDED.match(text) and not _NUMBER.match(text[1:]) else text
 
@@ -46,6 +51,4 @@ def csv_text(header, rows=(), delimiter=';', before=()):
 
 
 def csv_response(name, text):
-    response = HttpResponse(text, content_type='text/csv; charset=utf-8')
-    response['Content-Disposition'] = f'attachment; filename="{get_valid_filename(name)}"'
-    return response
+    return name_download(HttpResponse(text, content_type='text/csv; charset=utf-8'), name)

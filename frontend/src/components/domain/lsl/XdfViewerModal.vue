@@ -180,6 +180,7 @@ import api, { apiErrorMessage, reportApiError } from '@/services/api'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import { streamLabel } from '@/utils/lsl'
 import { downloadBlob } from '@/utils/files'
+import { latestOnly } from '@/utils/latest'
 import {
   MAX_CHANNELS, MIN_WINDOW_S, axisDecimals, channelDatasets, channelParam, clampWindow, defaultStream,
   formatSeconds, formatValue, fullRange, isFullWindow, numericStreams, panWindow, segmentDuration,
@@ -299,9 +300,12 @@ const params = () => ({
   markers: markerStreamId.value || undefined
 })
 
+const askBands = latestOnly()
 const resetBands = () => {
+  askBands()
   bands.value = null
   bandsError.value = ''
+  bandsLoading.value = false
 }
 
 const bandQuery = () => bandParams({
@@ -315,19 +319,22 @@ const bandErrorText = (err) => {
 
 const loadBands = async () => {
   if (!props.recording || streamId.value === null) return
+  const isLatest = askBands()
   bandsLoading.value = true
   bandsError.value = ''
   try {
     const res = await api.get(`recordings/${props.recording.id}/xdf-bands/`, { params: bandQuery(), timeout: 300000 })
+    if (!isLatest()) return
     bands.value = res.data
     if (!shownBands.value.some(band => band.key === bandKey.value)) {
       bandKey.value = (shownBands.value.find(band => band.key === 'alpha') || shownBands.value[0]).key
     }
   } catch (err) {
+    if (!isLatest()) return
     bands.value = null
     bandsError.value = bandErrorText(err)
   } finally {
-    bandsLoading.value = false
+    if (isLatest()) bandsLoading.value = false
   }
 }
 
@@ -346,13 +353,16 @@ const downloadBands = async () => {
   }
 }
 
+const askOverview = latestOnly()
 const load = async () => {
+  const isLatest = askOverview()
   if (!props.recording || streamId.value === null) return
   loading.value = true
   error.value = ''
   try {
     const query = { ...params(), ...windowParams(windowRange.value, full.value) }
     const res = await api.get(`recordings/${props.recording.id}/xdf-stream/`, { params: query, timeout: 120000 })
+    if (!isLatest()) return
     const sameSelection = bands.value && bands.value.stream?.id === res.data.stream?.id &&
       (bands.value.marker_stream?.id ?? null) === (res.data.marker_stream?.id ?? null) &&
       bands.value.picked.join(',') === res.data.picked.join(',')
@@ -364,10 +374,11 @@ const load = async () => {
     windowInput.start = Math.round(win.start * 1000) / 1000
     windowInput.end = Math.round(win.end * 1000) / 1000
   } catch (err) {
+    if (!isLatest()) return
     overview.value = null
     error.value = apiErrorMessage(err, t('common.error_loading'))
   } finally {
-    loading.value = false
+    if (isLatest()) loading.value = false
   }
 }
 

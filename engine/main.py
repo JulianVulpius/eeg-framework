@@ -19,7 +19,7 @@ async def lifespan(_app: FastAPI):
     await lsl_api.shutdown()
 
 
-app = FastAPI(title="EEG Framework Engine & Hub", lifespan=lifespan)
+app = FastAPI(title="EEG Framework Engine & Hub", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 app.add_middleware(
     CORSMiddleware,

@@ -5,11 +5,11 @@ from datetime import timedelta
 
 from django.contrib.contenttypes.models import ContentType
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from eeg_api.models import (BiosignalSample, BiosignalStream, DeviceInstance, DeviceModel, EntityMetaDataRegistry, EventDeviceModel,
-                            EventGroupPageGroupDevice, EventStaffAssignment, EventSubjectAssignment, MetaDataGroupCategory,
+                            EventGroupPageGroupDevice, EventStaffAssignment, EventSubjectAssignment, Invitation, MetaDataGroupCategory,
                             MetaDataGroupInstance, Modality, PresentationRun, Recording, Role, Session, SubjectProfile,
                             SubjectProfileInfo, TriggerEvent)
 from eeg_api.services.session_service import form_instance
@@ -306,6 +306,15 @@ class ForeignRowsForLimitedPeopleTests(TwoPeopleFixture, TestCase):
             {'subject': self.foreign['subject'].id, 'phase': self.phase_a_intro.id}]}, format='json')
         self.foreign['session'].refresh_from_db()
         self.assertEqual((answer.status_code, self.foreign['session'].take_home), (403, {}))
+
+    def test_a_foreign_session_of_ones_own_subject_stays_closed_too(self):
+        SubjectProfile.objects.filter(pk=self.foreign['subject'].pk).update(created_by=self.eva)
+        items = {'items': [{'subject': self.foreign['subject'].id, 'phase': self.phase_a_intro.id}]}
+        with override_settings(EEG_LAN_ADDRESSES=['192.168.10.5']):
+            answers = [self.limited.post(f'/api/take-home/{kind}/', items, format='json') for kind in ('files', 'links')]
+        self.foreign['session'].refresh_from_db()
+        self.assertEqual([answer.status_code for answer in answers], [403, 403])
+        self.assertEqual((self.foreign['session'].take_home, Invitation.objects.count()), ({}, 0))
 
     def test_no_session_is_started_for_a_foreign_subject(self):
         subject = SubjectProfile.objects.create(identifier='fremd-neu', created_by=self.otto)

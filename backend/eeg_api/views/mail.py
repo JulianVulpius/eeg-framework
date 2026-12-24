@@ -9,6 +9,7 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from eeg_api.file_names import name_download
 from eeg_api.models import MailLogEntry
 from eeg_api.query_params import body_text
 from eeg_api.services.accounts import display_name
@@ -79,5 +80,5 @@ class MailLogViewSet(viewsets.ReadOnlyModelViewSet):
     def eml(self, request, pk=None):
         entry = self.get_object()
         response = HttpResponse(as_eml(entry), content_type='message/rfc822')
-        response['Content-Disposition'] = f'attachment; filename="mail_{entry.id}_{entry.template}.eml"'
+        name_download(response, f'mail_{entry.id}_{entry.template}.eml')
         return response

@@ -4,6 +4,8 @@ import hashlib
 import json
 import re
 
+from eeg_api.query_params import parse_id
+
 MAX_HTML_BYTES = 300_000
 MAX_OUTPUTS = 30
 MAX_SETTINGS = 20
@@ -299,11 +301,10 @@ def clean_addon_parameters(params, previous=None):
     params = params if isinstance(params, dict) else {}
     previous = previous if isinstance(previous, dict) else {}
     checked = check_addon(params.get('html'))
-    media_ids = []
-    for value in params.get('media_asset_ids') or []:
-        try:
-            number = int(value)
-        except (TypeError, ValueError):
+    media_ids, given = [], params.get('media_asset_ids')
+    for value in given if isinstance(given, list) else []:
+        number = parse_id(value)
+        if number is None:
             continue
         if number not in media_ids:
             media_ids.append(number)

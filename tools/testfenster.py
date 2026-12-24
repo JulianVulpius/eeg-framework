@@ -28,7 +28,7 @@ OFFERED = [
 ENGLISH_GROUPS = {'Empfohlen': 'Recommended', 'Einzelne Bereiche': 'Single parts', 'Besondere Prüfungen': 'Special checks'}
 ENGLISH_SUITES = {
     'schnell': ('Quick test', 'about 1-2 min', 'The most important after every small change'),
-    'alles': ('All', 'about 15-20 min', '1-5 together: before an update in the lab'),
+    'alles': ('All', 'about 15-20 min', 'All parts together, before an update in the lab'),
     'backend': ('Backend', 'about 3-5 min', 'All server tests: data, rights, export, backup ...'),
     'frontend': ('Frontend', 'about 2-3 min', 'Web app: logic, texts, components, build'),
     'engine': ('Engine', 'about 1 min', 'Markers, LSL, smartwatch sources (simulated)'),
@@ -37,7 +37,7 @@ ENGLISH_SUITES = {
     'einrichtung': ('Check the setup', 'about 10 s', 'Is everything set up? Python, Node.js, packages, database, '
                     'test browser, symbol (changes nothing)'),
     'startprobe': ('Start probe', 'about 1 min', 'Starts the EEG Framework like the desktop symbol, in the console '
-                   'window and in its own window -, checks every answer and stops it again'),
+                   'window and in its own window, checks every answer and stops it again'),
     'abdeckung': ('Coverage', 'about 5 min', 'How much program code the tests run (report in the browser)'),
 }
 COVERS = {'alles': ['schnell', 'backend', 'frontend', 'engine', 'klick']}
@@ -352,7 +352,7 @@ def main(argv):
     starten.console_title('EEG Framework - Tests (Fenster schließen = beenden)')
     print(paket.tr(f' Die Testseite ist im Browser geöffnet: {window.url}\n'
                    ' Dort die Tests ankreuzen und starten. Dieses Fenster offen lassen. Hier läuft mit, was die Tests\n'
-                   ' ausgeben. Beenden: dieses Fenster schließen (oder "Beenden" auf der Seite).\n'
+                   ' ausgeben. Beenden: dieses Fenster schließen (oder "Testseite beenden" auf der Seite).\n'
                    f' Ergebnisse und Protokolle: {rt.RESULTS}\n',
                    f' The test page is open in the browser: {window.url}\n'
                    ' Tick the tests there and start them. Keep this window open. It shows what the tests print.\n'

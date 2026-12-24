@@ -12,7 +12,7 @@ This guide is for EEG with the g.tec Unicorn and the pulse of a smartwatch. LSL 
 ## Set up once
 
 1. **Switch on the marker input in the Unicorn Recorder.** Choose input over the network (UDP), port **1000**. The app sends every marker there. You set another computer or port in the *Presentation* under *Change target*. **Send test marker** shows whether the marker arrives.
-2. **Connect the watch to the laptop.** Both have to be in the same network, and the program has to be started with **EEG Framework in the lab network (for tablets)**. The app of the watch sends to `ws://<laptop>:8001/ws/heartrate`. If the Windows firewall asks, allow access for *Private networks*.
+2. **Connect the watch to the laptop.** Both have to be in the same network, and the program has to be started with **EEG Framework in the lab network (for tablets)**. The app of the watch sends to `ws://<laptop>:8001/ws/heartrate`. For `<laptop>` enter the address of the laptop, it is shown at the top right under *Lab network* (e.g. `192.168.0.20`). If the Windows firewall asks, allow access for *Private networks*. A watch or a chest strap with Bluetooth needs none of this: start the connection under *Devices & recording* in the panel *Devices*.
 3. **Prepare the appointment.** If the EEG file should be stored with the session, the appointment needs a page with the component *Recording upload*. If a page with the component *Presentation* comes before it, playlist and markers are already chosen later.
 
 ## Before every measurement
@@ -28,7 +28,7 @@ The marker log confirms every marker as sent. The Unicorn Recorder shows whether
 ## After the measurement
 
 1. Stop and save the recording in the Unicorn Recorder.
-2. Upload the EEG file in the session, on the page with the component *Recording upload*. The recording of the pulse ends by itself with the presentation.
+2. Upload the EEG file in the session, on the page with the component *Recording upload*. The recording of the pulse ends by itself with the presentation. You take over the files of many sessions at once under *Devices & recording* in the window *Files*.
 3. The report of the session shows pulse and markers on one time axis. The app reads the EEG file by itself, as CSV or BDF. The report then lists its channels and whether all markers arrived. *View content* shows the curves.
 4. You find the band power and your own analyses under *Evaluate*, just as for a recording with LabRecorder.
 

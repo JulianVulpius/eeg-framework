@@ -9,7 +9,7 @@ test.afterEach(async ({ page }) => {
   await api(page, 'PUT', '/api/admin/settings/', { hidden_modules: [] })
 })
 
-test('hiding "EEG & Biosignale" and "Puls der Uhr" takes them out of menu, search and tours', async ({ page }) => {
+test('hiding "EEG & Biosignale" and "Puls von der Uhr" takes them out of menu, search and tours', async ({ page }) => {
   await page.goto('/admin/settings')
   await page.getByTestId('section-tabs').getByRole('link', { name: 'Bereiche ein- und ausblenden' }).click()
   await expect(page).toHaveURL(/\/admin\/areas$/)

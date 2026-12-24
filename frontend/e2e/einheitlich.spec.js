@@ -64,7 +64,7 @@ test('choosing a file speaks German and shows the name of the file', async ({ pa
   await page.goto('/sessions/import')
   const field = page.locator('.file-field')
   await expect(field.getByText('Datei wählen')).toBeVisible()
-  await expect(field.getByTestId('file-field-names')).toHaveText('Keine Datei gewählt')
+  await expect(field.getByTestId('file-field-names')).toHaveText('oder Datei hierher ziehen')
   await page.locator('#import-file').setInputFiles({ name: 'probanden.csv', mimeType: 'text/csv', buffer: Buffer.from('identifier\nP-900\n') })
   await expect(field.getByTestId('file-field-names')).toHaveText('probanden.csv')
   await expect(page.getByRole('button', { name: 'Prüfen', exact: true })).toBeEnabled()

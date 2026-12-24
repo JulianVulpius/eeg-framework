@@ -1,9 +1,9 @@
-from django.utils.text import get_valid_filename
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from eeg_api.file_names import safe_name
 from eeg_api.models import Event
 from eeg_api.permissions import hidden_form_tables
 from eeg_api.query_params import bad_parameter, id_param, parse_id
@@ -53,7 +53,7 @@ class StudyAnalysisView(APIView):
         event = _event(params)
         if event is None:
             return _missing_event()
-        stem = get_valid_filename(event.name) or 'study'
+        stem = safe_name(event.name, 'study')
         download = params.get('download')
         if download == 'progress':
             return _csv(f"progress_{stem}.csv", PROGRESS_HEADER, progress_rows(progress(event, params)), params)
@@ -111,6 +111,6 @@ class BiosignalAnalysisView(APIView):
         data['bands'] = in_use['bands']
         data['custom_bands'] = in_use['custom']
         if params.get('download'):
-            stem = get_valid_filename(f"{event.name}_{data['stream_type'] or 'stream'}_{data['measure_name']}") or 'biosignals'
+            stem = safe_name(f"{safe_name(event.name, 'study')}_{data['stream_type'] or 'stream'}_{data['measure_name']}", limit=120)
             return _csv(f"biosignals_{stem}.csv", biosignal_header(data), biosignal_rows(data), params)
         return Response(data)

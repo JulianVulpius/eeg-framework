@@ -4,6 +4,7 @@ from eeg_api.models import (
     Session, Event, EventGroup, EventGroupPageGroup, EventSubjectAssignment,
     SubjectProfile, PageGroup, Location
 )
+from eeg_api.serializers.fields import PlausibleDateTimeField
 
 
 class SessionSerializer(serializers.ModelSerializer):
@@ -53,7 +54,7 @@ class SessionLaunchSerializer(serializers.Serializer):
     location = serializers.PrimaryKeyRelatedField(
         queryset=Location.objects.all(), required=False, allow_null=True
     )
-    start_datetime = serializers.DateTimeField(required=False, allow_null=True)
+    start_datetime = PlausibleDateTimeField(required=False, allow_null=True)
     subject_entry = serializers.BooleanField(required=False, default=False)
 
     def validate(self, attrs):

@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.db.models import F
 from django.utils import timezone
 
 from eeg_api.models import Role, UserProfile
@@ -78,12 +79,11 @@ def lockout_rules():
 
 def register_failed_login(profile):
     max_failed, lock_minutes = lockout_rules()
-    profile.failed_logins += 1
-    locked = profile.failed_logins >= max_failed
-    if locked:
-        profile.locked_until = timezone.now() + timedelta(minutes=lock_minutes)
-        profile.failed_logins = 0
-    profile.save(update_fields=['failed_logins', 'locked_until'])
+    row = UserProfile.objects.filter(pk=profile.pk)
+    row.update(failed_logins=F('failed_logins') + 1)
+    locked = bool(row.filter(failed_logins__gte=max_failed).update(
+        failed_logins=0, locked_until=timezone.now() + timedelta(minutes=lock_minutes)))
+    profile.refresh_from_db(fields=['failed_logins', 'locked_until'])
     return locked
 
 

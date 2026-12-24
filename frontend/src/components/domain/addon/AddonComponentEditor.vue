@@ -157,7 +157,7 @@ import { buildAiTemplate, buildCorrectionPrompt } from '@/addons/aiTemplate'
 import { addonText, checkAddon, cleanSettings } from '@/utils/addons'
 import { wishReady } from '@/utils/addonAssistant'
 import { copyText } from '@/utils/clipboard'
-import { downloadBlob } from '@/utils/systemSettings'
+import { downloadText } from '@/utils/files'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 
 const props = defineProps({
@@ -233,8 +233,7 @@ const copyTemplate = async () => {
 }
 
 const downloadTemplate = () => {
-  downloadBlob(new Blob([templateText.value], { type: 'text/plain;charset=utf-8' }),
-    String(locale.value).startsWith('en') ? 'AI-template_add-on.txt' : 'KI-Vorlage_Add-on.txt')
+  downloadText(templateText.value, String(locale.value).startsWith('en') ? 'AI-template_add-on.txt' : 'KI-Vorlage_Add-on.txt', 'text/plain')
 }
 
 const copyProblems = async () => {

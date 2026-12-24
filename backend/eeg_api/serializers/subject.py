@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework import serializers
 
 from eeg_api.models.subject import SubjectProfile, SubjectProfileInfo
@@ -40,6 +41,11 @@ class SubjectProfileSerializer(serializers.ModelSerializer):
             for field in PERSONAL_FIELDS:
                 data[field] = None
         return data
+
+    def validate_birthday(self, value):
+        if value is not None and value > timezone.localdate():
+            raise serializers.ValidationError("The birthday lies in the future.")
+        return value
 
     def validate(self, attrs):
         if not self._can('edit'):

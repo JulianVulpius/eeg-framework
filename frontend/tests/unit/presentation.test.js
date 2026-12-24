@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { buildPlaylistSchedule, csvCell, buildLogCsv, toTriggerEventPayload, triggerStatusText, formatClock, stimulusStartCode, findTriggerCodeConflicts } from '@/utils/presentation'
+import { buildPlaylistSchedule, buildLogCsv, toTriggerEventPayload, triggerStatusText, formatClock, stimulusStartCode, findTriggerCodeConflicts } from '@/utils/presentation'
+import { csvCell } from '@/utils/csv'
 import { useFormatters } from '@/composables/useFormatters'
 
 const { formatDuration } = useFormatters()
@@ -56,14 +57,18 @@ describe('log export', () => {
 
   it('quotes cells that need it', () => {
     expect(csvCell('plain')).toBe('plain')
-    expect(csvCell('a,b')).toBe('"a,b"')
+    expect(csvCell('a;b')).toBe('"a;b"')
+    expect(csvCell('a,b')).toBe('a,b')
+    expect(csvCell(1.5)).toBe('1,5')
+    expect(csvCell('=1+1')).toBe("'=1+1")
+    expect(csvCell('-3,5')).toBe('-3,5')
     expect(csvCell('say "hi"')).toBe('"say ""hi"""')
     expect(csvCell(null)).toBe('')
   })
 
   it('writes chronological CSV rows', () => {
     const lines = buildLogCsv(logs).split('\n')
-    expect(lines[0].startsWith('client_time_iso,')).toBe(true)
+    expect(lines[0].startsWith('\uFEFFclient_time_iso;')).toBe(true)
     expect(lines[1]).toContain('Start')
     expect(lines[1]).toContain('not_sent')
     expect(lines[2]).toContain('"End: ""Song"", A"')

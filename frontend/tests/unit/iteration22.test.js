@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { fileNameOf } from '@/utils/files'
 import {
-  answerOutcome, answersFormData, appointments, blobJson, contentOf, fileNameOf, filesRequest, problemText,
+  answerOutcome, answersFormData, appointments, contentOf, filesRequest, problemText,
   replyAddressOk, rowState, rowsOf, selectable, suggested
 } from '@/utils/takeHome'
 import { helpAnchorFor } from '@/config/helpTopics'
@@ -75,8 +76,9 @@ describe('the page of the questionnaire for at home', () => {
   })
 
   it('reads file names, problems and outcomes', () => {
-    expect(fileNameOf('attachment; filename="Fragebogen_P1_Termin1.html"', 'x')).toBe('Fragebogen_P1_Termin1.html')
-    expect(fileNameOf(undefined, 'Fragebogen.html')).toBe('Fragebogen.html')
+    const answer = (disposition) => ({ headers: { 'content-disposition': disposition } })
+    expect(fileNameOf(answer('attachment; filename="Fragebogen_P1_Termin1.html"'), 'x')).toBe('Fragebogen_P1_Termin1.html')
+    expect(fileNameOf(answer(undefined), 'Fragebogen.html')).toBe('Fragebogen.html')
     const t = (key, params) => `${key}:${JSON.stringify(params)}`
     const te = (key) => key === 'take_home.problem.no_questions'
     expect(problemText({ code: 'no_questions', params: { subject: 'P1' }, detail: 'english' }, t, te)).toBe('take_home.problem.no_questions:{"subject":"P1"}')
@@ -85,12 +87,6 @@ describe('the page of the questionnaire for at home', () => {
     expect(answerOutcome({ status: 'error', summary: { save: 0 } })).toBe('error')
     expect(answerOutcome({ status: 'ok', summary: { save: 0 } })).toBe('nothing')
     expect(answerOutcome({ status: 'ok', summary: { save: 3 } })).toBe('ok')
-  })
-
-  it('reads the problem out of a file answer', async () => {
-    expect(await blobJson(new Blob(['{"error_code":"TAKE_HOME","code":"no_questions"}']))).toEqual({ error_code: 'TAKE_HOME', code: 'no_questions' })
-    expect(await blobJson(new Blob(['<html>Server Error</html>']))).toBeNull()
-    expect(await blobJson(undefined)).toBeNull()
   })
 
   it('accepts an empty or a real e-mail address for the answers', () => {

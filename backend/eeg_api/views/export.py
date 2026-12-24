@@ -1,10 +1,11 @@
-from django.http import FileResponse, HttpResponse
+from django.http import FileResponse
 from django.utils import timezone
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from eeg_api.services.audit_log import log_action
 from eeg_api.services.bids import BidsExport
+from eeg_api.services.csv_output import csv_response
 from eeg_api.services.export import DELIMITERS, FORMATS, SessionExport, filter_sessions
 
 
@@ -41,6 +42,4 @@ class SessionExportView(APIView):
             return response
 
         content = export.wide_csv(delimiter) if export_format == 'wide' else export.long_csv(delimiter)
-        response = HttpResponse(content, content_type='text/csv; charset=utf-8')
-        response['Content-Disposition'] = f'attachment; filename="sessions_{export_format}_{stamp}.csv"'
-        return response
+        return csv_response(f'sessions_{export_format}_{stamp}.csv', content)

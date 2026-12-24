@@ -7,19 +7,20 @@ from django.contrib.contenttypes.models import ContentType
 from django.utils import timezone
 
 from eeg_api.models import (EventGroup, EventGroupPageGroup, EventSubjectAssignment, MetaDataDefinition,
-                            MetaDataValue, Session, Stimulus, SubjectProfile, TriggerEvent)
+                            MetaDataValue, Session, Stimulus, SubjectProfile)
+from eeg_api.server_messages import translate
 from eeg_api.services import stats
 from eeg_api.services.analysis_cache import cached
 from eeg_api.services.eeg_bands import BAND_KEYS, BandPowerError, cached_band_power, events_key, meta_key
 from eeg_api.services.export import SessionExport, _ids, filter_sessions
-from eeg_api.services.lsl_import import refresh_metadata
+from eeg_api.services.lsl_import import current_metadata, lsl_events
 from eeg_api.services.session_service import session_statuses
 from eeg_api.services.signal_files import has_signal, signal_path
-from eeg_api.services.xdf import XdfError
+from eeg_api.services.xdf import MAX_MARKERS, XdfError
 from eeg_api.services.xdf_data import stream_overview
 
 MAX_BIOSIGNAL_FILES = 300
-SEGMENTS_VERSION = 1
+SEGMENTS_VERSION = 2
 
 
 def _phase_key(group_name, order, page_group):
@@ -42,17 +43,19 @@ def progress(event, params):
     if params.get('page_group'):
         phases = phases.filter(page_group_id__in=_ids(params['page_group']))
     phases = list(phases)
-    from eeg_api.services.export import _visible
-    sessions = list(_visible(Session.objects.filter(phase__in=phases))
+    from eeg_api.services.export import visible_people, visible_rows
+    sessions = list(visible_rows(Session.objects.filter(phase__in=phases))
                     .select_related('subject', 'phase__event_group', 'phase__page_group')
                     .prefetch_related('recordings', 'device_instances', 'document_confirmations'))
     by_key = {(s.subject_id, s.phase_id): s for s in sessions}
     statuses = session_statuses(sessions)
     assignments = EventSubjectAssignment.objects.filter(event=event, group__in=groups).select_related('subject')
+    shown = set(visible_people(SubjectProfile.objects.filter(event_assignments__event=event)).values_list('pk', flat=True))
+    shown.update(session.subject_id for session in sessions)
     result, totals = [], defaultdict(int)
     for group in groups:
         group_phases = [p for p in phases if p.event_group_id == group.id]
-        subjects = sorted({a.subject for a in assignments if a.group_id == group.id}, key=lambda s: s.identifier.lower())
+        subjects = sorted({a.subject for a in assignments if a.group_id == group.id and a.subject_id in shown}, key=lambda s: s.identifier.lower())
         counts = {p.id: defaultdict(int) for p in group_phases}
         rows = []
         for subject in subjects:
@@ -232,7 +235,7 @@ def _segment_values(recording, meta, stream, channel, events, measure, band, rel
         for segment in result['segments']:
             powers = segment[key][0] or [None] * len(keys)
             values.append((segment, powers[position], dict(zip(keys, powers)) if measure == 'bands' else None))
-        return values
+        return values, result['missing_samples']
     params = {'v': SEGMENTS_VERSION, 'stream': stream['id'], 'channel': channel, 'events': events_key(events),
               'meta': meta_key(meta)}
     if exclude:
@@ -240,7 +243,8 @@ def _segment_values(recording, meta, stream, channel, events, measure, band, rel
     overview = cached(cache_dir, 'segments', path, params,
                       lambda: stream_overview(path, meta, stream['id'], channels=[channel], buckets=20, events=events,
                                               exclude=exclude))
-    return [(segment, segment['mean'][0] if segment['mean'] else None, None) for segment in overview['segments']]
+    return ([(segment, segment['mean'][0] if segment['mean'] else None, None) for segment in overview['segments']],
+            overview['missing_samples'])
 
 
 _STIMULUS_START = re.compile(r'(?:^|\]\s*)Start:\s*(.+?)\s*$')
@@ -270,12 +274,14 @@ def stimulus_conditions(definition_id):
     for object_id, value in (MetaDataValue.objects.filter(instance__content_type=stimulus_ct, definition_id=definition_id)
                              .order_by('instance__created_at', 'instance_id').values_list('instance__object_id', 'value')):
         answers[object_id] = _answer_text(value)
-    by_name, by_code = {}, {}
-    for stimulus in Stimulus.objects.filter(pk__in=list(answers)).values('id', 'name', 'trigger_code'):
-        by_name[stimulus['name'].casefold()] = answers[stimulus['id']]
+    names, codes = defaultdict(set), defaultdict(set)
+    for stimulus in Stimulus.objects.values('id', 'name', 'trigger_code'):
+        answer = answers.get(stimulus['id'])
+        names[stimulus['name'].casefold()].add(answer)
         if stimulus['trigger_code']:
-            by_code[str(stimulus['trigger_code']).strip()] = answers[stimulus['id']]
-    return by_name, by_code
+            codes[str(stimulus['trigger_code']).strip()].add(answer)
+    return tuple({key: next(iter(given)) for key, given in found.items() if len(given) == 1 and None not in given}
+                 for found in (names, codes))
 
 
 def condition_of(label, marker, by_name, by_code):
@@ -304,12 +310,13 @@ def biosignal_segments(sessions, stream_type, channel=0, measure='mean', band='a
         recordings = _xdf_recordings(session)
         if not recordings:
             continue
-        events = list(TriggerEvent.objects.filter(run__session_id=session.id, lsl_time__isnull=False)
-                      .values('lsl_time', 'trigger_value', 'message'))
+        events = lsl_events(session.id)
+
+        def warn(text, who=session.subject.identifier):
+            warnings.append(f'{who}: {translate(text)}')
+
         for recording in recordings:
-            meta = recording.metadata if isinstance(recording.metadata, dict) else {}
-            if not meta.get('streams'):
-                meta = refresh_metadata(recording)
+            meta = current_metadata(recording)
             for stream in _numeric_streams(meta):
                 entry = available.setdefault(str(stream.get('type') or ''), {'type': stream.get('type') or '',
                                                                              'channels': stream.get('channels') or [],
@@ -318,28 +325,35 @@ def biosignal_segments(sessions, stream_type, channel=0, measure='mean', band='a
                 entry['srate'] = max(entry['srate'], float(stream.get('nominal_srate') or 0.0))
             if not stream_type:
                 continue
-            stream = next((s for s in _numeric_streams(meta)
-                           if str(s.get('type') or '').casefold() == stream_type.casefold()), None)
-            if stream is None:
+            fitting = [s for s in _numeric_streams(meta) if str(s.get('type') or '').casefold() == stream_type.casefold()]
+            if not fitting:
                 continue
+            if files >= MAX_BIOSIGNAL_FILES:
+                warnings.append(translate(f"only the first {MAX_BIOSIGNAL_FILES} files were evaluated"))
+                continue
+            stream = fitting[0]
+            if len(fitting) > 1:
+                unused = ', '.join(str(s.get('name') or s.get('id')) for s in fitting[1:])
+                warn(f"the file holds {len(fitting)} streams of this type; {stream.get('name')} was evaluated, not {unused}")
             if channel >= int(stream.get('channel_count') or 0):
-                warnings.append(f"{session.subject.identifier}: {stream.get('name')} has no channel {channel + 1}")
+                warn(f"{stream.get('name')} has no channel {channel + 1}")
                 continue
             files += 1
-            if files > MAX_BIOSIGNAL_FILES:
-                warnings.append(f"only the first {MAX_BIOSIGNAL_FILES} files were evaluated")
-                break
+            if any(s.get('markers_truncated') for s in meta['streams']):
+                warn(f"only the first {MAX_MARKERS} markers of the file are used")
             try:
-                values = _segment_values(recording, meta, stream, channel, events, measure, band, relative, bands,
+                values, missing = _segment_values(recording, meta, stream, channel, events, measure, band, relative, bands,
                                          exclude)
             except BandPowerError as exc:
                 if exc.code == 'NUMPY_MISSING':
                     raise
-                warnings.append(f"{session.subject.identifier}: {exc}")
+                warn(str(exc))
                 continue
             except (XdfError, OSError, ValueError) as exc:
-                warnings.append(f"{session.subject.identifier}: {exc}")
+                warn(str(exc))
                 continue
+            if missing:
+                warn(f"{missing} values of the file could not be read (damaged file)")
             for segment, value, powers in values:
                 excluded_s += segment.get('excluded_s') or 0.0
                 label = segment['label'] or (f"Marker {segment['marker']}" if segment['marker'] is not None else '')
@@ -349,7 +363,7 @@ def biosignal_segments(sessions, stream_type, channel=0, measure='mean', band='a
                     'session_id': session.id, 'subject': session.subject.identifier,
                     'group': session.phase.event_group.name, 'phase_order': session.phase.order,
                     'phase': session.phase.page_group.name, 'file': recording.file.name.rsplit('/', 1)[-1],
-                    'segment': segment['index'], 'marker': segment['marker'], 'label': label,
+                    'stream': stream.get('name') or '', 'segment': segment['index'], 'marker': segment['marker'], 'label': label,
                     'start_s': segment['start_s'], 'end_s': segment['end_s'], 'samples': segment['samples'],
                     'measure': measure_name(measure, band, relative), 'value': value,
                     **({band_column(key): power for key, power in powers.items()} if powers is not None else {}),
@@ -378,11 +392,11 @@ def biosignal_segments(sessions, stream_type, channel=0, measure='mean', band='a
             'band_columns': [band_column(key) for key in known] if measure == 'bands' else [],
             'excluded': {'text': exclude['text'], 'buffer_s': exclude['buffer'], 'seconds': round(excluded_s, 2)}
             if exclude else None,
-            'rows': rows, 'summary': summary, 'files': min(files, MAX_BIOSIGNAL_FILES), 'warnings': warnings}
+            'rows': rows, 'summary': summary, 'files': files, 'warnings': list(dict.fromkeys(warnings))}
 
 
-BIOSIGNAL_HEADER = ['session_id', 'subject', 'group', 'phase_order', 'phase', 'file', 'segment', 'marker', 'label',
-                    'condition', 'start_s', 'end_s', 'samples', 'measure', 'value']
+BIOSIGNAL_HEADER = ['session_id', 'subject', 'group', 'phase_order', 'phase', 'file', 'stream', 'segment', 'marker',
+                    'label', 'condition', 'start_s', 'end_s', 'samples', 'measure', 'value']
 
 
 def biosignal_header(data):

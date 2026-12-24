@@ -16,6 +16,8 @@
       controls
       preload="metadata"
       class="media-audio"
+      @play="holdAwake(awakeKey)"
+      @pause="releaseAwake(awakeKey)"
       @ended="onEnded"
     ></audio>
 
@@ -27,6 +29,8 @@
       playsinline
       preload="metadata"
       class="media-video"
+      @play="holdAwake(awakeKey)"
+      @pause="releaseAwake(awakeKey)"
       @ended="onEnded"
     ></video>
 
@@ -42,6 +46,7 @@ import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import { useFormatters } from '@/composables/useFormatters'
+import { holdAwake, releaseAwake } from '@/composables/useIdleLogout'
 
 const props = defineProps({
   parameters: { type: Object, default: () => ({}) },
@@ -68,7 +73,9 @@ const waitText = computed(() => {
   return ''
 })
 
+const awakeKey = `media-${Math.random()}`
 const onEnded = () => {
+  releaseAwake(awakeKey)
   ended.value = true
   errorText.value = ''
 }
@@ -113,6 +120,7 @@ watch(() => props.active, onShown, { flush: 'post' })
 onMounted(() => onShown(props.active))
 
 onUnmounted(() => {
+  releaseAwake(awakeKey)
   clearInterval(timer)
   if (player.value && !player.value.paused) player.value.pause()
 })

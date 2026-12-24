@@ -18,6 +18,7 @@ const codeNeeded = ref(false)
 const participantsOnly = ref(false)
 const hasInvitations = ref(false)
 const sso = ref(null)
+const switchingKiosk = ref(false)
 
 const setUser = async (data) => {
   user.value = data
@@ -154,17 +155,19 @@ export function useAuth() {
     return res.data
   }
 
-  const startKiosk = async (sessionId) => {
-    const res = await api.post('auth/kiosk/start/', { session: sessionId }, { hideToast: true })
-    user.value = res.data
+  const switchKiosk = async (request, move) => {
+    const res = await request
+    switchingKiosk.value = true
+    try {
+      await move?.()
+    } finally {
+      switchingKiosk.value = false
+      user.value = res.data
+    }
     return res.data
   }
-
-  const exitKiosk = async (secret) => {
-    const res = await api.post('auth/kiosk/exit/', { secret }, { authRequest: true, hideToast: true })
-    user.value = res.data
-    return res.data
-  }
+  const startKiosk = (sessionId, move) => switchKiosk(api.post('auth/kiosk/start/', { session: sessionId }, { hideToast: true }), move)
+  const exitKiosk = (secret, move) => switchKiosk(api.post('auth/kiosk/exit/', { secret }, { authRequest: true, hideToast: true }), move)
 
   const setViewAs = async (roleId) => {
     const res = await api.post('auth/view-as/', { role: roleId ?? null }, { authRequest: true })
@@ -173,7 +176,7 @@ export function useAuth() {
   }
 
   return {
-    user, needsSetup, version, loaded, codeNeeded, participantsOnly, hasInvitations, sso, sendCode, cancelCode, join, twoFactor,
+    user, needsSetup, version, loaded, switchingKiosk, codeNeeded, participantsOnly, hasInvitations, sso, sendCode, cancelCode, join, twoFactor,
     isLoggedIn, isAdmin, kioskSession, isSubjectOnly, isInvited, subject, viewAs, realIsAdmin,
     appSettings, passwordRules, preferences, labPreferences, can, canSomewhere, onlyOwn, canOpen, offers, isHidden, refresh, ensureLoaded, login, setup, logout, forget,
     changePassword, updateMe, savePreferences, setPin, startKiosk, exitKiosk, setViewAs

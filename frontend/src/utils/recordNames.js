@@ -62,3 +62,5 @@ export function recordOfPage (path) {
   if (clean.startsWith('/categories/')) return 'category'
   return RECORD_OF_PAGE[clean] || ''
 }
+
+export const nameById = (list, id, fallback = '-') => list.find(entry => entry.id === id)?.name || fallback

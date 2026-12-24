@@ -1,9 +1,9 @@
 from django.http import FileResponse
 from rest_framework import status
-from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from eeg_api.parsers import BodyParser
 from eeg_api.permissions import _forbidden, user_can
 from eeg_api.services import backups
 from eeg_api.services.accounts import display_name
@@ -23,7 +23,7 @@ def _problem(exc, http=status.HTTP_400_BAD_REQUEST):
 
 class BackupListView(APIView):
     permission_area = 'backups'
-    parser_classes = [JSONParser]
+    parser_classes = [BodyParser]
 
     def get(self, request):
         return Response(backups.overview())
@@ -67,7 +67,7 @@ class BackupDownloadView(APIView):
 
 class BackupRestoreView(APIView):
     permission_area = 'backups'
-    parser_classes = [JSONParser]
+    parser_classes = [BodyParser]
 
     def post(self, request, name):
         _require(request, 'delete')

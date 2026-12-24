@@ -5,12 +5,13 @@ from django.db import transaction
 from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import status
-from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from eeg_api.parsers import BodyParser
 from eeg_api.models import Event, Session
-from eeg_api.permissions import can_in_scope
+from eeg_api.permissions import can_in_scope, require_visible_session
 from eeg_api.query_params import parse_id
 from eeg_api.serializers.session import SessionLaunchSerializer
 from eeg_api.services import take_home
@@ -37,7 +38,7 @@ class TakeHomeOverviewView(APIView):
 class TakeHomeFilesView(APIView):
     permission_area = 'sessions'
     study_scope_per_row = True
-    parser_classes = [JSONParser]
+    parser_classes = [BodyParser]
 
     def post(self, request):
         items = request.data.get('items') if isinstance(request.data, dict) else None
@@ -58,6 +59,7 @@ class TakeHomeFilesView(APIView):
             if not can_in_scope(request.user, 'sessions', 'edit', (group.event_id, group.pk)):
                 return _problem('no_right', 'No right to create sessions in this study/group.',
                                 http=status.HTTP_403_FORBIDDEN)
+            require_visible_session(request.user, subject, 'view')
             if (subject.pk, phase.pk) not in seen:
                 seen.add((subject.pk, phase.pk))
                 launches.append((subject, phase))
@@ -68,6 +70,7 @@ class TakeHomeFilesView(APIView):
                 for subject, phase in launches:
                     session, created = Session.objects.get_or_create(
                         subject=subject, phase=phase, defaults={'start_datetime': timezone.now()})
+                    require_visible_session(request.user, session, 'edit')
                     if created:
                         session.snapshot = build_session_snapshot(session)
                         session.save(update_fields=['snapshot'])

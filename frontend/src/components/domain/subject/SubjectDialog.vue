@@ -12,7 +12,7 @@
         <fieldset :disabled="!canEdit" class="plain">
           <div class="form-group">
             <label for="subject-identifier">{{ $t('master_data.identifier') }} *</label>
-            <input id="subject-identifier" v-model="form.identifier" type="text" class="form-control" :class="{ 'input-invalid': errors.identifier }" autocomplete="off" />
+            <input id="subject-identifier" v-model="form.identifier" type="text" class="form-control" :class="{ 'input-invalid': errors.identifier }" autocomplete="off" @input="errors.identifier = ''" />
             <BaseInputError :message="errors.identifier" />
           </div>
           <p v-if="showPersonal && !editPersonal && canEdit" class="view-hint"><AppIcon name="lock" /> {{ $t('subject_account.personal_readonly') }}</p>
@@ -31,7 +31,7 @@
           <div class="form-row form-columns">
             <div v-if="showPersonal" class="form-group flex-1">
               <label for="subject-birthday">{{ $t('master_data.birthday') }}</label>
-              <DateInput id="subject-birthday" v-model="form.birthday" :disabled="!editPersonal || !canEdit" :class="{ 'input-invalid': errors.birthday }" />
+              <DateInput id="subject-birthday" v-model="form.birthday" :max="localDay()" :disabled="!editPersonal || !canEdit" :class="{ 'input-invalid': errors.birthday }" />
               <BaseInputError :message="errors.birthday" />
             </div>
             <div class="form-group flex-1">
@@ -56,7 +56,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
@@ -69,11 +69,14 @@ import api from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useCrud } from '@/composables/useCrud'
 import { GENDERS } from '@/utils/subjects'
+import { nextIdentifier } from '@/utils/subjectSeries'
+import { localDay } from '@/utils/dates'
 
 const props = defineProps({
   isOpen: { type: Boolean, default: false },
   subject: { type: Object, default: null },
-  start: { type: String, default: 'details' }
+  start: { type: String, default: 'details' },
+  identifiers: { type: Array, default: () => [] }
 })
 const emit = defineEmits(['close', 'saved', 'changed'])
 
@@ -103,6 +106,9 @@ watch(() => props.isOpen, (open) => {
   crud.clearErrors()
   tab.value = props.subject ? props.start : 'details'
   form.value = Object.fromEntries(Object.entries(EMPTY).map(([key, empty]) => [key, props.subject?.[key] || empty]))
+  if (props.subject) return
+  form.value.identifier = nextIdentifier(props.identifiers)
+  nextTick(() => document.getElementById('subject-identifier')?.select())
 }, { immediate: true })
 
 const onAccount = (subject) => {

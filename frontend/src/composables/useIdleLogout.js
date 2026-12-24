@@ -36,6 +36,4 @@ export function useIdleLogout({ minutes = 30, onIdle, isEnabled = () => true }) 
     EVENTS.forEach(e => window.removeEventListener(e, touch))
     clearInterval(timer)
   })
-
-  return { touch, check }
 }

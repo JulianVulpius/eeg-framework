@@ -33,6 +33,7 @@ class DeviceModelSerializer(serializers.ModelSerializer):
             'hardware_specs_group_id', 'default_settings_group_id',
             'current_hardware_specs_group_id', 'current_default_settings_group_id'
         ]
+        read_only_fields = ['hardware_specs', 'default_settings']
 
     def _ordered_channels(self, obj):
         return list(

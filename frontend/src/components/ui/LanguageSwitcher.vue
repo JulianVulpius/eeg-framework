@@ -126,10 +126,6 @@ onUnmounted(() => {
   border-color: var(--border-strong);
 }
 
-.emoji {
-  font-size: 16px;
-}
-
 .lang-name {
   font-weight: 500;
 }

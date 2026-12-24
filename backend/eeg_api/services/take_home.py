@@ -13,14 +13,14 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from eeg_api.models import MetaDataDefinition, MetaDataGroup, Session
-from eeg_api.permissions import can_in_scope
+from eeg_api.permissions import can_in_scope, own_row_allowed, visible_sessions, visible_subjects
 from eeg_api.server_messages import translate
 from eeg_api.services.accounts import display_name
 from eeg_api.services.conditions import shown_questions
 from eeg_api.services.session_service import ensure_snapshot, form_instance, session_statuses
 from eeg_api.services.snapshots import build_session_snapshot, place_key, snapshot_form_components
 from eeg_api.services.templates import plain_name
-from eeg_api.services.utils import normalize_metadata_value, upsert_metadata_values
+from eeg_api.services.utils import frozen_definition, normalize_metadata_value, upsert_metadata_values
 
 FILE_FORMAT = 'eeg-framework-fragebogen'
 ANSWER_FORMAT = 'eeg-framework-antwort'
@@ -340,7 +340,7 @@ def _session_of(user, data):
     if session is None:
         raise TakeHomeError('session_missing', 'The appointment this answer belongs to does not exist (any more).')
     group = session.phase.event_group
-    if not can_in_scope(user, 'sessions', 'edit', (group.event_id, group.pk)):
+    if not can_in_scope(user, 'sessions', 'edit', (group.event_id, group.pk)) or not own_row_allowed(user, session, 'edit'):
         raise TakeHomeError('no_right', 'No right to change sessions of this study/group.')
     key = (session.take_home or {}).get('key') or ''
     if not key:
@@ -393,7 +393,7 @@ def plan_answer(user, data, mode='fill'):
                 entry.update(state='invalid', message='This question no longer exists.')
             else:
                 try:
-                    entry['value'] = normalize_metadata_value(definition, raw)
+                    entry['value'] = normalize_metadata_value(frozen_definition(frozen), raw)
                 except ValueError as exc:
                     entry.update(state='invalid', message=translate(str(exc)), value=str(raw)[:200])
             if entry['state'] != 'invalid':
@@ -417,7 +417,7 @@ def plan_answer(user, data, mode='fill'):
         forms.append({'component': form['component'], 'name': form['name'], 'page': form['page'],
                       'questions': questions})
         if values:
-            to_save.append((group, form['place'], values))
+            to_save.append((group, form['place'], values, {d['id']: d for d in form['definitions']}))
 
     problems = []
     if summary['invalid']:
@@ -465,9 +465,9 @@ def read_answer(request, raw, name, mode='fill', dry_run=True):
     with transaction.atomic():
         state = dict(session.take_home or {})
         marks = {component: dict(values) for component, values in (state.get('home_answers') or {}).items()}
-        for group, place, values in to_save:
+        for group, place, values, frozen in to_save:
             instance = form_instance(session, group, *place, create=True)
-            upsert_metadata_values(instance, values)
+            upsert_metadata_values(instance, values, frozen=frozen)
             saved = instance.values.filter(definition_id__in=[v['definition'] for v in values])
             marks.setdefault(place_key(*place), {}).update(
                 {str(value.definition_id): answer_mark(value.value) for value in saved})
@@ -491,7 +491,7 @@ def overview(event, user):
     by_group = {}
     for phase in phases:
         by_group.setdefault(phase.event_group_id, []).append(phase)
-    sessions = list(Session.objects.filter(phase__in=phases)
+    sessions = list(visible_sessions(Session.objects.filter(phase__in=phases), user)
                     .select_related('subject', 'phase__event_group__event', 'phase__page_group')
                     .prefetch_related('recordings', 'device_instances', 'document_confirmations'))
     states = session_statuses(sessions)
@@ -499,7 +499,7 @@ def overview(event, user):
     allowed = {group_id: can_in_scope(user, 'sessions', 'edit', (event.pk, group_id)) for group_id in by_group}
 
     rows = []
-    assignments = (EventSubjectAssignment.objects.filter(event=event, group__isnull=False)
+    assignments = (visible_subjects(EventSubjectAssignment.objects.filter(event=event, group__isnull=False), user, prefix='subject__')
                    .select_related('subject').order_by('subject__identifier', 'group_id'))
     for assignment in assignments:
         for phase in by_group.get(assignment.group_id, []):

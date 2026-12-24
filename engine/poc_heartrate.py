@@ -3,6 +3,7 @@ from typing import Set
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
+import access
 from sources.smartwatch import bridge
 
 router = APIRouter()
@@ -13,6 +14,9 @@ class ConnectionManager:
 
     async def connect(self, websocket: WebSocket):
         await websocket.accept()
+        host = websocket.client.host if websocket.client else None
+        if not access.may_view(websocket.headers.get("origin"), host):
+            return
         self.active_connections.add(websocket)
         print(f"HR-POC: Client verbunden. Gesamt: {len(self.active_connections)}")
 
@@ -40,7 +44,8 @@ async def websocket_endpoint(websocket: WebSocket):
     try:
         while True:
             data = await websocket.receive_text()
-            await manager.broadcast(data, sender=websocket)
+            if not bridge.pairing_required:
+                await manager.broadcast(data, sender=websocket)
             try:
                 bridge.handle_legacy(websocket.client.host if websocket.client else "", json.loads(data))
             except (ValueError, TypeError, AttributeError):

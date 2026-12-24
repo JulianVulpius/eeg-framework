@@ -47,6 +47,7 @@ def form_instance(session: Session, group, component_id, repeat=0, create=False)
 
 
 BULK_CHUNK = 500
+BEFORE_RESET = 'before_reset'
 
 
 def _chunks(values, size=BULK_CHUNK):
@@ -59,7 +60,7 @@ def load_progress_data(sessions) -> Dict[int, Dict[str, Any]]:
     from eeg_api.models import DeviceInstance, DocumentConfirmation, EventGroupPageGroupDevice, PresentationRun
     sessions = list(sessions)
     data = {session.id: {'instances': [], 'uploaded': set(), 'confirmed': set(), 'planned_configs': set(),
-                         'configs_set_up': set(), 'ran': False, 'shown': set(), 'shown_lists': set()}
+                         'configs_set_up': set(), 'ran': False, 'shown': set(), 'shown_lists': set(), 'shown_names': set()}
             for session in sessions}
     if not data:
         return data
@@ -82,24 +83,33 @@ def load_progress_data(sessions) -> Dict[int, Dict[str, Any]]:
         for session_id, *place in DocumentConfirmation.objects.filter(
                 session_id__in=ids).values_list('session_id', 'component_id', 'repeat'):
             data[session_id]['confirmed'].add(tuple(place))
-        for session_id, playlist_id, run_status, component_id, repeat in PresentationRun.objects.filter(
-                session_id__in=ids).values_list('session_id', 'playlist_id', 'status', 'component_id', 'repeat'):
+        for session_id, playlist_id, name, run_status, component_id, repeat in counted_runs(session_id__in=ids).values_list(
+                'session_id', 'playlist_id', 'playlist_name', 'status', 'component_id', 'repeat'):
             data[session_id]['ran'] = True
-            if run_status != PresentationRun.Status.COMPLETED or not playlist_id:
+            if run_status != PresentationRun.Status.COMPLETED:
                 continue
             if component_id:
                 data[session_id]['shown'].add((component_id, repeat, playlist_id))
-            else:
+            elif playlist_id:
                 data[session_id]['shown_lists'].add(playlist_id)
+            else:
+                data[session_id]['shown_names'].add(name)
         for session_id, config_id in DeviceInstance.objects.filter(
                 session_id__in=ids).exclude(phase_config=None).values_list('session_id', 'phase_config_id'):
             data[session_id]['configs_set_up'].add(config_id)
     return data
 
 
+def counted_runs(**filters):
+    from eeg_api.models import PresentationRun
+    return PresentationRun.objects.filter(**filters).exclude(settings__has_key=BEFORE_RESET)
+
+
 def _was_shown(data, comp, repeat):
     playlist = (comp.get('parameters') or {}).get('playlist')
-    return (comp.get('id'), repeat, playlist) in data['shown'] or playlist in data['shown_lists']
+    name = ((comp.get('presentation') or {}).get('playlist') or {}).get('name')
+    return bool({(comp.get('id'), repeat, playlist), (comp.get('id'), repeat, None)} & data['shown']) \
+        or playlist in data['shown_lists'] or bool(name) and name in data['shown_names']
 
 
 def _page_progress(session: Session, pages, data=None):
@@ -404,7 +414,7 @@ def generate_report(session: Session) -> Dict[str, Any]:
             slot_positions[(comp['id'], repeat)] = len(slot_positions) + 1
 
     files_list = []
-    for rec in Recording.objects.filter(session=session).select_related('category', 'component', 'device_instance__device_model'):
+    for rec in Recording.objects.filter(session=session).select_related('category', 'device_instance__device_model'):
         if not rec.metadata:
             has_signal(rec)
         files_list.append({
@@ -412,7 +422,7 @@ def generate_report(session: Session) -> Dict[str, Any]:
             "type": rec.get_recording_type_display(),
             "recording_type": rec.recording_type,
             "category": rec.category.name if rec.category_id else "",
-            "slot": rec.slot_label or (rec.component.name if rec.component_id else ""),
+            "slot": rec.slot_label,
             "slot_position": slot_positions.get((rec.component_id, rec.repeat)),
             "name": os.path.basename(rec.file.name) if rec.file and rec.file.name else "",
             "description": rec.description,
@@ -422,7 +432,7 @@ def generate_report(session: Session) -> Dict[str, Any]:
             "lsl": {
                 "streams": xdf_summary(rec.metadata),
                 "duration_s": rec.metadata.get('duration_s'),
-                "warnings": rec.metadata.get('warnings', []),
+                "warnings": translate(rec.metadata.get('warnings', [])),
                 "error": translate(rec.metadata['error']) if rec.metadata.get('error') else None,
                 "trigger_check": rec.metadata.get('trigger_check'),
             } if isinstance(rec.metadata, dict) and rec.metadata.get('format') == 'xdf' else None,

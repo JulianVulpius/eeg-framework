@@ -37,7 +37,7 @@ class InstallerTests(unittest.TestCase):
         'backups/eeg_backup.zip', 'outbox/mail.eml', 'lsl_recordings/sub-P001.xdf', 'cache/analysis/a.json',
         'engine/logs/triggers_2026-10-30.csv', 'engine/lsl_settings.json', 'engine/lsl_api.cfg', 'engine/tests/test_lsl.py',
         'frontend/src/main.js', 'frontend/node_modules/vite/index.js', 'frontend/e2e/.data/e2e.sqlite3',
-        'frontend/package.json', 'tools/sabotage.py', 'tools/einrichten.py', 'tools/installer/eeg_framework.iss',
+        'frontend/package.json', 'tools/sabotage.py', 'tools/sabotage_proben.json', 'tools/einrichten.py', 'tools/installer/eeg_framework.iss',
         'tools/LabRecorder/LabRecorder.exe', 'test-results/letzter-lauf.txt', 'docs/TESTS.md', 'README.md', 'test.bat',
         'setup.bat', '.git/config', 'logs/start.log', 'build/paket/x',
         'backend/venv/Scripts/' + 'pip.exe', 'backend/venv/Scripts/activate.bat', 'backend/venv/Include/x.h',

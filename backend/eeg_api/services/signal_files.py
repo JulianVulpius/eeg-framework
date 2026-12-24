@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 import hashlib
 import logging
 import os
@@ -13,29 +14,27 @@ from pathlib import Path
 from django.conf import settings
 
 from eeg_api.services.analysis_cache import MAX_AGE_DAYS
+from eeg_api.services.channel_names import COUNTER_COLUMNS, DELTA_COLUMNS, SILENT_COLUMNS, STATUS_COLUMNS, TIME_COLUMNS
 from eeg_api.services.eeg_bands import np
-from eeg_api.services.trigger_analysis import (COUNTER_COLUMNS, DEFAULT_SAMPLING_RATE, DELTA_COLUMNS, TRIGGER_COLUMNS,
-                                               _sniff_delimiter, align, normalize_value, session_log_triggers)
-from eeg_api.services.xdf import XdfError, read_xdf
+from eeg_api.services.trigger_analysis import (
+    DEFAULT_SAMPLING_RATE, _sniff_delimiter, align, mark_value, normalize_value, session_log_triggers)
+from eeg_api.services.xdf import PARSER_VERSION, XdfError, read_xdf
+from eeg_api.services.xdf_data import MICROVOLTS
 from eeg_api.services.xdf_writer import XdfWriter, _chunk, _varlen
 
 logger = logging.getLogger(__name__)
 
-VERSION = 2
+VERSION = 3
 TABLES, RECORDS = ('.csv', '.tsv', '.txt'), ('.bdf', '.edf')
 SUFFIXES = (*TABLES, *RECORDS)
 MAX_CACHE_BYTES = 4 * 1024 ** 3
 BLOCK_ROWS = 20_000
 CHUNK_SAMPLES = 5_000
-STATUS_COLUMNS = (*TRIGGER_COLUMNS, 'status')
-TIME_COLUMNS = ('time', 'timestamp', 'timestamps', 'zeit', 'zeitstempel', 'seconds', 'sekunden', 'lsl_timestamp', 't')
-SILENT_COLUMNS = {*STATUS_COLUMNS, *COUNTER_COLUMNS, *DELTA_COLUMNS, *TIME_COLUMNS, 'bat', 'battery', 'battery level',
-                  'valid', 'validation', 'validation indicator'}
 ELECTRODE = re.compile(r'^(?:fp|af|fc|ft|cp|tp|po|f|c|t|p|o|i|n)(?:z|\d{1,2})h?(?:[-/ ].*)?$', re.I)
 EEG_NAME = re.compile(r'^eeg(?:\b|[ _-]?\d)', re.I)
 MOTION = re.compile(r'^(?:acc|gyr|mag)', re.I)
-HEART = re.compile(r'^(ecg|ekg|ppg|hr|pulse|bpm)\b', re.I)
-MICROVOLTS = {'uv': 1.0, 'µv': 1.0, 'μv': 1.0, 'mv': 1e3, 'v': 1e6, 'nv': 1e-3}
+BODY = re.compile(r'^(ecg|ekg|emg|eog|ppg|hr|pulse|bpm)\b', re.I)
+PROBE_ROWS = 200
 TIME_UNITS = ((0.05, 1.0), (50.0, 1e-3), (5e4, 1e-6), (float('inf'), 1e-9))
 PIECE_S = 2.0
 
@@ -54,8 +53,8 @@ def _signal_of(label):
         return 'EEG'
     if MOTION.match(name):
         return 'Motion'
-    heart = HEART.match(name)
-    return ('ECG' if heart.group(1).lower() == 'ekg' else heart.group(1).upper()) if heart else 'Misc'
+    body = BODY.match(name)
+    return ('ECG' if body.group(1).lower() == 'ekg' else body.group(1).upper()) if body else 'Misc'
 
 
 class _File(list):
@@ -105,9 +104,40 @@ def _edges(times, values, previous=0.0):
     return [(float(times[i]), normalize_value(values[i])) for i in at], float(values[-1]) if len(values) else previous
 
 
+def _cells(line, delimiter):
+    return next(csv.reader([line], delimiter=delimiter)) if '"' in line else line.rstrip('\r\n').split(delimiter)
+
+
 def _header(first):
     delimiter = _sniff_delimiter(first)
-    return delimiter, [cell.strip().strip('"').strip() for cell in first.rstrip('\r\n').split(delimiter)]
+    return delimiter, [cell.strip() for cell in _cells(first, delimiter)]
+
+
+def _marks(times, lines, delimiter, column, previous):
+    found = []
+    for moment, line in zip(times, lines):
+        cells = _cells(line, delimiter)
+        value = mark_value(cells[column]) if column < len(cells) else ''
+        if value and value != previous and moment == moment:
+            found.append((float(moment), value))
+        previous = value
+    return found, previous
+
+
+def _with_numbers(lines, delimiter, columns):
+    counts = dict.fromkeys(columns, 0)
+    for line in lines[:PROBE_ROWS]:
+        cells = _cells(line, delimiter)
+        for column in list(counts):
+            text = cells[column].strip() if column < len(cells) else ''
+            if not text or text.casefold() in ('nan', 'null', 'n/a', 'na'):
+                continue
+            try:
+                float(text.replace(',', '.'))
+                counts[column] += 1
+            except ValueError:
+                del counts[column]
+    return [column for column, amount in counts.items() if amount]
 
 
 def _column(names, wanted):
@@ -125,10 +155,10 @@ def _numbers(lines, delimiter, columns):
         pass
     rows = np.full((len(lines), len(columns)), np.nan)
     for index, line in enumerate(lines):
-        cells = line.split(delimiter)
+        cells = _cells(line, delimiter)
         for position, column in enumerate(columns):
             try:
-                rows[index, position] = float(cells[column].strip().strip('"'))
+                rows[index, position] = float(cells[column])
             except (IndexError, ValueError):
                 pass
     return rows
@@ -179,18 +209,23 @@ def convert_table(path, target):
         eeg = [index for index, kind in enumerate(kinds) if kind == 'EEG']
         if not eeg:
             raise NoSignalFile('no EEG columns')
-        motion = [index for index, kind in enumerate(kinds) if kind == 'Motion']
         trigger, counter = _column(names, STATUS_COLUMNS), _column(names, COUNTER_COLUMNS)
         delta, moment = _column(names, DELTA_COLUMNS), _column(names, TIME_COLUMNS)
-        extra = [index for index in (trigger, counter, delta, moment) if index is not None]
-        columns = eeg + motion + extra
-        place = {index: position for position, index in enumerate(columns)}
+        extra = [index for index in (counter, delta, moment) if index is not None]
+        columns = place = None
+        others = []
 
         writer = SignalWriter(output)
         rate = unit = longest_step = None
-        last_time, previous, markers = None, 0.0, []
+        last_time, previous, markers = None, '', []
         last_count, origin, counted = None, None, 0.0
         while lines := [line for line in islice(handle, BLOCK_ROWS) if line.strip()]:
+            if columns is None:
+                rest = _with_numbers(lines, delimiter, [index for index, kind in enumerate(kinds) if kind not in (None, 'EEG')])
+                others = [(kind, [index for index in rest if kinds[index] == kind])
+                          for kind in dict.fromkeys(kinds[index] for index in rest)]
+                columns = eeg + rest + extra
+                place = {index: position for position, index in enumerate(columns)}
             rows = _numbers(lines, delimiter, columns)
             if rate is None:
                 known = _seconds(rows[:, place[moment]]) if moment is not None else None
@@ -210,8 +245,8 @@ def convert_table(path, target):
                 alive = [index for index in eeg if np.isfinite(rows[:, place[index]]).any()] or eeg
                 shown = [place[index] for index in alive]
                 writer.stream(1, 'EEG', 'EEG', [names[index] for index in alive], rate)
-                if motion:
-                    writer.stream(2, 'Motion', 'Motion', [names[index] for index in motion], rate)
+                for number, (kind, members) in enumerate(others, start=2):
+                    writer.stream(number, kind, kind, [names[index] for index in members], rate)
             if unit is not None:
                 times = rows[:, place[moment]] * unit
                 if origin is None:
@@ -227,16 +262,16 @@ def convert_table(path, target):
                 counted = float(index[-1])
                 times = (index - 1) / rate
             if trigger is not None:
-                found, previous = _edges(times, rows[:, place[trigger]], previous)
-                markers += [entry for entry in found if entry[0] == entry[0]]
+                found, previous = _marks(times, lines, delimiter, trigger, previous)
+                markers += found
             good = (np.isfinite(rows[:, shown]).mean(axis=1) >= 0.5) & np.isfinite(times)
             rows, times = rows[good], times[good]
             if not len(rows):
                 continue
             for start, end, moment_s, last_time in _pieces(times, rate, longest_step, last_time):
                 writer.run(1, moment_s, rows[start:end][:, shown])
-                if motion:
-                    writer.run(2, moment_s, np.nan_to_num(rows[start:end, len(eeg):len(eeg) + len(motion)]))
+                for number, (_kind, members) in enumerate(others, start=2):
+                    writer.run(number, moment_s, rows[start:end][:, [place[index] for index in members]])
         if rate is None or not writer.streams[1]['n']:
             raise XdfError('the file has no values')
         _finish(writer, names[trigger] if trigger is not None else '', markers)
@@ -247,8 +282,7 @@ def _finish(writer, name, markers):
     if name:
         markers.sort(key=lambda marker: marker[0])
         _write_markers(writer, 99, name, markers)
-        if markers:
-            numeric.append(99)
+        numeric.append(99)
     for stream_id in numeric:
         writer.footer(stream_id)
 
@@ -265,6 +299,17 @@ def _annotations(raw):
             continue
         found.append((onset, [text.decode('utf-8', 'replace').strip() for text in texts[:-1]]))
     return found
+
+
+def _missing_records(path):
+    with open(path, 'rb') as handle:
+        fixed = handle.read(256).decode('latin-1')
+        header_bytes, records, count = int(fixed[184:192]), int(fixed[236:244]), int(fixed[252:256])
+        raw = handle.read(count * 256).decode('latin-1')
+    width = 3 if fixed[:1] == '\xff' else 2
+    amounts = [int(raw[count * 216 + index * 8:count * 216 + (index + 1) * 8]) for index in range(count)]
+    there = (os.path.getsize(path) - header_bytes) // (sum(amounts) * width)
+    return max(0, records - there), records
 
 
 def convert_records(path, target):
@@ -469,12 +514,13 @@ def _name_markers(meta, session):
     rate = next((entry['nominal_srate'] for entry in meta['streams'] if entry.get('nominal_srate')), DEFAULT_SAMPLING_RATE)
     samples = [(int(round(marker['rel'] * rate)), normalize_value(marker['value'])) for marker in stream['markers']]
     rows, summary = align(samples, log, rate)
-    names = {(row['trigger_value'], row['file_sample']): row['message'] for row in rows if row['result'] == 'ok'}
+    names = {(row['trigger_value'], row['file_sample']): row['message'] for row in rows
+             if row['result'] == 'ok' and row['message']}
     for marker, (sample, value) in zip(stream['markers'], samples):
         if (value, sample) in names:
             marker['label'] = names[(value, sample)]
     return {'marker_stream': stream.get('name'), 'markers': stream.get('marker_count', 0), 'triggers_total': len(log),
-            'matched': summary['matched'], 'max_deviation_ms': summary['deviation_max_ms'],
+            'matched': summary['matched'], 'max_deviation_ms': summary['deviation_max_ms'], 'names_unclear': summary['unclear'],
             'markers_truncated': bool(stream.get('markers_truncated'))}
 
 
@@ -488,6 +534,12 @@ def read_signal(recording):
         return {'format': 'xdf', 'source': kind, 'error': str(exc)}
     check = {'triggers_without_lsl_time': 0, 'max_deviation_ms': None, 'markers_truncated': False,
              **_name_markers(meta, recording.session)}
+    if suffix(recording.file.name) in RECORDS:
+        missing, announced = _missing_records(recording.file.path)
+        if missing:
+            meta['truncated'] = True
+            meta['warnings'].append(f'the file ends early: {missing} of {announced} data blocks are missing '
+                                    '(copy or recording interrupted?)')
     meta.update(source=kind, file_size=os.path.getsize(recording.file.path), recorded_at='',
                 trigger_check={**check, 'checked_at': meta['parsed_at'], 'triggers_in_file_window': check['triggers_total']})
     return meta
@@ -495,7 +547,7 @@ def read_signal(recording):
 
 def file_triggers(recording):
     meta = recording.metadata if isinstance(recording.metadata, dict) else {}
-    if not meta.get('streams'):
+    if not meta.get('streams') or meta.get('parser', PARSER_VERSION) < PARSER_VERSION:
         meta = read_signal(recording)
     if not meta.get('streams'):
         raise XdfError(meta.get('error') or 'no streams')

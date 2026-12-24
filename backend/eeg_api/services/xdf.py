@@ -5,8 +5,9 @@ import struct
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone as dt_timezone
 
-PARSER_VERSION = 1
-MAX_MARKERS = 2000
+PARSER_VERSION = 2
+MAX_MARKERS = 20_000
+MIN_DRIFT_S = 0.0005
 MAX_CHANNEL_LABELS = 128
 MAX_COUNT_BYTES = 2 * 1024 ** 3
 
@@ -59,6 +60,34 @@ def _float(value, default=None):
         return float(value)
     except (TypeError, ValueError):
         return default
+
+
+def _line(points):
+    n = len(points)
+    mx, my = sum(x for x, _ in points) / n, sum(y for _, y in points) / n
+    sxx = sum((x - mx) ** 2 for x, _ in points)
+    slope = sum((x - mx) * (y - my) for x, y in points) / sxx if sxx else 0.0
+    return my, slope, mx
+
+
+def _clock(offsets):
+    mean = sum(value for _, value in offsets) / len(offsets) if offsets else 0.0
+    if len(offsets) < 3:
+        return mean, 0.0, 0.0
+    middle, slope, center = _line(offsets)
+    rest = sorted(abs(value - middle - slope * (at - center)) for at, value in offsets)
+    limit = max(5 * rest[len(rest) // 2], 0.001)
+    kept = [(at, value) for at, value in offsets if abs(value - middle - slope * (at - center)) <= limit]
+    if len(kept) >= 3:
+        middle, slope, center = _line(kept)
+    span = max(at for at, _ in kept or offsets) - min(at for at, _ in kept or offsets)
+    return (middle, slope, center) if abs(slope) * span > MIN_DRIFT_S else (mean, 0.0, 0.0)
+
+
+def common_time(stream, moment):
+    offset = stream.get("clock_offset_mean") or 0.0
+    slope = stream.get("clock_slope") or 0.0
+    return moment + offset + slope * (moment - stream["clock_center"]) if slope else moment + offset
 
 
 def _parse_samples(content: bytes, stream: dict, keep_markers: bool) -> None:
@@ -151,10 +180,11 @@ def read_xdf(path: str) -> dict:
             elif tag == 2 and len(content) >= 4:
                 stream_id = struct.unpack_from("<I", content)[0]
                 root = _xml(content[4:])
-                labels = []
+                labels, units = [], []
                 if root is not None:
                     for channel in root.findall("./desc/channels/channel")[:MAX_CHANNEL_LABELS]:
                         labels.append(_text(channel, "label"))
+                        units.append(_text(channel, "unit"))
                 streams[stream_id] = {
                     "id": stream_id,
                     "name": _text(root, "name"),
@@ -165,14 +195,15 @@ def read_xdf(path: str) -> dict:
                     "source_id": _text(root, "source_id"),
                     "hostname": _text(root, "hostname"),
                     "channels": labels if any(labels) else [],
+                    **({"units": units} if any(units) else {}),
                     "footer": False, "clock_offsets": 0,
                     "_offsets": [], "_markers": [], "_counted": 0, "_first_ts": None, "_last_ts": None,
                 }
             elif tag == 4 and len(content) >= 20:
-                stream_id, _collected, offset = struct.unpack_from("<Idd", content)
+                stream_id, collected, offset = struct.unpack_from("<Idd", content)
                 if stream_id in streams:
                     streams[stream_id]["clock_offsets"] += 1
-                    streams[stream_id]["_offsets"].append(offset)
+                    streams[stream_id]["_offsets"].append((collected, offset))
             elif tag == 6 and len(content) >= 4:
                 stream_id = struct.unpack_from("<I", content)[0]
                 root = _xml(content[4:])
@@ -211,7 +242,10 @@ def read_xdf(path: str) -> dict:
             stream["first_timestamp"] = stream["_first_ts"]
             stream["last_timestamp"] = stream["_last_ts"]
         offsets = stream.pop("_offsets")
-        stream["clock_offset_mean"] = round(sum(offsets) / len(offsets), 6) if offsets else 0.0
+        offset, slope, center = _clock(offsets)
+        stream["clock_offset_mean"] = round(offset, 6)
+        if slope:
+            stream.update(clock_slope=slope, clock_center=center)
         first, last = stream.get("first_timestamp"), stream.get("last_timestamp")
         duration = (last - first) if first is not None and last is not None else None
         stream["duration_s"] = round(duration, 3) if duration is not None else None
@@ -228,15 +262,15 @@ def read_xdf(path: str) -> dict:
             stream.pop(key, None)
         result_streams.append(stream)
 
-    starts = [s["first_timestamp"] + s["clock_offset_mean"] for s in result_streams if s.get("first_timestamp") is not None]
-    ends = [s["last_timestamp"] + s["clock_offset_mean"] for s in result_streams if s.get("last_timestamp") is not None]
+    starts = [common_time(s, s["first_timestamp"]) for s in result_streams if s.get("first_timestamp") is not None]
+    ends = [common_time(s, s["last_timestamp"]) for s in result_streams if s.get("last_timestamp") is not None]
     start = min(starts) if starts else None
     for stream in result_streams:
         if stream.get("first_timestamp") is not None and start is not None:
-            stream["starts_at_s"] = round(stream["first_timestamp"] + stream["clock_offset_mean"] - start, 3)
+            stream["starts_at_s"] = round(common_time(stream, stream["first_timestamp"]) - start, 3)
         for marker in stream.get("markers", []):
             if marker["t"] is not None and start is not None:
-                marker["rel"] = round(marker["t"] + stream["clock_offset_mean"] - start, 4)
+                marker["rel"] = round(common_time(stream, marker["t"]) - start, 4)
 
     return {
         "format": "xdf",

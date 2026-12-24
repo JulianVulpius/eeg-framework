@@ -50,7 +50,7 @@
     <p v-else-if="error" class="note note-danger" role="alert">{{ error }}</p>
 
     <template v-else-if="overview">
-      <p v-if="overview.stride > 1" class="hint">{{ $t('lsl.viewer.thinned', { n: overview.stride, total: overview.stream.sample_count }) }}</p>
+      <p v-if="overview.missing_samples" class="note note-warning">{{ $t('lsl.viewer.damaged', { n: overview.missing_samples }) }}</p>
       <div v-for="(series, i) in overview.series" :key="series.channel" class="channel-chart">
         <div class="channel-label">{{ series.label }}</div>
         <div class="chart-box">
@@ -179,7 +179,7 @@ import { Chart as ChartJS, Filler, LinearScale, LineController, LineElement, Poi
 import api, { apiErrorMessage, reportApiError } from '@/services/api'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import { streamLabel } from '@/utils/lsl'
-import { downloadBlob } from '@/utils/systemSettings'
+import { downloadBlob } from '@/utils/files'
 import {
   MAX_CHANNELS, MIN_WINDOW_S, axisDecimals, channelDatasets, channelParam, clampWindow, defaultStream,
   formatSeconds, formatValue, fullRange, isFullWindow, numericStreams, panWindow, segmentDuration,

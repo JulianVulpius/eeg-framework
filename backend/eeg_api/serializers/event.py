@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
@@ -46,6 +47,12 @@ class EventSerializer(serializers.ModelSerializer):
             'session_locations', 'logo', 'poster', 'show_poster_in_runner', 'is_practice', 'creator'
         ]
         read_only_fields = ['is_practice']
+
+    def validate(self, attrs):
+        start, end = (attrs.get(field, getattr(self.instance, field, None)) for field in ('event_start', 'event_end'))
+        if start and end and timezone.localdate(end) < timezone.localdate(start) and {'event_start', 'event_end'} & set(attrs):
+            raise serializers.ValidationError({'event_end': "The study ends before it begins."})
+        return attrs
 
     def get_session_locations(self, obj):
         return list(
@@ -109,7 +116,15 @@ class EventSerializer(serializers.ModelSerializer):
 
         return instance
 
-class EventGallerySerializer(serializers.ModelSerializer):
+class FixedStudyMixin:
+
+    def validate_event(self, event):
+        if self.instance is not None and event != self.instance.event:
+            raise ValidationError('An entry stays in its study.')
+        return event
+
+
+class EventGallerySerializer(FixedStudyMixin, serializers.ModelSerializer):
     media_asset_details = MediaAssetSerializer(source='media', read_only=True)
 
     class Meta:
@@ -121,13 +136,13 @@ def _check_not_above_own(request, levels, scope):
     if request is None:
         return
     for area, level in levels.items():
-        own = level_in_scope(request.user, area, scope)
+        own = level_in_scope(request.user, area, scope, everybody=True)
         if LEVEL_RANK[level] > LEVEL_RANK[own]:
             raise ValidationError({'permissions': [
                 f"You cannot give '{area}: {level}'. Your own level in this study is '{own}'."]})
 
 
-class EventRoleSerializer(serializers.ModelSerializer):
+class EventRoleSerializer(FixedStudyMixin, serializers.ModelSerializer):
     staff_count = serializers.SerializerMethodField()
 
     class Meta:
@@ -158,7 +173,7 @@ class EventRoleSerializer(serializers.ModelSerializer):
             _check_not_above_own(self.context.get('request'), attrs['permissions'], (event.id, None))
         return attrs
 
-class EventGroupSerializer(serializers.ModelSerializer):
+class EventGroupSerializer(FixedStudyMixin, serializers.ModelSerializer):
     page_groups = serializers.PrimaryKeyRelatedField(
         many=True,
         queryset=PageGroup.objects.all(),
@@ -222,7 +237,7 @@ class EventGroupSerializer(serializers.ModelSerializer):
             self._sync_phases(instance, page_groups)
         return instance
 
-class EventSubjectAssignmentSerializer(serializers.ModelSerializer):
+class EventSubjectAssignmentSerializer(FixedStudyMixin, serializers.ModelSerializer):
     session_count = serializers.SerializerMethodField()
 
     class Meta:
@@ -268,7 +283,7 @@ class EventStaffAssignmentSerializer(serializers.ModelSerializer):
             raise ValidationError({'user': ['This account already has this role here.']})
         return attrs
 
-class EventDeviceModelSerializer(serializers.ModelSerializer):
+class EventDeviceModelSerializer(FixedStudyMixin, serializers.ModelSerializer):
     device_name = serializers.ReadOnlyField(source='device_model.name')
 
     class Meta:
@@ -293,6 +308,7 @@ class EventGroupPageGroupDeviceSerializer(serializers.ModelSerializer):
             'metadata_instance', 'expected_channels', 'channel_positions', 'in_use',
             'event_group_id', 'target_page_group_id', 'master_device_id'
         ]
+        read_only_fields = ['metadata_instance']
         extra_kwargs = {
             'phase': {'required': False, 'allow_null': True},
             'device_from_pool': {'required': False, 'allow_null': True}
@@ -351,6 +367,9 @@ class EventGroupPageGroupDeviceSerializer(serializers.ModelSerializer):
                 raise ValidationError({"phase": "Provide 'phase' or both 'event_group_id' and 'target_page_group_id'."})
             if not attrs.get('device_from_pool'):
                 raise ValidationError({"device_from_pool": "Provide 'device_from_pool' or 'master_device_id' (with 'event_group_id')."})
+
+        elif 'phase' in attrs and attrs['phase'] is None or 'device_from_pool' in attrs and attrs['device_from_pool'] is None:
+            raise ValidationError({"phase": "Provide 'phase' or both 'event_group_id' and 'target_page_group_id'."})
 
         phase = attrs.get('phase', getattr(self.instance, 'phase', None))
         device = attrs.get('device_from_pool', getattr(self.instance, 'device_from_pool', None))

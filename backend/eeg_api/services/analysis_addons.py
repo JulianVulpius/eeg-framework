@@ -1,17 +1,13 @@
 import re
 
 from eeg_api.services.addons import (
-    KEY_PATTERN, MAX_HTML_BYTES, MAX_SETTINGS, AddonError, _note, _text, checksum, clean_code, normalize_manifest,
+    DIALOG, ENDLESS_LOOP, KEY_PATTERN, MAX_HTML_BYTES, MAX_SETTINGS, NETWORK, STORAGE, AddonError, _note, _text, checksum, clean_code,
+    normalize_manifest, parse_manifest,
 )
 
 KINDS = ('source', 'step', 'recording')
 SIGNALS = ('eeg', 'pulse', 'any')
-_MANIFEST = re.compile(r'<script\b[^>]*\bid\s*=\s*["\']eeg-analysis["\'][^>]*>(.*?)</script\s*>', re.S | re.I)
 _ANALYSIS_CALL = re.compile(r'\beeg\.analysis\s*\(')
-_STORAGE = re.compile(r'\b(?:localStorage|sessionStorage|indexedDB)\b|document\.cookie')
-_DIALOG = re.compile(r'(?<![\w.$])(?:window\.)?(?:alert|confirm|prompt)\s*\(')
-_NETWORK = re.compile(r'\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|navigator\.sendBeacon')
-_ENDLESS_LOOP = re.compile(r'\bwhile\s*\(\s*(?:true|1|!0)\s*\)|\bfor\s*\(\s*;\s*;\s*\)')
 _PYTHON = re.compile(r'<script\b[^>]*\btype\s*=\s*["\']text/(?:x-)?python["\'][^>]*>(.*?)</script\s*>', re.S | re.I)
 _PYTHON_CALL = re.compile(r'^(?:async[ \t]+)?def[ \t]+analy[sz]e[ \t]*\(', re.M)
 _PYTHON_IMPORT = re.compile(r'^[ \t]*(?:from[ \t]+([A-Za-z_]\w*)[\w.]*[ \t]+import\b|import[ \t]+([^\n#;]+))', re.M)
@@ -22,22 +18,9 @@ STANDARD_MODULES = frozenset((
     'os pathlib pprint queue random re socket statistics string struct sys tempfile textwrap time traceback types typing '
     'unicodedata urllib uuid warnings weakref zlib requests').split())
 _PAGE = re.compile(r'\bdocument\b|\bDOMParser\b|\bnew\s+Image\b|\bwindow\.(?:onload|addEventListener)\b|\brequestAnimationFrame\b')
+_SCRIPT = re.compile(r'<script\b([^>]*)>([\s\S]*?)</script\s*>', re.I)
+_OTHER_TYPE = re.compile(r'\btype\s*=(?!\s*["\']?(?:text/javascript|application/javascript|module)\b)', re.I)
 _ACCEPT = re.compile(r'^\.[A-Za-z0-9]{1,10}$')
-
-
-def parse_manifest(code):
-    import json
-    match = _MANIFEST.search(code or '')
-    if not match:
-        raise AddonError('manifest_missing', 'The block <script type="application/json" id="eeg-analysis"> is missing.')
-    try:
-        data = json.loads(match.group(1).strip())
-    except ValueError as exc:
-        raise AddonError('manifest_json', f'The eeg-analysis block is no valid JSON: {exc}',
-                         message=getattr(exc, 'msg', str(exc)))
-    if not isinstance(data, dict):
-        raise AddonError('manifest_not_object', 'The eeg-analysis block must be a JSON object {...}.')
-    return data
 
 
 def python_code(code):
@@ -163,15 +146,16 @@ def check_code(code, language='js', kind='step'):
         return notes
     if not _ANALYSIS_CALL.search(code):
         notes.append(_note('no_analysis_call'))
-    if kind == 'recording' and _PAGE.search(code):
+    scripts = '\n'.join(match[2] for match in _SCRIPT.finditer(code) if not _OTHER_TYPE.search(match[1]))
+    if kind == 'recording' and _PAGE.search(scripts):
         notes.append(_note('page_in_recording'))
-    if _STORAGE.search(code):
+    if STORAGE.search(code):
         notes.append(_note('storage_used'))
-    if _DIALOG.search(code):
+    if DIALOG.search(code):
         notes.append(_note('dialog_used'))
-    if _NETWORK.search(code):
+    if NETWORK.search(code):
         notes.append(_note('network_used'))
-    if _ENDLESS_LOOP.search(code):
+    if ENDLESS_LOOP.search(code):
         notes.append(_note('endless_loop'))
     return notes
 
@@ -184,7 +168,7 @@ def check_analysis_addon(text):
     if size > MAX_HTML_BYTES:
         raise AddonError('code_too_large', f'The add-on is larger than {MAX_HTML_BYTES // 1000} KB.',
                          max_kb=MAX_HTML_BYTES // 1000, kb=size // 1000)
-    manifest, notes = normalize(parse_manifest(code), code)
+    manifest, notes = normalize(parse_manifest(code, 'eeg-analysis'), code)
     notes = ([_note('cleaned')] if was_cleaned else []) + notes + \
         check_code(code, manifest.get('language', 'js'), manifest['kind'])
     if any(n['code'] == 'no_python_function' for n in notes):

@@ -3,11 +3,12 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
-  ALL_BANDS, BLOCK_ICONS, BLOCK_TYPES, CHART_KINDS, COLUMN_TESTS, COMPUTE_KINDS, ERROR_BARS, FILTER_OPS, GROUPED, GROUP_TESTS, MAX_UNPACK_ROWS, MAX_WIDE_COLUMNS, PAIR_STATS,
-  PRACTICE_TABLES, RESHAPE_KINDS, TEMPLATES, TEST_KINDS, alphaWord, anovaTest, applyStep, biosignalTable, chi2Upper, chiSquare, cronbach, effectWord, fUpper, histogramData, joinTables, kendall, mannWhitney,
-  meansData, meansTable, newStep, normalTwoSided, oneSampleTest, practiceTable, ranksOf, runSteps, scatterData, scatterTable, sourceParams, spearman,
-  templateSteps, testTables, tukeyFences, wideKey, wilcoxonTest
+  ALL_BANDS, BLOCK_ICONS, BLOCK_TYPES, CHART_KINDS, COLUMN_TESTS, COMPUTE_KINDS, ERROR_BARS, FILTER_OPS, GROUPED, GROUP_TESTS, MAX_UNPACK_ROWS, MAX_WIDE_COLUMNS,
+  PAIR_STATS, PRACTICE_TABLES, RESHAPE_KINDS, TEST_KINDS, alphaWord, anovaTest, applyStep, biosignalTable, chi2Upper, chiSquare, cronbach, effectWord, fUpper,
+  histogramData, joinTables, kendall, mannWhitney, meansData, meansTable, newStep, normalTwoSided, oneSampleTest, ranksOf, runSteps, scatterData, scatterTable,
+  sourceParams, spearman, testTables, tukeyFences, wideKey, wilcoxonTest
 } from '@/utils/analysisBuilder'
+import { TEMPLATES, practiceTable, templateSteps } from '@/utils/analysisExamples'
 import { stepSettings } from '@/utils/analysisReport'
 import { buildSrcdoc, checkAddon } from '@/utils/addons'
 import { placePopover } from '@/utils/tours'

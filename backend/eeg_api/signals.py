@@ -15,7 +15,7 @@ from .services.trash import move_to_trash
 logger = logging.getLogger(__name__)
 
 FILE_MODELS = (Recording, Stimulus, MediaAsset)
-TRASHED_FILE_MODELS = (Recording,)
+TRASHED_FILE_MODELS = (Recording, MediaAsset)
 
 METADATA_MODELS = (MetaDataGroupInstance, MetaDataValue)
 NO_METADATA_MODELS = (PresentationRun, TriggerEvent, BiosignalSample)

@@ -1,0 +1,108 @@
+import asyncio
+import json
+import unittest
+from unittest import mock
+
+import engine_test_env  # noqa: F401
+import lsl_api
+import main
+from fastapi.routing import APIRoute, APIWebSocketRoute
+from test_iteration17 import APP, TABLET, lan_mode
+
+LAPTOP = ("http://localhost:8000", "127.0.0.1")
+VISITOR = ("https://evil.example", TABLET)
+
+STATUS_PAGES = {"/health", "/lsl/status", "/lsl/streams", "/sources"}
+OPEN_SOCKETS = {"/ws/biomarker", "/ws/heartrate", "/ws/live"}
+
+
+def scope_of(kind, path, origin, host, **extra):
+    headers = [(b"host", b"lab")] + ([(b"origin", origin.encode())] if origin else [])
+    return {"type": kind, "path": path, "raw_path": path.encode(), "root_path": "", "scheme": "http", "query_string": b"",
+            "headers": headers, "client": (host, 50000), "server": ("127.0.0.1", 8001), "asgi": {"version": "3.0"}, **extra}
+
+
+def http(method, path, origin, host):
+    sent = []
+
+    async def receive():
+        return {"type": "http.request", "body": b"{}", "more_body": False}
+
+    async def send(message):
+        sent.append(message)
+
+    asyncio.run(main.app(scope_of("http", path, origin, host, method=method, http_version="1.1"), receive, send))
+    text = b"".join(message.get("body", b"") for message in sent)
+    return sent[0]["status"], json.loads(text)
+
+
+def socket(path, origin, host, *messages):
+    incoming = [{"type": "websocket.connect"}, *({"type": "websocket.receive", "text": json.dumps(m)} for m in messages),
+                {"type": "websocket.disconnect", "code": 1000}]
+    sent = []
+
+    async def receive():
+        return incoming.pop(0)
+
+    async def send(message):
+        sent.append(message)
+
+    asyncio.run(main.app(scope_of("websocket", path, origin, host, subprotocols=[]), receive, send))
+    return sent
+
+
+def routes():
+    for route in main.app.routes:
+        if isinstance(route, APIRoute):
+            for method in sorted(route.methods):
+                yield method, route.path, route.path.replace("{kind}", "smartwatch")
+
+
+class LabNetworkRouteTests(unittest.TestCase):
+
+    def setUp(self):
+        for name in ("recorder", "labrecorder_app", "bridge"):
+            patcher = mock.patch.object(lsl_api, name)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        network = lan_mode()
+        network.start()
+        self.addCleanup(network.stop)
+
+    def test_a_tablet_steers_nothing(self):
+        refused = {path: http(method, address, APP, TABLET)[0] for method, path, address in routes() if path not in STATUS_PAGES}
+        self.assertIn("/lsl/recording/stop", refused)
+        self.assertEqual({path for path, status in refused.items() if status != 403}, set())
+        self.assertEqual(lsl_api.recorder.method_calls + lsl_api.labrecorder_app.method_calls + lsl_api.bridge.method_calls, [])
+
+    def test_this_computer_may_steer(self):
+        lsl_api.recorder.status.return_value = {"recording": False}
+        self.assertEqual(http("POST", "/lsl/recording/forget", *LAPTOP), (200, {"recording": False}))
+        lsl_api.recorder.forget.assert_called_once_with()
+
+    def test_a_route_that_changes_something_is_never_a_status_page(self):
+        self.assertEqual({path for method, path, _address in routes() if method != "GET"} & STATUS_PAGES, set())
+        self.assertLessEqual(STATUS_PAGES, {path for _method, path, _address in routes()})
+
+    def test_a_foreign_page_learns_only_that_the_engine_runs(self):
+        for method, path, address in routes():
+            with self.subTest(path=path):
+                self.assertEqual(http(method, address, *VISITOR)[0], 200 if path == "/health" else 403)
+
+    def test_a_tablet_sends_no_markers(self):
+        with mock.patch("stimuli_player_sync._log_trigger") as log:
+            sent = socket("/ws", APP, TABLET, {"type": "trigger", "id": "a", "trigger_value": "1"})
+        self.assertEqual(sent, [{"type": "websocket.close", "code": 1008, "reason": ""}])
+        log.assert_not_called()
+
+    def test_the_list_of_sockets_without_control_is_known(self):
+        paths = {route.path for route in main.app.routes if isinstance(route, APIWebSocketRoute)}
+        self.assertEqual(paths, {"/ws"} | OPEN_SOCKETS)
+
+    def test_the_live_view_stays_in_the_lab_network(self):
+        self.assertEqual(socket("/ws/live", APP, TABLET)[0]["type"], "websocket.accept")
+        self.assertEqual(socket("/ws/live", *VISITOR), [{"type": "websocket.close", "code": 1008, "reason": ""}])
+
+
+if __name__ == "__main__":
+    unittest.main()

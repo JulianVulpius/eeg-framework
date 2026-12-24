@@ -11,7 +11,7 @@ from django.utils._os import safe_join
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.static import serve
 
-from eeg_api.services.participant_media import participant_may_see
+from eeg_api.services.participant_media import may_open
 
 
 ACTIVE_CONTENT = {'text/html', 'application/xhtml+xml', 'image/svg+xml', 'text/xml', 'application/xml'}
@@ -28,8 +28,8 @@ ADDON_RUNNER_CSP = {'sandbox': 'allow-scripts', 'default-src': [CSP.NONE],
 def protected_media(request, path):
     if not request.user.is_authenticated:
         return HttpResponseForbidden('Login required.')
-    if not participant_may_see(request, path):
-        return HttpResponseForbidden('Not part of your questionnaire.')
+    if not may_open(request, path):
+        return HttpResponseForbidden('This file is not open to you here.')
     response = serve(request, path, document_root=settings.MEDIA_ROOT)
     kind = response.get('Content-Type', '').split(';')[0].strip().lower()
     response._csp_config = MEDIA_SANDBOX if kind in ACTIVE_CONTENT else {}

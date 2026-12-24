@@ -1,7 +1,6 @@
 from django.test import TestCase
 
 from eeg_api.models import (
-    Session,
     MetaDataDefinition,
     MetaDataGroup,
     MetaDataGroupDefinition,

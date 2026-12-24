@@ -25,3 +25,26 @@ export function readMediaDuration(source, type = 'AUDIO', timeoutMs = 15000) {
     element.src = url
   })
 }
+
+export function canOpenMedia(source, type) {
+  const isFile = typeof source !== 'string'
+  const url = isFile ? URL.createObjectURL(source) : source
+  return new Promise(resolve => {
+    const finish = (works) => {
+      if (isFile) URL.revokeObjectURL(url)
+      resolve(works)
+    }
+    if (type === 'IMAGE') {
+      const image = new Image()
+      image.onload = () => finish(true)
+      image.onerror = () => finish(false)
+      image.src = url
+      return
+    }
+    const media = document.createElement(type === 'VIDEO' ? 'video' : 'audio')
+    media.oncanplaythrough = () => finish(true)
+    media.onerror = () => finish(false)
+    media.preload = 'auto'
+    media.src = url
+  })
+}

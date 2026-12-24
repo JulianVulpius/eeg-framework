@@ -107,6 +107,5 @@
 .chat-input-area .align-end { align-items: flex-end; }
 .chat-input-area .category-select { width: 150px; }
 .chat-input-area .title-input { flex: 1; }
-.chat-input-area .send-btn { height: var(--control-height); }
 
 .chat-history .empty-state { margin: auto; padding: var(--space-4) !important; }

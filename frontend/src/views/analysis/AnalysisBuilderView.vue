@@ -204,7 +204,7 @@
 
           <div v-else-if="step.type === 'columns'" class="step-body">
             <p class="field-label">{{ $t('builder.columns.keep') }}</p>
-            <BaseCheckboxGroup v-model="step.keep" :options="columnOptions(index)" :searchable="columnsFor(index).length > 8" />
+            <SearchableCheckboxGroup v-model="step.keep" :options="columnOptions(index)" :searchable="columnsFor(index).length > 8" />
             <details v-if="keptColumns(index, step).length" class="rename" data-testid="builder-rename">
               <summary>{{ $t('builder.columns.rename') }}</summary>
               <div class="rename-grid">
@@ -232,7 +232,7 @@
             </div>
             <template v-if="['mean', 'sum'].includes(step.kind)">
               <p class="field-label">{{ $t('builder.compute.columns') }}</p>
-              <BaseCheckboxGroup v-model="step.columns" :options="columnOptions(index, true)" :searchable="numberColumns(index).length > 8" />
+              <SearchableCheckboxGroup v-model="step.columns" :options="columnOptions(index, true)" :searchable="numberColumns(index).length > 8" />
               <div v-if="step.kind === 'mean' && (step.columns || []).length > 1" class="form-group min-valid">
                 <label :for="`c-min-${step.id}`">{{ $t('builder.compute.min_valid') }}</label>
                 <input :id="`c-min-${step.id}`" v-model="step.min_valid" type="number" min="1" :max="step.columns.length" class="form-control"
@@ -300,7 +300,7 @@
             </div>
             <template v-if="GROUPED.includes(step.kind)">
               <p class="field-label">{{ $t(`builder.compute.by.${step.kind === 'baseline' ? 'baseline' : 'other'}`) }}</p>
-              <BaseCheckboxGroup :modelValue="step.by || []" :options="columnOptions(index)" :searchable="columnsFor(index).length > 8"
+              <SearchableCheckboxGroup :modelValue="step.by || []" :options="columnOptions(index)" :searchable="columnsFor(index).length > 8"
                                  @update:modelValue="value => (step.by = value.slice(0, 3))" />
             </template>
             <p v-if="te(`builder.compute.notes.${step.kind}`)" class="hint-text m-0">{{ $t(`builder.compute.notes.${step.kind}`) }}</p>
@@ -341,11 +341,11 @@
             </div>
             <template v-if="step.kind === 'long'">
               <p class="field-label">{{ $t('builder.reshape.columns') }}</p>
-              <BaseCheckboxGroup v-model="step.columns" :options="columnOptions(index)" :searchable="columnsFor(index).length > 8" />
+              <SearchableCheckboxGroup v-model="step.columns" :options="columnOptions(index)" :searchable="columnsFor(index).length > 8" />
             </template>
             <template v-else-if="step.kind !== 'unpack'">
               <p class="field-label">{{ $t('builder.reshape.by') }}</p>
-              <BaseCheckboxGroup :modelValue="step.by || []" :options="columnOptions(index)" :searchable="columnsFor(index).length > 8"
+              <SearchableCheckboxGroup :modelValue="step.by || []" :options="columnOptions(index)" :searchable="columnsFor(index).length > 8"
                                  @update:modelValue="value => (step.by = value.slice(0, 4))" />
             </template>
             <p class="hint-text m-0">{{ $t(`builder.reshape.notes.${RESHAPE_KINDS.includes(step.kind) ? step.kind : 'wide'}`) }}</p>
@@ -371,7 +371,7 @@
               </div>
             </div>
             <p class="field-label">{{ $t('builder.summarize.by') }}</p>
-            <BaseCheckboxGroup :modelValue="step.by" :options="columnOptions(index)" :searchable="columnsFor(index).length > 8"
+            <SearchableCheckboxGroup :modelValue="step.by" :options="columnOptions(index)" :searchable="columnsFor(index).length > 8"
                                @update:modelValue="value => (step.by = value.slice(0, 3))" />
             <p class="hint-text m-0">{{ $t(step.with && step.value ? 'builder.summarize.note_with' : 'builder.summarize.note') }}</p>
           </div>
@@ -449,7 +449,7 @@
               </div>
               <details class="join-take">
                 <summary>{{ $t('builder.join.take', { n: (step.take || []).length || joinOptions(step, index).length }) }}</summary>
-                <BaseCheckboxGroup v-model="step.take" :options="joinOptions(step, index)" :searchable="joinOptions(step, index).length > 8" />
+                <SearchableCheckboxGroup v-model="step.take" :options="joinOptions(step, index)" :searchable="joinOptions(step, index).length > 8" />
                 <p class="hint-text m-0">{{ $t('builder.join.take_hint') }}</p>
               </details>
             </template>
@@ -567,7 +567,7 @@
             </div>
             <template v-if="step.kind === 'cronbach'">
               <p class="field-label">{{ $t('builder.test.items') }}</p>
-              <BaseCheckboxGroup :modelValue="step.columns || []" :options="columnOptions(index, true)" :searchable="numberColumns(index).length > 8"
+              <SearchableCheckboxGroup :modelValue="step.columns || []" :options="columnOptions(index, true)" :searchable="numberColumns(index).length > 8"
                                  @update:modelValue="value => (step.columns = value)" />
             </template>
             <p class="hint-text m-0">{{ $t(`builder.test.notes.${step.kind}`) }}</p>
@@ -704,7 +704,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api, { apiErrorMessage, reportApiError } from '@/services/api'
-import BaseCheckboxGroup from '@/components/ui/BaseCheckboxGroup.vue'
+import SearchableCheckboxGroup from '@/components/ui/SearchableCheckboxGroup.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import AddonPictures from '@/components/domain/AddonPictures.vue'
 import AddonSettingsForm from '@/components/domain/AddonSettingsForm.vue'
@@ -716,18 +716,21 @@ import RecordingSource from '@/components/domain/RecordingSource.vue'
 import { useBands } from '@/composables/useBands'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
-import { downloadBlob } from '@/utils/systemSettings'
+import { downloadText } from '@/utils/files'
 import {
   ALL_BANDS, BLOCK_ICONS, BLOCK_TYPES, CHART_KINDS, COLUMN_TESTS, COMPUTE_KINDS, ERROR_BARS, FILTER_OPS, GROUPED, GROUP_TESTS, JOIN_HOW, JOIN_KINDS,
-  MAX_EXCLUDE_BUFFER, MAX_JOIN_KEYS, MAX_STEPS, PRACTICE_TABLES, RESHAPE_KINDS, SOURCE_KINDS, TEST_KINDS, alphaWord, answersTable, biosignalTable, boxTable, defaultJoinKeys, effectSize,
-  effectWord, formatCell, isEmpty, joinOffered, joinTables, lastTable, meansTable, newStep, practiceTable, runSteps, scatterTable, sourceParams, sourceUrl,
-  tableToCsv, testGroups, testTables, withIds
+  MAX_EXCLUDE_BUFFER, MAX_JOIN_KEYS, MAX_STEPS, PRACTICE_TABLES, RESHAPE_KINDS, SOURCE_KINDS, TEST_KINDS, alphaWord, answersTable, biosignalTable, boxTable,
+  defaultJoinKeys, effectSize, effectWord, formatCell, isEmpty, joinOffered, joinTables, lastTable, meansTable, newStep, runSteps, scatterTable, sourceParams,
+  sourceUrl, testGroups, testTables, withIds
 } from '@/utils/analysisBuilder'
+import { practiceTable } from '@/utils/analysisExamples'
+import { tableToCsv } from '@/utils/csv'
 import { REPORT_RESULT_ROWS, buildReportHtml, reportTable, stepSettings } from '@/utils/analysisReport'
 import { imageFileName, picturesIn } from '@/utils/chartImage'
 import {
-  MAX_SOURCE_ROWS, addonSettings, checkAnalysisAddon, chosenTable, fingerprint, readAddonChart, readAddonResult, runAnalysisAddon
+  MAX_SOURCE_ROWS, addonSettings, checkAnalysisAddon, chosenTable, readAddonChart, readAddonResult, runAnalysisAddon
 } from '@/utils/analysisAddons'
+import { fingerprint } from '@/utils/addonRunner'
 import { storedTable } from '@/utils/recordingRun'
 import { ANALYSIS_ADDON_EXAMPLES, LABCHART_SAMPLE } from '@/addons/analysis/index.js'
 
@@ -1338,7 +1341,7 @@ const downloadReport = async () => {
       footer: t('builder.report.footer', { version: auth.version.value || '-' }),
       texts: { skipped: t('builder.skipped') }
     })
-    downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), imageFileName(title, 'html'))
+    downloadText(html, imageFileName(title, 'html'), 'text/html')
   } finally {
     reporting.value = false
   }
@@ -1347,7 +1350,7 @@ const downloadReport = async () => {
 const downloadCsv = () => {
   if (!finalTable.value) return
   const stem = (name.value || t('builder.csv_name')).replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 60) || 'analysis'
-  downloadBlob(new Blob([tableToCsv(finalTable.value, columnLabel)], { type: 'text/csv;charset=utf-8' }), `${stem}.csv`)
+  downloadText(tableToCsv(finalTable.value, columnLabel), `${stem}.csv`, 'text/csv')
 }
 
 const load = async (id) => {

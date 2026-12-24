@@ -277,6 +277,8 @@ REST_FRAMEWORK = {
     'EXCEPTION_HANDLER': 'eeg_api.services.utils.custom_exception_handler',
     'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework.authentication.SessionAuthentication'],
     'DEFAULT_PERMISSION_CLASSES': ['eeg_api.permissions.AreaPermission'],
+    'DEFAULT_PARSER_CLASSES': ['eeg_api.parsers.BodyParser', 'rest_framework.parsers.FormParser',
+                               'rest_framework.parsers.MultiPartParser'],
     'DEFAULT_PAGINATION_CLASS': 'eeg_api.pagination.OptionalPageNumberPagination',
 }
 

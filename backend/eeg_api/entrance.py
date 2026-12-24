@@ -60,6 +60,8 @@ class AccessMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        if '%00' in request.META.get('QUERY_STRING', ''):
+            request.META['QUERY_STRING'] = request.META['QUERY_STRING'].replace('%00', '')
         code = self.problem(request)
         if code is not None:
             from eeg_api.server_messages import translate

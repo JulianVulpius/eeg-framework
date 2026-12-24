@@ -2,11 +2,14 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from collections import Counter
+
+_NUMBER = re.compile(r'^[-+]?(\d+[.,]?\d*|[.,]\d+)(e[-+]?\d+)?$', re.IGNORECASE)
 
 
 def to_number(value):
-    if value is None or isinstance(value, bool):
+    if value is None or isinstance(value, bool) or isinstance(value, str) and not _NUMBER.match(value.strip()):
         return None
     try:
         number = float(str(value).strip().replace(',', '.'))
@@ -80,7 +83,6 @@ def date_range(values) -> dict:
 
 
 NUMERIC_TYPES = ('INTEGER', 'FLOAT', 'SCALE')
-CATEGORY_TYPES = ('CHOICE', 'BOOLEAN', 'MULTI_CHOICE')
 DATE_TYPES = ('DATE', 'DATETIME')
 
 

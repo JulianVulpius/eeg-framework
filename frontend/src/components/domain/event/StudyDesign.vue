@@ -33,6 +33,7 @@
                 <RowMenu :label="`${$t('list.more_actions')}: ${nameOf(id)}`" :actions="stepActions(group, id)" />
               </span>
             </div>
+            <p v-if="isEmpty(id)" class="step-empty" data-testid="design-empty-step">{{ $t('study.no_pages') }} <router-link v-if="mayCreate" :to="builderLink(id)">{{ $t('study.add_pages') }}</router-link></p>
             <div v-if="configsOf(group, id).length || can('phases', 'edit', group)" class="devices">
               <button v-for="config in configsOf(group, id)" :key="config.id" type="button" class="device" :title="$t('study.device_open')" data-testid="design-device" @click="device = config">
                 <AppIcon name="plug" :size="13" /> {{ config.device_name }}
@@ -139,6 +140,7 @@ const mayCreate = computed(() => auth.can('studies', 'edit'))
 
 const columns = computed(() => (props.groups.length ? props.groups : can('groups') ? [{ id: null, name: t('study.first_group'), description: '', page_groups: [] }] : []))
 const nameOf = (id) => props.appointments.find(entry => entry.id === id)?.name || `#${id}`
+const isEmpty = (id) => props.appointments.find(entry => entry.id === id)?.pages?.length === 0
 const builderLink = (id) => ({ path: `/events/page-groups/${id}`, query: { from: `/events/${props.event.id}?tab=design` } })
 const inStudy = computed(() => props.event.page_groups || [])
 const unused = computed(() => inStudy.value.filter(id => !props.groups.some(group => group.page_groups.includes(id))))
@@ -291,6 +293,7 @@ watch(() => props.groups.map(group => group.id).join(), loadConfigs, { immediate
 </script>
 
 <style scoped>
+.step-empty { margin: var(--space-1) 0 var(--space-1) 32px; font-size: var(--fs-sm); color: var(--text-muted); }
 .design-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-4); }
 .group-columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--space-4); align-items: start; }
 .group { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-2); min-width: 0; }

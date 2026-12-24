@@ -49,7 +49,8 @@ describe('analysis builder (safety net)', () => {
   })
 
   it('the examples use every block, calculation, chart and test once (unpack needs an add-on list)', () => {
-    const code = read(path.join(SRC, 'utils', 'analysisBuilder.js')).replace(/^export /gm, '')
+    const code = ['analysisBuilder.js', 'analysisExamples.js']
+      .map(name => read(path.join(SRC, 'utils', name)).replace(/^import .*$/gm, '').replace(/^export /gm, '')).join('\n')
     const names = 'BLOCK_TYPES, CHART_KINDS, COMPUTE_KINDS, DEMO_TEMPLATES, RESHAPE_KINDS, TEST_KINDS, templateSteps'
     const { BLOCK_TYPES, CHART_KINDS, COMPUTE_KINDS, DEMO_TEMPLATES, RESHAPE_KINDS, TEST_KINDS, templateSteps } =
       new Function(`${code}\nreturn { ${names} }`)()

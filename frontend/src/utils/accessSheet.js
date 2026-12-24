@@ -1,7 +1,5 @@
+import { escapeHtml } from './markdown'
 import { qrSvg } from '@/utils/qrcode'
-
-const escapeHtml = (value) => String(value ?? '')
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 export function loginUrl(appUrl, username) {
   const base = String(appUrl || window.location.origin).replace(/\/+$/, '')

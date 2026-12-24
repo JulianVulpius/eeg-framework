@@ -33,10 +33,6 @@
 .modal-content:focus-visible { box-shadow: var(--shadow-lg); }
 
 .large-modal { max-width: 860px !important; width: 92vw; }
-.flow-modal { max-width: 1240px !important; width: 96vw; }
-
-.warning-modal { max-width: 420px; text-align: center; }
-.warning-modal h2 { color: var(--danger-text); margin-top: 0; margin-bottom: var(--space-4); }
 
 .modal-header {
   display: flex;

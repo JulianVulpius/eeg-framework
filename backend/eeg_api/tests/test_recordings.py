@@ -165,9 +165,10 @@ class RecordingSlotTests(TempMediaMixin, StudyFixtureMixin, TestCase):
 
     def test_deleting_the_upload_component_keeps_the_recording(self):
         self.upload('keep.csv')
+        number = self.slot_1.pk
         self.slot_1.delete()
         recording = Recording.objects.get()
-        self.assertIsNone(recording.component_id)
+        self.assertEqual(recording.component_id, number)
         self.assertEqual(recording.slot_label, 'Baseline upload')
 
     def test_report_lists_files_in_slot_order(self):

@@ -25,7 +25,7 @@
         <span><strong>{{ $t('plan.lsl.title') }}</strong><small>{{ $t('plan.lsl.desc') }}</small></span>
       </label>
       <div v-if="lsl" class="plan-body">
-        <LslRecordingCard ref="lslCard" :session-id="sessionId" :participant="participant" :task="task" :log-busy="logBusy" />
+        <LslRecordingCard ref="lslCard" :session-id="sessionId" :participant="participant" :task="task" :log-busy="logBusy" :locked="locked" @problem="$emit('problem', $event)" />
         <router-link v-if="auth.offers('/sessions/devices')" class="small-link" to="/sessions/devices">{{ $t('plan.lsl.set_up') }}</router-link>
       </div>
     </div>
@@ -53,7 +53,7 @@ defineProps({
   locked: { type: Boolean, default: false },
   logBusy: { type: Boolean, default: false }
 })
-const emit = defineEmits(['pulse'])
+const emit = defineEmits(['pulse', 'problem'])
 const { t } = useI18n()
 const auth = useAuth()
 

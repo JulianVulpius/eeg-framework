@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import array
 import bisect
 import gzip
 import io
@@ -9,8 +8,8 @@ import math
 import re
 import struct
 
-from eeg_api.services.xdf import XdfError, _varlen
-from eeg_api.services.xdf_data import FORMAT_CODES, sample_chunks
+from eeg_api.services.xdf import XdfError, _varlen, common_time
+from eeg_api.services.xdf_data import FORMAT_CODES, find_gaps, missing_samples, np, sample_blocks, sample_chunks
 
 BIDS_VERSION = "1.10.0"
 POWER_LINE_HZ = 50
@@ -21,9 +20,9 @@ _MISC_RULES = (
     (re.compile(r"^(acc|accel)", re.I), "g"),
     (re.compile(r"^(gyr|gyro)", re.I), "deg/s"),
     (re.compile(r"^(bat|battery)", re.I), "%"),
-    (re.compile(r"^(count|counter|valid|validation|sample|index)", re.I), NA),
+    (re.compile(r"^(cnt\b|count|counter|valid|validation|sample|index)", re.I), NA),
 )
-_TRIGGER = re.compile(r"^(trig|trigger|marker|stim|status)", re.I)
+_TRIGGER = re.compile(r"^(trig|trigger|marker|stim|sti\b|status)", re.I)
 _GENERIC_NAME = re.compile(r"^\s*(eeg|ch|chan|channel|ex|e)?[\s_-]*\d+\s*$", re.I)
 _STATUS = {"GOOD": "good", "OK": "good"}
 
@@ -104,11 +103,10 @@ def json_bytes(data: dict) -> bytes:
     return (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
 
 
-def _shift(stream: dict, origin: float | None) -> float:
-    offset = stream.get("clock_offset_mean") or 0.0
+def _relative(stream: dict, origin: float | None):
     if origin is None:
-        origin = (stream.get("first_timestamp") or 0.0) + offset
-    return offset - origin
+        origin = common_time(stream, stream.get("first_timestamp") or 0.0)
+    return lambda times: common_time(stream, times) - origin
 
 
 def read_markers(path: str, stream: dict) -> list[dict]:
@@ -146,48 +144,11 @@ def read_markers(path: str, stream: dict) -> list[dict]:
     return markers
 
 
-def iter_samples(path: str, stream: dict):
-    fmt = stream.get("channel_format")
-    code = FORMAT_CODES.get(fmt)
-    if code is None:
-        raise XdfError(f"stream {stream.get('id')}: format {fmt} cannot be exported as numbers")
-    n_channels = int(stream["channel_count"])
-    value_size = struct.calcsize("<" + code) * n_channels
-    unpack = struct.Struct("<" + code * n_channels).unpack_from
-    as_float32 = fmt == "float32"
-    pack = struct.Struct("<" + "f" * n_channels).pack
-    step = 1.0 / stream["nominal_srate"] if (stream.get("nominal_srate") or 0) > 0 else 0.0
-    unpack_ts = struct.Struct("<d").unpack_from
-    last = stream.get("first_timestamp")
-    first_sample = True
-    with open(path, "rb") as handle:
-        for offset, length in sample_chunks(path, stream["id"]):
-            handle.seek(offset)
-            content = handle.read(length)
-            try:
-                count, pos = _varlen(content, 0)
-                for _ in range(count):
-                    flag = content[pos]
-                    pos += 1
-                    if flag == 8:
-                        ts = unpack_ts(content, pos)[0]
-                        pos += 8
-                    elif flag == 0:
-                        ts = last if first_sample else last + step
-                    else:
-                        raise XdfError(f"invalid timestamp field ({flag})")
-                    first_sample = False
-                    last = ts
-                    if pos + value_size > len(content):
-                        raise IndexError
-                    if as_float32:
-                        raw = content[pos:pos + value_size]
-                    else:
-                        raw = pack(*unpack(content, pos))
-                    pos += value_size
-                    yield ts, raw
-            except (struct.error, IndexError):
-                return
+def float_blocks(path: str, stream: dict, report: dict):
+    if stream.get("channel_format") not in FORMAT_CODES:
+        raise XdfError(f"stream {stream.get('id')}: format {stream.get('channel_format')} cannot be exported as numbers")
+    for times, values in sample_blocks(path, stream, report=report):
+        yield times, np.ascontiguousarray(values, dtype="<f4")
 
 
 def _bv_text(value) -> str:
@@ -241,7 +202,7 @@ def vmrk_text(data_file: str, events: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def place_events(markers: list[dict], times: array.array, srate: float) -> tuple[list[dict], int]:
+def place_events(markers: list[dict], times: list[float], srate: float) -> tuple[list[dict], int]:
     events = []
     skipped = 0
     if not times:
@@ -256,7 +217,7 @@ def place_events(markers: list[dict], times: array.array, srate: float) -> tuple
         i = bisect.bisect_left(times, rel)
         if i >= len(times) or (i > 0 and rel - times[i - 1] <= times[i] - rel):
             i -= 1
-        events.append({"onset": round(rel - first, 6), "sample": i, "value": marker["value"],
+        events.append({"onset": round(i / srate, 6) if srate > 0 else round(rel - first, 6), "sample": i, "value": marker["value"],
                        "label": marker.get("label") or "", "stream": marker.get("stream") or ""})
     return events, skipped
 
@@ -268,8 +229,8 @@ def events_files(events: list[dict]) -> tuple[bytes, bytes]:
         rows.append([f"{event['onset']:.6f}", NA, label, event["value"], event["sample"], event["stream"] or NA])
     data = tsv(["onset", "duration", "trial_type", "value", "sample", "marker_stream"], rows)
     sidecar = json_bytes({
-        "onset": {"Description": "Time of the marker in seconds from the first sample of the EEG file "
-                                 "(common LSL time axis of the XDF file).", "Units": "s"},
+        "onset": {"Description": "Position of the marker in the EEG file in seconds (sample / SamplingFrequency).",
+                  "Units": "s"},
         "duration": {"Description": "Not recorded (markers are points in time); the time until the next "
                                     "marker is the stimulus duration in a presentation."},
         "trial_type": {"Description": "Text of the presentation log for this marker (e.g. the stimulus), "
@@ -288,23 +249,17 @@ def write_eeg(open_entry, prefix: str, path: str, stream: dict, origin, names: l
     if srate <= 0:
         raise XdfError(f"stream {stream.get('name')}: EEG without a fixed sampling rate cannot be exported")
     stem = prefix.rsplit("/", 1)[-1]
-    shift = _shift(stream, origin)
-    times = array.array("d")
+    relative, report, parts = _relative(stream, origin), {}, []
     with open_entry(f"{prefix}_eeg.eeg") as out:
-        buffer = []
-        size = 0
-        for ts, raw in iter_samples(path, stream):
-            times.append(ts + shift)
-            buffer.append(raw)
-            size += len(raw)
-            if size >= 1 << 20:
-                out.write(b"".join(buffer))
-                buffer, size = [], 0
-        if buffer:
-            out.write(b"".join(buffer))
-    n = len(times)
-    if n == 0:
+        for moments, values in float_blocks(path, stream, report):
+            parts.append(relative(moments))
+            out.write(values.tobytes())
+    if not parts:
         raise XdfError(f"stream {stream.get('name')}: no samples")
+    moments = np.concatenate(parts)
+    gaps = find_gaps(moments, srate)
+    times = moments.tolist()
+    n = len(times)
 
     kinds = [channel_kind(name, stream.get("type", "EEG")) for name in names]
     units = [unit for _type, unit in kinds]
@@ -354,7 +309,8 @@ def write_eeg(open_entry, prefix: str, path: str, stream: dict, origin, names: l
         out.write(events_sidecar)
     effective = (n - 1) / (times[-1] - times[0]) if n > 1 and times[-1] > times[0] else None
     return {"samples": n, "start_rel": times[0], "duration_s": n / srate, "events": len(events),
-            "markers_outside": skipped, "effective_srate": effective}
+            "markers_outside": skipped, "effective_srate": effective, "gaps": len(gaps),
+            "gap_seconds": round(sum(lost for _at, lost in gaps), 3), "missing": missing_samples(stream, report)}
 
 
 def resample(times: list[float], values: list[list[float]], start: float, end: float, rate: float):
@@ -385,12 +341,11 @@ def resample(times: list[float], values: list[list[float]], start: float, end: f
 def write_physio(open_entry, prefix: str, path: str, stream: dict, origin, reference_rel: float | None,
                  recording_label: str, units: list[str] | None = None, description: str = "") -> dict:
     n_channels = int(stream["channel_count"])
-    shift = _shift(stream, origin)
-    unpack = struct.Struct("<" + "f" * n_channels).unpack
+    relative, report = _relative(stream, origin), {}
     times, values = [], []
-    for ts, raw in iter_samples(path, stream):
-        times.append(ts + shift)
-        values.append(list(unpack(raw)))
+    for moments, block in float_blocks(path, stream, report):
+        times.extend(relative(moments).tolist())
+        values.extend(block.tolist())
     if not times:
         return {"samples": 0}
     srate = float(stream.get("nominal_srate") or 0)
@@ -430,7 +385,7 @@ def write_physio(open_entry, prefix: str, path: str, stream: dict, origin, refer
             sidecar[column] = {"Units": unit}
     with open_entry(f"{name}.json") as out:
         out.write(json_bytes(sidecar))
-    return {"samples": len(rows), "irregular": irregular}
+    return {"samples": len(rows), "irregular": irregular, "missing": missing_samples(stream, report)}
 
 
 def dataset_description(name: str, generated_by: str = "EEG Framework") -> bytes:

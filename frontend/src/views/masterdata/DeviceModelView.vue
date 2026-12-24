@@ -166,7 +166,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import { useCrud } from '@/composables/useCrud'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useDelete } from '@/composables/useDelete'
 
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
@@ -181,10 +181,10 @@ import SortHeader from '@/components/table/SortHeader.vue'
 import TableActionButtons from '@/components/table/TableActionButtons.vue'
 import { useList } from '@/composables/useList'
 import DeviceMetadataManagerModal from '@/components/domain/DeviceMetadataManagerModal.vue'
+import { nameById } from '@/utils/recordNames'
 
 const { t } = useI18n()
 const crud = useCrud()
-const { requireConfirmation } = useGlobalModal()
 
 const items = ref([])
 const categories = ref([])
@@ -268,17 +268,8 @@ const loadData = async () => {
   } catch (error) { reportApiError(error) }
 }
 
-const getCategoryName = (categoryId) => {
-  if (!categoryId) return '-'
-  const cat = categories.value.find(c => c.id === categoryId)
-  return cat ? cat.name : '-'
-}
-
-const getManufacturerName = (manufacturerId) => {
-  if (!manufacturerId) return '-'
-  const m = manufacturers.value.find(x => x.id === manufacturerId)
-  return m ? m.name : String(manufacturerId)
-}
+const getCategoryName = (id) => nameById(categories.value, id)
+const getManufacturerName = (id) => nameById(manufacturers.value, id, String(id || '-'))
 
 const saveRecord = async () => {
   crud.clearErrors() 
@@ -304,16 +295,7 @@ const saveRecord = async () => {
   }
 }
 
-const confirmAndDelete = (id) => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`device-models/${id}/`)
-      loadData()
-    } catch (error) {
-      crud.handleFormError(error, t)
-    }
-  }, { previewUrl: `device-models/${id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('device-models', loadData)
 
 const openMetadataTabs = (item) => {
   activeDeviceForMetadata.value = item;

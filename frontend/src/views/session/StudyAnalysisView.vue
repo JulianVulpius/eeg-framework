@@ -168,11 +168,11 @@
       </section>
 
       <section v-else-if="tab === 'biosignals'" class="card" role="tabpanel">
-        <p class="hint m-0">{{ $t('analysis.bio_intro') }}</p>
+        <p class="hint bio-intro">{{ $t('analysis.bio_intro') }}</p>
         <div class="form-row form-columns">
           <div class="form-group flex-1">
             <label for="bio-type">{{ $t('analysis.stream_type') }}</label>
-            <select id="bio-type" v-model="bio.streamType" class="form-control" @change="bio.channel = '0'">
+            <select id="bio-type" v-model="bio.streamType" class="form-control" @change="startWithSignal">
               <option value="">{{ bio.available.length ? $t('analysis.choose_stream') : $t('analysis.no_streams') }}</option>
               <option v-for="a in bio.available" :key="a.type" :value="a.type">{{ a.type }} ({{ $t('analysis.files', { n: a.files }, a.files) }})</option>
             </select>
@@ -254,7 +254,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import BaseTabs from '@/components/ui/BaseTabs.vue'
 import api, { reportApiError } from '@/services/api'
-import { downloadBlob } from '@/utils/systemSettings'
+import { downloadBlob, fileNameOf } from '@/utils/files'
 import {
   PROGRESS_STATES, analysisParams, categoryRows, conditionParams, formatNumber, groupCounts, phaseCounts, phaseLabel,
   progressShares, questionCellLabel, rankRows, stateIcon
@@ -349,6 +349,12 @@ const load = async () => {
   }
 }
 
+const startWithSignal = () => {
+  bio.channel = '0'
+  const alpha = lab.bands.value.find(band => band.key === 'alpha')
+  bio.measure = /eeg/i.test(bio.streamType) && bandsPossible.value && alpha ? `band:${alpha.key}` : 'mean'
+}
+
 const loadStreams = async () => {
   try {
     const res = await api.get('analysis/biosignals/', { params: analysisParams(filters), timeout: 0 })
@@ -357,7 +363,7 @@ const loadStreams = async () => {
     if (!bio.questions.some(q => String(q.id) === bio.condition)) bio.condition = ''
     if (!bio.available.some(a => a.type === bio.streamType)) {
       bio.streamType = (bio.available.find(a => /heart/i.test(a.type)) || bio.available[0])?.type || ''
-      bio.channel = '0'
+      startWithSignal()
     }
   } catch (err) {
     reportApiError(err)
@@ -404,8 +410,7 @@ const computeBio = async () => {
 const saveCsv = async (url, params, name) => {
   try {
     const res = await api.get(url, { params, responseType: 'blob', timeout: 0 })
-    const match = (res.headers?.['content-disposition'] || '').match(/filename="([^"]+)"/)
-    downloadBlob(res.data, match ? match[1] : name)
+    downloadBlob(res.data, fileNameOf(res, name))
   } catch (err) {
     reportApiError(err)
   }
@@ -468,7 +473,8 @@ td.state-empty, td.state-missing { color: var(--text-muted); }
 .bar { display: block; height: 8px; border-radius: 4px; background: var(--accent); min-width: 2px; }
 .bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rank-item { display: inline-block; margin-right: var(--space-3); font-size: var(--fs-sm); }
-.bio-button { display: flex; align-items: flex-end; }
+.bio-button { align-self: end; }
+.bio-intro { margin: 0 0 var(--space-3); }
 .progress-stack { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--surface-2); margin: 0 0 var(--space-2); max-width: 640px; }
 .progress-stack span { display: block; height: 100%; }
 .total-stack { height: 14px; border-radius: 7px; margin-bottom: var(--space-3); }

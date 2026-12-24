@@ -15,7 +15,7 @@
     <template v-else-if="kind === 'METADATA_FORM'">
       <label for="component-form" class="config-title">{{ $t('views.components.select_metadata_group') }} *</label>
       <BaseSearchSelect
-        :modelValue="modelValue.metadata_group_id" inputId="component-form" :options="forms" :placeholder="$t('views.components.search_form')" required
+        :modelValue="modelValue.metadata_group_id" inputId="component-form" :error="error" :options="forms" :placeholder="$t('views.components.search_form')" required
         :creator="auth.can('metadata', 'edit') ? createForm : null" @update:modelValue="set({ metadata_group_id: $event })"
       />
       <small class="hint-text">{{ $t(freshForm ? 'views.components.form_is_empty' : 'views.components.metadata_auto_hint') }}</small>
@@ -27,7 +27,7 @@
     <template v-else-if="kind === 'PRESENTATION'">
       <div class="form-group">
         <label for="component-playlist" class="config-title">{{ $t('views.components.presentation_playlist') }}</label>
-        <BaseSearchSelect :modelValue="modelValue.playlist" inputId="component-playlist" :options="playlists" required @update:modelValue="set({ playlist: $event })" />
+        <BaseSearchSelect :modelValue="modelValue.playlist" inputId="component-playlist" :error="error" :options="playlists" required @update:modelValue="set({ playlist: $event })" />
         <small v-if="loaded && !playlists.length" class="hint-text">{{ $t('views.components.presentation_no_playlist') }}</small>
       </div>
       <div class="form-group">
@@ -48,6 +48,7 @@
     <template v-else-if="kind === 'MEDIA'">
       <label for="component-media" class="config-title">{{ $t('views.components.media_title') }} *</label>
       <MediaPicker :modelValue="modelValue.media_asset_ids" :kinds="['IMAGE', 'AUDIO', 'VIDEO']" multiple inputId="component-media" @loaded="assets = $event" @update:modelValue="set({ media_asset_ids: $event })" />
+      <BaseInputError :message="error" />
       <div class="form-group spaced">
         <label for="component-caption">{{ $t('views.components.media_caption') }}</label>
         <textarea id="component-caption" :value="modelValue.caption" rows="2" class="form-control" @input="set({ caption: $event.target.value })"></textarea>
@@ -81,6 +82,7 @@
     <template v-else-if="kind === 'DOCUMENT'">
       <label for="component-document" class="config-title">{{ $t('views.components.document_title') }} *</label>
       <MediaPicker :modelValue="modelValue.media_asset_id" :kinds="['DOCUMENT']" inputId="component-document" @loaded="assets = $event" @update:modelValue="set({ media_asset_id: $event })" />
+      <BaseInputError :message="error" />
       <div class="form-group spaced">
         <label for="component-caption">{{ $t('views.components.media_caption') }}</label>
         <textarea id="component-caption" :value="modelValue.caption" rows="2" class="form-control" @input="set({ caption: $event.target.value })"></textarea>
@@ -102,7 +104,7 @@
     <p v-else-if="kind === 'RECORDING_UPLOAD'" class="hint-text m-0">{{ $t('views.components.upload_slot_hint') }}</p>
     <p v-else class="hint-text m-0">{{ $t(kind ? 'views.components.no_config_needed' : 'views.components.select_type_prompt') }}</p>
 
-    <BaseInputError :message="error" />
+    <BaseInputError v-if="!['METADATA_FORM', 'PRESENTATION', 'MEDIA', 'DOCUMENT'].includes(kind)" :message="error" />
   </div>
 </template>
 

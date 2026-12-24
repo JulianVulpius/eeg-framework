@@ -1,3 +1,5 @@
+import math
+
 from rest_framework import serializers
 from eeg_api.serializers.fields import AUDIT_FIELDS, CreatorField
 from eeg_api.models.stimulus import Stimulus, Playlist, PlaylistStimulus
@@ -14,6 +16,8 @@ class StimulusSerializer(serializers.ModelSerializer):
         return (value or '').strip()
 
     def validate_duration(self, value):
+        if value is not None and not math.isfinite(value):
+            raise serializers.ValidationError("Value must be a finite number.")
         if value is not None and value < 0:
             raise serializers.ValidationError("Duration cannot be negative.")
         return round(value, 3) if value is not None else None

@@ -267,7 +267,7 @@ watch(() => route.path, (path) => {
   border-bottom: 1px solid var(--border);
 }
 .header-actions { display: flex; gap: var(--space-3); align-items: center; }
-.kiosk-wrapper { min-height: 100vh; background: var(--bg); padding: var(--space-5) var(--page-pad); overflow-y: auto; }
+.kiosk-wrapper { flex: 1; min-width: 0; min-height: 100vh; background: var(--bg); padding: var(--space-5) var(--page-pad); overflow-y: auto; }
 
 .page-container { padding: var(--space-6) var(--page-pad); flex-grow: 1; min-height: 0; overflow-y: auto; }
 .page-container.is-fill, .page-container.is-calm { padding: 0; }

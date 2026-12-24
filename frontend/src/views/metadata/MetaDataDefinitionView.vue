@@ -54,14 +54,14 @@ import TableActionButtons from '@/components/table/TableActionButtons.vue'
 import CrudHeader from '@/components/ui/CrudHeader.vue'
 import api, { reportApiError } from '@/services/api'
 import { useCrud } from '@/composables/useCrud'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useDelete } from '@/composables/useDelete'
 import { useList } from '@/composables/useList'
 import { hasSeveralCreators } from '@/utils/creators'
 import { questionTypeName } from '@/utils/questionTypes'
+import { nameById } from '@/utils/recordNames'
 
 const { t } = useI18n()
 const crud = useCrud()
-const { requireConfirmation } = useGlobalModal()
 
 const items = ref([])
 const categories = ref([])
@@ -69,7 +69,7 @@ const forms = ref([])
 const target = ref(null)
 
 const showCreator = computed(() => hasSeveralCreators(items.value))
-const getCategoryName = (id) => categories.value.find(entry => entry.id === id)?.name || t('common.unknown')
+const getCategoryName = (id) => nameById(categories.value, id, t('common.unknown'))
 const getDataTypeLabel = (type) => questionTypeName(type, t)
 const formsWith = (id) => forms.value.filter(form => (form.assigned_definitions || []).includes(id)).map(form => form.name)
 const usesOf = (id) => formsWith(id).length
@@ -100,14 +100,7 @@ const saved = () => {
   loadData()
 }
 
-const confirmAndDelete = (id) => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`metadata/definitions/${id}/`)
-      loadData()
-    } catch (error) { reportApiError(error) }
-  }, { previewUrl: `metadata/definitions/${id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('metadata/definitions', loadData)
 
 onMounted(loadData)
 </script>

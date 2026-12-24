@@ -413,7 +413,7 @@ class XdfViewerTests(TempMediaMixin, StudyFixtureMixin, TestCase):
         self.assertEqual(eeg['picked'], [0, 2])
         self.assertEqual([s['label'] for s in eeg['series']], ['Fz', 'Cz'])
         self.assertEqual(len(eeg['t']), 50)
-        self.assertEqual(eeg['processed_samples'], 7500)
+        self.assertEqual(eeg['missing_samples'], 0)
         self.assertLessEqual(max(eeg['series'][0]['max']), 10.0)
 
         for params in ({'stream': 2}, {'stream': 9}, {'stream': 1, 'channels': '0,99'}, {}):
@@ -425,7 +425,7 @@ class XdfViewerTests(TempMediaMixin, StudyFixtureMixin, TestCase):
         self.assertIn('attachment; filename="segments_', download['Content-Disposition'])
         lines = download.content.decode('utf-8-sig').strip().splitlines()
         self.assertEqual(lines[0], 'segment;marker;label;start_s;end_s;samples;mean_heart_rate')
-        self.assertEqual(lines[2], '1;1;Bild A;5.0;15.0;10;72.0')
+        self.assertEqual(lines[2], '1;1;Bild A;5,0;15,0;10;72,0')
 
         Recording.objects.filter(pk=rec_id).update(metadata={})
         self.assertEqual(self.client.get(url, {'stream': 3}).status_code, 200)

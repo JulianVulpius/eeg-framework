@@ -50,7 +50,7 @@
       </table>
     </div>
 
-    <SubjectDialog :isOpen="dialog.open" :subject="dialog.subject" :start="dialog.tab" @close="dialog.open = false" @saved="loadData" @changed="take" />
+    <SubjectDialog :isOpen="dialog.open" :subject="dialog.subject" :start="dialog.tab" :identifiers="items.map(item => item.identifier)" @close="dialog.open = false" @saved="loadData" @changed="take" />
     <MetadataModals :meta="meta" />
   </div>
 </template>
@@ -73,7 +73,7 @@ import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useCrud } from '@/composables/useCrud'
 import { useFormatters } from '@/composables/useFormatters'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useDelete } from '@/composables/useDelete'
 import { useList } from '@/composables/useList'
 import { useManualMetadata } from '@/composables/useManualMetadata'
 import { GENDERS } from '@/utils/subjects'
@@ -83,7 +83,6 @@ const router = useRouter()
 const auth = useAuth()
 const crud = useCrud()
 const { formatDay } = useFormatters()
-const { requireConfirmation } = useGlobalModal()
 
 const items = ref([])
 const showPersonal = computed(() => auth.can('personal_data', 'view'))
@@ -123,14 +122,7 @@ const loadData = async () => {
   } catch (error) { reportApiError(error) }
 }
 
-const confirmAndDelete = (id) => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`subjects/${id}/`)
-      loadData()
-    } catch (error) { reportApiError(error) }
-  }, { previewUrl: `subjects/${id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('subjects', loadData)
 
 onMounted(() => {
   loadData()

@@ -2,10 +2,10 @@ import shutil
 
 from django.http import FileResponse
 from rest_framework import status
-from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from eeg_api.parsers import BodyParser
 from eeg_api.services import support
 from eeg_api.services.audit_log import log_action
 
@@ -50,7 +50,7 @@ class HelpPackageView(APIView):
 
 class DemoDataView(APIView):
     permission_area = 'settings'
-    parser_classes = [JSONParser]
+    parser_classes = [BodyParser]
 
     def get(self, request):
         return Response(support.demo_state())

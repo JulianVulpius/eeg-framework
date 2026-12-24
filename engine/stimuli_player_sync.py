@@ -61,11 +61,12 @@ def open_udp_markers() -> bool:
 
 
 def marker_result(udp_ok: bool, udp_error: str | None, lsl_time: float | None) -> tuple[bool, str | None]:
-    if udp_markers.enabled:
-        return udp_ok, udp_error
+    problems = []
+    if udp_markers.enabled and not udp_ok:
+        problems.append(udp_error or "UDP: not sent")
     if lsl_support.markers.active and lsl_time is None:
-        return False, f"LSL: {lsl_support.markers.error or 'not sent'}"
-    return True, None
+        problems.append(f"LSL: {lsl_support.markers.error or 'not sent'}")
+    return not problems, " · ".join(problems) or None
 
 
 def open_marker_outlet() -> bool:
@@ -184,7 +185,6 @@ async def health():
     return {
         "status": "ok",
         "udp_target": udp_markers.target,
-        "log_dir": str(LOG_DIR),
         "engine_wall_ns": time.time_ns(),
         "lsl": {"available": lsl_support.LSL_AVAILABLE, "markers": lsl_support.markers.active},
     }

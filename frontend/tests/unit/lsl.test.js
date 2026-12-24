@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { channelRange, createLiveBuffer, formatBytes, parsePeers, streamLabel, triggerCheckState } from '@/utils/lsl'
+import { channelRange, createLiveBuffer, parsePeers, streamLabel, triggerCheckState } from '@/utils/lsl'
 
 describe('lsl helpers', () => {
-  it('formats file sizes', () => {
-    expect(formatBytes(512)).toBe('512 B')
-    expect(formatBytes(1536)).toBe('1.5 KB')
-    expect(formatBytes(250 * 1024 * 1024)).toBe('250 MB')
-    expect(formatBytes(null)).toBe('-')
-  })
-
   it('labels streams and splits computer lists', () => {
     expect(streamLabel({ name: 'UN-1', type: 'EEG', channel_count: 17, nominal_srate: 250 })).toBe('UN-1 · EEG · 17 ch · 250 Hz')
     expect(streamLabel({ name: 'HR', type: 'HeartRate', channel_count: 1, nominal_srate: 0 }, 'unregelmäßig'))

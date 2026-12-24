@@ -35,7 +35,6 @@
 .data-table tbody tr:hover { background-color: var(--surface-2); }
 .data-table tbody tr:last-child td { border-bottom: none; }
 .data-table .nowrap { white-space: nowrap; }
-.data-table .break-anywhere { display: inline-block; min-width: 18ch; overflow-wrap: anywhere; }
 @media (max-width: 1500px) {
   .table-container > .data-table th, .table-container > .data-table td { padding-left: var(--space-3); padding-right: var(--space-3); }
 }

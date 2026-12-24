@@ -65,7 +65,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import { useCrud } from '@/composables/useCrud'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useDelete } from '@/composables/useDelete'
 
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
@@ -84,7 +84,6 @@ import { useManualMetadata } from '@/composables/useManualMetadata'
 const { t } = useI18n()
 const items = ref([])
 const crud = useCrud()
-const { requireConfirmation } = useGlobalModal()
 
 const meta = useManualMetadata('eegchannel', items)
 const list = useList(computed(() => meta.applyFilter(items.value)), {
@@ -129,14 +128,7 @@ const saveRecord = async () => {
   }
 }
 
-const confirmAndDelete = (id) => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`eeg-channels/${id}/`)
-      loadData()
-    } catch (error) { reportApiError(error) }
-  }, { previewUrl: `eeg-channels/${id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('eeg-channels', loadData)
 
 onMounted(() => {
   loadData()

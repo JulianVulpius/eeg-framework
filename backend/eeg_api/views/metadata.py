@@ -2,7 +2,6 @@ import json
 from collections import defaultdict
 
 from django.db import transaction
-from django.http import HttpResponse
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -10,7 +9,7 @@ from rest_framework.views import APIView
 from django.contrib.contenttypes.models import ContentType
 from eeg_api.models import Component
 from eeg_api.models.metadata import MANUAL_METADATA_TABLES, EntityMetaDataRegistry, MetaDataDefinition, MetaDataGroup, MetaDataGroupInstance, MetaDataValue
-from eeg_api.permissions import MODEL_AREAS, hidden_form_tables
+from eeg_api.permissions import MODEL_AREAS, check_written, hidden_form_tables, visible_forms
 from eeg_api.query_params import bad_parameter, body_id, body_ids, id_param, parse_id
 from eeg_api.services.utils import parse_date_value, parse_datetime_value, format_datetime_value, upsert_metadata_values
 from eeg_api.serializers.metadata import (
@@ -71,6 +70,7 @@ class MetaDataGroupInstanceViewSet(AtomicModelViewSet):
         hidden = hidden_form_tables(self.request.user)
         if hidden:
             queryset = queryset.exclude(content_type__app_label='eeg_api', content_type__model__in=hidden)
+        queryset = visible_forms(queryset, self.request.user)
         content_type_id = id_param(self.request.query_params, 'content_type')
         object_id = id_param(self.request.query_params, 'object_id')
 
@@ -90,8 +90,7 @@ class MetaDataGroupInstanceViewSet(AtomicModelViewSet):
         if not content_type_id or self._hidden(content_type_id):
             return Response({'has_metadata': False})
 
-        exists = MetaDataGroupInstance.objects.filter(content_type_id=content_type_id).exists()
-        return Response({'has_metadata': exists})
+        return Response({'has_metadata': self.get_queryset().filter(content_type_id=content_type_id).exists()})
 
     @action(detail=False, methods=['get'], url_path='used-ids')
     def used_ids(self, request):
@@ -99,7 +98,7 @@ class MetaDataGroupInstanceViewSet(AtomicModelViewSet):
         if not content_type_id or self._hidden(content_type_id):
             return Response({'group_ids': [], 'definition_ids': []})
 
-        instances = MetaDataGroupInstance.objects.filter(content_type_id=content_type_id)
+        instances = self.get_queryset().order_by().filter(content_type_id=content_type_id)
         group_ids = list(instances.values_list('group_id', flat=True).distinct())
 
         definition_ids = list(MetaDataValue.objects.filter(
@@ -125,6 +124,7 @@ class MetaDataGroupInstanceViewSet(AtomicModelViewSet):
             serializer = self.get_serializer(data=data)
             serializer.is_valid(raise_exception=True)
             instance = serializer.save()
+            check_written(request, instance)
             upsert_metadata_values(instance, values_data)
 
         return Response(self.get_serializer(instance).data, status=status.HTTP_201_CREATED)
@@ -152,7 +152,7 @@ class MetaDataGroupInstanceViewSet(AtomicModelViewSet):
         if self._hidden(content_type_id):
             return Response({str(obj_id): False for obj_id in object_ids}, status=status.HTTP_200_OK)
 
-        existing_instances = MetaDataGroupInstance.objects.filter(
+        existing_instances = self.get_queryset().order_by().filter(
             content_type_id=content_type_id,
             object_id__in=object_ids
         ).values_list('object_id', flat=True).distinct()
@@ -185,7 +185,7 @@ class MetaDataGroupInstanceViewSet(AtomicModelViewSet):
         if self._hidden(content_type_id):
             return Response([], status=status.HTTP_200_OK)
 
-        instances = MetaDataGroupInstance.objects.filter(content_type_id=content_type_id)
+        instances = self.get_queryset().order_by().filter(content_type_id=content_type_id)
         all_obj_ids = set(instances.values_list('object_id', flat=True))
 
         if not rules:
@@ -305,7 +305,7 @@ class TableFormsExportView(APIView):
 
     def get(self, request):
         from eeg_api.services.export import DELIMITERS
-        from eeg_api.services.import_csv import csv_text
+        from eeg_api.services.csv_output import csv_response, csv_text
         from eeg_api.services.imports import ImportOptionError, table_forms_export
         try:
             name, header, rows = table_forms_export(request.query_params.get('model'), request.query_params.get('group_id'))
@@ -313,6 +313,4 @@ class TableFormsExportView(APIView):
             return Response({'error_code': 'IMPORT_OPTIONS', 'code': exc.code, 'params': exc.params, 'detail': str(exc)},
                             status=status.HTTP_400_BAD_REQUEST)
         delimiter = DELIMITERS.get(request.query_params.get('delimiter', 'semicolon'), ';')
-        response = HttpResponse(csv_text(header, rows, delimiter), content_type='text/csv; charset=utf-8')
-        response['Content-Disposition'] = f'attachment; filename="{name}"'
-        return response
+        return csv_response(name, csv_text(header, rows, delimiter))

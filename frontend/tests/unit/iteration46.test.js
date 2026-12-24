@@ -3,10 +3,10 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
-  BLOCK_ICONS, BLOCK_TYPES, CHART_KINDS, JOIN_KINDS, PRACTICE_TABLES, SMALL_SAMPLE, SOURCE_KINDS, TEMPLATES, TEST_KINDS, applyStep, effectSize,
-  formatCell, joinTables, newStep, pairedTest, pearson, practiceTable, runSteps, scatterData, scatterTable, tCritical, tTwoSided, templateSteps,
-  testGroups, testTables, welchTest
+  BLOCK_ICONS, BLOCK_TYPES, CHART_KINDS, JOIN_KINDS, PRACTICE_TABLES, SMALL_SAMPLE, SOURCE_KINDS, TEST_KINDS, applyStep, effectSize, formatCell, joinTables, newStep,
+  pairedTest, pearson, runSteps, scatterData, scatterTable, tCritical, tTwoSided, testGroups, testTables, welchTest
 } from '@/utils/analysisBuilder'
+import { TEMPLATES, practiceTable, templateSteps } from '@/utils/analysisExamples'
 import { REPORT_PREVIEW_ROWS, buildReportHtml, reportTable, stepSettings } from '@/utils/analysisReport'
 import { PICTURE_BACKGROUND, imageFileName } from '@/utils/chartImage'
 import { chartColours, themed, withLightTheme } from '@/utils/chartTheme'

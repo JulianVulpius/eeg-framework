@@ -36,8 +36,7 @@
 <script setup>
 import { ref, watch, onMounted } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { useI18n } from 'vue-i18n'
-import api from '@/services/api'
+import api, { reportApiError } from '@/services/api'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 
@@ -47,8 +46,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['deleted'])
 
-const { t } = useI18n()
-const { showWarning, requireConfirmation } = useGlobalModal()
+const { requireConfirmation } = useGlobalModal()
 
 const assetDetails = ref(null)
 const assetUrl = ref(null)
@@ -68,8 +66,7 @@ const loadAsset = async (id) => {
     }
     assetUrl.value = url
   } catch (err) {
-    console.error('loading the image failed', err)
-    showWarning(t('common.error_loading'), t('common.error'))
+    reportApiError(err)
   }
 }
 
@@ -77,8 +74,7 @@ const updateCategory = async (newVal) => {
   try {
     await api.patch(`media/assets/${props.assetId}/`, { category: newVal || null })
   } catch (err) {
-    console.error('saving the category failed', err)
-    showWarning(t('common.error_saving'), t('common.error'))
+    reportApiError(err)
   }
 }
 
@@ -90,8 +86,7 @@ const handleDelete = () => {
       assetDetails.value = null
       assetUrl.value = null
     } catch (err) {
-      console.error('deleting the image failed', err)
-      showWarning(t('common.error_saving') || 'Delete failed', t('common.error'))
+      reportApiError(err)
     }
   }, { previewUrl: `media/assets/${props.assetId}/delete-preview/` })
 }

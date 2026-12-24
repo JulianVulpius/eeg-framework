@@ -115,7 +115,7 @@ export function formatSeconds(seconds, decimals = 1) {
   const value = Number(seconds)
   if (!Number.isFinite(value)) return '-'
   const sign = value < 0 ? '-' : ''
-  const abs = Math.abs(value)
+  const abs = Number(Math.abs(value).toFixed(decimals))
   const minutes = Math.floor(abs / 60)
   const rest = (abs - minutes * 60).toFixed(decimals)
   const [whole, frac] = rest.split('.')

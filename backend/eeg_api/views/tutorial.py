@@ -4,7 +4,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from eeg_api.permissions import is_subject_only
+from eeg_api.permissions import is_subject_only, user_can
 from eeg_api.services.accounts import get_profile
 from eeg_api.services.audit_log import log_action
 from eeg_api.services import learning
@@ -55,6 +55,9 @@ class PracticeView(APIView):
         if is_subject_only(request.user):
             return Response({'error_code': 'SUBJECT_ACCOUNT', 'detail': 'Subject accounts have no practice study.'},
                             status=status.HTTP_403_FORBIDDEN)
+        if not user_can(request.user, 'studies', 'view'):
+            return Response({'error_code': 'PERMISSION_DENIED', 'detail': 'Missing right: studies (view).'},
+                            status=status.HTTP_403_FORBIDDEN)
         return None
 
     def post(self, request):
@@ -73,9 +76,6 @@ class PracticeView(APIView):
                         status=status.HTTP_200_OK if existed else status.HTTP_201_CREATED)
 
     def delete(self, request):
-        refused = self._check(request)
-        if refused:
-            return refused
         profile = get_profile(request.user)
         info = practice_info(profile)
         kept = delete_practice(profile)

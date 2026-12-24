@@ -64,6 +64,8 @@ import {
   COMPLETED_KEY, DURATION_KEY, localTimestamp, outputPayload, triggerStatus
 } from '@/utils/addons'
 import { toTriggerEventPayload } from '@/utils/presentation'
+import { isRefused } from '@/utils/apiErrors'
+import { holdAwake, releaseAwake } from '@/composables/useIdleLogout'
 
 const props = defineProps({
   parameters: { type: Object, required: true },
@@ -82,6 +84,7 @@ const { t, locale } = useI18n()
 const { loadAddonMedia } = useAddonMedia()
 const QUIET = { hideToast: true, silentErrors: true }
 const SAVE_DELAY_MS = 800
+const RETRY_MS = 5000
 
 const manifest = computed(() => props.parameters.manifest || {})
 const title = computed(() => props.componentName || manifest.value.name || '')
@@ -110,6 +113,16 @@ let saveTimer = null
 let saving = Promise.resolve()
 let connectedHere = false
 let run = null
+let doneAt = ''
+
+const markCompleted = () => {
+  state.value = 'completed'
+  completedAt.value = doneAt
+  doneAt = ''
+  blockedMessage.value = ''
+  logEvents([{ kind: 'event', msg: t('addons.runner.log_completed') }], 'COMPLETED')
+  emit('completed')
+}
 
 const flushSave = () => {
   clearTimeout(saveTimer)
@@ -125,9 +138,11 @@ const flushSave = () => {
         group_id: groupId.value, component_id: props.componentId, repeat: props.repeat, values: payload.values
       }, QUIET)
       saveError.value = ''
+      if (doneAt) markCompleted()
     } catch (error) {
       pending = { ...values, ...pending }
       saveError.value = `${t('addons.runner.save_failed')} ${apiErrorMessage(error) || ''}`.trim()
+      saveTimer = setTimeout(flushSave, RETRY_MS)
     }
   })
   return saving
@@ -142,45 +157,52 @@ const onSave = ({ values }) => {
 const onComplete = async ({ values, duration_s: duration }) => {
   const stamp = localTimestamp()
   pending = { ...pending, ...values, [COMPLETED_KEY]: stamp, ...(duration !== null ? { [DURATION_KEY]: duration } : {}) }
+  doneAt = stamp
   await flushSave()
-  if (saveError.value) return
-  state.value = 'completed'
-  completedAt.value = stamp
-  blockedMessage.value = ''
-  logEvents([{ kind: 'event', msg: t('addons.runner.log_completed') }], 'COMPLETED')
-  emit('completed')
+  if (doneAt && !saveError.value) markCompleted()
 }
 
 const newRun = () => ({
-  id: null, sequence: 0, startedAt: performance.now(), chain: Promise.resolve(), unsent: [], started: false, finished: false
+  id: null, finish: '', retry: null, sequence: 0, startedAt: performance.now(), chain: Promise.resolve(), unsent: [], started: false, finished: false
 })
 
-const entry = (fields) => {
-  run.sequence += 1
+const entry = (current, fields) => {
+  current.sequence += 1
   return {
-    sequence: run.sequence, kind: 'event', iso: new Date().toISOString(),
-    runElapsedS: Math.round((performance.now() - run.startedAt)) / 1000, status: '', ...fields
+    sequence: current.sequence, kind: 'event', iso: new Date().toISOString(),
+    runElapsedS: Math.round((performance.now() - current.startedAt)) / 1000, status: '', ...fields
   }
 }
 
-const logEvents = (fields, finish = '') => {
-  if (!run || run.finished) return
-  if (!run.started && !fields.some(f => f.kind === 'trigger')) return
-  run.started = true
-  run.unsent.push(...fields.map(entry))
-  if (finish) run.finished = true
-  const current = run
+const logEvents = (fields, finish = '', current = run) => {
+  if (!current || current.finished) return
+  if (!current.started && !fields.some(f => f.kind === 'trigger')) return
+  current.started = true
+  current.unsent.push(...fields.map(field => entry(current, field)))
+  if (finish) {
+    current.finished = true
+    current.finish = finish
+  }
+  sendEvents(current)
+}
+
+const sendEvents = (current) => {
+  clearTimeout(current.retry)
   current.chain = current.chain.then(async () => {
     const events = current.unsent.splice(0)
+    const finish = current.finish
+    if (!events.length && !finish) return
     try {
       const response = await api.post(`sessions/${props.sessionId}/addon-events/`, {
         component_id: props.componentId, repeat: props.repeat, run_id: current.id, events: events.map(toTriggerEventPayload), finish: finish || null
       }, QUIET)
       current.id = response.data.run_id
+      if (current.finish === finish) current.finish = ''
       logError.value = false
-    } catch {
+    } catch (error) {
       current.unsent.unshift(...events)
       logError.value = true
+      if (!isRefused(error)) current.retry = setTimeout(() => sendEvents(current), RETRY_MS)
     }
   })
 }
@@ -217,7 +239,7 @@ const start = async () => {
   }
   mediaLoaded.value = true
   if (!props.active) return
-  if (usesTriggers.value && engineConnection.value !== 'connected') {
+  if (usesTriggers.value && !connectedHere) {
     connectEngineWS()
     connectedHere = true
   }
@@ -230,12 +252,13 @@ const start = async () => {
 
 const stop = async () => {
   showFrame.value = false
-  await flushSave()
-  if (run?.started && !run.finished) logEvents([{ kind: 'event', msg: t('addons.runner.log_left') }], 'STOPPED')
   if (connectedHere) {
     disconnectEngineWS()
     connectedHere = false
   }
+  const left = run
+  await flushSave()
+  if (left?.started) logEvents([{ kind: 'event', msg: t('addons.runner.log_left') }], 'STOPPED', left)
 }
 
 const runAgain = () => {
@@ -244,12 +267,16 @@ const runAgain = () => {
 }
 
 const restart = () => {
-  if (run?.started && !run.finished) logEvents([{ kind: 'event', msg: t('addons.runner.log_restarted') }], 'STOPPED')
+  doneAt = ''
+  if (run?.started) logEvents([{ kind: 'event', msg: t('addons.runner.log_restarted') }], 'STOPPED')
   run = newRun()
   frameError.value = ''
   stalled.value = false
   frame.value?.restart()
 }
+
+const awakeKey = `addon-${props.componentId}-${props.repeat}`
+watch(() => showFrame.value && state.value === 'running', (running) => (running ? holdAwake(awakeKey) : releaseAwake(awakeKey)))
 
 watch(() => props.active, (active) => {
   if (active && state.value !== 'completed') start()
@@ -282,6 +309,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  releaseAwake(awakeKey)
   if (showFrame.value || connectedHere) stop()
 })
 

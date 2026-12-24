@@ -23,9 +23,18 @@ def open_database(db_path):
     return sqlite3.connect(':memory:') if name.startswith('file:') else sqlite3.connect(name)
 
 
+PART_SUFFIX = '.teil'
+
+
 def write_backup(target, db_path, media_root=None, lsl_root=None):
-    file_count = 0
-    lsl_count = 0
+    target = Path(target)
+    part = target.with_name(target.name + PART_SUFFIX)
+    for left_over in target.parent.glob(f'eeg_backup_*{PART_SUFFIX}'):
+        try:
+            if left_over.stat().st_mtime < time.time() - 6 * 3600:
+                left_over.unlink()
+        except OSError:
+            pass
     with tempfile.TemporaryDirectory() as tmp:
         db_copy = Path(tmp) / 'db.sqlite3'
         if db_path is None:
@@ -39,21 +48,31 @@ def write_backup(target, db_path, media_root=None, lsl_root=None):
                 destination.close()
                 source.close()
 
-        with zipfile.ZipFile(target, 'w', compression=zipfile.ZIP_DEFLATED, allowZip64=True) as archive:
-            archive.write(db_copy, 'backend/db.sqlite3')
-            if media_root is not None and Path(media_root).is_dir():
-                media_root = Path(media_root)
-                for path in media_root.rglob('*'):
-                    if path.is_file():
-                        archive.write(path, Path('media') / path.relative_to(media_root),
-                                      compress_type=zipfile.ZIP_STORED)
-                        file_count += 1
-            if lsl_root is not None and Path(lsl_root).is_dir():
-                lsl_root = Path(lsl_root)
-                for path in lsl_root.rglob('*.xdf'):
-                    if path.is_file():
-                        archive.write(path, Path('lsl_recordings') / path.relative_to(lsl_root))
-                        lsl_count += 1
+        try:
+            file_count, lsl_count = _fill(part, db_copy, media_root, lsl_root)
+            os.replace(part, target)
+        finally:
+            part.unlink(missing_ok=True)
+    return file_count, lsl_count
+
+
+def _fill(part, db_copy, media_root, lsl_root):
+    file_count = lsl_count = 0
+    with zipfile.ZipFile(part, 'w', compression=zipfile.ZIP_DEFLATED, allowZip64=True) as archive:
+        archive.write(db_copy, 'backend/db.sqlite3')
+        if media_root is not None and Path(media_root).is_dir():
+            media_root = Path(media_root)
+            for path in media_root.rglob('*'):
+                if path.is_file():
+                    archive.write(path, Path('media') / path.relative_to(media_root),
+                                  compress_type=zipfile.ZIP_STORED)
+                    file_count += 1
+        if lsl_root is not None and Path(lsl_root).is_dir():
+            lsl_root = Path(lsl_root)
+            for path in lsl_root.rglob('*.xdf'):
+                if path.is_file():
+                    archive.write(path, Path('lsl_recordings') / path.relative_to(lsl_root))
+                    lsl_count += 1
     return file_count, lsl_count
 
 

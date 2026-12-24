@@ -29,6 +29,7 @@ import { useFormatters } from '@/composables/useFormatters'
 import { useToast } from '@/composables/useToast'
 import { copyText } from '@/utils/clipboard'
 import { mailLink, mailTemplate } from '@/utils/takeHome'
+import { localDay } from '@/utils/dates'
 
 const props = defineProps({
   study: { type: String, required: true },
@@ -40,7 +41,7 @@ const props = defineProps({
 const { t } = useI18n()
 const { formatDay } = useFormatters()
 const { showToast } = useToast()
-const today = new Date().toISOString().slice(0, 10)
+const today = localDay()
 const deadline = ref('')
 const subject = ref('')
 const body = ref('')

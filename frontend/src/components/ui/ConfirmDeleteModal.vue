@@ -100,6 +100,7 @@ import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import BaseModal from './BaseModal.vue'
+import { formatBytes } from '@/utils/files'
 
 const props = defineProps({
   isOpen: Boolean,
@@ -152,11 +153,6 @@ const exampleText = (entry) => {
   return `: ${entry.examples.join(', ')}${more}`
 }
 
-const formatBytes = (bytes) => {
-  if (!bytes) return '0 KB'
-  if (bytes < 1_000_000) return `${Math.max(1, Math.round(bytes / 1000))} KB`
-  return `${(bytes / 1_000_000).toFixed(1)} MB`
-}
 
 const onConfirm = () => {
   isConfirming.value = true

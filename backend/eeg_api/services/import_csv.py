@@ -6,6 +6,7 @@ import re
 from datetime import date
 
 from eeg_api.services import xlsx_reader
+from eeg_api.services.csv_output import unguarded
 
 MAX_BYTES = 5 * 1024 * 1024
 MAX_ROWS = 5000
@@ -49,6 +50,16 @@ def _key(text) -> str:
     return re.sub(r'[\s\-]+', '_', str(text or '').strip().lower())
 
 
+_KNOWN_COLUMNS = {'id'} | {alias for aliases in COLUMN_ALIASES.values() for alias in aliases}
+
+
+def _delimiter(first):
+    def fit(delimiter):
+        cells = next(csv.reader([first], delimiter=delimiter), [])
+        return sum(_key(cell) in _KNOWN_COLUMNS for cell in cells), first.count(delimiter)
+    return max((';', ',', '\t'), key=fit)
+
+
 def read_table(raw: bytes):
     if raw is None or not raw.strip():
         raise ImportFileError('file_empty', 'The file is empty.')
@@ -69,10 +80,7 @@ def read_table(raw: bytes):
             continue
     else:                                             # pragma: no cover
         raise ImportFileError('not_text', 'The file is not a text (CSV) file.')
-    first = text.splitlines()[0] if text.splitlines() else ''
-    delimiter = max((';', ',', '\t'), key=first.count)
-    if first.count(delimiter) == 0:
-        delimiter = ';'
+    delimiter = _delimiter(text.splitlines()[0] if text.splitlines() else '')
     reader = csv.reader(io.StringIO(text), delimiter=delimiter)
     try:
         records = [(reader.line_num, record) for record in reader]
@@ -84,7 +92,7 @@ def read_table(raw: bytes):
 def _table(records, delimiter):
     if not records:
         raise ImportFileError('file_empty', 'The file is empty.')
-    header = [str(h).strip() for h in records[0][1]]
+    header = [unguarded(str(h).strip()) for h in records[0][1]]
     if not any(header):
         raise ImportFileError('header_missing', 'The first line must contain the column names.')
     seen = set()
@@ -98,7 +106,7 @@ def _table(records, delimiter):
             continue
         if len(rows) >= MAX_ROWS:
             raise ImportFileError('too_many_rows', f'At most {MAX_ROWS} rows per file.', max=MAX_ROWS)
-        values = {name: (str(record[i]).strip() if i < len(record) else '') for i, name in enumerate(header) if name}
+        values = {name: (unguarded(str(record[i]).strip()) if i < len(record) else '') for i, name in enumerate(header) if name}
         rows.append((line, values))
     if not rows:
         raise ImportFileError('no_rows', 'The file has no data rows.')
@@ -200,12 +208,3 @@ def multi_from_flags(flags: dict, choices: list):
     if wrong:
         raise ValueError(f"use 1 (ticked) or 0 (not ticked): {', '.join(wrong)}")
     return [str(c) for c in choices if filled.get(str(c)) in _TICKED]
-
-
-def csv_text(header, rows=(), delimiter=';') -> str:
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, delimiter=delimiter)
-    writer.writerow(header)
-    for row in rows:
-        writer.writerow(row)
-    return '﻿' + buffer.getvalue()

@@ -33,7 +33,8 @@ import api, { apiErrorMessage, reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
 import { formatElapsed } from '@/utils/biosignal'
-import { formatBytes, triggerCheckState } from '@/utils/lsl'
+import { formatBytes } from '@/utils/files'
+import { triggerCheckState } from '@/utils/lsl'
 
 const props = defineProps({ sessionId: { type: Number, default: null } })
 const emit = defineEmits(['imported'])

@@ -41,10 +41,17 @@ const place = () => {
   }
 }
 
+const follow = () => {
+  const box = trigger.value?.getBoundingClientRect()
+  const seen = box && document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+  if (seen && (trigger.value.contains(seen) || panel.value?.contains(seen))) place()
+  else close()
+}
+
 const close = () => {
   if (!open.value) return
   open.value = false
-  window.removeEventListener('scroll', close, true)
+  window.removeEventListener('scroll', follow, true)
   window.removeEventListener('resize', close)
 }
 
@@ -55,7 +62,7 @@ const show = async () => {
   place()
   await nextTick()
   panel.value?.querySelector('button')?.focus()
-  window.addEventListener('scroll', close, true)
+  window.addEventListener('scroll', follow, true)
   window.addEventListener('resize', close)
 }
 const toggle = () => (open.value ? close() : show())

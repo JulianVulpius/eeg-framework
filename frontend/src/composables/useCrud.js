@@ -2,6 +2,7 @@ import { ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '@/composables/useAuth'
+import { reportApiError } from '@/services/api'
 import { recordOfPage } from '@/utils/recordNames'
 
 const CATEGORY_REQUIRED = /category is required/i
@@ -46,22 +47,10 @@ export function useCrud() {
     isDialogOpen.value = false 
   }
 
-  const createSearchFilter = (itemsRef, searchFields) => {
-    return computed(() => {
-      if (!searchQuery.value) return itemsRef.value
-      const query = searchQuery.value.toLowerCase()
-      return itemsRef.value.filter(item => {
-        return searchFields.some(field => {
-          const val = item[field]
-          return val && String(val).toLowerCase().includes(query)
-        })
-      })
-    })
-  }
-
   const handleFormError = (error, t) => {
     if (error.response?.data) {
       const serverData = error.response.data
+      if (serverData.detail) reportApiError(error)
       if (typeof serverData === 'object' && !serverData.detail) {
         for (const field in serverData) {
           const msg = Array.isArray(serverData[field]) ? serverData[field][0] : serverData[field]
@@ -79,6 +68,6 @@ export function useCrud() {
 
   return {
     showIdColumn, searchQuery, isDialogOpen, isEditing, editingId, fieldErrors, dialogTitle,
-    openAddDialog, openEditDialog, closeDialog, clearErrors, createSearchFilter, handleFormError
+    openAddDialog, openEditDialog, closeDialog, clearErrors, handleFormError
   }
 }

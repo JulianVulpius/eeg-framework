@@ -240,7 +240,7 @@ class ClientErrorTests(TestCase):
         with self.assertNoLogs('eeg_api.browser', level='WARNING'):
             self.assertEqual(self.report(message='').status_code, 204)
             self.assertEqual(self.report(message={'a': 1}).status_code, 204)
-            self.assertEqual(self.client.post('/api/client-errors/', ['x'], format='json').status_code, 204)
+            self.assertEqual(self.client.post('/api/client-errors/', ['x'], format='json').status_code, 400)
 
     def test_only_a_limited_number_of_reports_is_written(self):
         with self.assertLogs('eeg_api.browser', level='WARNING') as logs:

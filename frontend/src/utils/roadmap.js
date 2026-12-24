@@ -13,7 +13,7 @@ const stepLinks = (eventId) => {
   const part = (tab, labelKey) => ({ to: `/events/${eventId}?tab=${tab}`, labelKey, needs: '/events' })
   return {
     design: [part('design', 'roadmap.open_design'), { to: '/events/page-groups', labelKey: 'nav.page_groups' }],
-    subjects: [part('subjects', 'roadmap.open_subjects'), { to: '/masterdata/subjects', labelKey: 'nav.subjects' }],
+    subjects: [part('subjects', 'roadmap.open_subjects')],
     devices: [part('design', 'roadmap.open_design'), { to: '/sessions/devices', labelKey: 'nav.devices' }],
     sessions: [{ to: `/sessions/list?study=${eventId}`, needs: '/sessions/list', labelKey: 'nav.sessions' }],
     evaluate: [{ to: `/sessions/analysis?event=${eventId}`, needs: '/sessions/analysis', labelKey: 'nav.study_analysis' }, { to: '/sessions/analysis/builder', labelKey: 'nav.analysis_builder' },

@@ -51,7 +51,7 @@ class PresentationRunTests(StudyFixtureMixin, TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('text/csv', response['Content-Type'])
         lines = response.content.decode().strip().splitlines()
-        self.assertTrue(lines[1].startswith('sequence,client_time'))
+        self.assertTrue(lines[1].startswith('sequence;client_time'))
         self.assertEqual(len(lines), 3)
 
     def test_report_lists_runs(self):

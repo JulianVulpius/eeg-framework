@@ -2,8 +2,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { addonSettings, checkAnalysisAddon, fingerprint, readAddonResult } from '@/utils/analysisAddons'
-import { SOURCE_KINDS, TEMPLATES, runSteps, newStep } from '@/utils/analysisBuilder'
+import { fingerprint } from '@/utils/addonRunner'
+import { addonSettings, checkAnalysisAddon, readAddonResult } from '@/utils/analysisAddons'
+import { SOURCE_KINDS, runSteps, newStep } from '@/utils/analysisBuilder'
+import { TEMPLATES } from '@/utils/analysisExamples'
 import { TOURS, stepKeys } from '@/utils/tours'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))

@@ -1,0 +1,87 @@
+import asyncio
+import json
+import unittest
+from types import SimpleNamespace
+
+import engine_test_env  # noqa: F401
+import lsl_api
+import poc_heartrate
+from sources.smartwatch import bridge
+from test_iteration17 import APP, TABLET, lan_mode
+from test_udp_markers import FakeSocket
+
+
+class Device(FakeSocket):
+
+    def __init__(self, *messages, host="192.168.1.77", origin=None):
+        super().__init__(messages)
+        self.client = SimpleNamespace(host=host)
+        self.headers = {"origin": origin} if origin else {}
+
+    async def send_text(self, text):
+        self.sent.append(json.loads(text))
+
+    def errors(self):
+        return [message.get("code") for message in self.sent if message["type"] == "error"]
+
+
+class HeartratePageTests(unittest.IsolatedAsyncioTestCase):
+
+    async def asyncSetUp(self):
+        self.page = Device(host="127.0.0.1")
+        await poc_heartrate.manager.connect(self.page)
+        self.addCleanup(poc_heartrate.manager.disconnect, self.page)
+        self.addAsyncCleanup(lsl_api.manager.stop_all)
+
+    async def bridge(self, **config):
+        await lsl_api.manager.start("smartwatch", config)
+        await asyncio.sleep(0)
+        self.assertTrue(bridge.active)
+
+    async def watch(self, *messages):
+        device = Device(*messages)
+        await lsl_api.biomarker_socket(device)
+        return device
+
+    async def test_a_device_without_the_code_never_reaches_the_page(self):
+        await self.bridge(pairing="code")
+        stranger = await self.watch({"type": "sample", "value": 187}, {"value": 188}, {"type": "samples", "items": [{"value": 189}]})
+        self.assertEqual(stranger.errors(), ["PAIRING_REQUIRED"] * 3)
+        guesser = await self.watch({"type": "hello", "code": "wrong"}, {"type": "sample", "value": 190})
+        self.assertEqual(guesser.errors(), ["WRONG_CODE", "PAIRING_REQUIRED"])
+        await poc_heartrate.websocket_endpoint(Device({"bpm": 199}))
+        self.assertEqual(self.page.sent, [])
+        self.assertEqual(lsl_api.manager.running["smartwatch"].samples, 0)
+
+    async def test_the_paired_watch_reaches_the_page_and_the_source(self):
+        await self.bridge(pairing="code")
+        watch = await self.watch({"type": "hello", "code": bridge.pairing_code}, {"type": "sample", "value": 61, "ts": 1700000000500},
+                                 {"type": "samples", "items": [{"value": 62}, {"value": 63}]})
+        self.assertEqual(watch.errors(), [])
+        self.assertEqual(self.page.sent, [{"bpm": 61, "source": "bridge", "timestamp": 1700000000.5},
+                                          {"bpm": 62, "source": "bridge"}, {"bpm": 63, "source": "bridge"}])
+        self.assertEqual(lsl_api.manager.running["smartwatch"].samples, 3)
+
+    async def test_without_a_code_every_device_of_the_lab_reaches_the_page(self):
+        await self.bridge()
+        await self.watch({"type": "sample", "value": 70})
+        await poc_heartrate.websocket_endpoint(Device({"bpm": 71}))
+        self.assertEqual(self.page.sent, [{"bpm": 70, "source": "bridge"}, {"bpm": 71}])
+
+    async def test_only_a_heart_rate_is_called_bpm(self):
+        await self.bridge(lsl_type="EDA", unit="uS", channels="eda")
+        await self.watch({"type": "sample", "value": 0.42})
+        self.assertEqual(self.page.sent, [{"kind": "EDA", "value": 0.42, "source": "bridge"}])
+
+    async def test_a_foreign_page_cannot_read_the_pulse(self):
+        with lan_mode():
+            tablet, visitor, script = (Device(host=TABLET, origin=origin) for origin in (APP, "https://evil.example", None))
+            for reader in (tablet, visitor, script):
+                await poc_heartrate.manager.connect(reader)
+                self.addCleanup(poc_heartrate.manager.disconnect, reader)
+            await poc_heartrate.manager.broadcast('{"bpm": 64}')
+        self.assertEqual([len(reader.sent) for reader in (tablet, visitor, script)], [1, 0, 0])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -156,8 +156,8 @@ def number_text(text: str) -> str:
 
 def excel_date(serial: float, kind: str, date1904: bool = False) -> str:
     seconds = round(serial * 86400)
-    if kind == 'time' and serial < 1:
-        hours, rest = divmod(seconds % 86400, 3600)
+    if kind == 'time' and serial >= 0:
+        hours, rest = divmod(seconds, 3600)
         minutes, secs = divmod(rest, 60)
         return f'{hours:02d}:{minutes:02d}' + (f':{secs:02d}' if secs else '')
     base = datetime(1904, 1, 1) if date1904 else datetime(1899, 12, 30)

@@ -84,6 +84,10 @@ def markers_of(streams: list) -> list[tuple[float, str, str]]:
     return result
 
 
+def _plain(text: str) -> str:
+    return text[1:] if re.match(r"''*[=+\-@]", text) else text
+
+
 def presentation_labels(export_root: Path) -> list[tuple[float, str, str]]:
     path = export_root / "markers.csv"
     if not path.is_file():
@@ -95,10 +99,11 @@ def presentation_labels(export_root: Path) -> list[tuple[float, str, str]]:
         delimiter = ";" if sample.count(";") >= sample.count(",") else ","
         for row in csv.DictReader(handle, delimiter=delimiter):
             try:
-                lsl_time = float(row.get("lsl_time") or "")
+                lsl_time = float((row.get("lsl_time") or "").replace(",", "."))
             except ValueError:
                 continue
-            labels.append((lsl_time, str(row.get("trigger_value") or ""), row.get("message") or ""))
+            message = row.get("message") or ""
+            labels.append((lsl_time, _plain(row.get("trigger_value") or ""), _plain(message)))
     labels.sort()
     return labels
 
@@ -160,8 +165,12 @@ def _fmt(value) -> str:
     if value is None:
         return ""
     if isinstance(value, float):
-        return f"{value:.6g}"
+        return f"{value:.6g}".replace(".", ",")
     return str(value)
+
+
+def _time(value) -> str:
+    return f"{value:.4f}".replace(".", ",")
 
 
 def _safe(text: str) -> str:
@@ -182,9 +191,10 @@ def to_fif(stream: dict, markers, target: Path) -> bool:
     raw = mne.io.RawArray(data, mne.create_info(info["labels"], info["nominal_srate"],
                                                 ch_types="eeg" if info["type"].upper() == "EEG" else "misc"),
                           verbose="error")
-    first = float(stream["time_stamps"][0])
-    onsets = [t - first for t, _, _ in markers if t >= first]
-    descriptions = [value for t, value, _ in markers if t >= first]
+    stamps = np.asarray(stream["time_stamps"], dtype=float)
+    inside = [(t, value) for t, value, _ in markers if stamps[0] <= t <= stamps[-1]]
+    onsets = [int(np.searchsorted(stamps, t)) / info["nominal_srate"] for t, _ in inside]
+    descriptions = [value for _, value in inside]
     if onsets:
         raw.set_annotations(mne.Annotations(onsets, [0.0] * len(onsets), descriptions))
     raw.save(str(target), overwrite=True, verbose="error")
@@ -207,13 +217,13 @@ def analyse(files, out: Path, export_root: Path, fif: bool = False, loader=load)
         markers = markers_of(streams)
         rel_name = str(path.relative_to(export_root)) if path.is_relative_to(export_root) else str(path)
         for t, value, stream_name in markers:
-            marker_rows.append([rel_name, stream_name, _fmt(t - origin), value, label_for(t, value, labels)])
+            marker_rows.append([rel_name, stream_name, _time(t - origin), value, label_for(t, value, labels)])
         for stream in streams:
             info = stream_info(stream)
             ts = stream.get("time_stamps", [])
             duration = float(ts[-1]) - float(ts[0]) if len(ts) > 1 else 0.0
             stream_rows.append([rel_name, info["name"], info["type"], info["channel_count"],
-                                _fmt(info["nominal_srate"]), len(ts), _fmt(duration)])
+                                _fmt(info["nominal_srate"]), len(ts), _time(duration)])
             if info["channel_format"] == "string" or not len(ts):
                 continue
             for seg in segment_means(ts, stream["time_series"], [t for t, _, _ in markers]):
@@ -222,7 +232,7 @@ def analyse(files, out: Path, export_root: Path, fif: bool = False, loader=load)
                     segment_rows.append([
                         rel_name, info["name"], seg["index"], marker[1] if marker else "",
                         label_for(marker[0], marker[1], labels) if marker else "",
-                        _fmt(seg["start_s"] - origin), _fmt(seg["end_s"] - origin), seg["samples"], label, _fmt(mean),
+                        _time(seg["start_s"] - origin), _time(seg["end_s"] - origin), seg["samples"], label, _fmt(mean),
                     ])
             if fif and np is not None and info["type"].upper() == "EEG":
                 target = out / f"{_safe(path.stem)}_{_safe(info['name'])}_raw.fif"

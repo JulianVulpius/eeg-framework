@@ -23,7 +23,7 @@ export const engineConnection = ref('disconnected')
 export const engineInfo = ref({ udpTarget: null, udp: null, lastRoundTripMs: null, lslMarkers: false })
 
 let ws = null
-let shouldReconnect = false
+let users = 0
 let reconnectTimer = null
 let reconnectDelay = 500
 let pingTimer = null
@@ -82,12 +82,11 @@ const startPing = () => {
 
 const scheduleReconnect = () => {
   clearTimeout(reconnectTimer)
-  reconnectTimer = setTimeout(() => connectEngineWS(), reconnectDelay)
+  reconnectTimer = setTimeout(openEngineWS, reconnectDelay)
   reconnectDelay = Math.min(reconnectDelay * 2, 5000)
 }
 
-export const connectEngineWS = () => {
-  shouldReconnect = true
+const openEngineWS = () => {
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return ws
 
   engineConnection.value = 'connecting'
@@ -108,14 +107,20 @@ export const connectEngineWS = () => {
     engineConnection.value = 'disconnected'
     clearInterval(pingTimer)
     failAllPending('engine connection closed')
-    if (shouldReconnect) scheduleReconnect()
+    if (users > 0) scheduleReconnect()
   }
   socket.onerror = () => {}
   return socket
 }
 
+export const connectEngineWS = () => {
+  users++
+  return openEngineWS()
+}
+
 export const disconnectEngineWS = () => {
-  shouldReconnect = false
+  users = Math.max(0, users - 1)
+  if (users > 0) return
   clearTimeout(reconnectTimer)
   clearInterval(pingTimer)
   failAllPending('engine connection closed')

@@ -179,7 +179,7 @@
 import { ref, computed, onMounted } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
-import api, { apiErrorMessage } from '@/services/api'
+import api, { reportApiError } from '@/services/api'
 
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
@@ -366,8 +366,7 @@ const submit = () => {
       await api.post('recordings/', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
       resolve()
     } catch (error) {
-      const detail = error.response?.status === 400 ? apiErrorMessage(error) : ''
-      showWarning(detail || t('views.runner.upload_error') || t('common.error_saving'), t('common.error'))
+      reportApiError(error)
       reject(error)
     }
   })

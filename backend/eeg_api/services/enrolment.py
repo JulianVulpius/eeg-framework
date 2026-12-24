@@ -13,7 +13,6 @@ from eeg_api.services import invitations
 from eeg_api.services.snapshots import build_session_snapshot
 
 FIELDS = ('firstname', 'lastname', 'birthday', 'gender')
-PERSONAL = ('firstname', 'lastname', 'birthday')
 MAX_WAITING = 200
 KEEP_DAYS = 30
 MAX_TEXT = 20000

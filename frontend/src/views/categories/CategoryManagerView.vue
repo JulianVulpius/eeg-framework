@@ -80,7 +80,7 @@ import api, { reportApiError } from '@/services/api'
 import { categoryPages } from '@/config/menuConfig.js'
 import { useAuth } from '@/composables/useAuth'
 import { useCrud } from '@/composables/useCrud'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useDelete } from '@/composables/useDelete'
 
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
@@ -99,7 +99,6 @@ const props = defineProps({ categoryType: { type: String, required: true } })
 
 const items = ref([])
 const crud = useCrud()
-const { requireConfirmation } = useGlobalModal()
 
 const list = useList(items, {
   columns: {
@@ -147,14 +146,7 @@ const saveRecord = async () => {
   }
 }
 
-const confirmAndDelete = (id) => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`category/${props.categoryType}/${id}/`)
-      loadData()
-    } catch (error) { reportApiError(error) }
-  }, { previewUrl: `category/${props.categoryType}/${id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete(() => `category/${props.categoryType}`, loadData)
 
 onMounted(loadData)
 watch(() => props.categoryType, loadData)

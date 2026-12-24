@@ -1,8 +1,10 @@
+import os
 import shutil
 import socket
 import sqlite3
 import tempfile
 import zipfile
+import zlib
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 
@@ -53,26 +55,54 @@ def keep_server_state(stamp, log):
     return keep
 
 
-def restore_database_file(archive, db_path, stamp, log):
-    kept = None
-    if db_path.exists():
-        keep = db_path.with_name(f'db_before_restore_{stamp}.sqlite3')
-        source, target = sqlite3.connect(db_path), sqlite3.connect(keep)
+def extract(archive, name, target):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with archive.open(name) as source, open(target, 'wb') as out:
+        shutil.copyfileobj(source, out)
+
+
+def check_space(archive, members, folder, extra=0):
+    from eeg_api.management.commands.backup_data import format_size, free_space
+    needed = sum(archive.getinfo(name).file_size for name, _rel in members) + extra
+    free = free_space(folder)
+    if free is not None and free < needed:
+        raise CommandError(f'Not enough free disk space for the restore: {format_size(needed)} are needed, '
+                           f'{format_size(free)} are free. Nothing was changed.')
+
+
+def unpack_database(archive, target):
+    try:
+        extract(archive, DB_ENTRY, target)
+        connection = sqlite3.connect(target)
         try:
-            source.backup(target)
+            state = connection.execute('PRAGMA quick_check(1)').fetchone()[0]
         finally:
-            target.close()
-            source.close()
-        kept = str(keep)
-        log(f'Current database kept as {keep.name}')
-    for suffix in ('', '-wal', '-shm'):
-        candidate = Path(f'{db_path}{suffix}')
-        if candidate.exists():
-            candidate.unlink()
-    with archive.open(DB_ENTRY) as source, open(db_path, 'wb') as target:
-        shutil.copyfileobj(source, target)
+            connection.close()
+    except (sqlite3.Error, zipfile.BadZipFile, zlib.error) as exc:
+        raise CommandError(f'The database in this backup is damaged ({exc}). Nothing was changed.')
+    if state != 'ok':
+        raise CommandError(f'The database in this backup is damaged ({state}). Nothing was changed.')
+
+
+def keep_database_file(db_path, stamp, log):
+    if not db_path.exists():
+        return None
+    keep = db_path.with_name(f'db_before_restore_{stamp}.sqlite3')
+    source, target = sqlite3.connect(db_path), sqlite3.connect(keep)
+    try:
+        source.backup(target)
+    finally:
+        target.close()
+        source.close()
+    log(f'Current database kept as {keep.name}')
+    return str(keep)
+
+
+def swap_database_file(unpacked, db_path, log):
+    os.replace(unpacked, db_path)
+    for suffix in ('-wal', '-shm'):
+        Path(f'{db_path}{suffix}').unlink(missing_ok=True)
     log(f'Database restored: {db_path}')
-    return kept
 
 
 def restore_server_database(archive, stamp, log, forced=False):
@@ -83,8 +113,7 @@ def restore_server_database(archive, stamp, log, forced=False):
                            + ', '.join(sorted({entry['computer'] for entry in others})) + '. Close the program there first.')
     with tempfile.TemporaryDirectory(prefix='eeg_restore_') as folder:
         extracted = Path(folder) / 'db.sqlite3'
-        with archive.open(DB_ENTRY) as source, open(extracted, 'wb') as target:
-            shutil.copyfileobj(source, target)
+        unpack_database(archive, extracted)
         kept = str(keep_server_state(stamp, log)) if server_link.has_content() else None
         try:
             counts = portable.import_sqlite(extracted, log=log)
@@ -107,21 +136,40 @@ def restore(archive_path, db_path, media_root, lsl_root, stamp=None, log=print, 
         lsl_members = [(n, rel) for n, rel in lsl_members if rel is not None and rel.suffix.lower() == '.xdf']
 
         result = {'db_backup': None, 'media_backup': None, 'media_files': 0, 'xdf_files': 0}
-        if db_path is None:
-            result['db_backup'] = restore_server_database(archive, stamp, log, forced=forced)
-        else:
-            result['db_backup'] = restore_database_file(archive, db_path, stamp, log)
-        if media_members:
-            if media_root.exists():
-                moved = media_root.with_name(f'{media_root.name}_before_restore_{stamp}')
-                media_root.rename(moved)
-                result['media_backup'] = str(moved)
-                log(f'Current media folder kept as {moved.name}')
+        new_db = db_path.with_name(f'db_restore_{stamp}.teil') if db_path is not None else None
+        new_media = media_root.with_name(f'{media_root.name}_restore_{stamp}')
+        moved = media_root.with_name(f'{media_root.name}_before_restore_{stamp}')
+        try:
+            if new_db is not None:
+                check_space(archive, [(DB_ENTRY, None)], db_path.parent, db_path.stat().st_size if db_path.exists() else 0)
+                unpack_database(archive, new_db)
+            check_space(archive, media_members, media_root.parent)
             for name, rel in media_members:
-                target = media_root / rel
-                target.parent.mkdir(parents=True, exist_ok=True)
-                with archive.open(name) as source, open(target, 'wb') as out:
-                    shutil.copyfileobj(source, out)
+                extract(archive, name, new_media / rel)
+
+            if new_db is None:
+                result['db_backup'] = restore_server_database(archive, stamp, log, forced=forced)
+            else:
+                result['db_backup'] = keep_database_file(db_path, stamp, log)
+            if media_members:
+                if media_root.exists():
+                    media_root.rename(moved)
+                    result['media_backup'] = str(moved)
+                    log(f'Current media folder kept as {moved.name}')
+                new_media.rename(media_root)
+            if new_db is not None:
+                swap_database_file(new_db, db_path, log)
+        except BaseException:
+            if moved.exists() and (db_path is not None or not media_root.exists()):
+                if media_root.exists():
+                    media_root.rename(new_media)
+                moved.rename(media_root)
+            raise
+        finally:
+            if new_db is not None:
+                new_db.unlink(missing_ok=True)
+            shutil.rmtree(new_media, ignore_errors=True)
+        if media_members:
             result['media_files'] = len(media_members)
             log(f'{len(media_members)} media files restored')
         if lsl_members and lsl_root:
@@ -129,9 +177,8 @@ def restore(archive_path, db_path, media_root, lsl_root, stamp=None, log=print, 
                 target = Path(lsl_root) / rel
                 if target.exists():
                     continue
-                target.parent.mkdir(parents=True, exist_ok=True)
-                with archive.open(name) as source, open(target, 'wb') as out:
-                    shutil.copyfileobj(source, out)
+                extract(archive, name, target.with_name(target.name + '.teil'))
+                os.replace(target.with_name(target.name + '.teil'), target)
                 result['xdf_files'] += 1
             log(f"{result['xdf_files']} XDF files added to the LSL folder")
     return result

@@ -103,6 +103,7 @@ import { useFormatters } from '@/composables/useFormatters'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import SubjectInfoFilter from '@/components/domain/subject/SubjectInfoFilter.vue'
+import { nameById } from '@/utils/recordNames'
 
 const props = defineProps({
   subject: { type: Object, required: true },
@@ -162,11 +163,7 @@ const filteredInfos = computed(() => {
   return [...filtered].sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
 })
 
-const getCategoryName = (categoryId) => {
-  if (!categoryId) return ''
-  const cat = categories.value.find(c => c.id === categoryId)
-  return cat ? cat.name : ''
-}
+const getCategoryName = (id) => nameById(categories.value, id, '')
 
 const submitInfo = async () => {
   crud.clearErrors()

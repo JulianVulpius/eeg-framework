@@ -25,13 +25,14 @@ class LslImportView(APIView):
     study_scope_from_data = True
 
     def post(self, request):
-        from eeg_api.permissions import user_can, _forbidden
+        from eeg_api.permissions import _forbidden, require_visible_session, user_can
         if not user_can(request.user, 'biosignals', 'edit'):
             raise _forbidden('PERMISSION_DENIED', 'Missing right: biosignals (edit).')
         session_id = parse_id(request.data.get('session'))
         session = Session.objects.select_related('subject').filter(pk=session_id).first() if session_id else None
         if session is None:
             return Response({'session': ['Choose a session.']}, status=status.HTTP_400_BAD_REQUEST)
+        require_visible_session(request.user, session, 'edit')
         device = None
         device_id = body_id(request.data, 'device_instance')
         if device_id is not None:

@@ -79,7 +79,8 @@ import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
-import { downloadBlob } from '@/utils/systemSettings'
+import { downloadBlob } from '@/utils/files'
+import { localDay } from '@/utils/dates'
 
 const { t, te } = useI18n()
 const { formatDate } = useFormatters()
@@ -103,14 +104,15 @@ const actionClass = (action) => {
   return 'badge-neutral'
 }
 
+const labelOf = (key) => (te(`audit.keys.${key}`) ? t(`audit.keys.${key}`) : key)
 const detailText = (details) => {
   if (!details || !Object.keys(details).length) return ''
   const show = (value) => {
     if (Array.isArray(value)) return value.join(', ') || '-'
-    if (value && typeof value === 'object') return Object.entries(value).map(([k, v]) => `${k}: ${show(v)}`).join('; ')
-    return String(value)
+    if (value && typeof value === 'object') return Object.entries(value).map(([k, v]) => `${labelOf(k)}: ${show(v)}`).join('; ')
+    return typeof value === 'boolean' ? t(value ? 'common.yes' : 'common.no') : te(`audit.values.${value}`) ? t(`audit.values.${value}`) : String(value)
   }
-  return Object.entries(details).map(([key, value]) => `${key} = ${show(value)}`).join(' · ')
+  return Object.entries(details).map(([key, value]) => `${labelOf(key)}: ${show(value)}`).join(' · ')
 }
 
 const search = async (target = 1) => {
@@ -138,7 +140,7 @@ const exportCsv = async () => {
     const params = {}
     for (const [key, value] of Object.entries(filters)) if (value) params[key] = value
     const res = await api.get('audit-log/export/', { params, responseType: 'blob', timeout: 120000 })
-    downloadBlob(res.data, `audit_log_${new Date().toISOString().slice(0, 10)}.csv`)
+    downloadBlob(res.data, `audit_log_${localDay()}.csv`)
   } catch (error) {
     reportApiError(error)
   } finally {

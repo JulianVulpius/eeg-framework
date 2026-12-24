@@ -1,4 +1,5 @@
 import os
+import json
 import re
 import sys
 from pathlib import Path
@@ -14,6 +15,12 @@ def _count(paths, pattern):
     return sum(len(regex.findall(path.read_text(encoding='utf-8', errors='replace'))) for path in paths)
 
 
+def _probes(tools):
+    code, listed = tools / 'sabotage.py', tools / 'sabotage_proben.json'
+    written = len(re.findall(r'^    Probe\(', code.read_text(encoding='utf-8'), re.M)) if code.is_file() else 0
+    return written + (len(json.loads(listed.read_text(encoding='utf-8'))) if listed.is_file() else 0)
+
+
 def counts(root=ROOT):
     root = Path(root)
     backend = sorted((root / 'backend' / 'eeg_api' / 'tests').glob('test_*.py'))
@@ -22,7 +29,6 @@ def counts(root=ROOT):
     clicks = sorted((root / 'frontend' / 'e2e').glob('*.spec.js'))
     engine = sorted((root / 'engine' / 'tests').glob('test_*.py'))
     tools = [root / 'tools' / 'project_checks.py', *sorted((root / 'tools' / 'werkzeugtests').glob('test_*.py'))]
-    sabotage = root / 'tools' / 'sabotage.py'
     python_test = r'^\s+def test_\w+\('
     js_test = r'^\s*(?:it|test)\(\s*[\'"`]'
     return {
@@ -40,7 +46,7 @@ def counts(root=ROOT):
         'engine_tests': _count(engine, python_test),
         'projekt_dateien': len([path for path in tools if path.is_file()]),
         'projekt_tests': _count([path for path in tools if path.is_file()], python_test),
-        'proben': len(re.findall(r'^\s+Probe\(', sabotage.read_text(encoding='utf-8'), re.M)) if sabotage.is_file() else 0,
+        'proben': _probes(root / 'tools'),
     }
 
 

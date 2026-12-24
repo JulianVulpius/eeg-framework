@@ -94,7 +94,7 @@ import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import { useBands } from '@/composables/useBands'
 import { useCrud } from '@/composables/useCrud'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useDelete } from '@/composables/useDelete'
 
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
@@ -114,7 +114,6 @@ import { useManualMetadata } from '@/composables/useManualMetadata'
 const { t } = useI18n()
 const items = ref([])
 const crud = useCrud()
-const { requireConfirmation } = useGlobalModal()
 
 const meta = useManualMetadata('frequencyband', items)
 const list = useList(computed(() => meta.applyFilter(items.value)), {
@@ -171,14 +170,7 @@ const saveRecord = async () => {
   }
 }
 
-const confirmAndDelete = (id) => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`frequency-bands/${id}/`)
-      loadData()
-    } catch (error) { reportApiError(error) }
-  }, { previewUrl: `frequency-bands/${id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('frequency-bands', loadData)
 
 onMounted(() => {
   loadData()
@@ -189,5 +181,4 @@ onMounted(() => {
 <style scoped>
 .bands-state { border-left: 3px solid var(--border); padding-left: var(--space-3); }
 .bands-state.on { border-left-color: var(--accent); }
-.bands-link { margin-left: var(--space-2); }
 </style>

@@ -6,6 +6,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from eeg_api.models import BiosignalStream, Modality
+from eeg_api.permissions import visible_sessions
 from eeg_api.query_params import filter_by_ids
 from eeg_api.serializers.biosignal import (
     MAX_SAMPLES_PER_REQUEST, BiosignalSampleSerializer, BiosignalStreamSerializer, ModalitySerializer,
@@ -23,9 +24,11 @@ class ModalityViewSet(AtomicModelViewSet):
 
 class BiosignalStreamViewSet(AtomicModelViewSet):
     serializer_class = BiosignalStreamSerializer
+    list_actions = ('samples',)
 
     def get_queryset(self):
         queryset = BiosignalStream.objects.select_related('modality', 'device_instance__device_model', 'session')
+        queryset = visible_sessions(queryset, self.request.user, prefix='session__')
         queryset = filter_by_ids(queryset, self.request.query_params, {'session': 'session_id'})
         return queryset.order_by('started_at', 'id')
 

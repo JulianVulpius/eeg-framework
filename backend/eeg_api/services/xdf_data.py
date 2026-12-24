@@ -1,21 +1,28 @@
 from __future__ import annotations
 
 import bisect
-import csv
-import io
 import math
 import os
 import re
 import struct
 
-from eeg_api.services.xdf import XdfError, _read_varlen, _varlen
+from eeg_api.services.csv_output import csv_text
+from eeg_api.services.xdf import XdfError, _read_varlen, _varlen, common_time
+
+try:
+    import numpy as np
+except ImportError:                    # pragma: no cover
+    np = None
 
 FORMAT_CODES = {"float32": "f", "double64": "d", "int8": "b", "int16": "h", "int32": "i", "int64": "q"}
+NUMPY_DTYPES = {"f": "<f4", "d": "<f8", "b": "i1", "h": "<i2", "i": "<i4", "q": "<i8"}
+MICROVOLTS = {"uv": 1.0, "µv": 1.0, "μv": 1.0, "microvolt": 1.0, "microvolts": 1.0, "mv": 1e3, "millivolt": 1e3,
+              "millivolts": 1e3, "v": 1e6, "volt": 1e6, "volts": 1e6, "nv": 1e-3, "nanovolt": 1e-3, "nanovolts": 1e-3}
 MAX_CHANNELS = 8
 DEFAULT_BUCKETS = 600
 MIN_BUCKETS, MAX_BUCKETS = 20, 2000
-MAX_PROCESSED = 200_000
 MAX_SEGMENTS = 1000
+MAX_SHOWN_MARKERS = 2000
 LABEL_TOLERANCE_S = 0.001
 MIN_WINDOW_S = 0.1
 MAX_EXCLUDE_BUFFER_S = 30.0
@@ -50,8 +57,132 @@ def sample_chunks(path: str, stream_id: int) -> list[tuple[int, int]]:
     return chunks
 
 
+def microvolt_factors(stream):
+    units = stream.get("units") or []
+    if str(stream.get("type") or "").upper() != "EEG" or not units:
+        return None
+    count = int(stream["channel_count"])
+    factors = [MICROVOLTS.get(str(units[i]).strip().lower(), 1.0) if i < len(units) else 1.0 for i in range(count)]
+    return np.array(factors) if any(factor != 1.0 for factor in factors) else None
+
+
+def _uniform_chunk(content, pos, count, dtype, n_channels):
+    plain = np.dtype([("flag", "u1"), ("v", dtype, (n_channels,))])
+    stamped = np.dtype([("flag", "u1"), ("t", "<f8"), ("v", dtype, (n_channels,))])
+    size = len(content) - pos
+    if size == count * stamped.itemsize:
+        rows = np.frombuffer(content, stamped, count, pos)
+        return (rows["t"], rows["v"]) if (rows["flag"] == 8).all() else None
+    if size == count * plain.itemsize:
+        rows = np.frombuffer(content, plain, count, pos)
+        return (None, rows["v"]) if (rows["flag"] == 0).all() else None
+    if size == stamped.itemsize + (count - 1) * plain.itemsize and content[pos] == 8:
+        head = np.frombuffer(content, stamped, 1, pos)
+        rows = np.frombuffer(content, plain, count - 1, pos + stamped.itemsize)
+        return (float(head["t"][0]), np.concatenate((head["v"], rows["v"]))) if (rows["flag"] == 0).all() else None
+    return None
+
+
+def _mixed_chunk(content, pos, count, value_size, step, last, first):
+    times, raw = [], bytearray()
+    for _ in range(count):
+        if pos >= len(content):
+            return times, raw, True
+        flag = content[pos]
+        pos += 1
+        if flag == 8:
+            if pos + 8 > len(content):
+                return times, raw, True
+            last = struct.unpack_from("<d", content, pos)[0]
+            pos += 8
+        elif flag == 0:
+            last = (last + step) if last is not None else first
+        else:
+            raise XdfError(f"invalid timestamp field ({flag})")
+        if pos + value_size > len(content):
+            return times, raw, True
+        raw += content[pos:pos + value_size]
+        times.append(last)
+        pos += value_size
+    return times, raw, False
+
+
+def sample_blocks(path, stream, picked=None, report=None):
+    if np is None:
+        raise XdfError("numpy is not installed (folder backend: venv\\Scripts\\python.exe -m pip install -r requirements.txt)")
+    code = FORMAT_CODES.get(stream.get("channel_format"))
+    if code is None:
+        raise XdfError(f"unknown channel format {stream.get('channel_format')}")
+    n_channels = int(stream["channel_count"])
+    dtype = np.dtype(NUMPY_DTYPES[code])
+    srate = float(stream.get("nominal_srate") or 0.0)
+    step = 1.0 / srate if srate > 0 else 0.0
+    first = stream.get("first_timestamp") or 0.0
+    factors = microvolt_factors(stream)
+    report = {} if report is None else report
+    report.update(read=0, damaged=False)
+    last = None
+    with open(path, "rb") as handle:
+        for chunk_offset, length in sample_chunks(path, int(stream["id"])):
+            handle.seek(chunk_offset)
+            content = handle.read(length)
+            damaged = False
+            try:
+                count, pos = _varlen(content, 0)
+            except (XdfError, IndexError):
+                report["damaged"] = True
+                return
+            if not count:
+                continue
+            found = _uniform_chunk(content, pos, count, dtype, n_channels)
+            if found is None:
+                times, raw, damaged = _mixed_chunk(content, pos, count, dtype.itemsize * n_channels, step, last, first)
+                times = np.array(times, dtype=np.float64)
+                values = np.frombuffer(bytes(raw), dtype=dtype).reshape(-1, n_channels)
+            else:
+                stamps, values = found
+                if isinstance(stamps, np.ndarray):
+                    times = stamps.astype(np.float64)
+                else:
+                    begin = stamps if stamps is not None else first if last is None else last + step
+                    times = begin + step * np.arange(count)
+            if len(times):
+                last = float(times[-1])
+                report["read"] += len(times)
+                if factors is not None:
+                    values = values * factors
+                yield times, values if picked is None else values[:, picked]
+            if damaged:
+                report["damaged"] = True
+                return
+
+
+def missing_samples(stream, report):
+    expected = int(stream.get("sample_count") or 0)
+    return max(0, expected - report["read"]) if report["damaged"] or expected - report["read"] > 1 else 0
+
+
+def find_gaps(times, srate):
+    if srate <= 0 or len(times) < 2:
+        return []
+    step = 1.0 / srate
+    wide = np.flatnonzero(np.diff(times) > 1.5 * step) + 1
+    if not len(wide):
+        return []
+    around = max(2, int(srate))
+    lag = times - np.arange(len(times)) * step
+    gaps = []
+    for at in wide:
+        lost = float(lag[at:at + around].min() - lag[max(0, at - around):at].max())
+        if lost > step:
+            gaps.append((int(at), lost))
+    return gaps
+
+
 def _round(value):
-    return None if value is None else round(value, 4) + 0.0
+    if value is None:
+        return None
+    return (round(value, 4) if abs(value) >= 1 else float(f"{value:.4g}")) + 0.0
 
 
 def _pick_channels(stream: dict, channels) -> list[int]:
@@ -198,8 +329,7 @@ def stream_overview(path: str, meta: dict, stream_id, channels=None, buckets=DEF
     fmt = stream.get("channel_format")
     if fmt == "string":
         raise XdfError("a marker stream has no values to draw")
-    code = FORMAT_CODES.get(fmt)
-    if code is None:
+    if fmt not in FORMAT_CODES:
         raise XdfError(f"unknown channel format {fmt}")
     picked = _pick_channels(stream, channels)
     if not picked:
@@ -209,28 +339,21 @@ def stream_overview(path: str, meta: dict, stream_id, channels=None, buckets=DEF
     except (TypeError, ValueError):
         buckets = DEFAULT_BUCKETS
 
-    n_channels = int(stream["channel_count"])
     first, last = stream.get("first_timestamp"), stream.get("last_timestamp")
-    offset = stream.get("clock_offset_mean") or 0.0
-    origin = meta.get("start_timestamp")
-    if origin is None:
-        origin = (first or 0.0) + offset
     total = int(stream.get("sample_count") or 0)
-    stride = max(1, math.ceil(total / MAX_PROCESSED)) if total else 1
     srate = stream.get("nominal_srate") or 0.0
-    step = 1.0 / srate if srate > 0 else 0.0
     if first is None or last is None or last <= first:
         first, last = (first or 0.0), (first or 0.0) + 1.0
-    shift = offset - origin
-    w_start, w_end = clamp_window(first + shift, last + shift, start, end)
-    windowed = (w_start, w_end) != (first + shift, last + shift)
-    w_first, w_last = w_start - shift, w_end - shift
-    share = (w_last - w_first) / (last - first)
-    expected = (w_last - w_first) * srate if srate > 0 else total * share
-    w_stride = max(1, math.ceil(expected / MAX_PROCESSED)) if expected else 1
+    origin = meta.get("start_timestamp")
+    if origin is None:
+        origin = common_time(stream, first)
+    stream_start, stream_end = common_time(stream, first) - origin, common_time(stream, last) - origin
+    w_start, w_end = clamp_window(stream_start, stream_end, start, end)
+    windowed = (w_start, w_end) != (stream_start, stream_end)
     if windowed:
-        buckets = max(MIN_BUCKETS, min(buckets, math.ceil(expected / w_stride) if expected else buckets))
-    width = (w_last - w_first) / buckets
+        expected = (w_end - w_start) * srate if srate > 0 else total * (w_end - w_start) / (stream_end - stream_start)
+        buckets = max(MIN_BUCKETS, min(buckets, math.ceil(expected) if expected else buckets))
+    width = (w_end - w_start) / buckets
 
     marker_stream = _marker_stream(meta, marker_stream_id)
     markers = [dict(m) for m in (marker_stream or {}).get("markers", []) if m.get("rel") is not None]
@@ -238,92 +361,48 @@ def stream_overview(path: str, meta: dict, stream_id, channels=None, buckets=DEF
     label_markers(markers, events)
     all_markers = markers
     markers, left_out = split_disturbances(markers, exclude)
-    out_starts = [low for low, _ in left_out]
     seg_starts = [m["rel"] for m in markers]
 
-    k = len(picked)
-    b_min = [[None] * buckets for _ in range(k)]
-    b_max = [[None] * buckets for _ in range(k)]
-    b_sum = [[0.0] * buckets for _ in range(k)]
-    b_cnt = [[0] * buckets for _ in range(k)]
-    n_seg = len(markers) + 1
-    s_sum = [[0.0] * n_seg for _ in range(k)]
-    s_cnt = [[0] * n_seg for _ in range(k)]
-
-    unpack = struct.Struct("<" + code * n_channels).unpack_from
-    value_size = struct.calcsize("<" + code) * n_channels
-    unpack_ts = struct.Struct("<d").unpack_from
-    index = 0
-    processed = 0
-    last_ts = None
-    pairs = list(enumerate(picked))
-    with open(path, "rb") as handle:
-        for chunk_offset, length in sample_chunks(path, stream_id):
-            handle.seek(chunk_offset)
-            content = handle.read(length)
-            try:
-                count, pos = _varlen(content, 0)
-                for _ in range(count):
-                    flag = content[pos]
-                    pos += 1
-                    if flag == 8:
-                        ts = unpack_ts(content, pos)[0]
-                        pos += 8
-                    elif flag == 0:
-                        ts = (last_ts + step) if last_ts is not None else first
-                    else:
-                        raise XdfError(f"invalid timestamp field ({flag})")
-                    last_ts = ts
-                    for_segments = index % stride == 0
-                    if windowed:
-                        in_window = w_first <= ts <= w_last and index % w_stride == 0
-                    else:
-                        in_window = for_segments
-                    if for_segments or in_window:
-                        values = unpack(content, pos)
-                        b = -1
-                        if in_window:
-                            b = int((ts - w_first) / width)
-                            b = 0 if b < 0 else (buckets - 1 if b >= buckets else b)
-                        seg = bisect.bisect_right(seg_starts, ts + shift)
-                        counts = for_segments
-                        if counts and left_out:
-                            w = bisect.bisect_right(out_starts, ts + shift) - 1
-                            counts = w < 0 or ts + shift > left_out[w][1]
-                        for j, channel in pairs:
-                            v = values[channel]
-                            if v != v:
-                                continue
-                            if b >= 0:
-                                low, high = b_min[j][b], b_max[j][b]
-                                if low is None or v < low:
-                                    b_min[j][b] = v
-                                if high is None or v > high:
-                                    b_max[j][b] = v
-                                b_sum[j][b] += v
-                                b_cnt[j][b] += 1
-                            if counts:
-                                s_sum[j][seg] += v
-                                s_cnt[j][seg] += 1
-                        processed += 1
-                    pos += value_size
-                    index += 1
-            except (struct.error, IndexError):
-                break
+    k, n_seg, report = len(picked), len(markers) + 1, {}
+    if np is not None:
+        b_min, b_max = np.full((k, buckets), np.inf), np.full((k, buckets), -np.inf)
+        b_sum, b_cnt = np.zeros((k, buckets)), np.zeros((k, buckets), dtype=np.int64)
+        s_sum, s_cnt = np.zeros((k, n_seg)), np.zeros((k, n_seg), dtype=np.int64)
+        borders, out_starts = np.array(seg_starts, dtype=float), np.array([low for low, _ in left_out], dtype=float)
+        out_ends = np.array([high for _, high in left_out], dtype=float)
+    for times, values in sample_blocks(path, stream, picked, report):
+        rel = common_time(stream, times) - origin
+        segment = np.searchsorted(borders, rel, side="right")
+        counts = np.ones(len(rel), dtype=bool)
+        if left_out:
+            window = np.searchsorted(out_starts, rel, side="right") - 1
+            counts = (window < 0) | (rel > out_ends[window])
+        shown = (rel >= w_start) & (rel <= w_end) if windowed else np.ones(len(rel), dtype=bool)
+        bucket = np.clip((rel - w_start) / width + 1e-6, 0, buckets - 1).astype(np.int64)
+        for j in range(k):
+            column = values[:, j].astype(np.float64)
+            finite = np.isfinite(column)
+            use = finite & counts
+            s_sum[j] += np.bincount(segment[use], weights=column[use], minlength=n_seg)
+            s_cnt[j] += np.bincount(segment[use], minlength=n_seg)
+            use = finite & shown
+            at, part = bucket[use], column[use]
+            np.minimum.at(b_min[j], at, part)
+            np.maximum.at(b_max[j], at, part)
+            b_sum[j] += np.bincount(at, weights=part, minlength=buckets)
+            b_cnt[j] += np.bincount(at, minlength=buckets)
 
     labels = stream.get("channels") or []
-    series = []
-    for j, channel in enumerate(picked):
-        series.append({
-            "channel": channel,
-            "label": labels[channel] if channel < len(labels) and labels[channel] else f"ch{channel + 1}",
-            "min": [_round(v) for v in b_min[j]],
-            "max": [_round(v) for v in b_max[j]],
-            "mean": [_round(b_sum[j][b] / b_cnt[j][b]) if b_cnt[j][b] else None for b in range(buckets)],
-        })
+    names = [labels[i] if i < len(labels) and labels[i] else f"ch{i + 1}" for i in range(int(stream["channel_count"]))]
 
-    stream_start = first + shift
-    stream_end = last + shift
+    def given(numbers, amounts):
+        return [_round(float(number)) if amount else None for number, amount in zip(numbers, amounts)]
+
+    series = [{"channel": channel, "label": names[channel], "min": given(b_min[j], b_cnt[j]),
+               "max": given(b_max[j], b_cnt[j]), "mean": given(b_sum[j] / np.maximum(b_cnt[j], 1), b_cnt[j])}
+              for j, channel in enumerate(picked)]
+    means = [given(s_sum[j] / np.maximum(s_cnt[j], 1), s_cnt[j]) for j in range(k)]
+
     bounds = [stream_start] + seg_starts + [stream_end]
     segments = []
     for i in range(n_seg):
@@ -334,17 +413,16 @@ def stream_overview(path: str, meta: dict, stream_id, channels=None, buckets=DEF
             "label": (marker or {}).get("label", ""),
             "start_s": round(bounds[i], 4),
             "end_s": round(bounds[i + 1], 4),
-            "samples": max((s_cnt[j][i] for j in range(k)), default=0),
-            "mean": [_round(s_sum[j][i] / s_cnt[j][i]) if s_cnt[j][i] else None for j in range(k)],
+            "samples": int(s_cnt[:, i].max()),
+            "mean": [means[j][i] for j in range(k)],
             **({"excluded_s": round(excluded_seconds(left_out, bounds[i], bounds[i + 1]), 4)} if exclude else {}),
         })
 
     return {
         "stream": {
             "id": stream_id, "name": stream.get("name"), "type": stream.get("type"),
-            "channel_count": n_channels, "nominal_srate": srate, "channel_format": fmt,
-            "channels": [labels[i] if i < len(labels) and labels[i] else f"ch{i + 1}" for i in range(n_channels)],
-            "sample_count": total,
+            "channel_count": len(names), "nominal_srate": srate, "channel_format": fmt,
+            "channels": names, "sample_count": total,
         },
         "picked": picked,
         "start_s": round(stream_start, 4),
@@ -358,21 +436,21 @@ def stream_overview(path: str, meta: dict, stream_id, channels=None, buckets=DEF
         "markers": [{"rel": m["rel"], "value": m.get("value"), "label": m.get("label", "")} for m in all_markers],
         **({"excluded": [[round(low, 4), round(high, 4)] for low, high in left_out],
             "disturbance_markers": len(all_markers) - len(markers)} if exclude else {}),
-        "segments": segments[:MAX_SEGMENTS],
-        "segments_truncated": len(segments) > MAX_SEGMENTS,
-        "processed_samples": processed,
-        "stride": w_stride if windowed else stride,
+        "segments": segments,
+        "segments_truncated": False,
+        "missing_samples": missing_samples(stream, report),
     }
 
 
+def for_display(result: dict) -> dict:
+    segments = result["segments"]
+    shown = {**result, "segments": segments[:MAX_SEGMENTS], "segments_truncated": len(segments) > MAX_SEGMENTS}
+    if "markers" in result:
+        shown["markers"] = result["markers"][:MAX_SHOWN_MARKERS]
+    return shown
+
+
 def segments_csv(overview: dict, delimiter: str = ";") -> str:
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, delimiter=delimiter)
-    channel_labels = [s["label"] for s in overview["series"]]
-    writer.writerow(["segment", "marker", "label", "start_s", "end_s", "samples"]
-                    + [f"mean_{label}" for label in channel_labels])
-    for seg in overview["segments"]:
-        writer.writerow([seg["index"], seg["marker"] if seg["marker"] is not None else "", seg["label"],
-                         seg["start_s"], seg["end_s"], seg["samples"]]
-                        + ["" if v is None else v for v in seg["mean"]])
-    return "﻿" + buffer.getvalue()
+    header = ["segment", "marker", "label", "start_s", "end_s", "samples", *(f"mean_{s['label']}" for s in overview["series"])]
+    return csv_text(header, ([seg["index"], seg["marker"], seg["label"], seg["start_s"], seg["end_s"], seg["samples"],
+                              *seg["mean"]] for seg in overview["segments"]), delimiter)

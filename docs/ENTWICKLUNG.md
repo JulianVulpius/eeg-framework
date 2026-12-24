@@ -1,7 +1,7 @@
 # Design notes
 
-These notes are for people who work on the code of the EEG Framework. They explain how the parts fit together and why
-they are built the way they are.
+These notes are for people who work on the code of the EEG Framework. They explain how the parts fit together and
+why they are built the way they are.
 
 | You want to | Read |
 |---|---|
@@ -27,14 +27,14 @@ keep running when the backend is busy with an export. Devices and LSL need nativ
 backend should not depend on. The web app talks to both; the backend never waits for the engine.
 
 Why SQLite is the default: most labs have one computer that runs the sessions. SQLite needs no installation, no
-service and no administrator rights, a backup is a copy of one file, and the whole program can be installed per user.
-Tablets join over the lab network (`start.bat lan`, waitress) instead of a central server.
+service and no administrator rights, a backup is a copy of one file, and the whole program can be installed per
+user. Tablets join over the lab network (`start.bat lan`, waitress) instead of a central server.
 
-Several lab computers share a PostgreSQL server. Every one of them runs the whole program (backend, engine, web app);
-only the backend talks to the database, and uploaded files lie in a shared folder. The browser has to stay on
+Several lab computers share a PostgreSQL server. Every one of them runs the whole program (backend, engine, web
+app); only the backend talks to the database, and uploaded files lie in a shared folder. The browser has to stay on
 `localhost`: a page served by another computer may not talk to the engine of this one without a secure context
-(Local Network Access of Chrome and Edge), and markers must not travel through the network. The same code runs on both
-databases; what differs is in `core/server_mode.py`, `services/portable.py` and `services/server_link.py`.
+(Local Network Access of Chrome and Edge), and markers must not travel through the network. The same code runs on
+both databases; what differs is in `core/server_mode.py`, `services/portable.py` and `services/server_link.py`.
 
 Why only the standard library in `tools/`: these programs must run when nothing else works yet (before the setup,
 with missing packages, in a fresh installation), so they can say what is missing.
@@ -43,45 +43,47 @@ with missing packages, in a fresh installation), so they can say what is missing
 
 * **Setup:** `setup.bat` (or `EEG-Framework-Dev-Installer.exe` without a project folder). It creates the Python
   environments, installs the packages, migrates the database, installs the test browser and puts one symbol on the
-  desktop, *EEG Framework*, with the logo of the app (`tools/symbole/app.ico`); when an installed copy already
-  owns that name it is called *EEG Framework (Projektordner)*, so neither overwrites the other. The symbol opens the app window; when the setup is not complete
-  (environments or packages do not match `requirements.txt` / `package-lock.json`) it opens the setup window first
-  and starts the app afterwards (`tools/fenster.py`, `einrichten.quick_missing`). The symbol points to
-  `pythonw.exe` of the Python installation, not of `backend\venv`: it starts even when the environments are missing,
-  and the check through `test.bat` (which runs in the venv) expects the same target as the setup.
+  desktop, *EEG Framework*, with the logo of the app (`tools/symbole/app.ico`); when an installed copy already owns
+  that name it is called *EEG Framework (Projektordner)*, so neither overwrites the other. The symbol opens the app
+  window; when the setup is not complete (environments or packages do not match `requirements.txt` /
+  `package-lock.json`) it opens the setup window first and starts the app afterwards (`tools/fenster.py`,
+  `einrichten.quick_missing`). The symbol points to `pythonw.exe` of the Python installation, not of
+  `backend\venv`: it starts even when the environments are missing, and the check through `test.bat` (which runs in
+  the venv) expects the same target as the setup.
 * **Start:** the symbol or `start.bat` (development servers with reload), `start.bat lan` for tablets.
-* **Tests:** in the app *Verwaltung → Testzentrum → Testseite öffnen*, or `test.bat`. After every change the
-  quick test, before a release everything. [`TESTS.md`](TESTS.md) says what each suite checks.
+* **Tests:** in the app *Verwaltung → Testzentrum → Testseite öffnen*, or `test.bat`. After every change the quick
+  test, before a release everything. [`TESTS.md`](TESTS.md) says what each suite checks.
 * **Git stays clean:** everything a test run, a build or the running app writes is in `.gitignore`
   (`test-results/`, `build/`, the reports of the click tests, coverage, database, media, backups, logs, setup
   files). A project check, which also runs before every commit (`tools/githooks/pre-commit`), lists every file
-  `git add -A` would take that looks generated (`.sqlite3`, `.log`, `.exe`, `.zip`, `.xdf`, such folders) and stops.
+  `git add -A` would take that looks generated (`.sqlite3`, `.log`, `.exe`, `.zip`, `.xdf`, such folders) and
+  stops.
 * **One framework, no development mode:** the project folder runs exactly the app that gets installed, without a
   label in title or header. Only the tests exist just in the project folder. The test page and the setup window
   carry their own symbols (`testen.ico`, `einrichten.ico`) so they are told apart in the taskbar.
 * **No comments, only switches:** what is left in the code are switches for checking tools (`# noqa: E402` for
   imports after `sys.path` is set, `# noqa: F401` for imports with an effect, `# noqa: E731`, `# pragma: no cover`
   and `# type: ignore`) and markers a tool reads (`/*EEG-DATEN*/` in `resources/fragebogen.html`, the number
-  markers in `TESTS.md`). The lines of `.env.example` are the manual of that file and stay. A broad `except
-  Exception` is always on purpose: the app has to start even when the automatic backup fails
+  markers in `TESTS.md`). The lines of `.env.example` are the manual of that file and stay. A broad
+  `except Exception` is always on purpose: the app has to start even when the automatic backup fails
   (`services/backups.py`); every problem of the database is the answer of the check (`services/system_check.py`);
   the help package must be written even when a table is missing (`management/commands/support_info.py`); a tool
   without a console has to say an error on its page or in its window and must still stop (`tools/fenster.py`,
   `starten.py`, `hilfepaket.py`, `einrichtfenster.py`); the language falls back to the environment
   (`tools/paket.py`); a broken tool shows up as a red check, not as a crash (`tools/project_checks.py`).
 * **Languages:** every text of the app is in `frontend/src/locales/de.json` and `en.json` (same keys). The tools
-  (setup window, test page) follow the language of Windows (`tools/paket.py: german`); an installed copy follows the
-  language chosen in its setup. Steps and logs of the test runner stay German because the test page and the test
-  centre read them.
+  (setup window, test page) follow the language of Windows (`tools/paket.py: german`); an installed copy follows
+  the language chosen in its setup. Steps and logs of the test runner stay German because the test page and the
+  test centre read them.
 * **Symbols:** the app draws its own symbols (`frontend/src/utils/icons.js`, on the grid of the logo). No emoji and
-  no characters as symbols (arrows, ticks, crosses) in code. Texts may contain arrows (`Verwaltung →
-  Einstellungen`); `IconText`, the manual and the guides draw them as symbols.
+  no characters as symbols (arrows, ticks, crosses) in code. Texts may contain arrows
+  (`Verwaltung → Einstellungen`); `IconText`, the manual and the guides draw them as symbols.
 * **Files:** batch files keep Windows line endings; `.json`, `.bat`, `.js`, `.vue`, `.css` and `.html` are UTF-8
   without BOM; Inno Setup scripts and PowerShell scripts are UTF-8 with BOM (both read umlauts only then).
-  `tools/project_checks.py` checks this before every commit (git hook) and in every test run.
-  Research data and keys never go into git (`.gitignore`): media, recordings, backups, the outbox of e-mails,
-  databases, `backend/.secret_key`, logs and test results. `.gitattributes` keeps batch files, PowerShell and Inno
-  Setup scripts on Windows line endings and the git hook on Unix line endings.
+  `tools/project_checks.py` checks this before every commit (git hook) and in every test run. Research data and
+  keys never go into git (`.gitignore`): media, recordings, backups, the outbox of e-mails, databases,
+  `backend/.secret_key`, logs and test results. `.gitattributes` keeps batch files, PowerShell and Inno Setup
+  scripts on Windows line endings and the git hook on Unix line endings.
 * **Packages:** the versions are pinned in `backend/requirements.txt`, `engine/requirements.txt` and
   `frontend/package-lock.json`; backend and engine use the same numpy. The Windows wheel of `pylsl` contains
   liblsl. Without it the engine still runs with LSL switched off. Optional: `bleak` for heart rate over Bluetooth
@@ -119,34 +121,43 @@ with missing packages, in a fresh installation), so they can say what is missing
 The backend decides every request; the web app only hides what a user may not use. One place holds the rules:
 `backend/eeg_api/permissions.py`.
 
-* **Areas and levels.** A role gives a level per area: none < view < edit < delete. Reading needs *view*,
-  creating and changing *edit*, deleting *delete*. With several roles the highest level per area counts. Every API
-  view belongs to an area (`permission_area`, else `BASENAME_AREAS` by its router basename).
+* **Areas and levels.** A role gives a level per area: none < view < edit < delete. Reading needs *view*, creating
+  and changing *edit*, deleting *delete*. With several roles the highest level per area counts. Every API view
+  belongs to an area (`permission_area`, else `BASENAME_AREAS` by its router basename).
 * **Work and administration.** The areas of the lab's work (studies, sessions, reports, export, subjects, personal
   data, stimuli, markers, forms, master data, categories, lab guides, analysis builder, add-ons, biosignals,
   import) and the administration, split into accounts, roles, settings, show/hide areas, backups, audit log and
   outbox, and the test centre. Why split: a lab hands out single duties (somebody makes backups, somebody else
   manages accounts) without making everybody an administrator. Nothing is hard-wired to "administrators only": the
   administrator role simply has every right, and every right can be given to any role.
-* **Add-ons with access to recordings** (`recording_addons`) is an area of its own because values of an EEG are more than a
-  table. A role without an entry follows *analyses* (`FOLLOWS`), so existing roles keep working; *none* is stored
-  explicitly. *view* runs such add-ons, *edit* adds them. Changing the Python package needs *settings*.
+* **Add-ons with access to recordings** (`recording_addons`) is an area of its own because values of an EEG are
+  more than a table. A role without an entry follows *analyses* (`FOLLOWS`), so existing roles keep working; *none*
+  is stored explicitly. *view* runs such add-ons, *edit* adds them. Changing the Python package needs *settings*.
 * **Parts of a study.** Every part of a study is an area of its own (`studies.general`, `studies.media`,
   `studies.gallery`, `studies.flow`, `studies.devices`, `studies.groups`, `studies.phases`, `studies.subjects`,
-  `studies.staff`, `studies.roles`). The page shows them in five tabs (`views/events/EventDetailView.vue`: overview,
-  design, subjects, team, details); a tab appears when at least one of its parts may be seen. A role without an entry for a part follows *studies*. The backend checks which
-  fields a change touches (`require_field_rights`, `EVENT_FIELD_TABS`): changing the logo needs the media tab, the
-  order of appointments the flow tab, and so on.
+  `studies.staff`, `studies.roles`). The page shows them in five tabs (`views/events/EventDetailView.vue`:
+  overview, design, subjects, team, details); a tab appears when at least one of its parts may be seen. A role
+  without an entry for a part follows *studies*. The backend checks which fields a change touches
+  (`require_field_rights`, `EVENT_FIELD_TABS`): changing the logo needs the media tab, the order of appointments
+  the flow tab, and so on.
 * **Own entries only.** For sessions and subjects a role can be limited to the rows the person created
-  (`sessions.own`, `subjects.own`; `visible_sessions`, `visible_subjects`, `own_row_allowed`). Lists, exports and
-  the study analysis use the same filter, so a limited person never sees the others' rows anywhere.
+  (`sessions.own`, `subjects.own`; `visible_sessions`, `visible_subjects`, `own_row_allowed`). Lists, exports,
+  imports with their templates, the study analysis, the preview before deleting and the questionnaire for at home
+  use the same filter, so a limited person never sees or changes the others' rows anywhere. A study role elsewhere
+  does not lift the limit, a limited person cannot hand out a study role without it, and `/media/` asks the same
+  question for a recording.
 * **Dependent reading** (`IMPLIED_READ`): who uses an area may read what it needs (a session reads its study, its
   subject and its forms). Changing and deleting are never implied.
 * **Study roles** give rights for one study or one group (areas *studies*, *sessions* and the tabs), on top of the
   global roles. Staff assignments and roles of an account can end on a date (`valid_until`, `role_valid_until`);
   after it they give nothing.
 * **Nobody hands out more than they have** (`role_within`): a role, a study role or an assignment above the
-  editor's own levels is refused, so the right to edit roles cannot be used to gain rights.
+  editor's own levels is refused, so the right to edit roles cannot be used to gain rights. For the same reason an
+  account with more rights than one's own cannot be changed or linked to a subject (`require_reach`).
+* **A row stays where its author may work** (`check_written`): after every save, inside the transaction, the
+  backend looks where the row ended up. A changed `event` or `session` in the body therefore cannot move data into
+  a foreign study, and a form cannot be hung on a table the person may not change. In subject mode the session of a
+  row is fixed.
 * **Roles of a new installation** (`migrations/0002_standard_data.py`, checked by `test_safety_net.py`):
 
   | Role | Rights |
@@ -164,8 +175,10 @@ The backend decides every request; the web app only hides what a user may not us
 
 A session freezes what it shows when it starts (`services/snapshots.py`): pages, texts, forms and device settings
 are copied into the session. Templates can then be changed or deleted, and every report still shows what the
-subject really saw. The skeleton (study, group, appointment, subject) stays linked with `PROTECT`. Every snapshot
-carries a `schema_version`. Deleting goes through a trash with retention (`services/trash.py`,
+subject really saw. Answers keep the wording and the options of their question at the start of the session, so an
+open appointment still accepts what it shows after somebody edited the form. A deleted component leaves its number
+behind in answers and recordings. The skeleton (study, group, appointment, subject) stays linked with `PROTECT`.
+Every snapshot carries a `schema_version`. Deleting goes through a trash with retention (`services/trash.py`,
 `services/retention.py`), and every change of research data is written to the audit log (`audit.py`,
 `services/audit_log.py`; `created_by` / `changed_by` are filled by middleware).
 
@@ -219,6 +232,12 @@ The full list of decisions with their pros and cons is part of the project repor
 | An example recording with a known solution instead of several practice recordings | the app can tell whether an AI calculated correctly | the example covers only the five topics |
 | Three ways to save, each visible: builders at once, settings with a bar, dialogs with their button | nobody has to guess whether something is saved; leaving a page with open changes asks | three patterns instead of one |
 | One search field per list, a click on the name opens, rare actions behind a menu | 20 lists work the same; before, every column had its own filter and every row up to seven icons | combining several exact filters needs the choice fields or a sorted column |
+| Tables with a semicolon carry decimal commas, tables with a comma decimal points | German Excel took 7.5 for a date or a text | scripts read the first kind with `read.csv2` or `decimal=","` |
+| A run does not start while a stimulus cannot be loaded or the planned course is unknown | a measurement without its stimuli cannot be repeated with the same subject | one minute more when a file is broken |
+| Everything is checked before every start of a recording, not only when the page opens | between two subjects the cap is off and the stream gone | about two seconds per start |
+| Tests draw whole pages without a browser where a click test would need seconds (`tests/unit/mountPage.js`) | lost connections, a LabRecorder that crashes and slow servers can be played through in milliseconds | layout and focus stay with the click tests |
+| Nobody changes an account with more rights than their own | otherwise managing accounts leads to every right | a lost password of an administrator needs another administrator |
+| Reading the same rule from one place on both sides: pages, export, evaluation, files | a limit that holds in lists only is no limit | - |
 | Appointments, pages and forms are built on pages of their own, not in dialogs | room for the preview, an address to share, F1 and browser back work | one more page change |
 | The design of a study shows groups as columns | order and crossover are visible at a glance; one place instead of four tabs | with more than four groups the page scrolls sideways |
 | Settings stand where they act (backups, retention, frequency bands, categories) | whoever changes them is already there | no single page with everything |
@@ -230,8 +249,8 @@ The full list of decisions with their pros and cons is part of the project repor
 
 ## 7. Configuration
 
-All settings have defaults for a single laptop; override them with environment variables. The backend also
-reads `backend/.env` (template with explanations: `backend/.env.example`; not committed).
+All settings have defaults for a single laptop; override them with environment variables. The backend also reads
+`backend/.env` (template with explanations: `backend/.env.example`; not committed).
 
 | Variable | Where | Default | Meaning |
 |---|---|---|---|
@@ -271,25 +290,30 @@ reads `backend/.env` (template with explanations: `backend/.env.example`; not co
 ## 8. Trigger timing
 
 * The browser sends each trigger over a persistent WebSocket; the engine forwards it via UDP immediately,
-  timestamps it (wall clock + monotonic, ns) and writes it to `engine/logs/triggers_<date>.csv`.
-  This CSV is the ground truth of what was sent and when.
-* The engine acknowledges each trigger; the round-trip time is shown in the log. No confirmation within
-  1 s → the trigger is flagged.
+  timestamps it (wall clock + monotonic, ns) and writes it to `engine/logs/triggers_<date>.csv`. This CSV is the
+  ground truth of what was sent and when.
+* The engine acknowledges each trigger; the round-trip time is shown in the log. No confirmation within 1 s → the
+  trigger is flagged.
+* The page sends the marker first and writes its own log afterwards. Before, the marker waited for the log, and
+  with thousands of entries that took milliseconds more and more.
+* The log goes to the server every 3 seconds. When the server is gone at the end, the page keeps trying until
+  everything is stored (`usePresentationRun.js`).
+* A film or sound that does not start within 3 seconds is reported, gets no marker, and *Nächster Stimulus* goes
+  on. Files that cannot be loaded lock the start: a run without its stimuli is worth less than a minute of delay.
 * A stimulus can have its own trigger code (*Stimuli → Trigger code*, e.g. 11 = happy, 12 = sad). It is sent
-  instead of the generic start value, so the EEG file itself shows which condition began; the pre-flight list
-  warns if such a code equals another role or hotkey value. Inside a trigger group every value must be unique.
-* Stimulus durations are stored with millisecond precision. Audio/video use the media element's own
-  clock and end event; image/text start triggers are sent after the frame has been painted, together
-  with the photodiode square (if enabled). Use the photodiode to measure the remaining display latency
-  of your setup.
+  instead of the generic start value, so the EEG file itself shows which condition began; the pre-flight list warns
+  if such a code equals another role or hotkey value. Inside a trigger group every value must be unique.
+* Stimulus durations are stored with millisecond precision. Audio/video use the media element's own clock and end
+  event; image/text start triggers are sent after the frame has been painted, together with the photodiode square
+  (if enabled). Use the photodiode to measure the remaining display latency of your setup.
 * Everything that has to do with a frame goes through `useStageWindow` (`frame`, `later`, `cancel`), never through
   `requestAnimationFrame` directly: with the participant window the clock is that of the other window.
 * Nothing else is redrawn in the frame in which a stimulus appears. The film strip, the sentence in the bar and the
-  small view of the participant window follow `progress`, which is set 60 ms after the marker. That took 9 ms off the
-  delay with the participant window. Keep it that way when you add something to the page.
+  small view of the participant window follow `progress`, which is set 60 ms after the marker. That took 9 ms off
+  the delay with the participant window. Keep it that way when you add something to the page.
 * Measured in December 2026 in a container with two cores and a picture drawn by the processor (35 stimuli per run,
-  time from the first frame with the stimulus to the marker; compare the rows, do not take the numbers as those of your
-  lab):
+  time from the first frame with the stimulus to the marker; compare the rows, do not take the numbers as those of
+  your lab):
 
   | Page | Panels | Mean | Spread (SD) |
   |---|---|---|---|
@@ -299,8 +323,8 @@ reads `backend/.env` (template with explanations: `backend/.env.example`; not co
   | participant window | recording only | 25.8 ms | 7.2 ms |
   | participant window | all open, EEG and pulse live | 31.1 ms | 6.1 ms |
 
-  No marker was lost in any run. Both windows share one thread, so the participant window is no way to get a more exact
-  marker.
+  No marker was lost in any run. Both windows share one thread, so the participant window is no way to get a more
+  exact marker.
 
 ## 9. Styling
 
@@ -309,62 +333,63 @@ All colours, font sizes, spacing, radii and shadows are defined once as CSS vari
 (`<html data-theme="dark">`, switched in the menu under the user name; the choice is stored per browser).
 
 - In components use the variables, never hard-coded colours: `color: var(--text-muted)`,
-  `background: var(--surface-2)`, `border: 1px solid var(--border)`; status colours come as
-  `--success` (fill), `--success-text`, `--success-subtle` (background) and `--success-border`.
-- Shared building blocks live in `assets/styles/components/`: buttons (`btn-primary`, `btn-secondary`,
-  `btn-ghost`, `btn-danger`, `btn-sm`, `btn-icon`), forms, tables and column filters, cards/panels/tabs,
-  badges (`badge badge-success` ...), modals and toasts. Scoped `<style>` blocks only hold what is
-  specific to one component.
-- Pages that work like a desk (route `meta.fill`: presentation, devices) fill the window: no page margin, the menu becomes
-  a narrow bar with icons, and `components/desk.css` gives the frame (`desk-head`, `desk-stage`, `desk-bar`). Their
-  title stands in the row of the choices, so the rule of the title below does not apply to them. The panels at the right
-  are `components/ui/PanelDock.vue`.
-- The stimulus area of the presentation page stays black and the photodiode square pure white in
-  both themes (hard-coded on purpose).
-- Every page starts the same way (`layout/page.css`): the title is an `h1` (`page-title`, in a `page-header`
-  when buttons stand beside it; lists get both from `CrudHeader`), the text under it is a `page-lead`, and the
-  content follows 20 px below. No page centres itself, so the title stands at the same place on every page.
-  The test `safety/appearance.test.js` keeps it that way.
-- Hints and notes look the same everywhere (`components/notes.css`): `view-hint` for a notice inside a page,
-  `hint` for small help text, `note note-info|success|warning|danger` for boxed messages.
+  `background: var(--surface-2)`, `border: 1px solid var(--border)`; status colours come as `--success` (fill),
+  `--success-text`, `--success-subtle` (background) and `--success-border`.
+- Shared building blocks live in `assets/styles/components/`: buttons (`btn-primary`, `btn-secondary`, `btn-ghost`,
+  `btn-danger`, `btn-sm`, `btn-icon`), forms, tables and column filters, cards/panels/tabs, badges
+  (`badge badge-success` ...), modals and toasts. Scoped `<style>` blocks only hold what is specific to one
+  component.
+- Pages that work like a desk (route `meta.fill`: presentation, devices) fill the window: no page margin, the menu
+  becomes a narrow bar with icons, and `components/desk.css` gives the frame (`desk-head`, `desk-stage`,
+  `desk-bar`). Their title stands in the row of the choices, so the rule of the title below does not apply to them.
+  The panels at the right are `components/ui/PanelDock.vue`.
+- The stimulus area of the presentation page stays black and the photodiode square pure white in both themes
+  (hard-coded on purpose).
+- Every page starts the same way (`layout/page.css`): the title is an `h1` (`page-title`, in a `page-header` when
+  buttons stand beside it; lists get both from `CrudHeader`), the text under it is a `page-lead`, and the content
+  follows 20 px below. No page centres itself, so the title stands at the same place on every page. The test
+  `safety/appearance.test.js` keeps it that way.
+- Hints and notes look the same everywhere (`components/notes.css`): `view-hint` for a notice inside a page, `hint`
+  for small help text, `note note-info|success|warning|danger` for boxed messages.
 - One filled button per area shows the main action (`btn-primary`); buttons in rows of a list are
   `btn-secondary btn-sm`. There is no second fill colour for buttons.
-- A list wider than the window grows its frame (`table-container`) and the page scrolls sideways; the column
-  with the row buttons stays at the right edge (`position: sticky`), so edit and delete are always in reach.
-  The frame cannot scroll by itself: the filters of the column heads open below the table and would be cut off.
-- Dates are written by `useFormatters()` (`formatDate`, `formatDay`, `formatTime`, from `utils/dates.js`) in
-  the language of the app, never by `toLocaleString()` of the browser.
-- A file is chosen with `components/ui/FileField.vue`; the file field of the browser is labelled in the
-  language of Windows.
-- The button of a list and the title of its dialog name the record ("New study", "Edit study"); the names come
-  from `utils/recordNames.js`, not from the view.
+- A list wider than the window grows its frame (`table-container`) and the page scrolls sideways; the column with
+  the row buttons stays at the right edge (`position: sticky`), so edit and delete are always in reach. The frame
+  cannot scroll by itself: the filters of the column heads open below the table and would be cut off.
+- Dates are written by `useFormatters()` (`formatDate`, `formatDay`, `formatTime`, from `utils/dates.js`) in the
+  language of the app, never by `toLocaleString()` of the browser.
+- A file is chosen with `components/ui/FileField.vue`; the file field of the browser is labelled in the language of
+  Windows.
+- The button of a list and the title of its dialog name the record ("New study", "Edit study"); the names come from
+  `utils/recordNames.js`, not from the view.
 - A column that says the same in every row is left out (`utils/creators.js` for the creator).
 - Texts the app ships in the database are translated on display as long as nobody changed them
   (`utils/standardTexts.js`, `utils/modalities.js`).
-- Pages a participant sees (route `meta.calm`: the running session, *Meine Daten → ausfüllen*) carry no menu and no top
-  bar. What only the team needs, group and identifier included, stands in `RunnerMenu.vue`.
-- A date or time is typed with `components/ui/DateInput.vue`, never with the date field of the browser: that one follows
-  the language of Windows, so a German page showed mm/dd/yyyy. `iteration74.test.js` keeps it that way.
+- Pages a participant sees (route `meta.calm`: the running session, *Meine Daten → ausfüllen*) carry no menu and no
+  top bar. What only the team needs, group and identifier included, stands in `RunnerMenu.vue`.
+- A date or time is typed with `components/ui/DateInput.vue`, never with the date field of the browser: that one
+  follows the language of Windows, so a German page showed mm/dd/yyyy. `iteration74.test.js` keeps it that way.
 - An answer nobody gave is stored as empty, never as "no" or as the order in which the options happen to stand.
-- The buttons of a dialog (`modal-actions`) stick to its lower edge, so *Speichern* is in reach in long dialogs too.
+- The buttons of a dialog (`modal-actions`) stick to its lower edge, so *Speichern* is in reach in long dialogs
+  too.
 - Less important columns carry `col-extra` and disappear below 1100 px.
-- Accessibility: form labels are linked to their fields automatically (`utils/a11yLabels.js`; write
-  `for`/`id` yourself where a label belongs to several fields), icon-only buttons need an `aria-label`,
-  search selects work with the keyboard (arrow keys, Enter, Escape), *Zum Inhalt springen* skips the menu.
+- Accessibility: form labels are linked to their fields automatically (`utils/a11yLabels.js`; write `for`/`id`
+  yourself where a label belongs to several fields), icon-only buttons need an `aria-label`, search selects work
+  with the keyboard (arrow keys, Enter, Escape), *Zum Inhalt springen* skips the menu.
 
 ## 10. Deleting data
 
-Every delete opens the same dialog, which first asks the backend what would happen (`GET
-<resource>/<id>/delete-preview/`): what is deleted with it, which entries only lose their link, what blocks the
-delete, and how many files are affected. Study skeleton (event, group, phase, subject) with sessions is protected;
-templates (pages, forms, devices, ...) can always be deleted because sessions and device setups keep their
-snapshot. Files of deleted or replaced recordings go to `media/_trash/` (empty it with `python manage.py
-cleanup_orphans --empty-trash`). Details: [`docs/ai/datamodel.md`](ai/datamodel.md).
+Every delete opens the same dialog, which first asks the backend what would happen
+(`GET <resource>/<id>/delete-preview/`): what is deleted with it, which entries only lose their link, what blocks
+the delete, and how many files are affected. Study skeleton (event, group, phase, subject) with sessions is
+protected; templates (pages, forms, devices, ...) can always be deleted because sessions and device setups keep
+their snapshot. Files of deleted or replaced recordings go to `media/_trash/` (empty it with
+`python manage.py cleanup_orphans --empty-trash`). Details: [`docs/ai/datamodel.md`](ai/datamodel.md).
 
 ## 11. Known limitations
 
-* **Subject accounts** can fill in forms, text and media pages; uploads and device setups on subject pages
-  stay with the study team. Study roles add rights but cannot take rights away (no "deny").
+* **Subject accounts** can fill in forms, text and media pages; uploads and device setups on subject pages stay
+  with the study team. Study roles add rights but cannot take rights away (no "deny").
 * **Subjects at home**: questionnaires travel as a file by e-mail (see above). Registering with a QR code and
   answering on a phone work in the lab network, not over the internet: the framework is a program on the lab
   computer, not a web service. Media, documents with reading confirmation and add-ons are not part of the file.
@@ -372,19 +397,20 @@ cleanup_orphans --empty-trash`). Details: [`docs/ai/datamodel.md`](ai/datamodel.
   cannot reset a forgotten password themselves (the study team resets it). Lab network mode has no HTTPS.
 * **Heart-rate hub**: the live values can be recorded into a session (laptop clock, precise to about 10 to 100 ms).
   For exact synchronisation use the LSL workflow (smartwatch bridge + LabRecorder).
-* **LSL**: the app shows an overview of the values (thinned out for long streams, zoom for details), segment
-  means and EEG band power (no filter, no artefact rejection, at most about 3 hours per stream at 250 Hz); real
-  analyses (filtering, epochs, ERPs) are done outside the app with the exported script / BIDS dataset
-  and pyxdf, MNE-Python or EEGLAB. The signal quality in the live view is a rough estimate, not an impedance
-  measurement. The BIDS export sets the power line frequency to 50 Hz and leaves the EEG reference `n/a`. Without *Kopplungscode* the smartwatch bridge accepts values from any device in the network while it
-  runs. A change of the LSL mode needs a restart of engine and LabRecorder (liblsl reads its configuration once).
-* **Files of other devices**: CSV, BDF and EDF have no LSL clock. Markers and pulse of the app therefore match them only
-  as exactly as the markers in the file allow. The BDF reader was checked with made-up files, not yet with a file of a real
-  Unicorn.
-* **Conditions of questions** apply wherever a form is filled in: session, questionnaire for at home, device setup and extra
-  information. They do not apply when answers are imported from a table.
-* **Sessions from before version 1.1** with the same questionnaire on two pages hold only one answer, the last one that was
-  saved. It is shown at the first place, and the second place counts as open.
+* **LSL**: the app shows an overview of the values (zoom for details), segment means and EEG band power (no filter,
+  no artefact rejection, at most about 3 hours per stream at 250 Hz); real analyses (filtering, epochs, ERPs) are
+  done outside the app with the exported script / BIDS dataset and pyxdf, MNE-Python or EEGLAB. The signal quality
+  in the live view is a rough estimate, not an impedance measurement. The BIDS export sets the power line frequency
+  to 50 Hz and leaves the EEG reference `n/a`. Without *Kopplungscode* the smartwatch bridge accepts values from
+  any device in the network while it runs. A change of the LSL mode needs a restart of engine and LabRecorder
+  (liblsl reads its configuration once).
+* **Files of other devices**: CSV, BDF and EDF have no LSL clock. Markers and pulse of the app therefore match them
+  only as exactly as the markers in the file allow. The BDF reader was checked with made-up files, not yet with a
+  file of a real Unicorn.
+* **Conditions of questions** apply wherever a form is filled in: session, questionnaire for at home, device setup
+  and extra information. They do not apply when answers are imported from a table.
+* **Sessions from before version 1.1** with the same questionnaire on two pages hold only one answer, the last one
+  that was saved. It is shown at the first place, and the second place counts as open.
 * **Documents**: PDFs are shown inside the runner by the browser's own viewer; other formats (Word ...) only as
   download. A reading confirmation cannot be withdrawn in the app (it documents that the information was shown).
 * **Add-ons** run in a sandboxed frame without network (no libraries from the internet, no browser storage, no
@@ -400,9 +426,10 @@ cleanup_orphans --empty-trash`). Details: [`docs/ai/datamodel.md`](ai/datamodel.
   Python in the browser has no threads and about 2 to 4 GB of memory at most. Results of an add-on are as good as
   its method: the app checks the sums only against the example recording.
 * **Import / evaluation**: CSV and Excel .xlsx (not the old .xls, no password-protected files; only the first
-  visible worksheet); no import of a whole database of another installation (use the backup for that; it replaces the data, two filled
-  databases cannot be merged). The evaluation is descriptive (no tests, no plots); the state of the
-  sessions is computed on every call of the session list, which takes a few seconds with thousands of sessions.
+  visible worksheet); no import of a whole database of another installation (use the backup for that; it replaces
+  the data, two filled databases cannot be merged). The evaluation is descriptive (no tests, no plots); the state
+  of the sessions is computed on every call of the session list, which takes a few seconds with thousands of
+  sessions.
 * **Analysis builder**: the ANOVA has no post-hoc comparisons, Kendall's tau is worked out up to 2000 rows,
   disturbances are left out in the data source of the builder only (not in a join, not on the older evaluation
   page). **Ready tasks**: their markers are made in the browser (screen and sound delay are not measured, which is
@@ -414,15 +441,17 @@ cleanup_orphans --empty-trash`). Details: [`docs/ai/datamodel.md`](ai/datamodel.
   step is shown in the middle with a note instead of failing. The practice study is personal (other accounts do not
   see it, administrators do). The click tests start their own server; they need `npm install` and the test browser
   once.
-* **Hands-on tours** create real entries; they wait for "dialog open" and "saved", not for the
-  content typed. *Lernpfad aufräumen* removes only entries with the suggested prefix that the account created
-  itself. LabRecorder is started by the app only on this computer; on another computer it is started there.
+* **Hands-on tours** create real entries; they wait for "dialog open" and "saved", not for the content typed.
+  *Lernpfad aufräumen* removes only entries with the suggested prefix that the account created itself. LabRecorder
+  is started by the app only on this computer; on another computer it is started there.
 * **Several lab computers**: no work without the server (nothing is kept on the lab computer meanwhile, except the
-  markers and pulse values of a running presentation). JSON fields come back from PostgreSQL with their keys in another
-  order; nothing in the app depends on it. The connection is only encrypted when the server has a certificate.
+  markers and pulse values of a running presentation). JSON fields come back from PostgreSQL with their keys in
+  another order; nothing in the app depends on it. The connection is only encrypted when the server has a
+  certificate.
 * **Stable server**: plain HTTP like the development servers; one server process (waitress, 12 threads) is plenty
   for a lab, but not meant for the internet. From outside only behind a web server with https
   ([hochschul-login.en.md](hochschul-login.en.md)).
-* **Access**: the TOTP secret of the second factor lies readable in the database, as with every TOTP server: it has to be
-  calculated with. A backup therefore holds it too. A phone whose clock is off by more than 30 seconds gets no valid code.
-  The lab network is told apart by addresses only; whoever is in the lab network counts as being in the lab.
+* **Access**: the TOTP secret of the second factor lies readable in the database, as with every TOTP server: it has
+  to be calculated with. A backup therefore holds it too. A phone whose clock is off by more than 30 seconds gets
+  no valid code. The lab network is told apart by addresses only; whoever is in the lab network counts as being in
+  the lab.

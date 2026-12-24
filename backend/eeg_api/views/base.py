@@ -6,6 +6,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
+from eeg_api.permissions import check_written
 from eeg_api.services.audit_log import log_action, target_label
 from eeg_api.services.deletion import build_delete_preview
 
@@ -15,10 +16,14 @@ class DeletePreviewMixin:
     def get_delete_blockers(self, instance):
         return []
 
+    def get_also_deleted(self, instance):
+        return []
+
     @action(detail=True, methods=['get'], url_path='delete-preview')
     def delete_preview(self, request, *args, **kwargs):
         instance = self.get_object()
-        return Response(build_delete_preview(instance, extra_blockers=self.get_delete_blockers(instance)))
+        return Response(build_delete_preview(instance, extra_blockers=self.get_delete_blockers(instance),
+                                             also_deleted=self.get_also_deleted(instance)))
 
     def perform_destroy(self, instance):
         blockers = [(model, objs) for model, objs in self.get_delete_blockers(instance) if objs]
@@ -33,14 +38,25 @@ class DeletePreviewMixin:
 
 
 class AtomicWriteMixin:
+    _writing = None
+
+    def get_serializer(self, *args, **kwargs):
+        serializer = super().get_serializer(*args, **kwargs)
+        if 'data' in kwargs:
+            self._writing = serializer
+        return serializer
 
     def create(self, request, *args, **kwargs):
         with transaction.atomic():
-            return super().create(request, *args, **kwargs)
+            response = super().create(request, *args, **kwargs)
+            check_written(request, self._writing.instance)
+            return response
 
     def update(self, request, *args, **kwargs):
         with transaction.atomic():
-            return super().update(request, *args, **kwargs)
+            response = super().update(request, *args, **kwargs)
+            check_written(request, self._writing.instance)
+            return response
 
     def destroy(self, request, *args, **kwargs):
         with transaction.atomic():

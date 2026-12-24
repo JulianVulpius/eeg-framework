@@ -1,10 +1,10 @@
 import { computed, ref, watch } from 'vue'
 import api, { reportApiError } from '@/services/api'
 import { useMetadataRegistry } from '@/composables/useMetadataRegistry'
-import { downloadBlob } from '@/utils/systemSettings'
+import { downloadBlob, fileNameOf } from '@/utils/files'
 
 export function useManualMetadata(model, items) {
-  const { bulkCheckMetadata, getAvailableGroupsForTable, searchMetadata } = useMetadataRegistry()
+  const { bulkCheckMetadata, searchMetadata } = useMetadataRegistry()
 
   const contentTypeId = ref(null)
   const tableSupportsMetadata = ref(false)
@@ -54,8 +54,8 @@ export function useManualMetadata(model, items) {
       const res = await api.get('content-types/')
       const target = res.data.find(c => c.model === model)
       if (!target) return
+      const { data: allowed } = await api.get('metadata/groups/available-for-table/', { params: { content_type: target.id }, silentErrors: true })
       contentTypeId.value = target.id
-      const allowed = await getAvailableGroupsForTable(target.id)
       tableSupportsMetadata.value = allowed.length > 0
       checkAny()
     } catch {
@@ -88,9 +88,7 @@ export function useManualMetadata(model, items) {
   const exportCsv = async () => {
     try {
       const res = await api.get('metadata/table-forms/', { params: { model }, responseType: 'blob' })
-      const disposition = res.headers?.['content-disposition'] || ''
-      const match = disposition.match(/filename="([^"]+)"/)
-      downloadBlob(res.data, match ? match[1] : `forms_${model}.csv`)
+      downloadBlob(res.data, fileNameOf(res, `forms_${model}.csv`))
     } catch (err) {
       reportApiError(err)
     }

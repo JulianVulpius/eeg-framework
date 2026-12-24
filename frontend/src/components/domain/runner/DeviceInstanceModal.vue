@@ -80,11 +80,9 @@
 
 <script setup>
 import { ref, watch, computed } from 'vue'
-import api, { apiErrorMessage } from '@/services/api'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import api, { reportApiError } from '@/services/api'
 import { useI18n } from 'vue-i18n'
 
-const { showWarning } = useGlobalModal()
 const { t: translate } = useI18n()
 const fieldErrors = ref({})
 import BaseModal from '@/components/ui/BaseModal.vue'
@@ -181,8 +179,7 @@ const saveInstance = async () => {
     emit('saved', res.data)
     emit('close')
   } catch (error) {
-    console.error(error)
-    if (error.response?.status === 400) showWarning(apiErrorMessage(error), translate('common.error'))
+    reportApiError(error)
   } finally {
     isSaving.value = false
   }

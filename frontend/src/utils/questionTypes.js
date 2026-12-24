@@ -11,5 +11,6 @@ export const QUESTION_TYPES = Object.freeze([
   { id: 'DATETIME', icon: 'calendar', labelKey: 'views.metadata.type_datetime' },
   { id: 'JSON', icon: 'layers', labelKey: 'views.metadata.type_json' }
 ])
+export const NEW_QUESTION_TYPES = Object.freeze(QUESTION_TYPES.filter(type => type.id !== 'JSON'))
 export const questionType = (id) => QUESTION_TYPES.find(type => type.id === id) || { id, icon: 'info', labelKey: '' }
 export const questionTypeName = (id, t) => (questionType(id).labelKey ? t(questionType(id).labelKey) : String(id || ''))

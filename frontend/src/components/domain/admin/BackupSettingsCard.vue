@@ -35,7 +35,8 @@ import BaseInputError from '@/components/ui/BaseInputError.vue'
 import SaveBar from '@/components/ui/SaveBar.vue'
 import { useFormatters } from '@/composables/useFormatters'
 import { useSystemSettings } from '@/composables/useSystemSettings'
-import { RANGES, formatBytes } from '@/utils/systemSettings'
+import { formatBytes } from '@/utils/files'
+import { RANGES } from '@/utils/systemSettings'
 
 const NUMBERS = ['auto_backup_days', 'auto_backup_keep']
 

@@ -31,17 +31,16 @@ GROUP_DESCRIPTION = ('Automatically kept for an add-on component (results of the
 
 KEY_PATTERN = re.compile(r'^[A-Za-z][A-Za-z0-9_]{0,39}$')
 TRIGGER_PATTERN = re.compile(r'^[A-Za-z0-9_.:\-]{1,20}$')
-_MANIFEST = re.compile(r'<script\b[^>]*\bid\s*=\s*["\']eeg-addon["\'][^>]*>(.*?)</script\s*>', re.S | re.I)
 _FENCE = re.compile(r'```[A-Za-z0-9_-]*[ \t]*\n(.*?)```', re.S)
 
 _EXTERNAL = re.compile(r'''(?:\b(?:src|href)\s*=\s*["']?\s*|url\(\s*["']?|@import\s+["'])((?:https?:)?//[^\s"'<>)]+)''',
                        re.I)
-_STORAGE = re.compile(r'\b(?:localStorage|sessionStorage|indexedDB)\b|document\.cookie')
-_DIALOG = re.compile(r'(?<![\w.$])(?:window\.)?(?:alert|confirm|prompt)\s*\(')
-_NETWORK = re.compile(r'\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|navigator\.sendBeacon')
+STORAGE = re.compile(r'\b(?:localStorage|sessionStorage|indexedDB)\b|document\.cookie')
+DIALOG = re.compile(r'(?<![\w.$])(?:window\.)?(?:alert|confirm|prompt)\s*\(')
+NETWORK = re.compile(r'\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|navigator\.sendBeacon')
 _COMPLETE = re.compile(r'\beeg\.complete\s*\(')
 _REDEFINE = re.compile(r'\b(?:const|let|var|function)\s+eeg\b|\bwindow\.eeg\s*=(?!=)')
-_ENDLESS_LOOP = re.compile(r'\bwhile\s*\(\s*(?:true|1|!0)\s*\)|\bfor\s*\(\s*;\s*;\s*\)')
+ENDLESS_LOOP = re.compile(r'\bwhile\s*\(\s*(?:true|1|!0)\s*\)|\bfor\s*\(\s*;\s*;\s*\)')
 _BUSY_WAIT = re.compile(r'\bwhile\s*\([^()]*(?:Date\.now|performance\.now)\s*\(\s*\)[^()]*\)\s*(?:\{\s*\}|;)')
 _TRIGGER_CALL = re.compile(r'''\beeg\.trigger\s*\(\s*(?:["']([^"'\n]{1,40})["']|(\d{1,20})\b)''')
 
@@ -77,19 +76,19 @@ def clean_code(text):
     return code, code != raw
 
 
-def parse_manifest(code):
-    match = _MANIFEST.search(code or '')
+def parse_manifest(code, block_id='eeg-addon'):
+    match = re.search(rf'<script\b[^>]*\bid\s*=\s*["\']{block_id}["\'][^>]*>(.*?)</script\s*>', code or '', re.S | re.I)
     if not match:
-        raise AddonError('manifest_missing', 'The block <script type="application/json" id="eeg-addon"> is missing.')
+        raise AddonError('manifest_missing', f'The block <script type="application/json" id="{block_id}"> is missing.')
     text = match.group(1).strip()
     try:
         data = json.loads(text)
     except ValueError as exc:
         line = getattr(exc, 'lineno', 0)
-        raise AddonError('manifest_json', f"The eeg-addon block is no valid JSON (line {line} of the block): {exc}",
+        raise AddonError('manifest_json', f"The {block_id} block is no valid JSON (line {line} of the block): {exc}",
                          line=line, message=getattr(exc, 'msg', str(exc)))
     if not isinstance(data, dict):
-        raise AddonError('manifest_not_object', 'The eeg-addon block must be a JSON object {...}.')
+        raise AddonError('manifest_not_object', f'The {block_id} block must be a JSON object {{...}}.')
     return data
 
 
@@ -173,8 +172,9 @@ def normalize_manifest(data):
                 high = int(round(high)) if high is not None else None
             setting['min'], setting['max'] = low, high
         if setting_type == 'choice':
-            options = [_text(o, 100) for o in (item.get('options') or []) if _text(o, 100)]
-            options = list(dict.fromkeys(options))
+            given = item.get('options') if isinstance(item.get('options'), list) else []
+            texts = [_text(o, 100) for o in given if isinstance(o, (str, int, float)) and not isinstance(o, bool)]
+            options = list(dict.fromkeys(entry for entry in texts if entry))
             if not options:
                 raise AddonError('setting_options_missing', f"Setting '{key}' (choice) needs \"options\": [...].",
                                  key=key)
@@ -257,17 +257,17 @@ def check_code(code, manifest):
     external = _EXTERNAL.search(code)
     if external:
         notes.append(_note('external_url', url=external.group(1)[:80]))
-    if _STORAGE.search(code):
+    if STORAGE.search(code):
         notes.append(_note('storage_used'))
-    if _DIALOG.search(code):
+    if DIALOG.search(code):
         notes.append(_note('dialog_used'))
-    if _NETWORK.search(code):
+    if NETWORK.search(code):
         notes.append(_note('network_used'))
     if not _COMPLETE.search(code):
         notes.append(_note('no_complete_call'))
     if _REDEFINE.search(code):
         notes.append(_note('eeg_redefined'))
-    if _ENDLESS_LOOP.search(code):
+    if ENDLESS_LOOP.search(code):
         notes.append(_note('endless_loop'))
     if _BUSY_WAIT.search(code):
         notes.append(_note('busy_wait'))

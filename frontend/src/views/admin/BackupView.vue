@@ -107,7 +107,7 @@ import BackupSettingsCard from '@/components/domain/admin/BackupSettingsCard.vue
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
-import { formatBytes } from '@/utils/systemSettings'
+import { formatBytes } from '@/utils/files'
 import { canDelete, confirmMatches, downloadUrl, lastRestoreState, problemText, spaceLow } from '@/utils/backups'
 import { useFormatters } from '@/composables/useFormatters'
 

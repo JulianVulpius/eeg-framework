@@ -1,3 +1,4 @@
+import { escapeHtml } from './markdown'
 import { qrSvg } from '@/utils/qrcode'
 
 export const INVITATION_DAYS = [1, 7, 14, 30, 90]
@@ -19,8 +20,6 @@ export function invitedMayOpen (to, invitation) {
 
 export const phonesReachThis = (user) => Boolean(user?.phones_reach)
 
-const escapeHtml = (value) => String(value ?? '')
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 export function invitationSheetHtml (invitation, texts, lang = 'de') {
   const address = invitation.addresses[0] || ''

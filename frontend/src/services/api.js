@@ -68,13 +68,24 @@ const announce = (response) => {
   useToast().showToast(what ? t(`toast.${done}_named`, { what }) : t(`toast.${done}`), done === 'deleted' ? 'deleted' : 'success')
 }
 
+const readBlobError = async (response) => {
+  if (typeof response?.data?.text !== 'function') return
+  const text = await response.data.text()
+  try {
+    response.data = JSON.parse(text)
+  } catch {
+    response.data = text
+  }
+}
+
 api.interceptors.response.use(
   (response) => {
     settleOnce(response.config, 'resolve', response)
     if (response.config.hideToast !== true) announce(response)
     return response
   },
-  (error) => {
+  async (error) => {
+    await readBlobError(error.response)
     settleOnce(error.config, 'reject', error)
     if (error.config?.silentErrors) {
       return Promise.reject(error)
@@ -139,7 +150,7 @@ export const apiErrorMessage = (error, fallback = '') => {
     if (value == null) return
     if (typeof value === 'string') parts.push(value)
     else if (Array.isArray(value)) value.forEach(walk)
-    else if (typeof value === 'object') Object.values(value).forEach(walk)
+    else if (typeof value === 'object') Object.entries(value).forEach(([key, entry]) => { if (key !== 'error_code') walk(entry) })
   }
   walk(data.detail ?? data.error ?? data)
   return parts.join(' ') || fallback

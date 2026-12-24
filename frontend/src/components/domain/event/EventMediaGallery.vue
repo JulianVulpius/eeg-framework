@@ -143,10 +143,12 @@
 import { ref, computed, onMounted } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
-import api from '@/services/api'
+import api, { reportApiError } from '@/services/api'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
+import { useFormatters } from '@/composables/useFormatters'
+import { downloadBlob } from '@/utils/files'
 
 const props = defineProps({
   eventId: { type: [String, Number], required: true },
@@ -157,6 +159,7 @@ const props = defineProps({
 
 const { t } = useI18n()
 const { showWarning, requireConfirmation } = useGlobalModal()
+const { getAbsoluteUrl } = useFormatters()
 
 const fileInput = ref(null)
 const isUploading = ref(false)
@@ -197,12 +200,6 @@ const filteredGalleryItems = computed(() => {
   })
 })
 
-const getAbsoluteUrl = (path) => {
-  if (!path) return ''
-  if (path.startsWith('http')) return path
-  const baseUrl = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/, '')
-  return baseUrl + path
-}
 
 const loadGalleryAndCategories = async () => {
   try {
@@ -237,8 +234,7 @@ const updateCategory = async (assetId, categoryId) => {
       item.media_asset_details.category = categoryId ? parseInt(categoryId) : null
     }
   } catch (error) {
-    console.error('saving the category failed', error)
-    showWarning(t('common.error_saving'), t('common.error'))
+    reportApiError(error)
   }
 }
 
@@ -247,11 +243,6 @@ const onFileSelected = async (e) => {
   if (!file) return
 
   const mediaType = getMediaType(file.type)
-  if (!mediaType) {
-    showWarning(t('views.events.unsupported_media') || 'Unsupported media type')
-    fileInput.value.value = null
-    return
-  }
 
   isUploading.value = true
   try {
@@ -274,8 +265,7 @@ const onFileSelected = async (e) => {
 
     await loadGalleryAndCategories()
   } catch (error) {
-    console.error('upload failed', error)
-    showWarning(t('common.error_saving'), t('common.error'))
+    reportApiError(error)
   } finally {
     isUploading.value = false
     fileInput.value.value = null
@@ -289,8 +279,7 @@ const deleteItem = (mediaAssetId) => {
       await api.delete(`media/assets/${mediaAssetId}/`)
       await loadGalleryAndCategories()
     } catch (error) {
-      console.error('deleting the file failed', error)
-      showWarning(t('common.error'), t('common.error'))
+      reportApiError(error)
     }
   }, { previewUrl: `media/assets/${mediaAssetId}/delete-preview/` })
 }
@@ -306,9 +295,8 @@ const move = async (index, step) => {
   try {
     await api.post('event-gallery/reorder/', { event: props.eventId, order: items.map(i => i.id) }, { hideToast: true })
   } catch (error) {
-    console.error('saving the order failed', error)
     galleryItems.value = previous
-    showWarning(t('common.error_saving'), t('common.error'))
+    reportApiError(error)
   } finally {
     isSavingOrder.value = false
   }
@@ -326,16 +314,11 @@ const downloadFile = async (url, filename) => {
   try {
     const response = await fetch(url)
     if (!response.ok) throw new Error('Network response was not ok')
-    const blob = await response.blob()
-    const link = document.createElement('a')
-    link.href = window.URL.createObjectURL(blob)
-    link.download = filename
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    window.URL.revokeObjectURL(link.href)
+    downloadBlob(await response.blob(), filename)
+    return true
   } catch (error) {
     console.error('Download failed', error)
+    return false
   }
 }
 
@@ -343,22 +326,15 @@ const exportVisibleFiles = async () => {
   if (filteredGalleryItems.value.length === 0) return
   
   isExporting.value = true
-  try {
-    for (const item of filteredGalleryItems.value) {
-      const details = item.media_asset_details
-      if (details && details.file_exists) {
-        const url = getAbsoluteUrl(details.file)
-        const filename = details.original_filename || `export_${details.id}`
-        await downloadFile(url, filename)
-        await new Promise(resolve => setTimeout(resolve, 400))
-      }
-    }
-  } catch (error) {
-    console.error('download failed', error)
-    showWarning(t('common.error'), t('common.error'))
-  } finally {
-    isExporting.value = false
+  const failed = []
+  for (const { media_asset_details: details } of filteredGalleryItems.value) {
+    if (!details?.file_exists) continue
+    const filename = details.original_filename || `export_${details.id}`
+    if (!(await downloadFile(getAbsoluteUrl(details.file), filename))) failed.push(filename)
+    await new Promise(resolve => setTimeout(resolve, 400))
   }
+  isExporting.value = false
+  if (failed.length) showWarning(t('views.events.gallery_download_failed', { names: failed.join(', ') }), t('common.error'))
 }
 
 onMounted(loadGalleryAndCategories)

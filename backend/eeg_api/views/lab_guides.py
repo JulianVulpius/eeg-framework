@@ -2,16 +2,11 @@ from rest_framework import serializers
 
 from eeg_api.models import LabGuide
 from eeg_api.permissions import user_can
+from eeg_api.services.accounts import display_name
 from eeg_api.views.base import AtomicModelViewSet
 
 MAX_TEXT = 100_000
 MAX_GUIDES = 200
-
-
-def _name_of(user):
-    if user is None:
-        return ''
-    return user.get_full_name() or user.get_username()
 
 
 class LabGuideSerializer(serializers.ModelSerializer):
@@ -23,7 +18,7 @@ class LabGuideSerializer(serializers.ModelSerializer):
         read_only_fields = ['created_at', 'changed_at']
 
     def get_changed_by_name(self, obj):
-        return _name_of(obj.changed_by or obj.created_by)
+        return display_name(obj.changed_by or obj.created_by)
 
     def validate_title(self, value):
         value = (value or '').strip()

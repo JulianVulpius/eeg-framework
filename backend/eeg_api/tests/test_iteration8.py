@@ -216,7 +216,7 @@ class LslImportTests(TempMediaMixin, StudyFixtureMixin, TestCase):
         files = read('files.csv')
         self.assertIn('EEG UN-2021.05.36 (8 ch, 250 Hz', files[1][files[0].index('lsl_streams')])
         markers = read('markers.csv')
-        self.assertEqual(markers[1][markers[0].index('lsl_time')], '1005.0')
+        self.assertEqual(markers[1][markers[0].index('lsl_time')], '1005,0')
 
 
 class TriggerLslTimeTests(StudyFixtureMixin, TestCase):
@@ -233,4 +233,4 @@ class TriggerLslTimeTests(StudyFixtureMixin, TestCase):
         self.assertIsNone(TriggerEvent.objects.get(run_id=run['id'], sequence=2).lsl_time)
         lines = self.client.get(f"/api/presentation-runs/{run['id']}/export/").content.decode().splitlines()
         self.assertIn('lsl_time', lines[1])
-        self.assertIn('4321.123456', lines[2])
+        self.assertIn('4321,123456', lines[2])

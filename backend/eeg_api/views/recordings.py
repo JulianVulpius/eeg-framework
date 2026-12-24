@@ -1,27 +1,38 @@
 from django.conf import settings
-from django.http import HttpResponse
-from django.utils.text import get_valid_filename
+from django.db import transaction
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from eeg_api.models import Recording, TriggerEvent
+from eeg_api.models import Recording
+from eeg_api.permissions import check_written, visible_sessions
 from eeg_api.query_params import filter_by_ids
 from eeg_api.serializers.recordings import RecordingSerializer
+from eeg_api.services.csv_output import csv_response
 from eeg_api.services.eeg_bands import BandPowerError, bands_csv, bands_in_use, cached_band_power
-from eeg_api.services.lsl_import import refresh_metadata
+from eeg_api.services.lsl_import import current_metadata, lsl_events, refresh_metadata
 from eeg_api.services.signal_files import has_signal, may_have_signal, signal_path
 from eeg_api.services.xdf import XdfError
-from eeg_api.services.xdf_data import DEFAULT_BUCKETS, segments_csv, stream_overview
+from eeg_api.services.xdf_data import DEFAULT_BUCKETS, for_display, segments_csv, stream_overview
 from eeg_api.services.trigger_analysis import TriggerAnalysisError, analyze_recording, rows_csv
 from eeg_api.views.base import BaseModelViewSet
+
+
+def _no_signal():
+    return Response({'error_code': 'NOT_XDF', 'detail': 'This recording has no signals the app can read.'},
+                    status=status.HTTP_400_BAD_REQUEST)
+
+
+def _stem(recording):
+    return recording.file.name.rsplit('/', 1)[-1].rsplit('.', 1)[0] or 'recording'
 
 
 class RecordingViewSet(BaseModelViewSet):
     serializer_class = RecordingSerializer
 
     def get_queryset(self):
-        queryset = Recording.objects.select_related('category', 'component').order_by('-created_at')
+        queryset = visible_sessions(Recording.objects.select_related('category', 'component').order_by('-created_at'),
+                                    self.request.user, prefix='session__')
         queryset = filter_by_ids(queryset, self.request.query_params, {'session': 'session_id'})
         recording_type = self.request.query_params.get('type')
         if recording_type:
@@ -29,11 +40,15 @@ class RecordingViewSet(BaseModelViewSet):
         return queryset
 
     def perform_create(self, serializer):
-        super().perform_create(serializer)
+        with transaction.atomic():
+            super().perform_create(serializer)
+            check_written(self.request, serializer.instance)
         self._read_xdf(serializer.instance)
 
     def perform_update(self, serializer):
-        super().perform_update(serializer)
+        with transaction.atomic():
+            super().perform_update(serializer)
+            check_written(self.request, serializer.instance)
         if 'file' in serializer.validated_data:
             self._read_xdf(serializer.instance)
 
@@ -46,8 +61,7 @@ class RecordingViewSet(BaseModelViewSet):
     def xdf(self, request, pk=None):
         recording = self.get_object()
         if not has_signal(recording):
-            return Response({'error_code': 'NOT_XDF', 'detail': 'This recording has no signals the app can read.'},
-                            status=status.HTTP_400_BAD_REQUEST)
+            return _no_signal()
         refresh_metadata(recording)
         return Response(self.get_serializer(recording).data)
 
@@ -55,15 +69,10 @@ class RecordingViewSet(BaseModelViewSet):
     def xdf_stream(self, request, pk=None):
         recording = self.get_object()
         if not has_signal(recording):
-            return Response({'error_code': 'NOT_XDF', 'detail': 'This recording has no signals the app can read.'},
-                            status=status.HTTP_400_BAD_REQUEST)
-        meta = recording.metadata if isinstance(recording.metadata, dict) else {}
-        if not meta.get('streams'):
-            meta = refresh_metadata(recording)
+            return _no_signal()
         params = request.query_params
+        meta, events = current_metadata(recording), lsl_events(recording.session_id)
         channels = [c.strip() for c in params.get('channels', '').split(',') if c.strip()] or None
-        events = list(TriggerEvent.objects.filter(run__session_id=recording.session_id, lsl_time__isnull=False)
-                      .values('lsl_time', 'trigger_value', 'message'))
         try:
             overview = stream_overview(signal_path(recording), meta, params.get('stream'), channels=channels,
                                        buckets=params.get('buckets') or DEFAULT_BUCKETS,
@@ -72,26 +81,17 @@ class RecordingViewSet(BaseModelViewSet):
         except (XdfError, OSError, ValueError, OverflowError, NotImplementedError) as exc:
             return Response({'error_code': 'XDF_STREAM', 'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         if params.get('download'):
-            stem = get_valid_filename(recording.file.name.rsplit('/', 1)[-1].rsplit('.', 1)[0]) or 'recording'
-            name = get_valid_filename(overview['stream']['name'] or 'stream') or 'stream'
-            response = HttpResponse(segments_csv(overview), content_type='text/csv; charset=utf-8')
-            response['Content-Disposition'] = f'attachment; filename="segments_{stem}_{name}.csv"'
-            return response
-        return Response(overview)
+            return csv_response(f"segments_{_stem(recording)}_{overview['stream']['name'] or 'stream'}.csv", segments_csv(overview))
+        return Response(for_display(overview))
 
     @action(detail=True, methods=['get'], url_path='xdf-bands')
     def xdf_bands(self, request, pk=None):
         recording = self.get_object()
         if not has_signal(recording):
-            return Response({'error_code': 'NOT_XDF', 'detail': 'This recording has no signals the app can read.'},
-                            status=status.HTTP_400_BAD_REQUEST)
-        meta = recording.metadata if isinstance(recording.metadata, dict) else {}
-        if not meta.get('streams'):
-            meta = refresh_metadata(recording)
+            return _no_signal()
         params = request.query_params
+        meta, events = current_metadata(recording), lsl_events(recording.session_id)
         channels = [c.strip() for c in params.get('channels', '').split(',') if c.strip()] or None
-        events = list(TriggerEvent.objects.filter(run__session_id=recording.session_id, lsl_time__isnull=False)
-                      .values('lsl_time', 'trigger_value', 'message'))
         try:
             in_use = bands_in_use()
             result = cached_band_power(getattr(settings, 'ANALYSIS_CACHE_DIR', None), signal_path(recording), meta,
@@ -103,12 +103,8 @@ class RecordingViewSet(BaseModelViewSet):
         except (XdfError, OSError, ValueError, OverflowError) as exc:
             return Response({'error_code': 'XDF_STREAM', 'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         if params.get('download'):
-            stem = get_valid_filename(recording.file.name.rsplit('/', 1)[-1].rsplit('.', 1)[0]) or 'recording'
-            name = get_valid_filename(result['stream']['name'] or 'stream') or 'stream'
-            response = HttpResponse(bands_csv(result), content_type='text/csv; charset=utf-8')
-            response['Content-Disposition'] = f'attachment; filename="bandpower_{stem}_{name}.csv"'
-            return response
-        return Response(result)
+            return csv_response(f"bandpower_{_stem(recording)}_{result['stream']['name'] or 'stream'}.csv", bands_csv(result))
+        return Response(for_display(result))
 
     @action(detail=True, methods=['get'], url_path='trigger-analysis')
     def trigger_analysis(self, request, pk=None):
@@ -126,8 +122,5 @@ class RecordingViewSet(BaseModelViewSet):
             return Response(body, status=status.HTTP_400_BAD_REQUEST)
 
         if request.query_params.get('download'):
-            stem = get_valid_filename(result['summary']['file'].rsplit('.', 1)[0]) or 'recording'
-            response = HttpResponse(rows_csv(result['rows']), content_type='text/csv; charset=utf-8')
-            response['Content-Disposition'] = f'attachment; filename="trigger_analysis_{stem}.csv"'
-            return response
+            return csv_response(f"trigger_analysis_{_stem(recording)}.csv", rows_csv(result['rows']))
         return Response(result)

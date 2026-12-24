@@ -4,13 +4,15 @@ import json
 import re
 import struct
 
-from eeg_api.models import BiosignalStream, Recording, Session, TriggerEvent
+from eeg_api.models import BiosignalStream, Recording, Session
+from eeg_api.server_messages import translate
 from eeg_api.services.biosignal import session_markers, stream_window
-from eeg_api.services.eeg_bands import EXTRA_CHANNEL_WORDS, BandPowerError, np, read_channels
-from eeg_api.services.lsl_import import refresh_metadata
+from eeg_api.services.channel_names import is_extra_channel
+from eeg_api.services.eeg_bands import BandPowerError, np, read_channels
+from eeg_api.services.lsl_import import current_metadata, lsl_events
 from eeg_api.services.signal_files import has_signal, signal_path
-from eeg_api.services.xdf import XdfError
-from eeg_api.services.xdf_data import _marker_stream, label_markers
+from eeg_api.services.xdf import MAX_MARKERS, XdfError, common_time
+from eeg_api.services.xdf_data import _marker_stream, label_markers, missing_samples
 
 SIGNALS = ('eeg', 'pulse', 'any')
 MAX_RECORDINGS = 500
@@ -74,20 +76,13 @@ def _picked(stream):
     every = list(range(int(stream.get('channel_count') or 0)))
     if signal_of(stream.get('type')) != 'eeg':
         return every
-    names = [str(name).strip().lower() for name in stream.get('channels') or []]
-    return [i for i in every if not (i < len(names) and names[i].startswith(EXTRA_CHANNEL_WORDS))] or every
+    names = stream.get('channels') or []
+    return [i for i in every if not (i < len(names) and is_extra_channel(names[i]))] or every
 
 
 def _xdf_streams(recording):
-    meta = recording.metadata if isinstance(recording.metadata, dict) else {}
-    if not meta.get('streams'):
-        meta = refresh_metadata(recording)
+    meta = current_metadata(recording)
     return meta, [s for s in meta.get('streams') or [] if s.get('channel_format') != 'string' and s.get('id') is not None]
-
-
-def _lsl_events(session_id):
-    return list(TriggerEvent.objects.filter(run__session_id=session_id, lsl_time__isnull=False)
-                .values('lsl_time', 'trigger_value', 'message'))
 
 
 def _xdf_markers(meta, events):
@@ -130,12 +125,15 @@ def list_recordings(sessions, signal='any'):
                 continue
             meta, streams = _xdf_streams(recording)
             if meta.get('error'):
-                warnings.append(f"{session.subject.identifier}: {meta['error']}")
+                warnings.append(f"{session.subject.identifier}: {translate(meta['error'])}")
                 continue
             wanted = [s for s in streams if _wanted(signal, signal_of(s.get('type')))]
             if not wanted:
                 continue
-            remember(_xdf_markers(meta, _lsl_events(session.id)))
+            remember(_xdf_markers(meta, lsl_events(session.id)))
+            if (_marker_stream(meta, None) or {}).get('markers_truncated'):
+                text = f"only the first {MAX_MARKERS} markers of the file are used"
+                warnings.append(f"{session.subject.identifier}: {translate(text)}")
             for stream in wanted:
                 found.append(_entry(
                     session, key=f"x{recording.id}-{int(stream['id'])}", file=recording.file.name.rsplit('/', 1)[-1],
@@ -183,22 +181,25 @@ def _load_xdf(recording_id, stream_id, sessions):
     picked = _picked(stream)
     if int(stream.get('sample_count') or 0) * max(1, len(picked)) > MAX_VALUES:
         raise RecordingDataError('TOO_LONG', f'The recording is too long (more than {MAX_VALUES} values).')
+    report = {}
     try:
-        times, values = read_channels(signal_path(recording), stream, picked, max_samples=MAX_SAMPLES)
+        times, values = read_channels(signal_path(recording), stream, picked, max_samples=MAX_SAMPLES, report=report)
     except (BandPowerError, XdfError, OSError, ValueError) as exc:
         raise RecordingDataError('UNREADABLE', str(exc))
-    offset = stream.get('clock_offset_mean') or 0.0
+    missing = missing_samples(stream, report)
+    if missing:
+        raise RecordingDataError('UNREADABLE', f'The file is damaged: {missing} values cannot be read.')
     origin = meta.get('start_timestamp')
     if origin is None:
-        origin = (float(times[0]) if len(times) else 0.0) + offset
-    times = times + (offset - origin)
+        origin = common_time(stream, float(times[0])) if len(times) else 0.0
+    times = common_time(stream, times) - origin
     if len(times) > 1 and bool(np.any(np.diff(times) < 0)):
         order = np.argsort(times, kind='stable')
         times, values = times[order], values[order]
     signal = signal_of(stream.get('type'))
     srate = float(stream.get('nominal_srate') or 0.0)
     return ({'signal': signal, 'type': stream.get('type') or '', 'srate': srate, 'unit': 'µV' if signal == 'eeg' else '',
-             'channels': _labels(stream, picked), 'markers': _xdf_markers(meta, _lsl_events(recording.session_id))},
+             'channels': _labels(stream, picked), 'markers': _xdf_markers(meta, lsl_events(recording.session_id))},
             times, values)
 
 

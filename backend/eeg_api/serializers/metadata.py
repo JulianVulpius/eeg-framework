@@ -1,3 +1,5 @@
+import math
+
 from django.core.exceptions import ObjectDoesNotExist
 from rest_framework import serializers
 from django.contrib.contenttypes.models import ContentType
@@ -53,6 +55,9 @@ class MetaDataDefinitionSerializer(serializers.ModelSerializer):
 
         low = attrs.get('min_value', getattr(self.instance, 'min_value', None))
         high = attrs.get('max_value', getattr(self.instance, 'max_value', None))
+        for name, limit in (('min_value', low), ('max_value', high)):
+            if limit is not None and not math.isfinite(limit):
+                raise serializers.ValidationError({name: "Value must be a finite number."})
         if low is not None and high is not None and low > high:
             raise serializers.ValidationError({"max_value": "The maximum must not be smaller than the minimum."})
 
@@ -232,10 +237,6 @@ class MetaDataValueSerializer(serializers.ModelSerializer):
         fields = ['id', 'definition', 'value']
         read_only_fields = ['id']
 
-class MetaDataValueWriteSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = MetaDataValue
-        fields = ['definition', 'value']
 
 class MetaDataGroupInstanceSerializer(serializers.ModelSerializer):
     values = MetaDataValueSerializer(many=True, required=False)

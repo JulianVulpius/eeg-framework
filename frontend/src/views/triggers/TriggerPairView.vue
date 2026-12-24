@@ -40,7 +40,7 @@
 import { onMounted, ref } from 'vue'
 import api, { reportApiError } from '@/services/api'
 import { useCrud } from '@/composables/useCrud'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useDelete } from '@/composables/useDelete'
 
 import MarkerDialog from '@/components/domain/trigger/MarkerDialog.vue'
 import CrudHeader from '@/components/ui/CrudHeader.vue'
@@ -56,7 +56,6 @@ const items = ref([])
 const definitions = ref([])
 const target = ref(null)
 const crud = useCrud()
-const { requireConfirmation } = useGlobalModal()
 
 const list = useList(items, {
   columns: {
@@ -83,14 +82,7 @@ const getTriggerName = (id) => {
   return def ? `${def.name} (${def.trigger_character})` : id
 }
 
-const confirmAndDelete = (id) => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`triggers/pairs/${id}/`)
-      loadData()
-    } catch (error) { reportApiError(error) }
-  }, { previewUrl: `triggers/pairs/${id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('triggers/pairs', loadData)
 
 onMounted(loadData)
 </script>

@@ -2,14 +2,15 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import validate_email
 from django.db import transaction
+from django.db.models import ProtectedError
 from django.shortcuts import get_object_or_404
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from eeg_api.models.subject import SubjectProfile, SubjectProfileInfo
 from eeg_api.password_policy import username_problems
-from eeg_api.permissions import is_admin, user_can
+from eeg_api.permissions import _forbidden, is_admin, require_reach, user_can, visible_subjects
 from eeg_api.query_params import body_id, body_text, filter_by_ids
 from eeg_api.serializers.subject import (
     SubjectProfileSerializer,
@@ -23,23 +24,38 @@ from eeg_api.views.base import AtomicModelViewSet
 User = get_user_model()
 
 
-def _denied(message):
-    exc = PermissionDenied(message)
-    exc.error_code = 'PERMISSION_DENIED'
-    return exc
-
-
 class SubjectProfileViewSet(AtomicModelViewSet):
     queryset = SubjectProfile.objects.all().select_related('user').order_by('id')
 
     def get_queryset(self):
-        from eeg_api.permissions import visible_subjects
         return visible_subjects(super().get_queryset(), self.request.user)
     serializer_class = SubjectProfileSerializer
 
+    @staticmethod
+    def _own_account(subject):
+        user = subject.user
+        if user is None or user.is_superuser or get_profile(user).roles.exists() or user.event_roles.exists():
+            return None
+        return user
+
+    def get_also_deleted(self, instance):
+        user = self._own_account(instance)
+        return [(User, [user])] if user is not None else []
+
+    def perform_destroy(self, instance):
+        user = self._own_account(instance)
+        super().perform_destroy(instance)
+        if user is None or user.pk == self.request.user.pk:
+            return
+        try:
+            with transaction.atomic():
+                user.delete()
+        except ProtectedError:
+            User.objects.filter(pk=user.pk).update(is_active=False, email='', first_name='', last_name='')
+
     def _require_user_management(self):
         if not user_can(self.request.user, 'users', 'edit'):
-            raise _denied('Linking login accounts needs the right "users: edit".')
+            raise _forbidden('PERMISSION_DENIED', 'Linking login accounts needs the right "users: edit".')
 
     @action(detail=True, methods=['post'], url_path='account')
     def account(self, request, pk=None):
@@ -62,6 +78,7 @@ class SubjectProfileViewSet(AtomicModelViewSet):
                     raise ValidationError({'user': ['This account is already linked to another subject.']})
                 if is_admin(user):
                     raise ValidationError({'user': ['An administrator account cannot be a subject account.']})
+                require_reach(request.user, user)
                 action_name = 'subject_account_linked'
             elif mode == 'new':
                 username = (body_text(request.data, 'username') or subject.identifier).strip()
@@ -99,6 +116,7 @@ class SubjectProfileViewSet(AtomicModelViewSet):
         user = subject.user
         if user is None:
             raise ValidationError({'detail': 'This subject has no account.'})
+        require_reach(request.user, user)
         deactivate = str(request.data.get('deactivate', '')).lower() in ('1', 'true', 'yes')
         with transaction.atomic():
             subject.user = None
@@ -115,5 +133,6 @@ class SubjectProfileInfoViewSet(AtomicModelViewSet):
     serializer_class = SubjectProfileInfoSerializer
 
     def get_queryset(self):
-        queryset = SubjectProfileInfo.objects.all().order_by('created_at')
+        queryset = visible_subjects(SubjectProfileInfo.objects.all().order_by('created_at'), self.request.user,
+                                    prefix='subject__')
         return filter_by_ids(queryset, self.request.query_params, {'subject': 'subject_id'})

@@ -2,21 +2,10 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
 import { useToast } from '@/composables/useToast'
-import { downloadBlob } from '@/utils/systemSettings'
+import { downloadBlob } from '@/utils/files'
 import { helpPackageFileName } from '@/utils/support'
 
 const busy = ref(false)
-
-export async function blobErrorText(error) {
-  const data = error?.response?.data
-  try {
-    const text = data && typeof data.text === 'function' ? await data.text() : ''
-    const parsed = text ? JSON.parse(text) : null
-    return (parsed && (parsed.detail || parsed.error_code)) || ''
-  } catch {
-    return ''
-  }
-}
 
 export function useHelpPackage() {
   const { t } = useI18n()
@@ -30,7 +19,8 @@ export function useHelpPackage() {
       downloadBlob(response.data, helpPackageFileName(response.headers?.['content-disposition']))
       showToast(t('support.help_package_done'), 'success')
     } catch (error) {
-      const reason = await blobErrorText(error)
+      const { detail, error_code: code } = error.response?.data || {}
+      const reason = detail || code || ''
       showToast(t('support.help_package_failed') + (reason ? ` (${reason})` : ''), 'error')
     } finally {
       busy.value = false

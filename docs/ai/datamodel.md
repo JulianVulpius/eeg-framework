@@ -134,6 +134,9 @@ erDiagram
   `(component id, repeat)`: `repeat` is 0 for the first time in the order of the pages, 1 for the second and so on.
 * `MetaDataGroupInstance`, `Recording`, `DocumentConfirmation` and `PresentationRun` carry `repeat` (default 0, so rows from
   before belong to the first time). The order cannot change afterwards, because the session keeps its snapshot.
+* The number of the component stays in `Recording` and `MetaDataGroupInstance` when the component is deleted (no foreign key in the
+  database, migration 0009). The session keeps its snapshot, so the number still names the place: answers, files and the state of
+  finished sessions do not change when somebody tidies up the pages.
 * The API takes `repeat` beside `component_id` (`save_metadata`, `saved_metadata`, `confirm-document`, `addon-events`,
   `recordings`, `presentation-runs`); the blueprint sends it with every component. In the file for at home and its answers the
   key is `"<id>"` or `"<id>.<repeat>"` (`place_key`).
@@ -144,7 +147,7 @@ erDiagram
 ```mermaid
 erDiagram
     Session ||--o{ Recording : "CASCADE"
-    Component |o--o{ Recording : "upload slot, SET_NULL"
+    Component |o--o{ Recording : "upload slot, number stays (DO_NOTHING)"
     DeviceInstance |o--o{ Recording : "RESTRICT"
     GenericRecordingCategory |o--o{ Recording : "PROTECT (documents)"
     TriggerGroup |o--o{ Recording : "SET_NULL"
@@ -233,7 +236,7 @@ erDiagram
     MetaDataDefinition ||--o{ MetaDataGroupDefinition : "unique per group"
     MetaDataGroup ||--o{ MetaDataGroupInstance : "PROTECT"
     MetaDataGroupInstance ||--o{ MetaDataValue : "CASCADE"
-    Component |o--o{ MetaDataGroupInstance : "SET_NULL"
+    Component |o--o{ MetaDataGroupInstance : "number stays (DO_NOTHING)"
     MetaDataDefinition ||--o{ MetaDataValue : "PROTECT"
     MetaDataGroupCategory |o--o{ MetaDataGroup : ""
     MetaDataGroupCategory ||--o{ EntityMetaDataRegistry : "allowed for table"

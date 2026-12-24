@@ -229,13 +229,13 @@ import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
-import { downloadBlob } from '@/utils/systemSettings'
+import { downloadBlob, fileNameOf } from '@/utils/files'
 import { formatAnswer } from '@/utils/metadataValues'
 import TakeHomeMail from '@/components/domain/session/TakeHomeMail.vue'
 import FileField from '@/components/ui/FileField.vue'
 import { useStudyMemory } from '@/composables/useStudyMemory'
 import {
-  answerOutcome, answersFormData, appointments, blobJson, contentOf, fileNameOf, filesRequest, problemText,
+  answerOutcome, answersFormData, appointments, contentOf, filesRequest, problemText,
   replyAddressOk, rowsOf, suggested
 } from '@/utils/takeHome'
 
@@ -318,14 +318,14 @@ const makeFiles = async () => {
   made.value = null
   try {
     const res = await api.post('take-home/files/', body, { responseType: 'blob', timeout: 0, hideToast: true })
-    const file = fileNameOf(res.headers?.['content-disposition'], body.items.length > 1 ? 'Frageboegen.zip' : 'Fragebogen.html')
+    const file = fileNameOf(res, body.items.length > 1 ? 'Frageboegen.zip' : 'Fragebogen.html')
     downloadBlob(res.data, file)
     made.value = { file, count: body.items.length }
     try { window.localStorage.setItem(REPLY_KEY, body.reply_to) } catch {}
     await loadOverview(true)
     chosen.value = []
   } catch (error) {
-    const data = await blobJson(error.response?.data)
+    const data = error.response?.data
     if (data?.error_code === 'TAKE_HOME') problem.value = problemText(data, t, te)
     else reportApiError(error)
   } finally {

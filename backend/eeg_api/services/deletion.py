@@ -7,6 +7,9 @@ from django.db import router
 from django.db.models import FileField, ProtectedError, QuerySet, RestrictedError
 from django.db.models.deletion import Collector
 
+from eeg_api.audit import get_current_user
+from eeg_api.permissions import own_row_allowed
+
 MAX_EXAMPLES = 5
 
 RESEARCH_DATA_MODELS = {
@@ -84,6 +87,14 @@ DESCRIBE = {
 }
 
 
+def _hidden(obj):
+    user = get_current_user()
+    if user is None or not user.is_authenticated:
+        return False
+    owner = {'metadatavalue': 'instance', 'eventsubjectassignment': 'subject'}.get(obj._meta.model_name)
+    return not own_row_allowed(user, getattr(obj, owner) if owner else obj, 'view')
+
+
 def _describe(obj):
     try:
         describe = DESCRIBE.get(obj._meta.model_name)
@@ -105,7 +116,7 @@ class _Bucket:
         self.links = []
 
     def _example(self, obj):
-        if len(self.examples) < MAX_EXAMPLES:
+        if len(self.examples) < MAX_EXAMPLES and not _hidden(obj):
             text, path = _describe(obj)
             self.examples.append(text)
             self.links.append(path)
@@ -146,7 +157,7 @@ def _file_size(field_file):
         return 0
 
 
-def build_delete_preview(obj, extra_blockers=None):
+def build_delete_preview(obj, extra_blockers=None, also_deleted=()):
     from eeg_api.models import MetaDataGroupInstance, MetaDataValue
 
     using = router.db_for_write(type(obj))
@@ -175,6 +186,9 @@ def build_delete_preview(obj, extra_blockers=None):
         count = qs.count()
         if count:
             deleted[qs.model].add_count(count, list(qs[:MAX_EXAMPLES]))
+
+    for model, objects in also_deleted:
+        deleted[model].add(objects)
 
     research_metadata = 0
     metadata_ids = set()

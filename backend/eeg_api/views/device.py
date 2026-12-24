@@ -3,6 +3,7 @@ from django.contrib.contenttypes.models import ContentType
 
 from eeg_api.models import DeviceModel, DeviceInstance
 from eeg_api.models.metadata import MetaDataGroupInstance
+from eeg_api.permissions import visible_sessions
 from eeg_api.query_params import filter_by_ids
 from eeg_api.services.snapshots import build_device_snapshot
 from eeg_api.services.utils import clone_metadata_group_instance, upsert_metadata_values
@@ -25,7 +26,8 @@ class DeviceInstanceViewSet(AtomicModelViewSet):
     serializer_class = DeviceInstanceSerializer
 
     def get_queryset(self):
-        queryset = DeviceInstance.objects.select_related('device_model').order_by('created_at', 'id')
+        queryset = visible_sessions(DeviceInstance.objects.select_related('device_model').order_by('created_at', 'id'),
+                                    self.request.user, prefix='session__')
         return filter_by_ids(queryset, self.request.query_params, {'session': 'session_id'})
 
     def perform_create(self, serializer):

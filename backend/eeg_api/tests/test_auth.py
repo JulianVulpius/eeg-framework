@@ -188,6 +188,7 @@ class KioskModeTests(StudyFixtureMixin, TestCase):
         other_id = self.make_session(phase=self.phase_b_intro).id
         user = make_user('nina', ['experimenter'])
         client = login(user)
+        self.assertEqual(client.post('/api/auth/pin/', {'password': PASSWORD, 'pin': '2468'}, format='json').status_code, 200)
         started = client.post('/api/auth/kiosk/start/', {'session': session_id}, format='json')
         self.assertEqual(started.status_code, 200, started.data)
         self.assertEqual(started.data['kiosk_session'], session_id)
@@ -200,7 +201,7 @@ class KioskModeTests(StudyFixtureMixin, TestCase):
 
         wrong = client.post('/api/auth/kiosk/exit/', {'secret': '0000'}, format='json')
         self.assertEqual(wrong.data['error_code'], 'WRONG_SECRET')
-        self.assertEqual(client.post('/api/auth/pin/', {'password': PASSWORD, 'pin': '2468'}, format='json').status_code, 200)
+        self.assertEqual(client.post('/api/auth/pin/', {'password': PASSWORD, 'pin': '1357'}, format='json').status_code, 403)
         left = client.post('/api/auth/kiosk/exit/', {'secret': '2468'}, format='json')
         self.assertEqual(left.status_code, 200)
         self.assertIsNone(left.data['kiosk_session'])

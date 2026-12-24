@@ -131,7 +131,8 @@ every backup fits every setup. Restore: restore.bat / manage.py restore_backup <
 
 Free disk space: before writing, the size of the backup is estimated (database + media + XDF files,
 media are stored uncompressed) and compared with the free space of the target drive. Without enough room (plus a
-reserve of 500 MB for the database, the logs and Windows) nothing is written: the automatic backup only reports it,
+reserve of 500 MB for the database, the logs and Windows) nothing is written; the file is called .teil until it is complete,
+so an interrupted backup is never taken for a finished one: the automatic backup only reports it,
 so the app still starts; a backup by hand stops with an explanation.
 ```
 
@@ -228,10 +229,12 @@ Restores a backup of backup_data: database, media folder and XDF files of the LS
                                                        (Verwaltung -> Sicherungen); the start of the app runs it
                                                        before anything else, without an order it does nothing
 
-Stop the app first (close the backend window). Nothing is lost on the way:
+Stop the app first (close the backend window). First everything is unpacked beside the current data and the database is
+checked, then both are swapped by renaming. A damaged file, a full drive or a locked folder therefore changes nothing.
+Nothing is lost on the way:
 * the current database is copied (with SQLite's backup function) to backend/db_before_restore_<time>.sqlite3,
   then db.sqlite3 and its write-ahead files (-wal, -shm) are replaced by the database of the zip;
-* the current media folder is renamed to media_before_restore_<time> before the media of the zip are unpacked
+* the current media folder is renamed to media_before_restore_<time> before the media of the zip take its place
   (only if the zip contains media);
 * XDF files of the zip are added to the LSL folder (existing files with the same name are kept).
 After a check (python manage.py migrate) the app can be started again.
@@ -295,7 +298,12 @@ Rights: roles give each user a level per area (none < view < edit < delete).
 * Dependent reading (IMPLIED_READ): whoever uses an area may read the data it needs (a session
   needs studies, subjects, forms...). Editing and deleting are never implied.
 * A user who still has to change the start password may only use the auth endpoints.
-* Subject mode (kiosk): the browser may only do what the runner needs for that one session.
+* Subject mode (kiosk): the browser may only do what the runner needs for that one session (KIOSK_SESSION_READS and
+  KIOSK_SESSION_WRITES name the endpoints, and every row is compared with the session).
+* Where a row goes counts as well as where it is: check_written() runs after every save inside the transaction and refuses a
+  row that ended up in a study, session or table its author may not change. Extra fields in the body change nothing.
+* "Own only" limits every list, export, evaluation and file, also of an experimenter who has a study role elsewhere.
+* An account can only be changed by somebody with at least its rights (views/users.py, grants_within).
 * Study roles (EventRole + EventStaffAssignment) add rights for one study or one group:
   "studies" and "sessions" up to delete, only for objects of that study/group. Everybody may
   still read every study (global "view" comes with any study role).
@@ -554,7 +562,9 @@ EEG-BIDS (https://bids-specification.readthedocs.io, "Electroencephalography"):
   * *_channels.tsv  name, type, units, status (from the channel check of the device setup)
   * *_eeg.json      sampling rate, reference, power line frequency, device...
   * *_events.tsv    the markers of the marker stream(s): onset in seconds from the first EEG sample,
-                    sample = index of the nearest EEG sample (0 = first), label from the presentation log
+                    sample = index of the nearest EEG sample (0 = first), label from the presentation log.
+                    onset is sample / sampling rate, because BIDS knows no gaps: a gap in the recording is
+                    named in the README under "Problems", and later markers keep their sample
   * *_physio.tsv.gz other numeric streams (smartwatch heart rate...). BIDS needs a fixed sampling rate,
                     so irregular streams are interpolated linearly onto a 1 Hz grid; the original XDF file
                     is part of the dataset (sourcedata/), so nothing is lost.
@@ -654,6 +664,31 @@ Formats (chosen by the user):
 Answers are labelled with the form name as it was frozen in the session snapshot. When a session
 uses the same form twice (e.g. before and after a task), the component name is added to the label,
 so both answer sets get their own columns.
+Practice studies are left out unless a study, group, appointment or subject is chosen.
+```
+
+### `backend/eeg_api/services/csv_output.py`
+
+```text
+One way to write a CSV file: BOM, CRLF, semicolon with decimal comma (German Excel) or comma with decimal point. A text that
+begins like a formula gets an apostrophe in front; unguarded() takes it off when a file is read in again.
+csv_text(header, rows, delimiter, before) -> text, csv_response(name, text) -> download.
+frontend/src/utils/csv.js does the same in the browser.
+```
+
+### `backend/eeg_api/services/form_columns.py`
+
+```text
+Names of the columns of a form in a table and the way back: "Form - Question", one column per option for multiple choice and
+ranking, the component name when a form is used twice. Export and all imports of forms use it, so a file of the app can always
+be read back.
+```
+
+### `backend/eeg_api/services/channel_names.py`
+
+```text
+Which channels are no EEG: trigger, counter, battery, time, movement, status. One list for band power, add-ons for recordings,
+the reader of CSV/BDF/EDF and the trigger analysis.
 ```
 
 ### `backend/eeg_api/services/conditions.py`
@@ -796,7 +831,8 @@ LSL recordings: XDF files of LabRecorder in the incoming folder -> Recording of 
   list only shows what is new and the original stays as backup until somebody removes it by hand.
 * metadata: stream list etc. from services/xdf.py, plus a synchronisation check: every trigger of the
   session that the engine also pushed as LSL marker (TriggerEvent.lsl_time) must be in the XDF file
-  with the same value and the same timestamp.
+  with the same value and the same timestamp. If the file holds the marker streams of several lab computers, the one
+  with the most matches counts.
 ```
 
 ### `backend/eeg_api/services/notifications.py`
@@ -817,8 +853,11 @@ Notifications by e-mail.
 ### `backend/eeg_api/services/participant_media.py`
 
 ```text
-Files for subjects: only what appears in a questionnaire released for them (blueprint of the session). Team accounts see
-every file as before.
+Who may open a file under /media/. The same rules as for the pages, because the address of a file can be copied:
+  * subjects, invited people and the subject mode: only what the session shows them (its blueprint);
+  * the team: recordings only with the right to see that session ("own only" counts too), nothing from the trash, other
+    files with any right at all;
+  * nobody before the start password is changed or a required second factor is set up.
 ```
 
 ### `backend/eeg_api/services/portable.py`
@@ -1169,6 +1208,8 @@ They are aligned in three steps:
   2. triggers are paired with that offset (coarse window),
   3. a straight line  file_time = a + b * laptop_time  is fitted through the pairs (offset + clock
      drift) and the triggers are paired again with the chosen tolerance.
+If a second offset fits as well as the first (evenly spaced equal markers), the result is `unclear` and no names are
+given: a wrong name would be worse than none.
 Absolute latency (how long a trigger takes from the laptop into the file) cannot be measured
 without a common clock; the analysis checks completeness and relative timing (jitter).
 
@@ -1194,7 +1235,10 @@ Reader for XDF files (Extensible Data Format, written by LabRecorder).
 Only what the framework needs for its metadata, without extra packages: the stream list (name, type,
 channels, rate, source), sample counts, first/last timestamps, clock offsets and the values of string
 (marker) streams. Numeric samples are not loaded; they are only walked through when a stream footer is
-missing (recording interrupted). Format: https://github.com/sccn/xdf/wiki/Specifications
+missing (recording interrupted). A damaged file is read up to the damage and says so (`truncated`). The offset between
+two clocks is a line through all measured offsets (clock_slope, clock_center), so a clock that runs a little faster stays
+in step for hours: common_time(stream, moment). PARSER_VERSION goes up when the stored metadata change; they are read again
+on the next look. Format: https://github.com/sccn/xdf/wiki/Specifications
 
 File layout: "XDF:" then chunks [NumLengthBytes (1|4|8)][Length][Tag uint16][Content (Length-2 bytes)]
   1 FileHeader (XML)            2 StreamHeader (uint32 StreamID + XML)
@@ -1209,8 +1253,9 @@ Content of one stream of an XDF file for the viewer in the session report.
 
 The samples of one numeric stream are read in a single pass and reduced to a fixed number of time
 buckets (min / max / mean per channel), so even a long EEG recording becomes a small JSON answer.
-Very long streams are thinned out (every n-th sample is used, `stride`); the viewer is an overview,
-exact analyses are done with the analysis script of the export (analysis/xdf_analysis.py, pyxdf/MNE).
+Every sample is used, also in long recordings (numpy, in blocks). Values are shown in microvolts when the stream names its
+unit (microvolt_factors). Gaps are found by the time stamps and by missing values (find_gaps, missing_samples) and are never
+bridged. for_display() shortens long lists only for the screen; downloads and evaluations get everything.
 
 Segment means: the mean of every shown channel between two markers of a marker stream (from the start
 of the stream to the first marker, then marker i to marker i+1, the last one up to the end), e.g. the
@@ -2056,7 +2101,7 @@ One matrix area x level for global roles and study roles. The tabs of a study pa
 ```text
 The builder of an appointment (groupId) or of one page (pageId): the pages in their order, inside them the
 components, beside them the chosen page as the session shows it (runner/PreviewPage). It stands on a page of its
-own (views/events/AppointmentView.vue, PageView.vue). Every change is ONE request and saved at once (PATCH
+own (views/events/PageView.vue, for both: the route gives the kind). Every change is ONE request and saved at once (PATCH
 pages/<id>/ {components} or page-groups/<id>/ {pages}); afterwards the structure is read again from
 /api/preview/ - the page never guesses what the server did. Changes go through useSaveQueue one after the other
 and find their entry by id: two quick clicks used to send the state before the first one and lost a change.
@@ -2342,6 +2387,14 @@ The colours of a chart in the theme that is shown right now (utils/chartTheme.js
 puts them into its options is drawn again when somebody switches between light and dark.
 ```
 
+### `frontend/src/composables/useDelete.js`
+
+```text
+Deleting an entry of a list: asks with the preview of the server (what goes with it), deletes, loads the list again, and
+tells the reason when the server refuses. The resource is the address without number, or a function for pages whose
+address changes with their props. useCopy.js is its counterpart for copies.
+```
+
 ### `frontend/src/composables/useGuides.js`
 
 ```text
@@ -2399,6 +2452,15 @@ Name and unit of a signal from its code (Modality.identifier).
 Records values of a watch into a session: buffer, sending every 5 seconds, retry while the server does not answer. Shared
 by "Geräte & Aufnahme" and the presentation, so both behave the same. Leaving the page sends the rest and closes the
 recording.
+```
+
+### `frontend/src/composables/usePresentationRun.js`
+
+```text
+Saves the log of a presentation: a batch every 3 seconds, every entry with a running number, so nothing is stored twice.
+finishRun(status) sends the rest and closes the run. If the server does not answer, it goes on trying every 5 seconds until
+everything is there, also after a new run has begun and after the log on the page was cleared; only a refusal (4xx) ends it.
+`saving` is true until then and keeps the question "leave the page?" alive.
 ```
 
 ### `frontend/src/composables/useUnsaved.js`
@@ -2514,6 +2576,7 @@ Runs an add-on of the analysis builder away from the page: a sandboxed iframe (p
 messages go through both. Why a page of its own instead of srcdoc: a srcdoc frame inherits the policy of the app, which
 forbids eval and WebAssembly on purpose; the runner page gets its own policy (core/urls.py) that allows them but no network at
 all. Why a worker: an endless loop must not freeze the page, and cancelling is removing the frame.
+hiddenFrame() and fingerprint() are shared with utils/analysisAddons.js.
 A Python runner stays alive (two at most, one per add-on), because starting takes seconds; every add-on has its own, so
 none can prepare something for another.
 ```
@@ -2554,10 +2617,15 @@ bars, a histogram, rank correlations and the tests a thesis meets most often (Ma
 ANOVA, chi squared, one group against a value, Cronbach's alpha). Everything beyond that (models, post-hoc tests,
 corrections) belongs in JASP, R or SPSS - the last table goes there as CSV.
 
-Files read by an add-on; Invented practice data (no study needed)
-
 Names of classes and bars: a class is written as ">= 18, < 30" with the mathematical signs, a bar of the histogram as
 "0 … 2". An empty cell shows "-". None of them uses a long dash, texts of the app have none.
+```
+
+### `frontend/src/utils/analysisExamples.js`
+
+```text
+What the builder brings along: the invented practice tables (no study needed) and the ready analyses of "Neue Analyse".
+Kept apart from the calculation in analysisBuilder.js. templateSteps() turns a template into the steps of a recipe.
 ```
 
 ### `frontend/src/utils/analysisReport.js`
@@ -2587,6 +2655,9 @@ failureMessage(error) -> { key, params }   key of locales/*.json, params for {pl
   HTTP 413                errors.too_large
   HTTP 5xx                errors.server_error {status}
   anything else           errors.load_failed (GET), errors.delete_failed (DELETE), errors.save_failed (others)
+isRefused(error) says whether trying again is pointless (4xx apart from 401, 408, 409, 429).
+Downloads: services/api.js turns the error of a blob request into JSON first, so the reason is never lost. Pages report a
+failure with reportApiError(error), never with a text of their own.
 ```
 
 ### `frontend/src/utils/assignments.js`
@@ -2699,6 +2770,7 @@ the first of October from the tenth of January; the list of subjects wrote 14-03
 The functions take the language as an argument and import nothing, so the tests can load them alone;
 composables/useFormatters.js binds them to the language of the app.
 formatPeriod(from, to) there names the day only once ("23.12.2026, 11:01 bis 11:42").
+localDay(), localClock() and fileStamp() give today in local time; toISOString() would still say yesterday at half past midnight.
 ```
 
 ### `frontend/src/utils/dateInput.js`
@@ -2752,6 +2824,13 @@ in the lab leaves a trace in backend/logs/backend.log ("Browser error...").
 Pure functions (no imports); main.js connects them to Vue (app.config.errorHandler), to promises nobody
 caught and to window errors, and sends the reports with the API client.
 Failed requests are not reported: the API client shows those itself (services/api.js).
+```
+
+### `frontend/src/utils/files.js`
+
+```text
+The one place that offers a file for saving (downloadBlob, downloadText), reads its name from the answer of the server
+(fileNameOf) and writes a size (formatBytes, counted in 1024 like the Windows Explorer).
 ```
 
 ### `frontend/src/utils/guides.js`
@@ -3021,6 +3100,7 @@ be created, and a dialog still says what it is about when the list behind it is 
 prop per view: a new list gets its name by one line here, and the test safety/lists.test.js checks that every
 page exists in the router and every kind has both texts in both languages. Unknown pages fall back to the
 general texts. The tabs inside a study name their buttons in the same way (new group, new role, add staff).
+nameById() finds the name of a chosen entry (category, place, manufacturer) in a loaded list.
 ```
 
 ### `frontend/src/utils/routeQuery.js`
@@ -3495,6 +3575,10 @@ A probe counts as "erkannt" when that test fails and names the problem. The real
 Why: a test that never fails is worthless. The self-test proves for every typical mistake in PROBES that the tests
 would raise the alarm - and it notices when a later change makes a test blind (then it says "NICHT erkannt").
 A probe whose spot in the code no longer exists is reported as "nicht anwendbar": adjust it here.
+Probes that only exchange a text stand in tools/sabotage_proben.json (file, old, new, test, expect); the others, which
+rename files or change JSON, are written here. Layers: projekt, frontend (tests/unit/safety reads the copy over
+EEG_CHECK_ROOT), backend, engine, and seiten: vitest runs INSIDE the copy, whose node_modules is a link (a junction on
+Windows) to the real one. The link is taken away before the copy is deleted.
 Started by tools/run_tests.py; background: docs/TESTS.md.
 ```
 

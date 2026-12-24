@@ -108,9 +108,9 @@ import { useRouter } from 'vue-router'
 import api, { apiErrorMessage, reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
-import { downloadBlob } from '@/utils/systemSettings'
+import { downloadBlob, fileNameOf } from '@/utils/files'
 import { useCrud } from '@/composables/useCrud'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useDelete } from '@/composables/useDelete'
 
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
@@ -131,7 +131,6 @@ const showCreator = computed(() => hasSeveralCreators(items.value))
 const groupCategories = ref([])
 const definitions = ref([])
 const crud = useCrud()
-const { requireConfirmation } = useGlobalModal()
 
 const SHOWN_QUESTIONS = 4
 const list = useList(items, {
@@ -180,14 +179,7 @@ const saveRecord = async () => {
   }
 }
 
-const confirmAndDelete = (id) => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`metadata/groups/${id}/`)
-      loadData()
-    } catch (error) { reportApiError(error) }
-  }, { previewUrl: `metadata/groups/${id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('metadata/groups', loadData)
 
 const auth = useAuth()
 const { showToast } = useToast()
@@ -200,8 +192,7 @@ const importing = ref(false)
 const exportForm = async (item) => {
   try {
     const res = await api.get(`metadata/groups/${item.id}/export/`, { responseType: 'blob' })
-    const match = /filename="([^"]+)"/.exec(res.headers?.['content-disposition'] || '')
-    downloadBlob(res.data, match ? match[1] : 'formular.eeg-form.json')
+    downloadBlob(res.data, fileNameOf(res, 'formular.eeg-form.json'))
   } catch (error) { reportApiError(error) }
 }
 
@@ -248,13 +239,10 @@ onMounted(loadData)
 </script>
 
 <style scoped>
-.required-section { margin-top: var(--space-5); }
 .row-actions { display: flex; align-items: center; gap: var(--space-1); justify-content: flex-end; }
 .import-list { list-style: none; padding: 0; margin: var(--space-3) 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .import-list li { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; }
 .badge-new { background: var(--success-subtle); color: var(--success-text); }
 .badge-reuse { background: var(--surface-3); color: var(--text-2); }
 .badge-renamed { background: var(--warning-subtle); color: var(--warning-text); }
-.required-section h4 { margin: 0 0 var(--space-1); }
-.required-row { display: flex; align-items: center; gap: var(--space-2); font-weight: normal; padding: 2px 0; }
 </style>

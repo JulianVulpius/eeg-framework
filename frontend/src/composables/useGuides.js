@@ -49,5 +49,5 @@ export function useGuides () {
     return { title, html: buildGuideHtml({ title, sections: render(id), language: locale.value, footer }) }
   }
 
-  return { guides, render, renderSource, fileOf, labRows, labState, loadLab, labRow }
+  return { guides, render, renderSource, fileOf, labState, loadLab, labRow }
 }

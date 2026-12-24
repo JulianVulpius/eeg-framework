@@ -237,6 +237,28 @@ class PortableTests(PortableAlias, StudyFixtureMixin, TestCase):
         self.assertEqual(caught.exception.code, 'does_not_fit')
         self.assertEqual(SubjectProfile.objects.count(), before)
 
+    def test_a_lost_row_stops_the_move_and_leaves_the_target_as_it_was(self):
+        target = self.folder / 'kopie.sqlite3'
+        portable.export_sqlite(target)
+        BiosignalSample.objects.filter(value__gt=300).delete()
+        Event.objects.filter(pk=self.event.pk).update(name='Danach geändert')
+        kept = BiosignalSample.objects.count()
+        connection.check_constraints()
+        counted = []
+
+        def one_less(alias, chosen=None):
+            counts = count_rows(alias, chosen)
+            counted.append(alias)
+            return {**counts, 'eeg_api.BiosignalSample': counts['eeg_api.BiosignalSample'] - 1} if len(counted) == 2 else counts
+        count_rows = portable.count_rows
+        with portable.sqlite_alias(target) as alias, mock.patch.object(portable, 'count_rows', side_effect=one_less):
+            with self.assertRaises(portable.PortableError) as caught:
+                portable.copy_all(alias, 'default')
+        self.assertEqual((caught.exception.code, caught.exception.params), ('count', {'tables': ['eeg_api.BiosignalSample']}))
+        self.assertEqual(counted, ['portable', 'default'])
+        self.assertEqual((Event.objects.get(pk=self.event.pk).name, BiosignalSample.objects.count()), ('Danach geändert', kept))
+        self.assertLess(kept, 2500)
+
 
 @on_server
 class RealServerTests(PortableAlias, StudyFixtureMixin, TransactionTestCase):

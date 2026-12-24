@@ -191,7 +191,7 @@ const restart = () => {
 }
 
 const onSendTriggersChange = () => {
-  if (sendTriggers.value && engineConnection.value !== 'connected') {
+  if (sendTriggers.value && !connectedHere) {
     connectEngineWS()
     connectedHere = true
   }

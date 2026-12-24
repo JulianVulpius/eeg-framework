@@ -1,3 +1,5 @@
+import re
+
 from eeg_api.services import stats
 from eeg_api.services.export import SessionExport
 
@@ -9,7 +11,7 @@ MAX_SESSIONS = 5000
 
 
 def _is_number(value):
-    return stats.to_number(value) is not None
+    return stats.to_number(value) is not None and not re.match(r'\s*0\d', str(value))
 
 
 def answers_table(sessions):

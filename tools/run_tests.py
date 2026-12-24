@@ -215,7 +215,7 @@ def step_frontend_build(run_dir):
 
 def step_frontend_style():
     return Step('Frontend: Code-Stil (ESLint)',
-                [NODE or 'node', node_script('eslint', 'bin', 'eslint.js'), 'src'], FRONTEND, need=need_frontend,
+                [NODE or 'node', node_script('eslint', 'bin', 'eslint.js'), '.'], FRONTEND, need=need_frontend,
                 timeout=600)
 
 

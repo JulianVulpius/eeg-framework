@@ -99,7 +99,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import { useCrud } from '@/composables/useCrud'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useDelete } from '@/composables/useDelete'
 
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
@@ -115,6 +115,7 @@ import { useList } from '@/composables/useList'
 import MetadataHeaderActions from '@/components/domain/metadata/MetadataHeaderActions.vue'
 import MetadataModals from '@/components/domain/metadata/MetadataModals.vue'
 import { useManualMetadata } from '@/composables/useManualMetadata'
+import { nameById } from '@/utils/recordNames'
 
 const props = defineProps({
   entity: { type: String, required: true },
@@ -128,12 +129,8 @@ const { t } = useI18n()
 const items = ref([])
 const categories = ref([]) 
 const crud = useCrud()
-const { requireConfirmation } = useGlobalModal()
 
-const getCategoryName = (id) => {
-  const cat = categories.value.find(c => c.id === id)
-  return cat ? cat.name : '-'
-}
+const getCategoryName = (id) => nameById(categories.value, id)
 
 const meta = useManualMetadata(props.entity, items)
 const list = useList(computed(() => meta.applyFilter(items.value)), {
@@ -195,14 +192,7 @@ const saveRecord = async () => {
   }
 }
 
-const confirmAndDelete = (id) => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`${props.endpoint}${id}/`)
-      loadData()
-    } catch (error) { reportApiError(error) }
-  }, { previewUrl: `${props.endpoint}${id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete(() => props.endpoint.replace(/\/$/, ''), loadData)
 
 onMounted(() => {
   loadData()

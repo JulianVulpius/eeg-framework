@@ -90,7 +90,8 @@
                    class="until-input" :aria-label="`${$t('admin.valid_until')}: ${role.name}`"
                    :title="$t('admin.valid_until')" :data-until="role.id" />
           </label>
-          <p class="hint">{{ $t('admin.roles_add_up') }}</p>
+          <p v-if="!form.roles.length && !editing?.subject" class="note note-warning m-0" data-testid="user-no-role">{{ $t('admin.no_role_hint') }}</p>
+          <p v-else class="hint">{{ $t('admin.roles_add_up') }}</p>
         </fieldset>
         <p v-if="!editing" class="hint">{{ $t('admin.start_password_hint') }}</p>
         <BaseInputError :message="fieldErrors.general" />
@@ -164,6 +165,7 @@ import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useList } from '@/composables/useList'
+import { localDay } from '@/utils/dates'
 
 const { t } = useI18n()
 const auth = useAuth()
@@ -180,7 +182,7 @@ const dialogOpen = ref(false)
 const editing = ref(null)
 const saving = ref(false)
 const form = reactive({ username: '', first_name: '', last_name: '', email: '', external_id: '', roles: [], role_valid_until: {} })
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => localDay()
 const ended = (u, rid) => !!u.role_valid_until?.[rid] && u.role_valid_until[rid] < today()
 const rights = ref(null)
 const openRights = async (u) => {

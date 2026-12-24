@@ -1,4 +1,3 @@
-from django.http import HttpResponse
 from django.utils.text import get_valid_filename
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied
@@ -8,9 +7,9 @@ from rest_framework.views import APIView
 from eeg_api.models import Event
 from eeg_api.permissions import hidden_form_tables
 from eeg_api.query_params import bad_parameter, id_param, parse_id
+from eeg_api.services.csv_output import csv_response, csv_text
 from eeg_api.services.eeg_bands import BandPowerError, bands_in_use
 from eeg_api.services.export import DELIMITERS, filter_sessions
-from eeg_api.services.import_csv import csv_text
 from eeg_api.services.study_analysis import (
     CONDITION_SOURCES, PROGRESS_HEADER, QUESTION_HEADER, biosignal_header, biosignal_rows, biosignal_segments, progress,
     progress_rows, question_rows, question_stats, study_sessions,
@@ -26,9 +25,7 @@ def _event(params):
 
 def _csv(name, header, rows, params):
     delimiter = DELIMITERS.get(params.get('delimiter', 'semicolon'), ';')
-    response = HttpResponse(csv_text(header, rows, delimiter), content_type='text/csv; charset=utf-8')
-    response['Content-Disposition'] = f'attachment; filename="{name}"'
-    return response
+    return csv_response(name, csv_text(header, rows, delimiter))
 
 
 def _question_condition(request):

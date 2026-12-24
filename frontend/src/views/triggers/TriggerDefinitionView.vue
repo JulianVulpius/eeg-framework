@@ -44,7 +44,7 @@
         </div>
         <div class="form-group">
           <label>{{ $t('views.triggers.trigger_character') }} *</label>
-          <input type="text" v-model="formData.trigger_character" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.trigger_character }" placeholder="e.g., 255, S1, Space" />
+          <input type="text" v-model="formData.trigger_character" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.trigger_character }" :placeholder="$t('views.triggers.character_placeholder')" />
           <BaseInputError :message="crud.fieldErrors.value.trigger_character" />
         </div>
         <div class="modal-actions">
@@ -61,7 +61,7 @@ import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import { useCrud } from '@/composables/useCrud'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useDelete } from '@/composables/useDelete'
 
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
@@ -78,7 +78,6 @@ import { useList } from '@/composables/useList'
 const { t } = useI18n()
 const items = ref([])
 const crud = useCrud()
-const { requireConfirmation } = useGlobalModal()
 
 const list = useList(items, {
   columns: {
@@ -121,14 +120,7 @@ const saveRecord = async () => {
   }
 }
 
-const confirmAndDelete = (id) => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`triggers/definitions/${id}/`)
-      loadData()
-    } catch (error) { reportApiError(error) }
-  }, { previewUrl: `triggers/definitions/${id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('triggers/definitions', loadData)
 
 onMounted(loadData)
 </script>

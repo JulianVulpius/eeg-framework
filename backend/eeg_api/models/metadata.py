@@ -124,7 +124,8 @@ class MetaDataGroupInstance(AuditBaseModel):
     parent_entity = GenericForeignKey('content_type', 'object_id')
 
     component = models.ForeignKey(
-        'eeg_api.Component', on_delete=models.SET_NULL, null=True, blank=True, related_name='metadata_instances'
+        'eeg_api.Component', on_delete=models.DO_NOTHING, db_constraint=False, null=True, blank=True,
+        related_name='metadata_instances'
     )
     repeat = models.PositiveSmallIntegerField(
         default=0, help_text="0 for the first time the component appears in the appointment, 1 for the second ...")

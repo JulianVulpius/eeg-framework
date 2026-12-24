@@ -70,19 +70,6 @@ export function answersFormData (files, text, mode, dryRun) {
   return data
 }
 
-export function fileNameOf (disposition, fallback) {
-  const match = String(disposition || '').match(/filename="([^"]+)"/)
-  return match ? match[1] : fallback
-}
-
-export async function blobJson (blob) {
-  try {
-    return JSON.parse(await blob.text())
-  } catch {
-    return null
-  }
-}
-
 export function problemText (data, t, te) {
   const key = `take_home.problem.${data?.code}`
   return data?.code && te(key) ? t(key, data.params || {}) : (data?.detail || data?.message || '')

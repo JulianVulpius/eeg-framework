@@ -351,14 +351,16 @@ row per area. *Show explanations* says what belongs to each area.
   poster, Media gallery, Staff, Study roles. A part without its own level has the level of the area *Studies*.
   *View* shows it, *Edit* changes it, *Delete* removes entries in it. It is the same for the study roles of a
   study.
-* For *Sessions* and *Subjects*, **own only** limits the level to entries that someone created themselves.
+* For *Sessions* and *Subjects*, **own only** limits the level to entries that someone created themselves. This
+  holds everywhere, also for recordings, import, export, evaluation and files.
 
 Nobody can give out more rights than they have. Higher levels are locked in the editor, and the server refuses them
-too. Whoever has the level *Edit* in the area *Roles* may create roles, change them and copy them with **Create a
-copy**, even without being an administrator. Under *Administration → Accounts & roles* you can give every role of
-an account a date **Valid until** (empty means no end). After that the role gives no more rights. The same works
-for the staff of a study. The eye in the row of an account shows all rights of that person together: roles with
-their end, the level per area and the study roles.
+too. An account with more rights than your own cannot be changed either, e.g. its password. Whoever has the level
+*Edit* in the area *Roles* may create roles, change them and copy them with **Create a copy**, even without being
+an administrator. Under *Administration → Accounts & roles* you can give every role of an account a date **Valid
+until** (empty means no end). After that the role gives no more rights. The same works for the staff of a study.
+The eye in the row of an account shows all rights of that person together: roles with their end, the level per area
+and the study roles.
 
 **Sign-in per role.** Below the table of rights you set for every role, the administrator too:
 
@@ -380,8 +382,8 @@ their end, the level per area and the study roles.
 * **Appointment:** the sequence of pages a subject goes through in one sitting, e.g. “preliminary talk” or
   “measurement A”.
 * **Page:** groups components and defines who sees it: everyone, only the subject or only the study team.
-* **Component:** one element of a page, e.g. text, questionnaire, presentation, pictures, sound or video, document with
-  reading confirmation, device setup, upload of a recording or your own add-on.
+* **Component:** one element of a page, e.g. text, questionnaire, presentation, pictures, sound or video, document
+  with reading confirmation, device setup, upload of a recording or your own add-on.
 
 **A study in five tabs.** *Prepare → Studies* → **New study** asks for name and period and then opens the design.
 Click the name of an existing study to open it.
@@ -391,6 +393,7 @@ Click the name of an existing study to open it.
     * The search field at the bottom of the column adds an appointment. If it does not exist yet, a new name
       creates it.
     * A click on the appointment opens it, the arrows change the order.
+    * An appointment without pages says so, and **Add pages** takes you straight there.
     * *Device* sets what you measure with at this appointment. A click on the device shows channels and settings.
     * **New group** adds another column. If you create no groups, all subjects belong to one.
 * **Subjects:** who takes part, in which group and how far they are.
@@ -424,8 +427,9 @@ Every change is saved at once. If a page also belongs to other appointments, the
 components then apply there as well.
 
 **Asking the same before and after.** Simply put the same questionnaire on two pages of the appointment. Every page
-stores its own answers. Report and export add the name of the page, e.g. *Mood · Before* and *Mood · After*. So give
-the pages different names. The same goes for uploads, documents with reading confirmation, presentations and add-ons.
+stores its own answers. Report and export add the name of the page, e.g. *Mood · Before* and *Mood · After*. So
+give the pages different names. The same goes for uploads, documents with reading confirmation, presentations and
+add-ons.
 
 **Preview.** The menu **⋯** in the lists *Appointments*, *Pages* and *Components* (and at every appointment in the
 design) shows the content as the subject sees it in the session, for appointments page by page. You can try
@@ -473,9 +477,9 @@ marker group. In the session, the experimenter opens the presentation with it, a
 are already chosen. Back in the session, it says whether everything was shown.
 
 **Set the course** in the same dialog defines how things are shown: mix the order for each session, transition
-markers, wait after each stimulus, square for the photodiode and pause. It then runs the same way for every subject.
-If you leave it open, the experimenter sets the course before every start. With a mixed order every session gets its
-own order. It stays the same even if you open the presentation again, and the report lists it.
+markers, wait after each stimulus, square for the photodiode and pause. It then runs the same way for every
+subject. If you leave it open, the experimenter sets the course before every start. With a mixed order every
+session gets its own order. It stays the same even if you open the presentation again, and the report lists it.
 
 **Add-ons.** An add-on is your own task (e.g. a reaction time test) in one HTML file. The app gives you a template
 with which an AI can write the add-on. Check it in the test window before you use it. Details:
@@ -612,11 +616,11 @@ own page. The questions are on the left, the view of the subjects is right besid
 * Every question has the box **Required**. Required questions must be answered before the subject can go on.
 * The arrows change the order. With the menu **⋯** you edit a question, copy it as a new one or take it out.
 * **Show only if …** in the same menu makes a question depend on an earlier answer. *Which medication?* then only
-  appears if *Medication today* was answered with *Yes*. This works after questions with choices, yes/no, a scale or a
-  number and applies in this form only. A hidden question is not required and stores nothing. Its cell in the export
-  stays empty. The condition works wherever you fill in the form: in the session, in the questionnaire for at home,
-  when you set up a device and for extra information. Only the import from a table takes the answers as they stand
-  there.
+  appears if *Medication today* was answered with *Yes*. This works after questions with choices, yes/no, a scale
+  or a number and applies in this form only. A hidden question is not required and stores nothing. Its cell in the
+  export stays empty. The condition works wherever you fill in the form: in the session, in the questionnaire for
+  at home, when you set up a device and for extra information. Only the import from a table takes the answers as
+  they stand there.
 * If a question belongs to several forms, the app says so. A change then applies everywhere.
 
 The app saves at once. In an appointment the form appears through the component *Questionnaire*. The tab
@@ -693,8 +697,8 @@ presentation, in the panel **Recording** on the right:
 
 * **EEG with the Unicorn Recorder:** The panel shows where the markers go (standard: this computer, port 1000).
   *Send test marker* sends one marker to try it out. You must see it in the Unicorn Recorder. If the Unicorn
-  Recorder runs on another computer or with another port, use *Change target*. When you upload the file in the session
-  afterwards, the app reads it by itself (see chapter 7, *Biosignals*).
+  Recorder runs on another computer or with another port, use *Change target*. When you upload the file in the
+  session afterwards, the app reads it by itself (see chapter 7, *Biosignals*).
 * **Pulse of the watch into the session:** The recording starts and stops with the presentation. A session has to
   be chosen for it. If the watch does not send yet, the pre-check points it out.
 * **All devices into one file (LSL):** LabRecorder starts and stops with the presentation.
@@ -707,23 +711,27 @@ presentation then no longer offers an LSL recording.
 **The procedure.**
 
 1. **Start:** Under *Run → Sessions* choose study and subject at the top. If there is only one study, it is already
-   chosen. **New** next to it creates a new subject. The next open appointment is already filled in, you can change
-   it. *Who fills in?* decides where: *On this computer*, *On this computer, locked* (subject mode), *With a phone*
-   (in the lab network) or *In their own account*. Place and *Show pages for* (everybody, subject only,
-   experimenter only) are folded under *More*. The list below is even quicker: *Up next* shows who is due with
-   which appointment, with a button *Start*.
+   chosen. **New** next to it creates a new subject, the next free identifier is already there. The next open
+   appointment is already filled in, you can change it. *Who fills in?* decides where: *On this computer*, *On this
+   computer, locked* (subject mode), *With a phone* (in the lab network) or *In their own account*. Place and *Show
+   pages for* (everybody, subject only, experimenter only) are folded under *More*. The list below is even quicker:
+   *Up next* shows who is due with which appointment, with a button *Start*.
 2. **Run:** The session shows one page after the other and nothing else but a bar for the progress at the top. What
    only the study team needs is at the top right under *Study team*: subject and group, *Stimulus presentation*,
    *Devices & recording* and *Pause*. The app saves the answers each time you change the page. An interrupted
    session is at the very top of *Sessions* under *In progress*. **Resume** opens it at the same place. The app
    shows invalid input and missing required questions at once. If you close or reload the page with unsaved
-   answers, the app asks first.
+   answers, the app asks first. If the subject already has a session at this appointment, choose *Resume* or
+   *Delete & start over*. The latter deletes the answers. Recordings, device setups, reading confirmations and the
+   logs of earlier presentations are kept.
 3. **Presentation:** If the appointment has a component *Presentation*, **Open presentation** opens it with
-   session, playlist and markers, and *Back to the session* takes you to the same place. Otherwise open *Run →
-   Presentation*, choose session, playlist and marker group at the top and click **Start**. There is more below
-   under *The presentation*.
-4. **LSL recording** (optional): LabRecorder writes EEG, markers and smartwatch into an XDF file. The app starts
-   and stops the recording and assigns the file to the session. There is more below under *Devices & recording*.
+   session, playlist and markers, and *Back to the session* takes you to the same place. If it has not been shown
+   completely yet, *Continue* asks. If something is missing at the end of the session, the last page names the open
+   pages. Otherwise open *Run → Presentation*, choose session, playlist and marker group at the top and click
+   **Start**. There is more below under *The presentation*.
+4. **All devices into one file (LSL)** (optional): LabRecorder writes EEG, markers and smartwatch into an XDF
+   file. The app starts and stops the recording and assigns the file to the session. There is more below under
+   *Devices & recording*.
 5. **Device setup:** Note channel quality and changed settings in the session.
 6. **Notes:** Write down incidents and deviations under *Sessions* (pencil) or in the report.
 
@@ -736,17 +744,22 @@ picture shows its duration and marker code, and a red line shows where the run i
 * **Three choices at the top.** Session, playlist and marker group. While you type, the fields also search by
   study, subject and category. Without a session it is a test run. After the first run the app remembers which
   marker group and which markers belong to a playlist and fills them in the next time. If the appointment plans
-  another playlist, the pre-check warns you. If several presentations are planned, **Another presentation** picks the
-  next one that is still missing after the end.
+  another playlist, the pre-check warns you. If several presentations are planned, **Another presentation** picks
+  the next one that is still missing after the end.
 * **Pre-check.** The stage shows what is still missing. A click on a line takes you straight there. An empty grey
   circle means that you still have to choose something. Red is a real problem (e.g. engine not connected). What is
   fine is folded below.
+    * If a picture, sound or film cannot be loaded, its name is shown there and the start stays locked. A click on
+      the line tries again.
+    * If the participant would also see the controls, there is a yellow line. A click on it switches on full
+      screen. You then find *Start* on the stage.
 * **Panels on the right.** You open and close *Recording*, *Signals*, *Markers*, *Options*, *Schedule* and *Log*
   one by one. **Open all** shows everything at once, **Close all** tidies up again. The browser remembers what was
   open.
-* **Options.** Here are the mixed order, transition markers, the black screen between the stimuli, the square for the
-  photodiode and the break. If the study has fixed the course, they are locked. **Change for this session** unlocks
-  them, **As planned** restores the fixed course. The pre-check shows a difference, and the report names it.
+* **Options.** Here are the mixed order, transition markers, the black screen between the stimuli, the square for
+  the photodiode and the break. If the study has fixed the course, they are locked. **Change for this session**
+  unlocks them, **As planned** restores the fixed course. The pre-check shows a difference, and the report names
+  it.
 * **Participant window.** The button on the stage opens a second window only for the participant. Drag it to the
   second screen and click into it once, then it fills the screen. The participant sees only the stimuli, without
   buttons and without a mouse pointer. You keep the controls and a small view. Before the start it says “We are
@@ -759,7 +772,10 @@ picture shows its duration and marker code, and a red line shows where the run i
     * With the participant window a marker comes a few milliseconds later and a little less evenly than without it.
       If every millisecond counts, use *Fullscreen* or check with the photodiode.
 * **Sounds.** For a sound the stage only shows a note symbol. Only you see the name of the file, in the bar below.
-* **Log.** Every marker is listed with its confirmation. If a picture cannot be shown, the log says so too.
+* **Log.** Every marker is listed with its confirmation. If a film or sound does not start, the log and the bar
+  below say so, and *Next stimulus* continues.
+* **If the server is gone for a moment.** The presentation goes on, and the app saves the log as soon as the server
+  is back. Leave the page open until then. If you leave it in the middle of a run, the app asks first.
 
 **Devices & recording.** Here you connect watch and EEG, see their signals live and record without stimuli. The
 page is built like the presentation: The stage shows the chosen signal large, below it every signal has a tile, and
@@ -771,7 +787,9 @@ at the bottom there is a single button, *Start recording*.
   right is the curve of up to two minutes. If nothing arrives for ten seconds, it says *no signal*, and the line
   gets a gap.
 * **Recording.** Tick on the right what to record: *Pulse into the session*, *All devices into one file (LSL)* or
-  both. For the pulse, a session has to be chosen at the top. You add details under *Device, source and notes*.
+  both. For the pulse, a session has to be chosen at the top. You add details under *Device, source and notes*. If
+  no pulse arrives while another device is sending, the app says that this device is not recorded this way. Then
+  tick *All devices into one file (LSL)*.
 * **Devices.** Here you start the connection: a watch or chest strap over Bluetooth, a watch app over Wi-Fi, the
   Unicorn over LSL or a test signal without a device. *Visible streams* lists what LabRecorder would record.
   **Watch live** next to a stream shows it at once, no matter who made the device.
@@ -788,6 +806,11 @@ Details on LabRecorder and the network:
 * **With the presentation:** LabRecorder starts and stops as soon as *All devices into one file (LSL)* is ticked
   there. If the recording should run before that, start it under *Devices & recording*. The presentation then takes
   it over and ends it when it is done.
+* **Before every start** the app checks LabRecorder and the streams again. If an EEG was visible before and is gone
+  now, it only starts at the second click. If the recording of another session is still running, stop that one
+  first.
+* **During the recording** the app warns you when LabRecorder no longer answers or the file no longer grows. The
+  file always goes into the session it was recorded for.
 * **Several computers:** In the mode *Local*, LabRecorder only records the streams of this computer. In the mode
   *Lab*, streams of other computers go into the file too. The check names them before the start.
 * **Free space:** The check shows the free space of the recording folder. Below 1 GB there is a warning with the
@@ -801,7 +824,8 @@ Details on LabRecorder and the network:
 **Questionnaire at home.** If the subject should fill in a questionnaire before the appointment, this works by
 e-mail without an account: [chapter 5a](#5a-fragebogen-fur-zu-hause).
 
-**Subject mode.** The window shows only this session. Leaving it needs the PIN or the password.
+**Subject mode.** The window shows only this session. Leaving it needs the PIN or the password. After five wrong
+attempts the account is locked for five minutes.
 
 ## 5a. Questionnaire for at home {#5a-fragebogen-fur-zu-hause}
 
@@ -833,9 +857,9 @@ about it is on the page *Run → Questionnaire for at home*.
 
 **What goes into the file.** The texts and questionnaires of the pages that subjects may see (scope *all* or
 *subject only*), with all types of questions. Pages for the team only, pictures, sounds, videos, documents with
-reading confirmation, add-ons, device setup and recordings are **not** in the file. They need the lab
-computer and stay for the appointment in the lab. Before you make the file, the page names what is in it and what
-stays for the lab. So an appointment can begin at home (questionnaire) and go on in the lab (measurement).
+reading confirmation, add-ons, device setup and recordings are **not** in the file. They need the lab computer and
+stay for the appointment in the lab. Before you make the file, the page names what is in it and what stays for the
+lab. So an appointment can begin at home (questionnaire) and go on in the lab (measurement).
 
 **Data protection.** The file and the answer contain only the **identifier** of the subject, never the name and
 never the group. The file loads nothing from the internet and sends nothing there. The answers leave the subject's
@@ -869,7 +893,13 @@ You need the right *Sessions: Edit*, also as a study role.
   appointment all sessions of that appointment. You can print all of them.
 * **Export** (*Evaluate → Export*): a ZIP file with the answers (wide with one row per session and long with one
   row per answer), device setups, files, a script to evaluate XDF files and, if you want, a BIDS data set. Names
-  and dates of birth are not included, only the age at the session.
+  and dates of birth are not included, only the age at the session. Practice studies are left out of the export of
+  all studies.
+    * **Semicolon or comma:** With a semicolon, decimal numbers have a comma (`7,5`), the way German Excel reads
+      them. With a comma as separator they have a point (`7.5`) for R and Python. In R, `read.csv2` reads the files
+      with a semicolon.
+    * If an answer begins like a formula (e.g. with `=`), a `'` is put in front so that Excel does not run it. When
+      the file is read in again, the app removes it.
 * **Import** (*Evaluate → Import data*): lists of subjects, questionnaire answers (e.g. from paper), additional
   information per session (e.g. results from MNE, EEGLAB or R) and forms of a table, as CSV or Excel. *Check* first
   shows for every row what would happen. Only *Import* saves. The mode that fills gaps only fills empty fields, the
@@ -890,14 +920,17 @@ Choose a study under *Evaluate → Study evaluation*. The page has three tabs:
   rankings, and the earliest and latest value for a date. With *Split by* you separate the answers by the answer to
   another question, from the additional form of the subject (e.g. “handedness”) or from a form of the session (e.g.
   “condition A/B”). The app combines the groups then, appointments stay separate. Sessions without an answer are
-  under *no answer*. You can choose questions with few possible answers. If a question was asked twice in a session, the
-  last answer counts here.
+  under *no answer*. You can choose questions with few possible answers. If a question was asked twice in a
+  session, the last answer counts here.
 * **Biosignals:** Mean of a signal (e.g. heart rate) or EEG band power (delta to gamma) per stimulus, group and
   appointment. If you choose a question from the additional forms of the stimuli (e.g. “valence”) at *Summarise
   by*, the app combines all stimuli with the same answer into one **condition**.
     * **Which files the app reads:** XDF from LabRecorder, CSV and BDF from the Unicorn Recorder and EDF from other
-      devices. Upload the file in the session and leave *EEG data* as its kind. The report then shows its channels and
-      markers and the curves under *View content*.
+      devices. Upload the file in the session and leave *EEG data* as its kind. The report then shows its channels
+      and markers and the curves under *View content*.
+    * For an EEG the page starts with alpha band power, for other signals with the mean. Channels that are no EEG
+      (trigger, battery, counter, movement) do not count.
+    * Gaps in the recording are left out of the calculation. If a file is damaged, the result says so.
     * Markers from the file get the name of the stimulus if the presentation ran in the same session.
     * A CSV file needs EEG columns (e.g. *EEG 1* or *Fz*) and something about time: a time column or the counter of
       the Unicorn Recorder. The uploaded file stays as it is.
@@ -912,10 +945,11 @@ small table under every block shows what the step did to the data.
 
 ![An analysis in the builder: blocks from top to bottom, the result under each](bilder/en/analyse-baukasten.png)
 
-1. Click **New analysis**, choose a template and enter a name. The templates are in three groups: *For your data*
-   (empty, questionnaire, heart rate, alpha power, LabChart file, *Alpha with eyes closed*, *Comparing stimuli*),
-   *Practice with the tours* and **Examples: every function once** (five ready analyses of an invented example
-   study that together show every block, every calculation, every chart and every test).
+1. Click **New analysis** and choose a template. Without a name of its own the analysis is called like the
+   template. The templates are in three groups: *For your data* (empty, questionnaire, heart rate, alpha power,
+   LabChart file, *Alpha with eyes closed*, *Comparing stimuli*), *Practice with the tours* and **Examples: every
+   function once** (five ready analyses of an invented example study that together show every block, every
+   calculation, every chart and every test).
 2. In the first block **Data**, choose the kind and the study and, if you like, the group and appointment.
 3. **+ Add a block** adds further blocks. ↑ and ↓ change the order, the cross removes a block.
 4. **Result as CSV** saves the table of the last block, e.g. for JASP, R or Excel.

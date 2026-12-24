@@ -11,7 +11,6 @@
           <span class="lv-icon" aria-hidden="true"><AppIcon :name="icon(check.level).name" :tone="icon(check.level).tone" :size="14" /></span>
           <span>
             {{ checkText(check) }}
-            <small v-if="check.detail" class="d-block text-muted">{{ check.detail }}</small>
             <LabRecorderStart v-if="check.key === 'labrecorder' && check.level === 'error'" :info="check.params" @started="runChecks" />
           </span>
         </li>
@@ -33,10 +32,11 @@
           <strong>{{ $t('lsl.card.recording') }}</strong> {{ current.filename }}
           <small class="d-block text-muted">
             {{ formatElapsed(current.elapsed_s || 0) }} · {{ formatBytes(current.size) }}
-            <template v-if="current.file_seen === false"> · <AppIcon name="alert" /> {{ $t('lsl.card.file_not_seen') }}</template>
           </small>
         </span>
+        <button v-if="!locked" type="button" class="btn btn-secondary btn-sm rec-stop" data-testid="lsl-stop" @click="stopRecording">{{ $t('lsl.card.stop') }}</button>
       </div>
+      <p v-if="problem" class="note note-danger" role="alert" data-testid="lsl-problem">{{ $t(`lsl.card.${problem}`) }}</p>
 
       <div class="lsl-actions">
         <button type="button" class="btn btn-secondary btn-sm" :disabled="checking || phase !== 'idle'" @click="runChecks">
@@ -85,7 +85,8 @@ import { useI18n } from 'vue-i18n'
 import api, { apiErrorMessage } from '@/services/api'
 import { engineError, lslApi } from '@/services/engineApi'
 import { formatElapsed } from '@/utils/biosignal'
-import { formatBytes, streamLabel } from '@/utils/lsl'
+import { formatBytes } from '@/utils/files'
+import { streamLabel } from '@/utils/lsl'
 import { holdAwake, releaseAwake } from '@/composables/useIdleLogout'
 import LslTriggerCheck from './LslTriggerCheck.vue'
 import LabRecorderStart from './LabRecorderStart.vue'
@@ -94,9 +95,12 @@ const props = defineProps({
   sessionId: { type: Number, default: null },
   participant: { type: String, default: '' },
   task: { type: String, default: '' },
-  logBusy: { type: Boolean, default: false }
+  logBusy: { type: Boolean, default: false },
+  locked: { type: Boolean, default: false }
 })
-const emit = defineEmits(['imported'])
+const emit = defineEmits(['imported', 'problem'])
+const GROW_MS = 15000
+const IN_USE_TRIES = 8
 const { t } = useI18n()
 
 const status = ref(null)
@@ -113,6 +117,22 @@ const importError = ref('')
 const rechecking = ref(false)
 const error = ref('')
 let poll = null
+let stopping = null
+let hadEeg = false
+let eegConfirmed = false
+let grown = { size: -1, at: 0 }
+const lost = ref(false)
+const stuck = ref(false)
+const otherSession = computed(() => phase.value === 'recording' && !!current.value && !!props.sessionId && !!current.value.session_id
+  && Number(current.value.session_id) !== props.sessionId)
+const problem = computed(() => {
+  if (phase.value !== 'recording') return ''
+  if (lost.value) return 'recorder_lost'
+  if (current.value?.file_seen === false && !current.value.size) return 'file_not_seen'
+  if (stuck.value) return 'file_stuck'
+  return otherSession.value && !props.locked ? 'other_session' : ''
+})
+watch(problem, (key) => { if (key) emit('problem', t(`lsl.card.${key}`)) })
 
 const importedStreams = computed(() => imported.value?.metadata?.streams || [])
 const icon = (level) => ({ ok: { name: 'check', tone: 'ok' }, warn: { name: 'alert', tone: 'warn' }, error: { name: 'x', tone: 'error' } }[level] || { name: 'minus', tone: 'muted' })
@@ -126,6 +146,12 @@ const checkText = (check) => {
 
 watch(phase, (value) => (value === 'recording' ? holdAwake('lsl') : releaseAwake('lsl')))
 
+const watchSize = (recording) => {
+  if (recording.local === false || recording.size === null || recording.size === undefined) return
+  if (recording.size !== grown.size) grown = { size: recording.size, at: Date.now() }
+  stuck.value = Date.now() - grown.at > GROW_MS
+}
+
 const loadStatus = async () => {
   try {
     status.value = await lslApi.status()
@@ -133,6 +159,8 @@ const loadStatus = async () => {
     const rec = status.value.recording
     if (rec?.recording) {
       current.value = rec.current
+      lost.value = status.value.labrecorder?.reachable === false
+      watchSize(rec.current)
       if (phase.value === 'idle') phase.value = 'recording'
     } else if (phase.value === 'recording') {
       phase.value = 'idle'
@@ -148,6 +176,7 @@ const runChecks = async () => {
     const result = await lslApi.preflight()
     checks.value = result.checks
     ready.value = result.ready
+    if (result.checks.some(check => check.key === 'eeg' && check.level === 'ok')) hadEeg = true
   } catch (err) {
     checks.value = []
     ready.value = false
@@ -160,6 +189,8 @@ const runChecks = async () => {
 const startRecording = async () => {
   error.value = ''
   phase.value = 'starting'
+  lost.value = stuck.value = false
+  grown = { size: -1, at: Date.now() }
   try {
     current.value = await lslApi.startRecording({ session_id: props.sessionId, participant: props.participant, task: props.task })
     phase.value = 'recording'
@@ -179,12 +210,25 @@ const waitForLog = async () => {
   for (let i = 0; i < 30 && props.logBusy; i++) await new Promise(r => setTimeout(r, 500))
 }
 
+const sendImport = async (session, file) => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await api.post('lsl/import/', { session, file }, { hideToast: true })
+    } catch (err) {
+      if (err.response?.data?.error_code !== 'FILE_IN_USE' || attempt === IN_USE_TRIES) throw err
+      await new Promise(r => setTimeout(r, 2000))
+    }
+  }
+}
+
+const sessionOf = (recording) => Number(recording?.session_id) || props.sessionId
+
 const importFile = async (name) => {
   importError.value = ''
   phase.value = 'importing'
   await waitForLog()
   try {
-    const res = await api.post('lsl/import/', { session: props.sessionId, file: name }, { hideToast: true })
+    const res = await sendImport(sessionOf(lastStop.value), name)
     imported.value = res.data.recording
     importInfo.value = { moved_to: res.data.moved_to, move_error: res.data.move_error }
     emit('imported', res.data.recording)
@@ -202,12 +246,14 @@ const stopRecording = async () => {
   try {
     lastStop.value = await lslApi.stopRecording()
     current.value = null
-    if (props.sessionId && lastStop.value.known && lastStop.value.exists !== false && lastStop.value.filename) {
+    if (sessionOf(lastStop.value) && lastStop.value.known && lastStop.value.exists !== false && lastStop.value.filename) {
       await importFile(lastStop.value.filename)
       return
     }
   } catch (err) {
     error.value = engineError(err, t('lsl.card.stop_failed'))
+    await loadStatus()
+    if (lost.value) await lslApi.forgetRecording().catch(() => {})
   }
   phase.value = 'idle'
 }
@@ -228,20 +274,36 @@ const startPolling = () => {
 }
 const stopPolling = () => { clearInterval(poll); poll = null }
 
+const refuse = (key) => {
+  error.value = t(`lsl.card.${key}`)
+  return false
+}
 const startChecked = async () => {
-  if (phase.value === 'recording') return true
-  if (!ready.value) await runChecks()
-  if (!ready.value) {
-    error.value = t('lsl.card.not_ready')
-    return false
+  if (stopping) await stopping
+  if (phase.value === 'recording') {
+    await loadStatus()
+    if (lost.value) {
+      await lslApi.forgetRecording().catch(() => {})
+      phase.value = 'idle'
+    } else if (phase.value === 'recording') return otherSession.value ? refuse('other_session') : !stuck.value
   }
+  await runChecks()
+  if (!ready.value) return refuse('not_ready')
+  if (hadEeg && !eegConfirmed && checks.value.some(check => ['eeg', 'eeg_test_only'].includes(check.key) && check.level === 'warn')) {
+    eegConfirmed = true
+    return refuse('eeg_gone')
+  }
+  eegConfirmed = false
   return startRecording()
 }
-const stopSoon = async () => {
-  if (phase.value !== 'recording') return
-  await new Promise(r => setTimeout(r, 2000))
-  if (phase.value === 'recording') await stopRecording()
+const stopSoon = () => {
+  if (phase.value !== 'recording') return stopping
+  phase.value = 'stopping'
+  stopping = new Promise(r => setTimeout(r, 2000)).then(stopRecording).finally(() => { stopping = null })
+  return stopping
 }
+
+watch(() => props.sessionId, () => { if (status.value?.available && phase.value === 'idle') runChecks() })
 
 defineExpose({ startChecked, stopSoon, stopRecording, phase, ready, current })
 
@@ -272,6 +334,7 @@ onBeforeUnmount(() => {
 .lv-error { background: var(--danger-subtle); border-color: var(--danger-border); color: var(--danger-text); }
 .lv-error .lv-icon { background: var(--danger); }
 .rec-state { display: flex; gap: var(--space-3); align-items: center; padding: 8px 10px; border-radius: var(--radius); background: var(--danger-subtle); margin-bottom: var(--space-3); font-size: var(--fs-sm); }
+.rec-stop { margin-left: auto; }
 .rec-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--danger); animation: blink 1.2s infinite; flex-shrink: 0; }
 @keyframes blink { 50% { opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }

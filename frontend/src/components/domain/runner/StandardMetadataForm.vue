@@ -2,9 +2,13 @@
   <div class="metadata-form-card">
     <h2 v-if="groupData && showTitle">{{ plainName(groupData.name) }}</h2>
     <p v-if="groupData && groupData.description" class="group-desc">{{ groupData.description }}</p>
-    <p v-if="hasRequired && !isLoading" class="required-hint">{{ $t('views.runner.required_hint') }}</p>
+    <p v-if="hasRequired && !isLoading && !loadFailed" class="required-hint">{{ $t('views.runner.required_hint') }}</p>
 
     <div v-if="isLoading" class="loading">{{ $t('common.loading') }}</div>
+    <div v-else-if="loadFailed" class="load-failed" role="alert" data-testid="form-load-failed">
+      <p>{{ $t('views.runner.form_load_failed') }}</p>
+      <button type="button" class="btn-secondary" @click="reload"><AppIcon name="refresh" /> {{ $t('views.runner.retry') }}</button>
+    </div>
 
     <form v-else @submit.prevent>
       <template v-for="(block, bIndex) in blocks" :key="block.kind === 'matrix' ? `m${bIndex}` : block.def.id">
@@ -45,16 +49,16 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onBeforeUnmount, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import api, { apiErrorMessage } from '@/services/api'
+import api, { reportApiError } from '@/services/api'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import MetadataValueInput from '@/components/ui/MetadataValueInput.vue'
 import ScaleMatrix from '@/components/domain/runner/ScaleMatrix.vue'
 import { emptyFormValue, groupScaleBlocks, toApiValue, toFormValue, validateValue } from '@/utils/metadataValues'
 import { shownQuestions } from '@/utils/conditions'
 import { plainName } from '@/utils/names'
-import { useGlobalModal } from '@/composables/useGlobalModal'
 
 const props = defineProps({
   parameters: { type: Object, required: true },
@@ -66,9 +70,9 @@ const props = defineProps({
 })
 
 const { t } = useI18n()
-const { showWarning } = useGlobalModal()
 
 const isLoading = ref(true)
+const loadFailed = ref(false)
 const groupData = ref(null)
 const activeDefinitions = ref([])
 
@@ -85,7 +89,10 @@ const showTitle = computed(() => {
 const place = computed(() => (props.repeat ? `${props.componentId}-${props.repeat}` : props.componentId || 'f'))
 const shownIds = computed(() => shownQuestions(activeDefinitions.value, formValues.value))
 const shown = computed(() => activeDefinitions.value.filter(def => shownIds.value.has(def.id)))
-const blocks = computed(() => groupScaleBlocks(shown.value, props.parameters?.scale_matrix !== false))
+const small = globalThis.matchMedia?.('(max-width: 560px)')
+const isSmall = ref(!!small?.matches)
+const onSize = (event) => { isSmall.value = event.matches }
+const blocks = computed(() => groupScaleBlocks(shown.value, props.parameters?.scale_matrix !== false && !isSmall.value))
 
 const selectScale = (defId, point) => {
   formValues.value[defId] = point
@@ -141,13 +148,20 @@ const loadFormDefinition = async () => {
     })
   } catch (error) {
     console.error('loading the form failed', error)
-    showWarning(t('common.error_loading'), t('common.error'))
+    loadFailed.value = true
   } finally {
     isLoading.value = false
   }
 }
 
+const reload = () => {
+  isLoading.value = true
+  loadFailed.value = false
+  return loadFormDefinition()
+}
+
 const submit = async () => {
+  if (isLoading.value || loadFailed.value) throw new Error('The form is not loaded')
   let hasErrors = false
   
   for (const def of activeDefinitions.value) {
@@ -174,15 +188,18 @@ const submit = async () => {
     })
     
   } catch (error) {
-    const detail = error.response?.status === 400 ? apiErrorMessage(error) : ''
-    showWarning(detail || t('common.error_saving'), t('common.error'))
+    reportApiError(error)
     throw error 
   }
 }
 
 defineExpose({ submit })
 
-onMounted(loadFormDefinition)
+onMounted(() => {
+  small?.addEventListener?.('change', onSize)
+  loadFormDefinition()
+})
+onBeforeUnmount(() => small?.removeEventListener?.('change', onSize))
 </script>
 
 <style scoped>
@@ -197,5 +214,6 @@ onMounted(loadFormDefinition)
 .required-mark { color: var(--danger-text); }
 .def-desc { font-size: var(--fs-sm); color: var(--text-muted); margin: 2px 0 6px; }
 .checkbox-label { display: flex; align-items: center; gap: 10px; font-weight: normal; cursor: pointer; }
+.load-failed { text-align: center; padding: 20px; }
 .loading { text-align: center; color: var(--text-muted); padding: 20px; }
 </style>

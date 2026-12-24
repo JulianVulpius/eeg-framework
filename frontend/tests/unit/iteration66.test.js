@@ -4,10 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { ICONS } from '../../src/utils/icons.js'
 import { PREFLIGHT_ICONS } from '../../src/utils/preflight.js'
-import {
-  BLOCK_TYPES, CHART_KINDS, COMPUTE_KINDS, DEMO_TEMPLATES, PRACTICE_TABLES, RESHAPE_KINDS, TEMPLATES, TEST_KINDS,
-  joinTables, practiceTable, runSteps, templateSteps
-} from '../../src/utils/analysisBuilder.js'
+import { BLOCK_TYPES, CHART_KINDS, COMPUTE_KINDS, PRACTICE_TABLES, RESHAPE_KINDS, TEST_KINDS, joinTables, runSteps } from '../../src/utils/analysisBuilder.js'
+import { DEMO_TEMPLATES, TEMPLATES, practiceTable, templateSteps } from '../../src/utils/analysisExamples.js'
 
 const GERMAN = {}
 const ENGLISH = {

@@ -103,11 +103,11 @@
         </div>
         <div class="form-group">
           <label for="builder-name">{{ $t('builder.name_label') }}</label>
-          <input id="builder-name" v-model="name" class="form-control" maxlength="200" required data-testid="builder-name" />
+          <input id="builder-name" v-model="name" class="form-control" maxlength="200" :placeholder="templateName" data-testid="builder-name" />
         </div>
         <div class="modal-actions">
           <button type="button" class="btn-secondary" @click="choosing = false">{{ $t('actions.cancel') }}</button>
-          <button type="submit" class="btn-primary" :disabled="creating || !name.trim()" data-tour="builder-create" data-testid="builder-create">
+          <button type="submit" class="btn-primary" :disabled="creating" data-tour="builder-create" data-testid="builder-create">
             {{ $t('builder.create') }}
           </button>
         </div>
@@ -129,12 +129,13 @@ import { useAuth } from '@/composables/useAuth'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useToast } from '@/composables/useToast'
 import { useStudyMemory } from '@/composables/useStudyMemory'
-import { DEMO_LABELS, TEMPLATE_GROUPS, TEMPLATES, templateSteps, withIds } from '@/utils/analysisBuilder'
+import { withIds } from '@/utils/analysisBuilder'
+import { DEMO_LABELS, TEMPLATE_GROUPS, TEMPLATES, templateSteps } from '@/utils/analysisExamples'
 import { checkAnalysisAddon } from '@/utils/analysisAddons'
 import { ANALYSIS_ADDON_EXAMPLES } from '@/addons/analysis/index.js'
 import { buildAnalysisTemplate } from '@/addons/analysisTemplate'
 import { copyText } from '@/utils/clipboard'
-import { downloadBlob } from '@/utils/systemSettings'
+import { downloadText } from '@/utils/files'
 import { useFormatters } from '@/composables/useFormatters'
 
 const { t, te, locale } = useI18n()
@@ -215,7 +216,7 @@ const copyTemplate = async () => {
 }
 const downloadAddon = (addon) => {
   const stem = addon.name.replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 60) || 'addon'
-  downloadBlob(new Blob([addon.html], { type: 'text/html;charset=utf-8' }), `${stem}.html`)
+  downloadText(addon.html, `${stem}.html`, 'text/html')
 }
 const removeAddon = (addon) => {
   requireConfirmation(async () => {
@@ -244,9 +245,10 @@ const load = async () => {
 
 const { formatDay: formatDate } = useFormatters()
 
+const templateName = computed(() => t(`builder.templates.${chosen.value}.title`))
 const openTemplates = () => {
   chosen.value = 'questions'
-  name.value = t('builder.name_default')
+  name.value = ''
   choosing.value = true
 }
 
@@ -260,7 +262,7 @@ const knownStudy = async () => {
 }
 
 const create = async () => {
-  if (creating.value || !name.value.trim()) return
+  if (creating.value) return
   creating.value = true
   try {
     const study = await knownStudy()
@@ -271,7 +273,7 @@ const create = async () => {
       conditions: ['rest', 'task', 'recovery'].map(key => t(`builder.practice.conditions.${key}`)),
       yesNo: [t('builder.practice.yes'), t('builder.practice.no')],
       demoLabels: Object.fromEntries(DEMO_LABELS.map(key => [key, t(`builder.demo_labels.${key}`)])) }
-    const response = await api.post('analysis/recipes/', { name: name.value.trim(), steps: templateSteps(chosen.value, names).map(withStudy) })
+    const response = await api.post('analysis/recipes/', { name: (name.value.trim() || templateName.value).slice(0, 200), steps: templateSteps(chosen.value, names).map(withStudy) })
     choosing.value = false
     router.push(`/sessions/analysis/builder/${response.data.id}`)
   } catch (error) {

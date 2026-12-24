@@ -26,6 +26,7 @@ OWN_FLAGS = [f'{area}.own' for area in OWN_AREAS]
 STUDY_AREAS = ['studies', 'sessions'] + TAB_AREAS
 
 _STUDY_READ = ['masterdata', 'metadata', 'stimuli', 'triggers', 'categories', 'subjects']
+STUDY_PARTS_READ = [f'studies.{part}' for part in ('general', 'flow', 'devices', 'groups', 'phases', 'subjects')]
 IMPLIED_READ = {
     'studies': _STUDY_READ,
     'sessions': ['studies', 'subjects', 'masterdata', 'metadata', 'stimuli', 'triggers', 'categories'],
@@ -133,9 +134,11 @@ MODEL_AREAS = {
 
 KIOSK_READ_BASENAMES = {
     'sessions', 'metadata-groups', 'metadata-instances', 'generic-category', 'device-instances',
-    'event-device-pool', 'device-models', 'content-types',
+    'event-device-pool', 'phase-device-configs', 'device-models', 'content-types',
 }
 KIOSK_WRITE_BASENAMES = {'sessions', 'device-instances', 'recordings'}
+KIOSK_SESSION_READS = {'retrieve', 'blueprint', 'saved_metadata', 'presentation'}
+KIOSK_SESSION_WRITES = {'save_metadata', 'confirm_document', 'addon_events', 'finish'}
 
 SUBJECT_SESSION_ACTIONS = {'blueprint', 'saved_metadata', 'save_metadata', 'confirm_document', 'finish'}
 SUBJECT_READ_BASENAMES = {'metadata-groups', 'content-types'}
@@ -239,12 +242,12 @@ def study_grants(user):
         from eeg_api.models import EventStaffAssignment
         today = _today()
         staff_rows = EventStaffAssignment.objects.filter(user=user).filter(
-            Q(valid_until__isnull=True) | Q(valid_until__gte=today)).select_related('role')
+            Q(valid_until__isnull=True) | Q(valid_until__gte=today)).select_related('role__event')
         for staff in staff_rows:
             levels = clean_study_levels(staff.role.permissions)
             if levels:
                 grants.append({'event': staff.role.event_id, 'group': staff.event_group_id,
-                               'role': staff.role_id, 'levels': levels})
+                               'role': staff.role_id, 'levels': levels, 'practice': staff.role.event.is_practice})
     try:
         user._eeg_grants = grants
     except AttributeError:
@@ -276,13 +279,16 @@ def effective_permissions(user):
     full = merge_full_levels(role_perms)
     for grant in study_grants(user):
         for area in STUDY_AREAS:
-            if LEVEL_RANK[grant_level(grant, area)] >= 1 and levels[area] == 'none':
-                levels[area] = 'view'
-            if area in OWN_AREAS and LEVEL_RANK[grant_level(grant, area)] >= 1 and full[area] == 'none':
+            if grant['practice'] or grant_level(grant, area) == 'none' or role_levels[area] != 'none':
+                continue
+            levels[area] = 'view'
+            if area in OWN_AREAS:
                 full[area] = 'view'
     readable = {area for area, level in levels.items() if LEVEL_RANK[level] >= 1}
     for area in list(readable):
         readable.update(IMPLIED_READ.get(area, []))
+    if 'studies' in readable:
+        readable.update(part for part in STUDY_PARTS_READ if any(perms.get(part) != 'none' for perms in role_perms))
     own = [area for area in OWN_AREAS if LEVEL_RANK[levels[area]] > LEVEL_RANK[full[area]]]
     return {'levels': levels, 'role_levels': role_levels, 'full_levels': full, 'own': own,
             'readable': sorted(readable), 'is_admin': False}
@@ -422,11 +428,11 @@ def grant_matches(grants, scope):
     return any(g['event'] == event_id and (g['group'] is None or g['group'] == group_id) for g in grants)
 
 
-def level_in_scope(user, area, scope):
+def level_in_scope(user, area, scope, everybody=False):
     perms = _cached_permissions(user)
     if perms['is_admin']:
         return 'delete'
-    best = perms['levels'].get(area, 'none')
+    best = perms['full_levels' if everybody and area in OWN_AREAS else 'levels'].get(area, 'none')
     if area in STUDY_AREAS and scope is not None:
         for g in study_grants(user):
             if grant_matches([g], scope):
@@ -492,6 +498,22 @@ def own_only(user, area, level='view'):
     return top >= LEVEL_RANK[level] > full
 
 
+def grants_within(user, target):
+    return all(can_in_scope(user, area, grant_level(grant, area), (grant['event'], grant['group']))
+               for grant in study_grants(target) if not grant['practice'] for area in STUDY_AREAS)
+
+
+def require_reach(actor, target):
+    from eeg_api.services.accounts import get_profile
+    if is_admin(actor) or target.pk == actor.pk:
+        return
+    if is_admin(target):
+        raise _forbidden('PERMISSION_DENIED', 'Only administrators may change the account of an administrator.')
+    if any(role_within(actor, role.permissions) for role in get_profile(target).roles.all()) or not grants_within(actor, target):
+        raise _forbidden('PERMISSION_DENIED', 'This account has rights you do not have yourself. Only somebody with at least '
+                                              'these rights can change it.')
+
+
 def _grant_q(user, area, level, event_path, group_path=None):
     from django.db.models import Q
     query = Q(pk__in=[])
@@ -523,6 +545,43 @@ def visible_subjects(queryset, user, level='view', prefix=''):
     return queryset.filter(query).distinct()
 
 
+def visible_forms(queryset, user, level='view'):
+    from django.contrib.contenttypes.models import ContentType
+    from django.db.models import Q
+    from eeg_api.models import DeviceInstance, Session, SubjectProfile
+    sessions = visible_sessions(Session.objects.all(), user, level)
+    owners = [(area, model, rows) for area, model, rows in (
+        ('sessions', Session, sessions),
+        ('sessions', DeviceInstance, DeviceInstance.objects.filter(session__in=sessions)),
+        ('subjects', SubjectProfile, visible_subjects(SubjectProfile.objects.all(), user, level)),
+    ) if own_only(user, area, level)]
+    for _area, model, rows in owners:
+        kind = ContentType.objects.get_for_model(model)
+        queryset = queryset.exclude(Q(content_type=kind) & ~Q(object_id__in=rows.values('pk')))
+    return queryset
+
+
+def require_visible_session(user, session, level):
+    if not own_row_allowed(user, session, level):
+        raise _forbidden('PERMISSION_DENIED', 'Only your own entries.')
+
+
+def check_written(request, instance):
+    user = request.user
+    level = 'edit'
+    granted = getattr(request, '_granted', None)
+    if granted is not None:
+        areas, level = granted
+        scope = scope_of(instance)
+        if not any(grant_matches(grants_for(user, area, level), scope) for area in areas):
+            raise _forbidden('PERMISSION_DENIED', f'Missing right: {areas[0]} ({level}) in this study.')
+    if instance.__class__.__name__ == 'MetaDataGroupInstance' \
+            and not can_in_scope(user, _target_area_of_instance(instance), level, scope_of(instance)):
+        raise _forbidden('PERMISSION_DENIED', 'You may not change forms of this table.')
+    if not own_row_allowed(user, instance, level):
+        raise _forbidden('PERMISSION_DENIED', 'Only your own entries.')
+
+
 def own_row_allowed(user, obj, level):
     name = obj.__class__.__name__
     if name == 'SubjectProfile':
@@ -530,6 +589,11 @@ def own_row_allowed(user, obj, level):
             return True
         return any(grant_matches(grants_for(user, area, level), (a.event_id, a.group_id))
                    for area in ('studies.subjects', 'sessions') for a in obj.event_assignments.all())
+    if name == 'SubjectProfileInfo':
+        return own_row_allowed(user, obj.subject, level)
+    if name == 'MetaDataGroupInstance':
+        from eeg_api.models import MetaDataGroupInstance
+        return obj.pk is None or visible_forms(MetaDataGroupInstance.objects.filter(pk=obj.pk), user, level).exists()
     session = obj if name == 'Session' else getattr(obj, 'session', None)
     if session is None or session.__class__.__name__ != 'Session':
         return True
@@ -561,9 +625,7 @@ def required_level(request, view):
     action = getattr(view, 'action', None)
     if request.method in permissions.SAFE_METHODS or action in READ_ACTIONS:
         return 'view'
-    if request.method == 'DELETE':
-        return 'delete'
-    return 'edit'
+    return getattr(view, 'delete_level', 'delete') if request.method == 'DELETE' else 'edit'
 
 
 def _forbidden(code, message):
@@ -589,7 +651,10 @@ class AreaPermission(permissions.BasePermission):
         if profile is not None and profile.technical:
             return self._invited_allowed(request, view, user)
 
+        kiosk_session = request.session.get('kiosk_session') if hasattr(request, 'session') else None
         if getattr(view, 'auth_endpoint', False):
+            if kiosk_session and not getattr(view, 'kiosk_endpoint', False):
+                raise _forbidden('KIOSK_ACTIVE', 'Subject mode is active: only the runner of this session is available.')
             return True
 
         if profile is not None and profile.must_change_password and not signed_in_by_sso(request):
@@ -597,7 +662,6 @@ class AreaPermission(permissions.BasePermission):
         if must_set_up(profile, request.session if hasattr(request, 'session') else None):
             raise _forbidden('TWO_FACTOR_SETUP_REQUIRED', 'Please set up the second factor first.')
 
-        kiosk_session = request.session.get('kiosk_session') if hasattr(request, 'session') else None
         if kiosk_session:
             return self._kiosk_allowed(request, view, int(kiosk_session))
 
@@ -630,7 +694,10 @@ class AreaPermission(permissions.BasePermission):
         kiosk_session = request.session.get('kiosk_session') if hasattr(request, 'session') else None
         if kiosk_session and getattr(view, 'basename', None) in KIOSK_WRITE_BASENAMES | KIOSK_READ_BASENAMES:
             session_id = obj.pk if view.basename == 'sessions' else getattr(obj, 'session_id', None)
-            if view.basename in ('sessions', 'device-instances', 'recordings') and session_id != int(kiosk_session):
+            if view.basename == 'metadata-instances':
+                session_id = int(kiosk_session) if _form_of_session(obj, int(kiosk_session)) else None
+            if view.basename in ('sessions', 'device-instances', 'recordings', 'metadata-instances') \
+                    and session_id != int(kiosk_session):
                 raise _forbidden('KIOSK_ACTIVE', 'Subject mode: only the current session is available.')
         study_check = getattr(request, '_study_check', None)
         if study_check is not None:
@@ -665,7 +732,7 @@ class AreaPermission(permissions.BasePermission):
         if level == 'view' and config.get('public_read'):
             return True
         if config.get('by_target') and level != 'view':
-            target = _target_area_from_request(request)
+            target = _target_area_of_view(view) or _target_area_from_request(request)
             if target is not None:
                 area = target
         if user_can(request.user, area, level):
@@ -681,15 +748,17 @@ class AreaPermission(permissions.BasePermission):
             if any(user_can(request.user, other, 'edit') for other in edit_any):
                 return True
             if any(grants_for(request.user, other, 'edit') for other in edit_any):
-                request._study_check_any = (list(edit_any), 'edit')
+                request._study_check_any = request._granted = (list(edit_any), 'edit')
                 return True
         if level == 'edit' and request.method == 'POST' and getattr(view, 'action', None) == 'create':
             for other in config.get('create_also', []):
                 if user_can(request.user, other, 'edit'):
                     return True
                 grants = grants_for(request.user, other, 'edit')
-                if grants and (config['area'] == 'subjects'
-                               or grant_matches(grants, scope_from_data(request.data))):
+                if grants and config['area'] == 'subjects':
+                    return True
+                if grant_matches(grants, scope_from_data(request.data)):
+                    request._granted = ([other], 'edit')
                     return True
         raise _forbidden('PERMISSION_DENIED', f'Missing right: {area} ({level}).')
 
@@ -702,10 +771,11 @@ class AreaPermission(permissions.BasePermission):
         if getattr(view, 'study_scope_from_data', False):
             return grant_matches(grants, scope_from_data(request.data))
         kwargs = getattr(view, 'kwargs', None) or {}
+        request._granted = ([area], level)
         if kwargs.get('pk') is not None:
             request._study_check = (area, level)
             return True
-        if request.method == 'POST' and getattr(view, 'action', None) == 'create':
+        if request.method == 'POST' and getattr(view, 'action', None) in ('create', 'save_manual_instance'):
             return grant_matches(grants, scope_from_data(request.data))
         return False
 
@@ -743,16 +813,22 @@ class AreaPermission(permissions.BasePermission):
         if level == 'view' and basename in KIOSK_READ_BASENAMES:
             if basename == 'sessions' and view.kwargs.get('pk') is None:
                 raise _forbidden('KIOSK_ACTIVE', 'Subject mode: session lists are not available.')
-            if basename == 'sessions' and str(view.kwargs.get('pk')) != str(session_id):
+            allowed = {
+                'sessions': str(view.kwargs.get('pk')) == str(session_id) and view.action in KIOSK_SESSION_READS,
+                'metadata-instances': view.action == 'retrieve',
+                'device-instances': view.kwargs.get('pk') is not None
+                or str(request.query_params.get('session')) == str(session_id),
+            }
+            if not allowed.get(basename, True):
                 raise _forbidden('KIOSK_ACTIVE', 'Subject mode: only the current session is available.')
             return True
         if level == 'edit' and basename in KIOSK_WRITE_BASENAMES:
             if basename == 'sessions':
-                if str(view.kwargs.get('pk')) == str(session_id):
+                if str(view.kwargs.get('pk')) == str(session_id) and view.action in KIOSK_SESSION_WRITES:
                     return True
             else:
-                target = request.data.get('session') if hasattr(request.data, 'get') else None
-                if getattr(view, 'action', None) != 'create' or str(target) == str(session_id):
+                named = 'session' in request.data and str(request.data['session']) == str(session_id)
+                if named or ('session' not in request.data and getattr(view, 'action', None) != 'create'):
                     return True
         raise _forbidden('KIOSK_ACTIVE', 'Subject mode is active: only the runner of this session is available.')
 
@@ -764,6 +840,28 @@ def _target_area_from_request(request):
     if content_type is None:
         return None
     return MODEL_AREAS.get(content_type.model, 'metadata')
+
+
+def _target_area_of_view(view):
+    pk = parse_id((getattr(view, 'kwargs', None) or {}).get('pk'))
+    if pk is None:
+        return None
+    from eeg_api.models import MetaDataGroupInstance
+    instance = MetaDataGroupInstance.objects.filter(pk=pk).select_related('content_type').first()
+    return _target_area_of_instance(instance) if instance is not None else None
+
+
+def _form_of_session(form, session_id):
+    from eeg_api.models import DeviceInstance, EventGroupPageGroupDevice, Session
+    kind = form.content_type.model if form.content_type_id else ''
+    if kind == 'session':
+        return form.object_id == session_id
+    if kind == 'deviceinstance':
+        return DeviceInstance.objects.filter(pk=form.object_id, session_id=session_id).exists()
+    if kind == 'eventgrouppagegroupdevice':
+        return EventGroupPageGroupDevice.objects.filter(
+            pk=form.object_id, phase__in=Session.objects.filter(pk=session_id).values('phase')).exists()
+    return False
 
 
 def hidden_form_tables(user):

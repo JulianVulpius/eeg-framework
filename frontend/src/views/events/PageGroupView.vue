@@ -62,7 +62,7 @@ import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import { useCopy } from '@/composables/useCopy'
 import { useCrud } from '@/composables/useCrud'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useDelete } from '@/composables/useDelete'
 
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
@@ -78,13 +78,13 @@ import TableActionButtons from '@/components/table/TableActionButtons.vue'
 import { useList } from '@/composables/useList'
 import RunnerPreview from '@/components/domain/runner/RunnerPreview.vue'
 import { useRouter } from 'vue-router'
+import { nameById } from '@/utils/recordNames'
 
 const { t } = useI18n()
 const crud = useCrud()
 const previewTarget = ref(null)
 const router = useRouter()
 const build = (id) => router.push(`/events/page-groups/${id}`)
-const { requireConfirmation } = useGlobalModal()
 
 const items = ref([])
 const showCreator = computed(() => hasSeveralCreators(items.value))
@@ -102,10 +102,7 @@ const list = useList(items, {
 const EMPTY = { name: '', category: null, description: '', pages: [] }
 const formData = ref({ ...EMPTY })
 
-const getCategoryName = (id) => {
-  const cat = categories.value.find(c => c.id === id)
-  return cat ? cat.name : '-'
-}
+const getCategoryName = (id) => nameById(categories.value, id)
 
 const resetForm = () => { formData.value = { ...EMPTY } }
 
@@ -132,14 +129,7 @@ const saveRecord = async () => {
   }
 }
 
-const confirmAndDelete = (id) => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`page-groups/${id}/`)
-      loadData()
-    } catch (error) { reportApiError(error) }
-  }, { previewUrl: `page-groups/${id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('page-groups', loadData)
 
 const { copyRecord } = useCopy('page-groups', loadData)
 

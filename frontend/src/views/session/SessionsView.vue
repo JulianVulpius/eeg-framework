@@ -135,7 +135,8 @@ import { useKept } from '@/composables/useKept'
 import { useStudyMemory } from '@/composables/useStudyMemory'
 import { useTour } from '@/composables/useTour'
 import { phonesReachThis } from '@/utils/invitation'
-import { DATA_OPTIONS, DEFAULT_SESSION_FILTERS, activeFilterCount, exportQuery, localDate } from '@/utils/sessionFilters'
+import { DATA_OPTIONS, DEFAULT_SESSION_FILTERS, activeFilterCount, exportQuery } from '@/utils/sessionFilters'
+import { localDay } from '@/utils/dates'
 import { plannedRows, sections } from '@/utils/sessionPlan'
 
 const VIEWS = ['all', 'open', 'planned', 'complete']
@@ -238,7 +239,7 @@ const sessionRows = computed(() => sessions.value
     return { ...row, label: `${row.subjectName} · ${row.pageGroupName}` }
   }))
 const planned = computed(() => (canStart.value && statuses.value && !moreCount.value
-  ? plannedRows({ assignments: assignments.value, groups: eventGroups.value, sessions: sessions.value, statuses: statuses.value, events: events.value, study: study.value, today: localDate(new Date().toISOString()) })
+  ? plannedRows({ assignments: assignments.value, groups: eventGroups.value, sessions: sessions.value, statuses: statuses.value, events: events.value, study: study.value, today: localDay() })
     .filter(row => auth.can('sessions', 'edit', { event: row.eventId, group: row.eventGroupId }))
     .map(row => ({ ...row, ...names(row) }))
   : []))

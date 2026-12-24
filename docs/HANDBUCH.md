@@ -369,14 +369,15 @@ eine Zeile je Bereich. *Erklärungen anzeigen* sagt zu jedem Bereich, was dazuge
   *Studien*. *Ansehen* zeigt ihn, *Bearbeiten* ändert ihn, *Löschen* entfernt Einträge darin. Für die Studienrollen
   einer Studie ist es genauso.
 * Bei *Sitzungen* und *Probanden* gilt die Stufe mit **nur eigene** nur für Einträge, die jemand selbst angelegt
-  hat.
+  hat. Das gilt überall, auch für Aufnahmen, Import, Export, Auswertung und Dateien.
 
 Niemand kann mehr Rechte vergeben, als er selbst hat. Höhere Stufen sind im Editor gesperrt, und auch der Server
-lehnt sie ab. Wer im Bereich *Rollen* die Stufe *Bearbeiten* hat, darf Rollen anlegen, ändern und mit **Kopie
-anlegen** kopieren, auch ohne Administrator zu sein. Unter *Verwaltung → Konten & Rollen* können Sie jeder Rolle
-eines Kontos ein Datum **Gültig bis** geben (leer heißt ohne Ende). Danach gibt die Rolle keine Rechte mehr.
-Dasselbe geht für die Mitarbeitenden einer Studie. Das Auge in der Zeile eines Kontos zeigt alle Rechte dieser
-Person zusammen: Rollen mit ihrem Ende, die Stufe je Bereich und die Studienrollen.
+lehnt sie ab. Auch ein Konto, das mehr Rechte hat als man selbst, lässt sich nicht ändern, z. B. sein Passwort. Wer
+im Bereich *Rollen* die Stufe *Bearbeiten* hat, darf Rollen anlegen, ändern und mit **Kopie anlegen** kopieren,
+auch ohne Administrator zu sein. Unter *Verwaltung → Konten & Rollen* können Sie jeder Rolle eines Kontos ein Datum
+**Gültig bis** geben (leer heißt ohne Ende). Danach gibt die Rolle keine Rechte mehr. Dasselbe geht für die
+Mitarbeitenden einer Studie. Das Auge in der Zeile eines Kontos zeigt alle Rechte dieser Person zusammen: Rollen
+mit ihrem Ende, die Stufe je Bereich und die Studienrollen.
 
 **Anmeldung je Rolle.** Unter der Tabelle der Rechte stellen Sie bei jeder Rolle ein, auch beim Administrator:
 
@@ -407,6 +408,7 @@ danach den Aufbau. Eine vorhandene Studie öffnet ein Klick auf ihren Namen.
 * **Aufbau:** Jede Spalte ist eine Gruppe, darin stehen von oben nach unten ihre Termine.
     * Das Suchfeld unten in der Spalte fügt einen Termin hinzu. Gibt es ihn noch nicht, legt ein neuer Name ihn an.
     * Ein Klick auf den Termin öffnet seinen Aufbau, die Pfeile ändern die Reihenfolge.
+    * Ein Termin ohne Seiten sagt es, und **Seiten anlegen** führt direkt dorthin.
     * *Gerät* wählt, womit an diesem Termin gemessen wird. Ein Klick auf das Gerät zeigt Kanäle und Einstellungen.
     * **Neue Gruppe** legt eine weitere Spalte an. Legen Sie keine Gruppen an, gehören alle Probanden zu einer.
 * **Probanden:** wer mitmacht, in welcher Gruppe und mit welchem Stand.
@@ -430,8 +432,8 @@ gewählte Seite so, wie sie in der Sitzung erscheint.
 * **Neue Seite** unten legt eine Seite an, das Suchfeld daneben fügt eine vorhandene ein.
 * **Neuer Baustein** fragt, was gezeigt werden soll: Text, Fragebogen, Präsentation, Bilder, Dokument … Bilder und
   Dokumente laden Sie im selben Dialog hoch. Den Namen schlägt die App vor.
-* **Bilder, Ton oder Video** nimmt eine Datei oder mehrere Bilder. Bei mehreren Bildern wählen Sie, ob sie als Raster
-  oder als Diashow erscheinen.
+* **Bilder, Ton oder Video** nimmt eine Datei oder mehrere Bilder. Bei mehreren Bildern wählen Sie, ob sie als
+  Raster oder als Diashow erscheinen.
 * Ein Klick auf einen Baustein ändert ihn. Ein neuer Fragebogen ist zuerst leer: **Fragen hinzufügen** daneben
   öffnet ihn, *Zurück* führt wieder zum Termin. Später führt das Menü **⋯** zu seinen Fragen.
 * Die Pfeile ändern die Reihenfolge. Über das Menü **⋯** nehmen Sie Seiten oder Bausteine heraus. In den Listen
@@ -441,9 +443,9 @@ Jede Änderung ist sofort gespeichert. Gehört eine Seite auch zu anderen Termin
 ihren Bausteinen gelten dann auch dort.
 
 **Vorher und nachher dasselbe fragen.** Setzen Sie denselben Fragebogen einfach auf zwei Seiten des Termins. Jede
-Seite speichert ihre eigenen Antworten. Bericht und Export nennen dazu den Namen der Seite, z. B. *Stimmung · Vorher*
-und *Stimmung · Nachher*. Geben Sie den Seiten deshalb verschiedene Namen. Dasselbe gilt für Uploads, Dokumente mit
-Lesebestätigung, Präsentationen und Add-ons.
+Seite speichert ihre eigenen Antworten. Bericht und Export nennen dazu den Namen der Seite, z. B. *Stimmung ·
+Vorher* und *Stimmung · Nachher*. Geben Sie den Seiten deshalb verschiedene Namen. Dasselbe gilt für Uploads,
+Dokumente mit Lesebestätigung, Präsentationen und Add-ons.
 
 **Vorschau.** Das Menü **⋯** in den Listen *Termine*, *Seiten* und *Bausteine* (und an jedem Termin im Aufbau)
 zeigt den Inhalt so, wie ihn der Proband in der Sitzung sieht, bei Terminen Seite für Seite. Sie können alles
@@ -492,10 +494,11 @@ Den nächsten freien Wert schlägt die App vor. Tasten für Marker von Hand trag
 In der Sitzung öffnet die Versuchsleitung damit die Präsentation, und Sitzung, Playlist und Marker sind schon
 gewählt. Zurück in der Sitzung steht dort, ob alles gezeigt wurde.
 
-**Ablauf einstellen** im selben Dialog legt fest, wie gezeigt wird: Reihenfolge je Sitzung mischen, Übergangsmarker,
-Warten nach jedem Stimulus, Quadrat für die Fotodiode und Pause. So läuft es bei jedem Probanden gleich. Legen Sie
-nichts fest, stellt die Versuchsleitung den Ablauf vor jedem Start selbst ein. Beim Mischen bekommt jede Sitzung eine
-eigene Reihenfolge. Sie bleibt gleich, auch wenn Sie die Präsentation neu öffnen, und steht im Bericht.
+**Ablauf einstellen** im selben Dialog legt fest, wie gezeigt wird: Reihenfolge je Sitzung mischen,
+Übergangsmarker, Warten nach jedem Stimulus, Quadrat für die Fotodiode und Pause. So läuft es bei jedem Probanden
+gleich. Legen Sie nichts fest, stellt die Versuchsleitung den Ablauf vor jedem Start selbst ein. Beim Mischen
+bekommt jede Sitzung eine eigene Reihenfolge. Sie bleibt gleich, auch wenn Sie die Präsentation neu öffnen, und
+steht im Bericht.
 
 **Add-ons.** Ein Add-on ist eine eigene Aufgabe (z. B. eine Reaktionszeitmessung) in einer HTML-Datei. Die App gibt
 Ihnen eine Vorlage, mit der eine KI das Add-on schreiben kann. Prüfen Sie es vor dem Einsatz im Testfenster.
@@ -723,8 +726,8 @@ Präsentation rechts im Fenster **Aufnahme**:
 
 * **EEG mit dem Unicorn Recorder:** Das Fenster zeigt, wohin die Marker gehen (Standard: dieser Rechner, Port
   1000). *Testmarker senden* schickt einen Marker zur Probe. Er muss im Unicorn Recorder zu sehen sein. Läuft der
-  Unicorn Recorder auf einem anderen Rechner oder mit einem anderen Port, hilft *Ziel ändern*.
-  Laden Sie die Datei danach in der Sitzung hoch, liest die App sie selbst (siehe Kapitel 7, *Biosignale*).
+  Unicorn Recorder auf einem anderen Rechner oder mit einem anderen Port, hilft *Ziel ändern*. Laden Sie die Datei
+  danach in der Sitzung hoch, liest die App sie selbst (siehe Kapitel 7, *Biosignale*).
 * **Puls der Uhr in die Sitzung:** Die Aufzeichnung startet und stoppt mit der Präsentation. Dafür muss eine
   Sitzung gewählt sein. Sendet die Uhr noch nicht, weist die Vorprüfung darauf hin.
 * **Alle Geräte in eine Datei (LSL):** LabRecorder startet und stoppt mit der Präsentation.
@@ -737,24 +740,28 @@ ausblenden* aus. Die Präsentation bietet dann keine LSL-Aufnahme mehr an.
 **Der Ablauf.**
 
 1. **Starten:** Wählen Sie unter *Durchführen → Sitzungen* oben Studie und Proband. Gibt es nur eine Studie, ist
-   sie schon gewählt. Einen neuen Probanden legen Sie mit **Neu** daneben an. Der nächste offene Termin ist schon
-   eingetragen, Sie können ihn ändern. *Wer füllt aus?* legt fest, wo: *An diesem Computer*, *An diesem Computer,
-   gesperrt* (Probandenmodus), *Mit dem Handy* (im Labornetz) oder *Im eigenen Konto*. Ort und *Seiten zeigen für*
-   (alle, nur Proband, nur Versuchsleitung) stehen eingeklappt unter *Weitere Angaben*. Noch schneller geht es über
-   die Liste darunter: Unter *Als Nächstes* steht, wer mit welchem Termin dran ist, mit einem Knopf *Starten*.
+   sie schon gewählt. Einen neuen Probanden legen Sie mit **Neu** daneben an, die nächste freie Kennung steht schon
+   da. Der nächste offene Termin ist eingetragen, Sie können ihn ändern. *Wer füllt aus?* legt fest, wo: *An diesem
+   Computer*, *An diesem Computer, gesperrt* (Probandenmodus), *Mit dem Handy* (im Labornetz) oder *Im eigenen
+   Konto*. Ort und *Seiten zeigen für* (alle, nur Proband, nur Versuchsleitung) stehen eingeklappt unter *Weitere
+   Angaben*. Noch schneller geht es über die Liste darunter: Unter *Als Nächstes* steht, wer mit welchem Termin
+   dran ist, mit einem Knopf *Starten*.
 2. **Durchführen:** Die Sitzung zeigt eine Seite nach der anderen und sonst nur oben einen Balken für den
    Fortschritt. Was nur die Versuchsleitung braucht, steht oben rechts unter *Versuchsleitung*: Proband und Gruppe,
    *Stimuluspräsentation*, *Geräte & Aufnahme* und *Unterbrechen*. Die App speichert die Antworten bei jedem
    Seitenwechsel. Eine unterbrochene Sitzung steht unter *Sitzungen* ganz oben bei *Angefangen*. **Fortsetzen**
    öffnet sie an derselben Stelle. Ungültige Eingaben und fehlende Pflichtfragen zeigt die App sofort. Schließen
-   Sie die Seite mit ungespeicherten Antworten oder laden Sie sie neu, fragt die App vorher nach.
+   Sie die Seite mit ungespeicherten Antworten oder laden Sie sie neu, fragt die App vorher nach. Hat der Proband
+   bei diesem Termin schon eine Sitzung, wählen Sie *Fortsetzen* oder *Löschen & neu starten*. Das löscht die
+   Antworten. Aufnahmen, Geräteaufbau, Lesebestätigungen und die Protokolle früherer Präsentationen bleiben.
 3. **Präsentation:** Hat der Termin einen Baustein *Präsentation*, öffnet **Präsentation öffnen** sie mit Sitzung,
-   Playlist und Markern, und *Zurück zur Sitzung* führt an dieselbe Stelle. Sonst öffnen Sie *Durchführen →
-   Präsentation*, wählen oben Sitzung, Playlist und Markergruppe und klicken auf **Start**. Mehr dazu steht unten
-   bei *Die Präsentation*.
-4. **LSL-Aufnahme** (freiwillig): LabRecorder schreibt EEG, Marker und Smartwatch in eine XDF-Datei. Die App
-   startet und stoppt die Aufnahme und ordnet die Datei der Sitzung zu. Mehr dazu steht unten bei *Geräte &
-   Aufnahme*.
+   Playlist und Markern, und *Zurück zur Sitzung* führt an dieselbe Stelle. Wurde sie noch nicht ganz gezeigt,
+   fragt *Weiter* nach. Fehlt am Ende der Sitzung noch etwas, nennt die letzte Seite, welche Seiten offen sind.
+   Sonst öffnen Sie *Durchführen → Präsentation*, wählen oben Sitzung, Playlist und Markergruppe und klicken auf
+   **Start**. Mehr dazu steht unten bei *Die Präsentation*.
+4. **Alle Geräte in eine Datei (LSL)** (freiwillig): LabRecorder schreibt EEG, Marker und Smartwatch in eine
+   XDF-Datei. Die App startet und stoppt die Aufnahme und ordnet die Datei der Sitzung zu. Mehr dazu steht unten
+   bei *Geräte & Aufnahme*.
 5. **Geräte-Setup:** Halten Sie in der Sitzung Kanalqualität und geänderte Einstellungen fest.
 6. **Notizen:** Vorkommnisse und Abweichungen schreiben Sie unter *Sitzungen* (Stift) oder im Bericht auf.
 
@@ -772,6 +779,10 @@ Ganz unten sind **Start** und **Stopp**, die Zeit und ein Satz, was gerade läuf
 * **Vorprüfung.** Auf der Bühne steht, was noch fehlt. Ein Klick auf eine Zeile führt direkt dorthin. Ein grauer
   leerer Kreis heißt, dass Sie noch etwas wählen müssen. Rot ist ein echtes Problem (z. B. Engine nicht verbunden).
   Was in Ordnung ist, steht eingeklappt darunter.
+    * Lässt sich ein Bild, Ton oder Film nicht laden, steht sein Name dort, und der Start bleibt gesperrt. Ein
+      Klick auf die Zeile versucht es noch einmal.
+    * Würde der Proband auch die Bedienung sehen, steht dort eine gelbe Zeile. Ein Klick darauf schaltet Vollbild
+      ein. *Start* finden Sie dann auf der Bühne.
 * **Fenster rechts.** *Aufnahme*, *Signale*, *Marker*, *Optionen*, *Ablauf* und *Protokoll* öffnen und schließen
   Sie einzeln. **Alles öffnen** zeigt alles auf einmal, **Alles schließen** räumt wieder auf. Der Browser merkt
   sich, was offen war.
@@ -792,7 +803,10 @@ Ganz unten sind **Start** und **Stopp**, die Zeit und ein Satz, was gerade läuf
       jede Millisekunde an, nehmen Sie *Vollbild* oder messen Sie mit der Fotodiode nach.
 * **Töne.** Bei einem Ton zeigt die Bühne nur ein Notensymbol. Den Namen der Datei sehen nur Sie, in der Leiste
   unten.
-* **Protokoll.** Jeder Marker steht dort mit Bestätigung. Lässt sich ein Bild nicht anzeigen, steht auch das dort.
+* **Protokoll.** Jeder Marker steht dort mit Bestätigung. Läuft ein Film oder Ton nicht an, steht das dort und in
+  der Leiste unten, und mit *Nächster Stimulus* geht es weiter.
+* **Wenn der Server kurz weg ist.** Die Präsentation läuft weiter, und die App speichert das Protokoll, sobald er
+  wieder da ist. Lassen Sie die Seite so lange offen. Verlassen Sie sie mitten im Durchlauf, fragt die App nach.
 
 **Geräte & Aufnahme.** Hier verbinden Sie Uhr und EEG, sehen ihre Signale live und nehmen ohne Stimuli auf. Die
 Seite ist so aufgebaut wie die Präsentation: Die Bühne zeigt das gewählte Signal groß, darunter liegt jedes Signal
@@ -805,7 +819,8 @@ als Kachel, ganz unten ist ein einziger Knopf: *Aufnahme starten*.
   Lücke.
 * **Aufnahme.** Haken Sie rechts an, was aufgenommen wird: *Puls in die Sitzung*, *Alle Geräte in eine Datei (LSL)*
   oder beides. Für den Puls muss oben eine Sitzung gewählt sein. Unter *Gerät, Quelle und Notizen* ergänzen Sie
-  Einzelheiten.
+  Einzelheiten. Kommt kein Puls an, während ein anderes Gerät sendet, sagt die App, dass dieses Gerät so nicht
+  aufgenommen wird. Haken Sie dann *Alle Geräte in eine Datei (LSL)* an.
 * **Geräte.** Hier starten Sie die Verbindung: Uhr oder Brustgurt über Bluetooth, eine Uhr-App über das WLAN,
   Unicorn über LSL oder ein Testsignal ohne Gerät. *Sichtbare Streams* nennt, was LabRecorder aufnehmen würde.
   **Live ansehen** daneben zeigt den Stream sofort, egal von welchem Hersteller das Gerät ist.
@@ -822,6 +837,11 @@ Einzelheiten zu LabRecorder und zum Netzwerk:
 * **Mit der Präsentation** startet und stoppt LabRecorder, sobald dort *Alle Geräte in eine Datei (LSL)* angehakt
   ist. Soll die Aufnahme schon vorher laufen, starten Sie sie unter *Geräte & Aufnahme*. Die Präsentation übernimmt
   sie dann und beendet sie am Schluss.
+* **Vor jedem Start** prüft die App LabRecorder und die Streams neu. War vorher ein EEG zu sehen und jetzt nicht
+  mehr, startet sie erst beim zweiten Klick. Läuft noch die Aufnahme einer anderen Sitzung, stoppen Sie diese
+  zuerst.
+* **Während der Aufnahme** warnt die App, wenn LabRecorder nicht mehr antwortet oder die Datei nicht mehr wächst.
+  Die Datei kommt immer in die Sitzung, für die sie aufgenommen wurde.
 * **Mehrere Rechner:** Im Modus *Lokal* nimmt LabRecorder nur die Streams dieses Rechners auf. Im Modus *Labor*
   kommen auch Streams anderer Rechner in die Datei. Die Prüfung nennt sie vor dem Start.
 * **Speicherplatz:** Die Prüfung zeigt den freien Speicherplatz des Aufnahmeordners. Unter 1 GB kommt eine Warnung
@@ -835,7 +855,8 @@ Einzelheiten zu LabRecorder und zum Netzwerk:
 **Fragebogen zu Hause.** Soll der Proband einen Fragebogen schon vor dem Termin ausfüllen, geht das ohne Konto per
 E-Mail: [Kapitel 5a](#5a-fragebogen-fur-zu-hause).
 
-**Probandenmodus.** Das Fenster zeigt nur diese Sitzung. Verlassen lässt es sich nur mit PIN oder Passwort.
+**Probandenmodus.** Das Fenster zeigt nur diese Sitzung. Verlassen lässt es sich nur mit PIN oder Passwort. Nach
+fünf falschen Versuchen ist das Konto fünf Minuten gesperrt.
 
 ## 5a. Fragebogen für zu Hause
 
@@ -904,7 +925,13 @@ eingelesen ist. Sie brauchen das Recht *Sitzungen: Bearbeiten*, auch als Studien
   Klick auf den Termin alle Sitzungen dieses Termins. Alles lässt sich drucken.
 * **Export** (*Auswerten → Export*): eine ZIP-Datei mit den Antworten (breit mit einer Zeile je Sitzung und lang
   mit einer Zeile je Antwort), Geräte-Setups, Dateien, einem Auswerteskript für XDF und auf Wunsch einem
-  BIDS-Datensatz. Namen und Geburtsdatum sind nicht dabei, nur das Alter bei der Sitzung.
+  BIDS-Datensatz. Namen und Geburtsdatum sind nicht dabei, nur das Alter bei der Sitzung. Übungsstudien fehlen im
+  Export über alle Studien.
+    * **Semikolon oder Komma:** Mit Semikolon stehen Dezimalzahlen mit Komma (`7,5`), so liest sie das deutsche
+      Excel. Mit Komma als Trennzeichen stehen sie mit Punkt (`7.5`) für R und Python. In R liest `read.csv2` die
+      Dateien mit Semikolon.
+    * Beginnt eine Antwort wie eine Formel (z. B. mit `=`), steht ein `'` davor, damit Excel sie nicht ausführt.
+      Beim Einlesen nimmt die App es wieder weg.
 * **Import** (*Auswerten → Daten importieren*): Probandenlisten, Fragebogenantworten (z. B. von Papierbögen),
   Zusatzangaben je Sitzung (z. B. Ergebnisse aus MNE, EEGLAB oder R) und Formulare einer Tabelle, als CSV oder
   Excel. *Prüfen* zeigt zuerst für jede Zeile, was passieren würde. Erst *Importieren* speichert. Modus *Ergänzen*
@@ -931,8 +958,11 @@ Wählen Sie unter *Auswerten → Studienauswertung* eine Studie. Die Seite hat d
   Stimulus, Gruppe und Termin. Wählen Sie bei *Zusammenfassen nach* eine Frage aus den Zusatzformularen der Stimuli
   (z. B. „Valenz“), fasst die App alle Stimuli mit derselben Antwort zu einer **Bedingung** zusammen.
     * **Welche Dateien die App liest:** XDF von LabRecorder, CSV und BDF des Unicorn Recorders und EDF anderer
-      Geräte. Laden Sie die Datei in der Sitzung hoch und lassen Sie als Art *EEG-Daten* stehen. Der Bericht zeigt dann
-      ihre Kanäle und Marker und unter *Inhalt ansehen* die Kurven.
+      Geräte. Laden Sie die Datei in der Sitzung hoch und lassen Sie als Art *EEG-Daten* stehen. Der Bericht zeigt
+      dann ihre Kanäle und Marker und unter *Inhalt ansehen* die Kurven.
+    * Beim EEG beginnt die Seite mit der Bandleistung Alpha, bei anderen Signalen mit dem Mittelwert. Kanäle ohne
+      EEG (Trigger, Batterie, Zähler, Bewegung) zählen nicht mit.
+    * Lücken in der Aufnahme rechnet die App nicht mit. Ist eine Datei beschädigt, steht das am Ergebnis.
     * Marker aus der Datei bekommen den Namen des Stimulus, wenn die Präsentation in derselben Sitzung lief.
     * Eine CSV-Datei braucht EEG-Spalten (z. B. *EEG 1* oder *Fz*) und eine Angabe zur Zeit: eine Zeitspalte oder
       den Zähler des Unicorn Recorders. Die hochgeladene Datei bleibt, wie sie ist.
@@ -947,11 +977,11 @@ ein Rezept. Unter jedem Baustein zeigt eine kleine Tabelle, was der Schritt aus 
 
 ![Eine Analyse im Baukasten: Bausteine von oben nach unten, unter jedem das Ergebnis](bilder/de/analyse-baukasten.png)
 
-1. Klicken Sie auf **Neue Analyse**, wählen Sie eine Vorlage und geben Sie einen Namen ein. Die Vorlagen stehen in
-   drei Gruppen: *Für Ihre Daten* (leer, Fragebogen, Herzfrequenz, Alpha-Leistung, LabChart-Datei, *Alpha bei
-   geschlossenen Augen*, *Reize vergleichen*), *Üben mit den Rundgängen* und **Beispiele: jede Funktion einmal**
-   (fünf fertige Analysen einer erfundenen Beispielstudie, die zusammen jeden Baustein, jede Rechnung, jedes
-   Diagramm und jeden Test zeigen).
+1. Klicken Sie auf **Neue Analyse** und wählen Sie eine Vorlage. Ohne eigenen Namen heißt die Analyse wie die
+   Vorlage. Die Vorlagen stehen in drei Gruppen: *Für Ihre Daten* (leer, Fragebogen, Herzfrequenz, Alpha-Leistung,
+   LabChart-Datei, *Alpha bei geschlossenen Augen*, *Reize vergleichen*), *Üben mit den Rundgängen* und
+   **Beispiele: jede Funktion einmal** (fünf fertige Analysen einer erfundenen Beispielstudie, die zusammen jeden
+   Baustein, jede Rechnung, jedes Diagramm und jeden Test zeigen).
 2. Wählen Sie im ersten Baustein **Daten** die Art und die Studie, auf Wunsch auch Gruppe und Termin.
 3. Fügen Sie mit **+ Baustein hinzufügen** weitere Bausteine an. Mit ↑ und ↓ ändern Sie die Reihenfolge, das Kreuz
    entfernt einen Baustein.

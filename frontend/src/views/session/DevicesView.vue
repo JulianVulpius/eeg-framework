@@ -276,7 +276,8 @@ const recordingsKey = ref(0)
 
 const lslPhase = computed(() => (lsl.value && lslCard.value ? lslCard.value.phase : 'idle'))
 const running = computed(() => isRecording.value || lslPhase.value === 'recording')
-const canStart = computed(() => (pulse.value || lsl.value) && lslPhase.value === 'idle' && (!pulse.value || (!!sessionId.value && !!modalityOf(recordKind.value))))
+const leftOut = computed(() => (pulse.value && !lsl.value && !isLive(recordKind.value) && otherStreams.value[0]?.name) || '')
+const canStart = computed(() => !leftOut.value && (pulse.value || lsl.value) && lslPhase.value === 'idle' && (!pulse.value || (!!sessionId.value && !!modalityOf(recordKind.value))))
 const elapsed = computed(() => {
   if (!running.value) return 0
   if (startedAt.value) return Math.max(0, (now.value - startedAt.value) / 1000)
@@ -332,7 +333,9 @@ const sentence = computed(() => {
   if (running.value) return t('lsl.state.recording', { file: lslCard.value?.current?.filename || '' })
   if (lslPhase.value === 'stopping') return t('lsl.card.stopping')
   if (lslPhase.value === 'importing') return t('lsl.card.importing')
+  if (saved.value === 0) return t('views.biosignal.nothing_saved')
   if (saved.value !== null) return t('views.biosignal.stopped', { count: saved.value }, saved.value)
+  if (leftOut.value) return t('signals.say_left_out')
   if (!pulse.value && !lsl.value) return t('signals.say_nothing')
   if (pulse.value && !sessionId.value) return t('signals.say_session')
   const what = [pulse.value && t('signals.say_pulse', { subject: subject.value }), lsl.value && t('signals.say_file')].filter(Boolean)
@@ -342,7 +345,9 @@ const barState = computed(() => {
   if (error.value) return { tone: 'error', icon: 'alert', text: t('signals.state_error') }
   if (running.value && isRecording.value && !isLive(recordKind.value)) return { tone: 'error', icon: 'alert', text: t('views.biosignal.no_live_data') }
   if (running.value) return { tone: 'ok', icon: 'check', text: t('signals.state_running') }
+  if (saved.value === 0) return { tone: 'warn', icon: 'alert', text: t('signals.state_empty') }
   if (saved.value !== null) return { tone: 'ok', icon: 'check', text: t('views.session_control.state_saved') }
+  if (leftOut.value) return { tone: 'warn', icon: 'alert', text: t('signals.state_left_out', { name: leftOut.value }) }
   if (lsl.value && lslCard.value && !lslCard.value.ready) return { tone: 'warn', icon: 'alert', text: t('signals.state_check_recorder') }
   if (!canStart.value) return null
   if (pulse.value && !isLive(recordKind.value)) return { tone: 'idle', icon: 'hourglass', text: t('signals.state_waiting') }

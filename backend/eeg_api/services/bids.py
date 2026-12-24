@@ -5,20 +5,15 @@ import zipfile
 
 from django.utils import timezone
 
-from eeg_api.models import Recording, TriggerEvent
+from eeg_api.models import Recording
 from eeg_api.services import bids_writer as bw
-from eeg_api.services.lsl_import import refresh_metadata
+from eeg_api.services.lsl_import import current_metadata, lsl_events
 from eeg_api.services.signal_files import carry_labels, has_signal, signal_path
-from eeg_api.services.xdf import XdfError
+from eeg_api.services.utils import age_on
+from eeg_api.services.xdf import XdfError, common_time
 from eeg_api.services.xdf_data import label_markers
 
 SEX = {'M': 'M', 'F': 'F', 'O': 'O'}
-
-
-def _age_on(birthday, day):
-    if not birthday or not day:
-        return None
-    return day.year - birthday.year - ((day.month, day.day) < (birthday.month, birthday.day))
 
 
 def _file_path(recording):
@@ -96,14 +91,13 @@ class BidsExport:
                 studies.append(event.name)
             task = bw.bids_label(event.name, 'study')
             day = timezone.localtime(session.start_datetime).date()
-            age = _age_on(session.subject.birthday, day)
+            age = age_on(session.subject.birthday, day)
             participants.setdefault(sub, {'sex': SEX.get(session.subject.gender or '', None), 'age': age})
             sessions_rows.setdefault(sub, []).append([
                 f"ses-{ses}", event.name, session.phase.event_group.name,
                 session.phase.page_group.name if session.phase.page_group_id else '', age,
             ])
-            events = list(TriggerEvent.objects.filter(run__session_id=session.pk, lsl_time__isnull=False)
-                          .values('lsl_time', 'trigger_value', 'message'))
+            events = lsl_events(session.pk)
             for run, recording in enumerate(recordings, start=1):
                 run_part = f"_run-{run}" if len(recordings) > 1 else ''
                 converted += self._write_recording(open_entry, archive, recording, sub, ses, task, run_part,
@@ -134,9 +128,7 @@ class BidsExport:
 
     def _write_recording(self, open_entry, archive, recording, sub, ses, task, run_part, events, event, session):
         path = _file_path(recording)
-        meta = recording.metadata if isinstance(recording.metadata, dict) else {}
-        if not meta.get('streams'):
-            meta = refresh_metadata(recording)
+        meta = current_metadata(recording)
         if meta.get('error') or not meta.get('streams'):
             self.notes.append(f"sub-{sub} ses-{ses}: {os.path.basename(path)} could not be read "
                               f"({meta.get('error') or 'no streams'})")
@@ -158,9 +150,8 @@ class BidsExport:
             items = bw.read_markers(path, stream)
             label_markers(items, events)
             carry_labels(items, stream)
-            offset = stream.get('clock_offset_mean') or 0.0
             for item in items:
-                item['rel'] = item['t'] + offset - (origin if origin is not None else 0.0)
+                item['rel'] = common_time(stream, item['t']) - (origin if origin is not None else 0.0)
                 item['stream'] = stream.get('name') or ''
             markers.extend(items)
 
@@ -197,6 +188,11 @@ class BidsExport:
             if reference is None:
                 reference = result['start_rel']
                 base_prefix = prefix
+            if result['gaps']:
+                self.notes.append(f"{prefix}: {result['gaps']} gap(s) in the recording, together {result['gap_seconds']:g} s. "
+                                  "The EEG file holds the samples without the gaps; events.tsv counts in samples of this file.")
+            if result['missing']:
+                self.notes.append(f"{prefix}: {result['missing']} sample(s) could not be read (damaged file)")
             if result['markers_outside']:
                 self.notes.append(f"{prefix}: {result['markers_outside']} marker(s) outside the EEG recording "
                                   "left out of events.tsv")
@@ -209,8 +205,11 @@ class BidsExport:
             label = bw.unique_label(bw.bids_label(stream.get('type') or stream.get('name'), 'stream'), used,
                                     stream.get('id'))
             try:
-                bw.write_physio(open_entry, base_prefix, path, stream, origin, reference, label,
-                                units=self._units(stream))
+                result = bw.write_physio(open_entry, base_prefix, path, stream, origin, reference, label,
+                                         units=self._units(stream))
+                if result.get('missing'):
+                    self.notes.append(f"{base_prefix}: stream {stream.get('name')}: {result['missing']} sample(s) could "
+                                      "not be read (damaged file)")
                 written += 1
             except (XdfError, OSError, ValueError) as exc:
                 self.notes.append(f"{base_prefix}: stream {stream.get('name')} not converted ({exc})")
@@ -254,7 +253,7 @@ class BidsExport:
             '## Notes',
             '',
             f"* PowerLineFrequency is set to {bw.POWER_LINE_HZ} Hz (Europe); EEGReference is not recorded (`n/a`).",
-            '* Times use the common LSL time axis of each XDF file (stream clock + mean clock offset). CSV, BDF and EDF files bring their own time, starting at 0.',
+            '* Times use the common LSL time axis of each XDF file (stream clock + clock offset, with its drift). CSV, BDF and EDF files bring their own time, starting at 0.',
             '* Read with MNE-BIDS (`mne_bids.read_raw_bids`) or EEGLAB (bids-matlab-tools); check with the',
             '  BIDS validator (https://bids-standard.github.io/bids-validator/).',
         ]

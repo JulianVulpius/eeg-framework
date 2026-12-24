@@ -233,7 +233,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.flow-hint { margin: 0 0 var(--space-4); color: var(--text-2); font-size: var(--fs-sm); }
 .flow-columns { display: grid; grid-template-columns: minmax(320px, 5fr) minmax(320px, 6fr); gap: var(--space-5); align-items: start; }
 .flow-structure { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .flow-page { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: var(--space-3); }

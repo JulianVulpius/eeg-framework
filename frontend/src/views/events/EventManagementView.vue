@@ -107,7 +107,7 @@
                 @blur="validateTimeField(formData.event_end_time, 'end_time', $t('errors.invalid_time', 'Enter valid time'))"
               />
             </div>
-            <BaseInputError :message="timeErrors.end_time || crud.fieldErrors.value.event_end_time" />
+            <BaseInputError :message="timeErrors.end_time || crud.fieldErrors.value.event_end_time || crud.fieldErrors.value.event_end" />
           </div>
         </div>
 
@@ -154,8 +154,7 @@ import api, { apiErrorMessage, reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
 import { useCrud } from '@/composables/useCrud'
-import { useGlobalModal } from '@/composables/useGlobalModal'
-import { useTimeInput } from '@/composables/useTimeInput'
+import { useDelete } from '@/composables/useDelete'
 
 import BaseModal from '@/components/ui/BaseModal.vue'
 import DateInput from '@/components/ui/DateInput.vue'
@@ -172,13 +171,13 @@ import MetadataHeaderActions from '@/components/domain/metadata/MetadataHeaderAc
 import MetadataModals from '@/components/domain/metadata/MetadataModals.vue'
 import { useManualMetadata } from '@/composables/useManualMetadata'
 import { useFormatters } from '@/composables/useFormatters'
+import { isClock, localClock, momentOf } from '@/utils/dates'
+import { nameById } from '@/utils/recordNames'
 
 const { t } = useI18n()
 const { formatDate, formatDay } = useFormatters()
 const crud = useCrud()
 const router = useRouter()
-const { requireConfirmation } = useGlobalModal()
-const { validateTime, buildApiPayload } = useTimeInput()
 
 const items = ref([])
 const showCreator = computed(() => hasSeveralCreators(items.value))
@@ -222,26 +221,13 @@ const timeErrors = reactive({
 
 const validateTimeField = (val, key, errorMsg) => {
   timeErrors[key] = ''
-  if (!val) return true
-  
-  const isValid = validateTime(val, errorMsg)
-  if (!isValid) {
-    timeErrors[key] = errorMsg
-  }
-  return isValid
+  if (!val || isClock(val)) return true
+  timeErrors[key] = errorMsg
+  return false
 }
 
-const getLocationName = (id) => {
-  if (!id) return '-'
-  const loc = locations.value.find(l => l.id === id)
-  return loc ? loc.name : id
-}
-
-const getCategoryName = (id) => {
-  if (!id) return '-'
-  const cat = categories.value.find(c => c.id === id)
-  return cat ? cat.name : id
-}
+const getLocationName = (id) => nameById(locations.value, id, id || '-')
+const getCategoryName = (id) => nameById(categories.value, id, id || '-')
 
 const getSessionLocationsText = (item) => {
   if (!item.session_locations || item.session_locations.length === 0) return '-'
@@ -268,15 +254,9 @@ const formData = ref({
   event_start: '', event_start_time: '', event_end: '', event_end_time: ''
 })
 
-const extractTimePartForTable = (isoString) => {
-  if (!isoString || !isoString.includes('T')) return ''
-  const d = new Date(isoString)
-  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')
-}
-
 const formatDisplayDate = (isoString) => {
   if (!isoString) return '-'
-  return extractTimePartForTable(isoString) === '00:00' ? formatDay(new Date(isoString)) : formatDate(isoString)
+  return localClock(isoString) === '00:00' ? formatDay(new Date(isoString)) : formatDate(isoString)
 }
 
 const resetForm = () => {
@@ -327,20 +307,7 @@ const saveRecord = async () => {
 
   const payload = { ...formData.value }
   
-  if (payload.event_start) {
-    const time = payload.event_start_time || '00:00'
-    payload.event_start = buildApiPayload(payload.event_start, time) 
-  } else {
-    payload.event_start = null
-  }
-
-  if (payload.event_end) {
-    const time = payload.event_end_time || '00:00'
-    payload.event_end = buildApiPayload(payload.event_end, time) 
-  } else {
-    payload.event_end = null
-  }
-  
+  for (const side of ['event_start', 'event_end']) payload[side] = momentOf(payload[side], payload[`${side}_time`] || '00:00')
   delete payload.event_start_time
   delete payload.event_end_time
 
@@ -359,14 +326,7 @@ const saveRecord = async () => {
   }
 }
 
-const confirmAndDelete = (id) => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`events/${id}/`)
-      loadData()
-    } catch (error) { reportApiError(error) }
-  }, { previewUrl: `events/${id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('events', loadData)
 
 onMounted(() => {
   loadData()

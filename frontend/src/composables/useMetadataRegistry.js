@@ -1,12 +1,7 @@
 import { ref } from 'vue'
-import api from '@/services/api'
-import { useGlobalModal } from '@/composables/useGlobalModal'
-import { useI18n } from 'vue-i18n'
+import api, { reportApiError } from '@/services/api'
 
 export function useMetadataRegistry() {
-  const { showWarning } = useGlobalModal()
-  const { t } = useI18n()
-  
   const isLoading = ref(false)
   const error = ref(null)
 
@@ -18,8 +13,7 @@ export function useMetadataRegistry() {
       })
       return response.data
     } catch (err) {
-      console.error(err)
-      showWarning(t('errors.load_failed'), t('common.error'))
+      reportApiError(err)
       return []
     } finally {
       isLoading.value = false
@@ -33,8 +27,7 @@ export function useMetadataRegistry() {
       })
       return response.data
     } catch (err) {
-      console.error(err)
-      showWarning(t('errors.load_failed'), t('common.error'))
+      reportApiError(err)
       return []
     }
   }
@@ -50,8 +43,7 @@ export function useMetadataRegistry() {
       const response = await api.post('metadata-instances/save-manual-instance/', payload)
       return response.data
     } catch (err) {
-      console.error(err)
-      showWarning(t('errors.save_failed'), t('common.error'))
+      reportApiError(err)
       return null
     }
   }
@@ -61,8 +53,7 @@ export function useMetadataRegistry() {
       await api.put(`metadata-instances/${instanceId}/update-manual-instance/`, { values: valuesArray })
       return true
     } catch (err) {
-      console.error(err)
-      showWarning(t('errors.save_failed'), t('common.error'))
+      reportApiError(err)
       return false
     }
   }
@@ -72,8 +63,7 @@ export function useMetadataRegistry() {
       await api.delete(`metadata-instances/${instanceId}/`)
       return true
     } catch (err) {
-      console.error(err)
-      showWarning(t('errors.delete_failed'), t('common.error'))
+      reportApiError(err)
       return false
     }
   }
@@ -117,8 +107,7 @@ export function useMetadataRegistry() {
       
       return response.data
     } catch (err) {
-      console.error(err)
-      showWarning(t('metadata_filter.search_failed'), t('common.error'))
+      reportApiError(err)
       return []
     }
   }

@@ -14,6 +14,25 @@ const MAX_PYTHON = 2
 const problem = (code, params = {}) => ({ error: { code, params } })
 const scriptText = (value) => JSON.stringify(value).replace(/</g, '\\u003c')
 
+export function hiddenFrame () {
+  const frame = document.createElement('iframe')
+  frame.setAttribute('sandbox', 'allow-scripts')
+  frame.setAttribute('aria-hidden', 'true')
+  frame.setAttribute('tabindex', '-1')
+  frame.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden'
+  return frame
+}
+
+export function fingerprint (value) {
+  const textValue = typeof value === 'string' ? value : JSON.stringify(value)
+  let hash = 2166136261
+  for (let i = 0; i < textValue.length; i++) {
+    hash ^= textValue.charCodeAt(i)
+    hash = Math.imul(hash, 16777619)
+  }
+  return `${textValue.length}-${(hash >>> 0).toString(36)}`
+}
+
 export class AddonRunner {
   constructor ({ language = 'js', code, manifest = null, scripts = [], onStatus = null }) {
     Object.assign(this, { language, code, manifest, scripts, onStatus })
@@ -49,11 +68,7 @@ export class AddonRunner {
 
   openFrame (python) {
     return new Promise((resolve) => {
-      const frame = document.createElement('iframe')
-      frame.setAttribute('sandbox', 'allow-scripts')
-      frame.setAttribute('aria-hidden', 'true')
-      frame.setAttribute('tabindex', '-1')
-      frame.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden'
+      const frame = hiddenFrame()
       this.frame = frame
       let timer = setTimeout(() => resolve(problem('addon_frame')), OPEN_TIMEOUT_MS)
       this.settle = (answer) => { clearTimeout(timer); resolve(answer) }
@@ -126,15 +141,10 @@ export class AddonRunner {
   }
 }
 
-const keyOf = (code) => {
-  let hash = 2166136261
-  for (let index = 0; index < code.length; index++) hash = Math.imul(hash ^ code.charCodeAt(index), 16777619)
-  return `${code.length}-${hash >>> 0}`
-}
 const pythons = new Map()
 
 export function pythonRunner (addon, onStatus = null) {
-  const key = keyOf(addon.code)
+  const key = fingerprint(addon.code)
   let runner = pythons.get(key)
   if (!runner || runner.stopped) runner = new AddonRunner({ language: 'python', ...addon })
   runner.onStatus = onStatus

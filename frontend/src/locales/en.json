@@ -23,15 +23,11 @@
     "page_groups": "Appointments",
     "pages": "Pages",
     "components": "Components",
-    "report": "Report",
     "locations": "Locations",
     "categories": "Categories",
     "metadata_categories": "Question",
     "stimulus_categories": "Stimulus",
     "component_categories": "Component",
-    "custom_script_categories": "Custom script",
-    "data_process_categories": "Data process",
-    "data_display_categories": "Data display",
     "metadata_group_categories": "Form",
     "device_model_categories": "Device model",
     "page_categories": "Page",
@@ -90,7 +86,8 @@
     "what": "{kind} “{name}”"
   },
   "dashboard": {
-    "welcome_text": "Choose in the menu on the left where you would like to start."
+    "welcome_text": "Choose in the menu on the left where you would like to start.",
+    "no_role": "Your account has no role yet. Please contact the administration."
   },
   "metadata_tool": {
     "title_view": "Additional data for",
@@ -128,7 +125,6 @@
     "value": "Value",
     "apply": "Apply filter",
     "clear": "Clear filter",
-    "search_failed": "The search by additional data failed.",
     "field": "Question",
     "operator": "Comparison",
     "op_gt": "greater than",
@@ -158,7 +154,6 @@
     "select": "Select …",
     "error": "Error",
     "error_loading": "There was a problem loading the data.",
-    "error_saving": "Error saving data.",
     "uploading": "Uploading …",
     "file_not_found": "File no longer exists",
     "all": "All",
@@ -217,11 +212,9 @@
     "not_found": "The entry was not found. Perhaps it has been deleted in the meantime.",
     "too_large": "The file or request is too large for the server.",
     "unexpected": "An unexpected error occurred in the app. Please reload the page (F5). The error was noted in the file backend.log in the folder logs (\"Browser error\").",
-    "unknown": "An unknown error occurred.",
     "duplicate_hotkey": "The key “{key}” is used more than once. Each key may occur only once per group.",
     "empty_hotkey_warning": "Some selected markers have no key assigned. Do you want to save anyway?",
     "required_field": "This is a required field.",
-    "min_length": "Input must be at least {count} characters long.",
     "protected_error": "Cannot delete: the entry is still in use in: {models}.",
     "time_without_date": "Missing date.",
     "invalid_number": "Please enter a number.",
@@ -329,7 +322,6 @@
     },
     "page_groups": {},
     "pages": {
-      "btn_pagegroup": "Appointment report",
       "scope": "Visible to",
       "scope_all": "All",
       "scope_subject": "Subject only",
@@ -337,9 +329,8 @@
     },
     "components": {
       "type": "Kind",
-      "parameters": "Parameters (JSON)",
       "select_metadata_group": "Assign a form",
-      "metadata_auto_hint": "The form decides which questions appear. Nothing else has to be set here.",
+      "metadata_auto_hint": "The form determines the questions.",
       "text_content": "Text content",
       "text_auto_hint": "Format the text with the bar above. Harmful scripts are blocked when the text is shown.",
       "select_type_prompt": "Choose above what the component shows.",
@@ -456,7 +447,6 @@
     "runner": {
       "open_presentation": "Stimulus presentation",
       "configure_device": "Configure device",
-      "page": "Page",
       "finished_title": "Session completed",
       "finished_desc": "The appointment is completed and the data is saved.",
       "back_home": "Back to overview",
@@ -474,7 +464,6 @@
       "upload_custom_name_placeholder": "e.g. Subject_1_Run_2 (without extension)",
       "upload_desc": "Description / notes",
       "upload_desc_placeholder": "Anything unusual during the recording …",
-      "upload_error": "Error during upload",
       "upload_generic_category": "File category",
       "upload_generic_category_placeholder": "Search or select a category …",
       "upload_error_no_category": "Please choose a category for the file!",
@@ -578,13 +567,19 @@
       "presentation_open_hint": "Session, playlist and markers are already chosen there.",
       "presentation_markers": "Markers: {name}",
       "presentation_gone": "The playlist no longer exists",
-      "presentation_open_hint_group": "Session and playlist are already chosen there. You choose the marker group there."
+      "presentation_open_hint_group": "Session and playlist are already chosen there. You choose the marker group there.",
+      "presentation_missing_title": "Presentation not shown yet",
+      "presentation_missing": "The presentation on this page has not been shown completely yet. Continue anyway?",
+      "presentation_missing_subject": "The experimenter starts the presentation on this page. Please let them know.",
+      "finished_open_title": "Something is still missing",
+      "finished_open": "All entries are saved. But these pages are not complete yet:",
+      "form_load_failed": "The questionnaire could not be loaded. Answers that are already saved are kept."
     },
     "launcher": {
       "create_subject": "New subject",
       "start_session": "Start session now",
       "session_exists_title": "Session already exists",
-      "session_exists_desc": "This subject already has a session at this appointment. Would you like to resume it, or delete everything entered so far and start over?",
+      "session_exists_desc": "This subject already has a session at this appointment. Would you like to resume it, or delete the answers and start over? Recordings, device setups, reading confirmations and logs of earlier presentations are kept.",
       "btn_resume": "Resume session",
       "btn_reset": "Delete & start over",
       "select_location": "Location",
@@ -592,7 +587,6 @@
       "scope_all": "Everybody (subject and experimenter)",
       "scope_subject": "Subject only",
       "scope_admin": "Experimenter only",
-      "no_group_warning": "No group yet (needed for sessions)",
       "select_group": "Please select a group …",
       "no_group_assigned": "This subject has no group in the study. Without a group no session can be started.",
       "subject_auto_assign_event": "The subject then belongs to the study <strong>{eventName}</strong>.",
@@ -638,7 +632,6 @@
       "media_desc": "Logo and poster of the study.",
       "gallery_desc": "Files of any kind that belong to the study but not to a particular session.",
       "upload_media": "Upload media",
-      "unsupported_media": "Unsupported format. Please select an image, audio, or video.",
       "select_media_category": "Category (optional)",
       "replace_image": "Upload new image (replaces the current one)",
       "open_image": "Open image in new tab",
@@ -671,12 +664,12 @@
       "edit_group": "Edit group",
       "subject_identifier": "Identifier",
       "session_locations": "Session locations",
-      "tabs_label": "Parts of the study"
+      "tabs_label": "Parts of the study",
+      "gallery_download_failed": "These files could not be downloaded: {names}"
     },
     "triggers": {
       "available": "Available",
       "selected": "Selected",
-      "search": "Search available …",
       "start_trigger": "Start marker",
       "end_trigger": "End marker",
       "add_pair": "Add pair",
@@ -689,7 +682,8 @@
       "key_placeholder": "Key (e.g. x)",
       "markers_and_keys": "Markers and keys",
       "count": "no markers | {n} marker | {n} markers",
-      "key_short": "Key"
+      "key_short": "Key",
+      "character_placeholder": "e.g. 255, S1, Space"
     },
     "stimulus": {
       "detect_all": "Detect durations",
@@ -707,7 +701,6 @@
       "type_custom": "Custom",
       "file": "File / source",
       "duration": "Duration",
-      "order": "Order",
       "duration_placeholder": "00:00:00",
       "duration_info": "Info: 00 = seconds, 00:00 = MM:SS, 00:00:00 = HH:MM:SS. Use a decimal point for milliseconds, e.g. 1.250 or 00:02.500",
       "select_file": "Select file",
@@ -719,7 +712,8 @@
       "sample_picture": "Use the sample picture",
       "sample_tone": "Use the sample tone",
       "sample_hint": "No file at hand? The app makes a simple picture or a short tone to try things out.",
-      "sample_word": "Sample picture"
+      "sample_word": "Sample picture",
+      "file_unreadable": "The browser cannot open this file. Please choose another one."
     },
     "session_control": {
       "linked_session": "Session",
@@ -831,7 +825,18 @@
       "back_to_session": "Back to the session",
       "preflight_playlist_other": "The planned playlist is “{name}”",
       "preflight_group_other": "The planned marker group is “{name}”",
-      "suggested_last": "Suggestion: last shown at this appointment"
+      "suggested_last": "Suggestion: last shown at this appointment",
+      "leave_confirm": "The presentation is still running, or its log is still being saved. If you leave the page it ends, and markers that are not saved may be missing.",
+      "preflight_media_failed": "Cannot be loaded: {names}",
+      "preflight_again": "Try again",
+      "preflight_plan_failed": "The planned course of the session could not be loaded",
+      "preflight_view": "The participant also sees the controls",
+      "preflight_view_hint": "Switch on full screen",
+      "state_media_failed": "“{name}” does not play. Continue with “Next stimulus”.",
+      "state_retrying": "Server not reachable. The app saves as soon as it is back. Leave the page open.",
+      "state_no_run": "The run is not being saved",
+      "log_media_failed": "“{name}” could not be played. No marker was sent.",
+      "log_media_broke": "“{name}” stopped while playing."
     },
     "playlist": {
       "available_stimuli": "Available stimuli",
@@ -856,7 +861,6 @@
       "set_all_active": "Set all selected categories to Active",
       "available_categories": "Available categories",
       "assigned_categories": "Assigned categories",
-      "confirm_delete_desc": "This table then loses all its form categories. Really remove them?",
       "tables": {
         "location": "Locations",
         "session": "Sessions",
@@ -885,8 +889,6 @@
       "type_boolean": "Yes / No",
       "type_json": "Data in JSON format",
       "filter_category_all": "All categories",
-      "move_up": "move up",
-      "move_down": "move down",
       "assigned_definitions": "Questions of the form (order)",
       "search_category": "Search category …",
       "min_value": "Minimum",
@@ -934,7 +936,7 @@
       "unknown_kind": "There is no signal kind for the signal “{kind}” yet. Create one with the code {kind}, then it gets a name and a unit:"
     },
     "export": {
-      "title": "Export across sessions",
+      "title": "Export",
       "filters": "Which sessions?",
       "study": "Study",
       "all_studies": "All studies",
@@ -968,11 +970,11 @@
       "preview_biosignals": "biosignal samples",
       "biosignals_only_zip": "Biosignals and presentation markers are only included in the ZIP.",
       "format_bids": "BIDS (EEG standard)",
-      "format_bids_desc": "Recordings (XDF, CSV, BDF and EDF) as a BIDS dataset for MNE-BIDS and EEGLAB: EEG in BrainVision format, markers as events.tsv, heart rate as physio, channel status from the device setup, original files in sourcedata/. Only pseudonym, sex and age.",
-      "preview_bids_sessions": "sessions with LSL recording (of {n} selected)",
+      "format_bids_desc": "Recordings as a dataset for MNE-BIDS and EEGLAB, with markers and channel status, without names.",
+      "preview_bids_sessions": "sessions with a readable recording (of {n} selected)",
       "preview_bids_files": "Recordings ({size})",
       "bids_none": "None of the selected sessions has a recording that can be read (XDF, CSV, BDF or EDF). The BIDS export needs one.",
-      "bids_partial": "Sessions without an LSL recording are missing from the BIDS dataset. Their answers are in the CSV or ZIP export.",
+      "bids_partial": "Sessions without a readable recording are missing in the BIDS dataset. Their answers are in the CSV or ZIP export.",
       "saved_as": "Saved as “{name}” in the download folder of your browser (usually “Downloads”)."
     },
     "biosignal": {
@@ -983,7 +985,7 @@
       "start_error": "The recording could not be started.",
       "stopped": "Recording saved ({count} sample). | Recording saved ({count} samples).",
       "demo_signal": "Test signal (development only)",
-      "no_live_data": "No values from the device for 10 s",
+      "no_live_data": "No values arrive from the device",
       "send_error": "Server not reachable. The values are kept and sent later.",
       "dropped": "{count} values dropped (buffer full)",
       "previous": "Recordings of this session",
@@ -1012,7 +1014,8 @@
       "unit": "Unit",
       "unit_placeholder": "e.g. bpm",
       "unit_change_hint": "A change only applies to new recordings. Existing ones keep their unit.",
-      "recordings": "Recordings"
+      "recordings": "Recordings",
+      "nothing_saved": "The recording is empty, not a single sample arrived."
     },
     "trigger_analysis": {
       "button": "Check markers",
@@ -1044,6 +1047,7 @@
       "file_info": "File",
       "triggers": "markers",
       "resolution_hint": "One sample is {ms} ms. Smaller deviations cannot be measured. The deviation is the distance to the fitted time line (offset and drift removed).",
+      "unclear": "{n} marker fits several stimuli equally well, so it has no name here. A code of its own per stimulus makes it unique. | {n} markers fit several stimuli equally well, so they have no name here. A code of its own per stimulus makes them unique.",
       "only_problems": "Only issues",
       "download": "Result as CSV",
       "col_time": "Time in file",
@@ -1185,7 +1189,6 @@
     "setup_title": "Create the first administrator",
     "setup_hint": "There is no account yet. The first account gets the Administrator role and may do everything.",
     "setup_submit": "Create administrator",
-    "password_rules": "At least 8 characters, not only digits, not a common password and not too similar to the user name.",
     "passwords_differ": "The two passwords do not match.",
     "change_title": "Change password",
     "change_hint": "Enter your current and a new password.",
@@ -1361,7 +1364,8 @@
     "require_two_factor": "Require a second factor",
     "require_two_factor_hint": "Whoever has this role sets up an authenticator app at the next sign-in.",
     "explain_on": "Show explanations",
-    "explain_off": "Hide explanations"
+    "explain_off": "Hide explanations",
+    "no_role_hint": "Without a role this person sees nothing after signing in."
   },
   "kiosk": {
     "exit_button": "Exit",
@@ -1524,7 +1528,63 @@
       "registration_declined": "Self-registration: person declined"
     },
     "export_csv": "Export as CSV",
-    "search": "Search"
+    "search": "Search",
+    "keys": {
+      "number": "number",
+      "summary": "result",
+      "size": "size",
+      "mode": "kind",
+      "group": "group",
+      "from": "from",
+      "filters": "selection",
+      "file": "file",
+      "entries": "entries",
+      "days": "days",
+      "by": "by",
+      "action": "action",
+      "account": "account",
+      "with_media": "with files",
+      "with_data": "with data",
+      "view_as_role": "view as role",
+      "study": "study",
+      "step": "step",
+      "starter_devices": "starter devices",
+      "sessions": "sessions",
+      "rows": "rows",
+      "roles": "roles",
+      "questions": "questions",
+      "permissions": "rights",
+      "packs": "packages",
+      "left": "left",
+      "kept": "kept",
+      "host": "computer",
+      "files": "files",
+      "fields": "fields",
+      "experiment": "experiment",
+      "entrance": "entrance",
+      "deactivated": "deactivated",
+      "counts": "counts",
+      "before": "before",
+      "after": "after",
+      "layout": "format",
+      "delimiter": "delimiter",
+      "event": "study",
+      "page_group": "appointment",
+      "subject": "subject",
+      "date_from": "session from",
+      "date_to": "session until",
+      "age_min": "age from",
+      "age_max": "age to",
+      "reset": "reset"
+    },
+    "values": {
+      "semicolon": "semicolon",
+      "comma": "comma",
+      "wide": "wide CSV",
+      "long": "long CSV",
+      "zip": "ZIP",
+      "bids": "BIDS"
+    }
   },
   "mail": {
     "address": "E-mail address",
@@ -1609,7 +1669,6 @@
     "issued": "Issued on {date}"
   },
   "lsl": {
-    "page_hint": "Record EEG, smartwatch and the markers of the presentation in one file, in three steps. For EEG with the Unicorn Recorder alone you do not need this page: the presentation sends the markers straight there.",
     "irregular": "irregular",
     "markers_n": "{n} markers",
     "samples_n": "{n} samples",
@@ -1641,7 +1700,6 @@
       "view_only": "View only: this page shows the state of the engine on the lab PC. Settings, sources and recordings are controlled on the lab PC itself."
     },
     "settings": {
-      "title": "Settings",
       "peers": "Other computers (IP address or name, one per line)",
       "peers_hint": "These computers are asked directly, so their streams are found even if the network blocks multicast. Enter this computer on the other computers.",
       "labrecorder_host": "LabRecorder computer",
@@ -1656,15 +1714,10 @@
       "saved_restart": "Saved. Restart engine and LabRecorder for the new mode to take effect.",
       "labrecorder_path": "LabRecorder (program file)",
       "labrecorder_path_auto": "looked for automatically",
-      "labrecorder_path_hint": "Leave empty: The app looks for LabRecorder in the program folder and the usual places. Otherwise enter the path to LabRecorder.exe.",
-      "markers_recorder": "Markers to the Unicorn Recorder are set in the presentation:"
+      "labrecorder_path_hint": "Leave empty: The app looks for LabRecorder in the program folder and the usual places. Otherwise enter the path to LabRecorder.exe."
     },
     "streams": {
       "title": "Visible streams",
-      "type": "Type",
-      "rate": "Rate",
-      "format": "Format",
-      "host": "Computer",
       "none": "No streams found.",
       "duplicate": "duplicate",
       "hint": "“duplicate”: two streams share a name. Stop one of the two sources.",
@@ -1718,7 +1771,6 @@
     },
     "live": {
       "title": "Live view",
-      "hint": "For watching only, fast signals are simplified for the display. The recording runs separately through LSL and LabRecorder. If the browser is slow or closed, no data is lost. For EEG the engine estimates the signal quality of every electrode once per second (this is not an impedance measurement). “No signal” means the line is flat. “Noisy”: check the contact. “Mains hum”: the electrode is loose, or a cable is near a power supply.",
       "channels": "channels",
       "reduced": "reduced",
       "no_data": "no new data",
@@ -1735,13 +1787,8 @@
     },
     "incoming": {
       "title": "Import recordings",
-      "hint": "These are the XDF files that LabRecorder has written into the recording folder. On import a copy goes into the session, and its markers are checked against those of the session. The original moves to the subfolder “imported”.",
       "folder": "Folder",
       "refresh": "Refresh",
-      "session": "Import into session",
-      "file": "File",
-      "streams": "Streams",
-      "size": "Size",
       "empty": "No new XDF files.",
       "in_use": "still being written",
       "import": "Import",
@@ -1749,17 +1796,12 @@
       "choose_session": "To import a file, choose a session above."
     },
     "card": {
-      "title": "LSL recording (LabRecorder)",
-      "open_page": "Biosignals & LSL",
       "engine_unreachable": "Engine not reachable. Please close the program and start it again",
       "not_available": "LSL is not available in the engine (pylsl missing). Markers are still sent over UDP.",
       "checking": "Checking …",
       "recording": "Recording:",
       "file_not_seen": "no file to be seen yet. Is the BIDS box in LabRecorder unticked?",
-      "auto": "Start and stop with the presentation",
       "check": "Check",
-      "starting": "Starting …",
-      "start": "Start recording",
       "stop": "Stop recording",
       "no_session": "No session chosen. The file stays in the recording folder, you can assign it later.",
       "stopping": "Stopping, the file will be complete in a moment …",
@@ -1776,7 +1818,11 @@
       "stop_failed": "The recording could not be stopped.",
       "not_ready": "LSL is not ready, the recording was not started.",
       "presentation_not_started": "Presentation not started: the recording into one file did not start (see “Recording”).",
-      "needs_engine": "The recording can be controlled here as soon as the engine is running."
+      "needs_engine": "The recording can be controlled here as soon as the engine is running.",
+      "recorder_lost": "LabRecorder no longer answers. The recording has probably ended. Please look at LabRecorder.",
+      "file_stuck": "The file is no longer growing. Please check in LabRecorder whether the recording is still running.",
+      "other_session": "A recording of another session is still running. Stop that one first.",
+      "eeg_gone": "The EEG can no longer be seen. Please check the cap. A second click on start begins without EEG."
     },
     "check": {
       "lsl": {
@@ -1840,7 +1886,8 @@
       "markers_only": "The file has {n} markers, but none of this session.",
       "none": "The file has no markers, so they cannot be checked.",
       "without_lsl_time": "{n} marker without LSL time (engine without LSL or older recording). | {n} markers without LSL time (engine without LSL or older recording).",
-      "truncated": "Very many markers: only the first 2000 were checked."
+      "truncated": "Very many markers: only the first 20000 were checked.",
+      "names_unclear": "{n} marker fits several stimuli and stays without a name. A code of its own per stimulus makes it unique. | {n} markers fit several stimuli and stay without a name. A code of its own per stimulus makes them unique."
     },
     "report": {
       "unreadable": "File not readable"
@@ -1855,7 +1902,7 @@
       "download": "Means as CSV",
       "channels": "Channels (at most {max} at a time)",
       "loading": "Reading the file …",
-      "thinned": "Long stream: The overview shows every {n}th value (of {total}).",
+      "damaged": "The file is damaged: {n} samples could not be read.",
       "chart_label": "Course of {channel} ({stream})",
       "legend": "The line shows the mean, the area minimum to maximum per time slice, dashed are {markers} markers.",
       "segments_title": "Means between the markers",
@@ -1865,7 +1912,7 @@
       "time": "Time (min:s)",
       "duration": "Duration",
       "before_first": "before the first marker",
-      "segments_truncated": "Only the first 1000 segments are shown here and in the CSV file.",
+      "segments_truncated": "Only the first 1000 segments are shown here. The CSV file has all of them.",
       "window": "Time window",
       "pan_left": "Earlier (half a window back)",
       "pan_right": "Later (half a window ahead)",
@@ -1921,23 +1968,9 @@
       "failed": "LabRecorder could not be started."
     },
     "state": {
-      "lsl_ok": "LSL ready",
-      "lsl_missing": "LSL missing",
-      "recorder_ok": "LabRecorder reachable",
-      "recorder_missing": "LabRecorder is not running",
-      "markers_ok": "Marker stream active",
-      "recording": "Recording: {file}",
-      "restart": "Restart the engine for the settings to apply"
+      "recording": "Recording: {file}"
     },
-    "steps": {
-      "connect": "Connect the devices",
-      "connect_hint": "Start the source of your device. What is connected appears below as a stream. LabRecorder records exactly these streams.",
-      "check": "Check the signal",
-      "check_empty": "No signal yet. Start a source in step 1, then its signal appears here.",
-      "record": "Record",
-      "record_hint": "LabRecorder writes all streams into one XDF file. Without a session it stays in the recording folder. You assign it to a session below. To record with stimuli and markers use:",
-      "settings": "Settings and technical details"
-    }
+    "steps": {}
   },
   "settings": {
     "page_hint": "Settings that apply to the whole app. Every change is written to the audit log.",
@@ -4123,7 +4156,6 @@
     "copied": "Copy made. It is yours.",
     "choose_template": "How would you like to start?",
     "name_label": "Name of the analysis",
-    "name_default": "New analysis",
     "create": "Create",
     "templates": {
       "empty": {
@@ -5010,7 +5042,8 @@
         "busy": "The package is being loaded right now. Please wait a moment.",
         "other": "That did not work. Please try again."
       }
-    }
+    },
+    "name_default": "New analysis"
   },
   "test_centre": {
     "title": "Test centre",
@@ -5550,7 +5583,8 @@
       "check_session": "Choose a session for the pulse",
       "check_live": "The watch is sending",
       "check_waiting": "No signal from the watch yet",
-      "presentation_not_started": "Presentation not started: the pulse recording did not start (see “Recording”)."
+      "presentation_not_started": "Presentation not started: the pulse recording did not start (see “Recording”).",
+      "still_saving": "The last pulse recording is still being saved. Please try again in a moment."
     },
     "lsl": {
       "title": "All devices into one file (LSL)",
@@ -5853,7 +5887,10 @@
     "do_line": "mains hum 50 Hz",
     "quality_hint": "A rough estimate over the last two seconds, not an impedance measurement.",
     "ago_minutes": "{n} minute ago | {n} minutes ago",
-    "ago_seconds": "{n} seconds ago"
+    "ago_seconds": "{n} seconds ago",
+    "say_left_out": "No pulse arrives. Tick “All devices into one file”, then LabRecorder records the other signals.",
+    "state_left_out": "“{name}” is not recorded this way",
+    "state_empty": "No samples"
   },
   "date_input": {
     "date": "YYYY-MM-DD",
@@ -5862,7 +5899,8 @@
     "pick": "Choose in the calendar",
     "unreadable": "Please enter it as {form}.",
     "too_early": "{day} at the earliest.",
-    "too_late": "{day} at the latest."
+    "too_late": "{day} at the latest.",
+    "no_such_day": "There is no such day. Please enter it as {form}."
   },
   "unsaved": {
     "title": "Not saved",
@@ -5971,7 +6009,7 @@
     "device_remove": "Take off the appointment",
     "all_channels": "All channels",
     "no_appointments": "No appointment yet.",
-    "add_appointment": "Search an appointment or type a new name …",
+    "add_appointment": "Search or add an appointment …",
     "add_existing": "Search and add an appointment …",
     "remove_step": "Take out of the group",
     "take_out": "Take out of the study",
@@ -5992,7 +6030,9 @@
     "period": "Period",
     "from": "from {day}",
     "until": "until {day}",
-    "design_saved": "Everything is saved right away."
+    "design_saved": "Everything is saved right away.",
+    "no_pages": "No pages yet.",
+    "add_pages": "Add pages"
   },
   "add_subjects": {
     "title": "Add subjects",

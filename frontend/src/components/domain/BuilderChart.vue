@@ -18,7 +18,7 @@ import {
 import { useChartColours } from '@/composables/useChartColours'
 import { canvasCopy, copyToPng, imageFileName, registerPicture } from '@/utils/chartImage'
 import { chartColours, themed, withLightTheme } from '@/utils/chartTheme'
-import { downloadBlob } from '@/utils/systemSettings'
+import { downloadBlob } from '@/utils/files'
 
 ChartJS.register(BarController, BarElement, CategoryScale, Colors, Legend, LinearScale, LineController, LineElement, PointElement,
   ScatterController, Tooltip)

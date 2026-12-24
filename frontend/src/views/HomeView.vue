@@ -2,10 +2,10 @@
   <div class="dashboard-home">
     <header class="dashboard-header">
       <h1 class="page-title">{{ $t('search.home') }}</h1>
-      <p v-if="!hasRoadmap" class="page-lead" data-testid="home-hint">{{ $t('dashboard.welcome_text') }}</p>
+      <p v-if="!hasRoadmap" class="page-lead" data-testid="home-hint">{{ $t(mayDoNothing ? 'dashboard.no_role' : 'dashboard.welcome_text') }}</p>
     </header>
 
-    <BackupReminder v-if="auth.canOpen('/admin/backups')" />
+    <BackupReminder v-if="auth.can('backups', 'view')" />
     <template v-if="hasRoadmap">
       <MyStudies v-if="studies.length > 1" v-model="eventId" :studies="studies" :own="own" :progress="progress" />
       <RoadmapCard :studies="studies" :roadmap="progress[eventId] || null" :loading="loading" :failed="failed" @retry="load" />
@@ -19,6 +19,7 @@ import BackupReminder from '@/components/home/BackupReminder.vue'
 import MyStudies from '@/components/home/MyStudies.vue'
 import RoadmapCard from '@/components/home/RoadmapCard.vue'
 import api from '@/services/api'
+import { menuFor } from '@/config/menuConfig.js'
 import { useAuth } from '@/composables/useAuth'
 import { useStudyMemory } from '@/composables/useStudyMemory'
 import { STUDY_LIMIT, chooseStudy } from '@/utils/roadmap'
@@ -27,6 +28,7 @@ const QUIET = { hideToast: true, silentErrors: true }
 const { recallStudy, rememberStudy } = useStudyMemory()
 
 const auth = useAuth()
+const mayDoNothing = computed(() => !menuFor(auth.offers).length)
 const hasRoadmap = computed(() => auth.canOpen('/events'))
 const studies = ref([])
 const own = ref(true)

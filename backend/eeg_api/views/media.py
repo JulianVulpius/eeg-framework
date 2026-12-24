@@ -1,7 +1,25 @@
-from eeg_api.models import Component
+import json
+import re
+
+from django.db.models import TextField
+from django.db.models.functions import Cast
+
+from eeg_api.models import Component, Session
 from eeg_api.models.media import MediaAsset
 from eeg_api.serializers.media import MediaAssetSerializer
 from eeg_api.views.base import BaseModelViewSet
+
+
+def sessions_showing(asset):
+    try:
+        url = asset.file.url
+    except ValueError:
+        return []
+    part = max(re.findall(r'[A-Za-z0-9_.-]+', url), key=len)
+    candidates = Session.objects.annotate(plain=Cast('snapshot', TextField())).filter(plain__contains=part).select_related(
+        'subject', 'phase__event_group__event', 'phase__page_group').order_by('-start_datetime')
+    return [session for session in candidates if f'"{url}"' in json.dumps(session.snapshot, ensure_ascii=False)]
+
 
 class MediaAssetViewSet(BaseModelViewSet):
     queryset = MediaAsset.objects.select_related('created_by').order_by('-created_at')
@@ -18,4 +36,4 @@ class MediaAssetViewSet(BaseModelViewSet):
         single = list(Component.objects.filter(parameter__media_asset_id=instance.id))
         galleries = [c for c in Component.objects.filter(component_type__identifier__in=('MEDIA', 'ADDON'))
                      if instance.id in ((c.parameter or {}).get('media_asset_ids') or [])]
-        return [(Component, single + galleries)]
+        return [(Component, single + galleries), (Session, sessions_showing(instance))]

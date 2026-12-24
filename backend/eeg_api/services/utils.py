@@ -2,6 +2,7 @@ import json
 import math
 import re
 from datetime import date, datetime
+from types import SimpleNamespace
 
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import ProtectedError, RestrictedError
@@ -44,8 +45,8 @@ def custom_exception_handler(exc, context):
     return response
 
 
-_TRUE_STRINGS = {'true', '1', 'yes', 'ja', 'on'}
-_FALSE_STRINGS = {'false', '0', 'no', 'nein', 'off'}
+_TRUE_STRINGS = {'true', '1', 'yes', 'ja', 'on', 'wahr'}
+_FALSE_STRINGS = {'false', '0', 'no', 'nein', 'off', 'falsch'}
 
 
 def scale_range(definition):
@@ -210,6 +211,12 @@ _GERMAN_DATE = re.compile(r'^(\d{1,2})\.(\d{1,2})\.(\d{4})$')
 _TIME = re.compile(r'^(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?$')
 
 
+def age_on(birthday, day):
+    if not birthday or not day:
+        return None
+    return day.year - birthday.year - ((day.month, day.day) < (birthday.month, birthday.day))
+
+
 def parse_date_value(value):
     if isinstance(value, datetime):
         return value.date()
@@ -290,7 +297,12 @@ def normalize_multi_choice(definition, text, raw_value=None):
     return json.dumps([c for c in choices if c in picked], ensure_ascii=False)
 
 
-def upsert_metadata_values(instance, values, definition_key='definition'):
+def frozen_definition(entry):
+    keys = ('name', 'expected_data_type', 'min_value', 'max_value', 'max_length', 'choices', 'exclusive_choices')
+    return SimpleNamespace(pk=entry['id'], id=entry['id'], **{key: entry.get(key) for key in keys})
+
+
+def upsert_metadata_values(instance, values, definition_key='definition', frozen=None):
     if not isinstance(values, list):
         raise ValidationError({"values": "Expected a list of values."})
 
@@ -312,7 +324,8 @@ def upsert_metadata_values(instance, values, definition_key='definition'):
             errors[str(def_id)] = "Unknown metadata definition."
             continue
         try:
-            normalized.append((definition, normalize_metadata_value(definition, item.get('value'))))
+            rules = frozen_definition(frozen[def_id]) if def_id in (frozen or {}) else definition
+            normalized.append((definition, normalize_metadata_value(rules, item.get('value'))))
         except ValueError as exc:
             errors[str(definition.id)] = str(exc)
 

@@ -57,14 +57,14 @@ import CrudHeader from '@/components/ui/CrudHeader.vue'
 import api, { reportApiError } from '@/services/api'
 import { useCopy } from '@/composables/useCopy'
 import { useCrud } from '@/composables/useCrud'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useDelete } from '@/composables/useDelete'
 import { useList } from '@/composables/useList'
 import { componentTypeName } from '@/utils/componentTypes'
 import { hasSeveralCreators } from '@/utils/creators'
+import { nameById } from '@/utils/recordNames'
 
 const { t } = useI18n()
 const crud = useCrud()
-const { requireConfirmation } = useGlobalModal()
 
 const items = ref([])
 const categories = ref([])
@@ -78,7 +78,7 @@ const getTypeName = (id) => {
   const type = loadedTypes.value.find(entry => entry.id === id)
   return type ? componentTypeName(type, t) : id
 }
-const getCategoryName = (id) => categories.value.find(entry => entry.id === id)?.name || '-'
+const getCategoryName = (id) => nameById(categories.value, id)
 const usesOf = (id) => pages.value.filter(page => (page.components || []).includes(id)).length
 
 const list = useList(items, {
@@ -110,14 +110,7 @@ const saved = () => {
   loadData()
 }
 
-const confirmAndDelete = (id) => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`components/${id}/`)
-      loadData()
-    } catch (error) { reportApiError(error) }
-  }, { previewUrl: `components/${id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('components', loadData)
 
 const { copyRecord } = useCopy('components', loadData)
 

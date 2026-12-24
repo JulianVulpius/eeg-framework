@@ -6,7 +6,7 @@ from pathlib import Path
 from django.conf import settings
 from django.utils import timezone
 
-from eeg_api.management.commands.backup_data import (AUTO_PREFIX, RESTORE_PREFIX, SERVER_PREFIX, UPDATE_PREFIX, WRITE_ERRORS,
+from eeg_api.management.commands.backup_data import (AUTO_PREFIX, PART_SUFFIX, RESTORE_PREFIX, SERVER_PREFIX, UPDATE_PREFIX, WRITE_ERRORS,
                                                      backup_folder, database_source, estimated_size, free_space,
                                                      list_backups, space_problem, write_backup)
 
@@ -111,7 +111,7 @@ def create(user_name, with_media):
                           free=free_space(folder))
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / f'{MANUAL_PREFIX}{datetime.now():%Y-%m-%d_%H-%M-%S}.zip'
-    if target.exists():
+    if target.exists() or target.with_name(target.name + PART_SUFFIX).exists():
         raise BackupError('busy', 'A backup is being written right now. Please wait a moment.')
     try:
         media_files, xdf_files = write_backup(target, db_path, media_root=media_root, lsl_root=lsl_root)

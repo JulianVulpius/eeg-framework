@@ -66,7 +66,7 @@ import api, { apiErrorMessage } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useSaveQueue } from '@/composables/useSaveQueue'
 import { conditionText, isBelow, keptCondition, possibleSources } from '@/utils/conditions'
-import { QUESTION_TYPES, questionType, questionTypeName } from '@/utils/questionTypes'
+import { NEW_QUESTION_TYPES, questionType, questionTypeName } from '@/utils/questionTypes'
 
 const { t } = useI18n()
 const auth = useAuth()
@@ -88,7 +88,7 @@ const free = computed(() => library.value.filter(entry => !questions.value.some(
   .map(entry => ({ id: entry.id, name: `${entry.name} (${questionTypeName(entry.expected_data_type, t)})` })))
 const usesOf = (questionId) => forms.value.filter(form => (form.assigned_definitions || []).includes(questionId)).length
 const snapshot = computed(() => ({ group_id: record.value.id, group_name: record.value.name, group_description: record.value.description || '', definitions: questions.value }))
-const newActions = computed(() => QUESTION_TYPES.map(type => ({ key: `type-${type.id}`, icon: type.icon, label: t(type.labelKey), run: () => { target.value = { question: null, kind: type.id } } })))
+const newActions = computed(() => NEW_QUESTION_TYPES.map(type => ({ key: `type-${type.id}`, icon: type.icon, label: t(type.labelKey), run: () => { target.value = { question: null, kind: type.id } } })))
 
 const take = (data) => {
   record.value = data

@@ -9,7 +9,7 @@
       <div class="form-group">
         <label for="question-type">{{ $t('views.metadata.answer_type') }} *</label>
         <select id="question-type" v-model="form.expected_data_type" class="form-control" :class="{ 'input-invalid': errors.expected_data_type }">
-          <option v-for="type in QUESTION_TYPES" :key="type.id" :value="type.id">{{ $t(type.labelKey) }}</option>
+          <option v-for="type in types" :key="type.id" :value="type.id">{{ $t(type.labelKey) }}</option>
         </select>
         <BaseInputError :message="errors.expected_data_type" />
       </div>
@@ -121,7 +121,7 @@ import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import MetadataValueInput from '@/components/ui/MetadataValueInput.vue'
 import api, { reportApiError } from '@/services/api'
 import { useCrud } from '@/composables/useCrud'
-import { QUESTION_TYPES } from '@/utils/questionTypes'
+import { NEW_QUESTION_TYPES, QUESTION_TYPES } from '@/utils/questionTypes'
 
 const props = defineProps({
   question: { type: Object, default: null },
@@ -139,6 +139,7 @@ const categories = ref([])
 const saving = ref(false)
 
 const start = props.question || props.template || {}
+const types = start.expected_data_type === 'JSON' ? QUESTION_TYPES : NEW_QUESTION_TYPES
 const form = ref({
   name: start.name || '', category: start.category ?? null, expected_data_type: start.expected_data_type || props.kind, description: start.description || '',
   min_value: start.min_value ?? '', max_value: start.max_value ?? '', max_length: start.max_length ?? '',

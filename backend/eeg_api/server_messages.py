@@ -75,11 +75,7 @@ GERMAN = {
     "The second factor is not set up.": "Der zweite Faktor ist nicht eingerichtet.",
     "Your role requires the second factor.": "Ihre Rolle verlangt den zweiten Faktor.",
     "Use start, confirm, recovery or off.": "Erlaubt sind start, confirm, recovery und off.",
-    "Only administrators may reset the second factor of an administrator.":
-        "Den zweiten Faktor eines Administrators können nur Administratoren zurücksetzen.",
     "Only administrators may change the administrator role.": "Die Administratorrolle können nur Administratoren ändern.",
-    "Only administrators may change the identifier of an administrator.":
-        "Die Kennung eines Administrators können nur Administratoren ändern.",
     "Another account already has this identifier.": "Diese Kennung gehört schon zu einem anderen Konto.",
     "This code is not known. Please check it.": "Diesen Code gibt es nicht. Bitte prüfen Sie ihn.",
     "This invitation has ended. Please ask the study team for a new one.":
@@ -284,6 +280,29 @@ GERMAN = {
     "stream {0}: no samples": "Stream {0}: keine Messwerte.",
     "the end of the time window must be after its start": "Das Ende des Zeitfensters muss nach seinem Anfang liegen.",
     "the stream has no channels": "Der Stream hat keine Kanäle.",
+    "The file is damaged: {0} values cannot be read.":
+        "Die Datei ist beschädigt: {0} Werte lassen sich nicht lesen.",
+    "{0} values of the file could not be read (damaged file)":
+        "{0} Werte der Datei ließen sich nicht lesen (beschädigte Datei).",
+    "only the first {0} markers of the file are used": "Es zählen nur die ersten {0} Marker der Datei.",
+    "only the first {0} files were evaluated": "Ausgewertet wurden nur die ersten {0} Dateien.",
+    "{0} has no channel {1}": "{0} hat keinen Kanal {1}.",
+    "the file holds {0} streams of this type; {1} was evaluated, not {2}":
+        "Die Datei enthält {0} Streams dieser Art. Ausgewertet wurde {1}, nicht {2}.",
+    "{0}: no stream footer (recording not stopped properly?)":
+        "{0}: Der Abschluss des Streams fehlt (Aufnahme nicht richtig beendet?).",
+    "{0}: no footer and file too large to count the samples":
+        "{0}: Der Abschluss des Streams fehlt, und die Datei ist zu groß zum Zählen der Werte.",
+    "{0}: damaged samples ({1})": "{0}: beschädigte Messwerte ({1})",
+    "samples of an unknown stream {0}": "Messwerte eines unbekannten Streams {0}.",
+    "last chunk is incomplete (byte {0}); recording probably interrupted":
+        "Der letzte Abschnitt ist unvollständig (Byte {0}), die Aufnahme wurde vermutlich unterbrochen.",
+    "invalid chunk at byte {0}; everything before was read":
+        "Ungültiger Abschnitt bei Byte {0}. Alles davor wurde gelesen.",
+    "file ends unexpectedly ({0}); everything before was read":
+        "Die Datei endet unerwartet ({0}). Alles davor wurde gelesen.",
+    "the file ends early: {0} of {1} data blocks are missing (copy or recording interrupted?)":
+        "Die Datei endet zu früh: {0} von {1} Datenblöcken fehlen (Kopieren oder Aufnahme abgebrochen?).",
     "the stream is too long for the band power here (more than {0} samples); use the analysis script":
         "Der Stream ist für die Bandleistung hier zu lang (mehr als {0} Messwerte). Bitte das Auswertungsskript "
         "verwenden.",
@@ -395,6 +414,15 @@ GERMAN = {
     "Only the author can change or delete this. Make a copy instead.":
         "Nur wer es angelegt hat, kann es ändern oder löschen. Legen Sie stattdessen eine Kopie an.",
     "A title is required.": "Bitte einen Titel eingeben.",
+    "The study ends before it begins.": "Die Studie endet vor ihrem Beginn.",
+    "The birthday lies in the future.": "Das Geburtsdatum liegt in der Zukunft.",
+    "Expected an object ({{...}}).": "Erwartet wird ein Objekt ({{...}}).",
+    "An entry stays in its study.": "Ein Eintrag bleibt in seiner Studie.",
+    "Missing right: studies (view).": "Fehlendes Recht: Studien (ansehen).",
+    "Only administrators may change the account of an administrator.":
+        "Das Konto eines Administrators können nur Administratoren ändern.",
+    "This account has rights you do not have yourself. Only somebody with at least these rights can change it.":
+        "Dieses Konto hat Rechte, die Sie selbst nicht haben. Ändern kann es nur jemand mit mindestens diesen Rechten.",
     "The guide has no text yet.": "Die Anleitung hat noch keinen Text.",
     "The guide is too long: at most {0} characters.": "Die Anleitung ist zu lang: höchstens {0} Zeichen.",
     "At most {0} guides.": "Höchstens {0} Anleitungen.",

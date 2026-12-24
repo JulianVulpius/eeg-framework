@@ -94,7 +94,7 @@ import { useI18n } from 'vue-i18n'
 import { modalityName } from '@/utils/modalities'
 import api, { reportApiError } from '@/services/api'
 import { useCrud } from '@/composables/useCrud'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useDelete } from '@/composables/useDelete'
 
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
@@ -109,7 +109,6 @@ import { useList } from '@/composables/useList'
 const { t } = useI18n()
 const items = ref([])
 const crud = useCrud()
-const { requireConfirmation } = useGlobalModal()
 const emptyForm = () => ({ name: '', identifier: '', unit: '', description: '' })
 const formData = ref(emptyForm())
 
@@ -156,14 +155,7 @@ const saveRecord = async () => {
   }
 }
 
-const confirmAndDelete = (id) => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`modalities/${id}/`)
-      loadData()
-    } catch (error) { reportApiError(error) }
-  }, { previewUrl: `modalities/${id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('modalities', loadData)
 
 onMounted(loadData)
 </script>

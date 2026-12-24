@@ -125,6 +125,7 @@ import RowName from '@/components/table/RowName.vue'
 import SortHeader from '@/components/table/SortHeader.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useList } from '@/composables/useList'
+import { nameById } from '@/utils/recordNames'
 
 const { t, te } = useI18n()
 const auth = useAuth()
@@ -206,7 +207,7 @@ const vClickOutside = {
 
 const tableLabel = (model) => (te(`views.registry.tables.${model}`) ? t(`views.registry.tables.${model}`) : model)
 const getTableName = (id) => { const ct = contentTypes.value.find(c => c.id === id); return ct ? tableLabel(ct.model) : t('common.unknown') }
-const getCategoryName = (id) => { const cat = categories.value.find(c => c.id === id); return cat ? cat.name : t('common.unknown') }
+const getCategoryName = (id) => nameById(categories.value, id, t('common.unknown'))
 
 const openAddDialog = () => {
   fieldErrorTable.value = ''

@@ -40,6 +40,7 @@
         <div><dt>{{ $t('views.trigger_analysis.file_start') }}</dt><dd>{{ summary.file_start ? formatDate(summary.file_start) : '-' }}</dd></div>
         <div><dt>{{ $t('views.trigger_analysis.file_info') }}</dt><dd>{{ formatFileTime(summary.duration_s) }} · {{ summary.file_triggers }} {{ $t('views.trigger_analysis.triggers') }}</dd></div>
       </dl>
+      <p v-if="summary.unclear" class="hint warn">{{ $t('views.trigger_analysis.unclear', { n: summary.unclear }, summary.unclear) }}</p>
       <p class="hint">{{ $t('views.trigger_analysis.resolution_hint', { ms: summary.sample_ms }) }}</p>
 
       <div class="table-tools">
@@ -89,6 +90,7 @@ import api, { reportApiError } from '@/services/api'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import { useFormatters } from '@/composables/useFormatters'
 import { formatFileTime, verdict, visibleRows } from '@/utils/triggerAnalysis'
+import { downloadBlob } from '@/utils/files'
 
 const props = defineProps({
   isOpen: { type: Boolean, default: false },
@@ -99,7 +101,7 @@ defineEmits(['close'])
 const { t, te } = useI18n()
 const { formatDate } = useFormatters()
 
-const samplingRate = ref(250)
+const samplingRate = ref(null)
 const toleranceMs = ref(100)
 const isLoading = ref(false)
 const isDownloading = ref(false)
@@ -122,6 +124,7 @@ const load = async () => {
   try {
     const res = await api.get(`recordings/${props.recording.id}/trigger-analysis/`, { params: params(), timeout: 120000 })
     result.value = res.data
+    samplingRate.value = res.data.summary?.sampling_rate ?? samplingRate.value
   } catch (err) {
     const data = err.response?.data
     result.value = null
@@ -142,13 +145,7 @@ const download = async () => {
     const res = await api.get(`recordings/${props.recording.id}/trigger-analysis/`, {
       params: { ...params(), download: 1 }, responseType: 'blob', timeout: 120000
     })
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(res.data)
-    link.download = `trigger_analysis_${(props.recording.name || 'recording').replace(/\.[^.]+$/, '')}.csv`
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+    downloadBlob(res.data, `trigger_analysis_${(props.recording.name || 'recording').replace(/\.[^.]+$/, '')}.csv`)
   } catch (err) {
     reportApiError(err)
   } finally {
@@ -159,6 +156,7 @@ const download = async () => {
 watch(() => [props.isOpen, props.recording?.id], ([open]) => {
   if (open) {
     onlyProblems.value = false
+    samplingRate.value = null
     load()
   }
 }, { immediate: true })

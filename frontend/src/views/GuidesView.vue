@@ -187,7 +187,7 @@ import {
   LAB_GUIDE_MAX, LAB_GUIDE_NEW, LAB_GUIDE_START, checkLabGuide, guideFileName, guideLanguage, isLabGuide, labGuideId, labGuideSource, searchGuides
 } from '@/utils/guides'
 import { SHORTCUTS } from '@/utils/shortcuts'
-import { downloadBlob } from '@/utils/systemSettings'
+import { downloadText } from '@/utils/files'
 import { inlineImages } from '@/utils/docImages'
 import { panelIdFor, tabIdFor } from '@/utils/tabs'
 import { useFormatters } from '@/composables/useFormatters'
@@ -289,7 +289,7 @@ onMounted(loadLab)
 
 const download = async (id) => {
   const { title, html } = fileOf(id, auth.version.value)
-  downloadBlob(new Blob([await inlineImages(html)], { type: 'text/html;charset=utf-8' }), guideFileName(title))
+  downloadText(await inlineImages(html), guideFileName(title), 'text/html')
 }
 
 let frame = null

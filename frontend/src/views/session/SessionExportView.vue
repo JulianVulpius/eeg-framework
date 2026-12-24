@@ -62,26 +62,8 @@
           </div>
         </div>
         <p class="hint-text">{{ $t('views.export.age_hint') }}</p>
-      </section>
 
-      <section class="card export-card">
-        <h3>{{ $t('views.export.format') }}</h3>
-        <label v-for="option in formatOptions" :key="option.value" class="format-option" :class="{ 'is-selected': format === option.value }">
-          <input type="radio" name="export-format" :value="option.value" v-model="format" />
-          <span>
-            <strong>{{ option.label }}</strong>
-            <small>{{ option.desc }}</small>
-          </span>
-        </label>
-
-        <div v-if="format !== 'bids'" class="form-group mt-15">
-          <label>{{ $t('views.export.delimiter') }}</label>
-          <select v-model="delimiter" class="form-control">
-            <option value="semicolon">{{ $t('views.export.delimiter_semicolon') }}</option>
-            <option value="comma">{{ $t('views.export.delimiter_comma') }}</option>
-          </select>
-        </div>
-
+        <div class="export-result">
         <div class="preview-box">
           <div v-if="isPreviewLoading" class="text-muted">{{ $t('common.loading') }}…</div>
           <template v-else-if="preview && format === 'bids'">
@@ -110,6 +92,26 @@
           {{ isDownloading ? $t('views.export.downloading') : $t('views.export.download') }}
         </button>
         <p v-if="lastFile" class="hint-text export-done" data-testid="export-done" role="status">{{ $t('views.export.saved_as', { name: lastFile }) }}</p>
+        </div>
+      </section>
+
+      <section class="card export-card">
+        <h3>{{ $t('views.export.format') }}</h3>
+        <label v-for="option in formatOptions" :key="option.value" class="format-option" :class="{ 'is-selected': format === option.value }">
+          <input type="radio" name="export-format" :value="option.value" v-model="format" />
+          <span>
+            <strong>{{ option.label }}</strong>
+            <small>{{ option.desc }}</small>
+          </span>
+        </label>
+
+        <div v-if="format !== 'bids'" class="form-group mt-15">
+          <label>{{ $t('views.export.delimiter') }}</label>
+          <select v-model="delimiter" class="form-control">
+            <option value="semicolon">{{ $t('views.export.delimiter_semicolon') }}</option>
+            <option value="comma">{{ $t('views.export.delimiter_comma') }}</option>
+          </select>
+        </div>
       </section>
     </div>
   </div>
@@ -125,6 +127,8 @@ import api, { reportApiError } from '@/services/api'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import SearchableCheckboxGroup from '@/components/ui/SearchableCheckboxGroup.vue'
 import { useStudyMemory } from '@/composables/useStudyMemory'
+import { localClock, localDay } from '@/utils/dates'
+import { downloadBlob, formatBytes } from '@/utils/files'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -171,11 +175,6 @@ const params = computed(() => {
   return result
 })
 
-const formatBytes = (bytes) => {
-  if (!bytes) return '0 KB'
-  if (bytes < 1_000_000) return `${Math.max(1, Math.round(bytes / 1000))} KB`
-  return `${(bytes / 1_000_000).toFixed(1)} MB`
-}
 
 let previewTimer = null
 let previewRequest = 0
@@ -207,16 +206,10 @@ const download = async () => {
   isDownloading.value = true
   try {
     const res = await api.get('export/sessions/', { params: params.value, responseType: 'blob', timeout: 0 })
-    const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')
+    const stamp = `${localDay()}${localClock()}`.replace(/[-:]/g, '')
     const name = format.value === 'bids' ? `bids_${stamp}.zip`
       : (format.value === 'zip' ? `sessions_${stamp}.zip` : `sessions_${format.value}_${stamp}.csv`)
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(res.data)
-    link.download = name
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+    downloadBlob(res.data, name)
     lastFile.value = name
   } catch (error) {
     reportApiError(error)
@@ -269,8 +262,9 @@ onMounted(async () => {
 .format-option.is-selected { border-color: var(--accent); background: var(--accent-subtle); }
 .format-option span { display: flex; flex-direction: column; gap: 2px; }
 .format-option small { color: var(--text-muted); }
-.preview-box { margin: var(--space-4) 0; padding: var(--space-3); background: var(--surface-2); border-radius: var(--radius); min-height: 60px; }
-.preview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); font-size: var(--fs-sm); color: var(--text-2); }
+.export-result { position: sticky; bottom: 0; z-index: 2; margin: var(--space-4) calc(-1 * var(--space-5)) calc(-1 * var(--space-5)); padding: var(--space-3) var(--space-5) var(--space-4); background: var(--surface); border-top: 1px solid var(--border); border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+.preview-box { margin: 0 0 var(--space-3); padding: var(--space-3); background: var(--surface-2); border-radius: var(--radius); min-height: 60px; }
+.preview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--space-2); font-size: var(--fs-sm); color: var(--text-2); }
 .preview-number { display: block; font-size: var(--fs-xl); font-weight: var(--fw-semibold); color: var(--text); }
 .download-btn { width: 100%; }
 .mt-15 { margin-top: 15px; }

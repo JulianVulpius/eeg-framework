@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import shutil
 import sys
@@ -126,7 +127,7 @@ PROBES = [
     Probe('In de.json fehlt ein Komma', 'projekt', (DE,),
           replace_regex(DE, r'",\r?\n', '"\n'), 'de.json'),
     Probe('Ein Platzhalter wird mitübersetzt ({n} -> {anzahl})', 'frontend', (DE,),
-          replace(DE, '{n} Sicherung(en)', '{anzahl} Sicherung(en)'), 'settings.backup_count'),
+          replace(DE, '"Filter ({n} aktiv)"', '"Filter ({anzahl} aktiv)"'), 'more_filters_active'),
     Probe('Eine E-Mail-Adresse wird in einen Text geschrieben (@)', 'frontend', (DE,),
           replace(DE, '"Noch keine Sicherung vorhanden."', '"Noch keine Sicherung vorhanden. Fragen an it@labor.de"'),
           'settings.backup_none'),
@@ -142,8 +143,8 @@ PROBES = [
           replace('frontend/src/components/domain/session/SessionStartCard.vue', ' data-tour="launcher-event"', ''), 'launcher-event'),
     Probe('Ein Menüeintrag bekommt einen Tippfehler', 'frontend', ('frontend/src/config/menuConfig.js',),
           replace('frontend/src/config/menuConfig.js', "route: '/stimuli/items'", "route: '/stimuli/item'"), '/stimuli/item'),
-    Probe('Eine API-Adresse im Frontend wird vertippt', 'frontend', ('frontend/src/views/admin/SystemSettingsView.vue',),
-          replace('frontend/src/views/admin/SystemSettingsView.vue', "'admin/settings/'", "'admin/setting/'"),
+    Probe('Eine API-Adresse im Frontend wird vertippt', 'frontend', ('frontend/src/composables/useSystemSettings.js',),
+          replace('frontend/src/composables/useSystemSettings.js', "'admin/settings/'", "'admin/setting/'"),
           'admin/setting/'),
     Probe('In Python-Code fehlt ein Doppelpunkt', 'projekt', ('backend/eeg_api/services/stats.py',),
           append('backend/eeg_api/services/stats.py', '\n\ndef kaputt()\n    return 1\n'), 'stats.py'),
@@ -217,9 +218,9 @@ PROBES = [
           replace('engine/access.py', 'return ALLOW_REMOTE or is_this_computer(client_host)', 'return True'),
           'may_look_but_not_trigger', ('test_iteration17',)),
     Probe('Der Editor bekommt alte Textbausteine ohne Umwandlung (Quill 2 verliert Aufzählungen)', 'frontend',
-          ('frontend/src/views/events/ComponentManagerView.vue',),
-          replace('frontend/src/views/events/ComponentManagerView.vue',
-                  'textContent.value = toQuill2Html(parsed.text)', 'textContent.value = parsed.text'),
+          ('frontend/src/components/domain/event/ComponentSettings.vue',),
+          replace('frontend/src/components/domain/event/ComponentSettings.vue',
+                  "startText.value = toQuill2Html(props.modelValue.text || '')", "startText.value = props.modelValue.text || ''"),
           'gespeicherter Text ohne toQuill2Html'),
     Probe('Der Stand der Sitzungen fragt die Datenbank wieder einmal je Sitzung', 'backend',
           ('backend/eeg_api/services/session_service.py',),
@@ -245,8 +246,7 @@ PROBES = [
     Probe('Ein Dialog schließt bei Escape wieder sofort (ungespeicherte Eingaben weg)', 'frontend',
           ('frontend/src/components/ui/BaseModal.vue',),
           replace('frontend/src/components/ui/BaseModal.vue',
-                  "if (props.confirmDiscard && event.target?.closest?.('form')) dirty.value = true",
-                  'dirty.value = false'),
+                  '  if (!dirty.value) {\n', '  if (true) {\n'),
           'unsavedInput'),
     Probe('Die Testseite startet Tests ohne den Schlüssel der Sitzung', 'projekt', ('tools/lokalseite.py',),
           replace('tools/lokalseite.py',
@@ -405,8 +405,8 @@ PROBES = [
     Probe('Ein deutscher Text duzt wieder', 'frontend', (DE,),
           replace(DE, '"Sind Sie sicher?"', '"Bist du dir sicher?"'), 'Anrede'),
     Probe('Ein Suchfeld zeigt wieder das eingebaute „Search...“', 'frontend', ('frontend/src/components/ui/BaseSearchSelect.vue',),
-          replace('frontend/src/components/ui/BaseSearchSelect.vue', "  return props.placeholder || t('common.search')",
-                  "  return props.placeholder || 'Search...'"),
+          replace('frontend/src/components/ui/BaseSearchSelect.vue', "props.placeholder || t('common.search'))",
+                  "props.placeholder || 'Search...')"),
           'Fest eingebautes'),
     Probe('Die blasse Textfarbe wird wieder so hell, dass Platzhalter kaum zu lesen sind', 'frontend',
           ('frontend/src/assets/styles/base/variables.css',),
@@ -452,7 +452,7 @@ PROBES = [
     Probe('Ein Spaltenkopf bekommt wieder einen fest eingebauten Namen („Session/Locations“)', 'frontend',
           ('frontend/src/views/events/EventManagementView.vue',),
           replace('frontend/src/views/events/EventManagementView.vue',
-                  '                :title="$t(\'views.events.session_locations\')"', '                title="Session/Locations"'),
+                  ':title="$t(\'views.events.session_locations\')"', 'title="Session/Locations"'),
           'Spaltenköpfe mit fest eingebautem Namen'),
     Probe('Eine Wiederherstellung wird ohne den eingetippten Namen bestellt', 'backend', ('backend/eeg_api/views/backups.py',),
           replace('backend/eeg_api/views/backups.py', "        if data.get('confirm') != name:", "        if False:"),
@@ -480,8 +480,8 @@ PROBES = [
           'test_uploaded_files_a_browser_would_run_open_in_a_sandbox', ('eeg_api.tests.test_iteration28',)),
     Probe('Die Reiter einer Studie sind wieder einfache Knöpfe', 'frontend', ('frontend/src/views/events/EventDetailView.vue',),
           replace('frontend/src/views/events/EventDetailView.vue',
-                  '    <BaseTabs v-model="activeTab" :tabs="studyTabs" :label="$t(\'views.events.tabs_label\')" id-prefix="study" />',
-                  '    <div class="tabs"><button type="button" class="tab-btn" @click="activeTab = \'general\'">{{ $t(\'views.events.tab_general\') }}</button></div>'),
+                  '<BaseTabs :modelValue="active" :tabs="tabs" :label="$t(\'views.events.tabs_label\')" id-prefix="study" @update:modelValue="choose" />',
+                  '<div class="tabs"><button type="button" class="tab-btn" @click="choose(\'details\')">{{ $t(\'views.events.tabs_label\') }}</button></div>'),
           'Reiter ohne Rolle'),
     Probe('Eine Zahl in docs/TESTS.md wird von Hand geändert', 'projekt', ('docs/TESTS.md',),
           replace_regex('docs/TESTS.md', r'<!--n:klick_tests-->\d+<!--/n-->', '<!--n:klick_tests-->999<!--/n-->'),
@@ -580,9 +580,8 @@ PROBES = [
           replace('frontend/src/addons/analysis/labchart-text.html',
                   "    } else if (comment && byComment) {\n      start(time, comment)\n", "    } else if (false) {\n"),
           'the LabChart example reads blocks and comments'),
-    Probe('Das Testzentrum startet Tests auch für fremde Rechner', 'backend', ('backend/eeg_api/services/test_centre.py',),
-          replace('backend/eeg_api/services/test_centre.py',
-                  "    return request.META.get('REMOTE_ADDR') in ('127.0.0.1', '::1', '::ffff:127.0.0.1')\n", '    return True\n'),
+    Probe('Das Testzentrum startet Tests auch für fremde Rechner', 'backend', ('backend/eeg_api/views/test_centre.py',),
+          replace('backend/eeg_api/views/test_centre.py', 'if not test_centre.is_this_computer(request):', 'if False:'),
           'test_only_with_the_right_and_only_from_this_computer',
           ('eeg_api.tests.test_iteration38.TestCentreTests',)),
     Probe('Ein Entwurf der Laboranleitungen ist für alle sichtbar', 'backend', ('backend/eeg_api/views/lab_guides.py',),
@@ -607,7 +606,7 @@ PROBES = [
           'test_a_recipe_with_the_new_blocks_is_saved', ('eeg_api.tests.test_iteration54.BlockTests',)),
     Probe('Die Adressen des Labornetzes erscheinen auch ohne Labornetz', 'backend', ('backend/eeg_api/serializers/auth.py',),
           replace('backend/eeg_api/serializers/auth.py',
-                  "    if not getattr(settings, 'EEG_LAN', False):\n        return {'on': False, 'addresses': []}\n", ''),
+                  "    if not getattr(settings, 'EEG_LAN', False):\n        return {'on': False, 'addresses': [], 'participants': []}\n", ''),
           'test_the_app_learns_the_addresses_for_tablets_only_in_the_lab_network',
           ('eeg_api.tests.test_iteration62.LabNetworkTests',)),
     Probe('Das Hilfepaket bekommt jedes angemeldete Konto', 'backend', ('backend/eeg_api/views/support.py',),
@@ -703,8 +702,8 @@ PROBES = [
           replace('backend/eeg_api/services/system_check.py',
                   "    state = 'error' if free < FREE_ERROR else 'warn' if free < FREE_WARN else 'ok'\n", "    state = 'ok'\n"),
           'test_free_space_ok_warn_error', ('eeg_api.tests.test_iteration66.SystemCheckPartsTests',)),
-    Probe('Die Beispiele zeigen den Chi-Quadrat-Test nicht mehr', 'frontend', ('frontend/src/utils/analysisBuilder.js',),
-          replace('frontend/src/utils/analysisBuilder.js',
+    Probe('Die Beispiele zeigen den Chi-Quadrat-Test nicht mehr', 'frontend', ('frontend/src/utils/analysisExamples.js',),
+          replace('frontend/src/utils/analysisExamples.js',
                   "        { type: 'test', kind: 'chi2', first: 'sex', second: 'coffee' },\n", ''),
           'use every block, calculation, chart and test once'),
     Probe('Das Handbuch zeigt seine Pfeile wieder als Zeichen', 'frontend', ('frontend/src/utils/markdown.js',),
@@ -726,11 +725,49 @@ PROBES = [
                   '<button class="btn-secondary" @click="goBackFromFinished">&larr;'),
           'pages, components and code use symbols of the app'),
 ]
+LAYERS = ('projekt', 'frontend', 'backend', 'engine', 'seiten')
+
+
+def more_probes():
+    entries = json.loads((ROOT / 'tools' / 'sabotage_proben.json').read_text(encoding='utf-8'))
+    return [Probe(entry['title'], entry['layer'], (entry['file'],), replace(entry['file'], entry['old'], entry['new']),
+                  entry['expect'], (entry['test'],)) for entry in entries]
+
+
+PROBES += more_probes()
+
+
+def link_packages(copy, frontend):
+    source, target = frontend / 'node_modules', copy / 'frontend' / 'node_modules'
+    if not source.is_dir() or target.exists():
+        return
+    if os.name == 'nt':
+        import _winapi
+        _winapi.CreateJunction(str(source), str(target))
+    else:
+        target.symlink_to(source, target_is_directory=True)
+
+
+def unlink_packages(copy):
+    target = copy / 'frontend' / 'node_modules'
+    if target.is_symlink():
+        target.unlink()
+    elif os.name == 'nt' and target.exists():
+        try:
+            os.rmdir(target)
+        except OSError:
+            pass
+
+
+def remove_copy(copy):
+    unlink_packages(copy)
+    if not (copy / 'frontend' / 'node_modules').exists():
+        shutil.rmtree(copy, ignore_errors=True)
 
 
 def make_copy(target):
     if target.exists():
-        shutil.rmtree(target, ignore_errors=True)
+        remove_copy(target)
     target.mkdir(parents=True)
     for entry in ROOT.iterdir():
         if entry.name in ('test-results', 'node_modules', '.git', 'media', 'backups', 'outbox', 'lsl_recordings',
@@ -760,6 +797,8 @@ def command_for(probe, copy, runner):
     if probe.layer == 'frontend':
         return ([runner.NODE or 'node', runner.node_script('vitest', 'vitest.mjs'), 'run', 'tests/unit/safety'],
                 runner.FRONTEND, {'EEG_CHECK_ROOT': copy})
+    if probe.layer == 'seiten':
+        return ([runner.NODE or 'node', runner.node_script('vitest', 'vitest.mjs'), 'run', *probe.labels], copy / 'frontend', {})
     if probe.layer == 'engine':
         return ([str(runner.ENGINE_PY), '-m', 'unittest', *probe.labels], copy / 'engine',
                 {'PYTHONPATH': copy / 'engine' / 'tests'})
@@ -767,7 +806,7 @@ def command_for(probe, copy, runner):
 
 
 def available(layer, runner):
-    if layer == 'frontend':
+    if layer in ('frontend', 'seiten'):
         return runner.need_frontend()
     if layer == 'backend':
         return runner.need_backend()
@@ -783,9 +822,10 @@ def run(run_dir, interactive=False, runner=None):
     print('läuft nur der Test, der ihn finden muss. Das echte Projekt wird nicht verändert.\n')
     print(f'Kopie anlegen: {copy}')
     make_copy(copy)
+    link_packages(copy, runner.FRONTEND)
 
     baseline, red_tests = {}, set()
-    for layer in ('projekt', 'frontend', 'backend', 'engine'):
+    for layer in LAYERS:
         ok, why, fix = available(layer, runner)
         if not ok:
             baseline[layer] = f'übersprungen: {why} {runner.fix_hint(fix)}'.strip()
@@ -844,7 +884,7 @@ def run(run_dir, interactive=False, runner=None):
         restore(copy, probe.files)
         print(f'{probe.status} ({probe.seconds:.0f} s)')
 
-    shutil.rmtree(copy, ignore_errors=True)
+    remove_copy(copy)
     return report(run_dir, baseline)
 
 

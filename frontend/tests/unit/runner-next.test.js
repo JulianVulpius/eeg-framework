@@ -1,0 +1,64 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import api from '@/services/api'
+import SessionRunnerView from '@/views/session/SessionRunnerView.vue'
+import { fakeBrowser, fakeServer, mountPage, pass, restore, t } from './mountPage.js'
+
+const { block } = vi.hoisted(() => ({
+  block: (name, slow) => ({
+    default: {
+      __name: name,
+      inheritAttrs: false,
+      emits: ['next'],
+      setup (_props, { expose }) {
+        if (slow) expose({ submit: () => new Promise(resolve => setTimeout(resolve, 300)) })
+        return () => null
+      }
+    }
+  })
+}))
+vi.mock('@/components/domain/runner/StandardAddonBlock.vue', () => block('StandardAddonBlock', true))
+vi.mock('@/components/domain/runner/StandardTextBlock.vue', () => block('StandardTextBlock'))
+vi.mock('@/components/domain/runner/StandardGalleryBlock.vue', () => block('StandardGalleryBlock'))
+vi.mock('@/components/domain/runner/StandardMediaBlock.vue', () => block('StandardMediaBlock'))
+vi.mock('@/components/domain/runner/StandardDocumentBlock.vue', () => block('StandardDocumentBlock'))
+
+let page, server
+beforeEach(async () => {
+  vi.useFakeTimers()
+  fakeBrowser()
+  const one = (id, type) => ({ id, name: `Seite ${id}`, complete: false, components: [{ id, type, name: 'x', parameters: {}, repeat: 0 }] })
+  server = fakeServer(api, ({ url }) => (url.includes('/blueprint/')
+    ? { pages: [one(1, 'ADDON'), one(2, 'TEXT_BLOCK'), one(3, 'TEXT_BLOCK')], resume_page_index: 0 }
+    : {}))
+  page = await mountPage(SessionRunnerView, {}, { path: '/sessions/runner?sessionId=1' })
+  await pass(10)
+})
+afterEach(async () => {
+  await page.leave()
+  restore()
+})
+const now = () => page.parts('SessionRunnerView')[0].setupState.currentPageIndex + 1
+const more = () => page.nodes(node => node.props['data-tour'] === 'runner-next')[0]
+
+describe('going on in the session', () => {
+  it('a task that asks twice for the next page skips none', async () => {
+    const task = page.parts('StandardAddonBlock')[0]
+    task.emit('next')
+    task.emit('next')
+    await pass(100)
+    task.emit('next')
+    expect([now(), more().props.disabled]).toEqual([1, true])
+    await pass(1000)
+    expect([now(), more().props.disabled]).toEqual([2, false])
+  })
+
+  it('the last page ends the session once', async () => {
+    page.parts('StandardAddonBlock')[0].emit('next')
+    await pass(400)
+    await page.click(more())
+    expect(now()).toBe(3)
+    await page.click(t('views.runner.finish'))
+    await pass(100)
+    expect(server.of('/finish/')).toHaveLength(1)
+  })
+})

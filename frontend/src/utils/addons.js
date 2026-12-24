@@ -1,3 +1,5 @@
+import { formatDayClock, localDay } from './dates'
+
 export const MAX_HTML_BYTES = 300000
 export const MAX_JSON_CHARS = 200000
 export const MAX_TEXT_CHARS = 10000
@@ -20,17 +22,17 @@ const SETTING_ALIASES = {
 export const COMPLETED_KEY = '_completed_at'
 export const DURATION_KEY = '_duration_s'
 
-const KEY_PATTERN = /^[A-Za-z][A-Za-z0-9_]{0,39}$/
+export const KEY_PATTERN = /^[A-Za-z][A-Za-z0-9_]{0,39}$/
 const TRIGGER_PATTERN = /^[A-Za-z0-9_.:-]{1,20}$/
-const MANIFEST = /<script\b[^>]*\bid\s*=\s*["']eeg-addon["'][^>]*>([\s\S]*?)<\/script\s*>/i
+const manifestOf = (id) => new RegExp(`<script\\b[^>]*\\bid\\s*=\\s*["']${id}["'][^>]*>([\\s\\S]*?)</script\\s*>`, 'i')
 const FENCE = /```[A-Za-z0-9_-]*[ \t]*\n([\s\S]*?)```/g
 const EXTERNAL = /(?:\b(?:src|href)\s*=\s*["']?\s*|url\(\s*["']?|@import\s+["'])((?:https?:)?\/\/[^\s"'<>)]+)/i
-const STORAGE = /\b(?:localStorage|sessionStorage|indexedDB)\b|document\.cookie/
-const DIALOG = /(?<![\w.$])(?:window\.)?(?:alert|confirm|prompt)\s*\(/
-const NETWORK = /\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|navigator\.sendBeacon/
+export const STORAGE = /\b(?:localStorage|sessionStorage|indexedDB)\b|document\.cookie/
+export const DIALOG = /(?<![\w.$])(?:window\.)?(?:alert|confirm|prompt)\s*\(/
+export const NETWORK = /\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|navigator\.sendBeacon/
 const COMPLETE = /\beeg\.complete\s*\(/
 const REDEFINE = /\b(?:const|let|var|function)\s+eeg\b|\bwindow\.eeg\s*=(?!=)/
-const ENDLESS_LOOP = /\bwhile\s*\(\s*(?:true|1|!0)\s*\)|\bfor\s*\(\s*;\s*;\s*\)/
+export const ENDLESS_LOOP = /\bwhile\s*\(\s*(?:true|1|!0)\s*\)|\bfor\s*\(\s*;\s*;\s*\)/
 const BUSY_WAIT = /\bwhile\s*\([^()]*(?:Date\.now|performance\.now)\s*\(\s*\)[^()]*\)\s*(?:\{\s*\}|;)/
 const TRIGGER_CALL = /\beeg\.trigger\s*\(\s*(?:["']([^"'\n]{1,40})["']|(\d{1,20})\b)/g
 
@@ -42,8 +44,8 @@ export class AddonCheckError extends Error {
   }
 }
 
-const note = (code, params = {}) => ({ code, params })
-const text = (value, limit) => String(value ?? '').trim().slice(0, limit)
+export const note = (code, params = {}) => ({ code, params })
+export const text = (value, limit) => String(value ?? '').trim().slice(0, limit)
 
 const toNumber = (value) => {
   if (value === null || value === undefined || value === '' || typeof value === 'boolean') return null
@@ -79,8 +81,8 @@ export function cleanCode (input) {
   return { code, cleaned: code !== raw }
 }
 
-export function parseManifest (code) {
-  const match = MANIFEST.exec(code || '')
+export function parseManifest (code, id = 'eeg-addon') {
+  const match = manifestOf(id).exec(code || '')
   if (!match) throw new AddonCheckError('manifest_missing')
   let data
   try {
@@ -167,7 +169,8 @@ export function normalizeManifest (data) {
       setting.max = high
     }
     if (type === 'choice') {
-      const options = [...new Set((item.options || []).map(o => text(o, 100)).filter(Boolean))]
+      const options = [...new Set((Array.isArray(item.options) ? item.options : [])
+        .filter(o => ['string', 'number'].includes(typeof o)).map(o => text(o, 100)).filter(Boolean))]
       if (!options.length) throw new AddonCheckError('setting_options_missing', { key })
       setting.options = options.slice(0, 50)
     }
@@ -296,12 +299,7 @@ export function scriptJson (value) {
     .replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')
 }
 
-export function buildSrcdoc (code, config = {}) {
-  const head = `<meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}">` +
-    `<script>${BRIDGE.replace('__CONFIG__', () => scriptJson({
-      settings: config.settings || {}, media: config.media || [], language: config.language || 'de', mode: config.mode || 'run',
-      session: Number(config.session) || 0
-    }))}<\/script>`
+export function insertHead (code, head) {
   const source = String(code || '')
   for (const pattern of [/<head\b[^>]*>/i, /<html\b[^>]*>/i, /<!doctype[^>]*>/i]) {
     const match = pattern.exec(source)
@@ -311,6 +309,15 @@ export function buildSrcdoc (code, config = {}) {
     }
   }
   return head + source
+}
+
+export function buildSrcdoc (code, config = {}) {
+  const head = `<meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}">` +
+    `<script>${BRIDGE.replace('__CONFIG__', () => scriptJson({
+      settings: config.settings || {}, media: config.media || [], language: config.language || 'de', mode: config.mode || 'run',
+      session: Number(config.session) || 0
+    }))}<\/script>`
+  return insertHead(code, head)
 }
 
 export function readFrameMessage (data) {
@@ -399,9 +406,7 @@ export function triggerStatus (result) {
 }
 
 export function localTimestamp (date = new Date()) {
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
-    `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+  return `${localDay(date)} ${formatDayClock(date)}`
 }
 
 export function addonText (kind, item, t, te) {

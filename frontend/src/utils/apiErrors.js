@@ -26,3 +26,8 @@ export function serverDetail (error) {
   const text = data.detail ?? data.message
   return typeof text === 'string' && text.trim() && text.length <= 500 ? text.trim() : ''
 }
+
+export function isRefused (error) {
+  const status = Number(error?.response?.status) || 0
+  return status >= 400 && status < 500 && ![401, 408, 409, 429].includes(status)
+}

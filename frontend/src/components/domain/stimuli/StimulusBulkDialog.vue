@@ -82,7 +82,7 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import api, { apiErrorMessage, reportApiError } from '@/services/api'
 import { useToast } from '@/composables/useToast'
-import { readMediaDuration } from '@/utils/media'
+import { canOpenMedia, readMediaDuration } from '@/utils/media'
 
 defineProps({ categories: { type: Array, required: true } })
 const emit = defineEmits(['close', 'saved'])
@@ -119,9 +119,14 @@ const add = async (files) => {
       skipped.value.push(file.name)
       continue
     }
-    rows.value.push({ key: next++, file, type, name: nameOf(file), trigger_code: '', duration: '', error: '', url: type === 'IMAGE' ? URL.createObjectURL(file) : '' })
-    if (type === 'IMAGE') continue
+    rows.value.push({ key: next++, file, type, name: nameOf(file), trigger_code: '', duration: '', error: '', broken: false, url: type === 'IMAGE' ? URL.createObjectURL(file) : '' })
     const row = rows.value[rows.value.length - 1]
+    canOpenMedia(file, type).then(works => {
+      if (works) return
+      row.broken = true
+      row.error = t('views.stimulus.file_unreadable')
+    })
+    if (type === 'IMAGE') continue
     const seconds = await readMediaDuration(file, type)
     if (seconds !== null && row.duration === '') row.duration = seconds
   }
@@ -145,7 +150,8 @@ const check = () => {
   let ok = true
   for (const row of rows.value) {
     row.error = ''
-    if (!row.name.trim()) row.error = t('errors.required_field')
+    if (row.broken) row.error = t('views.stimulus.file_unreadable')
+    else if (!row.name.trim()) row.error = t('errors.required_field')
     else if (row.type !== 'IMAGE' && secondsOf(row) === '') row.error = t('stimulus_bulk.needs_seconds')
     if (row.error) ok = false
   }

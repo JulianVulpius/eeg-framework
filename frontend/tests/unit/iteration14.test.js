@@ -9,7 +9,7 @@ import {
 } from '@/utils/tours'
 import { DATA_OPTIONS, sessionMatches } from '@/utils/sessionFilters'
 import { FORM_TABLES, IMPORT_KINDS, importAllowed } from '@/utils/dataImport'
-import { RANGES, formatBytes, validateSettings } from '@/utils/systemSettings'
+import { RANGES, validateSettings } from '@/utils/systemSettings'
 
 const t = (key, params) => (params ? `${key}:${JSON.stringify(params)}` : key)
 const multi = { expected_data_type: 'MULTI_CHOICE', choices: ['Rot', 'Blau', 'Grün'], min_value: 1, max_value: 2 }
@@ -129,6 +129,5 @@ describe('required forms, table forms, backup settings', () => {
     const form = { idle_logout_minutes: 30, max_failed_logins: 5, lock_minutes: 15, audit_retention_days: 0,
       mail_retention_days: 0, auto_backup_days: 0, auto_backup_keep: 14 }
     expect(Object.keys(validateSettings(form, t))).toEqual(['auto_backup_days'])
-    expect(formatBytes(2.5 * 1024 * 1024)).toBe('2.5 MB')
   })
 })

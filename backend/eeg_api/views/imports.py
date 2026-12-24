@@ -1,4 +1,3 @@
-from django.http import HttpResponse
 from rest_framework import status
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
@@ -6,6 +5,7 @@ from rest_framework.views import APIView
 
 from eeg_api.permissions import MODEL_AREAS, _forbidden, user_can
 from eeg_api.services import import_csv as ic
+from eeg_api.services.csv_output import csv_response, csv_text
 from eeg_api.services.imports import IMPORTERS, KINDS, ImportOptionError, template
 
 AREAS = {'subjects': 'subjects', 'answers': 'sessions', 'session-forms': 'sessions'}
@@ -62,6 +62,4 @@ class ImportTemplateView(_ImportBase):
             name, header, rows = template(kind, request.query_params)
         except ImportOptionError as exc:
             return _problem('IMPORT_OPTIONS', exc)
-        response = HttpResponse(ic.csv_text(header, rows), content_type='text/csv; charset=utf-8')
-        response['Content-Disposition'] = f'attachment; filename="{name}"'
-        return response
+        return csv_response(name, csv_text(header, rows))

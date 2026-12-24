@@ -326,35 +326,6 @@ const closeModal = () => emit('close')
 <style scoped>
 .metadata-manager { position: relative; overflow: visible !important; }
 
-.sticky-header {
-  position: sticky;
-  top: 0px;
-  right: 0px;
-  z-index: 1100;
-  display: flex;
-  justify-content: flex-end;
-  pointer-events: none;
-}
-.modal-sticky-close {
-  pointer-events: auto;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--fs-xl);
-  cursor: pointer;
-  color: var(--text-muted);
-  box-shadow: var(--shadow-md);
-  margin-top: 5px;
-  margin-right: -10px;
-  transition: all 0.2s ease;
-}
-.modal-sticky-close:hover { color: var(--danger-text); border-color: var(--danger); transform: scale(1.15); }
-
 .flex-gap { display: flex; gap: 1rem; }
 
 .mode-toggle { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem; }

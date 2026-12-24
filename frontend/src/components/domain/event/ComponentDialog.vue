@@ -32,7 +32,7 @@
         </details>
       </template>
       <p v-if="component && uses > 1" class="note note-warning">{{ $t('views.components.used_elsewhere', { n: uses - 1 }, uses - 1) }}</p>
-      <BaseInputError :message="errors.non_field_errors || errors.detail" />
+      <BaseInputError :message="errors.non_field_errors" />
       <div class="modal-actions">
         <button type="button" class="btn-secondary" @click="$emit('close')">{{ $t('actions.cancel') }}</button>
         <button type="submit" class="btn-primary" :disabled="saving || !chosen" data-testid="component-save">{{ $t(component || !adding ? 'actions.save' : 'views.components.add') }}</button>
@@ -42,7 +42,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
@@ -93,6 +93,8 @@ const choose = (id) => {
   suggested.value = ''
   parameter.value = parameterOf(id, {})
 }
+
+watch(parameter, () => { errors.value.parameter = '' })
 
 const save = async () => {
   crud.clearErrors()

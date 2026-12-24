@@ -166,8 +166,9 @@ import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useCrud } from '@/composables/useCrud'
 import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useDelete } from '@/composables/useDelete'
 import { useFormatters } from '@/composables/useFormatters'
-import { readMediaDuration } from '@/utils/media'
+import { canOpenMedia, readMediaDuration } from '@/utils/media'
 import { samplePictureFile, sampleToneFile } from '@/utils/sampleMedia'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
@@ -184,13 +185,14 @@ import MetadataModals from '@/components/domain/metadata/MetadataModals.vue'
 import StimulusBulkDialog from '@/components/domain/stimuli/StimulusBulkDialog.vue'
 import StimulusThumb from '@/components/domain/StimulusThumb.vue'
 import { useManualMetadata } from '@/composables/useManualMetadata'
+import { nameById } from '@/utils/recordNames'
 
 const { t } = useI18n()
 const items = ref([])
 const showCreator = computed(() => hasSeveralCreators(items.value))
 const categories = ref([])
 const crud = useCrud()
-const { requireConfirmation, showWarning } = useGlobalModal()
+const { showWarning } = useGlobalModal()
 const { formatDuration, parseDuration } = useFormatters()
 
 const auth = useAuth()
@@ -252,11 +254,19 @@ const useSample = async () => {
   }
 }
 
+const checkFile = async () => {
+  const [file, type] = [selectedFile.value, formData.value.type]
+  const works = !file || !type || type === 'CUSTOM' || await canOpenMedia(file, type)
+  if (!works && file === selectedFile.value) crud.fieldErrors.value.file = t('views.stimulus.file_unreadable')
+  return works
+}
+
 const handleFileUpload = (event) => {
   const file = event.target.files[0]
   if (file) {
     selectedFile.value = file
     crud.fieldErrors.value.file = null
+    checkFile()
     if (formData.value.type === 'AUDIO' || formData.value.type === 'VIDEO') {
       extractDuration(file)
     }
@@ -371,10 +381,7 @@ const loadData = async () => {
   } catch (error) { reportApiError(error) }
 }
 
-const getCategoryName = (id) => {
-  const cat = categories.value.find(c => c.id === id)
-  return cat ? cat.name : '-'
-}
+const getCategoryName = (id) => nameById(categories.value, id)
 
 const saveRecord = async () => {
   crud.clearErrors()
@@ -400,6 +407,10 @@ const saveRecord = async () => {
 
   if (hasErrors) return
   isUploading.value = true
+  if (!(await checkFile())) {
+    isUploading.value = false
+    return
+  }
 
   const payload = new FormData()
   payload.append('name', formData.value.name)
@@ -426,14 +437,7 @@ const saveRecord = async () => {
   }
 }
 
-const confirmAndDelete = (id) => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`stimuli/${id}/`)
-      loadData()
-    } catch (error) { reportApiError(error) }
-  }, { previewUrl: `stimuli/${id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('stimuli', loadData)
 
 onMounted(() => {
   loadData()

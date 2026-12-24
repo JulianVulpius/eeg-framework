@@ -20,7 +20,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { dateText, parseDateText } from '@/utils/dateInput'
+import { dateText, noSuchDay, parseDateText } from '@/utils/dateInput'
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps({
@@ -46,7 +46,7 @@ const tooEarly = (value) => Boolean(value && ((props.min && value < props.min) |
 const problem = computed(() => {
   const parsed = parseDateText(text.value, props.kind, locale.value)
   if (parsed && tooEarly(parsed)) return t(props.min && parsed < props.min ? 'date_input.too_early' : 'date_input.too_late', { day: dateText(parsed < props.min ? props.min : props.max, props.kind, locale.value) })
-  return t('date_input.unreadable', { form: t(`date_input.${props.kind}`) })
+  return t(noSuchDay(text.value) ? 'date_input.no_such_day' : 'date_input.unreadable', { form: t(`date_input.${props.kind}`) })
 })
 
 const send = (value) => {

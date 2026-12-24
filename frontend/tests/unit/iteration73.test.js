@@ -7,7 +7,7 @@ import { ANALYSIS_ADDON_EXAMPLES } from '@/addons/analysis/index.js'
 import {
   MAX_TABLES, addonScripts, addonSettings, checkAnalysisAddon, chosenTable, importedModules, needsPage, readAddonPictures, readAddonResult
 } from '@/utils/analysisAddons'
-import { TEMPLATES } from '@/utils/analysisBuilder'
+import { TEMPLATES } from '@/utils/analysisExamples'
 import { compactLevels, completeLevels, roleLevel } from '@/utils/permissions'
 import { RECORDING_COLUMNS, ResultCollector, decodeRecording, storedTable } from '@/utils/recordingRun'
 import { SAMPLE_SRATE, encodeRecording, fittingSettings, markerNames, sampleEntry, sampleRecording } from '@/utils/sampleRecording'

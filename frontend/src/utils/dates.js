@@ -31,3 +31,22 @@ export function formatDayClock (value, seconds = true) {
   if (!p || p.dayOnly) return ''
   return seconds ? `${p.hh}:${p.mm}:${p.ss}` : `${p.hh}:${p.mm}`
 }
+
+export function localDay (value = new Date()) {
+  const p = parts(value)
+  return p ? `${p.y}-${p.m}-${p.d}` : ''
+}
+
+export function localClock (value = new Date()) {
+  const p = parts(value)
+  return p && !p.dayOnly ? `${p.hh}:${p.mm}` : ''
+}
+
+export function fileStamp (value = new Date()) {
+  const p = parts(value)
+  return p ? `${p.y}-${p.m}-${p.d}-${p.hh}-${p.mm}-${p.ss}` : ''
+}
+
+export const isClock = (text) => /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(text || '')
+
+export const momentOf = (day, clock) => (day && clock ? new Date(`${day}T${clock}:00`).toISOString() : null)

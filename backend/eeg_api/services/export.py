@@ -1,5 +1,3 @@
-import csv
-import io
 import json
 import os
 import tempfile
@@ -13,12 +11,16 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.utils.text import get_valid_filename
 
-from eeg_api.models import BiosignalSample, MetaDataGroupInstance, Recording, Session, TriggerEvent
+from eeg_api.models import (BiosignalSample, MetaDataDefinition, MetaDataGroupInstance, Recording, Session,
+                            TriggerEvent)
 from eeg_api.query_params import parse_id
+from eeg_api.services.csv_output import csv_text, number
+from eeg_api.services.form_columns import OPTION_TYPES, QuestionNames
 from eeg_api.services.xdf import summary_text as xdf_summary_text
 from eeg_api.services.session_service import device_label, ensure_snapshot
 from eeg_api.services.snapshots import place_key, snapshot_form_components
 from eeg_api.services.take_home import answer_mark, home_answers
+from eeg_api.services.utils import age_on
 
 FORMATS = ('wide', 'long', 'zip', 'bids')
 ANALYSIS_DIR = Path(__file__).resolve().parent.parent / 'analysis'
@@ -30,10 +32,11 @@ BASE_COLUMNS = [
     'start', 'location', 'notes', 'device_setups', 'recordings', 'documents_confirmed',
     'filled_at_home',
 ]
-OPTION_COLUMN_TYPES = ('RANKING', 'MULTI_CHOICE')
+NUMBER_TYPES = ('FLOAT', 'INTEGER')
 
 
-def option_columns(definition, raw):
+def option_columns(definition, raw, name=None):
+    name = name or definition.name
     try:
         selected = json.loads(raw) if isinstance(raw, str) else (raw or [])
     except ValueError:
@@ -41,12 +44,12 @@ def option_columns(definition, raw):
     if not isinstance(selected, list):
         selected = []
     if definition.expected_data_type == 'RANKING':
-        return [(f"{definition.name} [{choice}]", position) for position, choice in enumerate(selected, start=1)]
+        return [(f"{name} [{choice}]", position) for position, choice in enumerate(selected, start=1)]
     if not selected:
         return []
     chosen = {str(item) for item in selected}
     options = [str(c) for c in (definition.choices or [])] + [str(s) for s in selected if str(s) not in (definition.choices or [])]
-    return [(f"{definition.name} [{choice}]", 1 if choice in chosen else 0) for choice in options]
+    return [(f"{name} [{choice}]", 1 if choice in chosen else 0) for choice in options]
 
 
 LONG_COLUMNS = [
@@ -85,24 +88,35 @@ def _parse_date(value):
         return None
 
 
-def _age_on(birthday, day):
-    if not birthday or not day:
-        return None
-    return day.year - birthday.year - ((day.month, day.day) < (birthday.month, birthday.day))
-
-
-def _visible(sessions):
+def _reader():
     from eeg_api.audit import get_current_user
-    from eeg_api.permissions import visible_sessions
     user = get_current_user()
-    return visible_sessions(sessions, user) if user is not None and user.is_authenticated else sessions
+    return user if user is not None and user.is_authenticated else None
+
+
+def visible_rows(sessions):
+    from eeg_api.permissions import visible_sessions
+    from eeg_api.views.event import practice_filter
+    user = _reader()
+    if user is None:
+        return sessions
+    return practice_filter(visible_sessions(sessions, user), user, field='phase__event_group__event__is_practice',
+                           owner='phase__event_group__event__created_by')
+
+
+def visible_people(subjects):
+    from eeg_api.permissions import visible_subjects
+    user = _reader()
+    return subjects if user is None else visible_subjects(subjects, user)
 
 
 def filter_sessions(params):
     sessions = Session.objects.select_related(
         'subject', 'location', 'phase__event_group__event', 'phase__page_group'
     ).order_by('start_datetime', 'id')
-    sessions = _visible(sessions)
+    sessions = visible_rows(sessions)
+    if not any(params.get(key) for key in ('event', 'group', 'page_group', 'subject')):
+        sessions = sessions.filter(phase__event_group__event__is_practice=False)
 
     if params.get('event'):
         sessions = sessions.filter(phase__event_group__event_id__in=_ids(params['event']))
@@ -122,7 +136,7 @@ def filter_sessions(params):
     result = []
     for session in sessions:
         if age_min is not None or age_max is not None:
-            age = _age_on(session.subject.birthday, timezone.localtime(session.start_datetime).date())
+            age = age_on(session.subject.birthday, timezone.localtime(session.start_datetime).date())
             if age is None or (age_min is not None and age < age_min) or (age_max is not None and age > age_max):
                 continue
         result.append(session)
@@ -166,7 +180,7 @@ class SessionExport:
             'page_group': session.page_group.name,
             'subject': subject.identifier,
             'gender': getattr(subject, 'gender', '') or '',
-            'age_at_session': _age_on(subject.birthday, start.date()) if subject.birthday else '',
+            'age_at_session': age_on(subject.birthday, start.date()) if subject.birthday else '',
             'start': start.strftime('%Y-%m-%d %H:%M'),
             'location': session.location.name if session.location_id else location_snapshot.get('name', ''),
             'notes': session.notes,
@@ -179,6 +193,8 @@ class SessionExport:
 
     def _build(self):
         self._seen_columns = set()
+        self._names = defaultdict(lambda: QuestionNames(self._current))
+        self._current = dict(MetaDataDefinition.objects.values_list('id', 'name'))
         self.question_meta = {}
         self._subjects = {}
         loaded = self._load()
@@ -189,9 +205,15 @@ class SessionExport:
             row = dict(base)
             row['filled_at_home'] = _local_minutes((session.take_home or {}).get('answered_at'))
             from_home = home_answers(session)
+            used_labels = set()
 
             for inst in loaded['instances'].get(session.id, []):
                 label, component_name, form = labels.get((inst.component_id, inst.repeat), (inst.group.name, '', None))
+                base_label, repeated = label, 2
+                while label in used_labels:
+                    label, repeated = f'{base_label} ({repeated})', repeated + 1
+                used_labels.add(label)
+                names = self._names[label]
                 if inst.creation_source == MetaDataGroupInstance.CreationSource.MANUAL:
                     source = 'manual'
                 else:
@@ -199,28 +221,30 @@ class SessionExport:
                 order = {d['id']: i for i, d in enumerate((form or {}).get('definitions', []))}
                 values = sorted(inst.values.all(), key=lambda v: (order.get(v.definition_id, 10_000), v.definition.name.lower()))
                 for definition in (form or {}).get('definitions', []):
-                    self.question_meta.setdefault((label, definition['name']), {
+                    name = names.of(definition['id'], definition['name'])
+                    self.question_meta.setdefault((label, name), {
                         'data_type': definition.get('expected_data_type'), 'choices': definition.get('choices') or []})
-                    if definition.get('expected_data_type') in OPTION_COLUMN_TYPES:
+                    if definition.get('expected_data_type') in OPTION_TYPES:
                         for choice in definition.get('choices') or []:
-                            self._add_answer_column((label, f"{definition['name']} [{choice}]"))
+                            self._add_answer_column((label, f"{name} [{choice}]"))
                     else:
-                        self._add_answer_column((label, definition['name']))
+                        self._add_answer_column((label, name))
                 for value in values:
-                    self.question_meta.setdefault((label, value.definition.name), {
+                    name = names.of(value.definition_id, value.definition.name)
+                    self.question_meta.setdefault((label, name), {
                         'data_type': value.definition.expected_data_type, 'choices': value.definition.choices or []})
-                    if value.definition.expected_data_type in OPTION_COLUMN_TYPES:
-                        for column, cell in option_columns(value.definition, value.value):
+                    if value.definition.expected_data_type in OPTION_TYPES:
+                        for column, cell in option_columns(value.definition, value.value, name):
                             key = (label, column)
                             self._add_answer_column(key)
                             row[key] = cell
                     else:
-                        key = (label, value.definition.name)
+                        key = (label, name)
                         self._add_answer_column(key)
                         row[key] = value.value
                     self.long_rows.append({
                         **{c: base[c] for c in LONG_COLUMNS if c in base},
-                        'form': label, 'component': component_name, 'question': value.definition.name,
+                        'form': label, 'component': component_name, 'question': name,
                         'data_type': value.definition.expected_data_type, 'value': value.value,
                         'source': 'home' if from_home.get((place_key(inst.component_id, inst.repeat), str(value.definition_id)))
                                   == answer_mark(value.value) else source,
@@ -293,18 +317,24 @@ class SessionExport:
         return BASE_COLUMNS + [f"{form} - {question}" for form, question in self.answer_columns]
 
     def wide_csv(self, delimiter=';'):
+        numeric = {key for key, meta in self.question_meta.items() if meta['data_type'] in NUMBER_TYPES}
+
         def values(row):
-            return [row.get(c, '') for c in BASE_COLUMNS] + [row.get(key, '') for key in self.answer_columns]
-        return _csv(self.wide_header(), (values(r) for r in self.wide_rows), delimiter)
+            return [row.get(c, '') for c in BASE_COLUMNS] + [
+                number(row.get(key, '')) if key in numeric else row.get(key, '') for key in self.answer_columns]
+        return csv_text(self.wide_header(), (values(r) for r in self.wide_rows), delimiter)
 
     def long_csv(self, delimiter=';'):
-        return _csv(LONG_COLUMNS, ([r.get(c, '') for c in LONG_COLUMNS] for r in self.long_rows), delimiter)
+        def values(row):
+            value = number(row['value']) if row['data_type'] in NUMBER_TYPES else row['value']
+            return [value if c == 'value' else row.get(c, '') for c in LONG_COLUMNS]
+        return csv_text(LONG_COLUMNS, (values(r) for r in self.long_rows), delimiter)
 
     def devices_csv(self, delimiter=';'):
-        return _csv(DEVICE_COLUMNS, ([r.get(c, '') for c in DEVICE_COLUMNS] for r in self.device_rows), delimiter)
+        return csv_text(DEVICE_COLUMNS, ([r.get(c, '') for c in DEVICE_COLUMNS] for r in self.device_rows), delimiter)
 
     def files_csv(self, delimiter=';'):
-        return _csv(FILE_COLUMNS, ([row.get(c, '') for c in FILE_COLUMNS] for row, _rec in self.files), delimiter)
+        return csv_text(FILE_COLUMNS, ([row.get(c, '') for c in FILE_COLUMNS] for row, _rec in self.files), delimiter)
 
     def biosignal_rows(self):
         samples = (BiosignalSample.objects
@@ -337,10 +367,10 @@ class SessionExport:
             ]
 
     def biosignals_csv(self, delimiter=';'):
-        return _csv(BIOSIGNAL_COLUMNS, self.biosignal_rows(), delimiter)
+        return csv_text(BIOSIGNAL_COLUMNS, self.biosignal_rows(), delimiter)
 
     def markers_csv(self, delimiter=';'):
-        return _csv(MARKER_COLUMNS, self.marker_rows(), delimiter)
+        return csv_text(MARKER_COLUMNS, self.marker_rows(), delimiter)
 
     def summary(self):
         size = 0
@@ -403,15 +433,6 @@ class SessionExport:
         return handle
 
 
-def _csv(header, rows, delimiter):
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, delimiter=delimiter)
-    writer.writerow(header)
-    for row in rows:
-        writer.writerow(row)
-    return '﻿' + buffer.getvalue()
-
-
 def _iso(moment):
     return timezone.localtime(moment).isoformat(timespec='milliseconds') if moment else ''
 
@@ -442,7 +463,8 @@ def _readme(summary, delimiter):
         '                   Both use the clock of the lab laptop (timestamp / client_time), so they can',
         '                   be aligned directly; precision is that of the device link (about 10-100 ms).',
         '',
-        f"Delimiter: '{delimiter}'   Encoding: UTF-8 with BOM   Booleans: true/false",
+        f"Delimiter: '{delimiter}'   Decimal {'comma' if delimiter == ';' else 'point'}   Encoding: UTF-8 with BOM   Booleans: true/false",
+        "Text that starts with =, +, - or @ has an apostrophe in front, so a spreadsheet does not run it as a formula.",
         'age_at_session is computed from the birthday and the session date.',
         'documents_confirmed lists the documents (e.g. participant information) confirmed as read, with time.',
         'filled_at_home is the time the subject filled the questionnaire for at home (empty: not at home).',

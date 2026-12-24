@@ -65,6 +65,7 @@
 
     <LauncherSubjectModal
       :isOpen="newSubjectOpen" :eventId="study" :eventName="studyName" :eventGroups="groups.filter(g => g.event === study)"
+      :identifiers="subjects.map(person => person.identifier)"
       @saved="onSubjectCreated" @close="newSubjectOpen = false"
     />
     <InvitationDialog :session-id="invitedSessionId" :study="studyName" create-now @close="closeInvitation" />
@@ -89,9 +90,8 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import InvitationDialog from '@/components/domain/runner/InvitationDialog.vue'
 import LauncherSubjectModal from '@/components/domain/runner/LauncherSubjectModal.vue'
-import api, { apiErrorMessage, reportApiError } from '@/services/api'
+import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
-import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useToast } from '@/composables/useToast'
 import { phonesReachThis } from '@/utils/invitation'
 import { mailStatusText, mailToastType } from '@/utils/mail'
@@ -114,7 +114,6 @@ const emit = defineEmits(['update:study', 'reload'])
 const { t } = useI18n()
 const auth = useAuth()
 const router = useRouter()
-const { showWarning } = useGlobalModal()
 const { showToast } = useToast()
 
 const subjectId = ref(null)
@@ -163,18 +162,17 @@ watch([subjectId, groupId], () => {
 
 const open = async (sessionId) => {
   const query = { sessionId, scope: scope.value }
-  if (mode.value === 'locked') {
-    try {
-      await auth.startKiosk(sessionId)
-    } catch (error) {
-      reportApiError(error)
-      return
-    }
-    try { sessionStorage.setItem('kiosk-scope', scope.value) } catch {}
-    query.kiosk = '1'
-    document.documentElement.requestFullscreen?.().catch(() => {})
+  if (mode.value !== 'locked') {
+    router.push({ path: '/sessions/runner', query })
+    return
   }
-  router.push({ path: '/sessions/runner', query })
+  try {
+    await auth.startKiosk(sessionId, () => {
+      try { sessionStorage.setItem('kiosk-scope', scope.value) } catch {}
+      document.documentElement.requestFullscreen?.().catch(() => {})
+      return router.push({ path: '/sessions/runner', query: { ...query, kiosk: '1' } })
+    })
+  } catch (error) { reportApiError(error) }
 }
 
 const handToAccount = async (session) => {
@@ -201,9 +199,7 @@ const start = async ({ event, subject: person, eventGroup, pageGroup, location =
     else if (mode.value === 'account') await handToAccount(response.data)
     else if (response.status === 200) existingSessionId.value = response.data.id
     else await open(response.data.id)
-  } catch (error) {
-    if (error.response?.status === 400) showWarning(apiErrorMessage(error), t('common.error'))
-  } finally {
+  } catch (error) { reportApiError(error) } finally {
     busy.value = false
   }
 }
@@ -237,7 +233,7 @@ defineExpose({ open, startRow, hasSubject: () => !!subjectId.value })
 
 <style scoped>
 .start-card { margin-bottom: var(--space-4); }
-.start-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr) auto; gap: var(--space-3); align-items: end; }
+.start-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--space-3); align-items: end; }
 .subject-field { display: flex; align-items: flex-end; gap: var(--space-2); }
 .subject-field > :first-child { flex: 1; min-width: 0; }
 .new-subject { white-space: nowrap; }
@@ -260,6 +256,5 @@ defineExpose({ open, startRow, hasSubject: () => !!subjectId.value })
 .more-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 320px)); gap: var(--space-3); line-height: normal; }
 .exists-text { line-height: 1.5; }
 .btn-danger-soft { background: var(--danger-subtle); color: var(--danger-text); border-color: var(--danger); }
-@media (max-width: 1240px) { .start-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .start-button { justify-content: center; } }
-@media (max-width: 560px) { .start-grid { grid-template-columns: minmax(0, 1fr); } }
+.start-button { justify-content: center; }
 </style>

@@ -1,5 +1,4 @@
-const escapeHtml = (value) => String(value ?? '')
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+import { escapeHtml } from './markdown'
 
 export const spaced = (secret) => String(secret || '').replace(/(.{4})(?=.)/g, '$1 ')
 

@@ -1,10 +1,7 @@
-import csv
-import io
 import json
 from datetime import datetime, time
 
 from django.db.models import Q
-from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
@@ -13,6 +10,7 @@ from rest_framework.pagination import PageNumberPagination
 from eeg_api.models import AuditLogEntry
 from eeg_api.query_params import filter_by_ids
 from eeg_api.services.audit_log import ACTIONS, log_action
+from eeg_api.services.csv_output import csv_response, csv_text
 
 EXPORT_COLUMNS = ['created_at', 'username', 'action', 'target_type', 'target_id', 'target_label', 'details',
                   'ip_address']
@@ -61,19 +59,10 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=False, methods=['get'])
     def export(self, request):
-        buffer = io.StringIO()
-        buffer.write('\ufeff')
-        writer = csv.writer(buffer, delimiter=';')
-        writer.writerow(EXPORT_COLUMNS)
-        rows = 0
-        for entry in self.get_queryset().iterator(chunk_size=2000):
-            writer.writerow([
-                timezone.localtime(entry.created_at).isoformat(timespec='seconds'), entry.username, entry.action,
-                entry.target_type, entry.target_id, entry.target_label,
-                json.dumps(entry.details, ensure_ascii=False) if entry.details else '', entry.ip_address or '',
-            ])
-            rows += 1
-        log_action(request, 'export', label='Audit log', details={'rows': rows})
-        response = HttpResponse(buffer.getvalue(), content_type='text/csv; charset=utf-8')
-        response['Content-Disposition'] = f'attachment; filename="audit_log_{timezone.localtime():%Y%m%d_%H%M}.csv"'
-        return response
+        rows = [[
+            timezone.localtime(entry.created_at).isoformat(timespec='seconds'), entry.username, entry.action,
+            entry.target_type, entry.target_id, entry.target_label,
+            json.dumps(entry.details, ensure_ascii=False) if entry.details else '', entry.ip_address,
+        ] for entry in self.get_queryset().iterator(chunk_size=2000)]
+        log_action(request, 'export', label='Audit log', details={'rows': len(rows)})
+        return csv_response(f'audit_log_{timezone.localtime():%Y%m%d_%H%M}.csv', csv_text(EXPORT_COLUMNS, rows))

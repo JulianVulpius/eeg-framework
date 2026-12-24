@@ -164,7 +164,7 @@ import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useStudyMemory } from '@/composables/useStudyMemory'
 import { useMetadataRegistry } from '@/composables/useMetadataRegistry'
-import { downloadBlob } from '@/utils/systemSettings'
+import { downloadBlob, fileNameOf } from '@/utils/files'
 import FileField from '@/components/ui/FileField.vue'
 import {
   FORM_TABLES, IMPORT_KINDS, canApply, importAllowed, importFormData, issueText, problemText, rowClass, visibleRows
@@ -284,9 +284,7 @@ const downloadTemplate = async () => {
   }[kind.value] || {}
   try {
     const res = await api.get(`import/${kind.value}/template/`, { params, responseType: 'blob' })
-    const disposition = res.headers?.['content-disposition'] || ''
-    const match = disposition.match(/filename="([^"]+)"/)
-    downloadBlob(res.data, match ? match[1] : `import_${kind.value}.csv`)
+    downloadBlob(res.data, fileNameOf(res, `import_${kind.value}.csv`))
   } catch (err) {
     reportApiError(err)
   }

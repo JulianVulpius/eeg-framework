@@ -142,6 +142,8 @@ class TwoFactorTests(TestCase):
         self.assertTrue(rows['anna']['two_factor']['enabled'])
         self.assertNotIn('totp_secret', rows['anna'])
         self.assertEqual(login(helper).post(f'/api/users/{boss.pk}/reset-two-factor/').status_code, 403)
+        self.assertEqual(login(helper).post(f'/api/users/{self.user.pk}/reset-two-factor/').status_code, 403)
+        get_profile(helper).roles.add(Role.objects.get(key='experimenter'))
         self.assertEqual(login(helper).post(f'/api/users/{self.user.pk}/reset-two-factor/').status_code, 200)
         self.assertEqual(sign_in('anna')[1].data['username'], 'anna')
 

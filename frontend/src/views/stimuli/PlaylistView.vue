@@ -109,7 +109,7 @@ import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import { useCrud } from '@/composables/useCrud'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useDelete } from '@/composables/useDelete'
 
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
@@ -128,6 +128,7 @@ import { useManualMetadata } from '@/composables/useManualMetadata'
 
 import PlaylistShuffle from '@/components/domain/PlaylistShuffle.vue'
 import { useFormatters } from '@/composables/useFormatters'
+import { nameById } from '@/utils/recordNames'
 
 const { t } = useI18n()
 const { formatDuration } = useFormatters()
@@ -137,7 +138,6 @@ const allStimuli = ref([])
 const stimulusCategories = ref([])
 const playlistCategories = ref([])
 const crud = useCrud()
-const { requireConfirmation } = useGlobalModal()
 
 const playlistDuration = (playlist) => {
   const stimuli = (playlist.stimuli || []).map(id => allStimuli.value.find(s => s.id === id)).filter(Boolean)
@@ -147,10 +147,7 @@ const playlistDuration = (playlist) => {
   return untimed ? `${formatDuration(total)} + ${t('views.playlist.untimed_count', { count: untimed })}` : formatDuration(total)
 }
 
-const getCategoryName = (id) => {
-  const cat = playlistCategories.value.find(c => c.id === id)
-  return cat ? cat.name : '-'
-}
+const getCategoryName = (id) => nameById(playlistCategories.value, id)
 
 const meta = useManualMetadata('playlist', items)
 const list = useList(computed(() => meta.applyFilter(items.value)), {
@@ -222,14 +219,7 @@ const saveRecord = async () => {
   }
 }
 
-const confirmAndDelete = (id) => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`playlists/${id}/`)
-      loadData()
-    } catch (error) { reportApiError(error) }
-  }, { previewUrl: `playlists/${id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('playlists', loadData)
 
 onMounted(() => {
   loadData()

@@ -25,3 +25,4 @@ class TriggerPairViewSet(AtomicModelViewSet):
 class TriggerHotkeyMappingViewSet(AtomicModelViewSet):
     queryset = TriggerHotkeyMapping.objects.all().order_by('id')
     serializer_class = TriggerHotkeyMappingSerializer
+    delete_level = 'edit'

@@ -9,12 +9,10 @@
 .hidden { display: none !important; }
 .no-underline { text-decoration: none !important; }
 .pb-40 { padding-bottom: 40px !important; }
-.max-w-130 { max-width: 130px !important; }
 
 .p-2 { padding: var(--space-2); }
 .p-3 { padding: var(--space-4); }
 .p-4 { padding: var(--space-6); }
-.mb-2 { margin-bottom: var(--space-2); }
 .mb-3 { margin-bottom: var(--space-4); }
 .mb-4 { margin-bottom: var(--space-6); }
 .mt-3 { margin-top: var(--space-4); }
@@ -30,15 +28,12 @@
 .mb-15 { margin-bottom: 15px !important; }
 .mb-20 { margin-bottom: 20px !important; }
 .mb-1-5rem { margin-bottom: 1.5rem !important; }
-.mt-4px { margin-top: 4px !important; }
 .mt-10 { margin-top: 10px !important; }
 .mt-15 { margin-top: 15px !important; }
 .mt-20 { margin-top: 20px !important; }
 .mt-25 { margin-top: 25px !important; }
 .mt-2 { margin-top: 1rem !important; }
 .mt-2rem { margin-top: 2rem !important; }
-
-.col-5 { width: 5% !important; }
 .col-10 { width: 10% !important; }
 .col-12 { width: 12% !important; }
 .col-15 { width: 15% !important; }
@@ -51,7 +46,6 @@
 .col-50 { width: 50% !important; }
 
 .hint-text { display: block; margin-top: 5px; font-size: var(--fs-sm); color: var(--text-muted); line-height: 1.4; }
-.option-hint { margin: 0 !important; font-size: var(--fs-xs) !important; color: var(--text-muted) !important; }
 .muted-note { font-size: var(--fs-sm) !important; color: var(--text-muted) !important; margin-bottom: 10px !important; font-style: italic !important; }
 .page-title-lg { font-size: var(--fs-2xl) !important; color: var(--text) !important; margin: 0 !important; }
 

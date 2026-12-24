@@ -47,7 +47,7 @@ import { useI18n } from 'vue-i18n'
 import { niceTicks } from '@/utils/analysisBuilder'
 import { imageFileName, registerPicture, standaloneSvg, svgCopyToPng } from '@/utils/chartImage'
 import { withLightTheme } from '@/utils/chartTheme'
-import { downloadBlob } from '@/utils/systemSettings'
+import { downloadBlob } from '@/utils/files'
 
 const props = defineProps({
   chart: { type: Object, required: true },

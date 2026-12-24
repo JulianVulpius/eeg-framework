@@ -1,8 +1,10 @@
-import { AddonCheckError, FRAME_CSP, cleanCode, normalizeManifest, settingValue } from '@/utils/addons'
+import {
+  AddonCheckError, DIALOG, ENDLESS_LOOP, FRAME_CSP, KEY_PATTERN, MAX_HTML_BYTES, NETWORK, STORAGE, cleanCode, insertHead, normalizeManifest, note, parseManifest,
+  settingValue, text
+} from '@/utils/addons'
 import { LIBRARY_IMPORTS } from '@/utils/pythonLibraries'
-import { runInWorker } from '@/utils/addonRunner'
+import { hiddenFrame, runInWorker } from '@/utils/addonRunner'
 
-export const MAX_HTML_BYTES = 300000
 export const MAX_SOURCE_ROWS = 5000
 export const MAX_STEP_ROWS = 50000
 export const MAX_CHART_POINTS = 2000
@@ -15,13 +17,7 @@ export const MAX_PICTURES = 12
 export const MAX_PICTURE_CHARS = 1500000
 export const ADDON_KINDS = ['source', 'step', 'recording']
 export const SIGNALS = ['eeg', 'pulse', 'any']
-const KEY = /^[A-Za-z][A-Za-z0-9_]{0,39}$/
-const MANIFEST = /<script\b[^>]*\bid\s*=\s*["']eeg-analysis["'][^>]*>([\s\S]*?)<\/script\s*>/i
 const ANALYSIS_CALL = /\beeg\.analysis\s*\(/
-const STORAGE = /\b(?:localStorage|sessionStorage|indexedDB)\b|document\.cookie/
-const DIALOG = /(?<![\w.$])(?:window\.)?(?:alert|confirm|prompt)\s*\(/
-const NETWORK = /\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|navigator\.sendBeacon/
-const ENDLESS_LOOP = /\bwhile\s*\(\s*(?:true|1|!0)\s*\)|\bfor\s*\(\s*;\s*;\s*\)/
 const PYTHON = /<script\b[^>]*\btype\s*=\s*["']text\/(?:x-)?python["'][^>]*>([\s\S]*?)<\/script\s*>/gi
 const PYTHON_CALL = /^(?:async[ \t]+)?def[ \t]+analy[sz]e[ \t]*\(/m
 const PYTHON_IMPORT = /^[ \t]*(?:from[ \t]+([A-Za-z_]\w*)[\w.]*[ \t]+import\b|import[ \t]+([^\n#;]+))/gm
@@ -31,22 +27,6 @@ const STANDARD_MODULES = new Set(('__future__ abc array ast base64 bisect cmath 
   'os pathlib pprint queue random re socket statistics string struct sys tempfile textwrap time traceback types typing ' +
   'unicodedata urllib uuid warnings weakref zlib requests').split(' '))
 const ACCEPT = /^\.[A-Za-z0-9]{1,10}$/
-
-const note = (code, params = {}) => ({ code, params })
-const text = (value, limit) => String(value ?? '').trim().slice(0, limit)
-
-export function parseAnalysisManifest (code) {
-  const match = MANIFEST.exec(code || '')
-  if (!match) throw new AddonCheckError('manifest_missing')
-  let data
-  try {
-    data = JSON.parse(match[1].trim())
-  } catch (error) {
-    throw new AddonCheckError('manifest_json', { message: error.message })
-  }
-  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new AddonCheckError('manifest_not_object')
-  return data
-}
 
 export const pythonCode = (code) => [...String(code || '').matchAll(PYTHON)].map(match => match[1]).join('\n')
 
@@ -95,13 +75,14 @@ export function normalizeAnalysisManifest (data, code = '') {
   const found = librariesOf(data, language, source)
   const raw = data.settings ?? []
   if (!Array.isArray(raw)) throw new AddonCheckError('settings_not_list')
+  if (raw.length > 20) throw new AddonCheckError('too_many_settings', { max: 20 })
   const settings = []
   const notes = [...found.notes]
   const seen = new Set()
   for (const item of raw) {
     if (!item || typeof item !== 'object') throw new AddonCheckError('setting_not_object')
     const key = text(item.key, 60)
-    if (!KEY.test(key)) throw new AddonCheckError('setting_key_invalid', { key })
+    if (!KEY_PATTERN.test(key)) throw new AddonCheckError('setting_key_invalid', { key })
     if (seen.has(key.toLowerCase())) throw new AddonCheckError('setting_key_twice', { key })
     seen.add(key.toLowerCase())
     const special = String(item.type || '').trim().toLowerCase()
@@ -137,7 +118,7 @@ export function checkAnalysisAddon (input) {
     if (!code) throw new AddonCheckError('code_empty')
     const size = new TextEncoder().encode(code).length
     if (size > MAX_HTML_BYTES) throw new AddonCheckError('code_too_large', { max_kb: MAX_HTML_BYTES / 1000, kb: Math.floor(size / 1000) })
-    const { manifest, notes } = normalizeAnalysisManifest(parseAnalysisManifest(code), code)
+    const { manifest, notes } = normalizeAnalysisManifest(parseManifest(code, 'eeg-analysis'), code)
     const hints = []
     if (manifest.language === 'python') {
       const source = pythonCode(code)
@@ -296,15 +277,7 @@ document.addEventListener('DOMContentLoaded',function(){send('ready',{});});})()
 
 export function buildAnalysisSrcdoc (code) {
   const head = `<meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}"><script>${BRIDGE}<\/script>`
-  const source = String(code || '')
-  for (const pattern of [/<head\b[^>]*>/i, /<html\b[^>]*>/i, /<!doctype[^>]*>/i]) {
-    const match = pattern.exec(source)
-    if (match) {
-      const at = match.index + match[0].length
-      return source.slice(0, at) + head + source.slice(at)
-    }
-  }
-  return head + source
+  return insertHead(code, head)
 }
 
 export function readAnalysisMessage (data) {
@@ -335,11 +308,7 @@ export function runAnalysisAddon (code, input, options = {}) {
 
 function runInPage (code, input, { timeoutMs = RUN_TIMEOUT_MS } = {}) {
   return new Promise((resolve) => {
-    const frame = document.createElement('iframe')
-    frame.setAttribute('sandbox', 'allow-scripts')
-    frame.setAttribute('aria-hidden', 'true')
-    frame.setAttribute('tabindex', '-1')
-    frame.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden'
+    const frame = hiddenFrame()
     let finished = false
     const finish = (answer) => {
       if (finished) return
@@ -366,14 +335,4 @@ function runInPage (code, input, { timeoutMs = RUN_TIMEOUT_MS } = {}) {
     frame.srcdoc = buildAnalysisSrcdoc(code)
     document.body.appendChild(frame)
   })
-}
-
-export function fingerprint (value) {
-  const textValue = typeof value === 'string' ? value : JSON.stringify(value)
-  let hash = 2166136261
-  for (let i = 0; i < textValue.length; i++) {
-    hash ^= textValue.charCodeAt(i)
-    hash = Math.imul(hash, 16777619)
-  }
-  return `${textValue.length}-${(hash >>> 0).toString(36)}`
 }

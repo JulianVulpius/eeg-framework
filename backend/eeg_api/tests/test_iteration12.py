@@ -155,7 +155,7 @@ class AddonComponentTests(StudyFixtureMixin, TestCase):
         export = self.client.get('/api/export/sessions/', {'event': self.event.id, 'layout': 'wide'})
         text = export.content.decode('utf-8-sig')
         self.assertIn('Add-on: Reaktionstest - Mittlere Reaktionszeit (ms)', text)
-        self.assertIn('312.5', text)
+        self.assertIn('312,5', text)
 
     def test_triggers_are_logged_as_a_presentation_run(self):
         session_id, comp = self.launch_with_addon()

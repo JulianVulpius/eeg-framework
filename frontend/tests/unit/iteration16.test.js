@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { queryId } from '@/utils/routeQuery'
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'src')
-const REPORT_VIEWS = ['SingleSessionReportView.vue', 'CombinedReportView.vue', 'PageGroupReportView.vue']
+const REPORT_VIEWS = ['SingleSessionReportView.vue', 'CombinedReportView.vue']
 
 describe('record numbers from the address (iteration 16)', () => {
   it('accepts record numbers', () => {
@@ -25,7 +25,7 @@ describe('record numbers from the address (iteration 16)', () => {
   it('the report pages check their address before they ask the server', () => {
     for (const name of REPORT_VIEWS) {
       const source = fs.readFileSync(path.join(SRC, 'views', 'session', name), 'utf8')
-      expect(source, `${name} prüft route.query nicht`).toContain('queryId(route.query.')
+      expect(source, `${name} prüft route.query nicht`).toContain('queryId(route.query')
       expect(source, `${name} zeigt keinen Hinweis ohne Auswahl`).toContain('<ReportUnavailable')
     }
   })

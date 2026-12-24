@@ -22,6 +22,7 @@
 import { ref, computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
+import { nameById } from '@/utils/recordNames'
 
 const props = defineProps({
   categories: { type: Array, required: true },
@@ -37,10 +38,7 @@ const availableCategoryOptions = computed(() => {
     .map(cat => ({ id: cat.id, name: cat.name }))
 })
 
-const getCategoryName = (id) => {
-  const cat = props.categories.find(c => c.id === id)
-  return cat ? cat.name : ''
-}
+const getCategoryName = (id) => nameById(props.categories, id, '')
 
 const handleCategorySelect = (newValue) => {
   if (newValue) {

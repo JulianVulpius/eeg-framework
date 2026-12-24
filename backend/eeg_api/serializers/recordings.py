@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from eeg_api.models import Recording
+from eeg_api.models import Component, Recording
 from eeg_api.services.snapshots import place_name, snapshot_component
 
 
@@ -17,9 +17,18 @@ class RecordingSerializer(serializers.ModelSerializer):
     def get_file_name(self, obj):
         return obj.file.name.rsplit('/', 1)[-1] if obj.file and obj.file.name else ''
 
+    def to_representation(self, obj):
+        data = super().to_representation(obj)
+        meta = data.get('metadata')
+        if isinstance(meta, dict) and isinstance(meta.get('streams'), list):
+            data['metadata'] = {**meta, 'streams': [{key: value for key, value in stream.items() if key != 'markers'}
+                                                    for stream in meta['streams']]}
+        return data
+
     def validate(self, attrs):
         session = attrs.get('session', getattr(self.instance, 'session', None))
-        component = attrs.get('component', getattr(self.instance, 'component', None))
+        component = attrs['component'] if 'component' in attrs else Component.objects.filter(
+            pk=getattr(self.instance, 'component_id', None)).first()
         device_instance = attrs.get('device_instance', getattr(self.instance, 'device_instance', None))
         recording_type = attrs.get('recording_type', getattr(self.instance, 'recording_type', Recording.RecordingType.EEG))
         category = attrs.get('category', getattr(self.instance, 'category', None))

@@ -131,6 +131,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import api, { reportApiError } from '@/services/api'
 import { useCrud } from '@/composables/useCrud'
 import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useDelete } from '@/composables/useDelete'
 import { useI18n } from 'vue-i18n'
 
 import BaseModal from '@/components/ui/BaseModal.vue'
@@ -152,6 +153,7 @@ import { useManualMetadata } from '@/composables/useManualMetadata'
 
 import MarkerDialog from '@/components/domain/trigger/MarkerDialog.vue'
 import TriggerShuffle from '@/components/domain/TriggerShuffle.vue'
+import { nameById } from '@/utils/recordNames'
 
 const { t } = useI18n()
 const items = ref([])
@@ -161,12 +163,9 @@ const allTriggerDefs = ref([])
 const allTriggerPairs = ref([])
 const allHotkeys = ref([])
 const crud = useCrud()
-const { requireConfirmation, showWarning } = useGlobalModal()
+const { showWarning } = useGlobalModal()
 
-const getCategoryName = (id) => {
-  const cat = categories.value.find(c => c.id === id)
-  return cat ? cat.name : '-'
-}
+const getCategoryName = (id) => nameById(categories.value, id)
 
 const meta = useManualMetadata('triggergroup', items)
 const list = useList(computed(() => meta.applyFilter(items.value)), {
@@ -249,6 +248,20 @@ const loadData = async () => {
   } catch (error) { reportApiError(error) }
 }
 
+const saveHotkeys = async (group) => {
+  const wanted = new Map(formData.value.triggers.map(id => [id, formData.value.hotkeys[id]?.trim() || '']).filter(([, key]) => key))
+  const existing = allHotkeys.value.filter(entry => entry.group === group)
+  for (const entry of existing) {
+    const key = wanted.get(entry.definition)
+    wanted.delete(entry.definition)
+    if (!key) await api.delete(`triggers/hotkeys/${entry.id}/`, { hideToast: true })
+    else if (key !== entry.key_code) await api.patch(`triggers/hotkeys/${entry.id}/`, { key_code: key }, { hideToast: true })
+  }
+  for (const [definition, key] of wanted) {
+    await api.post('triggers/hotkeys/', { group, definition, key_code: key }, { hideToast: true })
+  }
+}
+
 const saveRecord = async (skipWarning = false) => {
   crud.clearErrors()
 
@@ -299,21 +312,7 @@ const saveRecord = async (skipWarning = false) => {
       groupId = res.data.id
     }
 
-    const existingHotkeys = allHotkeys.value.filter(hk => hk.group === groupId)
-    for (const hk of existingHotkeys) {
-      await api.delete(`triggers/hotkeys/${hk.id}/`, { hideToast: true })
-    }
-
-    for (const triggerId of formData.value.triggers) {
-      const keyCode = formData.value.hotkeys[triggerId]
-      if (keyCode && keyCode.trim() !== "") {
-        await api.post('triggers/hotkeys/', { 
-          group: groupId, 
-          definition: triggerId, 
-          key_code: keyCode.trim() 
-        }, { hideToast: true })
-      }
-    }
+    await saveHotkeys(groupId)
 
     isWarningOpen.value = false
     crud.closeDialog()
@@ -325,14 +324,7 @@ const saveRecord = async (skipWarning = false) => {
 
 const confirmSaveWithWarning = () => { saveRecord(true) }
 
-const confirmAndDelete = (id) => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`triggers/groups/${id}/`)
-      loadData()
-    } catch (error) { reportApiError(error) }
-  }, { previewUrl: `triggers/groups/${id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('triggers/groups', loadData)
 
 onMounted(() => {
   loadData()

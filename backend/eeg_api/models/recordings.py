@@ -120,7 +120,8 @@ class Recording(AuditBaseModel):
 
     session = models.ForeignKey('eeg_api.Session', on_delete=models.CASCADE, related_name='recordings')
     component = models.ForeignKey(
-        'eeg_api.Component', on_delete=models.SET_NULL, null=True, blank=True, related_name='recordings'
+        'eeg_api.Component', on_delete=models.DO_NOTHING, db_constraint=False, null=True, blank=True,
+        related_name='recordings'
     )
     repeat = models.PositiveSmallIntegerField(
         default=0, help_text="0 for the first time the component appears in the appointment, 1 for the second ...")

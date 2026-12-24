@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 import shutil
 import socket
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -152,6 +153,7 @@ class RecordingController:
     def __init__(self):
         self.state: dict | None = None
         self.last: dict | None = None
+        self._lock = threading.Lock()
 
     @property
     def recording(self) -> bool:
@@ -159,6 +161,10 @@ class RecordingController:
 
     def start(self, client: LabRecorderClient, root: Path, participant="", session_id=None, task="",
               select: str = "all", file_timeout: float = 4.0) -> dict:
+        with self._lock:
+            return self._start(client, root, participant, session_id, task, select, file_timeout)
+
+    def _start(self, client, root, participant, session_id, task, select, file_timeout) -> dict:
         if self.state is not None:
             raise LabRecorderError(f"a recording is already running: {self.state['filename']}")
         root = Path(root)
@@ -181,6 +187,10 @@ class RecordingController:
         return self.public(self.state)
 
     def stop(self, client: LabRecorderClient, complete_timeout: float = 15.0) -> dict:
+        with self._lock:
+            return self._stop(client, complete_timeout)
+
+    def _stop(self, client, complete_timeout) -> dict:
         state = self.state
         replies = client.send(["stop"])
         if state is None:

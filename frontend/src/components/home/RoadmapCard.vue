@@ -131,7 +131,7 @@ const toggle = () => {
 .step-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-height: 40px; padding: 6px var(--space-2); border-radius: var(--radius); font-size: var(--fs-base); }
 .step-line .badge { margin-left: auto; }
 .step-line .step-detail { margin: 0; font-weight: normal; color: var(--text-muted); }
-div.step-line { padding-left: calc(var(--space-2) + 1.15em); }
+div.step-line { padding-left: calc(var(--space-2) + 1.3em + var(--space-3)); }
 summary.step-line:hover { background: var(--surface-2); }
 .step-more { padding: 0 var(--space-2) var(--space-3) calc(24px + var(--space-2) + var(--space-3)); }
 .step-mark {

@@ -28,16 +28,12 @@
 <script setup>
 import { ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { useI18n } from 'vue-i18n'
-import api from '@/services/api'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import api, { reportApiError } from '@/services/api'
 
 const props = defineProps({
   eventName: { type: String, default: 'general' }
 })
 const emit = defineEmits(['success'])
-const { t } = useI18n()
-const { showWarning } = useGlobalModal()
 
 const fileInput = ref(null)
 const selectedFile = ref(null)
@@ -76,8 +72,7 @@ const upload = async () => {
     localPreviewUrl.value = null
     if (fileInput.value) fileInput.value.value = ''
   } catch (error) {
-    console.error('upload failed', error)
-    showWarning(t('common.error_saving'), t('common.error'))
+    reportApiError(error)
   } finally { isUploading.value = false }
 }
 </script>

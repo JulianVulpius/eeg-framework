@@ -1,17 +1,15 @@
 from __future__ import annotations
 
-import csv
-import io
 import re
-import struct
 import unicodedata
-from array import array
 
 from eeg_api.services.analysis_cache import cached, fingerprint
-from eeg_api.services.xdf import XdfError, _varlen
+from eeg_api.services.channel_names import is_extra_channel
+from eeg_api.services.csv_output import csv_text
+from eeg_api.services.xdf import XdfError, common_time
 from eeg_api.services.xdf_data import (
-    FORMAT_CODES, MAX_CHANNELS, MAX_SEGMENTS, _marker_stream, _pick_channels, excluded_seconds, label_markers,
-    marker_streams, sample_chunks, split_disturbances,
+    FORMAT_CODES, MAX_CHANNELS, _marker_stream, _pick_channels, excluded_seconds, find_gaps, label_markers,
+    marker_streams, missing_samples, sample_blocks, split_disturbances,
 )
 
 try:
@@ -26,12 +24,8 @@ MAX_CUSTOM_BANDS = 12
 MAX_BAND_HZ = 500.0
 WINDOWS_S = (1.0, 2.0, 4.0)
 DEFAULT_WINDOW_S = 2.0
-MIN_SRATE = 2 * BANDS[-1][2]
 MAX_SAMPLES = 3_000_000
-VERSION = 1
-NUMPY_DTYPES = {"f": "<f4", "d": "<f8", "b": "i1", "h": "<i2", "i": "<i4", "q": "<i8"}
-EXTRA_CHANNEL_WORDS = ("acc", "gyr", "battery", "counter", "validation", "trigger", "marker", "timestamp",
-                       "sample", "packet")
+VERSION = 3
 
 
 class BandPowerError(XdfError):
@@ -46,8 +40,7 @@ def default_channels(stream: dict) -> list[int]:
     count = int(stream.get("channel_count") or 0)
     picked = []
     for index in range(count):
-        label = str(labels[index] if index < len(labels) else "").strip().lower()
-        if label and any(label.startswith(word) for word in EXTRA_CHANNEL_WORDS):
+        if index < len(labels) and is_extra_channel(labels[index]):
             continue
         picked.append(index)
         if len(picked) == MAX_CHANNELS:
@@ -67,60 +60,20 @@ def check_window(window_s) -> float:
     return value
 
 
-def read_channels(path: str, stream: dict, picked: list[int], max_samples: int = MAX_SAMPLES):
-    code = FORMAT_CODES.get(stream.get("channel_format"))
-    if code is None:
+def read_channels(path: str, stream: dict, picked: list[int], max_samples: int = MAX_SAMPLES, report=None):
+    if stream.get("channel_format") not in FORMAT_CODES:
         raise BandPowerError("FORMAT", f"unknown channel format {stream.get('channel_format')}")
-    n_channels = int(stream["channel_count"])
-    value_size = struct.calcsize("<" + code) * n_channels
-    dtype = np.dtype(NUMPY_DTYPES[code])
-    srate = float(stream.get("nominal_srate") or 0.0)
-    step = 1.0 / srate if srate > 0 else 0.0
-    first = stream.get("first_timestamp")
-    unpack_ts = struct.Struct("<d").unpack_from
-    times = array("d")
-    blocks = []
-    last_ts = None
-    total = 0
-    damaged = False
-    with open(path, "rb") as handle:
-        for chunk_offset, length in sample_chunks(path, int(stream["id"])):
-            handle.seek(chunk_offset)
-            content = handle.read(length)
-            raw = bytearray()
-            try:
-                count, pos = _varlen(content, 0)
-                if total + count > max_samples:
-                    raise BandPowerError("TOO_LONG", f"the stream is too long for the band power here (more than "
-                                                     f"{max_samples} samples); use the analysis script")
-                for _ in range(count):
-                    flag = content[pos]
-                    pos += 1
-                    if flag == 8:
-                        ts = unpack_ts(content, pos)[0]
-                        pos += 8
-                    elif flag == 0:
-                        ts = (last_ts + step) if last_ts is not None else (first or 0.0)
-                    else:
-                        raise XdfError(f"invalid timestamp field ({flag})")
-                    end = pos + value_size
-                    if end > len(content):
-                        damaged = True
-                        break
-                    raw += content[pos:end]
-                    times.append(ts)
-                    last_ts = ts
-                    pos = end
-            except (struct.error, IndexError):
-                damaged = True
-            if raw:
-                block = np.frombuffer(bytes(raw), dtype=dtype).reshape(-1, n_channels)[:, picked]
-                blocks.append(block.astype(np.float32))
-                total += len(block)
-            if damaged:
-                break
-    values = np.concatenate(blocks) if blocks else np.zeros((0, len(picked)), dtype=np.float32)
-    return np.array(times, dtype=np.float64), values
+    times, blocks, total = [], [], 0
+    for moments, values in sample_blocks(path, stream, picked, report):
+        total += len(moments)
+        if total > max_samples:
+            raise BandPowerError("TOO_LONG", f"the stream is too long for the band power here (more than "
+                                             f"{max_samples} samples); use the analysis script")
+        times.append(moments)
+        blocks.append(values.astype(np.float32))
+    if not blocks:
+        return np.zeros(0), np.zeros((0, len(picked)), dtype=np.float32)
+    return np.concatenate(times), np.concatenate(blocks)
 
 
 def _hann(n: int):
@@ -251,19 +204,18 @@ def band_power(path: str, meta: dict, stream_id, channels=None, marker_stream_id
         raise BandPowerError("TOO_LONG", f"the stream is too long for the band power here (more than {MAX_SAMPLES} "
                                          "samples); use the analysis script")
 
-    times, values = read_channels(path, stream, picked)
+    report = {}
+    times, values = read_channels(path, stream, picked, report=report)
     first, last = stream.get("first_timestamp"), stream.get("last_timestamp")
     if len(times):
         first = float(times[0]) if first is None else first
         last = float(times[-1]) if last is None or last <= first else last
     first = first or 0.0
     last = last if last is not None and last > first else first
-    offset = stream.get("clock_offset_mean") or 0.0
     origin = meta.get("start_timestamp")
     if origin is None:
-        origin = first + offset
-    shift = offset - origin
-    t = times + shift
+        origin = common_time(stream, first)
+    t = common_time(stream, times) - origin
     if len(t) > 1 and bool(np.any(np.diff(t) < 0)):
         order = np.argsort(t, kind="stable")
         t, values = t[order], values[order]
@@ -274,8 +226,8 @@ def band_power(path: str, meta: dict, stream_id, channels=None, marker_stream_id
     label_markers(markers, events)
     markers, left_out = split_disturbances(markers, exclude)
     seg_starts = [m["rel"] for m in markers]
-    out_cuts = [(int(np.searchsorted(t, low, side="left")), int(np.searchsorted(t, high, side="right")))
-                for low, high in left_out]
+    out_cuts = sorted([(int(np.searchsorted(t, low, side="left")), int(np.searchsorted(t, high, side="right")))
+                       for low, high in left_out] + [(at, at) for at, _lost in find_gaps(t, srate)])
 
     def pieces(begin: int, end: int) -> list[tuple[int, int]]:
         parts, at = [], begin
@@ -296,7 +248,7 @@ def band_power(path: str, meta: dict, stream_id, channels=None, marker_stream_id
     whole = range_mask(srate, nperseg, bands) if own else None
     df = srate / nperseg
     cuts = [0] + [int(i) for i in np.searchsorted(t, seg_starts, side="left")] + [len(t)]
-    bounds = [first + shift] + seg_starts + [last + shift]
+    bounds = [common_time(stream, first) - origin] + seg_starts + [common_time(stream, last) - origin]
 
     def spectrum(begin: int, end: int, j: int):
         if not out_cuts:
@@ -326,7 +278,7 @@ def band_power(path: str, meta: dict, stream_id, channels=None, marker_stream_id
         return {"samples": samples, "windows": windows, "absolute": absolute, "relative": relative}
 
     segments = []
-    for i in range(min(len(markers) + 1, MAX_SEGMENTS)):
+    for i in range(len(markers) + 1):
         marker = markers[i - 1] if i else None
         segments.append({
             "index": i,
@@ -356,7 +308,8 @@ def band_power(path: str, meta: dict, stream_id, channels=None, marker_stream_id
         "marker_stream": {"id": marker_stream["id"], "name": marker_stream.get("name")} if marker_stream else None,
         "marker_streams": [{"id": s["id"], "name": s.get("name")} for s in marker_streams(meta)],
         "segments": segments,
-        "segments_truncated": len(markers) + 1 > MAX_SEGMENTS,
+        "segments_truncated": False,
+        "missing_samples": missing_samples(stream, report),
         "whole": {"start_s": round(bounds[0], 4), "end_s": round(bounds[-1], 4), **describe(0, len(t))},
     }
 
@@ -387,18 +340,12 @@ def cached_band_power(cache_dir, path: str, meta: dict, stream_id, channels=None
 
 
 def bands_csv(result: dict, delimiter: str = ";") -> str:
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, delimiter=delimiter)
     keys = [band["key"] for band in result.get("bands") or []] or list(BAND_KEYS)
-    writer.writerow(["segment", "marker", "label", "start_s", "end_s", "samples", "windows", "channel"]
-                    + [f"abs_{key}" for key in keys] + [f"rel_{key}" for key in keys])
-    rows = [(seg["index"], seg["marker"], seg["label"], seg) for seg in result["segments"]]
-    rows.append(("all", None, "", result["whole"]))
-    for index, marker, label, seg in rows:
-        for j, channel in enumerate(result["labels"]):
-            absolute = (seg["absolute"][j] or [None] * len(keys))
-            relative = (seg["relative"][j] or [None] * len(keys))
-            writer.writerow([index, "" if marker is None else marker, label, seg["start_s"], seg["end_s"],
-                             seg["samples"], seg["windows"], channel]
-                            + ["" if v is None else v for v in absolute] + ["" if v is None else v for v in relative])
-    return "﻿" + buffer.getvalue()
+    header = (["segment", "marker", "label", "start_s", "end_s", "samples", "windows", "channel"]
+              + [f"abs_{key}" for key in keys] + [f"rel_{key}" for key in keys])
+    parts = [(seg["index"], seg["marker"], seg["label"], seg) for seg in result["segments"]]
+    parts.append(("all", None, "", result["whole"]))
+    return csv_text(header, (
+        [index, marker, label, seg["start_s"], seg["end_s"], seg["samples"], seg["windows"], channel,
+         *(seg["absolute"][j] or [None] * len(keys)), *(seg["relative"][j] or [None] * len(keys))]
+        for index, marker, label, seg in parts for j, channel in enumerate(result["labels"])), delimiter)

@@ -66,11 +66,13 @@ const router = createRouter({
         },
         {
           path: 'events/page-groups/:id',
-          component: () => import('@/views/events/AppointmentView.vue')
+          component: () => import('@/views/events/PageView.vue'),
+          props: { kind: 'page_group' }
         },
         {
           path: 'events/pages/:id',
-          component: () => import('@/views/events/PageView.vue')
+          component: () => import('@/views/events/PageView.vue'),
+          props: { kind: 'page' }
         },
         { 
           path: 'events/:id', 
@@ -215,11 +217,13 @@ const router = createRouter({
         },
         { 
           path: 'sessions/reports/combined', 
-          component: () => import('@/views/session/CombinedReportView.vue') 
+          component: () => import('@/views/session/CombinedReportView.vue'),
+          props: { of: 'subject' }
         },
         { 
           path: 'sessions/reports/page-groups', 
-          component: () => import('@/views/session/PageGroupReportView.vue') 
+          component: () => import('@/views/session/CombinedReportView.vue'),
+          props: { of: 'page_group' }
         },
         {
           path: 'account',
@@ -313,7 +317,7 @@ router.beforeEach(async (to, from) => {
   if (user.must_change_password) return to.name === 'change-password' ? true : { name: 'change-password' }
   if (user.two_factor?.must_set_up) return to.name === 'two-factor' ? true : { name: 'two-factor' }
 
-  if (user.kiosk_session) {
+  if (user.kiosk_session && !auth.switchingKiosk.value) {
     const inRunner = to.path === '/sessions/runner' && String(to.query.sessionId) === String(user.kiosk_session)
     if (inRunner) return true
     let scope = 'ALL'

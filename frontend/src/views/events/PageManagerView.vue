@@ -46,7 +46,7 @@ import { useRouter } from 'vue-router'
 import api, { reportApiError } from '@/services/api'
 import { useCopy } from '@/composables/useCopy'
 import { useCrud } from '@/composables/useCrud'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useDelete } from '@/composables/useDelete'
 
 import CrudHeader from '@/components/ui/CrudHeader.vue'
 
@@ -58,11 +58,11 @@ import TableActionButtons from '@/components/table/TableActionButtons.vue'
 import { useList } from '@/composables/useList'
 import PageDialog from '@/components/domain/event/PageDialog.vue'
 import RunnerPreview from '@/components/domain/runner/RunnerPreview.vue'
+import { nameById } from '@/utils/recordNames'
 
 const { t } = useI18n()
 const crud = useCrud()
 const previewTarget = ref(null)
-const { requireConfirmation } = useGlobalModal()
 
 const items = ref([])
 const showCreator = computed(() => hasSeveralCreators(items.value))
@@ -83,10 +83,7 @@ const list = useList(items, {
   facets: { category: 'master_data.category' }
 })
 
-const getCategoryName = (id) => {
-  const cat = categories.value.find(c => c.id === id)
-  return cat ? cat.name : '-'
-}
+const getCategoryName = (id) => nameById(categories.value, id)
 
 const loadData = async () => {
   try {
@@ -96,14 +93,7 @@ const loadData = async () => {
   } catch (error) { reportApiError(error) }
 }
 
-const confirmAndDelete = (id) => {
-  requireConfirmation(async () => {
-    try { 
-      await api.delete(`pages/${id}/`)
-      loadData() 
-    } catch (error) { reportApiError(error) }
-  }, { previewUrl: `pages/${id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('pages', loadData)
 
 const { copyRecord } = useCopy('pages', loadData)
 

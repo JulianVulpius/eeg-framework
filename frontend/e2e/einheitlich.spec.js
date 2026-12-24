@@ -129,3 +129,28 @@ test('a narrow window opens with the page; the menu button brings the menu', asy
   await expect(menu).not.toHaveClass(/sidebar-closed/)
   await expect(menu.getByRole('link').first()).toBeVisible()
 })
+
+test('the menu of a row moves with its row and closes when the row is gone', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 420 })
+  await page.goto('/events/components')
+  const button = page.getByTestId('row-menu').first()
+  await button.click()
+  const menu = page.getByRole('menu')
+  await expect(menu).toBeVisible()
+  const touches = async () => {
+    const [box, row] = [await menu.boundingBox(), await button.boundingBox()]
+    return Math.min(Math.abs(box.y - row.y - row.height), Math.abs(row.y - box.y - box.height)) < 6
+  }
+  expect(await touches()).toBe(true)
+  const at = (await button.boundingBox()).y
+  await page.mouse.move(700, 200)
+  await page.mouse.wheel(0, 40)
+  await expect.poll(async () => at - (await button.boundingBox()).y).toBeGreaterThan(30)
+  await expect.poll(touches).toBe(true)
+  await page.setViewportSize({ width: 1280, height: 260 })
+  await expect(menu).toHaveCount(0)
+  await button.click()
+  await expect(menu).toBeVisible()
+  await page.mouse.wheel(0, 3000)
+  await expect(menu).toHaveCount(0)
+})

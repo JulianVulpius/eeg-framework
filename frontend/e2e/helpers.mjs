@@ -380,7 +380,8 @@ export const failureLines = (results) =>
 
 export async function loginAs (page, username, password) {
   await page.request.get('/api/auth/state/')
-  const response = await page.request.post('/api/auth/login/', { data: { username, password } })
+  const token = (await page.context().cookies()).find(c => c.name === 'csrftoken')?.value || ''
+  const response = await page.request.post('/api/auth/login/', { data: { username, password }, headers: { 'X-CSRFToken': token } })
   if (!response.ok()) throw new Error(`Login ${username}: ${response.status()} ${await response.text()}`)
 }
 

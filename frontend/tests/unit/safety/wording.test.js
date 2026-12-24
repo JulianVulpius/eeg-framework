@@ -84,8 +84,8 @@ describe('the words of the pages', () => {
   it('column headers take their names from the texts, not written into the page (iteration 27)', () => {
     const found = []
     for (const file of walk(SRC, ['.vue'])) {
-      for (const match of read(file).matchAll(/<ColumnHeader\w*Filter\b[^>]*>/g)) {
-        if (/(^|\s)(title|filterTitle)="[^"]*"/.test(match[0]) || /:filterTitle="'[^']*'"/.test(match[0])) {
+      for (const match of read(file).matchAll(/<(?:SortHeader|CrudHeader|BaseModal)\b[^>]*>/g)) {
+        if (/\s(?:title|label)="[^"]*"/.test(match[0])) {
           found.push(`${rel(file)}: ${match[0].replace(/\s+/g, ' ').slice(0, 120)}`)
         }
       }

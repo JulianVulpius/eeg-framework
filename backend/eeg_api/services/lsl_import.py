@@ -11,8 +11,10 @@ from django.conf import settings
 from django.core.files import File
 
 from eeg_api.models import Recording, TriggerEvent
+from eeg_api.server_messages import translate
 from eeg_api.services.signal_files import is_xdf, read_signal
-from eeg_api.services.xdf import XdfError, read_xdf
+from eeg_api.services.xdf import PARSER_VERSION, XdfError, read_xdf
+from eeg_api.services.xdf_data import marker_streams
 
 logger = logging.getLogger(__name__)
 
@@ -56,9 +58,9 @@ def list_incoming(with_streams: bool = True) -> list[dict]:
                                                             'sample_count', 'marker_count', 'duration_s')}
                                      for s in meta['streams']],
                             duration_s=meta['duration_s'], recorded_at=meta['recorded_at'],
-                            warnings=meta['warnings'])
+                            warnings=translate(meta['warnings']))
             except (XdfError, OSError, ValueError) as exc:
-                item['error'] = str(exc)
+                item['error'] = translate(str(exc))
         items.append(item)
     items.sort(key=lambda i: i['modified'], reverse=True)
     return items
@@ -79,28 +81,11 @@ def resolve_incoming(name: str) -> Path:
     return path
 
 
-def trigger_check(meta: dict, session) -> dict:
-    streams = meta.get('streams') or []
-    markers_stream = next((s for s in streams if s.get('type') == 'Markers'
-                           and str(s.get('source_id', '')).startswith('eegframework-markers')), None)
-    if markers_stream is None:
-        markers_stream = next((s for s in streams if s.get('type') == 'Markers'), None)
-    events = list(TriggerEvent.objects.filter(run__session=session, kind='trigger').order_by('client_time', 'id'))
-    result = {
-        'checked_at': datetime.now(dt_timezone.utc).isoformat(timespec='seconds'),
-        'marker_stream': markers_stream.get('name') if markers_stream else None,
-        'markers': markers_stream.get('marker_count', 0) if markers_stream else 0,
-        'triggers_total': len(events),
-        'triggers_without_lsl_time': sum(1 for e in events if e.lsl_time is None),
-        'triggers_in_file_window': 0, 'matched': 0, 'max_deviation_ms': None,
-        'markers_truncated': bool(markers_stream and markers_stream.get('markers_truncated')),
-    }
-    if markers_stream is None or meta.get('start_timestamp') is None:
-        return result
-    offset = markers_stream.get('clock_offset_mean') or 0.0
+def _matches(stream: dict, meta: dict, events: list) -> tuple[int, int, float]:
+    offset = stream.get('clock_offset_mean') or 0.0
     start = meta['start_timestamp'] - offset
     end = start + (meta.get('duration_s') or 0.0)
-    markers = sorted((m['t'], m['value']) for m in markers_stream.get('markers', []) if m.get('t') is not None)
+    markers = sorted((m['t'], m['value']) for m in stream.get('markers', []) if m.get('t') is not None)
     times = [t for t, _ in markers]
     in_window = [e for e in events if e.lsl_time is not None and start - 0.5 <= e.lsl_time <= end + 0.5]
     matched, deviation = 0, 0.0
@@ -112,15 +97,36 @@ def trigger_check(meta: dict, session) -> dict:
                 deviation = max(deviation, abs(markers[i][0] - event.lsl_time))
                 break
             i += 1
-    result.update(triggers_in_file_window=len(in_window), matched=matched,
-                  max_deviation_ms=round(deviation * 1000, 3) if matched else None)
-    return result
+    return matched, len(in_window), deviation
+
+
+def trigger_check(meta: dict, session) -> dict:
+    events = list(TriggerEvent.objects.filter(run__session=session, kind='trigger').order_by('client_time', 'id'))
+    streams = sorted(marker_streams(meta), key=lambda s: not str(s.get('source_id', '')).startswith('eegframework-markers'))
+    counted = [(_matches(stream, meta, events) if meta.get('start_timestamp') is not None else (0, 0, 0.0), stream)
+               for stream in streams]
+    (matched, in_window, deviation), stream = max(counted, key=lambda entry: entry[0][0], default=((0, 0, 0.0), {}))
+    return {
+        'checked_at': datetime.now(dt_timezone.utc).isoformat(timespec='seconds'),
+        'marker_stream': stream.get('name'),
+        'markers': stream.get('marker_count', 0),
+        'triggers_total': len(events),
+        'triggers_without_lsl_time': sum(1 for e in events if e.lsl_time is None),
+        'triggers_in_file_window': in_window, 'matched': matched,
+        'max_deviation_ms': round(deviation * 1000, 3) if matched else None,
+        'markers_truncated': bool(stream.get('markers_truncated')),
+    }
 
 
 def read_metadata(path: str, session) -> dict:
     meta = read_xdf(path)
     meta['trigger_check'] = trigger_check(meta, session)
     return meta
+
+
+def lsl_events(session_id) -> list[dict]:
+    return list(TriggerEvent.objects.filter(run__session_id=session_id, lsl_time__isnull=False)
+                .values('lsl_time', 'trigger_value', 'message'))
 
 
 def refresh_metadata(recording: Recording) -> dict:
@@ -134,6 +140,14 @@ def refresh_metadata(recording: Recording) -> dict:
     Recording.objects.filter(pk=recording.pk).update(metadata=meta)
     recording.metadata = meta
     return meta
+
+
+def current_metadata(recording: Recording) -> dict:
+    meta = recording.metadata if isinstance(recording.metadata, dict) else {}
+    known = bool(meta.get('streams'))
+    if known and (meta.get('parser', PARSER_VERSION) >= PARSER_VERSION or not os.path.isfile(recording.file.path)):
+        return meta
+    return refresh_metadata(recording)
 
 
 def _move_to_imported(path: Path) -> str | None:

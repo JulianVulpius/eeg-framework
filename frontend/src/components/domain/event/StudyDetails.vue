@@ -123,9 +123,9 @@ import ImageUploadBox from '@/components/ui/ImageUploadBox.vue'
 import SaveBar from '@/components/ui/SaveBar.vue'
 import api, { apiErrorMessage, reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
-import { useTimeInput } from '@/composables/useTimeInput'
 import { useToast } from '@/composables/useToast'
 import { useDraft } from '@/composables/useUnsaved'
+import { isClock, localClock, localDay, momentOf } from '@/utils/dates'
 
 const props = defineProps({
   event: { type: Object, required: true },
@@ -138,21 +138,16 @@ const SIDES = ['start', 'end']
 const { t } = useI18n()
 const auth = useAuth()
 const { showToast } = useToast()
-const { validateTime, parseApiTime, buildApiPayload } = useTimeInput()
 const can = (part, level = 'edit') => auth.can(`studies.${part}`, level, { event: props.event.id })
 
 const mediaCategories = ref([])
 const saving = ref(false)
 const errors = reactive({ name: '', category: '', start: '', end: '' })
 
-const dayOf = (value) => {
-  if (!value) return ''
-  const date = new Date(value)
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-}
 const read = (event) => ({
   name: event.name || '', category: event.category ?? null, location: event.location ?? null, description: event.description || '',
-  start_date: dayOf(event.event_start), start_time: parseApiTime(event.event_start), end_date: dayOf(event.event_end), end_time: parseApiTime(event.event_end)
+  start_date: localDay(event.event_start || ''), start_time: localClock(event.event_start || ''),
+  end_date: localDay(event.event_end || ''), end_time: localClock(event.event_end || '')
 })
 const form = ref(read(props.event))
 const { dirty, keep, reset } = useDraft(() => form.value, { save: () => save(), apply: value => { form.value = value } })
@@ -164,7 +159,7 @@ const check = () => {
   for (const side of SIDES) {
     const [day, time] = [form.value[`${side}_date`], form.value[`${side}_time`]]
     if (time && !day) errors[side] = t('errors.time_without_date')
-    else if (time && !validateTime(time)) errors[side] = t('errors.invalid_time')
+    else if (time && !isClock(time)) errors[side] = t('errors.invalid_time')
   }
   return !Object.values(errors).some(Boolean)
 }
@@ -172,7 +167,7 @@ const check = () => {
 const save = async () => {
   if (!check()) return
   const { name, category, location, description } = form.value
-  const moment = (side) => (form.value[`${side}_date`] ? buildApiPayload(form.value[`${side}_date`], form.value[`${side}_time`] || '00:00') : null)
+  const moment = (side) => momentOf(form.value[`${side}_date`], form.value[`${side}_time`] || '00:00')
   saving.value = true
   try {
     const { data } = await api.patch(`events/${props.event.id}/`, {

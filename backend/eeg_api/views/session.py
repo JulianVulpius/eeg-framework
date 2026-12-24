@@ -10,15 +10,15 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from eeg_api.models import (DocumentConfirmation, Invitation, Session, MetaDataGroup, MetaDataGroupInstance, Location,
-                            PresentationRun, TriggerEvent)
-from eeg_api.permissions import invited_session, is_subject_only
+from eeg_api.models import (DocumentConfirmation, Invitation, Location, MetaDataGroup, MetaDataGroupInstance, MetaDataValue,
+                            PresentationRun, Session, TriggerEvent)
+from eeg_api.permissions import check_written, invited_session, is_subject_only, require_visible_session
 from eeg_api.query_params import body_id, filter_by_ids, id_param, parse_id
 from eeg_api.services import invitations
 from eeg_api.services.audit_log import log_action
 from eeg_api.services.notifications import entry_summary, notify
 from eeg_api.serializers.session import SessionSerializer, SessionLaunchSerializer
-from eeg_api.services.session_service import (ensure_snapshot, form_instance, generate_blueprint, generate_report,
+from eeg_api.services.session_service import (BEFORE_RESET, counted_runs, ensure_snapshot, form_instance, generate_blueprint, generate_report,
                                               session_presentation, session_status, session_statuses)
 from eeg_api.serializers.presentation import TriggerEventSerializer
 from eeg_api.services.conditions import shown_questions
@@ -68,6 +68,7 @@ class SessionViewSet(AtomicModelViewSet):
         launch = SessionLaunchSerializer(data=request.data)
         launch.is_valid(raise_exception=True)
         data = launch.validated_data
+        require_visible_session(request.user, data['subject'], 'view')
 
         with transaction.atomic():
             session, created = Session.objects.get_or_create(
@@ -82,6 +83,9 @@ class SessionViewSet(AtomicModelViewSet):
             if created:
                 session.snapshot = build_session_snapshot(session)
                 session.save(update_fields=['snapshot'])
+                check_written(request, session)
+            else:
+                require_visible_session(request.user, session, 'view')
 
         serializer = self.get_serializer(session)
         return Response(
@@ -163,6 +167,9 @@ class SessionViewSet(AtomicModelViewSet):
         group = get_object_or_404(MetaDataGroup, id=body_id(request.data, 'group_id', required=True))
         values = request.data.get('values', [])
         place = (None, 0)
+        frozen = None
+        if is_subject_only(request.user) and request.data.get('component_id') in (None, ''):
+            raise ValidationError({"component_id": "This form is filled in by the study team."})
 
         if request.data.get('component_id') not in (None, ''):
             place = _place(request.data)
@@ -172,6 +179,7 @@ class SessionViewSet(AtomicModelViewSet):
                 raise ValidationError({"component_id": "This form component is not part of the session."})
             if is_subject_only(request.user) and place not in _subject_places(snapshot):
                 raise ValidationError({"component_id": "This form is filled in by the study team."})
+            frozen = {d['id']: d for d in entry['form'].get('definitions', [])}
             given = {}
             for item in values if isinstance(values, list) else []:
                 if isinstance(item, dict):
@@ -191,9 +199,10 @@ class SessionViewSet(AtomicModelViewSet):
                 values += [{'definition_id': int(question), 'value': ''} for question in sorted(not_asked)]
 
         with transaction.atomic():
+            Session.objects.select_for_update().filter(pk=session.pk).first()
             existed = self._form_instance(session, group, *place) is not None
             instance = self._form_instance(session, group, *place, create=True)
-            upsert_metadata_values(instance, values, definition_key='definition_id')
+            upsert_metadata_values(instance, values, definition_key='definition_id', frozen=frozen)
 
         return Response({"status": "success", "updated": existed})
 
@@ -273,6 +282,9 @@ class SessionViewSet(AtomicModelViewSet):
         group_id = id_param(request.query_params, 'group')
         component_id = id_param(request.query_params, 'component')
         repeat = parse_id(request.query_params.get('repeat')) or 0
+        own_places = _subject_places(ensure_snapshot(session)) if is_subject_only(request.user) else None
+        if own_places is not None and (component_id, repeat) not in own_places:
+            raise ValidationError({"component_id": "This form is filled in by the study team."})
 
         if group_id and component_id:
             group = get_object_or_404(MetaDataGroup, id=group_id)
@@ -302,11 +314,17 @@ class SessionViewSet(AtomicModelViewSet):
             location = get_object_or_404(Location, id=location_id) if location_id else None
 
         with transaction.atomic():
-            MetaDataGroupInstance.objects.filter(
+            forms = MetaDataGroupInstance.objects.filter(
                 content_type=session_ct,
                 object_id=session.id,
                 creation_source=MetaDataGroupInstance.CreationSource.COMPONENT,
-            ).delete()
+            )
+            log_action(request, 'deleted', target=session, details={
+                'reset': True, 'forms': forms.count(), 'answers': MetaDataValue.objects.filter(instance__in=forms).count()})
+            forms.delete()
+            for run in counted_runs(session=session):
+                run.settings = {**(run.settings or {}), BEFORE_RESET: timezone.now().isoformat()}
+                run.save(update_fields=['settings'])
 
             session.start_datetime = timezone.now()
             session.location = location

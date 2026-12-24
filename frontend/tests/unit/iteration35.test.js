@@ -3,9 +3,11 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
-  BLOCK_TYPES, COMPUTE_KINDS, FILTER_OPS, SOURCE_KINDS, TEMPLATES, answersTable, applyStep, biosignalTable, chartData,
-  describe as summary, newStep, runSteps, sourceParams, tableToCsv, templateSteps, toNumber
+  BLOCK_TYPES, COMPUTE_KINDS, FILTER_OPS, SOURCE_KINDS, answersTable, applyStep, biosignalTable, chartData, describe as summary, newStep, runSteps, sourceParams,
+  toNumber
 } from '@/utils/analysisBuilder'
+import { TEMPLATES, templateSteps } from '@/utils/analysisExamples'
+import { tableToCsv } from '@/utils/csv'
 import { LEARNING_PATH, TOURS, stepKeys } from '@/utils/tours'
 import { menuRoutes } from './menuPages'
 
@@ -94,7 +96,7 @@ describe('the building blocks (iteration 35)', () => {
     expect(sourceParams({ kind: 'eeg', event: '4', band: 'alpha', relative: true, channel: 2 })).toEqual({ event: '4', stream_type: 'EEG', channel: 2, measure: 'band', band: 'alpha', relative: 1 })
     const csv = tableToCsv({ columns: [{ key: 'a', label: 'Name; mit Semikolon' }, { key: 'b', label: 'Wert' }], rows: [{ a: 'x', b: 1 / 3 }] })
     expect(csv.startsWith('﻿"Name; mit Semikolon";Wert\r\n')).toBe(true)
-    expect(csv).toContain('x;0.333333')
+    expect(csv).toContain('x;0,3333333333')
   })
 
   it('every template starts with the data source', () => {

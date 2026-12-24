@@ -4,12 +4,14 @@ import re
 from django.http import FileResponse, HttpResponse, JsonResponse
 from rest_framework import serializers, status
 from rest_framework.exceptions import PermissionDenied
-from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from eeg_api.parsers import BodyParser
 from eeg_api.models import AnalysisAddon, AnalysisRecipe, Session
 from eeg_api.permissions import user_can, visible_sessions
+from eeg_api.services.accounts import display_name
 from eeg_api.services.addons import AddonError
 from eeg_api.services.analysis_addons import check_analysis_addon
 from eeg_api.services import python_pack
@@ -30,16 +32,21 @@ MAX_PICTURE_BYTES = 12_000_000
 PICTURE_START = re.compile(r'data:image/(?:png|jpeg|webp|svg\+xml)[;,]')
 
 
-def _name_of(user):
-    if user is None:
-        return ''
-    return user.get_full_name() or user.get_username()
-
-
-class AnalysisRecipeSerializer(serializers.ModelSerializer):
-    event_name = serializers.CharField(source='event.name', read_only=True, default='')
+class OwnWorkSerializer(serializers.ModelSerializer):
     created_by_name = serializers.SerializerMethodField()
     mine = serializers.SerializerMethodField()
+
+    def get_created_by_name(self, obj):
+        return display_name(obj.created_by)
+
+    def get_mine(self, obj):
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        return bool(user and (obj.created_by_id == user.id or user_can(user, 'analyses', 'delete')))
+
+
+class AnalysisRecipeSerializer(OwnWorkSerializer):
+    event_name = serializers.CharField(source='event.name', read_only=True, default='')
 
     class Meta:
         model = AnalysisRecipe
@@ -52,14 +59,6 @@ class AnalysisRecipeSerializer(serializers.ModelSerializer):
         if getattr(self.context.get('view'), 'action', None) == 'list':
             fields.pop('pictures', None)
         return fields
-
-    def get_created_by_name(self, obj):
-        return _name_of(obj.created_by)
-
-    def get_mine(self, obj):
-        request = self.context.get('request')
-        user = getattr(request, 'user', None)
-        return bool(user and (obj.created_by_id == user.id or user_can(user, 'analyses', 'delete')))
 
     def validate_pictures(self, value):
         if not isinstance(value, dict) or not all(isinstance(entries, list) for entries in value.values()):
@@ -107,15 +106,6 @@ class OwnWorkMixin:
             exc.error_code = 'OWN_RECIPES_ONLY'
             raise exc
 
-
-class AnalysisRecipeViewSet(OwnWorkMixin, AtomicModelViewSet):
-    serializer_class = AnalysisRecipeSerializer
-    queryset = AnalysisRecipe.objects.select_related('event', 'created_by').all()
-
-    def get_queryset(self):
-        queryset = super().get_queryset()
-        return queryset.defer('pictures') if self.action == 'list' else queryset
-
     def perform_update(self, serializer):
         self._check_author(serializer.instance)
         super().perform_update(serializer)
@@ -125,9 +115,16 @@ class AnalysisRecipeViewSet(OwnWorkMixin, AtomicModelViewSet):
         super().perform_destroy(instance)
 
 
-class AnalysisAddonSerializer(serializers.ModelSerializer):
-    created_by_name = serializers.SerializerMethodField()
-    mine = serializers.SerializerMethodField()
+class AnalysisRecipeViewSet(OwnWorkMixin, AtomicModelViewSet):
+    serializer_class = AnalysisRecipeSerializer
+    queryset = AnalysisRecipe.objects.select_related('event', 'created_by').all()
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        return queryset.defer('pictures') if self.action == 'list' else queryset
+
+
+class AnalysisAddonSerializer(OwnWorkSerializer):
     notes = serializers.SerializerMethodField()
 
     class Meta:
@@ -135,14 +132,6 @@ class AnalysisAddonSerializer(serializers.ModelSerializer):
         fields = ['id', 'name', 'description', 'kind', 'html', 'checksum', 'manifest', 'created_by_name', 'mine',
                   'created_at', 'changed_at', 'notes']
         read_only_fields = ['name', 'description', 'kind', 'checksum', 'manifest', 'created_at', 'changed_at']
-
-    def get_created_by_name(self, obj):
-        return _name_of(obj.created_by)
-
-    def get_mine(self, obj):
-        request = self.context.get('request')
-        user = getattr(request, 'user', None)
-        return bool(user and (obj.created_by_id == user.id or user_can(user, 'analyses', 'delete')))
 
     def get_notes(self, obj):
         return getattr(obj, '_notes', [])
@@ -181,17 +170,8 @@ class AnalysisAddonSerializer(serializers.ModelSerializer):
 
 
 class AnalysisAddonViewSet(OwnWorkMixin, AtomicModelViewSet):
-    permission_area = 'analyses'
     serializer_class = AnalysisAddonSerializer
     queryset = AnalysisAddon.objects.select_related('created_by').all()
-
-    def perform_update(self, serializer):
-        self._check_author(serializer.instance)
-        super().perform_update(serializer)
-
-    def perform_destroy(self, instance):
-        self._check_author(instance)
-        super().perform_destroy(instance)
 
 
 class AnalysisTableView(APIView):
@@ -249,7 +229,7 @@ class PythonPackView(APIView):
 
 class PythonPackChangeView(APIView):
     permission_area = 'settings'
-    parser_classes = [JSONParser, MultiPartParser, FormParser]
+    parser_classes = [BodyParser, MultiPartParser, FormParser]
 
     def post(self, request):
         upload = request.FILES.get('file')

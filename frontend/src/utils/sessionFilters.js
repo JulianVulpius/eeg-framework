@@ -1,20 +1,13 @@
+import { localDay } from './dates'
+
 export const DEFAULT_SESSION_FILTERS = Object.freeze({
   dateFrom: '', dateTo: '', pageGroup: '', location: '', state: '', data: '', notes: ''
 })
 
-export const STATE_OPTIONS = ['complete', 'started', 'empty']
 export const DATA_OPTIONS = [
   'with_recordings', 'without_recordings', 'xdf', 'trigger_issue', 'documents_open', 'channel_issue', 'with_notes',
   'forms_missing'
 ]
-
-export function localDate(iso) {
-  if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-}
 
 function dataMatches(status, data) {
   switch (data) {
@@ -32,7 +25,7 @@ function dataMatches(status, data) {
 
 export function sessionMatches(session, status, filters) {
   const f = { ...DEFAULT_SESSION_FILTERS, ...(filters || {}) }
-  const day = localDate(session.start_datetime)
+  const day = localDay(session.start_datetime || '')
   if (f.dateFrom && (!day || day < f.dateFrom)) return false
   if (f.dateTo && (!day || day > f.dateTo)) return false
   if (f.pageGroup && String(session.page_group) !== String(f.pageGroup)) return false

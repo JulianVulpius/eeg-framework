@@ -1,17 +1,5 @@
 export const LIVE_WINDOW_S = 10
 
-export function formatBytes(bytes) {
-  if (bytes === null || bytes === undefined || bytes === '') return '-'
-  const n = Number(bytes)
-  if (!Number.isFinite(n) || n < 0) return '-'
-  if (n < 1024) return `${n} B`
-  const units = ['KB', 'MB', 'GB', 'TB']
-  let value = n / 1024
-  let i = 0
-  while (value >= 1024 && i < units.length - 1) { value /= 1024; i++ }
-  return `${value >= 100 ? Math.round(value) : value.toFixed(1)} ${units[i]}`
-}
-
 export function streamLabel(stream, irregularText = 'irregular') {
   if (!stream) return ''
   const rate = Number(stream.nominal_srate) > 0 ? `${Number(stream.nominal_srate)} Hz` : irregularText

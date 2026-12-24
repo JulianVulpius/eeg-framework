@@ -8,22 +8,6 @@ export const RANGES = {
   username_min_length: [1, 30]
 }
 
-export function formatBytes(bytes) {
-  const n = Number(bytes) || 0
-  if (n < 1024) return `${n} B`
-  if (n < 1024 ** 2) return `${(n / 1024).toFixed(0)} KB`
-  if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`
-  return `${(n / 1024 ** 3).toFixed(2)} GB`
-}
-export const BACKUP_RESERVE_BYTES = 500 * 1024 ** 2
-
-export function backupSpaceLow(backups) {
-  const free = backups?.free_space
-  const last = Number(backups?.last?.size) || 0
-  if (free == null || !last) return false
-  return Number(free) < 2 * last + BACKUP_RESERVE_BYTES
-}
-
 export const RETENTION_MIN = 30
 export const RETENTION_MAX = 3650
 export const RETENTION_FIELDS = ['audit_retention_days', 'mail_retention_days']
@@ -45,14 +29,4 @@ export function validateSettings(form, t) {
     }
   }
   return errors
-}
-
-export function downloadBlob(blob, fileName) {
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(blob)
-  link.download = fileName
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }

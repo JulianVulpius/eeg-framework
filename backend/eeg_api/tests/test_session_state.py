@@ -1,0 +1,149 @@
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase
+from django.utils import timezone
+
+from eeg_api.models import MediaAsset, MetaDataDefinition, PageGroupPage, Playlist, PresentationRun, Session, Stimulus
+from eeg_api.services.session_service import session_status
+
+from .fixtures import TempMediaMixin
+from .test_iteration77 import PlanMixin
+
+
+class PlannedSessionFixture(TempMediaMixin, PlanMixin):
+
+    def setUp(self):
+        super().setUp()
+        self.mood = self.question('Stimmung')
+        self.asked = self.form('Befinden', self.mood)
+        self.block = self.component('METADATA_FORM', 'Befinden', {'metadata_group_id': self.asked.id})
+
+    def start(self):
+        self.session_id = self.launch(self.group_a, self.intro).data['id']
+        self.url = f'/api/sessions/{self.session_id}/'
+
+    def session(self):
+        return Session.objects.get(pk=self.session_id)
+
+    def state(self):
+        single = session_status(self.session())
+        listed = self.client.get('/api/sessions/status/').data[str(self.session_id)]
+        self.assertEqual((listed['state'], listed['pages_complete']), (single['state'], single['pages_complete']))
+        return single['state'], single['pages_complete']
+
+    def post(self, action, body=None, status=200):
+        answer = self.client.post(f'{self.url}{action}/', body or {}, format='json')
+        self.assertEqual(answer.status_code, status, answer.data)
+        return answer.data
+
+    def answer(self, value):
+        return self.post('save_metadata', {'group_id': self.asked.id, 'component_id': self.block.id,
+                                           'values': [{'definition_id': self.mood.id, 'value': value}]})
+
+
+class ReopenedSessionTests(PlannedSessionFixture, TestCase):
+
+    def test_opening_a_session_again_keeps_what_the_subject_saw(self):
+        self.page('Vorher', self.block)
+        self.page('Nachher', self.component('TEXT_BLOCK', 'Ende', {'text': '<p>Danke</p>'}))
+        self.start()
+        self.answer(4)
+        self.post('finish')
+        before = self.session()
+        MetaDataDefinition.objects.filter(pk=self.mood.pk).update(name='Laune')
+        PageGroupPage.objects.filter(page__name='Nachher').delete()
+        again = self.launch(self.group_a, self.intro)
+        self.assertEqual((again.status_code, again.data['id']), (200, self.session_id))
+        after = self.session()
+        self.assertEqual((after.snapshot, after.finished_at, after.start_datetime),
+                         (before.snapshot, before.finished_at, before.start_datetime))
+        self.assertEqual([page['name'] for page in self.client.get(f'{self.url}blueprint/').data['pages']], ['Vorher', 'Nachher'])
+        report = self.client.get(f'{self.url}report/').data['metadata_groups']
+        self.assertEqual([(entry['question'], entry['answer']) for entry in report[0]['answers']], [('Stimmung', '4')])
+
+
+class ProgressTests(PlannedSessionFixture, TestCase):
+
+    def setUp(self):
+        super().setUp()
+        asset = MediaAsset.objects.create(file='x.pdf', original_filename='x.pdf', media_type='DOCUMENT')
+        self.document = self.component('DOCUMENT', 'Aufklärung', {'media_asset_id': asset.id, 'require_confirm': True})
+        self.slot = self.component('RECORDING_UPLOAD', 'EEG')
+        for name, component in (('Fragen', self.block), ('Messung', self.slot), ('Info', self.document)):
+            self.page(name, component)
+        self.start()
+
+    def upload(self):
+        file = SimpleUploadedFile('eeg.csv', b'a,b\n1,2\n')
+        return self.client.post('/api/recordings/', {'session': self.session_id, 'component': self.slot.id, 'recording_type': 'EEG',
+                                                     'file': file}, format='multipart').status_code
+
+    def test_a_session_is_complete_only_with_its_last_page(self):
+        states = [self.state()]
+        self.answer(4)
+        states.append(self.state())
+        self.assertEqual(self.upload(), 201)
+        states.append(self.state())
+        self.post('finish')
+        self.assertEqual(self.state(), ('started', 2))
+        self.post('confirm-document', {'component_id': self.document.id}, status=201)
+        states.append(self.state())
+        self.assertEqual(states, [('empty', 0), ('started', 1), ('started', 2), ('complete', 3)])
+
+    def test_a_reset_opens_the_questions_and_keeps_file_and_confirmation(self):
+        self.answer(4)
+        self.upload()
+        self.post('confirm-document', {'component_id': self.document.id}, status=201)
+        self.post('finish')
+        self.assertIsNotNone(self.session().finished_at)
+        self.post('reset')
+        self.assertIsNone(self.session().finished_at)
+        self.assertEqual(self.state(), ('started', 2))
+        pages = self.client.get(f'{self.url}blueprint/').data['pages']
+        self.assertEqual([page['complete'] for page in pages], [False, True, True])
+        self.assertEqual(self.client.get(f'{self.url}saved_metadata/').data, {})
+        self.answer(5)
+        self.assertEqual(self.state(), ('complete', 3))
+
+
+class ResetTests(PlannedSessionFixture, TestCase):
+
+    def test_an_invitation_opens_again_after_a_reset(self):
+        self.page('Lesen', self.component('TEXT_BLOCK', 'Text', {'text': '<p>Bitte lesen</p>'}), scope='SUBJECT')
+        self.start()
+        code = self.post('invitation')['code']
+        self.post('finish')
+        self.assertEqual(self.state(), ('complete', 1))
+        self.assertTrue(self.client.get(f'{self.url}invitation/').data['done'])
+        refused = self.client_class().post('/api/auth/join/', {'code': code}, content_type='application/json')
+        self.assertEqual(refused.json()['error_code'], 'INVITATION_DONE')
+        self.post('reset')
+        self.assertEqual(self.state(), ('empty', 1))
+        self.assertFalse(self.client.get(f'{self.url}invitation/').data['done'])
+        phone = self.client_class()
+        joined = phone.post('/api/auth/join/', {'code': code}, content_type='application/json')
+        self.assertEqual((joined.status_code, joined.json()['invitation']['done']), (200, False))
+
+    def test_earlier_presentations_stay_in_the_report_but_no_longer_count(self):
+        playlist = Playlist.objects.create(name='Gesichter')
+        playlist.playliststimulus_set.create(stimulus=Stimulus.objects.create(name='Bild', duration=1), order=1)
+        block = self.component('PRESENTATION', 'Zeigen', {'playlist': playlist.id})
+        self.page('Präsentation', block)
+        self.start()
+        planned = self.run_of(playlist, component_id=block.id, settings={'shuffle': True})
+        unplanned = self.run_of(playlist)
+        self.assertEqual((self.state(), self.shown()), (('complete', 1), [True]))
+        self.post('reset')
+        self.assertEqual((self.state(), self.shown()), (('empty', 0), [False]))
+        planned.refresh_from_db()
+        self.assertTrue(planned.settings['shuffle'])
+        runs = self.client.get(f'{self.url}report/').data['presentation_runs']
+        self.assertEqual(sorted((run['id'], run['status']) for run in runs), [(planned.id, 'COMPLETED'), (unplanned.id, 'COMPLETED')])
+        self.run_of(playlist, component_id=block.id)
+        self.assertEqual((self.state(), self.shown()), (('complete', 1), [True]))
+
+    def run_of(self, playlist, **more):
+        return PresentationRun.objects.create(session_id=self.session_id, playlist=playlist, playlist_name=playlist.name,
+                                              started_at=timezone.now(), status='COMPLETED', **more)
+
+    def shown(self):
+        return [entry['shown'] for entry in self.client.get(f'{self.url}presentation/').data['planned']]

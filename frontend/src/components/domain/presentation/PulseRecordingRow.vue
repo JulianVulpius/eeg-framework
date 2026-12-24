@@ -20,7 +20,8 @@
     <p v-if="recorder.isRecording.value && !isLive" class="note note-warning">{{ $t('views.biosignal.no_live_data') }}</p>
     <p v-if="recording.sendError" class="note note-warning">{{ $t('views.biosignal.send_error') }}</p>
     <p v-if="error" class="note note-danger">{{ error }}</p>
-    <p v-if="saved !== null" class="note note-success" role="status" data-testid="pulse-saved">{{ $t('views.biosignal.stopped', { count: saved }, saved) }}</p>
+    <p v-if="saved === 0" class="note note-warning" role="status" data-testid="pulse-saved">{{ $t('views.biosignal.nothing_saved') }}</p>
+    <p v-else-if="saved !== null" class="note note-success" role="status" data-testid="pulse-saved">{{ $t('views.biosignal.stopped', { count: saved }, saved) }}</p>
   </div>
 </template>
 
@@ -35,6 +36,7 @@ import { useSignalRecorder } from '@/composables/useSignalRecorder'
 import { formatElapsed, formatSample, PULSE_KIND } from '@/utils/biosignal'
 
 const TAIL_MS = 2000
+const MAX_WAIT_MS = 10000
 
 const props = defineProps({
   sessionId: { type: Number, default: null },
@@ -50,6 +52,7 @@ const kind = ref(PULSE_KIND)
 const error = ref('')
 const saved = ref(null)
 let closed = false
+let stopping = null
 
 const auth = useAuth()
 const { modalities, loadModalities, modalityOf, kindName, kindUnit } = useSignalKinds()
@@ -63,7 +66,14 @@ const { values, kinds, isLive: kindLive } = useLiveSignals({
 const liveText = computed(() => `${formatSample(values[kind.value], kind.value)} ${kindUnit(kind.value)}`.trim())
 watch(() => kindLive(kind.value), (now) => { isLive.value = now }, { immediate: true })
 
+const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms))
+
 const start = async () => {
+  if (stopping) await Promise.race([stopping, wait(MAX_WAIT_MS)])
+  if (stopping) {
+    error.value = t('plan.pulse.still_saving')
+    return false
+  }
   error.value = ''
   saved.value = null
   if (!modalities.value.length) await loadModalities()
@@ -84,18 +94,25 @@ const start = async () => {
   }
 }
 
-const stop = async () => {
-  if (closed || !recorder.isRecording.value) return
-  await new Promise(resolve => setTimeout(resolve, TAIL_MS))
-  if (!recorder.isRecording.value) return
-  try {
-    const result = await recorder.stop()
-    if (result.stopped) saved.value = result.saved
-    else setTimeout(stop, 5000)
-  } catch {
-    error.value = t('plan.pulse.stop_failed')
-    setTimeout(stop, 5000)
+const finish = async () => {
+  await wait(TAIL_MS)
+  while (!closed && recorder.isRecording.value) {
+    try {
+      const result = await recorder.stop()
+      if (result.stopped) {
+        saved.value = result.saved
+        error.value = ''
+        return
+      }
+    } catch {
+      error.value = t('plan.pulse.stop_failed')
+    }
+    await wait(5000)
   }
+}
+const stop = () => {
+  if (!closed && recorder.isRecording.value && !stopping) stopping = finish().finally(() => { stopping = null })
+  return stopping
 }
 
 defineExpose({ start, stop, isRecording: recorder.isRecording })

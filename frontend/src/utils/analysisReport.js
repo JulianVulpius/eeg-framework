@@ -1,5 +1,5 @@
 import { escapeHtml } from '@/utils/markdown'
-import { formatCell } from '@/utils/analysisBuilder'
+import { formatCell, PRACTICE_TABLES } from '@/utils/analysisBuilder'
 import { FILE_STYLE, guideLanguage } from '@/utils/guides'
 
 export const REPORT_PREVIEW_ROWS = 8
@@ -51,7 +51,7 @@ export function stepSettings (step, say) {
     }
     lines.push(line(t('builder.source.kind'), t(`builder.source.kinds.${source.kind}`)))
     if (source.kind === 'practice') {
-      lines.push(line(t('builder.practice.which'), t(`builder.practice.tables.${['pulse', 'rest', 'stimuli'].includes(source.practice) ? source.practice : 'answers'}`)))
+      lines.push(line(t('builder.practice.which'), t(`builder.practice.tables.${PRACTICE_TABLES.includes(source.practice) ? source.practice : 'answers'}`)))
       return
     }
     if (source.kind === 'addon') {

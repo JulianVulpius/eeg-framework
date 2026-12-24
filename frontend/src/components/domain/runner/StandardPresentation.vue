@@ -10,19 +10,39 @@
     <button v-if="!preview && mayOpen && presentation?.playlist" type="button" :class="shown ? 'btn-secondary' : 'btn-primary'" data-testid="presentation-open" @click="$emit('open')">
       <AppIcon name="play" /> {{ $t(shown ? 'views.runner.presentation_again' : 'views.runner.presentation_open') }}
     </button>
+    <WarningModal
+      :isOpen="!!question" :title="$t('views.runner.presentation_missing_title')" :message="$t(`views.runner.presentation_missing${mayOpen ? '' : '_subject'}`)"
+      :confirmText="$t('views.runner.upload_skip_confirm')" :hideCancel="false" @confirm="settle(true)" @cancel="settle(false)" @close="settle(false)"
+    />
   </div>
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import WarningModal from '@/components/ui/WarningModal.vue'
 
-defineProps({
+const props = defineProps({
   presentation: { type: Object, default: null },
   shown: { type: Boolean, default: false },
+  required: { type: Boolean, default: true },
   mayOpen: { type: Boolean, default: false },
   preview: { type: Boolean, default: false }
 })
 defineEmits(['open'])
+
+const question = ref(null)
+const settle = (goOn) => {
+  const ask = question.value
+  question.value = null
+  if (goOn) ask?.resolve()
+  else ask?.reject(new Error('presentation not shown'))
+}
+const submit = () => {
+  if (props.preview || props.shown || !props.presentation?.playlist || !props.required) return Promise.resolve()
+  return new Promise((resolve, reject) => { question.value = { resolve, reject } })
+}
+defineExpose({ submit })
 </script>
 
 <style scoped>

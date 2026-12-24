@@ -1,8 +1,8 @@
 from rest_framework import status
-from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from eeg_api.parsers import BodyParser
 from eeg_api.network import is_this_computer
 from eeg_api.permissions import _forbidden, user_can
 from eeg_api.services import server_link
@@ -25,7 +25,7 @@ def _connection(data):
 
 class ServerBaseView(APIView):
     permission_area = 'server'
-    parser_classes = [JSONParser]
+    parser_classes = [BodyParser]
 
     def check_change(self, request, level='edit'):
         if not user_can(request.user, 'server', level):

@@ -362,10 +362,12 @@ async def _relay_to_heartrate_page(msg: dict) -> None:
     from poc_heartrate import manager as heartrate_hub
     if not heartrate_hub.active_connections:
         return
+    lsl_type = bridge.source.config["lsl_type"] if bridge.source is not None else "HeartRate"
     for values, device_ms in parse_items(msg):
         if len(values) != 1:
             continue
-        payload = {"bpm": values[0], "source": "bridge"}
+        payload = {"bpm": values[0]} if lsl_type == "HeartRate" else {"kind": lsl_type.upper(), "value": values[0]}
+        payload["source"] = "bridge"
         if device_ms is not None:
             payload["timestamp"] = device_ms / 1000.0
         await heartrate_hub.broadcast(json.dumps(payload))
@@ -392,7 +394,7 @@ async def biomarker_socket(websocket: WebSocket):
             replies, _accepted = bridge.handle(conn, msg)
             for reply in replies:
                 await websocket.send_json(reply)
-            if msg.get("type") in ("sample", "samples", None):
+            if msg.get("type") in ("sample", "samples", None) and (conn.paired or not bridge.pairing_required):
                 await _relay_to_heartrate_page(msg)
     except WebSocketDisconnect:
         pass

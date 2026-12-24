@@ -19,7 +19,7 @@
           <span v-if="blueprint && !isEmptyBlueprint && !isFinished" class="progress" data-tour="runner-progress">
             {{ $t('views.runner.page_of', { page: currentPageIndex + 1, total: blueprint.pages.length }) }}
           </span>
-          <button v-if="kiosk" type="button" class="kiosk-exit" :title="$t('kiosk.exit_title')" @click="exitOpen = true">
+          <button v-if="kiosk" type="button" class="kiosk-exit" :title="$t('kiosk.exit_title')" @click="openExit">
             <AppIcon name="lock" /> {{ $t('kiosk.exit_button') }}
           </button>
           <RunnerMenu
@@ -29,7 +29,7 @@
         </div>
       </div>
     </header>
-    <KioskExitModal :isOpen="exitOpen" @close="exitOpen = false" @exited="onKioskExited" />
+    <KioskExitModal :isOpen="exitOpen" @close="exitOpen = false" />
 
     <div class="runner-content">
       <div v-if="isLoading" class="loading-state">
@@ -50,6 +50,7 @@
         <div v-else-if="isFinished && kiosk" class="finished-state card">
           <h2>{{ $t('kiosk.finished_title') }}</h2>
           <p>{{ $t('kiosk.finished_text') }}</p>
+          <p v-if="openPages.length" class="hint" data-testid="runner-open-pages">{{ $t('views.runner.finished_open') }} {{ openPages.map(page => `${page.index + 1}. ${page.name}`).join(', ') }}</p>
         </div>
 
         <div v-else-if="isFinished && selfMode" class="finished-state card">
@@ -63,8 +64,14 @@
         </div>
 
         <div v-else-if="isFinished" class="finished-state card" data-tour="runner-finished">
-          <h2>{{ $t('views.runner.finished_title') }}</h2>
-          <p>{{ $t('views.runner.finished_desc') }}</p>
+          <h2>{{ $t(openPages.length ? 'views.runner.finished_open_title' : 'views.runner.finished_title') }}</h2>
+          <template v-if="openPages.length">
+            <p>{{ $t('views.runner.finished_open') }}</p>
+            <div class="open-pages" data-testid="runner-open-pages">
+              <button v-for="page in openPages" :key="page.index" type="button" class="btn-secondary btn-sm" @click="goTo(page.index)">{{ page.index + 1 }}. {{ page.name }}</button>
+            </div>
+          </template>
+          <p v-else>{{ $t('views.runner.finished_desc') }}</p>
           
           <div style="margin-top: 30px; display: flex; gap: 15px; justify-content: center; align-items: center;">
             <button class="btn-secondary" @click="goBackFromFinished" style="margin-right: auto;">
@@ -185,8 +192,10 @@
 
               <StandardPresentation
                 v-else-if="comp.type === 'PRESENTATION'"
+                :ref="el => setComponentRef(el, placeOf(comp))"
                 :presentation="comp.presentation"
                 :shown="!!comp.shown"
+                :required="comp.parameters?.required !== false"
                 :mayOpen="!kiosk"
                 @open="openPresentation(comp)"
               />
@@ -273,9 +282,11 @@ import { useAuth } from '@/composables/useAuth'
 import { setQuietToasts } from '@/composables/useToast'
 import { askBeforeLeaving, useUnsaved } from '@/composables/useUnsaved'
 import { holdAwake, releaseAwake } from '@/composables/useIdleLogout'
+import { useFormatters } from '@/composables/useFormatters'
 import { plainName } from '@/utils/names'
 
 const { t } = useI18n()
+const { getAbsoluteUrl } = useFormatters()
 const route = useRoute()
 const router = useRouter()
 const auth = useAuth()
@@ -284,10 +295,7 @@ const kiosk = computed(() => !!auth.kioskSession.value)
 const exitOpen = ref(false)
 watch(kiosk, (on) => (on ? holdAwake('kiosk') : releaseAwake('kiosk')), { immediate: true })
 onUnmounted(() => releaseAwake('kiosk'))
-const onKioskExited = () => {
-  exitOpen.value = false
-  router.push('/sessions/list')
-}
+const openExit = async () => { if (await askBeforeLeaving()) exitOpen.value = true }
 
 const selfMode = computed(() => route.path.startsWith('/my-data'))
 const invited = auth.isInvited
@@ -323,7 +331,9 @@ const teamInfo = computed(() => [blueprint.value?.subject_identifier, blueprint.
 const showFirstError = async () => {
   await nextTick()
   const visible = [...document.querySelectorAll('.runner-content .inline-error-message')].find(el => el.offsetParent)
-  visible?.closest('.form-group, .component-wrapper')?.scrollIntoView({ block: 'center' })
+  const place = visible?.closest('.form-group, tr, .component-wrapper')
+  const shown = place?.classList.contains('error-row') ? place.previousElementSibling : place
+  shown?.scrollIntoView({ block: 'center' })
 }
 const toStart = () => nextTick(() => document.querySelector('.session-runner')?.closest('.page-container, .kiosk-wrapper')?.scrollTo(0, 0))
 
@@ -332,12 +342,6 @@ const setComponentRef = (el, place) => {
   if (el) componentRefs.value[place] = el
 }
 
-const getAbsoluteUrl = (path) => {
-  if (!path) return ''
-  if (path.startsWith('http')) return path
-  const baseUrl = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/, '')
-  return baseUrl + path
-}
 
 const loadBlueprint = async () => {
   if (!sessionId) {
@@ -353,6 +357,11 @@ const loadBlueprint = async () => {
     if (blueprint.value.pages.length === 0) {
       isEmptyBlueprint.value = true
     } else {
+      const cameFrom = Number(route.query.page) || 0
+      if (cameFrom > 0 && cameFrom <= blueprint.value.pages.length) {
+        currentPageIndex.value = cameFrom - 1
+        return
+      }
       const allDone = blueprint.value.pages.every(page => page.complete)
       const resumeIndex = allDone ? 0 : blueprint.value.resume_page_index || 0
       if (resumeIndex > 0 && resumeIndex < blueprint.value.pages.length) {
@@ -390,15 +399,21 @@ const savePage = async (index = currentPageIndex.value) => {
 }
 
 const handleContinue = async () => {
+  if (isProcessingNext.value) return
   isProcessingNext.value = true
-  if (await savePage()) await nextPage()
-  isProcessingNext.value = false
+  try {
+    if (await savePage()) await nextPage()
+  } finally {
+    isProcessingNext.value = false
+  }
 }
 
 const openPresentation = async (comp) => {
   if (pageDirty.value && !(await savePage())) return
-  router.push({ path: '/sessions/control', query: { sessionId, component: comp.id, repeat: comp.repeat || 0, from: 'runner' } })
+  router.push({ path: '/sessions/control', query: { sessionId, component: comp.id, repeat: comp.repeat || 0, from: 'runner', scope, page: currentPageIndex.value + 1 } })
 }
+
+const openPages = computed(() => (selfMode.value ? [] : (blueprint.value?.pages || []).map((page, index) => ({ ...page, index })).filter(page => !page.complete)))
 
 const refreshPages = async () => {
   if (selfMode.value) return
@@ -436,6 +451,7 @@ const nextPage = async () => {
   }
   await api.post(`sessions/${sessionId}/finish/`, null, { hideToast: true, silentErrors: true })
     .catch(error => console.warn('The end of the session was not stored:', error))
+  await refreshPages()
   isFinished.value = true
 }
 
@@ -491,6 +507,7 @@ onUnmounted(() => setQuietToasts(false))
 .component-wrapper { margin-bottom: 20px; }
 .component-wrapper.is-wide { max-width: none; }
 .finished-state { text-align: center; padding: 60px 20px; }
+.open-pages { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: var(--space-3); }
 .empty-page, .unknown-component { text-align: center; color: var(--text-muted); }
 
 .unified-bottom-bar { position: sticky; bottom: 0; z-index: 80; background: var(--surface); border-top: 1px solid var(--border); }

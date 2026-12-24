@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { canApply, importFormData, issueText, problemText, rowClass, visibleRows } from '@/utils/dataImport'
 import { anyAreasForPath, areaForPath } from '@/utils/permissions'
 import {
-  DEFAULT_SESSION_FILTERS, activeFilterCount, exportQuery, localDate, sessionMatches, stateBadge
+  DEFAULT_SESSION_FILTERS, activeFilterCount, exportQuery, sessionMatches, stateBadge
 } from '@/utils/sessionFilters'
 import {
   analysisParams, categoryRows, formatNumber, percent, phaseCounts, phaseLabel, rankRows, stateIcon
@@ -88,12 +88,6 @@ describe('Session list filters', () => {
     state: 'started', pages_total: 4, pages_complete: 2, recordings: 1, xdf: 1, trigger_check: 'partial',
     documents_open: 0, channels_not_good: 2, has_notes: true
   }
-
-  it('reads the local day of a timestamp', () => {
-    expect(localDate('2026-03-05T10:00:00')).toBe('2026-03-05')
-    expect(localDate('')).toBe('')
-    expect(localDate('kein Datum')).toBe('')
-  })
 
   it('filters by date range, phase, location and notes', () => {
     expect(sessionMatches(session, status, {})).toBe(true)

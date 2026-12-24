@@ -35,6 +35,8 @@ h2 { font-size: var(--fs-xl); }
 h3 { font-size: var(--fs-lg); }
 h4 { font-size: var(--fs-md); }
 
+button, input, select, textarea { font-family: inherit; }
+
 a { color: var(--accent-text); }
 hr { border: none; border-top: 1px solid var(--border); margin: var(--space-5) 0; }
 img { max-width: 100%; }
@@ -49,9 +51,7 @@ a:focus-visible, button:focus-visible { border-radius: var(--radius-sm); }
 ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: var(--radius-full); border: 2px solid transparent; background-clip: content-box; }
 ::-webkit-scrollbar-track { background: transparent; }
 
-.tabular, time, .timestamp-cell { font-variant-numeric: tabular-nums; }
-
-.fade-in { animation: fadeIn 0.2s ease-out; }
+time { font-variant-numeric: tabular-nums; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 
 @media (prefers-reduced-motion: reduce) {

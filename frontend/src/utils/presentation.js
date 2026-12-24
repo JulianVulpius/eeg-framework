@@ -1,3 +1,6 @@
+import { csvText } from '@/utils/csv'
+import { localDay } from '@/utils/dates'
+
 export function buildPlaylistSchedule(items, options, formatDuration, labels) {
   const { autoTransition, blackscreen, transitionTime } = options
   let cumulativeS = 0
@@ -53,24 +56,17 @@ export function formatClock(epochMs) {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`
 }
 
-export function csvCell(value) {
-  if (value === null || value === undefined) return ''
-  const str = String(value)
-  return /[",\n;]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str
-}
-
 export const LOG_CSV_HEADER = ['client_time_iso', 'run_elapsed_s', 'kind', 'trigger_value', 'message', 'status', 'roundtrip_ms', 'engine_wall_ns', 'error', 'warning']
 
-export function buildLogCsv(logs) {
-  const rows = [...logs].reverse().map(l => [
-    l.iso, l.runElapsedS != null ? l.runElapsedS.toFixed(4) : '', l.kind, l.code, l.msg, l.status,
-    l.roundTripMs != null ? l.roundTripMs.toFixed(2) : '', l.engineWallNs, l.error, l.isWarning ? 1 : 0
-  ].map(csvCell).join(','))
-  return [LOG_CSV_HEADER.join(','), ...rows].join('\n')
-}
+const rounded = (value, digits) => (value === null || value === undefined ? null : Number(value.toFixed(digits)))
+
+export const buildLogCsv = (logs) => csvText([LOG_CSV_HEADER, ...[...logs].reverse().map(l => [
+  l.iso, rounded(l.runElapsedS, 4), l.kind, l.code, l.msg, l.status, rounded(l.roundTripMs, 2), l.engineWallNs, l.error,
+  l.isWarning ? 1 : 0
+])])
 
 export function buildLogTxt(logs, { playlistName, udpTarget, statusText }) {
-  let content = `EEG Session Export\nDate: ${new Date().toISOString().slice(0, 10)}\nPlaylist: ${playlistName}\nUDP target: ${udpTarget || '-'}\n\n[TIME | SESSION_DUR] - [EVENT] [TRIGGER STATUS]\n`
+  let content = `EEG Session Export\nDate: ${localDay()}\nPlaylist: ${playlistName}\nUDP target: ${udpTarget || '-'}\n\n[TIME | SESSION_DUR] - [EVENT] [TRIGGER STATUS]\n`
   content += '---------------------------------------------------\n'
   ;[...logs].reverse().forEach(l => {
     const status = l.kind === 'trigger' ? `  ${statusText(l)}` : ''

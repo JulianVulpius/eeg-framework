@@ -54,7 +54,6 @@
             </td>
             <td class="actions-cell">
               <TableActionButtons area="studies.subjects" :scope="{ event: eventId }" :itemLabel="row.identifier" :showEdit="false" :showDelete="canDelete" :extra="[
-                showProgress && { key: 'sessions', icon: 'list', label: $t('subject_dialog.sessions'), run: () => router.push(sessionsLink(row)) },
                 canEdit && eventGroups.length > 1 && { key: 'groups', icon: 'layers', label: $t('study_subjects.several_groups'), run: () => openGroups(row) }
               ]" @delete="removeSubjects([row.subject])" />
             </td>
@@ -86,7 +85,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 import AddSubjectsDialog from '@/components/domain/event/AddSubjectsDialog.vue'
 import EnrolmentCard from '@/components/domain/event/EnrolmentCard.vue'
 import EventGroupRandomizerModal from '@/components/domain/event/EventGroupRandomizerModal.vue'
@@ -112,7 +110,6 @@ const props = defineProps({
 
 const QUIET = { hideToast: true }
 const { t } = useI18n()
-const router = useRouter()
 const auth = useAuth()
 const { requireConfirmation } = useGlobalModal()
 

@@ -7,6 +7,10 @@ from eeg_api.models import Component, ComponentType, MediaAsset, Playlist, Trigg
 from eeg_api.services.addons import AddonError, check_media, clean_addon_parameters, sync_output_form
 from eeg_api.services.presentation_flow import FLOW_SWITCHES
 
+def _refuse_constant(name):
+    raise ValueError(name)
+
+
 class ComponentTypeSerializer(serializers.ModelSerializer):
     class Meta:
         model = ComponentType
@@ -23,9 +27,11 @@ class ComponentSerializer(serializers.ModelSerializer):
     def validate_parameter(self, value):
         if isinstance(value, str):
             try:
-                return json.loads(value)
+                value = json.loads(value, parse_constant=_refuse_constant)
             except ValueError:
                 raise ValidationError("Invalid JSON format for parameters.")
+        if value is not None and not isinstance(value, dict):
+            raise ValidationError("Invalid JSON format for parameters.")
         return value
 
     MEDIA_TYPES = ('IMAGE', 'AUDIO', 'VIDEO')

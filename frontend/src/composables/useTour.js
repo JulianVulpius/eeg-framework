@@ -1,5 +1,6 @@
 import { computed, reactive, ref } from 'vue'
 import api from '@/services/api'
+import { menuFor } from '@/config/menuConfig.js'
 import { useAuth } from '@/composables/useAuth'
 import {
   ADMIN_PATH, TOURS, availableTours, nextInPath, pageTour, pathProgress, recommendedTour, routeMatches, shouldAdvance, stepRoute, targetSelector,
@@ -231,7 +232,7 @@ export function useTour () {
   const maybeWelcome = () => {
     const tutorial = auth.user.value?.tutorial
     if (!tutorial || tutorial.welcome_seen || tutorial.dismissed || auth.isSubjectOnly.value || auth.kioskSession.value || state.tour) return
-    if (!tours.value.length) return
+    if (!tours.value.length || !menuFor(auth.offers).length) return
     welcomeOpen.value = true
   }
 

@@ -140,6 +140,7 @@
     "phase_order",
     "phase",
     "file",
+    "stream",
     "segment",
     "marker",
     "label",

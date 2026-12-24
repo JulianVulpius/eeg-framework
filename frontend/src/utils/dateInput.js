@@ -3,8 +3,6 @@ import { formatDay } from './dates'
 const pad = (n) => String(n).padStart(2, '0')
 const isGerman = (locale) => String(locale || 'de').startsWith('de')
 
-export const KINDS = ['date', 'time', 'datetime']
-
 function dayOf (y, m, d) {
   const date = new Date(Date.UTC(2000, 0, 1))
   date.setUTCFullYear(y, m - 1, d)
@@ -52,3 +50,5 @@ export function dateText (value, kind = 'date', locale = 'de') {
   const day = formatDay(hit[1], locale)
   return kind === 'datetime' && hit[2] ? `${day} ${hit[2]}` : day
 }
+
+export const noSuchDay = (raw) => /^\s*(?:\d{1,2}[-/., ]+\d{1,2}[-/., ]+\d{2,4}|\d{4}[-/.]\d{1,2}[-/.]\d{1,2})(?:[T\s,]+[\d:.h]+)?\s*$/.test(String(raw ?? ''))

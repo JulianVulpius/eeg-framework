@@ -23,7 +23,7 @@
         <div ref="stageHome" class="stage-home">
           <div ref="stageHost" class="stage-host">
             <StimulusStage v-if="isRunning" ref="stage" :item="currentItem" :index="currentIndex" :blank="isBlackscreenActive" :photodiode="showPhotodiode"
-                           @playing="onMediaPlaying" @ended="onMediaElementEnded" />
+                           @playing="onMediaPlaying" @ended="onMediaElementEnded" @failed="onMediaFailed" />
             <p v-else-if="participant.isOpen.value" class="participant-wait" data-testid="participant-wait">
               {{ isCompleted ? $t('views.session_control.participant_done') : $t('views.session_control.participant_wait') }}
             </p>
@@ -44,7 +44,7 @@
           <div class="stage-center complete-message">
             <h2>{{ $t('views.session_control.session_completed') }}</h2>
             <p>{{ linkedSubject ? $t('views.session_control.completed_session', { subject: linkedSubject }) : $t('views.session_control.completed_test') }}</p>
-            <button v-if="route.query.from === 'runner' && linkedSessionId" type="button" class="btn-primary" :disabled="finishing || !!unsyncedCount" @click="backToSession">{{ $t('views.session_control.back_to_session') }} <AppIcon name="arrowRight" /></button>
+            <button v-if="route.query.from === 'runner' && linkedSessionId" type="button" class="btn-primary" :disabled="saving" @click="backToSession">{{ $t('views.session_control.back_to_session') }} <AppIcon name="arrowRight" /></button>
           </div>
         </template>
 
@@ -55,6 +55,7 @@
             <AppIcon v-else :name="activePlaylistItems[0].type === 'AUDIO' ? 'music' : 'film'" :size="64" />
           </div>
           <PreflightCard class="stage-check" :class="{ 'is-corner': !openChecks }" data-tour="control-preflight" :checks="preflightChecks" @go="goTo" />
+          <button v-if="isFullscreen" type="button" class="btn btn-primary btn-next" :disabled="!canStart" data-testid="stage-start" @click="startEngine"><AppIcon name="play" filled :size="18" /> {{ $t('actions.start') }}</button>
         </template>
 
         <div v-else-if="participant.isOpen.value" class="stage-center stage-mirror" data-testid="stage-mirror">
@@ -66,7 +67,7 @@
           </span>
         </div>
 
-        <button v-if="isRunning && (isBlackscreenActive || needsManualNext)" type="button" class="btn btn-primary btn-next" :disabled="isManualTransitioning" @click="onManualNext">
+        <button v-if="isRunning && (isBlackscreenActive || needsManualNext)" type="button" class="btn btn-primary btn-next" :disabled="isManualTransitioning || isPaused" @click="onManualNext">
           {{ isManualTransitioning ? $t('views.session_control.transitioning') : $t('views.session_control.next_stimulus') }} <AppIcon v-if="!isManualTransitioning" name="arrowRight" />
         </button>
       </section>
@@ -77,7 +78,7 @@
       <footer class="desk-bar control-buttons" data-tour="control-bar">
         <button v-if="isRunning" type="button" class="btn btn-danger" @click="stopEngine"><AppIcon name="stop" filled :size="18" /> {{ $t('actions.stop') }}</button>
         <button v-else-if="isCompleted" type="button" class="btn btn-primary btn-reset" :disabled="finishing" @click="resetSession">{{ $t('views.session_control.btn_again') }}</button>
-        <button v-else type="button" class="btn btn-primary" :disabled="!isReadyToStart || !preloadedMedia || isStarting || finishing" @click="startEngine">
+        <button v-else type="button" class="btn btn-primary" :disabled="!canStart" @click="startEngine">
           <AppIcon name="play" filled :size="18" /> {{ $t('actions.start') }}
         </button>
         <button v-if="isRunning && configPauseEnabled" type="button" class="btn btn-secondary btn-pause" @click="togglePause">
@@ -102,6 +103,7 @@
           :locked="locked"
           :log-busy="finishing || unsyncedCount > 0"
           @pulse="pulsePlan = $event"
+          @problem="addLog($event, true)"
         />
       </template>
       <template #signals><LiveSignalsPanel /></template>
@@ -152,7 +154,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
+import { ref, computed, onBeforeUnmount, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -182,6 +184,13 @@ import { preflightState } from '@/utils/preflight'
 import { loadChoice, saveChoice } from '@/utils/desk'
 import { useAuth } from '@/composables/useAuth'
 import { useStageWindow } from '@/composables/useStageWindow'
+import { useUnsaved } from '@/composables/useUnsaved'
+import { fileStamp } from '@/utils/dates'
+import { canOpenMedia } from '@/utils/media'
+import { downloadText } from '@/utils/files'
+
+const MEDIA_TYPES = ['IMAGE', 'VIDEO', 'AUDIO']
+const MEDIA_START_MS = 3000
 
 const { t } = useI18n()
 const auth = useAuth()
@@ -205,6 +214,7 @@ const linkedSessionId = ref(route.query.sessionId ? Number(route.query.sessionId
 const selectedPlaylist = ref(null)
 const selectedGroup = ref(null)
 const plan = ref(null)
+const planState = ref('ready')
 const suggested = ref(null)
 const filled = { playlist: null, group: null }
 const nameIn = (list, id) => list.value.find(entry => entry.id === id)?.name || ''
@@ -223,12 +233,17 @@ const loadPlan = async () => {
   plan.value = null
   suggested.value = null
   const id = linkedSessionId.value
+  planState.value = id ? 'loading' : 'ready'
   if (!id) return
   try {
     const { data } = await api.get(`sessions/${id}/presentation/`, { silentErrors: true })
     if (id !== linkedSessionId.value) return
     plan.value = data
-  } catch { return }
+    planState.value = 'ready'
+  } catch {
+    if (id === linkedSessionId.value) planState.value = 'failed'
+    return
+  }
   if (locked.value || (askedPlace.value.next && plan.value.planned.every(entry => entry.shown))) return
   const wanted = choosePlanned(plan.value.planned, askedPlace.value) || plan.value.last
   if (!wanted) return
@@ -236,7 +251,10 @@ const loadPlan = async () => {
   fill(selectedGroup, 'group', triggerGroups, wanted.trigger_group)
   fill(selectedPlaylist, 'playlist', playlists, wanted.playlist)
 }
-const backToSession = () => router.push({ path: '/sessions/runner', query: { sessionId: linkedSessionId.value } })
+const backToSession = () => {
+  const { scope, page } = route.query
+  router.push({ path: '/sessions/runner', query: { sessionId: linkedSessionId.value, ...(scope && { scope }), ...(page && { page }) } })
+}
 const hotkeysEnabled = ref(false)
 const flow = ref(emptyFlow())
 const flowOpen = ref(false)
@@ -289,7 +307,8 @@ let runStartPerf = 0
 const triggerProblems = ref(0)
 let logErrorReported = false
 
-const { runId, syncError, unsyncedCount, finishing, tagEntry, markChanged, startRun, finishRun, resetRun } = usePresentationRun(logs)
+const { runId, syncError, unsyncedCount, finishing, saving, tagEntry, markChanged, startRun, finishRun, resetRun } = usePresentationRun(logs)
+useUnsaved(() => isRunning.value || (saving.value && !!syncError.value), { text: t('views.session_control.leave_confirm') })
 
 const presentationContainer = ref(null)
 const stageHome = ref(null)
@@ -308,6 +327,9 @@ const progress = ref(null)
 const preloadedMedia = ref(false)
 const preloadTotal = ref(0)
 const preloadLoaded = ref(0)
+const preloadFailed = ref([])
+let preloadRound = 0
+const mediaProblem = ref('')
 
 let activeTimer = null
 let lastFrameTime = 0
@@ -406,8 +428,9 @@ const areTriggersAssigned = computed(() => {
 
 const isReadyToStart = computed(() => {
   return selectedPlaylist.value && selectedGroup.value && areTriggersAssigned.value && isEngineConnected.value
-    && pulseState.value?.ok !== false
+    && pulseState.value?.ok !== false && planState.value === 'ready' && !preloadFailed.value.length
 })
+const canStart = computed(() => !!isReadyToStart.value && preloadedMedia.value && !isStarting.value && !finishing.value)
 
 const triggerCodeConflicts = computed(() => {
   const others = {
@@ -439,7 +462,9 @@ const preflightChecks = computed(() => [
   },
   ...(selectedGroup.value ? [{ key: 'roles', go: 'markers', ok: areTriggersAssigned.value, todo: true, label: t(`views.session_control.preflight_roles${areTriggersAssigned.value ? '' : '_todo'}`) }] : []),
   ...(selectedPlaylist.value
-    ? [{ key: 'media', ok: preloadedMedia.value, waiting: !preloadedMedia.value, todo: true, label: t('views.session_control.preflight_media', { loaded: preloadLoaded.value, total: preloadTotal.value }) }]
+    ? [preloadFailed.value.length
+        ? { key: 'media', ok: false, go: 'media', label: t('views.session_control.preflight_media_failed', { names: preloadFailed.value.map(item => item.name).join(', ') }), hint: t('views.session_control.preflight_again') }
+        : { key: 'media', ok: preloadedMedia.value, waiting: !preloadedMedia.value, label: t('views.session_control.preflight_media', { loaded: preloadLoaded.value, total: preloadTotal.value }) }]
     : []),
   {
     key: 'engine', ok: isEngineConnected.value, waiting: engineConnection.value === 'connecting',
@@ -457,10 +482,15 @@ const preflightChecks = computed(() => [
       : t('views.session_control.preflight_codes_ok'),
     hint: triggerCodeConflicts.value.map(c => `${c.stimulus}: ${c.code} = ${c.usedBy}`).join(' · ') || null
   },
-  {
-    key: 'session', go: '#control-session', ok: true, warn: !linkedSessionId.value,
-    label: linkedSessionId.value ? t('views.session_control.preflight_session') : t('views.session_control.preflight_no_session')
-  }
+  planState.value === 'failed'
+    ? { key: 'session', go: 'plan', ok: false, label: t('views.session_control.preflight_plan_failed'), hint: t('views.session_control.preflight_again') }
+    : {
+        key: 'session', go: '#control-session', ok: planState.value === 'ready', waiting: planState.value === 'loading', warn: !linkedSessionId.value,
+        label: linkedSessionId.value ? t('views.session_control.preflight_session') : t('views.session_control.preflight_no_session')
+      },
+  ...(linkedSessionId.value && !isFullscreen.value && !participant.isOpen.value
+    ? [{ key: 'view', go: 'fullscreen', ok: true, warn: true, label: t('views.session_control.preflight_view'), hint: t('views.session_control.preflight_view_hint') }]
+    : [])
 ])
 
 const openChecks = computed(() => preflightChecks.value.filter(check => !['ok', 'warn'].includes(preflightState(check))).length)
@@ -478,8 +508,10 @@ const panels = computed(() => [
   { id: 'schedule', icon: 'list', label: t('desk.schedule') },
   { id: 'log', icon: 'text', label: t('desk.log'), dot: triggerProblems.value > 0 || syncError.value ? 'error' : '' }
 ])
+const actions = { fullscreen: () => toggleFullscreen(), media: () => preloadMedia(), plan: () => loadPlan() }
 const goTo = (target) => {
-  if (target.startsWith('#')) setTimeout(() => document.querySelector(target)?.focus(), 0)
+  if (actions[target]) actions[target]()
+  else if (target.startsWith('#')) setTimeout(() => document.querySelector(target)?.focus(), 0)
   else dock.value?.show(target)
 }
 
@@ -500,10 +532,12 @@ const barState = computed(() => {
   const roundTrip = engineInfo.value.lastRoundTripMs
   const title = isEngineConnected.value && roundTrip != null ? t('views.session_control.round_trip', { ms: roundTrip.toFixed(1) }) : ''
   if (triggerProblems.value > 0) return { tone: 'error', icon: 'alert', text: t('views.session_control.trigger_problems', { count: triggerProblems.value }, triggerProblems.value), title }
+  if (mediaProblem.value) return { tone: 'error', icon: 'alert', text: t('views.session_control.state_media_failed', { name: mediaProblem.value }), title: '' }
+  if (syncError.value && (saving.value || (isRunning.value && runId.value))) return { tone: 'error', icon: 'alert', text: t('views.session_control.state_retrying'), title: syncError.value }
   if (isCompleted.value) {
     if (syncError.value) return { tone: 'error', icon: 'alert', text: t('views.session_control.log_sync_error', { error: syncError.value }), title: '' }
     if (!runId.value) return { tone: 'warn', icon: 'alert', text: t('views.session_control.state_not_saved'), title: '' }
-    return finishing.value || unsyncedCount.value
+    return saving.value || unsyncedCount.value
       ? { tone: 'idle', icon: 'refresh', text: t('views.session_control.state_saving'), title: '' }
       : { tone: 'ok', icon: 'check', text: t('views.session_control.state_saved'), title: '' }
   }
@@ -511,6 +545,7 @@ const barState = computed(() => {
     const connecting = engineConnection.value === 'connecting'
     return { tone: connecting ? 'idle' : 'error', icon: connecting ? 'refresh' : 'alert', text: engineConnectionLabel.value, title }
   }
+  if (isRunning.value && !runId.value) return { tone: 'warn', icon: 'alert', text: t('views.session_control.state_no_run'), title }
   if (isRunning.value && logs.value.some(log => log.status === 'confirmed')) return { tone: 'ok', icon: 'check', text: t('views.session_control.state_markers_ok'), title }
   return { tone: 'ok', icon: 'check', text: engineConnectionLabel.value, title }
 })
@@ -535,12 +570,12 @@ const loadDjangoData = async () => {
   }
 }
 
-const addLog = (msg, isWarning = false, extra = {}) => {
-  const epochMs = nowEpochMs()
+const rightNow = () => ({ epochMs: nowEpochMs(), perf: performance.now() })
+const addLog = (msg, isWarning = false, extra = {}, { epochMs, perf } = rightNow()) => {
   logs.value.unshift({
     time: formatClock(epochMs),
     iso: new Date(epochMs).toISOString(),
-    runElapsedS: runStartPerf ? (performance.now() - runStartPerf) / 1000 : null,
+    runElapsedS: runStartPerf ? (perf - runStartPerf) / 1000 : null,
     sessionDur: formatDuration(sessionDuration.value),
     msg, isWarning,
     kind: 'event', code: null, status: null, roundTripMs: null, engineWallNs: null, lslTime: null, error: null,
@@ -556,31 +591,26 @@ const statusText = (log) => triggerStatusText(log, t)
 
 const exportFileBase = () => {
   const playlistName = playlists.value.find(p => p.id === selectedPlaylist.value)?.name || t('common.unknown')
-  const dateStr = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
-  return { playlistName, fileBase: `EEG_Log_${dateStr}_${playlistName.replace(/\s+/g, '_')}` }
-}
-
-const downloadText = (content, filename, type) => {
-  const blob = new Blob([content], { type })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url)
+  return { playlistName, fileBase: `EEG_Log_${fileStamp()}_${playlistName.replace(/\s+/g, '_')}` }
 }
 
 const exportLog = () => {
   if (logs.value.length === 0) return
   const { playlistName, fileBase } = exportFileBase()
-  downloadText(buildLogTxt(logs.value, { playlistName, udpTarget: engineInfo.value.udpTarget, statusText }), `${fileBase}.txt`, 'text/plain;charset=utf-8')
+  downloadText(buildLogTxt(logs.value, { playlistName, udpTarget: engineInfo.value.udpTarget, statusText }), `${fileBase}.txt`, 'text/plain')
 }
 
 const exportCsv = () => {
   if (logs.value.length === 0) return
-  downloadText(buildLogCsv(logs.value), `${exportFileBase().fileBase}.csv`, 'text/csv;charset=utf-8')
+  downloadText(buildLogCsv(logs.value), `${exportFileBase().fileBase}.csv`, 'text/csv')
 }
 
 watch(selectedPlaylist, () => {
+  preloadRound++
   preloadedMedia.value = false
   preloadTotal.value = 0
   preloadLoaded.value = 0
+  preloadFailed.value = []
   if (selectedPlaylist.value) preloadMedia()
   if (selectedPlaylist.value && !selectedGroup.value) {
     const last = loadChoice('marker-groups', selectedPlaylist.value)
@@ -590,28 +620,19 @@ watch(selectedPlaylist, () => {
 })
 
 const preloadMedia = () => {
-  const mediaItems = activePlaylistItems.value.filter(i => ['IMAGE', 'VIDEO', 'AUDIO'].includes(i.type) && i.file)
-  preloadTotal.value = mediaItems.length
+  const round = ++preloadRound
+  const items = [...new Map(activePlaylistItems.value.filter(item => MEDIA_TYPES.includes(item.type)).map(item => [item.id, item])).values()]
+  preloadTotal.value = items.length
   preloadLoaded.value = 0
-  preloadedMedia.value = false
+  preloadFailed.value = []
+  preloadedMedia.value = !items.length
 
-  if (preloadTotal.value === 0) {
-    preloadedMedia.value = true
-    return
-  }
-
-  const checkDone = () => {
-    preloadLoaded.value++
-    if (preloadLoaded.value >= preloadTotal.value) { preloadedMedia.value = true }
-  }
-
-  mediaItems.forEach(item => {
-    if (item.type === 'IMAGE') {
-      const img = new Image(); img.onload = checkDone; img.onerror = checkDone; img.src = item.file
-    } else {
-      const media = document.createElement(item.type === 'VIDEO' ? 'video' : 'audio')
-      media.oncanplaythrough = checkDone; media.onerror = checkDone; media.preload = 'auto'; media.src = item.file
-    }
+  items.forEach(async item => {
+    const works = !!item.file && await canOpenMedia(item.file, item.type)
+    if (round !== preloadRound) return
+    if (works) preloadLoaded.value++
+    else preloadFailed.value.push(item)
+    preloadedMedia.value = preloadLoaded.value + preloadFailed.value.length === items.length
   })
 }
 
@@ -648,11 +669,13 @@ const startGlobalTimer = () => {
 }
 
 const sendFormattedTrigger = (code, descMsg) => {
+  const sentAt = rightNow()
+  const sending = sendWSTrigger(code, descMsg, { session_id: linkedSessionId.value, run_id: runId.value })
   const entry = addLog(t('views.session_control.log_trigger_sent', { code, desc: descMsg }), false, {
     kind: 'trigger', code, status: 'pending'
-  })
+  }, sentAt)
 
-  sendWSTrigger(code, descMsg, { session_id: linkedSessionId.value, run_id: runId.value }).then(result => {
+  sending.then(result => {
     entry.roundTripMs = result.roundTripMs
     entry.engineWallNs = result.engineWallNs ?? null
     entry.lslTime = result.lslTime ?? null
@@ -691,9 +714,25 @@ const triggerStimulusStart = (item, photodiodeAlreadyShown = false) => {
   }, 60)
 }
 
+const isUntimedItem = (item) => !item.duration || item.duration <= 0
+
+const onMediaFailed = () => {
+  if (!isRunning.value || mediaProblem.value || stimulusEnded) return
+  mediaProblem.value = currentItem.value.name
+  needsManualNext.value = true
+  addLog(t(`views.session_control.${hasMediaStarted ? 'log_media_broke' : 'log_media_failed'}`, { name: currentItem.value.name }), true)
+}
+const expectMedia = (token) => participant.later(() => {
+  if (token !== stimulusToken || !isRunning.value || hasMediaStarted) return
+  if (isPaused.value) expectMedia(token)
+  else onMediaFailed()
+}, MEDIA_START_MS)
+
 const onMediaPlaying = () => {
   if (!hasMediaStarted && isRunning.value) {
     hasMediaStarted = true
+    mediaProblem.value = ''
+    needsManualNext.value = isUntimedItem(currentItem.value)
     triggerStimulusStart(currentItem.value)
   }
 }
@@ -768,10 +807,12 @@ const runCurrentStimulus = async () => {
   const token = ++stimulusToken
   hasSentTransEnd = false; hasSentTransStart = false; hasMediaStarted = false; stimulusEnded = false
   isManualTransitioning.value = false; isBlackscreenActive.value = false
+  mediaProblem.value = ''
 
-  needsManualNext.value = (!item.duration || item.duration <= 0)
+  needsManualNext.value = isUntimedItem(item)
 
-  if (!isTimedMedia(item)) {
+  if (isTimedMedia(item)) expectMedia(token)
+  else {
     await nextTick()
     if (item.type === 'IMAGE') {
       const image = stage.value?.image
@@ -843,11 +884,12 @@ const startPlaybackTimer = (item) => {
 }
 
 const onManualNext = () => {
-  if (isBlackscreenActive.value) {
+  if (isPaused.value) return
+  if (isBlackscreenActive.value || (isTimedMedia(currentItem.value) && !hasMediaStarted)) {
     isBlackscreenActive.value = false; currentIndex.value++; runCurrentStimulus(); return
   }
   if (isManualTransitioning.value) return
-  if (configBlackscreen.value || !configAutoTransition.value) { onMediaEnded(); return }
+  if (mediaProblem.value || configBlackscreen.value || !configAutoTransition.value) { onMediaEnded(); return }
 
   const effectiveTransMs = Number(transitionTime.value) * 1000
   if (!hasSentTransEnd && effectiveTransMs > 0) {
@@ -888,7 +930,7 @@ const onMediaEnded = () => {
 }
 
 const completeSession = () => {
-  isRunning.value = false; isCompleted.value = true; progress.value = null; clearInterval(timerInterval)
+  isRunning.value = false; isCompleted.value = true; progress.value = null; mediaProblem.value = ''; clearInterval(timerInterval)
   addLog(t('views.session_control.session_completed'))
   finishRun('COMPLETED')
   planCard.value?.stop()
@@ -928,7 +970,7 @@ const stopEngine = () => {
   needsManualNext.value = false; isManualTransitioning.value = false; clearInterval(timerInterval)
   if (activeTimer) participant.cancel(activeTimer)
   if (mediaEl.value) { mediaEl.value.pause(); mediaEl.value.currentTime = 0 }
-  progress.value = null
+  progress.value = null; mediaProblem.value = ''
   if (document.fullscreenElement) document.exitFullscreen()
   addLog(t('views.session_control.log_stopped'))
   finishRun('STOPPED')
@@ -960,10 +1002,10 @@ onMounted(() => {
   document.addEventListener('fullscreenchange', handleFullscreenChange)
 })
 
+onBeforeUnmount(() => { if (isRunning.value) stopEngine() })
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown); document.removeEventListener('fullscreenchange', handleFullscreenChange)
   clearInterval(timerInterval); if (activeTimer) participant.cancel(activeTimer)
-  if (isRunning.value) stopEngine()
   disconnectEngineWS()
 })
 </script>
@@ -993,6 +1035,7 @@ onUnmounted(() => {
 .stage-note.is-bad { padding: 6px 12px; border-radius: var(--radius); background: var(--danger); color: #fff; font-weight: var(--fw-semibold); }
 .stage-check { position: absolute; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, calc(100% - 32px)); max-height: calc(100% - 24px); overflow-y: auto; margin: 0; }
 .stage-check.is-corner { left: 12px; top: auto; bottom: 12px; transform: none; width: min(360px, calc(100% - 24px)); padding: var(--space-3); }
+@media (max-width: 760px) { .stage-check, .stage-check.is-corner { left: 50%; top: auto; bottom: 12px; transform: translateX(-50%); max-height: calc(100% - 72px); } }
 .btn-next { position: absolute; bottom: 20px; right: 20px; z-index: 10; min-height: 48px; padding: 0 var(--space-6); font-size: var(--fs-lg); box-shadow: var(--shadow-lg); }
 
 .presentation-container:fullscreen { width: 100vw; height: 100vh; border-radius: 0; }

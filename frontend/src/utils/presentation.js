@@ -56,7 +56,10 @@ export function formatClock(epochMs) {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`
 }
 
-export const LOG_CSV_HEADER = ['client_time_iso', 'run_elapsed_s', 'kind', 'trigger_value', 'message', 'status', 'roundtrip_ms', 'engine_wall_ns', 'error', 'warning']
+export const LOG_CSV_HEADER = [
+  'client_time_iso', 'run_elapsed_s', 'kind', 'trigger_value', 'message', 'status', 'roundtrip_ms', 'engine_wall_ns', 'error',
+  'warning'
+]
 
 const rounded = (value, digits) => (value === null || value === undefined ? null : Number(value.toFixed(digits)))
 

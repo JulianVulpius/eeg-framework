@@ -21,11 +21,14 @@
           <tr v-for="item in list.rows.value" :key="item.id">
             <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
             <td><RowName :name="item.name" level="view" :title="$t('flow.action')" @open="build(item.id)" /></td>
-            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span><span v-else class="text-faint">-</span></td>
+            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span>
+            <span v-else class="text-faint">-</span></td>
             <td v-if="list.has('description')">{{ item.description || '-' }}</td>
             <td v-if="showCreator">{{ item.creator || '-' }}</td>
             <td class="actions-cell">
-              <TableActionButtons :item="item" show-copy show-preview show-build :show-edit="false" @build="build(item.id)" @preview="previewTarget = { kind: 'page_group', id: item.id, name: item.name }" @copy="copyRecord(item)" @delete="confirmAndDelete(item.id)" />
+              <TableActionButtons :item="item" show-copy show-preview show-build :show-edit="false" @build="build(item.id)"
+                                  @preview="previewTarget = { kind: 'page_group', id: item.id, name: item.name }" @copy="copyRecord(item)"
+                                  @delete="confirmAndDelete(item.id)" />
             </td>
           </tr>
           <ListEnd :list="list" />
@@ -37,12 +40,14 @@
       <form data-testid="appointment-dialog" @submit.prevent="saveRecord">
         <div class="form-group">
           <label for="appointment-name">{{ $t('common.name') }} *</label>
-          <input id="appointment-name" v-model="formData.name" type="text" maxlength="120" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.name }" />
+          <input id="appointment-name" v-model="formData.name" type="text" maxlength="120" class="form-control"
+                 :class="{ 'input-invalid': crud.fieldErrors.value.name }" />
           <BaseInputError :message="crud.fieldErrors.value.name" />
         </div>
         <div class="form-group">
           <label>{{ $t('master_data.category') }}</label>
-          <BaseSearchSelect v-model="formData.category" category="page-group" :options="categories" :placeholder="$t('views.events.select_category')" :nullLabel="$t('master_data.none')" :error="crud.fieldErrors.value.category" />
+          <BaseSearchSelect v-model="formData.category" category="page-group" :options="categories" :placeholder="$t('views.events.select_category')"
+                            :nullLabel="$t('master_data.none')" :error="crud.fieldErrors.value.category" />
         </div>
         <div class="modal-actions">
           <button type="button" class="btn-secondary" @click="crud.closeDialog">{{ $t('actions.cancel') }}</button>

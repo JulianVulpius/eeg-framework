@@ -51,68 +51,85 @@ def valid_peer(value: str) -> bool:
         return bool(_PEER_RE.match(value)) and ".." not in value
 
 
+def _mode(value) -> str:
+    if value not in MODES:
+        raise ValueError("mode must be 'local' or 'lab'")
+    return value
+
+
+def _peers(value) -> list[str]:
+    given = re.split(r"[\s,;]+", value) if isinstance(value, str) else value or []
+    if not isinstance(given, (list, tuple)):
+        raise ValueError("not a list of computers")
+    peers = list(dict.fromkeys(text for text in (str(item).strip() for item in given) if text))
+    wrong = [peer for peer in peers if not valid_peer(peer)]
+    if wrong:
+        raise ValueError("not an address or host name: " + ", ".join(wrong[:5]))
+    if len(peers) > MAX_PEERS:
+        raise ValueError(f"at most {MAX_PEERS} computers")
+    return peers
+
+
+def _stream_name(value) -> str:
+    name = str(value or "").strip()
+    if not 1 <= len(name) <= 80:
+        raise ValueError("1-80 characters")
+    return name
+
+
+def _host(value) -> str:
+    host = str(value or "").strip()
+    if not host or not valid_peer(host):
+        raise ValueError("not an address or host name")
+    return host
+
+
+def _port(value) -> int:
+    try:
+        port = int(value)
+    except (TypeError, ValueError, OverflowError):
+        port = 0
+    if not 1 <= port <= 65535:
+        raise ValueError("port 1-65535")
+    return port
+
+
+def _folder(value) -> str:
+    return str(value or "").strip()
+
+
+def _program(value) -> str:
+    path = str(value or "").strip().strip('"')
+    if len(path) > 400 or "\n" in path:
+        raise ValueError("not a path")
+    return path
+
+
+CLEANERS = {
+    "mode": _mode,
+    "known_peers": _peers,
+    "markers": bool,
+    "marker_stream_name": _stream_name,
+    "labrecorder_host": _host,
+    "labrecorder_port": _port,
+    "recording_dir": _folder,
+    "labrecorder_path": _program,
+    "user_cfg": bool,
+    "udp_markers": bool,
+    "udp_host": _host,
+    "udp_port": _port,
+}
+
+
 def clean_settings(data: dict, base: dict | None = None) -> tuple[dict, dict]:
-    result = dict(DEFAULT_SETTINGS)
-    result.update(base or {})
+    result = {**DEFAULT_SETTINGS, **(base or {})}
     errors: dict[str, str] = {}
-    if "mode" in data:
-        if data["mode"] in MODES:
-            result["mode"] = data["mode"]
-        else:
-            errors["mode"] = "mode must be 'local' or 'lab'"
-    if "known_peers" in data:
-        raw = data["known_peers"]
-        if isinstance(raw, str):
-            raw = re.split(r"[\s,;]+", raw)
-        peers, bad = [], []
-        for item in raw or []:
-            item = str(item).strip()
-            if not item:
-                continue
-            if valid_peer(item):
-                if item not in peers:
-                    peers.append(item)
-            else:
-                bad.append(item)
-        if bad:
-            errors["known_peers"] = "not an address or host name: " + ", ".join(bad[:5])
-        elif len(peers) > MAX_PEERS:
-            errors["known_peers"] = f"at most {MAX_PEERS} computers"
-        else:
-            result["known_peers"] = peers
-    for key in ("markers", "user_cfg", "udp_markers"):
-        if key in data:
-            result[key] = bool(data[key])
-    if "marker_stream_name" in data:
-        name = str(data["marker_stream_name"] or "").strip()
-        if name and len(name) <= 80:
-            result["marker_stream_name"] = name
-        else:
-            errors["marker_stream_name"] = "1-80 characters"
-    for key in ("labrecorder_host", "udp_host"):
-        if key in data:
-            host = str(data[key] or "").strip()
-            if host and valid_peer(host):
-                result[key] = host
-            else:
-                errors[key] = "not an address or host name"
-    for key in ("labrecorder_port", "udp_port"):
+    for key, clean in CLEANERS.items():
         if key in data:
             try:
-                port = int(data[key])
-                if not 1 <= port <= 65535:
-                    raise ValueError
-                result[key] = port
-            except (TypeError, ValueError):
-                errors[key] = "port 1-65535"
-    if "recording_dir" in data:
-        result["recording_dir"] = str(data["recording_dir"] or "").strip()
-    if "labrecorder_path" in data:
-        path = str(data["labrecorder_path"] or "").strip().strip('"')
-        if len(path) <= 400 and "\n" not in path:
-            result["labrecorder_path"] = path
-        else:
-            errors["labrecorder_path"] = "not a path"
+                result[key] = clean(data[key])
+            except ValueError as exc:
+                errors[key] = str(exc)
     return result, errors
 
 

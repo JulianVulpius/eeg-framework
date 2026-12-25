@@ -23,7 +23,7 @@ from eeg_api.entrance import MESSAGES as PLACE_MESSAGES, is_participant, place_p
 from eeg_api.models import Role, Session, SubjectProfile, UserProfile
 from eeg_api.password_policy import current_rules, username_problems
 from eeg_api.permissions import (
-    AREAS, IMPLIED_READ, LEVELS, OWN_AREAS, STUDY_AREAS, STUDY_TABS, _forbidden, real_is_admin, require_visible_session,
+    AREAS, IMPLIED_READ, LEVELS, OWN_AREAS, STUDY_AREAS, STUDY_TABS, forbidden, real_is_admin, require_visible_session,
     signed_in_by_sso,
 )
 from eeg_api.query_params import body_text, parse_id
@@ -79,7 +79,7 @@ class StateView(APIView):
 class SetupView(PublicAuthView):
     def post(self, request):
         if User.objects.exists():
-            raise _forbidden('SETUP_DONE', 'An account already exists.')
+            raise forbidden('SETUP_DONE', 'An account already exists.')
         username = body_text(request.data, 'username').strip()
         password = body_text(request.data, 'password')
         if not username:
@@ -121,7 +121,7 @@ def _pending(request):
 def _check_place(request, user):
     code = place_problem(request, user)
     if code is not None:
-        raise _forbidden(code, PLACE_MESSAGES[code])
+        raise forbidden(code, PLACE_MESSAGES[code])
 
 
 def _sign_in(request, user, by_sso=False, details=None):
@@ -142,7 +142,7 @@ def _ask_for_code(request, user, by_sso=False):
 def _locked(profile):
     remaining = lock_remaining_seconds(profile)
     if remaining:
-        raise _forbidden('ACCOUNT_LOCKED', f'Too many failed attempts. Try again in {remaining} s.')
+        raise forbidden('ACCOUNT_LOCKED', f'Too many failed attempts. Try again in {remaining} s.')
 
 
 class LoginView(PublicAuthView):
@@ -155,7 +155,7 @@ class LoginView(PublicAuthView):
             if network.at_entrance(request) and not is_participant(candidate):
                 User().set_password(password)
                 log_action(request, 'login_failed', user=None, label=username[:150], details={'entrance': 'participants'})
-                raise _forbidden('LOGIN_FAILED', 'User name or password is wrong.')
+                raise forbidden('LOGIN_FAILED', 'User name or password is wrong.')
             _check_place(request, candidate)
         profile = get_profile(candidate) if candidate else None
         if profile is not None:
@@ -169,7 +169,7 @@ class LoginView(PublicAuthView):
                        target_type='User' if candidate else '', target_id=candidate.pk if candidate else '')
             if locked:
                 log_action(request, 'account_locked', target=candidate, user=None)
-            raise _forbidden('LOGIN_FAILED', 'User name or password is wrong.')
+            raise forbidden('LOGIN_FAILED', 'User name or password is wrong.')
         if two_factor.enabled(get_profile(user)):
             _ask_for_code(request, user)
             return Response({'code_needed': True})
@@ -182,7 +182,7 @@ class LoginCodeView(PublicAuthView):
     def post(self, request):
         waiting = _pending(request)
         if waiting is None:
-            raise _forbidden('CODE_EXPIRED', 'Please sign in again with user name and password.')
+            raise forbidden('CODE_EXPIRED', 'Please sign in again with user name and password.')
         user = waiting['user']
         _check_place(request, user)
         profile = get_profile(user)
@@ -195,7 +195,7 @@ class LoginCodeView(PublicAuthView):
             if locked:
                 request.session.pop('two_factor', None)
                 log_action(request, 'account_locked', target=user, user=None)
-            raise _forbidden('CODE_WRONG', 'The code is wrong or has been used already.')
+            raise forbidden('CODE_WRONG', 'The code is wrong or has been used already.')
         _sign_in(request, user, by_sso=waiting['sso'])
         if used == 'recovery':
             log_action(request, 'recovery_code_used', target=user, user=user,
@@ -248,7 +248,7 @@ class JoinView(PublicAuthView):
             invitation = invitations.redeem(code)
         except invitations.InvitationError as exc:
             if exc.code != 'INVITATION_UNKNOWN':
-                raise _forbidden(exc.code, str(exc))
+                raise forbidden(exc.code, str(exc))
             return Response({'enrolment': enrolment.public(_enrolment(code))})
         user = invitations.account()
         logout(request)
@@ -262,7 +262,7 @@ def _enrolment(code):
     try:
         return enrolment.find(code)
     except enrolment.EnrolmentError as exc:
-        raise _forbidden(exc.code, str(exc))
+        raise forbidden(exc.code, str(exc))
 
 
 class EnrolView(PublicAuthView):
@@ -274,7 +274,7 @@ class EnrolView(PublicAuthView):
         except enrolment.EnrolmentError as exc:
             if exc.field:
                 raise ValidationError({exc.field: [str(exc)]})
-            raise _forbidden(exc.code, str(exc))
+            raise forbidden(exc.code, str(exc))
         log_action(request, 'registration_received', target=link.event, user=invitations.account(),
                    details={'number': registration.number})
         return Response({'token': token, 'number': registration.number, 'study': link.event.name},
@@ -374,7 +374,7 @@ class MeView(AuthView):
     def patch(self, request):
         user = request.user
         if request.session.get('kiosk_session') and set(request.data) - {'language'}:
-            raise _forbidden('KIOSK_ACTIVE', 'Subject mode is active: only the runner of this session is available.')
+            raise forbidden('KIOSK_ACTIVE', 'Subject mode is active: only the runner of this session is available.')
         profile = get_profile(user)
         for field in ('first_name', 'last_name'):
             if field in request.data:
@@ -467,7 +467,7 @@ class KioskExitView(AuthView):
         if not ok:
             if register_failed_login(profile):
                 log_action(request, 'account_locked', target=request.user)
-            raise _forbidden('WRONG_SECRET', 'PIN or password is wrong.')
+            raise forbidden('WRONG_SECRET', 'PIN or password is wrong.')
         register_successful_login(profile)
         session_id = request.session.pop('kiosk_session', None)
         log_action(request, 'kiosk_ended', target_type='Session', target_id=session_id or '',
@@ -479,7 +479,7 @@ class ViewAsView(AuthView):
 
     def post(self, request):
         if not real_is_admin(request.user):
-            raise _forbidden('PERMISSION_DENIED', 'Only administrators may view the app as a role.')
+            raise forbidden('PERMISSION_DENIED', 'Only administrators may view the app as a role.')
         role_id = request.data.get('role')
         previous = request.session.get('view_as_role')
         if role_id in (None, '', 0, '0'):

@@ -1,14 +1,22 @@
 <template>
   <div data-testid="study-subjects">
     <div v-if="canEdit" class="subjects-head">
-      <button v-if="!enrolmentOpen" type="button" class="btn-secondary" data-testid="enrolment-open" @click="enrolmentOpen = true"><AppIcon name="phone" /> {{ $t('enrolment.team_title') }}</button>
-      <button v-if="eventGroups.length > 1 && people.length" type="button" class="btn-secondary" data-testid="subjects-random" @click="isRandomizerOpen = true"><AppIcon name="dice" /> {{ $t('views.events.randomize') }}</button>
-      <button type="button" class="btn-primary" :disabled="!loaded" data-testid="subjects-add" @click="adding = true"><AppIcon name="plus" /> {{ $t('add_subjects.title') }}</button>
+      <button v-if="!enrolmentOpen" type="button" class="btn-secondary" data-testid="enrolment-open" @click="enrolmentOpen = true">
+        <AppIcon name="phone" /> {{ $t('enrolment.team_title') }}
+      </button>
+      <button v-if="eventGroups.length > 1 && people.length" type="button" class="btn-secondary" data-testid="subjects-random"
+              @click="isRandomizerOpen = true">
+        <AppIcon name="dice" /> {{ $t('views.events.randomize') }}
+      </button>
+      <button type="button" class="btn-primary" :disabled="!loaded" data-testid="subjects-add" @click="adding = true">
+        <AppIcon name="plus" /> {{ $t('add_subjects.title') }}
+      </button>
     </div>
     <EnrolmentCard v-if="canEdit" v-model:open="enrolmentOpen" :eventId="eventId" :eventGroups="eventGroups" @accepted="loadSubjects" />
 
     <ListBar :list="list" />
-    <div v-if="picked.length" class="picked" role="region" :aria-label="$t('study_subjects.picked', { n: picked.length }, picked.length)" data-testid="subjects-picked">
+    <div v-if="picked.length" class="picked" role="region" :aria-label="$t('study_subjects.picked', { n: picked.length }, picked.length)"
+         data-testid="subjects-picked">
       <strong>{{ $t('study_subjects.picked', { n: picked.length }, picked.length) }}</strong>
       <select class="form-control" :aria-label="$t('study_subjects.set_group')" data-testid="picked-group" @change="moveAll">
         <option value="">{{ $t('study_subjects.set_group') }}</option>
@@ -21,7 +29,9 @@
       <table class="data-table">
         <thead>
           <tr>
-            <th v-if="canEdit" class="check"><input type="checkbox" :checked="allPicked" :aria-label="$t('study_subjects.pick_all')" @change="pickAll($event.target.checked)" /></th>
+            <th v-if="canEdit" class="check">
+              <input type="checkbox" :checked="allPicked" :aria-label="$t('study_subjects.pick_all')" @change="pickAll($event.target.checked)" />
+            </th>
             <SortHeader class="col-20" :list="list" column="identifier" :title="$t('views.events.subject_identifier')" />
             <SortHeader v-if="list.has('name')" class="col-20" :list="list" column="name" :title="$t('common.name')" />
             <SortHeader class="col-25" :list="list" column="group" :title="$t('views.events.target_group')" />
@@ -31,14 +41,19 @@
         </thead>
         <tbody>
           <tr v-for="row in list.rows.value" :key="row.subject" :data-subject="row.identifier">
-            <td v-if="canEdit" class="check"><input v-model="picked" type="checkbox" :value="row.subject" :aria-label="`${$t('study_subjects.pick')}: ${row.identifier}`" /></td>
+            <td v-if="canEdit" class="check">
+              <input v-model="picked" type="checkbox" :value="row.subject" :aria-label="`${$t('study_subjects.pick')}: ${row.identifier}`" />
+            </td>
             <td>
-              <router-link v-if="showProgress" :to="sessionsLink(row)" class="name-link" :title="$t('subject_dialog.sessions')">{{ row.identifier }}</router-link>
+              <router-link v-if="showProgress" :to="sessionsLink(row)" class="name-link"
+                           :title="$t('subject_dialog.sessions')">{{ row.identifier }}</router-link>
               <strong v-else>{{ row.identifier }}</strong>
             </td>
             <td v-if="list.has('name')">{{ row.name || '-' }}</td>
             <td>
-              <select v-if="canEdit && row.groups.length < 2" class="form-control group-select" :class="{ 'is-open': !row.groups.length }" :value="row.groups[0] ?? ''" :aria-label="`${$t('views.events.target_group')}: ${row.identifier}`" data-testid="subject-group" @change="moveOne(row, $event)">
+              <select v-if="canEdit && row.groups.length < 2" class="form-control group-select" :class="{ 'is-open': !row.groups.length }"
+                      :value="row.groups[0] ?? ''" :aria-label="`${$t('views.events.target_group')}: ${row.identifier}`" data-testid="subject-group"
+                      @change="moveOne(row, $event)">
                 <option value="">{{ $t('views.events.no_group') }}</option>
                 <option v-for="group in eventGroups" :key="group.id" :value="group.id">{{ group.name }}</option>
               </select>
@@ -53,8 +68,10 @@
               <span v-else class="text-muted">-</span>
             </td>
             <td class="actions-cell">
-              <TableActionButtons area="studies.subjects" :scope="{ event: eventId }" :itemLabel="row.identifier" :showEdit="false" :showDelete="canDelete" :extra="[
-                canEdit && eventGroups.length > 1 && { key: 'groups', icon: 'layers', label: $t('study_subjects.several_groups'), run: () => openGroups(row) }
+              <TableActionButtons area="studies.subjects" :scope="{ event: eventId }" :itemLabel="row.identifier" :showEdit="false"
+                                  :showDelete="canDelete" :extra="[
+                canEdit && eventGroups.length > 1
+                && { key: 'groups', icon: 'layers', label: $t('study_subjects.several_groups'), run: () => openGroups(row) }
               ]" @delete="removeSubjects([row.subject])" />
             </td>
           </tr>
@@ -74,7 +91,8 @@
       </form>
     </BaseModal>
 
-    <AddSubjectsDialog v-if="adding" :eventId="eventId" :eventGroups="eventGroups" :subjects="subjects" :assignments="assignments" @close="adding = false" @saved="loadSubjects" />
+    <AddSubjectsDialog v-if="adding" :eventId="eventId" :eventGroups="eventGroups" :subjects="subjects" :assignments="assignments"
+                       @close="adding = false" @saved="loadSubjects" />
     <EventGroupRandomizerModal
       :isOpen="isRandomizerOpen" :eventGroups="eventGroups" :rows="people"
       @close="isRandomizerOpen = false" @randomized="setGroups($event, 'views.events.sessions_warning_randomize')"
@@ -164,7 +182,8 @@ const loadProgress = async () => {
   if (!auth.can('sessions', 'view', { event: props.eventId }) || !auth.offers('/sessions/list')) return
   try {
     const [sessions, states] = await Promise.all([
-      api.get('sessions/', { params: { event: props.eventId }, silentErrors: true }), api.get('sessions/status/', { params: { event: props.eventId }, silentErrors: true, timeout: 0 })
+      api.get('sessions/', { params: { event: props.eventId }, silentErrors: true }),
+      api.get('sessions/status/', { params: { event: props.eventId }, silentErrors: true, timeout: 0 })
     ])
     const counts = new Map()
     for (const session of sessions.data) {
@@ -188,10 +207,11 @@ const loadSubjects = async () => {
 const rowsOf = (subject) => assignments.value.filter(entry => entry.subject === subject)
 const planFor = (subject, groups) => {
   const existing = rowsOf(subject)
+  const wanted = groups.length ? groups : [null]
   return {
     subject,
-    drop: existing.filter(entry => (entry.group === null ? groups.length > 0 : !groups.includes(entry.group))),
-    add: groups.length ? groups.filter(id => !existing.some(entry => entry.group === id)) : existing.some(entry => entry.group === null) ? [] : [null]
+    drop: existing.filter(entry => !wanted.includes(entry.group)),
+    add: wanted.filter(id => !existing.some(entry => entry.group === id))
   }
 }
 const askIfSessions = (rows, action, messageKey) => {
@@ -209,7 +229,8 @@ const setGroups = (changes, question = 'views.events.sessions_warning_change') =
       for (const { subject, drop, add } of plans) {
         const swaps = Math.min(drop.length, add.length)
         for (const entry of drop.slice(swaps)) await api.delete(`event-management/subject-assignments/${entry.id}/`, QUIET)
-        for (const [i, entry] of drop.slice(0, swaps).entries()) await api.patch(`event-management/subject-assignments/${entry.id}/`, { group: add[i] }, QUIET)
+        for (const [i, entry] of drop.slice(0, swaps).entries())
+          await api.patch(`event-management/subject-assignments/${entry.id}/`, { group: add[i] }, QUIET)
         for (const group of add.slice(swaps)) await api.post('event-management/subject-assignments/', { event: props.eventId, subject, group }, QUIET)
       }
     } catch (error) {
@@ -255,7 +276,11 @@ const removeSubjects = (ids) => {
     }
   }
   if (sessionWarningLines(rows, subjectLabel, groupLabel).length) askIfSessions(rows, remove, 'views.events.sessions_warning_remove')
-  else requireConfirmation(remove, { message: t('study_subjects.remove_question', { n: ids.length, name: subjectLabel(ids[0]) }, ids.length), confirmLabel: t('study.take_out') })
+  else
+    requireConfirmation(remove, {
+      message: t('study_subjects.remove_question', { n: ids.length, name: subjectLabel(ids[0]) }, ids.length),
+      confirmLabel: t('study.take_out')
+    })
 }
 
 onMounted(() => {
@@ -267,7 +292,8 @@ onMounted(() => {
 <style scoped>
 .subjects-head { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-bottom: var(--space-4); }
 @media (max-width: 640px) { .subjects-head { justify-content: flex-start; } }
-.picked { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent-subtle); }
+.picked { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3); border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent-subtle); }
 .picked select { width: auto; }
 .check { width: 40px; }
 .group-select { width: auto; min-width: 160px; }

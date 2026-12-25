@@ -61,6 +61,12 @@ export function possibleSources (definitions, question) {
     (at < 0 || index < at || def.id === question.condition?.question))
 }
 
+const rangeKind = (min, max) => {
+  if (min === null) return 'to'
+  if (max === null) return 'from'
+  return min === max ? 'exact' : 'between'
+}
+
 export function conditionText (question, definitions, t) {
   const condition = question.condition
   if (!condition) return ''
@@ -68,8 +74,7 @@ export function conditionText (question, definitions, t) {
   if (!isUsable(condition, source)) return t('conditions.void')
   if (isNumeric(source)) {
     const [min, max] = [limit(condition.min), limit(condition.max)]
-    const key = min !== null && max !== null ? (min === max ? 'exact' : 'between') : min !== null ? 'from' : 'to'
-    return t(`conditions.text_${key}`, { name: source.name, min, max })
+    return t(`conditions.text_${rangeKind(min, max)}`, { name: source.name, min, max })
   }
   const answers = optionsOf(source).filter(option => condition.values.map(String).includes(option))
     .map(option => (source.expected_data_type === 'BOOLEAN' ? t(option === 'true' ? 'common.yes' : 'common.no') : option))

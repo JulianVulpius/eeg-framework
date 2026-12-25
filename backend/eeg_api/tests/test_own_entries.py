@@ -12,9 +12,9 @@ from eeg_api.models import (BiosignalSample, BiosignalStream, DeviceInstance, De
                             EventGroupPageGroupDevice, EventStaffAssignment, EventSubjectAssignment, Invitation, MetaDataGroupCategory,
                             MetaDataGroupInstance, Modality, PresentationRun, Recording, Role, Session, SubjectProfile,
                             SubjectProfileInfo, TriggerEvent)
+from eeg_api.services.answer_values import upsert_metadata_values
 from eeg_api.services.session_service import form_instance
 from eeg_api.services.snapshots import build_session_snapshot
-from eeg_api.services.utils import upsert_metadata_values
 from eeg_api.services.xdf_writer import demo_recording
 
 from .api_routes import api_routes, send

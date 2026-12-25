@@ -2,7 +2,8 @@
   <div class="sessions-page">
     <div class="page-header">
       <h1>{{ $t('nav.sessions') }}</h1>
-      <button v-if="auth.offers('/sessions/export')" type="button" class="btn-secondary" :disabled="!shownSessions.length" data-testid="history-export" @click="exportShown">
+      <button v-if="auth.offers('/sessions/export')" type="button" class="btn-secondary" :disabled="!shownSessions.length"
+              data-testid="history-export" @click="exportShown">
         <AppIcon name="download" /> {{ $t(filtered || view !== 'all' || text.trim() ? 'views.history.export_filtered' : 'nav.session_export') }}
       </button>
     </div>
@@ -14,19 +15,25 @@
 
     <section class="list-tools history-filters" :aria-label="$t('views.history.filters')">
       <div class="views" role="group" :aria-label="$t('views.history.state')">
-        <button v-for="key in VIEWS" :key="key" type="button" class="view-chip" :class="{ 'is-selected': view === key }" :aria-pressed="view === key ? 'true' : 'false'" :data-testid="`sessions-view-${key}`" @click="view = key">
+        <button v-for="key in VIEWS" :key="key" type="button" class="view-chip" :class="{ 'is-selected': view === key }"
+                :aria-pressed="view === key ? 'true' : 'false'" :data-testid="`sessions-view-${key}`" @click="view = key">
           {{ $t(`views.sessions.view_${key}`) }} <span v-if="statuses" class="count">{{ counts[key] }}</span>
         </button>
       </div>
-      <input id="sessions-search" v-model="text" type="search" class="form-control search" :placeholder="$t('views.sessions.search')" :aria-label="$t('views.sessions.search')" />
-      <select v-if="!canStart && events.length > 1" :value="study ?? ''" class="form-control study-select" :aria-label="$t('views.history.study_event')" @change="chooseStudy($event.target.value ? Number($event.target.value) : null)">
+      <input id="sessions-search" v-model="text" type="search" class="form-control search" :placeholder="$t('views.sessions.search')"
+             :aria-label="$t('views.sessions.search')" />
+      <select v-if="!canStart && events.length > 1" :value="study ?? ''" class="form-control study-select"
+              :aria-label="$t('views.history.study_event')" @change="chooseStudy($event.target.value ? Number($event.target.value) : null)">
         <option value="">{{ $t('views.sessions.all_studies') }}</option>
         <option v-for="event in events" :key="event.id" :value="event.id">{{ event.name }}</option>
       </select>
-      <button type="button" class="btn-secondary" :aria-expanded="moreOpen ? 'true' : 'false'" data-testid="history-more" @click="moreOpen = !moreOpen">
+      <button type="button" class="btn-secondary" :aria-expanded="moreOpen ? 'true' : 'false'" data-testid="history-more"
+              @click="moreOpen = !moreOpen">
         <AppIcon name="filter" /> {{ moreCount ? $t('views.history.more_filters_active', { n: moreCount }) : $t('views.sessions.filter') }}
       </button>
-      <button v-if="filtered" type="button" class="btn-link" data-testid="sessions-reset" @click="resetFilters">{{ $t('views.history.reset_filters') }}</button>
+      <button v-if="filtered" type="button" class="btn-link" data-testid="sessions-reset" @click="resetFilters">
+        {{ $t('views.history.reset_filters') }}
+      </button>
       <div v-if="moreOpen" class="filter-grid">
         <div class="form-group">
           <label for="hist-from">{{ $t('views.history.date_from') }}</label>
@@ -59,7 +66,9 @@
           </select>
         </div>
         <div v-if="hasAnyMetadataInDb" class="form-group meta-filter">
-          <button type="button" class="btn-secondary" @click="isFilterModalOpen = true"><AppIcon name="filter" /> {{ $t('metadata_filter.button') }}</button>
+          <button type="button" class="btn-secondary" @click="isFilterModalOpen = true">
+            <AppIcon name="filter" /> {{ $t('metadata_filter.button') }}
+          </button>
           <div v-if="metaFilterState.isActive" class="active-filter-badge">
             <span>{{ $t('metadata_filter.active') }} <strong>{{ $t('metadata_filter.rules', metaFilterState.ruleCount) }}</strong></span>
             <button type="button" class="btn-clear" :title="$t('metadata_filter.clear')" @click="clearMetaFilter"><AppIcon name="x" /></button>
@@ -69,10 +78,14 @@
     </section>
 
     <SessionList
-      :groups="groups" :view="view" :statuses="statuses" :show-study="!study && events.length > 1" :reports="reports" :loading="loading" :filtered="filtered || !!text"
-      :invitable="canInvite" :table-supports-metadata="tableSupportsMetadata" :metadata-presence="metadataPresenceMap" :people-with-sessions="peopleWithSessions"
-      @start="row => startCard?.startRow(row)" @continue="continueSession" @single-report="row => report('single', { sessionId: row.id, eventId: row.eventId, subjectId: row.subjectId })"
-      @combined-report="row => report('combined', { eventId: row.eventId, subjectId: row.subjectId })" @pagegroup-report="row => report('page-groups', { eventId: row.eventId, pageGroupId: row.pageGroupId })"
+      :groups="groups" :view="view" :statuses="statuses" :show-study="!study && events.length > 1" :reports="reports" :loading="loading"
+      :filtered="filtered || !!text"
+      :invitable="canInvite" :table-supports-metadata="tableSupportsMetadata" :metadata-presence="metadataPresenceMap"
+      :people-with-sessions="peopleWithSessions"
+      @start="row => startCard?.startRow(row)" @continue="continueSession"
+      @single-report="row => report('single', { sessionId: row.id, eventId: row.eventId, subjectId: row.subjectId })"
+      @combined-report="row => report('combined', { eventId: row.eventId, subjectId: row.subjectId })"
+      @pagegroup-report="row => report('page-groups', { eventId: row.eventId, pageGroupId: row.pageGroupId })"
       @invitation="row => { invited = { id: row.id, study: row.eventName } }" @delete-session="deleteSession" @edit-notes="openNotes"
       @view-metadata="row => openMetadata(row, 'view')" @edit-metadata="row => openMetadata(row, 'edit')"
     />
@@ -83,7 +96,8 @@
       <form @submit.prevent="saveNotes">
         <div class="form-group">
           <label for="session-notes">{{ $t('views.history.notes') }}</label>
-          <textarea id="session-notes" v-model="notesState.text" rows="6" class="form-control" :placeholder="$t('views.history.notes_placeholder')"></textarea>
+          <textarea id="session-notes" v-model="notesState.text" rows="6" class="form-control"
+                    :placeholder="$t('views.history.notes_placeholder')"></textarea>
           <p class="hint-text"><IconText :text="$t('views.history.notes_hint')" /></p>
         </div>
         <div class="modal-actions">
@@ -217,7 +231,13 @@ const loadData = async (then) => {
 }
 
 const mapOf = (list) => new Map(list.map(entry => [entry.id, entry]))
-const lookups = computed(() => ({ events: mapOf(events.value), subjects: mapOf(subjects.value), pageGroups: mapOf(pageGroups.value), locations: mapOf(locations.value), groups: mapOf(eventGroups.value) }))
+const lookups = computed(() => ({
+  events: mapOf(events.value),
+  subjects: mapOf(subjects.value),
+  pageGroups: mapOf(pageGroups.value),
+  locations: mapOf(locations.value),
+  groups: mapOf(eventGroups.value)
+}))
 const personName = (id) => {
   const person = lookups.value.subjects.get(id)
   return person ? `${person.identifier || ''} ${person.firstname ? `(${person.firstname} ${person.lastname || ''})` : ''}`.trim() : `#${id}`
@@ -232,7 +252,8 @@ const sessionRows = computed(() => sessions.value
   .filter(s => (!study.value || s.event === study.value) && (!metaFilterState.value.isActive || metaFilterState.value.allowedIds.includes(s.id)))
   .map(s => {
     const row = {
-      key: `s-${s.id}`, id: s.id, raw: s, eventId: s.event, subjectId: s.subject, eventGroupId: s.event_group, pageGroupId: s.page_group, phaseOrder: s.phase_order,
+      key: `s-${s.id}`, id: s.id, raw: s, eventId: s.event, subjectId: s.subject,
+      eventGroupId: s.event_group, pageGroupId: s.page_group, phaseOrder: s.phase_order,
       displayDate: formatDate(s.start_datetime), locationName: lookups.value.locations.get(s.location)?.name || '', performedBy: s.performed_by || '',
       notes: s.notes || '', subjectEntry: !!s.subject_entry, takeHome: s.take_home || null
     }
@@ -240,7 +261,10 @@ const sessionRows = computed(() => sessions.value
     return { ...row, label: `${row.subjectName} · ${row.pageGroupName}` }
   }))
 const planned = computed(() => (canStart.value && statuses.value && !moreCount.value
-  ? plannedRows({ assignments: assignments.value, groups: eventGroups.value, sessions: sessions.value, statuses: statuses.value, events: events.value, study: study.value, today: localDay() })
+  ? plannedRows({
+    assignments: assignments.value, groups: eventGroups.value, sessions: sessions.value, statuses: statuses.value,
+    events: events.value, study: study.value, today: localDay()
+  })
     .filter(row => auth.can('sessions', 'edit', { event: row.eventId, group: row.eventGroupId }))
     .map(row => ({ ...row, ...names(row) }))
   : []))
@@ -249,7 +273,9 @@ const counts = computed(() => {
   const { open, planned: next, complete } = groups.value
   return { all: open.length + next.length + complete.length, open: open.length, planned: next.length, complete: complete.length }
 })
-const shownSessions = computed(() => (view.value === 'planned' ? [] : [...(view.value === 'complete' ? [] : groups.value.open), ...(view.value === 'open' ? [] : groups.value.complete)]))
+const shownSessions = computed(() =>
+  view.value === 'planned' ? [] : [...(view.value === 'complete' ? [] : groups.value.open), ...(view.value === 'open' ? [] : groups.value.complete)]
+)
 const peopleWithSessions = computed(() => new Set(sessions.value.map(s => `${s.event}_${s.subject}`)))
 const usedPageGroups = computed(() => {
   const ids = new Set(sessions.value.filter(s => !study.value || s.event === study.value).map(s => s.page_group))
@@ -272,7 +298,15 @@ const resetFilters = () => {
   clearMetaFilter()
 }
 
-const exportShown = () => router.push({ path: '/sessions/export', query: exportQuery(filters, shownSessions.value.map(row => row.raw), sessions.value) })
+const exportShown = () =>
+  router.push({
+    path: '/sessions/export',
+    query: exportQuery(
+      filters,
+      shownSessions.value.map((row) => row.raw),
+      sessions.value
+    )
+  })
 const report = (kind, query) => router.push({ path: `/sessions/reports/${kind}`, query })
 const continueSession = (row) => startCard.value?.open(row.id)
 
@@ -346,13 +380,15 @@ onMounted(() => { loadData(); initMetadataSystem() })
 <style scoped>
 .list-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }
 .views { display: flex; flex-wrap: wrap; gap: 6px; }
-.view-chip { min-height: 32px; padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text-2); font-size: var(--fs-sm); cursor: pointer; }
+.view-chip { min-height: 32px; padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+  color: var(--text-2); font-size: var(--fs-sm); cursor: pointer; }
 .view-chip:hover { background: var(--surface-2); }
 .view-chip.is-selected { border-color: var(--accent); background: var(--accent-subtle); color: var(--accent-text); font-weight: var(--fw-semibold); }
 .view-chip .count { font-weight: normal; margin-left: 2px; font-variant-numeric: tabular-nums; }
 .search { flex: 1 1 220px; max-width: 320px; margin-left: auto; }
 .study-select { width: auto; }
-.filter-grid { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2) var(--space-3); padding: var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.filter-grid { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2) var(--space-3); padding: var(--space-3);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .filter-grid .form-group { flex: 1 1 150px; margin-bottom: 0; }
 .filter-grid .meta-filter { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: var(--space-2); }
 </style>

@@ -4,7 +4,7 @@ from django.db.models import Count
 
 from eeg_api.models import EventDeviceModel, EventGroupPageGroup, EventSubjectAssignment, Session
 
-from .session_service import session_statuses
+from eeg_api.services.session_progress import session_statuses
 
 ORDER = ('design', 'subjects', 'sessions')
 

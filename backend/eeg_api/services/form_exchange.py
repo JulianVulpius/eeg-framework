@@ -10,6 +10,7 @@ from eeg_api.services.conditions import ConditionError, check_circles, clean_con
 FORMAT = 'eeg-framework-form'
 VERSION = 2
 MAX_QUESTIONS = 200
+EMPTY = {'description': '', 'choices': [], 'exclusive_choices': [], 'scale_min_label': '', 'scale_max_label': ''}
 SETTINGS = ('min_value', 'max_value', 'max_length', 'choices', 'exclusive_choices', 'scale_min_label', 'scale_max_label')
 
 
@@ -34,7 +35,8 @@ def export_form(group):
             question['condition'] = {**link.condition, 'question': numbers[link.condition['question']]}
         questions.append(question)
     return {
-        'format': FORMAT, 'version': VERSION if any('condition' in question for question in questions) else 1, 'app_version': settings.EEG_VERSION,
+        'format': FORMAT, 'version': VERSION if any('condition' in question for question in questions) else 1,
+        'app_version': settings.EEG_VERSION,
         'exported_at': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
         'form': {'name': group.name, 'description': group.description or '',
                  'category': group.category.name if group.category_id else ''},
@@ -47,7 +49,6 @@ def _text(value, limit):
 
 
 def read_file(data):
-    from eeg_api.serializers.metadata import MetaDataDefinitionSerializer
     if not isinstance(data, dict) or data.get('format') != FORMAT:
         raise FormFileError('not_a_form', 'This is not a form file of the EEG Framework.')
     if not isinstance(data.get('version'), int) or data['version'] > VERSION:
@@ -56,46 +57,55 @@ def read_file(data):
     name = _text(form.get('name'), 150)
     if not name:
         raise FormFileError('no_name', 'The form in the file has no name.')
-    questions = data.get('questions')
-    if not isinstance(questions, list) or not questions:
-        raise FormFileError('no_questions', 'The form in the file has no questions.')
-    if len(questions) > MAX_QUESTIONS:
-        raise FormFileError('too_many', f'A form file holds at most {MAX_QUESTIONS} questions.')
-    checked, problems = [], []
-    for number, raw in enumerate(questions, start=1):
-        raw = raw if isinstance(raw, dict) else {}
-        values = {'name': _text(raw.get('name'), 500), 'description': _text(raw.get('description'), 2000),
-                  'expected_data_type': raw.get('type')}
-        for key in SETTINGS:
-            if raw.get(key) is not None:
-                values[key] = raw[key]
-        serializer = MetaDataDefinitionSerializer(data=values)
-        if not values['name'] or not serializer.is_valid():
-            errors = serializer.errors if values['name'] else {'name': ['missing']}
-            first = next(iter(errors.values()), [''])
-            problems.append(f"{number}. {values['name'] or '?'}: {first[0] if isinstance(first, list) else first}")
-            continue
-        clean = {key: serializer.validated_data.get(key) for key in ('name', 'description', 'expected_data_type', *SETTINGS)}
-        clean['description'] = clean['description'] or ''
-        for key in ('choices', 'exclusive_choices'):
-            clean[key] = clean[key] or []
-        for key in ('scale_min_label', 'scale_max_label'):
-            clean[key] = clean[key] or ''
-        clean['required'] = raw.get('required') is not False
-        clean['category'] = _text(raw.get('category'), 100)
-        clean['condition'] = raw.get('condition')
-        checked.append(clean)
-    if problems:
-        raise FormFileError('bad_questions', 'Questions that cannot be taken over: ' + '; '.join(problems[:10]))
-    by_number = {number: {**question, 'id': number} for number, question in enumerate(checked, start=1)}
-    try:
-        for number, question in enumerate(checked, start=1):
-            question['condition'] = clean_condition(question['condition'], number, by_number)
-        check_circles({number: question['condition'] for number, question in enumerate(checked, start=1)})
-    except ConditionError as exc:
-        raise FormFileError('bad_questions', f'Questions that cannot be taken over: {exc}')
     return {'form': {'name': name, 'description': _text(form.get('description'), 2000),
-                     'category': _text(form.get('category'), 100)}, 'questions': checked}
+                     'category': _text(form.get('category'), 100)},
+            'questions': _questions(data.get('questions'))}
+
+
+def _questions(given):
+    if not isinstance(given, list) or not given:
+        raise FormFileError('no_questions', 'The form in the file has no questions.')
+    if len(given) > MAX_QUESTIONS:
+        raise FormFileError('too_many', f'A form file holds at most {MAX_QUESTIONS} questions.')
+    questions, problems = [], []
+    for number, entry in enumerate(given, start=1):
+        entry = entry if isinstance(entry, dict) else {}
+        try:
+            questions.append(_question(entry))
+        except ValueError as exc:
+            problems.append(f"{number}. {_text(entry.get('name'), 500) or '?'}: {exc}")
+    if problems:
+        raise _bad_questions('; '.join(problems[:10]))
+    by_number = {number: {**question, 'id': number} for number, question in enumerate(questions, start=1)}
+    try:
+        for number, question in enumerate(questions, start=1):
+            question['condition'] = clean_condition(question['condition'], number, by_number)
+        check_circles({number: question['condition'] for number, question in enumerate(questions, start=1)})
+    except ConditionError as exc:
+        raise _bad_questions(exc)
+    return questions
+
+
+def _question(entry):
+    from eeg_api.serializers.metadata import MetaDataDefinitionSerializer
+    name = _text(entry.get('name'), 500)
+    if not name:
+        raise ValueError('missing')
+    given = {key: entry[key] for key in SETTINGS if entry.get(key) is not None}
+    serializer = MetaDataDefinitionSerializer(data={
+        'name': name, 'description': _text(entry.get('description'), 2000), 'expected_data_type': entry.get('type'), **given})
+    if not serializer.is_valid():
+        first = next(iter(serializer.errors.values()), [''])
+        raise ValueError(first[0] if isinstance(first, list) else first)
+    checked = serializer.validated_data
+    question = {key: checked.get(key) for key in ('name', 'description', 'expected_data_type', *SETTINGS)}
+    question.update({key: question[key] or empty for key, empty in EMPTY.items()})
+    return {**question, 'required': entry.get('required') is not False, 'category': _text(entry.get('category'), 100),
+            'condition': entry.get('condition')}
+
+
+def _bad_questions(details):
+    return FormFileError('bad_questions', f'Questions that cannot be taken over: {details}')
 
 
 def _same(definition, question):
@@ -144,30 +154,20 @@ def plan(spec):
 
 
 def import_form(spec, lang='de'):
+    fallback = 'Aus Datei' if lang == 'de' else 'From file'
     with transaction.atomic():
         steps = plan(spec)
-        fallback = 'Aus Datei' if lang == 'de' else 'From file'
-        categories = {}
         form_category = spec['form'].get('category')
-        if form_category:
-            form_category = (MetaDataGroupCategory.objects.filter(name__iexact=form_category).first()
-                             or MetaDataGroupCategory.objects.create(name=form_category))
-        group = MetaDataGroup.objects.create(name=steps['form'], description=spec['form']['description'],
-                                             category=form_category or None)
+        group = MetaDataGroup.objects.create(
+            name=steps['form'], description=spec['form']['description'],
+            category=_named(MetaDataGroupCategory, form_category) if form_category else None)
         for order, (question, step) in enumerate(zip(spec['questions'], steps['questions']), start=1):
-            if step['action'] == 'reuse':
-                definition = MetaDataDefinition.objects.get(pk=step['id'])
-            else:
-                name = question.get('category') or fallback
-                if name not in categories:
-                    categories[name] = (MetaDataCategory.objects.filter(name__iexact=name).first()
-                                        or MetaDataCategory.objects.create(name=name))
-                definition = MetaDataDefinition.objects.create(
-                    name=step['name'], description=question['description'], category=categories[name],
-                    expected_data_type=question['expected_data_type'],
-                    **{key: question.get(key) for key in SETTINGS})
-                step['id'] = definition.id
-            MetaDataGroupDefinition.objects.create(group=group, definition=definition, order=order,
+            if step['action'] != 'reuse':
+                step['id'] = MetaDataDefinition.objects.create(
+                    name=step['name'], description=question['description'],
+                    category=_named(MetaDataCategory, question.get('category') or fallback),
+                    expected_data_type=question['expected_data_type'], **{key: question.get(key) for key in SETTINGS}).pk
+            MetaDataGroupDefinition.objects.create(group=group, definition_id=step['id'], order=order,
                                                    is_required=question['required'])
         for order, question in enumerate(spec['questions'], start=1):
             condition = question.get('condition')
@@ -176,6 +176,10 @@ def import_form(spec, lang='de'):
                 MetaDataGroupDefinition.objects.filter(group=group, order=order).update(
                     condition={**condition, 'question': source})
     return group, steps
+
+
+def _named(model, name):
+    return model.objects.filter(name__iexact=name).first() or model.objects.create(name=name)
 
 
 def duplicate_form(group, lang='de'):

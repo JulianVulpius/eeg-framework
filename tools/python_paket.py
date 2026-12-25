@@ -81,7 +81,9 @@ def build(folder, number):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Schreibt die Liste des Python-Pakets für Add-ons (Dateien, Prüfsummen, Versionen).')
+    parser = argparse.ArgumentParser(
+        description='Schreibt die Liste des Python-Pakets für Add-ons (Dateien, Prüfsummen, Versionen).'
+    )
     parser.add_argument('ordner', type=Path, help='entpacktes Pyodide-Archiv (pyodide-<Version>.tar.bz2 von GitHub)')
     parser.add_argument('--nummer', type=int, required=True, help='Nummer des Pakets, bei jeder Änderung eins höher')
     options = parser.parse_args()

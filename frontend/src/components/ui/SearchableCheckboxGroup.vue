@@ -60,7 +60,8 @@ const toggleSelection = (id) => {
 .searchable-checkbox-group { border: 1px solid var(--border); border-radius: var(--radius-sm); display: flex; flex-direction: column; }
 .search-input { border: none; border-bottom: 1px solid var(--border); border-radius: 4px 4px 0 0; width: 100%; box-sizing: border-box; }
 .search-input:focus { box-shadow: none; border-bottom: 1px solid var(--accent); }
-.checkbox-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 5px var(--space-4); max-height: 200px; overflow-y: auto; padding: 10px; background: var(--surface-2); }
+.checkbox-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 5px var(--space-4); max-height: 200px;
+  overflow-y: auto; padding: 10px; background: var(--surface-2); }
 .checkbox-item label { font-weight: 400; cursor: pointer; display: flex; align-items: center; gap: 8px; margin: 0; color: var(--text); }
 .no-results { grid-column: 1 / -1; color: var(--text-muted); font-size: var(--fs-base); text-align: center; padding: 10px 0; }
 </style>

@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from eeg_api.parsers import BodyParser
-from eeg_api.permissions import _forbidden, user_can
+from eeg_api.permissions import forbidden, user_can
 from eeg_api.services import backups
 from eeg_api.services.accounts import display_name
 from eeg_api.services.audit_log import log_action
@@ -12,7 +12,7 @@ from eeg_api.services.audit_log import log_action
 
 def _require(request, level):
     if not user_can(request.user, 'backups', level):
-        raise _forbidden('PERMISSION_DENIED', f'Missing right: backups ({level}).')
+        raise forbidden('PERMISSION_DENIED', f'Missing right: backups ({level}).')
 
 
 def _problem(exc, http=status.HTTP_400_BAD_REQUEST):

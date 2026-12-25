@@ -191,8 +191,8 @@ class FilterTests(ExportCase):
             MetaDataValue(instance=instance, definition=code, value=f'c{instance.object_id}') for instance in instances)
         Recording.objects.bulk_create(Recording(session=session, file='recordings/x.dat') for session in sessions)
         export = SessionExport(sessions)
-        self.assertEqual([row[('Zusatz', 'Code')] for row in export.wide_rows], [f'c{session.pk}' for session in sessions])
-        self.assertEqual({row['recordings'] for row in export.wide_rows}, {1})
+        self.assertEqual([row[('Zusatz', 'Code')] for row in export.rows.wide], [f'c{session.pk}' for session in sessions])
+        self.assertEqual({row['recordings'] for row in export.rows.wide}, {1})
 
 
 class TextInCellsTests(SimpleTestCase):

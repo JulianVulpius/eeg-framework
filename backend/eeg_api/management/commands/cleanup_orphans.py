@@ -43,7 +43,9 @@ class Command(BaseCommand):
             model_class = instance.content_type.model_class()
             if model_class is None or not model_class.objects.filter(pk=instance.object_id).exists():
                 orphans.append(instance)
-                self.stdout.write(f"  #{instance.pk} '{instance.group.name}' -> {instance.content_type.model} #{instance.object_id}")
+                self.stdout.write(
+                    f"  #{instance.pk} '{instance.group.name}' -> {instance.content_type.model} #{instance.object_id}"
+                )
         if not orphans:
             self.stdout.write("  none")
         elif delete:

@@ -8,7 +8,8 @@ from django.views.defaults import server_error
 from eeg_api.server_messages import translate
 
 UNREACHABLE = {'error_code': 'DATABASE_UNREACHABLE',
-               'detail': 'The database server does not answer. Check that it is switched on and in the same network, then try again.'}
+               'detail':
+                   'The database server does not answer. Check that it is switched on and in the same network, then try again.'}
 
 
 def server_lost(exc):

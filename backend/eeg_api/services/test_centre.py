@@ -47,7 +47,8 @@ def read_run(folder):
     for line in text.splitlines():
         step = STEP_LINE.match(line)
         if step:
-            run['steps'].append({'state': STEP_STATES[step.group(1)], 'title': step.group(2).strip(), 'seconds': int(step.group(3))})
+            run['steps'].append({'state': STEP_STATES[step.group(1)], 'title': step.group(2).strip(),
+                                 'seconds': int(step.group(3))})
     probes = PROBES.search(text)
     if probes:
         found, total = int(probes.group(1)), int(probes.group(2))

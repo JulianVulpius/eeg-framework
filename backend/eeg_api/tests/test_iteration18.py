@@ -12,7 +12,7 @@ from eeg_api.models import (AuditLogEntry, Component, ComponentType, DeviceModel
                             EventSubjectAssignment, Page, PageComponent, PageGroup, PageGroupPage, Session,
                             SubjectProfile)
 from eeg_api.services.copies import copy_name
-from eeg_api.services.session_service import session_status, session_statuses
+from eeg_api.services.session_progress import session_status, session_statuses
 from eeg_api.services.snapshots import build_session_snapshot
 from eeg_api.views.client_errors import REPORT_LIMIT
 
@@ -65,7 +65,7 @@ class QueryBudgetTests(DemoDataCase):
             f'Diese Adressen fragen die Datenbank öfter, wenn die Studie {ADDED_SESSIONS} Sitzungen mehr hat - bei '
             'einigen hundert Sitzungen wird die Seite langsam:\n  ' + '\n  '.join(problems) +
             '\nUrsache ist fast immer eine Abfrage in einer Schleife über die Sitzungen. Die Daten vorher für alle '
-            'Sitzungen zusammen laden (Beispiel: services/session_service.load_progress_data).'))
+            'Sitzungen zusammen laden (Beispiel: services/session_progress.load_progress_data).'))
 
 
 class SessionStatusBulkTests(StudyFixtureMixin, TestCase):

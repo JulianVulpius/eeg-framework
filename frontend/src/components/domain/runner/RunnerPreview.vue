@@ -1,5 +1,6 @@
 <template>
-  <BaseModal :isOpen="true" :title="$t('preview.title', { name: target.name })" customClass="large-modal" :confirm-discard="false" @close="$emit('close')">
+  <BaseModal :isOpen="true" :title="$t('preview.title', { name: target.name })" customClass="large-modal" :confirm-discard="false"
+             @close="$emit('close')">
     <div class="runner-preview" data-testid="runner-preview">
       <p class="preview-note"><AppIcon name="eye" :size="14" /> {{ $t('preview.note') }}</p>
 
@@ -64,6 +65,9 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.preview-note { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-4); color: var(--text-muted); font-size: var(--fs-sm); }
-.preview-head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); padding-bottom: var(--space-2); border-bottom: 1px solid var(--border); }
+.preview-note { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-4); color: var(--text-muted);
+  font-size: var(--fs-sm);
+  }
+.preview-head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border); }
 </style>

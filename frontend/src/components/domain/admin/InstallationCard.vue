@@ -12,7 +12,9 @@
       <dd v-if="installation.data_folder"><code>{{ installation.data_folder }}</code></dd>
       <dd v-else>{{ $t('settings.installation_data_project', { database: installation.database }) }}</dd>
     </dl>
-    <p class="hint m-0"><IconText :text="$t(installation.installed ? 'settings.installation_update_hint' : 'settings.installation_help_project')" /></p>
+    <p class="hint m-0">
+      <IconText :text="$t(installation.installed ? 'settings.installation_update_hint' : 'settings.installation_help_project')" />
+    </p>
   </section>
 </template>
 

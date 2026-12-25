@@ -39,7 +39,8 @@
       :class="{ 'is-invalid': invalid }"
       data-testid="yes-no"
     >
-      <label v-for="option in [true, false]" :key="String(option)" class="yes-no-option" :class="{ 'is-selected': modelValue === option, 'is-disabled': disabled }">
+      <label v-for="option in [true, false]" :key="String(option)" class="yes-no-option"
+             :class="{ 'is-selected': modelValue === option, 'is-disabled': disabled }">
         <input
           type="radio"
           class="tile-input"
@@ -129,7 +130,8 @@
       :aria-labelledby="labelId || null"
       :class="{ 'is-invalid': invalid }"
     >
-      <label v-for="choice in choices" :key="choice" class="choice-option" :class="{ 'choice-exclusive': isExclusive(choice), 'is-selected': multiValue.includes(choice) }">
+      <label v-for="choice in choices" :key="choice" class="choice-option"
+             :class="{ 'choice-exclusive': isExclusive(choice), 'is-selected': multiValue.includes(choice) }">
         <input
           type="checkbox"
           :value="choice"
@@ -176,7 +178,9 @@
     </ol>
     <p v-if="!answered && !disabled && choices.length" class="ranking-hint">
       {{ $t('views.runner.rank_hint') }}
-      <button type="button" class="btn-secondary btn-sm" data-testid="ranking-keep" @click="update([...choices])">{{ $t('views.runner.rank_keep') }}</button>
+      <button type="button" class="btn-secondary btn-sm" data-testid="ranking-keep" @click="update([...choices])">
+        {{ $t('views.runner.rank_keep') }}
+      </button>
     </p>
     </div>
 
@@ -250,11 +254,14 @@ const updateNumber = (raw) => update(raw === '' ? '' : Number(raw))
 }
 .yes-no-option:hover { background: var(--surface-2); }
 .yes-no-option:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-.yes-no-option.is-selected { border-color: var(--accent); background: var(--accent-subtle); color: var(--accent-text); font-weight: var(--fw-semibold); }
+.yes-no-option.is-selected { border-color: var(--accent); background: var(--accent-subtle); color: var(--accent-text);
+  font-weight: var(--fw-semibold);
+  }
 .yes-no-option.is-disabled { cursor: default; opacity: 0.6; }
 .yes-no.is-invalid .yes-no-option, .ranking.is-invalid .ranking-item { border-color: var(--danger-text); }
 .ranking.is-empty .ranking-pos { color: var(--text-muted); }
-.ranking-hint { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.ranking-hint { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; font-size: var(--fs-sm);
+  color: var(--text-muted); }
 .scale { display: grid; grid-template-columns: repeat(var(--points), minmax(0, 1fr)); gap: 6px; max-width: calc(var(--points) * 84px); }
 .scale.is-invalid .scale-point, .choice-list.is-invalid .choice-option { border-color: var(--danger-text); }
 .scale-end { font-size: var(--fs-sm); color: var(--text-muted); }
@@ -281,7 +288,8 @@ const updateNumber = (raw) => update(raw === '' ? '' : Number(raw))
 .slider-value { min-width: 2.5rem; text-align: right; font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
 .slider-hint { margin: var(--space-1) 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
 .choice-list { display: flex; flex-direction: column; gap: 6px; }
-.choice-option { display: flex; align-items: center; gap: 8px; font-weight: normal; cursor: pointer; min-height: var(--answer-height, 34px); padding: 4px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.choice-option { display: flex; align-items: center; gap: 8px; font-weight: normal; cursor: pointer; min-height: var(--answer-height, 34px);
+  padding: 4px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .ranking-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .ranking-item {
   display: flex; align-items: center; gap: var(--space-2);

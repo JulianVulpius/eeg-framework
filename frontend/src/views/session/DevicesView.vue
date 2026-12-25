@@ -4,7 +4,8 @@
       <header class="desk-head" data-tour="devices-head">
         <h1>{{ $t('nav.devices') }}</h1>
         <div class="desk-pick">
-          <BaseSearchSelect v-model="sessionId" input-id="devices-session" :options="sessionOptions" :disabled="running || busy" :label="$t('views.session_control.linked_session')"
+          <BaseSearchSelect v-model="sessionId" input-id="devices-session" :options="sessionOptions" :disabled="running || busy"
+                            :label="$t('views.session_control.linked_session')"
                             :nullLabel="$t('signals.no_session')" :placeholder="$t('signals.choose_session')" />
         </div>
       </header>
@@ -13,13 +14,17 @@
       <p v-else-if="status && !engineControl" class="note note-info m-0" role="status">{{ $t('lsl.status.view_only') }}</p>
 
       <section class="desk-stage on-stage" :aria-label="$t('signals.live')" data-tour="devices-stage" data-testid="device-stage">
-        <PulseStage v-if="chosen?.kind" :kind="chosen.kind" :name="chosen.name" :unit="kindUnit(chosen.kind)" :value="values[chosen.kind]" :points="history[chosen.kind]" :now="now" :live="isLive(chosen.kind)" />
-        <LiveSignalChart v-else-if="chosen" :key="chosen.id" fill :stream="chosen.stream" :buffer="buffers[chosen.stream.key]" :tick="ticks[chosen.stream.key] || 0" :quality="qualities[chosen.stream.key] || null" />
+        <PulseStage v-if="chosen?.kind" :kind="chosen.kind" :name="chosen.name" :unit="kindUnit(chosen.kind)" :value="values[chosen.kind]"
+                    :points="history[chosen.kind]" :now="now" :live="isLive(chosen.kind)" />
+        <LiveSignalChart v-else-if="chosen" :key="chosen.id" fill :stream="chosen.stream" :buffer="buffers[chosen.stream.key]"
+                         :tick="ticks[chosen.stream.key] || 0" :quality="qualities[chosen.stream.key] || null" />
         <div v-else class="stage-empty" data-testid="devices-empty">
           <AppIcon name="pulse" :size="44" />
           <h2>{{ $t('signals.empty_title') }}</h2>
           <p>{{ $t('signals.empty_text') }}</p>
-          <button v-if="lslOffered" type="button" class="stage-btn" @click="dock?.show('devices')"><AppIcon name="plug" /> {{ $t('signals.connect_device') }}</button>
+          <button v-if="lslOffered" type="button" class="stage-btn" @click="dock?.show('devices')">
+            <AppIcon name="plug" /> {{ $t('signals.connect_device') }}
+          </button>
         </div>
       </section>
       <p v-if="unknownKind" class="note note-info m-0" data-testid="hr-unknown-kind">
@@ -27,18 +32,28 @@
         <router-link v-if="auth.offers('/masterdata/modalities')" to="/masterdata/modalities">{{ $t('nav.modalities') }}</router-link>
       </p>
 
-      <div v-if="signals.length" class="tiles" role="group" :aria-label="$t('views.heartrate.signals')" data-tour="devices-tiles" data-testid="hr-signals">
-        <SignalTile v-for="signal in signals" :key="signal.id" :name="signal.name" :text="signal.text" :path="signal.path" :warm="!!signal.kind" :active="signal.id === chosen?.id"
+      <div v-if="signals.length" class="tiles" role="group" :aria-label="$t('views.heartrate.signals')" data-tour="devices-tiles"
+           data-testid="hr-signals">
+        <SignalTile v-for="signal in signals" :key="signal.id" :name="signal.name" :text="signal.text" :path="signal.path" :warm="!!signal.kind"
+                    :active="signal.id === chosen?.id"
                     :data-kind="signal.kind || signal.stream.key" @click="chosenId = signal.id" />
-        <button v-if="lslOffered" type="button" class="tile-add" @click="dock?.show('devices')"><AppIcon name="plus" /> {{ $t('signals.device') }}</button>
+        <button v-if="lslOffered" type="button" class="tile-add" @click="dock?.show('devices')">
+          <AppIcon name="plus" /> {{ $t('signals.device') }}
+        </button>
       </div>
 
       <footer class="desk-bar" data-tour="devices-bar">
-        <button v-if="running" type="button" class="btn btn-danger" :disabled="busy" data-testid="record-stop" @click="stop"><AppIcon name="stop" filled :size="18" /> {{ $t('signals.stop') }}</button>
-        <button v-else type="button" class="btn btn-primary" :disabled="!canStart || busy" data-testid="record-start" @click="start"><AppIcon name="dot" filled :size="18" /> {{ $t('signals.start') }}</button>
+        <button v-if="running" type="button" class="btn btn-danger" :disabled="busy" data-testid="record-stop" @click="stop">
+          <AppIcon name="stop" filled :size="18" /> {{ $t('signals.stop') }}
+        </button>
+        <button v-else type="button" class="btn btn-primary" :disabled="!canStart || busy" data-testid="record-start" @click="start">
+          <AppIcon name="dot" filled :size="18" /> {{ $t('signals.start') }}
+        </button>
         <span class="desk-time" data-testid="record-time">{{ formatElapsed(elapsed) }}</span>
         <span class="desk-say" data-testid="record-say">{{ sentence }}</span>
-        <span v-if="barState" class="desk-state" :class="`is-${barState.tone}`" role="status" data-testid="record-state"><AppIcon :name="barState.icon" /> {{ barState.text }}</span>
+        <span v-if="barState" class="desk-state" :class="`is-${barState.tone}`" role="status" data-testid="record-state">
+          <AppIcon :name="barState.icon" /> {{ barState.text }}
+        </span>
       </footer>
     </div>
 
@@ -83,15 +98,20 @@
               <input v-model="lsl" type="checkbox" :disabled="running || busy" data-testid="record-lsl" @change="saveFlag(FLAGS.lsl, lsl)" />
               <span><strong>{{ $t('plan.lsl.title') }}</strong><small>{{ $t('plan.lsl.desc') }}</small></span>
             </label>
-            <LslRecordingCard v-if="lsl" ref="lslCard" class="record-body" :session-id="sessionId" :participant="subject" @imported="recordingsKey++" />
+            <LslRecordingCard v-if="lsl" ref="lslCard" class="record-body" :session-id="sessionId" :participant="subject"
+                              @imported="recordingsKey++" />
           </div>
           <p v-if="error" class="note note-danger" role="alert">{{ error }}</p>
-          <p v-if="auth.offers('/sessions/control')" class="hint">{{ $t('signals.with_stimuli') }} <router-link :to="{ path: '/sessions/control', query: sessionId ? { sessionId } : {} }">{{ $t('nav.unicorn_sync') }}</router-link></p>
+          <p v-if="auth.offers('/sessions/control')" class="hint">
+            {{ $t('signals.with_stimuli') }}
+            <router-link :to="{ path: '/sessions/control', query: sessionId ? { sessionId } : {} }">{{ $t('nav.unicorn_sync') }}</router-link>
+          </p>
         </div>
       </template>
 
       <template #devices>
-        <DevicePanel :status="status" :sources="sources" :load-errors="loadErrors" :streams="streams" :loading="loadingStreams" @changed="refreshAll" @refresh="loadStreams" @watch="chosenId = `stream:${$event}`" />
+        <DevicePanel :status="status" :sources="sources" :load-errors="loadErrors" :streams="streams" :loading="loadingStreams" @changed="refreshAll"
+                     @refresh="loadStreams" @watch="chosenId = `stream:${$event}`" />
         <details class="more" data-testid="hr-dev" @toggle="showRaw = $event.target.open">
           <summary>{{ $t('views.heartrate.dev_log_title') }}</summary>
           <p v-if="!raw.length" class="hint">{{ $t('views.heartrate.dev_log_empty') }}</p>
@@ -210,12 +230,22 @@ const qualityEntries = computed(() => otherStreams.value.filter(stream => qualit
   .map(stream => ({ key: stream.key, name: stream.name, quality: qualities[stream.key] })))
 const qualityDot = computed(() => {
   const states = qualityEntries.value.flatMap(entry => entry.quality.channels.map(channel => channel.status))
-  return states.includes('bad') ? 'error' : states.includes('check') ? 'warn' : 'ok'
+  if (states.includes('bad')) return 'error'
+  return states.includes('check') ? 'warn' : 'ok'
 })
 
 const panels = computed(() => [
   { id: 'record', icon: 'record', label: t('desk.record'), keep: true },
-  ...(lslOffered ? [{ id: 'devices', icon: 'plug', label: t('desk.devices'), dot: sources.value.some(s => s.running && s.status?.state === 'error') ? 'error' : '' }] : []),
+  ...(lslOffered
+    ? [
+        {
+          id: 'devices',
+          icon: 'plug',
+          label: t('desk.devices'),
+          dot: sources.value.some((s) => s.running && s.status?.state === 'error') ? 'error' : ''
+        }
+      ]
+    : []),
   ...(qualityEntries.value.length ? [{ id: 'quality', icon: 'waves', label: t('desk.quality'), dot: qualityDot.value }] : []),
   { id: 'files', icon: 'folder', label: t('desk.files') },
   ...(lslOffered ? [{ id: 'settings', icon: 'sliders', label: t('desk.settings'), dot: status.value?.restart_needed ? 'warn' : '' }] : [])
@@ -279,7 +309,13 @@ const importsKey = ref(0)
 const lslPhase = computed(() => (lsl.value && lslCard.value ? lslCard.value.phase : 'idle'))
 const running = computed(() => isRecording.value || lslPhase.value === 'recording')
 const leftOut = computed(() => (pulse.value && !lsl.value && !isLive(recordKind.value) && otherStreams.value[0]?.name) || '')
-const canStart = computed(() => !leftOut.value && (pulse.value || lsl.value) && lslPhase.value === 'idle' && (!pulse.value || (!!sessionId.value && !!modalityOf(recordKind.value))))
+const canStart = computed(
+  () =>
+    !leftOut.value &&
+    (pulse.value || lsl.value) &&
+    lslPhase.value === 'idle' &&
+    (!pulse.value || (!!sessionId.value && !!modalityOf(recordKind.value)))
+)
 const elapsed = computed(() => {
   if (!running.value) return 0
   if (startedAt.value) return Math.max(0, (now.value - startedAt.value) / 1000)
@@ -331,7 +367,8 @@ const stop = async () => {
 }
 
 const sentence = computed(() => {
-  if (running.value && isRecording.value) return t('plan.pulse.recording', { time: formatElapsed(elapsed.value), count: recording.saved + recording.pending })
+  if (running.value && isRecording.value)
+    return t('plan.pulse.recording', { time: formatElapsed(elapsed.value), count: recording.saved + recording.pending })
   if (running.value) return t('lsl.state.recording', { file: lslCard.value?.current?.filename || '' })
   if (lslPhase.value === 'stopping') return t('lsl.card.stopping')
   if (lslPhase.value === 'importing') return t('lsl.card.importing')
@@ -345,7 +382,8 @@ const sentence = computed(() => {
 })
 const barState = computed(() => {
   if (error.value) return { tone: 'error', icon: 'alert', text: t('signals.state_error') }
-  if (running.value && isRecording.value && !isLive(recordKind.value)) return { tone: 'error', icon: 'alert', text: t('views.biosignal.no_live_data') }
+  if (running.value && isRecording.value && !isLive(recordKind.value))
+    return { tone: 'error', icon: 'alert', text: t('views.biosignal.no_live_data') }
   if (running.value) return { tone: 'ok', icon: 'check', text: t('signals.state_running') }
   if (saved.value === 0) return { tone: 'warn', icon: 'alert', text: t('signals.state_empty') }
   if (saved.value !== null) return { tone: 'ok', icon: 'check', text: t('views.session_control.state_saved') }
@@ -406,12 +444,15 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.stage-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-5); text-align: center; color: var(--stage-muted); }
+.stage-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2);
+  padding: var(--space-5); text-align: center; color: var(--stage-muted); }
 .stage-empty h2 { margin: var(--space-2) 0 0; color: var(--stage-text); font-size: var(--fs-xl); }
 .stage-empty p { margin: 0 0 var(--space-3); max-width: 52ch; }
 .tiles { display: flex; flex-wrap: wrap; gap: 10px; padding: 3px; flex-shrink: 0; }
 .tile-add {
-  flex: 0 0 120px; height: 82px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 2px dashed var(--border-strong); border-radius: var(--radius-lg);
+  flex: 0 0 120px; height: 82px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
   background: transparent; color: var(--text-2); font-family: inherit; font-weight: var(--fw-semibold); cursor: pointer;
 }
 .tile-add:hover { background: var(--surface); }

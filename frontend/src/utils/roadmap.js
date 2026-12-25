@@ -16,8 +16,11 @@ const stepLinks = (eventId) => {
     subjects: [part('subjects', 'roadmap.open_subjects')],
     devices: [part('design', 'roadmap.open_design'), { to: '/sessions/devices', labelKey: 'nav.devices' }],
     sessions: [{ to: `/sessions/list?study=${eventId}`, needs: '/sessions/list', labelKey: 'nav.sessions' }],
-    evaluate: [{ to: `/sessions/analysis?event=${eventId}`, needs: '/sessions/analysis', labelKey: 'nav.study_analysis' }, { to: '/sessions/analysis/builder', labelKey: 'nav.analysis_builder' },
-      { to: `/sessions/export?event=${eventId}`, needs: '/sessions/export', labelKey: 'nav.session_export' }]
+    evaluate: [
+      { to: `/sessions/analysis?event=${eventId}`, needs: '/sessions/analysis', labelKey: 'nav.study_analysis' },
+      { to: '/sessions/analysis/builder', labelKey: 'nav.analysis_builder' },
+      { to: `/sessions/export?event=${eventId}`, needs: '/sessions/export', labelKey: 'nav.session_export' }
+    ]
   }
 }
 

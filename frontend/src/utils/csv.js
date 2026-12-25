@@ -3,11 +3,13 @@ const NUMBER = /^[+-]?(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?$/
 
 const numberText = (value) => String(Number(value.toPrecision(10))).replace('.', ',')
 
+const quoted = (text) => (/[";\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text)
+
 export function csvCell (value) {
   if (value === null || value === undefined) return ''
-  let text = typeof value === 'number' ? (Number.isFinite(value) ? numberText(value) : '') : String(value)
-  if (typeof value !== 'number' && text.length > 1 && FORMULA.test(text) && !NUMBER.test(text)) text = `'${text}`
-  return /[";\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+  if (typeof value === 'number') return Number.isFinite(value) ? quoted(numberText(value)) : ''
+  const text = String(value)
+  return quoted(text.length > 1 && FORMULA.test(text) && !NUMBER.test(text) ? `'${text}` : text)
 }
 
 export const csvText = (rows) => `\uFEFF${rows.map(row => row.map(csvCell).join(';')).join('\r\n')}\r\n`

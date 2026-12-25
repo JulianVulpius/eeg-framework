@@ -36,7 +36,15 @@ export function parameterOf (kind, stored) {
   return Object.fromEntries(Object.entries(empty).map(([key, value]) => [key, known[key] ?? value]))
 }
 
-const plain = (html) => String(html || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim()
+const plain = (html) =>
+  String(html || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\s+/g, ' ')
+    .trim()
 
 export function firstWords (html, max = 40) {
   const text = plain(html)

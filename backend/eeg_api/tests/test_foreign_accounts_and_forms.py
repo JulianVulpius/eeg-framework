@@ -5,7 +5,7 @@ from django.test import TestCase
 
 from eeg_api.models import (AuditLogEntry, EntityMetaDataRegistry, Location, MetaDataGroup, MetaDataGroupCategory,
                             MetaDataGroupInstance, MetaDataValue, Recording, Role, Session, SubjectProfile, UserProfile)
-from eeg_api.services.utils import upsert_metadata_values
+from eeg_api.services.answer_values import upsert_metadata_values
 
 from .fixtures import TempMediaMixin
 from .test_auth import PASSWORD, login, make_user

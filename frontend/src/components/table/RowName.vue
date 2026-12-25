@@ -1,5 +1,7 @@
 <template>
-  <button v-if="allowed" type="button" class="row-name" :title="title || $t('list.open', { name })" data-testid="row-name" @click="$emit('open')">{{ name }}</button>
+  <button v-if="allowed" type="button" class="row-name" :title="title || $t('list.open', { name })" data-testid="row-name" @click="$emit('open')">
+    {{ name }}
+  </button>
   <strong v-else>{{ name }}</strong>
 </template>
 

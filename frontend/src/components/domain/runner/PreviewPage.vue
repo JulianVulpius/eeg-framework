@@ -15,7 +15,9 @@
           <strong>{{ comp.name }}</strong>
           <p class="m-0 text-muted">{{ $t('preview.addon') }}</p>
         </div>
-        <button type="button" class="btn-secondary btn-sm" data-testid="preview-addon-try" @click="tryAddon(comp)">{{ $t('preview.addon_try') }}</button>
+        <button type="button" class="btn-secondary btn-sm" data-testid="preview-addon-try" @click="tryAddon(comp)">
+          {{ $t('preview.addon_try') }}
+        </button>
       </div>
       <StandardPresentation v-else-if="comp.type === 'PRESENTATION'" :presentation="comp.presentation" preview />
       <div v-else-if="comp.type === 'DEVICE_SETUP' || comp.type === 'RECORDING_UPLOAD'" class="card preview-stand-in">

@@ -7,11 +7,18 @@
         <template v-if="mode === 'existing'">
           <p v-if="!free.length" class="note note-info">{{ $t(subjects.length ? 'add_subjects.all_in' : 'add_subjects.none_yet') }}</p>
           <template v-else>
-            <input v-model="text" type="text" class="form-control" :placeholder="$t('list.search')" :aria-label="$t('list.search')" data-testid="add-subjects-search" />
-            <label class="row all"><input type="checkbox" :checked="allShown" data-testid="add-subjects-all" @change="toggleAll($event.target.checked)" /> {{ $t('add_subjects.all', { n: shown.length }, shown.length) }}</label>
+            <input v-model="text" type="text" class="form-control" :placeholder="$t('list.search')" :aria-label="$t('list.search')"
+                   data-testid="add-subjects-search" />
+            <label class="row all">
+              <input type="checkbox" :checked="allShown" data-testid="add-subjects-all" @change="toggleAll($event.target.checked)" />
+              {{ $t('add_subjects.all', { n: shown.length }, shown.length) }}
+            </label>
             <ul class="people">
               <li v-for="person in shown" :key="person.id">
-                <label class="row"><input v-model="chosen" type="checkbox" :value="person.id" /> <strong>{{ person.identifier }}</strong> <span class="text-muted">{{ [person.firstname, person.lastname].filter(Boolean).join(' ') }}</span></label>
+                <label class="row">
+                  <input v-model="chosen" type="checkbox"
+                         :value="person.id" /> <strong>{{ person.identifier }}</strong> <span class="text-muted">{{ [person.firstname, person.lastname].filter(Boolean).join(' ') }}</span>
+                </label>
               </li>
             </ul>
           </template>
@@ -28,28 +35,40 @@
             </div>
           </div>
           <p v-if="taken.length" class="note note-warning">{{ $t('add_subjects.taken', { names: taken.slice(0, 5).join(', ') }) }}</p>
-          <p v-else-if="series.length" class="hint-text" data-testid="series-preview">{{ series.length === 1 ? $t('add_subjects.series_one', { first: series[0] }) : $t('add_subjects.series', { first: series[0], last: series[series.length - 1] }) }}</p>
+          <p v-else-if="series.length" class="hint-text" data-testid="series-preview">
+            {{ series.length === 1 ? $t('add_subjects.series_one', { first: series[0] })
+              : $t('add_subjects.series', { first: series[0], last: series[series.length - 1] }) }}
+          </p>
           <p v-else class="hint-text">{{ $t('add_subjects.needs_number') }}</p>
           <p v-if="count > MAX" class="note note-info" data-testid="series-limit">{{ $t('add_subjects.too_many', { max: MAX }) }}</p>
         </template>
       </div>
-      <p v-if="mayImport" class="hint-text">{{ $t('add_subjects.from_list') }} <router-link :to="{ path: '/sessions/import', query: { kind: 'subjects', event: eventId } }" data-testid="add-subjects-import">{{ $t('add_subjects.from_list_link') }}</router-link></p>
+      <p v-if="mayImport" class="hint-text">
+        {{ $t('add_subjects.from_list') }} <router-link :to="{ path: '/sessions/import', query: { kind: 'subjects', event: eventId } }"
+                            data-testid="add-subjects-import">{{ $t('add_subjects.from_list_link') }}</router-link>
+      </p>
 
       <fieldset class="group-choice">
         <legend>{{ $t('add_subjects.group') }}</legend>
         <label v-if="eventGroups.length" class="row"><input v-model="way" type="radio" value="fixed" /> {{ $t('add_subjects.fixed') }}
-          <select v-model="group" class="form-control" :disabled="way !== 'fixed'" :aria-label="$t('views.events.target_group')" data-testid="add-subjects-group">
+          <select v-model="group" class="form-control" :disabled="way !== 'fixed'" :aria-label="$t('views.events.target_group')"
+                  data-testid="add-subjects-group">
             <option v-for="entry in eventGroups" :key="entry.id" :value="entry.id">{{ entry.name }}</option>
           </select>
         </label>
-        <label v-if="eventGroups.length > 1" class="row"><input v-model="way" type="radio" value="random" data-testid="add-subjects-random" /> {{ $t('add_subjects.random', { n: eventGroups.length }) }}</label>
+        <label v-if="eventGroups.length > 1" class="row">
+          <input v-model="way" type="radio" value="random" data-testid="add-subjects-random" />
+          {{ $t('add_subjects.random', { n: eventGroups.length }) }}
+        </label>
         <label class="row"><input v-model="way" type="radio" value="none" /> {{ $t('add_subjects.later') }}</label>
       </fieldset>
 
       <p v-if="problem" class="note note-danger" role="alert">{{ problem }}</p>
       <div class="modal-actions">
         <button type="button" class="btn-secondary" :disabled="busy" @click="$emit('close')">{{ $t('actions.cancel') }}</button>
-        <button type="submit" class="btn-primary" :disabled="busy || !amount" data-testid="add-subjects-save">{{ busy ? $t('stimulus_bulk.saving', { n: Math.min(done + 1, amount), total: amount }) : $t('add_subjects.save', { n: amount }, amount) }}</button>
+        <button type="submit" class="btn-primary" :disabled="busy || !amount" data-testid="add-subjects-save">
+          {{ busy ? $t('stimulus_bulk.saving', { n: Math.min(done + 1, amount), total: amount }) : $t('add_subjects.save', { n: amount }, amount) }}
+        </button>
       </div>
     </form>
   </BaseModal>
@@ -106,11 +125,16 @@ const toggleAll = (on) => {
 const first = ref(nextIdentifier(props.subjects.map(person => person.identifier)))
 const count = ref(10)
 const series = computed(() => identifierSeries(first.value, Math.min(MAX, count.value)))
-const taken = computed(() => series.value.filter(identifier => props.subjects.some(person => person.identifier.toLowerCase() === identifier.toLowerCase())))
+const taken = computed(() =>
+  series.value.filter((identifier) => props.subjects.some((person) => person.identifier.toLowerCase() === identifier.toLowerCase()))
+)
 
 const way = ref(props.eventGroups.length ? 'fixed' : 'none')
 const group = ref(props.eventGroups[0]?.id ?? null)
-const amount = computed(() => (mode.value === 'existing' ? chosen.value.length : taken.value.length ? 0 : series.value.length))
+const amount = computed(() => {
+  if (mode.value === 'existing') return chosen.value.length
+  return taken.value.length ? 0 : series.value.length
+})
 const busy = ref(false)
 const done = ref(0)
 const problem = ref('')
@@ -135,7 +159,8 @@ const save = async () => {
     emit('saved')
     emit('close')
   } catch (error) {
-    problem.value = `${done.value ? `${t('add_subjects.partly', { n: done.value }, done.value)} ` : ''}${apiErrorMessage(error, t('errors.save_failed'))}`
+    const partly = done.value ? `${t('add_subjects.partly', { n: done.value }, done.value)} ` : ''
+    problem.value = `${partly}${apiErrorMessage(error, t('errors.save_failed'))}`
     chosen.value = []
     if (mode.value === 'new' && done.value) {
       first.value = series.value[done.value]
@@ -152,7 +177,8 @@ const save = async () => {
 .modes { margin-bottom: var(--space-4); }
 .row { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-weight: normal; cursor: pointer; }
 .row.all { margin: var(--space-3) 0 var(--space-2); font-size: var(--fs-sm); color: var(--text-2); }
-.people { list-style: none; margin: 0; padding: var(--space-2) var(--space-3); max-height: 260px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+.people { list-style: none; margin: 0; padding: var(--space-2) var(--space-3); max-height: 260px; overflow-y: auto; border: 1px solid var(--border);
+  border-radius: var(--radius); }
 .people li { padding: 4px 0; }
 .group-choice { border: none; margin: var(--space-5) 0 0; padding: 0; display: grid; gap: var(--space-2); }
 .group-choice legend { margin-bottom: var(--space-2); font-weight: var(--fw-semibold); }

@@ -34,9 +34,13 @@
       </g>
     </svg>
     <figcaption v-if="legend.length > 1" class="legend">
-      <span v-for="entry in legend" :key="entry.name" class="legend-item"><span class="swatch" :style="{ background: entry.color }"></span>{{ entry.name }}</span>
+      <span v-for="entry in legend" :key="entry.name" class="legend-item">
+        <span class="swatch" :style="{ background: entry.color }"></span>{{ entry.name }}
+      </span>
     </figcaption>
-    <button type="button" class="btn-link chart-save" data-testid="chart-save" @click="save"><AppIcon name="download" /> {{ $t('builder.chart.save_image') }}</button>
+    <button type="button" class="btn-link chart-save" data-testid="chart-save" @click="save">
+      <AppIcon name="download" /> {{ $t('builder.chart.save_image') }}
+    </button>
   </figure>
 </template>
 
@@ -127,7 +131,8 @@ svg { width: 100%; height: auto; max-height: 22rem; display: block; }
 .median { stroke: currentColor; stroke-width: 3; }
 .mean { fill: currentColor; stroke: none; }
 .outlier { fill: none; stroke: currentColor; stroke-width: 1.5; }
-.legend { display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: center; font-size: var(--fs-sm); color: var(--text-muted); margin-top: var(--space-1); }
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: center; font-size: var(--fs-sm); color: var(--text-muted);
+  margin-top: var(--space-1); }
 .legend-item { display: inline-flex; align-items: center; gap: 6px; }
 .swatch { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
 .chart-save { font-size: var(--fs-sm); display: block; }

@@ -61,6 +61,13 @@ with missing packages, in a fresh installation), so they can say what is missing
 * **One framework, no development mode:** the project folder runs exactly the app that gets installed, without a
   label in title or header. Only the tests exist just in the project folder. The test page and the setup window
   carry their own symbols (`testen.ico`, `einrichten.ico`) so they are told apart in the taskbar.
+* **Short pieces with speaking names:** because the code carries no comments, the names have to tell what happens.
+  A function does one thing, a page only connects its parts (`composables/presentation/`, `composables/builder/`), and
+  a table of small functions replaces a long chain of conditions. Limits keep it that way: Python at most 130
+  characters per line, 90 lines and 20 branches per function (`tools/project_checks.py`), web app at most 150
+  characters per line, 550 lines per file, 20 branches per function and no choice inside a choice
+  (`frontend/eslint.config.js`). Six functions of the Windows tools are larger; they can only be tried on Windows and
+  are listed by name in the check.
 * **No comments, only switches:** what is left in the code are switches for checking tools (`# noqa: E402` for
   imports after `sys.path` is set, `# noqa: F401` for imports with an effect, `# noqa: E731`, `# pragma: no cover`
   and `# type: ignore`) and markers a tool reads (`/*EEG-DATEN*/` in `resources/fragebogen.html`, the number
@@ -119,7 +126,7 @@ with missing packages, in a fresh installation), so they can say what is missing
 ## 3. Rights
 
 The backend decides every request; the web app only hides what a user may not use. One place holds the rules:
-`backend/eeg_api/permissions.py`.
+`backend/eeg_api/permissions.py`. `permission_check.py` next to it asks them for every request.
 
 * **Areas and levels.** A role gives a level per area: none < view < edit < delete. Reading needs *view*, creating
   and changing *edit*, deleting *delete*. With several roles the highest level per area counts. Every API view
@@ -245,6 +252,7 @@ The full list of decisions with their pros and cons is part of the project repor
 | Settings stand where they act (backups, retention, frequency bands, categories) | whoever changes them is already there | no single page with everything |
 | No charts on the start page, no drag and drop as the only way, no wizard | nothing a lab asked for; every function stays reachable with the keyboard | - |
 | No comments in code, reasons in these notes and in `docs/ai/` | code stays short; one place to read why | the reason is not next to the line |
+| Limits for the length of lines, functions and files, checked by the tests | code stays readable for people who join later, whoever or whatever wrote it | sometimes a function has to be split before a small change fits |
 | The description of every module and table as files for AI assistants (`docs/ai/`, `AGENTS.md`) | whoever reads finds short documents, an assistant finds every detail | one more folder to keep up to date |
 | AGPL-3.0-or-later | every further development, also as a web service, stays free | nobody may build a closed product on it |
 | Releases on GitHub with a web, an offline and a developer setup | one small download for labs with internet, USB for the others | the release has to be built per version |

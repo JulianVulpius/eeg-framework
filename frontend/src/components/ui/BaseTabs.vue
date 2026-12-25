@@ -11,7 +11,8 @@
         {{ tab.label }}
       </button>
     </div>
-    <button v-if="hasMore" type="button" class="tab-btn tab-more" :aria-expanded="expanded ? 'true' : 'false'" data-testid="tabs-more" @click="expanded = !expanded">
+    <button v-if="hasMore" type="button" class="tab-btn tab-more" :aria-expanded="expanded ? 'true' : 'false'" data-testid="tabs-more"
+            @click="expanded = !expanded">
       {{ $t(expanded ? 'common.less' : 'common.more') }}
       <AppIcon :name="expanded ? 'chevronLeft' : 'chevronRight'" :size="14" />
     </button>

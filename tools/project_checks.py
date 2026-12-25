@@ -1,3 +1,4 @@
+import ast
 import json
 import os
 import re
@@ -9,7 +10,8 @@ from pathlib import Path
 ROOT = Path(os.environ.get('EEG_CHECK_ROOT') or Path(__file__).resolve().parent.parent).resolve()
 SKIP_DIRS = {
     'node_modules', 'venv', '.venv', '__pycache__', '.git', 'dist', 'test-results', 'media', 'backups', 'outbox',
-    'lsl_recordings', 'cache', 'python-paket', 'logs', 'report', 'results', '.data', '.auth', 'coverage', 'htmlcov', 'Claude outputs',
+    'lsl_recordings', 'cache', 'python-paket', 'logs', 'report', 'results', '.data', '.auth', 'coverage', 'htmlcov',
+    'Claude outputs',
     'LabRecorder', 'build',
 }
 CODE_SUFFIXES = {'.py', '.js', '.mjs', '.vue', '.json', '.bat', '.css', '.html'}
@@ -24,6 +26,14 @@ DJANGO_COMMANDS = {
     'collectstatic', 'findstatic',
 }
 MAX_LISTED = 40
+MAX_LINE = 130
+MAX_BRANCHES = 20
+MAX_FUNCTION_LINES = 90
+BRANCHES = (ast.If, ast.For, ast.While, ast.ExceptHandler, ast.BoolOp, ast.IfExp, ast.comprehension)
+WINDOWS_ONLY = {
+    'tools/fenster.py: probe', 'tools/fenster.py: run', 'tools/starten.py: main', 'tools/hilfepaket.py: overview',
+    'tools/installer_bauen.py: wanted', 'tools/sabotage.py: run',
+}
 
 
 def files(*suffixes, under=None):
@@ -305,7 +315,8 @@ class ConfigurationTests(unittest.TestCase):
         listed = set(re.findall(r'^\| ([^\s|]+) \| ([^\s|]+) \|', path.read_text(encoding='utf-8'), re.M))
         used = set()
         for name in ('backend', 'engine'):
-            used |= set(re.findall(r'^([\w.-]+)(?:\[[^\]]*\])?==([^\s;]+)', (ROOT / name / 'requirements.txt').read_text(encoding='utf-8'), re.M))
+            used |= set(re.findall(r'^([\w.-]+)(?:\[[^\]]*\])?==([^\s;]+)',
+                                   (ROOT / name / 'requirements.txt').read_text(encoding='utf-8'), re.M))
         for place, entry in json.loads(lock.read_text(encoding='utf-8'))['packages'].items():
             if 'node_modules/' in place and not entry.get('dev'):
                 used.add((place.split('node_modules/', 1)[1].replace('/node_modules/', '/'), entry['version']))
@@ -348,7 +359,8 @@ class ConfigurationTests(unittest.TestCase):
         if not path.exists():
             self.skipTest('kein .gitignore (Projekt ohne git)')
         entries = {line.strip() for line in path.read_text(encoding='utf-8').splitlines()}
-        needed = ['db.sqlite3', 'media/', 'backups/', '.env', 'backend/.secret_key', 'outbox/', 'lsl_recordings/', 'python-paket/',
+        needed = ['db.sqlite3', 'media/', 'backups/', '.env', 'backend/.secret_key', 'outbox/', 'lsl_recordings/',
+                  'python-paket/',
                   'test-results/', 'frontend/e2e/.data/', 'frontend/e2e/.auth/', 'frontend/e2e/report/',
                   'frontend/e2e/results/', 'frontend/coverage/', '/build/', '/logs/', 'backend/logs/', 'engine/logs/',
                   '/EEG-Framework-Offline-Installer.exe', '/EEG-Framework-Installer.exe',
@@ -372,6 +384,33 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(found, [], 'Diese Dateien entstehen bei Testläufen, Builds oder im Betrieb und würden mit '
                                     '"git add -A" ins Repository kommen. In .gitignore aufnehmen oder mit '
                                     '"git rm --cached" aus git nehmen:\n' + listing(found))
+
+
+class ReadableCodeTests(unittest.TestCase):
+
+    @staticmethod
+    def python_files():
+        found = [path for name in ('backend', 'engine', 'tools') for path in files('.py', under=ROOT / name)]
+        return [path for path in found if not {'tests', 'werkzeugtests', 'migrations'} & set(path.relative_to(ROOT).parts)]
+
+    def test_lines_stay_short(self):
+        problems = [f'{rel(path)}:{number} ({len(line)} Zeichen)' for path in self.python_files()
+                    for number, line in enumerate(text_of(path).splitlines(), start=1) if len(line) > MAX_LINE]
+        self.assertEqual(problems, [], f'Zeilen über {MAX_LINE} Zeichen sind schwer zu lesen. Bitte umbrechen:\n'
+                                       + listing(problems))
+
+    def test_functions_stay_small(self):
+        problems = []
+        for path in self.python_files():
+            for node in ast.walk(ast.parse(text_of(path))):
+                if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) or f'{rel(path)}: {node.name}' in WINDOWS_ONLY:
+                    continue
+                lines = node.end_lineno - node.lineno + 1
+                branches = sum(isinstance(part, BRANCHES) for part in ast.walk(node))
+                if lines > MAX_FUNCTION_LINES or branches > MAX_BRANCHES:
+                    problems.append(f'{rel(path)}: {node.name} ({lines} Zeilen, {branches} Verzweigungen)')
+        self.assertEqual(problems, [], f'Höchstens {MAX_FUNCTION_LINES} Zeilen und {MAX_BRANCHES} Verzweigungen je Funktion. '
+                                       'Bitte in kleine Schritte mit sprechenden Namen aufteilen:\n' + listing(problems))
 
 
 def load_tests(loader, standard_tests, pattern):

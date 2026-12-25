@@ -35,13 +35,19 @@
             <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
             <td>
               <RowName :name="item.name" @open="crud.openEditDialog(item.id, () => populateForm(item))" />
-              <span v-if="item.in_use" class="badge" style="margin-left: 8px;" :title="$t('master_data.in_use_hint')">{{ $t('master_data.in_use', { count: item.in_use }, item.in_use) }}</span>
+              <span v-if="item.in_use" class="badge" style="margin-left: 8px;" :title="$t('master_data.in_use_hint')">
+                {{ $t('master_data.in_use', { count: item.in_use }, item.in_use) }}
+              </span>
             </td>
             <td v-if="list.has('manufacturer')">{{ getManufacturerName(item.manufacturer) }}</td>
-            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span><span v-else class="text-faint">-</span></td>
+            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span>
+            <span v-else class="text-faint">-</span></td>
             
             <td v-if="list.has('channels')" class="channels-cell">
-              <span v-if="item.channel_names?.length" :title="item.channel_names.join(', ')">{{ item.channel_names.slice(0, SHOWN_CHANNELS).join(', ') }}<span v-if="item.channel_names.length > SHOWN_CHANNELS" class="text-muted"> +{{ item.channel_names.length - SHOWN_CHANNELS }}</span></span>
+              <span v-if="item.channel_names?.length" :title="item.channel_names.join(', ')">
+                {{ item.channel_names.slice(0, SHOWN_CHANNELS).join(', ') }}<span v-if="item.channel_names.length > SHOWN_CHANNELS"
+                                    class="text-muted"> +{{ item.channel_names.length - SHOWN_CHANNELS }}</span>
+              </span>
               <span v-else class="text-faint">-</span>
             </td>
 
@@ -123,7 +129,9 @@
 
         <div style="border-top: 2px solid var(--border); padding-top: 20px; margin-bottom: 1.5rem;">
           <div class="form-group mb-15">
-            <label style="color: var(--accent-text); font-weight: bold; margin-bottom: 10px; display: block;">{{ $t('master_data.hardware_specs') }}</label>
+            <label style="color: var(--accent-text); font-weight: bold; margin-bottom: 10px; display: block;">
+              {{ $t('master_data.hardware_specs') }}
+            </label>
             <BaseSearchSelect 
               v-model="formData.hardware_specs_group_id" 
               :options="metadataGroups" 
@@ -134,7 +142,9 @@
           </div>
 
           <div class="form-group">
-            <label style="color: var(--success-text); font-weight: bold; margin-bottom: 10px; display: block;">{{ $t('master_data.default_settings') }}</label>
+            <label style="color: var(--success-text); font-weight: bold; margin-bottom: 10px; display: block;">
+              {{ $t('master_data.default_settings') }}
+            </label>
             <BaseSearchSelect 
               v-model="formData.default_settings_group_id" 
               :options="metadataGroups" 

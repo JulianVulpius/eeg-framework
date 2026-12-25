@@ -17,7 +17,8 @@
           <ul v-if="setupsFor(cfg).length" class="setup-instances">
             <li v-for="inst in setupsFor(cfg)" :key="inst.id">
               {{ $t('views.runner.instance_id', { id: inst.id, time: formatTime(inst.created_at) }) }}
-              <span v-for="(count, status) in statusCounts(inst)" :key="status" class="badge status-badge" :class="status === 'GOOD' ? 'badge-success' : 'badge-warning'">
+              <span v-for="(count, status) in statusCounts(inst)" :key="status" class="badge status-badge"
+                    :class="status === 'GOOD' ? 'badge-success' : 'badge-warning'">
                 {{ count }} × {{ statusLabel(status) }}
               </span>
             </li>

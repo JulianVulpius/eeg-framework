@@ -15,7 +15,8 @@
       </div>
       <router-link v-if="user.subject" to="/my-data" class="dropdown-item" role="menuitem" @click="open = false">{{ $t('nav.my_data') }}</router-link>
       <router-link to="/account" class="dropdown-item" role="menuitem" @click="open = false">{{ $t('auth.account_title') }}</router-link>
-      <router-link :to="{ path: '/account', hash: '#darstellung' }" class="dropdown-item" role="menuitem" data-testid="menu-preferences" @click="open = false">{{ $t('prefs.menu') }}</router-link>
+      <router-link :to="{ path: '/account', hash: '#darstellung' }" class="dropdown-item" role="menuitem" data-testid="menu-preferences"
+                   @click="open = false">{{ $t('prefs.menu') }}</router-link>
       <div class="dropdown-theme" data-tour="theme-switch">
         <span>{{ $t('theme.label') }}</span>
         <ThemeSwitcher />
@@ -72,15 +73,22 @@ onUnmounted(() => document.removeEventListener('click', onClickOutside))
 
 <style scoped>
 .user-menu { position: relative; }
-.user-button { display: flex; align-items: center; gap: 8px; background: none; border: 1px solid var(--border); border-radius: var(--radius); padding: 4px 10px 4px 4px; cursor: pointer; color: var(--text); }
+.user-button { display: flex; align-items: center; gap: 8px; background: none; border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 4px 10px 4px 4px; cursor: pointer; color: var(--text); }
 .user-button:hover { background: var(--surface-3); }
-.avatar { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-subtle); color: var(--accent-text); font-size: var(--fs-xs); font-weight: var(--fw-bold); }
-.user-name { font-size: var(--fs-sm); font-weight: var(--fw-medium); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.avatar { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--accent-subtle); color: var(--accent-text); font-size: var(--fs-xs); font-weight: var(--fw-bold); }
+.user-name { font-size: var(--fs-sm); font-weight: var(--fw-medium); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
 .caret { font-size: var(--fs-xs); color: var(--text-muted); }
-.user-dropdown { position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; padding: 6px; z-index: 50; display: flex; flex-direction: column; }
+.user-dropdown { position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; padding: 6px; z-index: 50; display: flex;
+  flex-direction: column; }
 .dropdown-head { display: flex; flex-direction: column; padding: 6px 10px 10px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
 .dropdown-head small { color: var(--text-muted); }
-.dropdown-item { display: block; text-align: left; padding: 8px 10px; border-radius: var(--radius); background: none; border: none; color: var(--text); text-decoration: none; cursor: pointer; font-size: var(--fs-sm); }
+.dropdown-item { display: block; text-align: left; padding: 8px 10px; border-radius: var(--radius); background: none; border: none;
+  color: var(--text);
+  text-decoration: none; cursor: pointer; font-size: var(--fs-sm); }
 .dropdown-item:hover { background: var(--surface-3); }
-.dropdown-theme { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 6px 10px; font-size: var(--fs-sm); }
+.dropdown-theme { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 6px 10px; font-size: var(--fs-sm);
+  }
 </style>

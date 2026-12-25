@@ -87,13 +87,15 @@ watch(() => route.hash, (hash) => {
 </script>
 
 <style scoped>
-.handbook-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--space-3); margin-bottom: var(--space-3); }
+.handbook-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--space-3);
+  margin-bottom: var(--space-3); }
 .handbook-search { width: min(320px, 100%); }
 .handbook-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: var(--space-4); align-items: start; }
 .handbook-toc { position: sticky; top: var(--space-3); padding: var(--space-3); max-height: calc(100vh - 120px); overflow: auto; }
 .toc-title { font-size: var(--fs-sm); font-weight: var(--fw-semibold); cursor: pointer; }
 .handbook-toc ul { list-style: none; margin: 0; padding: var(--space-2) 0 0; display: flex; flex-direction: column; gap: 2px; }
-.handbook-toc a { display: block; padding: 4px 6px; border-radius: var(--radius); color: var(--text); text-decoration: none; font-size: var(--fs-sm); }
+.handbook-toc a { display: block; padding: 4px 6px; border-radius: var(--radius); color: var(--text); text-decoration: none; font-size: var(--fs-sm);
+  }
 .handbook-toc a:hover, .handbook-toc a:focus-visible { background: var(--surface-2); }
 .handbook-toc .dim a { color: var(--text-muted); }
 .handbook-text { padding: var(--space-5); max-width: 980px; }
@@ -105,11 +107,13 @@ watch(() => route.hash, (hash) => {
 .md :deep(p), .md :deep(li) { line-height: 1.55; max-width: 80ch; }
 .md :deep(ul), .md :deep(ol) { padding-left: 1.4em; }
 .md :deep(li) { margin-bottom: 4px; }
-.md :deep(code), .md :deep(.md-file) { font-family: var(--font-mono); font-size: 0.92em; background: var(--surface-2); padding: 1px 4px; border-radius: 4px; }
+.md :deep(code), .md :deep(.md-file) { font-family: var(--font-mono); font-size: 0.92em; background: var(--surface-2); padding: 1px 4px;
+  border-radius: 4px; }
 .md :deep(.md-file) { cursor: help; border-bottom: 1px dotted var(--text-muted); }
 .md :deep(.md-file code) { background: none; padding: 0; }
 .md :deep(.md-image) { display: block; max-width: 100%; height: auto; margin: 0.6rem 0; border: 1px solid var(--border); border-radius: 8px; }
-.md :deep(blockquote) { margin: var(--space-3) 0; padding: var(--space-2) var(--space-3); border-left: 3px solid var(--accent); background: var(--accent-subtle); border-radius: var(--radius); }
+.md :deep(blockquote) { margin: var(--space-3) 0; padding: var(--space-2) var(--space-3); border-left: 3px solid var(--accent);
+  background: var(--accent-subtle); border-radius: var(--radius); }
 .md :deep(blockquote p) { margin: 0; }
 .md :deep(hr) { border: none; border-top: 1px solid var(--border); margin: var(--space-4) 0; }
 .md :deep(.table-container) { margin: var(--space-2) 0 var(--space-3); }

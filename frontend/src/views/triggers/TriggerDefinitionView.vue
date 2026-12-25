@@ -39,12 +39,14 @@
       <form @submit.prevent="saveRecord">
         <div class="form-group">
           <label>{{ $t('common.name') }} *</label>
-          <input type="text" v-model="formData.name" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.name }" :placeholder="$t('modal.name_placeholder')" />
+          <input type="text" v-model="formData.name" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.name }"
+                 :placeholder="$t('modal.name_placeholder')" />
           <BaseInputError :message="crud.fieldErrors.value.name" />
         </div>
         <div class="form-group">
           <label>{{ $t('views.triggers.trigger_character') }} *</label>
-          <input type="text" v-model="formData.trigger_character" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.trigger_character }" :placeholder="$t('views.triggers.character_placeholder')" />
+          <input type="text" v-model="formData.trigger_character" class="form-control"
+                 :class="{ 'input-invalid': crud.fieldErrors.value.trigger_character }" :placeholder="$t('views.triggers.character_placeholder')" />
           <BaseInputError :message="crud.fieldErrors.value.trigger_character" />
         </div>
         <div class="modal-actions">

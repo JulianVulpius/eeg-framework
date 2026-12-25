@@ -10,7 +10,9 @@
       <p v-if="!status.installed" class="hint-text m-0">{{ $t('builder.python.intro', { size: megabytes(status.size) }) }}</p>
       <template v-if="running">
         <progress :max="status.job.total || 1" :value="status.job.done" :aria-label="$t('builder.python.title')"></progress>
-        <p class="hint-text m-0" role="status">{{ $t('builder.python.downloading', { done: megabytes(status.job.done), total: megabytes(status.job.total) }) }}</p>
+        <p class="hint-text m-0" role="status">
+          {{ $t('builder.python.downloading', { done: megabytes(status.job.done), total: megabytes(status.job.total) }) }}
+        </p>
       </template>
       <p v-if="problem" class="error-text m-0" role="alert" data-testid="python-problem"><AppIcon name="alert" /> {{ problem }}</p>
       <div v-if="status.may_change || status.installed" class="pack-actions">
@@ -25,8 +27,13 @@
           </label>
         </template>
         <template v-if="status.installed">
-          <a class="btn-secondary btn-sm no-underline" :href="exportUrl" download data-testid="python-export"><AppIcon name="download" /> {{ $t('builder.python.export') }}</a>
-          <button v-if="status.may_change" type="button" class="btn-secondary btn-sm" :disabled="busy" data-testid="python-remove" @click="act('remove')">{{ $t('builder.python.remove') }}</button>
+          <a class="btn-secondary btn-sm no-underline" :href="exportUrl" download data-testid="python-export">
+            <AppIcon name="download" /> {{ $t('builder.python.export') }}
+          </a>
+          <button v-if="status.may_change" type="button" class="btn-secondary btn-sm" :disabled="busy" data-testid="python-remove"
+                  @click="act('remove')">
+            {{ $t('builder.python.remove') }}
+          </button>
         </template>
       </div>
       <p v-if="!status.may_change && !status.installed" class="hint-text m-0">{{ $t('builder.python.no_right') }}</p>
@@ -52,7 +59,9 @@ let timer = null
 
 const megabytes = (bytes) => `${Math.round((Number(bytes) || 0) / 1e6)} MB`
 const running = computed(() => status.value?.job.state === 'running')
-const libraries = computed(() => [`Python ${status.value.python}`, ...status.value.libraries.map(entry => `${entry.name} ${entry.version}`)].join(' · '))
+const libraries = computed(() =>
+  [`Python ${status.value.python}`, ...status.value.libraries.map((entry) => `${entry.name} ${entry.version}`)].join(' · ')
+)
 const exportUrl = `${api.defaults.baseURL}analysis/python/export/`
 const words = (code) => (te(`builder.python.problems.${code}`) ? t(`builder.python.problems.${code}`) : t('builder.python.problems.other'))
 const problem = computed(() => failure.value || (status.value?.job.state === 'failed' ? words(status.value.job.error) : ''))
@@ -99,7 +108,8 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <style scoped>
-.python-pack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.python-pack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border);
+  border-radius: var(--radius); background: var(--surface); }
 .pack-head { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); align-items: baseline; }
 .pack-title { font-weight: var(--fw-semibold); display: inline-flex; gap: var(--space-2); align-items: center; }
 .pack-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }

@@ -13,7 +13,10 @@ async function moveToSecondScreen (popup) {
   } catch {}
 }
 
-export function useStageWindow ({ home, host, title, beforeMove = () => null, afterMove = () => {}, onLost = () => {}, onHidden = () => {}, onKeydown = () => {} }) {
+export function useStageWindow ({
+  home, host, title, beforeMove = () => null, afterMove = () => {}, onLost = () => {}, onHidden = () => {},
+  onKeydown = () => {}
+}) {
   const popup = shallowRef(null)
   const hidden = ref(false)
   const blocked = ref(false)

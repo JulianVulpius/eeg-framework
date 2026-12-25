@@ -12,7 +12,9 @@ from eeg_api.models import (AuditLogEntry, Component, ComponentType, EventRole, 
                             EventSubjectAssignment, MetaDataDefinition, MetaDataGroup, MetaDataGroupDefinition,
                             MetaDataGroupInstance, Page, PageComponent, PageGroupPage, Session, SubjectProfile)
 from eeg_api.services import take_home
-from eeg_api.services.take_home import home_content, parse_answer, text_nodes
+from eeg_api.services.rich_text import text_nodes
+from eeg_api.services.take_home import home_content
+from eeg_api.services.take_home_answers import MAX_ANSWER_BYTES, parse_answer
 
 from .fixtures import StudyFixtureMixin
 from .test_auth import login, make_user
@@ -402,7 +404,7 @@ class AnswerTests(TakeHomeFixture, TestCase):
         self.assertEqual(self.read(newer).data['rows'][0]['code'], 'version')
         self.assertEqual(self.read().data['code'], 'nothing_given')
         with self.assertRaises(take_home.TakeHomeError) as caught:
-            parse_answer(b'{' + b' ' * take_home.MAX_ANSWER_BYTES + b'}')
+            parse_answer(b'{' + b' ' * MAX_ANSWER_BYTES + b'}')
         self.assertEqual(caught.exception.code, 'too_large')
 
     def test_the_answer_code_survives_a_mail_program(self):

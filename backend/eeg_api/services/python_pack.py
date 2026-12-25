@@ -13,7 +13,7 @@ from pathlib import Path
 
 from django.conf import settings
 
-from eeg_api.services.utils import ZIP_PROBLEMS
+from eeg_api.services.file_kinds import ZIP_PROBLEMS
 
 RESOURCE = Path(__file__).resolve().parent.parent / 'resources' / 'python_pack.json'
 LOCK_NAME = 'pyodide-lock.json'

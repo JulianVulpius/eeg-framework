@@ -3,7 +3,8 @@
   const post = self.postMessage.bind(self)
   const say = (action, payload) => post({ action, payload })
   const fail = (error) => say('error', { message: String((error && error.message) || error).trim().slice(-1500) })
-  const typeOf = (name) => (name.endsWith('.wasm') ? 'application/wasm' : name.endsWith('.json') ? 'application/json' : 'application/octet-stream')
+  const TYPES = { wasm: 'application/wasm', json: 'application/json' }
+  const typeOf = (name) => TYPES[name.split('.').pop()] || 'application/octet-stream'
   const moduleOf = (buffer) => import(URL.createObjectURL(new Blob([buffer], { type: 'text/javascript' })))
   const BASE = 'https://python-paket.invalid/'
   let python = null

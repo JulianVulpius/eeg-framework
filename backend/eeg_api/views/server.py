@@ -2,9 +2,9 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from eeg_api.parsers import BodyParser
 from eeg_api.network import is_this_computer
-from eeg_api.permissions import _forbidden, user_can
+from eeg_api.parsers import BodyParser
+from eeg_api.permissions import forbidden, user_can
 from eeg_api.services import server_link
 from eeg_api.services.accounts import display_name
 from eeg_api.services.audit_log import log_action
@@ -29,9 +29,9 @@ class ServerBaseView(APIView):
 
     def check_change(self, request, level='edit'):
         if not user_can(request.user, 'server', level):
-            raise _forbidden('PERMISSION_DENIED', f'Missing right: server ({level}).')
+            raise forbidden('PERMISSION_DENIED', f'Missing right: server ({level}).')
         if not is_this_computer(request):
-            raise _forbidden('THIS_COMPUTER_ONLY', 'This can only be changed at the computer the EEG Framework runs on.')
+            raise forbidden('THIS_COMPUTER_ONLY', 'This can only be changed at the computer the EEG Framework runs on.')
 
 
 class ServerView(ServerBaseView):

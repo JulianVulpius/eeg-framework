@@ -7,7 +7,8 @@ from rest_framework.exceptions import ValidationError
 
 from eeg_api.models import (EventSubjectAssignment, MetaDataDefinition, MetaDataGroup, MetaDataGroupDefinition,
                             MetaDataGroupInstance, MetaDataValue, Session, SubjectProfile)
-from eeg_api.permissions import _target_area_from_request, scope_from_data
+from eeg_api.permission_check import _target_area_from_request
+from eeg_api.permissions import scope_from_data
 from eeg_api.query_params import body_id, body_ids, body_text
 from eeg_api.services.study_analysis import QUESTION_HEADER, condition_answers, question_rows, question_stats
 

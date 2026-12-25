@@ -14,15 +14,19 @@ export function compareValues (a, b) {
   return asText(a).localeCompare(asText(b), undefined, { numeric: true, sensitivity: 'base' })
 }
 
-export function useList (items, { columns, sort = 'name', facets = {}, step = LIST_STEP, key = '', narrowed = () => false }) {
+function remembered (key) {
   const route = useRoute()
   const place = `${useAuth().user.value?.id ?? ''}|${key || route?.path || ''}`
-  const kept = memory.get(place) || {}
   const wanted = route?.query?.q || route?.query?.search
+  const kept = memory.get(place) || {}
+  return { place, order: kept.order, limit: kept.limit, text: wanted ? String(wanted) : kept.text || '', chosen: wanted ? {} : { ...kept.chosen } }
+}
 
-  const text = ref(wanted ? String(wanted) : kept.text || '')
+export function useList (items, { columns, sort = 'name', facets = {}, step = LIST_STEP, key = '', narrowed = () => false }) {
+  const kept = remembered(key)
+  const text = ref(kept.text)
   const order = ref(kept.order || { column: sort, down: false })
-  const chosen = ref(wanted ? {} : { ...(kept.chosen || {}) })
+  const chosen = ref(kept.chosen)
   const limit = ref(kept.limit || step)
 
   const source = computed(() => items.value || [])
@@ -73,8 +77,11 @@ export function useList (items, { columns, sort = 'name', facets = {}, step = LI
 
   watch([text, chosen], () => { limit.value = step }, { deep: true })
   watch([text, order, chosen, limit], () => {
-    memory.set(place, { text: text.value, order: order.value, chosen: { ...chosen.value }, limit: limit.value })
+    memory.set(kept.place, { text: text.value, order: order.value, chosen: { ...chosen.value }, limit: limit.value })
   }, { deep: true })
 
-  return { text, order, chosen, choices, rows, sorted, total, found, left, filtered, waiting, narrowed: isNarrowed, has, sortBy, more, search, choose, clear }
+  return {
+    text, order, chosen, choices, rows, sorted, total, found, left, filtered, waiting, narrowed: isNarrowed, has, sortBy,
+    more, search, choose, clear
+  }
 }

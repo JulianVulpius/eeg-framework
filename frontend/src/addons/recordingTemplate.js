@@ -7,31 +7,36 @@ const TEXT = (key, de, en) => ({ key, de, en, type: 'text' })
 export const RECORDING_TEMPLATES = [
   {
     id: 'heart', signal: 'pulse', icon: 'heart',
-    columns: [TEXT('section', 'Abschnitt', 'Section'), NUMBER('mean_bpm', 'Puls (Mittelwert)', 'Heart rate (mean)'), NUMBER('sd_bpm', 'Puls (Streuung)', 'Heart rate (spread)'),
+    columns: [TEXT('section', 'Abschnitt', 'Section'), NUMBER('mean_bpm', 'Puls (Mittelwert)', 'Heart rate (mean)'),
+      NUMBER('sd_bpm', 'Puls (Streuung)', 'Heart rate (spread)'),
       NUMBER('rmssd_ms', 'RMSSD (ms)', 'RMSSD (ms)'), NUMBER('beats', 'Messwerte', 'Values')],
     check: { column: 'mean_bpm', word: 'task', expected: 90, tolerance: 2, unit: 'bpm' }
   },
   {
     id: 'bands', signal: 'eeg', icon: 'waves',
-    columns: [TEXT('channel', 'Kanal', 'Channel'), NUMBER('theta_uv2', 'Theta 4 bis 8 Hz (µV²)', 'Theta 4 to 8 Hz (µV²)'), NUMBER('alpha_uv2', 'Alpha 8 bis 13 Hz (µV²)', 'Alpha 8 to 13 Hz (µV²)'),
+    columns: [TEXT('channel', 'Kanal', 'Channel'), NUMBER('theta_uv2', 'Theta 4 bis 8 Hz (µV²)', 'Theta 4 to 8 Hz (µV²)'),
+      NUMBER('alpha_uv2', 'Alpha 8 bis 13 Hz (µV²)', 'Alpha 8 to 13 Hz (µV²)'),
       NUMBER('beta_uv2', 'Beta 13 bis 30 Hz (µV²)', 'Beta 13 to 30 Hz (µV²)')],
     check: { column: 'alpha_uv2', match: 'Oz', expected: 18, tolerance: 4, unit: 'µV²' }
   },
   {
     id: 'response', signal: 'eeg', icon: 'chartLine',
-    columns: [TEXT('marker', 'Marker', 'Marker'), TEXT('channel', 'Kanal', 'Channel'), NUMBER('latency_ms', 'Höchster Ausschlag nach (ms)', 'Highest peak after (ms)'),
+    columns: [TEXT('marker', 'Marker', 'Marker'), TEXT('channel', 'Kanal', 'Channel'),
+      NUMBER('latency_ms', 'Höchster Ausschlag nach (ms)', 'Highest peak after (ms)'),
       NUMBER('amplitude_uv', 'Ausschlag (µV)', 'Amplitude (µV)'), NUMBER('n', 'Gemittelte Marker', 'Averaged markers')],
     check: { column: 'latency_ms', word: 'target', match: 'Pz', expected: 300, tolerance: 30, unit: 'ms' }
   },
   {
     id: 'quality', signal: 'eeg', icon: 'eye',
-    columns: [TEXT('channel', 'Kanal', 'Channel'), TEXT('rating', 'Bewertung', 'Rating'), NUMBER('hum_uv', 'Netzbrummen (µV)', 'Mains hum (µV)'), NUMBER('sd_uv', 'Schwankung (µV)', 'Spread (µV)')],
+    columns: [TEXT('channel', 'Kanal', 'Channel'), TEXT('rating', 'Bewertung', 'Rating'), NUMBER('hum_uv', 'Netzbrummen (µV)', 'Mains hum (µV)'),
+      NUMBER('sd_uv', 'Schwankung (µV)', 'Spread (µV)')],
     check: { column: 'hum_uv', match: 'C4', expected: 45, tolerance: 5, unit: 'µV' }
   },
   { id: 'free', signal: 'any', icon: 'pencil', columns: [], check: null }
 ]
 
-export const recordingTemplate = (id) => RECORDING_TEMPLATES.find(template => template.id === id) || RECORDING_TEMPLATES[RECORDING_TEMPLATES.length - 1]
+export const recordingTemplate = (id) =>
+  RECORDING_TEMPLATES.find((template) => template.id === id) || RECORDING_TEMPLATES[RECORDING_TEMPLATES.length - 1]
 
 const isEnglish = (language) => String(language || '').toLowerCase().startsWith('en')
 const plain = (value) => String(value ?? '').trim().toLowerCase()
@@ -78,6 +83,7 @@ eeg.analysis(function (input) {
 </body>
 </html>`
 
+const extraEntry = { recording: '\n  "signal": "eeg",', source: '\n  "accept": ".txt",' }
 const firstArgument = { recording: 'recording', step: 'table', source: 'files' }
 
 const pythonSkeleton = (kind) => `<!DOCTYPE html>
@@ -89,7 +95,7 @@ const pythonSkeleton = (kind) => `<!DOCTYPE html>
 {
   "name": "NAME DES ADD-ONS",
   "description": "Ein Satz: was das Add-on rechnet.",
-  "kind": "${kind}",${kind === 'recording' ? '\n  "signal": "eeg",' : kind === 'source' ? '\n  "accept": ".txt",' : ''}
+  "kind": "${kind}",${extraEntry[kind] || ''}
   "language": "python",
   "libraries": ["numpy"],
   "settings": []
@@ -114,9 +120,11 @@ const RULES = {
     start: 'Du bist ein sorgfältiger Programmierer mit Erfahrung in der Auswertung von EEG- und Pulsdaten. Schreibe EINE vollständige HTML-Datei für ein Add-on des ' +
       'Analysebaukastens der Studien-App „EEG Framework“. Die Datei läuft abgeschottet im Hintergrund, ohne Internet und ohne sichtbare Seite.',
     general: python => `1. Antworte NUR mit dem Code der Datei, von <!DOCTYPE html> bis </html>. Kein Text davor oder danach.
-2. Alles steht in dieser EINEN Datei. ${python ? 'Erlaubt sind nur diese Bibliotheken: numpy, scipy, pandas, matplotlib, scikit-learn, statsmodels, pywavelets, mne, neurokit2. Nichts mit pip installieren.'
+2. Alles steht in dieser EINEN Datei. ${python
+  ? 'Erlaubt sind nur diese Bibliotheken: numpy, scipy, pandas, matplotlib, scikit-learn, statsmodels, pywavelets, mne, neurokit2. Nichts mit pip installieren.'
     : 'Keine Bibliotheken, keine CDN-Links.'}
-3. Verboten, weil gesperrt: Internet${python ? ', Dateien auf der Festplatte, input()' : ' (fetch, XMLHttpRequest), document, canvas, localStorage, alert'}. ${python ? 'Diagramme nie mit plt.show() zeigen, sondern zurückgeben.' : ''}
+3. Verboten, weil gesperrt: Internet${python ? ', Dateien auf der Festplatte, input()'
+  : ' (fetch, XMLHttpRequest), document, canvas, localStorage, alert'}. ${python ? 'Diagramme nie mit plt.show() zeigen, sondern zurückgeben.' : ''}
 4. Im <head> steht genau ein Block <script type="application/json" id="eeg-analysis"> mit gültigem JSON (doppelte Anführungszeichen, keine Kommentare):`,
     recording: `   - "kind": "recording". Das Add-on wird für JEDE Aufnahme einmal aufgerufen. "signal": "eeg", "pulse" oder "any".
    - "settings": Werte, die man in der App einstellt. "type" ist "integer", "number", "text", "boolean", "choice" (mit "options": [...]), "marker" (die Person wählt einen Marker der Aufnahme) oder "channel" (einen Kanal). "optional": true = darf leer bleiben. Immer mit "default".`,
@@ -142,7 +150,8 @@ const RULES = {
     pythonSource: `5. Definiere genau eine Funktion: def analyse(files, settings). files ist eine Liste der gewählten Dateien mit .name und .text (Inhalt als Text). settings.KEY ist der eingestellte Wert.`,
     result: python => `6. Rückgabe: ${python ? "ein pandas-DataFrame oder ein dict {'columns': [{'key', 'label', 'type'}], 'rows': [ {...} ], 'warnings': ['…']}" : '{ columns: [{ key, label, type }], rows: [ {...} ], warnings: ["…"] }'}. "type" ist "number" oder "text"; key nur Buchstaben, Ziffern und _; Zahlen als echte Zahlen, fehlende Werte als ${python ? 'None' : 'null'}. Fasse zusammen: wenige Zeilen, keine Rohdaten.
    - Freiwillig ein Diagramm, das die App zeichnet: chart: { kind: "line" oder "bar", title, x: [...], xLabel, yLabel, series: [{ label, values: [so viele wie x] }] }, höchstens 2000 Punkte und 8 Reihen.
-   - Freiwillig eigene Bilder: ${python ? "'pictures': [('Name des Bildes', figure)] mit matplotlib-Figuren" : 'pictures: [{ name: "…", svg: "<svg …>…</svg>" }]'}.
+   - Freiwillig eigene Bilder: ${python ? "'pictures': [('Name des Bildes', figure)] mit matplotlib-Figuren"
+     : 'pictures: [{ name: "…", svg: "<svg …>…</svg>" }]'}.
    - Freiwillig weitere Tabellen: ${python ? "'tables': {'Name': DataFrame}" : 'tables: [{ name, columns, rows }]'}.
    - Bei einem Problem: ${python ? 'raise ValueError("verständlicher Satz")' : 'throw new Error("verständlicher Satz")'}. Die App zeigt ihn an.
 7. Die App ergänzt Proband, Gruppe, Termin und Datei selbst. Das Add-on kennt sie nicht und fragt nicht danach.
@@ -153,7 +162,8 @@ const RULES = {
    - Bei einem Problem: raise ValueError("verständlicher Satz"). Die App zeigt ihn an.
 7. Zahlen mit Komma ("2,5") vor dem Rechnen in Punkt umwandeln. Leere Werte überspringen, nicht als 0 zählen.
 8. Einfacher, gut lesbarer Code mit kurzen Kommentaren.`,
-    heads: ['## 1. Das soll das Add-on tun', '## 2. Regeln: bitte ALLE einhalten', '## 3. Vorlage: genau so aufbauen', '## 4. Vollständiges Beispiel („Reaktion auf Marker“)'],
+    heads: ['## 1. Das soll das Add-on tun', '## 2. Regeln: bitte ALLE einhalten', '## 3. Vorlage: genau so aufbauen',
+      '## 4. Vollständiges Beispiel („Reaktion auf Marker“)'],
     headOther: '## 4. Beispiel in JavaScript, nur für den Aufbau der Datei („Prozent vom Maximum“)',
     columns: 'Gib genau diese Spalten zurück (weitere dürfen folgen), damit die App das Ergebnis prüfen kann:',
     end: 'Antworte jetzt nur mit der vollständigen HTML-Datei für das Add-on aus Abschnitt 1.',
@@ -163,9 +173,11 @@ const RULES = {
     start: 'You are a careful programmer with experience in analysing EEG and heart rate data. Write ONE complete HTML file for an add-on of the analysis builder of the study ' +
       'app "EEG Framework". The file runs sealed off in the background, without internet and without a visible page.',
     general: python => `1. Answer ONLY with the code of the file, from <!DOCTYPE html> to </html>. No text before or after it.
-2. Everything is in this ONE file. ${python ? 'Only these libraries are allowed: numpy, scipy, pandas, matplotlib, scikit-learn, statsmodels, pywavelets, mne, neurokit2. Install nothing with pip.'
+2. Everything is in this ONE file. ${python
+  ? 'Only these libraries are allowed: numpy, scipy, pandas, matplotlib, scikit-learn, statsmodels, pywavelets, mne, neurokit2. Install nothing with pip.'
     : 'No libraries, no CDN links.'}
-3. Forbidden, because it is blocked: internet${python ? ', files on the disk, input()' : ' (fetch, XMLHttpRequest), document, canvas, localStorage, alert'}. ${python ? 'Never show charts with plt.show(), return them.' : ''}
+3. Forbidden, because it is blocked: internet${python ? ', files on the disk, input()'
+  : ' (fetch, XMLHttpRequest), document, canvas, localStorage, alert'}. ${python ? 'Never show charts with plt.show(), return them.' : ''}
 4. The <head> contains exactly one block <script type="application/json" id="eeg-analysis"> with valid JSON (double quotes, no comments):`,
     recording: `   - "kind": "recording". The add-on is called once for EVERY recording. "signal": "eeg", "pulse" or "any".
    - "settings": values set in the app. "type" is "integer", "number", "text", "boolean", "choice" (with "options": [...]), "marker" (the person chooses a marker of the recording) or "channel" (a channel). "optional": true = may stay empty. Always with "default".`,
@@ -191,7 +203,8 @@ const RULES = {
     pythonSource: `5. Define exactly one function: def analyse(files, settings). files is a list of the chosen files with .name and .text (content as text). settings.KEY is the value set.`,
     result: python => `6. Return: ${python ? "a pandas DataFrame or a dict {'columns': [{'key', 'label', 'type'}], 'rows': [ {...} ], 'warnings': ['...']}" : '{ columns: [{ key, label, type }], rows: [ {...} ], warnings: ["..."] }'}. "type" is "number" or "text"; key only letters, digits and _; numbers as real numbers, missing values as ${python ? 'None' : 'null'}. Summarise: few rows, no raw data.
    - Optionally a chart that the app draws: chart: { kind: "line" or "bar", title, x: [...], xLabel, yLabel, series: [{ label, values: [as many as x] }] }, at most 2000 points and 8 series.
-   - Optionally own pictures: ${python ? "'pictures': [('name of the picture', figure)] with matplotlib figures" : 'pictures: [{ name: "...", svg: "<svg ...>...</svg>" }]'}.
+   - Optionally own pictures: ${python ? "'pictures': [('name of the picture', figure)] with matplotlib figures"
+     : 'pictures: [{ name: "...", svg: "<svg ...>...</svg>" }]'}.
    - Optionally further tables: ${python ? "'tables': {'name': DataFrame}" : 'tables: [{ name, columns, rows }]'}.
    - On a problem: ${python ? 'raise ValueError("an understandable sentence")' : 'throw new Error("an understandable sentence")'}. The app shows it.
 7. The app adds subject, group, phase and file itself. The add-on does not know them and does not ask for them.
@@ -202,7 +215,8 @@ const RULES = {
    - On a problem: raise ValueError("an understandable sentence"). The app shows it.
 7. Turn numbers with a decimal comma ("2,5") into a point before calculating. Skip empty values, do not count them as 0.
 8. Simple, readable code with short comments.`,
-    heads: ['## 1. What the add-on should do', '## 2. Rules: please follow ALL of them', '## 3. Template: build it exactly like this', '## 4. Complete example ("Reaktion auf Marker", texts in German)'],
+    heads: ['## 1. What the add-on should do', '## 2. Rules: please follow ALL of them', '## 3. Template: build it exactly like this',
+      '## 4. Complete example ("Reaktion auf Marker", texts in German)'],
     headOther: '## 4. Example in JavaScript, only for the structure of the file ("Prozent vom Maximum", texts in German)',
     columns: 'Return exactly these columns (more may follow), so that the app can check the result:',
     end: 'Now answer only with the complete HTML file for the add-on of section 1.',
@@ -210,23 +224,33 @@ const RULES = {
   }
 }
 
-export function buildRecordingTemplate (wish = '', { language = 'de', python = false, template = 'free', kind = 'recording' } = {}) {
-  const english = isEnglish(language)
-  const words = english ? RULES.en : RULES.de
-  const chosen = kind === 'recording' ? recordingTemplate(template) : null
-  const recording = kind === 'recording'
+const taskOf = (wish, chosen, words, isEnglishText) => {
   const task = [String(wish || '').trim() || words.wish]
   if (chosen?.columns.length) {
-    task.push('', words.columns, ...chosen.columns.map(column => `- "${column.key}" (${english ? column.en : column.de}, ${column.type})`))
+    task.push('', words.columns, ...chosen.columns.map(({ key, en, de, type }) => `- "${key}" (${isEnglishText ? en : de}, ${type})`))
   }
   if (chosen && chosen.signal !== 'any') task.push('', `"kind": "recording", "signal": "${chosen.signal}"`)
-  const call = !python ? words.js : recording ? words.pythonRecording : kind === 'step' ? words.pythonStep : words.pythonSource
+  return task
+}
+const callOf = (kind, words, python) => (
+  python ? { recording: words.pythonRecording, step: words.pythonStep, source: words.pythonSource }[kind] : words.js)
+const exampleFor = (isRecording, python) => {
+  if (!isRecording) return PERCENT_OF_MAX_EXAMPLE
+  return python ? RECORDING_EXAMPLE_PYTHON : RECORDING_EXAMPLE
+}
+
+export function buildRecordingTemplate (wish = '', { language = 'de', python = false, template = 'free', kind = 'recording' } = {}) {
+  const isEnglishText = isEnglish(language)
+  const words = isEnglishText ? RULES.en : RULES.de
+  const isRecording = kind === 'recording'
+  const chosen = isRecording ? recordingTemplate(template) : null
+  const rules = [words.general(python), words[kind], ...(python ? [words.language] : []), callOf(kind, words, python)]
   return [
     words.start, '',
-    words.heads[0], ...task, '',
-    words.heads[1], words.general(python), words[kind], ...(python ? [words.language] : []), call, recording ? words.result(python) : words.resultOther(), '',
+    words.heads[0], ...taskOf(wish, chosen, words, isEnglishText), '',
+    words.heads[1], ...rules, isRecording ? words.result(python) : words.resultOther(), '',
     words.heads[2], python ? pythonSkeleton(kind) : JS_SKELETON, '',
-    recording ? words.heads[3] : words.headOther, (recording ? (python ? RECORDING_EXAMPLE_PYTHON : RECORDING_EXAMPLE) : PERCENT_OF_MAX_EXAMPLE).trim(), '',
+    isRecording ? words.heads[3] : words.headOther, exampleFor(isRecording, python).trim(), '',
     words.end
   ].join('\n')
 }

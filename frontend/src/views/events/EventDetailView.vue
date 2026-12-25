@@ -11,8 +11,10 @@
       <BaseTabs :modelValue="active" :tabs="tabs" :label="$t('views.events.tabs_label')" id-prefix="study" @update:modelValue="choose" />
       <div :id="panelIdFor('study')" class="tab-content" role="tabpanel" :aria-labelledby="tabIdFor('study', active)" tabindex="0">
         <StudyOverview v-if="active === 'overview'" :event="event" :locations="locations" :categories="categories" :tabs="tabs.map(tab => tab.key)" />
-        <StudyDesign v-else-if="active === 'design'" :event="event" :groups="groups" :appointments="appointments" :devices="devices" @event="loadEvent" @groups="loadGroups" @library="loadAppointments" />
-        <EventSubjectsTab v-else-if="active === 'subjects'" :eventId="eventId" :eventGroups="groups" :canEdit="can('subjects') || auth.can('sessions', 'edit', { event: eventId })" :canDelete="can('subjects', 'delete')" />
+        <StudyDesign v-else-if="active === 'design'" :event="event" :groups="groups" :appointments="appointments" :devices="devices"
+                     @event="loadEvent" @groups="loadGroups" @library="loadAppointments" />
+        <EventSubjectsTab v-else-if="active === 'subjects'" :eventId="eventId" :eventGroups="groups"
+                          :canEdit="can('subjects') || auth.can('sessions', 'edit', { event: eventId })" :canDelete="can('subjects', 'delete')" />
         <div v-else-if="active === 'team'" class="team">
           <EventStaffTab v-if="can('staff', 'view')" :eventId="eventId" :eventGroups="groups" :canEdit="can('staff')" />
           <EventRolesTab v-if="can('roles', 'view')" :eventId="eventId" :canEdit="can('roles')" />
@@ -103,9 +105,11 @@ const loadLists = async () => {
     const [cats, places, models] = await Promise.all([api.get('category/event/'), api.get('locations/'), api.get('device-models/')])
     categories.value = cats.data
     locations.value = places.data
-    devices.value = models.data.map(model => ({
-      ...model, name: `${model.name}${model.manufacturer_name ? ` (${model.manufacturer_name})` : ''}${model.is_active ? '' : `, ${t('common.inactive')}`}`
-    }))
+    devices.value = models.data.map(model => {
+      const maker = model.manufacturer_name ? ` (${model.manufacturer_name})` : ''
+      const state = model.is_active ? '' : `, ${t('common.inactive')}`
+      return { ...model, name: `${model.name}${maker}${state}` }
+    })
   } catch (error) { reportApiError(error) }
 }
 

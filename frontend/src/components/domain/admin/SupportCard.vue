@@ -7,7 +7,8 @@
         <p class="hint">{{ $t('support.help_package_text') }}</p>
         <button type="button" class="btn-secondary btn-sm" data-testid="help-package-download" :disabled="helpPackage.busy.value"
                 @click="helpPackage.download">
-          <AppIcon v-if="!helpPackage.busy.value" name="download" /> {{ helpPackage.busy.value ? $t('support.help_package_busy') : $t('support.help_package_button') }}
+          <AppIcon v-if="!helpPackage.busy.value" name="download" />
+          {{ helpPackage.busy.value ? $t('support.help_package_busy') : $t('support.help_package_button') }}
         </button>
         <p class="hint m-0">{{ $t('support.help_package_fallback') }}</p>
       </div>

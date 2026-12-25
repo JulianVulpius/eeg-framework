@@ -25,7 +25,8 @@
           <tr v-for="item in list.rows.value" :key="item.id">
             <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
             <td><RowName :name="item.name" @open="crud.openEditDialog(item.id, () => populateForm(item))" /></td>
-            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span><span v-else class="text-faint">-</span></td>
+            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span>
+            <span v-else class="text-faint">-</span></td>
             <td v-if="list.has('description')">{{ item.description || '-' }}</td>
             <td>
               {{ $t('views.playlist.items_count', { count: item.stimuli ? item.stimuli.length : 0 }) }}

@@ -301,39 +301,45 @@ const router = createRouter({
   ]
 })
 
+const only = (to, name) => (to.name === name ? true : { name })
+
+const forGuests = (to, auth) => {
+  if (to.meta.public) return true
+  if (auth.participantsOnly.value) return { name: 'join' }
+  return { name: 'login', query: to.fullPath !== '/' ? { next: to.fullPath } : {} }
+}
+
+const forKiosk = (to, session) => {
+  if (to.path === '/sessions/runner' && String(to.query.sessionId) === String(session)) return true
+  let scope = 'ALL'
+  try { scope = sessionStorage.getItem('kiosk-scope') || 'ALL' } catch {}
+  return { path: '/sessions/runner', query: { sessionId: session, scope, kiosk: '1' } }
+}
+
+const duty = (to, auth) => {
+  const user = auth.user.value
+  if (user.invited) return invitedMayOpen(to, user.invitation) ? true : { name: 'join' }
+  if (user.must_change_password) return only(to, 'change-password')
+  if (user.two_factor?.must_set_up) return only(to, 'two-factor')
+  return user.kiosk_session && !auth.switchingKiosk.value ? forKiosk(to, user.kiosk_session) : null
+}
+
+const byRights = (to, auth) => {
+  const user = auth.user.value
+  if (to.name === 'join') return true
+  if (user.subject_only) return isSubjectPath(to.path) ? true : '/my-data'
+  if (to.path.startsWith('/my-data') && !user.subject) return '/'
+  return auth.canOpen(to.path) ? true : { name: 'forbidden', query: { from: to.fullPath } }
+}
+
 router.beforeEach(async (to, from) => {
   const auth = useAuth()
   if (to.path !== from.path && auth.isLoggedIn.value && hasUnsaved() && !(await askBeforeLeaving())) return false
   await auth.ensureLoaded()
 
-  if (!auth.isLoggedIn.value) {
-    if (to.meta.public) return true
-    if (auth.participantsOnly.value) return { name: 'join' }
-    return { name: 'login', query: to.fullPath !== '/' ? { next: to.fullPath } : {} }
-  }
-  const user = auth.user.value
+  if (!auth.isLoggedIn.value) return forGuests(to, auth)
   if (to.name === 'login') return '/'
-  if (user.invited) return invitedMayOpen(to, user.invitation) ? true : { name: 'join' }
-  if (user.must_change_password) return to.name === 'change-password' ? true : { name: 'change-password' }
-  if (user.two_factor?.must_set_up) return to.name === 'two-factor' ? true : { name: 'two-factor' }
-
-  if (user.kiosk_session && !auth.switchingKiosk.value) {
-    const inRunner = to.path === '/sessions/runner' && String(to.query.sessionId) === String(user.kiosk_session)
-    if (inRunner) return true
-    let scope = 'ALL'
-    try { scope = sessionStorage.getItem('kiosk-scope') || 'ALL' } catch {}
-    return { path: '/sessions/runner', query: { sessionId: user.kiosk_session, scope, kiosk: '1' } }
-  }
-
-  if (to.name === 'join') return true
-
-  if (user.subject_only) {
-    return isSubjectPath(to.path) ? true : '/my-data'
-  }
-  if (to.path.startsWith('/my-data') && !user.subject) return '/'
-
-  if (!auth.canOpen(to.path)) return { name: 'forbidden', query: { from: to.fullPath } }
-  return true
+  return duty(to, auth) ?? byRights(to, auth)
 })
 
 export default router

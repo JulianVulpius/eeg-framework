@@ -40,6 +40,10 @@ class LabRecorderClient:
         self.port = int(port)
         self.timeout = timeout
 
+    @classmethod
+    def of(cls, settings: dict, timeout: float = 2.0) -> LabRecorderClient:
+        return cls(settings["labrecorder_host"], settings["labrecorder_port"], timeout)
+
     def reachable(self) -> tuple[bool, str | None]:
         try:
             with socket.create_connection((self.host, self.port), timeout=self.timeout):
@@ -112,7 +116,9 @@ def size_text(size: int) -> str:
 def space_check(free: int | None) -> tuple[str, dict] | None:
     if free is None:
         return None
-    level = "error" if free < SPACE_ERROR_BYTES else "warn" if free < SPACE_WARN_BYTES else "ok"
+    level = "ok"
+    if free < SPACE_WARN_BYTES:
+        level = "error" if free < SPACE_ERROR_BYTES else "warn"
     return level, {"free": size_text(free), "hours": int(free // EEG_BYTES_PER_HOUR)}
 
 

@@ -35,9 +35,9 @@ class SpaceCheckTests(unittest.TestCase):
 
 class PreflightSpaceTests(unittest.TestCase):
     def preflight(self, free):
-        import lsl_api
-        with mock.patch.object(lsl_api, "free_bytes", lambda folder: free):
-            return asyncio.run(lsl_api.preflight())
+        import preflight
+        with mock.patch.object(preflight, "free_bytes", lambda folder: free):
+            return asyncio.run(preflight.preflight({}))
 
     def test_too_little_space_blocks_the_start(self):
         result = self.preflight(40 * MB)

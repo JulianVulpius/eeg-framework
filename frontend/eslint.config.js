@@ -35,4 +35,22 @@ export default defineConfig([
       'no-empty': ['error', { allowEmptyCatch: true }],
     },
   },
+
+  {
+    name: 'app/readable',
+    files: ['src/**/*.{vue,js}'],
+    rules: {
+      complexity: ['error', 20],
+      'max-depth': ['error', 4],
+      'max-lines': ['error', 550],
+      'no-nested-ternary': 'error',
+      'vue/no-restricted-syntax': ['error', {
+        selector: 'ConditionalExpression > ConditionalExpression',
+        message: 'Do not nest ternary expressions. Use a computed value or a small function.',
+      }],
+      'vue/max-len': ['error', {
+        code: 150, template: 150, ignoreStrings: true, ignoreTemplateLiterals: true, ignoreRegExpLiterals: true, ignoreUrls: true,
+      }],
+    },
+  },
 ])

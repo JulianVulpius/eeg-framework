@@ -6,7 +6,7 @@
     "Changed a column on purpose? Then update this file: test.bat golden (or EEG_UPDATE_GOLDEN=1 manage.py test",
     "eeg_api.tests.test_safety_net) and mention the change in the documentation for the people analysing the data."
   ],
-  "eeg_api.services.export.BASE_COLUMNS": [
+  "eeg_api.services.export_columns.BASE_COLUMNS": [
     "session_id",
     "study",
     "group",
@@ -23,7 +23,7 @@
     "documents_confirmed",
     "filled_at_home"
   ],
-  "eeg_api.services.export.LONG_COLUMNS": [
+  "eeg_api.services.export_columns.LONG_COLUMNS": [
     "session_id",
     "study",
     "group",
@@ -38,7 +38,7 @@
     "value",
     "source"
   ],
-  "eeg_api.services.export.DEVICE_COLUMNS": [
+  "eeg_api.services.export_columns.DEVICE_COLUMNS": [
     "session_id",
     "subject",
     "device",
@@ -49,7 +49,7 @@
     "problem_channels",
     "settings"
   ],
-  "eeg_api.services.export.FILE_COLUMNS": [
+  "eeg_api.services.export_columns.FILE_COLUMNS": [
     "session_id",
     "subject",
     "slot",
@@ -61,7 +61,7 @@
     "description",
     "lsl_streams"
   ],
-  "eeg_api.services.export.BIOSIGNAL_COLUMNS": [
+  "eeg_api.services.export_columns.BIOSIGNAL_COLUMNS": [
     "session_id",
     "subject",
     "stream_id",
@@ -74,7 +74,7 @@
     "value",
     "device_timestamp"
   ],
-  "eeg_api.services.export.MARKER_COLUMNS": [
+  "eeg_api.services.export_columns.MARKER_COLUMNS": [
     "session_id",
     "subject",
     "run_id",
@@ -88,7 +88,7 @@
     "status",
     "lsl_time"
   ],
-  "eeg_api.services.imports.SUBJECT_TEMPLATE": [
+  "eeg_api.services.import_templates.SUBJECT_COLUMNS": [
     "identifier",
     "gender",
     "birthday",
@@ -97,7 +97,7 @@
     "study",
     "group"
   ],
-  "eeg_api.services.imports.SESSION_COLUMNS": [
+  "eeg_api.services.import_forms.SESSION_COLUMNS": [
     "session_id",
     "subject",
     "study",
@@ -133,7 +133,7 @@
     "distribution",
     "condition"
   ],
-  "eeg_api.services.study_analysis.BIOSIGNAL_HEADER": [
+  "eeg_api.services.signal_statistics.BIOSIGNAL_HEADER": [
     "session_id",
     "subject",
     "group",

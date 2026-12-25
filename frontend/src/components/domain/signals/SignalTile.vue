@@ -18,7 +18,8 @@ defineProps({
 <style scoped>
 .signal-tile {
   flex: 1 1 170px; max-width: 320px; min-width: 0; height: 82px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
-  padding: 10px 14px; border: 0; border-radius: var(--radius-lg); box-shadow: 0 0 0 1px var(--stage-edge); background: var(--stage); color: var(--stage-text); font-family: inherit; text-align: left; cursor: pointer;
+  padding: 10px 14px; border: 0; border-radius: var(--radius-lg); box-shadow: 0 0 0 1px var(--stage-edge); background: var(--stage);
+  color: var(--stage-text); font-family: inherit; text-align: left; cursor: pointer;
 }
 .signal-tile.active { box-shadow: 0 0 0 3px var(--accent); }
 .tile-head { display: flex; justify-content: space-between; gap: 8px; font-size: var(--fs-sm); }

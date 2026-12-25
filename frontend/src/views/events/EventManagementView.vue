@@ -17,7 +17,8 @@
             <SortHeader v-if="list.has('event_start')" class="col-12" :list="list" column="event_start" :title="$t('views.events.start')" />
             <SortHeader v-if="list.has('event_end')" class="col-12" :list="list" column="event_end" :title="$t('views.events.end')" />
             <SortHeader v-if="list.has('location')" class="col-12" :list="list" column="location" :title="$t('master_data.location')" />
-            <SortHeader v-if="list.has('session_locations')" class="col-15 col-extra" :list="list" column="session_locations" :title="$t('views.events.session_locations')" />
+            <SortHeader v-if="list.has('session_locations')" class="col-15 col-extra" :list="list" column="session_locations"
+                        :title="$t('views.events.session_locations')" />
             <SortHeader v-if="list.has('category')" class="col-12" :list="list" column="category" :title="$t('master_data.category')" />
             <SortHeader v-if="showCreator" class="col-12" :list="list" column="creator" :title="$t('common.creator')" />
             <th class="actions-column">{{ $t('actions.actions') }}</th>
@@ -26,12 +27,17 @@
         <tbody>
           <tr v-for="item in list.rows.value" :key="item.id">
             <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
-            <td><router-link :to="`/events/${item.id}`" class="name-link">{{ item.name }}</router-link> <span v-if="item.is_practice" class="badge badge-neutral" :title="$t('tour.practice_badge_title')">{{ $t('tour.practice_badge') }}</span></td>
+            <td>
+              <router-link :to="`/events/${item.id}`"
+                           class="name-link">{{ item.name }}</router-link> <span v-if="item.is_practice" class="badge badge-neutral"
+                                               :title="$t('tour.practice_badge_title')">{{ $t('tour.practice_badge') }}</span>
+            </td>
             <td v-if="list.has('event_start')" class="nowrap">{{ formatDisplayDate(item.event_start) }}</td>
             <td v-if="list.has('event_end')" class="nowrap">{{ formatDisplayDate(item.event_end) }}</td>
             <td v-if="list.has('location')">{{ getLocationName(item.location) }}</td>
             <td v-if="list.has('session_locations')" class="col-extra">{{ getSessionLocationsText(item) }}</td>
-            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span><span v-else class="text-faint">-</span></td>
+            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span>
+            <span v-else class="text-faint">-</span></td>
             <td v-if="showCreator">{{ item.creator || '-' }}</td>
             <td class="actions-cell">
               <TableActionButtons
@@ -69,7 +75,8 @@
           </div>
           <div class="form-group flex-1">
             <label>{{ $t('master_data.category') }}</label>
-            <BaseSearchSelect v-model="formData.category" category="event" :options="categories" :placeholder="$t('views.events.select_category')" :nullLabel="$t('master_data.none')" :error="crud.fieldErrors.value.category" />
+            <BaseSearchSelect v-model="formData.category" category="event" :options="categories" :placeholder="$t('views.events.select_category')"
+                              :nullLabel="$t('master_data.none')" :error="crud.fieldErrors.value.category" />
           </div>
         </div>
 
@@ -296,7 +303,10 @@ const saveRecord = async () => {
     hasError = true 
   }
 
-  if (formData.value.event_start_time && !validateTimeField(formData.value.event_start_time, 'start_time', t('errors.invalid_time', 'Enter valid time'))) {
+  if (
+    formData.value.event_start_time &&
+    !validateTimeField(formData.value.event_start_time, 'start_time', t('errors.invalid_time', 'Enter valid time'))
+  ) {
     hasError = true
   }
   if (formData.value.event_end_time && !validateTimeField(formData.value.event_end_time, 'end_time', t('errors.invalid_time', 'Enter valid time'))) {

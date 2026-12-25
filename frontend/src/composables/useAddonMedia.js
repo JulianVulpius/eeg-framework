@@ -16,7 +16,7 @@ export function useAddonMedia () {
     const skipped = []
     let total = 0
     for (const file of files || []) {
-      const type = file.media_type === 'AUDIO' ? 'audio' : (file.media_type === 'IMAGE' ? 'image' : null)
+      const type = { AUDIO: 'audio', IMAGE: 'image' }[file.media_type]
       if (!type || !file.url) { skipped.push(file.name || '?'); continue }
       try {
         const response = await fetch(getAbsoluteUrl(file.url), { credentials: 'include' })

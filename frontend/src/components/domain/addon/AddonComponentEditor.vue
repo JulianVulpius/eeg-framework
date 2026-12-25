@@ -18,12 +18,17 @@
                   @click="wish = $t(`addons.editor.wishes.${n}.text`)">{{ $t(`addons.editor.wishes.${n}.label`) }}</button>
         </div>
         <p class="hint m-0" :class="{ 'is-ready': wishGiven }" data-testid="addon-wish-state">
-          <AppIcon v-if="wishGiven" name="check" tone="ok" :size="14" /> {{ $t(wishGiven ? 'addons.editor.wish_in_template' : 'addons.editor.wish_missing') }} {{ $t('addons.editor.wish_privacy') }}
+          <AppIcon v-if="wishGiven" name="check" tone="ok" :size="14" />
+          {{ $t(wishGiven ? 'addons.editor.wish_in_template' : 'addons.editor.wish_missing') }} {{ $t('addons.editor.wish_privacy') }}
         </p>
       </div>
       <div class="button-row">
-        <button type="button" class="btn-primary btn-sm" @click="copyTemplate"><AppIcon name="copy" /> {{ templateCopied ? $t('addons.editor.copied') : $t('addons.editor.copy_template') }}</button>
-        <button type="button" class="btn-secondary btn-sm" @click="downloadTemplate"><AppIcon name="download" /> {{ $t('addons.editor.download_template') }}</button>
+        <button type="button" class="btn-primary btn-sm" @click="copyTemplate">
+          <AppIcon name="copy" /> {{ templateCopied ? $t('addons.editor.copied') : $t('addons.editor.copy_template') }}
+        </button>
+        <button type="button" class="btn-secondary btn-sm" @click="downloadTemplate">
+          <AppIcon name="download" /> {{ $t('addons.editor.download_template') }}
+        </button>
         <label for="addon-example" class="sr-only">{{ $t('addons.editor.example') }}</label>
         <select id="addon-example" class="form-control example-select" @change="loadExample">
           <option value="">{{ $t('addons.editor.example') }}</option>
@@ -35,7 +40,8 @@
       </div>
       <p v-if="showTemplate" class="hint">{{ $t('addons.editor.copy_manually') }}</p>
       <label v-if="showTemplate" for="addon-template-text" class="sr-only">{{ $t('addons.editor.copy_template') }}</label>
-      <textarea v-if="showTemplate" id="addon-template-text" ref="templateArea" class="form-control mono" rows="6" readonly :value="templateText"></textarea>
+      <textarea v-if="showTemplate" id="addon-template-text" ref="templateArea" class="form-control mono" rows="6" readonly
+                :value="templateText"></textarea>
     </section>
 
     <div class="form-group mt-10">
@@ -95,13 +101,15 @@
         <div class="settings-grid">
           <div v-for="setting in check.manifest.settings" :key="setting.key" class="form-group">
             <label v-if="setting.type !== 'boolean'" :for="`addon-setting-${setting.key}`">{{ setting.label }}</label>
-            <select v-if="setting.type === 'choice'" :id="`addon-setting-${setting.key}`" v-model="settings[setting.key]" class="form-control" @change="emitValue">
+            <select v-if="setting.type === 'choice'" :id="`addon-setting-${setting.key}`" v-model="settings[setting.key]" class="form-control"
+                    @change="emitValue">
               <option v-for="option in setting.options" :key="option" :value="option">{{ option }}</option>
             </select>
             <label v-else-if="setting.type === 'boolean'" class="config-check">
               <input v-model="settings[setting.key]" type="checkbox" @change="emitValue" /> {{ setting.label }}
             </label>
-            <input v-else-if="setting.type === 'text'" :id="`addon-setting-${setting.key}`" v-model="settings[setting.key]" type="text" maxlength="500" class="form-control" @input="emitValue" />
+            <input v-else-if="setting.type === 'text'" :id="`addon-setting-${setting.key}`" v-model="settings[setting.key]" type="text"
+                   maxlength="500" class="form-control" @input="emitValue" />
             <input v-else :id="`addon-setting-${setting.key}`" v-model.number="settings[setting.key]" type="number"
                    :min="setting.min ?? undefined" :max="setting.max ?? undefined" :step="setting.type === 'integer' ? 1 : 'any'"
                    class="form-control" @input="emitValue" />
@@ -115,7 +123,10 @@
         <ul v-if="chosenMedia.length" class="plain-list">
           <li v-for="asset in chosenMedia" :key="asset.id">
             {{ asset.original_filename }} <span class="hint m-0">({{ asset.media_type }})</span>
-            <button type="button" class="btn-icon" :aria-label="$t('addons.editor.media_remove', { name: asset.original_filename })" @click="removeMedia(asset.id)"><AppIcon name="x" /></button>
+            <button type="button" class="btn-icon" :aria-label="$t('addons.editor.media_remove', { name: asset.original_filename })"
+                    @click="removeMedia(asset.id)">
+              <AppIcon name="x" />
+            </button>
           </li>
         </ul>
         <label for="addon-media-add" class="sr-only">{{ $t('addons.editor.media_add') }}</label>
@@ -285,7 +296,8 @@ const removeMedia = (id) => {
 .example-select { width: auto; min-width: 220px; }
 .file-button { display: inline-flex; align-items: center; cursor: pointer; }
 .code-area { font-size: var(--fs-xs); line-height: 1.4; white-space: pre; overflow-x: auto; }
-.check-box { border-radius: var(--radius); padding: var(--space-2) var(--space-3); font-size: var(--fs-sm); display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.check-box { border-radius: var(--radius); padding: var(--space-2) var(--space-3); font-size: var(--fs-sm); display: flex; flex-direction: column;
+  gap: 4px; align-items: flex-start; }
 .check-box.is-ok { background: var(--success-subtle); color: var(--success-text); }
 .check-box.is-error { background: var(--danger-subtle); color: var(--danger-text); }
 .notes-list { margin: 4px 0; padding-left: var(--space-4); color: var(--warning-text); }

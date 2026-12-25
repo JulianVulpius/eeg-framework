@@ -4,16 +4,17 @@ from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from eeg_api.permissions import _forbidden, user_can
+from eeg_api import network, preferences
 from eeg_api.models import SystemSettings
 from eeg_api.models.system_settings import OPTIONAL_MODULES
-from eeg_api import network, preferences
 from eeg_api.password_policy import LIMITS
+from eeg_api.permissions import forbidden, user_can
 from eeg_api.services import retention
-from eeg_api.services.invitations import bases as invitation_bases
 from eeg_api.services.accounts import display_name
 from eeg_api.services.audit_log import log_action
+from eeg_api.services.invitations import bases as invitation_bases
 
+MAX_NETWORKS = 20
 RANGES = {
     'idle_logout_minutes': (5, 480),
     'max_failed_logins': (3, 20),
@@ -41,40 +42,60 @@ class SystemSettingsSerializer(serializers.ModelSerializer):
         return display_name(obj.changed_by) if obj.changed_by_id else ''
 
     def validate(self, attrs):
-        errors = {}
-        for field, (low, high) in RANGES.items():
-            if field in attrs and not low <= attrs[field] <= high:
-                errors[field] = [f'Allowed: {low}-{high}.']
-        for field in ('audit_retention_days', 'mail_retention_days'):
-            value = attrs.get(field)
-            if value is not None and value != 0 and not retention.MIN_DAYS <= value <= retention.MAX_DAYS:
-                errors[field] = [f'0 (keep for ever) or {retention.MIN_DAYS}-{retention.MAX_DAYS} days.']
-        if 'hidden_modules' in attrs:
-            value = attrs['hidden_modules']
-            if not isinstance(value, list) or any(module not in OPTIONAL_MODULES for module in value):
-                errors['hidden_modules'] = [f"A list of: {', '.join(OPTIONAL_MODULES)}."]
-            else:
-                attrs['hidden_modules'] = [module for module in OPTIONAL_MODULES if module in value]
-        if 'lab_networks' in attrs:
-            value = attrs['lab_networks']
-            networks = [network.parse_network(text) for text in value] if isinstance(value, list) else [None]
-            if len(networks) > 20 or any(item is None for item in networks):
-                errors['lab_networks'] = ['Write networks like 192.168.1.0/24.']
-            else:
-                attrs['lab_networks'] = [str(item) for item in networks]
-        if attrs.get('invitation_address'):
-            value = attrs['invitation_address'].strip().rstrip('/')
-            if not re.fullmatch(r'https?://[A-Za-z0-9.\-\[\]:]+', value):
-                errors['invitation_address'] = ['Write an address like http://192.168.1.10:8002.']
-            attrs['invitation_address'] = value
-        if 'display_defaults' in attrs:
-            cleaned, problems = preferences.cleaned_standard(attrs['display_defaults'])
-            if problems:
-                errors['display_defaults'] = problems
-            attrs['display_defaults'] = cleaned
+        errors = {field: [f'Allowed: {low}-{high}.'] for field, (low, high) in RANGES.items()
+                  if field in attrs and not low <= attrs[field] <= high}
+        for field, clean in CLEANERS.items():
+            if field in attrs:
+                try:
+                    attrs[field] = clean(attrs[field])
+                except _Invalid as exc:
+                    errors[field] = exc.args[0]
         if errors:
             raise serializers.ValidationError(errors)
         return attrs
+
+
+class _Invalid(Exception):
+    pass
+
+
+def _retention_days(value):
+    if value and not retention.MIN_DAYS <= value <= retention.MAX_DAYS:
+        raise _Invalid([f'0 (keep for ever) or {retention.MIN_DAYS}-{retention.MAX_DAYS} days.'])
+    return value
+
+
+def _hidden_modules(value):
+    if not isinstance(value, list) or any(module not in OPTIONAL_MODULES for module in value):
+        raise _Invalid([f"A list of: {', '.join(OPTIONAL_MODULES)}."])
+    return [module for module in OPTIONAL_MODULES if module in value]
+
+
+def _lab_networks(value):
+    networks = [network.parse_network(text) for text in value] if isinstance(value, list) else [None]
+    if len(networks) > MAX_NETWORKS or None in networks:
+        raise _Invalid(['Write networks like 192.168.1.0/24.'])
+    return [str(entry) for entry in networks]
+
+
+def _invitation_address(value):
+    address = (value or '').strip().rstrip('/')
+    if address and not re.fullmatch(r'https?://[A-Za-z0-9.\-\[\]:]+', address):
+        raise _Invalid(['Write an address like http://192.168.1.10:8002.'])
+    return address
+
+
+def _display_defaults(value):
+    cleaned, problems = preferences.cleaned_standard(value)
+    if problems:
+        raise _Invalid(problems)
+    return cleaned
+
+
+CLEANERS = {
+    'audit_retention_days': _retention_days, 'mail_retention_days': _retention_days, 'hidden_modules': _hidden_modules,
+    'lab_networks': _lab_networks, 'invitation_address': _invitation_address, 'display_defaults': _display_defaults,
+}
 
 
 def backup_state():
@@ -107,7 +128,8 @@ def installation_state():
 def entrance_state(request):
     from django.conf import settings
     return {'port': settings.EEG_PARTICIPANT_PORT, 'open': settings.EEG_PARTICIPANT_OPEN, 'lan': settings.EEG_LAN,
-            'address_used': (invitation_bases() or [''])[0], 'suggested': network.suggested_networks(), 'place': network.place_of(request),
+            'address_used': (invitation_bases() or [''])[0], 'suggested': network.suggested_networks(),
+            'place': network.place_of(request),
             'address': str(network.client_address(request) or '')}
 
 
@@ -132,7 +154,7 @@ class SystemSettingsView(APIView):
                 continue
             area = 'areas' if field == 'hidden_modules' else 'settings'
             if not user_can(request.user, area, 'edit'):
-                raise _forbidden('PERMISSION_DENIED', f'Missing right: {area} (edit).')
+                raise forbidden('PERMISSION_DENIED', f'Missing right: {area} (edit).')
         system = serializer.save(changed_by=request.user)
         after = SystemSettingsSerializer(system).data
         changes = {k: [before[k], after[k]] for k in SystemSettingsSerializer.Meta.fields

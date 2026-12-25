@@ -15,9 +15,13 @@
            tabindex="-1" ref="lightbox" @click.self="enlarged = null" @keydown="onLightboxKey">
         <img :src="absolute(images[enlarged].url)" :alt="label(images[enlarged])" class="lightbox-image" />
         <div class="lightbox-bar">
-          <button type="button" class="btn-secondary btn-sm" :disabled="enlarged === 0" @click="open(enlarged - 1)"><AppIcon name="arrowLeft" /> {{ $t('actions.back') }}</button>
+          <button type="button" class="btn-secondary btn-sm" :disabled="enlarged === 0" @click="open(enlarged - 1)">
+            <AppIcon name="arrowLeft" /> {{ $t('actions.back') }}
+          </button>
           <span>{{ enlarged + 1 }} / {{ images.length }}</span>
-          <button type="button" class="btn-secondary btn-sm" :disabled="enlarged === images.length - 1" @click="open(enlarged + 1)">{{ $t('actions.next') }} <AppIcon name="arrowRight" /></button>
+          <button type="button" class="btn-secondary btn-sm" :disabled="enlarged === images.length - 1" @click="open(enlarged + 1)">
+            {{ $t('actions.next') }} <AppIcon name="arrowRight" />
+          </button>
           <button type="button" class="btn-primary btn-sm" @click="enlarged = null">{{ $t('actions.close') }}</button>
         </div>
       </div>
@@ -29,9 +33,13 @@
         <figcaption v-if="images[index].alt_text" class="slide-text">{{ images[index].alt_text }}</figcaption>
       </figure>
       <div class="slide-bar">
-        <button type="button" class="btn-secondary btn-sm" :disabled="index === 0" @click="move(-1)"><AppIcon name="arrowLeft" /> {{ $t('actions.back') }}</button>
+        <button type="button" class="btn-secondary btn-sm" :disabled="index === 0" @click="move(-1)">
+          <AppIcon name="arrowLeft" /> {{ $t('actions.back') }}
+        </button>
         <span aria-live="polite">{{ $t('views.runner.gallery_position', { n: index + 1, total: images.length }) }}</span>
-        <button type="button" class="btn-secondary btn-sm" :disabled="index === images.length - 1" @click="move(1)">{{ $t('actions.next') }} <AppIcon name="arrowRight" /></button>
+        <button type="button" class="btn-secondary btn-sm" :disabled="index === images.length - 1" @click="move(1)">
+          {{ $t('actions.next') }} <AppIcon name="arrowRight" />
+        </button>
       </div>
       <p v-if="parameters.require_all_viewed && !allSeen" class="hint" role="status">
         {{ $t('views.runner.gallery_view_all', { seen, total: images.length }) }}
@@ -125,11 +133,14 @@ defineExpose({ submit })
 <style scoped>
 .gallery-block { display: flex; flex-direction: column; gap: var(--space-3); }
 .gallery-caption { color: var(--text-2); white-space: pre-wrap; margin: 0; }
-.gallery-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--space-3); }
-.thumb { display: block; width: 100%; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); cursor: zoom-in; overflow: hidden; aspect-ratio: 4 / 3; }
+.gallery-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--space-3); }
+.thumb { display: block; width: 100%; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2);
+  cursor: zoom-in; overflow: hidden; aspect-ratio: 4 / 3; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .thumb:hover { border-color: var(--accent-border); }
-.lightbox { position: fixed; inset: 0; z-index: 2000; background: var(--overlay); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); padding: var(--space-4); }
+.lightbox { position: fixed; inset: 0; z-index: 2000; background: var(--overlay); display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: var(--space-3); padding: var(--space-4); }
 .lightbox-image { max-width: 95vw; max-height: 80vh; object-fit: contain; border-radius: var(--radius); background: var(--surface); }
 .lightbox-bar, .slide-bar { display: flex; align-items: center; justify-content: center; gap: var(--space-3); flex-wrap: wrap; }
 .lightbox-bar { background: var(--surface); padding: var(--space-2) var(--space-3); border-radius: var(--radius); }

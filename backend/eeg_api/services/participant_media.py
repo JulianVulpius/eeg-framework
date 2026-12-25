@@ -6,7 +6,7 @@ from django.conf import settings
 from eeg_api.models import Recording, Session
 from eeg_api.permissions import (apply_invitation, apply_view_as, effective_permissions, is_subject_only, must_set_up,
                                  own_row_allowed, signed_in_by_sso, user_can)
-from eeg_api.services.session_service import generate_blueprint
+from eeg_api.services.session_blueprint import generate_blueprint
 from eeg_api.services.trash import TRASH_DIR_NAME
 
 
@@ -40,7 +40,9 @@ def may_open(request, path):
     profile = getattr(user, 'profile', None)
     if profile is not None and profile.technical:
         return _shown_in(_sessions(request), path, 'SUBJECT')
-    if profile is not None and profile.must_change_password and not signed_in_by_sso(request) or must_set_up(profile, request.session):
+    if profile is not None and profile.must_change_password and not signed_in_by_sso(request):
+        return False
+    if must_set_up(profile, request.session):
         return False
     kiosk = request.session.get('kiosk_session')
     if kiosk:

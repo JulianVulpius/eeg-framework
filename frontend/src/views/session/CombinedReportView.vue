@@ -44,7 +44,9 @@ const reports = ref([])
 const isLoading = ref(true)
 const loadFailed = ref(false)
 
-const title = computed(() => (byAppointment ? reports.value[0]?.page_group_name || t('views.report.pagegroup_title') : t('views.report.combined_title')))
+const title = computed(() =>
+  byAppointment ? reports.value[0]?.page_group_name || t('views.report.pagegroup_title') : t('views.report.combined_title')
+)
 const breadcrumbItems = computed(() => [
   { label: t('nav.sessions'), route: '/sessions/list' },
   { label: byAppointment ? t('breadcrumb.history_page_group_report') : t('breadcrumb.history_combined_report'), route: null }

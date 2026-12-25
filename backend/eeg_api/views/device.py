@@ -5,9 +5,9 @@ from eeg_api.models import DeviceModel, DeviceInstance
 from eeg_api.models.metadata import MetaDataGroupInstance
 from eeg_api.permissions import visible_sessions
 from eeg_api.query_params import filter_by_ids
-from eeg_api.services.snapshots import build_device_snapshot
-from eeg_api.services.utils import clone_metadata_group_instance, upsert_metadata_values
 from eeg_api.serializers.device import DeviceModelSerializer, DeviceInstanceSerializer
+from eeg_api.services.answer_values import clone_metadata_group_instance, upsert_metadata_values
+from eeg_api.services.snapshots import build_device_snapshot
 from eeg_api.views.base import AtomicModelViewSet
 
 

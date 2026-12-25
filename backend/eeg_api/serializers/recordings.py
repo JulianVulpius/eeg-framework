@@ -46,7 +46,9 @@ class RecordingSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({"component": "This component is not meant for uploading a recording."})
             repeat = attrs.get('repeat', getattr(self.instance, 'repeat', 0))
             if session is not None and session.snapshot and snapshot_component(session.snapshot, component.id, repeat) is None:
-                raise serializers.ValidationError({"component": "This upload component is not part of the appointment of this session."})
+                raise serializers.ValidationError(
+                    {"component": "This upload component is not part of the appointment of this session."}
+                )
             planned = place_name(session.snapshot, component.id, repeat) if session is not None and session.snapshot else ''
             attrs['slot_label'] = (planned or component.name)[:150]
         return attrs

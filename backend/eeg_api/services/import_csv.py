@@ -97,7 +97,7 @@ def read_table(raw: bytes):
 def _table(records, delimiter):
     if not records:
         raise ImportFileError('file_empty', 'The file is empty.')
-    header = [unguarded(str(h).strip()) for h in records[0][1]]
+    header = [unguarded(str(name).strip()) for name in records[0][1]]
     if not any(header):
         raise ImportFileError('header_missing', 'The first line must contain the column names.')
     seen = set()
@@ -147,7 +147,7 @@ def parse_date(value, today=None, allow_future=False):
     for pattern, order in _DATE_PATTERNS:
         match = pattern.match(text)
         if match:
-            parts = dict(zip(order, (int(g) for g in match.groups())))
+            parts = dict(zip(order, (int(part) for part in match.groups())))
             try:
                 result = date(parts['y'], parts['m'], parts['d'])
             except ValueError:

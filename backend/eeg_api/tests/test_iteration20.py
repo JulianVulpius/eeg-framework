@@ -51,7 +51,7 @@ class RoadmapTests(TestCase):
         group_b = EventGroup.objects.create(event=self.event, name='B')
         first, second, empty = (PageGroup.objects.create(name=name) for name in ('Termin 1', 'Termin 2', 'Leer'))
         page = Page.objects.create(name='Fragebogen', scope='SUBJECT')
-        phase_empty = EventGroupPageGroup.objects.create(event_group=group_a, page_group=empty, order=3)
+        EventGroupPageGroup.objects.create(event_group=group_a, page_group=empty, order=3)
 
         data = self.get()
         self.assertEqual((data['next'], numbers(data, 'design')), ('design', {'groups': 2, 'phases': 0, 'empty_phases': 1}))

@@ -23,7 +23,8 @@
         <dt>{{ $t('admin.last_login') }}</dt>
         <dd>{{ account.last_login ? formatDate(account.last_login) : $t('admin.never') }}</dd>
         <dt>{{ $t('mail.address') }}</dt>
-        <dd><template v-if="account.email">{{ account.email }}</template><AppIcon v-else-if="account.has_email" name="check" tone="ok" :label="$t('common.yes')" /><template v-else>-</template></dd>
+        <dd><template v-if="account.email">{{ account.email }}</template>
+        <AppIcon v-else-if="account.has_email" name="check" tone="ok" :label="$t('common.yes')" /><template v-else>-</template></dd>
       </dl>
       <p class="hint">{{ $t('subject_account.linked_hint') }}</p>
       <label class="check-row">

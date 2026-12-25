@@ -203,6 +203,8 @@ database, answers or passwords.
 
 - **No comments in code.** The reason goes into the section of the file in [`docs/ai/modules.md`](ai/modules.md), a
   decision for the whole program into [ENTWICKLUNG.md](ENTWICKLUNG.md).
+- **Short pieces with speaking names.** The tests refuse lines over 130 characters (Python) or 150 (web app), functions
+  with more than 20 branches and choices inside choices. Split them into small functions whose names say what they do.
 - **Every text in two languages:** `frontend/src/locales/de.json` and `en.json` carry the same keys.
 - **Plain words for users.** No database words in the German interface (Metadaten, Event, Session). One word per
   thing, the same in app, guides and manual.

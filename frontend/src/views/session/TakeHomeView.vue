@@ -30,7 +30,8 @@
           <label for="take-home-appointment">{{ $t('take_home.appointment') }}</label>
           <select id="take-home-appointment" v-model.number="order" class="form-control" :disabled="!appointmentOptions.length">
             <option v-for="option in appointmentOptions" :key="option.order" :value="option.order">
-              {{ $t('take_home.appointment_option', { n: option.order, names: option.names.join(' / ') }) }}{{ option.usable ? '' : `, ${$t('take_home.appointment_none')}` }}
+              {{ $t('take_home.appointment_option',
+                { n: option.order, names: option.names.join(' / ') }) }}{{ option.usable ? '' : `, ${$t('take_home.appointment_none')}` }}
             </option>
           </select>
         </div>
@@ -49,7 +50,8 @@
           </p>
           <p v-if="content.leftOut.length" class="m-0">
             <strong>{{ $t('take_home.content_out') }}</strong>
-            <span v-for="(item, index) in content.leftOut" :key="item.type">{{ index ? '; ' : ' ' }}{{ kindLabel(item.type) }}<template v-if="item.names.length"> ({{ item.names.join(', ') }})</template></span>.
+            <span v-for="(item, index) in content.leftOut"
+                  :key="item.type">{{ index ? '; ' : ' ' }}{{ kindLabel(item.type) }}<template v-if="item.names.length"> ({{ item.names.join(', ') }})</template></span>.
             {{ $t('take_home.content_out_hint') }}
           </p>
           <p v-if="content.teamPages" class="m-0">{{ $t('take_home.content_team', { n: content.teamPages }) }}</p>
@@ -82,8 +84,14 @@
                 <td>{{ row.group_name }}</td>
                 <td>
                   <span class="state" :class="`state-${row.status}`">{{ $t(`take_home.state_${row.status}`) }}</span>
-                  <small v-if="row.status === 'waiting'" class="state-date">{{ $t('take_home.state_since', { date: formatDate(row.take_home.created_at) }) }}<template v-if="renewed(row)">, {{ $t('take_home.state_renewed', { date: formatDate(row.take_home.last_made_at) }) }}</template></small>
-                  <small v-else-if="row.status === 'linked'" class="state-date">{{ $t('take_home.state_until', { date: formatDate(row.link.valid_until) }) }}</small>
+                  <small v-if="row.status === 'waiting'" class="state-date">
+                    {{ $t('take_home.state_since',
+                      { date: formatDate(row.take_home.created_at) }) }}<template v-if="renewed(row)">, {{ $t('take_home.state_renewed',
+                        { date: formatDate(row.take_home.last_made_at) }) }}</template>
+                  </small>
+                  <small v-else-if="row.status === 'linked'" class="state-date">
+                    {{ $t('take_home.state_until', { date: formatDate(row.link.valid_until) }) }}
+                  </small>
                   <small v-else-if="row.status === 'answered'" class="state-date">{{ formatDate(row.take_home.imported_at) }}</small>
                   <small v-if="row.selectable === false && row.status !== 'none'" class="state-date">{{ $t('take_home.no_right') }}</small>
                 </td>
@@ -114,11 +122,14 @@
                 id="take-home-reply" v-model="replyTo" type="email" class="form-control" maxlength="254" autocomplete="email"
                 :class="{ 'input-invalid': !replyOk }" :aria-invalid="replyOk ? null : 'true'" aria-describedby="take-home-reply-hint"
               />
-              <small id="take-home-reply-hint" class="hint-text">{{ replyOk ? $t('take_home.reply_to_hint') : $t('take_home.reply_to_invalid') }}</small>
+              <small id="take-home-reply-hint" class="hint-text">
+                {{ replyOk ? $t('take_home.reply_to_hint') : $t('take_home.reply_to_invalid') }}
+              </small>
             </div>
             <div class="form-group flex-1">
               <label for="take-home-note">{{ $t('take_home.note') }}</label>
-              <textarea id="take-home-note" v-model="note" class="form-control" rows="2" maxlength="600" aria-describedby="take-home-note-hint"></textarea>
+              <textarea id="take-home-note" v-model="note" class="form-control" rows="2" maxlength="600"
+                        aria-describedby="take-home-note-hint"></textarea>
               <small id="take-home-note-hint" class="hint-text">{{ $t('take_home.note_hint') }}</small>
             </div>
           </div>
@@ -133,12 +144,14 @@
             <button type="button" class="btn-primary" data-test="make-files" :disabled="!chosen.length || !replyOk || busy" @click="makeFiles">
               <AppIcon name="download" /> {{ makeLabel }}
             </button>
-            <button v-if="byPhone" type="button" class="btn-secondary" data-testid="links" :disabled="!chosen.length && !showLinks" :aria-expanded="showLinks ? 'true' : 'false'" @click="showLinks = !showLinks">
+            <button v-if="byPhone" type="button" class="btn-secondary" data-testid="links" :disabled="!chosen.length && !showLinks"
+                    :aria-expanded="showLinks ? 'true' : 'false'" @click="showLinks = !showLinks">
               {{ $t('take_home.links', { n: chosen.length }) }}
             </button>
             <small class="hint m-0">{{ $t('take_home.make_hint') }}</small>
           </div>
-          <TakeHomeLinks v-if="showLinks" :key="order" :study="currentStudy" :appointment="order" :items="chosenItems(rows, chosen)" :lab-only="Boolean(overview.links_lab_only)" @made="loadOverview(true)" />
+          <TakeHomeLinks v-if="showLinks" :key="order" :study="currentStudy" :appointment="order" :items="chosenItems(rows, chosen)"
+                         :lab-only="Boolean(overview.links_lab_only)" @made="loadOverview(true)" />
         </template>
         <p v-if="problem" class="note note-danger" role="alert">{{ problem }}</p>
         <div v-if="made" class="note note-success made" role="status" data-test="made">
@@ -154,8 +167,12 @@
             </template>
             <li>{{ $t('take_home.made_step_read') }}</li>
           </ol>
-          <button v-if="!made.drafts" type="button" class="btn-link" data-testid="mail-toggle" :aria-expanded="showMail ? 'true' : 'false'" @click="showMail = !showMail">{{ $t('take_home.mail_toggle') }}</button>
-          <TakeHomeMail v-if="showMail && !made.drafts" :study="currentStudy" :appointment="order" :reply-to="replyTo.trim()" :many="made.count > 1" />
+          <button v-if="!made.drafts" type="button" class="btn-link" data-testid="mail-toggle" :aria-expanded="showMail ? 'true' : 'false'"
+                  @click="showMail = !showMail">
+            {{ $t('take_home.mail_toggle') }}
+          </button>
+          <TakeHomeMail v-if="showMail && !made.drafts" :study="currentStudy" :appointment="order" :reply-to="replyTo.trim()"
+                        :many="made.count > 1" />
         </div>
       </template>
     </section>
@@ -166,8 +183,10 @@
       <template v-if="canEdit">
         <div class="action-line">
           <label for="take-home-files" class="sr-only">{{ $t('take_home.files_label') }}</label>
-          <FileField ref="fileInput" input-id="take-home-files" multiple accept=".json,.txt,.zip,.eml,.msg,application/json,text/plain,application/zip,message/rfc822" @change="onFiles" />
-          <button type="button" class="btn-link" :aria-expanded="showCode ? 'true' : 'false'" aria-controls="take-home-code-box" @click="showCode = !showCode">
+          <FileField ref="fileInput" input-id="take-home-files" multiple
+                     accept=".json,.txt,.zip,.eml,.msg,application/json,text/plain,application/zip,message/rfc822" @change="onFiles" />
+          <button type="button" class="btn-link" :aria-expanded="showCode ? 'true' : 'false'" aria-controls="take-home-code-box"
+                  @click="showCode = !showCode">
             {{ $t('take_home.code_toggle') }}
           </button>
         </div>
@@ -196,7 +215,8 @@
           <span>{{ $t('take_home.overwrite') }}</span>
         </label>
         <div class="action-line">
-          <button v-if="result.dry_run && result.summary.save" type="button" class="btn-primary" data-test="save" :disabled="busy" @click="readAnswers(false)">
+          <button v-if="result.dry_run && result.summary.save" type="button" class="btn-primary" data-test="save" :disabled="busy"
+                  @click="readAnswers(false)">
             {{ $t('take_home.save', { n: result.summary.save }) }}
           </button>
           <button v-if="!result.dry_run" type="button" class="btn-secondary" @click="startOver">{{ $t('take_home.next_answers') }}</button>
@@ -359,7 +379,9 @@ const shownRows = computed(() => problemsFirst(result.value?.rows || []))
 const total = computed(() => {
   const { files: n = 0, ok = 0, error = 0, skipped = 0 } = result.value?.summary || {}
   if (n < 2) return ''
-  const parts = Object.entries({ ok, error, skipped }).filter(([, amount]) => amount).map(([key, amount]) => t(`take_home.total_${key}`, { n: amount }, amount))
+  const parts = Object.entries({ ok, error, skipped })
+    .filter(([, amount]) => amount)
+    .map(([key, amount]) => t(`take_home.total_${key}`, { n: amount }, amount))
   return t('take_home.total', { n, parts: parts.join(', ') })
 })
 
@@ -413,27 +435,33 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.way { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--space-3); margin: 0 0 var(--space-5); padding: 0; }
-.way li { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-.way-number { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-subtle); color: var(--accent-text); font-weight: var(--fw-semibold); font-size: var(--fs-sm); }
+.way { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--space-3); margin: 0 0 var(--space-5);
+  padding: 0; }
+.way li { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3); border: 1px solid var(--border);
+  border-radius: var(--radius); background: var(--surface); }
+.way-number { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-subtle);
+  color: var(--accent-text); font-weight: var(--fw-semibold); font-size: var(--fs-sm); }
 .way strong { display: block; }
 .way small { color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.4; display: block; margin-top: 2px; }
 .block { margin-bottom: var(--space-4); }
 .block-title { margin-top: 0; }
-.content-box { display: grid; gap: 4px; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); font-size: var(--fs-sm); margin-bottom: var(--space-3); line-height: 1.5; }
+.content-box { display: grid; gap: 4px; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface-2); font-size: var(--fs-sm); margin-bottom: var(--space-3); line-height: 1.5; }
 .table-wrap { max-height: 46vh; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); }
 .check-cell { width: 44px; text-align: center; }
 .check-cell input { width: 18px; height: 18px; }
 .row-label { font-weight: var(--fw-semibold); cursor: pointer; }
 tr.is-off td { color: var(--text-muted); }
 tr.is-off .row-label { font-weight: normal; cursor: default; }
-.state { display: inline-block; padding: 1px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); font-size: var(--fs-sm); }
+.state { display: inline-block; padding: 1px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2);
+  font-size: var(--fs-sm); }
 .state-answered { border-color: var(--success); color: var(--success-text); background: var(--success-subtle); }
 .state-waiting { border-color: var(--warning-border, var(--border)); color: var(--warning-text); background: var(--warning-subtle); }
 .state-date { color: var(--text-muted); font-size: var(--fs-xs); margin-left: var(--space-2); }
 .options { margin-top: var(--space-4); }
 .action-line { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-3); }
-.btn-link { background: none; border: none; padding: 0; color: var(--accent-text); text-decoration: underline; cursor: pointer; font: inherit; font-size: var(--fs-sm); }
+.btn-link { background: none; border: none; padding: 0; color: var(--accent-text); text-decoration: underline; cursor: pointer; font: inherit;
+  font-size: var(--fs-sm); }
 .code-box { margin-top: var(--space-3); }
 .code { font-family: var(--font-mono, ui-monospace, Consolas, monospace); font-size: var(--fs-sm); }
 .made { padding: var(--space-3) var(--space-4); margin-top: var(--space-3); }

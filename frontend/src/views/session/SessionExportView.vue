@@ -37,7 +37,8 @@
 
         <div v-if="filters.event && format !== 'bids' && formOptions.length > 1" class="form-group" data-testid="export-forms">
           <label>{{ $t('views.export.forms') }}</label>
-          <SearchableCheckboxGroup v-model="filters.forms" :options="formOptions" :searchable="formOptions.length > 8" :searchPlaceholder="$t('common.search')" />
+          <SearchableCheckboxGroup v-model="filters.forms" :options="formOptions" :searchable="formOptions.length > 8"
+                              :searchPlaceholder="$t('common.search')" />
           <p class="hint-text">{{ $t('views.export.none_means_all') }}</p>
         </div>
 
@@ -82,9 +83,15 @@
           <div v-if="isPreviewLoading" class="text-muted">{{ $t('common.loading') }}…</div>
           <template v-else-if="preview && format === 'bids'">
             <div class="preview-grid">
-              <div><span class="preview-number">{{ preview.xdf_sessions ?? 0 }}</span>{{ $t('views.export.preview_bids_sessions', { n: preview.sessions }) }}</div>
+              <div>
+                <span class="preview-number">{{ preview.xdf_sessions ?? 0 }}</span>{{ $t('views.export.preview_bids_sessions',
+                  { n: preview.sessions }) }}
+              </div>
               <div><span class="preview-number">{{ preview.subjects }}</span>{{ $t('views.export.preview_subjects') }}</div>
-              <div><span class="preview-number">{{ preview.xdf_files ?? 0 }}</span>{{ $t('views.export.preview_bids_files', { size: formatBytes(preview.files_bytes) }) }}</div>
+              <div>
+                <span class="preview-number">{{ preview.xdf_files ?? 0 }}</span>{{ $t('views.export.preview_bids_files',
+                  { size: formatBytes(preview.files_bytes) }) }}
+              </div>
             </div>
             <p v-if="preview.sessions && !preview.xdf_sessions" class="hint-text">{{ $t('views.export.bids_none') }}</p>
             <p v-else-if="preview.sessions > (preview.xdf_sessions ?? 0)" class="hint-text">{{ $t('views.export.bids_partial') }}</p>
@@ -93,11 +100,21 @@
             <div class="preview-grid">
               <div><span class="preview-number">{{ preview.sessions }}</span>{{ $t('views.export.preview_sessions') }}</div>
               <div><span class="preview-number">{{ preview.subjects }}</span>{{ $t('views.export.preview_subjects') }}</div>
-              <div><span class="preview-number">{{ format === 'subject' ? preview.subject_columns : preview.answer_columns }}</span>{{ $t('views.export.preview_columns') }}</div>
-              <div><span class="preview-number">{{ preview.files }}</span>{{ $t('views.export.preview_files', { size: formatBytes(preview.files_bytes) }) }}</div>
-              <div v-if="preview.biosignal_samples"><span class="preview-number">{{ preview.biosignal_samples }}</span>{{ $t('views.export.preview_biosignals') }}</div>
+              <div>
+                <span class="preview-number">{{ format === 'subject' ? preview.subject_columns
+                  : preview.answer_columns }}</span>{{ $t('views.export.preview_columns') }}
+              </div>
+              <div>
+                <span class="preview-number">{{ preview.files }}</span>{{ $t('views.export.preview_files',
+                  { size: formatBytes(preview.files_bytes) }) }}
+              </div>
+              <div v-if="preview.biosignal_samples">
+                <span class="preview-number">{{ preview.biosignal_samples }}</span>{{ $t('views.export.preview_biosignals') }}
+              </div>
             </div>
-            <p v-if="format === 'subject' && preview.subject_rows > preview.subjects" class="hint-text">{{ $t('views.export.subject_rows', { n: preview.subject_rows }) }}</p>
+            <p v-if="format === 'subject' && preview.subject_rows > preview.subjects" class="hint-text">
+              {{ $t('views.export.subject_rows', { n: preview.subject_rows }) }}
+            </p>
             <p v-if="format !== 'zip' && preview.files" class="hint-text">{{ $t('views.export.files_only_zip') }}</p>
             <p v-if="format !== 'zip' && preview.biosignal_samples" class="hint-text">{{ $t('views.export.biosignals_only_zip') }}</p>
           </template>
@@ -107,11 +124,15 @@
           {{ $t('views.export.last', { date: formatDay(last.at), what: lastText }) }}
           <button type="button" class="btn-link" @click="repeat">{{ $t('views.export.last_again') }}</button>
         </p>
-        <button class="btn-primary download-btn" :disabled="isDownloading || !preview || !preview.sessions || (format === 'bids' && !preview.xdf_sessions)" @click="download()">
+        <button class="btn-primary download-btn"
+                :disabled="isDownloading || !preview || !preview.sessions || (format === 'bids' && !preview.xdf_sessions)" @click="download()">
           {{ isDownloading ? $t('views.export.downloading') : $t('views.export.download') }}
         </button>
-        <p v-if="lastFile" class="hint-text export-done" data-testid="export-done" role="status">{{ $t('views.export.saved_as', { name: lastFile }) }}</p>
-        <button v-if="isTable" type="button" class="btn-link codebook-link" data-testid="export-codebook" :disabled="isDownloading || !preview || !preview.sessions" @click="download(true)">
+        <p v-if="lastFile" class="hint-text export-done" data-testid="export-done" role="status">
+          {{ $t('views.export.saved_as', { name: lastFile }) }}
+        </p>
+        <button v-if="isTable" type="button" class="btn-link codebook-link" data-testid="export-codebook"
+                :disabled="isDownloading || !preview || !preview.sessions" @click="download(true)">
           {{ $t('views.export.codebook') }}
         </button>
         </div>
@@ -132,7 +153,9 @@
           <select id="export-file-type" v-model="fileType" class="form-control">
             <option v-for="type in FILE_TYPES" :key="type" :value="type">{{ $t(`views.export.file_${type}`) }}</option>
           </select>
-          <p v-if="fileType === 'xlsx'" class="hint-text">{{ $t(format === 'zip' ? 'views.export.file_xlsx_zip' : 'views.export.file_xlsx_hint') }}</p>
+          <p v-if="fileType === 'xlsx'" class="hint-text">
+            {{ $t(format === 'zip' ? 'views.export.file_xlsx_zip' : 'views.export.file_xlsx_hint') }}
+          </p>
         </div>
         <template v-else>
           <label class="export-check mt-15">
@@ -162,7 +185,10 @@ import { downloadBlob, fileNameOf, formatBytes } from '@/utils/files'
 import { latestOnly } from '@/utils/latest'
 
 const FILE_TYPES = ['xlsx', 'semicolon', 'comma']
-const NO_FILTERS = { event: null, groups: [], pageGroups: [], forms: [], complete: false, subject: null, dateFrom: '', dateTo: '', ageMin: '', ageMax: '' }
+const NO_FILTERS = {
+  event: null, groups: [], pageGroups: [], forms: [], complete: false, subject: null, dateFrom: '', dateTo: '', ageMin: '',
+  ageMax: ''
+}
 
 const { t } = useI18n()
 const route = useRoute()
@@ -267,11 +293,16 @@ const namesOf = (options, chosen) => options.filter(option => (chosen || []).inc
 const lastText = computed(() => {
   const s = last.value?.settings || {}
   return [
-    formatOptions.value.find(option => option.value === s.format)?.label, ...namesOf(groupOptions.value, s.groups), ...namesOf(pageGroupOptions.value, s.pageGroups),
-    ...namesOf(formOptions.value, s.forms), s.complete && t('views.export.only_complete'),
+    formatOptions.value.find((option) => option.value === s.format)?.label,
+    ...namesOf(groupOptions.value, s.groups),
+    ...namesOf(pageGroupOptions.value, s.pageGroups),
+    ...namesOf(formOptions.value, s.forms),
+    s.complete && t('views.export.only_complete'),
     (s.subject || s.dateFrom || s.dateTo || s.ageMin || s.ageMax) && t('views.export.last_filtered'),
     t('views.export.last_sessions', { n: last.value?.sessions ?? 0 }, last.value?.sessions ?? 0)
-  ].filter(Boolean).join(', ')
+  ]
+    .filter(Boolean)
+    .join(', ')
 })
 const repeat = () => {
   const { format: layout, fileType: type, leaveOut: lean, ...chosen } = last.value.settings
@@ -284,8 +315,13 @@ const repeat = () => {
 const download = async (explained = false) => {
   isDownloading.value = true
   try {
-    const res = await api.get('export/sessions/', { params: explained ? { ...params.value, codebook: 1 } : params.value, responseType: 'blob', timeout: 0 })
-    const ending = !isTable.value ? 'zip' : fileType.value === 'xlsx' ? 'xlsx' : 'csv'
+    const res = await api.get('export/sessions/', {
+      params: explained ? { ...params.value, codebook: 1 } : params.value,
+      responseType: 'blob',
+      timeout: 0
+    })
+    const tableEnding = fileType.value === 'xlsx' ? 'xlsx' : 'csv'
+    const ending = isTable.value ? tableEnding : 'zip'
     const name = fileNameOf(res, `export_${localDay()}.${ending}`)
     downloadBlob(res.data, name)
     lastFile.value = name
@@ -344,10 +380,13 @@ onMounted(async () => {
 .format-option.is-selected { border-color: var(--accent); background: var(--accent-subtle); }
 .format-option span { display: flex; flex-direction: column; gap: 2px; }
 .format-option small { color: var(--text-muted); }
-.export-result { position: sticky; bottom: calc(-1 * var(--space-6)); z-index: 2; margin: var(--space-4) calc(-1 * var(--space-5)) calc(-1 * var(--space-5)); padding: var(--space-3) var(--space-5) var(--space-4); background: var(--surface); border-top: 1px solid var(--border); border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+.export-result { position: sticky; bottom: calc(-1 * var(--space-6)); z-index: 2;
+  margin: var(--space-4) calc(-1 * var(--space-5)) calc(-1 * var(--space-5)); padding: var(--space-3) var(--space-5) var(--space-4);
+  background: var(--surface); border-top: 1px solid var(--border); border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
 .preview-box { margin: 0 0 var(--space-3); padding: var(--space-3); background: var(--surface-2); border-radius: var(--radius); min-height: 60px; }
 .preview-box p { margin-bottom: 0; }
-.preview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--space-2); font-size: var(--fs-sm); color: var(--text-2); }
+.preview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--space-2); font-size: var(--fs-sm);
+  color: var(--text-2); }
 .preview-number { display: block; font-size: var(--fs-xl); font-weight: var(--fw-semibold); color: var(--text); }
 .download-btn { width: 100%; }
 .export-result > .hint-text { margin: 0 0 var(--space-2); }

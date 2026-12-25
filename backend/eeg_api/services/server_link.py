@@ -44,7 +44,8 @@ def _reason(exc, connection):
     text = str(exc).strip()
     low = text.lower()
     state = getattr(exc, 'sqlstate', None) or ''
-    if state in ('28P01', '28000') and 'pg_hba' not in low or 'password authentication failed' in low or 'no password supplied' in low:
+    is_refused = state in ('28P01', '28000') and 'pg_hba' not in low
+    if is_refused or 'password authentication failed' in low or 'no password supplied' in low:
         code = 'password'
     elif 'pg_hba' in low:
         code = 'access'
@@ -168,7 +169,9 @@ def prepare(connection, admin_user, admin_password):
             cursor.execute('SELECT 1 FROM pg_roles WHERE rolname = %s', [user])
             verb = 'ALTER' if cursor.fetchone() else 'CREATE'
             if user == admin_user:
-                raise ServerError('same_user', 'Choose a user of its own for the framework, not the administrator of the database.')
+                raise ServerError(
+                    'same_user', 'Choose a user of its own for the framework, not the administrator of the database.'
+                )
             cursor.execute(sql.SQL(verb + ' ROLE {} LOGIN PASSWORD {}').format(sql.Identifier(user), sql.Literal(password)))
             done['user'] = True
             cursor.execute('SELECT 1 FROM pg_database WHERE datname = %s', [name])
@@ -209,7 +212,8 @@ def stored_version():
 def store_version(version):
     with connections['default'].cursor() as cursor:
         cursor.execute(f'CREATE TABLE IF NOT EXISTS {VERSION_TABLE} (key text PRIMARY KEY, value text NOT NULL)')
-        for key, value in (('version', version), ('changed_by', server_mode.workstation()), ('changed_at', timezone.now().isoformat())):
+        for key, value in (('version', version), ('changed_by', server_mode.workstation()),
+                           ('changed_at', timezone.now().isoformat())):
             cursor.execute(f'INSERT INTO {VERSION_TABLE} (key, value) VALUES (%s, %s) '
                            f'ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [key, value])
 
@@ -225,7 +229,9 @@ def version_state(program, stored):
     mine, theirs = version_key(program), version_key(stored)
     if mine is None or theirs is None:
         return 'new' if not stored else 'same'
-    return 'same' if mine == theirs else ('update' if mine > theirs else 'older')
+    if mine == theirs:
+        return 'same'
+    return 'update' if mine > theirs else 'older'
 
 
 def guard():
@@ -247,7 +253,8 @@ def guard():
 
 
 def public(connection):
-    return {key: value for key, value in connection.items() if key != 'password'} | {'has_password': bool(connection.get('password'))}
+    shown = {key: value for key, value in connection.items() if key != 'password'}
+    return {**shown, 'has_password': bool(connection.get('password'))}
 
 
 def pending_file():
@@ -374,7 +381,8 @@ def _back_to_local(with_data, log):
         write_backup(archive, None, media_root=settings.MEDIA_ROOT)
         log('Data is being restored on this computer ...')
         manage(['restore_backup', str(archive), '--yes', '--force'],
-               {'EEG_DB_PATH': str(settings.EEG_LOCAL_DATABASE), 'EEG_DB_HOST': '', 'EEG_MEDIA_ROOT': str(settings.EEG_LOCAL_MEDIA_ROOT)},
+               {'EEG_DB_PATH': str(settings.EEG_LOCAL_DATABASE), 'EEG_DB_HOST': '',
+                'EEG_MEDIA_ROOT': str(settings.EEG_LOCAL_MEDIA_ROOT)},
                timeout=4 * 3600)
         name = archive.name
     switch_off()

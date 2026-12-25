@@ -7,7 +7,8 @@ import {
   pairedTest, pearson, runSteps, scatterData, scatterTable, tCritical, tTwoSided, testGroups, testTables, welchTest
 } from '@/utils/analysisBuilder'
 import { TEMPLATES, practiceTable, templateSteps } from '@/utils/analysisExamples'
-import { REPORT_PREVIEW_ROWS, buildReportHtml, reportTable, stepSettings } from '@/utils/analysisReport'
+import { REPORT_PREVIEW_ROWS, buildReportHtml, reportTable } from '@/utils/analysisReport'
+import { stepSettings } from '@/utils/reportSettings'
 import { PICTURE_BACKGROUND, imageFileName } from '@/utils/chartImage'
 import { chartColours, themed, withLightTheme } from '@/utils/chartTheme'
 import {
@@ -252,9 +253,8 @@ describe('the new blocks are known everywhere (iterations 46-49)', () => {
   it('a join block may take another saved analysis as its second table', () => {
     expect(JOIN_KINDS).toEqual(['answers', 'heartrate', 'eeg', 'analysis', 'practice'])
     expect(newStep('join').recipe).toBe('')
-    const view = read('src', 'views', 'analysis', 'AnalysisBuilderView.vue')
-    expect(view).toContain("code: 'join_nested'")
-    expect(view).toContain('data-testid="builder-join-analysis"')
+    expect(read('src', 'composables', 'builder', 'useSecondTables.js')).toContain("fail('join_nested')")
+    expect(read('src', 'components', 'domain', 'builder', 'JoinBlock.vue')).toContain('data-testid="builder-join-analysis"')
   })
 })
 
@@ -276,7 +276,7 @@ describe('a chart as a picture file (iteration 46)', () => {
       expect(source, name).toContain('registerPicture(')
     }
     expect(PICTURE_BACKGROUND).toBe('#ffffff')
-    expect(read('src', 'views', 'analysis', 'AnalysisBuilderView.vue')).toContain('picturesIn(')
+    expect(read('src', 'composables', 'builder', 'useBuilderReport.js')).toContain('picturesIn(')
     const source = read('src', 'utils', 'chartImage.js')
     expect(source).not.toMatch(/fetch\(|XMLHttpRequest|api\./)
   })
@@ -380,7 +380,7 @@ describe('guides the lab writes itself (iteration 50)', () => {
     expect(checkLabGuide({ title: 'T', text: 'x'.repeat(LAB_GUIDE_MAX + 1) })).toEqual(['too_long'])
     const server = read('..', 'backend', 'eeg_api', 'views', 'lab_guides.py')
     expect(Number(/MAX_TEXT = ([\d_]+)/.exec(server)[1].replace(/_/g, ''))).toBe(LAB_GUIDE_MAX)
-    expect(read('..', 'backend', 'eeg_api', 'permissions.py')).toContain("'lab-guides': {'area': 'guides', 'public_read': True}")
+    expect(read('..', 'backend', 'eeg_api', 'permission_check.py')).toContain("'lab-guides': {'area': 'guides', 'public_read': True}")
     expect(server).not.toContain('is_admin')
     const page = read('src', 'views', 'GuidesView.vue')
     expect(page).toContain("const canWrite = computed(() => auth.can('guides', 'edit'))")

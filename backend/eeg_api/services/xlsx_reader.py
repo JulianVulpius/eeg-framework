@@ -7,7 +7,7 @@ import zipfile
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta
 
-from eeg_api.services.utils import ZIP_PROBLEMS
+from eeg_api.services.file_kinds import ZIP_PROBLEMS
 
 MAIN = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
 REL = '{http://schemas.openxmlformats.org/officeDocument/2006/relationships}'

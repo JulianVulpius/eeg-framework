@@ -13,7 +13,8 @@ TEXTS = {
                  'The database server {host} refuses the user or the password ({user}).'),
     'access': ('Der Datenbankserver {host} lässt diesen Rechner nicht zu (Datei pg_hba.conf).',
                'The database server {host} does not admit this computer (file pg_hba.conf).'),
-    'database': ('Auf dem Server {host} gibt es die Datenbank {name} nicht.', 'There is no database {name} on the server {host}.'),
+    'database': ('Auf dem Server {host} gibt es die Datenbank {name} nicht.',
+                 'There is no database {name} on the server {host}.'),
     'ssl': ('Der Datenbankserver {host} bietet keine verschlüsselte Verbindung an.',
             'The database server {host} offers no encrypted connection.'),
     'driver': ('Der Treiber für PostgreSQL fehlt. Bitte das Programm neu installieren (Projektordner: setup.bat).',
@@ -26,7 +27,8 @@ TEXTS = {
                'auf den anderen Rechnern beendet ist: {computers}. Installieren Sie danach dort ebenfalls Version {program}.',
                'This update ({stored} to {program}) changes the shared database. That only works when the program is closed '
                'on the other computers: {computers}. Then install version {program} there too.'),
-    'folder': ('Der gemeinsame Ordner für Dateien ist nicht erreichbar: {path}', 'The shared folder for files cannot be reached: {path}'),
+    'folder': ('Der gemeinsame Ordner für Dateien ist nicht erreichbar: {path}',
+               'The shared folder for files cannot be reached: {path}'),
     'folder_missing': ('Der gemeinsame Ordner für Dateien fehlt in den Einstellungen des Servers.',
                        'The shared folder for files is missing in the settings of the server.'),
 }

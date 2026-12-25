@@ -54,7 +54,7 @@ class GalleryOrderTests(TempMediaMixin, StudyFixtureMixin, TestCase):
         self.assertEqual(EventGallery.objects.get(id=third).display_order, 1)
 
     def test_reorder_needs_every_file_once(self):
-        first, second = self.add('a.png'), self.add('b.png')
+        first, _second = self.add('a.png'), self.add('b.png')
         incomplete = self.client.post('/api/event-gallery/reorder/', {'event': self.event.id, 'order': [first]}, format='json')
         self.assertEqual(incomplete.status_code, 400)
         twice = self.client.post('/api/event-gallery/reorder/',

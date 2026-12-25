@@ -2,7 +2,9 @@
   <div class="study-analysis">
     <div class="page-header">
       <h1>{{ $t('analysis.title') }}</h1>
-      <router-link v-if="auth.offers('/sessions/export')" to="/sessions/export" class="btn-secondary no-underline"><AppIcon name="download" /> {{ $t('nav.session_export') }}</router-link>
+      <router-link v-if="auth.offers('/sessions/export')" to="/sessions/export" class="btn-secondary no-underline">
+        <AppIcon name="download" /> {{ $t('nav.session_export') }}
+      </router-link>
     </div>
     <p class="page-lead">{{ $t('analysis.intro') }}</p>
 
@@ -12,7 +14,9 @@
           <label for="analysis-event">{{ $t('analysis.study') }}</label>
           <select id="analysis-event" v-model="filters.event" class="form-control" @change="onEventChange">
             <option value="">{{ $t('analysis.choose_study') }}</option>
-            <option v-for="e in events" :key="e.id" :value="String(e.id)">{{ e.name }}{{ e.is_practice ? ` (${$t('tour.practice_badge')})` : '' }}</option>
+            <option v-for="e in events" :key="e.id" :value="String(e.id)">
+              {{ e.name }}{{ e.is_practice ? ` (${$t('tour.practice_badge')})` : '' }}
+            </option>
           </select>
         </div>
         <div class="form-group flex-1">
@@ -43,7 +47,8 @@
 
     <div v-if="!filters.event" class="card empty-state">{{ $t('analysis.choose_study_hint') }}</div>
     <template v-else>
-      <BaseTabs class="analysis-tabs" :model-value="tab" :tabs="tabList" :label="$t('analysis.title')" id-prefix="analysis" @update:model-value="openTab" />
+      <BaseTabs class="analysis-tabs" :model-value="tab" :tabs="tabList" :label="$t('analysis.title')" id-prefix="analysis"
+                @update:model-value="openTab" />
       <div :id="panelIdFor('analysis')" role="tabpanel" :aria-labelledby="tabIdFor('analysis', tab)">
       <p v-if="loading" class="loading-state">{{ $t('common.loading') }}…</p>
 
@@ -52,21 +57,26 @@
           <div class="summary-chips">
             <span class="chip">{{ $t('analysis.planned', { n: data.progress.totals.planned || 0 }, data.progress.totals.planned || 0) }}</span>
             <span v-for="s in PROGRESS_STATES" :key="s" class="chip" :class="`state-${s}`">
-              <AppIcon :name="stateIcon(s).name" :tone="stateIcon(s).tone" :size="14" /> {{ $t(`analysis.state_${s}`) }}: {{ data.progress.totals[s] || 0 }}
+              <AppIcon :name="stateIcon(s).name" :tone="stateIcon(s).tone" :size="14" />
+              {{ $t(`analysis.state_${s}`) }}: {{ data.progress.totals[s] || 0 }}
             </span>
           </div>
           <button type="button" class="btn-secondary btn-sm" @click="download('progress')"><AppIcon name="download" /> CSV</button>
         </div>
         <div v-if="progressShares(data.progress.totals).length" class="progress-stack total-stack" role="img"
              :aria-label="progressLabel(data.progress.totals)" :title="progressLabel(data.progress.totals)">
-          <span v-for="part in progressShares(data.progress.totals)" :key="part.state" :class="`stack-${part.state}`" :style="{ width: `${part.pct}%` }"></span>
+          <span v-for="part in progressShares(data.progress.totals)" :key="part.state" :class="`stack-${part.state}`"
+                :style="{ width: `${part.pct}%` }"></span>
         </div>
         <p v-if="!data.progress.groups.length" class="hint">{{ $t('analysis.no_groups') }}</p>
         <div v-for="group in data.progress.groups" :key="group.id" class="group-block">
-          <h3 class="group-title">{{ group.name }} <small class="text-muted">· {{ $t('analysis.subjects', { n: group.subjects.length }, group.subjects.length) }}</small></h3>
+          <h3 class="group-title">
+            {{ group.name }} <small class="text-muted">· {{ $t('analysis.subjects', { n: group.subjects.length }, group.subjects.length) }}</small>
+          </h3>
           <div v-if="progressShares(groupCounts(group)).length" class="progress-stack" role="img"
                :aria-label="progressLabel(groupCounts(group))" :title="progressLabel(groupCounts(group))">
-            <span v-for="part in progressShares(groupCounts(group))" :key="part.state" :class="`stack-${part.state}`" :style="{ width: `${part.pct}%` }"></span>
+            <span v-for="part in progressShares(groupCounts(group))" :key="part.state" :class="`stack-${part.state}`"
+                  :style="{ width: `${part.pct}%` }"></span>
           </div>
           <div class="table-wrap">
             <table class="report-table progress-table">
@@ -76,7 +86,9 @@
                   <th v-for="p in group.phases" :key="p.id">
                     {{ p.order }}. {{ p.name }}
                     <small class="d-block text-muted">
-                      <span v-for="c in phaseCounts(p.counts)" :key="c.state" class="count"><AppIcon :name="stateIcon(c.state).name" :tone="stateIcon(c.state).tone" :label="$t(`analysis.state_${c.state}`)" :size="14" /> {{ c.count }}</span>
+                      <span v-for="c in phaseCounts(p.counts)" :key="c.state"
+                            class="count"><AppIcon :name="stateIcon(c.state).name" :tone="stateIcon(c.state).tone"
+                                                :label="$t(`analysis.state_${c.state}`)" :size="14" /> {{ c.count }}</span>
                     </small>
                   </th>
                 </tr>
@@ -86,8 +98,11 @@
                   <th scope="row">{{ row.identifier }}</th>
                   <td v-for="cell in row.cells" :key="cell.phase_id" :class="`state-${cell.state}`">
                     <button v-if="cell.session_id" type="button" class="cell-link" :title="cellTitle(cell)" @click="openReport(cell, row)">
-                      <AppIcon :name="stateIcon(cell.state).name" :tone="stateIcon(cell.state).tone" :size="14" /> {{ $t(`analysis.state_${cell.state}`) }}
-                      <small class="d-block">{{ formatDay(cell.date) }}<span v-if="cell.pages_total"> · {{ cell.pages_complete }}/{{ cell.pages_total }}</span></small>
+                      <AppIcon :name="stateIcon(cell.state).name" :tone="stateIcon(cell.state).tone" :size="14" />
+                      {{ $t(`analysis.state_${cell.state}`) }}
+                      <small class="d-block">
+                        {{ formatDay(cell.date) }}<span v-if="cell.pages_total"> · {{ cell.pages_complete }}/{{ cell.pages_total }}</span>
+                      </small>
                     </button>
                     <span v-else class="text-muted"><AppIcon name="minus" tone="muted" :size="14" /> {{ $t('analysis.state_missing') }}</span>
                   </td>
@@ -110,7 +125,9 @@
             <select id="analysis-split" v-model="questionSplit" class="form-control" @change="load">
               <option value="">{{ $t('analysis.split_group_phase') }}</option>
               <optgroup v-for="group in conditionOptions" :key="group.source" :label="$t(`analysis.condition_${group.source}_forms`)">
-                <option v-for="q in group.questions" :key="q.id" :value="`${group.source}:${q.id}`">{{ $t('analysis.group_by_question', { name: q.name }) }}</option>
+                <option v-for="q in group.questions" :key="q.id" :value="`${group.source}:${q.id}`">
+                  {{ $t('analysis.group_by_question', { name: q.name }) }}
+                </option>
               </optgroup>
             </select>
           </div>
@@ -118,28 +135,38 @@
           <button type="button" class="btn-secondary btn-sm" @click="download('questions')"><AppIcon name="download" /> CSV</button>
         </div>
         <template v-if="data.questions.grouped_by">
-          <p class="hint">{{ $t('analysis.condition_hint', { name: data.questions.grouped_by.name, missing: data.questions.grouped_by.without_answer }) }}</p>
+          <p class="hint">
+            {{ $t('analysis.condition_hint', { name: data.questions.grouped_by.name, missing: data.questions.grouped_by.without_answer }) }}
+          </p>
           <p v-if="data.questions.grouped_by.answers > MANY_CONDITIONS" class="note note-warning">
             {{ $t('analysis.condition_many', { name: data.questions.grouped_by.name, n: data.questions.grouped_by.answers }) }}
           </p>
         </template>
         <p v-if="!shownQuestions.length" class="hint">{{ $t('analysis.no_answers') }}</p>
         <article v-for="q in shownQuestions" :key="`${q.form}|${q.question}`" class="question-card">
-          <h3 class="question-title">{{ q.question }} <small class="text-muted">· {{ q.form }} · {{ $t(`analysis.type_${q.total.kind}`) }}</small></h3>
+          <h3 class="question-title">
+            {{ q.question }} <small class="text-muted">· {{ q.form }} · {{ $t(`analysis.type_${q.total.kind}`) }}</small>
+          </h3>
           <table class="report-table">
             <thead>
               <tr>
-                <th>{{ data.questions.grouped_by ? $t('analysis.condition_phase', { name: data.questions.grouped_by.name }) : $t('analysis.group_phase') }}</th>
+                <th>
+                  {{ data.questions.grouped_by ? $t('analysis.condition_phase', { name: data.questions.grouped_by.name })
+                    : $t('analysis.group_phase') }}
+                </th>
                 <th class="num">n</th>
                 <template v-if="q.total.kind === 'numeric'">
-                  <th class="num">M</th><th class="num">SD</th><th class="num">{{ $t('analysis.median') }}</th><th class="num">{{ $t('analysis.range') }}</th>
+                  <th class="num">
+                    M
+                  </th><th class="num">SD</th><th class="num">{{ $t('analysis.median') }}</th><th class="num">{{ $t('analysis.range') }}</th>
                 </template>
                 <th v-else-if="q.total.kind === 'dates'">{{ $t('analysis.date_span') }}</th>
-                <th v-else-if="q.total.kind !== 'text'">{{ q.total.kind === 'ranking' ? $t('analysis.mean_rank') : (q.total.multiple ? $t('analysis.distribution_multi') : $t('analysis.distribution')) }}</th>
+                <th v-else-if="q.total.kind !== 'text'">{{ $t(distributionTitle(q.total)) }}</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(cell, i) in [...q.cells, { ...q.total, group: '', phase: $t('analysis.all') }]" :key="i" :class="{ 'total-row': i === q.cells.length }">
+              <tr v-for="(cell, i) in [...q.cells, { ...q.total, group: '', phase: $t('analysis.all') }]" :key="i"
+                  :class="{ 'total-row': i === q.cells.length }">
                 <td>{{ questionCellLabel(cell, { noAnswer: $t('analysis.no_answer'), option: optionLabel }) }}</td>
                 <td class="num mono">{{ cell.n }}</td>
                 <template v-if="q.total.kind === 'numeric'">
@@ -175,7 +202,9 @@
             <label for="bio-type">{{ $t('analysis.stream_type') }}</label>
             <select id="bio-type" v-model="bio.streamType" class="form-control" @change="startWithSignal">
               <option value="">{{ bio.available.length ? $t('analysis.choose_stream') : $t('analysis.no_streams') }}</option>
-              <option v-for="a in bio.available" :key="a.type" :value="a.type">{{ a.type }} ({{ $t('analysis.files', { n: a.files }, a.files) }})</option>
+              <option v-for="a in bio.available" :key="a.type" :value="a.type">
+                {{ a.type }} ({{ $t('analysis.files', { n: a.files }, a.files) }})
+              </option>
             </select>
           </div>
           <div class="form-group flex-1">
@@ -216,7 +245,9 @@
         <template v-if="bio.result">
           <div class="section-head">
             <span class="hint m-0">{{ $t('analysis.bio_files', { n: bio.result.files }, bio.result.files) }}</span>
-            <button type="button" class="btn-secondary btn-sm" :disabled="!bio.result.rows.length" @click="downloadBio"><AppIcon name="download" /> CSV</button>
+            <button type="button" class="btn-secondary btn-sm" :disabled="!bio.result.rows.length" @click="downloadBio">
+              <AppIcon name="download" /> CSV
+            </button>
           </div>
           <p v-for="(w, i) in bio.result.warnings" :key="i" class="note note-warning">{{ w }}</p>
           <p v-if="!bio.result.summary.length" class="hint">{{ $t('analysis.bio_empty') }}</p>
@@ -235,7 +266,10 @@
                 <td class="num mono">{{ s.n }}</td>
                 <td class="num mono">{{ formatMeasure(s.mean, bio.result, formatNumber) }}</td>
                 <td class="num mono">{{ formatMeasure(s.sd, bio.result, formatNumber) }}</td>
-                <td class="num mono">{{ $t('common.range', { from: formatMeasure(s.min, bio.result, formatNumber), to: formatMeasure(s.max, bio.result, formatNumber) }) }}</td>
+                <td class="num mono">
+                  {{ $t('common.range', { from: formatMeasure(s.min, bio.result, formatNumber),
+                    to: formatMeasure(s.max, bio.result, formatNumber) }) }}
+                </td>
               </tr>
             </tbody>
           </table>
@@ -323,7 +357,12 @@ const dayRange = (cell, withTime) => {
   if (!cell.min) return '-'
   return cell.max && cell.max !== cell.min ? t('common.range', { from: day(cell.min), to: day(cell.max) }) : day(cell.min)
 }
-const optionLabel = (option) => (option === 'true' ? t('common.yes') : (option === 'false' ? t('common.no') : option))
+const distributionTitle = (total) => {
+  if (total.kind === 'ranking') return 'analysis.mean_rank'
+  return total.multiple ? 'analysis.distribution_multi' : 'analysis.distribution'
+}
+const YES_NO = { true: 'common.yes', false: 'common.no' }
+const optionLabel = (option) => (YES_NO[option] ? t(YES_NO[option]) : option)
 const cellTitle = (cell) => [
   formatDay(cell.date), cell.pages_total ? t('analysis.pages', { done: cell.pages_complete, total: cell.pages_total }) : '',
   cell.recordings ? t('analysis.recordings', { n: cell.recordings }, cell.recordings) : '',
@@ -469,7 +508,8 @@ onMounted(async () => {
 .filter-card { margin-bottom: var(--space-3); }
 .flex-2 { flex: 2; }
 .analysis-tabs { margin: var(--space-3) 0 var(--space-4); }
-.section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap;
+  margin-bottom: var(--space-3); }
 .summary-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .split-box { display: flex; align-items: center; gap: var(--space-2); }
 .split-box label { margin: 0; white-space: nowrap; }
@@ -493,7 +533,8 @@ td.state-empty, td.state-missing { color: var(--text-muted); }
 .rank-item { display: inline-block; margin-right: var(--space-3); font-size: var(--fs-sm); }
 .bio-button { align-self: end; }
 .bio-intro { margin: 0 0 var(--space-3); }
-.progress-stack { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--surface-2); margin: 0 0 var(--space-2); max-width: 640px; }
+.progress-stack { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--surface-2); margin: 0 0 var(--space-2);
+  max-width: 640px; }
 .progress-stack span { display: block; height: 100%; }
 .total-stack { height: 14px; border-radius: 7px; margin-bottom: var(--space-3); }
 .stack-complete { background: var(--success, #16a34a); }

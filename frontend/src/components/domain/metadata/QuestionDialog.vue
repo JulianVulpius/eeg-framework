@@ -3,7 +3,8 @@
     <form data-testid="question-dialog" @submit.prevent="save">
       <div class="form-group">
         <label for="question-name">{{ $t('views.metadata.question') }} *</label>
-        <textarea id="question-name" v-model="form.name" rows="2" maxlength="500" class="form-control" :class="{ 'input-invalid': errors.name }" :placeholder="$t('views.metadata.question_placeholder')" @keydown.enter.prevent="save"></textarea>
+        <textarea id="question-name" v-model="form.name" rows="2" maxlength="500" class="form-control" :class="{ 'input-invalid': errors.name }"
+                  :placeholder="$t('views.metadata.question_placeholder')" @keydown.enter.prevent="save"></textarea>
         <BaseInputError :message="errors.name" />
       </div>
       <div class="form-group">
@@ -37,12 +38,14 @@
         <div class="form-row form-columns">
           <div class="form-group flex-1">
             <label>{{ $t('views.metadata.scale_from') }}</label>
-            <input type="number" step="1" v-model="form.min_value" class="form-control" placeholder="1" :class="{ 'input-invalid': errors.min_value }" />
+            <input type="number" step="1" v-model="form.min_value" class="form-control" placeholder="1"
+                   :class="{ 'input-invalid': errors.min_value }" />
             <BaseInputError :message="errors.min_value" />
           </div>
           <div class="form-group flex-1">
             <label>{{ $t('views.metadata.scale_to') }}</label>
-            <input type="number" step="1" v-model="form.max_value" class="form-control" placeholder="5" :class="{ 'input-invalid': errors.max_value }" />
+            <input type="number" step="1" v-model="form.max_value" class="form-control" placeholder="5"
+                   :class="{ 'input-invalid': errors.max_value }" />
             <BaseInputError :message="errors.max_value" />
           </div>
         </div>
@@ -66,23 +69,27 @@
       <template v-if="['CHOICE', 'MULTI_CHOICE', 'RANKING'].includes(form.expected_data_type)">
         <div class="form-group">
           <label>{{ $t('views.metadata.choices') }} *</label>
-          <textarea v-model="form.choicesText" rows="4" class="form-control" :placeholder="$t('views.metadata.choices_placeholder')" :class="{ 'input-invalid': errors.choices }"></textarea>
+          <textarea v-model="form.choicesText" rows="4" class="form-control" :placeholder="$t('views.metadata.choices_placeholder')"
+                    :class="{ 'input-invalid': errors.choices }"></textarea>
           <BaseInputError :message="errors.choices" />
           <p class="hint-text">{{ choicesHint }}</p>
         </div>
         <div v-if="form.expected_data_type === 'MULTI_CHOICE'" class="form-row form-columns">
           <div class="form-group flex-1">
             <label for="def-multi-min">{{ $t('views.metadata.multi_min') }}</label>
-            <input id="def-multi-min" type="number" step="1" min="0" v-model="form.min_value" class="form-control" :class="{ 'input-invalid': errors.min_value }" />
+            <input id="def-multi-min" type="number" step="1" min="0" v-model="form.min_value" class="form-control"
+                   :class="{ 'input-invalid': errors.min_value }" />
             <BaseInputError :message="errors.min_value" />
           </div>
           <div class="form-group flex-1">
             <label for="def-multi-max">{{ $t('views.metadata.multi_max') }}</label>
-            <input id="def-multi-max" type="number" step="1" min="1" v-model="form.max_value" class="form-control" :class="{ 'input-invalid': errors.max_value }" />
+            <input id="def-multi-max" type="number" step="1" min="1" v-model="form.max_value" class="form-control"
+                   :class="{ 'input-invalid': errors.max_value }" />
             <BaseInputError :message="errors.max_value" />
           </div>
         </div>
-        <fieldset v-if="form.expected_data_type === 'MULTI_CHOICE' && choiceList.length >= 2" class="form-group exclusive-box" data-testid="exclusive-choices">
+        <fieldset v-if="form.expected_data_type === 'MULTI_CHOICE' && choiceList.length >= 2" class="form-group exclusive-box"
+                  data-testid="exclusive-choices">
           <legend>{{ $t('views.metadata.exclusive') }}</legend>
           <label v-for="choice in choiceList" :key="choice" class="choice-option">
             <input type="checkbox" :value="choice" v-model="form.exclusive" /> {{ choice }}
@@ -98,15 +105,19 @@
 
       <div class="form-group">
         <label for="question-description">{{ $t('views.metadata.explanation') }}</label>
-        <textarea id="question-description" v-model="form.description" rows="2" class="form-control" :class="{ 'input-invalid': errors.description }"></textarea>
+        <textarea id="question-description" v-model="form.description" rows="2" class="form-control"
+                  :class="{ 'input-invalid': errors.description }"></textarea>
         <BaseInputError :message="errors.description" />
       </div>
-      <BaseSearchSelect v-model="form.category" category="metadata" :options="categories" :label="$t('views.metadata.category')" :nullLabel="$t('master_data.none')" :error="errors.category" />
+      <BaseSearchSelect v-model="form.category" category="metadata" :options="categories" :label="$t('views.metadata.category')"
+                        :nullLabel="$t('master_data.none')" :error="errors.category" />
 
       <p v-if="question && uses > 1" class="note note-warning spaced">{{ $t('form_builder.used_elsewhere', { n: uses - 1 }, uses - 1) }}</p>
       <div class="modal-actions">
         <button type="button" class="btn-secondary" @click="$emit('close')">{{ $t('actions.cancel') }}</button>
-        <button type="submit" class="btn-primary" :disabled="saving" data-testid="question-save">{{ $t(adding && !question ? 'views.components.add' : 'actions.save') }}</button>
+        <button type="submit" class="btn-primary" :disabled="saving" data-testid="question-save">
+          {{ $t(adding && !question ? 'views.components.add' : 'actions.save') }}
+        </button>
       </div>
     </form>
   </BaseModal>
@@ -141,10 +152,17 @@ const saving = ref(false)
 const start = props.question || props.template || {}
 const types = start.expected_data_type === 'JSON' ? QUESTION_TYPES : NEW_QUESTION_TYPES
 const form = ref({
-  name: start.name || '', category: start.category ?? null, expected_data_type: start.expected_data_type || props.kind, description: start.description || '',
-  min_value: start.min_value ?? '', max_value: start.max_value ?? '', max_length: start.max_length ?? '',
-  choicesText: (start.choices || []).join('\n'), exclusive: [...(start.exclusive_choices || [])],
-  scale_min_label: start.scale_min_label || '', scale_max_label: start.scale_max_label || ''
+  name: start.name || '',
+  category: start.category ?? null,
+  expected_data_type: start.expected_data_type || props.kind,
+  description: start.description || '',
+  min_value: start.min_value ?? '',
+  max_value: start.max_value ?? '',
+  max_length: start.max_length ?? '',
+  choicesText: (start.choices || []).join('\n'),
+  exclusive: [...(start.exclusive_choices || [])],
+  scale_min_label: start.scale_min_label || '',
+  scale_max_label: start.scale_max_label || ''
 })
 
 const isNumericType = computed(() => ['INTEGER', 'FLOAT'].includes(form.value.expected_data_type))

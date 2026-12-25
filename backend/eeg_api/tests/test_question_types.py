@@ -7,7 +7,7 @@ from eeg_api.models import (
     Component, ComponentType, MediaAsset, MetaDataDefinition, MetaDataGroup, MetaDataGroupDefinition,
     Page, PageComponent, PageGroupPage,
 )
-from eeg_api.services.utils import normalize_metadata_value
+from eeg_api.services.answer_values import normalize_metadata_value
 from .fixtures import StudyFixtureMixin, TempMediaMixin, logged_in_client
 
 

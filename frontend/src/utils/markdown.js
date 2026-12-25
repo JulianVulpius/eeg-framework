@@ -80,103 +80,132 @@ const isBlank = (line) => !line || !line.trim()
 const startsBlock = (line) => HEADING.test(line) || RULE.test(line) || QUOTE.test(line) || /^[*+-][ \t]|^\d{1,9}[.)][ \t]/.test(line)
 const indentOf = (line) => line.length - line.trimStart().length
 
+const isTableRow = (line) => line.trim().startsWith('|')
+const isTableHead = (lines, at) => isTableRow(lines[at]) && TABLE_SEPARATOR.test(lines[at + 1] || '')
+
 function dedent(lines, width) {
   return lines.map(line => (indentOf(line) >= width ? line.slice(width) : line.trimStart()))
 }
 
+function uniqueId(id, ids) {
+  const seen = ids.get(id) || 0
+  ids.set(id, seen + 1)
+  return seen ? `${id}-${seen + 1}` : id
+}
+
+function headingBlock(reader, context) {
+  const heading = HEADING.exec(reader.lines[reader.at])
+  if (!heading) return null
+  reader.at++
+  const level = heading[1].length
+  const named = EXPLICIT_ID.exec(heading[2])
+  const title = named ? heading[2].slice(0, named.index) : heading[2]
+  const text = plainText(title)
+  const id = uniqueId(named ? named[1] : slugify(text), context.ids)
+  if (level === 2) context.onSection(id, text)
+  return `<h${level} id="${id}">${renderInline(title, context.options)}</h${level}>`
+}
+
+function ruleBlock(reader) {
+  if (!RULE.test(reader.lines[reader.at])) return null
+  reader.at++
+  return '<hr>'
+}
+
+function quoteBlock(reader, context) {
+  const inner = []
+  while (QUOTE.test(reader.lines[reader.at] ?? '')) inner.push(reader.lines[reader.at++].replace(/^ {0,3}> ?/, ''))
+  return inner.length ? `<blockquote>${renderBlocks(inner, context)}</blockquote>` : null
+}
+
+function tableBlock(reader, context) {
+  const { lines } = reader
+  if (!isTableHead(lines, reader.at)) return null
+  const head = cells(lines[reader.at])
+  const align = alignments(lines[reader.at + 1])
+  reader.at += 2
+  const rows = []
+  while (reader.at < lines.length && isTableRow(lines[reader.at])) rows.push(cells(lines[reader.at++]))
+  const row = (tag, values) => head.map((_, column) => {
+    const style = align[column] ? ` style="text-align: ${align[column]}"` : ''
+    return `<${tag}${style}>${renderInline(values[column] || '', context.options)}</${tag}>`
+  }).join('')
+  const body = rows.map(values => `<tr>${row('td', values)}</tr>`).join('')
+  return `<div class="table-container"><table class="data-table"><thead><tr>${row('th', head)}</tr></thead><tbody>${body}</tbody></table></div>`
+}
+
+function endsItem(line, indent) {
+  const nested = ITEM.exec(line)
+  if (nested) return nested[1].length <= indent
+  return indentOf(line) <= indent && (startsBlock(line.trimStart()) || isTableRow(line))
+}
+
+function itemLines(reader, indent) {
+  const { lines } = reader
+  const body = []
+  for (; reader.at < lines.length; reader.at++) {
+    const line = lines[reader.at]
+    if (!isBlank(line)) {
+      if (endsItem(line, indent)) break
+      body.push(indentOf(line) <= indent ? line.trim() : line)
+      continue
+    }
+    const after = lines.slice(reader.at + 1).find(next => !isBlank(next)) ?? ''
+    const item = ITEM.exec(after)
+    if (!item && indentOf(after) <= indent) break
+    if (item?.[1].length === indent) { reader.at++; break }
+    body.push('')
+  }
+  return body
+}
+
+function listItem(reader, context, match) {
+  const width = match[0].length - match[3].length
+  reader.at++
+  const content = dedent([match[3], ...itemLines(reader, match[1].length)], width)
+  const isSimple = content.every(line => !isBlank(line) && !ITEM.test(line) && !startsBlock(line))
+  return isSimple ? renderInline(content.map(line => line.trim()).join(' '), context.options) : renderBlocks(content, context)
+}
+
+function listBlock(reader, context) {
+  const first = ITEM.exec(reader.lines[reader.at])
+  if (!first) return null
+  const isNumbered = (match) => /\d/.test(match[2])
+  const belongs = (match) => match && match[1].length === first[1].length && isNumbered(match) === isNumbered(first)
+  const items = []
+  for (let match = first; belongs(match); match = ITEM.exec(reader.lines[reader.at] ?? '')) {
+    items.push(`<li>${listItem(reader, context, match)}</li>`)
+  }
+  if (!isNumbered(first)) return `<ul>${items.join('')}</ul>`
+  const start = parseInt(first[2], 10)
+  return `<ol${start === 1 ? '' : ` start="${start}"`}>${items.join('')}</ol>`
+}
+
+function paragraphBlock(reader, context) {
+  const { lines } = reader
+  const paragraph = [lines[reader.at++].trim()]
+  while (!isBlank(lines[reader.at]) && !startsBlock(lines[reader.at]) && !isTableHead(lines, reader.at)) {
+    paragraph.push(lines[reader.at++].trim())
+  }
+  return `<p>${renderInline(paragraph.join(' '), context.options)}</p>`
+}
+
+const BLOCKS = [headingBlock, ruleBlock, quoteBlock, tableBlock, listBlock, paragraphBlock]
+
+function nextBlock(reader, context) {
+  for (const block of BLOCKS) {
+    const html = block(reader, context)
+    if (html !== null) return html
+  }
+  return ''
+}
+
 function renderBlocks(lines, context) {
+  const reader = { lines, at: 0 }
   const out = []
-  let i = 0
-  while (i < lines.length) {
-    const line = lines[i]
-    if (isBlank(line)) { i++; continue }
-
-    const heading = HEADING.exec(line)
-    if (heading) {
-      const level = heading[1].length
-      const named = EXPLICIT_ID.exec(heading[2])
-      const title = named ? heading[2].slice(0, named.index) : heading[2]
-      const text = plainText(title)
-      let id = named ? named[1] : slugify(text)
-      const seen = context.ids.get(id) || 0
-      context.ids.set(id, seen + 1)
-      if (seen) id = `${id}-${seen + 1}`
-      if (level === 2) context.onSection(id, text)
-      out.push(`<h${level} id="${id}">${renderInline(title, context.options)}</h${level}>`)
-      i++
-      continue
-    }
-
-    if (RULE.test(line)) { out.push('<hr>'); i++; continue }
-
-    if (QUOTE.test(line)) {
-      const inner = []
-      while (i < lines.length && QUOTE.test(lines[i])) inner.push(lines[i++].replace(/^ {0,3}> ?/, ''))
-      out.push(`<blockquote>${renderBlocks(inner, context)}</blockquote>`)
-      continue
-    }
-
-    if (line.trim().startsWith('|') && i + 1 < lines.length && TABLE_SEPARATOR.test(lines[i + 1])) {
-      const head = cells(line)
-      const align = alignments(lines[i + 1])
-      const style = (column) => (align[column] ? ` style="text-align: ${align[column]}"` : '')
-      i += 2
-      const rows = []
-      while (i < lines.length && lines[i].trim().startsWith('|')) rows.push(cells(lines[i++]))
-      const th = head.map((cell, c) => `<th${style(c)}>${renderInline(cell, context.options)}</th>`).join('')
-      const body = rows.map(row => `<tr>${head.map((_, c) => `<td${style(c)}>${renderInline(row[c] || '', context.options)}</td>`).join('')}</tr>`).join('')
-      out.push(`<div class="table-container"><table class="data-table"><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>`)
-      continue
-    }
-
-    const first = ITEM.exec(line)
-    if (first) {
-      const ordered = /\d/.test(first[2])
-      const baseIndent = first[1].length
-      const items = []
-      while (i < lines.length) {
-        const match = ITEM.exec(lines[i])
-        if (!match || match[1].length !== baseIndent || /\d/.test(match[2]) !== ordered) break
-        const width = match[0].length - match[3].length
-        const body = [match[3]]
-        i++
-        while (i < lines.length) {
-          const next = lines[i]
-          if (isBlank(next)) {
-            const after = lines.slice(i + 1).find(l => !isBlank(l))
-            if (after !== undefined && (indentOf(after) > baseIndent || ITEM.test(after))) {
-              const nextItem = ITEM.exec(after)
-              if (nextItem && nextItem[1].length === baseIndent) { i++; break }
-              body.push('')
-              i++
-              continue
-            }
-            break
-          }
-          const nested = ITEM.exec(next)
-          if (nested && nested[1].length <= baseIndent) break
-          if (indentOf(next) <= baseIndent && (startsBlock(next.trimStart()) || next.trim().startsWith('|'))) break
-          if (indentOf(next) <= baseIndent && !nested) { body.push(next.trim()); i++; continue }
-          body.push(next)
-          i++
-        }
-        const content = dedent(body, width)
-        const simple = content.every(l => !isBlank(l) && !ITEM.test(l) && !startsBlock(l))
-        items.push(simple ? renderInline(content.map(l => l.trim()).join(' '), context.options)
-          : renderBlocks(content, context))
-      }
-      const start = ordered ? parseInt(first[2], 10) : 1
-      const tag = ordered ? 'ol' : 'ul'
-      out.push(`<${tag}${ordered && start !== 1 ? ` start="${start}"` : ''}>${items.map(item => `<li>${item}</li>`).join('')}</${tag}>`)
-      continue
-    }
-
-    const paragraph = []
-    while (i < lines.length && !isBlank(lines[i]) && !(paragraph.length && startsBlock(lines[i])) &&
-           !(paragraph.length && lines[i].trim().startsWith('|') && TABLE_SEPARATOR.test(lines[i + 1] || ''))) {
-      paragraph.push(lines[i++].trim())
-    }
-    out.push(`<p>${renderInline(paragraph.join(' '), context.options)}</p>`)
+  while (reader.at < lines.length) {
+    if (isBlank(lines[reader.at])) reader.at++
+    else out.push(nextBlock(reader, context))
   }
   return out.join('\n')
 }

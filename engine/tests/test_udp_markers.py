@@ -7,6 +7,7 @@ from unittest import mock
 
 import engine_test_env  # noqa: F401
 import lsl_api
+import preflight
 import lsl_support
 import stimuli_player_sync
 import udp_markers
@@ -151,7 +152,7 @@ class ForeignStreamTests(unittest.TestCase):
         streams = [{"name": f"S{i}", "type": "EEG", "source_id": f"s{i}", "hostname": host} for i, host in enumerate(hosts)]
         with mock.patch.object(lsl_support, "resolve_streams", return_value=streams), \
                 mock.patch.object(lsl_support, "hostname", return_value="LAB-A"):
-            result = asyncio.run(lsl_api.preflight())
+            result = asyncio.run(preflight.preflight({}))
         return [c for c in result["checks"] if c["key"] == "foreign"]
 
     def test_streams_of_another_computer_are_named_before_the_recording(self):

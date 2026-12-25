@@ -87,7 +87,7 @@ class EventSerializer(serializers.ModelSerializer):
 
         if page_groups_data is not None:
             current_pg_ids = set(EventPageGroup.objects.filter(event=instance).values_list('page_group_id', flat=True))
-            new_pg_ids = set(pg.id for pg in page_groups_data)
+            new_pg_ids = set(page_group.id for page_group in page_groups_data)
 
             to_remove_pg = current_pg_ids - new_pg_ids
             if to_remove_pg:
@@ -98,7 +98,7 @@ class EventSerializer(serializers.ModelSerializer):
 
             to_add_pg = new_pg_ids - current_pg_ids
             for pg_id in to_add_pg:
-                pg_instance = next(p for p in page_groups_data if p.id == pg_id)
+                pg_instance = next(page_group for page_group in page_groups_data if page_group.id == pg_id)
                 EventPageGroup.objects.create(event=instance, page_group=pg_instance)
 
         if devices_data is not None:
@@ -111,10 +111,11 @@ class EventSerializer(serializers.ModelSerializer):
 
             to_add_dev = new_device_ids - current_device_ids
             for dev_id in to_add_dev:
-                dev_instance = next(d for d in devices_data if d.id == dev_id)
+                dev_instance = next(device for device in devices_data if device.id == dev_id)
                 EventDeviceModel.objects.create(event=instance, device_model=dev_instance)
 
         return instance
+
 
 class FixedStudyMixin:
 
@@ -173,6 +174,7 @@ class EventRoleSerializer(FixedStudyMixin, serializers.ModelSerializer):
             _check_not_above_own(self.context.get('request'), attrs['permissions'], (event.id, None))
         return attrs
 
+
 class EventGroupSerializer(FixedStudyMixin, serializers.ModelSerializer):
     page_groups = serializers.PrimaryKeyRelatedField(
         many=True,
@@ -200,12 +202,12 @@ class EventGroupSerializer(FixedStudyMixin, serializers.ModelSerializer):
         event = attrs.get('event', getattr(self.instance, 'event', None))
         page_groups = attrs.get('page_groups')
         if page_groups is not None:
-            ids = [pg.id for pg in page_groups]
+            ids = [page_group.id for page_group in page_groups]
             if len(ids) != len(set(ids)):
                 raise ValidationError({"page_groups": "An appointment can only be added once per group."})
             if event is not None:
                 allowed = set(EventPageGroup.objects.filter(event=event).values_list('page_group_id', flat=True))
-                missing = [pg.name for pg in page_groups if pg.id not in allowed]
+                missing = [page_group.name for page_group in page_groups if page_group.id not in allowed]
                 if missing:
                     raise ValidationError(
                         {"page_groups": f"Not among the appointments of the study: {', '.join(missing)}."}
@@ -213,9 +215,9 @@ class EventGroupSerializer(FixedStudyMixin, serializers.ModelSerializer):
         return attrs
 
     def _sync_phases(self, group, page_groups):
-        wanted = [pg.id for pg in page_groups]
+        wanted = [page_group.id for page_group in page_groups]
         EventGroupPageGroup.objects.filter(event_group=group).exclude(page_group_id__in=wanted).delete()
-        existing = {p.page_group_id: p for p in EventGroupPageGroup.objects.filter(event_group=group)}
+        existing = {link.page_group_id: link for link in EventGroupPageGroup.objects.filter(event_group=group)}
         for position, pg_id in enumerate(wanted, start=1):
             phase = existing.get(pg_id)
             if phase is None:
@@ -237,6 +239,7 @@ class EventGroupSerializer(FixedStudyMixin, serializers.ModelSerializer):
             self._sync_phases(instance, page_groups)
         return instance
 
+
 class EventSubjectAssignmentSerializer(FixedStudyMixin, serializers.ModelSerializer):
     session_count = serializers.SerializerMethodField()
 
@@ -252,6 +255,7 @@ class EventSubjectAssignmentSerializer(FixedStudyMixin, serializers.ModelSeriali
         if not obj.group_id:
             return 0
         return Session.objects.filter(subject_id=obj.subject_id, phase__event_group_id=obj.group_id).count()
+
 
 class EventStaffAssignmentSerializer(serializers.ModelSerializer):
     user_name = serializers.SerializerMethodField()
@@ -283,12 +287,14 @@ class EventStaffAssignmentSerializer(serializers.ModelSerializer):
             raise ValidationError({'user': ['This account already has this role here.']})
         return attrs
 
+
 class EventDeviceModelSerializer(FixedStudyMixin, serializers.ModelSerializer):
     device_name = serializers.ReadOnlyField(source='device_model.name')
 
     class Meta:
         model = EventDeviceModel
         fields = ['id', 'event', 'device_model', 'device_name']
+
 
 class EventGroupPageGroupDeviceSerializer(serializers.ModelSerializer):
     in_use = serializers.IntegerField(read_only=True, default=0)
@@ -326,63 +332,50 @@ class EventGroupPageGroupDeviceSerializer(serializers.ModelSerializer):
         }
 
     def validate(self, attrs):
-        event_group_id = attrs.pop('event_group_id', None)
-        target_page_group_id = attrs.pop('target_page_group_id', None)
-        master_device_id = attrs.pop('master_device_id', None)
-
-        if event_group_id and target_page_group_id:
-            if not EventGroup.objects.filter(id=event_group_id).exists():
-                raise ValidationError({"event_group_id": "Unknown group."})
-            if not PageGroup.objects.filter(id=target_page_group_id).exists():
-                raise ValidationError({"target_page_group_id": "Unknown appointment."})
-            group = EventGroup.objects.get(id=event_group_id)
-            if not EventPageGroup.objects.filter(event_id=group.event_id, page_group_id=target_page_group_id).exists():
-                raise ValidationError({"target_page_group_id": "This appointment is not part of the study."})
-            phase_obj = EventGroupPageGroup.objects.filter(
-                event_group_id=event_group_id, page_group_id=target_page_group_id
-            ).first()
-            if phase_obj is None:
-                last = EventGroupPageGroup.objects.filter(event_group_id=event_group_id).order_by('-order').first()
-                phase_obj = EventGroupPageGroup.objects.create(
-                    event_group_id=event_group_id, page_group_id=target_page_group_id,
-                    order=(last.order + 1) if last else 1,
-                )
-            attrs['phase'] = phase_obj
-
-        if master_device_id and event_group_id:
-            try:
-                event_group = EventGroup.objects.get(id=event_group_id)
-                device_pool_obj = EventDeviceModel.objects.get(
-                    event=event_group.event,
-                    device_model_id=master_device_id
-                )
-                attrs['device_from_pool'] = device_pool_obj
-            except EventGroup.DoesNotExist:
-                raise ValidationError({"event_group_id": "Unknown group."})
-            except EventDeviceModel.DoesNotExist:
+        group = self._chosen_group(attrs.pop('event_group_id', None))
+        page_group_id, device_model_id = attrs.pop('target_page_group_id', None), attrs.pop('master_device_id', None)
+        if group is not None and page_group_id:
+            attrs['phase'] = self._phase_of(group, page_group_id)
+        if group is not None and device_model_id:
+            attrs['device_from_pool'] = EventDeviceModel.objects.filter(
+                event_id=group.event_id, device_model_id=device_model_id).first()
+            if attrs['device_from_pool'] is None:
                 raise ValidationError({"master_device_id": "This device is not among the devices of the study."})
-
-        if self.instance is None:
-            if not attrs.get('phase'):
-                raise ValidationError({"phase": "Provide 'phase' or both 'event_group_id' and 'target_page_group_id'."})
-            if not attrs.get('device_from_pool'):
-                raise ValidationError({"device_from_pool": "Provide 'device_from_pool' or 'master_device_id' (with 'event_group_id')."})
-
-        elif 'phase' in attrs and attrs['phase'] is None or 'device_from_pool' in attrs and attrs['device_from_pool'] is None:
-            raise ValidationError({"phase": "Provide 'phase' or both 'event_group_id' and 'target_page_group_id'."})
-
         phase = attrs.get('phase', getattr(self.instance, 'phase', None))
         device = attrs.get('device_from_pool', getattr(self.instance, 'device_from_pool', None))
-        if phase and device:
-            if phase.event_group.event_id != device.event_id:
-                raise ValidationError({"device_from_pool": "This device is assigned to a different study."})
-            duplicates = EventGroupPageGroupDevice.objects.filter(phase=phase, device_from_pool=device)
-            if self.instance is not None:
-                duplicates = duplicates.exclude(pk=self.instance.pk)
-            if duplicates.exists():
-                raise ValidationError({"non_field_errors": ["This device is already assigned."]})
-
+        self._check_pair(phase, device)
         return attrs
 
-    def create(self, validated_data):
-        return super().create(validated_data)
+    @staticmethod
+    def _chosen_group(group_id):
+        if not group_id:
+            return None
+        group = EventGroup.objects.filter(id=group_id).first()
+        if group is None:
+            raise ValidationError({"event_group_id": "Unknown group."})
+        return group
+
+    @staticmethod
+    def _phase_of(group, page_group_id):
+        if not PageGroup.objects.filter(id=page_group_id).exists():
+            raise ValidationError({"target_page_group_id": "Unknown appointment."})
+        if not EventPageGroup.objects.filter(event_id=group.event_id, page_group_id=page_group_id).exists():
+            raise ValidationError({"target_page_group_id": "This appointment is not part of the study."})
+        phases = EventGroupPageGroup.objects.filter(event_group=group)
+        phase, last = phases.filter(page_group_id=page_group_id).first(), phases.order_by('-order').first()
+        return phase or EventGroupPageGroup.objects.create(
+            event_group=group, page_group_id=page_group_id, order=last.order + 1 if last else 1)
+
+    def _check_pair(self, phase, device):
+        if not phase:
+            raise ValidationError({"phase": "Provide 'phase' or both 'event_group_id' and 'target_page_group_id'."})
+        if not device:
+            raise ValidationError(
+                {"device_from_pool": "Provide 'device_from_pool' or 'master_device_id' (with 'event_group_id')."})
+        if phase.event_group.event_id != device.event_id:
+            raise ValidationError({"device_from_pool": "This device is assigned to a different study."})
+        others = EventGroupPageGroupDevice.objects.filter(phase=phase, device_from_pool=device)
+        if self.instance is not None:
+            others = others.exclude(pk=self.instance.pk)
+        if others.exists():
+            raise ValidationError({"non_field_errors": ["This device is already assigned."]})

@@ -277,11 +277,12 @@ person, an answer or a setting's value.
 ### `backend/eeg_api/parsers.py`
 
 ```text
-BodyParser reads the body of every write request. It refuses a body above DATA_UPLOAD_MAX_MEMORY_SIZE (50 MB,
-core/settings.py) before reading it: answer 413. Files are not affected, they come as multipart. The largest honest
-body is an analysis with pictures (about 18 MB). Without the limit anybody in the lab network could fill the memory
-with one request, even without an account. It also removes NUL and half emoji characters, which SQLite takes but
+BodyParser reads the body of every write request. It removes NUL and half emoji characters, which SQLite takes but
 PostgreSQL and the next export do not, and answers 400 for thousands of nested levels.
+A body above DATA_UPLOAD_MAX_MEMORY_SIZE (50 MB, core/settings.py) is refused before it is read, answer 413: Django
+REST Framework does this itself since 3.18, api_errors.py turns it into a readable message. Files are not affected,
+they come as multipart. The largest honest body is an analysis with pictures (about 18 MB). Without the limit anybody
+in the lab network could fill the memory with one request, even without an account.
 ```
 
 ### `backend/eeg_api/password_policy.py`
@@ -338,6 +339,14 @@ Rights: roles give each user a level per area (none < view < edit < delete).
   the view's area is enough to create them; only the author or an administrator may change or delete one.
 * Guides of the lab (area "guides"): everybody reads them, the level decides who writes ("edit")
   and who deletes ("delete") - like every right, a lab sets it per role.
+```
+
+### `backend/eeg_api/permission_check.py`
+
+```text
+AreaPermission is the default permission of every view: it finds the area and the level a request needs, asks permissions.py and
+keeps invitations, participants and the kiosk inside their few endpoints. BASENAME_AREAS names the area of every router entry;
+a new view without one is refused.
 ```
 
 ### `backend/eeg_api/preferences.py`
@@ -451,6 +460,14 @@ Component parameters (after `clean_addon_parameters` + `sync_output_form`):
     outputs_map
 ```
 
+### `backend/eeg_api/services/addon_manifest.py`
+
+```text
+The description block of an add-on: names, keys, types and the settings with their limits (normalize_setting, clean_settings).
+Used by the add-ons for questionnaires (services/addons.py) and by those of the analysis builder (services/analysis_addons.py).
+AddonError carries a code the web app translates.
+```
+
 ### `backend/eeg_api/services/analysis_addons.py`
 
 ```text
@@ -520,11 +537,21 @@ zip inside a zip. Every file that cannot be used becomes a row with a code (take
 ```text
 The data source "Fragebogen" of the analysis builder: the answers of the sessions as ONE table -
 one row per session, a column per question - the wide format of the export (services/export.SessionExport), as
-JSON for the browser. The builder then filters, calculates and summarises it (frontend/src/utils/analysisBuilder.js).
+JSON for the browser. The builder then filters, calculates and summarises it (frontend/src/utils/analysisBuilder/).
 
 A column is "number" when every answer given in it is a number (scales, numbers, the 0/1 columns of a multiple
 choice, the ranks of a ranking), otherwise "text". Numbers are sent as numbers ("2,5" -> 2.5), empty answers as None.
 The heart rate and EEG sources need no own code: the browser takes the rows of /api/analysis/biosignals/.
+```
+
+### `backend/eeg_api/services/answer_values.py`, `backend/eeg_api/services/dates.py`, `backend/eeg_api/services/file_kinds.py`, `backend/eeg_api/api_errors.py`
+
+```text
+Small helpers that several areas need:
+  answer_values.py   check a value against its question and store it (upsert_metadata_values), with the rules frozen in a session
+  dates.py           age on a day, reading and writing days and moments
+  file_kinds.py      endings of image, audio and video files, sizes
+  api_errors.py      answer_for(exc): the exception handler of the API, turns a protected record or a server that is away into JSON
 ```
 
 ### `backend/eeg_api/services/audit_log.py`
@@ -679,6 +706,17 @@ Needs numpy (free, backend/requirements.txt); without it BandPowerError('NUMPY_M
 No Django here, so the functions can be tested on their own.
 ```
 
+### `backend/eeg_api/services/frequency_bands.py`, `backend/eeg_api/services/signal_markers.py`, `backend/eeg_api/services/signal_statistics.py`, `backend/eeg_api/services/xdf_samples.py`
+
+```text
+The parts of a measurement, from the file to the numbers of the study analysis:
+  xdf_samples.py        samples of an XDF stream in blocks, missing samples and gaps, factor to microvolts
+  signal_markers.py     markers of a stream with their names, disturbances and what they exclude
+  frequency_bands.py    the bands in use: the classic ones or those of the lab
+  signal_statistics.py  segments of all sessions as rows (biosignal_rows), with the condition a stimulus question gives
+study_analysis.py asks for the numbers, eeg_bands.py calculates the power.
+```
+
 ### `backend/eeg_api/services/export.py`
 
 ```text
@@ -702,6 +740,17 @@ Answers are labelled with the form name as it was frozen in the session snapshot
 uses the same form twice (e.g. before and after a task), the component name is added to the label,
 so both answer sets get their own columns.
 Practice studies are left out unless a study, group, appointment or subject is chosen.
+```
+
+### `backend/eeg_api/services/export_columns.py`, `backend/eeg_api/services/export_rows.py`, `backend/eeg_api/services/export_samples.py`, `backend/eeg_api/services/session_selection.py`
+
+```text
+The parts of the export of sessions:
+  session_selection.py  which sessions the filters mean and which rows and people the user may see
+  export_columns.py     names and types of the fixed columns
+  export_rows.py        ExportRows loads everything in blocks and builds the rows of every table once
+  export_samples.py     values of live recordings and the markers of the presentations, row by row
+export.py puts them into CSV, Excel or the ZIP.
 ```
 
 ### `backend/eeg_api/services/export_codebook.py`
@@ -838,6 +887,21 @@ Every import is checked first (dry run, nothing is saved): the answer lists each
 and its problems. Rows with a problem are skipped as a whole; the others are saved in one transaction.
 Empty cells never delete anything. mode "fill" only fills empty fields / unanswered questions,
 mode "overwrite" replaces existing values with those of the file. Every import is written to the audit log.
+```
+
+### `backend/eeg_api/services/import_result.py`, `backend/eeg_api/services/import_sessions.py`, `backend/eeg_api/services/import_values.py`, `backend/eeg_api/services/import_subjects.py`, `backend/eeg_api/services/import_answers.py`, `backend/eeg_api/services/import_forms.py`, `backend/eeg_api/services/import_templates.py`, `backend/eeg_api/services/table_forms.py`
+
+```text
+The steps of an import, one file per question:
+  import_result.py     ImportResult: what happened to every row, and the errors an option can cause
+  import_sessions.py   which session a row means (SessionMatcher), and creating a missing one
+  import_values.py     which question a column means, and what storing the values would change (ValuePlan)
+  import_subjects.py   people with their study and group
+  import_answers.py    questionnaires in the wide format
+  import_forms.py      values of a hand-added form, per session or per record of another table
+  import_templates.py  the empty tables to fill in
+  table_forms.py       the questions and values of hand-added forms, also used by their export
+imports.py only chooses the right one.
 ```
 
 ### `backend/eeg_api/services/enrolment.py`
@@ -1058,6 +1122,16 @@ backend; the page only learns that there is one, and a stored password is only r
 Errors carry a code, the texts are in the web app (locales, server.problem) and in server_check.py for the console.
 ```
 
+### `backend/eeg_api/services/session_service.py`, `backend/eeg_api/services/session_blueprint.py`, `backend/eeg_api/services/session_progress.py`, `backend/eeg_api/services/session_report.py`
+
+```text
+What a session consists of and how far it is:
+  session_service.py    freezes the questions of a session at its first start (ensure_snapshot), the values of one form
+  session_blueprint.py  the pages with their blocks and questions as the runner needs them
+  session_progress.py   SessionProgress counts pages, forms, recordings and markers for many sessions with few queries
+  session_report.py     the answers, documents, devices and runs for the report
+```
+
 ### `backend/eeg_api/services/signal_files.py`
 
 ```text
@@ -1078,6 +1152,15 @@ study evaluation, add-ons for recordings, BIDS) reads that copy. One translation
 * Movement goes into a stream of its own; battery, counter and validation are left in the original.
 * The files have no LSL clock. The names of the markers therefore come from trigger_analysis.align with the log of the session.
 * Checked with made-up files after the description of g.tec, not yet with a BDF file of a real Unicorn.
+```
+
+### `backend/eeg_api/services/signal_tables.py`, `backend/eeg_api/services/signal_records.py`, `backend/eeg_api/services/signal_writer.py`
+
+```text
+Reading measurement files that are no XDF, for signal_files.py:
+  signal_tables.py   text tables (UnicornRecorder and others): columns, time or counter column
+  signal_records.py  EDF and BDF with their header, records and status channel
+  signal_writer.py   writes what was read as XDF, so everything after it knows one format only
 ```
 
 ### `backend/eeg_api/services/snapshots.py`
@@ -1215,6 +1298,13 @@ Texts of the file: resources/fragebogen.html, object TEXTS, German and English. 
 second one with the same name silently replaces the first (rankHint and rankQuestion are two texts for that reason).
 ```
 
+### `backend/eeg_api/services/take_home_answers.py`, `backend/eeg_api/services/rich_text.py`
+
+```text
+take_home_answers.py reads a returned answer file, compares it with the plan of its session and stores what fits.
+rich_text.py turns the text of a page into plain nodes, because the file for at home must not carry foreign HTML.
+```
+
 ### `backend/eeg_api/services/templates.py`
 
 ```text
@@ -1298,6 +1388,13 @@ without a common clock; the analysis checks completeness and relative timing (ji
 
 File format: CSV/TSV with a header row (g.tec Unicorn Recorder: "... CNT, VALID, DT, TRIG").
 A trigger is a sample whose trigger value is not 0 and differs from the previous sample.
+```
+
+### `backend/eeg_api/services/marker_alignment.py`
+
+```text
+align(): finds the shift between the markers in a file and those the app sent, even when some are missing on one side, and says
+which belong together. trigger_analysis.py makes the check of a recording out of it.
 ```
 
 ### `backend/eeg_api/services/two_factor.py`
@@ -1434,7 +1531,7 @@ Analysis builder, right "reports: view":
                                     {html} - the server checks the file and takes name, kind and settings from it;
                                     same rights as the recipes (own work, only the author changes or deletes)
 
-The steps of a recipe are run in the browser (frontend/src/utils/analysisBuilder.js); the server checks only their
+The steps of a recipe are run in the browser (frontend/src/utils/analysisBuilder/); the server checks only their
 outline: a list of at most MAX_STEPS objects with a known "type", the data source first, at most MAX_JSON characters.
 ```
 
@@ -1812,6 +1909,13 @@ opens it for other computers):
   POST /sources/smartwatch/pairing new pairing code for watches (bridge started with "Kopplungscode")
 Devices (any computer in the network):
   WS   /ws/biomarker               smartwatch bridge (protocol: sources/smartwatch.py)
+```
+
+### `engine/preflight.py`
+
+```text
+The checks before a recording: streams, markers, EEG, LabRecorder, free space. One small function per check, the card in the web
+app shows them in this order.
 ```
 
 ### `engine/lsl_support.py`
@@ -2301,7 +2405,7 @@ browser; it costs no script while a stimulus runs.
 
 ```text
 The component "Präsentation" in a session: opens the presentation with session, playlist and marker group and shows
-afterwards whether everything was played (GET sessions/<id>/presentation/, services/session_service.py). The
+afterwards whether everything was played (GET sessions/<id>/presentation/, services/session_blueprint.py). The
 snapshot of the session keeps names and ids; when the playlist was deleted since, the component says so.
 ```
 
@@ -2702,7 +2806,7 @@ components (utils/addons.js). Either way it has no network and only answers with
 data or the internet. Pictures are taken only as PNG, JPEG, WebP or SVG and shown in an <img>, where an SVG runs no script.
 ```
 
-### `frontend/src/utils/analysisBuilder.js`
+### `frontend/src/utils/analysisBuilder/`
 
 ```text
 Analysis builder: the building blocks and how a recipe runs - plain functions, no Vue, so the tests
@@ -2721,13 +2825,19 @@ corrections) belongs in JASP, R or SPSS - the last table goes there as CSV.
 
 Names of classes and bars: a class is written as ">= 18, < 30" with the mathematical signs, a bar of the histogram as
 "0 … 2". An empty cell shows "-". None of them uses a long dash, texts of the app have none.
+
+One file per block, index.js names what the rest of the app uses:
+  blocks.js table.js rows.js numbers.js sources.js run.js   lists of blocks, reading cells, running the steps one after another
+  compute.js reshape.js join.js                              new columns, wide and long, a second table
+  charts.js testBlock.js                                     what the chart and the test block return
+  distributions.js significance.js correlation.js            the statistics
 ```
 
 ### `frontend/src/utils/analysisExamples.js`
 
 ```text
 What the builder brings along: the invented practice tables (no study needed) and the ready analyses of "Neue Analyse".
-Kept apart from the calculation in analysisBuilder.js. templateSteps() turns a template into the steps of a recipe.
+Kept apart from the calculation in analysisBuilder/. templateSteps() turns a template into the steps of a recipe.
 ```
 
 ### `frontend/src/utils/analysisReport.js`
@@ -2738,6 +2848,12 @@ as a picture and the numbers of a test - to hand to a supervisor, to put beside 
 Like the guides (utils/guides.js) the file loads nothing: no script, no font, the pictures are inside it.
 This file needs no browser; the page (views/analysis/AnalysisBuilderView.vue) brings the texts in the language of
 the app and the pictures of the charts.
+```
+
+### `frontend/src/utils/reportSettings.js`
+
+```text
+stepSettings(step, say): the settings of a block as sentences for the report, one entry per block and kind.
 ```
 
 ### `frontend/src/utils/apiErrors.js`
@@ -2984,6 +3100,12 @@ began scrolled; the menu button was always there. It follows when a window cross
 in a narrow window only for the steps that point into it. The
 closed menu is also hidden from the keyboard and screen readers (visibility: hidden after the transition);
 before, the Tab key walked through thirty invisible links.
+```
+
+### `frontend/src/utils/signalDrawing.js`
+
+```text
+drawSignals(ctx, ...): draws the running curves of a stream into a canvas, one lane per channel (LiveSignalChart.vue).
 ```
 
 ### `frontend/src/utils/markdown.js`
@@ -3396,8 +3518,20 @@ Test centre: the tests of the project from inside the app - the last runs with t
 
 ```text
 Analysis builder: one saved analysis - building blocks from top to bottom, under each the table
-       it makes (utils/analysisBuilder.js runs them in the browser). Changes are saved by themselves, one request after
+       it makes (utils/analysisBuilder/ runs them in the browser). Changes are saved by themselves, one request after
        the other (useSaveQueue), so an older version never arrives last. When saving failed, leaving the page asks.
+```
+
+### `frontend/src/composables/builder/`, `frontend/src/components/domain/builder/`
+
+```text
+The page of the analysis builder in parts. The view loads the recipe, runs the steps and hands everything to the blocks with
+provideBuilder (context.js); a block asks for it with useBuilder() and for its own step with useBlock().
+  composables/builder/    useBuilderSource (the table of the first block), useBuilderAddons, useSecondTables (joins),
+                          useBuilderColumns, useBuilderSaving, useBuilderReport, and the texts of blocks, tests and charts
+  components/domain/builder/  BuilderBlock.vue is the frame of every block; one component per block holds its settings,
+                          BlockResult.vue shows table, chart or test, BuilderPalette.vue the dialog with all blocks
+A new block needs an entry in blocks.js, its calculation in utils/analysisBuilder/ and one component in SETTINGS.
 ```
 
 ### `frontend/src/views/session/DevicesView.vue`
@@ -3427,6 +3561,21 @@ The planned course of the study (flow of the component) is taken over and locked
 report names the difference. Before, every run started with all options off, and a forgotten tick made one subject
 different from the others. The mixed order comes from session, component and repeat (utils/random.seededRandomInt), so it is the
 same after a reload and different for every session. choosePlanned finds the place when a playlist is shown twice.
+```
+
+### `frontend/src/composables/presentation/`
+
+```text
+The presentation in parts. The view only connects them.
+  useStimulusRun.js          the run itself: which stimulus is on, when it ends, which marker goes out. All times are here
+  useMarkerSender.js         sends first and writes the log afterwards, counts what did not arrive
+  useMarkerRoles.js          which code stands for start, end, transition and pause, and double use of a code
+  usePlannedPresentation.js, usePresentationFlow.js   what the appointment planned: playlist, marker group, course
+  useMediaPreload.js         loads every file before the start is free
+  usePreflightChecks.js      one function per line of the check before the start
+  useDeskState.js            the sentence and the state in the bar
+  useParticipantStage.js, useFullscreen.js, useFreeKeys.js, useRunClock.js, useRunLog.js, useDeskLists.js   the rest of the desk
+Changes in useStimulusRun.js need tests/unit/control-page.test.js: it compares every marker of whole runs.
 ```
 
 ## Tools
@@ -3688,7 +3837,8 @@ would raise the alarm - and it notices when a later change makes a test blind (t
 A probe whose spot in the code no longer exists is reported as "nicht anwendbar": adjust it here.
 Probes that only exchange a text stand in tools/sabotage_proben.json (file, old, new, test, expect); the others, which
 rename files or change JSON, are written here. Layers: projekt, frontend (tests/unit/safety reads the copy over
-EEG_CHECK_ROOT), backend, engine, and seiten: vitest runs INSIDE the copy, whose node_modules is a link (a junction on
+EEG_CHECK_ROOT, vitest.config.js points the import path @ to the copy as well, otherwise an import would test the real
+project), backend, engine, and seiten: vitest runs INSIDE the copy, whose node_modules is a link (a junction on
 Windows) to the real one. The link is taken away before the copy is deleted.
 Started by tools/run_tests.py; background: docs/TESTS.md.
 ```

@@ -17,9 +17,10 @@ from eeg_api.models import (
 )
 from eeg_api.services import signal_files, templates
 from eeg_api.services.conditions import ConditionError, check_circles, clean_condition, shown_questions
-from eeg_api.services.export import SessionExport
+from eeg_api.services.export_rows import ExportRows
 from eeg_api.services.presentation_flow import flow_changes
-from eeg_api.services.take_home import answer_mark, home_content, plan_answer
+from eeg_api.services.take_home import home_content
+from eeg_api.services.take_home_answers import answer_mark, plan_answer
 
 from .fixtures import StudyFixtureMixin, TempMediaMixin
 
@@ -77,9 +78,9 @@ class SameBlockTwiceTests(TempMediaMixin, PlanMixin, TestCase):
         report = self.client.get(f'{self.url}report/').json()
         self.assertEqual([(group['group_name'], group['answers'][0]['answer']) for group in report['metadata_groups']],
                          [('Mood scale · Before', '3'), ('Mood scale · After', '8')])
-        export = SessionExport([self.session()])
+        export = ExportRows([self.session()])
         self.assertEqual(export.answer_columns, [('Mood scale · Before', 'Mood'), ('Mood scale · After', 'Mood')])
-        self.assertEqual([row['value'] for row in export.long_rows], ['3', '8'])
+        self.assertEqual([row['value'] for row in export.long], ['3', '8'])
 
     def test_each_page_is_done_on_its_own(self):
         self.save(3)
@@ -115,7 +116,7 @@ class SameBlockTwiceTests(TempMediaMixin, PlanMixin, TestCase):
         self.save(5, repeat=1)
         Session.objects.filter(id=self.session_id).update(
             take_home={'home_answers': {f'{self.asked.id}.1': {str(self.mood.id): answer_mark('5')}}})
-        self.assertEqual(SessionExport([self.session()]).long_rows[0]['source'], 'home')
+        self.assertEqual(ExportRows([self.session()]).long[0]['source'], 'home')
 
     def test_answers_from_before_belong_to_the_first_time(self):
         self.save(6)
@@ -291,11 +292,11 @@ class ConditionTests(PlanMixin, TestCase):
                 {'definition_id': self.smokes.id, 'value': 'true'}, {'definition_id': self.amount.id, 'value': 12},
                 {'definition_id': self.brand.id, 'value': 'X'}]}, format='json')
         file = {'answers': {str(block.id): {str(self.smokes.id): 'false', str(self.amount.id): '', str(self.brand.id): ''}}}
-        with mock.patch('eeg_api.services.take_home._session_of', return_value=session):
+        with mock.patch('eeg_api.services.take_home_answers._session_of', return_value=session):
             kept = plan_answer(None, file)['summary']
             plan = plan_answer(None, file, 'overwrite')
         self.assertEqual((kept['kept'], kept['save']), (3, 0))
-        self.assertEqual([(value['definition'], value['value']) for value in plan['_to_save'][0][2]],
+        self.assertEqual([(value['definition'], value['value']) for value in plan['_to_save'][0].values],
                          [(self.smokes.id, 'false'), (self.amount.id, ''), (self.brand.id, '')])
 
     def test_a_form_file_and_a_copy_carry_them(self):

@@ -43,7 +43,9 @@
         <AppIcon :name="state.enabled ? 'checkCircle' : 'shield'" :tone="state.enabled ? 'ok' : 'muted'" :size="16" />
         {{ state.enabled ? $t('two_factor.on', { date: formatDate(state.since) }) : $t('two_factor.off') }}
       </p>
-      <p v-if="state.enabled" class="hint" :class="{ 'warning-text': state.recovery_left < 3 }">{{ $t('two_factor.left', { n: state.recovery_left }) }}</p>
+      <p v-if="state.enabled" class="hint" :class="{ 'warning-text': state.recovery_left < 3 }">
+        {{ $t('two_factor.left', { n: state.recovery_left }) }}
+      </p>
 
       <form v-if="action || forced" @submit.prevent="run">
         <div v-if="!user.by_sso" class="form-group">
@@ -56,7 +58,8 @@
         </div>
         <BaseInputError :message="problem" />
         <div class="line">
-          <button type="submit" :class="action === 'off' ? 'btn-danger' : 'btn-primary'" :disabled="busy || (!user.by_sso && !password) || (state.enabled && !code)">
+          <button type="submit" :class="action === 'off' ? 'btn-danger' : 'btn-primary'"
+                  :disabled="busy || (!user.by_sso && !password) || (state.enabled && !code)">
             {{ $t(`two_factor.do_${action || 'start'}`) }}
           </button>
           <button v-if="!forced" type="button" class="btn-secondary" @click="reset">{{ $t('actions.cancel') }}</button>
@@ -167,12 +170,17 @@ const finish = () => {
 <style scoped>
 .hint { font-size: var(--fs-sm); color: var(--text-2); margin: 0 0 var(--space-3); }
 .warning-text { color: var(--warning-text); }
-.state { display: flex; align-items: center; gap: var(--space-2); font-weight: var(--fw-semibold); font-size: var(--fs-sm); margin: 0 0 var(--space-2); }
+.state { display: flex; align-items: center; gap: var(--space-2); font-weight: var(--fw-semibold); font-size: var(--fs-sm);
+  margin: 0 0 var(--space-2);
+  }
 .steps { padding-left: 1.2em; margin: 0 0 var(--space-4); display: grid; gap: var(--space-2); }
-.qr { display: block; width: max-content; margin: var(--space-2) 0; padding: var(--space-1); background: #fff; border: 1px solid var(--border); border-radius: var(--radius); }
+.qr { display: block; width: max-content; margin: var(--space-2) 0; padding: var(--space-1); background: #fff; border: 1px solid var(--border);
+  border-radius: var(--radius); }
 .by-hand { font-size: var(--fs-sm); color: var(--text-2); }
 .by-hand code { display: block; margin-top: var(--space-1); word-break: break-word; }
 .code { font-family: Consolas, 'Courier New', monospace; font-size: var(--fs-lg); letter-spacing: 0.1em; max-width: 14rem; }
-.codes { list-style: none; padding: var(--space-3); margin: 0 0 var(--space-3); display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-2); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); }
+.codes { list-style: none; padding: var(--space-3); margin: 0 0 var(--space-3); display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-2); background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--radius); }
 .line { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }
 </style>

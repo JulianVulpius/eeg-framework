@@ -2,10 +2,14 @@
   <div class="data-import">
     <div class="page-header">
       <h1>{{ $t('data_import.title') }}</h1>
-      <router-link v-if="auth.offers('/sessions/export')" to="/sessions/export" class="btn-secondary no-underline"><AppIcon name="download" /> {{ $t('nav.session_export') }}</router-link>
+      <router-link v-if="auth.offers('/sessions/export')" to="/sessions/export" class="btn-secondary no-underline">
+        <AppIcon name="download" /> {{ $t('nav.session_export') }}
+      </router-link>
     </div>
     <p class="page-lead">{{ $t('data_import.intro') }}</p>
-    <p v-if="auth.offers('/sessions/take-home')" class="page-lead"><AppIcon name="mail" /> {{ $t('data_import.take_home_hint') }} <router-link to="/sessions/take-home">{{ $t('nav.take_home') }}</router-link></p>
+    <p v-if="auth.offers('/sessions/take-home')" class="page-lead">
+      <AppIcon name="mail" /> {{ $t('data_import.take_home_hint') }} <router-link to="/sessions/take-home">{{ $t('nav.take_home') }}</router-link>
+    </p>
 
     <div class="kind-tabs" role="tablist" :aria-label="$t('data_import.kind_label')">
       <button v-for="k in IMPORT_KINDS" :key="k.key" type="button" role="tab" class="kind-tab"
@@ -35,7 +39,9 @@
               <option value="">{{ $t('data_import.choose_form') }}</option>
               <option v-for="f in tableForms" :key="f.id" :value="String(f.id)">{{ f.name }}</option>
             </select>
-            <p v-if="options.model && tableFormsLoaded && !tableForms.length" class="hint-text"><IconText :text="$t('data_import.no_table_forms')" /></p>
+            <p v-if="options.model && tableFormsLoaded && !tableForms.length" class="hint-text">
+              <IconText :text="$t('data_import.no_table_forms')" />
+            </p>
           </div>
         </template>
         <div v-if="kind === 'session-forms'" class="form-group flex-1">
@@ -86,31 +92,43 @@
       <h2 class="block-title">2. {{ $t('data_import.step_file') }}</h2>
       <div class="file-line">
         <label for="import-file" class="sr-only">{{ $t('data_import.file_label') }}</label>
-        <FileField ref="fileInput" input-id="import-file" accept=".csv,.txt,.tsv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" @change="onFile" />
-        <button type="button" class="btn-primary" :disabled="!file || busy || (['session-forms', 'table-forms'].includes(kind) && !options.group_id)" @click="run(true)">
+        <FileField ref="fileInput" input-id="import-file"
+                   accept=".csv,.txt,.tsv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" @change="onFile" />
+        <button type="button" class="btn-primary" :disabled="!file || busy || (['session-forms', 'table-forms'].includes(kind) && !options.group_id)"
+                @click="run(true)">
           {{ busy && checking ? $t('data_import.checking') : $t('data_import.check') }}
         </button>
       </div>
       <p class="hint-text">{{ $t('data_import.file_hint') }}</p>
       <p v-if="problem" ref="problemNote" class="note note-danger" role="alert"><IconText :text="problem" /></p>
       <p v-if="undone" class="note note-success" role="status" data-testid="import-undone">{{ undone }}</p>
-      <ColumnMapping v-if="problem && mapping" v-model="mapping.draft" v-model:phase="mapping.phase" :info="mapping.info" :open="true" :remembered="mapping.remembered" :busy="busy" @check="checkMapping" />
+      <ColumnMapping v-if="problem && mapping" v-model="mapping.draft" v-model:phase="mapping.phase" :info="mapping.info" :open="true"
+                     :remembered="mapping.remembered" :busy="busy" @check="checkMapping" />
     </section>
 
     <section v-if="result" ref="resultCard" class="card import-card" aria-live="polite">
       <h2 class="block-title">3. {{ result.dry_run ? $t('data_import.step_check') : $t('data_import.step_done') }}</h2>
       <div class="summary-chips">
         <span class="chip">{{ $t('data_import.rows', { n: result.summary.rows }, result.summary.rows) }}</span>
-        <span class="chip chip-ok"><AppIcon name="check" /> {{ $t(result.dry_run ? 'data_import.would_save' : 'data_import.saved', { n: result.summary.ok }, result.summary.ok) }}</span>
+        <span class="chip chip-ok">
+          <AppIcon name="check" />
+          {{ $t(result.dry_run ? 'data_import.would_save' : 'data_import.saved', { n: result.summary.ok }, result.summary.ok) }}
+        </span>
         <span v-if="result.summary.create" class="chip">{{ $t('data_import.new_entries', { n: result.summary.create }) }}</span>
         <span v-if="result.summary.update" class="chip">{{ $t('data_import.updated_entries', { n: result.summary.update }) }}</span>
         <span class="chip">{{ $t('data_import.changes', { n: result.summary.changes }, result.summary.changes) }}</span>
-        <span v-if="result.summary.replaced" class="chip chip-warning" data-testid="import-replaced"><AppIcon name="alert" /> {{ $t(result.dry_run ? 'data_import.will_replace' : 'data_import.replaced', { n: result.summary.replaced }, result.summary.replaced) }}</span>
+        <span v-if="result.summary.replaced" class="chip chip-warning" data-testid="import-replaced">
+          <AppIcon name="alert" />
+          {{ $t(result.dry_run ? 'data_import.will_replace' : 'data_import.replaced', { n: result.summary.replaced }, result.summary.replaced) }}
+        </span>
         <span v-if="result.summary.unchanged" class="chip">= {{ $t('data_import.unchanged', { n: result.summary.unchanged }) }}</span>
-        <span v-if="result.summary.error" class="chip chip-error"><AppIcon name="alert" /> {{ $t('data_import.with_errors', { n: result.summary.error }) }}</span>
+        <span v-if="result.summary.error" class="chip chip-error">
+          <AppIcon name="alert" /> {{ $t('data_import.with_errors', { n: result.summary.error }) }}
+        </span>
       </div>
       <p v-for="w in result.warnings" :key="w" class="note note-warning">{{ $t(`data_import.warning_${w}`) }}</p>
-      <ColumnMapping v-if="mapping" v-model="mapping.draft" v-model:phase="mapping.phase" :info="mapping.info" :open="mapping.open" :remembered="mapping.remembered" :busy="busy" @check="checkMapping" />
+      <ColumnMapping v-if="mapping" v-model="mapping.draft" v-model:phase="mapping.phase" :info="mapping.info" :open="mapping.open"
+                     :remembered="mapping.remembered" :busy="busy" @check="checkMapping" />
       <p v-else-if="result.ignored_columns.length" class="hint">
         {{ $t('data_import.ignored_columns', { n: result.ignored_columns.length }, result.ignored_columns.length) }}
         <code v-for="c in result.ignored_columns.slice(0, 12)" :key="c" class="ignored">{{ c }}</code>
@@ -127,8 +145,12 @@
           {{ $t('data_import.apply', { n: result.summary.ok }, result.summary.ok) }}
         </button>
         <button v-if="!result.dry_run" type="button" class="btn-secondary" @click="startOver">{{ $t('data_import.next_file') }}</button>
-        <button v-if="result.undo" type="button" class="btn-secondary" :disabled="busy" data-testid="import-undo" @click="askUndo"><AppIcon name="undo" /> {{ $t('data_import.undo') }}</button>
-        <button v-if="result.summary.error" type="button" class="btn-link" :disabled="busy" data-testid="import-failed-rows" @click="downloadFailed">{{ $t('data_import.failed_rows', { n: result.summary.error }, result.summary.error) }}</button>
+        <button v-if="result.undo" type="button" class="btn-secondary" :disabled="busy" data-testid="import-undo" @click="askUndo">
+          <AppIcon name="undo" /> {{ $t('data_import.undo') }}
+        </button>
+        <button v-if="result.summary.error" type="button" class="btn-link" :disabled="busy" data-testid="import-failed-rows" @click="downloadFailed">
+          {{ $t('data_import.failed_rows', { n: result.summary.error }, result.summary.error) }}
+        </button>
       </div>
       <p v-if="canApply(result) && mappingChanged" class="hint-text">{{ $t('data_import.mapping.changed') }}</p>
       <p v-if="result.dry_run && result.summary.error && result.summary.ok" class="hint-text">{{ $t('data_import.errors_skipped') }}</p>
@@ -148,10 +170,17 @@
             <template v-for="row in visibleRows(result, onlyProblems, onlyReplaced)" :key="row.line">
             <tr :class="rowClass(row.status)">
               <td class="mono">{{ row.line }}</td>
-              <td>{{ $t(`data_import.state_${row.status}`) }}<small v-if="row.action && row.status !== 'error'" class="d-block text-muted">{{ $t(`data_import.action_${row.action}`) }}</small></td>
+              <td>
+                {{ $t(`data_import.state_${row.status}`) }}<small v-if="row.action && row.status !== 'error'"
+                                    class="d-block text-muted">{{ $t(`data_import.action_${row.action}`) }}</small>
+              </td>
               <td><IconText :text="row.target || '-'" /></td>
               <td class="num mono">
-                <button v-if="row.status === 'ok' && row.details.length" type="button" class="btn-link count" :class="{ 'is-replacing': row.replaced }" :aria-expanded="opened.has(row.line) ? 'true' : 'false'" :aria-label="$t('data_import.show_values', { line: row.line })" @click="toggle(row.line)">{{ row.changes }} <AppIcon :name="opened.has(row.line) ? 'chevronUp' : 'chevronDown'" :size="12" /></button>
+                <button v-if="row.status === 'ok' && row.details.length" type="button" class="btn-link count"
+                        :class="{ 'is-replacing': row.replaced }" :aria-expanded="opened.has(row.line) ? 'true' : 'false'"
+                        :aria-label="$t('data_import.show_values', { line: row.line })" @click="toggle(row.line)">
+                  {{ row.changes }} <AppIcon :name="opened.has(row.line) ? 'chevronUp' : 'chevronDown'" :size="12" />
+                </button>
                 <template v-else-if="row.status === 'ok'">{{ row.changes }}</template>
               </td>
               <td>
@@ -164,7 +193,11 @@
             <tr v-if="opened.has(row.line)" class="values-row">
               <td colspan="5">
                 <table class="report-table values-table">
-                  <thead><tr><th>{{ $t('data_import.value_name') }}</th><th>{{ $t('data_import.value_old') }}</th><th>{{ $t('data_import.value_new') }}</th></tr></thead>
+                  <thead>
+                    <tr>
+                      <th>{{ $t('data_import.value_name') }}</th><th>{{ $t('data_import.value_old') }}</th><th>{{ $t('data_import.value_new') }}</th>
+                    </tr>
+                  </thead>
                   <tbody>
                     <tr v-for="entry in row.details" :key="entry.name" :class="{ 'is-replacing': entry.old }">
                       <td>{{ entry.field ? fieldName(entry.name, t, te) : entry.name }}</td>
@@ -251,7 +284,9 @@ const opened = ref(new Set())
 const undone = ref('')
 const mapping = ref(null)
 const applied = ref({ mapping: {}, phase: '' })
-const mappingChanged = computed(() => Boolean(mapping.value) && (!sameMapping(mapping.value.draft, applied.value.mapping) || mapping.value.phase !== applied.value.phase))
+const mappingChanged = computed(
+  () => Boolean(mapping.value) && (!sameMapping(mapping.value.draft, applied.value.mapping) || mapping.value.phase !== applied.value.phase)
+)
 const toggle = (line) => {
   const next = new Set(opened.value)
   if (!next.delete(line)) next.add(line)
@@ -265,8 +300,9 @@ const templateReady = computed(() => {
   return true
 })
 const templateHint = computed(() => {
-  const state = kind.value !== 'answers' ? '' : !options.event ? '_study' : options.create_sessions ? '_planned' : ''
-  return t(`data_import.template_hint_${kind.value}${state}`)
+  const forAnswers = options.create_sessions ? '_planned' : ''
+  const state = options.event ? forAnswers : '_study'
+  return t(`data_import.template_hint_${kind.value}${kind.value === 'answers' ? state : ''}`)
 })
 
 const resetResult = () => {
@@ -335,6 +371,19 @@ const checkMapping = async () => {
   await run(true)
 }
 
+const showResult = (data) => {
+  result.value = data
+  onlyProblems.value = false
+  onlyReplaced.value = false
+  opened.value = new Set()
+  showPart(resultCard)
+}
+const showProblem = (data) => {
+  result.value = null
+  problem.value = problemText(data, t, te)
+  if (mapping.value) showPart(problemNote)
+}
+
 const run = async (dryRun) => {
   if (!file.value) return
   const first = dryRun && !Object.keys(applied.value.mapping).length && !applied.value.phase
@@ -343,28 +392,19 @@ const run = async (dryRun) => {
   problem.value = ''
   undone.value = ''
   try {
-    const remembered = mapping.value?.remembered
-    const res = await send(dryRun)
-    if (dryRun && showMapping(res.data.columns, first)) return await run(true)
-    if (mapping.value && !first) mapping.value.remembered = Boolean(remembered)
+    const remembered = Boolean(mapping.value?.remembered)
+    const { data } = await send(dryRun)
+    if (dryRun && showMapping(data.columns, first)) return await run(true)
+    if (mapping.value && !first) mapping.value.remembered = remembered
     if (!dryRun) mapping.value = null
-    result.value = res.data
-    onlyProblems.value = false
-    onlyReplaced.value = false
-    opened.value = new Set()
-    showPart(resultCard)
-  } catch (err) {
-    const data = err.response?.data
-    if (err.response?.status === 400 && data?.error_code) {
-      const chosen = data.columns?.columns ? null : mapping.value
-      if (showMapping(data.columns, first)) return await run(true)
-      if (chosen) mapping.value = chosen
-      result.value = null
-      problem.value = problemText(data, t, te)
-      if (mapping.value) showPart(problemNote)
-    } else {
-      reportApiError(err)
-    }
+    showResult(data)
+  } catch (error) {
+    const data = error.response?.data
+    if (error.response?.status !== 400 || !data?.error_code) return reportApiError(error)
+    const chosen = data.columns?.columns ? null : mapping.value
+    if (showMapping(data.columns, first)) return await run(true)
+    if (chosen) mapping.value = chosen
+    showProblem(data)
   } finally {
     busy.value = false
     checking.value = false
@@ -375,7 +415,10 @@ const downloadFailed = async () => {
   busy.value = true
   try {
     const { header, rows } = (await send(true, { failed_rows: true })).data
-    const lines = [[...header, t('data_import.failed_column')], ...rows.map(row => [...row.cells, row.errors.map(e => issueText(e, t, te)).join('; ')])]
+    const lines = [
+      [...header, t('data_import.failed_column')],
+      ...rows.map((row) => [...row.cells, row.errors.map((e) => issueText(e, t, te)).join('; ')])
+    ]
     downloadText(csvText(lines), t('data_import.failed_file', { name: file.value.name.replace(/\.[^.]+$/, '') }), 'text/csv')
   } catch (err) {
     reportApiError(err)
@@ -387,7 +430,11 @@ const downloadFailed = async () => {
 const undo = async () => {
   busy.value = true
   try {
-    const { data } = await api.post(`import/${kind.value}/undo/`, { undo: result.value.undo, model: options.model || undefined }, { timeout: 0, hideToast: true })
+    const { data } = await api.post(
+      `import/${kind.value}/undo/`,
+      { undo: result.value.undo, model: options.model || undefined },
+      { timeout: 0, hideToast: true }
+    )
     startOver()
     undone.value = [
       t('data_import.undone'),
@@ -447,7 +494,8 @@ onMounted(async () => {
 
 <style scoped>
 .kind-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-3); margin: var(--space-3) 0; }
-.kind-tab { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer; color: var(--text); }
+.kind-tab { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer; color: var(--text); }
 .kind-tab small { color: var(--text-muted); font-size: var(--fs-xs); }
 .kind-tab.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .kind-tab:disabled { opacity: 0.55; cursor: not-allowed; }

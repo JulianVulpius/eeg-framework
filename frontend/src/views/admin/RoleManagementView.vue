@@ -2,7 +2,9 @@
   <div class="role-management">
     <div class="page-header">
       <h1 class="page-title">{{ $t('nav.roles') }}</h1>
-      <button v-if="mayChange" type="button" class="btn-primary" data-tour="role-new" @click="startNew"><AppIcon name="plus" /> {{ $t('admin.new_role') }}</button>
+      <button v-if="mayChange" type="button" class="btn-primary" data-tour="role-new" @click="startNew">
+        <AppIcon name="plus" /> {{ $t('admin.new_role') }}
+      </button>
     </div>
     <p class="page-lead">{{ $t('admin.roles_hint') }}</p>
     <p v-if="!mayChange" class="page-lead readonly-note">{{ $t('admin.roles_readonly') }}</p>
@@ -32,7 +34,9 @@
             v-if="!readOnly && auth.realIsAdmin.value" type="button" class="btn-secondary btn-sm"
             :title="$t('admin.view_as_hint')" @click="viewAs"
           ><AppIcon name="eye" /> {{ $t('admin.view_as') }}</button>
-          <button v-if="!readOnly" type="button" class="btn-secondary btn-sm delete-role" @click="removeRole"><AppIcon name="trash" /> {{ $t('actions.delete') }}</button>
+          <button v-if="!readOnly" type="button" class="btn-secondary btn-sm delete-role" @click="removeRole">
+            <AppIcon name="trash" /> {{ $t('actions.delete') }}
+          </button>
         </div>
 
         <form @submit.prevent="save">
@@ -92,7 +96,9 @@ import SaveBar from '@/components/ui/SaveBar.vue'
 import { askBeforeLeaving, useDraft } from '@/composables/useUnsaved'
 import RightsMatrix from '@/components/domain/RightsMatrix.vue'
 import { standardDescription } from '@/utils/standardTexts'
-import { ADMIN_AREAS, ALL_AREAS, AREAS, CONTENT_AREAS, LEVEL_RANK, OWN_AREAS, TAB_AREAS, compactLevels, completeLevels, roleLevel } from '@/utils/permissions'
+import {
+  ADMIN_AREAS, ALL_AREAS, AREAS, CONTENT_AREAS, LEVEL_RANK, OWN_AREAS, TAB_AREAS, compactLevels, completeLevels, roleLevel
+} from '@/utils/permissions'
 
 const { t } = useI18n()
 const auth = useAuth()
@@ -225,7 +231,8 @@ onMounted(() => load())
 .readonly-note { color: var(--warning-text); }
 .role-layout { display: grid; grid-template-columns: 260px 1fr; gap: var(--space-5); align-items: start; }
 .role-list { display: flex; flex-direction: column; padding: var(--space-2); gap: 2px; }
-.role-item { display: flex; flex-direction: column; align-items: flex-start; text-align: left; background: none; border: none; border-radius: var(--radius); padding: 8px 10px; cursor: pointer; color: var(--text); }
+.role-item { display: flex; flex-direction: column; align-items: flex-start; text-align: left; background: none; border: none;
+  border-radius: var(--radius); padding: 8px 10px; cursor: pointer; color: var(--text); }
 .role-item small { color: var(--text-muted); }
 .role-item:hover { background: var(--surface-3); }
 .role-item.active { background: var(--accent-subtle); color: var(--accent-text); }

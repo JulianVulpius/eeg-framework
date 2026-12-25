@@ -79,5 +79,9 @@ export function sparkline (buffer, channel = 0, { width = 640, height = 60, colu
   const range = Math.max(...values) - low || 1
   const start = rows[0][0]
   const span = rows[rows.length - 1][0] - start || 1
-  return rows.map(([t, v], k) => `${k ? 'L' : 'M'}${(((t - start) / span) * width).toFixed(1)} ${(height - 4 - ((v - low) / range) * (height - 8)).toFixed(1)}`).join('')
+  return rows
+    .map(
+      ([t, v], k) => `${k ? 'L' : 'M'}${(((t - start) / span) * width).toFixed(1)} ${(height - 4 - ((v - low) / range) * (height - 8)).toFixed(1)}`
+    )
+    .join('')
 }

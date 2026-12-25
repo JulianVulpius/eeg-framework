@@ -8,9 +8,9 @@ from types import SimpleNamespace
 from eeg_api.permissions import can_in_scope, user_can
 from eeg_api.query_params import parse_id
 from eeg_api.services import import_csv as ic
-from eeg_api.services.export import BASE_COLUMNS, _form_labels
+from eeg_api.services.export_columns import BASE_COLUMNS
 from eeg_api.services.form_columns import OPTION_TYPES, named_columns
-from eeg_api.services.snapshots import build_session_snapshot
+from eeg_api.services.snapshots import build_session_snapshot, form_labels
 
 ERROR_COLUMNS = ('hinweis vom import', 'note from the import')
 EXPORT_COLUMNS = {*BASE_COLUMNS, 'phase_order'}
@@ -22,7 +22,8 @@ FIELDS = {
 }
 PERSONAL = ('birthday', 'firstname', 'lastname')
 MAX_EXAMPLE = 60
-_SUBJECT_WORDS = ('kennung', 'pseudonym', 'code', 'proband', 'versuchsperson', 'teilnehmer', 'participant', 'subject', 'identifier')
+_SUBJECT_WORDS = ('kennung', 'pseudonym', 'code', 'proband', 'versuchsperson', 'teilnehmer', 'participant', 'subject',
+                  'identifier')
 
 
 class Table:
@@ -81,7 +82,7 @@ def answer_targets(event, options, user):
     found = {}
     for phase in _phases(event, options, user):
         snapshot = build_session_snapshot(SimpleNamespace(phase=phase, location_id=None, location=None))
-        for label, _name, form in _form_labels(snapshot).values():
+        for label, _name, form in form_labels(snapshot).values():
             for target in _question_targets(form, label, form.get('definitions', []), f'{label} - '):
                 found.setdefault(ic.plain(target['value']), target)
     return list(found.values())
@@ -105,33 +106,45 @@ def _suggestion(column, targets, taken, kind):
 
 
 def describe(kind, user, table, options, event=None, entries=None, form='', key='', unused=None):
-    cols = ic.find_columns(table.header)
+    found = ic.find_columns(table.header)
     targets = answer_targets(event, options, user) if kind == 'answers' else _question_targets(form, form, entries or [])
-    questions = {ic.plain(target['value']) for target in targets}
-    fields = _fields(kind, user, key)
-    known = set(cols.values()) | EXPORT_COLUMNS | {'id', key}
     if unused is None:
-        unused = [name for name in table.header if name not in known and ic.plain(name) not in questions]
+        unused = _unused_columns(table, targets, {*found.values(), 'id', key})
+    asks_for_phase = kind in ('answers', 'session-forms') and event is not None and not {'session_id', 'page_group'} & set(found)
+    if kind == 'table-forms':
+        missing = not {'id', key, 'name'} & {str(name).casefold() for name in table.header}
+    else:
+        missing = not {'session_id', 'subject'} & set(found)
+    return {'columns': _columns_to_assign(kind, table, targets, found, unused), 'fields': _fields(kind, user, key),
+            'questions': targets, 'phases': _phase_choices(event, user) if asks_for_phase else [],
+            'study_needed': kind == 'answers' and event is None, 'missing': missing}
+
+
+def _unused_columns(table, targets, known):
+    questions = {ic.plain(target['value']) for target in targets}
+    return [name for name in table.header
+            if name not in known and name not in EXPORT_COLUMNS and ic.plain(name) not in questions]
+
+
+def _columns_to_assign(kind, table, targets, found, unused):
     unknown = {table.source[name] for name in unused if name in table.source and name not in EXPORT_COLUMNS}
-    taken = {field for field, name in cols.items()} | {name for name in table.header if name not in unused}
+    taken = {*found, *(name for name in table.header if name not in unused)}
     columns = []
-    for column in table.original:
-        if not column or not (column in unknown or column in table.mapping):
+    for name in table.original:
+        chosen = name in table.mapping
+        if not name or not (chosen or name in unknown):
             continue
-        target = table.mapping.get(column, '')
-        suggestion = '' if column in table.mapping else _suggestion(column, targets, taken, kind)
+        suggestion = '' if chosen else _suggestion(name, targets, taken, kind)
         if suggestion:
             taken.add(suggestion)
-        columns.append({'name': column, 'example': table.example(column), 'target': target or suggestion,
-                        'chosen': column in table.mapping, 'suggested': bool(suggestion)})
-    phases = []
-    if kind in ('answers', 'session-forms') and not {'session_id', 'page_group'} & set(cols) and event is not None:
-        seen = {phase.page_group_id: phase.page_group.name for phase in _phases(event, {}, user)}
-        phases = [{'id': pk, 'name': name} for pk, name in seen.items()]
-    return {'columns': columns, 'fields': fields, 'questions': targets, 'phases': phases,
-            'study_needed': kind == 'answers' and event is None,
-            'missing': not {'session_id', 'subject'} & set(cols) if kind != 'table-forms'
-            else not {'id', key, 'name'} & {str(name).casefold() for name in table.header}}
+        columns.append({'name': name, 'example': table.example(name), 'target': table.mapping.get(name, '') or suggestion,
+                        'chosen': chosen, 'suggested': bool(suggestion)})
+    return columns
+
+
+def _phase_choices(event, user):
+    names = {phase.page_group_id: phase.page_group.name for phase in _phases(event, {}, user)}
+    return [{'id': pk, 'name': name} for pk, name in names.items()]
 
 
 _SPLIT = re.compile(r'\s*[,;|>\n]\s*')
@@ -163,7 +176,9 @@ def friendly(entry, raw):
         return raw
     if kind == 'BOOLEAN':
         word = text.casefold()
-        return 'true' if word in ic.TICKED else 'false' if word in ic.NOT_TICKED else raw
+        if word in ic.TICKED:
+            return 'true'
+        return 'false' if word in ic.NOT_TICKED else raw
     if kind == 'CHOICE' and text not in choices:
         same = [choice for choice in choices if ic.plain(choice) == ic.plain(text)]
         return same[0] if len(same) == 1 else raw

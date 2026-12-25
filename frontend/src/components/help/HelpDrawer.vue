@@ -2,7 +2,8 @@
   <aside ref="root" class="help-drawer" :aria-label="$t('help.drawer_title')" data-testid="help-drawer" @keydown.esc.stop="close">
     <header class="drawer-head">
       <h2 ref="heading" class="drawer-title" tabindex="-1"><AppIcon name="book" :size="18" /> {{ $t('help.drawer_title') }}</h2>
-      <button type="button" class="btn btn-ghost drawer-close" :aria-label="$t('help.drawer_close')" :title="$t('help.drawer_close')" data-testid="help-drawer-close" @click="close">
+      <button type="button" class="btn btn-ghost drawer-close" :aria-label="$t('help.drawer_close')" :title="$t('help.drawer_close')"
+              data-testid="help-drawer-close" @click="close">
         <AppIcon name="x" :size="18" />
       </button>
     </header>
@@ -13,7 +14,8 @@
       </select>
       <a :href="fullHref" target="_blank" rel="noopener" class="drawer-full" data-testid="help-drawer-full">{{ $t('help.drawer_full') }}</a>
     </div>
-    <article ref="text" class="drawer-text md" data-testid="help-drawer-text" tabindex="0" :aria-label="section?.title" @click="openAnchor" v-html="section?.html || ''"></article>
+    <article ref="text" class="drawer-text md" data-testid="help-drawer-text" tabindex="0" :aria-label="section?.title" @click="openAnchor"
+             v-html="section?.html || ''"></article>
     <p class="drawer-foot">{{ $t('help.drawer_hint') }}</p>
   </aside>
 </template>
@@ -82,7 +84,8 @@ onBeforeUnmount(() => {
   position: relative; z-index: 1500; flex: 0 0 var(--help-width); display: flex; flex-direction: column; min-width: 0;
   height: 100vh; background: var(--surface); border-left: 1px solid var(--border); box-shadow: -6px 0 18px rgba(0, 0, 0, 0.08);
 }
-.drawer-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-3) var(--space-3) var(--space-2) var(--space-4); border-bottom: 1px solid var(--border); }
+.drawer-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-2) var(--space-4); border-bottom: 1px solid var(--border); }
 .drawer-title { margin: 0; font-size: var(--fs-md); }
 .drawer-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius); }
 .drawer-close { width: 34px; height: 34px; padding: 0; font-size: var(--fs-xl); line-height: 1; }
@@ -90,7 +93,8 @@ onBeforeUnmount(() => {
 .drawer-full { font-size: var(--fs-sm); align-self: flex-start; }
 .drawer-text { flex: 1 1 auto; overflow: auto; padding: 0 var(--space-4) var(--space-3); }
 .drawer-text:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.drawer-foot { margin: 0; padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border); font-size: var(--fs-sm); color: var(--text-muted); }
+.drawer-foot { margin: 0; padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border); font-size: var(--fs-sm);
+  color: var(--text-muted); }
 
 .md :deep(h1) { font-size: var(--fs-lg); margin: 0 0 var(--space-3); }
 .md :deep(h2) { font-size: var(--fs-md); margin: var(--space-2) 0 var(--space-2); }
@@ -98,11 +102,13 @@ onBeforeUnmount(() => {
 .md :deep(p), .md :deep(li) { line-height: 1.55; }
 .md :deep(ul), .md :deep(ol) { padding-left: 1.3em; }
 .md :deep(li) { margin-bottom: 4px; }
-.md :deep(code), .md :deep(.md-file) { font-family: var(--font-mono); font-size: 0.92em; background: var(--surface-2); padding: 1px 4px; border-radius: 4px; overflow-wrap: anywhere; }
+.md :deep(code), .md :deep(.md-file) { font-family: var(--font-mono); font-size: 0.92em; background: var(--surface-2); padding: 1px 4px;
+  border-radius: 4px; overflow-wrap: anywhere; }
 .md :deep(.md-file) { cursor: help; border-bottom: 1px dotted var(--text-muted); }
 .md :deep(.md-file code) { background: none; padding: 0; }
 .md :deep(.md-image) { display: block; max-width: 100%; height: auto; margin: 0.6rem 0; border: 1px solid var(--border); border-radius: 8px; }
-.md :deep(blockquote) { margin: var(--space-3) 0; padding: var(--space-2) var(--space-3); border-left: 3px solid var(--accent); background: var(--accent-subtle); border-radius: var(--radius); }
+.md :deep(blockquote) { margin: var(--space-3) 0; padding: var(--space-2) var(--space-3); border-left: 3px solid var(--accent);
+  background: var(--accent-subtle); border-radius: var(--radius); }
 .md :deep(blockquote p) { margin: 0; }
 .md :deep(hr) { border: none; border-top: 1px solid var(--border); margin: var(--space-4) 0; }
 .md :deep(.table-container) { margin: var(--space-2) 0 var(--space-3); overflow-x: auto; }

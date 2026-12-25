@@ -18,6 +18,42 @@ def _json_number(value):
     return value
 
 
+def _plain(values):
+    return values.tolist() if hasattr(values, "tolist") else values
+
+
+def _rows_of(samples) -> list[list]:
+    rows = [_plain(sample) for sample in _plain(samples)]
+    return [list(row) if isinstance(row, (list, tuple)) else [row] for row in rows]
+
+
+def _times_of(timestamps, count: int, srate: float) -> list:
+    if timestamps is None:
+        now = lsl_support.local_clock()
+        step = 1.0 / srate if srate > 0 else 0.0
+        return [now - (count - 1 - index) * step for index in range(count)]
+    times = _plain(timestamps)
+    if len(times) != count:
+        raise ValueError("one timestamp per sample")
+    return times
+
+
+def _numbers(row: list) -> list[float] | None:
+    try:
+        return [float(value) for value in row]
+    except (TypeError, ValueError):
+        return None
+
+
+def _usable_samples(rows: list[list], times: list, spec) -> list[tuple[list, float]]:
+    good = []
+    for row, moment in zip(rows, times):
+        values = row if spec.channel_format == "string" else _numbers(row)
+        if len(row) == spec.channel_count and values is not None:
+            good.append((values, float(moment)))
+    return good
+
+
 class RunningSource:
     def __init__(self, source: BiomarkerSource):
         self.source = source
@@ -119,46 +155,22 @@ class SourceManager:
     def emit(self, run: RunningSource, samples, timestamps=None) -> int:
         if run.state != "running" or not samples:
             return 0
+        rows = _rows_of(samples)
         spec = run.source.spec
-        if hasattr(samples, "tolist"):
-            samples = samples.tolist()
-        rows = [s.tolist() if hasattr(s, "tolist") and not isinstance(s, (int, float)) else s for s in samples]
-        rows = [list(s) if isinstance(s, (list, tuple)) else [s] for s in rows]
-        if timestamps is not None and hasattr(timestamps, "tolist"):
-            timestamps = timestamps.tolist()
-        n = len(rows)
-        if timestamps is None:
-            now = lsl_support.local_clock()
-            step = 1.0 / spec.nominal_srate if spec.nominal_srate > 0 else 0.0
-            timestamps = [now - (n - 1 - i) * step for i in range(n)]
-        elif len(timestamps) != n:
-            raise ValueError("one timestamp per sample")
-        good_rows, good_times = [], []
-        for row, ts in zip(rows, timestamps):
-            if len(row) != spec.channel_count:
-                run.rejected += 1
-                continue
-            if spec.channel_format != "string":
-                try:
-                    row = [float(v) for v in row]
-                except (TypeError, ValueError):
-                    run.rejected += 1
-                    continue
-            good_rows.append(row)
-            good_times.append(float(ts))
-        if not good_rows:
+        good = _usable_samples(rows, _times_of(timestamps, len(rows), spec.nominal_srate), spec)
+        run.rejected += len(rows) - len(good)
+        if not good:
             return 0
         if run.outlet is not None:
-            for row, ts in zip(good_rows, good_times):
-                run.outlet.push_sample(row, ts)
+            for row, moment in good:
+                run.outlet.push_sample(row, moment)
         if run.live is not None and spec.channel_format != "string":
-            run.live.add(good_rows, good_times)
-        run.samples += len(good_rows)
-        run.last_values = good_rows[-1]
-        run.last_lsl_time = good_times[-1]
+            run.live.add([row for row, _moment in good], [moment for _row, moment in good])
+        run.samples += len(good)
+        run.last_values, run.last_lsl_time = good[-1]
         run.last_wall = time.time()
-        run.note(len(good_rows))
-        return len(good_rows)
+        run.note(len(good))
+        return len(good)
 
     async def stop(self, kind: str) -> dict:
         async with self._lock:

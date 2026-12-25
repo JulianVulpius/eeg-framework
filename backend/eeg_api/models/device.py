@@ -16,7 +16,8 @@ class DeviceModelCategory(models.Model):
 class DeviceModel(models.Model):
     name = models.CharField(max_length=150, unique=True)
     manufacturer = models.ForeignKey(Manufacturer, on_delete=models.SET_NULL, null=True, blank=True, related_name='device_models')
-    category = models.ForeignKey(DeviceModelCategory, on_delete=models.SET_NULL, null=True, blank=True, related_name='device_models')
+    category = models.ForeignKey(DeviceModelCategory, on_delete=models.SET_NULL, null=True, blank=True,
+                                 related_name='device_models')
     is_eeg = models.BooleanField(default=True)
 
     channels = models.ManyToManyField(
@@ -87,5 +88,6 @@ class DeviceInstance(AuditBaseModel):
         db_table = 'DeviceInstance'
 
     def __str__(self):
-        name = self.device_snapshot.get('device_model', {}).get('name') or (self.device_model.name if self.device_model_id else '?')
+        name = self.device_snapshot.get('device_model',
+                                        {}).get('name') or (self.device_model.name if self.device_model_id else '?')
         return f"Device setup #{self.id} for session {self.session_id} ({name})"

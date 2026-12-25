@@ -45,7 +45,10 @@ export const wayOf = (rows) => {
 export function startOrder (overview) {
   const usable = appointments(overview).filter(option => option.usable)
   const since = (option) => reminded(rowsOf(overview, option.order)).map(row => row.take_home?.created_at || row.link?.created_at || '').sort().at(-1)
-  const open = usable.map(option => [option, since(option)]).filter(([, day]) => day !== undefined).sort((a, b) => b[1].localeCompare(a[1]) || b[0].order - a[0].order)
+  const open = usable
+    .map((option) => [option, since(option)])
+    .filter(([, day]) => day !== undefined)
+    .sort((a, b) => b[1].localeCompare(a[1]) || b[0].order - a[0].order)
   return (open[0]?.[0] || usable[0] || appointments(overview)[0] || { order: null }).order
 }
 
@@ -100,7 +103,7 @@ export function problemText (data, t, te) {
 
 const PLACE = { error: 0, ok: 1, nothing: 2 }
 export const problemsFirst = (rows) =>
-  rows.map((row, index) => ({ row, index })).sort((a, b) => PLACE[answerOutcome(a.row)] - PLACE[answerOutcome(b.row)] || a.index - b.index).map(({ row }) => row)
+  [...rows].sort((a, b) => PLACE[answerOutcome(a)] - PLACE[answerOutcome(b)])
 
 export function answerOutcome (row) {
   if (row.status === 'skipped') return 'nothing'
@@ -115,10 +118,19 @@ export function replyAddressOk (value) {
 
 export function mailTemplate ({ study, n, reply, deadline, kind = 'first', way = 'file' }, t) {
   const back = reply ? t('take_home.mail_back_to', { address: reply }) : t('take_home.mail_back_reply')
-  const steps = [`1. ${t(kind === 'reminder' ? 'take_home.mail_step_open_again' : 'take_home.mail_step_open')}`, `2. ${t('take_home.mail_step_fill')}`, `3. ${back}`, '', t('take_home.mail_code')]
+  const steps = [
+    `1. ${t(kind === 'reminder' ? 'take_home.mail_step_open_again' : 'take_home.mail_step_open')}`,
+    `2. ${t('take_home.mail_step_fill')}`,
+    `3. ${back}`,
+    '',
+    t('take_home.mail_code')
+  ]
   const lines = [t('take_home.mail_hello'), '', ...{
     first: [t('take_home.mail_intro', { study }), '', ...steps],
-    reminder: [t('take_home.mail_remind', { study }), '', t(`take_home.mail_remind_${way}`), ...(way === 'file' ? ['', ...steps] : []), '', t('take_home.mail_remind_lost')],
+    reminder: [
+      t('take_home.mail_remind', { study }), '', t(`take_home.mail_remind_${way}`), ...(way === 'file' ? ['', ...steps] : []),
+      '', t('take_home.mail_remind_lost')
+    ],
     link: [t('take_home.mail_link', { study }), '', t('take_home.mail_link_place'), '', t('take_home.mail_link_how')]
   }[kind]]
   if (deadline) lines.push(t('take_home.mail_until', { date: deadline }))

@@ -52,8 +52,9 @@ const submit = async () => {
     emit('changed')
   } catch (error) {
     const data = error.response?.data || {}
-    errors.old = data.old_password ? [].concat(data.old_password).join(' ') : ''
-    errors.new = data.new_password ? [].concat(data.new_password).join(' ') : (errors.old ? '' : t('errors.save_failed'))
+    errors.old = [].concat(data.old_password || []).join(' ')
+    errors.new = [].concat(data.new_password || []).join(' ')
+    if (!errors.old && !data.new_password) errors.new = t('errors.save_failed')
   } finally {
     busy.value = false
   }

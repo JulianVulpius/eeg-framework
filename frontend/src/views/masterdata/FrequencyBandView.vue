@@ -9,9 +9,11 @@
 
     <p class="page-lead" data-testid="masterdata-hint">{{ $t('masterdata_hints.frequency_bands') }}</p>
     <p class="page-lead bands-state" :class="{ on: lab.custom.value }" role="status" data-testid="bands-state">
-      <strong>{{ $t(lab.custom.value ? 'masterdata_hints.bands_on' : lab.wanted.value ? 'masterdata_hints.bands_none' : 'masterdata_hints.bands_off') }}</strong>
+      <strong>{{ $t(`masterdata_hints.${labState}`) }}</strong>
       <template v-if="lab.custom.value"> {{ lab.bands.value.map(lab.labelWithRange).join(' · ') }}.</template>
-      <template v-if="lab.wanted.value && lab.leftOut.value.length"> {{ $t('masterdata_hints.bands_left_out', { names: lab.leftOut.value.join(', ') }) }}</template>
+      <template v-if="lab.wanted.value && lab.leftOut.value.length">
+        {{ $t('masterdata_hints.bands_left_out', { names: lab.leftOut.value.join(', ') }) }}
+      </template>
     </p>
     <SettingSwitch field="bands_from_masterdata" @changed="lab.loadBands('frequency-bands/in-use/')" />
 
@@ -41,7 +43,8 @@
                 :has-metadata="!!meta.presence.value[item.id]"
                 :missing-forms="meta.missing.value[item.id] || []"
                 @view-metadata="meta.openView(item)"
-                @edit-metadata="meta.openEdit(item)" @edit="crud.openEditDialog(item.id, () => populateForm(item))" @delete="confirmAndDelete(item.id)" />
+                @edit-metadata="meta.openEdit(item)" @edit="crud.openEditDialog(item.id, () => populateForm(item))"
+                @delete="confirmAndDelete(item.id)" />
             </td>
           </tr>
           <ListEnd :list="list" />
@@ -63,18 +66,21 @@
         <div class="form-group flex-gap-10">
           <div class="flex-1">
             <label>{{ $t('master_data.low_hz') }} *</label>
-            <input type="number" step="0.1" min="0" v-model.number="formData.low_hz" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.low_hz }" />
+            <input type="number" step="0.1" min="0" v-model.number="formData.low_hz" class="form-control"
+                   :class="{ 'input-invalid': crud.fieldErrors.value.low_hz }" />
             <BaseInputError :message="crud.fieldErrors.value.low_hz" />
           </div>
           <div class="flex-1">
             <label>{{ $t('master_data.high_hz') }} *</label>
-            <input type="number" step="0.1" min="0" v-model.number="formData.high_hz" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.high_hz }" />
+            <input type="number" step="0.1" min="0" v-model.number="formData.high_hz" class="form-control"
+                   :class="{ 'input-invalid': crud.fieldErrors.value.high_hz }" />
             <BaseInputError :message="crud.fieldErrors.value.high_hz" />
           </div>
         </div>
         <div class="form-group">
           <label>{{ $t('common.description') }}</label>
-          <textarea v-model="formData.description" rows="4" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.description }"></textarea>
+          <textarea v-model="formData.description" rows="4" class="form-control"
+                    :class="{ 'input-invalid': crud.fieldErrors.value.description }"></textarea>
           <BaseInputError :message="crud.fieldErrors.value.description" />
         </div>
         <div class="modal-actions">
@@ -129,6 +135,10 @@ const list = useList(computed(() => meta.applyFilter(items.value)), {
 
 const formData = ref({ name: '', description: '', low_hz: 0, high_hz: 0 })
 const lab = useBands()
+const labState = computed(() => {
+  if (lab.custom.value) return 'bands_on'
+  return lab.wanted.value ? 'bands_none' : 'bands_off'
+})
 
 const resetForm = () => { formData.value = { name: '', description: '', low_hz: 0, high_hz: 0 } }
 const populateForm = (item) => { formData.value = { ...item } }

@@ -22,8 +22,8 @@ from eeg_api.models import (AuditLogEntry, BiosignalSample, BiosignalStream, Com
                             UserProfile)
 from eeg_api.services import invitations
 from eeg_api.services.accounts import get_profile, lock_remaining_seconds, register_failed_login
-from eeg_api.services.export import SessionExport
-from eeg_api.services.session_service import session_status
+from eeg_api.services.export_rows import ExportRows
+from eeg_api.services.session_progress import session_status
 from eeg_api.services.trash import trash_usage
 
 from .fixtures import StudyFixtureMixin, TempMediaMixin, logged_in_client
@@ -64,7 +64,7 @@ class KeptPlacesTests(TempMediaMixin, PlanMixin, TestCase):
         session = Session.objects.get(pk=session_id)
         self.assertEqual(session_status(session)['state'], state['state'])
         self.assertEqual(sorted(MetaDataGroupInstance.objects.values_list('component_id', flat=True)), before_ids)
-        row = SessionExport([session]).wide_rows[0]
+        row = ExportRows([session]).wide[0]
         self.assertEqual({row[('Befinden · Vorher', 'Stimmung')], row[('Befinden · Nachher', 'Stimmung')]}, {'2', '9'})
         recording = Recording.objects.get()
         self.assertEqual(self.client.get(f'/api/recordings/{recording.id}/').data['component'], recording.component_id)

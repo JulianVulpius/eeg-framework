@@ -3,11 +3,13 @@
     <div v-if="photodiode" class="photodiode-sync"></div>
     <template v-if="item && !blank">
       <img v-if="item.type === 'IMAGE'" :key="`img-${index}`" ref="image" :src="item.file" :alt="item.name || ''" class="media-element" />
-      <video v-else-if="item.type === 'VIDEO'" :key="`video-${index}`" ref="media" :src="item.file" autoplay playsinline class="media-element" @playing="$emit('playing')" @ended="$emit('ended')" @error="$emit('failed')"></video>
+      <video v-else-if="item.type === 'VIDEO'" :key="`video-${index}`" ref="media" :src="item.file" autoplay playsinline class="media-element"
+             @playing="$emit('playing')" @ended="$emit('ended')" @error="$emit('failed')"></video>
       <div v-else-if="item.type === 'CUSTOM'" class="custom-text">{{ item.description }}</div>
       <template v-else-if="item.type === 'AUDIO'">
         <AppIcon name="music" :size="48" class="audio-sign" />
-        <audio :key="`audio-${index}`" ref="media" :src="item.file" autoplay class="hidden-audio" @playing="$emit('playing')" @ended="$emit('ended')" @error="$emit('failed')"></audio>
+        <audio :key="`audio-${index}`" ref="media" :src="item.file" autoplay class="hidden-audio" @playing="$emit('playing')" @ended="$emit('ended')"
+               @error="$emit('failed')"></audio>
       </template>
     </template>
   </div>

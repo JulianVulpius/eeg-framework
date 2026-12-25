@@ -2,7 +2,8 @@
   <section class="card plan-card" data-tour="control-plan" data-testid="recording-plan">
     <div class="plan-row" data-plan="recorder">
       <label class="plan-head">
-        <input type="checkbox" :checked="udpOn" :disabled="locked || !connected || !canChange || switching" data-testid="plan-recorder" @change="switchRecorder" />
+        <input type="checkbox" :checked="udpOn" :disabled="locked || !connected || !canChange || switching" data-testid="plan-recorder"
+               @change="switchRecorder" />
         <span><strong>{{ $t('plan.recorder.title') }}</strong><small>{{ $t('plan.recorder.desc') }}</small></span>
       </label>
       <MarkerTargetRow v-if="connected && udpOn" class="plan-body" :test-code="testCode" :locked="locked" :can-change="canChange" />
@@ -12,7 +13,8 @@
 
     <div v-if="pulseOffered" class="plan-row" data-plan="pulse">
       <label class="plan-head">
-        <input v-model="pulse" type="checkbox" :disabled="locked || pulseRow?.isRecording" data-testid="plan-pulse" @change="saveFlag(PLAN_KEYS.pulse, pulse)" />
+        <input v-model="pulse" type="checkbox" :disabled="locked || pulseRow?.isRecording" data-testid="plan-pulse"
+               @change="saveFlag(PLAN_KEYS.pulse, pulse)" />
         <span><strong>{{ $t('plan.pulse.title') }}</strong><small>{{ $t('plan.pulse.desc') }}</small></span>
       </label>
       <PulseRecordingRow v-if="pulse" ref="pulseRow" v-model:live="live" class="plan-body" :session-id="sessionId" :playlist="task"
@@ -25,7 +27,8 @@
         <span><strong>{{ $t('plan.lsl.title') }}</strong><small>{{ $t('plan.lsl.desc') }}</small></span>
       </label>
       <div v-if="lsl" class="plan-body">
-        <LslRecordingCard ref="lslCard" :session-id="sessionId" :participant="participant" :task="task" :log-busy="logBusy" :locked="locked" @problem="$emit('problem', $event)" />
+        <LslRecordingCard ref="lslCard" :session-id="sessionId" :participant="participant" :task="task" :log-busy="logBusy" :locked="locked"
+                          @problem="$emit('problem', $event)" />
         <router-link v-if="auth.offers('/sessions/devices')" class="small-link" to="/sessions/devices">{{ $t('plan.lsl.set_up') }}</router-link>
       </div>
     </div>

@@ -1,5 +1,6 @@
 <template>
-  <form v-if="form" class="card" aria-labelledby="settings-backup" data-tour="settings-backup" data-testid="backup-settings" novalidate @submit.prevent="save">
+  <form v-if="form" class="card" aria-labelledby="settings-backup" data-tour="settings-backup" data-testid="backup-settings" novalidate
+        @submit.prevent="save">
     <h2 id="settings-backup" class="block-title">{{ $t('settings.backup_title') }}</h2>
     <p class="hint">{{ $t('settings.backup_hint') }}</p>
     <label class="checkbox-option" for="settings-auto-backup">
@@ -47,7 +48,9 @@ const { data, form, errors, canEdit, saving, dirty, save, reset } = useSystemSet
 const last = computed(() => {
   const backups = data.value?.backups
   if (!backups) return ''
-  return backups.last ? t('settings.backup_last', { date: formatDate(backups.last.created_at), size: formatBytes(backups.last.size) }) : t('settings.backup_none')
+  return backups.last
+    ? t('settings.backup_last', { date: formatDate(backups.last.created_at), size: formatBytes(backups.last.size) })
+    : t('settings.backup_none')
 })
 </script>
 

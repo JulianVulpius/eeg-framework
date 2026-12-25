@@ -34,10 +34,13 @@ export const menuStructure = [
     id: 'run',
     titleKey: 'nav.quick_run',
     items: [
-      { labelKey: 'nav.sessions', route: '/sessions/list', icon: 'play', also: 'Sitzung starten Start a session Session starten Launch Session Launcher Sitzungsverlauf Verlauf History Session Historie Session History Berichte Reports fortsetzen continue' },
+      { labelKey: 'nav.sessions', route: '/sessions/list', icon: 'play',
+        also: 'Sitzung starten Start a session Session starten Launch Session Launcher Sitzungsverlauf Verlauf History Session Historie Session History Berichte Reports fortsetzen continue' },
       { labelKey: 'nav.subjects', route: '/masterdata/subjects', icon: 'user', also: 'Proband Teilnehmer Versuchsperson participant' },
-      { labelKey: 'nav.unicorn_sync', route: '/sessions/control', icon: 'film', also: 'Unicorn Play & Sync Sitzungssteuerung Session Control Playlist' },
-      { labelKey: 'nav.devices', route: '/sessions/devices', icon: 'waves', also: 'Herzfrequenz Heart rate Puls & Signale live Pulse Biosignale & LSL Biosignals Smartwatch Uhr watch Unicorn EEG LabRecorder XDF Brustgurt EDA Atmung Signalqualität' },
+      { labelKey: 'nav.unicorn_sync', route: '/sessions/control', icon: 'film',
+        also: 'Unicorn Play & Sync Sitzungssteuerung Session Control Playlist' },
+      { labelKey: 'nav.devices', route: '/sessions/devices', icon: 'waves',
+        also: 'Herzfrequenz Heart rate Puls & Signale live Pulse Biosignale & LSL Biosignals Smartwatch Uhr watch Unicorn EEG LabRecorder XDF Brustgurt EDA Atmung Signalqualität' },
       { labelKey: 'nav.take_home', route: '/sessions/take-home', icon: 'mail' }
     ]
   },
@@ -49,7 +52,8 @@ export const menuStructure = [
       {
         labelKey: 'nav.page_groups', route: '/events/page-groups', icon: 'steps',
         pages: [
-          { labelKey: 'nav.page_groups', route: '/events/page-groups', also: 'Seitengruppen Seiten-Gruppen Page Groups Phasen Phases fertige Experimente ready experiments Experiment' },
+          { labelKey: 'nav.page_groups', route: '/events/page-groups',
+            also: 'Seitengruppen Seiten-Gruppen Page Groups Phasen Phases fertige Experimente ready experiments Experiment' },
           { labelKey: 'nav.pages', route: '/events/pages' },
           { labelKey: 'nav.components', route: '/events/components', also: 'Komponenten' }
         ]
@@ -57,7 +61,8 @@ export const menuStructure = [
       {
         labelKey: 'nav.questionnaires', route: '/metadata/groups', icon: 'form',
         pages: [
-          { labelKey: 'nav.metadata_groups', route: '/metadata/groups', also: 'Metadatengruppen Metadata Groups Fragebogen Fragebögen Questionnaires' },
+          { labelKey: 'nav.metadata_groups', route: '/metadata/groups',
+            also: 'Metadatengruppen Metadata Groups Fragebogen Fragebögen Questionnaires' },
           { labelKey: 'nav.metadata_definitions', route: '/metadata/definitions', also: 'Metadatendefinitionen Metadata Definitions' },
           { labelKey: 'nav.registry_setup', route: '/metadata/registry', also: 'Register Registry Metadaten Metadata Zusatzangaben' }
         ]
@@ -74,7 +79,8 @@ export const menuStructure = [
         pages: [
           { labelKey: 'nav.trigger_groups', route: '/triggers/groups', also: 'Trigger Triggergruppe trigger group' },
           { labelKey: 'nav.trigger_pairs', route: '/triggers/pairs', also: 'Trigger Triggerpaar trigger pair' },
-          { labelKey: 'nav.trigger_definitions', route: '/triggers/definitions', also: 'Trigger Triggerwert trigger value TRIG Markerdefinitionen Marker definitions' }
+          { labelKey: 'nav.trigger_definitions', route: '/triggers/definitions',
+            also: 'Trigger Triggerwert trigger value TRIG Markerdefinitionen Marker definitions' }
         ]
       }
     ]
@@ -84,7 +90,8 @@ export const menuStructure = [
     titleKey: 'nav.quick_evaluate',
     items: [
       { labelKey: 'nav.study_analysis', route: '/sessions/analysis', icon: 'sigma' },
-      { labelKey: 'nav.analysis_builder', route: '/sessions/analysis/builder', icon: 'blocks', also: 'Baukasten Analyse bauen Rezept LabChart Builder Auswertung selbst' },
+      { labelKey: 'nav.analysis_builder', route: '/sessions/analysis/builder', icon: 'blocks',
+        also: 'Baukasten Analyse bauen Rezept LabChart Builder Auswertung selbst' },
       { labelKey: 'nav.data_import', route: '/sessions/import', icon: 'upload' },
       { labelKey: 'nav.session_export', route: '/sessions/export', icon: 'download' }
     ]
@@ -97,22 +104,28 @@ export const menuStructure = [
       { labelKey: 'nav.lab_lists', route: '/masterdata/locations', icon: 'list', also: 'Stammdaten Master data', pages: labLists },
       {
         labelKey: 'nav.accounts', route: '/admin/users', icon: 'key',
-        pages: [{ labelKey: 'nav.users', route: '/admin/users', also: 'Benutzer Users' }, { labelKey: 'nav.roles', route: '/admin/roles', also: 'Rechte Rights' }]
+        pages: [{ labelKey: 'nav.users', route: '/admin/users', also: 'Benutzer Users' },
+          { labelKey: 'nav.roles', route: '/admin/roles', also: 'Rechte Rights' }]
       },
       {
         labelKey: 'nav.settings', route: '/admin/settings', icon: 'sliders',
         pages: [
           { labelKey: 'nav.settings', route: '/admin/settings' },
-          { labelKey: 'nav.areas', route: '/admin/areas', also: 'Bereiche ausblenden einblenden Menü Menüs Funktionen verstecken Module Herzfrequenz Fragebogen zu Hause Areas hide show menu' }
+          { labelKey: 'nav.areas', route: '/admin/areas',
+            also: 'Bereiche ausblenden einblenden Menü Menüs Funktionen verstecken Module Herzfrequenz Fragebogen zu Hause Areas hide show menu' }
         ]
       },
-      { labelKey: 'nav.backups', route: '/admin/backups', icon: 'shield', also: 'Backup Sicherung Wiederherstellung Restore zurückspielen automatisch' },
+      { labelKey: 'nav.backups', route: '/admin/backups', icon: 'shield',
+        also: 'Backup Sicherung Wiederherstellung Restore zurückspielen automatisch' },
       {
         labelKey: 'nav.log_mail', route: '/admin/audit-log', icon: 'book',
-        pages: [{ labelKey: 'nav.audit_log', route: '/admin/audit-log', also: 'Aufbewahrung Datenschutz retention' }, { labelKey: 'nav.mail', route: '/admin/mail' }]
+        pages: [{ labelKey: 'nav.audit_log', route: '/admin/audit-log', also: 'Aufbewahrung Datenschutz retention' },
+          { labelKey: 'nav.mail', route: '/admin/mail' }]
       },
-      { labelKey: 'nav.server', route: '/admin/server', icon: 'plug', also: 'Server PostgreSQL Datenbank mehrere Rechner Laborrechner verbinden umziehen gemeinsame Daten Database several computers' },
-      { labelKey: 'nav.test_centre', route: '/admin/tests', icon: 'lifebuoy', also: 'Tests testen Testseite Selbsttest Prüfung Testing Centre Systemprüfung Hilfepaket Version Installation Beispielstudie help package' }
+      { labelKey: 'nav.server', route: '/admin/server', icon: 'plug',
+        also: 'Server PostgreSQL Datenbank mehrere Rechner Laborrechner verbinden umziehen gemeinsame Daten Database several computers' },
+      { labelKey: 'nav.test_centre', route: '/admin/tests', icon: 'lifebuoy',
+        also: 'Tests testen Testseite Selbsttest Prüfung Testing Centre Systemprüfung Hilfepaket Version Installation Beispielstudie help package' }
     ]
   }
 ]

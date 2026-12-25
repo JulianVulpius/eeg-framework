@@ -110,7 +110,9 @@ def version_state(program, noted, has_database):
         return 'gleich'
     if theirs is None:
         return 'update'
-    return 'gleich' if mine == theirs else ('update' if mine > theirs else 'aelter')
+    if mine == theirs:
+        return 'gleich'
+    return 'update' if mine > theirs else 'aelter'
 
 
 def older_program_lines(program, noted):

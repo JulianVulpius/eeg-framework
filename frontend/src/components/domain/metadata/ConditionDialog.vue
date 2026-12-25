@@ -21,12 +21,16 @@
       </div>
       <fieldset v-else class="answers">
         <legend>{{ $t('conditions.answers') }}</legend>
-        <label v-for="option in options" :key="option" class="answer"><input v-model="values" type="checkbox" :value="option" /> {{ nameOf(option) }}</label>
+        <label v-for="option in options" :key="option" class="answer">
+          <input v-model="values" type="checkbox" :value="option" /> {{ nameOf(option) }}
+        </label>
       </fieldset>
       <BaseInputError :message="problem" />
       <p class="hint-text">{{ $t('conditions.hint') }}</p>
       <div class="modal-actions">
-        <button v-if="question.condition" type="button" class="btn-secondary always" data-testid="condition-remove" @click="$emit('save', null)">{{ $t('conditions.always') }}</button>
+        <button v-if="question.condition" type="button" class="btn-secondary always" data-testid="condition-remove" @click="$emit('save', null)">
+          {{ $t('conditions.always') }}
+        </button>
         <button type="button" class="btn-secondary" @click="$emit('close')">{{ $t('actions.cancel') }}</button>
         <button v-if="source" type="submit" class="btn-primary" data-testid="condition-save">{{ $t('actions.save') }}</button>
       </div>
@@ -61,7 +65,9 @@ const nameOf = (option) => (source.value.expected_data_type === 'BOOLEAN' ? t(op
 
 const start = (condition) => {
   if (!source.value) return
-  values.value = (condition?.values || (source.value.expected_data_type === 'BOOLEAN' ? ['true'] : [])).map(String).filter(value => options.value.includes(value))
+  values.value = (condition?.values || (source.value.expected_data_type === 'BOOLEAN' ? ['true'] : []))
+    .map(String)
+    .filter((value) => options.value.includes(value))
   min.value = condition?.min ?? ''
   max.value = condition?.max ?? ''
   problem.value = ''

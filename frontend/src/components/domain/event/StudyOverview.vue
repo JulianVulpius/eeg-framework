@@ -4,7 +4,9 @@
       <div v-if="period"><dt>{{ $t('study.period') }}</dt><dd>{{ period }}</dd></div>
       <div v-if="place"><dt>{{ $t('master_data.location') }}</dt><dd>{{ place }}</dd></div>
       <div v-if="category"><dt>{{ $t('master_data.category') }}</dt><dd>{{ category }}</dd></div>
-      <div v-for="fact in counts" :key="fact.key"><dt>{{ $t(fact.label) }}</dt><dd><router-link v-if="fact.to" :to="fact.to">{{ fact.value }}</router-link><template v-else>{{ fact.value }}</template></dd></div>
+      <div v-for="fact in counts"
+           :key="fact.key"><dt>{{ $t(fact.label) }}</dt><dd><router-link v-if="fact.to" :to="fact.to">{{ fact.value }}</router-link>
+      <template v-else>{{ fact.value }}</template></dd></div>
       <div v-if="event.description" class="wide"><dt>{{ $t('common.description') }}</dt><dd class="text">{{ event.description }}</dd></div>
     </dl>
     <RoadmapCard :studies="[event]" :roadmap="roadmap" :loading="loading" :failed="failed" within @retry="load" />
@@ -46,14 +48,20 @@ const category = computed(() => nameIn(props.categories, props.event.category))
 
 const step = (key) => roadmap.value?.steps?.find(entry => entry.key === key) || {}
 const tab = (key) => (props.tabs.includes(key) ? { query: { tab: key } } : null)
-const counts = computed(() => (!roadmap.value ? [] : [
-  { key: 'groups', label: 'views.events.tab_groups', value: step('design').groups || 0, to: tab('design') },
-  { key: 'subjects', label: 'views.events.tab_subjects', value: step('subjects').assigned || 0, to: tab('subjects') },
-  step('sessions').expected && {
-    key: 'sessions', label: 'nav.sessions', value: t('study_subjects.progress', { done: step('sessions').complete || 0, expected: step('sessions').expected }),
-    to: auth.offers('/sessions/list') ? { path: '/sessions/list', query: { study: props.event.id } } : null
-  }
-].filter(Boolean)))
+const counts = computed(() =>
+  !roadmap.value
+    ? []
+    : [
+        { key: 'groups', label: 'views.events.tab_groups', value: step('design').groups || 0, to: tab('design') },
+        { key: 'subjects', label: 'views.events.tab_subjects', value: step('subjects').assigned || 0, to: tab('subjects') },
+        step('sessions').expected && {
+          key: 'sessions',
+          label: 'nav.sessions',
+          value: t('study_subjects.progress', { done: step('sessions').complete || 0, expected: step('sessions').expected }),
+          to: auth.offers('/sessions/list') ? { path: '/sessions/list', query: { study: props.event.id } } : null
+        }
+      ].filter(Boolean)
+)
 
 const load = async () => {
   loading.value = true
@@ -70,7 +78,8 @@ onMounted(load)
 </script>
 
 <style scoped>
-.facts { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-8, 48px); margin: 0 0 var(--space-4); padding: var(--space-4) var(--space-5); }
+.facts { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-8, 48px); margin: 0 0 var(--space-4); padding: var(--space-4) var(--space-5);
+  }
 .facts dt { color: var(--text-muted); font-size: var(--fs-sm); }
 .facts dd { margin: 2px 0 0; font-weight: var(--fw-semibold); }
 .facts .wide { flex: 1 1 100%; }

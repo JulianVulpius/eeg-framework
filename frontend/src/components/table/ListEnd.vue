@@ -13,7 +13,9 @@
   </tr>
   <tr v-else-if="list.left.value" class="more-row">
     <td colspan="99">
-      <button type="button" class="btn-secondary btn-sm" data-testid="list-more" @click="list.more()">{{ $t('list.more', { n: list.left.value }) }}</button>
+      <button type="button" class="btn-secondary btn-sm" data-testid="list-more" @click="list.more()">
+        {{ $t('list.more', { n: list.left.value }) }}
+      </button>
     </td>
   </tr>
 </template>

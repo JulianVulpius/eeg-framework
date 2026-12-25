@@ -5,10 +5,9 @@ import re
 import zipfile
 from email.header import decode_header, make_header
 
-from eeg_api.services.take_home import (
-    ANSWER_FORMAT, CODE_START, FILE_FORMAT, MAX_ANSWER_BYTES, MAX_FILES, TakeHomeError,
-)
-from eeg_api.services.utils import ZIP_PROBLEMS
+from eeg_api.services.file_kinds import ZIP_PROBLEMS
+from eeg_api.services.take_home import FILE_FORMAT, MAX_FILES, TakeHomeError
+from eeg_api.services.take_home_answers import ANSWER_FORMAT, CODE_START, MAX_ANSWER_BYTES
 
 MAX_PACK_BYTES = 30_000_000
 MAX_UNPACKED_BYTES = 60_000_000
@@ -147,7 +146,9 @@ def _sources(name, raw, budget, packed=False):
             return _wrong(name, 'zip_nested', 'A ZIP file inside a ZIP file is not read.')
         return _from_zip(name, raw, budget)
     if raw.startswith(OLE) and name.lower().endswith('.msg'):
-        return _wrong(name, 'outlook_msg', 'The app cannot read Outlook files (.msg). Save the attachment of the e-mail and choose it here.')
+        return _wrong(
+            name, 'outlook_msg', 'The app cannot read Outlook files (.msg). Save the attachment of the e-mail and choose it here.'
+        )
     if _is_mail(name, raw):
         return _from_mail(name, raw, budget, packed)
     return [(name, raw)]

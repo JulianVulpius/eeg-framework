@@ -4,7 +4,8 @@ HEADER = ('Column', 'Meaning', 'Form', 'Question', 'Type of answer', 'Possible v
 RULES = ('expected_data_type', 'min_value', 'max_value', 'choices', 'scale_min_label', 'scale_max_label', 'description')
 TYPES = {
     'STRING': 'Text', 'INTEGER': 'Whole number', 'FLOAT': 'Number', 'BOOLEAN': 'Yes or no', 'JSON': 'JSON', 'SCALE': 'Scale',
-    'CHOICE': 'Single choice', 'RANKING': 'Ranking', 'MULTI_CHOICE': 'Multiple choice', 'DATE': 'Date', 'DATETIME': 'Date and time',
+    'CHOICE': 'Single choice', 'RANKING': 'Ranking', 'MULTI_CHOICE': 'Multiple choice', 'DATE': 'Date',
+    'DATETIME': 'Date and time',
 }
 _DAY, _MOMENT = 'YYYY-MM-DD', 'YYYY-MM-DD HH:MM'
 _NOT_ASKED = 'Not answered or not asked in this session'
@@ -45,7 +46,8 @@ TABLES = {
         'component': ('Component of the study in which the form is used', '', 'Added by hand, without a component'),
         'question': ('Question', '', ''),
         'data_type': ('Type of the answer', ', '.join(TYPES), ''),
-        'value': ('Answer. Multiple choice and ranking are a list in square brackets, a ranking begins with the first place', '', ''),
+        'value': (
+            'Answer. Multiple choice and ranking are a list in square brackets, a ranking begins with the first place', '', ''),
         'source': ('Where the answer comes from', 'runner = answered in the session, manual = added by hand, '
                    'home = questionnaire for at home, read back and not changed since', ''),
     },
@@ -104,8 +106,8 @@ def plain(value):
 
 def _scale(entry):
     low, high = entry.get('min_value'), entry.get('max_value')
-    labels = [f'{plain(end)} = {label}' for end, label in ((low, entry.get('scale_min_label')), (high, entry.get('scale_max_label')))
-              if end is not None and label]
+    ends = ((low, entry.get('scale_min_label')), (high, entry.get('scale_max_label')))
+    labels = [f'{plain(end)} = {label}' for end, label in ends if end is not None and label]
     return _range(low, high) + (f" ({', '.join(labels)})" if labels else '')
 
 
@@ -129,7 +131,9 @@ def _values(entry):
         return '; '.join(str(choice) for choice in entry.get('choices') or [])
     if kind == 'SCALE':
         return _scale(entry)
-    return {'DATE': translate(_DAY), 'DATETIME': translate(_MOMENT)}.get(kind) or _range(entry.get('min_value'), entry.get('max_value'))
+    if kind in ('DATE', 'DATETIME'):
+        return translate(_DAY if kind == 'DATE' else _MOMENT)
+    return _range(entry.get('min_value'), entry.get('max_value'))
 
 
 def _meaning(entry, option):
@@ -144,8 +148,11 @@ def _either(texts):
 
 
 def base_rows(table, columns):
-    known = TABLES[table]
-    return [[column, *(translate(text) for text in (known[column][0], '', '', '', known[column][1], known[column][2]))] for column in columns]
+    rows = []
+    for column in columns:
+        meaning, values, empty = TABLES[table][column]
+        rows.append([column, *map(translate, (meaning, '', '', '', values, empty))])
+    return rows
 
 
 def question_row(column, form, question, option, entries, table='wide'):
@@ -158,11 +165,13 @@ def question_row(column, form, question, option, entries, table='wide'):
 
 
 def start_row(column):
-    return [column, translate('Start of the session'), '', '', '', translate(_MOMENT), translate('No session for this appointment')]
+    return [column, translate('Start of the session'), '', '', '', translate(_MOMENT),
+            translate('No session for this appointment')]
 
 
 def side_by_side_row():
-    return [translate('Appointment - Form - Question'), translate('Answers of all appointments side by side, explained under sessions_wide'),
+    return [translate('Appointment - Form - Question'),
+            translate('Answers of all appointments side by side, explained under sessions_wide'),
             '', '', '', '', translate(_NO_SESSION)]
 
 

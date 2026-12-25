@@ -23,7 +23,8 @@ class Event(AuditBaseModel):
     event_end = models.DateTimeField(null=True, blank=True)
 
     logo = models.ForeignKey('eeg_api.MediaAsset', on_delete=models.SET_NULL, null=True, blank=True, related_name='event_logos')
-    poster = models.ForeignKey('eeg_api.MediaAsset', on_delete=models.SET_NULL, null=True, blank=True, related_name='event_posters')
+    poster = models.ForeignKey('eeg_api.MediaAsset', on_delete=models.SET_NULL, null=True, blank=True,
+                               related_name='event_posters')
     show_poster_in_runner = models.BooleanField(
         default=False, help_text="Show the poster as a start screen when a new session is opened in the runner."
     )

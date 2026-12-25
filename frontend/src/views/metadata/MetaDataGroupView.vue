@@ -14,7 +14,9 @@
 
     <p class="page-lead forms-uses" data-testid="forms-uses">
       {{ $t('views.metadata.uses') }}
-      <router-link v-if="auth.offers('/metadata/registry')" to="/metadata/registry" data-testid="forms-uses-registry">{{ $t('views.metadata.uses_registry') }}</router-link>
+      <router-link v-if="auth.offers('/metadata/registry')" to="/metadata/registry" data-testid="forms-uses-registry">
+        {{ $t('views.metadata.uses_registry') }}
+      </router-link>
     </p>
 
     <ListBar :list="list" />
@@ -35,13 +37,15 @@
           <tr v-for="item in list.rows.value" :key="item.id">
             <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
             <td><RowName :name="item.name" level="view" @open="build(item.id)" /></td>
-            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getGroupCategoryName(item.category) }}</span><span v-else class="text-faint">-</span></td>
+            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getGroupCategoryName(item.category) }}</span>
+            <span v-else class="text-faint">-</span></td>
             <td>
               <div class="badge-container">
                 <span class="badge secondary-badge" v-for="defId in (item.assigned_definitions || []).slice(0, SHOWN_QUESTIONS)" :key="defId">
                   {{ getDefinitionName(defId) }}
                 </span>
-                <span v-if="(item.assigned_definitions || []).length > SHOWN_QUESTIONS" class="text-muted" :title="item.assigned_definitions.slice(SHOWN_QUESTIONS).map(getDefinitionName).join(', ')">+{{ item.assigned_definitions.length - SHOWN_QUESTIONS }}</span>
+                <span v-if="(item.assigned_definitions || []).length > SHOWN_QUESTIONS" class="text-muted"
+                      :title="item.assigned_definitions.slice(SHOWN_QUESTIONS).map(getDefinitionName).join(', ')">+{{ item.assigned_definitions.length - SHOWN_QUESTIONS }}</span>
                 <span v-if="!item.assigned_definitions || item.assigned_definitions.length === 0" class="text-muted">-</span>
               </div>
             </td>
@@ -78,7 +82,9 @@
         <p class="hint-text">{{ $t('form_file.preview_hint') }}</p>
         <div class="modal-actions mt-20">
           <button type="button" class="btn-secondary" @click="importPlan = null">{{ $t('actions.cancel') }}</button>
-          <button type="button" class="btn-primary" :disabled="importing" data-testid="form-import-confirm" @click="confirmImport">{{ $t('form_file.confirm') }}</button>
+          <button type="button" class="btn-primary" :disabled="importing" data-testid="form-import-confirm" @click="confirmImport">
+            {{ $t('form_file.confirm') }}
+          </button>
         </div>
       </div>
     </BaseModal>
@@ -90,7 +96,8 @@
           <input id="form-name" v-model="formData.name" type="text" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.name }" />
           <BaseInputError :message="crud.fieldErrors.value.name" />
         </div>
-        <BaseSearchSelect v-model="formData.category" category="metadata-group" :options="groupCategories" :label="$t('views.metadata.category')" :nullLabel="$t('master_data.none')" :error="crud.fieldErrors.value.category" />
+        <BaseSearchSelect v-model="formData.category" category="metadata-group" :options="groupCategories" :label="$t('views.metadata.category')"
+                          :nullLabel="$t('master_data.none')" :error="crud.fieldErrors.value.category" />
         <div class="modal-actions">
           <button type="button" class="btn-secondary" @click="crud.closeDialog">{{ $t('actions.cancel') }}</button>
           <button type="submit" class="btn-primary" data-testid="form-save">{{ $t('form_builder.create') }}</button>

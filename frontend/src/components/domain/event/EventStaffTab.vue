@@ -2,7 +2,9 @@
   <div class="panel">
     <div class="panel-header">
       <h3>{{ $t('views.events.tab_staff') }}</h3>
-      <button v-if="canEdit" type="button" class="btn-primary" :disabled="!roles.length" @click="openModal"><AppIcon name="plus" /> {{ $t('study_roles.add_staff') }}</button>
+      <button v-if="canEdit" type="button" class="btn-primary" :disabled="!roles.length" @click="openModal">
+        <AppIcon name="plus" /> {{ $t('study_roles.add_staff') }}
+      </button>
     </div>
     <p v-if="canEdit" class="info">{{ roles.length ? $t('study_roles.staff_hint') : $t('study_roles.staff_needs_role') }}</p>
     <ListBar v-if="staffAssignments.length > 8" :list="list" />
@@ -19,8 +21,14 @@
         </thead>
         <tbody>
           <tr v-for="staff in list.rows.value" :key="staff.id">
-            <td><strong>{{ staff.user_name }}</strong> <small v-if="staff.username && staff.username !== staff.user_name" class="text-muted">({{ staff.username }})</small></td>
-            <td :title="roleDescription(staff.role)">{{ roleName(staff.role) }}<small v-if="roleRights(staff.role)" class="text-muted d-block">{{ roleRights(staff.role) }}</small></td>
+            <td>
+              <strong>
+                {{ staff.user_name }}
+              </strong> <small v-if="staff.username && staff.username !== staff.user_name" class="text-muted">({{ staff.username }})</small>
+            </td>
+            <td :title="roleDescription(staff.role)">
+              {{ roleName(staff.role) }}<small v-if="roleRights(staff.role)" class="text-muted d-block">{{ roleRights(staff.role) }}</small>
+            </td>
             <td>{{ groupName(staff.event_group) }}</td>
             <td :class="{ 'text-muted': !staff.valid_until }">{{ staff.valid_until ? formatDay(staff.valid_until) : $t('study_roles.no_end') }}</td>
             <td class="actions-cell">
@@ -41,7 +49,9 @@
           <label for="staff-user">{{ $t('views.events.user') }} *</label>
           <select id="staff-user" v-model="form.user" class="form-control">
             <option :value="null">{{ $t('common.select') }}</option>
-            <option v-for="u in directory" :key="u.id" :value="u.id">{{ u.display_name }}{{ u.display_name !== u.username ? ` (${u.username})` : '' }}</option>
+            <option v-for="u in directory" :key="u.id" :value="u.id">
+              {{ u.display_name }}{{ u.display_name !== u.username ? ` (${u.username})` : '' }}
+            </option>
           </select>
         </div>
         <div class="form-group">

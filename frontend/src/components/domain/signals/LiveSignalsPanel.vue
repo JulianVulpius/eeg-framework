@@ -2,10 +2,15 @@
   <div class="signals-panel" data-testid="signals-panel">
     <p v-if="!kinds.length && !otherStreams.length" class="hint">{{ $t('signals.none_yet') }}</p>
     <div v-for="kind in kinds" :key="kind" class="signal-row">
-      <div class="signal-now"><strong>{{ formatSample(values[kind], kind) }}</strong> <span>{{ kindName(kind) }} · {{ isLive(kind) ? kindUnit(kind) : $t('signals.silent') }}</span></div>
+      <div class="signal-now">
+        <strong>
+          {{ formatSample(values[kind], kind) }}
+        </strong> <span>{{ kindName(kind) }} · {{ isLive(kind) ? kindUnit(kind) : $t('signals.silent') }}</span>
+      </div>
       <svg viewBox="0 0 640 60" preserveAspectRatio="none" aria-hidden="true"><path :d="pathOf(kind)" vector-effect="non-scaling-stroke" /></svg>
     </div>
-    <LiveSignalChart v-for="stream in otherStreams" :key="stream.key" plain :stream="stream" :buffer="buffers[stream.key]" :tick="ticks[stream.key] || 0" :quality="qualities[stream.key] || null" />
+    <LiveSignalChart v-for="stream in otherStreams" :key="stream.key" plain :stream="stream" :buffer="buffers[stream.key]"
+                     :tick="ticks[stream.key] || 0" :quality="qualities[stream.key] || null" />
     <router-link class="small-link" to="/sessions/devices">{{ $t('nav.devices') }}</router-link>
   </div>
 </template>

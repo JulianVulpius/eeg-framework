@@ -72,11 +72,13 @@ const printSheet = () => {
 
 <style scoped>
 .hint { font-size: var(--fs-xs); color: var(--text-muted); margin: 4px 0 var(--space-3); }
-.password-box { display: flex; align-items: center; gap: var(--space-3); background: var(--surface-2); padding: 12px; border-radius: var(--radius); margin: var(--space-3) 0; }
+.password-box { display: flex; align-items: center; gap: var(--space-3); background: var(--surface-2); padding: 12px; border-radius: var(--radius);
+  margin: var(--space-3) 0; }
 .password-box code { font-size: var(--fs-lg); letter-spacing: 0.08em; flex: 1; user-select: all; }
 .sheet-row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .sheet-row .hint { margin: 0; }
-.warning-note { color: var(--warning-text); background: var(--warning-subtle); padding: 6px 10px; border-radius: var(--radius); font-size: var(--fs-sm); margin: var(--space-3) 0 0; }
+.warning-note { color: var(--warning-text); background: var(--warning-subtle); padding: 6px 10px; border-radius: var(--radius);
+  font-size: var(--fs-sm); margin: var(--space-3) 0 0; }
 .mail-note { font-size: var(--fs-sm); margin: var(--space-3) 0 0; color: var(--text-2); }
 .mail-note.mail-failed { color: var(--danger-text); }
 .mail-note.mail-no_address, .mail-note.mail-disabled { color: var(--warning-text); }

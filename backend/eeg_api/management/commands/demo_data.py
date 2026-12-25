@@ -31,8 +31,8 @@ from eeg_api.models import (
     TriggerHotkeyMapping, TriggerPair,
 )
 from eeg_api.services import starter
+from eeg_api.services.answer_values import clone_metadata_group_instance, upsert_metadata_values
 from eeg_api.services.snapshots import build_device_snapshot, build_session_snapshot
-from eeg_api.services.utils import clone_metadata_group_instance, upsert_metadata_values
 
 
 EVENT_NAME = "Emotionsstudie 2026"
@@ -138,6 +138,8 @@ PAST_SESSIONS = [
      {MD_SLEEP: 5.5, MD_COFFEE: True, MD_MOOD: 5, MD_NOTES: "Etwas müde"}, False, {}),
 ]
 
+PAGE_NAMES = [PAGE_WELCOME, PAGE_QUESTIONNAIRE, PAGE_UPLOAD]
+COMPONENT_NAMES = [COMP_WELCOME, COMP_QUESTIONNAIRE, COMP_STAFF_NOTE, COMP_UPLOAD]
 OWNED_CATEGORY_NAMES = {
     "Studie", "Fragebogen", "Probandenangabe", "Gesichter", "Fixation", "Klänge", "Bilder",
     "Messtermin", "Automatisch und manuell",
@@ -262,6 +264,23 @@ class Command(BaseCommand):
 
 
     def _delete_demo(self):
+        self._delete_study()
+        self._delete_pages()
+        self._delete_forms()
+        self._delete_stimuli()
+        self._delete_markers()
+        self._delete_unused(SubjectProfile.objects.filter(identifier__in=[subject[0] for subject in SUBJECTS]), "Proband",
+                            lambda subject: subject.event_assignments.exists() or subject.sessions.exists())
+        self._delete_unused(Location.objects.filter(name=LOCATION_NAME), "Standort",
+                            lambda location: location.events.exists() or location.sessions.exists())
+        self._delete_categories()
+
+    def _delete_unused(self, objects, label, is_used):
+        for entry in objects:
+            if not is_used(entry):
+                self._try_delete(entry, label)
+
+    def _delete_study(self):
         event = Event.objects.filter(name=EVENT_NAME).first()
         if event:
             sessions = Session.objects.filter(phase__event_group__event=event)
@@ -269,56 +288,43 @@ class Command(BaseCommand):
             sessions.delete()
             event.delete()
 
+    def _delete_pages(self):
         pages, components = set(), set()
-        for pg in PageGroup.objects.filter(name__in=[PHASE_EMOTION, PHASE_NEUTRAL]):
-            if pg.events.exists():
-                continue
-            pages.update(pg.pages.filter(name__in=[PAGE_WELCOME, PAGE_QUESTIONNAIRE, PAGE_UPLOAD]))
-            self._try_delete(pg, "Termin")
-        pages.update(Page.objects.filter(name__in=[PAGE_WELCOME, PAGE_QUESTIONNAIRE, PAGE_UPLOAD],
-                                         page_groups__isnull=True))
-        components.update(Component.objects.filter(
-            name__in=[COMP_WELCOME, COMP_QUESTIONNAIRE, COMP_STAFF_NOTE, COMP_UPLOAD], pages__isnull=True))
+        for page_group in PageGroup.objects.filter(name__in=[PHASE_EMOTION, PHASE_NEUTRAL]):
+            if not page_group.events.exists():
+                pages.update(page_group.pages.filter(name__in=PAGE_NAMES))
+                self._try_delete(page_group, "Termin")
+        pages.update(Page.objects.filter(name__in=PAGE_NAMES, page_groups__isnull=True))
+        components.update(Component.objects.filter(name__in=COMPONENT_NAMES, pages__isnull=True))
         for page in pages:
             if not page.page_groups.exists():
-                components.update(page.components.filter(
-                    name__in=[COMP_WELCOME, COMP_QUESTIONNAIRE, COMP_STAFF_NOTE, COMP_UPLOAD]))
+                components.update(page.components.filter(name__in=COMPONENT_NAMES))
                 self._try_delete(page, "Seite")
-        for comp in components:
-            if not comp.pages.exists():
-                self._try_delete(comp, "Baustein")
+        self._delete_unused(components, "Baustein", lambda component: component.pages.exists())
 
-        for group in MetaDataGroup.objects.filter(name=MD_GROUP):
-            definitions = list(group.definitions.filter(name__in=[d[0] for d in MD_DEFINITIONS]))
-            if self._try_delete(group, "Formular"):
-                for definition in definitions:
-                    if not definition.groups.exists():
-                        self._try_delete(definition, "Frage")
+    def _delete_forms(self):
+        for form in MetaDataGroup.objects.filter(name=MD_GROUP):
+            questions = list(form.definitions.filter(name__in=[definition[0] for definition in MD_DEFINITIONS]))
+            if self._try_delete(form, "Formular"):
+                self._delete_unused(questions, "Frage", lambda question: question.groups.exists())
 
+    def _delete_stimuli(self):
         Playlist.objects.filter(name__in=list(PLAYLISTS)).delete()
-        stimulus_names = [STIM_FIXATION, STIM_SOUND] + [f[0] for f in FACES]
-        for stimulus in Stimulus.objects.filter(name__in=stimulus_names):
+        for stimulus in Stimulus.objects.filter(name__in=[STIM_FIXATION, STIM_SOUND, *(face[0] for face in FACES)]):
             if stimulus.playlists.exists():
                 self.stdout.write(self.style.WARNING(f"  Behalten (in einer eigenen Playlist): Stimulus '{stimulus}'"))
-                continue
-            self._try_delete(stimulus, "Stimulus")
+            else:
+                self._try_delete(stimulus, "Stimulus")
 
-        for tg in TriggerGroup.objects.filter(name=TRIGGER_GROUP):
-            self._try_delete(tg, "Markergruppe")
-        TriggerPair.objects.filter(name__in=[p[0] for p in TRIGGER_PAIRS]).delete()
-        for _key, name, char in TRIGGERS:
-            for definition in TriggerDefinition.objects.filter(name=name, trigger_character=char):
-                if not definition.trigger_groups.exists():
-                    self._try_delete(definition, "Marker")
+    def _delete_markers(self):
+        self._delete_unused(TriggerGroup.objects.filter(name=TRIGGER_GROUP), "Markergruppe", lambda group: False)
+        TriggerPair.objects.filter(name__in=[pair[0] for pair in TRIGGER_PAIRS]).delete()
+        for _key, name, character in TRIGGERS:
+            self._delete_unused(TriggerDefinition.objects.filter(name=name, trigger_character=character), "Marker",
+                                lambda marker: marker.trigger_groups.exists())
 
-        for subject in SubjectProfile.objects.filter(identifier__in=[s[0] for s in SUBJECTS]):
-            if not subject.event_assignments.exists() and not subject.sessions.exists():
-                self._try_delete(subject, "Proband")
-
-        for location in Location.objects.filter(name=LOCATION_NAME):
-            if not location.events.exists() and not location.sessions.exists():
-                self._try_delete(location, "Standort")
-
+    @staticmethod
+    def _delete_categories():
         for model in (EventCategory, MetaDataGroupCategory, MetaDataCategory, StimulusCategory,
                       PlaylistCategory, PageCategory, PageGroupCategory, TriggerGroupCategory):
             for category in model.objects.filter(name__in=OWNED_CATEGORY_NAMES):
@@ -327,7 +333,6 @@ class Command(BaseCommand):
                         category.delete()
                 except ProtectedError:
                     pass
-
 
     def _create_demo(self):
         self._create_master_data()
@@ -401,8 +406,8 @@ class Command(BaseCommand):
 
         def page(name, scope, category, description, components):
             p = Page.objects.create(name=name, scope=scope, category=category, description=description)
-            for order, comp in enumerate(components, start=1):
-                PageComponent.objects.create(page=p, component=comp, order=order)
+            for order, component in enumerate(components, start=1):
+                PageComponent.objects.create(page=p, component=component, order=order)
             return p
 
         pages = [
@@ -417,10 +422,10 @@ class Command(BaseCommand):
             (PHASE_EMOTION, "Messtermin mit emotionalen Gesichtern (fröhlich und traurig)"),
             (PHASE_NEUTRAL, "Messtermin mit neutralen Gesichtern"),
         ):
-            pg = PageGroup.objects.create(name=name, category=phase_cat, description=description)
+            page_group = PageGroup.objects.create(name=name, category=phase_cat, description=description)
             for order, p in enumerate(pages, start=1):
-                PageGroupPage.objects.create(page_group=pg, page=p, order=order)
-            self.page_groups[name] = pg
+                PageGroupPage.objects.create(page_group=page_group, page=p, order=order)
+            self.page_groups[name] = page_group
 
     def _create_stimuli_and_playlists(self):
         faces_cat = self._category(StimulusCategory, ["Gesichter"])
@@ -490,8 +495,8 @@ class Command(BaseCommand):
             event_end=self._local("2026-12-18 18:00"),
             location=self.location,
         )
-        for pg in self.page_groups.values():
-            EventPageGroup.objects.create(event=self.event, page_group=pg)
+        for page_group in self.page_groups.values():
+            EventPageGroup.objects.create(event=self.event, page_group=page_group)
 
         pool_entry = EventDeviceModel.objects.create(event=self.event, device_model=self.unicorn)
 
@@ -505,8 +510,8 @@ class Command(BaseCommand):
             group = EventGroup.objects.create(event=self.event, name=name, description=description)
             self.groups[name] = group
             for order, phase_name in enumerate(sequence, start=1):
-                pg = self.page_groups[phase_name]
-                phase = EventGroupPageGroup.objects.create(event_group=group, page_group=pg, order=order)
+                page_group = self.page_groups[phase_name]
+                phase = EventGroupPageGroup.objects.create(event_group=group, page_group=page_group, order=order)
                 self.phases[(name, phase_name)] = phase
                 config = EventGroupPageGroupDevice.objects.create(
                     phase=phase, device_from_pool=pool_entry, expected_channels=list(self.channels))
@@ -565,8 +570,8 @@ class Command(BaseCommand):
     def _create_measurement(self, session, group_name, phase_name, started, channel_issues):
         config = self.phase_devices[(group_name, phase_name)]
         channels = list(config.expected_channels)
-        issues = {(ch if ch in channels else channels[-1]): state for ch, state in channel_issues.items()}
-        final_channels = {ch: issues.get(ch, "GOOD") for ch in channels}
+        issues = {(channel if channel in channels else channels[-1]): state for channel, state in channel_issues.items()}
+        final_channels = {channel: issues.get(channel, "GOOD") for channel in channels}
         device = DeviceInstance.objects.create(
             session=session, device_model=self.unicorn, phase_config=config, final_channels=final_channels,
             device_snapshot=build_device_snapshot(self.unicorn, config))
@@ -699,11 +704,11 @@ class Command(BaseCommand):
 def _slug(text):
     replacements = {"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss", " ": "_", "–": "-"}
     out = []
-    for ch in text.lower():
-        if ch in replacements:
-            out.append(replacements[ch])
-        elif ch.isalnum():
-            out.append(ch)
+    for letter in text.lower():
+        if letter in replacements:
+            out.append(replacements[letter])
+        elif letter.isalnum():
+            out.append(letter)
     return "".join(out)
 
 

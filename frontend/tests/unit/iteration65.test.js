@@ -9,6 +9,7 @@ import { menuStructure } from '@/config/menuConfig'
 import { menuPages, menuRoutes } from './menuPages'
 import { TOURS, availableTours } from '@/utils/tours'
 import { roadmapSteps } from '@/utils/roadmap'
+import { BLOCK_ICONS } from '@/utils/analysisBuilder'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const SRC = path.join(ROOT, 'src')
@@ -52,9 +53,7 @@ describe('the symbols of the app', () => {
       ...Object.values(PACK_ICONS), ...Object.values(EXPERIMENT_ICONS)]
     for (const name of fromData) asked.add(name)
     for (const match of read('src', 'addons', 'tasks', 'index.js').matchAll(/icon: '([a-zA-Z]+)'/g)) asked.add(match[1])
-    for (const match of read('src', 'utils', 'analysisBuilder.js').matchAll(/icon: '([a-zA-Z]+)'/g)) asked.add(match[1])
-    const blocks = /export const BLOCK_ICONS = \{([^}]*)\}/.exec(read('src', 'utils', 'analysisBuilder.js'))[1]
-    for (const match of blocks.matchAll(/: '([a-zA-Z]+)'/g)) asked.add(match[1])
+    for (const icon of Object.values(BLOCK_ICONS)) asked.add(icon)
     expect([...asked].filter(name => !ICONS[name])).toEqual([])
     expect(asked.size).toBeGreaterThan(50)
   })
@@ -180,7 +179,7 @@ describe('areas a lab can hide', () => {
     expect(availableTours({ ...auth, offers: undefined }).map(item => item.id)).toContain('build_markers')
     const authFile = read('src', 'composables', 'useAuth.js')
     expect(authFile).toMatch(/const offers = \(path\) => canOpen\(path\) && !isHidden\(path\)/)
-    expect(read('src', 'router', 'index.js')).toContain('if (!auth.canOpen(to.path))')
+    expect(read('src', 'router', 'index.js')).toContain("auth.canOpen(to.path) ? true : { name: 'forbidden'")
     const data = { event: { id: 1 }, steps: ['design', 'subjects', 'devices', 'sessions', 'evaluate'].map(key => ({ key, state: 'open' })) }
     expect(roadmapSteps(data, { skip: ['devices'] }).map(step => step.key)).toEqual(['design', 'subjects', 'sessions', 'evaluate'])
     expect(roadmapSteps(data).length).toBe(5)

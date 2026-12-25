@@ -15,43 +15,62 @@
     <template v-else-if="kind === 'METADATA_FORM'">
       <label for="component-form" class="config-title">{{ $t('views.components.select_metadata_group') }} *</label>
       <BaseSearchSelect
-        :modelValue="modelValue.metadata_group_id" inputId="component-form" :error="error" :options="forms" :placeholder="$t('views.components.search_form')" required
+        :modelValue="modelValue.metadata_group_id" inputId="component-form" :error="error" :options="forms"
+        :placeholder="$t('views.components.search_form')" required
         :creator="auth.can('metadata', 'edit') ? createForm : null" @update:modelValue="set({ metadata_group_id: $event })"
       />
       <small class="hint-text">{{ $t(freshForm ? 'views.components.form_is_empty' : 'views.components.metadata_auto_hint') }}</small>
-      <label class="config-check"><input type="checkbox" :checked="modelValue.show_title" @change="set({ show_title: $event.target.checked })" /> {{ $t('views.components.show_component_title') }}</label>
-      <label class="config-check"><input type="checkbox" :checked="modelValue.scale_matrix" @change="set({ scale_matrix: $event.target.checked })" /> {{ $t('views.components.scale_matrix') }}</label>
+      <label class="config-check">
+        <input type="checkbox" :checked="modelValue.show_title" @change="set({ show_title: $event.target.checked })" />
+        {{ $t('views.components.show_component_title') }}
+      </label>
+      <label class="config-check">
+        <input type="checkbox" :checked="modelValue.scale_matrix" @change="set({ scale_matrix: $event.target.checked })" />
+        {{ $t('views.components.scale_matrix') }}
+      </label>
       <small class="hint-text">{{ $t('views.components.scale_matrix_hint') }}</small>
     </template>
 
     <template v-else-if="kind === 'PRESENTATION'">
       <div class="form-group">
         <label for="component-playlist" class="config-title">{{ $t('views.components.presentation_playlist') }}</label>
-        <BaseSearchSelect :modelValue="modelValue.playlist" inputId="component-playlist" :error="error" :options="playlists" required @update:modelValue="set({ playlist: $event })" />
+        <BaseSearchSelect :modelValue="modelValue.playlist" inputId="component-playlist" :error="error" :options="playlists" required
+                          @update:modelValue="set({ playlist: $event })" />
         <small v-if="loaded && !playlists.length" class="hint-text">{{ $t('views.components.presentation_no_playlist') }}</small>
       </div>
       <div class="form-group">
         <label for="component-markers">{{ $t('views.components.presentation_markers') }}</label>
-        <BaseSearchSelect :modelValue="modelValue.trigger_group" inputId="component-markers" :options="triggerGroups" :placeholder="$t('views.components.presentation_markers_none')" :nullLabel="$t('views.components.presentation_markers_none')" @update:modelValue="set({ trigger_group: $event })" />
+        <BaseSearchSelect :modelValue="modelValue.trigger_group" inputId="component-markers" :options="triggerGroups"
+                          :placeholder="$t('views.components.presentation_markers_none')"
+                          :nullLabel="$t('views.components.presentation_markers_none')" @update:modelValue="set({ trigger_group: $event })" />
       </div>
       <div class="form-group">
-        <button ref="flowButton" type="button" class="btn-secondary btn-sm" data-testid="component-flow" @click="flowOpen = true"><AppIcon name="sliders" /> {{ $t('presentation_flow.title') }}</button>
-        <small class="hint-text flow-state" data-testid="component-flow-state">{{ modelValue.flow ? $t('presentation_flow.is_set', { summary: flowSummary(modelValue.flow, $t) }) : $t('presentation_flow.is_open') }}</small>
+        <button ref="flowButton" type="button" class="btn-secondary btn-sm" data-testid="component-flow" @click="flowOpen = true">
+          <AppIcon name="sliders" /> {{ $t('presentation_flow.title') }}
+        </button>
+        <small class="hint-text flow-state" data-testid="component-flow-state">
+          {{ modelValue.flow ? $t('presentation_flow.is_set', { summary: flowSummary(modelValue.flow, $t) }) : $t('presentation_flow.is_open') }}
+        </small>
       </div>
       <Teleport to="body">
         <FlowDialog v-if="flowOpen" :flow="modelValue.flow" @close="flowOpen = false" @save="saveFlow" />
       </Teleport>
-      <label class="config-check"><input type="checkbox" :checked="modelValue.required" @change="set({ required: $event.target.checked })" /> {{ $t('views.components.presentation_required') }}</label>
+      <label class="config-check">
+        <input type="checkbox" :checked="modelValue.required" @change="set({ required: $event.target.checked })" />
+        {{ $t('views.components.presentation_required') }}
+      </label>
       <small class="hint-text">{{ $t('views.components.presentation_hint') }}</small>
     </template>
 
     <template v-else-if="kind === 'MEDIA'">
       <label for="component-media" class="config-title">{{ $t('views.components.media_title') }} *</label>
-      <MediaPicker :modelValue="modelValue.media_asset_ids" :kinds="['IMAGE', 'AUDIO', 'VIDEO']" multiple inputId="component-media" @loaded="assets = $event" @update:modelValue="set({ media_asset_ids: $event })" />
+      <MediaPicker :modelValue="modelValue.media_asset_ids" :kinds="['IMAGE', 'AUDIO', 'VIDEO']" multiple inputId="component-media"
+                   @loaded="assets = $event" @update:modelValue="set({ media_asset_ids: $event })" />
       <BaseInputError :message="error" />
       <div class="form-group spaced">
         <label for="component-caption">{{ $t('views.components.media_caption') }}</label>
-        <textarea id="component-caption" :value="modelValue.caption" rows="2" class="form-control" @input="set({ caption: $event.target.value })"></textarea>
+        <textarea id="component-caption" :value="modelValue.caption" rows="2" class="form-control"
+                  @input="set({ caption: $event.target.value })"></textarea>
       </div>
       <template v-if="modelValue.media_asset_ids.length > 1">
         <div class="form-row form-columns">
@@ -64,41 +83,62 @@
           </div>
           <div v-if="modelValue.layout === 'slideshow'" class="form-group flex-1">
             <label for="component-advance">{{ $t('views.components.gallery_auto_advance') }}</label>
-            <input id="component-advance" type="number" min="0" max="120" step="1" class="form-control" :value="modelValue.auto_advance_seconds" @input="set({ auto_advance_seconds: Number($event.target.value) || 0 })" />
+            <input id="component-advance" type="number" min="0" max="120" step="1" class="form-control" :value="modelValue.auto_advance_seconds"
+                   @input="set({ auto_advance_seconds: Number($event.target.value) || 0 })" />
           </div>
         </div>
-        <label v-if="modelValue.layout === 'slideshow'" class="config-check"><input type="checkbox" :checked="modelValue.require_all_viewed" @change="set({ require_all_viewed: $event.target.checked })" /> {{ $t('views.components.gallery_require_all') }}</label>
+        <label v-if="modelValue.layout === 'slideshow'" class="config-check">
+          <input type="checkbox" :checked="modelValue.require_all_viewed" @change="set({ require_all_viewed: $event.target.checked })" />
+          {{ $t('views.components.gallery_require_all') }}
+        </label>
       </template>
       <div v-else-if="mediaType === 'IMAGE'" class="form-group">
         <label for="component-seconds">{{ $t('views.components.media_min_seconds') }}</label>
-        <input id="component-seconds" type="number" min="0" step="1" :value="modelValue.min_seconds" class="form-control narrow" @input="set({ min_seconds: Number($event.target.value) || 0 })" />
+        <input id="component-seconds" type="number" min="0" step="1" :value="modelValue.min_seconds" class="form-control narrow"
+               @input="set({ min_seconds: Number($event.target.value) || 0 })" />
       </div>
       <template v-else-if="mediaType">
-        <label class="config-check"><input type="checkbox" :checked="modelValue.require_complete" @change="set({ require_complete: $event.target.checked })" /> {{ $t('views.components.media_require_complete') }}</label>
-        <label class="config-check"><input type="checkbox" :checked="modelValue.autoplay" @change="set({ autoplay: $event.target.checked })" /> {{ $t('views.components.media_autoplay') }}</label>
+        <label class="config-check">
+          <input type="checkbox" :checked="modelValue.require_complete" @change="set({ require_complete: $event.target.checked })" />
+          {{ $t('views.components.media_require_complete') }}
+        </label>
+        <label class="config-check">
+          <input type="checkbox" :checked="modelValue.autoplay" @change="set({ autoplay: $event.target.checked })" />
+          {{ $t('views.components.media_autoplay') }}
+        </label>
       </template>
     </template>
 
     <template v-else-if="kind === 'DOCUMENT'">
       <label for="component-document" class="config-title">{{ $t('views.components.document_title') }} *</label>
-      <MediaPicker :modelValue="modelValue.media_asset_id" :kinds="['DOCUMENT']" inputId="component-document" @loaded="assets = $event" @update:modelValue="set({ media_asset_id: $event })" />
+      <MediaPicker :modelValue="modelValue.media_asset_id" :kinds="['DOCUMENT']" inputId="component-document" @loaded="assets = $event"
+                   @update:modelValue="set({ media_asset_id: $event })" />
       <BaseInputError :message="error" />
       <div class="form-group spaced">
         <label for="component-caption">{{ $t('views.components.media_caption') }}</label>
-        <textarea id="component-caption" :value="modelValue.caption" rows="2" class="form-control" @input="set({ caption: $event.target.value })"></textarea>
+        <textarea id="component-caption" :value="modelValue.caption" rows="2" class="form-control"
+                  @input="set({ caption: $event.target.value })"></textarea>
       </div>
-      <label class="config-check"><input type="checkbox" :checked="modelValue.require_confirm" @change="set({ require_confirm: $event.target.checked })" /> {{ $t('views.components.document_require_confirm') }}</label>
+      <label class="config-check">
+        <input type="checkbox" :checked="modelValue.require_confirm" @change="set({ require_confirm: $event.target.checked })" />
+        {{ $t('views.components.document_require_confirm') }}
+      </label>
       <div v-if="modelValue.require_confirm" class="form-group spaced">
         <label for="component-confirm">{{ $t('views.components.document_confirm_text') }}</label>
-        <input id="component-confirm" type="text" maxlength="300" class="form-control" :value="modelValue.confirm_text" :placeholder="$t('views.runner.document_confirm_default')" @input="set({ confirm_text: $event.target.value })" />
+        <input id="component-confirm" type="text" maxlength="300" class="form-control" :value="modelValue.confirm_text"
+               :placeholder="$t('views.runner.document_confirm_default')" @input="set({ confirm_text: $event.target.value })" />
       </div>
     </template>
 
-    <AddonComponentEditor v-else-if="kind === 'ADDON'" :modelValue="modelValue" :mediaAssets="assets" :componentName="name" @update:modelValue="$emit('update:modelValue', $event)" @suggest-name="suggest" />
+    <AddonComponentEditor v-else-if="kind === 'ADDON'" :modelValue="modelValue" :mediaAssets="assets" :componentName="name"
+                        @update:modelValue="$emit('update:modelValue', $event)" @suggest-name="suggest" />
 
     <template v-else-if="kind === 'DEVICE_SETUP'">
       <p class="hint-text m-0">{{ $t('views.components.device_setup_hint') }}</p>
-      <label class="config-check"><input type="checkbox" :checked="modelValue.require_all_devices" @change="set({ require_all_devices: $event.target.checked })" /> {{ $t('views.components.device_setup_require_all') }}</label>
+      <label class="config-check">
+        <input type="checkbox" :checked="modelValue.require_all_devices" @change="set({ require_all_devices: $event.target.checked })" />
+        {{ $t('views.components.device_setup_require_all') }}
+      </label>
     </template>
 
     <p v-else-if="kind === 'RECORDING_UPLOAD'" class="hint-text m-0">{{ $t('views.components.upload_slot_hint') }}</p>
@@ -193,7 +233,8 @@ const nameFrom = computed(() => {
   if (props.kind === 'METADATA_FORM') return named(forms.value, value.metadata_group_id)
   if (props.kind === 'PRESENTATION') return named(playlists.value, value.playlist)
   if (props.kind === 'MEDIA' && value.media_asset_ids.length > 1) return t('views.components.media_several')
-  if (props.kind === 'MEDIA' || props.kind === 'DOCUMENT') return named(assets.value, value.media_asset_ids?.[0] ?? value.media_asset_id, 'original_filename').replace(/\.[a-z0-9]{1,5}$/i, '')
+  if (props.kind === 'MEDIA' || props.kind === 'DOCUMENT')
+    return named(assets.value, value.media_asset_ids?.[0] ?? value.media_asset_id, 'original_filename').replace(/\.[a-z0-9]{1,5}$/i, '')
   if (['DEVICE_SETUP', 'RECORDING_UPLOAD'].includes(props.kind)) return t(`component_types.${props.kind}`)
   return null
 })

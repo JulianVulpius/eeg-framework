@@ -48,7 +48,8 @@ def check_database():
             answer = cursor.fetchone()[0]
     except Exception as error:
         return _item('database', 'error', size_mb=size_mb, detail=str(error)[:200])
-    return _item('database', 'ok' if answer == 'ok' else 'error', size_mb=size_mb, detail='' if answer == 'ok' else str(answer)[:200])
+    return _item('database', 'ok' if answer == 'ok' else 'error', size_mb=size_mb,
+                 detail='' if answer == 'ok' else str(answer)[:200])
 
 
 def check_migrations():
@@ -73,12 +74,17 @@ def check_data_folder(folder=None):
     return _item('data_folder', 'ok', path=str(folder))
 
 
+def _space_state(free):
+    if free < FREE_ERROR:
+        return 'error'
+    return 'warn' if free < FREE_WARN else 'ok'
+
+
 def check_free_space(folder=None):
     free = free_space(Path(folder) if folder else data_folder())
     if free is None:
         return _item('free_space', 'note', gb=None)
-    state = 'error' if free < FREE_ERROR else 'warn' if free < FREE_WARN else 'ok'
-    return _item('free_space', state, gb=round(free / GB, 1))
+    return _item('free_space', _space_state(free), gb=round(free / GB, 1))
 
 
 def check_backups(folder=None, now=None):
@@ -132,5 +138,6 @@ def run(hidden_modules=()):
     health = engine_health()
     checks = [check_program(), check_database(), check_migrations(), check_data_folder(), check_free_space(), check_backups(),
               check_engine(health), check_lsl(health, hidden), check_labrecorder(hidden)]
-    worst = 'error' if any(item['state'] == 'error' for item in checks) else 'warn' if any(item['state'] == 'warn' for item in checks) else 'ok'
+    states = {item['state'] for item in checks}
+    worst = next((state for state in ('error', 'warn') if state in states), 'ok')
     return {'checks': checks, 'result': worst}

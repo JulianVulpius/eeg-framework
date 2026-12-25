@@ -1,9 +1,11 @@
 <template>
   <div class="builder-chart-box">
     <div ref="box" class="builder-chart" data-testid="builder-chart" :data-kind="kind">
-      <component :is="kind === 'scatter' ? Scatter : kind === 'line' ? Line : Bar" ref="drawn" :data="chartData" :options="options" role="img" :aria-label="label" />
+      <component :is="CHARTS[kind] || Bar" ref="drawn" :data="chartData" :options="options" role="img" :aria-label="label" />
     </div>
-    <button v-if="saveable" type="button" class="btn-link chart-save" data-testid="chart-save" @click="save"><AppIcon name="download" /> {{ $t('builder.chart.save_image') }}</button>
+    <button v-if="saveable" type="button" class="btn-link chart-save" data-testid="chart-save" @click="save">
+      <AppIcon name="download" /> {{ $t('builder.chart.save_image') }}
+    </button>
   </div>
 </template>
 
@@ -22,6 +24,8 @@ import { downloadBlob } from '@/utils/files'
 
 ChartJS.register(BarController, BarElement, CategoryScale, Colors, Legend, LinearScale, LineController, LineElement, PointElement,
   ScatterController, Tooltip)
+
+const CHARTS = { scatter: Scatter, line: Line }
 
 const props = defineProps({
   chart: { type: Object, required: true },
@@ -62,7 +66,8 @@ const plainOptions = computed(() => ({
     colors: { enabled: props.kind !== 'scatter', forceOverride: true }
   },
   scales: {
-    x: { ...(props.kind === 'scatter' ? { type: 'linear' } : {}), title: { display: Boolean(props.xTitle), text: props.xTitle }, ticks: { maxTicksLimit: 12 } },
+    x: { ...(props.kind === 'scatter' ? { type: 'linear' } : {}), title: { display: Boolean(props.xTitle), text: props.xTitle },
+      ticks: { maxTicksLimit: 12 } },
     y: { beginAtZero: ['bar', 'hist'].includes(props.kind), title: { display: Boolean(props.yTitle), text: props.yTitle },
       ...(props.kind === 'hist' ? { ticks: { precision: 0 } } : {}) }
   }

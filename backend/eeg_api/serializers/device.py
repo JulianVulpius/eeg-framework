@@ -106,7 +106,9 @@ class DeviceModelSerializer(serializers.ModelSerializer):
         if hw_group:
             device_model.hardware_specs = self._handle_metadata_instance(hw_group, None, device_model, 'DEVICE')
         if ds_group:
-            device_model.default_settings = self._handle_metadata_instance(ds_group, None, device_model, 'DEVICE_DEFAULT_SETTINGS')
+            device_model.default_settings = self._handle_metadata_instance(
+                ds_group, None, device_model, 'DEVICE_DEFAULT_SETTINGS'
+            )
 
         device_model.save()
         return device_model
@@ -131,7 +133,9 @@ class DeviceModelSerializer(serializers.ModelSerializer):
         if has_hw:
             instance.hardware_specs = self._handle_metadata_instance(hw_group, instance.hardware_specs, instance, 'DEVICE')
         if has_ds:
-            instance.default_settings = self._handle_metadata_instance(ds_group, instance.default_settings, instance, 'DEVICE_DEFAULT_SETTINGS')
+            instance.default_settings = self._handle_metadata_instance(
+                ds_group, instance.default_settings, instance, 'DEVICE_DEFAULT_SETTINGS'
+            )
 
         instance.save()
         return instance

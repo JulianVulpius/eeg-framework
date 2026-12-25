@@ -1,9 +1,11 @@
 <template>
   <div class="pulse-stage" data-testid="pulse-stage">
     <div class="pulse-now">
-      <span class="pulse-name" data-testid="hr-live-label"><AppIcon :name="isPulse ? 'heart' : 'waves'" :filled="isPulse" :size="22" /> {{ name }}</span>
+      <span class="pulse-name" data-testid="hr-live-label">
+        <AppIcon :name="isPulse ? 'heart' : 'waves'" :filled="isPulse" :size="22" /> {{ name }}
+      </span>
       <strong class="pulse-value" :class="{ 'is-old': !live }" data-testid="hr-live-value">{{ formatSample(value, kind) }}</strong>
-      <span class="pulse-unit">{{ live ? (isPulse ? $t('signals.beats') : unit) : $t('signals.silent') }}</span>
+      <span class="pulse-unit">{{ live ? shownUnit : $t('signals.silent') }}</span>
       <dl v-if="stats" class="pulse-stats">
         <div><dt>{{ $t('signals.mean') }}</dt><dd>{{ formatSample(stats.mean, kind) }}</dd></div>
         <div><dt>{{ $t('signals.low') }}</dt><dd>{{ formatSample(stats.low, kind) }}</dd></div>
@@ -12,7 +14,8 @@
     </div>
     <div class="pulse-chart">
       <div class="pulse-plot">
-        <svg viewBox="0 0 640 400" preserveAspectRatio="none" role="img" :aria-label="$t('signals.chart_label', { name, low: formatSample(stats?.low, kind), high: formatSample(stats?.high, kind) })">
+        <svg viewBox="0 0 640 400" preserveAspectRatio="none" role="img"
+             :aria-label="$t('signals.chart_label', { name, low: formatSample(stats?.low, kind), high: formatSample(stats?.high, kind) })">
           <path v-for="tick in axis.ticks" :key="tick" :d="`M0 ${lineY(tick)}H640`" class="pulse-grid" vector-effect="non-scaling-stroke" />
           <path :d="paths.area" class="pulse-area" />
           <path :d="paths.line" class="pulse-line" vector-effect="non-scaling-stroke" />
@@ -43,6 +46,7 @@ const props = defineProps({
 })
 
 const isPulse = computed(() => props.kind === PULSE_KIND)
+const shownUnit = computed(() => (isPulse.value ? t('signals.beats') : props.unit))
 const span = computed(() => pulseSpan(props.points, props.now))
 const recent = computed(() => recentPoints(props.points, props.now, span.value))
 const ago = (seconds) => (seconds < 60 ? t('signals.ago_seconds', { n: seconds }) : t('signals.ago_minutes', { n: seconds / 60 }, seconds / 60))
@@ -55,8 +59,11 @@ const lineY = (tick) => 400 - ((tick - axis.value.low) / (axis.value.high - axis
 <style scoped>
 .pulse-stage { position: absolute; inset: 0; display: flex; gap: clamp(20px, 4vw, 48px); padding: clamp(18px, 3vw, 34px); container-type: size; }
 .pulse-now { flex: 0 0 auto; min-width: 190px; display: flex; flex-direction: column; justify-content: center; }
-.pulse-name { display: inline-flex; align-items: center; gap: 10px; font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--signal-pulse); }
-.pulse-value { font-size: clamp(4rem, 30cqh, 8.5rem); line-height: 1.05; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.pulse-name { display: inline-flex; align-items: center; gap: 10px; font-size: var(--fs-lg); font-weight: var(--fw-semibold);
+  color: var(--signal-pulse); }
+.pulse-value { font-size: clamp(4rem, 30cqh, 8.5rem); line-height: 1.05; font-weight: 700; letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  }
 .pulse-value.is-old { opacity: 0.45; }
 .pulse-unit { color: var(--stage-muted); font-size: var(--fs-md); }
 .pulse-stats { display: flex; gap: 24px; margin: clamp(12px, 6cqh, 34px) 0 0; }
@@ -68,7 +75,8 @@ const lineY = (tick) => 400 - ((tick - axis.value.low) / (axis.value.high - axis
 .pulse-grid { stroke: var(--stage-line); stroke-width: 1; fill: none; }
 .pulse-line { stroke: var(--signal-pulse); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; fill: none; }
 .pulse-area { fill: var(--signal-pulse); fill-opacity: 0.16; }
-.pulse-tick { position: absolute; left: calc(100% + 10px); transform: translateY(-50%); font-size: var(--fs-xs); color: var(--stage-muted); font-variant-numeric: tabular-nums; }
+.pulse-tick { position: absolute; left: calc(100% + 10px); transform: translateY(-50%); font-size: var(--fs-xs); color: var(--stage-muted);
+  font-variant-numeric: tabular-nums; }
 .pulse-times { display: flex; justify-content: space-between; margin: 12px 44px 0 0; font-size: var(--fs-xs); color: var(--stage-muted); }
 @media (max-width: 700px) {
   .pulse-stage { flex-direction: column; gap: 12px; }

@@ -15,8 +15,9 @@ from eeg_api.services.analysis_recordings import load_recording
 from eeg_api.services.bids import BidsExport
 from eeg_api.services.eeg_bands import band_power
 from eeg_api.services.lsl_import import current_metadata
-from eeg_api.services.signal_files import SignalWriter
-from eeg_api.services.trigger_analysis import align, session_log_triggers
+from eeg_api.services.marker_alignment import align
+from eeg_api.services.signal_writer import SignalWriter
+from eeg_api.services.trigger_analysis import session_log_triggers
 from eeg_api.services.xdf import read_xdf
 from eeg_api.services.xdf_data import stream_overview
 

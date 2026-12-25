@@ -24,7 +24,8 @@
           <tr v-for="item in list.rows.value" :key="item.id">
             <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
             <td><RowName :name="item.name" @open="target = { question: item }" /></td>
-            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span><span v-else class="text-faint">-</span></td>
+            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span>
+            <span v-else class="text-faint">-</span></td>
             <td><span class="badge secondary-badge">{{ getDataTypeLabel(item.expected_data_type) }}</span></td>
             <td v-if="list.has('description')">{{ item.description || '-' }}</td>
             <td v-if="list.has('forms')">{{ formsWith(item.id).join(', ') || '-' }}</td>
@@ -38,7 +39,8 @@
       </table>
     </div>
 
-    <QuestionDialog v-if="target" :question="target.question" :uses="target.question ? usesOf(target.question.id) : 0" @close="target = null" @saved="saved" />
+    <QuestionDialog v-if="target" :question="target.question" :uses="target.question ? usesOf(target.question.id) : 0" @close="target = null"
+                    @saved="saved" />
   </div>
 </template>
 
@@ -88,7 +90,11 @@ const list = useList(items, {
 
 const loadData = async () => {
   try {
-    const [questions, cats, groups] = await Promise.all([api.get('metadata/definitions/'), api.get('category/metadata/'), api.get('metadata/groups/')])
+    const [questions, cats, groups] = await Promise.all([
+      api.get('metadata/definitions/'),
+      api.get('category/metadata/'),
+      api.get('metadata/groups/')
+    ])
     items.value = questions.data
     categories.value = cats.data
     forms.value = groups.data

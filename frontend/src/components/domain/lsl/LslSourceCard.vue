@@ -15,10 +15,14 @@
           <select :id="`src-${source.kind}-${field.key}`" v-model="config[field.key]" class="form-control">
             <option value="">{{ field.type === 'device' ? $t('lsl.sources.auto_device') : $t('lsl.sources.auto_pick') }}</option>
             <option v-for="s in candidates" :key="s.uid" :value="s.uid">
-              {{ field.type === 'device' ? deviceLabel(s) : `${streamLabel(s, $t('lsl.irregular'))} (${s.hostname})` }}{{ s.suggested ? ` (${$t('lsl.sources.suggested')})` : '' }}
+              {{ field.type === 'device' ? deviceLabel(s)
+                : `${streamLabel(s, $t('lsl.irregular'))} (${s.hostname})` }}{{ s.suggested ? ` (${$t('lsl.sources.suggested')})` : '' }}
             </option>
           </select>
-          <button type="button" class="btn btn-secondary btn-sm" :disabled="discovering" :aria-label="$t('lsl.sources.rediscover')" :title="$t('lsl.sources.rediscover')" @click="discover"><AppIcon name="refresh" /></button>
+          <button type="button" class="btn btn-secondary btn-sm" :disabled="discovering" :aria-label="$t('lsl.sources.rediscover')"
+                  :title="$t('lsl.sources.rediscover')" @click="discover">
+            <AppIcon name="refresh" />
+          </button>
         </div>
         <select v-else-if="field.type === 'select'" :id="`src-${source.kind}-${field.key}`" v-model="config[field.key]" class="form-control">
           <option v-for="o in field.options" :key="o.value" :value="o.value">{{ o.label }}</option>
@@ -28,7 +32,9 @@
       </div>
       <p v-if="!source.available" class="hint">{{ source.missing || $t('lsl.sources.needs_lsl') }}</p>
       <p v-if="discovering && hasDeviceField" class="hint" role="status">{{ $t('lsl.sources.scanning') }}</p>
-      <button type="submit" class="btn btn-primary btn-sm" :disabled="busy || !source.available"><AppIcon name="play" /> {{ $t('actions.start') }}</button>
+      <button type="submit" class="btn btn-primary btn-sm" :disabled="busy || !source.available">
+        <AppIcon name="play" /> {{ $t('actions.start') }}
+      </button>
     </form>
     <p v-else-if="!source.running" class="hint">{{ $t('lsl.sources.control_on_lab_pc') }}</p>
 
@@ -37,7 +43,7 @@
         <dt>{{ $t('lsl.sources.stream') }}</dt>
         <dd>{{ streamLabel(status.stream, $t('lsl.irregular')) }}
           <small class="d-block text-muted">
-            {{ source.publishes_lsl ? (status.lsl_outlet ? $t('lsl.sources.published') : $t('lsl.sources.live_only')) : $t('lsl.sources.device_stream') }}
+            {{ $t(`lsl.sources.${wayOut}`) }}
           </small>
         </dd>
         <dt>{{ $t('lsl.sources.samples') }}</dt>
@@ -47,7 +53,9 @@
         <template v-if="status.last_values && status.last_values.length <= 4">
           <dt>{{ $t('lsl.sources.last_value') }}</dt>
           <dd>{{ status.last_values.map(v => (v === null ? '-' : Number(v).toFixed(1))).join(' · ') }}
-            <small v-if="status.seconds_since_last != null" class="text-muted"> ({{ $t('lsl.sources.ago', { s: status.seconds_since_last }) }})</small>
+            <small v-if="status.seconds_since_last != null" class="text-muted">
+              ({{ $t('lsl.sources.ago', { s: status.seconds_since_last }) }})
+            </small>
           </dd>
         </template>
       </dl>
@@ -58,7 +66,9 @@
           <span class="pairing-label">{{ $t('lsl.sources.pairing_code') }}</span>
           <strong v-if="pairing.code" class="pairing-code" :aria-label="pairing.code.split('').join(' ')">{{ pairing.code }}</strong>
           <span v-else class="hint m-0">{{ $t('lsl.sources.pairing_hidden') }}</span>
-          <button v-if="controls" type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="newCode"><AppIcon name="refresh" /> {{ $t('lsl.sources.pairing_new') }}</button>
+          <button v-if="controls" type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="newCode">
+            <AppIcon name="refresh" /> {{ $t('lsl.sources.pairing_new') }}
+          </button>
           <small class="d-block hint m-0">{{ $t('lsl.sources.pairing_hint') }}</small>
         </div>
         <p class="hint">{{ $t('lsl.sources.bridge_address') }}</p>
@@ -67,7 +77,9 @@
           <li v-if="!lanAddresses.length" class="text-muted">{{ $t('lsl.sources.no_lan') }}</li>
         </ul>
         <table v-if="connections.length" class="mini-table">
-          <thead><tr><th>{{ $t('lsl.sources.device') }}</th><th>{{ $t('lsl.sources.samples') }}</th><th>{{ $t('lsl.sources.timing') }}</th></tr></thead>
+          <thead>
+            <tr><th>{{ $t('lsl.sources.device') }}</th><th>{{ $t('lsl.sources.samples') }}</th><th>{{ $t('lsl.sources.timing') }}</th></tr>
+          </thead>
           <tbody>
             <tr v-for="c in connections" :key="c.id">
               <td>
@@ -99,7 +111,9 @@
         </template>
         <template v-if="ble.contact !== null && ble.contact !== undefined">
           <dt>{{ $t('lsl.sources.ble_contact') }}</dt>
-          <dd :class="ble.contact ? 'success-text' : 'warning-text'">{{ ble.contact ? $t('lsl.sources.ble_contact_yes') : $t('lsl.sources.ble_contact_no') }}</dd>
+          <dd :class="ble.contact ? 'success-text' : 'warning-text'">
+            {{ ble.contact ? $t('lsl.sources.ble_contact_yes') : $t('lsl.sources.ble_contact_no') }}
+          </dd>
         </template>
         <template v-if="ble.last_rr_ms">
           <dt>{{ $t('lsl.sources.ble_rr') }}</dt>
@@ -108,7 +122,9 @@
       </dl>
       <p v-if="source.kind === 'ble_heartrate' && ble && ble.last_error && ble.state !== 'connected'" class="hint">{{ ble.last_error }}</p>
 
-      <button v-if="controls" type="button" class="btn btn-danger btn-sm" :disabled="busy" @click="stop"><AppIcon name="stop" /> {{ $t('actions.stop') }}</button>
+      <button v-if="controls" type="button" class="btn btn-danger btn-sm" :disabled="busy" @click="stop">
+        <AppIcon name="stop" /> {{ $t('actions.stop') }}
+      </button>
     </div>
     <p v-if="error" class="note note-danger">{{ error }}</p>
   </div>
@@ -143,7 +159,14 @@ const stateText = computed(() => {
   if (!props.source.running) return t('lsl.sources.state_off')
   return status.value.state === 'error' ? t('lsl.sources.state_error') : t('lsl.sources.state_running')
 })
-const stateClass = computed(() => !props.source.running ? 'badge-neutral' : (status.value.state === 'error' ? 'badge-danger' : 'badge-success'))
+const wayOut = computed(() => {
+  if (!props.source.publishes_lsl) return 'device_stream'
+  return status.value.lsl_outlet ? 'published' : 'live_only'
+})
+const stateClass = computed(() => {
+  if (!props.source.running) return 'badge-neutral'
+  return status.value.state === 'error' ? 'badge-danger' : 'badge-success'
+})
 
 const discover = async () => {
   discovering.value = true
@@ -201,7 +224,8 @@ const stop = async () => {
 </script>
 
 <style scoped>
-.pairing { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3); margin-bottom: var(--space-3); border: 1px solid var(--accent-border); border-radius: var(--radius); background: var(--accent-subtle); }
+.pairing { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3); border: 1px solid var(--accent-border); border-radius: var(--radius); background: var(--accent-subtle); }
 .pairing-label { font-size: var(--fs-sm); color: var(--text-2); }
 .pairing-code { font-family: var(--font-mono); font-size: var(--fs-xl); letter-spacing: 0.2em; color: var(--accent-text); }
 .pairing .hint { flex-basis: 100%; }

@@ -1,10 +1,12 @@
 <template>
   <aside class="dock" :aria-label="$t('desk.windows')">
     <div v-show="openCount" class="dock-panels" :class="{ 'is-wide': openCount > 2 }">
-      <section v-for="panel in panels" v-show="isOpen(panel.id)" :key="panel.id" :ref="el => watchSize(panel.id, el)" class="dock-panel" :style="place(panel.id)" :data-panel="panel.id" :aria-label="panel.label">
+      <section v-for="panel in panels" v-show="isOpen(panel.id)" :key="panel.id" :ref="el => watchSize(panel.id, el)" class="dock-panel"
+               :style="place(panel.id)" :data-panel="panel.id" :aria-label="panel.label">
         <header class="dock-head">
           <h2>{{ panel.label }}</h2>
-          <button type="button" class="btn-icon" :aria-label="$t('desk.close', { name: panel.label })" :title="$t('desk.close', { name: panel.label })" @click="toggle(panel.id)">
+          <button type="button" class="btn-icon" :aria-label="$t('desk.close', { name: panel.label })"
+                  :title="$t('desk.close', { name: panel.label })" @click="toggle(panel.id)">
             <AppIcon name="x" />
           </button>
         </header>
@@ -77,7 +79,8 @@ defineExpose({ show, isOpen })
 <style scoped>
 .dock { display: flex; flex-shrink: 0; min-height: 0; border-left: 1px solid var(--border); background: var(--bg); }
 .dock-panels { width: 340px; overflow-y: auto; padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); }
-.dock-panels.is-wide { width: min(680px, 46vw); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1px; grid-auto-flow: row dense; row-gap: 0; align-content: start; align-items: start; }
+.dock-panels.is-wide { width: min(680px, 46vw); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1px;
+  grid-auto-flow: row dense; row-gap: 0; align-content: start; align-items: start; }
 .dock-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); min-width: 0; }
 .dock-head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-1) var(--space-1) 0 var(--space-4); }
 .dock-head h2 { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-bold); }
@@ -86,15 +89,18 @@ defineExpose({ show, isOpen })
 .dock-body :deep(.card + .card) { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border); }
 .dock-body :deep(h3) { font-size: var(--fs-base); margin: 0 0 var(--space-2); }
 
-.dock-tabs { width: 92px; flex-shrink: 0; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) 6px; background: var(--surface); border-left: 1px solid var(--border); overflow-y: auto; }
+.dock-tabs { width: 92px; flex-shrink: 0; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) 6px;
+  background: var(--surface); border-left: 1px solid var(--border); overflow-y: auto; }
 .dock-tab {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
   min-height: 60px; padding: 6px 2px; border: 0; border-radius: var(--radius-lg); background: transparent; color: var(--text-2);
-  font-family: inherit; font-size: var(--fs-xs); font-weight: var(--fw-semibold); line-height: 1.2; cursor: pointer; transition: background-color var(--transition), color var(--transition);
+  font-family: inherit; font-size: var(--fs-xs); font-weight: var(--fw-semibold); line-height: 1.2; cursor: pointer;
+  transition: background-color var(--transition), color var(--transition);
 }
 .dock-tab:hover { background: var(--surface-3); color: var(--text); }
 .dock-tab.active { background: var(--accent-subtle); color: var(--accent-text); }
-.dock-dot { position: absolute; top: 8px; right: 22px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--surface); box-sizing: content-box; }
+.dock-dot { position: absolute; top: 8px; right: 22px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--surface);
+  box-sizing: content-box; }
 .dock-dot.is-ok { background: var(--success); }
 .dock-dot.is-warn { background: var(--warning); }
 .dock-dot.is-error { background: var(--danger); }

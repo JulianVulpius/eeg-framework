@@ -26,7 +26,8 @@
           <tr v-for="item in list.rows.value" :key="item.id">
             <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
             <td><RowName :name="item.name" @open="crud.openEditDialog(item.id, () => populateForm(item))" /></td>
-            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span><span v-else class="text-faint">-</span></td>
+            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span>
+            <span v-else class="text-faint">-</span></td>
             <td v-if="list.has('description')">{{ item.description }}</td>
             <td>{{ $t('views.triggers.count', { n: (item.triggers || []).length }, (item.triggers || []).length) }}</td>
             <td v-if="showCreator">{{ item.creator || '-' }}</td>
@@ -36,7 +37,8 @@
                 :has-metadata="!!meta.presence.value[item.id]"
                 :missing-forms="meta.missing.value[item.id] || []"
                 @view-metadata="meta.openView(item)"
-                @edit-metadata="meta.openEdit(item)" @edit="crud.openEditDialog(item.id, () => populateForm(item))" @delete="confirmAndDelete(item.id)" />
+                @edit-metadata="meta.openEdit(item)" @edit="crud.openEditDialog(item.id, () => populateForm(item))"
+                @delete="confirmAndDelete(item.id)" />
             </td>
           </tr>
           <ListEnd :list="list" />
@@ -75,7 +77,9 @@
           <div class="info-banner" style="margin-bottom: 15px; font-size: var(--fs-base);">
             <AppIcon name="info" /> {{ $t('views.triggers.hotkey_info') }}
           </div>
-          <button type="button" class="btn-secondary btn-sm new-marker" data-testid="group-new-marker" @click="newMarker = true"><AppIcon name="plus" /> {{ $t('records.marker_definition.new') }}</button>
+          <button type="button" class="btn-secondary btn-sm new-marker" data-testid="group-new-marker" @click="newMarker = true">
+            <AppIcon name="plus" /> {{ $t('records.marker_definition.new') }}
+          </button>
           <TriggerShuffle 
             :allOptions="allTriggerDefs"
             :triggerPairs="allTriggerPairs"

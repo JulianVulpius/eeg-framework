@@ -72,7 +72,9 @@
           <div v-if="draftGroup" class="draft-form-card">
             <div class="draft-header">
               <h4>{{ $t('metadata_tool.draft') }} {{ getGroupName(draftGroup) }}</h4>
-              <button type="button" class="btn-icon" :aria-label="$t('actions.close')" :title="$t('actions.close')" @click="cancelDraft"><AppIcon name="x" /></button>
+              <button type="button" class="btn-icon" :aria-label="$t('actions.close')" :title="$t('actions.close')" @click="cancelDraft">
+                <AppIcon name="x" />
+              </button>
             </div>
             
             <div class="draft-fields">
@@ -297,7 +299,12 @@ const cancelDraft = () => {
 }
 
 const saveDraft = async () => {
-  const result = await saveManualMetadataDraft(props.contentTypeId, props.objectId, draftGroup.value, answersOf(activeDraftDefinitions.value, draftValues.value))
+  const result = await saveManualMetadataDraft(
+    props.contentTypeId,
+    props.objectId,
+    draftGroup.value,
+    answersOf(activeDraftDefinitions.value, draftValues.value)
+  )
   if (result) {
     cancelDraft()
     await loadData()
@@ -333,12 +340,14 @@ const closeModal = () => emit('close')
 .mode-toggle button.active { opacity: 1; border-bottom: 2px solid var(--accent); border-radius: 0; }
 
 .metadata-card { background: var(--surface-2); border-radius: var(--radius-lg); padding: 1rem; margin-bottom: 1rem; }
-.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
+.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; border-bottom: 1px solid var(--border);
+  padding-bottom: 0.5rem; }
 .card-header h4 { margin: 0; color: var(--accent-text); }
 
 .manage-card { display: flex; flex-direction: column; }
 .manage-header { border-bottom: none; padding-bottom: 0; margin-bottom: 1rem; }
-.inline-confirm { display: flex; gap: 0.5rem; align-items: center; background: var(--danger-subtle); padding: 0.25rem 0.5rem; border-radius: var(--radius-sm); }
+.inline-confirm { display: flex; gap: 0.5rem; align-items: center; background: var(--danger-subtle); padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-sm); }
 
 .draft-form-card { border: 2px dashed var(--accent); border-radius: var(--radius-lg); padding: 1rem; margin-top: 1rem; }
 .draft-header { display: flex; justify-content: space-between; margin-bottom: 1rem; }

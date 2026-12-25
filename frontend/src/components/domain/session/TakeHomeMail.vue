@@ -2,7 +2,9 @@
   <div class="mail-box" data-testid="take-home-mail">
     <p v-if="identifiers.length" class="missing" data-testid="mail-missing">
       <strong>{{ $t('take_home.remind_missing') }}</strong> {{ identifiers.join(', ') }}
-      <button type="button" class="btn-link" @click="copy(identifiers.join(', '), 'take_home.remind_copied')">{{ $t('take_home.remind_copy') }}</button>
+      <button type="button" class="btn-link" @click="copy(identifiers.join(', '), 'take_home.remind_copied')">
+        {{ $t('take_home.remind_copy') }}
+      </button>
     </p>
     <div class="form-group">
       <label for="mail-deadline">{{ $t('take_home.mail_deadline') }}</label>
@@ -18,7 +20,9 @@
     </div>
     <template v-if="!draft">
       <div class="line">
-        <button type="button" class="btn-secondary btn-sm" data-testid="mail-copy" @click="copy(`${subject}\n\n${body}`, 'take_home.mail_copied')">{{ $t('take_home.mail_copy') }}</button>
+        <button type="button" class="btn-secondary btn-sm" data-testid="mail-copy" @click="copy(`${subject}\n\n${body}`, 'take_home.mail_copied')">
+          {{ $t('take_home.mail_copy') }}
+        </button>
         <a :href="link" class="btn-secondary btn-sm no-underline" data-testid="mail-open"><AppIcon name="mail" /> {{ $t('take_home.mail_open') }}</a>
       </div>
       <small class="hint-text">{{ $t(hint) }}</small>
@@ -78,7 +82,8 @@ const copy = async (text, done) => {
 </script>
 
 <style scoped>
-.mail-box { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.mail-box { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); color: var(--text); }
 .missing { margin: 0 0 var(--space-3); overflow-wrap: anywhere; }
 .narrow { max-width: 14rem; }
 .line { display: flex; gap: var(--space-2); flex-wrap: wrap; }

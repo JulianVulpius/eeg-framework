@@ -5,7 +5,8 @@ from rest_framework.views import APIView
 from eeg_api.file_names import name_download
 from eeg_api.services.audit_log import log_action
 from eeg_api.services.bids import BidsExport
-from eeg_api.services.export import FILE_TYPES, FORMATS, TABLES, SessionExport, _ids, file_name, filter_sessions
+from eeg_api.services.export import FILE_TYPES, FORMATS, TABLES, SessionExport, file_name
+from eeg_api.services.session_selection import filter_sessions, ids_of
 from eeg_api.services.xlsx_output import CONTENT_TYPE
 
 
@@ -35,7 +36,7 @@ class SessionExportView(APIView):
             self._log(request, layout)
             return _download(bids.zip_file(), file_name(sessions, layout, 'zip'))
 
-        export = SessionExport(sessions, _ids(params.get('forms')))
+        export = SessionExport(sessions, ids_of(params.get('forms')))
         if params.get('preview'):
             return Response(export.summary())
         if file_type == 'xlsx' and export.too_large_for_excel(layout):

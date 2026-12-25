@@ -122,7 +122,10 @@ const {
   required: () => isRequired.value,
   disabled: () => props.disabled,
   options: q => all.value.filter(option => `${option.name ?? ''} ${option.also ?? ''}`.toLowerCase().includes(q)),
-  extra: (q) => (q && mayCreate.value && !all.value.some(option => option.name?.toLowerCase() === q.toLowerCase()) ? [{ id: '__new__', name: q, isNew: true }] : []),
+  extra: (q) => {
+    const isKnown = all.value.some(option => option.name?.toLowerCase() === q.toLowerCase())
+    return q && mayCreate.value && !isKnown ? [{ id: '__new__', name: q, isNew: true }] : []
+  },
   choose: option => (option?.isNew ? create(option.name) : emit('update:modelValue', option ? option.id : null))
 })
 

@@ -13,22 +13,32 @@
       </thead>
       <tbody v-for="block in blocks" :key="block.key" :data-testid="`sessions-${block.key}`">
         <tr class="section-row">
-          <th :colspan="columns" scope="rowgroup">{{ $t(`views.sessions.section_${block.key}`) }} <span class="count">{{ block.rows.length }}</span></th>
+          <th :colspan="columns" scope="rowgroup">
+            {{ $t(`views.sessions.section_${block.key}`) }} <span class="count">{{ block.rows.length }}</span>
+          </th>
         </tr>
         <tr v-for="row in block.shown" :key="row.key" :class="{ 'is-planned': !row.id }">
           <td>
-            <button v-if="reports && hasSessions(row)" type="button" class="link-cell strong" data-tour="history-report" :title="$t('views.sessions.person_report')" @click="$emit('combined-report', row)">{{ row.subjectName }}</button>
+            <button v-if="reports && hasSessions(row)" type="button" class="link-cell strong" data-tour="history-report"
+                    :title="$t('views.sessions.person_report')" @click="$emit('combined-report', row)">
+              {{ row.subjectName }}
+            </button>
             <strong v-else>{{ row.subjectName }}</strong>
           </td>
           <td v-if="showStudy">{{ row.eventName }}</td>
           <td>
-            <button v-if="reports && row.id" type="button" class="link-cell" :title="$t('views.sessions.appointment_report')" @click="$emit('pagegroup-report', row)">{{ row.phaseOrder }}. {{ row.pageGroupName }}</button>
+            <button v-if="reports && row.id" type="button" class="link-cell" :title="$t('views.sessions.appointment_report')"
+                    @click="$emit('pagegroup-report', row)">
+              {{ row.phaseOrder }}. {{ row.pageGroupName }}
+            </button>
             <span v-else>{{ row.phaseOrder }}. {{ row.pageGroupName }}</span>
             <small v-if="row.eventGroupName" class="muted"> · {{ row.eventGroupName }}</small>
           </td>
           <td class="date-cell">
             {{ row.displayDate || '-' }}
-            <small v-if="row.locationName || row.performedBy" class="muted">{{ [row.locationName, row.performedBy].filter(Boolean).join(' · ') }}</small>
+            <small v-if="row.locationName || row.performedBy" class="muted">
+              {{ [row.locationName, row.performedBy].filter(Boolean).join(' · ') }}
+            </small>
           </td>
           <td>
             <span v-if="!row.id" class="badge badge-neutral">{{ $t('views.sessions.not_started') }}</span>
@@ -36,24 +46,44 @@
           </td>
           <td class="actions-cell">
             <div class="row-actions">
-              <button v-if="!row.id && canEdit(row)" type="button" class="btn-secondary btn-sm" data-testid="session-start" @click="$emit('start', row)"><AppIcon name="play" :size="14" /> {{ $t('views.sessions.start_row') }}</button>
-              <button v-if="block.key === 'open' && canEdit(row)" type="button" class="btn-primary btn-sm" data-testid="session-continue" @click="$emit('continue', row)">{{ $t('views.sessions.continue') }}</button>
-              <button v-if="row.id && reports" type="button" class="btn-secondary btn-sm" data-testid="session-report" @click="$emit('single-report', row)">{{ $t('views.sessions.report') }}</button>
+              <button v-if="!row.id && canEdit(row)" type="button" class="btn-secondary btn-sm" data-testid="session-start"
+                      @click="$emit('start', row)">
+                <AppIcon name="play" :size="14" /> {{ $t('views.sessions.start_row') }}
+              </button>
+              <button v-if="block.key === 'open' && canEdit(row)" type="button" class="btn-primary btn-sm" data-testid="session-continue"
+                      @click="$emit('continue', row)">
+                {{ $t('views.sessions.continue') }}
+              </button>
+              <button v-if="row.id && reports" type="button" class="btn-secondary btn-sm" data-testid="session-report"
+                      @click="$emit('single-report', row)">
+                {{ $t('views.sessions.report') }}
+              </button>
               <TableActionButtons
                 v-if="row.id" area="sessions" :scope="{ event: row.eventId, group: row.eventGroupId }" :item="row" :item-label="row.label"
-                :table-supports-metadata="tableSupportsMetadata" :has-metadata="!!metadataPresence[row.id]" :edit-title="$t('views.history.edit_notes')"
-                :extra="[block.key === 'complete' && canEdit(row) && { key: 'reopen', icon: 'list', label: $t('views.sessions.reopen'), run: () => $emit('continue', row) }]"
-                @edit="$emit('edit-notes', row)" @view-metadata="$emit('view-metadata', row)" @edit-metadata="$emit('edit-metadata', row)" @delete="$emit('delete-session', row.id)"
+                :table-supports-metadata="tableSupportsMetadata" :has-metadata="!!metadataPresence[row.id]"
+                :edit-title="$t('views.history.edit_notes')"
+                :extra="[block.key === 'complete' && canEdit(row)
+                        && { key: 'reopen', icon: 'list', label: $t('views.sessions.reopen'), run: () => $emit('continue', row) }]"
+                @edit="$emit('edit-notes', row)" @view-metadata="$emit('view-metadata', row)" @edit-metadata="$emit('edit-metadata', row)"
+                @delete="$emit('delete-session', row.id)"
               />
             </div>
           </td>
         </tr>
         <tr v-if="block.shown.length < block.rows.length" class="more-row">
-          <td :colspan="columns"><button type="button" class="btn-link" data-testid="sessions-more" @click="more(block)">{{ $t('views.sessions.show_more', { n: block.rows.length - block.shown.length }) }}</button></td>
+          <td :colspan="columns">
+            <button type="button" class="btn-link" data-testid="sessions-more" @click="more(block)">
+              {{ $t('views.sessions.show_more', { n: block.rows.length - block.shown.length }) }}
+            </button>
+          </td>
         </tr>
       </tbody>
       <tbody v-if="!blocks.length">
-        <tr><td :colspan="columns" class="empty-cell">{{ loading ? $t('common.loading') : $t(filtered ? 'views.sessions.nothing_found' : 'views.sessions.none_yet') }}</td></tr>
+        <tr>
+          <td :colspan="columns" class="empty-cell">
+            {{ loading ? $t('common.loading') : $t(filtered ? 'views.sessions.nothing_found' : 'views.sessions.none_yet') }}
+          </td>
+        </tr>
       </tbody>
     </table>
   </div>
@@ -81,7 +111,10 @@ const props = defineProps({
   metadataPresence: { type: Object, default: () => ({}) },
   peopleWithSessions: { type: Set, default: () => new Set() }
 })
-defineEmits(['start', 'continue', 'single-report', 'combined-report', 'pagegroup-report', 'invitation', 'edit-notes', 'view-metadata', 'edit-metadata', 'delete-session'])
+defineEmits([
+  'start', 'continue', 'single-report', 'combined-report', 'pagegroup-report', 'invitation', 'edit-notes', 'view-metadata',
+  'edit-metadata', 'delete-session'
+])
 
 const auth = useAuth()
 const columns = computed(() => (props.showStudy ? 6 : 5))
@@ -99,7 +132,8 @@ const hasSessions = (row) => props.peopleWithSessions.has(`${row.eventId}_${row.
 </script>
 
 <style scoped>
-.section-row th { background: var(--surface-2); text-transform: none; letter-spacing: 0; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text); padding-block: var(--space-2); }
+.section-row th { background: var(--surface-2); text-transform: none; letter-spacing: 0; font-size: var(--fs-sm); font-weight: var(--fw-semibold);
+  color: var(--text); padding-block: var(--space-2); }
 .section-row .count { font-weight: normal; color: var(--text-muted); margin-left: 4px; }
 .link-cell { background: none; border: 0; padding: 0; font: inherit; color: var(--accent-text); cursor: pointer; text-align: left; }
 .link-cell:hover { text-decoration: underline; }
@@ -118,7 +152,8 @@ const hasSessions = (row) => props.peopleWithSessions.has(`${row.eventId}_${row.
 @media (max-width: 760px) {
   .session-list, .session-list tbody { display: block; }
   .session-list thead { display: none; }
-  .session-list tr { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-3); border-bottom: 1px solid var(--border); }
+  .session-list tr { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-3);
+    border-bottom: 1px solid var(--border); }
   .session-list tbody:last-child tr:last-child { border-bottom: 0; }
   .session-list td, .session-list th { display: block; padding: 0 !important; border: 0; }
   .session-list .section-row { padding: var(--space-2) var(--space-3); background: var(--surface-2); }

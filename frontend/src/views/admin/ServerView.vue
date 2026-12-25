@@ -2,7 +2,9 @@
   <div class="server-page">
     <div class="page-header">
       <h1>{{ $t('server.title') }}</h1>
-      <button type="button" class="btn-secondary" :disabled="loading" @click="load"><AppIcon name="refresh" /> {{ $t('test_centre.refresh') }}</button>
+      <button type="button" class="btn-secondary" :disabled="loading" @click="load">
+        <AppIcon name="refresh" /> {{ $t('test_centre.refresh') }}
+      </button>
     </div>
     <p class="page-lead">{{ $t('server.intro') }}</p>
 
@@ -50,7 +52,9 @@
         <h2 class="block-title">{{ $t('server.pending_title') }}</h2>
         <p>{{ $t(`server.pending_${state.pending.action}`, { host: state.pending.connection?.host || '' }) }}</p>
         <p class="hint">{{ $t('server.pending_how') }}</p>
-        <button v-if="mayOrder" type="button" class="btn-secondary" :disabled="!!busy" data-testid="server-cancel" @click="cancel">{{ $t('server.cancel') }}</button>
+        <button v-if="mayOrder" type="button" class="btn-secondary" :disabled="!!busy" data-testid="server-cancel" @click="cancel">
+          {{ $t('server.cancel') }}
+        </button>
       </section>
 
       <section v-else-if="mayCheck && !onServer" class="card" data-testid="server-connect">
@@ -64,7 +68,8 @@
           <div class="form-row">
             <div class="form-group grow">
               <label for="srv-host">{{ $t('server.host') }}</label>
-              <input id="srv-host" v-model="form.host" class="form-control" required autocomplete="off" spellcheck="false" :placeholder="$t('server.host_placeholder')" />
+              <input id="srv-host" v-model="form.host" class="form-control" required autocomplete="off" spellcheck="false"
+                     :placeholder="$t('server.host_placeholder')" />
             </div>
             <div class="form-group port">
               <label for="srv-port">{{ $t('server.port') }}</label>
@@ -88,7 +93,8 @@
           </div>
           <div class="form-group">
             <label for="srv-media">{{ $t('server.media') }}</label>
-            <input id="srv-media" v-model="form.media_root" class="form-control" required autocomplete="off" spellcheck="false" :placeholder="$t('server.media_placeholder')" />
+            <input id="srv-media" v-model="form.media_root" class="form-control" required autocomplete="off" spellcheck="false"
+                   :placeholder="$t('server.media_placeholder')" />
             <small class="hint">{{ $t('server.media_hint') }}</small>
           </div>
           <label class="checkbox-line">
@@ -114,7 +120,9 @@
         </details>
 
         <div v-if="found" class="found" data-testid="server-found">
-          <p class="note note-success m-0">{{ $t('server.found', { version: found.server_version }) }} {{ found.encrypted ? $t('server.encrypted') : '' }}</p>
+          <p class="note note-success m-0">
+            {{ $t('server.found', { version: found.server_version }) }} {{ found.encrypted ? $t('server.encrypted') : '' }}
+          </p>
           <p v-if="!found.encrypted" class="hint">{{ $t('server.not_encrypted') }}</p>
           <template v-if="mayOrder && found.state === 'other'">
             <p class="note note-danger">{{ $t('server.problem.other_tables', { name: form.name }) }}</p>
@@ -124,14 +132,21 @@
             <template v-if="found.state === 'empty'">
               <p class="hint">{{ $t('server.transfer_text') }}</p>
               <div class="row-actions">
-                <button type="button" class="btn-primary" :disabled="!!busy" data-testid="server-transfer" @click="asking = 'transfer'">{{ $t('server.transfer') }}</button>
-                <button type="button" class="btn-secondary" :disabled="!!busy" :title="$t('server.connect_empty')" data-testid="server-only-connect" @click="asking = 'connect'">{{ $t('server.connect') }}</button>
+                <button type="button" class="btn-primary" :disabled="!!busy" data-testid="server-transfer" @click="asking = 'transfer'">
+                  {{ $t('server.transfer') }}
+                </button>
+                <button type="button" class="btn-secondary" :disabled="!!busy" :title="$t('server.connect_empty')" data-testid="server-only-connect"
+                        @click="asking = 'connect'">
+                  {{ $t('server.connect') }}
+                </button>
               </div>
             </template>
             <template v-else>
               <p class="hint">{{ $t('server.content', found.content) }}</p>
               <p class="hint">{{ $t('server.filled_text') }}</p>
-              <button type="button" class="btn-primary" :disabled="!!busy" data-testid="server-only-connect" @click="asking = 'connect'">{{ $t('server.connect') }}</button>
+              <button type="button" class="btn-primary" :disabled="!!busy" data-testid="server-only-connect" @click="asking = 'connect'">
+                {{ $t('server.connect') }}
+              </button>
             </template>
           </template>
         </div>
@@ -141,7 +156,9 @@
         <h2 class="block-title">{{ $t('server.local_title') }}</h2>
         <p class="hint">{{ $t('server.local_text') }}</p>
         <label class="checkbox-line"><input v-model="withData" type="checkbox" /> {{ $t('server.local_data') }}</label>
-        <button type="button" class="btn-secondary" :disabled="!!busy" data-testid="server-local" @click="asking = 'local'">{{ $t('server.local') }}</button>
+        <button type="button" class="btn-secondary" :disabled="!!busy" data-testid="server-local" @click="asking = 'local'">
+          {{ $t('server.local') }}
+        </button>
         <p v-if="problem" class="note note-danger" role="alert">{{ problem.text }}</p>
       </section>
     </template>
@@ -225,7 +242,9 @@ const check = async () => {
 }
 
 const prepare = async () => {
-  const done = await run('prepare', () => api.post('admin/server/prepare/', { connection: payloadOf(form), admin_password: adminPassword.value }, QUIET))
+  const done = await run('prepare', () =>
+    api.post('admin/server/prepare/', { connection: payloadOf(form), admin_password: adminPassword.value }, QUIET)
+  )
   adminPassword.value = ''
   if (!done) return
   await check()

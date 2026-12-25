@@ -11,8 +11,11 @@
 
     <template v-if="overview">
       <p v-if="lastState === 'ok'" class="note note-success" role="status" data-testid="restore-done">
-        {{ $t('backups.restored', { name: overview.last_restore.name, date: formatDate(overview.last_restore.restored_at), by: overview.last_restore.requested_by || '?' }) }}
-        <template v-if="overview.last_restore.previous_database"> {{ $t('backups.previous_kept', { file: overview.last_restore.previous_database }) }}</template>
+        {{ $t('backups.restored',
+          { name: overview.last_restore.name, date: formatDate(overview.last_restore.restored_at), by: overview.last_restore.requested_by || '?' }) }}
+        <template v-if="overview.last_restore.previous_database">
+          {{ $t('backups.previous_kept', { file: overview.last_restore.previous_database }) }}
+        </template>
       </p>
       <p v-else-if="lastState === 'failed'" class="note note-danger" role="alert" data-testid="restore-failed">
         {{ $t('backups.restore_failed', { name: overview.last_restore.name, error: overview.last_restore.error || '?' }) }}
@@ -20,9 +23,14 @@
 
       <section v-if="overview.pending" class="card pending-card" role="status" data-testid="restore-pending">
         <h2 class="block-title">{{ $t('backups.pending_title') }}</h2>
-        <p>{{ $t('backups.pending_text', { name: overview.pending.name, by: overview.pending.requested_by || '?', date: formatDate(overview.pending.requested_at) }) }}</p>
+        <p>
+          {{ $t('backups.pending_text',
+            { name: overview.pending.name, by: overview.pending.requested_by || '?', date: formatDate(overview.pending.requested_at) }) }}
+        </p>
         <p class="hint">{{ $t('backups.pending_how') }}</p>
-        <button v-if="mayDelete" type="button" class="btn-secondary" :disabled="!!busy" @click="cancelRestore">{{ $t('backups.cancel_restore') }}</button>
+        <button v-if="mayDelete" type="button" class="btn-secondary" :disabled="!!busy" @click="cancelRestore">
+          {{ $t('backups.cancel_restore') }}
+        </button>
       </section>
 
       <section v-if="mayEdit" class="card" aria-labelledby="backup-now-title">
@@ -35,7 +43,10 @@
           <button type="button" class="btn-primary" :disabled="!!busy" data-testid="backup-now" @click="createBackup">
             {{ busy === 'create' ? $t('backups.creating') : $t('backups.create') }}
           </button>
-          <span class="hint m-0">{{ $t('backups.space', { total: formatBytes(overview.total_size), free: overview.free_space == null ? '?' : formatBytes(overview.free_space) }) }}</span>
+          <span class="hint m-0">
+            {{ $t('backups.space', { total: formatBytes(overview.total_size), free: overview.free_space == null ? '?'
+              : formatBytes(overview.free_space) }) }}
+          </span>
         </div>
         <p v-if="low" class="note note-warning" role="alert">{{ $t('backups.space_low') }}</p>
         <p v-if="problem" class="note note-danger" role="alert" data-testid="backup-problem">{{ problem }}</p>
@@ -59,12 +70,21 @@
               <tr v-for="backup in overview.backups" :key="backup.name">
                 <td class="mono">{{ backup.name }}</td>
                 <td>{{ formatDate(backup.created_at) }}</td>
-                <td><span class="badge" :class="backup.kind === 'manual' ? 'badge-accent' : 'badge-neutral'">{{ $t(`backups.kind_${backup.kind}`) }}</span></td>
+                <td>
+                  <span class="badge" :class="backup.kind === 'manual' ? 'badge-accent' : 'badge-neutral'">
+                    {{ $t(`backups.kind_${backup.kind}`) }}
+                  </span>
+                </td>
                 <td class="num">{{ formatBytes(backup.size) }}</td>
                 <td class="actions-cell">
                   <a v-if="mayEdit" :href="downloadUrl(backup.name)" class="btn-link" :download="backup.name">{{ $t('backups.download') }}</a>
-                  <button v-if="mayDelete" type="button" class="btn-link" :disabled="!!busy || !!overview.pending" @click="openRestore(backup)">{{ $t('backups.restore') }}</button>
-                  <button v-if="mayDelete && canDelete(backup, overview.pending)" type="button" class="btn-link link-danger" :disabled="!!busy" @click="remove(backup)">{{ $t('actions.delete') }}</button>
+                  <button v-if="mayDelete" type="button" class="btn-link" :disabled="!!busy || !!overview.pending" @click="openRestore(backup)">
+                    {{ $t('backups.restore') }}
+                  </button>
+                  <button v-if="mayDelete && canDelete(backup, overview.pending)" type="button" class="btn-link link-danger" :disabled="!!busy"
+                          @click="remove(backup)">
+                    {{ $t('actions.delete') }}
+                  </button>
                 </td>
               </tr>
             </tbody>
@@ -86,13 +106,17 @@
         </ul>
         <div class="form-group">
           <label for="backup-confirm">{{ $t('backups.confirm_label') }}</label>
-          <input id="backup-confirm" v-model="typed" class="form-control mono" autocomplete="off" spellcheck="false" :placeholder="restoring.name" data-testid="backup-confirm" />
+          <input id="backup-confirm" v-model="typed" class="form-control mono" autocomplete="off" spellcheck="false" :placeholder="restoring.name"
+                 data-testid="backup-confirm" />
         </div>
         <p v-if="problem" class="note note-danger" role="alert">{{ problem }}</p>
       </form>
       <template #actions>
         <button type="button" class="btn-secondary" @click="restoring = null">{{ $t('actions.cancel') }}</button>
-        <button type="button" class="btn-danger" :disabled="!confirmMatches(typed, restoring) || !!busy" data-testid="backup-order-restore" @click="orderRestore">{{ $t('backups.order_restore') }}</button>
+        <button type="button" class="btn-danger" :disabled="!confirmMatches(typed, restoring) || !!busy" data-testid="backup-order-restore"
+                @click="orderRestore">
+          {{ $t('backups.order_restore') }}
+        </button>
       </template>
     </BaseModal>
   </div>

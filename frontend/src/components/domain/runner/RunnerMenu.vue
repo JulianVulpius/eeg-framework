@@ -1,6 +1,7 @@
 <template>
   <div ref="root" class="runner-menu">
-    <button type="button" class="menu-button" data-testid="runner-menu" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="menu" :aria-label="$t(team ? 'views.runner.team' : 'views.runner.menu')" @click="toggle">
+    <button type="button" class="menu-button" data-testid="runner-menu" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="menu"
+            :aria-label="$t(team ? 'views.runner.team' : 'views.runner.menu')" @click="toggle">
       <AppIcon name="more" :size="15" /> <span class="menu-label">{{ $t(team ? 'views.runner.team' : 'views.runner.menu') }}</span>
       <AppIcon name="chevronDown" :size="13" />
     </button>
@@ -19,10 +20,12 @@
         </button>
       </div>
       <template v-if="team">
-        <router-link :to="{ path: '/sessions/control', query: { sessionId } }" target="_blank" class="menu-item presentation-link" role="menuitem" @click="open = false">
+        <router-link :to="{ path: '/sessions/control', query: { sessionId } }" target="_blank" class="menu-item presentation-link" role="menuitem"
+                     @click="open = false">
           <AppIcon name="film" /> {{ $t('views.runner.open_presentation') }}
         </router-link>
-        <router-link v-if="auth.offers('/sessions/devices')" :to="{ path: '/sessions/devices', query: { sessionId } }" target="_blank" class="menu-item" role="menuitem" @click="open = false">
+        <router-link v-if="auth.offers('/sessions/devices')" :to="{ path: '/sessions/devices', query: { sessionId } }" target="_blank"
+                     class="menu-item" role="menuitem" @click="open = false">
           <AppIcon name="waves" /> {{ $t('nav.devices') }}
         </router-link>
       </template>
@@ -33,7 +36,10 @@
       <button type="button" class="menu-item" role="menuitem" data-testid="runner-pause" @click="$emit('pause')">
         <AppIcon name="pause" /> {{ $t('views.runner.pause') }}
       </button>
-      <p class="menu-note">{{ auth.isInvited.value ? $t('views.runner.pause_hint_code') : $t('views.runner.pause_hint', { where: $t(team ? 'nav.sessions' : 'nav.my_data') }) }}</p>
+      <p class="menu-note">
+        {{ auth.isInvited.value ? $t('views.runner.pause_hint_code')
+          : $t('views.runner.pause_hint', { where: $t(team ? 'nav.sessions' : 'nav.my_data') }) }}
+      </p>
     </div>
   </div>
 </template>
@@ -68,19 +74,27 @@ onUnmounted(() => document.removeEventListener('click', onClickOutside))
 
 <style scoped>
 .runner-menu { position: relative; }
-.menu-button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; background: none; border: 1px solid var(--border); border-radius: var(--radius); color: var(--text-muted); font-size: var(--fs-sm); cursor: pointer; }
+.menu-button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; background: none; border: 1px solid var(--border);
+  border-radius: var(--radius); color: var(--text-muted); font-size: var(--fs-sm); cursor: pointer; }
 .menu-button:hover { background: var(--surface-3); color: var(--text); }
-.menu-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 120; width: 280px; max-width: calc(100vw - 2 * var(--space-4)); padding: var(--space-2); box-shadow: var(--shadow-md); }
-.menu-info { padding: var(--space-2) var(--space-3); font-size: var(--fs-sm); color: var(--text-muted); border-bottom: 1px solid var(--border); margin-bottom: var(--space-1); }
-.menu-item { display: flex; align-items: center; gap: var(--space-2); width: 100%; padding: var(--space-2) var(--space-3); background: none; border: 0; border-radius: var(--radius); color: var(--text); font-size: var(--fs-base); text-align: left; text-decoration: none; cursor: pointer; }
+.menu-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 120; width: 280px; max-width: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-2); box-shadow: var(--shadow-md); }
+.menu-info { padding: var(--space-2) var(--space-3); font-size: var(--fs-sm); color: var(--text-muted); border-bottom: 1px solid var(--border);
+  margin-bottom: var(--space-1); }
+.menu-item { display: flex; align-items: center; gap: var(--space-2); width: 100%; padding: var(--space-2) var(--space-3); background: none;
+  border: 0;
+  border-radius: var(--radius); color: var(--text); font-size: var(--fs-base); text-align: left; text-decoration: none; cursor: pointer; }
 .menu-item:hover { background: var(--surface-3); }
-.menu-pages { max-height: 40vh; overflow-y: auto; border-bottom: 1px solid var(--border); margin-bottom: var(--space-1); padding-bottom: var(--space-1); }
-.menu-caption { display: block; padding: var(--space-1) var(--space-3); color: var(--text-muted); font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
+.menu-pages { max-height: 40vh; overflow-y: auto; border-bottom: 1px solid var(--border); margin-bottom: var(--space-1);
+  padding-bottom: var(--space-1); }
+.menu-caption { display: block; padding: var(--space-1) var(--space-3); color: var(--text-muted); font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold); }
 .menu-item.current { background: var(--accent-subtle); color: var(--accent-text); font-weight: var(--fw-semibold); }
 .page-no { min-width: 1.4em; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .page-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .page-open { color: var(--warning-text); font-size: var(--fs-xs); white-space: nowrap; }
-.menu-tools { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-block: 1px solid var(--border); margin-block: var(--space-1); }
+.menu-tools { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-block: 1px solid var(--border);
+  margin-block: var(--space-1); }
 @media (max-width: 480px) { .menu-label { display: none; } }
 .menu-note { margin: 0; padding: 0 var(--space-3) var(--space-2); font-size: var(--fs-xs); color: var(--text-muted); }
 </style>

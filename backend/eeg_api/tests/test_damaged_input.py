@@ -2,10 +2,10 @@ import io
 import json
 import struct
 import zipfile
-from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
+from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase
@@ -39,6 +39,7 @@ class HalfCharacterTests(StudyFixtureMixin, TestCase):
         self.assertEqual(answer.status_code, 400)
 
     def test_a_body_without_end_is_refused_before_it_is_read(self):
+        self.assertEqual(settings.DATA_UPLOAD_MAX_MEMORY_SIZE, 50_000_000)
         with self.settings(DATA_UPLOAD_MAX_MEMORY_SIZE=2000):
             for address in ('/api/subjects/', '/api/auth/login/'):
                 answer = self.client.post(address, json.dumps({'identifier': 'x' * 3000}), content_type='application/json',

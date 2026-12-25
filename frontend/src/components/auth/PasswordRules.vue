@@ -23,7 +23,8 @@ const checks = computed(() => passwordChecks(props.password, props.rules, props.
 </script>
 
 <style scoped>
-.pw-rules { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-sm); color: var(--text-muted); }
+.pw-rules { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-sm);
+  color: var(--text-muted); }
 .pw-rules li { display: flex; align-items: center; gap: var(--space-2); }
 .pw-rules li.is-ok { color: var(--success-text); }
 .pw-server { margin-top: 2px; font-size: var(--fs-xs); }

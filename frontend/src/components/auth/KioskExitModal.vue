@@ -45,8 +45,8 @@ const submit = async () => {
       return router.push('/sessions/list')
     })
   } catch (failure) {
-    const code = failure.response?.data?.error_code
-    error.value = code === 'WRONG_SECRET' ? t('kiosk.wrong_secret') : code === 'ACCOUNT_LOCKED' ? t('auth.locked') : apiErrorMessage(failure, t('errors.server_unreachable'))
+    const known = { WRONG_SECRET: 'kiosk.wrong_secret', ACCOUNT_LOCKED: 'auth.locked' }[failure.response?.data?.error_code]
+    error.value = known ? t(known) : apiErrorMessage(failure, t('errors.server_unreachable'))
     secret.value = ''
   } finally {
     busy.value = false

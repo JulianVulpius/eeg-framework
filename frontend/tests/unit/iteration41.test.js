@@ -14,6 +14,7 @@ import { BANDS as CLASSIC, bandIndex, bandList, bandName, bandValue, canComputeB
 import { MAX_CHART_POINTS, MAX_CHART_SERIES, checkAnalysisAddon, readAddonChart, readAddonResult } from '@/utils/analysisAddons'
 import { SAMPLE_PICTURE_NAME, SAMPLE_TONE_NAME, drawSamplePicture, toneWav } from '@/utils/sampleMedia'
 import { TOURS, stepKeys } from '@/utils/tours'
+import { builderErrors } from './builderErrors'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const read = (...parts) => fs.readFileSync(path.resolve(HERE, '..', '..', ...parts), 'utf8')
@@ -198,7 +199,7 @@ describe('box plot and scale scores (iteration 42)', () => {
 
   it('every new text exists in German and English', () => {
     const missing = []
-    const errors = read('src', 'utils', 'analysisBuilder.js').match(/fail\('([a-z_]+)'/g).map(m => m.slice(6, -1))
+    const errors = builderErrors()
     for (const language of ['de', 'en']) {
       const data = locale(language)
       const keys = ['builder.blocks.join.title', 'builder.blocks.join.desc', 'builder.join.kind', 'builder.join.same_study', 'builder.join.on',

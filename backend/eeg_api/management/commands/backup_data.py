@@ -6,13 +6,14 @@ import time
 import zipfile
 from datetime import datetime
 from pathlib import Path
+from typing import NamedTuple
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-from django.db import DatabaseError, connection
+from django.db import DatabaseError, OperationalError, ProgrammingError, connection
 
 from eeg_api.services import portable
-from eeg_api.services.utils import RECORDING_SUFFIXES
+from eeg_api.services.file_kinds import RECORDING_SUFFIXES
 
 
 def database_source():
@@ -192,6 +193,19 @@ def auto_backup_due(folder, days, now=None):
     return (now or time.time()) - autos[0]['mtime'] >= days * 86400 - 60
 
 
+class _Plan(NamedTuple):
+    prefix: str
+    media_root: Path | None
+    lsl_root: Path | None
+    keep: int | None
+
+    @classmethod
+    def of(cls, prefix, with_media, keep=None):
+        lsl_folder = getattr(settings, 'EEG_LSL_INCOMING_DIR', '')
+        return cls(prefix, Path(settings.MEDIA_ROOT) if with_media else None,
+                   Path(lsl_folder) if with_media and lsl_folder else None, keep)
+
+
 class Command(BaseCommand):
     help = "Backs up the database and the media folder into a zip file."
 
@@ -207,58 +221,57 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         db_path = database_source()
-        output_dir = Path(options['output']) if options['output'] else backup_folder()
-        with_media = not options['no_media']
-        prefix = 'eeg_backup_'
-        keep = None
+        folder = Path(options['output']) if options['output'] else backup_folder()
+        plan = self._plan(options, db_path, folder)
+        if plan is None:
+            return
+        problem = space_problem(folder, estimated_size(db_path, plan.media_root, plan.lsl_root))
+        if problem:
+            self._give_up(options, f"Automatic backup skipped. {problem}", problem)
+            return
+        folder.mkdir(parents=True, exist_ok=True)
+        target = folder / f"{plan.prefix}{datetime.now():%Y-%m-%d_%H-%M-%S}.zip"
+        try:
+            file_count, lsl_count = write_backup(target, db_path, media_root=plan.media_root, lsl_root=plan.lsl_root)
+        except WRITE_ERRORS as exc:
+            target.unlink(missing_ok=True)
+            self._give_up(options, f"Automatic backup failed: {exc}", f"Backup failed: {exc}")
+            return
+        contents = f"{file_count} media files, {lsl_count} recordings" if plan.media_root else "without media"
+        self.stdout.write(self.style.SUCCESS(
+            f"Backup written: {target} ({format_size(os.path.getsize(target))}, database + {contents})"))
+        removed = prune_auto_backups(folder, plan.keep) if plan.keep else 0
+        if removed:
+            self.stdout.write(f"{removed} older automatic backup(s) removed (the newest {plan.keep} are kept).")
+
+    def _give_up(self, options, automatic, message):
+        if not options['auto']:
+            raise CommandError(message)
+        self.stderr.write(automatic)
+
+    def _plan(self, options, db_path, folder):
         if options.get('before_update'):
             if not (Path(db_path).is_file() if db_path else connection.introspection.table_names()):
                 self.stdout.write("No database yet, so there is nothing to back up before the update.")
-                return
-            prefix, with_media = update_prefix(options['before_update']), False
+                return None
             self.stdout.write("Backup of the database before the update ...")
+            return _Plan.of(update_prefix(options['before_update']), with_media=False)
         if options['auto']:
-            from django.db.utils import OperationalError, ProgrammingError
-            from eeg_api.models import SystemSettings
-            try:
-                system = SystemSettings.load()
-            except (OperationalError, ProgrammingError):
-                self.stdout.write("Automatic backup skipped: the database is not migrated yet.")
-                return
-            if not system.auto_backup:
-                self.stdout.write("Automatic backup is switched off (Administration -> Einstellungen).")
-                return
-            if not auto_backup_due(output_dir, system.auto_backup_days):
-                self.stdout.write(f"Automatic backup: the last one is younger than {system.auto_backup_days} days.")
-                return
-            prefix, keep, with_media = AUTO_PREFIX, system.auto_backup_keep, system.auto_backup_media
-            self.stdout.write("Automatic backup is being written (this may take a moment) ...")
-        lsl_setting = getattr(settings, 'EEG_LSL_INCOMING_DIR', '')
-        media_root = Path(settings.MEDIA_ROOT) if with_media else None
-        lsl_root = Path(lsl_setting) if with_media and lsl_setting else None
-        problem = space_problem(output_dir, estimated_size(db_path, media_root, lsl_root))
-        if problem:
-            if options['auto']:
-                self.stderr.write(f"Automatic backup skipped. {problem}")
-                return
-            raise CommandError(problem)
+            return self._automatic_plan(folder)
+        return _Plan.of('eeg_backup_', with_media=not options['no_media'])
 
-        output_dir.mkdir(parents=True, exist_ok=True)
-        target = output_dir / f"{prefix}{datetime.now():%Y-%m-%d_%H-%M-%S}.zip"
+    def _automatic_plan(self, folder):
+        from eeg_api.models import SystemSettings
         try:
-            file_count, lsl_count = write_backup(target, db_path, media_root=media_root, lsl_root=lsl_root)
-        except WRITE_ERRORS as exc:
-            if target.exists():
-                target.unlink()
-            if options['auto']:
-                self.stderr.write(f"Automatic backup failed: {exc}")
-                return
-            raise CommandError(f"Backup failed: {exc}")
-
-        media_info = "without media" if not with_media else f"{file_count} media files, {lsl_count} recordings"
-        self.stdout.write(self.style.SUCCESS(
-            f"Backup written: {target} ({format_size(os.path.getsize(target))}, database + {media_info})"))
-        if keep:
-            removed = prune_auto_backups(output_dir, keep)
-            if removed:
-                self.stdout.write(f"{removed} older automatic backup(s) removed (the newest {keep} are kept).")
+            system = SystemSettings.load()
+        except (OperationalError, ProgrammingError):
+            self.stdout.write("Automatic backup skipped: the database is not migrated yet.")
+            return None
+        if not system.auto_backup:
+            self.stdout.write("Automatic backup is switched off (Administration -> Einstellungen).")
+            return None
+        if not auto_backup_due(folder, system.auto_backup_days):
+            self.stdout.write(f"Automatic backup: the last one is younger than {system.auto_backup_days} days.")
+            return None
+        self.stdout.write("Automatic backup is being written (this may take a moment) ...")
+        return _Plan.of(AUTO_PREFIX, with_media=system.auto_backup_media, keep=system.auto_backup_keep)

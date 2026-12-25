@@ -61,6 +61,9 @@ export function samplePictureFile (text = '') {
   canvas.height = 600
   drawSamplePicture(canvas.getContext('2d'), canvas.width, canvas.height, text)
   return new Promise((resolve, reject) => {
-    canvas.toBlob(blob => (blob ? resolve(new File([blob], SAMPLE_PICTURE_NAME, { type: 'image/png' })) : reject(new Error('no picture'))), 'image/png')
+    canvas.toBlob(
+      (blob) => (blob ? resolve(new File([blob], SAMPLE_PICTURE_NAME, { type: 'image/png' })) : reject(new Error('no picture'))),
+      'image/png'
+    )
   })
 }

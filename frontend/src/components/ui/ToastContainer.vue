@@ -1,6 +1,7 @@
 <template>
   <div class="toast-container" :class="[`toast-${placement.vertical}`, `toast-${placement.horizontal}`]" data-testid="toasts">
-    <TransitionGroup :name="`toast-slide-${placement.horizontal === 'center' ? placement.vertical : placement.horizontal}`" tag="div" class="toast-stack">
+    <TransitionGroup :name="`toast-slide-${placement.horizontal === 'center' ? placement.vertical : placement.horizontal}`" tag="div"
+                     class="toast-stack">
       <div
         v-for="toast in ordered"
         :key="toast.id"

@@ -6,7 +6,9 @@ const isGerman = (locale) => String(locale || 'de').startsWith('de')
 function dayOf (y, m, d) {
   const date = new Date(Date.UTC(2000, 0, 1))
   date.setUTCFullYear(y, m - 1, d)
-  return y >= 1 && date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d ? `${String(y).padStart(4, '0')}-${pad(m)}-${pad(d)}` : null
+  return y >= 1 && date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d
+    ? `${String(y).padStart(4, '0')}-${pad(m)}-${pad(d)}`
+    : null
 }
 
 function fullYear (text, thisYear) {
@@ -51,4 +53,5 @@ export function dateText (value, kind = 'date', locale = 'de') {
   return kind === 'datetime' && hit[2] ? `${day} ${hit[2]}` : day
 }
 
-export const noSuchDay = (raw) => /^\s*(?:\d{1,2}[-/., ]+\d{1,2}[-/., ]+\d{2,4}|\d{4}[-/.]\d{1,2}[-/.]\d{1,2})(?:[T\s,]+[\d:.h]+)?\s*$/.test(String(raw ?? ''))
+export const noSuchDay = (raw) =>
+  /^\s*(?:\d{1,2}[-/., ]+\d{1,2}[-/., ]+\d{2,4}|\d{4}[-/.]\d{1,2}[-/.]\d{1,2})(?:[T\s,]+[\d:.h]+)?\s*$/.test(String(raw ?? ''))

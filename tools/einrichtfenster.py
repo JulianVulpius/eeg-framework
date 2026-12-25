@@ -62,7 +62,8 @@ class SetupRun:
         with self.lock:
             answer = bool(self.answer) if got else False
             self.question = None
-        self.add_line(einrichten.tr('Antwort: ', 'Answer: ') + (einrichten.tr('ja', 'yes') if answer else einrichten.tr('nein', 'no')))
+        text = einrichten.tr('ja', 'yes') if answer else einrichten.tr('nein', 'no')
+        self.add_line(einrichten.tr('Antwort: ', 'Answer: ') + text)
         return answer
 
     def give_answer(self, question_id, yes):

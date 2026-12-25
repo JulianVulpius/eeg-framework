@@ -78,6 +78,39 @@ const readBlobError = async (response) => {
   }
 }
 
+const HANDLERS = {
+  NOT_AUTHENTICATED: 'onUnauthenticated', PASSWORD_CHANGE_REQUIRED: 'onPasswordChange', TWO_FACTOR_SETUP_REQUIRED: 'onSecondFactor',
+  INVITATION_ENDED: 'onInvitationEnded', PLACE_NOT_ALLOWED: 'onUnauthenticated', PARTICIPANTS_ONLY: 'onUnauthenticated', KIOSK_ACTIVE: 'onKiosk'
+}
+const QUIET_AT_LOGIN = ['INVITATION_ENDED', 'PLACE_NOT_ALLOWED', 'PARTICIPANTS_ONLY']
+
+const handlerFor = (error, code) => {
+  if (error.response?.status === 401) return 'onUnauthenticated'
+  return error.config?.authRequest && QUIET_AT_LOGIN.includes(code) ? undefined : HANDLERS[code]
+}
+
+const problemText = (error, code) => {
+  const t = i18n.global.t
+  if (code === 'PERMISSION_DENIED') return t('auth.no_permission')
+  if (error.config?.authRequest) return ''
+  if (error.response?.status === 400) {
+    return code === 'PROTECTED_ERROR' ? t('errors.protected_error', { models: error.response.data.blocking_models || '' }) : ''
+  }
+  const failure = failureMessage(error)
+  return serverDetail(error) || t(failure.key, failure.params)
+}
+
+const react = (error) => {
+  const code = error.response?.data?.error_code
+  const handler = handlerFor(error, code)
+  if (handler) {
+    authHandlers[handler]?.()
+    return
+  }
+  const text = problemText(error, code)
+  if (text) useGlobalModal().showWarning(text, i18n.global.t('common.error'))
+}
+
 api.interceptors.response.use(
   (response) => {
     settleOnce(response.config, 'resolve', response)
@@ -87,56 +120,7 @@ api.interceptors.response.use(
   async (error) => {
     await readBlobError(error.response)
     settleOnce(error.config, 'reject', error)
-    if (error.config?.silentErrors) {
-      return Promise.reject(error)
-    }
-
-    const { showWarning } = useGlobalModal()
-    const t = i18n.global.t
-    const code = error.response?.data?.error_code
-
-    if (error.response?.status === 401 || code === 'NOT_AUTHENTICATED') {
-      authHandlers.onUnauthenticated?.()
-      return Promise.reject(error)
-    }
-    if (code === 'PASSWORD_CHANGE_REQUIRED') {
-      authHandlers.onPasswordChange?.()
-      return Promise.reject(error)
-    }
-    if (code === 'TWO_FACTOR_SETUP_REQUIRED') {
-      authHandlers.onSecondFactor?.()
-      return Promise.reject(error)
-    }
-    if (code === 'INVITATION_ENDED' && !error.config?.authRequest) {
-      authHandlers.onInvitationEnded?.()
-      return Promise.reject(error)
-    }
-    if (['PLACE_NOT_ALLOWED', 'PARTICIPANTS_ONLY'].includes(code) && !error.config?.authRequest) {
-      authHandlers.onUnauthenticated?.()
-      return Promise.reject(error)
-    }
-    if (code === 'KIOSK_ACTIVE') {
-      authHandlers.onKiosk?.()
-      return Promise.reject(error)
-    }
-    if (code === 'PERMISSION_DENIED') {
-      showWarning(t('auth.no_permission'), t('common.error'))
-      return Promise.reject(error)
-    }
-    if (error.config?.authRequest) {
-      return Promise.reject(error)
-    }
-
-    if (error.response && error.response.status === 400) {
-      if (error.response.data?.error_code === 'PROTECTED_ERROR') {
-        showWarning(t('errors.protected_error', { models: error.response.data.blocking_models || '' }), t('common.error'))
-      }
-      return Promise.reject(error)
-    }
-
-    const failure = failureMessage(error)
-    showWarning(serverDetail(error) || t(failure.key, failure.params), t('common.error'))
-    
+    if (!error.config?.silentErrors) react(error)
     return Promise.reject(error)
   }
 )

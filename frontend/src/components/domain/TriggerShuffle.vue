@@ -16,7 +16,8 @@
         />
       </div>
       <ul class="transfer-list">
-        <li v-for="t in filteredAvailableOptions" :key="t.id" role="button" tabindex="0" @keydown.enter.self.prevent="addTrigger(t.id)" @keydown.space.self.prevent="addTrigger(t.id)" @click="addTrigger(t.id)">
+        <li v-for="t in filteredAvailableOptions" :key="t.id" role="button" tabindex="0" @keydown.enter.self.prevent="addTrigger(t.id)"
+            @keydown.space.self.prevent="addTrigger(t.id)" @click="addTrigger(t.id)">
           <span>{{ t.name }}</span>
           <span class="add-btn">+</span>
         </li>
@@ -66,7 +67,8 @@
       />
       
       <ul class="transfer-list pair-list">
-        <li v-for="pair in filteredPairs" :key="pair.id" role="button" tabindex="0" @keydown.enter.self.prevent="addPair(pair)" @keydown.space.self.prevent="addPair(pair)" @click="addPair(pair)">
+        <li v-for="pair in filteredPairs" :key="pair.id" role="button" tabindex="0" @keydown.enter.self.prevent="addPair(pair)"
+            @keydown.space.self.prevent="addPair(pair)" @click="addPair(pair)">
           <div>
             <strong>{{ pair.name }}</strong>
             <div style="font-size: var(--fs-sm); color: var(--text-2); margin-top: 4px;">
@@ -200,7 +202,8 @@ const updateHotkey = (id, val) => {
 .transfer-box { height: 300px; }
 .transfer-header { display: flex; flex-direction: column; gap: var(--space-2); }
 .transfer-header-title.is-row { display: flex; justify-content: space-between; align-items: center; }
-.hotkey-input { width: 80px !important; min-height: var(--control-height-sm) !important; padding: 2px 8px !important; text-align: center; font-family: var(--font-mono); }
+.hotkey-input { width: 80px !important; min-height: var(--control-height-sm) !important; padding: 2px 8px !important; text-align: center;
+  font-family: var(--font-mono); }
 .selected-item { cursor: default !important; }
 .selected-item:hover { background: transparent !important; }
 .pair-list { max-height: 250px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); }

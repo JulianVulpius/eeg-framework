@@ -23,13 +23,15 @@
           <tr v-for="item in list.rows.value" :key="item.id">
             <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
             <td><RowName :name="item.name" @open="target = { component: item }" /></td>
-            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span><span v-else class="text-faint">-</span></td>
+            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span>
+            <span v-else class="text-faint">-</span></td>
             <td><span class="badge secondary-badge">{{ getTypeName(item.component_type) }}</span></td>
             <td v-if="list.has('description')">{{ item.description || '-' }}</td>
             <td>{{ usesOf(item.id) || $t('views.components.unused') }}</td>
             <td v-if="showCreator">{{ item.creator || '-' }}</td>
             <td class="actions-cell">
-              <TableActionButtons :item="item" show-copy show-preview @preview="previewTarget = { kind: 'component', id: item.id, name: item.name }" @edit="target = { component: item }" @copy="copyRecord(item)" @delete="confirmAndDelete(item.id)" />
+              <TableActionButtons :item="item" show-copy show-preview @preview="previewTarget = { kind: 'component', id: item.id, name: item.name }"
+                                  @edit="target = { component: item }" @copy="copyRecord(item)" @delete="confirmAndDelete(item.id)" />
             </td>
           </tr>
           <ListEnd :list="list" />
@@ -37,7 +39,8 @@
       </table>
     </div>
 
-    <ComponentDialog v-if="target" :component="target.component" :types="loadedTypes" :uses="target.component ? usesOf(target.component.id) : 0" @close="target = null" @saved="saved" />
+    <ComponentDialog v-if="target" :component="target.component" :types="loadedTypes" :uses="target.component ? usesOf(target.component.id) : 0"
+                     @close="target = null" @saved="saved" />
     <RunnerPreview v-if="previewTarget" :target="previewTarget" @close="previewTarget = null" />
   </div>
 </template>

@@ -5,7 +5,13 @@
       <div class="meta-grid">
         <div><label>{{ $t('views.report.session_id') }}</label><div class="val">{{ report.session_id }}</div></div>
         <div><label>{{ $t('views.report.event') }}</label><div class="val">{{ report.event_name }}</div></div>
-        <div v-if="report.page_group_name"><label>{{ $t('views.report.page_group') }}</label><div class="val"><span v-if="report.phase_order">{{ report.phase_order }}. </span>{{ report.page_group_name }}<span v-if="report.event_group_name" style="color: var(--text-muted);"> · {{ report.event_group_name }}</span></div></div>
+        <div v-if="report.page_group_name">
+          <label>
+            {{ $t('views.report.page_group') }}
+          </label><div class="val">
+          <span v-if="report.phase_order">{{ report.phase_order }}. </span>{{ report.page_group_name }}<span v-if="report.event_group_name"
+                              style="color: var(--text-muted);"> · {{ report.event_group_name }}</span></div>
+        </div>
         <div><label>{{ $t('views.report.subject') }}</label><div class="val">{{ report.subject_identifier }}</div></div>
         <div><label>{{ $t('views.report.date') }}</label><div class="val">{{ formatDate(report.start_time) }}</div></div>
         <div v-if="report.location_name"><label>{{ $t('views.report.location') }}</label><div class="val">{{ report.location_name }}</div></div>
@@ -24,7 +30,11 @@
             ? $t('views.report.take_home_answered', { date: formatDate(report.take_home.answered_at || report.take_home.imported_at) })
             : $t('views.report.take_home_waiting', { date: formatDate(report.take_home.created_at) }) }}</div>
         </div>
-        <div v-if="report.snapshot_captured_at"><label>{{ $t('views.report.content_version') }}</label><div class="val" :title="$t('views.report.content_version_hint')">{{ formatDate(report.snapshot_captured_at) }}</div></div>
+        <div v-if="report.snapshot_captured_at">
+          <label>
+            {{ $t('views.report.content_version') }}
+          </label><div class="val" :title="$t('views.report.content_version_hint')">{{ formatDate(report.snapshot_captured_at) }}</div>
+        </div>
       </div>
       <div v-if="report.notes" class="report-notes">
         <label>{{ $t('views.history.notes') }}</label>
@@ -49,7 +59,10 @@
           </thead>
           <tbody>
             <tr v-for="doc in report.documents" :key="`${doc.component_id}:${doc.repeat}`">
-              <td><strong>{{ doc.document_name || '-' }}</strong><small v-if="doc.component_name" class="d-block text-2">{{ doc.component_name }}</small></td>
+              <td>
+                <strong>{{ doc.document_name || '-' }}</strong><small v-if="doc.component_name"
+                                    class="d-block text-2">{{ doc.component_name }}</small>
+              </td>
               <td>
                 <span v-if="doc.confirmed_at" class="badge badge-success"><AppIcon name="check" /> {{ formatDate(doc.confirmed_at) }}</span>
                 <span v-else-if="doc.require_confirm" class="badge badge-warning">{{ $t('views.report.document_not_confirmed') }}</span>
@@ -57,7 +70,8 @@
               </td>
               <td>
                 <template v-if="doc.confirmed_at">
-                  {{ doc.confirmed_by || '-' }}<small v-if="doc.by_subject" class="d-block text-2">{{ $t('views.report.document_by_subject') }}</small>
+                  {{ doc.confirmed_by || '-' }}<small v-if="doc.by_subject"
+                                      class="d-block text-2">{{ $t('views.report.document_by_subject') }}</small>
                 </template>
                 <span v-else>-</span>
               </td>
@@ -86,7 +100,8 @@
               <td>{{ formatDate(device.set_up_at) }}</td>
               <td>
                 <span v-if="!Object.keys(device.channel_status_counts).length" class="text-muted">-</span>
-                <span v-for="(count, status) in device.channel_status_counts" :key="status" class="badge channel-badge" :class="status === 'GOOD' ? 'badge-success' : 'badge-warning'">
+                <span v-for="(count, status) in device.channel_status_counts" :key="status" class="badge channel-badge"
+                      :class="status === 'GOOD' ? 'badge-success' : 'badge-warning'">
                   {{ count }} × {{ channelStatusLabel(status) }}
                 </span>
                 <span v-if="device.problem_channels.length" class="device-problems">{{ device.problem_channels.join(', ') }}</span>
@@ -94,7 +109,9 @@
               <td>
                 <span v-if="!device.settings.length" class="text-muted">-</span>
                 <ul v-else class="settings-list">
-                  <li v-for="setting in device.settings" :key="setting.question">{{ setting.question }}: <strong>{{ formatAnswer(setting) }}</strong></li>
+                  <li v-for="setting in device.settings" :key="setting.question">
+                    {{ setting.question }}: <strong>{{ formatAnswer(setting) }}</strong>
+                  </li>
                 </ul>
               </td>
               <td>{{ device.recording_count }}</td>
@@ -123,7 +140,9 @@
               <td>{{ file.slot || '-' }}</td>
               <td>
                 <span class="badge">{{ file.type }}</span>
-                <span v-if="file.category" style="display: block; font-size: var(--fs-xs); color: var(--text-muted); margin-top: 4px;">{{ file.category }}</span>
+                <span v-if="file.category" style="display: block; font-size: var(--fs-xs); color: var(--text-muted); margin-top: 4px;">
+                  {{ file.category }}
+                </span>
               </td>
               <td>
                 <a v-if="file.url" :href="getAbsoluteUrl(file.url)" target="_blank" class="file-name">{{ file.name || file.url.split('/').pop() }}</a>
@@ -179,11 +198,18 @@
               <td>
                 <strong>{{ run.playlist_name || '-' }}</strong>
                 <small v-if="run.place" class="d-block text-2">{{ run.place }}</small>
-                <small v-if="run.changes?.length" class="d-block run-changed" data-testid="run-changes"><AppIcon name="alert" :size="13" /> {{ $t('views.report.run_changed', { changes: run.changes.map(change => $t(`presentation_flow.change_${change.name}`, { state: change.used === true ? $t('presentation_flow.on') : $t('presentation_flow.off'), planned: change.planned, used: change.used })).join(', ') }) }}</small>
-                <details v-if="run.shuffled" class="run-order"><summary>{{ $t('views.report.run_shuffled') }}</summary>{{ run.order.join(', ') }}</details>
+                <small v-if="run.changes?.length" class="d-block run-changed" data-testid="run-changes">
+                  <AppIcon name="alert" :size="13" />
+                  {{ $t('views.report.run_changed',
+                    { changes: run.changes.map(changeText).join(', ') }) }}
+                </small>
+                <details v-if="run.shuffled" class="run-order">
+                  <summary>{{ $t('views.report.run_shuffled') }}</summary>
+                  {{ run.order.join(', ') }}
+                </details>
               </td>
               <td>{{ formatPeriod(run.started_at, run.ended_at) }}</td>
-              <td><span class="badge" :class="run.status === 'COMPLETED' ? 'badge-success' : (run.status === 'RUNNING' ? 'badge-accent' : 'badge-warning')">{{ $t(`views.report.run_states.${run.status}`) }}</span></td>
+              <td><span class="badge" :class="RUN_BADGES[run.status] || 'badge-warning'">{{ $t(`views.report.run_states.${run.status}`) }}</span></td>
               <td>
                 {{ run.trigger_count }}
                 <span v-if="run.problem_count > 0" class="run-problems">({{ $t('views.report.run_problems', { count: run.problem_count }) }})</span>
@@ -206,9 +232,16 @@
         </div>
         <div class="stream-stats">
           <span>{{ $t('views.biosignal.stat_samples') }}: <strong>{{ stream.summary.count }}</strong></span>
-          <span v-if="stream.summary.duration_s !== null">{{ $t('views.biosignal.stat_duration') }}: <strong>{{ formatElapsed(stream.summary.duration_s) }}</strong></span>
-          <span v-if="stream.summary.mean !== null">{{ $t('views.biosignal.stat_mean') }}: <strong>{{ stream.summary.mean }} {{ stream.unit }}</strong></span>
-          <span v-if="stream.summary.min !== null">{{ $t('views.biosignal.stat_range') }}: <strong>{{ $t('common.range', { from: stream.summary.min, to: stream.summary.max }) }} {{ stream.unit }}</strong></span>
+          <span v-if="stream.summary.duration_s !== null">
+            {{ $t('views.biosignal.stat_duration') }}: <strong>{{ formatElapsed(stream.summary.duration_s) }}</strong>
+          </span>
+          <span v-if="stream.summary.mean !== null">
+            {{ $t('views.biosignal.stat_mean') }}: <strong>{{ stream.summary.mean }} {{ stream.unit }}</strong>
+          </span>
+          <span v-if="stream.summary.min !== null">
+            {{ $t('views.biosignal.stat_range') }}:
+            <strong>{{ $t('common.range', { from: stream.summary.min, to: stream.summary.max }) }} {{ stream.unit }}</strong>
+          </span>
         </div>
         <p v-if="stream.notes" class="stream-notes">{{ stream.notes }}</p>
         <BiosignalChart v-if="stream.summary.count > 0" :stream="stream" />
@@ -218,7 +251,8 @@
     <div v-for="(group, idx) in report.metadata_groups" :key="idx" class="card group-card">
       <h3>{{ group.group_name }}</h3>
       <p v-if="group.entered_by" class="entered-by">
-        {{ group.entered_by_subject ? $t('views.report.entered_by_subject', { name: group.entered_by }) : $t('views.report.entered_by', { name: group.entered_by }) }}
+        {{ group.entered_by_subject ? $t('views.report.entered_by_subject', { name: group.entered_by })
+          : $t('views.report.entered_by', { name: group.entered_by }) }}
       </p>
       <div class="table-scroll">
         <table class="report-table">
@@ -276,6 +310,7 @@ const props = defineProps({
 })
 
 const { formatDate, formatPeriod, getAbsoluteUrl } = useFormatters()
+const RUN_BADGES = { COMPLETED: 'badge-success', RUNNING: 'badge-accent' }
 const analysisFile = ref(null)
 const viewerFile = ref(null)
 const hasValues = (file) => numericStreams(file.lsl?.streams).length > 0
@@ -287,6 +322,9 @@ const isEmpty = computed(() => {
 })
 const { t, te, locale } = useI18n()
 
+const changeText = (change) => t(`presentation_flow.change_${change.name}`, {
+  state: t(change.used === true ? 'presentation_flow.on' : 'presentation_flow.off'), planned: change.planned, used: change.used
+})
 const channelStatusLabel = (status) => {
   const key = `views.runner.status_${String(status).toLowerCase()}`
   return te(key) ? t(key) : status
@@ -314,14 +352,16 @@ const formatAnswer = (answer) => formatAnswerValue(answer.type, answer.answer, t
 <style scoped>
 .text-2 { color: var(--text-2); }
 .run-problems { color: var(--danger-text); font-size: var(--fs-sm); }
-.trigger-check { display: block; background: none; border: none; padding: 0; margin-top: 4px; color: var(--accent-text); cursor: pointer; font-size: var(--fs-sm); }
+.trigger-check { display: block; background: none; border: none; padding: 0; margin-top: 4px; color: var(--accent-text); cursor: pointer;
+  font-size: var(--fs-sm); }
 .trigger-check:hover { text-decoration: underline; }
 .run-changed { color: var(--warning-text); }
 .run-order { font-size: var(--fs-sm); color: var(--text-2); }
 .run-order summary { cursor: pointer; }
 .run-link { color: var(--accent-text); text-decoration: none; font-size: var(--fs-base); }
 .report-notes { margin-top: var(--space-4); }
-.report-notes label { display: block; font-size: var(--fs-xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+.report-notes label { display: block; font-size: var(--fs-xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em;
+  margin-bottom: 4px; }
 .report-notes .val { white-space: pre-wrap; color: var(--text); }
 .channel-badge { margin: 0 4px 4px 0; display: inline-block; }
 .device-problems { display: block; font-size: var(--fs-xs); color: var(--text-muted); margin-top: 2px; }
@@ -334,7 +374,8 @@ const formatAnswer = (answer) => formatAnswerValue(answer.type, answer.answer, t
 .settings-list { margin: 0; padding-left: var(--space-4); font-size: var(--fs-sm); line-height: 1.5; }
 .entered-by { margin: -6px 0 var(--space-2); color: var(--text-muted); font-size: var(--fs-xs); }
 .lsl-row td { background: var(--surface-2); font-size: var(--fs-sm); }
-.stream-chip { display: inline-block; font-size: var(--fs-xs); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 2px 8px; margin: 0 6px 4px 0; }
+.stream-chip { display: inline-block; font-size: var(--fs-xs); background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 2px 8px; margin: 0 6px 4px 0; }
 .lsl-warning { display: block; color: var(--warning-text); font-size: var(--fs-xs); }
 .lsl-error { color: var(--danger-text); margin: 0; }
 </style>

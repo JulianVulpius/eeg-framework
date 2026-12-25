@@ -17,7 +17,9 @@
 
       <div class="modal-header">
         <h2 :id="titleId">{{ title }}</h2>
-        <button type="button" class="modal-close-x" :title="$t('actions.close')" :aria-label="$t('actions.close')" @click="requestClose"><AppIcon name="x" :size="18" /></button>
+        <button type="button" class="modal-close-x" :title="$t('actions.close')" :aria-label="$t('actions.close')" @click="requestClose">
+          <AppIcon name="x" :size="18" />
+        </button>
       </div>
 
       <div v-if="askDiscard" class="discard-bar" role="alert" data-testid="discard-bar">
@@ -94,7 +96,8 @@ const discard = () => {
   emit('close')
 }
 
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 const openStack = BaseModalStack()
 const titleId = `modal-title-${Math.random().toString(36).slice(2, 9)}`
 const dialog = ref(null)

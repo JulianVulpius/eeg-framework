@@ -8,7 +8,13 @@ export function formOf (connection) {
   }
 }
 
-export const payloadOf = (form) => ({ ...form, host: form.host.trim(), name: form.name.trim(), user: form.user.trim(), media_root: form.media_root.trim() })
+export const payloadOf = (form) => ({
+  ...form,
+  host: form.host.trim(),
+  name: form.name.trim(),
+  user: form.user.trim(),
+  media_root: form.media_root.trim()
+})
 
 export function problemText (data, t, te = () => true) {
   const key = `server.problem.${data?.code}`

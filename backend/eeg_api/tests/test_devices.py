@@ -194,7 +194,7 @@ class EmptyValueTests(StudyFixtureMixin, TestCase):
     def test_empty_value_removes_the_row(self):
         from django.contrib.contenttypes.models import ContentType
         from eeg_api.models import MetaDataDefinition, MetaDataGroup, MetaDataGroupInstance, MetaDataValue
-        from eeg_api.services.utils import clone_metadata_group_instance, upsert_metadata_values
+        from eeg_api.services.answer_values import clone_metadata_group_instance, upsert_metadata_values
         rate = MetaDataDefinition.objects.create(name='Rate', expected_data_type='INTEGER')
         gain = MetaDataDefinition.objects.create(name='Gain', expected_data_type='INTEGER')
         form = MetaDataGroup.objects.create(name='Settings')

@@ -1,24 +1,23 @@
-export function failureMessage (error) {
-  const response = error?.response
-  if (!response) {
-    const timedOut = error?.code === 'ECONNABORTED' || error?.code === 'ETIMEDOUT' ||
-      /timeout/i.test(String(error?.message || ''))
-    return { key: timedOut ? 'errors.timeout' : 'errors.server_unreachable', params: {} }
-  }
+const isEmpty = (data) => data === undefined || data === null || (typeof data === 'string' && !data.trim())
+const isTimeout = (error) => ['ECONNABORTED', 'ETIMEDOUT'].includes(error?.code) || /timeout/i.test(String(error?.message || ''))
+
+const BY_STATUS = { 404: 'not_found', 413: 'too_large', 502: 'server_unreachable', 503: 'server_unreachable', 504: 'server_unreachable' }
+const BY_METHOD = { get: 'load_failed', head: 'load_failed', delete: 'delete_failed' }
+
+function failureKind (error) {
+  const { response } = error || {}
+  if (!response) return isTimeout(error) ? 'timeout' : 'server_unreachable'
   const status = Number(response.status) || 0
-  if (status === 404) return { key: 'errors.not_found', params: {} }
-  if (status === 413) return { key: 'errors.too_large', params: {} }
-  if ((status >= 502 && status <= 504) || (status === 500 && isEmpty(response.data))) {
-    return { key: 'errors.server_unreachable', params: {} }
-  }
-  if (status >= 500) return { key: 'errors.server_error', params: { status } }
-  const method = String(error?.config?.method || 'get').toLowerCase()
-  if (method === 'get' || method === 'head') return { key: 'errors.load_failed', params: {} }
-  if (method === 'delete') return { key: 'errors.delete_failed', params: {} }
-  return { key: 'errors.save_failed', params: {} }
+  if (BY_STATUS[status]) return BY_STATUS[status]
+  if (status === 500 && isEmpty(response.data)) return 'server_unreachable'
+  if (status >= 500) return 'server_error'
+  return BY_METHOD[String(error.config?.method || 'get').toLowerCase()] || 'save_failed'
 }
 
-const isEmpty = (data) => data === undefined || data === null || (typeof data === 'string' && !data.trim())
+export function failureMessage (error) {
+  const kind = failureKind(error)
+  return { key: `errors.${kind}`, params: kind === 'server_error' ? { status: Number(error.response.status) } : {} }
+}
 
 export function serverDetail (error) {
   const data = error?.response?.data

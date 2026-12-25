@@ -80,7 +80,8 @@ defineExpose({ submit })
 <style scoped>
 .document-block { display: flex; flex-direction: column; gap: var(--space-3); }
 .document-caption { color: var(--text-2); white-space: pre-wrap; margin: 0; }
-.document-frame { width: 100%; height: 70vh; min-height: 360px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+.document-frame { width: 100%; height: 70vh; min-height: 360px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface-2); }
 .document-link { color: var(--accent-text); font-size: var(--fs-sm); word-break: break-word; }
 .confirm-box { padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
 .confirm-box.confirmed { border-color: var(--success-border); background: var(--success-subtle); color: var(--success-text); }

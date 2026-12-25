@@ -11,7 +11,8 @@
       </header>
       <ol class="tour-list">
         <li v-for="(item, index) in section.tours" :key="item.id">
-          <button type="button" class="tour-item" :class="{ 'is-next': item.id === nextId }" :data-tour-id="item.id" :disabled="tour.state.busy" @click="tour.start(item.id)">
+          <button type="button" class="tour-item" :class="{ 'is-next': item.id === nextId }" :data-tour-id="item.id" :disabled="tour.state.busy"
+                  @click="tour.start(item.id)">
             <span class="tour-no" aria-hidden="true">{{ index + 1 }}</span>
             <span class="tour-item-text">
               <span class="tour-item-title">
@@ -20,7 +21,9 @@
               </span>
               <small>{{ $t(`tour.${item.id}.desc`) }}</small>
             </span>
-            <span v-if="tour.done.value.includes(item.id)" class="tour-done" :title="$t('tour.done')"><AppIcon name="check" tone="ok" :label="$t('tour.done')" /></span>
+            <span v-if="tour.done.value.includes(item.id)" class="tour-done" :title="$t('tour.done')">
+              <AppIcon name="check" tone="ok" :label="$t('tour.done')" />
+            </span>
             <span v-else-if="item.id === nextId" class="badge badge-accent">{{ $t('tour.next_up') }}</span>
           </button>
         </li>
@@ -39,10 +42,16 @@
       <p v-else class="hint-text">{{ $t('tour.practice_none') }}</p>
       <div class="tour-actions">
         <template v-if="tour.practiceLoaded.value">
-          <button v-if="tour.practice.value" type="button" class="btn-secondary btn-sm" :disabled="tour.state.busy" @click="removePractice">{{ $t('tour.practice_delete') }}</button>
-          <button v-else type="button" class="btn-secondary btn-sm" :disabled="tour.state.busy" @click="makePractice">{{ $t('tour.practice_create') }}</button>
+          <button v-if="tour.practice.value" type="button" class="btn-secondary btn-sm" :disabled="tour.state.busy" @click="removePractice">
+            {{ $t('tour.practice_delete') }}
+          </button>
+          <button v-else type="button" class="btn-secondary btn-sm" :disabled="tour.state.busy" @click="makePractice">
+            {{ $t('tour.practice_create') }}
+          </button>
         </template>
-        <button type="button" class="btn-secondary btn-sm" data-testid="learning-cleanup" :disabled="tour.state.busy" @click="cleanupLearning">{{ $t('tour.learning_cleanup') }}</button>
+        <button type="button" class="btn-secondary btn-sm" data-testid="learning-cleanup" :disabled="tour.state.busy" @click="cleanupLearning">
+          {{ $t('tour.learning_cleanup') }}
+        </button>
         <button type="button" class="btn-link" data-testid="tour-reset" @click="tour.resetProgress()">{{ $t('tour.reset') }}</button>
       </div>
     </section>
@@ -98,7 +107,12 @@ const cleanupLearning = async () => {
     try {
       const res = await api.delete('tutorial/learning/', { hideToast: true })
       const kept = res.data.kept || []
-      showToast(kept.length ? t('tour.learning_cleaned_kept', { n: res.data.deleted, kept: kept.length }) : t('tour.learning_cleaned', { n: res.data.deleted }, res.data.deleted), 'deleted')
+      showToast(
+        kept.length
+          ? t('tour.learning_cleaned_kept', { n: res.data.deleted, kept: kept.length })
+          : t('tour.learning_cleaned', { n: res.data.deleted }, res.data.deleted),
+        'deleted'
+      )
     } catch { showToast(t('errors.save_failed'), 'error') }
   }, {
     title: t('tour.learning_cleanup'),
@@ -114,11 +128,13 @@ onMounted(() => tour.loadState())
 <style scoped>
 .tour-page { display: flex; flex-direction: column; gap: var(--space-4); max-width: 980px; }
 .tour-box { padding: var(--space-4); }
-.tour-box-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--space-3); margin-bottom: var(--space-3); }
+.tour-box-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--space-3);
+  margin-bottom: var(--space-3); }
 .tour-box-head > div { flex: 1 1 20rem; }
 .tour-box-title { font-size: var(--fs-lg); margin: 0 0 var(--space-1); }
 .tour-time::first-letter { text-transform: uppercase; }
-.tour-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: var(--space-2); }
+.tour-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-2); }
 .tour-item {
   width: 100%; height: 100%; display: flex; align-items: flex-start; gap: var(--space-3); text-align: left; padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); cursor: pointer; font: inherit;

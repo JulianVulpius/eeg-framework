@@ -2,7 +2,8 @@
   <button v-if="mayAdd" type="button" class="btn-secondary" data-testid="template-open" data-tour="template-open" @click="openPicker">
     <AppIcon name="layers" /> {{ $t('templates.open') }}
   </button>
-  <BaseModal :is-open="open" :title="$t(`templates.places.${place}.title`)" :confirm-discard="false" custom-class="template-picker" @close="open = false">
+  <BaseModal :is-open="open" :title="$t(`templates.places.${place}.title`)" :confirm-discard="false" custom-class="template-picker"
+             @close="open = false">
     <p class="hint m-0">{{ $t(`templates.places.${place}.intro`) }}</p>
     <p v-if="state.loading.value" class="loading-state">{{ $t('common.loading') }}</p>
     <p v-else-if="state.loadFailed.value" class="note note-danger" role="alert">{{ $t('errors.load_failed') }}</p>
@@ -36,7 +37,8 @@
           </span>
           <span class="template-text">{{ $t(`templates.experiments.${experiment.id}.text`) }}</span>
           <span class="template-meta">{{ $t('templates.experiment_meta', { pages: experiment.pages, task: experiment.taskTitles }) }}</span>
-          <button v-if="!experiment.added" type="button" class="btn-secondary btn-sm experiment-add" :disabled="!experiment.allowed || state.busy.value"
+          <button v-if="!experiment.added" type="button" class="btn-secondary btn-sm experiment-add"
+                  :disabled="!experiment.allowed || state.busy.value"
                   :data-testid="`experiment-add-${experiment.id}`" @click="addExperiment(experiment)">
             {{ $t('templates.experiment_add') }}
           </button>
@@ -54,7 +56,8 @@
               <strong>{{ task.title }}</strong>
               <small>{{ $t(`templates.tasks.${task.key}.text`) }}</small>
               <small class="template-meta">
-                {{ $t(`templates.task_kinds.${task.kind}`) }} · {{ $t('templates.task_markers', { codes: task.codes }) }}<template v-if="task.media"> · {{ $t('templates.task_media') }}</template>
+                {{ $t(`templates.task_kinds.${task.kind}`) }} · {{ $t('templates.task_markers',
+                  { codes: task.codes }) }}<template v-if="task.media"> · {{ $t('templates.task_media') }}</template>
               </small>
             </span>
             <span v-if="task.added" class="badge badge-success">{{ $t('templates.added') }}</span>
@@ -141,7 +144,8 @@ const addTask = async (task) => {
 .section-title { font-size: var(--fs-md); margin: var(--space-5) 0 var(--space-1); }
 .experiment-add { align-self: flex-start; }
 .task-list { list-style: none; margin: var(--space-3) 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.task-row { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); }
+.task-row { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--border);
+  border-radius: var(--radius); }
 .task-row.is-added { background: var(--surface-2); }
 .task-row .template-icon { margin-top: 2px; }
 .task-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }

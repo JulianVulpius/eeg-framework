@@ -5,7 +5,7 @@ from eeg_api.serializers.masterdata import (
     LocationSerializer, FrequencyBandSerializer,
     EEGChannelSerializer, ManufacturerSerializer
 )
-from eeg_api.services.eeg_bands import bands_in_use
+from eeg_api.services.frequency_bands import bands_in_use
 from eeg_api.views.base import AtomicModelViewSet
 
 class LocationViewSet(AtomicModelViewSet):

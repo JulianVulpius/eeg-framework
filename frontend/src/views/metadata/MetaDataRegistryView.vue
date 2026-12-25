@@ -3,7 +3,9 @@
     <div class="page-header">
       <h1>{{ $t('nav.registry_setup') }}</h1>
       <div class="header-actions">
-        <button v-if="canEdit" class="btn-primary" data-tour="crud-add" @click="openAddDialog"><AppIcon name="plus" /> {{ $t('views.registry.add_button') }}</button>
+        <button v-if="canEdit" class="btn-primary" data-tour="crud-add" @click="openAddDialog">
+          <AppIcon name="plus" /> {{ $t('views.registry.add_button') }}
+        </button>
       </div>
     </div>
 
@@ -40,7 +42,9 @@
             </td>
             <td class="actions-cell">
               <button v-if="canEdit" class="btn-icon" @click="openEditDialog(group)" :title="$t('actions.edit')"><AppIcon name="pencil" /></button>
-              <button v-if="auth.can('metadata', 'delete')" class="btn-icon" @click="confirmAndDelete(group)" :title="$t('actions.delete')"><AppIcon name="trash" /></button>
+              <button v-if="auth.can('metadata', 'delete')" class="btn-icon" @click="confirmAndDelete(group)" :title="$t('actions.delete')">
+                <AppIcon name="trash" />
+              </button>
             </td>
           </tr>
           <ListEnd :list="list" />
@@ -69,7 +73,8 @@
               :placeholder="$t('views.registry.search_table')" 
             />
             <ul v-if="showTableDropdown && !isEditing" class="dropdown-list">
-              <li v-for="ct in filteredContentTypes" :key="ct.id" role="option" tabindex="0" @keydown.enter.self.prevent="selectTargetTable(ct)" @keydown.space.self.prevent="selectTargetTable(ct)" @click="selectTargetTable(ct)">
+              <li v-for="ct in filteredContentTypes" :key="ct.id" role="option" tabindex="0" @keydown.enter.self.prevent="selectTargetTable(ct)"
+                  @keydown.space.self.prevent="selectTargetTable(ct)" @click="selectTargetTable(ct)">
                 {{ tableLabel(ct.model) }}
               </li>
               <li v-if="filteredContentTypes.length === 0" class="no-results">{{ $t('views.registry.no_tables_found') }}</li>
@@ -79,7 +84,9 @@
         </div>
 
         <div class="form-group inline-flex">
-          <label class="checkbox-label"><input id="isActive" v-model="formData.is_active" type="checkbox" /> {{ $t('views.registry.set_all_active') }}</label>
+          <label class="checkbox-label">
+            <input id="isActive" v-model="formData.is_active" type="checkbox" /> {{ $t('views.registry.set_all_active') }}
+          </label>
         </div>
 
         <BaseTransferList
@@ -162,7 +169,10 @@ const groupedRegistry = computed(() => {
   const groups = {}
   rawRegistryItems.value.forEach(item => {
     if (!groups[item.target_table]) {
-      groups[item.target_table] = { target_table: item.target_table, tableName: getTableName(item.target_table), categories: [], registryItems: [], isActive: item.is_active, required: [] }
+      groups[item.target_table] = {
+        target_table: item.target_table, tableName: getTableName(item.target_table), categories: [], registryItems: [],
+        isActive: item.is_active, required: []
+      }
     }
     groups[item.target_table].categories.push(item.allowed_category)
     if (item.is_required) groups[item.target_table].required.push(item.allowed_category)
@@ -221,7 +231,13 @@ const openEditDialog = (group) => {
   fieldErrorTable.value = ''
   isEditing.value = true
   tableSearchQuery.value = group.tableName
-  formData.value = { target_table: group.target_table, selected_categories: [...group.categories], original_registry_items: [...group.registryItems], is_active: group.isActive, required_categories: [...group.required] }
+  formData.value = {
+    target_table: group.target_table,
+    selected_categories: [...group.categories],
+    original_registry_items: [...group.registryItems],
+    is_active: group.isActive,
+    required_categories: [...group.required]
+  }
   isDialogOpen.value = true
 }
 
@@ -245,7 +261,17 @@ const saveRecord = async () => {
 
     toRemoveItems.forEach(item => { apiCalls.push(api.delete(`metadata/registry/${item.id}/`)) })
     const required = (catId) => formData.value.required_categories.includes(catId)
-    toAdd.forEach(catId => { apiCalls.push(api.post('metadata/registry/', { target_table: tableId, allowed_category: catId, is_active: formData.value.is_active, is_required: required(catId), description: 'Assigned via UI' })) })
+    toAdd.forEach((catId) => {
+      apiCalls.push(
+        api.post('metadata/registry/', {
+          target_table: tableId,
+          allowed_category: catId,
+          is_active: formData.value.is_active,
+          is_required: required(catId),
+          description: 'Assigned via UI'
+        })
+      )
+    })
     toKeepItems.forEach(item => {
       const changes = {}
       if (item.is_active !== formData.value.is_active) changes.is_active = formData.value.is_active

@@ -14,7 +14,9 @@
                 @change="chooseStudy($event.target.value)">
           <option value="">{{ $t('analysis.choose_study') }}</option>
           <option :value="SAMPLE">{{ $t('builder.recording.sample') }}</option>
-          <option v-for="event in events" :key="event.id" :value="String(event.id)">{{ event.name }}{{ event.is_practice ? ` (${$t('tour.practice_badge')})` : '' }}</option>
+          <option v-for="event in events" :key="event.id" :value="String(event.id)">
+            {{ event.name }}{{ event.is_practice ? ` (${$t('tour.practice_badge')})` : '' }}
+          </option>
         </select>
       </div>
       <template v-if="!step.sample">
@@ -63,15 +65,21 @@
       </details>
 
       <div class="run-line">
-        <button v-if="!busy" type="button" class="btn-primary" :disabled="!offer.recordings.length || offer.loading" data-testid="recording-run" @click="run">
+        <button v-if="!busy" type="button" class="btn-primary" :disabled="!offer.recordings.length || offer.loading" data-testid="recording-run"
+                @click="run">
           <AppIcon :name="step.data ? 'refresh' : 'play'" /> {{ $t(step.data ? 'builder.recording.run_again' : 'builder.recording.run') }}
         </button>
-        <button v-else type="button" class="btn-secondary" data-testid="recording-stop" @click="stop"><AppIcon name="stop" /> {{ $t('builder.recording.stop') }}</button>
+        <button v-else type="button" class="btn-secondary" data-testid="recording-stop" @click="stop">
+          <AppIcon name="stop" /> {{ $t('builder.recording.stop') }}
+        </button>
         <template v-if="busy">
-          <progress class="run-progress" :max="progress.total" :value="progress.index" :aria-label="$t('builder.recording.progress_label')"></progress>
+          <progress class="run-progress" :max="progress.total" :value="progress.index"
+                    :aria-label="$t('builder.recording.progress_label')"></progress>
           <span class="hint-text" role="status" data-testid="recording-progress">{{ progressText }}</span>
         </template>
-        <span v-else-if="step.data && changed" class="hint-text warning-text" data-testid="recording-changed">{{ $t('builder.recording.changed') }}</span>
+        <span v-else-if="step.data && changed" class="hint-text warning-text" data-testid="recording-changed">
+          {{ $t('builder.recording.changed') }}
+        </span>
       </div>
 
       <template v-if="error">
@@ -88,7 +96,9 @@
         <div v-if="step.data.tables?.length > 1" class="form-group table-choice">
           <label :for="`rec-table-${step.id}`">{{ $t('builder.recording.table') }}</label>
           <select :id="`rec-table-${step.id}`" v-model="step.table" class="form-control" data-testid="recording-table">
-            <option v-for="(table, index) in step.data.tables" :key="table.name" :value="table.name">{{ table.name || $t('builder.recording.main_table', { n: index + 1 }) }}</option>
+            <option v-for="(table, index) in step.data.tables" :key="table.name" :value="table.name">
+              {{ table.name || $t('builder.recording.main_table', { n: index + 1 }) }}
+            </option>
           </select>
         </div>
       </template>
@@ -126,7 +136,9 @@ const addon = computed(() => props.addons.find(entry => String(entry.id) === Str
 const signal = computed(() => addon.value?.manifest?.signal || 'any')
 
 const offer = reactive({ recordings: [], markers: [], channels: [], loading: false, error: '', truncated: false })
-const wanted = computed(() => JSON.stringify([addon.value ? signal.value : '', step.sample ? SAMPLE : step.event, step.group, step.page_group, locale.value]))
+const wanted = computed(() =>
+  JSON.stringify([addon.value ? signal.value : '', step.sample ? SAMPLE : step.event, step.group, step.page_group, locale.value])
+)
 const fit = (choose) => {
   const next = fittingSettings(addon.value.manifest, step.settings, offer, choose)
   if (JSON.stringify(next) !== JSON.stringify(step.settings || {})) step.settings = next
@@ -144,9 +156,15 @@ const search = async () => {
   offer.loading = true
   const key = wanted.value
   try {
-    const params = { event: step.event, signal: signal.value, ...(step.group ? { group: step.group } : {}), ...(step.page_group ? { page_group: step.page_group } : {}) }
+    const params = {
+      event: step.event,
+      signal: signal.value,
+      ...(step.group ? { group: step.group } : {}),
+      ...(step.page_group ? { page_group: step.page_group } : {})
+    }
     const { data } = await api.get('analysis/recordings/', { params, timeout: 0, hideToast: true })
-    if (key === wanted.value) Object.assign(offer, { recordings: data.recordings, markers: data.markers, channels: data.channels, truncated: data.truncated })
+    if (key === wanted.value)
+      Object.assign(offer, { recordings: data.recordings, markers: data.markers, channels: data.channels, truncated: data.truncated })
     if (key === wanted.value) fit(false)
   } catch (problem) {
     if (key === wanted.value) offer.error = t('builder.errors.source_failed', { message: apiErrorMessage(problem, t('common.error')) })
@@ -167,13 +185,16 @@ const busy = ref(false)
 const error = ref(null)
 const progress = reactive({ index: 0, total: 1, label: '', step: '', done: 0, bytes: 0 })
 const progressText = computed(() => {
-  if (progress.step === 'files') return t('builder.python.loading_files', { done: Math.round(progress.done / 1e6), total: Math.round(progress.bytes / 1e6) })
+  if (progress.step === 'files')
+    return t('builder.python.loading_files', { done: Math.round(progress.done / 1e6), total: Math.round(progress.bytes / 1e6) })
   if (progress.step === 'start' || progress.step === 'libraries') return t(`builder.python.${progress.step}`)
   return t('builder.recording.progress', { n: progress.index + 1, total: progress.total, name: progress.label })
 })
 
-const using = () => ({ addon: String(step.addon), checksum: addon.value?.checksum || '', event: step.sample ? SAMPLE : step.event, group: step.group, page_group: step.page_group,
-  settings: { ...(step.settings || {}) } })
+const using = () => ({
+  addon: String(step.addon), checksum: addon.value?.checksum || '', event: step.sample ? SAMPLE : step.event,
+  group: step.group, page_group: step.page_group, settings: { ...(step.settings || {}) }
+})
 const changed = computed(() => JSON.stringify(using()) !== JSON.stringify(step.run?.from || {}))
 
 let abort = null
@@ -205,9 +226,17 @@ const run = async () => {
   Object.assign(progress, { index: 0, total: offer.recordings.length, label: entryLabel(offer.recordings[0]), step: '', done: 0, bytes: 0 })
   const from = using()
   try {
-    const answer = await runRecordings({ addon: addon.value, settings, language: locale.value, entries: [...offer.recordings], load, t, signal: abort.signal,
+    const answer = await runRecordings({
+      addon: addon.value,
+      settings,
+      language: locale.value,
+      entries: [...offer.recordings],
+      load,
+      t,
+      signal: abort.signal,
       onProgress: (state) => Object.assign(progress, state),
-      onStatus: ({ step: now, done = 0, total = 0 }) => Object.assign(progress, { step: now, done, bytes: total || progress.bytes }) })
+      onStatus: ({ step: now, done = 0, total = 0 }) => Object.assign(progress, { step: now, done, bytes: total || progress.bytes })
+    })
     if (answer.error) {
       if (answer.error.code !== 'addon_stopped') error.value = answer.error
       return
@@ -215,8 +244,16 @@ const run = async () => {
     step.data = { tables: answer.tables }
     step.table = answer.tables.some(table => table.name === step.table) ? step.table : answer.tables[0].name
     step.warnings = answer.warnings
-    step.run = { from, at: new Date().toISOString(), addon: addon.value.name, version: addon.value.manifest?.version || '', checksum: addon.value.checksum || '',
-      count: answer.count, failed: answer.failed.slice(0, 50), libraries: await provenanceOf(addon.value.manifest) }
+    step.run = {
+      from,
+      at: new Date().toISOString(),
+      addon: addon.value.name,
+      version: addon.value.manifest?.version || '',
+      checksum: addon.value.checksum || '',
+      count: answer.count,
+      failed: answer.failed.slice(0, 50),
+      libraries: await provenanceOf(addon.value.manifest)
+    }
     step.read_at = step.run.at
     emit('result', answer.pictures)
   } finally {
@@ -228,8 +265,11 @@ onBeforeUnmount(stop)
 
 const provenance = computed(() => {
   const { at, addon: name, version, checksum, count, libraries = [] } = step.run
-  const parts = [t('builder.recording.done', { n: count, date: new Date(at).toLocaleString(locale.value, { dateStyle: 'medium', timeStyle: 'short' }) }, count),
-    `${name}${version ? `, ${t('builder.recording.version', { n: version })}` : ''}${checksum ? ` (${checksum})` : ''}`, ...libraries]
+  const parts = [
+    t('builder.recording.done', { n: count, date: new Date(at).toLocaleString(locale.value, { dateStyle: 'medium', timeStyle: 'short' }) }, count),
+    `${name}${version ? `, ${t('builder.recording.version', { n: version })}` : ''}${checksum ? ` (${checksum})` : ''}`,
+    ...libraries
+  ]
   return parts.join(' · ')
 })
 const length = (seconds) => {

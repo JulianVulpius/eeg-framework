@@ -218,7 +218,8 @@ EEG_SERVER_FILE = _place(server_mode.FILE_NAME, BASE_DIR / server_mode.FILE_NAME
 EEG_SERVER = server_mode.active(os.environ, EEG_SERVER_FILE)
 
 DATABASES = {
-    'default': server_mode.database(EEG_SERVER, EEG_VERSION, persistent=EEG_SERVE or sys.argv[1:2] == ['test']) if EEG_SERVER else {
+    'default': server_mode.database(EEG_SERVER, EEG_VERSION,
+                                    persistent=EEG_SERVE or sys.argv[1:2] == ['test']) if EEG_SERVER else {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': EEG_LOCAL_DATABASE,
         'OPTIONS': {
@@ -274,9 +275,9 @@ SESSION_COOKIE_AGE = 12 * 60 * 60
 SESSION_SAVE_EVERY_REQUEST = True
 
 REST_FRAMEWORK = {
-    'EXCEPTION_HANDLER': 'eeg_api.services.utils.custom_exception_handler',
+    'EXCEPTION_HANDLER': 'eeg_api.api_errors.answer_for',
     'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework.authentication.SessionAuthentication'],
-    'DEFAULT_PERMISSION_CLASSES': ['eeg_api.permissions.AreaPermission'],
+    'DEFAULT_PERMISSION_CLASSES': ['eeg_api.permission_check.AreaPermission'],
     'DEFAULT_PARSER_CLASSES': ['eeg_api.parsers.BodyParser', 'rest_framework.parsers.FormParser',
                                'rest_framework.parsers.MultiPartParser'],
     'DEFAULT_PAGINATION_CLASS': 'eeg_api.pagination.OptionalPageNumberPagination',

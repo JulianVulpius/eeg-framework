@@ -5,7 +5,8 @@ export function imageFileName (title, extension = 'png') {
   return `${name || 'Diagramm'}.${extension}`
 }
 
-const toBlob = (canvas) => new Promise((resolve, reject) => canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('no picture'))), 'image/png'))
+const toBlob = (canvas) =>
+  new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('no picture'))), 'image/png'))
 
 export function canvasCopy (canvas, background = PICTURE_BACKGROUND) {
   const copy = document.createElement('canvas')

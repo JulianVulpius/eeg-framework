@@ -17,7 +17,9 @@
         </div>
         <div class="line">
           <button v-if="state.addresses.length" type="button" class="btn-secondary btn-sm" @click="copy">{{ $t('invitation.copy') }}</button>
-          <button v-if="state.addresses.length" type="button" class="btn-secondary btn-sm" @click="print"><AppIcon name="printer" /> {{ $t('invitation.print') }}</button>
+          <button v-if="state.addresses.length" type="button" class="btn-secondary btn-sm" @click="print">
+            <AppIcon name="printer" /> {{ $t('invitation.print') }}
+          </button>
           <button type="button" class="btn-secondary btn-sm" :disabled="busy" @click="withdraw">{{ $t('invitation.withdraw') }}</button>
         </div>
       </template>
@@ -30,7 +32,9 @@
             <option v-for="n in INVITATION_DAYS" :key="n" :value="n">{{ $t('invitation.days_n', { n }, n) }}</option>
           </select>
         </div>
-        <button type="button" class="btn-primary" :disabled="busy" data-testid="invitation-create" @click="create()">{{ $t('invitation.create') }}</button>
+        <button type="button" class="btn-primary" :disabled="busy" data-testid="invitation-create" @click="create()">
+          {{ $t('invitation.create') }}
+        </button>
       </template>
       <BaseInputError :message="problem" />
     </template>

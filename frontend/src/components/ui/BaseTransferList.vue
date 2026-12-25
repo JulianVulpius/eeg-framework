@@ -26,10 +26,22 @@
     </div>
 
     <div class="shuffle-controls">
-      <button type="button" class="btn-shuffle" @click="moveRight" :disabled="!selectedLeft.length" :title="$t('actions.transfer_add')" :aria-label="$t('actions.transfer_add')"><AppIcon name="arrowRight" /></button>
-      <button type="button" class="btn-shuffle" @click="moveAllRight" :disabled="!leftOptions.length" :title="$t('actions.transfer_add_all')" :aria-label="$t('actions.transfer_add_all')"><AppIcon name="chevronsRight" /></button>
-      <button type="button" class="btn-shuffle" @click="moveLeft" :disabled="!selectedRight.length" :title="$t('actions.transfer_remove')" :aria-label="$t('actions.transfer_remove')"><AppIcon name="arrowLeft" /></button>
-      <button type="button" class="btn-shuffle" @click="moveAllLeft" :disabled="!rightOptions.length" :title="$t('actions.transfer_remove_all')" :aria-label="$t('actions.transfer_remove_all')"><AppIcon name="chevronsLeft" /></button>
+      <button type="button" class="btn-shuffle" @click="moveRight" :disabled="!selectedLeft.length" :title="$t('actions.transfer_add')"
+              :aria-label="$t('actions.transfer_add')">
+        <AppIcon name="arrowRight" />
+      </button>
+      <button type="button" class="btn-shuffle" @click="moveAllRight" :disabled="!leftOptions.length" :title="$t('actions.transfer_add_all')"
+              :aria-label="$t('actions.transfer_add_all')">
+        <AppIcon name="chevronsRight" />
+      </button>
+      <button type="button" class="btn-shuffle" @click="moveLeft" :disabled="!selectedRight.length" :title="$t('actions.transfer_remove')"
+              :aria-label="$t('actions.transfer_remove')">
+        <AppIcon name="arrowLeft" />
+      </button>
+      <button type="button" class="btn-shuffle" @click="moveAllLeft" :disabled="!rightOptions.length" :title="$t('actions.transfer_remove_all')"
+              :aria-label="$t('actions.transfer_remove_all')">
+        <AppIcon name="chevronsLeft" />
+      </button>
     </div>
 
     <div class="shuffle-box">
@@ -55,8 +67,14 @@
         </div>
       </div>
       <div v-if="enableOrdering" class="order-controls" data-testid="order-controls">
-        <button type="button" class="btn-order" @click="moveUp" :disabled="!selectedRight.length" :aria-label="$t('actions.move_up')" :title="$t('actions.move_up')"><AppIcon name="arrowUp" /> {{ $t('actions.move_up') }}</button>
-        <button type="button" class="btn-order" @click="moveDown" :disabled="!selectedRight.length" :aria-label="$t('actions.move_down')" :title="$t('actions.move_down')"><AppIcon name="arrowDown" /> {{ $t('actions.move_down') }}</button>
+        <button type="button" class="btn-order" @click="moveUp" :disabled="!selectedRight.length" :aria-label="$t('actions.move_up')"
+                :title="$t('actions.move_up')">
+          <AppIcon name="arrowUp" /> {{ $t('actions.move_up') }}
+        </button>
+        <button type="button" class="btn-order" @click="moveDown" :disabled="!selectedRight.length" :aria-label="$t('actions.move_down')"
+                :title="$t('actions.move_down')">
+          <AppIcon name="arrowDown" /> {{ $t('actions.move_down') }}
+        </button>
       </div>
     </div>
   </div>

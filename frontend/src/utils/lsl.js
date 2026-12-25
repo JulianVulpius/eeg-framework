@@ -90,7 +90,8 @@ export function qualityCounts(quality) {
 export function batteryLevel(percent) {
   const value = Number(percent)
   if (percent === null || percent === undefined || !Number.isFinite(value)) return null
-  return value >= 30 ? 'ok' : (value >= 15 ? 'low' : 'critical')
+  if (value >= 30) return 'ok'
+  return value >= 15 ? 'low' : 'critical'
 }
 
 export function qualityDetail(channel, lineHz = 50) {

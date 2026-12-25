@@ -3,7 +3,7 @@ from django.test import TestCase
 from django.utils import timezone
 
 from eeg_api.models import MediaAsset, MetaDataDefinition, PageGroupPage, Playlist, PresentationRun, Session, Stimulus
-from eeg_api.services.session_service import session_status
+from eeg_api.services.session_progress import session_status
 
 from .fixtures import TempMediaMixin
 from .test_iteration77 import PlanMixin

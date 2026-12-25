@@ -12,7 +12,10 @@
     <div v-if="modelValue.length > 0" class="active-filters">
       <div v-for="catId in modelValue" :key="catId" class="filter-tag">
         <span>{{ getCategoryName(catId) }}</span>
-        <button type="button" class="remove-btn" :aria-label="$t('common.remove_filter', { name: getCategoryName(catId) })" @click="removeCategory(catId)"><AppIcon name="x" /></button>
+        <button type="button" class="remove-btn" :aria-label="$t('common.remove_filter', { name: getCategoryName(catId) })"
+                @click="removeCategory(catId)">
+          <AppIcon name="x" />
+        </button>
       </div>
     </div>
   </div>

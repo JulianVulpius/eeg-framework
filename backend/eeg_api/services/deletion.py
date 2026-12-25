@@ -44,46 +44,52 @@ def _phase(phase, *names):
     return _study(phase.event_group.event, phase.event_group.name, phase.page_group.name, *names, tab='design')
 
 
+def _part_of(name, owner):
+    title, place = owner
+    return f'{name} · {title}', place
+
+
 DESCRIBE = {
     'session': _session,
-    'recording': lambda o: (f"{os.path.basename(o.file.name or '') or o.pk} · {_session(o.session)[0]}", _session(o.session)[1]),
-    'presentationrun': lambda o: ((f"{o.playlist_name} · {_session(o.session)[0]}", _session(o.session)[1]) if o.session_id
-                                  else (o.playlist_name or f'#{o.pk}', '')),
-    'deviceinstance': lambda o: _session(o.session),
-    'documentconfirmation': lambda o: (f"{o.document_name or o.component_name} · {_session(o.session)[0]}",
-                                       _session(o.session)[1]),
-    'biosignalstream': lambda o: (f"{o.modality.name} · {_session(o.session)[0]}", _session(o.session)[1]),
-    'invitation': lambda o: _session(o.session),
+    'recording': lambda row: _part_of(os.path.basename(row.file.name or '') or row.pk, _session(row.session)),
+    'presentationrun': lambda row: (
+        _part_of(row.playlist_name, _session(row.session)) if row.session_id else (row.playlist_name or f'#{row.pk}', '')),
+    'deviceinstance': lambda row: _session(row.session),
+    'documentconfirmation': lambda row: _part_of(row.document_name or row.component_name, _session(row.session)),
+    'biosignalstream': lambda row: _part_of(row.modality.name, _session(row.session)),
+    'invitation': lambda row: _session(row.session),
     'metadatagroupinstance': _filled_form,
-    'metadatavalue': lambda o: (f"{o.definition.name} · {_filled_form(o.instance)[0]}", _filled_form(o.instance)[1]),
+    'metadatavalue': lambda row: _part_of(row.definition.name, _filled_form(row.instance)),
     'event': _study,
-    'eventgroup': lambda o: _study(o.event, o.name, tab='design'),
-    'eventrole': lambda o: _study(o.event, o.name, tab='team'),
-    'eventpagegroup': lambda o: _study(o.event, o.page_group.name, tab='design'),
-    'eventdevicemodel': lambda o: _study(o.event, o.device_model.name, tab='design'),
+    'eventgroup': lambda row: _study(row.event, row.name, tab='design'),
+    'eventrole': lambda row: _study(row.event, row.name, tab='team'),
+    'eventpagegroup': lambda row: _study(row.event, row.page_group.name, tab='design'),
+    'eventdevicemodel': lambda row: _study(row.event, row.device_model.name, tab='design'),
     'eventgrouppagegroup': _phase,
-    'eventgrouppagegroupdevice': lambda o: _phase(o.phase, o.device_from_pool.device_model.name),
-    'eventsubjectassignment': lambda o: _study(o.event, o.subject.identifier, *([o.group.name] if o.group else []),
+    'eventgrouppagegroupdevice': lambda row: _phase(row.phase, row.device_from_pool.device_model.name),
+    'eventsubjectassignment': lambda row: _study(row.event, row.subject.identifier, *([row.group.name] if row.group else []),
                                                tab='subjects'),
-    'eventstaffassignment': lambda o: _study(o.role.event, str(o.user), o.role.name, tab='team'),
-    'eventgallery': lambda o: _study(o.event, tab='details'),
-    'subjectprofile': lambda o: (o.identifier, _found('/masterdata/subjects', o.identifier)),
-    'component': lambda o: (o.name, _found('/events/components', o.name)),
-    'page': lambda o: (o.name, f'/events/pages/{o.pk}'),
-    'pagegroup': lambda o: (o.name, f'/events/page-groups/{o.pk}'),
-    'pagecomponent': lambda o: (f'{o.page.name} · {o.component.name}', f'/events/pages/{o.page_id}'),
-    'pagegrouppage': lambda o: (f'{o.page_group.name} · {o.page.name}', f'/events/page-groups/{o.page_group_id}'),
-    'playlist': lambda o: (o.name, _found('/stimuli/playlists', o.name)),
-    'stimulus': lambda o: (o.name, _found('/stimuli/items', o.name)),
-    'playliststimulus': lambda o: (f'{o.playlist.name} · {o.stimulus.name}', _found('/stimuli/playlists', o.playlist.name)),
-    'triggergroup': lambda o: (o.name, _found('/triggers/groups', o.name)),
-    'triggerpair': lambda o: (o.name, _found('/triggers/pairs', o.name)),
-    'metadatagroup': lambda o: (o.name, _found('/metadata/groups', o.name)),
-    'metadatadefinition': lambda o: (o.name, _found('/metadata/definitions', o.name)),
-    'metadatagroupdefinition': lambda o: (f'{o.group.name} · {o.definition.name}', _found('/metadata/groups', o.group.name)),
-    'devicemodel': lambda o: (o.name, _found('/masterdata/device-models', o.name)),
-    'devicemodeleegchannel': lambda o: (f'{o.device_model.name} · {o.eeg_channel.name}',
-                                        _found('/masterdata/device-models', o.device_model.name)),
+    'eventstaffassignment': lambda row: _study(row.role.event, str(row.user), row.role.name, tab='team'),
+    'eventgallery': lambda row: _study(row.event, tab='details'),
+    'subjectprofile': lambda row: (row.identifier, _found('/masterdata/subjects', row.identifier)),
+    'component': lambda row: (row.name, _found('/events/components', row.name)),
+    'page': lambda row: (row.name, f'/events/pages/{row.pk}'),
+    'pagegroup': lambda row: (row.name, f'/events/page-groups/{row.pk}'),
+    'pagecomponent': lambda row: (f'{row.page.name} · {row.component.name}', f'/events/pages/{row.page_id}'),
+    'pagegrouppage': lambda row: (f'{row.page_group.name} · {row.page.name}', f'/events/page-groups/{row.page_group_id}'),
+    'playlist': lambda row: (row.name, _found('/stimuli/playlists', row.name)),
+    'stimulus': lambda row: (row.name, _found('/stimuli/items', row.name)),
+    'playliststimulus': lambda row: (f'{row.playlist.name} · {row.stimulus.name}',
+                                     _found('/stimuli/playlists', row.playlist.name)),
+    'triggergroup': lambda row: (row.name, _found('/triggers/groups', row.name)),
+    'triggerpair': lambda row: (row.name, _found('/triggers/pairs', row.name)),
+    'metadatagroup': lambda row: (row.name, _found('/metadata/groups', row.name)),
+    'metadatadefinition': lambda row: (row.name, _found('/metadata/definitions', row.name)),
+    'metadatagroupdefinition': lambda row: (f'{row.group.name} · {row.definition.name}',
+                                            _found('/metadata/groups', row.group.name)),
+    'devicemodel': lambda row: (row.name, _found('/masterdata/device-models', row.name)),
+    'devicemodeleegchannel': lambda row: (f'{row.device_model.name} · {row.eeg_channel.name}',
+                                        _found('/masterdata/device-models', row.device_model.name)),
 }
 
 
@@ -103,10 +109,6 @@ def _describe(obj):
         return str(getattr(obj, 'name', '') or obj), ''
     except Exception:
         return f"#{obj.pk}", ''
-
-
-def _label(obj):
-    return _describe(obj)[0]
 
 
 class _Bucket:
@@ -157,90 +159,79 @@ def _file_size(field_file):
         return 0
 
 
-def build_delete_preview(obj, extra_blockers=None, also_deleted=()):
-    from eeg_api.models import MetaDataGroupInstance, MetaDataValue
-
-    using = router.db_for_write(type(obj))
-    collector = Collector(using=using, origin=obj)
-    blocked = defaultdict(_Bucket)
+def build_delete_preview(obj, extra_blockers=(), also_deleted=()):
+    collector = Collector(using=router.db_for_write(type(obj)), origin=obj)
+    blocked, deleted, unlinked = defaultdict(_Bucket), defaultdict(_Bucket), defaultdict(_Bucket)
     try:
         collector.collect([obj])
     except ProtectedError as exc:
-        for blocking in exc.protected_objects:
-            blocked[type(blocking)].add([blocking])
+        _add_each(blocked, exc.protected_objects)
     except RestrictedError as exc:
-        for blocking in exc.restricted_objects:
-            blocked[type(blocking)].add([blocking])
-
-    for model, objects in (extra_blockers or []):
+        _add_each(blocked, exc.restricted_objects)
+    for model, objects in extra_blockers:
         if objects:
             blocked[model].add(objects)
 
-    deleted = defaultdict(_Bucket)
-    deleted_instances = []
-    for model, instances in collector.data.items():
-        others = [i for i in instances if not (model is type(obj) and i.pk == obj.pk)]
-        deleted[model].add(others)
-        deleted_instances.extend(instances)
-    for qs in collector.fast_deletes:
-        count = qs.count()
-        if count:
-            deleted[qs.model].add_count(count, list(qs[:MAX_EXAMPLES]))
-
+    collected = [instance for instances in collector.data.values() for instance in instances]
+    _add_each(deleted, (instance for instance in collected if instance != obj))
+    for queryset in collector.fast_deletes:
+        _add_some(deleted[queryset.model], queryset)
     for model, objects in also_deleted:
         deleted[model].add(objects)
-
-    research_metadata = 0
-    metadata_ids = set()
-    by_model = defaultdict(set)
-    for instance in deleted_instances:
-        if type(instance) in (MetaDataGroupInstance, MetaDataValue):
-            continue
-        by_model[type(instance)].add(instance.pk)
-    for model, pks in by_model.items():
-        content_type = ContentType.objects.get_for_model(model)
-        linked = MetaDataGroupInstance.objects.filter(content_type=content_type, object_id__in=pks)
-        already_collected = {i.pk for i in collector.data.get(MetaDataGroupInstance, ())}
-        for meta in linked:
-            if meta.pk in metadata_ids or meta.pk in already_collected:
-                continue
-            metadata_ids.add(meta.pk)
-            deleted[MetaDataGroupInstance].add([meta])
-            if model._meta.model_name in RESEARCH_METADATA_PARENTS:
-                research_metadata += 1
-
-    unlinked = defaultdict(_Bucket)
+    has_research_answers = _add_forms(deleted, collected)
     for (field, _value), batches in collector.field_updates.items():
         for batch in batches:
             if isinstance(batch, QuerySet):
-                unlinked[field.model].add_count(batch.count(), list(batch[:MAX_EXAMPLES]))
+                _add_some(unlinked[field.model], batch)
             else:
                 unlinked[field.model].add(batch)
 
-    file_count, file_bytes = 0, 0
-    for instance in deleted_instances:
-        for field in instance._meta.get_fields():
-            if isinstance(field, FileField):
-                value = getattr(instance, field.name)
-                if value and value.name:
-                    file_count += 1
-                    file_bytes += _file_size(value)
-
-    research_keys = {m._meta.model_name for m in deleted} | {type(obj)._meta.model_name}
-    severity = 'high' if (research_keys & RESEARCH_DATA_MODELS or research_metadata) else 'normal'
-
-    confirm_phrase = None
-    if type(obj)._meta.model_name == 'session':
-        confirm_phrase = obj.subject.identifier
-
+    name = type(obj)._meta.model_name
+    affected = {model._meta.model_name for model, bucket in deleted.items() if bucket.count} | {name}
     return {
-        "object": {"model": type(obj)._meta.model_name, "model_label": str(type(obj)._meta.verbose_name),
-                   "id": obj.pk, "label": _label(obj)},
+        "object": {"model": name, "model_label": str(type(obj)._meta.verbose_name), "id": obj.pk, "label": _describe(obj)[0]},
         "can_delete": not blocked,
         "blocked_by": _entries(blocked),
         "will_delete": _entries(deleted),
         "will_unlink": _entries(unlinked),
-        "files": {"count": file_count, "bytes": file_bytes},
-        "severity": severity,
-        "confirm_phrase": confirm_phrase,
+        "files": _files_of(collected),
+        "severity": 'high' if affected & RESEARCH_DATA_MODELS or has_research_answers else 'normal',
+        "confirm_phrase": obj.subject.identifier if name == 'session' else None,
     }
+
+
+def _add_each(buckets, objects):
+    for entry in objects:
+        buckets[type(entry)].add([entry])
+
+
+def _add_some(bucket, queryset):
+    count = queryset.count()
+    if count:
+        bucket.add_count(count, list(queryset[:MAX_EXAMPLES]))
+
+
+def _add_forms(deleted, collected):
+    from eeg_api.models import MetaDataGroupInstance, MetaDataValue
+
+    known = {entry.pk for entry in collected if isinstance(entry, MetaDataGroupInstance)}
+    ids_of = defaultdict(set)
+    for entry in collected:
+        if not isinstance(entry, (MetaDataGroupInstance, MetaDataValue)):
+            ids_of[type(entry)].add(entry.pk)
+    has_research_answers = False
+    for model, ids in ids_of.items():
+        forms = MetaDataGroupInstance.objects.filter(
+            content_type=ContentType.objects.get_for_model(model), object_id__in=ids).exclude(pk__in=known)
+        _add_each(deleted, forms)
+        if model._meta.model_name in RESEARCH_METADATA_PARENTS and forms:
+            has_research_answers = True
+    return has_research_answers
+
+
+def _files_of(objects):
+    files = [
+        getattr(entry, field.name) for entry in objects for field in entry._meta.get_fields() if isinstance(field, FileField)
+    ]
+    sizes = [_file_size(file) for file in files if file and file.name]
+    return {"count": len(sizes), "bytes": sum(sizes)}

@@ -18,7 +18,9 @@
         <header class="tour-head">
           <span class="tour-name">{{ $t(`tour.${tour.state.tour.id}.title`) }}</span>
           <span class="tour-count">{{ tour.state.index + 1 }} / {{ tour.state.tour.steps.length }}</span>
-          <button type="button" class="btn-icon tour-close" :title="$t('tour.close')" :aria-label="$t('tour.close')" @click="tour.finish(false)"><AppIcon name="x" /></button>
+          <button type="button" class="btn-icon tour-close" :title="$t('tour.close')" :aria-label="$t('tour.close')" @click="tour.finish(false)">
+            <AppIcon name="x" />
+          </button>
         </header>
         <h2 :id="titleId" class="tour-title">{{ $t(keys.title, params) }}</h2>
         <p :id="bodyId" class="tour-body"><IconText :text="$t(keys.body, params)" /></p>
@@ -30,7 +32,9 @@
           <AppIcon name="check" tone="ok" /> {{ $t('tour.already_done') }}
         </p>
         <footer class="tour-actions">
-          <button type="button" class="btn-secondary btn-sm" :disabled="tour.state.index === 0" @click="tour.back()"><AppIcon name="arrowLeft" /> {{ $t('tour.back') }}</button>
+          <button type="button" class="btn-secondary btn-sm" :disabled="tour.state.index === 0" @click="tour.back()">
+            <AppIcon name="arrowLeft" /> {{ $t('tour.back') }}
+          </button>
           <button v-if="waiting" type="button" class="btn-link btn-sm" @click="tour.next()">{{ $t('tour.skip_step') }}</button>
           <template v-else-if="isLast && nextTour">
             <button type="button" class="btn-secondary btn-sm" @click="tour.next()">{{ $t('tour.finish') }}</button>
@@ -92,7 +96,9 @@ const measure = () => {
   const target = tour.state.target
   if (target && target.isConnected) {
     const rect = target.getBoundingClientRect()
-    box.value = rect.width || rect.height ? { top: rect.top, left: rect.left, width: rect.width, height: rect.height, bottom: rect.bottom, right: rect.right } : null
+    box.value = rect.width || rect.height ? {
+      top: rect.top, left: rect.left, width: rect.width, height: rect.height, bottom: rect.bottom, right: rect.right
+    } : null
   } else {
     box.value = null
   }
@@ -151,9 +157,11 @@ onBeforeUnmount(stopLoop)
 .tour-body { margin: 0; line-height: 1.5; white-space: pre-line; }
 .tour-note { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--warning-text); }
 .tour-already { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--success-text); font-weight: var(--fw-medium); }
-.tour-wait { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--accent-text); }
+.tour-wait { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--accent-text);
+  }
 .tour-pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: tour-pulse 1.2s ease-in-out infinite; }
-.tour-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
+.tour-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); margin-top: var(--space-3);
+  }
 .tour-actions .btn-sm { max-width: 100%; }
 .tour-next-tour { flex: 1 1 100%; justify-content: center; white-space: normal; text-align: center; height: auto; padding-block: var(--space-1); }
 .btn-link { background: none; border: none; color: var(--accent-text); text-decoration: underline; cursor: pointer; padding: 4px; }

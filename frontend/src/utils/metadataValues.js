@@ -98,41 +98,56 @@ export function emptyFormValue(def) {
 
 export function toApiValue(def, value) {
   const type = def?.expected_data_type || 'STRING'
-  if (type === 'BOOLEAN') return isEmpty(value) ? '' : value ? 'true' : 'false'
-  if (type === 'RANKING') return Array.isArray(value) ? value : []
-  if (type === 'MULTI_CHOICE') return Array.isArray(value) ? value : []
+  if (type === 'RANKING' || type === 'MULTI_CHOICE') return Array.isArray(value) ? value : []
   if (isEmpty(value)) return ''
+  if (type === 'BOOLEAN') return value ? 'true' : 'false'
   return value
+}
+
+const PATTERNS = { DATE: /^\d{4}-\d{2}-\d{2}$/, DATETIME: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/ }
+
+const outside = (def, number) => {
+  if (!isEmpty(def.min_value) && number < def.min_value) return 'min'
+  return !isEmpty(def.max_value) && number > def.max_value ? 'max' : ''
+}
+const limitText = (def, side, name, t) => t(`views.runner.${name}_${side}`, { [side]: def[`${side}_value`] })
+
+const checkNumber = (def, value, t) => {
+  const number = Number(value)
+  if (Number.isNaN(number)) return t('errors.invalid_number')
+  const side = outside(def, number)
+  return side ? limitText(def, side, 'limit', t) : ''
+}
+const checkDate = (def, value, t) => (PATTERNS[def.expected_data_type].test(String(value)) ? '' : t('views.runner.invalid_date'))
+
+const CHECKS = {
+  DATE: checkDate,
+  DATETIME: checkDate,
+  INTEGER: checkNumber,
+  FLOAT: checkNumber,
+  SCALE (def, value, t) {
+    const { min, max } = scaleRange(def)
+    const number = Number(value)
+    return Number.isInteger(number) && number >= min && number <= max ? '' : t('views.runner.limit_between', { min, max })
+  },
+  CHOICE: (def, value, t) => (choicesOf(def).includes(value) ? '' : t('errors.required_field')),
+  STRING (def, value, t) {
+    const isTooLong = def?.max_length && String(value).length > def.max_length
+    return isTooLong ? t('views.runner.limit_length', { max: def.max_length }) : ''
+  }
 }
 
 export function validateValue(def, value, required, t) {
   const type = def?.expected_data_type || 'STRING'
+  const missing = required ? t('errors.required_field') : ''
   if (type === 'MULTI_CHOICE') {
     const ticked = Array.isArray(value) ? value.length : 0
-    if (!ticked) return required ? t('errors.required_field') : ''
-    if (!isEmpty(def.min_value) && ticked < def.min_value) return t('views.runner.limit_multi_min', { min: def.min_value })
-    if (!isEmpty(def.max_value) && ticked > def.max_value) return t('views.runner.limit_multi_max', { max: def.max_value })
-    return ''
+    const side = ticked ? outside(def, ticked) : ''
+    if (!ticked) return missing
+    return side ? limitText(def, side, 'limit_multi', t) : ''
   }
-  if (isEmpty(value)) return required ? t('errors.required_field') : ''
-  if (type === 'DATE' && !/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return t('views.runner.invalid_date')
-  if (type === 'DATETIME' && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(String(value))) return t('views.runner.invalid_date')
-  if (type === 'INTEGER' || type === 'FLOAT') {
-    const n = Number(value)
-    if (Number.isNaN(n)) return t('errors.invalid_number')
-    if (!isEmpty(def.min_value) && n < def.min_value) return t('views.runner.limit_min', { min: def.min_value })
-    if (!isEmpty(def.max_value) && n > def.max_value) return t('views.runner.limit_max', { max: def.max_value })
-  }
-  if (type === 'SCALE') {
-    const { min, max } = scaleRange(def)
-    const n = Number(value)
-    if (!Number.isInteger(n) || n < min || n > max) return t('views.runner.limit_between', { min, max })
-  }
-  if (type === 'CHOICE' && !choicesOf(def).includes(value)) return t('errors.required_field')
-  if (type === 'STRING' && def.max_length && String(value).length > def.max_length) {
-    return t('views.runner.limit_length', { max: def.max_length })
-  }
-  return ''
+  if (isEmpty(value)) return missing
+  return CHECKS[type]?.(def, value, t) ?? ''
 }
 
 export function formatDateValue(raw, withTime, locale = 'de') {
@@ -143,33 +158,38 @@ export function formatDateValue(raw, withTime, locale = 'de') {
   return withTime && hh ? `${day}, ${hh}:${mm}` : day
 }
 
+const parsed = (raw, instead) => {
+  if (typeof raw !== 'string') return raw
+  try { return JSON.parse(raw) } catch { return instead }
+}
+
+const shortJson = (raw, t) => {
+  if (String(raw).length <= JSON_INLINE_CHARS) return String(raw)
+  const value = parsed(raw, undefined)
+  if (value === undefined) return `${String(raw).slice(0, JSON_INLINE_CHARS)} …`
+  if (Array.isArray(value)) return t('views.report.json_list', { n: value.length })
+  return value && typeof value === 'object' ? t('views.report.json_object', { n: Object.keys(value).length }) : String(raw)
+}
+
+const FORMATS = {
+  BOOLEAN: (raw, { t }) => t(['true', 'True', true].includes(raw) ? 'common.yes' : 'common.no'),
+  MULTI_CHOICE (raw) {
+    const list = parseList(raw)
+    return list ? list.join(', ') || '-' : String(raw)
+  },
+  DATE: (raw, { locale }) => formatDateValue(raw, false, locale),
+  DATETIME: (raw, { locale }) => formatDateValue(raw, true, locale),
+  RANKING (raw) {
+    const list = parsed(raw, null)
+    return Array.isArray(list) ? list.map((choice, index) => `${index + 1}. ${choice}`).join(', ') : String(raw)
+  },
+  SCALE: (raw, { def }) => (def ? `${raw} / ${scaleRange(def).max}` : String(raw)),
+  JSON: (raw, { t }) => shortJson(raw, t)
+}
+
 export function formatAnswer(type, raw, t, def = null, locale = 'de') {
   if (raw === null || raw === undefined || raw === '') return '-'
-  if (type === 'BOOLEAN') return (raw === 'true' || raw === 'True' || raw === true) ? t('common.yes') : t('common.no')
-  if (type === 'MULTI_CHOICE') {
-    const list = parseList(raw)
-    return list ? (list.length ? list.join(', ') : '-') : String(raw)
-  }
-  if (type === 'DATE') return formatDateValue(raw, false, locale)
-  if (type === 'DATETIME') return formatDateValue(raw, true, locale)
-  if (type === 'RANKING') {
-    let list = raw
-    if (typeof raw === 'string') {
-      try { list = JSON.parse(raw) } catch { return raw }
-    }
-    return Array.isArray(list) ? list.map((c, i) => `${i + 1}. ${c}`).join(', ') : String(raw)
-  }
-  if (type === 'SCALE' && def) {
-    const { max } = scaleRange(def)
-    return `${raw} / ${max}`
-  }
-  if (type === 'JSON' && String(raw).length > JSON_INLINE_CHARS) {
-    let value
-    try { value = typeof raw === 'string' ? JSON.parse(raw) : raw } catch { return String(raw).slice(0, JSON_INLINE_CHARS) + ' …' }
-    if (Array.isArray(value)) return t('views.report.json_list', { n: value.length })
-    if (value && typeof value === 'object') return t('views.report.json_object', { n: Object.keys(value).length })
-  }
-  return String(raw)
+  return FORMATS[type]?.(raw, { t, def, locale }) ?? String(raw)
 }
 
 const JSON_INLINE_CHARS = 120

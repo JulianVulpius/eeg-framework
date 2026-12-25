@@ -2,7 +2,9 @@
   <div data-testid="signal-quality">
     <div v-for="entry in entries" :key="entry.key" class="quality">
       <h3 v-if="entries.length > 1">{{ entry.name }}</h3>
-      <p v-if="battery(entry)" class="quality-battery" :class="`is-${battery(entry)}`">{{ $t('lsl.live.battery', { n: Math.round(entry.quality.battery) }) }}</p>
+      <p v-if="battery(entry)" class="quality-battery" :class="`is-${battery(entry)}`">
+        {{ $t('lsl.live.battery', { n: Math.round(entry.quality.battery) }) }}
+      </p>
       <ul>
         <li v-for="channel in entry.quality.channels" :key="channel.index" :title="qualityDetail(channel, entry.quality.line_hz)">
           <strong>{{ channel.label }}</strong>

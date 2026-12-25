@@ -4,8 +4,11 @@
       :title="$t('nav.stimuli')" 
       @add="crud.openAddDialog(resetForm)" 
     >
-      <button v-if="canEdit" type="button" class="btn-secondary" data-testid="stimulus-bulk-open" @click="bulk = true"><AppIcon name="layers" /> {{ $t('stimulus_bulk.open') }}</button>
-      <button v-if="hasTimedMedia" type="button" class="btn-secondary" :disabled="isDetectingAll" @click="detectAllDurations" :title="$t('views.stimulus.detect_all_info')">
+      <button v-if="canEdit" type="button" class="btn-secondary" data-testid="stimulus-bulk-open" @click="bulk = true">
+        <AppIcon name="layers" /> {{ $t('stimulus_bulk.open') }}
+      </button>
+      <button v-if="hasTimedMedia" type="button" class="btn-secondary" :disabled="isDetectingAll" @click="detectAllDurations"
+              :title="$t('views.stimulus.detect_all_info')">
         <AppIcon name="refresh" /> {{ isDetectingAll ? $t('views.stimulus.detecting') : $t('views.stimulus.detect_all') }}
       </button>
       <MetadataHeaderActions :meta="meta" />
@@ -20,7 +23,8 @@
             <SortHeader class="col-25" :list="list" column="name" :title="$t('common.name')" />
             <SortHeader v-if="list.has('category')" class="col-15" :list="list" column="category" :title="$t('master_data.category')" />
             <SortHeader class="col-10" :list="list" column="type" :title="$t('views.stimulus.type')" />
-            <SortHeader v-if="list.has('trigger_code')" class="col-10" :list="list" column="trigger_code" :title="$t('views.stimulus.trigger_code')" />
+            <SortHeader v-if="list.has('trigger_code')" class="col-10" :list="list" column="trigger_code"
+                        :title="$t('views.stimulus.trigger_code')" />
             <SortHeader v-if="list.has('duration')" class="col-10" :list="list" column="duration" :title="$t('views.stimulus.duration')" />
             <SortHeader v-if="list.has('description')" class="col-15 col-extra" :list="list" column="description" :title="$t('common.description')" />
             <SortHeader v-if="showCreator" class="col-15" :list="list" column="creator" :title="$t('common.creator')" />
@@ -35,13 +39,16 @@
                 <StimulusThumb :stimulus="item" />
                 <span>
                   <RowName :name="item.name" @open="crud.openEditDialog(item.id, () => populateForm(item))" />
-                  <a v-if="item.type !== 'CUSTOM' && item.file" :href="item.file" target="_blank" class="file-link">{{ item.file.split('/').pop() }}</a>
+                  <a v-if="item.type !== 'CUSTOM' && item.file" :href="item.file" target="_blank"
+                     class="file-link">{{ item.file.split('/').pop() }}</a>
                 </span>
               </span>
             </td>
-            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span><span v-else class="text-faint">-</span></td>
+            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span>
+            <span v-else class="text-faint">-</span></td>
             <td>{{ getTypeName(item.type) }}</td>
-            <td v-if="list.has('trigger_code')"><span v-if="item.trigger_code" class="badge">{{ item.trigger_code }}</span><span v-else class="text-faint">-</span></td>
+            <td v-if="list.has('trigger_code')"><span v-if="item.trigger_code" class="badge">{{ item.trigger_code }}</span>
+            <span v-else class="text-faint">-</span></td>
             <td v-if="list.has('duration')" class="duration-cell">
               <span v-if="item.duration !== null && item.duration !== undefined && item.duration !== ''">{{ formatDuration(item.duration) }}</span>
               <span v-else class="text-faint" :title="$t('views.playlist.untimed')">-</span>
@@ -54,7 +61,8 @@
                 :has-metadata="!!meta.presence.value[item.id]"
                 :missing-forms="meta.missing.value[item.id] || []"
                 @view-metadata="meta.openView(item)"
-                @edit-metadata="meta.openEdit(item)" @edit="crud.openEditDialog(item.id, () => populateForm(item))" @delete="confirmAndDelete(item.id)" />
+                @edit-metadata="meta.openEdit(item)" @edit="crud.openEditDialog(item.id, () => populateForm(item))"
+                @delete="confirmAndDelete(item.id)" />
             </td>
           </tr>
           <ListEnd :list="list" />
@@ -90,12 +98,12 @@
         <template v-if="formData.type && formData.type !== 'CUSTOM'">
           <div class="form-group">
             <label>{{ $t('views.stimulus.file') }} *</label>
-            <div style="display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: var(--surface);" :class="{ 'input-invalid': crud.fieldErrors.value.file }">
+            <div class="file-choice" :class="{ 'input-invalid': crud.fieldErrors.value.file }">
               <input type="file" ref="fileInput" class="hidden" @change="handleFileUpload" :accept="acceptedFileTypes" />
               <button type="button" class="btn-secondary" style="padding: 5px 15px; font-size: var(--fs-sm);" @click="$refs.fileInput.click()">
                 {{ (selectedFile || formData.file) ? $t('views.stimulus.replace_file') : $t('views.stimulus.select_file') }}
               </button>
-              <div style="font-size: var(--fs-sm); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 250px;">
+              <div class="file-name">
                 <strong v-if="selectedFile">{{ selectedFile.name }}</strong>
                 <a v-else-if="formData.file" :href="formData.file" target="_blank" style="color: var(--accent-text); text-decoration: none;">
                   {{ formData.file.split('/').pop() }}
@@ -106,7 +114,8 @@
             <BaseInputError :message="crud.fieldErrors.value.file" />
             <div v-if="SAMPLE_TYPES.includes(formData.type) && !selectedFile && !formData.file" class="sample-line">
               <button type="button" class="btn-secondary btn-sm" data-testid="stimulus-sample" data-tour="stimulus-sample" @click="useSample">
-                <AppIcon :name="formData.type === 'IMAGE' ? 'image' : 'volume'" /> {{ $t(formData.type === 'IMAGE' ? 'views.stimulus.sample_picture' : 'views.stimulus.sample_tone') }}
+                <AppIcon :name="formData.type === 'IMAGE' ? 'image' : 'volume'" />
+                {{ $t(formData.type === 'IMAGE' ? 'views.stimulus.sample_picture' : 'views.stimulus.sample_tone') }}
               </button>
               <small class="hint-text">{{ $t('views.stimulus.sample_hint') }}</small>
             </div>
@@ -118,7 +127,9 @@
             {{ $t('views.stimulus.duration') }} 
             <span v-if="formData.type === 'AUDIO' || formData.type === 'VIDEO'">*</span>
           </label>
-          <input type="text" v-model="durationDisplay" @blur="parseAndFormatDuration" @keydown.enter.prevent="parseAndFormatDuration" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.duration }" :placeholder="$t('views.stimulus.duration_placeholder')" />
+          <input type="text" v-model="durationDisplay" @blur="parseAndFormatDuration" @keydown.enter.prevent="parseAndFormatDuration"
+                 class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.duration }"
+                 :placeholder="$t('views.stimulus.duration_placeholder')" />
           <BaseInputError :message="crud.fieldErrors.value.duration" />
           <button
             v-if="(formData.type === 'AUDIO' || formData.type === 'VIDEO') && (selectedFile || formData.file)"
@@ -133,7 +144,8 @@
 
         <div class="form-group mb-15">
           <label>{{ $t('views.stimulus.trigger_code') }}</label>
-          <input type="text" v-model="formData.trigger_code" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.trigger_code }" :placeholder="$t('views.stimulus.trigger_code_placeholder')" />
+          <input type="text" v-model="formData.trigger_code" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.trigger_code }"
+                 :placeholder="$t('views.stimulus.trigger_code_placeholder')" />
           <BaseInputError :message="crud.fieldErrors.value.trigger_code" />
           <small class="hint-text">{{ $t('views.stimulus.trigger_code_info') }}</small>
         </div>
@@ -383,43 +395,40 @@ const loadData = async () => {
 
 const getCategoryName = (id) => nameById(categories.value, id)
 
+const markMissing = () => {
+  const { name, type, file: stored, duration } = formData.value
+  const missing = {
+    name: !name?.trim(),
+    type: !type,
+    file: Boolean(type) && type !== 'CUSTOM' && !selectedFile.value && (!stored || typeof stored !== 'string'),
+    duration: ['AUDIO', 'VIDEO'].includes(type) && (duration === null || duration === '')
+  }
+  const fields = Object.keys(missing).filter(field => missing[field])
+  fields.forEach(field => { crud.fieldErrors.value[field] = t('errors.required_field') })
+  return fields.length > 0
+}
+const payloadOf = ({ name, type, category, description, trigger_code: code, duration }) => {
+  const payload = new FormData()
+  payload.append('name', name)
+  payload.append('type', type)
+  payload.append('category', category || '')
+  payload.append('description', description || '')
+  payload.append('trigger_code', (code || '').trim())
+  payload.append('duration', duration === null || duration === '' ? '' : duration)
+  if (type !== 'CUSTOM' && selectedFile.value) payload.append('file', selectedFile.value)
+  return payload
+}
+
 const saveRecord = async () => {
   crud.clearErrors()
   parseAndFormatDuration()
-  let hasErrors = false
-
-  if (!formData.value.name || formData.value.name.trim() === '') { crud.fieldErrors.value.name = t('errors.required_field'); hasErrors = true }
-  if (!formData.value.type) { crud.fieldErrors.value.type = t('errors.required_field'); hasErrors = true }
-
-  if (formData.value.type && formData.value.type !== 'CUSTOM') {
-    if (!selectedFile.value && (!formData.value.file || typeof formData.value.file !== 'string')) { 
-      crud.fieldErrors.value.file = t('errors.required_field'); 
-      hasErrors = true 
-    }
-  }
-
-  if (formData.value.type === 'AUDIO' || formData.value.type === 'VIDEO') {
-    if (formData.value.duration === null || formData.value.duration === '') { 
-      crud.fieldErrors.value.duration = t('errors.required_field'); 
-      hasErrors = true 
-    }
-  }
-
-  if (hasErrors) return
+  if (markMissing()) return
   isUploading.value = true
   if (!(await checkFile())) {
     isUploading.value = false
     return
   }
-
-  const payload = new FormData()
-  payload.append('name', formData.value.name)
-  payload.append('type', formData.value.type)
-  payload.append('category', formData.value.category || '')
-  payload.append('description', formData.value.description || '')
-  payload.append('trigger_code', (formData.value.trigger_code || '').trim())
-  payload.append('duration', formData.value.duration === null || formData.value.duration === '' ? '' : formData.value.duration)
-  if (formData.value.type !== 'CUSTOM' && selectedFile.value) payload.append('file', selectedFile.value)
+  const payload = payloadOf(formData.value)
 
   try {
     const config = { headers: { 'Content-Type': 'multipart/form-data' } }
@@ -446,6 +455,9 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.file-choice { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--surface); }
+.file-name { max-width: 250px; overflow: hidden; font-size: var(--fs-sm); color: var(--text); white-space: nowrap; text-overflow: ellipsis; }
 .stimulus-name { display: flex; align-items: center; gap: var(--space-3); min-width: 190px; }
 .file-link { display: block; font-size: var(--fs-xs); color: var(--text-muted); text-decoration: none; overflow-wrap: anywhere; }
 .file-link:hover { color: var(--accent-text); text-decoration: underline; }

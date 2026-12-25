@@ -44,7 +44,8 @@ class Command(BaseCommand):
         if connection.vendor == 'sqlite':
             out(f'Datenbank: {database["NAME"]} ({megabytes(size_of(str(database["NAME"])))})')
         else:
-            out(f'Datenbank: PostgreSQL-Server (Port {database["PORT"]}, verschlüsselte Verbindung: {database["OPTIONS"].get("sslmode")})')
+            encryption = database['OPTIONS'].get('sslmode')
+            out(f'Datenbank: PostgreSQL-Server (Port {database["PORT"]}, verschlüsselte Verbindung: {encryption})')
         out(f'Medien: {megabytes(size_of(str(settings.MEDIA_ROOT)))}')
         out(f'Sicherungen: {megabytes(size_of(str(settings.EEG_BACKUP_DIR)))}')
         out(f'LSL-Aufnahmen: {megabytes(size_of(str(getattr(settings, "EEG_LSL_INCOMING_DIR", "") or "")))}')

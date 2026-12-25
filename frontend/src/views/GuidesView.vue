@@ -2,7 +2,9 @@
   <div class="guides-view">
     <template v-if="form">
       <div class="guides-head">
-        <button type="button" class="btn-link" data-testid="guide-back" @click="closeForm"><AppIcon name="arrowLeft" /> {{ $t('guides.back') }}</button>
+        <button type="button" class="btn-link" data-testid="guide-back" @click="closeForm">
+          <AppIcon name="arrowLeft" /> {{ $t('guides.back') }}
+        </button>
       </div>
       <h1 class="page-title">{{ $t(form.id ? 'guides.lab.edit_title' : 'guides.lab.new_title') }}</h1>
       <p class="page-lead">{{ $t('guides.lab.form_hint') }}</p>
@@ -18,7 +20,8 @@
         <div class="lab-columns">
           <div class="form-group lab-column">
             <label for="lab-text">{{ $t('guides.lab.text_label') }}</label>
-            <textarea id="lab-text" v-model="form.text" class="form-control lab-text" rows="22" spellcheck="true" data-testid="lab-guide-text"></textarea>
+            <textarea id="lab-text" v-model="form.text" class="form-control lab-text" rows="22" spellcheck="true"
+                      data-testid="lab-guide-text"></textarea>
             <p class="hint-text m-0" :class="{ 'error-text': form.text.length > LAB_GUIDE_MAX }">
               {{ $t('guides.lab.length', { n: form.text.length, max: LAB_GUIDE_MAX }) }}
             </p>
@@ -49,7 +52,9 @@
         <div class="guide-actions row">
           <button type="submit" class="btn-primary" :disabled="saving" data-testid="lab-guide-save">{{ $t('actions.save') }}</button>
           <button type="button" class="btn-secondary" @click="closeForm">{{ $t('actions.cancel') }}</button>
-          <button v-if="form.id && canDelete" type="button" class="btn-danger lab-delete" data-testid="lab-guide-delete" @click="removeGuide">{{ $t('actions.delete') }}</button>
+          <button v-if="form.id && canDelete" type="button" class="btn-danger lab-delete" data-testid="lab-guide-delete" @click="removeGuide">
+            {{ $t('actions.delete') }}
+          </button>
         </div>
       </form>
     </template>
@@ -119,7 +124,9 @@
                 <span v-if="guide.draft" class="badge draft-badge" data-testid="lab-guide-draft">{{ $t('guides.lab.draft') }}</span>
               </h3>
               <p v-if="guide.text" class="guide-text">{{ guide.text }}</p>
-              <p class="hint-text m-0">{{ $t('guides.minutes', { n: guide.minutes }) }}<template v-if="guide.changedAt"> · {{ changedLine(guide) }}</template></p>
+              <p class="hint-text m-0">
+                {{ $t('guides.minutes', { n: guide.minutes }) }}<template v-if="guide.changedAt"> · {{ changedLine(guide) }}</template>
+              </p>
             </div>
             <div class="guide-actions">
               <router-link :to="`/guides/${guide.id}`" class="btn-secondary btn-sm" data-testid="guide-open">{{ $t('guides.open') }}</router-link>
@@ -146,7 +153,8 @@
           <router-link v-if="current.route && canGo" :to="target" class="btn-secondary btn-sm" data-testid="guide-go">
             {{ $t('guides.go') }} <AppIcon name="arrowRight" />
           </router-link>
-          <button v-if="current.lab && canWrite" type="button" class="btn-secondary btn-sm" data-testid="lab-guide-edit" @click="openForm(current.id)">
+          <button v-if="current.lab && canWrite" type="button" class="btn-secondary btn-sm" data-testid="lab-guide-edit"
+                  @click="openForm(current.id)">
             <AppIcon name="pencil" /> {{ $t('actions.edit') }}
           </button>
           <button type="button" class="btn-secondary btn-sm" data-testid="guide-download" @click="download(current.id)">
@@ -312,7 +320,8 @@ onBeforeUnmount(dropFrame)
 </script>
 
 <style scoped>
-.guides-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--space-3); margin-bottom: var(--space-3); }
+.guides-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--space-3);
+  margin-bottom: var(--space-3); }
 .guides-search { width: min(320px, 100%); }
 .guides-panel { margin-top: var(--space-4); }
 .keys-card { padding: var(--space-4); max-width: 720px; }
@@ -321,7 +330,8 @@ onBeforeUnmount(dropFrame)
 .keys-cell { white-space: nowrap; width: 1%; padding-right: var(--space-4) !important; }
 .keys-cell kbd + kbd { margin-left: 4px; }
 .keys-more { margin: var(--space-3) 0 0; }
-.guide-list { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: flex; flex-direction: column; gap: var(--space-3); max-width: 980px; }
+.guide-list { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: flex; flex-direction: column; gap: var(--space-3); max-width: 980px;
+  }
 .guide-card { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-4); }
 .guide-body { flex: 1 1 320px; min-width: 0; }
 .guide-title { font-size: var(--fs-md); margin: 0 0 var(--space-1); }
@@ -336,14 +346,16 @@ onBeforeUnmount(dropFrame)
 .lab-section { max-width: 980px; margin-bottom: var(--space-4); }
 .lab-head { align-items: center; }
 .lab-heading { font-size: var(--fs-lg); margin: 0 0 var(--space-1); }
-.draft-badge { margin-left: var(--space-2); font-size: var(--fs-sm); font-weight: var(--fw-medium); padding: 1px 8px; border-radius: var(--radius-full);
+.draft-badge { margin-left: var(--space-2); font-size: var(--fs-sm); font-weight: var(--fw-medium); padding: 1px 8px;
+  border-radius: var(--radius-full);
   background: var(--warning-subtle, var(--surface-2)); color: var(--warning-text, var(--text-muted)); border: 1px solid var(--border); }
 .lab-form { padding: var(--space-4); max-width: 1200px; display: flex; flex-direction: column; gap: var(--space-3); }
 .lab-form .form-group { margin: 0; }
 .lab-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--space-4); align-items: start; }
 .lab-column { min-width: 0; }
 .lab-text { font-family: var(--font-mono); font-size: var(--fs-sm); line-height: 1.5; resize: vertical; }
-.lab-preview { border: 1px dashed var(--border); border-radius: var(--radius); padding: var(--space-3) var(--space-4); max-height: 34rem; overflow: auto; background: var(--surface); }
+.lab-preview { border: 1px dashed var(--border); border-radius: var(--radius); padding: var(--space-3) var(--space-4); max-height: 34rem;
+  overflow: auto; background: var(--surface); }
 .field-label { margin: 0 0 var(--space-1); font-weight: var(--fw-medium); }
 .lab-help { margin-top: var(--space-2); }
 .lab-help summary { cursor: pointer; color: var(--text-muted); }
@@ -359,11 +371,13 @@ onBeforeUnmount(dropFrame)
 .md :deep(p), .md :deep(li) { line-height: 1.55; max-width: 80ch; }
 .md :deep(ul), .md :deep(ol) { padding-left: 1.4em; }
 .md :deep(li) { margin-bottom: 4px; }
-.md :deep(code), .md :deep(.md-file) { font-family: var(--font-mono); font-size: 0.92em; background: var(--surface-2); padding: 1px 4px; border-radius: 4px; }
+.md :deep(code), .md :deep(.md-file) { font-family: var(--font-mono); font-size: 0.92em; background: var(--surface-2); padding: 1px 4px;
+  border-radius: 4px; }
 .md :deep(.md-file) { cursor: help; border-bottom: 1px dotted var(--text-muted); }
 .md :deep(.md-file code) { background: none; padding: 0; }
 .md :deep(.md-image) { display: block; max-width: 100%; height: auto; margin: 0.6rem 0; border: 1px solid var(--border); border-radius: 8px; }
-.md :deep(blockquote) { margin: var(--space-3) 0; padding: var(--space-2) var(--space-3); border-left: 3px solid var(--accent); background: var(--accent-subtle); border-radius: var(--radius); }
+.md :deep(blockquote) { margin: var(--space-3) 0; padding: var(--space-2) var(--space-3); border-left: 3px solid var(--accent);
+  background: var(--accent-subtle); border-radius: var(--radius); }
 .md :deep(blockquote p) { margin: 0; }
 .md :deep(.table-container) { margin: var(--space-2) 0 var(--space-3); }
 </style>

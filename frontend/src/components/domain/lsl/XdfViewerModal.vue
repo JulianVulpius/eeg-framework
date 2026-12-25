@@ -1,5 +1,6 @@
 <template>
-  <BaseModal :isOpen="isOpen" :title="$t('lsl.viewer.title', { file: recording?.name || '' })" :confirmDiscard="false" customClass="large-modal" @close="$emit('close')">
+  <BaseModal :isOpen="isOpen" :title="$t('lsl.viewer.title', { file: recording?.name || '' })" :confirmDiscard="false" customClass="large-modal"
+             @close="$emit('close')">
     <p class="hint m-0">{{ $t('lsl.viewer.intro') }}</p>
 
     <form class="viewer-settings" @submit.prevent="load">
@@ -31,10 +32,22 @@
     </fieldset>
 
     <div v-if="overview && shown" class="window-bar" role="group" :aria-label="$t('lsl.viewer.window')">
-      <button type="button" class="btn-secondary btn-sm" :disabled="loading || atStart" :title="$t('lsl.viewer.pan_left')" :aria-label="$t('lsl.viewer.pan_left')" @click="pan(-0.5)"><AppIcon name="chevronLeft" /></button>
-      <button type="button" class="btn-secondary btn-sm" :disabled="loading || atMinimum" :title="$t('lsl.viewer.zoom_in')" :aria-label="$t('lsl.viewer.zoom_in')" @click="zoom(0.5)"><AppIcon name="plus" /></button>
-      <button type="button" class="btn-secondary btn-sm" :disabled="loading || whole" :title="$t('lsl.viewer.zoom_out')" :aria-label="$t('lsl.viewer.zoom_out')" @click="zoom(2)"><AppIcon name="minus" /></button>
-      <button type="button" class="btn-secondary btn-sm" :disabled="loading || atEnd" :title="$t('lsl.viewer.pan_right')" :aria-label="$t('lsl.viewer.pan_right')" @click="pan(0.5)"><AppIcon name="chevronRight" /></button>
+      <button type="button" class="btn-secondary btn-sm" :disabled="loading || atStart" :title="$t('lsl.viewer.pan_left')"
+              :aria-label="$t('lsl.viewer.pan_left')" @click="pan(-0.5)">
+        <AppIcon name="chevronLeft" />
+      </button>
+      <button type="button" class="btn-secondary btn-sm" :disabled="loading || atMinimum" :title="$t('lsl.viewer.zoom_in')"
+              :aria-label="$t('lsl.viewer.zoom_in')" @click="zoom(0.5)">
+        <AppIcon name="plus" />
+      </button>
+      <button type="button" class="btn-secondary btn-sm" :disabled="loading || whole" :title="$t('lsl.viewer.zoom_out')"
+              :aria-label="$t('lsl.viewer.zoom_out')" @click="zoom(2)">
+        <AppIcon name="minus" />
+      </button>
+      <button type="button" class="btn-secondary btn-sm" :disabled="loading || atEnd" :title="$t('lsl.viewer.pan_right')"
+              :aria-label="$t('lsl.viewer.pan_right')" @click="pan(0.5)">
+        <AppIcon name="chevronRight" />
+      </button>
       <button type="button" class="btn-secondary btn-sm" :disabled="loading || whole" @click="resetWindow">{{ $t('lsl.viewer.whole') }}</button>
       <form class="window-form" @submit.prevent="applyInput">
         <label for="xdf-from">{{ $t('lsl.viewer.from') }}</label>
@@ -43,7 +56,9 @@
         <input id="xdf-to" v-model.number="windowInput.end" type="number" step="0.1" class="form-control" />
         <button type="submit" class="btn-secondary btn-sm" :disabled="loading">{{ $t('lsl.viewer.show') }}</button>
       </form>
-      <span class="hint m-0" aria-live="polite">{{ $t('lsl.viewer.window_info', { from: formatSeconds(shown.start, 2), to: formatSeconds(shown.end, 2) }) }}</span>
+      <span class="hint m-0" aria-live="polite">
+        {{ $t('lsl.viewer.window_info', { from: formatSeconds(shown.start, 2), to: formatSeconds(shown.end, 2) }) }}
+      </span>
     </div>
 
     <p v-if="loading" class="loading-state">{{ $t('lsl.viewer.loading') }}</p>
@@ -123,10 +138,18 @@
             </div>
             <fieldset class="scale-pick">
               <legend>{{ $t('lsl.bands.scale') }}</legend>
-              <label><input v-model="bandRelative" type="radio" name="band-scale" :value="true" /> {{ $t(bands.custom_bands ? 'lsl.bands.relative_own' : 'lsl.bands.relative') }}</label>
-              <label><input v-model="bandRelative" type="radio" name="band-scale" :value="false" /> {{ $t('lsl.bands.absolute', { unit: bands.unit || $t('lsl.bands.unit_squared') }) }}</label>
+              <label>
+                <input v-model="bandRelative" type="radio" name="band-scale" :value="true" />
+                {{ $t(bands.custom_bands ? 'lsl.bands.relative_own' : 'lsl.bands.relative') }}
+              </label>
+              <label>
+                <input v-model="bandRelative" type="radio" name="band-scale" :value="false" />
+                {{ $t('lsl.bands.absolute', { unit: bands.unit || $t('lsl.bands.unit_squared') }) }}
+              </label>
             </fieldset>
-            <button type="button" class="btn-secondary" :disabled="bandsDownloading" @click="downloadBands"><AppIcon name="download" /> {{ $t('lsl.bands.download') }}</button>
+            <button type="button" class="btn-secondary" :disabled="bandsDownloading" @click="downloadBands">
+              <AppIcon name="download" /> {{ $t('lsl.bands.download') }}
+            </button>
           </template>
         </div>
         <p v-if="bandsError" class="note note-danger" role="alert">{{ bandsError }}</p>
@@ -147,7 +170,9 @@
                   <td>{{ segment.index }}</td>
                   <td>
                     <span v-if="segment.marker === null" class="text-muted">{{ $t('lsl.viewer.before_first') }}</span>
-                    <template v-else><code>{{ segment.marker }}</code><small v-if="segment.label" class="d-block">{{ segment.label }}</small></template>
+                    <template v-else>
+                      <code>{{ segment.marker }}</code><small v-if="segment.label" class="d-block">{{ segment.label }}</small>
+                    </template>
                   </td>
                   <td class="mono">{{ $t('common.range', { from: formatSeconds(segment.start_s), to: formatSeconds(segment.end_s) }) }}</td>
                   <td v-for="(label, k) in bands.labels" :key="k" class="mono num" :title="segment.windows ? '' : $t('lsl.bands.too_short')">
@@ -156,7 +181,9 @@
                 </tr>
                 <tr class="total-row">
                   <td colspan="3">{{ $t('lsl.bands.whole') }}</td>
-                  <td v-for="(label, k) in bands.labels" :key="k" class="mono num">{{ formatBand(bandValue(bands.whole, k, bandKey, bandRelative, shownBands), bandRelative) }}</td>
+                  <td v-for="(label, k) in bands.labels" :key="k" class="mono num">
+                    {{ formatBand(bandValue(bands.whole, k, bandKey, bandRelative, shownBands), bandRelative) }}
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -435,7 +462,8 @@ watch(() => [props.isOpen, props.recording?.id], ([open]) => {
 <style scoped>
 .viewer-settings { display: flex; align-items: flex-end; gap: var(--space-3); flex-wrap: wrap; margin: var(--space-3) 0; }
 .viewer-settings .form-group { margin-bottom: 0; min-width: 220px; }
-.channel-pick { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-2) var(--space-3); margin: 0 0 var(--space-3); display: flex; flex-wrap: wrap; gap: 4px var(--space-3); }
+.channel-pick { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-2) var(--space-3); margin: 0 0 var(--space-3);
+  display: flex; flex-wrap: wrap; gap: 4px var(--space-3); }
 .channel-pick legend { font-size: var(--fs-xs); color: var(--text-muted); padding: 0 4px; }
 .channel-option { display: flex; align-items: center; gap: 4px; font-size: var(--fs-sm); font-weight: normal; cursor: pointer; }
 .channel-chart { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: var(--space-2); }

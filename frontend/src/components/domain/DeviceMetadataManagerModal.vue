@@ -7,9 +7,11 @@
   >
     <div v-if="device" class="metadata-tabs-container">
       
-      <BaseTabs v-if="deviceTabs.length" v-model="activeTab" :tabs="deviceTabs" :label="$t('master_data.device_tabs_label')" id-prefix="device-metadata" />
+      <BaseTabs v-if="deviceTabs.length" v-model="activeTab" :tabs="deviceTabs" :label="$t('master_data.device_tabs_label')"
+                id-prefix="device-metadata" />
 
-      <div class="tab-content" style="padding-top: 20px;" :role="deviceTabs.length ? 'tabpanel' : null" :id="panelIdFor('device-metadata')" :aria-labelledby="deviceTabs.length ? tabIdFor('device-metadata', activeTab) : null">
+      <div class="tab-content" style="padding-top: 20px;" :role="deviceTabs.length ? 'tabpanel' : null" :id="panelIdFor('device-metadata')"
+           :aria-labelledby="deviceTabs.length ? tabIdFor('device-metadata', activeTab) : null">
         
         <div v-if="isLoading" class="loading-state">
           {{ $t('common.loading') }}
@@ -27,7 +29,8 @@
 
           <div v-for="def in shownOf(currentDefinitions, currentValues)" :key="def.id" class="form-group">
             <label :for="`dm-${activeTab}-${def.id}`" :id="`dml-${activeTab}-${def.id}`">{{ def.name }}</label>
-            <MetadataValueInput :def="def" v-model="currentValues[def.id]" :input-id="`dm-${activeTab}-${def.id}`" :label-id="`dml-${activeTab}-${def.id}`" />
+            <MetadataValueInput :def="def" v-model="currentValues[def.id]" :input-id="`dm-${activeTab}-${def.id}`"
+                                :label-id="`dml-${activeTab}-${def.id}`" />
             <small class="hint-text" v-if="def.description">{{ def.description }}</small>
           </div>
 

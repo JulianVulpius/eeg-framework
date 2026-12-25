@@ -64,7 +64,9 @@
           <BaseInputError :message="pinError" />
           <div class="pin-actions">
             <button type="submit" class="btn-primary" :disabled="!pin || !pinPassword">{{ $t('auth.pin_save') }}</button>
-            <button v-if="user?.has_pin" type="button" class="btn-secondary" :disabled="!pinPassword" @click="removePin">{{ $t('auth.pin_remove') }}</button>
+            <button v-if="user?.has_pin" type="button" class="btn-secondary" :disabled="!pinPassword" @click="removePin">
+              {{ $t('auth.pin_remove') }}
+            </button>
           </div>
         </form>
       </section>
@@ -78,7 +80,8 @@
         <p v-for="item in roleEnds" :key="item.name" class="roles-line" data-testid="account-role-until">
           {{ item.name }}: {{ $t('admin.until', { day: item.day }) }}
         </p>
-        <button type="button" class="btn-link" :aria-expanded="rightsOpen ? 'true' : 'false'" data-testid="account-rights-toggle" @click="rightsOpen = !rightsOpen">
+        <button type="button" class="btn-link" :aria-expanded="rightsOpen ? 'true' : 'false'" data-testid="account-rights-toggle"
+                @click="rightsOpen = !rightsOpen">
           {{ $t(rightsOpen ? 'auth.rights_hide' : 'auth.rights_show') }}
         </button>
         <table v-if="rightsOpen" class="report-table rights-table">
@@ -86,7 +89,9 @@
             <tr v-for="area in AREAS" :key="area">
               <td>{{ $t(`auth.areas.${areaKey(area)}`) }}</td>
               <td>
-                <span class="badge" :class="levelOf(area) === 'none' ? 'badge-neutral' : 'badge-accent'">{{ $t(`auth.level_reach.${levelOf(area)}`) }}</span>
+                <span class="badge" :class="levelOf(area) === 'none' ? 'badge-neutral' : 'badge-accent'">
+                  {{ $t(`auth.level_reach.${levelOf(area)}`) }}
+                </span>
                 <small v-if="(user?.own || []).includes(area)" class="own-note">{{ $t('admin.only_own') }}</small>
               </td>
             </tr>
@@ -97,7 +102,9 @@
           <ul class="grant-list">
             <li v-for="(g, i) in user.study_grants" :key="i">
               <strong>{{ g.event_name }}</strong><span v-if="g.group_name"> · {{ g.group_name }}</span>, {{ g.role }}:
-              <span v-for="(level, area) in g.levels" :key="area" class="badge badge-accent grant-badge">{{ $t(`auth.areas.${areaKey(area)}`) }}: {{ $t(`auth.levels.${level}`) }}</span>
+              <span v-for="(level, area) in g.levels" :key="area" class="badge badge-accent grant-badge">
+                {{ $t(`auth.areas.${areaKey(area)}`) }}: {{ $t(`auth.levels.${level}`) }}
+              </span>
             </li>
           </ul>
         </template>

@@ -92,7 +92,8 @@ FORMS.update({
                         'en': 'What can influence an EEG measurement: conditions, medication, writing hand, glasses, hair, '
                               'alcohol and nicotine.'},
         'questions': [
-            q('Neurologische Erkrankung bekannt (z. B. Epilepsie, Migräne)', 'Known neurological condition (e.g. epilepsy, migraine)',
+            q('Neurologische Erkrankung bekannt (z. B. Epilepsie, Migräne)',
+              'Known neurological condition (e.g. epilepsy, migraine)',
               'BOOLEAN', True),
             q('Welche Erkrankung?', 'Which condition?', 'STRING', False, after_yes=True, max_length=200),
             q('Regelmäßige Medikamente', 'Regular medication', 'BOOLEAN', True),
@@ -100,9 +101,11 @@ FORMS.update({
             q('Schreibhand', 'Writing hand', 'CHOICE', True, **choices(['rechts', 'links', 'beide'], ['right', 'left', 'both'])),
             q('Sehhilfe heute', 'Vision aid today', 'CHOICE', False, **choices(['keine', 'Brille', 'Kontaktlinsen'],
                                                                               ['none', 'glasses', 'contact lenses'])),
-            q('Haare heute gewaschen und ohne Haarprodukte (Gel, Spray, Öl)', 'Hair washed today and without hair products (gel, spray, oil)',
+            q('Haare heute gewaschen und ohne Haarprodukte (Gel, Spray, Öl)',
+              'Hair washed today and without hair products (gel, spray, oil)',
               'BOOLEAN'),
-            q('Metall am Kopf (z. B. Implantat, Piercing, Haarschmuck)', 'Metal at the head (e.g. implant, piercing, hair clips)', 'BOOLEAN'),
+            q('Metall am Kopf (z. B. Implantat, Piercing, Haarschmuck)', 'Metal at the head (e.g. implant, piercing, hair clips)',
+              'BOOLEAN'),
             q('Alkohol in den letzten 24 Stunden', 'Alcohol in the last 24 hours', 'BOOLEAN'),
             q('Nikotin in den letzten 2 Stunden', 'Nicotine in the last 2 hours', 'BOOLEAN'),
         ],
@@ -129,7 +132,8 @@ FORMS.update({
         'questions': [
             q(name_de, name_en, 'SCALE', True, min_value=1, max_value=10,
               scale_min_label={'de': 'gar nicht', 'en': 'not at all'}, scale_max_label={'de': 'sehr', 'en': 'very'})
-            for name_de, name_en in (('Entspannt (jetzt)', 'Relaxed (now)'), ('Wohl (jetzt)', 'Comfortable (now)'), ('Müde (jetzt)', 'Tired (now)'))
+            for name_de, name_en in (('Entspannt (jetzt)', 'Relaxed (now)'), ('Wohl (jetzt)', 'Comfortable (now)'),
+                                     ('Müde (jetzt)', 'Tired (now)'))
         ],
     },
 })
@@ -248,12 +252,20 @@ def is_added(pack_id):
     return TriggerGroup.objects.filter(name__in=names).exists()
 
 
+def _entry_count(pack_id):
+    if pack_id in FORMS:
+        return len(FORMS[pack_id]['questions'])
+    if pack_id in MARKER_PACKS:
+        return len(MARKER_PACKS[pack_id]['triggers'])
+    return len(TEXTS) if pack_id == 'texts' else 2
+
+
 def overview():
     result = []
     for pack_id, (kind, areas) in PACKS.items():
-        count = len(FORMS[pack_id]['questions']) if pack_id in FORMS else (
-            len(TEXTS) if pack_id == 'texts' else len(MARKER_PACKS[pack_id]['triggers']) if pack_id in MARKER_PACKS else 2)
-        result.append({'id': pack_id, 'kind': kind, 'areas': list(areas), 'added': is_added(pack_id), 'count': count})
+        result.append({
+            'id': pack_id, 'kind': kind, 'areas': list(areas), 'added': is_added(pack_id), 'count': _entry_count(pack_id)
+        })
     return result
 
 
@@ -358,7 +370,9 @@ EXPERIMENTS = {
         'name': {'de': 'Vorlage: Experiment Alpha bei geschlossenen Augen', 'en': 'Template: Experiment Alpha with eyes closed'},
         'description': {'de': 'Ruhe-EEG mit offenen und geschlossenen Augen. Auswertung: Analysebaukasten, Vorlage '
                               '„Alpha bei geschlossenen Augen“.',
-                        'en': 'Resting EEG with eyes open and closed. Analysis: analysis builder, template "Alpha with eyes closed".'},
+                        'en':
+                            'Resting EEG with eyes open and closed. Analysis: analysis builder, template "Alpha with eyes '
+                            'closed".'},
         'forms': ('mood',),
         'tasks': {'rest_eeg': {}},
         'pages': [('intro', 'ALL', ('text',)), ('mood', 'ALL', ('form', 'mood', None)), ('setup', 'ALL', ('setup',)),

@@ -22,7 +22,8 @@ class LslIncomingView(APIView):
 
     def get(self, request):
         folder = incoming_dir()
-        return Response({'folder': str(folder), 'exists': folder.is_dir(), 'files': list_incoming(matcher=RecordingMatcher(request.user))})
+        return Response({'folder': str(folder), 'exists': folder.is_dir(),
+                         'files': list_incoming(matcher=RecordingMatcher(request.user))})
 
 
 class LslMatchView(APIView):
@@ -34,7 +35,8 @@ class LslMatchView(APIView):
         given = [entry for entry in given if isinstance(entry, dict)][:MAX_NAMES] if isinstance(given, list) else []
         matcher = RecordingMatcher(request.user)
         return Response({'subject': matcher.identifier_of(parse_id(request.data.get('session'))), 'files': [
-            {'name': str(entry.get('name') or ''), **matcher.match(entry.get('name'), day_of(entry.get('day')))} for entry in given]})
+            {'name': str(entry.get('name') or ''), **matcher.match(entry.get('name'), day_of(entry.get('day')))}
+            for entry in given]})
 
 
 class LslImportView(APIView):
@@ -43,9 +45,9 @@ class LslImportView(APIView):
     parser_classes = [BodyParser, MultiPartParser, FormParser]
 
     def post(self, request):
-        from eeg_api.permissions import _forbidden, require_visible_session, user_can
+        from eeg_api.permissions import forbidden, require_visible_session, user_can
         if not user_can(request.user, 'biosignals', 'edit'):
-            raise _forbidden('PERMISSION_DENIED', 'Missing right: biosignals (edit).')
+            raise forbidden('PERMISSION_DENIED', 'Missing right: biosignals (edit).')
         session_id = parse_id(request.data.get('session'))
         session = Session.objects.select_related('subject').filter(pk=session_id).first() if session_id else None
         if session is None:

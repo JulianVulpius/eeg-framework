@@ -10,9 +10,11 @@
               :class="{ 'is-paused': paused, 'is-still': !progress.seconds }" :style="{ animationDuration: `${progress.seconds}s` }"><i></i></span>
       </div>
       <div class="strip-line">
-        <strong><AppIcon v-if="item.isUntimed" name="infinity" :label="$t('views.playlist.untimed')" :size="14" /><template v-else>{{ short(item.duration) }}</template></strong>
+        <strong><AppIcon v-if="item.isUntimed" name="infinity" :label="$t('views.playlist.untimed')" :size="14" />
+        <template v-else>{{ short(item.duration) }}</template></strong>
         <span v-if="codes[index]" class="strip-code"><AppIcon name="flag" :size="11" /> {{ codes[index] }}</span>
-        <AppIcon v-if="item.hasOverlapWarning" name="alert" tone="warn" :size="13" :label="$t('views.session_control.overlap_warning', { time: item.effectiveTransS })" />
+        <AppIcon v-if="item.hasOverlapWarning" name="alert" tone="warn" :size="13"
+                 :label="$t('views.session_control.overlap_warning', { time: item.effectiveTransS })" />
       </div>
       <span class="sr-only">{{ item.name }}</span>
     </li>
@@ -53,11 +55,13 @@ watch(() => props.progress?.index, async (index) => {
 .strip { position: relative; display: flex; gap: 4px; margin: 0; padding: 3px 3px 4px; list-style: none; overflow-x: auto; flex-shrink: 0; }
 .strip-item { flex: 1 0 58px; min-width: 58px; }
 .strip-pic {
-  position: relative; box-shadow: 0 0 0 1px var(--stage-edge); height: 56px; border-radius: 6px; background: var(--stage); color: var(--stage-muted); overflow: hidden;
+  position: relative; box-shadow: 0 0 0 1px var(--stage-edge); height: 56px; border-radius: 6px; background: var(--stage); color: var(--stage-muted);
+  overflow: hidden;
   display: flex; align-items: center; justify-content: center;
 }
 .strip-pic img { width: 100%; height: 100%; object-fit: cover; }
-.strip-text { padding: 0 6px; font-size: var(--fs-xs); line-height: 1.25; text-align: center; max-height: 40px; overflow: hidden; word-break: break-word; }
+.strip-text { padding: 0 6px; font-size: var(--fs-xs); line-height: 1.25; text-align: center; max-height: 40px; overflow: hidden;
+  word-break: break-word; }
 .strip-item.is-now .strip-pic { box-shadow: 0 0 0 3px var(--accent); }
 .strip-head { position: absolute; inset: 0; animation: strip-run linear both; }
 .strip-head i { position: absolute; inset: 0 auto 0 0; width: 3px; background: #ef4444; }
@@ -65,6 +69,7 @@ watch(() => props.progress?.index, async (index) => {
 :global([data-motion="reduced"] .strip-head) { display: none; }
 .strip-head.is-paused { animation-play-state: paused; }
 @keyframes strip-run { from { transform: translateX(0); } to { transform: translateX(calc(100% - 3px)); } }
-.strip-line { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: var(--fs-xs); color: var(--text-2); white-space: nowrap; overflow: hidden; }
+.strip-line { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: var(--fs-xs); color: var(--text-2); white-space: nowrap;
+  overflow: hidden; }
 .strip-code { display: inline-flex; align-items: center; gap: 3px; color: var(--text-muted); }
 </style>

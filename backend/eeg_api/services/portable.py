@@ -36,8 +36,10 @@ def migration_targets(alias):
     applied = {key for key in loader.applied_migrations if key in loader.graph.nodes}
     if set(loader.graph.leaf_nodes()) <= applied:
         return loader, None
-    return loader, sorted(key for key in applied
-                          if not any(child.key in applied and child.key[0] == key[0] for child in loader.graph.node_map[key].children))
+
+    def has_successor(key):
+        return any(child.key in applied and child.key[0] == key[0] for child in loader.graph.node_map[key].children)
+    return loader, sorted(key for key in applied if not has_successor(key))
 
 
 def all_models(alias=None):
@@ -241,8 +243,8 @@ def import_sqlite(path, log=lambda text: None):
         with sqlite_alias(copy) as alias:
             found = problems_for_server(alias)
             if found:
-                raise PortableError('does_not_fit', f'Some values do not fit into the server database: {describe_problems(found)}',
-                                    problems=found[:20])
+                text = f'Some values do not fit into the server database: {describe_problems(found)}'
+                raise PortableError('does_not_fit', text, problems=found[:20])
             counts = copy_all(alias, 'default', log=log)
     ContentType.objects.clear_cache()
     return counts

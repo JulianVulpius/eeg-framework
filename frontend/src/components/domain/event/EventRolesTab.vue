@@ -27,7 +27,10 @@
               <span v-if="!permissionItems(role).length" class="text-muted">{{ $t('study_roles.no_rights') }}</span>
             </td>
             <td>{{ role.staff_count ?? 0 }}</td>
-            <td class="actions-cell"><TableActionButtons v-if="canEdit" area="studies.roles" :itemLabel="role.name" :scope="{ event: eventId }" @edit="openModal(role)" @delete="removeRole(role)" /></td>
+            <td class="actions-cell">
+              <TableActionButtons v-if="canEdit" area="studies.roles" :itemLabel="role.name" :scope="{ event: eventId }" @edit="openModal(role)"
+                                  @delete="removeRole(role)" />
+            </td>
           </tr>
           <ListEnd :list="list" />
         </tbody>
@@ -42,7 +45,8 @@
       </div>
       <div class="form-group">
         <label for="study-role-desc">{{ $t('common.description') }}</label>
-        <textarea id="study-role-desc" v-model="form.description" rows="2" class="form-control" :placeholder="$t('views.events.role_description_placeholder')"></textarea>
+        <textarea id="study-role-desc" v-model="form.description" rows="2" class="form-control"
+                  :placeholder="$t('views.events.role_description_placeholder')"></textarea>
       </div>
 
       <RightsMatrix v-model="form.permissions" :groups="matrixGroups" :limit="ownLimit" id-prefix="study"

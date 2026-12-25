@@ -7,17 +7,22 @@
     <a v-if="!calm" href="#main-content" class="skip-link" @click.prevent="focusMain">{{ $t('nav.skip_to_content') }}</a>
 
     <div v-if="over" class="sidebar-backdrop" data-testid="sidebar-backdrop" @click="isSidebarOpen = false"></div>
-    <aside v-if="!calm" :class="['sidebar', { 'sidebar-closed': !isSidebarOpen && !fills, 'sidebar-rail': rail, 'sidebar-over': over }]" :aria-label="$t('nav.menu')" @keydown.esc="over && toggleSidebar()">
+    <aside v-if="!calm" :class="['sidebar', { 'sidebar-closed': !isSidebarOpen && !fills, 'sidebar-rail': rail, 'sidebar-over': over }]"
+           :aria-label="$t('nav.menu')" @keydown.esc="over && toggleSidebar()">
       <div class="sidebar-header">
         <router-link to="/" class="app-brand-link" :aria-label="$t('nav.title')">
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="18" height="18">
-              <path d="M2 12h3.5l2-5 3 10 3-14 3 13 2-4H22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M2 12h3.5l2-5 3 10 3-14 3 13 2-4H22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" />
             </svg>
           </span>
           <span class="brand-name">{{ $t('nav.title') }}</span>
         </router-link>
-        <button v-if="over" type="button" class="btn-icon sidebar-close" :title="$t('actions.close')" :aria-label="$t('actions.close')" @click="toggleSidebar"><AppIcon name="x" :size="18" /></button>
+        <button v-if="over" type="button" class="btn-icon sidebar-close" :title="$t('actions.close')" :aria-label="$t('actions.close')"
+                @click="toggleSidebar">
+          <AppIcon name="x" :size="18" />
+        </button>
       </div>
 
       <nav class="sidebar-nav" data-tour="nav-menu">
@@ -32,14 +37,16 @@
           </router-link>
         </div>
         <div v-for="section in visibleMenu" :key="section.id" class="nav-section" :data-tour="`menu-${section.id}`" :data-section="section.id">
-          <button v-if="section.folds" type="button" class="nav-caption section-toggle" :aria-expanded="adminOpen ? 'true' : 'false'" :data-testid="`menu-toggle-${section.id}`" @click="adminOpen = !adminOpen">
+          <button v-if="section.folds" type="button" class="nav-caption section-toggle" :aria-expanded="adminOpen ? 'true' : 'false'"
+                  :data-testid="`menu-toggle-${section.id}`" @click="adminOpen = !adminOpen">
             <span>{{ $t(section.titleKey) }}</span>
             <AppIcon name="chevronRight" class="chevron" :class="{ 'is-open': adminOpen }" :size="14" />
           </button>
           <div v-else class="nav-caption">{{ $t(section.titleKey) }}</div>
           <template v-if="!section.folds || adminOpen">
             <router-link
-              v-for="item in section.items" :key="item.route" :to="item.route" class="nav-link" :class="{ 'active-nav-link': here?.item === item }" active-class=""
+              v-for="item in section.items" :key="item.route" :to="item.route" class="nav-link" :class="{ 'active-nav-link': here?.item === item }"
+              active-class=""
               :aria-current="here?.item === item ? 'page' : null" :title="rail ? $t(item.labelKey) : null"
             ><AppIcon :name="item.icon" :size="17" /> <span>{{ $t(item.labelKey) }}</span></router-link>
           </template>
@@ -162,7 +169,11 @@ watch(fills, (now) => {
 
 const adminOpen = ref(false)
 watch(() => here.value?.section.folds, (inside) => { if (inside) adminOpen.value = true }, { immediate: true })
-watch(() => here.value?.item.labelKey, () => nextTick(() => document.querySelector('.sidebar .active-nav-link')?.scrollIntoView({ block: 'nearest' })), { flush: 'post' })
+watch(
+  () => here.value?.item.labelKey,
+  () => nextTick(() => document.querySelector('.sidebar .active-nav-link')?.scrollIntoView({ block: 'nearest' })),
+  { flush: 'post' }
+)
 
 const toggleSidebar = () => { isSidebarOpen.value = !isSidebarOpen.value }
 watch(narrow, (now) => { if (now || !fills.value) isSidebarOpen.value = !now })
@@ -199,7 +210,9 @@ watch(() => route.path, (path) => {
 </script>
 
 <style scoped>
-.skip-link { position: absolute; left: var(--space-3); top: -60px; z-index: 3000; padding: var(--space-2) var(--space-4); border-radius: var(--radius); background: var(--accent); color: var(--on-accent); font-weight: var(--fw-semibold); text-decoration: none; transition: top var(--transition); }
+.skip-link { position: absolute; left: var(--space-3); top: -60px; z-index: 3000; padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--accent); color: var(--on-accent); font-weight: var(--fw-semibold); text-decoration: none; transition: top var(--transition); }
 .skip-link:focus { top: var(--space-3); }
 #main-content:focus { outline: none; }
 .hidden-area-banner {
@@ -231,16 +244,19 @@ watch(() => route.path, (path) => {
 .sidebar-over { position: fixed; inset: 0 auto 0 0; z-index: 910; width: min(var(--sidebar-width), 85vw); box-shadow: var(--shadow-lg); }
 .sidebar-backdrop { position: fixed; inset: 0; z-index: 900; background: var(--overlay); }
 .sidebar-close { margin-left: auto; }
-.sidebar-header { height: var(--topbar-height); display: flex; align-items: center; padding: 0 var(--space-4); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.sidebar-header { height: var(--topbar-height); display: flex; align-items: center; padding: 0 var(--space-4); border-bottom: 1px solid var(--border);
+  flex-shrink: 0; }
 .app-brand-link { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
-.brand-mark { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: var(--radius); background: var(--accent); color: var(--on-accent); }
+.brand-mark { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: var(--radius);
+  background: var(--accent); color: var(--on-accent); }
 .brand-name { font-size: var(--fs-md); font-weight: var(--fw-bold); letter-spacing: -0.01em; }
 .app-brand-link:hover .brand-name { color: var(--accent-text); }
 .sidebar-nav { flex-grow: 1; padding: var(--space-3) 0 var(--space-5); overflow-y: auto; overflow-x: hidden; }
 
 .nav-section { padding: 0 var(--space-2); }
 .nav-section + .nav-section { margin-top: var(--space-3); }
-.nav-caption { padding: 4px 10px; font-size: var(--fs-xs); font-weight: var(--fw-semibold); letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); }
+.nav-caption { padding: 4px 10px; font-size: var(--fs-xs); font-weight: var(--fw-semibold); letter-spacing: 0.05em; text-transform: uppercase;
+  color: var(--text-muted); }
 .section-toggle {
   display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 32px; border: none; background: none;
   border-radius: var(--radius-sm); cursor: pointer; font-family: inherit;
@@ -284,7 +300,8 @@ watch(() => route.path, (path) => {
   .top-bar { padding: 0 var(--space-2); }
   .header-actions { gap: var(--space-1); }
   .top-bar :deep(.fullscreen-button) { display: none; }
-  .top-bar :deep(.lab-network-button .label), .top-bar :deep(.switcher-btn .lang-name), .top-bar :deep(.user-name), .top-bar :deep(.caret) { display: none; }
+  .top-bar :deep(.lab-network-button .label), .top-bar :deep(.switcher-btn .lang-name), .top-bar :deep(.user-name),
+  .top-bar :deep(.caret) { display: none; }
   .top-bar :deep(.user-button) { padding: 3px; border-radius: var(--radius-full); }
 }
 </style>

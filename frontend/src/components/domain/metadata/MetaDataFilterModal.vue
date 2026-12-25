@@ -34,10 +34,15 @@
           </div>
 
           <div class="rule-col flex-1">
-            <select v-model="rule.operator" class="form-control" :aria-label="$t('metadata_filter.operator')" :disabled="!rule.definition || getDefType(rule.definition) === 'BOOLEAN'">
-              <option value="exact">{{ getDefType(rule.definition) === 'MULTI_CHOICE' ? $t('metadata_filter.op_includes') : `== (${$t('metadata_filter.op_exact')})` }}</option>
+            <select v-model="rule.operator" class="form-control" :aria-label="$t('metadata_filter.operator')"
+                    :disabled="!rule.definition || getDefType(rule.definition) === 'BOOLEAN'">
+              <option value="exact">
+                {{ getDefType(rule.definition) === 'MULTI_CHOICE' ? $t('metadata_filter.op_includes') : `== (${$t('metadata_filter.op_exact')})` }}
+              </option>
               
-              <option v-if="['STRING', 'RANKING', 'CHOICE', 'MULTI_CHOICE'].includes(getDefType(rule.definition))" value="contains">{{ $t('metadata_filter.op_contains') }}</option>
+              <option v-if="['STRING', 'RANKING', 'CHOICE', 'MULTI_CHOICE'].includes(getDefType(rule.definition))" value="contains">
+                {{ $t('metadata_filter.op_contains') }}
+              </option>
               
               <template v-if="['INTEGER', 'FLOAT', 'SCALE'].includes(getDefType(rule.definition))">
                 <option value="gt">&gt; ({{ $t('metadata_filter.op_gt') }})</option>
@@ -56,7 +61,8 @@
 
           <div class="rule-col flex-2">
             <template v-if="rule.definition">
-              <select v-if="getDefType(rule.definition) === 'BOOLEAN'" v-model="rule.value" class="form-control" :aria-label="$t('metadata_filter.value')">
+              <select v-if="getDefType(rule.definition) === 'BOOLEAN'" v-model="rule.value" class="form-control"
+                      :aria-label="$t('metadata_filter.value')">
                 <option value="true">{{ $t('common.yes')}}</option>
                 <option value="false">{{ $t('common.no')}}</option>
               </select>
@@ -77,7 +83,10 @@
             <input v-else type="text" class="form-control" disabled :aria-label="$t('metadata_filter.value')" />
           </div>
 
-          <button type="button" class="btn-icon text-danger" :title="$t('common.remove')" :aria-label="$t('common.remove')" @click="removeRule(index)"><AppIcon name="trash" /></button>
+          <button type="button" class="btn-icon text-danger" :title="$t('common.remove')" :aria-label="$t('common.remove')"
+                  @click="removeRule(index)">
+            <AppIcon name="trash" />
+          </button>
         </div>
       </div>
 
@@ -85,7 +94,10 @@
 
       <div class="modal-actions" style="margin-top: 2rem; display: flex; gap: 10px; justify-content: flex-end;">
         <button class="btn-secondary" @click="closeModal">{{ $t('actions.cancel') }}</button>
-        <button class="btn-secondary" style="background-color: var(--warning); color: var(--on-accent); border-color: var(--warning);" @click="clearFilter">{{ $t('metadata_filter.clear') }}</button>
+        <button class="btn-secondary" style="background-color: var(--warning); color: var(--on-accent); border-color: var(--warning);"
+                @click="clearFilter">
+          {{ $t('metadata_filter.clear') }}
+        </button>
         <button class="btn-primary" @click="applyFilter" :disabled="!isValid">{{ $t('metadata_filter.apply') }}</button>
       </div>
 

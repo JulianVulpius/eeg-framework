@@ -9,7 +9,9 @@
       <span v-if="state === 'completed'" class="badge badge-success"><AppIcon name="check" /> {{ $t('addons.runner.completed') }}</span>
       <span class="toolbar-spacer"></span>
       <template v-if="showFrame">
-        <button type="button" class="btn-secondary btn-sm" @click="frame?.requestFullscreen()"><AppIcon name="expand" /> {{ $t('addons.runner.fullscreen') }}</button>
+        <button type="button" class="btn-secondary btn-sm" @click="frame?.requestFullscreen()">
+          <AppIcon name="expand" /> {{ $t('addons.runner.fullscreen') }}
+        </button>
         <button type="button" class="btn-secondary btn-sm" @click="restart"><AppIcon name="refresh" /> {{ $t('addons.runner.restart') }}</button>
       </template>
     </div>

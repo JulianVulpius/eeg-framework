@@ -122,10 +122,12 @@ class _Undo:
 
     def sessions(self):
         for session_id in self.data['sessions']:
-            session = Session.objects.select_related('phase__event_group', 'phase__page_group', 'subject').filter(pk=session_id).first()
+            found = Session.objects.select_related('phase__event_group', 'phase__page_group', 'subject')
+            session = found.filter(pk=session_id).first()
             if session is None:
                 continue
-            if (session.notes or '').strip() or session.take_home or session.finished_at or not _session_allowed(self.user, session) or _in_use(session):
+            is_touched = (session.notes or '').strip() or session.take_home or session.finished_at
+            if is_touched or not _session_allowed(self.user, session) or _in_use(session):
                 self.keep(f'{session.subject.identifier} · {session.phase.page_group.name}')
                 continue
             session.delete()

@@ -7,7 +7,7 @@ const routes = routerPaths()
 const vueSources = walk(SRC, ['.vue']).map(file => ({ file, source: read(file) }))
 const dataTours = new Set(vueSources.flatMap(({ source }) => [...source.matchAll(/\bdata-tour="([^"]+)"/g)].map(m => m[1])))
 for (const { source } of vueSources.filter(({ source }) => source.includes('<PanelDock'))) {
-  for (const m of source.matchAll(/\{ id: '([a-z]+)', icon: '/g)) dataTours.add(`dock-${m[1]}`)
+  for (const m of source.matchAll(/\{\s*id: '([a-z]+)',\s*icon: '/g)) dataTours.add(`dock-${m[1]}`)
 }
 for (const { id } of loadPlainModule('frontend/src/config/menuConfig.js').menuStructure) dataTours.add(`menu-${id}`)
 const de = flatten(parseLocale('de').data || {})

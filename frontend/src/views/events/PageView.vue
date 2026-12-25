@@ -3,10 +3,14 @@
     <p v-if="loading" class="loading-state">{{ $t('common.loading') }}</p>
     <p v-else-if="!record" class="note note-danger" role="alert">{{ $t('flow.not_found') }} <router-link :to="list">{{ listLabel }}</router-link></p>
     <template v-else>
-      <BuilderHead :key="record.id" :record="record" :endpoint="endpoint" :category="kind.replace('_', '-')" :list="list" :listLabel="listLabel" :canEdit="canEdit" :working="working" :failed="failed" @saved="record = $event">
-        <button type="button" class="btn-secondary" data-testid="builder-preview" @click="preview = true"><AppIcon name="eye" /> {{ $t('preview.action') }}</button>
+      <BuilderHead :key="record.id" :record="record" :endpoint="endpoint" :category="kind.replace('_', '-')" :list="list" :listLabel="listLabel"
+                   :canEdit="canEdit" :working="working" :failed="failed" @saved="record = $event">
+        <button type="button" class="btn-secondary" data-testid="builder-preview" @click="preview = true">
+          <AppIcon name="eye" /> {{ $t('preview.action') }}
+        </button>
       </BuilderHead>
-      <PageBuilder v-bind="{ [isAppointment ? 'groupId' : 'pageId']: record.id }" :canEdit="canEdit" @working="working = $event" @failed="failed = $event" />
+      <PageBuilder v-bind="{ [isAppointment ? 'groupId' : 'pageId']: record.id }" :canEdit="canEdit" @working="working = $event"
+                   @failed="failed = $event" />
       <RunnerPreview v-if="preview" :target="{ kind, id: record.id, name: record.name }" @close="preview = false" />
     </template>
   </div>

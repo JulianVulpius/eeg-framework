@@ -15,6 +15,7 @@ from .base import BiomarkerSource, SourceError, StreamSpec
 PING_INTERVAL_S = 5.0
 MAX_AGE_S = 120.0
 MAX_WRONG_CODES = 5
+PAIRING_TEXT = 'pairing required: send {"type": "hello", "code": ...} with the code shown on the recording laptop'
 
 
 def now_ms() -> float:
@@ -31,6 +32,10 @@ def to_ms(raw) -> float | None:
     if number != number or number <= 0:
         return None
     return number if number > 1e11 else number * 1000.0
+
+
+def _problem(text: str, code: str = "") -> dict:
+    return {"type": "error", "code": code, "error": text} if code else {"type": "error", "error": text}
 
 
 class ClockSync:
@@ -171,6 +176,28 @@ class WatchBridge:
     def disconnect(self, conn: WatchConnection) -> None:
         self.connections.pop(conn.id, None)
 
+    def _hello(self, conn: WatchConnection, msg: dict) -> dict:
+        conn.device = str(msg.get("device") or "")[:80]
+        code = str(msg.get("code") or msg.get("pairing_code") or "").strip()
+        problem = self._check_code(conn, code) if self.pairing_required and code and not conn.paired else None
+        return problem or {"type": "welcome", "bridge_active": self.active, "engine_ms": now_ms(),
+                           "pairing_required": self.pairing_required, "paired": conn.paired}
+
+    @staticmethod
+    def _pong(conn: WatchConnection, msg: dict, arrival_ms: float) -> None:
+        sent, answered = msg.get("t0"), to_ms(msg.get("t1"))
+        if isinstance(sent, (int, float)) and answered is not None:
+            conn.clock.add(float(sent), answered, arrival_ms)
+
+    def _take(self, conn: WatchConnection, accepted: list[tuple[list, float]]) -> list[dict]:
+        count = self.source.accept(accepted)
+        conn.samples += count
+        conn.rejected += len(accepted) - count
+        if count == len(accepted):
+            return []
+        expected = self.source.spec.channel_count if self.source.spec else "?"
+        return [_problem(f"expected {expected} value(s) per sample")]
+
     def handle(self, conn: WatchConnection, msg: dict, arrival_ms: float | None = None,
                arrival_lsl: float | None = None) -> tuple[list[dict], list[tuple[list, float]]]:
         arrival_ms = now_ms() if arrival_ms is None else arrival_ms
@@ -178,43 +205,24 @@ class WatchBridge:
         conn.last_seen = time.time()
         kind = msg.get("type")
         if kind == "hello":
-            conn.device = str(msg.get("device") or "")[:80]
-            code = str(msg.get("code") or msg.get("pairing_code") or "").strip()
-            if self.pairing_required and code and not conn.paired:
-                problem = self._check_code(conn, code)
-                if problem is not None:
-                    return [problem], []
-            return [{"type": "welcome", "bridge_active": self.active, "engine_ms": now_ms(),
-                     "pairing_required": self.pairing_required, "paired": conn.paired}], []
+            return [self._hello(conn, msg)], []
         if kind == "pong":
-            t0, t1 = msg.get("t0"), to_ms(msg.get("t1"))
-            if isinstance(t0, (int, float)) and t1 is not None:
-                conn.clock.add(float(t0), t1, arrival_ms)
+            self._pong(conn, msg, arrival_ms)
             return [], []
         if kind == "ping":
             return [{"type": "pong", "t0": msg.get("t0"), "t1": arrival_ms, "t2": now_ms()}], []
         if kind not in ("sample", "samples", None):
-            return [{"type": "error", "error": f"unknown message type '{kind}'"}], []
+            return [_problem(f"unknown message type '{kind}'")], []
         items = parse_items(msg)
         if not items:
-            return ([{"type": "error", "error": "no value in message"}] if kind else []), []
+            return ([_problem("no value in message")] if kind else []), []
         if self.pairing_required and not conn.paired:
             conn.rejected += len(items)
-            return [{"type": "error", "code": "PAIRING_REQUIRED",
-                     "error": "pairing required: send {\"type\": \"hello\", \"code\": ...} with the code "
-                              "shown on the recording laptop"}], []
+            return [_problem(PAIRING_TEXT, "PAIRING_REQUIRED")], []
         if not self.active:
             return [], []
-        accepted = []
-        for values, device_ms in items:
-            accepted.append((values, conn.lsl_time(device_ms, arrival_ms, arrival_lsl)))
-        count = self.source.accept(accepted)
-        conn.samples += count
-        conn.rejected += len(accepted) - count
-        if count < len(accepted):
-            expected = self.source.spec.channel_count if self.source.spec else "?"
-            return [{"type": "error", "error": f"expected {expected} value(s) per sample"}], accepted
-        return [], accepted
+        accepted = [(values, conn.lsl_time(device_ms, arrival_ms, arrival_lsl)) for values, device_ms in items]
+        return self._take(conn, accepted), accepted
 
     def handle_legacy(self, address: str, msg: dict) -> list[tuple[list, float]]:
         if not isinstance(msg, dict) or msg.get("action") or msg.get("source") == "bridge":

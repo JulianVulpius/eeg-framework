@@ -17,7 +17,8 @@
         <input :aria-label="$t('common.search')" type="text" v-model="searchAvailable" :placeholder="$t('common.search')" class="shuffle-search" />
       </div>
       <ul class="transfer-list">
-        <li v-for="s in filteredAvailable" :key="s.id" role="button" tabindex="0" @keydown.enter.self.prevent="addStimulus(s.id)" @keydown.space.self.prevent="addStimulus(s.id)" @click="addStimulus(s.id)">
+        <li v-for="s in filteredAvailable" :key="s.id" role="button" tabindex="0" @keydown.enter.self.prevent="addStimulus(s.id)"
+            @keydown.space.self.prevent="addStimulus(s.id)" @click="addStimulus(s.id)">
           <span class="item-label">
             <StimulusThumb :stimulus="s" small />
             <span class="item-text">
@@ -59,7 +60,8 @@
             @dragenter.prevent
             @drop="onDrop($event, item.originalIndex)"
             @dragend="onDragEnd"
-            role="button" tabindex="0" @keydown.enter.self.prevent="removeStimulus(item.originalIndex)" @keydown.space.self.prevent="removeStimulus(item.originalIndex)"
+            role="button" tabindex="0" @keydown.enter.self.prevent="removeStimulus(item.originalIndex)"
+            @keydown.space.self.prevent="removeStimulus(item.originalIndex)"
             @click="removeStimulus(item.originalIndex)">
           <div class="item-label">
             <span class="drag-handle" @click.stop><AppIcon name="grip" /></span>

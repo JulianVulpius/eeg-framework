@@ -92,9 +92,12 @@ onMounted(load)
 </script>
 
 <style scoped>
-.module-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-3); margin: var(--space-2) 0 var(--space-3); }
-.module-option { display: grid; grid-template-columns: auto auto 1fr; grid-template-areas: 'box icon text' 'box icon state'; column-gap: var(--space-2);
-  align-items: start; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); cursor: pointer; }
+.module-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-3);
+  margin: var(--space-2) 0 var(--space-3); }
+.module-option { display: grid; grid-template-columns: auto auto 1fr; grid-template-areas: 'box icon text' 'box icon state';
+  column-gap: var(--space-2);
+  align-items: start; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface);
+  cursor: pointer; }
 .module-option input { grid-area: box; margin-top: 3px; }
 .module-icon { grid-area: icon; display: inline-flex; color: var(--accent-text); margin-top: 1px; }
 .module-text { grid-area: text; display: flex; flex-direction: column; gap: 2px; min-width: 0; }

@@ -19,7 +19,10 @@ export function plannedRows ({ assignments, groups, sessions, statuses, events, 
     if (a.group == null || (study ? a.event !== study : ended(eventOf.get(a.event), today))) continue
     if (!eventOf.has(a.event) || busy.has(`${a.event}_${a.subject}`)) continue
     const next = nextAppointment(groupOf.get(a.group), sessions, a.subject, a.event)
-    if (next) rows.push({ key: `p-${a.event}-${a.subject}-${a.group}`, eventId: a.event, subjectId: a.subject, eventGroupId: a.group, pageGroupId: next.pageGroupId, phaseOrder: next.order })
+    if (next) rows.push({
+      key: `p-${a.event}-${a.subject}-${a.group}`, eventId: a.event, subjectId: a.subject, eventGroupId: a.group,
+      pageGroupId: next.pageGroupId, phaseOrder: next.order
+    })
   }
   return rows
 }
@@ -30,7 +33,9 @@ function ended (event, today) {
 
 export function matchesText (row, text) {
   const words = String(text || '').trim().toLowerCase().split(/\s+/).filter(Boolean)
-  const all = [row.subjectName, row.pageGroupName, row.eventGroupName, row.eventName, row.locationName, row.performedBy, row.notes].join(' ').toLowerCase()
+  const all = [
+    row.subjectName, row.pageGroupName, row.eventGroupName, row.eventName, row.locationName, row.performedBy, row.notes
+  ].join(' ').toLowerCase()
   return words.every(word => all.includes(word))
 }
 

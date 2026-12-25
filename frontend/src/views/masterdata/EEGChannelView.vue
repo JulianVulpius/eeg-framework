@@ -29,7 +29,8 @@
                 :has-metadata="!!meta.presence.value[item.id]"
                 :missing-forms="meta.missing.value[item.id] || []"
                 @view-metadata="meta.openView(item)"
-                @edit-metadata="meta.openEdit(item)" @edit="crud.openEditDialog(item.id, () => populateForm(item))" @delete="confirmAndDelete(item.id)" />
+                @edit-metadata="meta.openEdit(item)" @edit="crud.openEditDialog(item.id, () => populateForm(item))"
+                @delete="confirmAndDelete(item.id)" />
             </td>
           </tr>
           <ListEnd :list="list" />

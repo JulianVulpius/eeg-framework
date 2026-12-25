@@ -22,17 +22,21 @@ _BAD_TITLE = re.compile(r"[\[\]:*?/\\']")
 _FIRST_DAY = datetime(1899, 12, 30)
 _FIRST_SAFE_DAY = date(1900, 3, 1)
 _HEADER, _DAY, _MOMENT, _SECOND = 1, 2, 3, 4
+_PART_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml'
 
 _STYLES = (
     f'{_HEAD}<styleSheet xmlns="{_MAIN}"><numFmts count="3"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd"/>'
-    '<numFmt numFmtId="165" formatCode="yyyy\\-mm\\-dd\\ hh:mm"/><numFmt numFmtId="166" formatCode="yyyy\\-mm\\-dd\\ hh:mm:ss"/></numFmts>'
-    '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
+    '<numFmt numFmtId="165" formatCode="yyyy\\-mm\\-dd\\ hh:mm"/>'
+    '<numFmt numFmtId="166" formatCode="yyyy\\-mm\\-dd\\ hh:mm:ss"/></numFmts>'
+    '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>'
+    '<font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
     '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
     '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
     '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5">'
     '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
     '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
-    + ''.join(f'<xf numFmtId="{number}" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' for number in (164, 165, 166))
+    + ''.join(f'<xf numFmtId="{number}" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+              for number in (164, 165, 166))
     + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>')
 
 
@@ -73,7 +77,8 @@ def _cell(reference, value, style=0):
     mark = f' s="{style}"' if style else ''
     if isinstance(value, (int, float, Decimal)):
         if math.isfinite(value):
-            return f'<c r="{reference}"{mark}><v>{value!r}</v></c>' if isinstance(value, float) else f'<c r="{reference}"{mark}><v>{value}</v></c>'
+            number = repr(value) if isinstance(value, float) else value
+            return f'<c r="{reference}"{mark}><v>{number}</v></c>'
     text = _text('' if value is None else value)
     if not text:
         return ''
@@ -122,12 +127,13 @@ def xlsx_file(sheets):
     numbers = range(1, len(sheets) + 1)
     with zipfile.ZipFile(handle, 'w', zipfile.ZIP_DEFLATED) as archive:
         archive.writestr('[Content_Types].xml', (
-            f'{_HEAD}<Types xmlns="{_PACKAGE}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.'
-            'relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" '
-            f'ContentType="{CONTENT_TYPE}.main+xml"/><Override PartName="/xl/styles.xml" ContentType="'
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
-            + ''.join(f'<Override PartName="/xl/worksheets/sheet{number}.xml" ContentType="application/vnd.openxmlformats-officedocument.'
-                      'spreadsheetml.worksheet+xml"/>' for number in numbers) + '</Types>'))
+            f'{_HEAD}<Types xmlns="{_PACKAGE}/content-types">'
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            '<Default Extension="xml" ContentType="application/xml"/>'
+            f'<Override PartName="/xl/workbook.xml" ContentType="{CONTENT_TYPE}.main+xml"/>'
+            f'<Override PartName="/xl/styles.xml" ContentType="{_PART_TYPE}.styles+xml"/>'
+            + ''.join(f'<Override PartName="/xl/worksheets/sheet{number}.xml" ContentType="{_PART_TYPE}.worksheet+xml"/>'
+                      for number in numbers) + '</Types>'))
         archive.writestr('_rels/.rels', (
             f'{_HEAD}<Relationships xmlns="{_PACKAGE}/relationships"><Relationship Id="rId1" Type="{_OFFICE}/officeDocument" '
             'Target="xl/workbook.xml"/></Relationships>'))
@@ -137,7 +143,8 @@ def xlsx_file(sheets):
                       for number, title in zip(numbers, _titles(sheets))) + '</sheets></workbook>'))
         archive.writestr('xl/_rels/workbook.xml.rels', (
             f'{_HEAD}<Relationships xmlns="{_PACKAGE}/relationships">'
-            + ''.join(f'<Relationship Id="rId{number}" Type="{_OFFICE}/worksheet" Target="worksheets/sheet{number}.xml"/>' for number in numbers)
+            + ''.join(f'<Relationship Id="rId{number}" Type="{_OFFICE}/worksheet" Target="worksheets/sheet{number}.xml"/>'
+                      for number in numbers)
             + f'<Relationship Id="rId{len(sheets) + 1}" Type="{_OFFICE}/styles" Target="styles.xml"/></Relationships>'))
         archive.writestr('xl/styles.xml', _STYLES)
         for number, (_title, header, rows) in zip(numbers, sheets):

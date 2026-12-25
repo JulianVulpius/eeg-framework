@@ -23,6 +23,7 @@ from rest_framework.authentication import SessionAuthentication
 from rest_framework.test import APIClient
 from rest_framework.views import APIView
 
+from eeg_api import permission_check as check
 from eeg_api import permissions as perm
 from eeg_api.management.commands import backup_data, restore_backup
 from eeg_api.models import Role, SubjectProfile
@@ -91,7 +92,7 @@ def static_area(route):
         return area
     if isinstance(area, property):
         return None
-    config = perm.BASENAME_AREAS.get(route.basename)
+    config = check.BASENAME_AREAS.get(route.basename)
     return config['area'] if config else None
 
 
@@ -180,7 +181,7 @@ class AccessRuleTests(TestCase):
             if cls is None:
                 problems.append(f'{route.path}: keine DRF-Ansicht (Anmeldung und Rechte werden nicht geprüft)')
                 continue
-            if perm.AreaPermission not in list(cls.permission_classes):
+            if check.AreaPermission not in list(cls.permission_classes):
                 problems.append(f'{route.path} [{cls.__name__}]: permission_classes = {cls.permission_classes}')
             if route.name not in PUBLIC_VIEWS and SessionAuthentication not in list(cls.authentication_classes):
                 problems.append(f'{route.path} [{cls.__name__}]: authentication_classes ohne SessionAuthentication')
@@ -189,21 +190,21 @@ class AccessRuleTests(TestCase):
                     problems.append(f'{route.path} [{cls.__name__}]: überschreibt {hook}() - bitte prüfen')
         self.assertEqual(problems, [], 'Diese Ansichten umgehen die Rechteprüfung (AreaPermission):\n'
                          + listing(problems) + '\nDie Zeile permission_classes / authentication_classes entfernen; '
-                           'Rechte werden über permission_area bzw. BASENAME_AREAS (eeg_api/permissions.py) vergeben.')
+                           'Rechte werden über permission_area bzw. BASENAME_AREAS (eeg_api/permission_check.py) vergeben.')
 
     def test_every_router_address_has_an_area(self):
         from eeg_api.urls import router
         registered = {basename for _prefix, _viewset, basename in router.registry}
         missing = sorted(b for _p, viewset, b in router.registry
-                         if b not in perm.BASENAME_AREAS and not isinstance(getattr(viewset, 'permission_area', None), str))
+                         if b not in check.BASENAME_AREAS and not isinstance(getattr(viewset, 'permission_area', None), str))
         self.assertEqual(missing, [], f'Diese Routeradressen haben keinen Bereich in BASENAME_AREAS: {missing}. '
-                                      'Eintrag in eeg_api/permissions.py ergänzen (z. B. {"area": "studies"}).')
-        stale = sorted(set(perm.BASENAME_AREAS) - registered)
+                                      'Eintrag in eeg_api/permission_check.py ergänzen (z. B. {"area": "studies"}).')
+        stale = sorted(set(check.BASENAME_AREAS) - registered)
         self.assertEqual(stale, [], f'BASENAME_AREAS nennt Adressen, die es nicht (mehr) gibt: {stale} '
-                                    '(umbenannt? Dann auch in eeg_api/permissions.py umbenennen).')
-        for name, values in (('KIOSK_READ_BASENAMES', perm.KIOSK_READ_BASENAMES),
-                             ('KIOSK_WRITE_BASENAMES', perm.KIOSK_WRITE_BASENAMES),
-                             ('SUBJECT_READ_BASENAMES', perm.SUBJECT_READ_BASENAMES)):
+                                    '(umbenannt? Dann auch in eeg_api/permission_check.py umbenennen).')
+        for name, values in (('KIOSK_READ_BASENAMES', check.KIOSK_READ_BASENAMES),
+                             ('KIOSK_WRITE_BASENAMES', check.KIOSK_WRITE_BASENAMES),
+                             ('SUBJECT_READ_BASENAMES', check.SUBJECT_READ_BASENAMES)):
             self.assertEqual(sorted(set(values) - registered), [],
                              f'{name} nennt unbekannte Adressen - Probandenmodus/Probandenkonten wären kaputt.')
 
@@ -211,7 +212,7 @@ class AccessRuleTests(TestCase):
         areas = set(perm.ALL_AREAS)
         self.assertEqual(set(perm.IMPLIED_READ), areas, 'IMPLIED_READ braucht genau einen Eintrag je Bereich.')
         problems = [f'IMPLIED_READ[{a}]: {v}' for a, values in perm.IMPLIED_READ.items() for v in values if v not in areas]
-        problems += [f'BASENAME_AREAS[{b}]: {c}' for b, c in perm.BASENAME_AREAS.items()
+        problems += [f'BASENAME_AREAS[{b}]: {c}' for b, c in check.BASENAME_AREAS.items()
                      if c['area'] not in areas or any(o not in areas for o in c.get('create_also', []))]
         problems += [f'MODEL_AREAS[{m}]: {a}' for m, a in perm.MODEL_AREAS.items() if a not in areas]
         problems += [f'PRIVATE_FORM_TABLES[{m}]: {a}' for m, a in perm.PRIVATE_FORM_TABLES.items() if a not in areas]
@@ -224,11 +225,11 @@ class AccessRuleTests(TestCase):
         client = login(make_user('safety-analyst', ['analyst']))
 
         def reading(route, method):
-            return (method not in WRITE_METHODS or route.action(method) in perm.READ_ACTIONS
+            return (method not in WRITE_METHODS or route.action(method) in check.READ_ACTIONS
                     or own_account_or_public(route, method))
         found = violations(client, self.routes, lambda r: r.status_code == 403, skip=reading)
         self.assertEqual(found, [], 'Die Rolle "Nur Auswertung" darf hier etwas ändern (erwartet: 403):\n'
-                         + listing(found) + '\nBereich der Adresse in eeg_api/permissions.py prüfen.')
+                         + listing(found) + '\nBereich der Adresse in eeg_api/permission_check.py prüfen.')
 
     def test_experimenter_deletes_nothing(self):
         client = login(make_user('safety-experimenter', ['experimenter']))
@@ -251,7 +252,7 @@ class AccessRuleTests(TestCase):
 
         def own(route, method):
             return (own_account_or_public(route, method) or route.flag('subject_endpoint')
-                    or (method == 'get' and route.basename in perm.SUBJECT_READ_BASENAMES))
+                    or (method == 'get' and route.basename in check.SUBJECT_READ_BASENAMES))
         found = violations(client, self.routes, lambda r: r.status_code == 403, skip=own)
         self.assertEqual(found, [], 'Ein Probandenkonto erreicht diese Adressen (erwartet: 403):\n' + listing(found))
 
@@ -267,7 +268,7 @@ class AccessRuleTests(TestCase):
         session = client.session
         session['kiosk_session'] = int(MISSING_PK)
         session.save()
-        runner = perm.KIOSK_READ_BASENAMES | perm.KIOSK_WRITE_BASENAMES
+        runner = check.KIOSK_READ_BASENAMES | check.KIOSK_WRITE_BASENAMES
         found = violations(client, self.routes,
                            lambda r: r.status_code == 403 and error_code(r) == 'KIOSK_ACTIVE',
                            skip=lambda route, method: (route.flag('public') or route.flag('auth_endpoint')
@@ -298,7 +299,7 @@ class SecuritySettingTests(SimpleTestCase):
 
     def test_api_needs_login_and_rights_by_default(self):
         rest = settings.REST_FRAMEWORK
-        self.assertEqual(rest.get('DEFAULT_PERMISSION_CLASSES'), ['eeg_api.permissions.AreaPermission'],
+        self.assertEqual(rest.get('DEFAULT_PERMISSION_CLASSES'), ['eeg_api.permission_check.AreaPermission'],
                          'REST_FRAMEWORK["DEFAULT_PERMISSION_CLASSES"] in core/settings.py wurde verändert.')
         self.assertEqual(rest.get('DEFAULT_AUTHENTICATION_CLASSES'),
                          ['rest_framework.authentication.SessionAuthentication'])

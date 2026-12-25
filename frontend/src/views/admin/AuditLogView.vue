@@ -27,7 +27,9 @@
       <div class="filter-actions">
         <button type="submit" class="btn-primary">{{ $t('audit.apply') }}</button>
         <button type="button" class="btn-secondary" @click="resetFilters">{{ $t('audit.reset') }}</button>
-        <button type="button" class="btn-secondary" :disabled="exporting" @click="exportCsv"><AppIcon name="download" /> {{ $t('audit.export_csv') }}</button>
+        <button type="button" class="btn-secondary" :disabled="exporting" @click="exportCsv">
+          <AppIcon name="download" /> {{ $t('audit.export_csv') }}
+        </button>
       </div>
     </form>
 
@@ -51,7 +53,8 @@
             <td>{{ e.username || '-' }}<small v-if="e.ip_address" class="text-muted d-block">{{ e.ip_address }}</small></td>
             <td><span class="badge" :class="actionClass(e.action)">{{ actionLabel(e.action) }}</span></td>
             <td>
-              <span v-if="e.target_type" class="text-muted">{{ e.target_type }}<span v-if="e.target_id"> #{{ e.target_id }}</span>: </span>{{ entryLabel(e.target_label) }}
+              <span v-if="e.target_type"
+                    class="text-muted">{{ e.target_type }}<span v-if="e.target_id"> #{{ e.target_id }}</span>: </span>{{ entryLabel(e.target_label) }}
             </td>
             <td class="details">{{ detailText(e.details) }}</td>
           </tr>
@@ -61,9 +64,13 @@
     </div>
 
     <div v-if="count > pageSize" class="pager">
-      <button type="button" class="btn-secondary btn-sm" :disabled="page <= 1" @click="search(page - 1)"><AppIcon name="arrowLeft" /> {{ $t('audit.newer') }}</button>
+      <button type="button" class="btn-secondary btn-sm" :disabled="page <= 1" @click="search(page - 1)">
+        <AppIcon name="arrowLeft" /> {{ $t('audit.newer') }}
+      </button>
       <span>{{ $t('audit.page_of', { page, pages }) }}</span>
-      <button type="button" class="btn-secondary btn-sm" :disabled="page >= pages" @click="search(page + 1)">{{ $t('audit.older') }} <AppIcon name="arrowRight" /></button>
+      <button type="button" class="btn-secondary btn-sm" :disabled="page >= pages" @click="search(page + 1)">
+        {{ $t('audit.older') }} <AppIcon name="arrowRight" />
+      </button>
     </div>
     </template>
     <RetentionCard v-if="auth.can('settings', 'view')" @cleaned="mayRead && search(1)" />
@@ -105,14 +112,16 @@ const actionClass = (action) => {
   return 'badge-neutral'
 }
 
-const entryLabel = (label) => String(label || '-').replace(/\(([\w-]+)\)/, (all, word) => (te(`audit.values.${word}`) ? `(${t(`audit.values.${word}`)})` : all))
+const entryLabel = (label) =>
+  String(label || '-').replace(/\(([\w-]+)\)/, (all, word) => (te(`audit.values.${word}`) ? `(${t(`audit.values.${word}`)})` : all))
 const labelOf = (key) => (te(`audit.keys.${key}`) ? t(`audit.keys.${key}`) : key)
 const detailText = (details) => {
   if (!details || !Object.keys(details).length) return ''
   const show = (value) => {
     if (Array.isArray(value)) return value.join(', ') || '-'
     if (value && typeof value === 'object') return Object.entries(value).map(([k, v]) => `${labelOf(k)}: ${show(v)}`).join('; ')
-    return typeof value === 'boolean' ? t(value ? 'common.yes' : 'common.no') : te(`audit.values.${value}`) ? t(`audit.values.${value}`) : String(value)
+    if (typeof value === 'boolean') return t(value ? 'common.yes' : 'common.no')
+    return te(`audit.values.${value}`) ? t(`audit.values.${value}`) : String(value)
   }
   return Object.entries(details).map(([key, value]) => `${labelOf(key)}: ${show(value)}`).join(' · ')
 }

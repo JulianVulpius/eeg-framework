@@ -12,8 +12,14 @@
             <span class="flow-no" aria-hidden="true">{{ pi + 1 }}</span>
             <button type="button" class="flow-page-name" :aria-pressed="pi === index ? 'true' : 'false'" @click="index = pi">{{ page.name }}</button>
             <span v-if="canEdit" class="flow-tools">
-              <button type="button" class="btn-icon" :disabled="pi === 0" :title="$t('flow.up')" :aria-label="`${$t('flow.up')}: ${page.name}`" @click="movePage(page, -1)"><AppIcon name="chevronUp" /></button>
-              <button type="button" class="btn-icon" :disabled="pi === pages.length - 1" :title="$t('flow.down')" :aria-label="`${$t('flow.down')}: ${page.name}`" @click="movePage(page, 1)"><AppIcon name="chevronDown" /></button>
+              <button type="button" class="btn-icon" :disabled="pi === 0" :title="$t('flow.up')" :aria-label="`${$t('flow.up')}: ${page.name}`"
+                      @click="movePage(page, -1)">
+                <AppIcon name="chevronUp" />
+              </button>
+              <button type="button" class="btn-icon" :disabled="pi === pages.length - 1" :title="$t('flow.down')"
+                      :aria-label="`${$t('flow.down')}: ${page.name}`" @click="movePage(page, 1)">
+                <AppIcon name="chevronDown" />
+              </button>
               <RowMenu :label="`${$t('list.more_actions')}: ${page.name}`" :actions="[
                 { key: 'edit-page', icon: 'pencil', label: $t('records.page.edit'), run: () => editPage(page) },
                 { key: 'remove-page', icon: 'x', label: $t('flow.remove_page'), run: () => removePage(page) }
@@ -22,19 +28,33 @@
           </header>
           <p v-if="groupId && (page.scope !== 'ALL' || pageUses(page.id) > 1)" class="flow-badges">
             <span v-if="page.scope !== 'ALL'" class="badge secondary-badge">{{ $t(`views.pages.scope_${page.scope.toLowerCase()}`) }}</span>
-            <span v-if="pageUses(page.id) > 1" class="badge badge-warning" :title="$t('flow.shared_hint')">{{ pageUses(page.id) === 2 ? $t('flow.shared_one') : $t('flow.shared', { n: pageUses(page.id) - 1 }) }}</span>
+            <span v-if="pageUses(page.id) > 1" class="badge badge-warning" :title="$t('flow.shared_hint')">
+              {{ pageUses(page.id) === 2 ? $t('flow.shared_one') : $t('flow.shared', { n: pageUses(page.id) - 1 }) }}
+            </span>
           </p>
 
           <ul class="flow-components">
             <li v-for="(comp, ci) in page.components" :key="comp.id" :data-component="comp.name">
               <AppIcon :name="kindIcon(comp.type)" :size="16" />
-              <button v-if="canEdit" type="button" class="flow-comp-name" :title="$t('flow.edit_component')" data-testid="flow-edit-component" @click="editComponent(comp)">{{ comp.name }}</button>
+              <button v-if="canEdit" type="button" class="flow-comp-name" :title="$t('flow.edit_component')" data-testid="flow-edit-component"
+                      @click="editComponent(comp)">
+                {{ comp.name }}
+              </button>
               <span v-else class="flow-comp-name">{{ comp.name }}</span>
-              <button v-if="canEdit && opensQuestions(comp) && !comp.form.definitions?.length" type="button" class="btn-link flow-type" data-testid="flow-add-questions" @click="openQuestions(comp)">{{ $t('flow.add_questions') }}</button>
+              <button v-if="canEdit && opensQuestions(comp) && !comp.form.definitions?.length" type="button" class="btn-link flow-type"
+                      data-testid="flow-add-questions" @click="openQuestions(comp)">
+                {{ $t('flow.add_questions') }}
+              </button>
               <span v-else class="flow-type">{{ typeName(comp.type) }}</span>
               <span v-if="canEdit" class="flow-tools">
-                <button type="button" class="btn-icon" :disabled="ci === 0" :title="$t('flow.up')" :aria-label="`${$t('flow.up')}: ${comp.name}`" @click="moveComponent(page, comp, -1)"><AppIcon name="chevronUp" /></button>
-                <button type="button" class="btn-icon" :disabled="ci === page.components.length - 1" :title="$t('flow.down')" :aria-label="`${$t('flow.down')}: ${comp.name}`" @click="moveComponent(page, comp, 1)"><AppIcon name="chevronDown" /></button>
+                <button type="button" class="btn-icon" :disabled="ci === 0" :title="$t('flow.up')" :aria-label="`${$t('flow.up')}: ${comp.name}`"
+                        @click="moveComponent(page, comp, -1)">
+                  <AppIcon name="chevronUp" />
+                </button>
+                <button type="button" class="btn-icon" :disabled="ci === page.components.length - 1" :title="$t('flow.down')"
+                        :aria-label="`${$t('flow.down')}: ${comp.name}`" @click="moveComponent(page, comp, 1)">
+                  <AppIcon name="chevronDown" />
+                </button>
                 <RowMenu :label="`${$t('list.more_actions')}: ${comp.name}`" :actions="actionsOf(page, comp)" />
               </span>
             </li>
@@ -42,17 +62,23 @@
           </ul>
 
           <div v-if="canEdit" class="flow-add">
-            <BaseSearchSelect :key="`${page.id}-${stamp}`" :options="componentOptions(page)" :placeholder="$t('flow.add_component')" required data-testid="flow-add-component" @update:modelValue="addComponent(page, $event)" />
-            <RowMenu :text="$t('flow.new_component')" :label="`${$t('flow.new_component')}: ${page.name}`" testid="flow-new-component" :actions="kindActions(page)" />
+            <BaseSearchSelect :key="`${page.id}-${stamp}`" :options="componentOptions(page)" :placeholder="$t('flow.add_component')" required
+                              data-testid="flow-add-component" @update:modelValue="addComponent(page, $event)" />
+            <RowMenu :text="$t('flow.new_component')" :label="`${$t('flow.new_component')}: ${page.name}`" testid="flow-new-component"
+                     :actions="kindActions(page)" />
           </div>
         </section>
 
         <div v-if="canEdit && groupId" class="flow-add flow-add-page">
           <form class="flow-new-page" @submit.prevent="createPage">
-            <input v-model="newPageName" type="text" class="form-control" maxlength="120" :placeholder="$t('flow.new_page_name')" :aria-label="$t('flow.new_page_name')" data-testid="flow-new-page-name" />
-            <button type="submit" class="btn-secondary btn-sm" :disabled="!newPageName.trim()" data-testid="flow-new-page"><AppIcon name="plus" /> {{ $t('flow.new_page') }}</button>
+            <input v-model="newPageName" type="text" class="form-control" maxlength="120" :placeholder="$t('flow.new_page_name')"
+                   :aria-label="$t('flow.new_page_name')" data-testid="flow-new-page-name" />
+            <button type="submit" class="btn-secondary btn-sm" :disabled="!newPageName.trim()" data-testid="flow-new-page">
+              <AppIcon name="plus" /> {{ $t('flow.new_page') }}
+            </button>
           </form>
-          <BaseSearchSelect v-if="pageOptions.length" :key="`page-${stamp}`" :options="pageOptions" :placeholder="$t('flow.add_page')" required data-testid="flow-add-page" @update:modelValue="addPage" />
+          <BaseSearchSelect v-if="pageOptions.length" :key="`page-${stamp}`" :options="pageOptions" :placeholder="$t('flow.add_page')" required
+                            data-testid="flow-add-page" @update:modelValue="addPage" />
         </div>
       </div>
 
@@ -66,7 +92,8 @@
     </div>
 
     <PageDialog v-if="pageTarget" :page="pageTarget" @close="pageTarget = null" @saved="pageSaved" />
-    <ComponentDialog v-if="target" :component="target.component" :kind="target.kind" :types="types" :uses="target.uses" adding @close="target = null" @saved="componentSaved" />
+    <ComponentDialog v-if="target" :component="target.component" :kind="target.kind" :types="types" :uses="target.uses" adding @close="target = null"
+                     @saved="componentSaved" />
   </div>
 </template>
 
@@ -254,7 +281,8 @@ onMounted(async () => {
   display: flex; align-items: center; gap: var(--space-2); padding: 4px var(--space-2);
   border-radius: var(--radius); background: var(--surface-2); font-size: var(--fs-sm);
 }
-.flow-comp-name { min-width: 0; text-align: left; background: none; border: none; padding: 2px 0; cursor: pointer; font: inherit; color: var(--text); overflow-wrap: anywhere; }
+.flow-comp-name { min-width: 0; text-align: left; background: none; border: none; padding: 2px 0; cursor: pointer; font: inherit; color: var(--text);
+  overflow-wrap: anywhere; }
 button.flow-comp-name:hover { color: var(--accent-text); text-decoration: underline; }
 .flow-type { color: var(--text-muted); font-size: var(--fs-xs); white-space: nowrap; }
 .flow-none { color: var(--text-muted); font-style: italic; }
@@ -263,8 +291,10 @@ button.flow-comp-name:hover { color: var(--accent-text); text-decoration: underl
 .flow-add-page { padding: var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius); }
 .flow-new-page { display: flex; gap: var(--space-2); flex: 1 1 100%; }
 .flow-new-page input { flex: 1; min-width: 0; }
-.flow-preview { position: sticky; top: var(--space-3); max-height: calc(100vh - var(--topbar-height) - 2 * var(--space-5)); overflow: auto; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-4); background: var(--surface-2); }
-.flow-preview-head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); color: var(--text-muted); font-size: var(--fs-sm); }
+.flow-preview { position: sticky; top: var(--space-3); max-height: calc(100vh - var(--topbar-height) - 2 * var(--space-5)); overflow: auto;
+  min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-4); background: var(--surface-2); }
+.flow-preview-head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); color: var(--text-muted);
+  font-size: var(--fs-sm); }
 @media (max-width: 900px) {
   .flow-columns { grid-template-columns: 1fr; }
   .flow-preview { position: static; max-height: none; }

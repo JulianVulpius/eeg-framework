@@ -465,7 +465,7 @@ answers of the runner: one `MetaDataGroupInstance` per session and form componen
 
 `GET /api/analysis/study/?event=…` (right *reports: view*, filters as in the export) returns `progress` (per group:
 assigned subjects x phases, cell state `missing` / `empty` / `started` / `complete` from
-`session_service.session_status`) and `questions` (per form question and group x phase: `services/stats.summarize`,
+`session_progress.session_status`) and `questions` (per form question and group x phase: `services/stats.summarize`,
 built from the long export rows); `&download=progress|questions` gives CSV. `GET /api/analysis/biosignals/?event=…
 &stream_type=HeartRate&channel=0` averages one channel between the markers of every XDF file
 (`xdf_data.stream_overview`), labelled with the presentation log, summarised per label x group x phase. Iteration 13:

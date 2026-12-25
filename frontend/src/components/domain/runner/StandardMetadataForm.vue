@@ -26,7 +26,9 @@
         />
         <template v-else>
         <div v-for="def in [block.def]" :key="def.id" class="form-group mb-15">
-          <label :id="`ql-${place}-${def.id}`" :for="`q-${place}-${def.id}`">{{ def.name }}<span v-if="isRequired(def)" class="required-mark" :title="$t('views.runner.required_title')"> *</span></label>
+          <label :id="`ql-${place}-${def.id}`" :for="`q-${place}-${def.id}`">
+            {{ def.name }}<span v-if="isRequired(def)" class="required-mark" :title="$t('views.runner.required_title')"> *</span>
+          </label>
           <p v-if="def.description" class="def-desc">{{ def.description }}</p>
         
           <MetadataValueInput
@@ -203,7 +205,8 @@ onBeforeUnmount(() => small?.removeEventListener?.('change', onSize))
 </script>
 
 <style scoped>
-.metadata-form-card { --answer-height: 46px; background: var(--surface); padding: 30px; border-radius: var(--radius-lg); box-shadow: var(--shadow-md); }
+.metadata-form-card { --answer-height: 46px; background: var(--surface); padding: 30px; border-radius: var(--radius-lg); box-shadow: var(--shadow-md);
+  }
 .group-desc { color: var(--text-muted); margin-bottom: 20px; white-space: pre-wrap; }
 .required-hint { font-size: var(--fs-sm); color: var(--text-muted); margin: 0 0 var(--space-4); }
 .metadata-form-card .form-group { margin-bottom: var(--space-6); }

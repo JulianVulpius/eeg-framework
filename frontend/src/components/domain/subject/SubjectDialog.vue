@@ -1,8 +1,10 @@
 <template>
-  <BaseModal ref="modal" :isOpen="isOpen" :title="subject ? $t('records.subject.edit') : $t('records.subject.new')" :customClass="tab === 'notes' ? 'large-modal' : ''" @close="$emit('close')">
+  <BaseModal ref="modal" :isOpen="isOpen" :title="subject ? $t('records.subject.edit') : $t('records.subject.new')"
+             :customClass="tab === 'notes' ? 'large-modal' : ''" @close="$emit('close')">
     <div v-if="subject" class="person">
       <strong data-testid="subject-dialog-name">{{ subject.identifier }}</strong>
-      <router-link v-if="auth.offers('/sessions/list')" :to="{ path: '/sessions/list', query: { q: subject.identifier } }" class="btn-link" data-testid="subject-sessions" @click="$emit('close')">
+      <router-link v-if="auth.offers('/sessions/list')" :to="{ path: '/sessions/list', query: { q: subject.identifier } }" class="btn-link"
+                   data-testid="subject-sessions" @click="$emit('close')">
         {{ $t('subject_dialog.sessions') }} <AppIcon name="arrowRight" :size="14" />
       </router-link>
     </div>
@@ -12,26 +14,32 @@
         <fieldset :disabled="!canEdit" class="plain">
           <div class="form-group">
             <label for="subject-identifier">{{ $t('master_data.identifier') }} *</label>
-            <input id="subject-identifier" v-model="form.identifier" type="text" class="form-control" :class="{ 'input-invalid': errors.identifier }" autocomplete="off" @input="errors.identifier = ''" />
+            <input id="subject-identifier" v-model="form.identifier" type="text" class="form-control" :class="{ 'input-invalid': errors.identifier }"
+                   autocomplete="off" @input="errors.identifier = ''" />
             <BaseInputError :message="errors.identifier" />
           </div>
-          <p v-if="showPersonal && !editPersonal && canEdit" class="view-hint"><AppIcon name="lock" /> {{ $t('subject_account.personal_readonly') }}</p>
+          <p v-if="showPersonal && !editPersonal && canEdit" class="view-hint">
+            <AppIcon name="lock" /> {{ $t('subject_account.personal_readonly') }}
+          </p>
           <div v-if="showPersonal" class="form-row form-columns">
             <div class="form-group flex-1">
               <label for="subject-firstname">{{ $t('master_data.firstname') }}</label>
-              <input id="subject-firstname" v-model="form.firstname" type="text" class="form-control" :disabled="!editPersonal" :class="{ 'input-invalid': errors.firstname }" />
+              <input id="subject-firstname" v-model="form.firstname" type="text" class="form-control" :disabled="!editPersonal"
+                     :class="{ 'input-invalid': errors.firstname }" />
               <BaseInputError :message="errors.firstname" />
             </div>
             <div class="form-group flex-1">
               <label for="subject-lastname">{{ $t('master_data.lastname') }}</label>
-              <input id="subject-lastname" v-model="form.lastname" type="text" class="form-control" :disabled="!editPersonal" :class="{ 'input-invalid': errors.lastname }" />
+              <input id="subject-lastname" v-model="form.lastname" type="text" class="form-control" :disabled="!editPersonal"
+                     :class="{ 'input-invalid': errors.lastname }" />
               <BaseInputError :message="errors.lastname" />
             </div>
           </div>
           <div class="form-row form-columns">
             <div v-if="showPersonal" class="form-group flex-1">
               <label for="subject-birthday">{{ $t('master_data.birthday') }}</label>
-              <DateInput id="subject-birthday" v-model="form.birthday" :max="localDay()" :disabled="!editPersonal || !canEdit" :class="{ 'input-invalid': errors.birthday }" />
+              <DateInput id="subject-birthday" v-model="form.birthday" :max="localDay()" :disabled="!editPersonal || !canEdit"
+                         :class="{ 'input-invalid': errors.birthday }" />
               <BaseInputError :message="errors.birthday" />
             </div>
             <div class="form-group flex-1">
@@ -139,7 +147,8 @@ const save = async () => {
 </script>
 
 <style scoped>
-.person { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); font-size: var(--fs-lg); }
+.person { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3);
+  font-size: var(--fs-lg); }
 .person .btn-link { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); }
 .subject-tabs { margin-bottom: var(--space-4); }
 .plain { border: none; margin: 0; padding: 0; min-width: 0; }

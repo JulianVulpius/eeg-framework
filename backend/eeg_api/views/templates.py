@@ -22,41 +22,51 @@ class TemplatesView(APIView):
         return Response(_listing(request.user))
 
     def post(self, request):
-        if not any(user_can(request.user, area, 'edit') for area in self.permission_any_areas):
-            return Response({'error_code': 'NO_RIGHT', 'detail': 'Missing right to edit the areas of these templates.'},
-                            status=status.HTTP_403_FORBIDDEN)
+        user = request.user
+        if not any(user_can(user, area, 'edit') for area in self.permission_any_areas):
+            return _no_right()
         packs = request.data.get('packs') if hasattr(request.data, 'get') else None
-        if not isinstance(packs, list) or not packs or any(not isinstance(p, str) or p not in PACKS for p in packs):
+        if not isinstance(packs, list) or not packs or any(not isinstance(pack, str) or pack not in PACKS for pack in packs):
             return Response({'packs': [f"Choose one or more of: {', '.join(PACKS)}."]}, status=status.HTTP_400_BAD_REQUEST)
         wanted = list(dict.fromkeys(packs))
-        if not any(all(user_can(request.user, area, 'edit') for area in PACKS[pack_id][1]) for pack_id in wanted):
-            return Response({'error_code': 'NO_RIGHT', 'detail': 'Missing right to edit the areas of these templates.'},
-                            status=status.HTTP_403_FORBIDDEN)
-        language = get_profile(request.user).language
+        if not any(_may_add(user, pack_id) for pack_id in wanted):
+            return _no_right()
         created, skipped = {}, {}
         for pack_id in wanted:
-            areas = PACKS[pack_id][1]
-            if not all(user_can(request.user, area, 'edit') for area in areas):
-                skipped[pack_id] = 'no_right'
-                continue
-            try:
-                names = add_pack(pack_id, language, request.user)
-            except TemplateError as exc:
-                skipped[pack_id] = exc.code
-                continue
+            names, reason = _add(pack_id, user)
             if names:
                 created[pack_id] = names
             else:
-                skipped[pack_id] = 'exists'
+                skipped[pack_id] = reason
         if created:
             log_action(request, 'create', label='Templates', target_type='Templates',
-                       details={'packs': sorted(created), 'entries': [n for names in created.values() for n in names]})
-        return Response({'created': created, 'skipped': skipped, 'templates': _listing(request.user)},
+                       details={'packs': sorted(created), 'entries': [name for names in created.values() for name in names]})
+        return Response({'created': created, 'skipped': skipped, 'templates': _listing(user)},
                         status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
 
+def _no_right():
+    return Response({'error_code': 'NO_RIGHT', 'detail': 'Missing right to edit the areas of these templates.'},
+                    status=status.HTTP_403_FORBIDDEN)
+
+
+def _may_add(user, pack_id):
+    return all(user_can(user, area, 'edit') for area in PACKS[pack_id][1])
+
+
+def _add(pack_id, user):
+    if not _may_add(user, pack_id):
+        return [], 'no_right'
+    try:
+        return add_pack(pack_id, get_profile(user).language, user), 'exists'
+    except TemplateError as exc:
+        return [], exc.code
+
+
 def _experiments(user):
-    return [{**entry, 'allowed': all(user_can(user, area, 'edit') for area in entry['areas'])} for entry in experiments_overview()]
+    def may_add(entry):
+        return all(user_can(user, area, 'edit') for area in entry['areas'])
+    return [{**entry, 'allowed': may_add(entry)} for entry in experiments_overview()]
 
 
 class ExperimentTemplatesView(APIView):

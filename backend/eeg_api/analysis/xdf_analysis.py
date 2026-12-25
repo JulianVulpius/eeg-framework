@@ -4,7 +4,6 @@ from __future__ import annotations
 import argparse
 import bisect
 import csv
-import math
 import re
 import sys
 from pathlib import Path
@@ -78,8 +77,8 @@ def markers_of(streams: list) -> list[tuple[float, str, str]]:
     for stream in own or marker_streams:
         name = stream_info(stream)["name"]
         for t, row in zip(stream.get("time_stamps", []), stream.get("time_series", [])):
-            value = row if isinstance(row, str) else (row[0] if len(row) else "")
-            result.append((float(t), str(value), name))
+            values = [row] if isinstance(row, str) else row
+            result.append((float(t), str(values[0]) if len(values) else "", name))
     result.sort(key=lambda m: m[0])
     return result
 
@@ -119,45 +118,19 @@ def label_for(t: float, value: str, labels) -> str:
 
 
 def segment_means(timestamps, values, marker_times) -> list[dict]:
-    marker_times = sorted(float(t) for t in marker_times)
-    n = len(timestamps)
-    if n == 0:
+    if not len(timestamps):
         return []
-    start, end = float(timestamps[0]), float(timestamps[-1])
-    bounds = [start] + marker_times + [end]
+    stamps, samples = np.asarray(timestamps, dtype=float), np.asarray(values, dtype=float)
+    samples = samples.reshape(len(stamps), -1)
+    marker_times = sorted(float(moment) for moment in marker_times)
+    bounds = [float(stamps[0]), *marker_times, float(stamps[-1])]
+    edges = [0, *(int(place) for place in np.searchsorted(stamps, marker_times, side="left")), len(stamps)]
     segments = []
-    if np is not None:
-        ts = np.asarray(timestamps, dtype=float)
-        data = np.asarray(values, dtype=float)
-        if data.ndim == 1:
-            data = data[:, None]
-        cut = np.searchsorted(ts, marker_times, side="left")
-        edges = [0] + [int(c) for c in cut] + [n]
-        for i in range(len(edges) - 1):
-            part = data[edges[i]:edges[i + 1]]
-            counts = np.sum(~np.isnan(part), axis=0) if len(part) else np.zeros(data.shape[1], dtype=int)
-            with np.errstate(invalid="ignore", divide="ignore"):
-                sums = np.nansum(part, axis=0) if len(part) else np.zeros(data.shape[1])
-                means = [float(s / c) if c else None for s, c in zip(sums, counts)]
-            segments.append({"index": i, "start_s": bounds[i], "end_s": bounds[i + 1],
-                             "samples": int(edges[i + 1] - edges[i]), "mean": means})
-        return segments
-    rows = [list(r) if isinstance(r, (list, tuple)) else [r] for r in values]
-    width = len(rows[0]) if rows else 0
-    sums = [[0.0] * width for _ in range(len(marker_times) + 1)]
-    counts = [[0] * width for _ in range(len(marker_times) + 1)]
-    sizes = [0] * (len(marker_times) + 1)
-    for t, row in zip(timestamps, rows):
-        seg = bisect.bisect_right(marker_times, float(t))
-        sizes[seg] += 1
-        for c, v in enumerate(row):
-            v = float(v)
-            if not math.isnan(v):
-                sums[seg][c] += v
-                counts[seg][c] += 1
-    for i in range(len(marker_times) + 1):
-        segments.append({"index": i, "start_s": bounds[i], "end_s": bounds[i + 1], "samples": sizes[i],
-                         "mean": [sums[i][c] / counts[i][c] if counts[i][c] else None for c in range(width)]})
+    for index, (begin, end) in enumerate(zip(edges[:-1], edges[1:])):
+        part = samples[begin:end]
+        columns = [column[~np.isnan(column)] for column in part.T]
+        segments.append({"index": index, "start_s": bounds[index], "end_s": bounds[index + 1], "samples": end - begin,
+                         "mean": [float(column.mean()) if len(column) else None for column in columns]})
     return segments
 
 
@@ -201,50 +174,65 @@ def to_fif(stream: dict, markers, target: Path) -> bool:
     return True
 
 
+class Tables:
+
+    def __init__(self, export_root: Path):
+        self.export_root = export_root
+        self.labels = presentation_labels(export_root)
+        self.streams, self.markers, self.segments = [], [], []
+
+    def add(self, path: Path, streams: list, markers: list) -> None:
+        file = str(path.relative_to(self.export_root)) if path.is_relative_to(self.export_root) else str(path)
+        origin = min((float(s["time_stamps"][0]) for s in streams if len(s.get("time_stamps", []))), default=0.0)
+        for moment, value, stream_name in markers:
+            label = label_for(moment, value, self.labels)
+            self.markers.append([file, stream_name, _time(moment - origin), value, label])
+        for stream in streams:
+            self._add_stream(file, stream, markers, origin)
+
+    def _add_stream(self, file: str, stream: dict, markers: list, origin: float) -> None:
+        info, stamps = stream_info(stream), stream.get("time_stamps", [])
+        duration = float(stamps[-1]) - float(stamps[0]) if len(stamps) > 1 else 0.0
+        self.streams.append([file, info["name"], info["type"], info["channel_count"], _fmt(info["nominal_srate"]),
+                             len(stamps), _time(duration)])
+        if info["channel_format"] == "string" or not len(stamps):
+            return
+        for segment in segment_means(stamps, stream["time_series"], [moment for moment, _value, _name in markers]):
+            value = label = ""
+            if segment["index"]:
+                moment, value, _name = markers[segment["index"] - 1]
+                label = label_for(moment, value, self.labels)
+            start, end = _time(segment["start_s"] - origin), _time(segment["end_s"] - origin)
+            for channel, mean in zip(info["labels"], segment["mean"]):
+                self.segments.append([file, info["name"], segment["index"], value, label, start, end, segment["samples"],
+                                      channel, _fmt(mean)])
+
+    def write(self, out: Path) -> None:
+        _write(out / "streams.csv", ["file", "stream", "type", "channels", "nominal_srate", "samples", "duration_s"],
+               self.streams)
+        _write(out / "markers.csv", ["file", "marker_stream", "time_s", "value", "label"], self.markers)
+        _write(out / "segment_means.csv", ["file", "stream", "segment", "marker", "label", "start_s", "end_s",
+                                           "samples", "channel", "mean"], self.segments)
+
+
 def analyse(files, out: Path, export_root: Path, fif: bool = False, loader=load) -> dict:
     out.mkdir(parents=True, exist_ok=True)
-    labels = presentation_labels(export_root)
-    stream_rows, marker_rows, segment_rows = [], [], []
-    fif_written = 0
+    tables, fif_written = Tables(export_root), 0
     for path in files:
         try:
             streams = loader(path)
         except Exception as exc:
             print(f"! {path}: {exc}", file=sys.stderr)
             continue
-        starts = [float(s["time_stamps"][0]) for s in streams if len(s.get("time_stamps", []))]
-        origin = min(starts) if starts else 0.0
         markers = markers_of(streams)
-        rel_name = str(path.relative_to(export_root)) if path.is_relative_to(export_root) else str(path)
-        for t, value, stream_name in markers:
-            marker_rows.append([rel_name, stream_name, _time(t - origin), value, label_for(t, value, labels)])
-        for stream in streams:
+        tables.add(path, streams, markers)
+        for stream in streams if fif else []:
             info = stream_info(stream)
-            ts = stream.get("time_stamps", [])
-            duration = float(ts[-1]) - float(ts[0]) if len(ts) > 1 else 0.0
-            stream_rows.append([rel_name, info["name"], info["type"], info["channel_count"],
-                                _fmt(info["nominal_srate"]), len(ts), _time(duration)])
-            if info["channel_format"] == "string" or not len(ts):
-                continue
-            for seg in segment_means(ts, stream["time_series"], [t for t, _, _ in markers]):
-                marker = markers[seg["index"] - 1] if seg["index"] else None
-                for label, mean in zip(info["labels"], seg["mean"]):
-                    segment_rows.append([
-                        rel_name, info["name"], seg["index"], marker[1] if marker else "",
-                        label_for(marker[0], marker[1], labels) if marker else "",
-                        _time(seg["start_s"] - origin), _time(seg["end_s"] - origin), seg["samples"], label, _fmt(mean),
-                    ])
-            if fif and np is not None and info["type"].upper() == "EEG":
-                target = out / f"{_safe(path.stem)}_{_safe(info['name'])}_raw.fif"
-                if to_fif(stream, markers, target):
-                    fif_written += 1
-    _write(out / "streams.csv", ["file", "stream", "type", "channels", "nominal_srate", "samples", "duration_s"],
-           stream_rows)
-    _write(out / "markers.csv", ["file", "marker_stream", "time_s", "value", "label"], marker_rows)
-    _write(out / "segment_means.csv", ["file", "stream", "segment", "marker", "label", "start_s", "end_s",
-                                       "samples", "channel", "mean"], segment_rows)
-    return {"files": len(files), "streams": len(stream_rows), "markers": len(marker_rows),
-            "segment_rows": len(segment_rows), "fif": fif_written}
+            if info["type"].upper() == "EEG" and len(stream.get("time_stamps", [])):
+                fif_written += to_fif(stream, markers, out / f"{_safe(path.stem)}_{_safe(info['name'])}_raw.fif")
+    tables.write(out)
+    return {"files": len(files), "streams": len(tables.streams), "markers": len(tables.markers),
+            "segment_rows": len(tables.segments), "fif": fif_written}
 
 
 def _write(path: Path, header, rows) -> None:

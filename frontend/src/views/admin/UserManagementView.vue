@@ -25,7 +25,7 @@
             <td>
               <span v-for="rid in u.roles" :key="rid" class="badge role-badge"
                     :class="[roleById(rid)?.is_admin ? 'badge-danger' : 'badge-accent', { 'role-ended': ended(u, rid) }]">
-                {{ roleById(rid)?.name || `#${rid}` }}<template v-if="u.role_valid_until?.[rid]"> · {{ $t('admin.until', { day: formatDay(u.role_valid_until[rid]) }) }}</template>
+                {{ roleText(u, rid) }}
               </span>
               <span v-if="u.subject" class="badge badge-warning role-badge" :title="$t('subject_account.subject_badge_hint')">
                 {{ $t('my_data.subject_label', { id: u.subject.identifier }) }}
@@ -34,7 +34,9 @@
             </td>
             <td>
               <span class="badge" :class="STATUS_BADGE[statusOf(u)]">{{ $t(`admin.${statusOf(u)}`) }}</span>
-              <span v-if="u.two_factor?.enabled" class="badge badge-neutral two-factor-badge" data-testid="user-two-factor">{{ $t('two_factor.badge') }}</span>
+              <span v-if="u.two_factor?.enabled" class="badge badge-neutral two-factor-badge" data-testid="user-two-factor">
+                {{ $t('two_factor.badge') }}
+              </span>
             </td>
             <td>{{ u.last_login ? formatDate(u.last_login) : $t('admin.never') }}</td>
             <td class="actions-cell">
@@ -85,12 +87,17 @@
           <legend>{{ $t('auth.roles') }}</legend>
           <label v-for="role in roles" :key="role.id" class="checkbox-label role-option">
             <input v-model="form.roles" type="checkbox" :value="role.id" :disabled="role.is_admin && !isAdmin" />
-            <span><strong>{{ role.name }}</strong><small v-if="role.description">: {{ standardDescription('roles', role.key, role.description, $t) }}</small></span>
+            <span>
+              <strong>{{ role.name }}</strong>
+              <small v-if="role.description">: {{ standardDescription('roles', role.key, role.description, $t) }}</small>
+            </span>
             <DateInput v-if="form.roles.includes(role.id) && !role.is_admin" v-model="form.role_valid_until[role.id]"
                    class="until-input" :aria-label="`${$t('admin.valid_until')}: ${role.name}`"
                    :title="$t('admin.valid_until')" :data-until="role.id" />
           </label>
-          <p v-if="!form.roles.length && !editing?.subject" class="note note-warning m-0" data-testid="user-no-role">{{ $t('admin.no_role_hint') }}</p>
+          <p v-if="!form.roles.length && !editing?.subject" class="note note-warning m-0" data-testid="user-no-role">
+            {{ $t('admin.no_role_hint') }}
+          </p>
           <p v-else class="hint">{{ $t('admin.roles_add_up') }}</p>
         </fieldset>
         <p v-if="!editing" class="hint">{{ $t('admin.start_password_hint') }}</p>
@@ -118,7 +125,8 @@
           <h3 class="rights-title">{{ $t('auth.roles') }}</h3>
           <ul class="rights-roles">
             <li v-for="role in rights.roles" :key="role.id" :class="{ 'text-muted': !role.active }">
-              {{ role.name }}<template v-if="role.valid_until"> · {{ role.active ? $t('admin.until', { day: formatDay(role.valid_until) }) : $t('admin.ended', { day: formatDay(role.valid_until) }) }}</template>
+              {{ role.name }}<template v-if="role.valid_until"> · {{ role.active ? $t('admin.until', { day: formatDay(role.valid_until) })
+                : $t('admin.ended', { day: formatDay(role.valid_until) }) }}</template>
             </li>
             <li v-if="!rights.roles.length" class="text-muted">-</li>
           </ul>
@@ -127,7 +135,9 @@
             <tbody>
               <tr v-for="area in AREAS.filter(a => rights.levels[a] && rights.levels[a] !== 'none')" :key="area" :data-area="area">
                 <th scope="row">{{ $t(`auth.areas.${areaKey(area)}`) }}</th>
-                <td>{{ $t(`auth.levels.${rights.levels[area]}`) }}<template v-if="rights.own.includes(area)"> · {{ $t('admin.only_own') }}</template></td>
+                <td>
+                  {{ $t(`auth.levels.${rights.levels[area]}`) }}<template v-if="rights.own.includes(area)"> · {{ $t('admin.only_own') }}</template>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -196,8 +206,16 @@ const notify = ref(true)
 
 const fullName = (u) => `${u.first_name || ''} ${u.last_name || ''}`.trim()
 const roleById = (id) => roles.value.find(r => r.id === id)
+const roleText = (user, id) => {
+  const end = user.role_valid_until?.[id]
+  return `${roleById(id)?.name || `#${id}`}${end ? ` · ${t('admin.until', { day: formatDay(end) })}` : ''}`
+}
 const STATUS_BADGE = { inactive: 'badge-neutral', locked: 'badge-danger', must_change: 'badge-warning', active: 'badge-success' }
-const statusOf = (u) => (!u.is_active ? 'inactive' : u.locked ? 'locked' : u.must_change_password ? 'must_change' : 'active')
+const statusOf = (user) => {
+  if (!user.is_active) return 'inactive'
+  if (user.locked) return 'locked'
+  return user.must_change_password ? 'must_change' : 'active'
+}
 const list = useList(users, {
   sort: 'username',
   columns: {
@@ -215,8 +233,16 @@ const moreFor = (u) => {
   return [
     { key: 'user-rights', icon: 'eye', label: t('admin.rights_overview'), run: () => openRights(u) },
     canEdit.value && { key: 'reset-password', icon: 'key', label: t('admin.reset_password'), run: () => resetPassword(u) },
-    canEdit.value && other && u.two_factor?.enabled && { key: 'reset-two-factor', icon: 'phone', label: t('two_factor.reset'), run: () => resetTwoFactor(u) },
-    canEdit.value && other && { key: 'toggle-active', icon: u.is_active ? 'pause' : 'play', label: t(u.is_active ? 'admin.deactivate' : 'admin.activate'), run: () => toggleActive(u) }
+    canEdit.value &&
+      other &&
+      u.two_factor?.enabled && { key: 'reset-two-factor', icon: 'phone', label: t('two_factor.reset'), run: () => resetTwoFactor(u) },
+    canEdit.value &&
+      other && {
+        key: 'toggle-active',
+        icon: u.is_active ? 'pause' : 'play',
+        label: t(u.is_active ? 'admin.deactivate' : 'admin.activate'),
+        run: () => toggleActive(u)
+      }
   ]
 }
 
@@ -263,7 +289,11 @@ const save = async () => {
     if (editing.value) {
       await api.patch(`users/${editing.value.id}/`, { ...form, role_valid_until: untilPayload() }, { authRequest: true })
     } else {
-      const res = await api.post('users/', { ...form, role_valid_until: untilPayload(), notify: !!form.email && notify.value }, { authRequest: true, hideToast: true })
+      const res = await api.post(
+        'users/',
+        { ...form, role_valid_until: untilPayload(), notify: !!form.email && notify.value },
+        { authRequest: true, hideToast: true }
+      )
       issued.value = issuedFor(res.data, res.data.initial_password, res.data.mail || null)
     }
     dialogOpen.value = false

@@ -1,3 +1,5 @@
+import json
+
 OPTION_TYPES = ('RANKING', 'MULTI_CHOICE')
 
 
@@ -47,3 +49,17 @@ def column_lookup(definitions, prefixes=('',), current=None):
         for name, definition_id, choice in plain:
             found.setdefault(key(prefix + name), (definition_id, choice))
     return found
+
+
+def option_values(definition, raw):
+    try:
+        selected = json.loads(raw) if isinstance(raw, str) else (raw or [])
+    except ValueError:
+        selected = []
+    if not isinstance(selected, list) or not selected:
+        return []
+    selected = [str(item) for item in selected]
+    if definition.expected_data_type == 'RANKING':
+        return [(choice, position) for position, choice in enumerate(selected, start=1)]
+    known = [str(choice) for choice in definition.choices or []]
+    return [(choice, int(choice in selected)) for choice in (*known, *(item for item in selected if item not in known))]

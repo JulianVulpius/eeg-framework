@@ -8,10 +8,13 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.contrib.contenttypes.models import ContentType
 from eeg_api.models import Component
-from eeg_api.models.metadata import MANUAL_METADATA_TABLES, EntityMetaDataRegistry, MetaDataDefinition, MetaDataGroup, MetaDataGroupInstance, MetaDataValue
+from eeg_api.models.metadata import (
+    MANUAL_METADATA_TABLES, EntityMetaDataRegistry, MetaDataDefinition, MetaDataGroup, MetaDataGroupInstance, MetaDataValue
+)
 from eeg_api.permissions import MODEL_AREAS, check_written, hidden_form_tables, visible_forms
 from eeg_api.query_params import bad_parameter, body_id, body_ids, id_param, parse_id
-from eeg_api.services.utils import parse_date_value, parse_datetime_value, format_datetime_value, upsert_metadata_values
+from eeg_api.services.answer_values import upsert_metadata_values
+from eeg_api.services.dates import format_datetime_value, parse_date_value, parse_datetime_value
 from eeg_api.serializers.metadata import (
     ContentTypeSerializer,
     EntityMetaDataRegistrySerializer,
@@ -304,11 +307,12 @@ class TableFormsExportView(APIView):
         return MODEL_AREAS.get(str(self.request.query_params.get('model') or '').lower(), 'metadata')
 
     def get(self, request):
-        from eeg_api.services.export import DELIMITERS
         from eeg_api.services.csv_output import csv_response, csv_text
-        from eeg_api.services.imports import ImportOptionError, table_forms_export
+        from eeg_api.services.export import DELIMITERS
+        from eeg_api.services.import_result import ImportOptionError
+        from eeg_api.services.table_forms import export_table_forms
         try:
-            name, header, rows = table_forms_export(request.query_params.get('model'), request.query_params.get('group_id'))
+            name, header, rows = export_table_forms(request.query_params.get('model'), request.query_params.get('group_id'))
         except ImportOptionError as exc:
             return Response({'error_code': 'IMPORT_OPTIONS', 'code': exc.code, 'params': exc.params, 'detail': str(exc)},
                             status=status.HTTP_400_BAD_REQUEST)

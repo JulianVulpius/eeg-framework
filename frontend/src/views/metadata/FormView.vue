@@ -1,9 +1,12 @@
 <template>
   <div class="builder-view">
     <p v-if="loading" class="loading-state">{{ $t('common.loading') }}</p>
-    <p v-else-if="!record" class="note note-danger" role="alert">{{ $t('flow.not_found') }} <router-link to="/metadata/groups">{{ $t('nav.metadata_groups') }}</router-link></p>
+    <p v-else-if="!record" class="note note-danger" role="alert">
+      {{ $t('flow.not_found') }} <router-link to="/metadata/groups">{{ $t('nav.metadata_groups') }}</router-link>
+    </p>
     <template v-else>
-      <BuilderHead :key="record.id" :record="record" endpoint="metadata/groups" category="metadata-group" list="/metadata/groups" :listLabel="$t('nav.metadata_groups')" :canEdit="canEdit" :working="busy" :failed="!!error" @saved="take" />
+      <BuilderHead :key="record.id" :record="record" endpoint="metadata/groups" category="metadata-group" list="/metadata/groups"
+                   :listLabel="$t('nav.metadata_groups')" :canEdit="canEdit" :working="busy" :failed="!!error" @saved="take" />
       <p v-if="error" class="note note-danger" role="alert" data-testid="form-error">{{ error }}</p>
       <p v-if="places.length > 1" class="note note-info">{{ $t('form_builder.used_in', { names: places.join(', ') }) }}</p>
 
@@ -14,21 +17,43 @@
             <li v-for="(question, i) in questions" :key="question.id" :data-question="question.name">
               <span class="number" aria-hidden="true">{{ i + 1 }}</span>
               <div class="body">
-                <button v-if="canEdit" type="button" class="name" :title="$t('records.question.edit')" data-testid="question-edit" @click="target = { question }">{{ question.name }}</button>
+                <button v-if="canEdit" type="button" class="name" :title="$t('records.question.edit')" data-testid="question-edit"
+                        @click="target = { question }">
+                  {{ question.name }}
+                </button>
                 <strong v-else>{{ question.name }}</strong>
-                <span class="kind"><AppIcon :name="questionType(question.expected_data_type).icon" :size="13" /> {{ questionTypeName(question.expected_data_type, $t) }}
-                  <span v-if="usesOf(question.id) > 1" class="badge badge-warning" :title="$t('form_builder.shared_hint')">{{ $t('form_builder.shared', { n: usesOf(question.id) - 1 }, usesOf(question.id) - 1) }}</span>
+                <span class="kind"><AppIcon :name="questionType(question.expected_data_type).icon" :size="13" />
+                {{ questionTypeName(question.expected_data_type, $t) }}
+                  <span v-if="usesOf(question.id) > 1" class="badge badge-warning"
+                        :title="$t('form_builder.shared_hint')">{{ $t('form_builder.shared', { n: usesOf(question.id) - 1 },
+                          usesOf(question.id) - 1) }}</span>
                 </span>
-                <component :is="canEdit ? 'button' : 'span'" v-if="question.condition" :type="canEdit ? 'button' : null" class="condition" data-testid="question-condition" @click="canEdit && (conditioned = question)"><AppIcon name="filter" :size="13" /> {{ conditionText(question, questions, $t) }}</component>
-                <small v-if="isBelow(question, questions)" class="below" data-testid="question-below"><AppIcon name="alert" :size="13" /> {{ $t('conditions.below') }}</small>
+                <component :is="canEdit ? 'button' : 'span'" v-if="question.condition" :type="canEdit ? 'button' : null" class="condition"
+                           data-testid="question-condition"
+                           @click="canEdit && (conditioned = question)"><AppIcon name="filter" :size="13" />
+                           {{ conditionText(question, questions, $t) }}</component>
+                <small v-if="isBelow(question, questions)" class="below" data-testid="question-below">
+                  <AppIcon name="alert" :size="13" /> {{ $t('conditions.below') }}
+                </small>
               </div>
-              <label class="required"><input type="checkbox" :checked="question.is_required !== false" :disabled="!canEdit" :aria-label="`${$t('form_builder.required')}: ${question.name}`" @change="toggle(question, $event.target.checked)" /> {{ $t('form_builder.required') }}</label>
+              <label class="required">
+                <input type="checkbox" :checked="question.is_required !== false" :disabled="!canEdit"
+                       :aria-label="`${$t('form_builder.required')}: ${question.name}`"
+                       @change="toggle(question, $event.target.checked)" /> {{ $t('form_builder.required') }}
+              </label>
               <span v-if="canEdit" class="tools">
-                <button type="button" class="btn-icon" :disabled="i === 0" :title="$t('flow.up')" :aria-label="`${$t('flow.up')}: ${question.name}`" @click="move(question, -1)"><AppIcon name="chevronUp" /></button>
-                <button type="button" class="btn-icon" :disabled="i === questions.length - 1" :title="$t('flow.down')" :aria-label="`${$t('flow.down')}: ${question.name}`" @click="move(question, 1)"><AppIcon name="chevronDown" /></button>
+                <button type="button" class="btn-icon" :disabled="i === 0" :title="$t('flow.up')" :aria-label="`${$t('flow.up')}: ${question.name}`"
+                        @click="move(question, -1)">
+                  <AppIcon name="chevronUp" />
+                </button>
+                <button type="button" class="btn-icon" :disabled="i === questions.length - 1" :title="$t('flow.down')"
+                        :aria-label="`${$t('flow.down')}: ${question.name}`" @click="move(question, 1)">
+                  <AppIcon name="chevronDown" />
+                </button>
                 <RowMenu :label="`${$t('list.more_actions')}: ${question.name}`" :actions="[
                   { key: 'edit-question', icon: 'pencil', label: $t('records.question.edit'), run: () => { target = { question } } },
-                  ...(possibleSources(questions, question).length ? [{ key: 'condition-question', icon: 'filter', label: $t('conditions.action'), run: () => { conditioned = question } }] : []),
+                  ...(possibleSources(questions, question).length
+                  ? [{ key: 'condition-question', icon: 'filter', label: $t('conditions.action'), run: () => { conditioned = question } }] : []),
                   { key: 'copy-question', icon: 'copy', label: $t('form_builder.copy'), run: () => copy(question) },
                   { key: 'remove-question', icon: 'x', label: $t('form_builder.remove'), run: () => remove(question) }
                 ]" />
@@ -37,16 +62,21 @@
           </ol>
           <div v-if="canEdit" class="add">
             <RowMenu :text="$t('records.question.new')" :label="$t('records.question.new')" testid="question-new" :actions="newActions" />
-            <BaseSearchSelect v-if="free.length" :key="stamp" :options="free" :placeholder="$t('form_builder.add')" required data-testid="question-add" @update:modelValue="add" />
+            <BaseSearchSelect v-if="free.length" :key="stamp" :options="free" :placeholder="$t('form_builder.add')" required
+                              data-testid="question-add" @update:modelValue="add" />
           </div>
         </div>
         <div class="preview" data-testid="form-preview">
           <div class="preview-head"><AppIcon name="eye" :size="14" /> {{ $t('form_builder.preview') }}</div>
-          <StandardMetadataForm v-if="questions.length" :key="stamp" :parameters="{ metadata_group_id: record.id, show_title: true, scale_matrix: true }" :form="snapshot" :componentId="0" :sessionId="0" preview />
+          <StandardMetadataForm v-if="questions.length" :key="stamp"
+                              :parameters="{ metadata_group_id: record.id, show_title: true, scale_matrix: true }" :form="snapshot" :componentId="0"
+                              :sessionId="0" preview />
         </div>
       </div>
-      <QuestionDialog v-if="target" :question="target.question" :template="target.from || null" :kind="target.kind" :uses="target.question ? usesOf(target.question.id) : 0" adding @close="target = null" @saved="questionSaved" />
-      <ConditionDialog v-if="conditioned" :question="conditioned" :sources="possibleSources(questions, conditioned)" @close="conditioned = null" @save="setCondition" />
+      <QuestionDialog v-if="target" :question="target.question" :template="target.from || null" :kind="target.kind"
+                      :uses="target.question ? usesOf(target.question.id) : 0" adding @close="target = null" @saved="questionSaved" />
+      <ConditionDialog v-if="conditioned" :question="conditioned" :sources="possibleSources(questions, conditioned)" @close="conditioned = null"
+                       @save="setCondition" />
     </template>
   </div>
 </template>
@@ -87,8 +117,22 @@ const questions = computed(() => record.value?.full_definitions || [])
 const free = computed(() => library.value.filter(entry => !questions.value.some(question => question.id === entry.id))
   .map(entry => ({ id: entry.id, name: `${entry.name} (${questionTypeName(entry.expected_data_type, t)})` })))
 const usesOf = (questionId) => forms.value.filter(form => (form.assigned_definitions || []).includes(questionId)).length
-const snapshot = computed(() => ({ group_id: record.value.id, group_name: record.value.name, group_description: record.value.description || '', definitions: questions.value }))
-const newActions = computed(() => NEW_QUESTION_TYPES.map(type => ({ key: `type-${type.id}`, icon: type.icon, label: t(type.labelKey), run: () => { target.value = { question: null, kind: type.id } } })))
+const snapshot = computed(() => ({
+  group_id: record.value.id,
+  group_name: record.value.name,
+  group_description: record.value.description || '',
+  definitions: questions.value
+}))
+const newActions = computed(() =>
+  NEW_QUESTION_TYPES.map((type) => ({
+    key: `type-${type.id}`,
+    icon: type.icon,
+    label: t(type.labelKey),
+    run: () => {
+      target.value = { question: null, kind: type.id }
+    }
+  }))
+)
 
 const take = (data) => {
   record.value = data
@@ -120,7 +164,8 @@ const store = (next) => enqueue(async () => {
   error.value = ''
   const list = next(questions.value)
   const { data } = await api.patch(`metadata/groups/${id}/`, {
-    definitions: list.map(question => question.id), optional_definitions: list.filter(question => question.is_required === false).map(question => question.id),
+    definitions: list.map(question => question.id),
+    optional_definitions: list.filter(question => question.is_required === false).map(question => question.id),
     conditions: Object.fromEntries(list.filter(question => keptCondition(question, list)).map(question => [question.id, question.condition]))
   }, { hideToast: true })
   take(data)
@@ -169,22 +214,29 @@ onMounted(async () => {
 .columns { display: grid; grid-template-columns: minmax(320px, 5fr) minmax(320px, 6fr); gap: var(--space-5); align-items: start; }
 .structure { min-width: 0; display: flex; flex-direction: column; gap: var(--space-3); }
 .questions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.questions li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.questions li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--border);
+  border-radius: var(--radius); background: var(--surface); }
 .number { flex: none; width: 22px; color: var(--text-muted); font-size: var(--fs-sm); text-align: right; }
 .body { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.name { padding: 0; border: none; background: none; cursor: pointer; font: inherit; font-weight: var(--fw-semibold); color: var(--text); text-align: left; overflow-wrap: anywhere; }
+.name { padding: 0; border: none; background: none; cursor: pointer; font: inherit; font-weight: var(--fw-semibold); color: var(--text);
+  text-align: left; overflow-wrap: anywhere; }
 .name:hover { color: var(--accent-text); text-decoration: underline; }
 .kind { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--text-muted); font-size: var(--fs-xs); }
-.condition { justify-self: start; display: inline-flex; align-items: center; gap: 4px; padding: 0; border: none; background: none; font: inherit; font-size: var(--fs-xs); color: var(--accent-text); text-align: left; }
+.condition { justify-self: start; display: inline-flex; align-items: center; gap: 4px; padding: 0; border: none; background: none; font: inherit;
+  font-size: var(--fs-xs); color: var(--accent-text); text-align: left; }
 button.condition { cursor: pointer; }
 .below { color: var(--warning-text); font-size: var(--fs-xs); }
 button.condition:hover { text-decoration: underline; }
-.required { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: normal; font-size: var(--fs-sm); white-space: nowrap; cursor: pointer; }
+.required { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: normal; font-size: var(--fs-sm); white-space: nowrap;
+  cursor: pointer; }
 .tools { display: inline-flex; gap: 2px; }
-.add { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius); }
+.add { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-3); border: 1px dashed var(--border-strong);
+  border-radius: var(--radius); }
 .add .custom-select-wrapper { flex: 1; min-width: 200px; }
-.preview { position: sticky; top: var(--space-3); max-height: calc(100vh - var(--topbar-height) - 2 * var(--space-5)); overflow: auto; min-width: 0; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
-.preview-head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); color: var(--text-muted); font-size: var(--fs-sm); }
+.preview { position: sticky; top: var(--space-3); max-height: calc(100vh - var(--topbar-height) - 2 * var(--space-5)); overflow: auto; min-width: 0;
+  padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+.preview-head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); color: var(--text-muted);
+  font-size: var(--fs-sm); }
 @media (max-width: 900px) {
   .columns { grid-template-columns: 1fr; }
   .preview { position: static; max-height: none; }

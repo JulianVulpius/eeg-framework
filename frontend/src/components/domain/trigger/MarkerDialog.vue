@@ -1,13 +1,18 @@
 <template>
-  <BaseModal :isOpen="true" :title="$t(pair ? 'records.marker_pair.edit' : kinds.includes('single') ? 'records.marker_definition.new' : 'records.marker_pair.new')" @close="$emit('close')">
+  <BaseModal :isOpen="true" :title="$t(`records.${title}`)" @close="$emit('close')">
     <form data-testid="marker-dialog" @submit.prevent="save">
       <fieldset v-if="!pair" class="kinds">
         <legend>{{ $t('marker_dialog.kind') }}</legend>
-        <label v-for="entry in kinds" :key="entry" class="kind"><input v-model="kind" type="radio" :value="entry" :data-testid="`marker-${entry}`" /> <span>{{ $t(`marker_dialog.${entry}`) }}<small>{{ $t(`marker_dialog.${entry}_hint`) }}</small></span></label>
+        <label v-for="entry in kinds" :key="entry" class="kind">
+          <input v-model="kind" type="radio" :value="entry"
+                 :data-testid="`marker-${entry}`" /> <span>{{ $t(`marker_dialog.${entry}`) }}<small>{{ $t(`marker_dialog.${entry}_hint`) }}</small>
+                 </span>
+        </label>
       </fieldset>
       <div class="form-group">
         <label for="marker-name">{{ $t('common.name') }} *</label>
-        <input id="marker-name" v-model="form.name" type="text" maxlength="90" class="form-control" :class="{ 'input-invalid': errors.name }" :placeholder="$t(kind === 'single' ? 'marker_dialog.single_example' : 'marker_dialog.pair_example')" />
+        <input id="marker-name" v-model="form.name" type="text" maxlength="90" class="form-control" :class="{ 'input-invalid': errors.name }"
+               :placeholder="$t(kind === 'single' ? 'marker_dialog.single_example' : 'marker_dialog.pair_example')" />
         <BaseInputError :message="errors.name" />
       </div>
       <div v-if="kind === 'single'" class="form-group">
@@ -18,12 +23,14 @@
       <div v-else-if="kind === 'pair'" class="form-row form-columns">
         <div class="form-group flex-1">
           <label for="marker-start">{{ $t('marker_dialog.start_code') }} *</label>
-          <input id="marker-start" v-model="form.code" type="text" maxlength="50" class="form-control code" :class="{ 'input-invalid': errors.code }" />
+          <input id="marker-start" v-model="form.code" type="text" maxlength="50" class="form-control code"
+                 :class="{ 'input-invalid': errors.code }" />
           <BaseInputError :message="errors.code" />
         </div>
         <div class="form-group flex-1">
           <label for="marker-end">{{ $t('marker_dialog.end_code') }} *</label>
-          <input id="marker-end" v-model="form.endCode" type="text" maxlength="50" class="form-control code" :class="{ 'input-invalid': errors.endCode }" />
+          <input id="marker-end" v-model="form.endCode" type="text" maxlength="50" class="form-control code"
+                 :class="{ 'input-invalid': errors.endCode }" />
           <BaseInputError :message="errors.endCode" />
         </div>
       </div>
@@ -61,11 +68,21 @@ const QUIET = { silentErrors: true }
 const { t } = useI18n()
 const kind = ref(props.pair ? 'existing' : props.kinds[0])
 const [first = '', second = ''] = freeCodes(props.definitions, 2)
-const form = reactive({ name: props.pair?.name || '', code: first, endCode: second, start: props.pair?.start_trigger ?? null, end: props.pair?.end_trigger ?? null })
+const form = reactive({
+  name: props.pair?.name || '',
+  code: first,
+  endCode: second,
+  start: props.pair?.start_trigger ?? null,
+  end: props.pair?.end_trigger ?? null
+})
 const errors = reactive({ name: '', code: '', endCode: '', start: '', end: '', general: '' })
 const saving = ref(false)
 const made = {}
 
+const title = computed(() => {
+  if (props.pair) return 'marker_pair.edit'
+  return props.kinds.includes('single') ? 'marker_definition.new' : 'marker_pair.new'
+})
 const options = computed(() => props.definitions.map(entry => ({ id: entry.id, name: `${entry.name} (${entry.trigger_character})` })))
 const startName = computed(() => t('marker_dialog.start_name', { name: form.name.trim() }))
 const endName = computed(() => t('marker_dialog.end_name', { name: form.name.trim() }))
@@ -90,14 +107,19 @@ const save = async () => {
   const name = form.name.trim()
   try {
     if (kind.value === 'single') {
-      emit('saved', { definitions: [(await api.post('triggers/definitions/', { name, trigger_character: form.code.trim() }, QUIET)).data], pair: null })
+      emit('saved', {
+        definitions: [(await api.post('triggers/definitions/', { name, trigger_character: form.code.trim() }, QUIET)).data],
+        pair: null
+      })
       return
     }
     const definitions = kind.value === 'pair'
       ? [await define(startName.value, form.code.trim(), 'start'), await define(endName.value, form.endCode.trim(), 'end')]
       : []
     const payload = { name, start_trigger: definitions[0]?.id ?? form.start, end_trigger: definitions[1]?.id ?? form.end }
-    const { data } = props.pair ? await api.put(`triggers/pairs/${props.pair.id}/`, payload, QUIET) : await api.post('triggers/pairs/', payload, QUIET)
+    const { data } = props.pair
+      ? await api.put(`triggers/pairs/${props.pair.id}/`, payload, QUIET)
+      : await api.post('triggers/pairs/', payload, QUIET)
     emit('saved', { definitions, pair: data })
   } catch (error) {
     errors.general = apiErrorMessage(error, t('errors.save_failed'))

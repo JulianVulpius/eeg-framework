@@ -16,7 +16,8 @@
         </div>
         <div class="form-group flex-1">
           <label>{{ $t('master_data.category') }}</label>
-          <BaseSearchSelect v-model="form.category" category="page" :options="categories" :nullLabel="$t('master_data.none')" :error="errors.category" />
+          <BaseSearchSelect v-model="form.category" category="page" :options="categories" :nullLabel="$t('master_data.none')"
+                            :error="errors.category" />
         </div>
       </div>
       <div class="form-group">
@@ -25,7 +26,9 @@
       </div>
       <div class="modal-actions">
         <button type="button" class="btn-secondary" @click="$emit('close')">{{ $t('actions.cancel') }}</button>
-        <button type="submit" class="btn-primary" :disabled="saving" data-testid="page-save">{{ $t(page ? 'actions.save' : 'flow.create_and_build') }}</button>
+        <button type="submit" class="btn-primary" :disabled="saving" data-testid="page-save">
+          {{ $t(page ? 'actions.save' : 'flow.create_and_build') }}
+        </button>
       </div>
     </form>
   </BaseModal>

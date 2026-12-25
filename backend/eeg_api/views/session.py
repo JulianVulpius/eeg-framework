@@ -14,17 +14,19 @@ from eeg_api.models import (DocumentConfirmation, Invitation, Location, MetaData
                             PresentationRun, Session, TriggerEvent)
 from eeg_api.permissions import check_written, invited_session, is_subject_only, require_visible_session
 from eeg_api.query_params import body_id, filter_by_ids, id_param, parse_id
+from eeg_api.serializers.presentation import TriggerEventSerializer
+from eeg_api.serializers.session import SessionSerializer, SessionLaunchSerializer
 from eeg_api.services import invitations
 from eeg_api.services.audit_log import log_action
-from eeg_api.services.notifications import entry_summary, notify
-from eeg_api.serializers.session import SessionSerializer, SessionLaunchSerializer
-from eeg_api.services.session_service import (BEFORE_RESET, counted_runs, ensure_snapshot, form_instance, generate_blueprint, generate_report,
-                                              session_presentation, session_status, session_statuses)
-from eeg_api.serializers.presentation import TriggerEventSerializer
 from eeg_api.services.conditions import shown_questions
+from eeg_api.services.notifications import entry_summary, notify
+from eeg_api.services.session_blueprint import generate_blueprint, session_presentation
+from eeg_api.services.session_progress import BEFORE_RESET, counted_runs, session_status, session_statuses
+from eeg_api.services.session_report import generate_report
+from eeg_api.services.session_service import ensure_snapshot, form_instance
 from eeg_api.services.snapshots import (build_session_snapshot, places, snapshot_component,
                                         snapshot_document_components, snapshot_form_components)
-from eeg_api.services.utils import upsert_metadata_values
+from eeg_api.services.answer_values import upsert_metadata_values
 from eeg_api.views.base import AtomicModelViewSet
 
 
@@ -41,6 +43,31 @@ def _place(data):
         return int(data.get('component_id')), max(0, int(data.get('repeat') or 0))
     except (TypeError, ValueError):
         raise ValidationError({"component_id": "Expected a component id."})
+
+
+def _questions_of_form(session, group, place, user):
+    snapshot = ensure_snapshot(session)
+    entry = snapshot_form_components(snapshot).get(place)
+    if entry is None or entry['form'].get('group_id') != group.id:
+        raise ValidationError({"component_id": "This form component is not part of the session."})
+    if is_subject_only(user) and place not in _subject_places(snapshot):
+        raise ValidationError({"component_id": "This form is filled in by the study team."})
+    return entry['form'].get('definitions', [])
+
+
+def _complete_answers(questions, values):
+    entries = [entry for entry in values if isinstance(entry, dict)] if isinstance(values, list) else []
+    given = {str(entry.get('definition_id')): entry.get('value') for entry in entries}
+    asked = shown_questions(questions, given)
+    missing = {str(question['id']): f"'{question['name']}' is required." for question in questions
+               if question['id'] in asked and question.get('is_required', True) and _is_blank(given.get(str(question['id'])))}
+    if missing:
+        raise ValidationError({"values": missing})
+    not_asked = {str(question['id']) for question in questions if question['id'] not in asked}
+    if not not_asked or not isinstance(values, list):
+        return values
+    kept = [entry for entry in values if not (isinstance(entry, dict) and str(entry.get('definition_id')) in not_asked)]
+    return kept + [{'definition_id': int(question_id), 'value': ''} for question_id in sorted(not_asked)]
 
 
 class SessionViewSet(AtomicModelViewSet):
@@ -165,38 +192,14 @@ class SessionViewSet(AtomicModelViewSet):
     def save_metadata(self, request: Request, pk: Optional[int] = None) -> Response:
         session = self.get_object()
         group = get_object_or_404(MetaDataGroup, id=body_id(request.data, 'group_id', required=True))
-        values = request.data.get('values', [])
-        place = (None, 0)
-        frozen = None
-        if is_subject_only(request.user) and request.data.get('component_id') in (None, ''):
-            raise ValidationError({"component_id": "This form is filled in by the study team."})
-
+        values, place, frozen = request.data.get('values', []), (None, 0), None
         if request.data.get('component_id') not in (None, ''):
             place = _place(request.data)
-            snapshot = ensure_snapshot(session)
-            entry = snapshot_form_components(snapshot).get(place)
-            if entry is None or entry['form'].get('group_id') != group.id:
-                raise ValidationError({"component_id": "This form component is not part of the session."})
-            if is_subject_only(request.user) and place not in _subject_places(snapshot):
-                raise ValidationError({"component_id": "This form is filled in by the study team."})
-            frozen = {d['id']: d for d in entry['form'].get('definitions', [])}
-            given = {}
-            for item in values if isinstance(values, list) else []:
-                if isinstance(item, dict):
-                    given[str(item.get('definition_id'))] = item.get('value')
-            asked = shown_questions(entry['form'].get('definitions', []), given)
-            missing = {
-                str(d['id']): f"'{d['name']}' is required."
-                for d in entry['form'].get('definitions', [])
-                if d['id'] in asked and d.get('is_required', True) and _is_blank(given.get(str(d['id'])))
-            }
-            if missing:
-                raise ValidationError({"values": missing})
-            not_asked = {str(d['id']) for d in entry['form'].get('definitions', []) if d['id'] not in asked}
-            if not_asked and isinstance(values, list):
-                values = [item for item in values
-                          if not (isinstance(item, dict) and str(item.get('definition_id')) in not_asked)]
-                values += [{'definition_id': int(question), 'value': ''} for question in sorted(not_asked)]
+            questions = _questions_of_form(session, group, place, request.user)
+            frozen = {question['id']: question for question in questions}
+            values = _complete_answers(questions, values)
+        elif is_subject_only(request.user):
+            raise ValidationError({"component_id": "This form is filled in by the study team."})
 
         with transaction.atomic():
             Session.objects.select_for_update().filter(pk=session.pk).first()

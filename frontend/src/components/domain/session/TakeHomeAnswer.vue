@@ -2,8 +2,12 @@
   <li class="answer" :class="`is-${outcome}`">
     <component :is="compact ? 'details' : 'div'" :class="{ short: compact }">
       <summary v-if="compact">
-        <AppIcon :name="SIGNS[outcome]" :tone="TONES[outcome]" :size="14" /> <strong>{{ $t('take_home.answer_of', { id: row.identifier, n: row.appointment, study: row.study }) }}</strong>
-        <span class="outcome">{{ row.summary.save ? $t(checked ? 'take_home.answer_would_save' : 'take_home.answer_saved', row.summary.save) : $t('take_home.answer_there') }}</span>
+        <AppIcon :name="SIGNS[outcome]" :tone="TONES[outcome]"
+                 :size="14" /> <strong>{{ $t('take_home.answer_of', { id: row.identifier, n: row.appointment, study: row.study }) }}</strong>
+        <span class="outcome">
+          {{ row.summary.save ? $t(checked ? 'take_home.answer_would_save' : 'take_home.answer_saved', row.summary.save)
+            : $t('take_home.answer_there') }}
+        </span>
       </summary>
       <div class="answer-head">
         <span v-if="!compact" class="answer-sign" aria-hidden="true"><AppIcon :name="SIGNS[outcome]" :tone="TONES[outcome]" :size="14" /></span>
@@ -12,11 +16,15 @@
             <strong v-if="row.identifier">{{ $t('take_home.answer_of', { id: row.identifier, n: row.appointment, study: row.study }) }}</strong>
             <strong v-else>{{ fileLabel }}</strong>
           </template>
-          <small v-if="row.identifier">{{ fileLabel }}<template v-if="row.filled_at"> · {{ $t('take_home.filled_at', { date: formatDate(row.filled_at) }) }}</template></small>
+          <small v-if="row.identifier">
+            {{ fileLabel }}<template v-if="row.filled_at"> · {{ $t('take_home.filled_at', { date: formatDate(row.filled_at) }) }}</template>
+          </small>
           <span v-if="row.status === 'error'" class="answer-problem">{{ problem }}</span>
           <span v-else-if="row.status === 'skipped'">{{ problem }}</span>
           <span v-else-if="!row.summary.save && !row.summary.kept && !compact">{{ $t('take_home.answer_nothing') }}</span>
-          <span v-else-if="row.summary.save && !compact">{{ $t(checked ? 'take_home.answer_would_save' : 'take_home.answer_saved', row.summary.save) }}</span>
+          <span v-else-if="row.summary.save && !compact">
+            {{ $t(checked ? 'take_home.answer_would_save' : 'take_home.answer_saved', row.summary.save) }}
+          </span>
           <span v-if="row.status === 'ok' && row.summary.kept" class="answer-kept">{{ $t('take_home.answer_kept', row.summary.kept) }}</span>
         </div>
         <router-link
@@ -37,7 +45,9 @@
               <td>{{ shown(question, question.value) }}</td>
               <td>
                 {{ $t(`take_home.q_${question.state}`) }}
-                <small v-if="['kept', 'overwrite'].includes(question.state)" class="state-date">{{ $t('take_home.q_stored', { value: shown(question, question.old) }) }}</small>
+                <small v-if="['kept', 'overwrite'].includes(question.state)" class="state-date">
+                  {{ $t('take_home.q_stored', { value: shown(question, question.old) }) }}
+                </small>
                 <small v-if="question.state === 'invalid' && question.message" class="state-date">{{ question.message }}</small>
               </td>
             </tr>
@@ -78,7 +88,8 @@ const shown = (question, value) => formatAnswer(question.type, value, t, null, l
 </script>
 
 <style scoped>
-.answer { border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--radius); padding: var(--space-3); background: var(--surface); }
+.answer { border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--radius); padding: var(--space-3); background: var(--surface);
+  }
 .answer:has(> .short:not([open])) { padding-block: var(--space-2); }
 .answer.is-ok { border-left-color: var(--success); }
 .answer.is-error { border-left-color: var(--danger); }

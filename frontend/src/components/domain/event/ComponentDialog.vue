@@ -4,18 +4,21 @@
       <div v-if="!component && !kind" class="form-group">
         <span class="config-title">{{ $t('views.components.type') }} *</span>
         <div class="kinds" role="group" :aria-label="$t('views.components.type')">
-          <button v-for="entry in kinds" :key="entry.id" type="button" class="kind" :class="{ active: chosen === entry.id }" :aria-pressed="chosen === entry.id ? 'true' : 'false'" :data-testid="`kind-${entry.id}`" @click="choose(entry.id)">
+          <button v-for="entry in kinds" :key="entry.id" type="button" class="kind" :class="{ active: chosen === entry.id }"
+                  :aria-pressed="chosen === entry.id ? 'true' : 'false'" :data-testid="`kind-${entry.id}`" @click="choose(entry.id)">
             <AppIcon :name="entry.icon" :size="18" /> {{ entry.name }}
           </button>
         </div>
       </div>
 
-      <ComponentSettings v-if="chosen" :key="chosen" v-model="parameter" :kind="chosen" :name="form.name" :error="errors.parameter" class="settings" @suggest="suggested = $event" />
+      <ComponentSettings v-if="chosen" :key="chosen" v-model="parameter" :kind="chosen" :name="form.name" :error="errors.parameter" class="settings"
+                         @suggest="suggested = $event" />
 
       <template v-if="chosen">
         <div class="form-group">
           <label for="component-name">{{ $t('common.name') }}</label>
-          <input id="component-name" v-model="form.name" type="text" maxlength="150" class="form-control" :class="{ 'input-invalid': errors.name }" :placeholder="suggested" />
+          <input id="component-name" v-model="form.name" type="text" maxlength="150" class="form-control" :class="{ 'input-invalid': errors.name }"
+                 :placeholder="suggested" />
           <small class="hint-text">{{ $t('views.components.name_hint') }}</small>
           <BaseInputError :message="errors.name" />
         </div>
@@ -23,7 +26,8 @@
           <summary>{{ $t('common.more_details') }}</summary>
           <div class="form-group">
             <label>{{ $t('master_data.category') }}</label>
-            <BaseSearchSelect v-model="form.category" category="component" :options="categories" :nullLabel="$t('master_data.none')" :error="errors.category" />
+            <BaseSearchSelect v-model="form.category" category="component" :options="categories" :nullLabel="$t('master_data.none')"
+                              :error="errors.category" />
           </div>
           <div class="form-group">
             <label for="component-description">{{ $t('common.description') }}</label>
@@ -35,7 +39,9 @@
       <BaseInputError :message="errors.non_field_errors" />
       <div class="modal-actions">
         <button type="button" class="btn-secondary" @click="$emit('close')">{{ $t('actions.cancel') }}</button>
-        <button type="submit" class="btn-primary" :disabled="saving || !chosen" data-testid="component-save">{{ $t(component || !adding ? 'actions.save' : 'views.components.add') }}</button>
+        <button type="submit" class="btn-primary" :disabled="saving || !chosen" data-testid="component-save">
+          {{ $t(component || !adding ? 'actions.save' : 'views.components.add') }}
+        </button>
       </div>
     </form>
   </BaseModal>
@@ -71,16 +77,24 @@ const errors = crud.fieldErrors
 
 const typeOf = (identifier) => props.types.find(type => type.identifier === identifier)
 const kinds = computed(() => [
-  ...COMPONENT_KINDS.filter(entry => typeOf(entry.id)).map(entry => ({ ...entry, name: componentTypeName(typeOf(entry.id), t) })),
-  ...props.types.filter(type => !COMPONENT_KINDS.some(entry => entry.id === type.identifier)).map(type => ({ id: type.identifier, icon: 'blocks', name: componentTypeName(type, t) }))
+  ...COMPONENT_KINDS.filter((entry) => typeOf(entry.id)).map((entry) => ({ ...entry, name: componentTypeName(typeOf(entry.id), t) })),
+  ...props.types
+    .filter((type) => !COMPONENT_KINDS.some((entry) => entry.id === type.identifier))
+    .map((type) => ({ id: type.identifier, icon: 'blocks', name: componentTypeName(type, t) }))
 ])
 const chosen = ref(props.component ? props.types.find(type => type.id === props.component.component_type)?.identifier || '' : props.kind)
 const parameter = ref(parameterOf(chosen.value, props.component?.parameter))
-const form = reactive({ name: props.component?.name || '', category: props.component?.category ?? null, description: props.component?.description || '' })
+const form = reactive({
+  name: props.component?.name || '',
+  category: props.component?.category ?? null,
+  description: props.component?.description || ''
+})
 const suggested = ref('')
 const saving = ref(false)
 const categories = ref([])
-const moreOpen = computed(() => !!auth.appSettings.value.categories_required || !!form.category || !!props.component?.description || !!errors.value.category)
+const moreOpen = computed(
+  () => !!auth.appSettings.value.categories_required || !!form.category || !!props.component?.description || !!errors.value.category
+)
 
 const title = computed(() => {
   const name = chosen.value ? componentTypeName(typeOf(chosen.value) || { name: chosen.value }, t) : ''
@@ -135,7 +149,8 @@ onMounted(async () => {
 .config-title { display: block; margin-bottom: var(--space-2); font-weight: var(--fw-semibold); }
 .kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--space-2); }
 .kind {
-  display: flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: var(--space-2) var(--space-3); text-align: left; cursor: pointer;
+  display: flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: var(--space-2) var(--space-3); text-align: left;
+  cursor: pointer;
   border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit;
 }
 .kind:hover { border-color: var(--border-strong); }

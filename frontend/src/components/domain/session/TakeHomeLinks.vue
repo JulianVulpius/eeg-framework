@@ -7,7 +7,9 @@
       <select id="take-home-days" v-model.number="days" class="form-control narrow">
         <option v-for="n in INVITATION_DAYS" :key="n" :value="n">{{ $t('invitation.days_n', { n }, n) }}</option>
       </select>
-      <button type="button" class="btn-primary" :disabled="!items.length || busy" data-testid="links-make" @click="make">{{ $t('take_home.links_make', { n: items.length }) }}</button>
+      <button type="button" class="btn-primary" :disabled="!items.length || busy" data-testid="links-make" @click="make">
+        {{ $t('take_home.links_make', { n: items.length }) }}
+      </button>
     </div>
     <p v-if="problem" class="note note-danger m-0" role="alert">{{ problem }}</p>
     <div v-if="made" class="note note-success made" role="status" data-testid="links-made">
@@ -18,7 +20,9 @@
         <div class="line">
           <button type="button" class="btn-secondary btn-sm" @click="table"><AppIcon name="download" /> {{ $t('take_home.links_table') }}</button>
           <button type="button" class="btn-secondary btn-sm" @click="print"><AppIcon name="printer" /> {{ $t('take_home.links_print') }}</button>
-          <button type="button" class="btn-link" :aria-expanded="showMail ? 'true' : 'false'" @click="showMail = !showMail">{{ $t('take_home.mail_toggle') }}</button>
+          <button type="button" class="btn-link" :aria-expanded="showMail ? 'true' : 'false'" @click="showMail = !showMail">
+            {{ $t('take_home.mail_toggle') }}
+          </button>
         </div>
         <TakeHomeMail v-if="showMail" kind="link" :study="study" :appointment="appointment" />
       </template>
@@ -88,7 +92,8 @@ const print = () => printPage(invitationSheetsHtml(made.value.rows, {
 </script>
 
 <style scoped>
-.link-box { display: grid; gap: var(--space-3); margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+.link-box { display: grid; gap: var(--space-3); margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--border);
+  border-radius: var(--radius); background: var(--surface-2); }
 .line { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .narrow { width: auto; min-width: 8rem; }
 .made { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); }

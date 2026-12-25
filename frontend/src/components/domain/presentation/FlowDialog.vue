@@ -4,7 +4,9 @@
       <p class="hint-text">{{ $t('presentation_flow.intro') }}</p>
       <PresentationOptions v-model="form" />
       <div class="modal-actions">
-        <button v-if="flow" type="button" class="btn-secondary leave-open" data-testid="flow-open" @click="$emit('save', null)">{{ $t('presentation_flow.leave_open') }}</button>
+        <button v-if="flow" type="button" class="btn-secondary leave-open" data-testid="flow-open" @click="$emit('save', null)">
+          {{ $t('presentation_flow.leave_open') }}
+        </button>
         <button type="button" class="btn-secondary" @click="$emit('close')">{{ $t('actions.cancel') }}</button>
         <button type="submit" class="btn-primary" data-testid="flow-save">{{ $t('presentation_flow.set') }}</button>
       </div>

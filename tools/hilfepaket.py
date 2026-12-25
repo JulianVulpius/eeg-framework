@@ -240,8 +240,9 @@ def build(root=ROOT, env=None, target=None, now=None, out=print, with_programs=T
     members = dict([readme(root, env), ('uebersicht.txt', overview(root, env, now))])
     out(T(' [OK]  Übersicht', ' [OK]  Overview'))
     if with_programs:
-        backend_python = root / 'backend' / 'venv' / ('Scripts' if os.name == 'nt' else 'bin') / ('python.exe' if os.name == 'nt' else 'python')
-        engine_python = root / 'engine' / 'venv' / ('Scripts' if os.name == 'nt' else 'bin') / ('python.exe' if os.name == 'nt' else 'python')
+        inside = Path('venv', 'Scripts', 'python.exe') if os.name == 'nt' else Path('venv', 'bin', 'python')
+        backend_python = root / 'backend' / inside
+        engine_python = root / 'engine' / inside
         members['datenbank.txt'] = run_text([backend_python, 'manage.py', 'support_info'], root / 'backend', child)
         out(T(' [OK]  Zustand der Datenbank (nur Zahlen)', ' [OK]  State of the database (numbers only)'))
         members['pakete_backend.txt'] = package_versions(backend_python, root / 'backend', child)
@@ -293,12 +294,14 @@ def main(argv, show=dialog):
     try:
         path = build(target=target or None)
     except OSError as exc:
-        print(T(f' [FEHLER] Das Paket konnte nicht geschrieben werden: {exc}', f' [ERROR] The package could not be written: {exc}'))
+        print(T(f' [FEHLER] Das Paket konnte nicht geschrieben werden: {exc}',
+                f' [ERROR] The package could not be written: {exc}'))
         if no_console:
             show(T(f'Das Hilfepaket konnte nicht geschrieben werden:\n\n{exc}',
                    f'The help package could not be written:\n\n{exc}'), True)
         return 1
-    print(T(f'\n Fertig: {path}  ({path.stat().st_size / 1000:.0f} KB)', f'\n Done: {path}  ({path.stat().st_size / 1000:.0f} KB)'))
+    print(T(f'\n Fertig: {path}  ({path.stat().st_size / 1000:.0f} KB)',
+            f'\n Done: {path}  ({path.stat().st_size / 1000:.0f} KB)'))
     print(T(' Bitte einmal hineinsehen (LIESMICH.txt) und die Datei dann der Person schicken, die das EEG Framework betreut.',
             ' Please have a look inside (README.txt), then send the file to the person who looks after the framework.'))
     if not quiet and os.name == 'nt':

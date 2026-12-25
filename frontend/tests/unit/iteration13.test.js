@@ -63,8 +63,8 @@ describe('Progress bar of the study evaluation', () => {
 describe('Add-on watchdog and trigger timing', () => {
   it('sends a heartbeat and the time of every trigger', () => {
     const doc = buildSrcdoc('<!DOCTYPE html><html><head></head><body></body></html>')
-    expect(doc).toContain("send('alive',{});setInterval(function(){send('alive',{});},1000);")
-    expect(doc).toContain('t:now()')
+    expect(doc).toContain("send('alive', {}); setInterval(function () { send('alive', {}); }, 1000);")
+    expect(doc).toContain('t: now()')
     expect(readFrameMessage({ source: 'eeg-addon', action: 'alive' })).toEqual({ action: 'alive' })
     expect(readFrameMessage({ source: 'eeg-addon', action: 'trigger', payload: { id: 1, code: '5', t: 1234.5 } }))
       .toEqual({ action: 'trigger', id: 1, code: '5', label: '', sentAt: 1234.5 })

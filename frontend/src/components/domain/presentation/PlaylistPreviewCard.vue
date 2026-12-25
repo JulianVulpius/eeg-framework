@@ -14,8 +14,12 @@
 
         <div class="preview-times">
           <div class="start"><AppIcon name="play" :size="12" /> {{ $t('views.session_control.role_start') }}: {{ item.startStr }}</div>
-          <div v-if="showTransitions"><AppIcon name="chevronRight" :size="12" /> {{ $t('views.session_control.role_trans_end') }}: {{ item.transEndStr }}</div>
-          <div v-if="showTransitions"><AppIcon name="chevronLeft" :size="12" /> {{ $t('views.session_control.role_trans_start') }}: {{ item.transStartStr }}</div>
+          <div v-if="showTransitions">
+            <AppIcon name="chevronRight" :size="12" /> {{ $t('views.session_control.role_trans_end') }}: {{ item.transEndStr }}
+          </div>
+          <div v-if="showTransitions">
+            <AppIcon name="chevronLeft" :size="12" /> {{ $t('views.session_control.role_trans_start') }}: {{ item.transStartStr }}
+          </div>
           <div class="end"><AppIcon name="stop" :size="12" /> {{ $t('views.session_control.role_end') }}: {{ item.endStr }}</div>
         </div>
       </li>

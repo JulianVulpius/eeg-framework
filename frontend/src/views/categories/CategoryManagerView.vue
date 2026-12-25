@@ -52,12 +52,14 @@
       <form @submit.prevent="saveRecord">
         <div class="form-group">
           <label>{{ $t('common.name') }} *</label>
-          <input type="text" v-model="formData.name" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.name }" :placeholder="$t('modal.name_placeholder')" />
+          <input type="text" v-model="formData.name" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.name }"
+                 :placeholder="$t('modal.name_placeholder')" />
           <BaseInputError :message="crud.fieldErrors.value.name" />
         </div>
         <div class="form-group">
           <label>{{ $t('common.description') }}</label>
-          <textarea v-model="formData.description" rows="4" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.description }" :placeholder="$t('modal.desc_placeholder')"></textarea>
+          <textarea v-model="formData.description" rows="4" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.description }"
+                    :placeholder="$t('modal.desc_placeholder')"></textarea>
           <BaseInputError :message="crud.fieldErrors.value.description" />
         </div>
         <div class="modal-actions">

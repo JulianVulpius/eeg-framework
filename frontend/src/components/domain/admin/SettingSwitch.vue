@@ -1,6 +1,7 @@
 <template>
   <label v-if="auth.can('settings', 'view')" class="checkbox-option setting-switch" :for="`settings-${field}`">
-    <input :id="`settings-${field}`" type="checkbox" :checked="on" :disabled="!auth.can('settings', 'edit') || busy || on === null" :data-testid="`setting-${field}`" @change="change" />
+    <input :id="`settings-${field}`" type="checkbox" :checked="on" :disabled="!auth.can('settings', 'edit') || busy || on === null"
+           :data-testid="`setting-${field}`" @change="change" />
     <span>
       {{ $t(`settings.${field}`) }}
       <small class="hint-text"><IconText :text="$t(`settings.${field}_hint`)" /></small>
@@ -53,6 +54,8 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.setting-switch { margin-bottom: var(--space-4); padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.setting-switch { margin-bottom: var(--space-4); padding: var(--space-3) var(--space-4); border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface); }
 .setting-switch input { margin-top: 4px; }
 </style>

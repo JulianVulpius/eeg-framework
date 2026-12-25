@@ -6,10 +6,11 @@ from pathlib import Path
 from django.conf import settings
 from django.utils import timezone
 
-from eeg_api.management.commands.backup_data import (AUTO_PREFIX, PART_SUFFIX, RESTORE_PREFIX, SERVER_PREFIX, UPDATE_PREFIX, WRITE_ERRORS,
-                                                     backup_folder, database_source, estimated_size, free_space,
-                                                     list_backups, space_problem, write_backup)
-from eeg_api.services.utils import ZIP_PROBLEMS
+from eeg_api.management.commands.backup_data import (
+    AUTO_PREFIX, PART_SUFFIX, RESTORE_PREFIX, SERVER_PREFIX, UPDATE_PREFIX, WRITE_ERRORS, backup_folder, database_source,
+    estimated_size, free_space, list_backups, space_problem, write_backup
+)
+from eeg_api.services.file_kinds import ZIP_PROBLEMS
 
 PENDING = 'restore_pending.json'
 LAST = 'restore_last.json'

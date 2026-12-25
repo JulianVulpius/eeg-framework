@@ -4,7 +4,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from eeg_api.models import Role
-from eeg_api.permissions import _forbidden, is_admin, require_reach, role_within
+from eeg_api.permissions import forbidden, is_admin, require_reach, role_within
 from eeg_api.serializers.auth import RoleSerializer, UserSerializer
 from eeg_api.services import two_factor
 from eeg_api.services.accounts import active_admin_count, generate_password, get_profile
@@ -29,14 +29,14 @@ class UserViewSet(AtomicModelViewSet):
         current = set(get_profile(target).roles.all()) if target is not None else set()
         wanted = set(roles)
         if (current ^ wanted) and target is not None and target.pk == actor.pk and not actor_is_admin:
-            raise _forbidden('PERMISSION_DENIED', 'Only administrators may change their own roles.')
+            raise forbidden('PERMISSION_DENIED', 'Only administrators may change their own roles.')
         touches_admin = any(r.is_admin for r in current ^ wanted)
         if touches_admin and not actor_is_admin:
-            raise _forbidden('PERMISSION_DENIED', 'Only administrators may give or take the administrator role.')
+            raise forbidden('PERMISSION_DENIED', 'Only administrators may give or take the administrator role.')
         for role in current ^ wanted:
             area = role_within(actor, role.permissions)
             if area is not None:
-                raise _forbidden('PERMISSION_DENIED', f"You cannot give or take the role '{role.name}': it reaches "
+                raise forbidden('PERMISSION_DENIED', f"You cannot give or take the role '{role.name}': it reaches "
                                                    f"further than your own rights ({area}).")
 
     def _save_valid_until(self, user, roles, until):
@@ -165,7 +165,7 @@ class RoleViewSet(AtomicModelViewSet):
     def _require_within(self, permissions):
         area = role_within(self.request.user, permissions)
         if area is not None:
-            raise _forbidden('PERMISSION_DENIED', f"You cannot give more than you have yourself ({area}).")
+            raise forbidden('PERMISSION_DENIED', f"You cannot give more than you have yourself ({area}).")
 
     def perform_create(self, serializer):
         self._require_within(serializer.validated_data.get('permissions', {}))
@@ -174,7 +174,7 @@ class RoleViewSet(AtomicModelViewSet):
 
     def perform_update(self, serializer):
         if serializer.instance.is_admin and not is_admin(self.request.user):
-            raise _forbidden('PERMISSION_DENIED', 'Only administrators may change the administrator role.')
+            raise forbidden('PERMISSION_DENIED', 'Only administrators may change the administrator role.')
         self._require_within(serializer.instance.permissions or {})
         self._require_within(serializer.validated_data.get('permissions', serializer.instance.permissions or {}))
         before, access = dict(serializer.instance.permissions or {}), self._access(serializer.instance)

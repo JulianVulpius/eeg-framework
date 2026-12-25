@@ -1,7 +1,9 @@
 <template>
   <div class="category-manager">
     <CrudHeader :title="$t('nav.subjects')" @add="open(null)">
-      <router-link v-if="mayImport" to="/sessions/import?kind=subjects" class="btn-secondary no-underline" data-testid="subjects-import"><AppIcon name="upload" /> {{ $t('add_subjects.from_list_link') }}</router-link>
+      <router-link v-if="mayImport" to="/sessions/import?kind=subjects" class="btn-secondary no-underline" data-testid="subjects-import">
+        <AppIcon name="upload" /> {{ $t('add_subjects.from_list_link') }}
+      </router-link>
       <MetadataHeaderActions :meta="meta" />
     </CrudHeader>
     <p v-if="!showPersonal" class="page-lead"><AppIcon name="lock" /> {{ $t('subject_account.personal_hidden') }}</p>
@@ -30,7 +32,8 @@
             <td v-if="list.has('birthday')" class="nowrap">{{ formatDay(item.birthday) }}</td>
             <td v-if="list.has('gender')">{{ genderLabel(item.gender) }}</td>
             <td v-if="list.has('account')">
-              <span v-if="item.account" class="badge" :class="item.account.is_active ? 'badge-success' : 'badge-neutral'" :title="$t('subject_account.has_account')">
+              <span v-if="item.account" class="badge" :class="item.account.is_active ? 'badge-success' : 'badge-neutral'"
+                    :title="$t('subject_account.has_account')">
                 <AppIcon name="key" /> {{ item.account.username }}
               </span>
               <span v-else class="text-muted">-</span>
@@ -51,7 +54,8 @@
       </table>
     </div>
 
-    <SubjectDialog :isOpen="dialog.open" :subject="dialog.subject" :start="dialog.tab" :identifiers="items.map(item => item.identifier)" @close="dialog.open = false" @saved="loadData" @changed="take" />
+    <SubjectDialog :isOpen="dialog.open" :subject="dialog.subject" :start="dialog.tab" :identifiers="items.map(item => item.identifier)"
+                   @close="dialog.open = false" @saved="loadData" @changed="take" />
     <MetadataModals :meta="meta" />
   </div>
 </template>
@@ -108,7 +112,12 @@ const list = useList(computed(() => meta.applyFilter(items.value)), {
 })
 
 const moreFor = (item) => [
-  auth.offers('/sessions/list') && { key: 'sessions', icon: 'list', label: t('subject_dialog.sessions'), run: () => router.push({ path: '/sessions/list', query: { q: item.identifier } }) },
+  auth.offers('/sessions/list') && {
+    key: 'sessions',
+    icon: 'list',
+    label: t('subject_dialog.sessions'),
+    run: () => router.push({ path: '/sessions/list', query: { q: item.identifier } })
+  },
   { key: 'notes', icon: 'info', label: t('subject_dialog.notes'), run: () => open(item, 'notes') },
   auth.can('users', 'edit') && { key: 'account', icon: 'key', label: t('subject_dialog.account'), run: () => open(item, 'account') }
 ]

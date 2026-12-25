@@ -1,5 +1,6 @@
 <template>
-  <BaseModal :isOpen="isOpen" :title="$t('builder.assistant.title')" :confirmDiscard="false" :customClass="form.kind === 'recording' ? 'addon-assistant-dialog' : ''" @close="$emit('close')">
+  <BaseModal :isOpen="isOpen" :title="$t('builder.assistant.title')" :confirmDiscard="false"
+             :customClass="form.kind === 'recording' ? 'addon-assistant-dialog' : ''" @close="$emit('close')">
     <div class="assistant" data-tour="assistant" data-testid="assistant" :data-assistant-step="step">
       <ol class="assistant-steps" :aria-label="$t('builder.assistant.steps_label')">
         <li v-for="n in 4" :key="n" :class="{ current: step === n, done: step > n }" :aria-current="step === n ? 'step' : null">
@@ -20,7 +21,8 @@
         </fieldset>
         <fieldset v-if="form.kind === 'recording'" class="template-choice" data-testid="assistant-templates">
           <legend>{{ $t('builder.assistant.recording.label') }}</legend>
-          <button v-for="template in RECORDING_TEMPLATES" :key="template.id" type="button" class="template-chip" :class="{ chosen: form.template === template.id }"
+          <button v-for="template in RECORDING_TEMPLATES" :key="template.id" type="button" class="template-chip"
+                  :class="{ chosen: form.template === template.id }"
                   :aria-pressed="form.template === template.id" :data-recording-template="template.id" @click="chooseTemplate(template.id)">
             <AppIcon :name="template.icon" :size="18" /> {{ $t(`builder.assistant.recording.${template.id}.title`) }}
           </button>
@@ -58,7 +60,8 @@
         </button>
         <details class="order-text" :open="copyFailed">
           <summary>{{ copyFailed ? $t('builder.assistant.copy_manually') : $t('builder.assistant.show_order') }}</summary>
-          <textarea readonly rows="8" class="form-control mono" :value="order" :aria-label="$t('builder.assistant.show_order')" data-testid="assistant-order"></textarea>
+          <textarea readonly rows="8" class="form-control mono" :value="order" :aria-label="$t('builder.assistant.show_order')"
+                    data-testid="assistant-order"></textarea>
         </details>
         <p class="hint-text warning-text m-0">{{ $t('builder.assistant.privacy_ai') }}</p>
       </section>
@@ -73,7 +76,8 @@
           {{ $t('builder.assistant.practice_answer') }}
         </button>
         <p v-if="check?.ok" class="ok-text" role="status" data-testid="assistant-ok">
-          <AppIcon name="check" tone="ok" /> {{ $t('builder.assistant.recognised', { name: check.manifest.name, kind: $t(`builder.addons.kinds.${check.manifest.kind}`) }) }}
+          <AppIcon name="check" tone="ok" />
+          {{ $t('builder.assistant.recognised', { name: check.manifest.name, kind: $t(`builder.addons.kinds.${check.manifest.kind}`) }) }}
         </p>
         <template v-else-if="answer.trim()">
           <p class="error-text" role="alert" data-testid="assistant-problem"><AppIcon name="alert" /> {{ checkProblem }}</p>
@@ -95,23 +99,27 @@
         </template>
         <template v-else-if="check?.manifest.kind === 'recording'">
           <p class="hint">{{ $t(`builder.assistant.try_recording.${sample.signal}`) }}</p>
-          <AddonSettingsForm :manifest="check.manifest" :modelValue="settings" :markers="markerNames(sample.recording.markers)" :channels="sample.channels"
+          <AddonSettingsForm :manifest="check.manifest" :modelValue="settings" :markers="markerNames(sample.recording.markers)"
+                             :channels="sample.channels"
                              idPrefix="assistant-set" @update:modelValue="value => { settings = value; tryRecording() }" />
         </template>
         <template v-else-if="check">
           <p class="hint">{{ $t('builder.assistant.try_source') }}</p>
-          <AddonSettingsForm :manifest="check.manifest" :modelValue="settings" idPrefix="assistant-set" @update:modelValue="value => (settings = value)" />
+          <AddonSettingsForm :manifest="check.manifest" :modelValue="settings" idPrefix="assistant-set"
+                             @update:modelValue="value => (settings = value)" />
           <label class="btn-secondary file-button">
             <AppIcon name="folderOpen" /> {{ $t('builder.addons.read') }}
-            <input type="file" class="sr-only" multiple :accept="check.manifest.accept || undefined" data-testid="assistant-files" @change="tryFiles" />
+            <input type="file" class="sr-only" multiple :accept="check.manifest.accept || undefined" data-testid="assistant-files"
+                   @change="tryFiles" />
           </label>
         </template>
         <p v-if="running" class="loading-state m-0" role="status">{{ runningText }}</p>
         <template v-else-if="trial?.table">
           <p class="ok-text" role="status" data-testid="assistant-result"><AppIcon name="check" /> {{ $t('builder.assistant.works') }}</p>
-          <p v-if="compared" class="compare" :class="compared.ok ? 'ok-text' : 'warning-text'" role="status" data-testid="assistant-compare" :data-ok="compared.ok ? 'yes' : 'no'">
+          <p v-if="compared" class="compare" :class="compared.ok ? 'ok-text' : 'warning-text'" role="status" data-testid="assistant-compare"
+             :data-ok="compared.ok ? 'yes' : 'no'">
             <AppIcon :name="compared.ok ? 'check' : 'alert'" />
-            {{ $t(compared.ok ? 'builder.assistant.compare_ok' : 'builder.assistant.compare_off', { what: $t(`builder.assistant.recording.${form.template}.expected`), expected: `${compared.expected} ${compared.unit}`, found: `${formatCell(compared.found, 'number')} ${compared.unit}` }) }}
+            {{ $t(compared.ok ? 'builder.assistant.compare_ok' : 'builder.assistant.compare_off', comparison) }}
           </p>
           <AddonPictures v-if="trial.pictures?.length" :pictures="trial.pictures" />
           <BuilderChart v-if="trial.chart" :chart="trial.chart" :kind="trial.chart.kind" :label="trial.chart.title"
@@ -129,7 +137,9 @@
       </section>
 
       <div class="modal-actions">
-        <button v-if="step > 1" type="button" class="btn-secondary" @click="step -= 1"><AppIcon name="arrowLeft" /> {{ $t('builder.assistant.back') }}</button>
+        <button v-if="step > 1" type="button" class="btn-secondary" @click="step -= 1">
+          <AppIcon name="arrowLeft" /> {{ $t('builder.assistant.back') }}
+        </button>
         <span class="spacer"></span>
         <button type="button" class="btn-secondary" @click="$emit('close')">{{ $t('actions.cancel') }}</button>
         <button v-if="step < 4" type="button" class="btn-primary" :disabled="!canNext" data-testid="assistant-next" @click="goNext">
@@ -183,13 +193,15 @@ const copied = ref('')
 const copyFailed = ref(false)
 
 const order = computed(() => {
-  if (form.kind === 'recording') return buildRecordingTemplate(form.wish, { language: locale.value, python: form.python, template: form.template || 'free' })
+  if (form.kind === 'recording')
+    return buildRecordingTemplate(form.wish, { language: locale.value, python: form.python, template: form.template || 'free' })
   if (form.python) return buildRecordingTemplate(wishText(form, locale.value), { language: locale.value, python: true, kind: form.kind })
   return buildAnalysisTemplate(wishText(form, locale.value), locale.value)
 })
 const practiceAnswer = () => {
   if (form.kind !== 'recording') return PRACTICE_ANSWER
-  const key = form.python ? 'recording_response_mne' : ['heart', 'quality'].includes(form.template) ? `recording_${form.template}` : 'recording_response'
+  const forTemplate = ['heart', 'quality'].includes(form.template) ? `recording_${form.template}` : 'recording_response'
+  const key = form.python ? 'recording_response_mne' : forTemplate
   return ANALYSIS_ADDON_EXAMPLES.find(example => example.key === key).code
 }
 const templateWish = (id) => (id && id !== 'free' ? t(`builder.assistant.recording.${id}.wish`) : '')
@@ -202,7 +214,10 @@ watch(() => form.kind, (kind, before) => {
   else if (before === 'recording' && form.wish === templateWish(form.template)) Object.assign(form, { wish: '', template: '' })
 })
 const check = computed(() => (answer.value.trim() ? checkAnalysisAddon(answer.value) : null))
-const canNext = computed(() => (step.value === 1 ? wishReady(form) : step.value === 3 ? Boolean(check.value?.ok) : true))
+const canNext = computed(() => {
+  if (step.value === 1) return wishReady(form)
+  return step.value !== 3 || Boolean(check.value?.ok)
+})
 
 const checkText = (code, params = {}) => {
   const key = [`builder.addon_check.${code}`, `addons.error.${code}`, `addons.note.${code}`].find(k => te(k))
@@ -240,14 +255,24 @@ const prefill = () => {
     }
   }
   settings.value = sample.value
-    ? fittingSettings(check.value.manifest, values, { markers: markerNames(sample.value.recording.markers), channels: sample.value.channels }, true) : values
+    ? fittingSettings(check.value.manifest, values, { markers: markerNames(sample.value.recording.markers), channels: sample.value.channels }, true)
+    : values
 }
 
 const status = ref('')
 const onStatus = ({ step: now }) => { status.value = now }
-const runningText = computed(() => (['files', 'start', 'libraries'].includes(status.value) ? t(`builder.python.${status.value}`) : t('builder.addons.running')))
+const runningText = computed(() =>
+  ['files', 'start', 'libraries'].includes(status.value) ? t(`builder.python.${status.value}`) : t('builder.addons.running')
+)
 const sample = computed(() => (check.value?.manifest?.kind === 'recording' ? sampleEntry(check.value.manifest.signal, locale.value) : null))
-const compared = computed(() => (sample.value && trial.value?.table ? checkAgainstSample(recordingTemplate(form.template), trial.value.table, locale.value) : null))
+const compared = computed(() =>
+  sample.value && trial.value?.table ? checkAgainstSample(recordingTemplate(form.template), trial.value.table, locale.value) : null
+)
+const comparison = computed(() => ({
+  what: t(`builder.assistant.recording.${form.template}.expected`),
+  expected: `${compared.value.expected} ${compared.value.unit}`,
+  found: `${formatCell(compared.value.found, 'number')} ${compared.value.unit}`
+}))
 const tryRecording = async () => {
   const { settings: clean, missing } = addonSettings(check.value.manifest, settings.value, null)
   if (missing.length) {
@@ -259,8 +284,15 @@ const tryRecording = async () => {
   status.value = ''
   const fixed = new Set(RECORDING_COLUMNS.map(([key]) => key))
   try {
-    const answer = await runRecordings({ addon: { code: check.value.code, manifest: check.value.manifest }, settings: clean, language: locale.value, entries: [sample.value],
-      load: async entry => encodeRecording(entry.recording), t, onStatus })
+    const answer = await runRecordings({
+      addon: { code: check.value.code, manifest: check.value.manifest },
+      settings: clean,
+      language: locale.value,
+      entries: [sample.value],
+      load: async (entry) => encodeRecording(entry.recording),
+      t,
+      onStatus
+    })
     const table = answer.tables?.[0]
     trial.value = answer.error ? answer : { ...answer, table: { columns: table.columns.filter(column => !fixed.has(column.key)), rows: table.rows } }
   } finally {
@@ -342,18 +374,21 @@ watch(() => props.isOpen, (open) => {
 .assistant-steps li.current { color: var(--text); font-weight: var(--fw-semibold); }
 .assistant-num { width: 1.6rem; height: 1.6rem; border-radius: var(--radius-full); display: inline-flex; align-items: center; justify-content: center;
   border: 1px solid var(--border); background: var(--surface); }
-.assistant-steps li.current .assistant-num, .assistant-steps li.done .assistant-num { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.assistant-steps li.current .assistant-num, .assistant-steps li.done .assistant-num { background: var(--accent); color: var(--on-accent);
+  border-color: var(--accent); }
 .assistant-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .kind-choice { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--space-3); }
 .kind-choice legend { font-weight: var(--fw-medium); margin-bottom: var(--space-2); padding: 0; }
-.kind-card { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); border: 2px solid var(--border); border-radius: var(--radius); cursor: pointer; background: var(--surface); }
+.kind-card { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); border: 2px solid var(--border);
+  border-radius: var(--radius); cursor: pointer; background: var(--surface); }
 .kind-card.chosen { border-color: var(--accent); background: var(--accent-subtle); }
 .kind-card:focus-within { box-shadow: var(--focus-ring); }
 .kind-title { font-weight: var(--fw-semibold); }
 .kind-desc { font-size: var(--fs-sm); color: var(--text-muted); }
 .template-choice { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .template-choice legend { font-weight: var(--fw-medium); margin-bottom: var(--space-2); padding: 0; }
-.template-chip { display: inline-flex; gap: var(--space-2); align-items: center; padding: var(--space-2) var(--space-3); border: 2px solid var(--border); border-radius: var(--radius);
+.template-chip { display: inline-flex; gap: var(--space-2); align-items: center; padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--border); border-radius: var(--radius);
   background: var(--surface); color: var(--text); cursor: pointer; font: inherit; }
 .template-chip.chosen { border-color: var(--accent); background: var(--accent-subtle); }
 .template-chip:focus-visible { outline: none; box-shadow: var(--focus-ring); }

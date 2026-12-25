@@ -3,18 +3,17 @@ from __future__ import annotations
 import asyncio
 import copy
 import json
-import uuid
 
 from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
 
 import labrecorder_app
 import lsl_support
-from labrecorder import LabRecorderClient, LabRecorderError, free_bytes, recorder, space_check
+from labrecorder import LabRecorderClient, LabRecorderError, recorder
 from live import hub
+from preflight import preflight
 from sources import LOAD_ERRORS, REGISTRY, SourceError
 from sources.manager import SourceManager
 from sources.smartwatch import PING_INTERVAL_S, bridge, now_ms, parse_items
-from sources.unicorn import UnicornSource
 from stimuli_player_sync import TRIGGER_LSL, _is_allowed, _may_view, open_marker_outlet, open_udp_markers
 
 router = APIRouter()
@@ -51,8 +50,7 @@ async def body_of(request: Request) -> dict:
 
 
 def lab_client(settings: dict | None = None, timeout: float = 2.0) -> LabRecorderClient:
-    settings = settings or lsl_support.load_settings()
-    return LabRecorderClient(settings["labrecorder_host"], settings["labrecorder_port"], timeout=timeout)
+    return LabRecorderClient.of(settings or lsl_support.load_settings(), timeout)
 
 
 async def startup() -> None:
@@ -60,8 +58,8 @@ async def startup() -> None:
     await asyncio.to_thread(open_udp_markers)
     if LOAD_ERRORS:
         print(f"[SOURCES] not loaded: {LOAD_ERRORS}")
-    print(f"[SOURCES] available: {', '.join(sorted(REGISTRY)) or '-'}"
-          f" | LSL {'on (' + lsl_support.STARTUP_MODE + ')' if lsl_support.LSL_AVAILABLE else 'off: ' + str(lsl_support.LSL_IMPORT_ERROR)}")
+    lsl_state = f"on ({lsl_support.STARTUP_MODE})" if lsl_support.LSL_AVAILABLE else f"off: {lsl_support.LSL_IMPORT_ERROR}"
+    print(f"[SOURCES] available: {', '.join(sorted(REGISTRY)) or '-'} | LSL {lsl_state}")
 
 
 async def shutdown() -> None:
@@ -111,86 +109,10 @@ async def lsl_settings(request: Request):
     return {**lsl_support.status(), "written": written}
 
 
-def _check(checks: list, key: str, level: str, detail: str = "", **params) -> None:
-    checks.append({"key": key, "level": level, "detail": detail, "params": params})
-
-
-async def preflight() -> dict:
-    checks: list[dict] = []
-    settings = lsl_support.load_settings()
-    status = lsl_support.status()
-    if not lsl_support.LSL_AVAILABLE:
-        _check(checks, "lsl", "error", str(lsl_support.LSL_IMPORT_ERROR))
-    else:
-        _check(checks, "lsl", "ok", "", version=status["versions"]["pylsl"] or "?")
-    if status["restart_needed"]:
-        _check(checks, "mode", "warn", "", mode=settings["mode"], active=status["active_mode"])
-    else:
-        _check(checks, "mode", "ok", "", mode=status["active_mode"])
-
-    if not (settings["markers"] and TRIGGER_LSL):
-        _check(checks, "markers", "warn", "switched off")
-    elif lsl_support.markers.active:
-        _check(checks, "markers", "ok", "", name=lsl_support.markers.name)
-    else:
-        _check(checks, "markers", "error", str(lsl_support.markers.error or ""))
-
-    folder = lsl_support.recording_dir(settings)
-    try:
-        folder.mkdir(parents=True, exist_ok=True)
-        probe = folder / f".write-test-{uuid.uuid4().hex[:6]}"
-        probe.write_bytes(b"")
-        probe.unlink()
-        _check(checks, "folder", "ok", "", folder=str(folder))
-        space = space_check(free_bytes(folder))
-        if space:
-            _check(checks, "space", space[0], "", **space[1])
-    except OSError as exc:
-        _check(checks, "folder", "error", str(exc), folder=str(folder))
-
-    client = lab_client(settings, timeout=1.0)
-    reachable, error = await asyncio.to_thread(client.reachable)
-    if reachable:
-        _check(checks, "labrecorder", "ok", "", address=f"{client.host}:{client.port}")
-    else:
-        app = labrecorder_app.info(settings)
-        _check(checks, "labrecorder", "error", error or "", address=f"{client.host}:{client.port}",
-               can_start=app["can_start"], local=app["local"])
-    if recorder.recording:
-        _check(checks, "recording", "warn", "", file=recorder.state["filename"])
-
-    streams = await asyncio.to_thread(lsl_support.resolve_streams, 1.5) if lsl_support.LSL_AVAILABLE else []
-    if lsl_support.markers.active:
-        visible = any(s["source_id"] == lsl_support.markers.source_id for s in streams)
-        _check(checks, "markers_visible", "ok" if visible else "error", "", name=lsl_support.markers.name)
-    eeg = [s for s in streams if s["type"].upper() == "EEG" or UnicornSource.match(s)]
-    real_eeg = [s for s in eeg if not s["source_id"].startswith("eegframework-testsignal")]
-    if real_eeg:
-        _check(checks, "eeg", "ok", "", names=", ".join(s["name"] for s in real_eeg))
-    elif eeg:
-        _check(checks, "eeg_test_only", "warn", "only the test signal", names=", ".join(s["name"] for s in eeg))
-    elif lsl_support.LSL_AVAILABLE:
-        _check(checks, "eeg", "warn", "no EEG stream")
-    foreign = sorted({f"{s['name']} ({s['hostname']})" for s in streams
-                      if s["hostname"] and s["hostname"].lower() != lsl_support.hostname().lower()})
-    if foreign:
-        _check(checks, "foreign", "warn", "", names=", ".join(foreign))
-    for kind, run in manager.running.items():
-        if run.outlet is not None:
-            visible = any(s["source_id"] == run.source.spec.source_id for s in streams)
-            _check(checks, "source", "ok" if visible else "warn", "", source=kind, name=run.source.spec.name)
-        if kind == "smartwatch" and not [c for c in bridge.status() if c["samples"]]:
-            _check(checks, "smartwatch_data", "warn", "no values received yet")
-    duplicates = sorted({s["name"] for s in streams if s.get("duplicate")})
-    if duplicates:
-        _check(checks, "duplicates", "warn", "", names=", ".join(duplicates))
-    return {"ready": not any(c["level"] == "error" for c in checks), "checks": checks, "streams": streams}
-
-
 @router.post("/lsl/preflight")
 async def lsl_preflight(request: Request):
     require_control(request)
-    return await preflight()
+    return await preflight(manager.running)
 
 
 @router.post("/lsl/recording/start")

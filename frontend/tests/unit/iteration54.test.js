@@ -9,7 +9,7 @@ import {
   sourceParams, spearman, testTables, tukeyFences, wideKey, wilcoxonTest
 } from '@/utils/analysisBuilder'
 import { TEMPLATES, practiceTable, templateSteps } from '@/utils/analysisExamples'
-import { stepSettings } from '@/utils/analysisReport'
+import { stepSettings } from '@/utils/reportSettings'
 import { buildSrcdoc, checkAddon } from '@/utils/addons'
 import { placePopover } from '@/utils/tours'
 import { MAX_SCALE_POINTS, SLIDER_FROM_POINTS, groupScaleBlocks, isSliderScale, sliderStart, validateValue } from '@/utils/metadataValues'
@@ -666,7 +666,7 @@ describe('ready tasks (iteration 59)', () => {
   it('an add-on knows the number of its session (for an order that takes turns); a test run counts as 0', () => {
     expect(buildSrcdoc('<html><head></head></html>', { session: 7 })).toContain('"session":7')
     expect(buildSrcdoc('<html><head></head></html>', {})).toContain('"session":0')
-    expect(read('src', 'utils', 'addons.js')).toContain('session:Number(C.session)||0')
+    expect(read('src', 'utils', 'addons.js')).toContain('session: Number(C.session) || 0')
     expect(task('stimulus-block')).toContain('eeg.session')
     expect(read('src', 'addons', 'aiTemplate.js').match(/eeg\.session/g).length).toBe(2)
   })

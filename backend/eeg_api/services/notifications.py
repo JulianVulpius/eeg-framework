@@ -51,51 +51,53 @@ def render_mail(template, language, context):
 def notify(user, template, context=None, request=None, address=None):
     if template not in TEMPLATES:
         raise ValueError(f'Unknown mail template {template}')
-    actor = getattr(request, 'user', None) if request is not None else None
-    if actor is not None and not actor.is_authenticated:
-        actor = None
-    language = get_profile(user).language if user is not None else (
-        get_profile(actor).language if actor is not None else 'de')
-    to_address = (address or (user.email if user is not None else '') or '').strip()
-    ctx = {
-        'name': display_name(user) if user is not None else '',
-        'username': user.get_username() if user is not None else '',
-        'app_url': app_url(),
-        'login_url': login_url(user.get_username() if user is not None else ''),
-        'my_data_url': f'{app_url()}/my-data',
-        'sender': display_name(actor) if actor is not None else '',
-        **(context or {}),
-    }
-    entry = MailLogEntry(recipient=user, to_address=to_address, template=template, language=language,
-                         triggered_by=actor)
+    actor = getattr(request, 'user', None)
+    actor = actor if actor is not None and actor.is_authenticated else None
+    speaker = user if user is not None else actor
+    entry = MailLogEntry(
+        recipient=user, to_address=(address or getattr(user, 'email', '') or '').strip(), template=template,
+        language=get_profile(speaker).language if speaker is not None else 'de', triggered_by=actor)
     try:
-        entry.subject, entry.body = render_mail(template, language, ctx)
+        entry.subject, entry.body = render_mail(template, entry.language, {**_mail_context(user, actor), **(context or {})})
     except Exception as exc:
         logger.exception('Mail template %s could not be rendered', template)
         entry.status, entry.error = MailLogEntry.Status.FAILED, f'Template error: {exc}'
-        entry.save()
-        return entry
+    else:
+        _send(entry)
+    entry.save()
+    return entry
 
+
+def _mail_context(user, actor):
+    username = user.get_username() if user is not None else ''
+    return {
+        'name': display_name(user) if user is not None else '',
+        'username': username,
+        'app_url': app_url(),
+        'login_url': login_url(username),
+        'my_data_url': f'{app_url()}/my-data',
+        'sender': display_name(actor) if actor is not None else '',
+    }
+
+
+def _send(entry):
     mode = settings.EEG_EMAIL_MODE
     if mode == 'off':
         entry.status = MailLogEntry.Status.DISABLED
-    elif not to_address:
+        return
+    if not entry.to_address:
         entry.status = MailLogEntry.Status.NO_ADDRESS
-    else:
-        try:
-            connection = get_connection(fail_silently=False)
-            message = EmailMessage(entry.subject, entry.body, settings.DEFAULT_FROM_EMAIL, [to_address],
-                                   connection=connection)
-            message.send()
-            entry.status = STATUS_BY_MODE.get(mode, MailLogEntry.Status.SENT)
-            files = getattr(connection, 'last_files', None)
-            if files:
-                entry.file_name = files[-1]
-        except Exception as exc:
-            logger.warning('Mail %s to %s failed: %s', template, to_address, exc)
-            entry.status, entry.error = MailLogEntry.Status.FAILED, str(exc)[:2000]
-    entry.save()
-    return entry
+        return
+    try:
+        connection = get_connection(fail_silently=False)
+        EmailMessage(entry.subject, entry.body, settings.DEFAULT_FROM_EMAIL, [entry.to_address], connection=connection).send()
+        entry.status = STATUS_BY_MODE.get(mode, MailLogEntry.Status.SENT)
+        files = getattr(connection, 'last_files', None)
+        if files:
+            entry.file_name = files[-1]
+    except Exception as exc:
+        logger.warning('Mail %s to %s failed: %s', entry.template, entry.to_address, exc)
+        entry.status, entry.error = MailLogEntry.Status.FAILED, str(exc)[:2000]
 
 
 def as_eml(entry):

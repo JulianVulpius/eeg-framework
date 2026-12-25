@@ -22,19 +22,23 @@
         <AppIcon name="compass" :size="18" />
         <span><strong>{{ $t('tour.this_page') }}</strong><small>{{ $t(`tour.${pageTour.id}.desc`) }}</small></span>
       </button>
-      <button v-if="tour.suggested.value" type="button" class="next-tour" data-testid="next-tour" :disabled="tour.state.busy" @click="tour.start(tour.suggested.value.id)">
+      <button v-if="tour.suggested.value" type="button" class="next-tour" data-testid="next-tour" :disabled="tour.state.busy"
+              @click="tour.start(tour.suggested.value.id)">
         <span class="next-label">{{ $t('tour.next_up') }} · {{ $t('tour.progress', tour.progress.value) }}</span>
         <span class="next-title">{{ $t(`tour.${tour.suggested.value.id}.title`) }}</span>
         <span class="next-go" aria-hidden="true"><AppIcon name="arrowRight" :size="18" /></span>
       </button>
 
       <nav v-if="!auth.isSubjectOnly.value" class="panel-links" :aria-label="$t('tour.more')">
-        <router-link :to="{ path: '/guides', query: { tab: 'tours' } }" data-testid="open-tours" @click="close"><AppIcon name="steps" /> {{ $t('tour.all_tours') }}</router-link>
+        <router-link :to="{ path: '/guides', query: { tab: 'tours' } }" data-testid="open-tours" @click="close"><AppIcon name="steps" />
+        {{ $t('tour.all_tours') }}</router-link>
         <router-link to="/guides" data-testid="open-guides" @click="close"><AppIcon name="file" /> {{ $t('guides.menu') }}</router-link>
         <router-link to="/help" @click="close"><AppIcon name="book" /> {{ $t('tour.handbook') }}</router-link>
         <LabNetworkButton variant="menu" />
       </nav>
-      <p v-if="auth.version.value" class="panel-version" data-testid="app-version">EEG Framework · {{ $t('help.version', { version: auth.version.value }) }}</p>
+      <p v-if="auth.version.value" class="panel-version" data-testid="app-version">
+        EEG Framework · {{ $t('help.version', { version: auth.version.value }) }}
+      </p>
       <p class="panel-version" data-testid="app-license">
         {{ COPYRIGHT }} · {{ $t('help.license') }}
         <a :href="SOURCE_URL" target="_blank" rel="noopener">{{ $t('help.source') }}</a>
@@ -98,16 +102,19 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .tour-menu { position: relative; }
-.help-button { position: relative; width: 34px; height: 34px; border-radius: 50%; font-weight: var(--fw-semibold); font-size: var(--fs-md); border: 1px solid var(--border); }
+.help-button { position: relative; width: 34px; height: 34px; border-radius: 50%; font-weight: var(--fw-semibold); font-size: var(--fs-md);
+  border: 1px solid var(--border); }
 .help-button.is-hinted { border-color: var(--accent); color: var(--accent-text); animation: help-pulse 1.8s ease-out infinite; }
-@keyframes help-pulse { 0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55); } 70% { box-shadow: 0 0 0 12px rgba(37, 99, 235, 0); } 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); } }
+@keyframes help-pulse { 0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55); } 70% { box-shadow: 0 0 0 12px rgba(37, 99, 235, 0);
+  } 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); } }
 .help-callout {
   position: absolute; right: -8px; top: calc(100% + 12px); z-index: 1900; width: 260px; padding: var(--space-3);
   display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start;
   background: var(--accent); color: var(--on-accent); border-radius: var(--radius-lg); box-shadow: 0 12px 28px rgba(37, 99, 235, 0.35);
   font-size: var(--fs-sm); line-height: 1.45;
 }
-.help-callout::before { content: ''; position: absolute; top: -6px; right: 20px; width: 12px; height: 12px; background: var(--accent); transform: rotate(45deg); }
+.help-callout::before { content: ''; position: absolute; top: -6px; right: 20px; width: 12px; height: 12px; background: var(--accent);
+  transform: rotate(45deg); }
 .help-callout .btn-secondary { background: var(--surface); color: var(--accent-text); border-color: var(--surface); }
 .help-panel {
   position: absolute; right: 0; top: calc(100% + 8px); z-index: 2000; width: min(380px, calc(100vw - 24px));

@@ -9,7 +9,9 @@ from django.db import transaction
 from django.utils import timezone
 
 from eeg_api.models import Invitation, SystemSettings, UserProfile
-from eeg_api.services.session_service import ensure_snapshot, entry_done, generate_blueprint, page_progress
+from eeg_api.services.session_blueprint import generate_blueprint
+from eeg_api.services.session_progress import entry_done, page_progress
+from eeg_api.services.session_service import ensure_snapshot
 from eeg_api.services.snapshots import places
 
 ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -62,7 +64,8 @@ def has_questions(session):
 
 def links_of(sessions, data):
     found = {row.session_id: row for row in Invitation.objects.filter(session__in=sessions)}
-    return {session.pk: {'created_at': found[session.pk].created_at, 'valid_until': found[session.pk].valid_until, 'opened_at': found[session.pk].first_used_at,
+    return {session.pk: {'created_at': found[session.pk].created_at, 'valid_until': found[session.pk].valid_until,
+                         'opened_at': found[session.pk].first_used_at,
                          'ended': found[session.pk].valid_until <= timezone.now(),
                          'done': entry_done(session, page_progress(session, subject_pages(session), data[session.pk]))}
             for session in sessions if session.pk in found}

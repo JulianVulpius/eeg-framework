@@ -36,9 +36,9 @@ from eeg_api.models import (
 )
 from eeg_api.services import import_csv as ic
 from eeg_api.services import stats
-from eeg_api.services.export import option_columns
-from eeg_api.services.study_analysis import condition_of, stimulus_conditions
-from eeg_api.services.utils import normalize_metadata_value, upsert_metadata_values
+from eeg_api.services.answer_values import normalize_metadata_value, upsert_metadata_values
+from eeg_api.services.form_columns import option_values
+from eeg_api.services.signal_statistics import condition_of, stimulus_conditions
 from eeg_api.views.metadata import _value_matches
 
 from .fixtures import StudyFixtureMixin, TempMediaMixin, logged_in_client
@@ -110,9 +110,9 @@ class SummaryAndColumnTests(SimpleTestCase):
 
     def test_option_columns_and_flags(self):
         multi = SimpleNamespace(name='Hobbys', expected_data_type='MULTI_CHOICE', choices=['Lesen', 'Sport'])
-        self.assertEqual(option_columns(multi, '["Sport"]'), [('Hobbys [Lesen]', 0), ('Hobbys [Sport]', 1)])
+        self.assertEqual(option_values(multi, '["Sport"]'), [('Lesen', 0), ('Sport', 1)])
         ranking = SimpleNamespace(name='Farben', expected_data_type='RANKING', choices=['Rot', 'Blau'])
-        self.assertEqual(option_columns(ranking, '["Blau","Rot"]'), [('Farben [Blau]', 1), ('Farben [Rot]', 2)])
+        self.assertEqual(option_values(ranking, '["Blau","Rot"]'), [('Blau', 1), ('Rot', 2)])
         self.assertEqual(ic.multi_from_flags({'Lesen': 'x', 'Sport': '0'}, ['Lesen', 'Sport']), ['Lesen'])
         self.assertIsNone(ic.multi_from_flags({'Lesen': '', 'Sport': ''}, ['Lesen', 'Sport']))
         with self.assertRaises(ValueError):

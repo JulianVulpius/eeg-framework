@@ -57,7 +57,7 @@ describe('message for a failed request (iteration 18)', () => {
 
   it('the API client uses it and every text exists in both languages', () => {
     const client = read('services/api.js')
-    expect(client).toContain('showWarning(serverDetail(error) || t(failure.key, failure.params), t(\'common.error\'))')
+    expect(client).toContain('return serverDetail(error) || t(failure.key, failure.params)')
     for (const language of ['de', 'en']) {
       const errors = JSON.parse(read(`locales/${language}.json`)).errors
       for (const key of ['load_failed', 'save_failed', 'delete_failed', 'server_unreachable', 'timeout',

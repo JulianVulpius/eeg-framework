@@ -8,8 +8,8 @@ from eeg_api.models import MetaDataDefinition, MetaDataGroup, MetaDataGroupDefin
 from eeg_api.serializers.metadata import MetaDataDefinitionSerializer
 from eeg_api.services import form_exchange, templates
 from eeg_api.services.accounts import get_profile
+from eeg_api.services.answer_values import normalize_metadata_value
 from eeg_api.services.take_home import _question
-from eeg_api.services.utils import normalize_metadata_value
 
 from .test_auth import login, make_user
 

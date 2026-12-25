@@ -14,7 +14,10 @@
           <button class="btn-primary btn-sm" @click="upload" :disabled="isUploading">
             {{ isUploading ? $t('common.uploading') : $t('actions.save') }}
           </button>
-          <button type="button" class="btn-secondary btn-sm" @click="cancelSelection" :disabled="isUploading" :aria-label="$t('actions.cancel')" :title="$t('actions.cancel')"><AppIcon name="x" /></button>
+          <button type="button" class="btn-secondary btn-sm" @click="cancelSelection" :disabled="isUploading" :aria-label="$t('actions.cancel')"
+                  :title="$t('actions.cancel')">
+            <AppIcon name="x" />
+          </button>
         </div>
       </div>
       

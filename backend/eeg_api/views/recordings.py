@@ -9,12 +9,13 @@ from eeg_api.permissions import check_written, visible_sessions
 from eeg_api.query_params import filter_by_ids
 from eeg_api.serializers.recordings import RecordingSerializer
 from eeg_api.services.csv_output import csv_response
-from eeg_api.services.eeg_bands import BandPowerError, bands_csv, bands_in_use, cached_band_power
+from eeg_api.services.eeg_bands import BandPowerError, bands_csv, cached_band_power
+from eeg_api.services.frequency_bands import bands_in_use
 from eeg_api.services.lsl_import import current_metadata, lsl_events, refresh_metadata
 from eeg_api.services.signal_files import has_signal, may_have_signal, signal_path
+from eeg_api.services.trigger_analysis import TriggerAnalysisError, analyze_recording, rows_csv
 from eeg_api.services.xdf import XdfError
 from eeg_api.services.xdf_data import DEFAULT_BUCKETS, for_display, segments_csv, stream_overview
-from eeg_api.services.trigger_analysis import TriggerAnalysisError, analyze_recording, rows_csv
 from eeg_api.views.base import BaseModelViewSet
 
 
@@ -81,7 +82,8 @@ class RecordingViewSet(BaseModelViewSet):
         except (XdfError, OSError, ValueError, OverflowError, NotImplementedError) as exc:
             return Response({'error_code': 'XDF_STREAM', 'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         if params.get('download'):
-            return csv_response(f"segments_{_stem(recording)}_{overview['stream']['name'] or 'stream'}.csv", segments_csv(overview))
+            return csv_response(f"segments_{_stem(recording)}_{overview['stream']['name'] or 'stream'}.csv",
+                                segments_csv(overview))
         return Response(for_display(overview))
 
     @action(detail=True, methods=['get'], url_path='xdf-bands')

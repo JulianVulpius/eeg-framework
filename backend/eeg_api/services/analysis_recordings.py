@@ -8,17 +8,19 @@ from eeg_api.models import BiosignalStream, Recording, Session
 from eeg_api.server_messages import translate
 from eeg_api.services.biosignal import session_markers, stream_window
 from eeg_api.services.channel_names import is_extra_channel
-from eeg_api.services.eeg_bands import BandPowerError, np, read_channels
+from eeg_api.services.eeg_bands import BandPowerError, read_channels
 from eeg_api.services.lsl_import import current_metadata, lsl_events
 from eeg_api.services.signal_files import has_signal, signal_path
+from eeg_api.services.signal_markers import marker_stream, placed_markers
 from eeg_api.services.xdf import MAX_MARKERS, XdfError, common_time
-from eeg_api.services.xdf_data import _marker_stream, label_markers, missing_samples
+from eeg_api.services.xdf_samples import missing_samples, np
 
 SIGNALS = ('eeg', 'pulse', 'any')
 MAX_RECORDINGS = 500
 MAX_SAMPLES = 6_000_000
 MAX_VALUES = 40_000_000
 MAX_MARKER_NAMES = 200
+MAX_CHANNEL_NAMES = 200
 PULSE_TYPES = {'hr', 'ppg', 'ecg', 'bpm', 'pulse'}
 _KEY = re.compile(r'^(x)(\d{1,18})-(\d{1,10})$|^(b)(\d{1,18})$')
 _MESSAGE = re.compile(r'^(?:\[[^\]]*\]\s*)?(?:Start:\s*)?(.*?)\s*$', re.S)
@@ -86,12 +88,9 @@ def _xdf_streams(recording):
 
 
 def _xdf_markers(meta, events):
-    stream = _marker_stream(meta, None) or {}
-    markers = [dict(m) for m in stream.get('markers', []) if m.get('rel') is not None]
-    markers.sort(key=lambda m: m['rel'])
-    label_markers(markers, events)
-    return [{'time': m['rel'], 'value': str(m.get('value') if m.get('value') is not None else ''),
-             'label': marker_name(m.get('value'), m.get('label'))} for m in markers]
+    return [{'time': marker['rel'], 'value': '' if marker.get('value') is None else str(marker['value']),
+             'label': marker_name(marker.get('value'), marker.get('label'))}
+            for marker in placed_markers(marker_stream(meta, None), events)]
 
 
 def _db_markers(stream):
@@ -107,67 +106,85 @@ def _entry(session, **values):
             'phase_order': session.phase.order, 'phase': session.phase.page_group.name, **values}
 
 
-def list_recordings(sessions, signal='any'):
-    signal = signal if signal in SIGNALS else 'any'
-    entries, names, warnings = [], {}, []
-    truncated = False
+class _RecordingList:
 
-    def remember(markers):
-        for marker in markers:
-            for name in (marker['label'], marker['value']):
-                if name and name not in names and len(names) < MAX_MARKER_NAMES:
-                    names[name] = True
+    def __init__(self, signal):
+        self.signal = signal if signal in SIGNALS else 'any'
+        self.entries = []
+        self.marker_names = {}
+        self.warnings = []
+        self.truncated = False
 
-    for session in sessions:
-        found = []
+    def add(self, session):
+        found = self._from_files(session)
+        found += self._from_database(session, already={entry['signal'] for entry in found})
+        free = MAX_RECORDINGS - len(self.entries)
+        self.entries += found[:free]
+        self.truncated = len(found) > free
+
+    def result(self):
+        channels = dict.fromkeys(name for entry in self.entries for name in entry['channels'])
+        return {'recordings': self.entries, 'markers': list(self.marker_names), 'channels': list(channels)[:MAX_CHANNEL_NAMES],
+                'warnings': self.warnings[:20], 'truncated': self.truncated, 'max': MAX_RECORDINGS}
+
+    def _from_files(self, session):
+        entries = []
         for recording in session.recordings.all():
             if not has_signal(recording):
                 continue
             meta, streams = _xdf_streams(recording)
             if meta.get('error'):
-                warnings.append(f"{session.subject.identifier}: {translate(meta['error'])}")
+                self._warn(session, meta['error'])
                 continue
-            wanted = [s for s in streams if _wanted(signal, signal_of(s.get('type')))]
-            if not wanted:
-                continue
-            remember(_xdf_markers(meta, lsl_events(session.id)))
-            if (_marker_stream(meta, None) or {}).get('markers_truncated'):
-                text = f"only the first {MAX_MARKERS} markers of the file are used"
-                warnings.append(f"{session.subject.identifier}: {translate(text)}")
-            for stream in wanted:
-                found.append(_entry(
-                    session, key=f"x{recording.id}-{int(stream['id'])}", file=recording.file.name.rsplit('/', 1)[-1],
-                    signal=signal_of(stream.get('type')), type=stream.get('type') or '',
-                    channels=_labels(stream, _picked(stream)), srate=float(stream.get('nominal_srate') or 0.0),
-                    samples=int(stream.get('sample_count') or 0), duration_s=stream.get('duration_s')))
-        have = {entry['signal'] for entry in found}
+            wanted = [stream for stream in streams if _wanted(self.signal, signal_of(stream.get('type')))]
+            if wanted:
+                self._remember(_xdf_markers(meta, lsl_events(session.id)))
+                if (marker_stream(meta, None) or {}).get('markers_truncated'):
+                    self._warn(session, f'only the first {MAX_MARKERS} markers of the file are used')
+                entries += [_file_entry(session, recording, stream) for stream in wanted]
+        return entries
+
+    def _from_database(self, session, already):
+        entries = []
         for stream in session.biosignal_streams.all():
-            kind = _stream_signal(stream)
-            if not _wanted(signal, kind) or kind in have:
-                continue
-            count = stream.samples.count()
-            if not count:
-                continue
-            remember(_db_markers(stream))
-            first, last = stream_window(stream)
-            found.append(_entry(
-                session, key=f'b{stream.id}', file=stream.source or stream.modality.name, signal=kind,
-                type=stream.modality.identifier, channels=[_stream_channel(stream)], srate=0.0, samples=count,
-                duration_s=round((last - first).total_seconds(), 3)))
-        for entry in found:
-            if len(entries) >= MAX_RECORDINGS:
-                truncated = True
-                break
-            entries.append(entry)
-        if truncated:
+            signal = _stream_signal(stream)
+            count = stream.samples.count() if _wanted(self.signal, signal) and signal not in already else 0
+            if count:
+                self._remember(_db_markers(stream))
+                entries.append(_database_entry(session, stream, signal, count))
+        return entries
+
+    def _remember(self, markers):
+        for marker in markers:
+            for name in (marker['label'], marker['value']):
+                if name and len(self.marker_names) < MAX_MARKER_NAMES:
+                    self.marker_names.setdefault(name, True)
+
+    def _warn(self, session, text):
+        self.warnings.append(f'{session.subject.identifier}: {translate(text)}')
+
+
+def _file_entry(session, recording, stream):
+    return _entry(session, key=f"x{recording.id}-{int(stream['id'])}", file=recording.file.name.rsplit('/', 1)[-1],
+                  signal=signal_of(stream.get('type')), type=stream.get('type') or '',
+                  channels=_labels(stream, _picked(stream)), srate=float(stream.get('nominal_srate') or 0.0),
+                  samples=int(stream.get('sample_count') or 0), duration_s=stream.get('duration_s'))
+
+
+def _database_entry(session, stream, signal, count):
+    first, last = stream_window(stream)
+    return _entry(session, key=f'b{stream.id}', file=stream.source or stream.modality.name, signal=signal,
+                  type=stream.modality.identifier, channels=[_stream_channel(stream)], srate=0.0, samples=count,
+                  duration_s=round((last - first).total_seconds(), 3))
+
+
+def list_recordings(sessions, signal='any'):
+    found = _RecordingList(signal)
+    for session in sessions:
+        found.add(session)
+        if found.truncated:
             break
-    channels = []
-    for entry in entries:
-        for name in entry['channels']:
-            if name not in channels and len(channels) < 200:
-                channels.append(name)
-    return {'recordings': entries, 'markers': list(names), 'channels': channels, 'warnings': warnings[:20],
-            'truncated': truncated, 'max': MAX_RECORDINGS}
+    return found.result()
 
 
 def _load_xdf(recording_id, stream_id, sessions):

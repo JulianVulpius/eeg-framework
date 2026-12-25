@@ -54,7 +54,8 @@ class ManufacturerCategory(models.Model):
 
 class Manufacturer(models.Model):
     name = models.CharField(max_length=150, unique=True)
-    category = models.ForeignKey(ManufacturerCategory, on_delete=models.SET_NULL, null=True, blank=True, related_name='manufacturers')
+    category = models.ForeignKey(ManufacturerCategory, on_delete=models.SET_NULL, null=True, blank=True,
+                                 related_name='manufacturers')
     description = models.TextField(blank=True, null=True)
 
     class Meta:

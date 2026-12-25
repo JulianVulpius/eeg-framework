@@ -34,7 +34,9 @@
             {{ formatElapsed(current.elapsed_s || 0) }} · {{ formatBytes(current.size) }}
           </small>
         </span>
-        <button v-if="!locked" type="button" class="btn btn-secondary btn-sm rec-stop" data-testid="lsl-stop" @click="stopRecording">{{ $t('lsl.card.stop') }}</button>
+        <button v-if="!locked" type="button" class="btn btn-secondary btn-sm rec-stop" data-testid="lsl-stop" @click="stopRecording">
+          {{ $t('lsl.card.stop') }}
+        </button>
       </div>
       <p v-if="problem" class="note note-danger" role="alert" data-testid="lsl-problem">{{ $t(`lsl.card.${problem}`) }}</p>
 
@@ -52,7 +54,8 @@
         <p v-if="lastStop.known === false" class="hint">{{ $t('lsl.card.stopped_unknown') }}</p>
         <template v-else>
           <p class="hint">
-            {{ $t('lsl.card.saved', { file: lastStop.filename, size: formatBytes(lastStop.size), duration: formatElapsed(lastStop.duration_s || 0) }) }}
+            {{ $t('lsl.card.saved', { file: lastStop.filename, size: formatBytes(lastStop.size),
+              duration: formatElapsed(lastStop.duration_s || 0) }) }}
           </p>
           <p v-if="lastStop.exists === false" class="note note-danger">{{ $t('lsl.card.file_missing') }}</p>
         </template>
@@ -60,12 +63,16 @@
           <p class="note note-success"><AppIcon name="check" /> {{ $t('lsl.card.imported') }}</p>
           <ul class="stream-list">
             <li v-for="s in importedStreams" :key="s.id">{{ streamLabel(s, $t('lsl.irregular')) }}
-              <small class="text-muted"> · {{ s.marker_count != null ? $t('lsl.markers_n', { n: s.marker_count }) : $t('lsl.samples_n', { n: s.sample_count }) }}</small>
+              <small class="text-muted">
+                · {{ s.marker_count != null ? $t('lsl.markers_n', { n: s.marker_count }) : $t('lsl.samples_n', { n: s.sample_count }) }}
+              </small>
             </li>
           </ul>
           <LslTriggerCheck :check="imported.metadata?.trigger_check" />
           <p v-if="importInfo?.move_error" class="hint">{{ $t('lsl.card.move_failed') }}</p>
-          <button type="button" class="btn btn-secondary btn-sm" :disabled="rechecking" @click="recheck"><AppIcon name="refresh" /> {{ $t('lsl.card.recheck') }}</button>
+          <button type="button" class="btn btn-secondary btn-sm" :disabled="rechecking" @click="recheck">
+            <AppIcon name="refresh" /> {{ $t('lsl.card.recheck') }}
+          </button>
         </template>
         <template v-else-if="importError">
           <p class="note note-danger">{{ importError }}</p>
@@ -135,7 +142,11 @@ const problem = computed(() => {
 watch(problem, (key) => { if (key) emit('problem', t(`lsl.card.${key}`)) })
 
 const importedStreams = computed(() => imported.value?.metadata?.streams || [])
-const icon = (level) => ({ ok: { name: 'check', tone: 'ok' }, warn: { name: 'alert', tone: 'warn' }, error: { name: 'x', tone: 'error' } }[level] || { name: 'minus', tone: 'muted' })
+const icon = (level) =>
+  ({ ok: { name: 'check', tone: 'ok' }, warn: { name: 'alert', tone: 'warn' }, error: { name: 'x', tone: 'error' } })[level] || {
+    name: 'minus',
+    tone: 'muted'
+  }
 const openChecks = computed(() => checks.value.filter(check => check.level !== 'ok'))
 const doneChecks = computed(() => checks.value.filter(check => check.level === 'ok'))
 const checkText = (check) => {
@@ -322,18 +333,22 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .lsl-checks { list-style: none; padding: 0; margin: 0 0 var(--space-3); display: grid; gap: 6px; }
-.lsl-checks li { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--fs-sm); padding: 6px 10px; border-radius: var(--radius); border: 1px solid var(--border); }
+.lsl-checks li { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--fs-sm); padding: 6px 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border); }
 .lsl-done { margin-bottom: var(--space-3); font-size: var(--fs-sm); color: var(--text-muted); }
 .lsl-done summary { cursor: pointer; }
 .lsl-done .lsl-checks { margin: var(--space-2) 0 0; }
-.lv-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--on-accent); }
+.lv-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
+  font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--on-accent); }
 .lv-icon :deep(svg) { color: inherit; width: 12px; height: 12px; }
 .lv-ok .lv-icon { background: var(--success); }
 .lv-warn { background: var(--warning-subtle); border-color: var(--warning-border); color: var(--warning-text); }
 .lv-warn .lv-icon { background: var(--warning); }
 .lv-error { background: var(--danger-subtle); border-color: var(--danger-border); color: var(--danger-text); }
 .lv-error .lv-icon { background: var(--danger); }
-.rec-state { display: flex; gap: var(--space-3); align-items: center; padding: 8px 10px; border-radius: var(--radius); background: var(--danger-subtle); margin-bottom: var(--space-3); font-size: var(--fs-sm); }
+.rec-state { display: flex; gap: var(--space-3); align-items: center; padding: 8px 10px; border-radius: var(--radius);
+  background: var(--danger-subtle); margin-bottom: var(--space-3); font-size: var(--fs-sm); }
 .rec-stop { margin-left: auto; }
 .rec-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--danger); animation: blink 1.2s infinite; flex-shrink: 0; }
 @keyframes blink { 50% { opacity: 0.3; } }

@@ -1,23 +1,32 @@
 <template>
   <div class="device-panel" data-testid="device-panel">
     <p v-if="!status" class="hint">{{ $t('lsl.card.needs_engine') }}</p>
-    <p v-else-if="!status.available" class="note note-warning">{{ $t('lsl.card.not_available') }} <small v-if="status?.error" class="d-block">{{ status.error }}</small></p>
+    <p v-else-if="!status.available" class="note note-warning">
+      {{ $t('lsl.card.not_available') }} <small v-if="status?.error" class="d-block">{{ status.error }}</small>
+    </p>
     <template v-else>
-      <details v-for="source in ordered" :key="source.kind + (source.running ? '-on' : '-off')" class="device" :open="source.running" :data-source="source.kind" @toggle="$event.target.open && opened.add(source.kind)">
+      <details v-for="source in ordered" :key="source.kind + (source.running ? '-on' : '-off')" class="device" :open="source.running"
+               :data-source="source.kind" @toggle="$event.target.open && opened.add(source.kind)">
         <summary>
           <strong>{{ source.label }}</strong>
-          <span v-if="source.running" class="device-on" :class="{ 'is-bad': source.status?.state === 'error' }"><AppIcon :name="source.status?.state === 'error' ? 'alert' : 'check'" :size="14" />
+          <span v-if="source.running" class="device-on"
+                :class="{ 'is-bad': source.status?.state === 'error' }"><AppIcon :name="source.status?.state === 'error' ? 'alert' : 'check'"
+                                    :size="14" />
             {{ source.status?.state === 'error' ? $t('lsl.sources.state_error') : $t('signals.connected') }}</span>
           <span v-else class="device-off">{{ $t('signals.connect') }}</span>
         </summary>
-        <LslSourceCard v-if="source.running || opened.has(source.kind)" :source="source" :lan-addresses="status?.lan_addresses || []" :controls="engineControl" @changed="$emit('changed')" />
+        <LslSourceCard v-if="source.running || opened.has(source.kind)" :source="source" :lan-addresses="status?.lan_addresses || []"
+                       :controls="engineControl" @changed="$emit('changed')" />
       </details>
       <p v-for="(problem, name) in loadErrors" :key="name" class="note note-danger">{{ $t('lsl.sources.load_error', { name }) }}: {{ problem }}</p>
 
       <div class="seen">
         <div class="seen-head">
           <h3>{{ $t('lsl.streams.title') }}</h3>
-          <button type="button" class="btn-icon" :disabled="loading" :title="$t('lsl.incoming.refresh')" :aria-label="$t('lsl.incoming.refresh')" @click="$emit('refresh')"><AppIcon name="refresh" /></button>
+          <button type="button" class="btn-icon" :disabled="loading" :title="$t('lsl.incoming.refresh')" :aria-label="$t('lsl.incoming.refresh')"
+                  @click="$emit('refresh')">
+            <AppIcon name="refresh" />
+          </button>
         </div>
         <p v-if="!streams.length" class="hint">{{ loading ? $t('common.loading') : $t('lsl.streams.none') }}</p>
         <ul v-else>
@@ -26,7 +35,10 @@
               <strong>{{ stream.name }}</strong> <span v-if="stream.duplicate" class="badge badge-warning">{{ $t('lsl.streams.duplicate') }}</span>
               <small>{{ streamLabel(stream, $t('lsl.irregular')) }} · {{ stream.hostname }}</small>
             </div>
-            <button v-if="mayWatch(stream)" type="button" class="btn-secondary btn-sm" :disabled="!!starting" :aria-label="`${$t('lsl.streams.watch')}: ${stream.name}`" data-testid="stream-watch" @click="watchStream(stream)">{{ $t(starting === stream.uid ? 'common.loading' : 'lsl.streams.watch') }}</button>
+            <button v-if="mayWatch(stream)" type="button" class="btn-secondary btn-sm" :disabled="!!starting"
+                    :aria-label="`${$t('lsl.streams.watch')}: ${stream.name}`" data-testid="stream-watch" @click="watchStream(stream)">
+              {{ $t(starting === stream.uid ? 'common.loading' : 'lsl.streams.watch') }}
+            </button>
           </li>
         </ul>
         <p v-if="problem" class="note note-danger" role="alert">{{ problem }}</p>
@@ -78,7 +90,9 @@ const ordered = computed(() => [...props.sources].sort((a, b) => Number(b.runnin
 .device:first-of-type { border-top: none; }
 .device summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: var(--space-3) 0; cursor: pointer; }
 .device summary strong { flex: 1 1 130px; min-width: 0; }
-.device-on { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--success-text); }
+.device-on { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); font-weight: var(--fw-semibold);
+  color: var(--success-text);
+  }
 .device-on.is-bad { color: var(--danger-text); }
 .device-off { font-size: var(--fs-sm); color: var(--accent-text); }
 .device :deep(.source-card) { border: none; padding: 0 0 var(--space-3); }

@@ -49,7 +49,8 @@
           {{ isExporting ? $t('common.loading') : $t('views.events.export_visible') }}
         </button>
 
-        <input type="file" @change="onFileSelected" ref="fileInput" class="hidden" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" />
+        <input type="file" @change="onFileSelected" ref="fileInput" class="hidden"
+               accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" />
         <button v-if="canEdit" class="btn-primary" @click="$refs.fileInput.click()" :disabled="isUploading">
           {{ isUploading ? $t('common.uploading') + '...' : '+ ' + ($t('views.events.upload_media')) }}
         </button>
@@ -70,7 +71,8 @@
           :class="{ 'clickable': item.media_asset_details?.media_type !== 'AUDIO' && item.media_asset_details?.file_exists }"
           :role="item.media_asset_details?.media_type !== 'AUDIO' && item.media_asset_details?.file_exists ? 'button' : null"
           :tabindex="item.media_asset_details?.media_type !== 'AUDIO' && item.media_asset_details?.file_exists ? 0 : null"
-          @keydown.enter.self.prevent="item.media_asset_details?.media_type !== 'AUDIO' && item.media_asset_details?.file_exists ? handleMediaClick(item) : null"
+          @keydown.enter.self.prevent="item.media_asset_details?.media_type !== 'AUDIO' && item.media_asset_details?.file_exists
+                                       ? handleMediaClick(item) : null"
           @click="item.media_asset_details?.media_type !== 'AUDIO' && item.media_asset_details?.file_exists ? handleMediaClick(item) : null"
         >
           <div v-if="!item.media_asset_details?.file_exists" class="error-state-box" :title="$t('common.file_not_found')">
@@ -79,9 +81,13 @@
           </div>
 
           <template v-else>
-            <img v-if="item.media_asset_details?.media_type === 'IMAGE'" :src="getAbsoluteUrl(item.media_asset_details.file)" alt="Media" :title="$t('views.events.open_image')" />
-            <div v-else-if="item.media_asset_details?.media_type === 'VIDEO'" class="media-icon" :title="$t('views.events.open_video')"><AppIcon name="film" :size="40" /></div>
-            <audio v-else-if="item.media_asset_details?.media_type === 'AUDIO'" controls :src="getAbsoluteUrl(item.media_asset_details.file)" class="inline-audio-player"></audio>
+            <img v-if="item.media_asset_details?.media_type === 'IMAGE'" :src="getAbsoluteUrl(item.media_asset_details.file)" alt="Media"
+                 :title="$t('views.events.open_image')" />
+            <div v-else-if="item.media_asset_details?.media_type === 'VIDEO'" class="media-icon" :title="$t('views.events.open_video')">
+              <AppIcon name="film" :size="40" />
+            </div>
+            <audio v-else-if="item.media_asset_details?.media_type === 'AUDIO'" controls :src="getAbsoluteUrl(item.media_asset_details.file)"
+                   class="inline-audio-player"></audio>
             <div v-else class="media-icon" :title="$t('views.events.open_file')"><AppIcon name="file" :size="40" /></div>
           </template>
         </div>
@@ -174,7 +180,9 @@ const categoryFilter = ref(null)
 const mediaTypeFilter = ref('')
 
 const isSavingOrder = ref(false)
-const isFiltered = computed(() => !!creatorFilter.value || (categoryFilter.value !== null && categoryFilter.value !== '') || mediaTypeFilter.value !== '')
+const isFiltered = computed(
+  () => !!creatorFilter.value || (categoryFilter.value !== null && categoryFilter.value !== '') || mediaTypeFilter.value !== ''
+)
 
 const filteredGalleryItems = computed(() => {
   return galleryItems.value.filter(item => {
@@ -407,7 +415,8 @@ onMounted(loadGalleryAndCategories)
 .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
 .gallery-item { display: flex; flex-direction: column; overflow: hidden; padding: 0; border: 1px solid var(--border); }
 
-.media-preview { height: 160px; background: var(--surface-2); display: flex; justify-content: center; align-items: center; border-bottom: 1px solid var(--border); position: relative; }
+.media-preview { height: 160px; background: var(--surface-2); display: flex; justify-content: center; align-items: center;
+  border-bottom: 1px solid var(--border); position: relative; }
 .media-preview img { width: 100%; height: 100%; object-fit: cover; }
 .media-icon { display: inline-flex; color: var(--text-muted); user-select: none; }
 
@@ -418,7 +427,8 @@ onMounted(loadGalleryAndCategories)
 
 .media-info { display: flex; justify-content: space-between; align-items: flex-start; padding: 12px 15px; background: var(--surface); gap: 10px; }
 .info-text { display: flex; flex-direction: column; overflow: hidden; gap: 8px; }
-.file-name { font-size: var(--fs-base); font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
+.file-name { font-size: var(--fs-base); font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  max-width: 140px; }
 
 .category-inline-select {
   padding: 4px 6px;
@@ -437,14 +447,19 @@ onMounted(loadGalleryAndCategories)
 
 .order-hint { font-size: var(--fs-sm); color: var(--text-muted); margin: 0 0 var(--space-3); }
 .item-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
-.order-btn { background: transparent; border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; font-size: var(--fs-xs); padding: 2px 6px; color: var(--text-2); }
+.order-btn { background: transparent; border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; font-size: var(--fs-xs);
+  padding: 2px 6px; color: var(--text-2); }
 .order-btn:disabled { opacity: 0.35; cursor: default; }
 .order-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-text); }
-.delete-btn { background: transparent; border: none; cursor: pointer; font-size: var(--fs-lg); padding: 5px; opacity: 0.6; transition: opacity 0.2s; margin-top: -4px;}
+.delete-btn { background: transparent; border: none; cursor: pointer; font-size: var(--fs-lg); padding: 5px; opacity: 0.6; transition: opacity 0.2s;
+  margin-top: -4px;}
 .delete-btn:hover { opacity: 1; color: var(--danger-text); }
-.empty-gallery { grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-muted); font-style: italic; background: var(--surface-2); border-radius: var(--radius-lg); border: 2px dashed var(--border); }
+.empty-gallery { grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-muted); font-style: italic; background: var(--surface-2);
+  border-radius: var(--radius-lg); border: 2px dashed var(--border); }
 
-.error-state-box { display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--warning-subtle); width: 100%; height: 100%; color: var(--danger-text); text-align: center; padding: 10px; border-bottom: 1px solid var(--border); }
+.error-state-box { display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--warning-subtle);
+  width: 100%;
+  height: 100%; color: var(--danger-text); text-align: center; padding: 10px; border-bottom: 1px solid var(--border); }
 .error-state-box .error-icon { display: inline-flex; color: var(--warning-text); margin-bottom: 5px; }
 .error-state-box .error-text { font-size: var(--fs-sm); font-weight: bold; line-height: 1.2; }
 </style>

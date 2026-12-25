@@ -112,72 +112,73 @@ async def trigger_socket(websocket: WebSocket):
 
     try:
         while True:
-            raw = await websocket.receive_text()
-            try:
-                data = json.loads(raw)
-            except ValueError:
-                data = None
-            if not isinstance(data, dict):
-                await websocket.send_json({"type": "error", "error": "expected a JSON object"})
-                continue
-
-            msg_type = data.get("type", "trigger" if "trigger_value" in data else None)
-
-            if msg_type == "ping":
-                await websocket.send_json({
-                    "type": "pong",
-                    "client_ts": data.get("client_ts"),
-                    "engine_wall_ns": str(time.time_ns()),
-                })
-                continue
-
-            if msg_type != "trigger" or "trigger_value" not in data:
-                await websocket.send_json({"type": "error", "id": data.get("id"), "error": "unknown message"})
-                continue
-
-            wall_ns = time.time_ns()
-            mono_ns = time.perf_counter_ns()
-            udp_ok, udp_error = udp_markers.send(data["trigger_value"])
-            udp_send_us = (time.perf_counter_ns() - mono_ns) / 1000
-            lsl_time = lsl_support.markers.push(data["trigger_value"])
-            ok, error = marker_result(udp_ok, udp_error, lsl_time)
-
-            log_error = None
-            try:
-                _log_trigger({
-                    "engine_time_iso": datetime.fromtimestamp(wall_ns / 1e9).isoformat(timespec="microseconds"),
-                    "engine_wall_ns": wall_ns,
-                    "engine_mono_ns": mono_ns,
-                    "lsl_time": "" if lsl_time is None else f"{lsl_time:.6f}",
-                    "client_ts_ms": data.get("client_ts", ""),
-                    "trigger_id": data.get("id", ""),
-                    "trigger_value": data["trigger_value"],
-                    "description": data.get("description", ""),
-                    "session_id": data.get("session_id", ""),
-                    "run_id": data.get("run_id", ""),
-                    "udp_ok": udp_ok if udp_markers.enabled else "off",
-                    "error": error or "",
-                })
-            except (OSError, ValueError) as exc:
-                log_error = f"trigger log not written: {exc}"
-                print(f"[TRIGGER LOG ERROR] {exc}")
-            status = "SENT" if ok else f"FAILED ({error})"
-            print(f"[TRIGGER {status}] value={data['trigger_value']} desc={data.get('description', '')}"
-                  + (f" lsl={lsl_time:.4f}" if lsl_time is not None else ""))
-
-            await websocket.send_json({
-                "type": "ack",
-                "id": data.get("id"),
-                "ok": ok,
-                "error": error,
-                "engine_wall_ns": str(wall_ns),
-                "udp_send_us": round(udp_send_us, 1),
-                "udp": ("sent" if udp_ok else "failed") if udp_markers.enabled else "off",
-                "lsl_time": lsl_time,
-                "log_error": log_error,
-            })
+            await websocket.send_json(_answer(await websocket.receive_text()))
     except WebSocketDisconnect:
         print("[TRIGGER] Frontend disconnected.")
+
+
+def _answer(text: str) -> dict:
+    try:
+        message = json.loads(text)
+    except ValueError:
+        message = None
+    if not isinstance(message, dict):
+        return {"type": "error", "error": "expected a JSON object"}
+    kind = message.get("type", "trigger" if "trigger_value" in message else None)
+    if kind == "ping":
+        return {"type": "pong", "client_ts": message.get("client_ts"), "engine_wall_ns": str(time.time_ns())}
+    if kind != "trigger" or "trigger_value" not in message:
+        return {"type": "error", "id": message.get("id"), "error": "unknown message"}
+    return _send_marker(message)
+
+
+def _send_marker(message: dict) -> dict:
+    value = message["trigger_value"]
+    wall_ns, mono_ns = time.time_ns(), time.perf_counter_ns()
+    udp_ok, udp_error = udp_markers.send(value)
+    udp_send_us = (time.perf_counter_ns() - mono_ns) / 1000
+    lsl_time = lsl_support.markers.push(value)
+    ok, error = marker_result(udp_ok, udp_error, lsl_time)
+    log_error = _log_marker(message, {
+        "engine_time_iso": datetime.fromtimestamp(wall_ns / 1e9).isoformat(timespec="microseconds"),
+        "engine_wall_ns": wall_ns,
+        "engine_mono_ns": mono_ns,
+        "lsl_time": "" if lsl_time is None else f"{lsl_time:.6f}",
+        "udp_ok": udp_ok if udp_markers.enabled else "off",
+        "error": error or "",
+    })
+    state = "SENT" if ok else f"FAILED ({error})"
+    print(f"[TRIGGER {state}] value={value} desc={message.get('description', '')}"
+          + (f" lsl={lsl_time:.4f}" if lsl_time is not None else ""))
+    udp_state = "sent" if udp_ok else "failed"
+    return {
+        "type": "ack",
+        "id": message.get("id"),
+        "ok": ok,
+        "error": error,
+        "engine_wall_ns": str(wall_ns),
+        "udp_send_us": round(udp_send_us, 1),
+        "udp": udp_state if udp_markers.enabled else "off",
+        "lsl_time": lsl_time,
+        "log_error": log_error,
+    }
+
+
+def _log_marker(message: dict, measured: dict) -> str | None:
+    try:
+        _log_trigger({
+            **measured,
+            "client_ts_ms": message.get("client_ts", ""),
+            "trigger_id": message.get("id", ""),
+            "trigger_value": message["trigger_value"],
+            "description": message.get("description", ""),
+            "session_id": message.get("session_id", ""),
+            "run_id": message.get("run_id", ""),
+        })
+    except (OSError, ValueError) as exc:
+        print(f"[TRIGGER LOG ERROR] {exc}")
+        return f"trigger log not written: {exc}"
+    return None
 
 
 @router.get("/health")

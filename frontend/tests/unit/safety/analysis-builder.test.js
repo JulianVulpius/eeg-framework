@@ -1,11 +1,8 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { BLOCK_TYPES, CHART_KINDS, COMPUTE_KINDS, RESHAPE_KINDS, TEST_KINDS, applyStep, newStep, runSteps } from '@/utils/analysisBuilder'
+import { DEMO_TEMPLATES, templateSteps } from '@/utils/analysisExamples'
 import { SRC, read } from './support'
-
-function builder () {
-  const code = read(path.join(SRC, 'utils', 'analysisBuilder.js')).replace(/^export /gm, '')
-  return new Function(`${code}\nreturn { applyStep, runSteps, newStep, describe }`)()
-}
 
 function runAddon (file, input) {
   const code = read(path.join(SRC, 'addons', 'analysis', file))
@@ -21,7 +18,6 @@ const TABLE = {
 }
 
 describe('analysis builder (safety net)', () => {
-  const { applyStep, runSteps, newStep } = builder()
   const step = (type, fields) => ({ ...newStep(type), ...fields })
 
   it('a missing value leaves the new column empty', () => {
@@ -49,11 +45,6 @@ describe('analysis builder (safety net)', () => {
   })
 
   it('the examples use every block, calculation, chart and test once (unpack needs an add-on list)', () => {
-    const code = ['analysisBuilder.js', 'analysisExamples.js']
-      .map(name => read(path.join(SRC, 'utils', name)).replace(/^import .*$/gm, '').replace(/^export /gm, '')).join('\n')
-    const names = 'BLOCK_TYPES, CHART_KINDS, COMPUTE_KINDS, DEMO_TEMPLATES, RESHAPE_KINDS, TEST_KINDS, templateSteps'
-    const { BLOCK_TYPES, CHART_KINDS, COMPUTE_KINDS, DEMO_TEMPLATES, RESHAPE_KINDS, TEST_KINDS, templateSteps } =
-      new Function(`${code}\nreturn { ${names} }`)()
     const steps = DEMO_TEMPLATES.flatMap(template => templateSteps(template.id))
     const used = (type) => new Set(steps.filter(step => step.type === type).map(step => step.kind))
     expect(new Set(steps.map(step => step.type))).toEqual(new Set(['source', ...BLOCK_TYPES]))

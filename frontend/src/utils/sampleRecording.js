@@ -69,7 +69,10 @@ function pulse (words) {
     values[index] = 60000 / interval
     values[beats.length + index] = interval
   })
-  return { signal: 'pulse', type: 'HeartRate', srate: 0, unit: 'bpm', channels: ['heart_rate', 'rr_interval'], samples: beats.length, markers, times, values }
+  return {
+    signal: 'pulse', type: 'HeartRate', srate: 0, unit: 'bpm', channels: ['heart_rate', 'rr_interval'], samples: beats.length,
+    markers, times, values
+  }
 }
 
 export function sampleRecording (signal = 'eeg', language = 'de') {
@@ -92,16 +95,30 @@ export function encodeRecording ({ times, values, ...header }) {
 export function sampleEntry (signal, language) {
   const words = sampleWords(language)
   const recording = sampleRecording(signal === 'pulse' ? 'pulse' : 'eeg', language)
-  return { key: 'sample', sample: true, session_id: 0, subject: words.subject, group: '-', phase_order: 1, phase: words.phase,
-    file: signal === 'pulse' ? 'beispiel-puls' : 'beispiel-eeg', signal: recording.signal, type: recording.type, channels: recording.channels, srate: recording.srate,
-    samples: recording.samples, duration_s: recording.times[recording.samples - 1], recording }
+  return {
+    key: 'sample',
+    sample: true,
+    session_id: 0,
+    subject: words.subject,
+    group: '-',
+    phase_order: 1,
+    phase: words.phase,
+    file: signal === 'pulse' ? 'beispiel-puls' : 'beispiel-eeg',
+    signal: recording.signal,
+    type: recording.type,
+    channels: recording.channels,
+    srate: recording.srate,
+    samples: recording.samples,
+    duration_s: recording.times[recording.samples - 1],
+    recording
+  }
 }
 
 export function fittingSettings (manifest, values, offer, choose = false) {
   const result = { ...(values || {}) }
   const used = new Set()
   for (const setting of manifest?.settings || []) {
-    const names = setting.type === 'marker' ? offer.markers : setting.type === 'channel' ? offer.channels : null
+    const names = { marker: offer.markers, channel: offer.channels }[setting.type]
     if (!names?.length) continue
     if (result[setting.key] === undefined && setting.default && !names.includes(setting.default)) {
       result[setting.key] = choose && !setting.optional ? names.find(name => !used.has(name)) || names[0] : ''

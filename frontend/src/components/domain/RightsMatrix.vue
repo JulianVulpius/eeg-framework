@@ -1,6 +1,7 @@
 <template>
   <div class="rights-matrix">
-    <button type="button" class="btn-link explain" :aria-pressed="explained ? 'true' : 'false'" data-testid="rights-explain" @click="explained = !explained">
+    <button type="button" class="btn-link explain" :aria-pressed="explained ? 'true' : 'false'" data-testid="rights-explain"
+            @click="explained = !explained">
       <AppIcon name="info" :size="14" /> {{ $t(explained ? 'admin.explain_off' : 'admin.explain_on') }}
     </button>
     <table v-for="group in groups" :key="group.title" class="matrix" :data-matrix-group="group.key">

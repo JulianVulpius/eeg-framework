@@ -50,7 +50,9 @@
         <div v-else-if="isFinished && kiosk" class="finished-state card">
           <h2>{{ $t('kiosk.finished_title') }}</h2>
           <p>{{ $t('kiosk.finished_text') }}</p>
-          <p v-if="openPages.length" class="hint" data-testid="runner-open-pages">{{ $t('views.runner.finished_open') }} {{ openPages.map(page => `${page.index + 1}. ${page.name}`).join(', ') }}</p>
+          <p v-if="openPages.length" class="hint" data-testid="runner-open-pages">
+            {{ $t('views.runner.finished_open') }} {{ openPages.map(page => `${page.index + 1}. ${page.name}`).join(', ') }}
+          </p>
         </div>
 
         <div v-else-if="isFinished && selfMode" class="finished-state card">
@@ -58,7 +60,9 @@
           <p>{{ $t(invited ? 'invitation.finished_text' : 'my_data.finished_text') }}</p>
           <div style="margin-top: 30px; display: flex; justify-content: center; gap: 15px;">
             <button class="btn-secondary" @click="goBackFromFinished"><AppIcon name="arrowLeft" /> {{ $t('actions.back') }}</button>
-            <button v-if="invited" type="button" class="btn-primary" data-testid="invitation-finish" @click="leave">{{ $t('invitation.finish') }}</button>
+            <button v-if="invited" type="button" class="btn-primary" data-testid="invitation-finish" @click="leave">
+              {{ $t('invitation.finish') }}
+            </button>
             <router-link v-else to="/my-data" class="btn-primary no-underline">{{ $t('my_data.back_to_my_data') }}</router-link>
           </div>
         </div>
@@ -68,7 +72,9 @@
           <template v-if="openPages.length">
             <p>{{ $t('views.runner.finished_open') }}</p>
             <div class="open-pages" data-testid="runner-open-pages">
-              <button v-for="page in openPages" :key="page.index" type="button" class="btn-secondary btn-sm" @click="goTo(page.index)">{{ page.index + 1 }}. {{ page.name }}</button>
+              <button v-for="page in openPages" :key="page.index" type="button" class="btn-secondary btn-sm" @click="goTo(page.index)">
+                {{ page.index + 1 }}. {{ page.name }}
+              </button>
             </div>
           </template>
           <p v-else>{{ $t('views.runner.finished_desc') }}</p>
@@ -299,7 +305,10 @@ const openExit = async () => { if (await askBeforeLeaving()) exitOpen.value = tr
 
 const selfMode = computed(() => route.path.startsWith('/my-data'))
 const invited = auth.isInvited
-const home = computed(() => (invited.value ? '/join' : selfMode.value ? '/my-data' : '/sessions/list'))
+const home = computed(() => {
+  if (invited.value) return '/join'
+  return selfMode.value ? '/my-data' : '/sessions/list'
+})
 const pause = () => router.push(home.value)
 const WIDE = ['ADDON', 'MEDIA', 'DOCUMENT', 'RECORDING_UPLOAD', 'DEVICE_SETUP', 'PRESENTATION']
 const leave = async () => {
@@ -417,10 +426,14 @@ const handleContinue = async () => {
 
 const openPresentation = async (comp) => {
   if (pageDirty.value && !(await savePage())) return
-  router.push({ path: '/sessions/control', query: { sessionId, component: comp.id, repeat: comp.repeat || 0, from: 'runner', scope, page: currentPageIndex.value + 1 } })
+  router.push({ path: '/sessions/control', query: {
+    sessionId, component: comp.id, repeat: comp.repeat || 0, from: 'runner', scope, page: currentPageIndex.value + 1
+  } })
 }
 
-const openPages = computed(() => (selfMode.value ? [] : (blueprint.value?.pages || []).map((page, index) => ({ ...page, index })).filter(page => !page.complete)))
+const openPages = computed(() =>
+  selfMode.value ? [] : (blueprint.value?.pages || []).map((page, index) => ({ ...page, index })).filter((page) => !page.complete)
+)
 
 const refreshPages = async () => {
   if (selfMode.value) return
@@ -496,7 +509,8 @@ onUnmounted(() => setQuietToasts(false))
 .runner-header { position: sticky; top: 0; z-index: 90; background: var(--surface); border-bottom: 1px solid var(--border); }
 .runner-bar { height: 4px; background: var(--surface-3); }
 .runner-bar span { display: block; height: 100%; background: var(--accent); transition: width var(--transition); }
-.runner-head { max-width: 1200px; margin: 0 auto; padding: var(--space-2) var(--page-pad); min-height: 48px; display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.runner-head { max-width: 1200px; margin: 0 auto; padding: var(--space-2) var(--page-pad); min-height: 48px; display: flex;
+  justify-content: space-between; align-items: center; gap: var(--space-3); }
 .header-left { display: flex; align-items: center; gap: var(--space-3); min-width: 0; font-size: var(--fs-sm); color: var(--text-muted); }
 .event-logo-img { height: 32px; max-width: 160px; object-fit: contain; }
 .event-name { font-weight: var(--fw-semibold); color: var(--text); }
@@ -518,13 +532,15 @@ onUnmounted(() => setQuietToasts(false))
 .empty-page, .unknown-component { text-align: center; color: var(--text-muted); }
 
 .unified-bottom-bar { position: sticky; bottom: 0; z-index: 80; background: var(--surface); border-top: 1px solid var(--border); }
-.bar-content { max-width: calc(760px + 2 * var(--page-pad)); margin: 0 auto; padding: var(--space-3) var(--page-pad); display: flex; justify-content: space-between; gap: var(--space-3); }
+.bar-content { max-width: calc(760px + 2 * var(--page-pad)); margin: 0 auto; padding: var(--space-3) var(--page-pad); display: flex;
+  justify-content: space-between; gap: var(--space-3); }
 .unified-bottom-bar button { min-width: 150px; font-size: var(--fs-lg); padding: 12px 24px; }
 @media (max-width: 560px) {
   .group-name { display: none; }
   .unified-bottom-bar button { min-width: 0; flex: 1; padding-inline: var(--space-3); }
   .runner-content { padding-block: var(--space-4); }
 }
-.kiosk-exit { background: none; border: 1px solid var(--border); border-radius: var(--radius); color: var(--text-muted); font-size: var(--fs-xs); padding: 4px 10px; cursor: pointer; }
+.kiosk-exit { background: none; border: 1px solid var(--border); border-radius: var(--radius); color: var(--text-muted); font-size: var(--fs-xs);
+  padding: 4px 10px; cursor: pointer; }
 .kiosk-exit:hover { color: var(--text); background: var(--surface-3); }
 </style>

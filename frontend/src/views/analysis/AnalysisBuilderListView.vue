@@ -26,9 +26,14 @@
           <p v-if="recipe.description" class="builder-card-desc">{{ recipe.description }}</p>
         </div>
         <div class="builder-card-actions">
-          <router-link :to="`/sessions/analysis/builder/${recipe.id}`" class="btn-secondary btn-sm no-underline">{{ $t('builder.open') }}</router-link>
+          <router-link :to="`/sessions/analysis/builder/${recipe.id}`" class="btn-secondary btn-sm no-underline">
+            {{ $t('builder.open') }}
+          </router-link>
           <button v-if="canBuild" type="button" class="btn-secondary btn-sm" @click="copy(recipe)">{{ $t('builder.copy') }}</button>
-          <button v-if="recipe.mine" type="button" class="btn-icon" :title="$t('actions.delete')" :aria-label="`${$t('actions.delete')}: ${recipe.name}`" @click="remove(recipe)"><AppIcon name="trash" /></button>
+          <button v-if="recipe.mine" type="button" class="btn-icon" :title="$t('actions.delete')"
+                  :aria-label="`${$t('actions.delete')}: ${recipe.name}`" @click="remove(recipe)">
+            <AppIcon name="trash" />
+          </button>
         </div>
       </article>
     </div>
@@ -44,7 +49,9 @@
             <AppIcon name="upload" /> {{ $t('builder.addons.upload') }}
             <input type="file" class="sr-only" accept=".html,.htm,text/html" data-testid="addon-upload" @change="upload" />
           </label>
-          <button type="button" class="btn-secondary" data-testid="addon-template" @click="copyTemplate"><AppIcon name="copy" /> {{ $t('builder.addons.copy_template') }}</button>
+          <button type="button" class="btn-secondary" data-testid="addon-template" @click="copyTemplate">
+            <AppIcon name="copy" /> {{ $t('builder.addons.copy_template') }}
+          </button>
         </div>
       </div>
       <p class="hint">{{ $t('builder.addons.intro') }}</p>
@@ -54,10 +61,13 @@
       </ul>
       <div v-if="canAddons" class="examples">
         <span class="field-label">{{ $t('builder.addons.examples') }}</span>
-        <button v-for="example in examples" :key="example.key" type="button" class="btn-secondary btn-sm" :disabled="example.installed && !example.outdated"
-                :data-example="example.key" :data-outdated="example.outdated ? 'yes' : null" :title="example.outdated ? $t('builder.addons.example_update') : null"
+        <button v-for="example in examples" :key="example.key" type="button" class="btn-secondary btn-sm"
+                :disabled="example.installed && !example.outdated"
+                :data-example="example.key" :data-outdated="example.outdated ? 'yes' : null"
+                :title="example.outdated ? $t('builder.addons.example_update') : null"
                 @click="example.outdated ? updateExample(example) : addExample(example)">
-          <AppIcon :name="example.outdated ? 'refresh' : example.installed ? 'check' : 'plus'" :tone="example.installed && !example.outdated ? 'ok' : ''" :size="14" /> {{ example.name }}{{ example.outdated ? ` (${$t('builder.addons.example_newer')})` : '' }}
+          <AppIcon :name="example.icon" :tone="example.icon === 'check' ? 'ok' : ''" :size="14" />
+          {{ example.name }}{{ example.outdated ? ` (${$t('builder.addons.example_newer')})` : '' }}
         </button>
       </div>
       <details v-if="canAddons" class="pack" data-testid="python-details" :open="packOpen" @toggle="packOpen = $event.target.open">
@@ -71,12 +81,19 @@
             <span class="builder-card-title">{{ addon.name }}</span>
             <span class="kind-badge" :class="{ 'reads-recordings': addon.kind === 'recording' }">{{ $t(`builder.addons.kinds.${addon.kind}`) }}</span>
             <span v-if="addon.manifest?.language === 'python'" class="kind-badge">Python</span>
-            <p class="builder-card-meta">{{ $t('builder.by', { name: addon.created_by_name || '-' }) }} · {{ $t('builder.changed', { date: formatDate(addon.changed_at) }) }}</p>
+            <p class="builder-card-meta">
+              {{ $t('builder.by', { name: addon.created_by_name || '-' }) }} · {{ $t('builder.changed', { date: formatDate(addon.changed_at) }) }}
+            </p>
             <p v-if="addon.description" class="builder-card-desc">{{ addon.description }}</p>
           </div>
           <div class="builder-card-actions">
-            <button type="button" class="btn-secondary btn-sm" @click="downloadAddon(addon)"><AppIcon name="download" /> {{ $t('builder.addons.file') }}</button>
-            <button v-if="addon.mine" type="button" class="btn-icon" :title="$t('actions.delete')" :aria-label="`${$t('actions.delete')}: ${addon.name}`" @click="removeAddon(addon)"><AppIcon name="trash" /></button>
+            <button type="button" class="btn-secondary btn-sm" @click="downloadAddon(addon)">
+              <AppIcon name="download" /> {{ $t('builder.addons.file') }}
+            </button>
+            <button v-if="addon.mine" type="button" class="btn-icon" :title="$t('actions.delete')"
+                    :aria-label="`${$t('actions.delete')}: ${addon.name}`" @click="removeAddon(addon)">
+              <AppIcon name="trash" />
+            </button>
           </div>
         </article>
       </div>
@@ -172,11 +189,12 @@ const examples = computed(() => ANALYSIS_ADDON_EXAMPLES.filter(example => !examp
   const name = manifest?.name || example.key
   const found = addons.value.find(addon => addon.name === name) || null
   const outdated = Boolean(found && found.mine && String(found.manifest?.version || '') !== String(manifest?.version || ''))
-  return { ...example, name, installed: Boolean(found), outdated, id: found?.id }
+  const icon = found ? 'check' : 'plus'
+  return { ...example, name, installed: Boolean(found), outdated, icon: outdated ? 'refresh' : icon, id: found?.id }
 }))
 const checkText = (code, params = {}) => {
-  const key = `builder.addon_check.${code}`
-  return te(key) ? t(key, params) : (te(`addons.error.${code}`) ? t(`addons.error.${code}`, params) : code)
+  const key = [`builder.addon_check.${code}`, `addons.error.${code}`].find(candidate => te(candidate))
+  return key ? t(key, params) : code
 }
 const send = async (html) => {
   uploadError.value = ''
@@ -266,14 +284,18 @@ const create = async () => {
   creating.value = true
   try {
     const study = await knownStudy()
-    const withStudy = (step) => (study && ['source', 'join'].includes(step.type) && step.kind === 'answers' && !step.event ? { ...step, event: String(study) } : step)
+    const withStudy = (step) =>
+      study && ['source', 'join'].includes(step.type) && step.kind === 'answers' && !step.event ? { ...step, event: String(study) } : step
     const names = { eyes: [t('builder.practice.eyes.open'), t('builder.practice.eyes.closed')], eyesWord: t('builder.practice.eyes.word'),
       rest: t('builder.practice.rest'), delta: t('builder.practice.delta'),
       demoGroups: ['a', 'b', 'c'].map(key => t(`builder.practice.demo_groups.${key}`)),
       conditions: ['rest', 'task', 'recovery'].map(key => t(`builder.practice.conditions.${key}`)),
       yesNo: [t('builder.practice.yes'), t('builder.practice.no')],
       demoLabels: Object.fromEntries(DEMO_LABELS.map(key => [key, t(`builder.demo_labels.${key}`)])) }
-    const response = await api.post('analysis/recipes/', { name: (name.value.trim() || templateName.value).slice(0, 200), steps: templateSteps(chosen.value, names).map(withStudy) })
+    const response = await api.post('analysis/recipes/', {
+      name: (name.value.trim() || templateName.value).slice(0, 200),
+      steps: templateSteps(chosen.value, names).map(withStudy)
+    })
     choosing.value = false
     router.push(`/sessions/analysis/builder/${response.data.id}`)
   } catch (error) {
@@ -324,7 +346,8 @@ onMounted(load)
 .template-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
 .template-group-title { font-size: var(--fs-md); margin: var(--space-2) 0 var(--space-1); }
 .template-group-hint { margin: 0 0 var(--space-2); }
-.template-card { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); border: 2px solid var(--border); border-radius: var(--radius); cursor: pointer; background: var(--surface); }
+.template-card { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); border: 2px solid var(--border);
+  border-radius: var(--radius); cursor: pointer; background: var(--surface); }
 .template-card:focus-within { box-shadow: var(--focus-ring); }
 .template-card.chosen { border-color: var(--accent); background: var(--accent-subtle); }
 .template-icon { display: inline-flex; color: var(--accent-text); }
@@ -340,7 +363,8 @@ onMounted(load)
 .field-label { font-weight: var(--fw-medium); }
 .pack { margin-bottom: var(--space-4); }
 .pack summary { cursor: pointer; color: var(--text-muted); margin-bottom: var(--space-2); }
-.kind-badge { margin-left: var(--space-2); font-size: var(--fs-xs); padding: 0.1rem 0.5rem; border-radius: var(--radius-full); background: var(--surface-3); color: var(--text-2); }
+.kind-badge { margin-left: var(--space-2); font-size: var(--fs-xs); padding: 0.1rem 0.5rem; border-radius: var(--radius-full);
+  background: var(--surface-3); color: var(--text-2); }
 .kind-badge.reads-recordings { background: var(--accent-subtle); color: var(--accent-text); }
 .error-text { color: var(--danger-text); }
 </style>

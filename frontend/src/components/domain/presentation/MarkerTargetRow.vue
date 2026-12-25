@@ -15,7 +15,9 @@
         <AppIcon name="sliders" /> {{ $t('plan.recorder.change') }}
       </button>
     </div>
-    <p v-if="result" class="note" :class="result.ok ? 'note-info' : 'note-danger'" role="status" data-testid="marker-test-result">{{ result.text }}</p>
+    <p v-if="result" class="note" :class="result.ok ? 'note-info' : 'note-danger'" role="status" data-testid="marker-test-result">
+      {{ result.text }}
+    </p>
 
     <form v-if="editing" class="target-form" data-testid="marker-target-form" @submit.prevent="save">
       <div class="form-group grow">

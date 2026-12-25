@@ -14,10 +14,10 @@ class ComponentTypeViewSet(AtomicModelViewSet):
 
 
 def _require_addon_right(request, component_type, level):
-    from eeg_api.permissions import user_can, _forbidden
+    from eeg_api.permissions import user_can, forbidden
     if component_type is not None and component_type.identifier == 'ADDON' and \
             not user_can(request.user, 'addons', level):
-        raise _forbidden('PERMISSION_DENIED', f'Missing right: addons ({level}).')
+        raise forbidden('PERMISSION_DENIED', f'Missing right: addons ({level}).')
 
 
 class ComponentViewSet(AtomicModelViewSet):

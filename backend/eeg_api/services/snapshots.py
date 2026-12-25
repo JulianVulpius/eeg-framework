@@ -30,21 +30,21 @@ def _form_snapshot(group_id, models):
         "group_description": group.description or "",
         "definitions": [
             {
-                "id": gd.definition.pk,
-                "name": gd.definition.name,
-                "description": gd.definition.description or "",
-                "expected_data_type": gd.definition.expected_data_type,
-                "is_required": getattr(gd, 'is_required', True),
-                "condition": getattr(gd, 'condition', None),
-                "min_value": getattr(gd.definition, 'min_value', None),
-                "max_value": getattr(gd.definition, 'max_value', None),
-                "max_length": getattr(gd.definition, 'max_length', None),
-                "choices": getattr(gd.definition, 'choices', None) or [],
-                "exclusive_choices": getattr(gd.definition, 'exclusive_choices', None) or [],
-                "scale_min_label": getattr(gd.definition, 'scale_min_label', '') or '',
-                "scale_max_label": getattr(gd.definition, 'scale_max_label', '') or '',
+                "id": link.definition.pk,
+                "name": link.definition.name,
+                "description": link.definition.description or "",
+                "expected_data_type": link.definition.expected_data_type,
+                "is_required": getattr(link, 'is_required', True),
+                "condition": getattr(link, 'condition', None),
+                "min_value": getattr(link.definition, 'min_value', None),
+                "max_value": getattr(link.definition, 'max_value', None),
+                "max_length": getattr(link.definition, 'max_length', None),
+                "choices": getattr(link.definition, 'choices', None) or [],
+                "exclusive_choices": getattr(link.definition, 'exclusive_choices', None) or [],
+                "scale_min_label": getattr(link.definition, 'scale_min_label', '') or '',
+                "scale_max_label": getattr(link.definition, 'scale_max_label', '') or '',
             }
-            for gd in definitions
+            for link in definitions
         ],
     }
 
@@ -73,25 +73,24 @@ def _presentation_snapshot(parameters, models):
 
 
 def _component_snapshot(comp, models):
-    entry = {
-        "id": comp.pk,
-        "name": comp.name,
-        "type": comp.component_type.identifier,
-        "parameters": comp.parameter or {},
-    }
-    if entry["type"] in ("METADATA_FORM", "ADDON"):
-        entry["form"] = _form_snapshot((comp.parameter or {}).get("metadata_group_id"), models)
-    if entry["type"] == "ADDON":
-        files = [_media_snapshot(asset_id, models) for asset_id in (comp.parameter or {}).get("media_asset_ids") or []]
-        entry["addon_media"] = [file for file in files if file]
-    elif entry["type"] == "DOCUMENT" or entry["type"] == "MEDIA" and not (comp.parameter or {}).get("media_asset_ids"):
-        entry["media"] = _media_snapshot((comp.parameter or {}).get("media_asset_id"), models)
-    elif entry["type"] in ("MEDIA", "GALLERY"):
-        images = [_media_snapshot(asset_id, models) for asset_id in (comp.parameter or {}).get("media_asset_ids") or []]
-        entry["gallery"] = [image for image in images if image]
-    elif entry["type"] == "PRESENTATION":
-        entry["presentation"] = _presentation_snapshot(comp.parameter or {}, models)
+    kind, settings = comp.component_type.identifier, comp.parameter or {}
+    entry = {"id": comp.pk, "name": comp.name, "type": kind, "parameters": settings}
+    if kind in ("METADATA_FORM", "ADDON"):
+        entry["form"] = _form_snapshot(settings.get("metadata_group_id"), models)
+    if kind == "ADDON":
+        entry["addon_media"] = _media_list(settings, models)
+    elif kind == "GALLERY" or kind == "MEDIA" and settings.get("media_asset_ids"):
+        entry["gallery"] = _media_list(settings, models)
+    elif kind in ("DOCUMENT", "MEDIA"):
+        entry["media"] = _media_snapshot(settings.get("media_asset_id"), models)
+    elif kind == "PRESENTATION":
+        entry["presentation"] = _presentation_snapshot(settings, models)
     return entry
+
+
+def _media_list(settings, models):
+    files = [_media_snapshot(asset_id, models) for asset_id in settings.get("media_asset_ids") or []]
+    return [file for file in files if file]
 
 
 def _page_snapshot(page, models):
@@ -122,9 +121,9 @@ def build_session_snapshot(session, models=None):
     for pgp in models.PageGroupPage.objects.filter(page_group_id=page_group.pk).select_related('page').order_by('order'):
         page = pgp.page
         components = []
-        for pc in (models.PageComponent.objects.filter(page_id=page.pk)
+        for link in (models.PageComponent.objects.filter(page_id=page.pk)
                    .select_related('component__component_type').order_by('order')):
-            components.append(_component_snapshot(pc.component, models))
+            components.append(_component_snapshot(link.component, models))
         pages.append({"id": page.pk, "name": page.name, "scope": page.scope or "ALL", "components": components})
 
     location = session.location if session.location_id else None
@@ -223,6 +222,11 @@ def snapshot_form_components(snapshot):
                                             "page": page.get("name") or ""}
     _label_forms(result)
     return result
+
+
+def form_labels(snapshot):
+    return {place: (entry["label"], entry["name"], entry["form"])
+            for place, entry in snapshot_form_components(snapshot).items()}
 
 
 def _label_forms(entries):

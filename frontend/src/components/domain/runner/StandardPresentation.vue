@@ -3,22 +3,28 @@
     <AppIcon name="film" :size="24" />
     <div class="presentation-text">
       <strong>{{ presentation?.playlist?.name || $t('views.runner.presentation_gone') }}</strong>
-      <span v-if="presentation?.trigger_group" class="muted">{{ $t('views.runner.presentation_markers', { name: presentation.trigger_group.name }) }}</span>
-      <span v-if="shown" class="state is-done" data-testid="presentation-shown"><AppIcon name="check" tone="ok" :size="14" /> {{ $t('views.runner.presentation_shown') }}</span>
-      <span v-else class="state">{{ $t(preview ? 'preview.presentation' : presentation?.trigger_group ? 'views.runner.presentation_open_hint' : 'views.runner.presentation_open_hint_group') }}</span>
+      <span v-if="presentation?.trigger_group" class="muted">
+        {{ $t('views.runner.presentation_markers', { name: presentation.trigger_group.name }) }}
+      </span>
+      <span v-if="shown" class="state is-done" data-testid="presentation-shown">
+        <AppIcon name="check" tone="ok" :size="14" /> {{ $t('views.runner.presentation_shown') }}
+      </span>
+      <span v-else class="state">{{ $t(openHint) }}</span>
     </div>
-    <button v-if="!preview && mayOpen && presentation?.playlist" type="button" :class="shown ? 'btn-secondary' : 'btn-primary'" data-testid="presentation-open" @click="$emit('open')">
+    <button v-if="!preview && mayOpen && presentation?.playlist" type="button" :class="shown ? 'btn-secondary' : 'btn-primary'"
+            data-testid="presentation-open" @click="$emit('open')">
       <AppIcon name="play" /> {{ $t(shown ? 'views.runner.presentation_again' : 'views.runner.presentation_open') }}
     </button>
     <WarningModal
-      :isOpen="!!question" :title="$t('views.runner.presentation_missing_title')" :message="$t(`views.runner.presentation_missing${mayOpen ? '' : '_subject'}`)"
+      :isOpen="!!question" :title="$t('views.runner.presentation_missing_title')"
+      :message="$t(`views.runner.presentation_missing${mayOpen ? '' : '_subject'}`)"
       :confirmText="$t('views.runner.upload_skip_confirm')" :hideCancel="false" @confirm="settle(true)" @cancel="settle(false)" @close="settle(false)"
     />
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import WarningModal from '@/components/ui/WarningModal.vue'
 
@@ -30,6 +36,11 @@ const props = defineProps({
   preview: { type: Boolean, default: false }
 })
 defineEmits(['open'])
+
+const openHint = computed(() => {
+  if (props.preview) return 'preview.presentation'
+  return props.presentation?.trigger_group ? 'views.runner.presentation_open_hint' : 'views.runner.presentation_open_hint_group'
+})
 
 const question = ref(null)
 const settle = (goOn) => {

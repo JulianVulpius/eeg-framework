@@ -3,8 +3,13 @@
     <header class="head">
       <h4 id="enrolment-title">{{ $t('enrolment.team_title') }}</h4>
       <span class="line">
-        <button v-if="mayLink" type="button" :class="[active.length ? 'btn-secondary' : 'btn-primary', 'btn-sm']" data-testid="enrolment-new" @click="startForm">{{ $t('enrolment.new_link') }}</button>
-        <button v-if="!active.length && !data.waiting.length" type="button" class="btn-link" @click="$emit('update:open', false)">{{ $t('enrolment.hide') }}</button>
+        <button v-if="mayLink" type="button" :class="[active.length ? 'btn-secondary' : 'btn-primary', 'btn-sm']" data-testid="enrolment-new"
+                @click="startForm">
+          {{ $t('enrolment.new_link') }}
+        </button>
+        <button v-if="!active.length && !data.waiting.length" type="button" class="btn-link" @click="$emit('update:open', false)">
+          {{ $t('enrolment.hide') }}
+        </button>
       </span>
     </header>
     <p class="hint">{{ $t('enrolment.team_intro') }}</p>
@@ -16,11 +21,19 @@
         <span v-if="link.addresses.length">{{ $t('enrolment.scan') }}</span>
         <code class="code" data-testid="enrolment-code">{{ link.code }}</code>
         <small v-for="address in link.addresses" :key="address" class="address">{{ address }}</small>
-        <small>{{ $t('enrolment.group_fixed', { name: link.group ? link.group_name : $t('enrolment.group_later') }) }} · {{ $t('invitation.valid_until', { date: formatDate(link.valid_until) }) }}</small>
+        <small>
+          {{ $t('enrolment.group_fixed',
+            { name: link.group ? link.group_name : $t('enrolment.group_later') }) }} · {{ $t('invitation.valid_until',
+              { date: formatDate(link.valid_until) }) }}
+        </small>
         <div class="line">
           <button v-if="link.addresses.length" type="button" class="btn-secondary btn-sm" @click="copy(link)">{{ $t('invitation.copy') }}</button>
-          <button v-if="link.addresses.length" type="button" class="btn-secondary btn-sm" @click="print(link)"><AppIcon name="printer" /> {{ $t('invitation.print') }}</button>
-          <button v-if="mayLink" type="button" class="btn-secondary btn-sm" :disabled="busy" data-testid="enrolment-end" @click="end(link)">{{ $t('enrolment.end') }}</button>
+          <button v-if="link.addresses.length" type="button" class="btn-secondary btn-sm" @click="print(link)">
+            <AppIcon name="printer" /> {{ $t('invitation.print') }}
+          </button>
+          <button v-if="mayLink" type="button" class="btn-secondary btn-sm" :disabled="busy" data-testid="enrolment-end" @click="end(link)">
+            {{ $t('enrolment.end') }}
+          </button>
         </div>
       </div>
     </div>
@@ -50,7 +63,14 @@
         </div>
         <BaseInputError :message="problem" />
         <table class="data-table">
-          <thead><tr><th>{{ $t('enrolment.number') }}</th><th>{{ $t('enrolment.person') }}</th><th>{{ $t('enrolment.since') }}</th><th class="actions-column">{{ $t('actions.actions') }}</th></tr></thead>
+          <thead>
+            <tr>
+              <th>
+                {{ $t('enrolment.number') }}
+              </th><th>{{ $t('enrolment.person') }}</th><th>{{ $t('enrolment.since') }}</th>
+              <th class="actions-column">{{ $t('actions.actions') }}</th>
+            </tr>
+          </thead>
           <tbody>
             <tr v-for="row in data.waiting" :key="row.id" :data-number="row.number">
               <td><strong class="number">{{ row.number }}</strong></td>
@@ -58,7 +78,9 @@
               <td>{{ formatDate(row.consented_at) }}</td>
               <td class="actions-cell">
                 <span v-if="mayAccept" class="line buttons">
-                  <button type="button" class="btn-primary btn-sm" :disabled="busy || (needsGroup(row) && !group)" @click="accept([row])">{{ $t('enrolment.accept') }}</button>
+                  <button type="button" class="btn-primary btn-sm" :disabled="busy || (needsGroup(row) && !group)" @click="accept([row])">
+                    {{ $t('enrolment.accept') }}
+                  </button>
                   <button type="button" class="btn-secondary btn-sm" :disabled="busy" @click="decline(row)">{{ $t('enrolment.decline') }}</button>
                 </span>
               </td>
@@ -71,11 +93,19 @@
     <details v-if="data.accepted.length" class="accepted" data-testid="enrolment-accepted">
       <summary>{{ $t('enrolment.accepted_list', { n: data.accepted.length }) }}</summary>
       <table class="data-table">
-        <thead><tr><th>{{ $t('enrolment.number') }}</th><th>{{ $t('views.events.subject_identifier') }}</th><th>{{ $t('enrolment.since') }}</th><th>{{ $t('enrolment.consent_text') }}</th></tr></thead>
+        <thead>
+          <tr>
+            <th>
+              {{ $t('enrolment.number') }}
+            </th><th>{{ $t('views.events.subject_identifier') }}</th><th>{{ $t('enrolment.since') }}</th><th>{{ $t('enrolment.consent_text') }}</th>
+          </tr>
+        </thead>
         <tbody>
           <tr v-for="row in data.accepted" :key="row.id">
             <td>{{ row.number }}</td><td><strong>{{ row.identifier }}</strong></td><td>{{ formatDate(row.consented_at) }}</td>
-            <td><button type="button" class="btn-link" @click="shownText = linkOf(row)?.consent_text || ''">{{ $t('enrolment.show_consent') }}</button></td>
+            <td>
+              <button type="button" class="btn-link" @click="shownText = linkOf(row)?.consent_text || ''">{{ $t('enrolment.show_consent') }}</button>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -95,7 +125,9 @@
       </div>
       <fieldset class="form-group asked">
         <legend>{{ $t('enrolment.fields') }}</legend>
-        <label v-for="name in ENROLMENT_FIELDS" :key="name"><input v-model="form.fields" type="checkbox" :value="name" /> {{ $t(`master_data.${name}`) }}</label>
+        <label v-for="name in ENROLMENT_FIELDS" :key="name">
+          <input v-model="form.fields" type="checkbox" :value="name" /> {{ $t(`master_data.${name}`) }}
+        </label>
         <small class="hint">{{ $t('enrolment.fields_hint') }}</small>
       </fieldset>
       <div class="form-group">
@@ -112,7 +144,9 @@
       <BaseInputError :message="problem" />
       <template #actions>
         <button type="button" class="btn-secondary" @click="formOpen = false">{{ $t('actions.cancel') }}</button>
-        <button type="button" class="btn-primary" :disabled="busy || !form.consent_text.trim()" data-testid="enrolment-create" @click="create">{{ $t('enrolment.new_link') }}</button>
+        <button type="button" class="btn-primary" :disabled="busy || !form.consent_text.trim()" data-testid="enrolment-create" @click="create">
+          {{ $t('enrolment.new_link') }}
+        </button>
       </template>
     </BaseModal>
   </section>
@@ -260,7 +294,8 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.enrolment { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-4); margin-bottom: var(--space-4); background: var(--surface); }
+.enrolment { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-4); margin-bottom: var(--space-4);
+  background: var(--surface); }
 .head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-2); }
 .head h4, .head h5 { margin: 0; }
 .head h4 { font-size: var(--fs-md); }

@@ -11,7 +11,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase
 
 from eeg_api.models import EventSubjectAssignment, Session, SubjectProfile
-from eeg_api.services import answer_files, take_home
+from eeg_api.services import answer_files, take_home, take_home_answers
 from eeg_api.services.answer_files import answer_sources
 from eeg_api.services.take_home import TakeHomeError
 
@@ -21,7 +21,7 @@ MAIL = {'subject': 'Fragebogen „Schlaf“\r\nBcc: x@example.org', 'body': 'Gut
 
 
 def coded(raw):
-    return take_home.CODE_START + base64.urlsafe_b64encode(raw).decode() + take_home.CODE_END
+    return take_home_answers.CODE_START + base64.urlsafe_b64encode(raw).decode() + take_home_answers.CODE_END
 
 
 def packed(files):

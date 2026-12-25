@@ -8,7 +8,8 @@
     <span v-if="kind !== 'time' && !disabled" class="date-picker" :title="$t('date_input.pick')">
       <AppIcon name="calendar" :size="15" />
       <input
-        :type="kind === 'date' ? 'date' : 'datetime-local'" class="native" tabindex="-1" aria-hidden="true" :value="readable" :min="min || null" :max="max || null"
+        :type="kind === 'date' ? 'date' : 'datetime-local'" class="native" tabindex="-1" aria-hidden="true" :value="readable" :min="min || null"
+        :max="max || null"
         @click="openPicker" @input.stop="onPick"
       />
     </span>
@@ -45,7 +46,10 @@ const readable = computed(() => (/^\d{4}-\d{2}-\d{2}/.test(props.modelValue || '
 const tooEarly = (value) => Boolean(value && ((props.min && value < props.min) || (props.max && value > props.max)))
 const problem = computed(() => {
   const parsed = parseDateText(text.value, props.kind, locale.value)
-  if (parsed && tooEarly(parsed)) return t(props.min && parsed < props.min ? 'date_input.too_early' : 'date_input.too_late', { day: dateText(parsed < props.min ? props.min : props.max, props.kind, locale.value) })
+  if (parsed && tooEarly(parsed))
+    return t(props.min && parsed < props.min ? 'date_input.too_early' : 'date_input.too_late', {
+      day: dateText(parsed < props.min ? props.min : props.max, props.kind, locale.value)
+    })
   return t(noSuchDay(text.value) ? 'date_input.no_such_day' : 'date_input.unreadable', { form: t(`date_input.${props.kind}`) })
 })
 
@@ -111,9 +115,12 @@ defineExpose({ focus: () => field.value?.focus() })
 .date-field > .form-control { width: 100%; font-variant-numeric: tabular-nums; }
 .date-field:not(.is-time) > .form-control { padding-right: 36px; }
 .date-field.is-time { max-width: 130px; }
-.date-picker { position: absolute; top: 0; right: 0; width: 34px; height: min(100%, var(--answer-height, var(--control-height))); display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); border-radius: var(--radius); overflow: hidden; }
+.date-picker { position: absolute; top: 0; right: 0; width: 34px; height: min(100%, var(--answer-height, var(--control-height)));
+  display: inline-flex;
+  align-items: center; justify-content: center; color: var(--text-muted); border-radius: var(--radius); overflow: hidden; }
 .date-picker:hover { color: var(--text); background: var(--surface-3); }
 .native { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
 .native::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; cursor: pointer; }
-.date-problem { display: block; margin-top: 4px; font-size: var(--fs-xs); color: var(--danger-text); text-transform: none; letter-spacing: normal; font-weight: normal; }
+.date-problem { display: block; margin-top: 4px; font-size: var(--fs-xs); color: var(--danger-text); text-transform: none; letter-spacing: normal;
+  font-weight: normal; }
 </style>

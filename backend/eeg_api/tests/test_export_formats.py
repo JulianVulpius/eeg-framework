@@ -4,7 +4,7 @@ import zipfile
 from datetime import date, datetime, timedelta
 
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase
 
 from eeg_api.models import (AuditLogEntry, Event, EventGroup, EventGroupPageGroup, EventSubjectAssignment, MetaDataDefinition,
                             MetaDataValue, PageGroup, PageGroupPage, Recording, Session, SubjectProfile)

@@ -2,12 +2,15 @@
   <BaseModal :isOpen="isOpen" :title="$t('views.launcher.create_subject')" @close="$emit('close')">
     <form @submit.prevent="saveSubjectAndAssign">
       
-      <div class="mb-3 p-2" style="background: var(--accent-subtle); border-left: 3px solid var(--accent); font-size: var(--fs-base); color: var(--accent-text);" v-html="$t('views.launcher.subject_auto_assign_event', { eventName: safeEventName })">
+      <div class="mb-3 p-2"
+           style="background: var(--accent-subtle); border-left: 3px solid var(--accent); font-size: var(--fs-base); color: var(--accent-text);"
+           v-html="$t('views.launcher.subject_auto_assign_event', { eventName: safeEventName })">
       </div>
 
       <div class="form-group">
         <label>{{ $t('master_data.identifier') }} *</label>
-        <input ref="identifierInput" v-model="subjectForm.identifier" type="text" class="form-control" :class="{ 'input-invalid': errors.identifier }" required :disabled="!!created" :placeholder="$t('master_data.identifier_placeholder')" @input="errors.identifier = ''" />
+        <input ref="identifierInput" v-model="subjectForm.identifier" type="text" class="form-control" :class="{ 'input-invalid': errors.identifier }"
+               required :disabled="!!created" :placeholder="$t('master_data.identifier_placeholder')" @input="errors.identifier = ''" />
         <BaseInputError :message="errors.identifier" />
       </div>
       

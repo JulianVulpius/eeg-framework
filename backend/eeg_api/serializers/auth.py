@@ -20,12 +20,14 @@ User = get_user_model()
 def _grants_payload(user):
     from eeg_api.models import Event, EventGroup, EventRole
     grants = study_grants(user)
-    events = dict(Event.objects.filter(pk__in={g['event'] for g in grants}).values_list('pk', 'name'))
-    groups = dict(EventGroup.objects.filter(pk__in={g['group'] for g in grants if g['group']}).values_list('pk', 'name'))
-    roles = dict(EventRole.objects.filter(pk__in={g['role'] for g in grants}).values_list('pk', 'name'))
-    return [{'event': g['event'], 'event_name': events.get(g['event'], ''), 'group': g['group'],
-             'group_name': groups.get(g['group'], '') if g['group'] else '', 'role': roles.get(g['role'], ''),
-             'levels': g['levels']} for g in grants]
+    events = dict(Event.objects.filter(pk__in={grant['event'] for grant in grants}).values_list('pk', 'name'))
+    groups = dict(
+        EventGroup.objects.filter(pk__in={grant['group'] for grant in grants if grant['group']}).values_list('pk', 'name')
+    )
+    roles = dict(EventRole.objects.filter(pk__in={grant['role'] for grant in grants}).values_list('pk', 'name'))
+    return [{'event': grant['event'], 'event_name': events.get(grant['event'], ''), 'group': grant['group'],
+             'group_name': groups.get(grant['group'], '') if grant['group'] else '', 'role': roles.get(grant['role'], ''),
+             'levels': grant['levels']} for grant in grants]
 
 
 def lab_network():
@@ -80,7 +82,7 @@ def me_payload(user, request=None):
         'invited': profile.technical,
         'language': profile.language,
         'has_pin': bool(profile.kiosk_pin),
-        'roles': [{'id': r.id, 'name': r.name} for r in profile.roles.all()],
+        'roles': [{'id': role.id, 'name': role.name} for role in profile.roles.all()],
         'levels': perms['levels'],
         'own': perms.get('own', []),
         'role_valid_until': dict(profile.role_valid_until or {}),
@@ -129,10 +131,10 @@ class RoleSerializer(serializers.ModelSerializer):
 
     def validate_name(self, value):
         value = value.strip()
-        qs = Role.objects.filter(name__iexact=value)
+        others = Role.objects.filter(name__iexact=value)
         if self.instance is not None:
-            qs = qs.exclude(pk=self.instance.pk)
-        if qs.exists():
+            others = others.exclude(pk=self.instance.pk)
+        if others.exists():
             raise serializers.ValidationError('A role with this name already exists.')
         return value
 
@@ -200,10 +202,10 @@ class UserSerializer(serializers.ModelSerializer):
 
     def validate_username(self, value):
         value = value.strip()
-        qs = User.objects.filter(username__iexact=value)
+        others = User.objects.filter(username__iexact=value)
         if self.instance is not None:
-            qs = qs.exclude(pk=self.instance.pk)
-        if qs.exists():
+            others = others.exclude(pk=self.instance.pk)
+        if others.exists():
             raise serializers.ValidationError('This user name is already taken.')
         if self.instance is None or value != self.instance.username:
             problems = username_problems(value)

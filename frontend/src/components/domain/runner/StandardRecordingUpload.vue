@@ -8,7 +8,8 @@
 
     <form v-else @submit.prevent>
       
-      <div class="device-context-section mb-4 p-3" style="background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius);">
+      <div class="device-context-section mb-4 p-3"
+           style="background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius);">
         <h3 style="margin-top: 0; color: var(--text); font-size: var(--fs-md);">{{ $t('views.runner.select_recording_device') }}</h3>
         
         <div class="form-group mb-3">
@@ -22,12 +23,14 @@
         </div>
 
         <div class="text-right mb-3">
-          <button type="button" class="btn-icon" style="font-size: var(--fs-sm); color: var(--accent-text); text-decoration: underline;" @click="openAdHocModal">
+          <button type="button" class="btn-icon" style="font-size: var(--fs-sm); color: var(--accent-text); text-decoration: underline;"
+                  @click="openAdHocModal">
             {{ $t('views.runner.add_other_device_pool') }}
           </button>
         </div>
 
-        <div v-if="selectedPhaseConfig" class="instance-action-area p-3" style="background: var(--surface); border-radius: var(--radius-sm); border: 1px solid var(--border);">
+        <div v-if="selectedPhaseConfig" class="instance-action-area p-3"
+             style="background: var(--surface); border-radius: var(--radius-sm); border: 1px solid var(--border);">
           
           <div v-if="existingInstancesForSelection.length > 0 && !forceNewInstance">
             <p style="color: var(--success-text); font-weight: 600; margin-top: 0; margin-bottom: 10px;">
@@ -39,7 +42,8 @@
             
             <div style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
               <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 200px;">
-                <select v-model="selectedInstanceIdToReuse" class="form-control" :aria-label="$t('views.runner.choose_or_create_instance')" style="font-family: monospace; font-size: var(--fs-base);">
+                <select v-model="selectedInstanceIdToReuse" class="form-control" :aria-label="$t('views.runner.choose_or_create_instance')"
+                        style="font-family: monospace; font-size: var(--fs-base);">
                   <option v-for="inst in existingInstancesForSelection" :key="inst.id" :value="inst.id">
                     {{ $t('views.runner.instance_id', { id: inst.id, time: formatTime(inst.created_at) }) }}
                   </option>
@@ -62,7 +66,8 @@
               <button type="button" class="btn-primary btn-sm" @click="isInstanceModalOpen = true">
                 {{ $t('views.runner.start_setup') }}
               </button>
-              <button v-if="forceNewInstance && existingInstancesForSelection.length > 0" type="button" class="btn-secondary btn-sm" @click="forceNewInstance = false">
+              <button v-if="forceNewInstance && existingInstancesForSelection.length > 0" type="button" class="btn-secondary btn-sm"
+                      @click="forceNewInstance = false">
                 {{ $t('actions.cancel') }}
               </button>
             </div>
@@ -90,7 +95,7 @@
         </div>
       </div>
 
-      <div v-if="recordingType === 'GENERIC'" class="form-group" style="margin-bottom: 15px; padding: 15px; background: var(--surface-2); border: 1px dashed var(--border-strong); border-radius: var(--radius);">
+      <div v-if="recordingType === 'GENERIC'" class="form-group generic-category">
         <label style="color: var(--text); font-weight: bold;">{{ $t('views.runner.upload_generic_category') }} *</label>
         <BaseSearchSelect 
           v-model="selectedGenericCategory" 
@@ -147,10 +152,9 @@
           <button 
             v-for="dev in adHocPoolDevices" 
             :key="dev.id" 
-            class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+            class="list-group-item list-group-item-action d-flex justify-content-between align-items-center device-choice"
             @click="addAdHocDevice(dev)"
             :disabled="isAddingAdHocDevice"
-            style="margin-bottom: 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 10px; background: var(--surface); width: 100%; text-align: left; cursor: pointer;"
           >
             <span>
               <strong>{{ dev.device_name }}</strong>
@@ -430,3 +434,10 @@ const addAdHocDevice = async (poolDevice) => {
 
 defineExpose({ submit })
 </script>
+
+<style scoped>
+.generic-category { margin-bottom: 15px; padding: 15px; background: var(--surface-2); border: 1px dashed var(--border-strong);
+  border-radius: var(--radius); }
+.device-choice, .device-choice:hover { width: 100%; margin-bottom: 8px; padding: 10px; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm); background: var(--surface); text-align: left; cursor: pointer; }
+</style>

@@ -222,7 +222,8 @@ export const TOURS = [
       { key: 'add', target: 'crud-add', placement: 'left', waitFor: '.modal-content' },
       { key: 'fill', target: '.modal-content', placement: 'left', keepFocus: true, waitFor: { routeMatch: '^/events/page-groups/\\d+$' } },
       { key: 'page', target: '.flow-add-page', placement: 'top', keepFocus: true, waitFor: '.flow-page' },
-      { key: 'component', target: '[data-testid="flow-new-component"]', placement: 'top', keepFocus: true, waitFor: '[data-testid="component-dialog"]' },
+      { key: 'component', target: '[data-testid="flow-new-component"]', placement: 'top', keepFocus: true,
+        waitFor: '[data-testid="component-dialog"]' },
       { key: 'form', target: '[data-testid="component-dialog"]', placement: 'left', keepFocus: true, waitFor: '.flow-components [data-component]' },
       { key: 'preview', target: '[data-testid="flow-preview"]', placement: 'left', keepFocus: true },
       { key: 'done', target: '[data-testid="builder-state"]', placement: 'bottom' }

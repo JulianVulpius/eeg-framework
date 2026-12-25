@@ -5,7 +5,8 @@
     <div v-else-if="!data || !data.points.length" class="text-muted chart-placeholder">{{ $t('views.biosignal.no_samples') }}</div>
     <template v-else>
       <div class="chart-box">
-        <Scatter :data="chartData" :options="chartOptions" :aria-label="$t('views.biosignal.chart_label', { name: modalityName(stream.modality, $t) })" role="img" />
+        <Scatter :data="chartData" :options="chartOptions"
+                 :aria-label="$t('views.biosignal.chart_label', { name: modalityName(stream.modality, $t) })" role="img" />
       </div>
       <p v-if="data.downsampled" class="chart-note">
         {{ $t('views.biosignal.downsampled', { shown: data.points.length, total: data.total_samples }) }}

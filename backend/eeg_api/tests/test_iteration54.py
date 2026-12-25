@@ -11,8 +11,8 @@ from django.utils import timezone
 from eeg_api.models import (
     Component, ComponentType, MetaDataDefinition, MetaDataGroup, Page, PageGroup, PresentationRun, TriggerEvent, TriggerGroup,
 )
-from eeg_api.services import eeg_bands, templates, xdf_data
-from eeg_api.services.utils import normalize_metadata_value
+from eeg_api.services import eeg_bands, signal_markers, templates, xdf_data
+from eeg_api.services.answer_values import normalize_metadata_value
 from eeg_api.services.xdf import XdfError, read_xdf
 from eeg_api.services.xdf_writer import demo_recording
 
@@ -50,18 +50,18 @@ class DisturbanceRuleTests(SimpleTestCase):
         return [{'rel': rel, 'value': value, 'label': label} for rel, value, label in entries]
 
     def test_what_a_request_asks_for(self):
-        self.assertIsNone(xdf_data.exclusion(''))
-        self.assertIsNone(xdf_data.exclusion(None, 3))
-        self.assertEqual(xdf_data.exclusion(' Störung '), {'text': 'Störung', 'buffer': 1.0})
-        self.assertEqual(xdf_data.exclusion('x', '2,5'), {'text': 'x', 'buffer': 2.5})
-        self.assertEqual(xdf_data.exclusion('x', 0), {'text': 'x', 'buffer': 0.0})
+        self.assertIsNone(signal_markers.exclusion(''))
+        self.assertIsNone(signal_markers.exclusion(None, 3))
+        self.assertEqual(signal_markers.exclusion(' Störung '), {'text': 'Störung', 'buffer': 1.0})
+        self.assertEqual(signal_markers.exclusion('x', '2,5'), {'text': 'x', 'buffer': 2.5})
+        self.assertEqual(signal_markers.exclusion('x', 0), {'text': 'x', 'buffer': 0.0})
         for wrong in ('viel', -1, 31, 'nan'):
             with self.assertRaises(XdfError):
-                xdf_data.exclusion('x', wrong)
+                signal_markers.exclusion('x', wrong)
 
     def test_nothing_asked_changes_nothing(self):
         markers = self.markers((5.0, '1', 'Start: Bild A'), (12.0, '91', 'Manual: Störung: Bewegung'))
-        self.assertEqual(xdf_data.split_disturbances(markers, None), (markers, []))
+        self.assertEqual(signal_markers.split_disturbances(markers, None), (markers, []))
 
     def test_start_and_end_a_moment_and_overlaps(self):
         markers = self.markers(
@@ -69,16 +69,16 @@ class DisturbanceRuleTests(SimpleTestCase):
             (25.0, '2', 'Start: Bild B'), (30.0, '92', 'Manual: STÖRUNG: Geräusch'),
             (31.5, '93', 'Manual: Störung: Visuell'), (40.0, '99', 'Manual: Störung Ende'),
             (50.0, '99', 'Manual: Störung Ende'))
-        kept, windows = xdf_data.split_disturbances(markers, {'text': 'störung', 'buffer': 1.0})
+        kept, windows = signal_markers.split_disturbances(markers, {'text': 'störung', 'buffer': 1.0})
         self.assertEqual([m['label'] for m in kept], ['Start: Bild A', 'Start: Bild B'])
         self.assertEqual(windows, [(11.0, 16.0), (29.0, 41.0), (49.0, 51.0)])
-        self.assertEqual(xdf_data.excluded_seconds(windows, 5.0, 25.0), 5.0)
-        self.assertEqual(xdf_data.excluded_seconds(windows, 25.0, 60.0), 14.0)
+        self.assertEqual(signal_markers.excluded_seconds(windows, 5.0, 25.0), 5.0)
+        self.assertEqual(signal_markers.excluded_seconds(windows, 25.0, 60.0), 14.0)
         bare = self.markers((5.0, '1', ''), (12.0, '91', ''), (25.0, '2', ''))
-        kept, windows = xdf_data.split_disturbances(bare, {'text': '91', 'buffer': 0.5})
+        kept, windows = signal_markers.split_disturbances(bare, {'text': '91', 'buffer': 0.5})
         self.assertEqual(([m['value'] for m in kept], windows), (['1', '2'], [(11.5, 12.5)]))
         other = self.markers((1.0, 'a', 'Störung Endspurt'), (4.0, 'b', 'Störung Stop'))
-        self.assertEqual(xdf_data.split_disturbances(other, {'text': 'Störung', 'buffer': 0.0})[1], [(1.0, 4.0)])
+        self.assertEqual(signal_markers.split_disturbances(other, {'text': 'Störung', 'buffer': 0.0})[1], [(1.0, 4.0)])
 
 
 class DisturbanceFileTests(SimpleTestCase):
@@ -238,7 +238,7 @@ class NewTemplateTests(TestCase):
             names = [trigger[position] for trigger in templates.DISTURBANCE_MARKERS['triggers'][len(templates.MARKERS['triggers']):]]
             markers = [{'rel': float(i), 'value': str(90 + i), 'label': f'Manual: {name}'} for i, name in enumerate(names)]
             markers.insert(0, {'rel': -5.0, 'value': '1', 'label': 'Start: Bild A'})
-            kept, windows = xdf_data.split_disturbances(markers, xdf_data.exclusion(word, 0))
+            kept, windows = signal_markers.split_disturbances(markers, signal_markers.exclusion(word, 0))
             self.assertEqual([m['label'] for m in kept], ['Start: Bild A'], lang)
             self.assertEqual(windows, [(0.0, 0.0), (1.0, 1.0), (2.0, 2.0), (3.0, 4.0)], lang)
 

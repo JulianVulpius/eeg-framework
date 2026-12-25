@@ -10,7 +10,7 @@ from rest_framework.response import Response
 
 from eeg_api.models.subject import SubjectProfile, SubjectProfileInfo
 from eeg_api.password_policy import username_problems
-from eeg_api.permissions import _forbidden, is_admin, require_reach, user_can, visible_subjects
+from eeg_api.permissions import forbidden, is_admin, require_reach, user_can, visible_subjects
 from eeg_api.query_params import body_id, body_text, filter_by_ids
 from eeg_api.serializers.subject import (
     SubjectProfileSerializer,
@@ -55,7 +55,7 @@ class SubjectProfileViewSet(AtomicModelViewSet):
 
     def _require_user_management(self):
         if not user_can(self.request.user, 'users', 'edit'):
-            raise _forbidden('PERMISSION_DENIED', 'Linking login accounts needs the right "users: edit".')
+            raise forbidden('PERMISSION_DENIED', 'Linking login accounts needs the right "users: edit".')
 
     @action(detail=True, methods=['post'], url_path='account')
     def account(self, request, pk=None):

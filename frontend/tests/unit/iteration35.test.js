@@ -9,6 +9,7 @@ import {
 import { TEMPLATES, templateSteps } from '@/utils/analysisExamples'
 import { tableToCsv } from '@/utils/csv'
 import { LEARNING_PATH, TOURS, stepKeys } from '@/utils/tours'
+import { builderErrors } from './builderErrors'
 import { menuRoutes } from './menuPages'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -130,7 +131,7 @@ describe('page, tours and texts (iteration 35)', () => {
         keys.push(`tour.${id}.title`, `tour.${id}.desc`)
         for (const s of TOURS.find(t => t.id === id).steps) keys.push(...Object.values(stepKeys(id, s)))
       }
-      const errors = read('src', 'utils', 'analysisBuilder.js').match(/fail\('([a-z_]+)'/g).map(m => m.slice(6, -1))
+      const errors = builderErrors()
       keys.push(...errors.map(code => `builder.errors.${code}`))
       for (const key of keys) if (!lookup(data, key)) missing.push(`${lang}: ${key}`)
     }

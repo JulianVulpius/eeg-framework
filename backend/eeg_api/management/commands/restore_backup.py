@@ -10,7 +10,7 @@ from pathlib import Path, PurePosixPath
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from eeg_api.services.utils import RECORDING_SUFFIXES, ZIP_PROBLEMS
+from eeg_api.services.file_kinds import RECORDING_SUFFIXES, ZIP_PROBLEMS
 
 DB_ENTRY = 'backend/db.sqlite3'
 
@@ -127,63 +127,72 @@ def restore_server_database(archive, stamp, log, forced=False):
 
 def restore(archive_path, db_path, media_root, lsl_root, stamp=None, log=print, forced=False):
     stamp = stamp or datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
-    db_path, media_root = Path(db_path) if db_path else None, Path(media_root)
+    db_path = Path(db_path) if db_path else None
     with zipfile.ZipFile(archive_path) as archive:
-        names = archive.namelist()
-        if DB_ENTRY not in names:
+        if DB_ENTRY not in archive.namelist():
             raise CommandError('This zip is no backup of the app (backend/db.sqlite3 is missing).')
-        media_members = [(n, safe_member(n, 'media')) for n in names]
-        media_members = [(n, rel) for n, rel in media_members if rel is not None]
-        lsl_members = [(n, safe_member(n, 'lsl_recordings')) for n in names]
-        lsl_members = [(n, rel) for n, rel in lsl_members if rel is not None and rel.suffix.lower() in RECORDING_SUFFIXES]
+        media = _members(archive, 'media')
+        recordings = [(name, place) for name, place in _members(archive, 'lsl_recordings')
+                      if place.suffix.lower() in RECORDING_SUFFIXES]
+        db_backup, media_backup = _swap_data(archive, media, db_path, Path(media_root), stamp, log, forced)
+        if media:
+            log(f'{len(media)} media files restored')
+        added = _add_recordings(archive, recordings, Path(lsl_root), log) if recordings and lsl_root else 0
+    return {'db_backup': db_backup, 'media_backup': media_backup, 'media_files': len(media), 'xdf_files': added}
 
-        result = {'db_backup': None, 'media_backup': None, 'media_files': 0, 'xdf_files': 0}
-        new_db = db_path.with_name(f'db_restore_{stamp}.teil') if db_path is not None else None
-        new_media = media_root.with_name(f'{media_root.name}_restore_{stamp}')
-        moved = media_root.with_name(f'{media_root.name}_before_restore_{stamp}')
-        try:
-            if new_db is not None:
-                check_space(archive, [(DB_ENTRY, None)], db_path.parent, db_path.stat().st_size if db_path.exists() else 0)
-                unpack_database(archive, new_db)
-            check_space(archive, media_members, media_root.parent)
-            for name, rel in media_members:
-                extract(archive, name, new_media / rel)
 
-            if new_db is None:
-                result['db_backup'] = restore_server_database(archive, stamp, log, forced=forced)
-            else:
-                result['db_backup'] = keep_database_file(db_path, stamp, log)
-            if media_members:
-                if media_root.exists():
-                    media_root.rename(moved)
-                    result['media_backup'] = str(moved)
-                    log(f'Current media folder kept as {moved.name}')
-                new_media.rename(media_root)
-            if new_db is not None:
-                swap_database_file(new_db, db_path, log)
-        except BaseException:
-            if moved.exists() and (db_path is not None or not media_root.exists()):
-                if media_root.exists():
-                    media_root.rename(new_media)
-                moved.rename(media_root)
-            raise
-        finally:
-            if new_db is not None:
-                new_db.unlink(missing_ok=True)
-            shutil.rmtree(new_media, ignore_errors=True)
-        if media_members:
-            result['media_files'] = len(media_members)
-            log(f'{len(media_members)} media files restored')
-        if lsl_members and lsl_root:
-            for name, rel in lsl_members:
-                target = Path(lsl_root) / rel
-                if target.exists():
-                    continue
-                extract(archive, name, target.with_name(target.name + '.teil'))
-                os.replace(target.with_name(target.name + '.teil'), target)
-                result['xdf_files'] += 1
-            log(f"{result['xdf_files']} recordings added to the LSL folder")
-    return result
+def _members(archive, folder):
+    places = [(name, safe_member(name, folder)) for name in archive.namelist()]
+    return [(name, place) for name, place in places if place is not None]
+
+
+def _swap_data(archive, media, db_path, media_root, stamp, log, forced):
+    new_db = db_path.with_name(f'db_restore_{stamp}.teil') if db_path is not None else None
+    new_media = media_root.with_name(f'{media_root.name}_restore_{stamp}')
+    kept_media = media_root.with_name(f'{media_root.name}_before_restore_{stamp}')
+    try:
+        if new_db is not None:
+            check_space(archive, [(DB_ENTRY, None)], db_path.parent, db_path.stat().st_size if db_path.exists() else 0)
+            unpack_database(archive, new_db)
+        check_space(archive, media, media_root.parent)
+        for name, place in media:
+            extract(archive, name, new_media / place)
+
+        if new_db is None:
+            db_backup = restore_server_database(archive, stamp, log, forced=forced)
+        else:
+            db_backup = keep_database_file(db_path, stamp, log)
+        if media:
+            if media_root.exists():
+                media_root.rename(kept_media)
+                log(f'Current media folder kept as {kept_media.name}')
+            new_media.rename(media_root)
+        if new_db is not None:
+            swap_database_file(new_db, db_path, log)
+        return db_backup, str(kept_media) if kept_media.exists() else None
+    except BaseException:
+        if kept_media.exists() and (db_path is not None or not media_root.exists()):
+            if media_root.exists():
+                media_root.rename(new_media)
+            kept_media.rename(media_root)
+        raise
+    finally:
+        if new_db is not None:
+            new_db.unlink(missing_ok=True)
+        shutil.rmtree(new_media, ignore_errors=True)
+
+
+def _add_recordings(archive, recordings, folder, log):
+    added = 0
+    for name, place in recordings:
+        target = folder / place
+        if not target.exists():
+            unfinished = target.with_name(f'{target.name}.teil')
+            extract(archive, name, unfinished)
+            os.replace(unfinished, target)
+            added += 1
+    log(f'{added} recordings added to the LSL folder')
+    return added
 
 
 class Command(BaseCommand):
@@ -201,51 +210,61 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         folder = Path(settings.EEG_BACKUP_DIR)
         if options['pending']:
-            from eeg_api.services.backups import PENDING, carry_out_pending
-            if not (folder / PENDING).exists():
-                return
-            if server_running() and not options['force']:
-                self.stdout.write('A restore is ordered, but the backend still runs (port 8000). It waits for the '
-                                  'next start.')
-                return
-            self.stdout.write('A restore was ordered in the app. It is carried out now ...')
-            result = carry_out_pending(log=self.stdout.write)
-            if result and result.get('ok'):
-                self.stdout.write(self.style.SUCCESS('Backup restored. The app starts with it.'))
-            elif result:
-                self.stderr.write('The restore did not work; the app starts with the database it had. '
-                                  'Details: Verwaltung -> Sicherungen.')
+            self._carry_out_order(folder, forced=options['force'])
+        elif options['archive']:
+            self._restore(find_archive(options['archive'], folder), forced=options['force'], ask=not options['yes'])
+        else:
+            self._list(folder)
+
+    def _carry_out_order(self, folder, forced):
+        from eeg_api.services.backups import PENDING, carry_out_pending
+        if not (folder / PENDING).exists():
             return
-        if not options['archive']:
-            found = backups(folder)
-            self.stdout.write(f'Backups in {folder}:')
-            for path in found:
-                self.stdout.write(f'  {path.name}   ({path.stat().st_size / 1e6:.1f} MB)')
-            if not found:
-                self.stdout.write('  (none yet, backup.bat makes one)')
-            self.stdout.write('\nRestore one of them:  restore.bat <name of the backup>')
+        if server_running() and not forced:
+            self.stdout.write('A restore is ordered, but the backend still runs (port 8000). It waits for the '
+                              'next start.')
             return
-        archive = find_archive(options['archive'], folder)
+        self.stdout.write('A restore was ordered in the app. It is carried out now ...')
+        result = carry_out_pending(log=self.stdout.write)
+        if result and result.get('ok'):
+            self.stdout.write(self.style.SUCCESS('Backup restored. The app starts with it.'))
+        elif result:
+            self.stderr.write('The restore did not work; the app starts with the database it had. '
+                              'Details: Verwaltung -> Sicherungen.')
+
+    def _list(self, folder):
+        found = backups(folder)
+        self.stdout.write(f'Backups in {folder}:')
+        for path in found:
+            self.stdout.write(f'  {path.name}   ({path.stat().st_size / 1e6:.1f} MB)')
+        if not found:
+            self.stdout.write('  (none yet, backup.bat makes one)')
+        self.stdout.write('\nRestore one of them:  restore.bat <name of the backup>')
+
+    def _restore(self, archive, forced, ask):
+        from eeg_api.management.commands.backup_data import database_source
+        self._check(archive, forced)
+        if ask:
+            answer = input(f'Restore {archive.name}? The current state is kept as a copy. [y/N] ')
+            if answer.strip().lower() not in ('y', 'yes', 'j', 'ja'):
+                self.stdout.write('Nothing changed.')
+                return
+        lsl_root = getattr(settings, 'EEG_LSL_INCOMING_DIR', '') or None
+        result = restore(archive, database_source(), settings.MEDIA_ROOT, lsl_root, log=self.stdout.write, forced=forced)
+        self.stdout.write(self.style.SUCCESS(
+            'Backup restored. Next: python manage.py migrate (if the backup is older than the program), then start.'))
+        kept = [Path(path).name for path in (result['db_backup'], result['media_backup']) if path]
+        if kept:
+            self.stdout.write('The previous state can be deleted once everything works: ' + ', '.join(kept))
+
+    @staticmethod
+    def _check(archive, forced):
         if not archive.is_file():
             raise CommandError(f'File not found: {archive}')
         try:
             zipfile.ZipFile(archive).close()
         except zipfile.BadZipFile:
             raise CommandError(f'Not a zip file: {archive}')
-        if server_running() and not options['force']:
+        if server_running() and not forced:
             raise CommandError('The backend still seems to run (port 8000 answers). Close its window first '
                                '(or add --force if port 8000 belongs to another program).')
-        if not options['yes']:
-            answer = input(f'Restore {archive.name}? The current state is kept as a copy. [y/N] ')
-            if answer.strip().lower() not in ('y', 'yes', 'j', 'ja'):
-                self.stdout.write('Nothing changed.')
-                return
-        lsl_root = getattr(settings, 'EEG_LSL_INCOMING_DIR', '') or None
-        from eeg_api.management.commands.backup_data import database_source
-        result = restore(archive, database_source(), settings.MEDIA_ROOT, lsl_root, log=self.stdout.write,
-                         forced=options['force'])
-        self.stdout.write(self.style.SUCCESS(
-            'Backup restored. Next: python manage.py migrate (if the backup is older than the program), then start.'))
-        if result['db_backup'] or result['media_backup']:
-            self.stdout.write('The previous state can be deleted once everything works: '
-                              + ', '.join(Path(p).name for p in (result['db_backup'], result['media_backup']) if p))

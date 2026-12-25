@@ -33,7 +33,10 @@ const DEMO = {
   q3: [1, 2, 1, 1, 3, 2, 3, 2, 2, 4, 3, 2, 2, 3, 3, 2, 2, 3, 3, 3, 5, 1, 2, 3, 3, 1, 4, 2, 4, 3],
   q4: [5, 4, 5, 4, 4, 4, 4, null, 4, 3, 4, 3, 4, 4, 5, 3, 4, 3, 4, 4, 2, 4, 3, 3, 3, 3, 3, 3, 3, 3],
   q5: [4, 3, 5, 5, 4, 4, 4, 4, 5, 3, 3, 4, 3, 4, 3, 3, 4, 4, 4, 3, 1, 3, 4, 2, 4, 4, 3, 3, 3, 3],
-  sleep: [8.0, 7.1, 8.6, 7.3, 7.0, 7.3, 7.6, 7.1, 6.6, 7.6, 6.8, 8.4, 7.1, 7.2, 7.4, 6.8, 6.9, 6.5, 7.1, 6.2, 6.5, 7.5, 5.7, 5.6, 8.0, 6.5, 6.3, 6.1, 5.6, 6.2],
+  sleep: [
+    8.0, 7.1, 8.6, 7.3, 7.0, 7.3, 7.6, 7.1, 6.6, 7.6, 6.8, 8.4, 7.1, 7.2, 7.4, 6.8, 6.9, 6.5, 7.1, 6.2, 6.5, 7.5, 5.7, 5.6,
+    8.0, 6.5, 6.3, 6.1, 5.6, 6.2
+  ],
   heart_rate: [
     [67.1, 72.1, 72.2], [60.9, 71.2, 63.0], [61.2, 68.6, 65.0], [72.0, 75.5, 77.5], [64.0, 68.0, 65.9], [72.5, 83.1, 75.6],
     [63.6, 70.4, 67.7], [69.1, 75.3, 74.0], [73.6, 82.1, 76.8], [75.2, 79.9, 76.9], [70.1, 77.2, 71.4], [72.1, 82.8, 74.9],
@@ -48,7 +51,10 @@ const DEMO = {
     [0.258, 0.233, 0.24], [0.213, 0.162, 0.238], [0.185, 0.12, 0.158], [0.262, 0.185, 0.252], [0.244, 0.194, 0.204], [0.221, 0.159, 0.214],
     [0.193, 0.134, 0.192], [0.231, 0.187, 0.225], [0.269, 0.205, 0.266], [0.249, 0.198, 0.226], [0.198, 0.153, 0.213], [0.253, 0.229, 0.248]
   ],
-  rt: [536, 555, 561, 509, 1480, 576, 445, 492, 479, 589, 625, 555, 507, 455, 399, 465, 485, 439, 461, 393, 505, 418, 1390, 481, 469, 498, 559, 552, 546, 527],
+  rt: [
+    536, 555, 561, 509, 1480, 576, 445, 492, 479, 589, 625, 555, 507, 455, 399, 465, 485, 439, 461, 393, 505, 418, 1390, 481,
+    469, 498, 559, 552, 546, 527
+  ],
   errors: [4, 2, 1, 4, 2, 1, 5, 3, 0, 4, 3, 0, 3, 2, 2, 2, 1, 2, 2, 1, 3, 3, 1, 2, 1, 2, 4, 4, 3, 2]
 }
 const person = (i) => `P${String(i + 1).padStart(2, '0')}`
@@ -66,8 +72,14 @@ function stimuliTable (names) {
   const rest = names.rest || 'Ruhe'
   const songs = names.songs?.length === 5 ? names.songs : ['Lied A', 'Lied B', 'Lied C', 'Lied D', 'Lied E']
   const own = (key, type) => ({ key, label: key, labelKey: `builder.practice.columns.${key}`, type })
-  const columns = [{ key: 'subject', label: 'subject', labelKey: 'builder.columns.subject', type: 'text' }, own('stimulus', 'text'), own('position', 'number'),
-    own('rating', 'number'), own('rank', 'number'), own('alpha', 'number')]
+  const columns = [
+    { key: 'subject', label: 'subject', labelKey: 'builder.columns.subject', type: 'text' },
+    own('stimulus', 'text'),
+    own('position', 'number'),
+    own('rating', 'number'),
+    own('rank', 'number'),
+    own('alpha', 'number')
+  ]
   const rows = STIMULI.flatMap(([atRest, ...played], i) => [
     { subject: person(i), stimulus: rest, position: 0, rating: null, rank: null, alpha: atRest },
     ...played.map(([song, rating, rank, alpha], at) => ({ subject: person(i), stimulus: songs[song], position: at + 1, rating, rank, alpha }))
@@ -196,7 +208,10 @@ export const DEMO_TEMPLATES = [
         { type: 'chart', kind: 'hist', x: '', y: 'rt', series: '', bins: '' },
         { id: 'ausreisser', type: 'compute', kind: 'outlier', columns: ['rt'] },
         { type: 'filter', column: 'rt', op: 'inlier', value: '' },
-        { id: 'person', type: 'join', kind: 'practice', practice: 'demo', on: [{ left: 'subject', right: 'subject' }], how: 'left', take: ['group', 'coffee'] },
+        {
+          id: 'person', type: 'join', kind: 'practice', practice: 'demo', on: [{ left: 'subject', right: 'subject' }],
+          how: 'left', take: ['group', 'coffee']
+        },
         { type: 'chart', kind: 'box', x: 'j_person_group', y: 'rt', series: '' },
         { type: 'test', kind: 'mannwhitney', value: 'rt', group: 'j_person_coffee' }]
     }

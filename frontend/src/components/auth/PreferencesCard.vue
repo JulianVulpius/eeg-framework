@@ -6,7 +6,9 @@
         <p class="hint m-0">{{ $t('prefs.intro') }}</p>
         <p v-if="hasLabStandard" class="hint m-0 lab-hint" data-testid="prefs-lab-hint">{{ $t('prefs.lab_hint') }}</p>
       </div>
-      <button type="button" class="btn-secondary btn-sm" :disabled="saving || isDefault" data-testid="prefs-reset" @click="reset">{{ $t('prefs.reset') }}</button>
+      <button type="button" class="btn-secondary btn-sm" :disabled="saving || isDefault" data-testid="prefs-reset" @click="reset">
+        {{ $t('prefs.reset') }}
+      </button>
     </div>
 
     <div class="prefs-grid">
@@ -128,13 +130,15 @@ const sample = () => showToast(t('prefs.sample_text'), 'info')
 
 <style scoped>
 .prefs-card { grid-column: 1 / -1; }
-.prefs-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); margin-bottom: var(--space-4); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border); }
+.prefs-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); margin-bottom: var(--space-4);
+  padding-bottom: var(--space-3); border-bottom: 1px solid var(--border); }
 .prefs-head .card-title { margin-bottom: var(--space-1); padding-bottom: 0 !important; border-bottom: none !important; }
 .prefs-grid { display: grid; grid-template-columns: minmax(220px, 260px) 1fr 1fr; gap: var(--space-6); align-items: start; }
 @media (max-width: 900px) { .prefs-grid { grid-template-columns: 1fr; } }
 .pref-column { display: flex; flex-direction: column; gap: var(--space-4); }
 .pref-block { border: none; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.pref-block legend, .pref-label { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-2); padding: 0; margin-bottom: var(--space-2); }
+.pref-block legend, .pref-label { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-2); padding: 0;
+  margin-bottom: var(--space-2); }
 .pref-value { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
 
 .screen-picker {
@@ -157,16 +161,19 @@ const sample = () => showToast(t('prefs.sample_text'), 'info')
 .spot-bottom-center { bottom: 4%; left: 32%; }
 .spot-bottom-right { bottom: 4%; right: 3%; }
 
-.segmented { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden; align-self: flex-start; }
+.segmented { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden;
+  align-self: flex-start; }
 .segmented button {
   display: inline-flex; align-items: center; gap: 6px; min-height: var(--control-height); padding: 0 var(--space-3);
   border: none; border-right: 1px solid var(--border); background: var(--surface); color: var(--text-2); cursor: pointer; font: inherit;
 }
 .segmented button:last-child { border-right: none; }
 .segmented button:hover { background: var(--surface-3); }
-.segmented button.is-active { background: var(--accent-subtle); color: var(--accent-text); font-weight: var(--fw-semibold); box-shadow: inset 0 -2px 0 var(--accent); }
+.segmented button.is-active { background: var(--accent-subtle); color: var(--accent-text); font-weight: var(--fw-semibold);
+  box-shadow: inset 0 -2px 0 var(--accent); }
 .segmented button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .font-sample { font-weight: var(--fw-semibold); line-height: 1; }
 .sample-link { align-self: flex-start; margin-top: calc(-1 * var(--space-2)); }
-.btn-link { background: none; border: none; color: var(--accent-text); text-decoration: underline; cursor: pointer; padding: 0; font-size: var(--fs-sm); }
+.btn-link { background: none; border: none; color: var(--accent-text); text-decoration: underline; cursor: pointer; padding: 0;
+  font-size: var(--fs-sm); }
 </style>

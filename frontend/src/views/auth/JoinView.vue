@@ -5,7 +5,9 @@
     <template v-else-if="state === 'other'">
       <p>{{ $t('invitation.other_account', { name: auth.user.value.display_name }) }}</p>
       <BaseInputError :message="problem" />
-      <button type="button" class="btn-primary btn-block" :disabled="busy" data-testid="join-anyway" @click="redeem">{{ $t('invitation.switch') }}</button>
+      <button type="button" class="btn-primary btn-block" :disabled="busy" data-testid="join-anyway" @click="redeem">
+        {{ $t('invitation.switch') }}
+      </button>
       <p class="footer-links"><router-link to="/">{{ $t('actions.cancel') }}</router-link></p>
     </template>
 
@@ -29,7 +31,9 @@
 
     <template v-else-if="state === 'done' || state === 'ended'">
       <p class="hint" data-testid="join-closed">{{ $t(state === 'done' ? 'invitation.done_hint' : 'invitation.ended_hint') }}</p>
-      <p v-if="lastLink" class="footer-links"><button type="button" class="btn-link" data-testid="join-next" @click="nextPerson">{{ $t('enrolment.other_person') }}</button></p>
+      <p v-if="lastLink" class="footer-links">
+        <button type="button" class="btn-link" data-testid="join-next" @click="nextPerson">{{ $t('enrolment.other_person') }}</button>
+      </p>
     </template>
 
     <form v-else novalidate @submit.prevent="redeem">

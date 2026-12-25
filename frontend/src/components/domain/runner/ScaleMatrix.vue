@@ -19,7 +19,8 @@
             :class="{ 'row-invalid': !!errors[def.id] }"
           >
             <th scope="row" class="question">
-              <span :id="labelId(def)">{{ def.name }}</span><span v-if="isRequired(def)" class="required-mark" :title="$t('views.runner.required_title')"> *</span>
+              <span :id="labelId(def)">{{ def.name }}</span><span v-if="isRequired(def)" class="required-mark"
+                                  :title="$t('views.runner.required_title')"> *</span>
               <span v-if="def.description" class="question-desc">{{ def.description }}</span>
             </th>
             <td v-for="point in points" :key="point" class="cell">

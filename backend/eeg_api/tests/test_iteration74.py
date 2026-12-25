@@ -3,7 +3,7 @@ from django.test import TestCase
 from eeg_api.models import (
     Component, ComponentType, MetaDataDefinition, MetaDataGroup, MetaDataGroupDefinition, Page, PageComponent, PageGroupPage, Session,
 )
-from eeg_api.services.session_service import session_status
+from eeg_api.services.session_progress import session_status
 
 from .fixtures import StudyFixtureMixin
 

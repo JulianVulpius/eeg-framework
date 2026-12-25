@@ -15,7 +15,8 @@ class PresentationRun(AuditBaseModel):
         help_text="Session this run belongs to. Empty for test runs."
     )
     playlist = models.ForeignKey('eeg_api.Playlist', on_delete=models.SET_NULL, null=True, blank=True, related_name='runs')
-    trigger_group = models.ForeignKey('eeg_api.TriggerGroup', on_delete=models.SET_NULL, null=True, blank=True, related_name='runs')
+    trigger_group = models.ForeignKey('eeg_api.TriggerGroup', on_delete=models.SET_NULL, null=True, blank=True,
+                                      related_name='runs')
     playlist_name = models.CharField(max_length=150, blank=True)
     component_id = models.PositiveIntegerField(
         null=True, blank=True, help_text="Component id in the session snapshot; empty: started without a plan.")

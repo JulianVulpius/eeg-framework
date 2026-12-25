@@ -3,9 +3,12 @@
     <form data-testid="stimulus-bulk" @submit.prevent="save">
       <p v-if="!rows.length" class="hint-text">{{ $t('stimulus_bulk.intro') }}</p>
       <div class="pick" :class="{ over }" @dragover.prevent="over = true" @dragleave="over = false" @drop.prevent="onDrop">
-        <button type="button" class="btn-secondary" data-testid="bulk-pick" @click="input.click()"><AppIcon name="upload" /> {{ $t(rows.length ? 'stimulus_bulk.more_files' : 'stimulus_bulk.pick') }}</button>
+        <button type="button" class="btn-secondary" data-testid="bulk-pick" @click="input.click()">
+          <AppIcon name="upload" /> {{ $t(rows.length ? 'stimulus_bulk.more_files' : 'stimulus_bulk.pick') }}
+        </button>
         <span class="hint-text m-0">{{ $t('stimulus_bulk.drop') }}</span>
-        <input ref="input" type="file" multiple accept="image/*,audio/*,video/*" class="sr-only" tabindex="-1" aria-hidden="true" data-testid="bulk-files" @change="onPick" />
+        <input ref="input" type="file" multiple accept="image/*,audio/*,video/*" class="sr-only" tabindex="-1" aria-hidden="true"
+               data-testid="bulk-files" @change="onPick" />
       </div>
       <p v-if="skipped.length" class="note note-warning" role="status">{{ $t('stimulus_bulk.skipped', { names: skipped.join(', ') }) }}</p>
 
@@ -15,11 +18,13 @@
           <div class="form-row form-columns">
             <div class="form-group flex-1">
               <label>{{ $t('master_data.category') }}</label>
-              <BaseSearchSelect v-model="common.category" category="stimulus" :options="categories" :nullLabel="$t('master_data.none')" :error="categoryError" />
+              <BaseSearchSelect v-model="common.category" category="stimulus" :options="categories" :nullLabel="$t('master_data.none')"
+                                :error="categoryError" />
             </div>
             <div v-if="hasPictures" class="form-group">
               <label for="bulk-duration">{{ $t('stimulus_bulk.duration') }}</label>
-              <input id="bulk-duration" v-model="common.duration" type="number" min="0" step="0.1" class="form-control narrow" data-testid="bulk-duration" />
+              <input id="bulk-duration" v-model="common.duration" type="number" min="0" step="0.1" class="form-control narrow"
+                     data-testid="bulk-duration" />
             </div>
           </div>
         </fieldset>
@@ -36,14 +41,27 @@
             </thead>
             <tbody>
               <tr v-for="(row, i) in rows" :key="row.key" data-testid="bulk-row">
-                <td class="thumb"><img v-if="row.type === 'IMAGE'" :src="row.url" alt="" /><AppIcon v-else :name="row.type === 'AUDIO' ? 'music' : 'film'" /></td>
+                <td class="thumb"><img v-if="row.type === 'IMAGE'" :src="row.url" alt="" />
+                <AppIcon v-else :name="row.type === 'AUDIO' ? 'music' : 'film'" /></td>
                 <td>
                   <input v-model="row.name" type="text" maxlength="255" class="form-control" :aria-label="`${$t('common.name')}: ${row.file.name}`" />
                   <BaseInputError :message="row.error" />
                 </td>
-                <td><input v-model="row.trigger_code" type="text" class="form-control code" :aria-label="`${$t('views.stimulus.trigger_code')}: ${row.name}`" /></td>
-                <td><input v-model="row.duration" type="number" min="0" step="0.001" class="form-control narrow" :placeholder="row.type === 'IMAGE' ? String(common.duration ?? '') : ''" :aria-label="`${$t('stimulus_bulk.seconds')}: ${row.name}`" /></td>
-                <td><button type="button" class="btn-icon" :title="$t('stimulus_bulk.remove')" :aria-label="`${$t('stimulus_bulk.remove')}: ${row.name}`" @click="drop(i)"><AppIcon name="x" /></button></td>
+                <td>
+                  <input v-model="row.trigger_code" type="text" class="form-control code"
+                         :aria-label="`${$t('views.stimulus.trigger_code')}: ${row.name}`" />
+                </td>
+                <td>
+                  <input v-model="row.duration" type="number" min="0" step="0.001" class="form-control narrow"
+                         :placeholder="row.type === 'IMAGE' ? String(common.duration ?? '') : ''"
+                         :aria-label="`${$t('stimulus_bulk.seconds')}: ${row.name}`" />
+                </td>
+                <td>
+                  <button type="button" class="btn-icon" :title="$t('stimulus_bulk.remove')"
+                          :aria-label="`${$t('stimulus_bulk.remove')}: ${row.name}`" @click="drop(i)">
+                    <AppIcon name="x" />
+                  </button>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -55,11 +73,14 @@
               <select v-model="playlist.choice" class="form-control" :aria-label="$t('stimulus_bulk.playlist')" data-testid="bulk-playlist">
                 <option value="">{{ $t('stimulus_bulk.playlist_none') }}</option>
                 <option value="new">{{ $t('stimulus_bulk.playlist_new') }}</option>
-                <option v-for="entry in playlists" :key="entry.id" :value="entry.id">{{ $t('stimulus_bulk.playlist_append', { name: entry.name }) }}</option>
+                <option v-for="entry in playlists" :key="entry.id" :value="entry.id">
+                  {{ $t('stimulus_bulk.playlist_append', { name: entry.name }) }}
+                </option>
               </select>
             </div>
             <div v-if="playlist.choice === 'new'" class="form-group flex-1">
-              <input v-model="playlist.name" type="text" maxlength="150" class="form-control" :placeholder="$t('stimulus_bulk.playlist_name')" :aria-label="$t('stimulus_bulk.playlist_name')" data-testid="bulk-playlist-name" />
+              <input v-model="playlist.name" type="text" maxlength="150" class="form-control" :placeholder="$t('stimulus_bulk.playlist_name')"
+                     :aria-label="$t('stimulus_bulk.playlist_name')" data-testid="bulk-playlist-name" />
             </div>
           </div>
         </fieldset>
@@ -67,7 +88,9 @@
       <p v-if="problem" class="note note-danger" role="alert">{{ problem }}</p>
       <div class="modal-actions">
         <button type="button" class="btn-secondary" :disabled="saving" @click="$emit('close')">{{ $t('actions.cancel') }}</button>
-        <button type="submit" class="btn-primary" :disabled="saving || !rows.length" data-testid="bulk-save">{{ saving ? $t('stimulus_bulk.saving', { n: done + 1, total }) : $t('stimulus_bulk.save', { n: rows.length }, rows.length) }}</button>
+        <button type="submit" class="btn-primary" :disabled="saving || !rows.length" data-testid="bulk-save">
+          {{ saving ? $t('stimulus_bulk.saving', { n: done + 1, total }) : $t('stimulus_bulk.save', { n: rows.length }, rows.length) }}
+        </button>
       </div>
     </form>
   </BaseModal>
@@ -119,7 +142,17 @@ const add = async (files) => {
       skipped.value.push(file.name)
       continue
     }
-    rows.value.push({ key: next++, file, type, name: nameOf(file), trigger_code: '', duration: '', error: '', broken: false, url: type === 'IMAGE' ? URL.createObjectURL(file) : '' })
+    rows.value.push({
+      key: next++,
+      file,
+      type,
+      name: nameOf(file),
+      trigger_code: '',
+      duration: '',
+      error: '',
+      broken: false,
+      url: type === 'IMAGE' ? URL.createObjectURL(file) : ''
+    })
     const row = rows.value[rows.value.length - 1]
     canOpenMedia(file, type).then(works => {
       if (works) return
@@ -144,7 +177,10 @@ const drop = (at) => {
   if (row.url) URL.revokeObjectURL(row.url)
 }
 
-const secondsOf = (row) => (row.duration !== '' && row.duration !== null ? row.duration : row.type === 'IMAGE' ? common.duration : '')
+const secondsOf = (row) => {
+  if (row.duration !== '' && row.duration !== null) return row.duration
+  return row.type === 'IMAGE' ? common.duration : ''
+}
 
 const check = () => {
   let ok = true
@@ -172,7 +208,10 @@ const save = async () => {
   for (const row of [...rows.value]) {
     const form = new FormData()
     const seconds = secondsOf(row)
-    const values = { name: row.name.trim(), type: row.type, category: common.category || '', description: '', trigger_code: row.trigger_code.trim(), duration: seconds ?? '', file: row.file }
+    const values = {
+      name: row.name.trim(), type: row.type, category: common.category || '', description: '',
+      trigger_code: row.trigger_code.trim(), duration: seconds ?? '', file: row.file
+    }
     Object.entries(values).forEach(([key, value]) => form.append(key, value))
     try {
       const { data } = await api.post('stimuli/', form, { ...QUIET, headers: { 'Content-Type': 'multipart/form-data' }, timeout: 0 })
@@ -216,7 +255,8 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.pick { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-4); margin-bottom: var(--space-4); border: 1px dashed var(--border-strong); border-radius: var(--radius); }
+.pick { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-4); margin-bottom: var(--space-4);
+  border: 1px dashed var(--border-strong); border-radius: var(--radius); }
 .pick.over { border-color: var(--accent); background: var(--accent-subtle); }
 .common { border: none; padding: 0; margin: var(--space-4) 0; }
 .common legend { font-weight: var(--fw-semibold); margin-bottom: var(--space-2); }

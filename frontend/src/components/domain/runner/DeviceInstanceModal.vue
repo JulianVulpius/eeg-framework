@@ -11,7 +11,8 @@
 
     <div v-else-if="phaseConfig" class="device-instance-form">
       
-      <div class="info-banner mb-4 p-3" style="background: var(--accent-subtle); border-left: 4px solid var(--accent); border-radius: var(--radius-sm);">
+      <div class="info-banner mb-4 p-3"
+           style="background: var(--accent-subtle); border-left: 4px solid var(--accent); border-radius: var(--radius-sm);">
         <h4 style="margin-top: 0; color: var(--accent-text); font-size: var(--fs-lg);">{{ $t('views.runner.new_recording_instance') }}</h4>
         <p style="margin-bottom: 0; font-size: var(--fs-base); color: var(--text-2);">
           {{ $t('views.runner.check_quality_settings') }}
@@ -33,7 +34,9 @@
             <div v-for="ch in orderedChannels" :key="ch" class="channel-quality-item form-group">
               <label style="font-weight: 600; color: var(--text); margin-bottom: 4px;">
                 {{ ch }}
-                <span v-if="channelPosition(ch)" class="channel-position" :title="$t('views.runner.channel_position_title')">#{{ channelPosition(ch) }}</span>
+                <span v-if="channelPosition(ch)" class="channel-position" :title="$t('views.runner.channel_position_title')">
+                  #{{ channelPosition(ch) }}
+                </span>
               </label>
               <select v-model="channelStatuses[ch]" class="form-control select-sm">
                 <option value="GOOD">{{ $t('views.runner.status_good') }}</option>
@@ -50,7 +53,9 @@
           </h4>
           
           <div v-for="def in shownOf(metadataDefinitions, metadataValues)" :key="def.id" class="form-group mb-15">
-            <label :for="`dev-q-${def.id}`" :id="`dev-ql-${def.id}`">{{ def.name }} <span v-if="def.is_required !== false" class="required-mark">*</span></label>
+            <label :for="`dev-q-${def.id}`" :id="`dev-ql-${def.id}`">
+              {{ def.name }} <span v-if="def.is_required !== false" class="required-mark">*</span>
+            </label>
             <MetadataValueInput
               :def="def"
               v-model="metadataValues[def.id]"
@@ -65,7 +70,8 @@
           </div>
         </div>
 
-        <div class="modal-actions" style="margin-top: 30px; display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border); padding-top: 20px;">
+        <div class="modal-actions"
+             style="margin-top: 30px; display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border); padding-top: 20px;">
           <button type="button" class="btn-secondary" @click="$emit('close')">
             {{ $t('actions.cancel') }}
           </button>

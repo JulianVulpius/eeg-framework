@@ -28,7 +28,10 @@ export function useGuides () {
     }
   }
   const labRow = (id) => labRows.value.find(row => row.id === labGuideNumber(id)) || null
-  const sourceOf = (id) => (isLabGuide(id) ? (labRow(id) ? labGuideSource(labRow(id)) : '') : guideSource(id, locale.value))
+  const sourceOf = (id) => {
+    if (!isLabGuide(id)) return guideSource(id, locale.value)
+    return labRow(id) ? labGuideSource(labRow(id)) : ''
+  }
 
   const renderSource = (source) => renderMarkdown(source, { fileTitle: (file) => t('handbook.file_hint', { file }), image: docImage })
     .map(section => ({ ...section, html: DOMPurify.sanitize(section.html, { ADD_ATTR: ['target'] }) }))
@@ -38,7 +41,13 @@ export function useGuides () {
     ...GUIDES.map(guide => {
       const source = guideSource(guide.id, locale.value)
       const key = guideKey(guide.id)
-      return { ...guide, title: guideTitle(source) || guide.id, text: t(`guides.items.${key}.text`), audience: t(`guides.items.${key}.for`), plain: source }
+      return {
+        ...guide,
+        title: guideTitle(source) || guide.id,
+        text: t(`guides.items.${key}.text`),
+        audience: t(`guides.items.${key}.for`),
+        plain: source
+      }
     }),
     ...labRows.value.map(labGuideEntry)
   ])

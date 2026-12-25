@@ -1,7 +1,6 @@
 <template>
   <AuthCard
-    :title="auth.needsSetup.value ? $t('auth.setup_title') : codeStep ? $t('two_factor.title') : $t('auth.login_title')"
-    :subtitle="auth.needsSetup.value ? $t('auth.setup_hint') : codeStep ? $t('two_factor.login_hint') : auth.participantsOnly.value ? $t('invitation.entrance_hint') : ''"
+    :title="$t(heading.title)" :subtitle="heading.hint ? $t(heading.hint) : ''"
   >
     <p v-if="ssoProblem && !codeStep" class="notice" role="alert">{{ $t(`sso.${ssoProblem}`) }}</p>
     <p v-else-if="expired && !auth.needsSetup.value && !codeStep" class="notice" role="status">{{ $t('auth.session_expired') }}</p>
@@ -19,7 +18,8 @@
       </div>
       <div class="form-group">
         <label for="setup-user">{{ $t('auth.username') }} *</label>
-        <input id="setup-user" v-model="setupForm.username" class="form-control" autocomplete="username" required aria-describedby="setup-user-hint" />
+        <input id="setup-user" v-model="setupForm.username" class="form-control" autocomplete="username" required
+               aria-describedby="setup-user-hint" />
         <small id="setup-user-hint" class="hint m-0">{{ $t('pw_rules.username', { n: rules.username_min_length }) }}</small>
         <BaseInputError :message="errors.username" />
       </div>
@@ -40,7 +40,8 @@
     <form v-else-if="codeStep" novalidate @submit.prevent="submitCode">
       <div class="form-group">
         <label for="login-code">{{ $t('two_factor.code') }}</label>
-        <input id="login-code" ref="codeInput" v-model="code" class="form-control login-code" autocomplete="one-time-code" maxlength="12" spellcheck="false" />
+        <input id="login-code" ref="codeInput" v-model="code" class="form-control login-code" autocomplete="one-time-code" maxlength="12"
+               spellcheck="false" />
       </div>
       <BaseInputError :message="errors.general" />
       <button type="submit" class="btn-primary btn-block" :disabled="busy || code.trim().length < 6">{{ $t('auth.login_submit') }}</button>
@@ -59,7 +60,9 @@
       </div>
       <BaseInputError :message="errors.general" />
       <button type="submit" class="btn-primary btn-block" :disabled="busy || !username || !password">{{ $t('auth.login_submit') }}</button>
-      <a v-if="auth.sso.value" :href="ssoAddress" class="btn-secondary btn-block no-underline" data-testid="sso-login">{{ auth.sso.value.label || $t('sso.button') }}</a>
+      <a v-if="auth.sso.value" :href="ssoAddress" class="btn-secondary btn-block no-underline" data-testid="sso-login">
+        {{ auth.sso.value.label || $t('sso.button') }}
+      </a>
       <p v-if="!auth.participantsOnly.value" class="hint forgot"><IconText :text="$t('auth.forgot_hint')" /></p>
       <p v-if="auth.hasInvitations.value || auth.participantsOnly.value" class="other-ways">
         <router-link :to="{ name: 'join' }" data-testid="to-join">{{ $t('invitation.have_code') }}</router-link>
@@ -100,6 +103,11 @@ const ssoAddress = computed(() => `/api/auth/sso/?next=${encodeURIComponent(safe
 const code = ref('')
 const codeInput = ref(null)
 const codeStep = computed(() => auth.codeNeeded.value)
+const heading = computed(() => {
+  if (auth.needsSetup.value) return { title: 'auth.setup_title', hint: 'auth.setup_hint' }
+  if (codeStep.value) return { title: 'two_factor.title', hint: 'two_factor.login_hint' }
+  return { title: 'auth.login_title', hint: auth.participantsOnly.value ? 'invitation.entrance_hint' : '' }
+})
 watch(codeStep, async (on) => {
   if (!on) return
   await nextTick()

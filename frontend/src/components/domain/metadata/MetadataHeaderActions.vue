@@ -10,7 +10,10 @@
       <AppIcon name="alert" tone="warn" /> {{ $t('metadata_tool.only_incomplete', { n: meta.missingCount.value }) }}
     </label>
     <div v-if="meta.filterState.value.isActive" class="active-filter-badge" role="status">
-      <span><AppIcon name="filter" /> {{ $t('metadata_filter.active') }} <strong>{{ $t('metadata_filter.rules', meta.filterState.value.ruleCount) }}</strong></span>
+      <span>
+        <AppIcon name="filter" />
+        {{ $t('metadata_filter.active') }} <strong>{{ $t('metadata_filter.rules', meta.filterState.value.ruleCount) }}</strong>
+      </span>
       <button
         type="button" class="btn-clear" :title="$t('metadata_filter.clear')" :aria-label="$t('metadata_filter.clear')"
         @click="meta.clearMetaFilter"

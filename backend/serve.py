@@ -44,7 +44,9 @@ def main():
     try:
         from waitress import serve
     except ImportError:
-        print('waitress is not installed. In the folder backend run:  venv\\Scripts\\python.exe -m pip install -r requirements.txt')
+        print(
+            'waitress is not installed. In the folder backend run:  venv\\Scripts\\python.exe -m pip install -r requirements.txt'
+        )
         print('(or run setup.bat again; details: docs\\DEVELOPER.md, section 9)')
         sys.exit(1)
     import django

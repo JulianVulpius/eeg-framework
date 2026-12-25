@@ -1,5 +1,6 @@
 <template>
-  <span class="file-field" :class="{ 'is-over': over }" data-testid="file-field" @dragover.prevent="over = !disabled" @dragleave="over = false" @drop.prevent.stop="onDrop">
+  <span class="file-field" :class="{ 'is-over': over }" data-testid="file-field" @dragover.prevent="over = !disabled" @dragleave="over = false"
+        @drop.prevent.stop="onDrop">
     <label class="btn-secondary file-field-button" :class="{ 'is-disabled': disabled }">
       <input
         :id="inputId || undefined" ref="input" type="file" class="sr-only"
@@ -7,14 +8,16 @@
       />
       <AppIcon name="upload" /> {{ $t(multiple ? 'file_field.choose_many' : 'file_field.choose') }}
     </label>
-    <span class="file-field-names" :class="{ 'is-empty': !names.length }" :title="names.length > MANY ? names.join(', ') : null" data-testid="file-field-names">
-      {{ names.length > MANY ? $t('file_field.chosen', { n: names.length }) : names.length ? names.join(', ') : $t(multiple ? 'file_field.none_many' : 'file_field.none') }}
+    <span class="file-field-names" :class="{ 'is-empty': !names.length }" :title="names.length > MANY ? names.join(', ') : null"
+          data-testid="file-field-names">
+      {{ names.length ? namesText : $t(multiple ? 'file_field.none_many' : 'file_field.none') }}
     </span>
   </span>
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
 const MANY = 5
@@ -29,6 +32,8 @@ const emit = defineEmits(['change'])
 
 const input = ref(null)
 const names = ref([])
+const { t } = useI18n()
+const namesText = computed(() => (names.value.length > MANY ? t('file_field.chosen', { n: names.value.length }) : names.value.join(', ')))
 const over = ref(false)
 
 const onChange = (event) => {
@@ -57,7 +62,8 @@ defineExpose({ clear })
 </script>
 
 <style scoped>
-.file-field { display: inline-flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; min-width: 0; padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2); border: 1px dashed var(--border); border-radius: var(--radius); }
+.file-field { display: inline-flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; min-width: 0;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2); border: 1px dashed var(--border); border-radius: var(--radius); }
 .file-field.is-over { border-color: var(--accent); background: var(--accent-subtle); }
 .file-field-button:focus-within { border-color: var(--accent); box-shadow: var(--focus-ring); }
 .file-field-button.is-disabled { opacity: 0.5; cursor: not-allowed; }

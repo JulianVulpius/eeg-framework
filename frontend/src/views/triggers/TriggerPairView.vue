@@ -32,7 +32,8 @@
       </table>
     </div>
 
-    <MarkerDialog v-if="target" :kinds="['pair', 'existing']" :definitions="definitions" :pair="target.pair" @close="target = null" @saved="target = null; loadData()" />
+    <MarkerDialog v-if="target" :kinds="['pair', 'existing']" :definitions="definitions" :pair="target.pair" @close="target = null"
+                  @saved="target = null; loadData()" />
   </div>
 </template>
 

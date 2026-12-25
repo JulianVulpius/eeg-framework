@@ -15,7 +15,9 @@
             :min="RANGES[field][0]" :max="RANGES[field][1]" step="1" :disabled="!canEdit"
             :aria-invalid="errors[field] ? 'true' : null" :aria-describedby="`settings-${field}-hint`"
           />
-          <small :id="`settings-${field}-hint`" class="hint-text">{{ $t(`settings.${field}_hint`, { min: RANGES[field][0], max: RANGES[field][1] }) }}</small>
+          <small :id="`settings-${field}-hint`" class="hint-text">
+            {{ $t(`settings.${field}_hint`, { min: RANGES[field][0], max: RANGES[field][1] }) }}
+          </small>
           <BaseInputError :message="errors[field]" />
         </div>
       </section>
@@ -30,7 +32,9 @@
             :min="RANGES[field][0]" :max="RANGES[field][1]" step="1" :disabled="!canEdit"
             :aria-invalid="errors[field] ? 'true' : null" :aria-describedby="`settings-${field}-hint`"
           />
-          <small :id="`settings-${field}-hint`" class="hint-text">{{ $t(`settings.${field}_hint`, { min: RANGES[field][0], max: RANGES[field][1] }) }}</small>
+          <small :id="`settings-${field}-hint`" class="hint-text">
+            {{ $t(`settings.${field}_hint`, { min: RANGES[field][0], max: RANGES[field][1] }) }}
+          </small>
           <BaseInputError :message="errors[field]" />
         </div>
         <label v-for="field in RULE_SWITCHES" :key="field" class="checkbox-option" :for="`settings-${field}`">
@@ -53,7 +57,10 @@
             aria-describedby="settings-lab-networks-hint"
           />
           <small id="settings-lab-networks-hint" class="hint-text">{{ $t('settings.lab_networks_hint') }}
-            <button v-if="canEdit && access.suggested.length && !networksText.trim()" type="button" class="btn-link" @click="networksText = access.suggested.join(', ')">{{ $t('settings.lab_networks_use', { networks: access.suggested.join(', ') }) }}</button>
+            <button v-if="canEdit && access.suggested.length && !networksText.trim()" type="button" class="btn-link"
+                    @click="networksText = access.suggested.join(', ')">
+              {{ $t('settings.lab_networks_use', { networks: access.suggested.join(', ') }) }}
+            </button>
           </small>
           <BaseInputError :message="errors.lab_networks" />
         </div>
@@ -62,7 +69,9 @@
           <span>
             {{ $t('settings.participant_entrance') }}
             <small class="hint-text">{{ $t('settings.participant_entrance_hint', { port: access.port }) }}</small>
-            <small v-if="form.participant_entrance && !access.open" class="hint-text warning-text" data-testid="entrance-restart">{{ $t(access.lan ? 'settings.participant_entrance_restart' : 'settings.participant_entrance_lan') }}</small>
+            <small v-if="form.participant_entrance && !access.open" class="hint-text warning-text" data-testid="entrance-restart">
+              {{ $t(access.lan ? 'settings.participant_entrance_restart' : 'settings.participant_entrance_lan') }}
+            </small>
           </span>
         </label>
         <div class="form-group invitation-address">
@@ -72,7 +81,10 @@
             :placeholder="access.address_used || 'http://192.168.1.10:8002'" :aria-invalid="errors.invitation_address ? 'true' : null"
             aria-describedby="settings-invitation-address-hint"
           />
-          <small id="settings-invitation-address-hint" class="hint-text">{{ access.address_used ? $t('settings.invitation_address_used', { address: access.address_used }) : $t('settings.invitation_address_none') }}</small>
+          <small id="settings-invitation-address-hint" class="hint-text">
+            {{ access.address_used ? $t('settings.invitation_address_used', { address: access.address_used })
+              : $t('settings.invitation_address_none') }}
+          </small>
           <BaseInputError :message="errors.invitation_address" />
         </div>
       </section>

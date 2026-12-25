@@ -85,8 +85,10 @@ export class AddonRunner {
           this.say('start')
           const files = Object.fromEntries(python.files.map(({ name, buffer }) => [name, buffer.slice(0)]))
           const transfer = Object.values(files)
-          post({ action: 'post', transfer, message: { action: 'boot', files, lock: python.lock, libraries: neededLibraries(this.manifest), bridge: pythonBridge,
-            code: this.code } })
+          post({ action: 'post', transfer, message: {
+            action: 'boot', files, lock: python.lock, libraries: neededLibraries(this.manifest), bridge: pythonBridge,
+            code: this.code
+          } })
         } else if (action === 'message') {
           this.receive(payload || {})
         } else if (action === 'crash') {

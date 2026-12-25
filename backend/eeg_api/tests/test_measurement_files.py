@@ -15,17 +15,17 @@ from django.test import SimpleTestCase, TestCase
 from eeg_api.analysis import xdf_analysis
 from eeg_api.models import (EntityMetaDataRegistry, MetaDataGroupCategory, MetaDataDefinition, MetaDataGroupInstance,
                             MetaDataValue, Recording, Session, Stimulus, SubjectProfile)
-from eeg_api.services import import_csv, signal_files, stats, xdf_data, xlsx_reader
+from eeg_api.services import import_csv, signal_writer, stats, xdf_data, xlsx_reader
 from eeg_api.services.analysis_table import answers_table
+from eeg_api.services.answer_values import normalize_metadata_value
 from eeg_api.services.bids import BidsExport
 from eeg_api.services.csv_output import cell, csv_text, unguarded
 from eeg_api.services.eeg_bands import band_power
 from eeg_api.services.export import SessionExport
-from eeg_api.services.imports import SessionMatcher
+from eeg_api.services.import_sessions import SessionMatcher
 from eeg_api.services.lsl_import import current_metadata
-from eeg_api.services.study_analysis import biosignal_segments, condition_of, stimulus_conditions
-from eeg_api.services.trigger_analysis import align
-from eeg_api.services.utils import normalize_metadata_value
+from eeg_api.services.marker_alignment import align
+from eeg_api.services.signal_statistics import biosignal_segments, condition_of, stimulus_conditions
 from eeg_api.services.xdf import common_time, read_xdf
 from eeg_api.services.xdf_writer import XdfWriter
 
@@ -55,7 +55,7 @@ class FileCase(SimpleTestCase):
         handle, path = tempfile.mkstemp(suffix='.xdf')
         self.addCleanup(os.unlink, path)
         with os.fdopen(handle, 'wb') as output:
-            writer = signal_files.SignalWriter(output)
+            writer = signal_writer.SignalWriter(output)
             writer.stream(1, 'EEG', 'EEG', [f'C{index + 1}' for index in range(values.shape[1])], rate)
             for begin, end, moment in parts or [(0, len(values), start)]:
                 writer.run(1, moment, values[begin:end])
@@ -95,7 +95,7 @@ class ReadingTests(FileCase):
         writer = XdfWriter()
         writer.stream(1, 'Cap', 'EEG', ['Cz', 'Pz'], 250.0)
         head = writer.parts[-1].replace(b'<label>Cz</label>', b'<label>Cz</label><unit>volts</unit>')
-        writer.parts[-1] = signal_files._chunk(2, head[head.index(b'<?xml') - 4:])
+        writer.parts[-1] = signal_writer._chunk(2, head[head.index(b'<?xml') - 4:])
         writer.samples(1, [[50e-6, 3.0]] * 500, [0.0] + [None] * 499)
         writer.footer(1)
         path = self.path_of(writer)
@@ -104,7 +104,7 @@ class ReadingTests(FileCase):
         means = xdf_data.stream_overview(path, meta, 1)['segments'][0]['mean']
         self.assertAlmostEqual(means[0], 50.0, places=3)
         self.assertAlmostEqual(means[1], 3.0, places=3)
-        self.assertEqual(xdf_data._round(0.00004567891), 0.00004568)
+        self.assertEqual(xdf_data._shortened(0.00004567891), 0.00004568)
 
     def test_the_clock_offset_follows_the_drift(self):
         writer = XdfWriter()

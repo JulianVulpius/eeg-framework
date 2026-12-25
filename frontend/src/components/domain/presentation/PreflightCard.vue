@@ -6,7 +6,8 @@
       <span>{{ $t('views.session_control.preflight_ready') }}</span>
     </div>
     <div v-else class="preflight-list" data-testid="preflight-open">
-      <component :is="check.go ? 'button' : 'div'" v-for="check in open" :key="check.key" :type="check.go ? 'button' : null" class="pf-item" :class="stateOf(check)"
+      <component :is="check.go ? 'button' : 'div'" v-for="check in open" :key="check.key" :type="check.go ? 'button' : null" class="pf-item"
+                 :class="stateOf(check)"
                  :data-check="check.key" @click="check.go && $emit('go', check.go)">
         <span class="pf-icon" aria-hidden="true"><AppIcon :name="iconOf(check).name" :tone="iconOf(check).tone" :size="14" /></span>
         <span>

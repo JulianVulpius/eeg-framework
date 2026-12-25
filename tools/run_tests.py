@@ -376,7 +376,8 @@ SUITES = {
 MENU = ['schnell', 'backend', 'frontend', 'klick', 'engine', 'alles', 'selbsttest', 'abdeckung', 'golden']
 
 
-HIGHLIGHT = re.compile(r'^(FAIL|ERROR):|AssertionError|^\s{2}- |^\s*(FAIL|×|✗)\s|Error: |^(Diese|Das|Die|Ein|Eine|Im|Mit|Spalten|Personen)\b'
+HIGHLIGHT = re.compile(r'^(FAIL|ERROR):|AssertionError|^\s{2}- |^\s*(FAIL|×|✗)\s|Error: '
+                       r'|^(Diese|Das|Die|Ein|Eine|Im|Mit|Spalten|Personen)\b'
                        r'|^\s*\d+\) |^\s+\d+ failed|Tests? +\d+ failed')
 
 
@@ -502,7 +503,9 @@ def summary(title, steps, run_dir, extra=''):
         (RESULTS / 'letzter-lauf.txt').write_text(text + '\n', encoding='utf-8')
     except OSError:
         pass
-    return 1 if failed else (2 if skipped else 0)
+    if failed:
+        return 1
+    return 2 if skipped else 0
 
 
 def new_run_dir(key):

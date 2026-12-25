@@ -54,13 +54,13 @@ Testläufe selbst melden deshalb größere Zahlen.
 
 | Teil | Dateien | Tests |
 |---|---|---|
-| Projektprüfungen und Werkzeugtests | <!--n:projekt_dateien-->11<!--/n--> | <!--n:projekt_tests-->128<!--/n--> |
+| Projektprüfungen und Werkzeugtests | <!--n:projekt_dateien-->11<!--/n--> | <!--n:projekt_tests-->130<!--/n--> |
 | Backend | <!--n:backend_dateien-->84<!--/n--> | <!--n:backend_tests-->954<!--/n--> |
-| Frontend: Logik | <!--n:logik_dateien-->74<!--/n--> | <!--n:logik_tests-->679<!--/n--> |
+| Frontend: Logik | <!--n:logik_dateien-->75<!--/n--> | <!--n:logik_tests-->683<!--/n--> |
 | Frontend: Sicherheitsnetz | <!--n:sicherheit_dateien-->16<!--/n--> | <!--n:sicherheit_tests-->109<!--/n--> |
 | Klicktests | <!--n:klick_dateien-->41<!--/n--> | <!--n:klick_tests-->182<!--/n--> |
 | Engine | <!--n:engine_dateien-->15<!--/n--> | <!--n:engine_tests-->86<!--/n--> |
-| Selbsttest | 1 | <!--n:proben-->328<!--/n--> Proben |
+| Selbsttest | 1 | <!--n:proben-->331<!--/n--> Proben |
 
 ---
 
@@ -76,7 +76,7 @@ Testläufe selbst melden deshalb größere Zahlen.
 | 4 | **Klicktests** (`klick`) | 5 bis 10 Min. | ein echter Browser: jede Seite in beiden Sprachen, dunkel und auf dem Tablet, jede Rolle, ganze Abläufe | nach größeren Änderungen |
 | 5 | **Engine** (`engine`) | 1 Min. | Marker, LSL, simulierte Geräte, Pakete | nach Änderungen an der Engine |
 | 6 | **Alles** (`alles`) | 15 bis 20 Min. | 1 bis 5 zusammen | vor einer Weitergabe |
-| 7 | **Selbsttest** (`selbsttest`) | etwa 40 Min. | <!--n:proben-->328<!--/n--> eingebaute Fehler müssen auffallen | nach Änderungen an Tests |
+| 7 | **Selbsttest** (`selbsttest`) | etwa 40 Min. | <!--n:proben-->331<!--/n--> eingebaute Fehler müssen auffallen | nach Änderungen an Tests |
 | 8 | **Abdeckung** (`abdeckung`) | 5 Min. | welchen Code die Tests ausführen (Bericht im Browser) | vor neuen Tests |
 | 9 | **Golden-Dateien aktualisieren** (`golden`) | Sekunden | schreibt die aktuellen Exportspalten in die Golden-Datei | nur nach einer gewollten Änderung |
 
@@ -140,7 +140,7 @@ python tools\project_checks.py           :: Projektprüfungen
 Die Tests bilden Schichten: viele schnelle Prüfungen ohne Server und wenige langsame, die wie ein Mensch durch die App
 klicken. Jede Schicht findet andere Fehler.
 
-### 1. Projektprüfungen: `tools/project_checks.py` (<!--n:projekt_tests-->128<!--/n--> Tests, etwa 30 s)
+### 1. Projektprüfungen: `tools/project_checks.py` (<!--n:projekt_tests-->130<!--/n--> Tests, etwa 30 s)
 
 Sie prüfen Dateien, die von Hand bearbeitet werden, und brauchen keine Pakete:
 
@@ -155,6 +155,7 @@ Sie prüfen Dateien, die von Hand bearbeitet werden, und brauchen keine Pakete:
 | Deutsch und Englisch haben dieselben Texte | einen Text in nur einer Sprache |
 | Links und Befehle in den Anleitungen stimmen, und kein Befehl ruft die `pip.exe` des venv direkt auf | eine umbenannte Anleitung |
 | `.gitignore` schützt Datenbank, Medien, Sicherungen und Passwörter | Studiendaten im nächsten Commit |
+| Zeilen und Funktionen in Python bleiben kurz (130 Zeichen, 90 Zeilen, 20 Verzweigungen) | eine Funktion, die alles auf einmal macht |
 | Der Git-Hook behält seine Unix-Zeilenenden | einen Hook, den git nicht starten kann |
 
 Dazu gehören die **Werkzeugtests** in `tools/werkzeugtests/` für Einrichten, Starten, Testseite, eigenes Fenster,
@@ -229,7 +230,7 @@ Diese Tests lesen die Dateien direkt und vergleichen Stellen, die zusammenpassen
 | `take-home-file` | Der Fragebogen für zu Hause hält seine Regeln ein |
 | `analysis-builder`, `analysis-statistics` | Die Vorlagen des Analysebaukastens nutzen jeden Baustein und jeden Test, die Statistik stimmt mit SciPy überein |
 
-### 6. Logiktests des Frontends: `tests/unit/` (<!--n:logik_dateien-->74<!--/n--> Dateien, <!--n:logik_tests-->679<!--/n--> Tests)
+### 6. Logiktests des Frontends: `tests/unit/` (<!--n:logik_dateien-->75<!--/n--> Dateien, <!--n:logik_tests-->683<!--/n--> Tests)
 
 Sie prüfen die Rechenlogik der Oberfläche ohne Browser: Zeitplan der Präsentation, Randomisierung, Fragebogenwerte,
 Signalqualität, Import, Filter, Auswertung, Add-ons, Rundgänge, Schnellsuche und Fehlermeldungen.
@@ -247,7 +248,9 @@ Fragebogen für zu Hause rechnen dieselben Fälle und müssen dasselbe Ergebnis 
 
 Der Build ist derselbe wie bei `start.bat lan` und landet in einem Testordner. ESLint liest die App, die Tests und
 die Skripte und muss ohne Meldung durchlaufen. Meist steckt hinter einer Meldung eine
-unbenutzte Variable oder ein Tippfehler im Template.
+unbenutzte Variable oder ein Tippfehler im Template. In `src/` gelten außerdem Grenzen, damit der Code lesbar bleibt:
+150 Zeichen je Zeile, 550 Zeilen je Datei, 20 Verzweigungen je Funktion und keine Auswahl in einer Auswahl
+(`frontend/eslint.config.js`, Abschnitt `app/readable`).
 
 ### 8. Engine: `engine/tests/` (<!--n:engine_dateien-->15<!--/n--> Dateien, <!--n:engine_tests-->86<!--/n--> Tests)
 
@@ -284,7 +287,7 @@ Auf jeder geöffneten Seite prüfen die Klicktests außerdem:
 Jede Seite muss innerhalb von 15 Sekunden erscheinen. Sonst meldet der Test sie und prüft die nächste. Bei Fehlern gibt es
 Bildschirmfotos und eine Aufzeichnung: `npm run test:e2e:report` im Ordner `frontend`.
 
-### 10. Selbsttest: `tools/sabotage.py` (<!--n:proben-->328<!--/n--> Proben)
+### 10. Selbsttest: `tools/sabotage.py` (<!--n:proben-->331<!--/n--> Proben)
 
 Ein Test, der nie fehlschlägt, ist wertlos. Deshalb baut der Selbsttest nacheinander typische Fehler in eine Kopie
 des Projekts ein und prüft, dass der passende Test jeden davon meldet.
@@ -381,7 +384,8 @@ Er dauert nur wenige Sekunden. Die übrigen Tests gehören nicht dazu, weil sie 
 | „Das Programm verlangt Texte, die es nicht gibt“ | Text fehlt oder Schlüssel ist vertippt | Text in beiden Sprachen ergänzen |
 | „Diese Namen stehen im template …“ | Variable umbenannt oder gelöscht | Namen im Template anpassen |
 | „Das Frontend ruft Adressen auf, die das Backend nicht kennt“ | Adresse nur auf einer Seite umbenannt | beide Seiten gleich benennen |
-| „… ohne Anmeldung“ oder „… darf hier etwas ändern“ | Rechte einer Ansicht verändert | die Ansicht und `eeg_api/permissions.py` prüfen, hier geht es um Datenschutz |
+| „… ohne Anmeldung“ oder „… darf hier etwas ändern“ | Rechte einer Ansicht verändert | die Ansicht, `eeg_api/permissions.py` und `permission_check.py` prüfen, hier geht es um Datenschutz |
+| „Höchstens 90 Zeilen und 20 Verzweigungen je Funktion“ oder „complexity“ (ESLint) | eine Funktion ist zu groß geworden | in kleine Funktionen mit sprechenden Namen aufteilen |
 | „… keine passende Migration“ | Modell geändert | `venv\Scripts\python.exe manage.py makemigrations` |
 | „Spalten exportierter Dateien haben sich geändert“ | Exportspalte umbenannt | zurücknehmen, oder wenn gewollt `test.bat golden` |
 | „Personenbezogene Daten für eine Rolle ohne …“ | Namen ohne Recht sichtbar | `serializers/subject.py` prüfen, hier geht es um Datenschutz |

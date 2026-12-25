@@ -97,7 +97,11 @@ const send = async () => {
     plan()
   } catch (error) {
     const answer = error.response?.data || {}
-    errors.value = Object.fromEntries(Object.entries(answer).filter(([, value]) => Array.isArray(value)).map(([name, value]) => [name, value.join(' ')]))
+    errors.value = Object.fromEntries(
+      Object.entries(answer)
+        .filter(([, value]) => Array.isArray(value))
+        .map(([name, value]) => [name, value.join(' ')])
+    )
     if (!Object.keys(errors.value).length) problem.value = error.response ? apiErrorMessage(error) : t('auth.server_unreachable')
   } finally {
     busy.value = false
@@ -138,7 +142,8 @@ onBeforeUnmount(() => {
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px var(--space-4); margin: 0 0 var(--space-3); }
 .facts dt { color: var(--text-2); font-size: var(--fs-sm); }
 .facts dd { margin: 0; font-weight: var(--fw-semibold); }
-.consent { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 45vh; overflow: auto; padding: var(--space-3); margin: 0 0 var(--space-4); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); font-size: var(--fs-sm); line-height: 1.5; }
+.consent { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 45vh; overflow: auto; padding: var(--space-3); margin: 0 0 var(--space-4);
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); font-size: var(--fs-sm); line-height: 1.5; }
 .agree { display: flex; gap: var(--space-2); align-items: flex-start; font-weight: var(--fw-semibold); cursor: pointer; }
 .agree input { margin-top: 4px; }
 .waiting { text-align: center; }

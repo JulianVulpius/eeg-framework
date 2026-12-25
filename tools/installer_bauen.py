@@ -307,7 +307,9 @@ class Build:
         if not rt.NODE:
             if (rt.FRONTEND / 'dist' / 'index.html').is_file():
                 return self.say('HINWEIS', 'Node.js fehlt. Die vorhandene gebaute Oberfläche wird verwendet (frontend/dist)')
-            return self.say('FEHLER', 'Node.js fehlt und die Oberfläche ist nicht gebaut (frontend/dist). Bitte setup.bat ausführen')
+            return self.say(
+                'FEHLER', 'Node.js fehlt und die Oberfläche ist nicht gebaut (frontend/dist). Bitte setup.bat ausführen'
+            )
         code, text = self.run([rt.NODE, 'scripts/build-if-needed.mjs'], rt.FRONTEND, rt.child_env(), log='oberflaeche.log')
         if code != 0 or not (rt.FRONTEND / 'dist' / 'index.html').is_file():
             self.say('FEHLER', 'Die Oberfläche ließ sich nicht bauen (frontend: npm run build)')
@@ -426,7 +428,8 @@ class Build:
             if not (data / 'db.sqlite3').is_file():
                 return self.say('FEHLER', f'{label}: die Datenbank liegt nicht im Datenordner ({data})')
             inside = [name for name in ('backend/db.sqlite3', 'backend/.secret_key', 'backend/logs', 'media', 'backups',
-                                        'logs', 'outbox', 'lsl_recordings', 'python-paket', 'engine/logs', 'engine/lsl_settings.json')
+                                        'logs', 'outbox', 'lsl_recordings', 'python-paket', 'engine/logs',
+                                        'engine/lsl_settings.json')
                       if (folder / name).exists()]
             if inside:
                 return self.say('FEHLER', f'{label}: im Programmordner liegen jetzt Daten: {", ".join(inside)}')
@@ -506,7 +509,8 @@ class Build:
 
     def compiler(self):
         places = [os.environ.get('EEG_ISCC', ''), TOOLBOX / 'innosetup' / 'ISCC.exe']
-        for base in (os.environ.get('LOCALAPPDATA', ''), os.environ.get('ProgramFiles(x86)', ''), os.environ.get('ProgramFiles', '')):
+        for base in (os.environ.get('LOCALAPPDATA', ''), os.environ.get('ProgramFiles(x86)', ''),
+                     os.environ.get('ProgramFiles', '')):
             if base:
                 places += [Path(base) / 'Programs' / f'Inno Setup {n}' / 'ISCC.exe' for n in (7, 6)]
                 places += [Path(base) / f'Inno Setup {n}' / 'ISCC.exe' for n in (7, 6)]
@@ -555,7 +559,9 @@ class Build:
         if (goal / 'unins000.exe').is_file():
             return self.say('HINWEIS', f'Inno Setup {INNO["version"]} ist nach {goal} installiert (mit Eintrag in der '
                                        'Liste der Windows-Apps; dort lässt es sich wieder entfernen)')
-        return self.say('OK', f'Inno Setup {INNO["version"]} liegt in {goal} (nur dort: nichts im Startmenü, kein Eintrag in Windows)')
+        return self.say(
+            'OK', f'Inno Setup {INNO["version"]} liegt in {goal} (nur dort: nichts im Startmenü, kein Eintrag in Windows)'
+        )
 
     def fetch_labrecorder(self):
         found = labrecorder_folder(self.root)
@@ -588,7 +594,9 @@ class Build:
         target.unlink(missing_ok=True)
         if labrecorder_folder(self.root) is None:
             return self.say('FEHLER', f'Im Archiv fehlt {LABRECORDER_EXE}')
-        return self.say('OK', f'LabRecorder {LABRECORDER["version"]} liegt in {goal} ({count} Dateien). Der nächste Bau nimmt ihn mit')
+        return self.say(
+            'OK', f'LabRecorder {LABRECORDER["version"]} liegt in {goal} ({count} Dateien). Der nächste Bau nimmt ihn mit'
+        )
 
     def copy_to_root(self, setup):
         goal = self.root / ROOT_INSTALLER
@@ -700,7 +708,9 @@ class Build:
         needed = ('installation.json', 'python/python.exe', 'backend/manage.py', 'frontend/dist/index.html', 'unins000.exe')
         missing = [name for name in needed if not (PROBE_DIR / name).is_file()]
         if code != 0 or missing:
-            self.say('FEHLER', f'Die Installation ohne Rückfragen hat nicht geklappt (Code {code}; fehlt: {", ".join(missing) or "-"})')
+            self.say(
+                'FEHLER', f'Die Installation ohne Rückfragen hat nicht geklappt (Code {code}; fehlt: {", ".join(missing) or "-"})'
+            )
             self.out(f'            Protokoll: {log}')
             return False
         self.say('OK', f'Setup ohne Rückfragen und ohne Administratorrechte installiert nach {PROBE_DIR}')
@@ -724,19 +734,22 @@ class Build:
         good = self.probe_copy(PROBE_DIR, 'Installation', window=True)
         good = self.language_probe() and good
         good = self.update_probe(setup) and good
-        code, text = self.run([PROBE_DIR / 'unins000.exe', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'], timeout=900)
+        good = self.uninstall_probe() and good
+        shutil.rmtree(PROBE_DIR, ignore_errors=True)
+        return good
+
+    def uninstall_probe(self):
+        code, _text = self.run([PROBE_DIR / 'unins000.exe', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'], timeout=900)
         for _ in range(60):
             if not PROBE_DIR.exists():
                 break
             time.sleep(0.5)
-        left = [path.relative_to(PROBE_DIR).as_posix() for path in PROBE_DIR.rglob('*') if path.is_file()][:6] if PROBE_DIR.exists() else []
+        files = [path for path in PROBE_DIR.rglob('*') if path.is_file()] if PROBE_DIR.exists() else []
+        left = [path.relative_to(PROBE_DIR).as_posix() for path in files[:6]]
         if code != 0 or left:
-            self.say('FEHLER', f'Die Deinstallation hat etwas zurückgelassen (Code {code}): {", ".join(left) or PROBE_DIR}')
-            good = False
-        else:
-            self.say('OK', 'Deinstallation ohne Rückfragen: der Programmordner ist vollständig entfernt')
-        shutil.rmtree(PROBE_DIR, ignore_errors=True)
-        return good
+            rest = ', '.join(left) or PROBE_DIR
+            return self.say('FEHLER', f'Die Deinstallation hat etwas zurückgelassen (Code {code}): {rest}')
+        return self.say('OK', 'Deinstallation ohne Rückfragen: der Programmordner ist vollständig entfernt')
 
     def language_probe(self):
         try:
@@ -769,7 +782,9 @@ class Build:
             holder.wait(timeout=10)
         if code == 0 or code == -1 or not stale.is_file():
             what = 'wartet ohne Ende' if code == -1 else 'hat das Programm ersetzt'
-            return self.say('FEHLER', f'Das Setup {what}, während das EEG Framework lief (Code {code}; Marke {paket.RUNNING_MARK})')
+            return self.say(
+                'FEHLER', f'Das Setup {what}, während das EEG Framework lief (Code {code}; Marke {paket.RUNNING_MARK})'
+            )
         self.say('OK', f'Solange das EEG Framework läuft, ersetzt das Setup nichts (es bricht ab, Code {code})')
         code, text = self.run([*command, f'/LOG={REPORT_DIR / "update.log"}'], timeout=1800)
         home = paket.read_config(PROBE_DIR / 'backend' / 'venv' / 'pyvenv.cfg').get('home', '')

@@ -9,36 +9,30 @@ export const DATA_OPTIONS = [
   'forms_missing'
 ]
 
-function dataMatches(status, data) {
-  switch (data) {
-    case 'with_recordings': return status.recordings > 0
-    case 'without_recordings': return status.recordings === 0
-    case 'xdf': return status.xdf > 0
-    case 'trigger_issue': return ['partial', 'missing'].includes(status.trigger_check)
-    case 'documents_open': return status.documents_open > 0
-    case 'channel_issue': return status.channels_not_good > 0
-    case 'with_notes': return Boolean(status.has_notes)
-    case 'forms_missing': return (status.forms_missing || []).length > 0
-    default: return true
-  }
+const DATA_CHECKS = {
+  with_recordings: (status) => status.recordings > 0,
+  without_recordings: (status) => status.recordings === 0,
+  xdf: (status) => status.xdf > 0,
+  trigger_issue: (status) => ['partial', 'missing'].includes(status.trigger_check),
+  documents_open: (status) => status.documents_open > 0,
+  channel_issue: (status) => status.channels_not_good > 0,
+  with_notes: (status) => Boolean(status.has_notes),
+  forms_missing: (status) => (status.forms_missing || []).length > 0
+}
+
+const FILTER_CHECKS = {
+  dateFrom: (from, { day }) => Boolean(day) && day >= from,
+  dateTo: (to, { day }) => Boolean(day) && day <= to,
+  pageGroup: (id, { session }) => String(session.page_group) === String(id),
+  location: (id, { session }) => (id === 'none' ? (session.location ?? null) === null : String(session.location) === String(id)),
+  notes: (text, { session }) => String(session.notes || '').toLowerCase().includes(text.trim().toLowerCase()),
+  state: (state, { status }) => status?.state === state,
+  data: (name, { status }) => Boolean(status) && (DATA_CHECKS[name]?.(status) ?? true)
 }
 
 export function sessionMatches(session, status, filters) {
-  const f = { ...DEFAULT_SESSION_FILTERS, ...(filters || {}) }
-  const day = localDay(session.start_datetime || '')
-  if (f.dateFrom && (!day || day < f.dateFrom)) return false
-  if (f.dateTo && (!day || day > f.dateTo)) return false
-  if (f.pageGroup && String(session.page_group) !== String(f.pageGroup)) return false
-  if (f.location) {
-    if (f.location === 'none' ? session.location != null : String(session.location) !== String(f.location)) return false
-  }
-  if (f.notes && !String(session.notes || '').toLowerCase().includes(f.notes.trim().toLowerCase())) return false
-  if (f.state || f.data) {
-    if (!status) return false
-    if (f.state && status.state !== f.state) return false
-    if (f.data && !dataMatches(status, f.data)) return false
-  }
-  return true
+  const facts = { session, status, day: localDay(session.start_datetime || '') }
+  return Object.entries(FILTER_CHECKS).every(([name, fits]) => !filters?.[name] || fits(filters[name], facts))
 }
 
 export function activeFilterCount(filters) {

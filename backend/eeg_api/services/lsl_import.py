@@ -15,13 +15,14 @@ from django.core.files import File
 
 from eeg_api.models import Recording, TriggerEvent
 from eeg_api.server_messages import translate
+from eeg_api.services.file_kinds import RECORDING_SUFFIXES
 from eeg_api.services.recording_match import day_of
 from eeg_api.services.session_service import ensure_snapshot
-from eeg_api.services.signal_files import RECORDS, forget, heart_columns, is_xdf, read_signal, record_day, suffix
+from eeg_api.services.signal_files import RECORDS, forget, heart_columns, is_xdf, read_signal, suffix
+from eeg_api.services.signal_markers import marker_streams
+from eeg_api.services.signal_records import record_day
 from eeg_api.services.snapshots import place_name, places
-from eeg_api.services.utils import RECORDING_SUFFIXES
 from eeg_api.services.xdf import PARSER_VERSION, XdfError, read_xdf
-from eeg_api.services.xdf_data import marker_streams
 
 logger = logging.getLogger(__name__)
 
@@ -191,7 +192,9 @@ def _checked(path, session) -> tuple[dict, str]:
     meta = read_signal(SimpleNamespace(file=SimpleNamespace(name=str(path), path=str(path)), session=session))
     if meta.get('error'):
         raise LslImportError('NOT_SIGNAL', f"The file cannot be read as a recording: {meta['error']}")
-    kinds = {str(stream.get('type') or '').upper() for stream in meta.get('streams') or [] if stream.get('channel_format') != 'string'}
+    kinds = {
+        str(stream.get('type') or '').upper() for stream in meta.get('streams') or [] if stream.get('channel_format') != 'string'
+    }
     if not kinds and not heart_columns(path):
         raise LslImportError('NOT_SIGNAL', 'This recording has no signals the app can read.')
     return meta, Recording.RecordingType.EEG if kinds - HEART else Recording.RecordingType.HEART_RATE

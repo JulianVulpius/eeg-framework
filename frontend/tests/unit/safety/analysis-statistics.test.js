@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import * as stats from '@/utils/analysisBuilder'
 import { SRC, read } from './support'
 
 function load (file, names) {
@@ -14,8 +15,6 @@ const DEPRESSION_1 = [1.83, 0.50, 1.62, 2.48, 1.68, 1.88, 1.55, 3.06, 1.30]
 const DEPRESSION_2 = [0.878, 0.647, 0.598, 2.05, 1.06, 1.29, 1.06, 3.14, 1.29]
 
 describe('statistics of the analysis builder (safety net)', () => {
-  const stats = load('analysisBuilder.js', ['ranksOf', 'welchTest', 'pairedTest', 'mannWhitney', 'wilcoxonTest', 'chiSquare', 'applyStep', 'newStep'])
-
   it('equal values share the middle rank', () => {
     expect(stats.ranksOf([1, 2, 2, 3, 4, 4])).toEqual([1, 2.5, 2.5, 4, 5.5, 5.5])
   })

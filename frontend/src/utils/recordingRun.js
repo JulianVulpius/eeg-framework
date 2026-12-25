@@ -29,7 +29,10 @@ export function fixedColumns (t) {
 
 export function withFixedLabels (table) {
   if (!table) return table
-  return { ...table, columns: table.columns.map(column => (FIXED.has(column.key) ? { ...column, labelKey: `builder.columns.${column.key}` } : column)) }
+  return {
+    ...table,
+    columns: table.columns.map((column) => (FIXED.has(column.key) ? { ...column, labelKey: `builder.columns.${column.key}` } : column))
+  }
 }
 
 export class ResultCollector {
@@ -105,37 +108,51 @@ export function recordingRunner (addon, onStatus) {
   }
 }
 
+const stopped = () => ({ error: { code: 'addon_stopped', params: {} } })
+const ENDS_ALL = ['python_missing', 'python_files', 'addon_frame']
+
+async function readOne (entry, number, { current, load, settings, language, signal }) {
+  try {
+    const buffer = await load(entry)
+    if (signal?.aborted) return stopped()
+    const recording = decodeRecording(buffer)
+    const answer = await current().run(
+      { recording: { ...recording, number }, settings, language }, { timeoutMs: RECORDING_TIMEOUT_MS, transfer: [buffer] })
+    return answer.error ? answer : readAddonResult(answer.result, MAX_RECORDING_ROWS)
+  } catch (error) {
+    return { error: { code: 'recording_unreadable', params: { message: error?.message || String(error) } } }
+  }
+}
+
+const isHopeless = ({ count, failed }, total) => (
+  !count && failed.length >= Math.min(GIVE_UP_AFTER, total)
+  && failed.every(one => JSON.stringify(one.error) === JSON.stringify(failed[0].error)))
+
+async function collectAll (entries, collector, tools) {
+  for (const [index, entry] of entries.entries()) {
+    if (tools.signal?.aborted) return stopped()
+    tools.onProgress?.({ index, total: entries.length, label: entryLabel(entry) })
+    const read = await readOne(entry, index + 1, tools)
+    if (tools.signal?.aborted) return stopped()
+    if (!read.error) {
+      collector.add(entry, read)
+      continue
+    }
+    if (ENDS_ALL.includes(read.error.code)) return { error: read.error }
+    collector.fail(entry, read.error)
+    if (isHopeless(collector, entries.length)) return { error: collector.failed[0].error }
+  }
+  return tools.signal?.aborted ? stopped() : null
+}
+
 export async function runRecordings ({ addon, settings, language, entries, load, t, onProgress = null, onStatus = null, signal = null }) {
   const collector = new ResultCollector()
   const current = recordingRunner(addon, onStatus)
   const stop = () => current().stop()
   signal?.addEventListener('abort', stop)
   try {
-    for (const [index, entry] of entries.entries()) {
-      if (signal?.aborted) break
-      onProgress?.({ index, total: entries.length, label: entryLabel(entry) })
-      let answer
-      try {
-        const buffer = await load(entry)
-        if (signal?.aborted) break
-        const recording = decodeRecording(buffer)
-        answer = await current().run({ recording: { ...recording, number: index + 1 }, settings, language }, { timeoutMs: RECORDING_TIMEOUT_MS, transfer: [buffer] })
-      } catch (error) {
-        answer = { error: { code: 'recording_unreadable', params: { message: error?.message || String(error) } } }
-      }
-      if (signal?.aborted) break
-      const read = answer.error ? answer : readAddonResult(answer.result, MAX_RECORDING_ROWS)
-      if (!read.error) {
-        collector.add(entry, read)
-        continue
-      }
-      if (['python_missing', 'python_files', 'addon_frame'].includes(read.error.code)) return { error: read.error }
-      collector.fail(entry, read.error)
-      const failed = collector.failed
-      if (!collector.count && failed.length >= Math.min(GIVE_UP_AFTER, entries.length) &&
-          failed.every(one => JSON.stringify(one.error) === JSON.stringify(failed[0].error))) return { error: failed[0].error }
-    }
-    if (signal?.aborted) return { error: { code: 'addon_stopped', params: {} } }
+    const problem = await collectAll(entries, collector, { current, load, settings, language, signal, onProgress })
+    if (problem) return problem
     if (!collector.count) return { error: collector.failed[0]?.error || { code: 'no_recordings', params: {} } }
     return collector.finish(t)
   } finally {

@@ -11,8 +11,8 @@ from eeg_api.models import (
     MetaDataGroupCategory, MetaDataGroupDefinition, MetaDataGroupInstance, Page, PageComponent, PageGroup,
     PageGroupPage, Session, SubjectProfile,
 )
+from eeg_api.services.answer_values import upsert_metadata_values
 from eeg_api.services.snapshots import build_session_snapshot
-from eeg_api.services.utils import upsert_metadata_values
 
 PREFIX = 'Übung'
 WELCOME_HTML = (

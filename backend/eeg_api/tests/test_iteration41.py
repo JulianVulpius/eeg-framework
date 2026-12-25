@@ -3,7 +3,7 @@ import math
 from django.test import SimpleTestCase, TestCase
 
 from eeg_api.models import AnalysisRecipe, FrequencyBand, SystemSettings
-from eeg_api.services import eeg_bands
+from eeg_api.services import eeg_bands, frequency_bands
 
 from .test_auth import login, make_user
 from .test_iteration13 import NEEDS_NUMPY, BandPowerApiTests
@@ -26,9 +26,9 @@ class JoinBlockTests(TestCase):
 
 class OwnBandsTests(SimpleTestCase):
     def test_keys_and_which_bands_can_be_used(self):
-        self.assertEqual([eeg_bands.band_key(name) for name in ('Alpha', ' Low Beta ', 'SMR (12–15 Hz)', 'Müdigkeit', '', '---')],
+        self.assertEqual([frequency_bands.band_key(name) for name in ('Alpha', ' Low Beta ', 'SMR (12–15 Hz)', 'Müdigkeit', '', '---')],
                          ['alpha', 'low_beta', 'smr_12_15_hz', 'mudigkeit', '', ''])
-        bands, left_out = eeg_bands.custom_bands([
+        bands, left_out = frequency_bands.custom_bands([
             {'name': 'Beta', 'low_hz': 13, 'high_hz': 30}, {'name': 'Alpha', 'low_hz': 8, 'high_hz': 13},
             {'name': 'alpha', 'low_hz': 8, 'high_hz': 12},
             {'name': 'Verkehrt', 'low_hz': 30, 'high_hz': 13}, {'name': 'Zu hoch', 'low_hz': 100, 'high_hz': 900},
@@ -38,9 +38,9 @@ class OwnBandsTests(SimpleTestCase):
                                  {'key': 'beta', 'name': 'Beta', 'low': 13.0, 'high': 30.0}])
         self.assertEqual(left_out, ['alpha', 'Verkehrt', 'Zu hoch', '?', 'Ohne Zahl'])
         many = [{'name': f'B{i}', 'low_hz': i, 'high_hz': i + 1} for i in range(1, 20)]
-        bands, left_out = eeg_bands.custom_bands(many)
-        self.assertEqual((len(bands), len(left_out)), (eeg_bands.MAX_CUSTOM_BANDS, 19 - eeg_bands.MAX_CUSTOM_BANDS))
-        self.assertEqual(eeg_bands.band_tuples(None), eeg_bands.BANDS)
+        bands, left_out = frequency_bands.custom_bands(many)
+        self.assertEqual((len(bands), len(left_out)), (frequency_bands.MAX_CUSTOM_BANDS, 19 - frequency_bands.MAX_CUSTOM_BANDS))
+        self.assertEqual(frequency_bands.band_tuples(None), frequency_bands.BANDS)
 
     @NEEDS_NUMPY
     def test_own_bands_may_overlap_and_a_band_above_half_the_sampling_rate_has_no_value(self):

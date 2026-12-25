@@ -2,7 +2,9 @@
   <div class="test-centre-page">
     <div class="page-header">
       <h1>{{ $t('test_centre.title') }}</h1>
-      <button v-if="mayTest" type="button" class="btn-secondary" :disabled="loading" data-testid="tests-refresh" @click="load"><AppIcon name="refresh" /> {{ $t('test_centre.refresh') }}</button>
+      <button v-if="mayTest" type="button" class="btn-secondary" :disabled="loading" data-testid="tests-refresh" @click="load">
+        <AppIcon name="refresh" /> {{ $t('test_centre.refresh') }}
+      </button>
     </div>
     <p class="page-lead">{{ $t('test_centre.intro') }}</p>
 
@@ -81,7 +83,8 @@
                     <summary>{{ $t('test_centre.steps', { ok: run.steps.filter(s => s.state === 'ok').length, n: run.steps.length }) }}</summary>
                     <ul class="step-list">
                       <li v-for="step in run.steps" :key="step.title">
-                        <AppIcon :name="stepMark(step.state).name" :tone="stepMark(step.state).tone" :size="14" /> {{ step.title }} ({{ step.seconds }} s)
+                        <AppIcon :name="stepMark(step.state).name" :tone="stepMark(step.state).tone" :size="14" />
+                        {{ step.title }} ({{ step.seconds }} s)
                       </li>
                     </ul>
                   </details>
@@ -204,7 +207,8 @@ onMounted(() => {
 .check-text { color: var(--text-2); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .card h2 { margin: 0 0 var(--space-2); font-size: var(--fs-lg); }
 .suite-list { margin: 0 0 var(--space-3); padding-left: var(--space-5); display: grid; gap: var(--space-1); }
-.state-badge { display: inline-block; padding: 0.1rem 0.6rem; border-radius: var(--radius-full); font-size: var(--fs-sm); font-weight: var(--fw-medium);
+.state-badge { display: inline-block; padding: 0.1rem 0.6rem; border-radius: var(--radius-full); font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
   background: var(--surface-3); color: var(--text-2); }
 .state-badge.state-ok { background: var(--success-subtle, var(--surface-3)); color: var(--success-text); }
 .state-badge.state-failed { background: var(--danger-subtle, var(--surface-3)); color: var(--danger-text); }

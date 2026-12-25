@@ -70,7 +70,8 @@ GERMAN = {
         "Zusatzangaben lassen sich nur an Einträge dieser App hängen.",
     "Unknown table.": "Unbekannte Tabelle.",
     "The database server does not answer. Check that it is switched on and in the same network, then try again.":
-        "Der Datenbankserver antwortet nicht. Prüfen Sie, ob er eingeschaltet und im selben Netz ist, und versuchen Sie es noch einmal.",
+        "Der Datenbankserver antwortet nicht. Prüfen Sie, ob er eingeschaltet und im selben Netz ist, und versuchen Sie es noch "
+        "einmal.",
     "This address is only for participants. The study team uses the other address.":
         "Diese Adresse ist nur für Teilnehmer. Das Studienteam benutzt die andere Adresse.",
     "Your role may only sign in from the lab.": "Mit Ihrer Rolle können Sie sich nur im Labor anmelden.",
@@ -470,7 +471,8 @@ GERMAN = {
     "from": "ab",
     "up to": "bis",
     "Not answered or not asked in this session": "Nicht beantwortet oder in dieser Sitzung nicht gefragt",
-    "Not answered, not asked or no session for this appointment": "Nicht beantwortet, nicht gefragt oder keine Sitzung zu diesem Termin",
+    "Not answered, not asked or no session for this appointment":
+        "Nicht beantwortet, nicht gefragt oder keine Sitzung zu diesem Termin",
     "No session for this appointment": "Keine Sitzung zu diesem Termin",
     "Without an answer there is no row": "Ohne Antwort gibt es keine Zeile",
     "Identifier of the subject": "Kennung des Probanden",
@@ -496,15 +498,18 @@ GERMAN = {
     "Not filled in at home": "Nicht zu Hause ausgefüllt",
     "Age in years on the day of the first session in this file": "Alter in Jahren am Tag der ersten Sitzung in dieser Datei",
     "Number of sessions of the subject in this file": "Zahl der Sitzungen des Probanden in dieser Datei",
-    "Form, with the component or the page if it is used more than once": "Formular, bei mehrfacher Verwendung mit Baustein oder Seite",
+    "Form, with the component or the page if it is used more than once":
+        "Formular, bei mehrfacher Verwendung mit Baustein oder Seite",
     "Component of the study in which the form is used": "Baustein der Studie, in dem das Formular steht",
     "Added by hand, without a component": "Von Hand ergänzt, ohne Baustein",
     "Type of the answer": "Art der Antwort",
     "Answer. Multiple choice and ranking are a list in square brackets, a ranking begins with the first place":
-        "Antwort. Mehrfachauswahl und Rangfolge stehen als Liste in eckigen Klammern, eine Rangfolge beginnt mit dem ersten Platz",
+        "Antwort. Mehrfachauswahl und Rangfolge stehen als Liste in eckigen Klammern, eine Rangfolge beginnt mit dem ersten "
+        "Platz",
     "Where the answer comes from": "Woher die Antwort kommt",
     "runner = answered in the session, manual = added by hand, home = questionnaire for at home, read back and not changed since":
-        "runner = in der Sitzung beantwortet, manual = von Hand ergänzt, home = Fragebogen für zu Hause, eingelesen und seitdem nicht geändert",
+        "runner = in der Sitzung beantwortet, manual = von Hand ergänzt, home = Fragebogen für zu Hause, eingelesen und seitdem "
+        "nicht geändert",
     "Device": "Gerät",
     "Time of the device setup": "Zeitpunkt des Geräte-Setups",
     "Number of planned channels": "Zahl der geplanten Kanäle",
@@ -520,7 +525,8 @@ GERMAN = {
     "Name of the file": "Name der Datei",
     "Place of the file in this ZIP file": "Platz der Datei in dieser ZIP-Datei",
     "Description": "Beschreibung",
-    "Signals in the recording: name, channels, sampling rate, duration": "Signale in der Aufnahme: Name, Kanäle, Abtastrate, Dauer",
+    "Signals in the recording: name, channels, sampling rate, duration":
+        "Signale in der Aufnahme: Name, Kanäle, Abtastrate, Dauer",
     "Not a file with signals": "Keine Datei mit Signalen",
     "Number of the pulse or signal recording": "Nummer der Puls- oder Signalaufzeichnung",
     "Kind of signal, e.g. heart rate": "Art des Signals, z. B. Herzfrequenz",

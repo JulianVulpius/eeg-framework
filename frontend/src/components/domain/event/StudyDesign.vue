@@ -4,7 +4,9 @@
       <p class="page-lead m-0">{{ $t('study.design_hint') }}{{ can('groups') || can('phases') ? ` ${$t('study.design_saved')}` : '' }}</p>
       <div class="header-actions">
         <TemplatePicker v-if="mayFlow" place="appointments" @added="$emit('library')" />
-        <button v-if="can('groups')" type="button" class="btn-secondary" data-testid="group-new" @click="editGroup(null)"><AppIcon name="plus" /> {{ $t('views.events.new_group') }}</button>
+        <button v-if="can('groups')" type="button" class="btn-secondary" data-testid="group-new" @click="editGroup(null)">
+          <AppIcon name="plus" /> {{ $t('views.events.new_group') }}
+        </button>
       </div>
     </div>
 
@@ -12,10 +14,13 @@
       <section v-for="group in columns" :key="group.id ?? 'first'" class="group" :data-group="group.name">
         <header class="group-head">
           <h3>{{ group.name }}</h3>
-          <span v-if="group.id && subjectCounts" class="count">{{ $t('study.subjects', { n: subjectCounts[group.id] || 0 }, subjectCounts[group.id] || 0) }}</span>
+          <span v-if="group.id && subjectCounts" class="count">
+            {{ $t('study.subjects', { n: subjectCounts[group.id] || 0 }, subjectCounts[group.id] || 0) }}
+          </span>
           <RowMenu v-if="group.id && can('groups', 'edit', group)" :label="`${$t('list.more_actions')}: ${group.name}`" :actions="[
             { key: 'edit-group', icon: 'pencil', label: $t('views.events.edit_group'), run: () => editGroup(group) },
-            can('groups', 'delete', group) && { key: 'delete-group', icon: 'trash', danger: true, label: $t('study.delete_group'), run: () => removeGroup(group) }
+            can('groups', 'delete', group)
+            && { key: 'delete-group', icon: 'trash', danger: true, label: $t('study.delete_group'), run: () => removeGroup(group) }
           ].filter(Boolean)" />
         </header>
         <p v-if="group.description" class="group-text">{{ group.description }}</p>
@@ -27,25 +32,36 @@
               <router-link :to="builderLink(id)" class="step-name">{{ nameOf(id) }}</router-link>
               <span class="step-tools">
                 <template v-if="can('phases', 'edit', group)">
-                  <button type="button" class="btn-icon" :disabled="i === 0" :title="$t('flow.up')" :aria-label="`${$t('flow.up')}: ${nameOf(id)}`" @click="move(group, id, -1)"><AppIcon name="chevronUp" /></button>
-                  <button type="button" class="btn-icon" :disabled="i === group.page_groups.length - 1" :title="$t('flow.down')" :aria-label="`${$t('flow.down')}: ${nameOf(id)}`" @click="move(group, id, 1)"><AppIcon name="chevronDown" /></button>
+                  <button type="button" class="btn-icon" :disabled="i === 0" :title="$t('flow.up')" :aria-label="`${$t('flow.up')}: ${nameOf(id)}`"
+                          @click="move(group, id, -1)">
+                    <AppIcon name="chevronUp" />
+                  </button>
+                  <button type="button" class="btn-icon" :disabled="i === group.page_groups.length - 1" :title="$t('flow.down')"
+                          :aria-label="`${$t('flow.down')}: ${nameOf(id)}`" @click="move(group, id, 1)">
+                    <AppIcon name="chevronDown" />
+                  </button>
                 </template>
                 <RowMenu :label="`${$t('list.more_actions')}: ${nameOf(id)}`" :actions="stepActions(group, id)" />
               </span>
             </div>
-            <p v-if="isEmpty(id)" class="step-empty" data-testid="design-empty-step">{{ $t('study.no_pages') }} <router-link v-if="mayCreate" :to="builderLink(id)">{{ $t('study.add_pages') }}</router-link></p>
+            <p v-if="isEmpty(id)" class="step-empty" data-testid="design-empty-step">
+              {{ $t('study.no_pages') }} <router-link v-if="mayCreate" :to="builderLink(id)">{{ $t('study.add_pages') }}</router-link>
+            </p>
             <div v-if="configsOf(group, id).length || can('phases', 'edit', group)" class="devices">
-              <button v-for="config in configsOf(group, id)" :key="config.id" type="button" class="device" :title="$t('study.device_open')" data-testid="design-device" @click="device = config">
+              <button v-for="config in configsOf(group, id)" :key="config.id" type="button" class="device" :title="$t('study.device_open')"
+                      data-testid="design-device" @click="device = config">
                 <AppIcon name="plug" :size="13" /> {{ config.device_name }}
                 <small>{{ $t('study.channels', { n: (config.expected_channels || []).length }, (config.expected_channels || []).length) }}</small>
               </button>
-              <RowMenu v-if="can('phases', 'edit', group) && deviceActions(group, id).length" :text="$t('study.device')" :label="`${$t('views.events.assign_device')}: ${nameOf(id)}`" testid="design-add-device" :actions="deviceActions(group, id)" />
+              <RowMenu v-if="can('phases', 'edit', group) && deviceActions(group, id).length" :text="$t('study.device')"
+                       :label="`${$t('views.events.assign_device')}: ${nameOf(id)}`" testid="design-add-device" :actions="deviceActions(group, id)" />
             </div>
           </li>
         </ol>
         <p v-if="!group.page_groups.length" class="empty">{{ $t('study.no_appointments') }}</p>
         <BaseSearchSelect
-          v-if="can('phases', 'edit', group)" :key="`${group.id}-${stamp}`" :options="optionsFor(group)" required :placeholder="$t(mayFlow && mayCreate ? 'study.add_appointment' : 'study.add_existing')"
+          v-if="can('phases', 'edit', group)" :key="`${group.id}-${stamp}`" :options="optionsFor(group)" required
+          :placeholder="$t(mayFlow && mayCreate ? 'study.add_appointment' : 'study.add_existing')"
           :creator="mayFlow && mayCreate ? createAppointment : null" data-testid="design-add" @update:modelValue="add(group, $event)"
         />
       </section>
@@ -56,7 +72,10 @@
       <p class="hint-text">{{ $t('study.unused_hint') }}</p>
       <div class="devices">
         <span v-for="id in unused" :key="id" class="device is-plain">{{ nameOf(id) }}
-          <button v-if="can('flow')" type="button" class="btn-icon" :aria-label="`${$t('study.take_out')}: ${nameOf(id)}`" :title="$t('study.take_out')" @click="takeOut(id)"><AppIcon name="x" :size="13" /></button>
+          <button v-if="can('flow')" type="button" class="btn-icon" :aria-label="`${$t('study.take_out')}: ${nameOf(id)}`"
+                  :title="$t('study.take_out')" @click="takeOut(id)">
+            <AppIcon name="x" :size="13" />
+          </button>
         </span>
       </div>
     </section>
@@ -66,9 +85,13 @@
       <p class="hint-text">{{ $t('study.pool_hint') }}</p>
       <div class="devices">
         <span v-for="entry in pool" :key="entry.id" class="device is-plain">{{ entry.name }}
-          <button v-if="can('devices')" type="button" class="btn-icon" :aria-label="`${$t('study.pool_remove')}: ${entry.name}`" :title="$t('study.pool_remove')" @click="removeFromPool(entry)"><AppIcon name="x" :size="13" /></button>
+          <button v-if="can('devices')" type="button" class="btn-icon" :aria-label="`${$t('study.pool_remove')}: ${entry.name}`"
+                  :title="$t('study.pool_remove')" @click="removeFromPool(entry)">
+            <AppIcon name="x" :size="13" />
+          </button>
         </span>
-        <RowMenu v-if="can('devices') && poolChoices.length" :text="$t('study.device')" :label="$t('study.pool_add')" testid="design-pool-add" :actions="poolChoices" />
+        <RowMenu v-if="can('devices') && poolChoices.length" :text="$t('study.device')" :label="$t('study.pool_add')" testid="design-pool-add"
+                 :actions="poolChoices" />
       </div>
     </section>
 
@@ -90,7 +113,8 @@
       </form>
     </BaseModal>
 
-    <PhaseDeviceDialog v-if="device" :config="device" :channels="channelsOf(device)" :canEdit="can('phases')" @close="device = null" @saved="loadConfigs" @removed="device = null; loadConfigs()" />
+    <PhaseDeviceDialog v-if="device" :config="device" :channels="channelsOf(device)" :canEdit="can('phases')" @close="device = null"
+                       @saved="loadConfigs" @removed="device = null; loadConfigs()" />
     <RunnerPreview v-if="preview" :target="preview" @close="preview = null" />
   </div>
 </template>
@@ -134,18 +158,24 @@ const preview = ref(null)
 const groupForm = ref(null)
 const groupError = ref('')
 
-const can = (part, level = 'edit', group = null) => auth.can(`studies.${part}`, level, { event: props.event.id, ...(group?.id ? { group: group.id } : {}) })
+const can = (part, level = 'edit', group = null) =>
+  auth.can(`studies.${part}`, level, { event: props.event.id, ...(group?.id ? { group: group.id } : {}) })
 const mayFlow = computed(() => can('flow'))
 const mayCreate = computed(() => auth.can('studies', 'edit'))
 
-const columns = computed(() => (props.groups.length ? props.groups : can('groups') ? [{ id: null, name: t('study.first_group'), description: '', page_groups: [] }] : []))
+const columns = computed(() => {
+  if (props.groups.length || !can('groups')) return props.groups
+  return [{ id: null, name: t('study.first_group'), description: '', page_groups: [] }]
+})
 const nameOf = (id) => props.appointments.find(entry => entry.id === id)?.name || `#${id}`
 const isEmpty = (id) => props.appointments.find(entry => entry.id === id)?.pages?.length === 0
 const builderLink = (id) => ({ path: `/events/page-groups/${id}`, query: { from: `/events/${props.event.id}?tab=design` } })
 const inStudy = computed(() => props.event.page_groups || [])
 const unused = computed(() => inStudy.value.filter(id => !props.groups.some(group => group.page_groups.includes(id))))
-const optionsFor = (group) => props.appointments.filter(entry => !group.page_groups.includes(entry.id) && (mayFlow.value || inStudy.value.includes(entry.id)))
-  .map(entry => ({ id: entry.id, name: entry.name, also: entry.description || '' }))
+const optionsFor = (group) =>
+  props.appointments
+    .filter((entry) => !group.page_groups.includes(entry.id) && (mayFlow.value || inStudy.value.includes(entry.id)))
+    .map((entry) => ({ id: entry.id, name: entry.name, also: entry.description || '' }))
 
 const poolIds = computed(() => (props.event.devices || []).map(entry => (typeof entry === 'object' ? entry.id : entry)))
 const pool = computed(() => poolIds.value.map(id => props.devices.find(entry => entry.id === id)).filter(Boolean))
@@ -167,7 +197,9 @@ const stepActions = (group, id) => [
 
 const loadConfigs = async () => {
   try {
-    const lists = await Promise.all(props.groups.map(group => api.get('event-management/phase-device-configs/', { params: { phase__event_group: group.id } })))
+    const lists = await Promise.all(
+      props.groups.map((group) => api.get('event-management/phase-device-configs/', { params: { phase__event_group: group.id } }))
+    )
     configs.value = lists.flatMap((answer, i) => answer.data.map(entry => ({ ...entry, group: props.groups[i]?.id })))
   } catch (error) { reportApiError(error) }
 }
@@ -294,9 +326,11 @@ watch(() => props.groups.map(group => group.id).join(), loadConfigs, { immediate
 
 <style scoped>
 .step-empty { margin: var(--space-1) 0 var(--space-1) 32px; font-size: var(--fs-sm); color: var(--text-muted); }
-.design-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-4); }
+.design-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap;
+  margin-bottom: var(--space-4); }
 .group-columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--space-4); align-items: start; }
-.group { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-2); min-width: 0; }
+.group { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); background: var(--surface-2); min-width: 0; }
 .group-head { display: flex; align-items: center; gap: var(--space-2); }
 .group-head h3 { margin: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
 .count { margin-left: auto; color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; }
@@ -304,13 +338,15 @@ watch(() => props.groups.map(group => group.id).join(), loadConfigs, { immediate
 .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .step { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .step-head { display: flex; align-items: center; gap: var(--space-2); }
-.step-no { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: var(--fs-sm); font-weight: var(--fw-bold); }
+.step-no { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--accent); color: var(--on-accent); font-size: var(--fs-sm); font-weight: var(--fw-bold); }
 .step-name { flex: 1; min-width: 0; color: var(--text); font-weight: var(--fw-semibold); text-decoration: none; overflow-wrap: anywhere; }
 .step-name:hover { color: var(--accent-text); text-decoration: underline; }
 .step-tools { display: inline-flex; gap: 2px; flex: none; }
 .devices { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .step .devices { margin: var(--space-2) 0 0 32px; }
-.device { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-full); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.device { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 10px; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
 .device:hover { border-color: var(--accent); }
 .device small { color: var(--text-muted); }
 .device.is-plain { cursor: default; border-color: var(--border); padding-right: 4px; }

@@ -265,7 +265,8 @@ class Launcher:
     def carry_out_server_order(self, log):
         command = [str(rt.BACKEND_PY), 'manage.py', 'server_check', '--pending']
         self.note(SERVER_ORDER_STEP, 'laeuft')
-        code, lines = rt.run_command(command, rt.BACKEND, self.env, log, LONG_TIMEOUT, echo=False, popen=popen_kwargs(self.hidden))
+        code, lines = rt.run_command(command, rt.BACKEND, self.env, log, LONG_TIMEOUT, echo=False,
+                                     popen=popen_kwargs(self.hidden))
         self.out(f' [{"OK" if code == 0 else "--"}]     {SERVER_ORDER_STEP}')
         for line in [line for line in lines if line.strip()][-4:]:
             self.out(f'            {line}')
@@ -296,7 +297,8 @@ class Launcher:
                                                   noted or 'unbekannt'], rt.BACKEND, True))
         for title, command, cwd, required in steps:
             self.note(title, 'laeuft')
-            code, lines = rt.run_command(command, cwd, self.env, log, LONG_TIMEOUT if state == 'server' else STEP_TIMEOUT, echo=False, popen=popen_kwargs(self.hidden))
+            code, lines = rt.run_command(command, cwd, self.env, log, LONG_TIMEOUT if state == 'server' else STEP_TIMEOUT,
+                                         echo=False, popen=popen_kwargs(self.hidden))
             if code == 0:
                 self.out(f' [OK]     {title}')
                 self.note(title, 'ok')

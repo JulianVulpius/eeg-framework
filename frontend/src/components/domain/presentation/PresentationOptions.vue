@@ -6,7 +6,9 @@
     </label>
     <label class="option">
       <input type="checkbox" v-model="autoTransition" :disabled="locked" />
-      <span><strong>{{ $t('views.session_control.auto_transition') }}</strong><small>{{ $t('views.session_control.auto_transition_info') }}</small></span>
+      <span>
+        <strong>{{ $t('views.session_control.auto_transition') }}</strong><small>{{ $t('views.session_control.auto_transition_info') }}</small>
+      </span>
     </label>
     <div v-if="autoTransition" class="form-group transition-time">
       <label for="transition-time">{{ $t('views.session_control.transition_time') }}</label>
@@ -14,7 +16,9 @@
     </div>
     <label class="option">
       <input type="checkbox" v-model="blackscreen" :disabled="locked" />
-      <span><strong>{{ $t('views.session_control.blackscreen_mode') }}</strong><small>{{ $t('views.session_control.blackscreen_info') }}</small></span>
+      <span>
+        <strong>{{ $t('views.session_control.blackscreen_mode') }}</strong><small>{{ $t('views.session_control.blackscreen_info') }}</small>
+      </span>
     </label>
     <label class="option">
       <input type="checkbox" v-model="photodiode" :disabled="locked" />
@@ -50,7 +54,8 @@ const mixed = field('shuffle')
 
 <style scoped>
 .is-locked { opacity: 0.7; }
-.option { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: var(--space-3) 0; border-top: 1px solid var(--border); cursor: pointer; font-weight: normal; }
+.option { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: var(--space-3) 0; border-top: 1px solid var(--border);
+  cursor: pointer; font-weight: normal; }
 .option:first-child { border-top: none; padding-top: var(--space-1); }
 .option input { margin-top: 3px; }
 .option small { display: block; margin-top: 2px; color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.4; }

@@ -5,7 +5,10 @@ from rest_framework.views import APIView
 
 from eeg_api.models import MetaDataGroupInstance, Session
 from eeg_api.permissions import subject_profile_of
-from eeg_api.services.session_service import _ordered_answers, ensure_snapshot, entry_done, generate_blueprint
+from eeg_api.services.session_blueprint import generate_blueprint
+from eeg_api.services.session_progress import entry_done
+from eeg_api.services.session_report import ordered_answers
+from eeg_api.services.session_service import ensure_snapshot
 from eeg_api.services.snapshots import places, snapshot_form_components
 
 
@@ -91,5 +94,5 @@ class MyAnswersView(SubjectView):
             entry, inst = entries.get((comp.get('id'), repeat)), instances.get((comp.get('id'), repeat))
             if (page.get('scope') or 'ALL') == 'ADMIN' or entry is None or inst is None:
                 continue
-            forms.append({'name': entry['label'] or comp.get('name') or '', 'answers': _ordered_answers(inst, entry['form'])})
+            forms.append({'name': entry['label'] or comp.get('name') or '', 'answers': ordered_answers(inst, entry['form'])})
         return Response({'session': _session_row(session), 'forms': forms})

@@ -9,8 +9,12 @@
         {{ engineConnection === 'connected' ? $t('addons.runner.engine_on') : $t('addons.runner.engine_off') }}
       </span>
       <span class="toolbar-spacer"></span>
-      <button type="button" class="btn-secondary btn-sm" :disabled="!ready" @click="frame?.requestFullscreen()"><AppIcon name="expand" /> {{ $t('addons.runner.fullscreen') }}</button>
-      <button type="button" class="btn-secondary btn-sm" :disabled="!ready" @click="restart"><AppIcon name="refresh" /> {{ $t('addons.runner.restart') }}</button>
+      <button type="button" class="btn-secondary btn-sm" :disabled="!ready" @click="frame?.requestFullscreen()">
+        <AppIcon name="expand" /> {{ $t('addons.runner.fullscreen') }}
+      </button>
+      <button type="button" class="btn-secondary btn-sm" :disabled="!ready" @click="restart">
+        <AppIcon name="refresh" /> {{ $t('addons.runner.restart') }}
+      </button>
     </div>
     <p class="hint">{{ $t('addons.test.hint') }}</p>
 
@@ -67,7 +71,9 @@
     </div>
 
     <div class="modal-actions">
-      <button v-if="errors.length" type="button" class="btn-secondary" @click="copyErrors"><AppIcon name="copy" /> {{ copiedErrors ? $t('addons.editor.copied') : $t('addons.test.copy_errors') }}</button>
+      <button v-if="errors.length" type="button" class="btn-secondary" @click="copyErrors">
+        <AppIcon name="copy" /> {{ copiedErrors ? $t('addons.editor.copied') : $t('addons.test.copy_errors') }}
+      </button>
       <button type="button" class="btn-primary" @click="close">{{ $t('actions.close') }}</button>
     </div>
   </BaseModal>

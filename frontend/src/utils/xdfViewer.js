@@ -108,7 +108,8 @@ export function windowParams(win, full) {
 
 export function axisDecimals(win) {
   const width = win ? win.end - win.start : Infinity
-  return width < 2 ? 2 : (width < 20 ? 1 : 0)
+  if (width < 2) return 2
+  return width < 20 ? 1 : 0
 }
 
 export function formatSeconds(seconds, decimals = 1) {

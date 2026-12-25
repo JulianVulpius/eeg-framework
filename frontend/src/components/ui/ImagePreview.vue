@@ -96,13 +96,18 @@ watch(() => props.assetId, (newId) => loadAsset(newId))
 </script>
 
 <style scoped>
-.image-box-container { width: 100%; height: 100%; min-height: 220px; border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; padding: 15px; min-width: 0; }
+.image-box-container { width: 100%; height: 100%; min-height: 220px; border-radius: var(--radius-lg); overflow: hidden;
+  border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; padding: 15px;
+  min-width: 0; }
 .preview-content-wrapper { display: flex; flex-direction: column; gap: 15px; width: 100%; height: 100%; min-width: 0; }
 .category-wrapper { width: 100%; min-width: 0; }
-.preview-container { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; background: var(--surface-2); border-radius: var(--radius); overflow: hidden; min-width: 0; }
+.preview-container { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; background: var(--surface-2);
+  border-radius: var(--radius); overflow: hidden; min-width: 0; }
 .preview-img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.loading-container { display: flex; justify-content: center; align-items: center; height: 100%; color: var(--text-muted); font-weight: 500; font-size: var(--fs-base); }
-.delete-overlay-btn { position: absolute; top: 8px; right: 8px; background: var(--danger); color: var(--on-accent); border: none; border-radius: var(--radius-sm); padding: 6px 10px; cursor: pointer; transition: all 0.2s; font-size: var(--fs-lg); z-index: 10; }
+.loading-container { display: flex; justify-content: center; align-items: center; height: 100%; color: var(--text-muted); font-weight: 500;
+  font-size: var(--fs-base); }
+.delete-overlay-btn { position: absolute; top: 8px; right: 8px; background: var(--danger); color: var(--on-accent); border: none;
+  border-radius: var(--radius-sm); padding: 6px 10px; cursor: pointer; transition: all 0.2s; font-size: var(--fs-lg); z-index: 10; }
 .delete-overlay-btn:hover { transform: scale(1.1); background: var(--danger-hover); }
 .error-state { background: var(--warning-subtle); border: 1px dashed var(--danger); }
 .error-content { display: flex; flex-direction: column; align-items: center; text-align: center; color: var(--danger-text); padding: 10px; }

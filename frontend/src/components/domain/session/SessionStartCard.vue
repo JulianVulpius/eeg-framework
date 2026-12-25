@@ -4,7 +4,8 @@
       <div data-tour="launcher-event">
         <BaseSearchSelect
           input-id="start-study" :model-value="study" :options="studyOptions" :label="$t('views.history.study_event')"
-          :placeholder="$t('views.launcher.search_study')" :null-label="$t('views.sessions.all_studies')" @update:model-value="$emit('update:study', $event)"
+          :placeholder="$t('views.launcher.search_study')" :null-label="$t('views.sessions.all_studies')"
+          @update:model-value="$emit('update:study', $event)"
         />
       </div>
       <div data-tour="launcher-subject" class="subject-field" :class="{ 'disabled-card': !study }">
@@ -12,7 +13,8 @@
           v-model="subjectId" input-id="start-subject" :options="subjectOptions" :label="$t('views.history.subject')"
           :placeholder="$t('views.launcher.search_subject')" :disabled="!study"
         />
-        <button type="button" class="btn-secondary new-subject" :disabled="!study" :title="$t('views.launcher.create_subject')" @click="newSubjectOpen = true">
+        <button type="button" class="btn-secondary new-subject" :disabled="!study" :title="$t('views.launcher.create_subject')"
+                @click="newSubjectOpen = true">
           <AppIcon name="plus" /> {{ $t('views.sessions.new_subject') }}
         </button>
       </div>
@@ -28,9 +30,12 @@
     </div>
 
     <div v-if="subjectId" class="group-line" data-tour="launcher-group">
-      <p v-if="!groupChoices.length" class="note note-warning m-0"><AppIcon name="alert" tone="warn" /> {{ $t('views.launcher.no_group_assigned') }}</p>
+      <p v-if="!groupChoices.length" class="note note-warning m-0">
+        <AppIcon name="alert" tone="warn" /> {{ $t('views.launcher.no_group_assigned') }}
+      </p>
       <span v-else-if="groupChoices.length === 1">{{ $t('views.launcher.select_group_title') }}: <strong>{{ groupChoices[0].name }}</strong></span>
-      <BaseSearchSelect v-else v-model="groupId" input-id="start-group" :options="groupChoices" :label="$t('views.launcher.select_group_title')" :placeholder="$t('views.launcher.select_group')" />
+      <BaseSearchSelect v-else v-model="groupId" input-id="start-group" :options="groupChoices" :label="$t('views.launcher.select_group_title')"
+                        :placeholder="$t('views.launcher.select_group')" />
       <span v-if="groupId && !pageGroupId && appointmentOptions.length" class="muted">{{ $t('views.sessions.all_done') }}</span>
     </div>
 
@@ -41,14 +46,16 @@
           <input v-model="mode" type="radio" class="tile-input" name="start-mode" :value="option" :data-testid="`start-mode-${option}`" />
           {{ $t(`views.sessions.modes.${option}`) }}
         </label>
-        <router-link v-if="auth.offers('/sessions/take-home')" :to="{ path: '/sessions/take-home', query: study ? { event: study } : {} }" class="home-link">
+        <router-link v-if="auth.offers('/sessions/take-home')" :to="{ path: '/sessions/take-home', query: study ? { event: study } : {} }"
+                     class="home-link">
           <AppIcon name="mail" :size="14" /> {{ $t('views.sessions.at_home') }}
         </router-link>
       </div>
       <details class="launcher-more" data-testid="launcher-more" :open="moreOpen" @toggle="moreOpen = $event.target.open">
         <summary>{{ $t('views.launcher.more') }}</summary>
         <div class="more-fields">
-          <BaseSearchSelect v-model="locationId" input-id="start-location" :options="locationOptions" :label="$t('views.launcher.select_location')" :placeholder="$t('views.launcher.search_location')" :null-label="$t('master_data.none')" />
+          <BaseSearchSelect v-model="locationId" input-id="start-location" :options="locationOptions" :label="$t('views.launcher.select_location')"
+                            :placeholder="$t('views.launcher.search_location')" :null-label="$t('master_data.none')" />
           <div class="form-group mb-0">
             <label for="launcher-scope">{{ $t('views.launcher.select_scope') }}</label>
             <select id="launcher-scope" v-model="scope" class="form-control">
@@ -60,7 +67,9 @@
     </div>
     <p class="mode-hint">
       {{ $t(`views.sessions.mode_hints.${mode}`) }}
-      <label v-if="mode === 'account' && subjectHasEmail" class="checkbox-label notify"><input v-model="notifySubject" type="checkbox" /> {{ $t('mail.notify_subject') }}</label>
+      <label v-if="mode === 'account' && subjectHasEmail" class="checkbox-label notify">
+        <input v-model="notifySubject" type="checkbox" /> {{ $t('mail.notify_subject') }}
+      </label>
     </p>
 
     <LauncherSubjectModal
@@ -138,7 +147,9 @@ const subject = computed(() => props.subjects.find(s => s.id === subjectId.value
 const subjectHasEmail = computed(() => !!subject.value?.account?.has_email)
 const subjectOptions = computed(() => {
   const ids = new Set(inStudy.value.map(a => a.subject))
-  return props.subjects.filter(s => ids.has(s.id)).map(s => ({ id: s.id, name: `${s.identifier} ${s.firstname ? `(${s.firstname} ${s.lastname || ''})` : ''}`.trim() }))
+  return props.subjects
+    .filter((s) => ids.has(s.id))
+    .map((s) => ({ id: s.id, name: `${s.identifier} ${s.firstname ? `(${s.firstname} ${s.lastname || ''})` : ''}`.trim() }))
 })
 const groupChoices = computed(() => inStudy.value
   .filter(a => a.subject === subjectId.value && a.group !== null)
@@ -147,7 +158,12 @@ const chosenGroup = computed(() => props.groups.find(g => g.id === groupId.value
 const appointmentOptions = computed(() => (chosenGroup.value?.page_groups || []).map((id, index) => ({
   id, name: `${index + 1}. ${props.pageGroups.find(p => p.id === id)?.name || `#${id}`}`
 })))
-const modes = computed(() => ['here', 'locked', ...(phonesReachThis(auth.user.value) ? ['phone'] : []), ...(subject.value?.account ? ['account'] : [])])
+const modes = computed(() => [
+  'here',
+  'locked',
+  ...(phonesReachThis(auth.user.value) ? ['phone'] : []),
+  ...(subject.value?.account ? ['account'] : [])
+])
 const ready = computed(() => props.study && subjectId.value && groupId.value && pageGroupId.value)
 
 watch(modes, (list) => { if (!list.includes(mode.value)) mode.value = 'here' })
@@ -203,7 +219,8 @@ const start = async ({ event, subject: person, eventGroup, pageGroup, location =
     busy.value = false
   }
 }
-const startChosen = () => start({ event: props.study, subject: subjectId.value, eventGroup: groupId.value, pageGroup: pageGroupId.value, location: locationId.value })
+const startChosen = () =>
+  start({ event: props.study, subject: subjectId.value, eventGroup: groupId.value, pageGroup: pageGroupId.value, location: locationId.value })
 const startRow = (row) => start({
   event: row.eventId, subject: row.subjectId, eventGroup: row.eventGroupId, pageGroup: row.pageGroupId,
   location: row.eventId === props.study ? locationId.value : props.events.find(e => e.id === row.eventId)?.location ?? null
@@ -238,15 +255,18 @@ defineExpose({ open, startRow, hasSubject: () => !!subjectId.value })
 .subject-field > :first-child { flex: 1; min-width: 0; }
 .new-subject { white-space: nowrap; }
 .start-button { white-space: nowrap; }
-.group-line { margin-top: var(--space-3); font-size: var(--fs-sm); color: var(--text-muted); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.group-line { margin-top: var(--space-3); font-size: var(--fs-sm); color: var(--text-muted); display: flex; flex-wrap: wrap; align-items: center;
+  gap: var(--space-3); }
 .group-line strong { color: var(--text); }
 .start-options { margin-top: var(--space-3); display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); align-items: flex-start; }
 .mode { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .mode-label { font-size: var(--fs-sm); color: var(--text-muted); margin-right: var(--space-1); }
-.mode-option { position: relative; display: inline-flex; align-items: center; min-height: 30px; padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); font-size: var(--fs-sm); font-weight: normal; cursor: pointer; }
+.mode-option { position: relative; display: inline-flex; align-items: center; min-height: 30px; padding: 0 var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius); font-size: var(--fs-sm); font-weight: normal; cursor: pointer; }
 .mode-option:hover { background: var(--surface-2); }
 .mode-option:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-.mode-option.is-selected { border-color: var(--accent); background: var(--accent-subtle); color: var(--accent-text); font-weight: var(--fw-semibold); }
+.mode-option.is-selected { border-color: var(--accent); background: var(--accent-subtle); color: var(--accent-text); font-weight: var(--fw-semibold);
+  }
 .home-link { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-sm); margin-left: var(--space-1); }
 .mode-hint { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
 .notify { display: inline-flex; margin-left: var(--space-2); }

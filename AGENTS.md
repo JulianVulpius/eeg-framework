@@ -28,7 +28,9 @@ several that share a PostgreSQL server. Students and researchers without program
 ## Rules
 
 1. **No comments in the code.** Only switches for tools stay, such as `noqa` or `type: ignore`. The reason for a change
-   goes into the section of the file in `docs/ai/modules.md`.
+   goes into the section of the file in `docs/ai/modules.md`. Because there are no comments, names have to speak: small
+   functions, whole words, no choice inside a choice. `tools/project_checks.py` and `frontend/eslint.config.js` hold the
+   limits (130 or 150 characters per line, 20 branches per function).
 2. **Two languages.** Every text of the app is in `frontend/src/locales/de.json` and `en.json` with the same keys. Guides
    and manuals exist in German and English with the same headings in the same order.
 3. **Rights are checked in the backend** (`backend/eeg_api/permissions.py`) and can be set per role. Nothing is hard-wired

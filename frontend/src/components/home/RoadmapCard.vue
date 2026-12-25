@@ -25,9 +25,16 @@
         <h3>{{ $t('roadmap.no_study.title') }}</h3>
         <p>{{ $t('roadmap.no_study.text') }}</p>
         <p class="step-links">
-          <router-link to="/events" class="btn-primary btn-sm no-underline" data-testid="roadmap-create">{{ $t('roadmap.no_study.create') }}</router-link>
-          <router-link v-if="auth.can('studies', 'edit')" to="/events/page-groups" class="btn-secondary btn-sm no-underline" data-testid="roadmap-experiments">{{ $t('roadmap.no_study.experiments') }}</router-link>
-          <router-link :to="{ path: '/help', hash: `#${START_HELP}` }" class="btn-link" data-testid="roadmap-start-help">{{ $t('roadmap.help') }}</router-link>
+          <router-link to="/events" class="btn-primary btn-sm no-underline" data-testid="roadmap-create">
+            {{ $t('roadmap.no_study.create') }}
+          </router-link>
+          <router-link v-if="auth.can('studies', 'edit')" to="/events/page-groups" class="btn-secondary btn-sm no-underline"
+                       data-testid="roadmap-experiments">
+            {{ $t('roadmap.no_study.experiments') }}
+          </router-link>
+          <router-link :to="{ path: '/help', hash: `#${START_HELP}` }" class="btn-link" data-testid="roadmap-start-help">
+            {{ $t('roadmap.help') }}
+          </router-link>
         </p>
       </div>
       <template v-else>
@@ -57,9 +64,11 @@
           >
             <component :is="step === nextStep ? 'div' : 'details'">
               <component :is="step === nextStep ? 'div' : 'summary'" class="step-line">
-                <span class="step-mark" aria-hidden="true"><AppIcon v-if="step.state === 'done'" name="check" :size="13" /><template v-else>{{ index + 1 }}</template></span>
+                <span class="step-mark" aria-hidden="true"><AppIcon v-if="step.state === 'done'" name="check" :size="13" />
+                <template v-else>{{ index + 1 }}</template></span>
                 <strong>{{ $t(step.titleKey) }}</strong>
-                <span v-if="step !== nextStep && step.details.length" class="step-detail"><span v-for="line in step.details" :key="line.key">{{ $t(line.key, line.params) }}</span></span>
+                <span v-if="step !== nextStep && step.details.length"
+                      class="step-detail"><span v-for="line in step.details" :key="line.key">{{ $t(line.key, line.params) }}</span></span>
                 <span :class="['badge', badgeOf(step.state)]">{{ $t(`roadmap.state.${step.state}`) }}</span>
               </component>
               <div v-if="step !== nextStep" class="step-more">
@@ -121,14 +130,16 @@ const toggle = () => {
 .roadmap-empty h3 { margin: 0 0 var(--space-1); font-size: var(--fs-md); }
 .roadmap-empty > p:not(.step-links) { margin: 0 0 var(--space-3); color: var(--text-muted); max-width: 70ch; }
 
-.next-step { margin-top: var(--space-4); padding: var(--space-4); border: 1px solid var(--accent); border-radius: var(--radius-lg); background: var(--accent-subtle); }
+.next-step { margin-top: var(--space-4); padding: var(--space-4); border: 1px solid var(--accent); border-radius: var(--radius-lg);
+  background: var(--accent-subtle); }
 .next-step h3 { margin: 0; font-size: var(--fs-lg); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .next-step .step-links { margin-top: var(--space-3); }
 
 .roadmap-steps { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
 .roadmap-step { border-bottom: 1px solid var(--border); }
 .roadmap-step:last-child { border-bottom: 0; }
-.step-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-height: 40px; padding: 6px var(--space-2); border-radius: var(--radius); font-size: var(--fs-base); }
+.step-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-height: 40px; padding: 6px var(--space-2);
+  border-radius: var(--radius); font-size: var(--fs-base); }
 .step-line .badge { margin-left: auto; }
 .step-line .step-detail { margin: 0; font-weight: normal; color: var(--text-muted); }
 div.step-line { padding-left: calc(var(--space-2) + 1.3em + var(--space-3)); }
@@ -141,8 +152,10 @@ summary.step-line:hover { background: var(--surface-2); }
 .is-done .step-mark { background: var(--success); border-color: var(--success); color: var(--on-accent); }
 .is-next .step-mark, .is-ready .step-mark { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .step-text { margin: var(--space-1) 0 0; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.5; max-width: 80ch; }
-.step-detail { margin: var(--space-1) 0 0; font-size: var(--fs-sm); font-weight: var(--fw-medium); display: flex; flex-wrap: wrap; gap: 2px var(--space-4); }
-.step-links { margin: var(--space-2) 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); font-size: var(--fs-sm); }
+.step-detail { margin: var(--space-1) 0 0; font-size: var(--fs-sm); font-weight: var(--fw-medium); display: flex; flex-wrap: wrap;
+  gap: 2px var(--space-4); }
+.step-links { margin: var(--space-2) 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4);
+  font-size: var(--fs-sm); }
 .step-help { margin-left: auto; }
 .no-underline { text-decoration: none; }
 @media (max-width: 600px) { .step-help { margin-left: 0; } }

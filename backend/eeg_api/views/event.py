@@ -6,7 +6,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from eeg_api.services.utils import clone_metadata_group_instance
+from eeg_api.services.answer_values import clone_metadata_group_instance
 from eeg_api.models import (
     Event, EventGallery, EventRole, EventGroup,
     EventSubjectAssignment, EventStaffAssignment,
@@ -19,10 +19,10 @@ from eeg_api.serializers.event import (
     EventGroupPageGroupDeviceSerializer
 )
 from eeg_api.query_params import body_id, filter_by_ids, parse_id
-from eeg_api.views.base import AtomicModelViewSet
-from eeg_api.services.audit_log import log_action, target_label
 from eeg_api.services import my_studies
+from eeg_api.services.audit_log import log_action, target_label
 from eeg_api.services.roadmap import roadmap
+from eeg_api.views.base import AtomicModelViewSet
 
 
 def _filter_by_params(queryset, params, allowed):
@@ -161,25 +161,25 @@ class EventGroupViewSet(AtomicModelViewSet):
                     .values_list('page_group_id', flat=True))
 
     def perform_create(self, serializer):
-        from eeg_api.permissions import can_in_scope, _forbidden
+        from eeg_api.permissions import can_in_scope, forbidden
         event = serializer.validated_data.get('event')
         if serializer.validated_data.get('page_groups') and event is not None and \
                 not can_in_scope(self.request.user, 'studies.phases', 'edit', (event.pk, None)):
-            raise _forbidden('PERMISSION_DENIED', 'Missing right: studies.phases (edit) in this study.')
+            raise forbidden('PERMISSION_DENIED', 'Missing right: studies.phases (edit) in this study.')
         super().perform_create(serializer)
 
     def perform_update(self, serializer):
-        from eeg_api.permissions import can_in_scope, _forbidden
+        from eeg_api.permissions import can_in_scope, forbidden
         group = serializer.instance
         scope = (group.event_id, group.pk)
         data = serializer.validated_data
         if 'page_groups' in data and [pg.pk for pg in data['page_groups']] != self._phase_ids(group) and \
                 not can_in_scope(self.request.user, 'studies.phases', 'edit', scope):
-            raise _forbidden('PERMISSION_DENIED', 'Missing right: studies.phases (edit) in this study.')
+            raise forbidden('PERMISSION_DENIED', 'Missing right: studies.phases (edit) in this study.')
         rest = {key: value for key, value in data.items() if key != 'page_groups'}
         if any(getattr(group, key, None) != value for key, value in rest.items()) and \
                 not can_in_scope(self.request.user, 'studies.groups', 'edit', scope):
-            raise _forbidden('PERMISSION_DENIED', 'Missing right: studies.groups (edit) in this study.')
+            raise forbidden('PERMISSION_DENIED', 'Missing right: studies.groups (edit) in this study.')
         super().perform_update(serializer)
 
     def perform_destroy(self, instance):
@@ -222,7 +222,7 @@ class EventSubjectAssignmentViewSet(AtomicModelViewSet):
         data = serializer.validated_data
         event = data.get('event', instance.event if instance else None)
         subject = data.get('subject', instance.subject if instance else None)
-        group = data['group'] if 'group' in data else (instance.group if instance else None)
+        group = data.get('group', instance.group if instance else None)
 
         if group is not None and group.event_id != event.id:
             raise ValidationError({"group": "This group belongs to a different study."})

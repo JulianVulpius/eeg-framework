@@ -10,8 +10,12 @@ export const manualSource = (locale) => (locale === 'de' ? german : english)
 
 export function useHandbook () {
   const { t, locale } = useI18n()
-  const sections = computed(() => renderMarkdown(manualSource(locale.value), { fileTitle: (file) => t('handbook.file_hint', { file }), image: docImage })
-    .map(section => ({ ...section, html: DOMPurify.sanitize(section.html, { ADD_ATTR: ['target'] }) })))
+  const sections = computed(() =>
+    renderMarkdown(manualSource(locale.value), { fileTitle: (file) => t('handbook.file_hint', { file }), image: docImage }).map((section) => ({
+      ...section,
+      html: DOMPurify.sanitize(section.html, { ADD_ATTR: ['target'] })
+    }))
+  )
   const chapters = computed(() => sections.value.filter(section => section.title))
   return { sections, chapters }
 }

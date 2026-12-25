@@ -25,7 +25,9 @@
             <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
             <td>
               <RowName :name="item.name" @open="crud.openEditDialog(item.id, () => populateForm(item))" />
-              <small v-if="shownAs(item)" class="shown-as" :title="$t('views.models.shown_as_hint')">{{ $t('views.models.shown_as', { name: shownAs(item) }) }}</small>
+              <small v-if="shownAs(item)" class="shown-as" :title="$t('views.models.shown_as_hint')">
+                {{ $t('views.models.shown_as', { name: shownAs(item) }) }}
+              </small>
             </td>
             <td><code>{{ item.identifier }}</code></td>
             <td v-if="list.has('unit')">{{ item.unit || '-' }}</td>

@@ -15,7 +15,9 @@ from eeg_api.audit import set_current_user
 from eeg_api.models import (ComponentType, Event, MediaAsset, MetaDataDefinition, MetaDataGroup, MetaDataValue, Page,
                             PageGroup, Playlist, Session, Stimulus, SubjectProfile, TriggerGroup, Component)
 from eeg_api.services import export as export_service
-from eeg_api.services.take_home import answer_mark, public_state
+from eeg_api.services.export_columns import BASE_COLUMNS
+from eeg_api.services.take_home import public_state
+from eeg_api.services.take_home_answers import answer_mark
 
 from .fixtures import TempMediaMixin, logged_in_client
 from .test_auth import login, make_user
@@ -118,8 +120,8 @@ class TakeHomeExportTests(TakeHomeFixture, TestCase):
         self.assertEqual(self.read(self.answer(data), dry_run=0).data['rows'][0]['status'], 'ok')
         header = self.client.get('/api/export/sessions/', {'layout': 'wide'}).content.decode('utf-8-sig').split('\n')[0]
         columns = header.strip().split(';')
-        self.assertEqual(columns[len(export_service.BASE_COLUMNS) - 1], 'filled_at_home')
-        self.assertEqual(columns[:len(export_service.BASE_COLUMNS) - 1], export_service.BASE_COLUMNS[:-1])
+        self.assertEqual(columns[len(BASE_COLUMNS) - 1], 'filled_at_home')
+        self.assertEqual(columns[:len(BASE_COLUMNS) - 1], BASE_COLUMNS[:-1])
         rows = {row['session_id']: row for row in self.export('wide')}
         self.assertEqual(rows[str(session.id)]['filled_at_home'][:10], '2026-11-17')
         others = [row for key, row in rows.items() if key != str(session.id)]
@@ -169,8 +171,11 @@ class TakeHomeExportTests(TakeHomeFixture, TestCase):
 
 
 SOURCES = Path(__file__).resolve().parent.parent
-CODE_TRANSLATED = {'addons.py', 'analysis_addons.py', 'answer_files.py', 'take_home.py', 'imports.py', 'xlsx_reader.py', 'import_csv.py',
-                   'server_link.py', 'portable.py'}
+CODE_TRANSLATED = {
+    'addons.py', 'addon_manifest.py', 'analysis_addons.py', 'answer_files.py', 'take_home.py', 'take_home_answers.py', 'xlsx_reader.py', 'server_link.py', 'portable.py',
+    'import_answers.py', 'import_csv.py', 'import_forms.py', 'import_result.py', 'import_sessions.py', 'import_subjects.py',
+    'import_templates.py', 'table_forms.py',
+}
 
 
 def _template(node):

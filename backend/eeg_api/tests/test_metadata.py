@@ -7,7 +7,7 @@ from eeg_api.models import (
     MetaDataGroupInstance,
     MetaDataValue,
 )
-from eeg_api.services.utils import normalize_metadata_value
+from eeg_api.services.answer_values import normalize_metadata_value
 from .fixtures import StudyFixtureMixin, logged_in_client
 
 

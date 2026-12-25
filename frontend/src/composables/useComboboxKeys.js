@@ -22,7 +22,8 @@ export function useComboboxKeys({ entries, isOpen, open, close, choose }) {
         active.value = count ? 0 : -1
       } else if (count) {
         const step = event.key === 'ArrowDown' ? 1 : -1
-        active.value = active.value < 0 ? (step > 0 ? 0 : count - 1) : (active.value + step + count) % count
+        const from = active.value < 0 && step < 0 ? 0 : active.value
+        active.value = (from + step + count) % count
       }
       reveal()
     } else if (event.key === 'Enter') {

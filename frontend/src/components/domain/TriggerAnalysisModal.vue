@@ -1,5 +1,6 @@
 <template>
-  <BaseModal :isOpen="isOpen" :title="$t('views.trigger_analysis.title', { file: recording?.name || '' })" :confirmDiscard="false" customClass="large-modal" @close="$emit('close')">
+  <BaseModal :isOpen="isOpen" :title="$t('views.trigger_analysis.title', { file: recording?.name || '' })" :confirmDiscard="false"
+             customClass="large-modal" @close="$emit('close')">
     <p class="intro">{{ $t('views.trigger_analysis.intro') }}</p>
 
     <form class="settings" @submit.prevent="load">
@@ -35,10 +36,16 @@
         <div><dt>{{ $t('views.trigger_analysis.missing') }}</dt><dd :class="{ bad: summary.missing }">{{ summary.missing }}</dd></div>
         <div><dt>{{ $t('views.trigger_analysis.extra') }}</dt><dd :class="{ bad: summary.extra }">{{ summary.extra }}</dd></div>
         <div><dt>{{ $t('views.trigger_analysis.not_sent') }}</dt><dd>{{ summary.not_sent }}</dd></div>
-        <div><dt>{{ $t('views.trigger_analysis.deviation') }}</dt><dd>{{ ms(summary.deviation_mean_ms) }} / {{ ms(summary.deviation_max_ms) }}</dd></div>
+        <div>
+          <dt>{{ $t('views.trigger_analysis.deviation') }}</dt><dd>{{ ms(summary.deviation_mean_ms) }} / {{ ms(summary.deviation_max_ms) }}</dd>
+        </div>
         <div><dt>{{ $t('views.trigger_analysis.drift') }}</dt><dd>{{ summary.drift_ppm ?? '-' }} ppm</dd></div>
         <div><dt>{{ $t('views.trigger_analysis.file_start') }}</dt><dd>{{ summary.file_start ? formatDate(summary.file_start) : '-' }}</dd></div>
-        <div><dt>{{ $t('views.trigger_analysis.file_info') }}</dt><dd>{{ formatFileTime(summary.duration_s) }} · {{ summary.file_triggers }} {{ $t('views.trigger_analysis.triggers') }}</dd></div>
+        <div>
+          <dt>
+            {{ $t('views.trigger_analysis.file_info') }}
+          </dt><dd>{{ formatFileTime(summary.duration_s) }} · {{ summary.file_triggers }} {{ $t('views.trigger_analysis.triggers') }}</dd>
+        </div>
       </dl>
       <p v-if="summary.unclear" class="hint warn">{{ $t('views.trigger_analysis.unclear', { n: summary.unclear }, summary.unclear) }}</p>
       <p class="hint">{{ $t('views.trigger_analysis.resolution_hint', { ms: summary.sample_ms }) }}</p>
@@ -66,10 +73,15 @@
           <tbody>
             <tr v-if="!rows.length"><td colspan="5" class="text-muted">{{ $t('common.no_data') }}</td></tr>
             <tr v-for="(row, i) in rows" :key="i">
-              <td class="mono">{{ formatFileTime(row.file_time_s) }}<span v-if="row.result === 'missing' || row.result === 'not_sent'" class="expected"> ({{ $t('views.trigger_analysis.expected') }})</span></td>
+              <td class="mono">
+                {{ formatFileTime(row.file_time_s) }}<span v-if="row.result === 'missing' || row.result === 'not_sent'"
+                                    class="expected"> ({{ $t('views.trigger_analysis.expected') }})</span>
+              </td>
               <td class="mono">{{ row.trigger_value }}</td>
               <td><span class="badge" :class="badgeClass(row.result)">{{ $t(`views.trigger_analysis.result_${row.result}`) }}</span></td>
-              <td class="mono">{{ row.deviation_ms === null || row.deviation_ms === undefined ? '-' : `${row.deviation_ms > 0 ? '+' : ''}${row.deviation_ms} ms` }}</td>
+              <td class="mono">
+                {{ row.deviation_ms === null || row.deviation_ms === undefined ? '-' : `${row.deviation_ms > 0 ? '+' : ''}${row.deviation_ms} ms` }}
+              </td>
               <td>
                 <span v-if="row.sequence">{{ row.playlist || '-' }} · #{{ row.sequence }}</span>
                 <span v-if="row.message" class="message">{{ row.message }}</span>

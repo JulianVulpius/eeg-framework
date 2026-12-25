@@ -86,8 +86,14 @@
             </td>
             <td class="actions-cell">
               <div class="row-actions">
-                <button type="button" class="btn-icon" :title="$t('mail.show_text')" :aria-label="`${$t('mail.show_text')}: ${e.subject}`" @click="shown = e"><AppIcon name="eye" /></button>
-                <a class="btn-icon no-underline" :href="emlUrl(e)" :title="$t('mail.download_eml')" :aria-label="`${$t('mail.download_eml')}: ${e.subject}`"><AppIcon name="download" /></a>
+                <button type="button" class="btn-icon" :title="$t('mail.show_text')" :aria-label="`${$t('mail.show_text')}: ${e.subject}`"
+                        @click="shown = e">
+                  <AppIcon name="eye" />
+                </button>
+                <a class="btn-icon no-underline" :href="emlUrl(e)" :title="$t('mail.download_eml')"
+                   :aria-label="`${$t('mail.download_eml')}: ${e.subject}`">
+                  <AppIcon name="download" />
+                </a>
               </div>
             </td>
           </tr>
@@ -95,9 +101,13 @@
       </table>
     </div>
     <div v-if="count > pageSize" class="pager">
-      <button type="button" class="btn-secondary btn-sm" :disabled="page <= 1" @click="load(page - 1)"><AppIcon name="arrowLeft" /> {{ $t('audit.newer') }}</button>
+      <button type="button" class="btn-secondary btn-sm" :disabled="page <= 1" @click="load(page - 1)">
+        <AppIcon name="arrowLeft" /> {{ $t('audit.newer') }}
+      </button>
       <span>{{ $t('audit.page_of', { page, pages }) }}</span>
-      <button type="button" class="btn-secondary btn-sm" :disabled="page >= pages" @click="load(page + 1)">{{ $t('audit.older') }} <AppIcon name="arrowRight" /></button>
+      <button type="button" class="btn-secondary btn-sm" :disabled="page >= pages" @click="load(page + 1)">
+        {{ $t('audit.older') }} <AppIcon name="arrowRight" />
+      </button>
     </div>
     </template>
 
@@ -148,8 +158,13 @@ const testError = ref('')
 const testResult = ref('')
 
 const pages = computed(() => Math.max(1, Math.ceil(count.value / pageSize)))
-const modeClass = computed(() => ({ off: 'badge-neutral', file: 'badge-accent', console: 'badge-warning', smtp: 'badge-success' }[status.value?.mode] || 'badge-neutral'))
-const statusClass = (s) => ({ saved: 'badge-accent', sent: 'badge-success', printed: 'badge-accent', disabled: 'badge-neutral', no_address: 'badge-warning', failed: 'badge-danger' }[s] || 'badge-neutral')
+const modeClass = computed(
+  () => ({ off: 'badge-neutral', file: 'badge-accent', console: 'badge-warning', smtp: 'badge-success' })[status.value?.mode] || 'badge-neutral'
+)
+const statusClass = (s) => ({
+  saved: 'badge-accent', sent: 'badge-success', printed: 'badge-accent', disabled: 'badge-neutral',
+  no_address: 'badge-warning', failed: 'badge-danger'
+}[s] || 'badge-neutral')
 const emlUrl = (entry) => `${String(api.defaults.baseURL || '/api/').replace(/\/?$/, '/')}mail-log/${entry.id}/eml/`
 
 const loadStatus = async () => {
@@ -220,5 +235,6 @@ onMounted(() => {
 .nowrap { white-space: nowrap; }
 .row-actions { display: flex; gap: 2px; justify-content: flex-end; }
 .pager { display: flex; justify-content: center; align-items: center; gap: var(--space-4); margin-top: var(--space-4); font-size: var(--fs-sm); }
-.mail-body { white-space: pre-wrap; font-family: inherit; background: var(--surface-2); padding: var(--space-3); border-radius: var(--radius); font-size: var(--fs-sm); max-height: 50vh; overflow: auto; }
+.mail-body { white-space: pre-wrap; font-family: inherit; background: var(--surface-2); padding: var(--space-3); border-radius: var(--radius);
+  font-size: var(--fs-sm); max-height: 50vh; overflow: auto; }
 </style>

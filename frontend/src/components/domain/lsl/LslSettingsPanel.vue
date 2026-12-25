@@ -10,7 +10,8 @@
       </fieldset>
       <div v-if="form.mode === 'lab'" class="form-group">
         <label for="lsl-peers">{{ $t('lsl.settings.peers') }}</label>
-        <textarea id="lsl-peers" v-model="form.peers" class="form-control" rows="3" :placeholder="'192.168.1.21\n192.168.1.22'" :disabled="!canChange"></textarea>
+        <textarea id="lsl-peers" v-model="form.peers" class="form-control" rows="3" :placeholder="'192.168.1.21\n192.168.1.22'"
+                  :disabled="!canChange"></textarea>
         <small class="hint">{{ $t('lsl.settings.peers_hint') }}</small>
       </div>
       <div class="form-row">
@@ -20,17 +21,20 @@
         </div>
         <div class="form-group port">
           <label for="lsl-lr-port">{{ $t('lsl.settings.port') }}</label>
-          <input id="lsl-lr-port" v-model.number="form.labrecorder_port" type="number" min="1" max="65535" class="form-control" :disabled="!canChange" />
+          <input id="lsl-lr-port" v-model.number="form.labrecorder_port" type="number" min="1" max="65535" class="form-control"
+                 :disabled="!canChange" />
         </div>
       </div>
       <div class="form-group">
         <label for="lsl-lr-path">{{ $t('lsl.settings.labrecorder_path') }}</label>
-        <input id="lsl-lr-path" v-model="form.labrecorder_path" class="form-control" :placeholder="status?.labrecorder?.app || $t('lsl.settings.labrecorder_path_auto')" :disabled="!canChange" />
+        <input id="lsl-lr-path" v-model="form.labrecorder_path" class="form-control"
+               :placeholder="status?.labrecorder?.app || $t('lsl.settings.labrecorder_path_auto')" :disabled="!canChange" />
         <small class="hint">{{ $t('lsl.settings.labrecorder_path_hint') }}</small>
       </div>
       <div class="form-group">
         <label for="lsl-dir">{{ $t('lsl.settings.folder') }}</label>
-        <input id="lsl-dir" v-model="form.recording_dir" class="form-control" :placeholder="$t('lsl.settings.folder_default')" :disabled="!canChange" />
+        <input id="lsl-dir" v-model="form.recording_dir" class="form-control" :placeholder="$t('lsl.settings.folder_default')"
+               :disabled="!canChange" />
         <small class="hint">{{ $t('lsl.settings.folder_hint') }}</small>
       </div>
       <label class="check-row">
@@ -58,19 +62,27 @@
           <span class="badge" :class="status.available ? 'badge-success' : 'badge-danger'">
             {{ status.available ? $t('lsl.status.available') : $t('lsl.status.not_available') }}
           </span>
-          <small v-if="status.available" class="d-block text-muted">pylsl {{ status.versions.pylsl || '?' }} · liblsl {{ status.versions.liblsl || '?' }}</small>
+          <small v-if="status.available"
+                 class="d-block text-muted">pylsl {{ status.versions.pylsl || '?' }} · liblsl {{ status.versions.liblsl || '?' }}</small>
           <small v-else class="d-block text-muted">{{ status.error }}. {{ $t('lsl.status.install_hint') }}</small>
         </dd>
         <dt>{{ $t('lsl.status.mode') }}</dt>
         <dd>
           {{ $t(`lsl.modes.${status.active_mode}`) }}
-          <small v-if="status.restart_needed" class="d-block warning-text"><AppIcon name="alert" /> {{ $t('lsl.status.restart_needed', { mode: $t(`lsl.modes.${status.mode}`) }) }}</small>
+          <small v-if="status.restart_needed" class="d-block warning-text">
+            <AppIcon name="alert" /> {{ $t('lsl.status.restart_needed', { mode: $t(`lsl.modes.${status.mode}`) }) }}
+          </small>
           <small v-if="status.cfg_external" class="d-block warning-text">{{ $t('lsl.status.cfg_external', { file: status.cfg_external }) }}</small>
         </dd>
         <dt>{{ $t('lsl.status.markers') }}</dt>
         <dd>
-          <template v-if="status.markers.active"><AppIcon name="check" tone="ok" /> {{ status.markers.name }} <small class="text-muted">({{ $t('lsl.status.pushed', { n: status.markers.pushed }) }})</small></template>
-          <template v-else>{{ $t('lsl.status.markers_off') }} <small v-if="status.markers.error" class="d-block text-muted">{{ status.markers.error }}</small></template>
+          <template v-if="status.markers.active">
+            <AppIcon name="check" tone="ok" />
+            {{ status.markers.name }} <small class="text-muted">({{ $t('lsl.status.pushed', { n: status.markers.pushed }) }})</small>
+          </template>
+          <template v-else>
+            {{ $t('lsl.status.markers_off') }} <small v-if="status.markers.error" class="d-block text-muted">{{ status.markers.error }}</small>
+          </template>
         </dd>
         <dt>LabRecorder</dt>
         <dd>
@@ -133,9 +145,15 @@ const saveSettings = async () => {
   settingsSaved.value = false
   try {
     const answer = await lslApi.saveSettings({
-      mode: form.mode, known_peers: parsePeers(form.peers), labrecorder_host: form.labrecorder_host.trim(),
-      labrecorder_port: form.labrecorder_port, labrecorder_path: form.labrecorder_path.trim(), recording_dir: form.recording_dir.trim(), markers: form.markers,
-      marker_stream_name: form.marker_stream_name.trim(), user_cfg: form.user_cfg
+      mode: form.mode,
+      known_peers: parsePeers(form.peers),
+      labrecorder_host: form.labrecorder_host.trim(),
+      labrecorder_port: form.labrecorder_port,
+      labrecorder_path: form.labrecorder_path.trim(),
+      recording_dir: form.recording_dir.trim(),
+      markers: form.markers,
+      marker_stream_name: form.marker_stream_name.trim(),
+      user_cfg: form.user_cfg
     })
     settingsSaved.value = true
     if (answer.written?.user_cfg_error) settingsError.value = answer.written.user_cfg_error

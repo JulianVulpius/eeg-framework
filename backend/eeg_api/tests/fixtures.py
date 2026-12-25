@@ -3,21 +3,18 @@ import shutil
 import tempfile
 
 from django.contrib.auth import get_user_model
+from django.contrib.contenttypes.models import ContentType
 from django.test import override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
 from eeg_api.models import (
-    Event,
-    EventGroup,
-    EventGroupPageGroup,
-    EventPageGroup,
-    EventSubjectAssignment,
-    PageGroup,
-    Session,
-    SubjectProfile,
-    Location,
+    Component, ComponentType, EntityMetaDataRegistry, Event, EventGroup, EventGroupPageGroup, EventPageGroup,
+    EventSubjectAssignment, Location, MetaDataDefinition, MetaDataGroup, MetaDataGroupCategory,
+    MetaDataGroupDefinition, Page, PageComponent, PageGroup, PageGroupPage, Playlist, Role, Session, SubjectProfile,
+    TriggerGroup,
 )
+from eeg_api.services.accounts.accounts import get_profile
 
 
 def logged_in_client(user=None):
@@ -77,3 +74,77 @@ class StudyFixtureMixin:
         return Session.objects.create(
             subject=subject or self.subject, phase=phase or self.phase_a_intro, start_datetime=timezone.now()
         )
+
+
+User = get_user_model()
+PASSWORD = 'Sehr-sicheres-Passwort-42'
+
+
+def make_user(username, role_keys=(), roles=(), must_change=False):
+    user = User.objects.create_user(username=username, password=PASSWORD)
+    profile = get_profile(user)
+    profile.roles.set(list(Role.objects.filter(key__in=role_keys)) + list(roles))
+    profile.must_change_password = must_change
+    profile.save()
+    return user
+
+
+def login(user):
+    client = APIClient()
+    assert client.login(username=user.username, password=PASSWORD)
+    return client
+
+
+class WorkflowFixture(StudyFixtureMixin):
+
+    def setUp(self):
+        super().setUp()
+        self.playlist = Playlist.objects.create(name='Faces')
+        self.markers = TriggerGroup.objects.create(name='Codes')
+
+    def component(self, kind, name, parameter=None):
+        return Component.objects.create(name=name, component_type=ComponentType.objects.get(identifier=kind), parameter=parameter or {})
+
+    def page(self, component, scope='ALL'):
+        page = Page.objects.create(name=component.name, scope=scope)
+        PageComponent.objects.create(page=page, component=component, order=1)
+        PageGroupPage.objects.create(page_group=self.intro, page=page, order=self.intro.pages.count() + 1)
+        return page
+
+    def presentation(self, **more):
+        return self.component('PRESENTATION', 'Show faces', {
+            'playlist': self.playlist.id, 'trigger_group': self.markers.id, 'required': True, **more})
+
+    def state(self, session_id):
+        return self.client.get('/api/sessions/status/').json()[str(session_id)]['state']
+
+
+class PlanMixin(StudyFixtureMixin):
+
+    def component(self, kind, name, parameter=None):
+        return Component.objects.create(name=name, component_type=ComponentType.objects.get(identifier=kind), parameter=parameter or {})
+
+    def page(self, name, *components, scope='ALL'):
+        page = Page.objects.create(name=name, scope=scope)
+        for order, component in enumerate(components, start=1):
+            PageComponent.objects.create(page=page, component=component, order=order)
+        PageGroupPage.objects.create(page_group=self.intro, page=page, order=self.intro.pages.count() + 1)
+        return page
+
+    def question(self, name, kind='INTEGER', **settings):
+        return MetaDataDefinition.objects.create(name=name, expected_data_type=kind, **settings)
+
+    def form(self, name, *questions, required=True):
+        form = MetaDataGroup.objects.create(name=name)
+        for order, question in enumerate(questions, start=1):
+            MetaDataGroupDefinition.objects.create(group=form, definition=question, order=order, is_required=required)
+        return form
+
+    def extra_form(self, *questions):
+        category = MetaDataGroupCategory.objects.create(name='Zusatz')
+        form = self.form('Raum', *questions, required=False)
+        form.category = category
+        form.save()
+        EntityMetaDataRegistry.objects.get_or_create(target_table=ContentType.objects.get_for_model(Session),
+                                                     allowed_category=category, defaults={'is_active': True})
+        return form

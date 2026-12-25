@@ -4,8 +4,8 @@ import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
 import { ADDON_TASKS } from '@/addons/tasks/index.js'
-import { checkAddon } from '@/utils/addons'
-import { taskAdded, taskComponentName } from '@/utils/templates'
+import { checkAddon } from '@/utils/addons/addons'
+import { taskAdded, taskComponentName } from '@/utils/studies/templates'
 
 const QUIET = { hideToast: true, silentErrors: true }
 

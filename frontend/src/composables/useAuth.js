@@ -2,9 +2,9 @@ import { computed, ref } from 'vue'
 import api from '@/services/api'
 import { languageOfInstallation } from '@/config/languageConfig'
 import { chosenLanguage, loadLocaleMessages } from '@/i18n'
-import { LEVEL_RANK, anyAreasForPath, areaForPath, grantAllows, roleLevel } from '@/utils/permissions'
-import { withDefaults } from '@/utils/preferences'
-import { routeHidden } from '@/utils/modules'
+import { LEVEL_RANK, anyAreasForPath, areaForPath, grantAllows, roleLevel } from '@/utils/accounts/permissions'
+import { withDefaults } from '@/utils/accounts/preferences'
+import { routeHidden } from '@/utils/accounts/modules'
 
 const user = ref(null)
 const needsSetup = ref(false)

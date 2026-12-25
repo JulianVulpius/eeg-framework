@@ -34,7 +34,7 @@
 <script setup>
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useHandbook } from '@/composables/useHandbook'
+import { useHandbook } from '@/composables/help/useHandbook'
 
 const route = useRoute()
 const router = useRouter()

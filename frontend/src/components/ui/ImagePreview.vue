@@ -1,7 +1,7 @@
 <template>
   <div class="image-box-container">
     <div v-if="assetDetails" class="preview-content-wrapper">
-      
+
       <div class="category-wrapper" v-if="mediaCategories && mediaCategories.length > 0">
         <BaseSearchSelect
           v-model="selectedCategory"
@@ -26,7 +26,7 @@
       </div>
 
     </div>
-    
+
     <div v-else class="loading-container">
       <span class="spinner-text">{{ $t('common.loading') }}</span>
     </div>
@@ -42,7 +42,7 @@ import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 
 const props = defineProps({
   assetId: { type: [Number, String], required: true },
-  mediaCategories: { type: Array, default: () => [] } 
+  mediaCategories: { type: Array, default: () => [] }
 })
 const emit = defineEmits(['deleted'])
 
@@ -57,8 +57,8 @@ const loadAsset = async (id) => {
   try {
     const response = await api.get(`media/assets/${id}/`)
     assetDetails.value = response.data
-    selectedCategory.value = response.data.category 
-    
+    selectedCategory.value = response.data.category
+
     let url = response.data.file
     if (url && url.startsWith('/')) {
        const baseUrl = (import.meta.env.VITE_API_URL)
@@ -82,7 +82,7 @@ const handleDelete = () => {
   requireConfirmation(async () => {
     try {
       await api.delete(`media/assets/${props.assetId}/`)
-      emit('deleted') 
+      emit('deleted')
       assetDetails.value = null
       assetUrl.value = null
     } catch (error) {

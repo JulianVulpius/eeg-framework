@@ -50,8 +50,8 @@ import RowName from '@/components/table/RowName.vue'
 import SortHeader from '@/components/table/SortHeader.vue'
 import { useRecordForm } from '@/composables/useRecordForm'
 import { useRecords } from '@/composables/useRecords'
-import { modalityName } from '@/utils/modalities'
-import { standardDescription } from '@/utils/standardTexts'
+import { modalityName } from '@/utils/signals/modalities'
+import { standardDescription } from '@/utils/ui/standardTexts'
 
 const { t } = useI18n()
 

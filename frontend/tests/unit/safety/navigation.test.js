@@ -1,10 +1,10 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { menuStructure } from '@/config/menuConfig'
-import * as permissions from '@/utils/permissions'
-import { TOURS, shouldAdvance } from '@/utils/tours'
-import { BACKEND, SRC, flatten, isFile, parseLocale, pythonList, read, report, routeExists, routerPaths, walk }
-  from './support.js'
+import * as permissions from '@/utils/accounts/permissions'
+import { TOURS, shouldAdvance } from '@/utils/help/tours'
+import { SRC, flatten, isFile, parseLocale, read, report, routeExists, routerPaths, serverValue, walk }
+  from '../support.js'
 
 const routes = routerPaths()
 const vueSources = walk(SRC, ['.vue']).map(file => ({ file, source: read(file) }))
@@ -42,7 +42,7 @@ describe('pages and menu', () => {
       const pagesOf = (item) => [item, ...(item.pages || []).flatMap(pagesOf)]
       for (const item of group.items.flatMap(pagesOf)) {
         if (!routeExists(item.route, routes)) problems.push(`${item.route}: keine Seite im Router (Tippfehler?)`)
-        if (!permissions.areaForPath(item.route)) problems.push(`${item.route}: kein Rechtebereich (PATH_AREAS in utils/permissions.js)`)
+        if (!permissions.areaForPath(item.route)) problems.push(`${item.route}: kein Rechtebereich (PATH_AREAS in utils/accounts/permissions.js)`)
         if (!(item.labelKey in de) || !(item.labelKey in en)) problems.push(`${item.route}: Text ${item.labelKey} fehlt`)
       }
     }
@@ -52,25 +52,24 @@ describe('pages and menu', () => {
 
 describe('rights areas', () => {
   it('frontend and backend know the same areas and levels', () => {
-    const backend = read(path.join(BACKEND, 'eeg_api', 'permissions.py'))
     const problems = []
     for (const name of ['AREAS', 'LEVELS', 'STUDY_TABS', 'OWN_AREAS', 'ADMIN_AREAS']) {
-      const python = pythonList(backend, name)
+      const python = serverValue('permissions.py', name)
       if (JSON.stringify(python) !== JSON.stringify(permissions[name])) {
         problems.push(`${name}: Backend ${JSON.stringify(python)} - Frontend ${JSON.stringify(permissions[name])}`)
       }
     }
     const tabs = permissions.STUDY_TABS.map(tab => `studies.${tab}`)
     if (JSON.stringify(permissions.STUDY_AREAS) !== JSON.stringify(['studies', 'sessions', ...tabs])) problems.push('STUDY_AREAS: studies, sessions und die Reiter')
-    expect(problems, report(problems, 'Die Rechtelisten von Frontend (utils/permissions.js) und Backend ' +
+    expect(problems, report(problems, 'Die Rechtelisten von Frontend (utils/accounts/permissions.js) und Backend ' +
       '(eeg_api/permissions.py) unterscheiden sich:', 'Beide Listen müssen gleich sein (gleiche Namen, gleiche Reihenfolge).')).toEqual([])
   })
 
   it('every page area points at existing pages and known areas', () => {
-    const source = read(path.join(SRC, 'utils', 'permissions.js'))
+    const source = read(path.join(SRC, 'utils', 'accounts', 'permissions.js'))
     const block = (/const PATH_AREAS = \[([\s\S]*?)\n\]/.exec(source) || [])[1] || ''
     const entries = [...block.matchAll(/\['(\/[^']*)',\s*'(\w+)'\]/g)].map(m => [m[1], m[2]])
-    expect(entries.length, 'PATH_AREAS in utils/permissions.js nicht gefunden').toBeGreaterThan(5)
+    expect(entries.length, 'PATH_AREAS in utils/accounts/permissions.js nicht gefunden').toBeGreaterThan(5)
     const problems = []
     for (const [prefix, area] of entries) {
       if (!permissions.AREAS.includes(area)) problems.push(`${prefix}: unbekannter Bereich "${area}"`)
@@ -86,7 +85,7 @@ describe('tours (help menu ?)', () => {
     const cases = [[false, true, true], [true, true, false], [false, false, false], [true, false, false]]
     const wrong = cases.filter(([before, now, want]) => shouldAdvance(before, now) !== want)
       .map(([before, now, want]) => `vorher ${before ? 'erledigt' : 'offen'}, jetzt ${now ? 'erledigt' : 'offen'}: erwartet ${want ? 'weiter' : 'stehen bleiben'}`)
-    expect(wrong, report(wrong, 'Ein wartender Rundgangschritt verhält sich falsch (utils/tours.js, shouldAdvance):',
+    expect(wrong, report(wrong, 'Ein wartender Rundgangschritt verhält sich falsch (utils/help/tours.js, shouldAdvance):',
       'Nur ein Wechsel von offen zu erledigt, während der Schritt zu sehen ist, darf ihn weiterschalten.')).toEqual([])
   })
 
@@ -122,7 +121,7 @@ describe('tours (help menu ?)', () => {
         }
       }
     }
-    expect(problems, report(problems, 'Touren zeigen ins Leere (src/utils/tours.js):',
+    expect(problems, report(problems, 'Touren zeigen ins Leere (src/utils/help/tours.js):',
       'Ein Element hat sein data-tour="..." verloren oder eine Seite wurde umbenannt. Die Markierung wieder anbringen ' +
       'oder die Tour anpassen.')).toEqual([])
   })

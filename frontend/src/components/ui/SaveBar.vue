@@ -4,7 +4,7 @@
     <button type="button" class="btn-secondary" :disabled="saving" data-testid="save-bar-reset" @click="$emit('reset')">
       {{ $t('modal.discard') }}
     </button>
-    <button type="button" class="btn-primary" :disabled="saving || blocked" data-testid="save-bar-save" @click="$emit('save')">
+    <button type="button" class="btn-primary" :disabled="saving" data-testid="save-bar-save" @click="$emit('save')">
       {{ saving ? $t('common.saving') : $t('actions.save') }}
     </button>
   </div>
@@ -16,8 +16,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 
 const props = defineProps({
   dirty: { type: Boolean, default: false },
-  saving: { type: Boolean, default: false },
-  blocked: { type: Boolean, default: false }
+  saving: { type: Boolean, default: false }
 })
 defineEmits(['save', 'reset'])
 

@@ -3,12 +3,9 @@ from rest_framework.response import Response
 
 from eeg_api.models import EEGChannel, EventGroupPageGroupDevice, FrequencyBand, Location, Manufacturer
 from eeg_api.serializers.masterdata import (
-    EEGChannelSerializer,
-    FrequencyBandSerializer,
-    LocationSerializer,
-    ManufacturerSerializer,
+    EEGChannelSerializer, FrequencyBandSerializer, LocationSerializer, ManufacturerSerializer,
 )
-from eeg_api.services.frequency_bands import bands_in_use
+from eeg_api.services.signals.frequency_bands import bands_in_use
 from eeg_api.views.base import AtomicModelViewSet
 
 

@@ -12,8 +12,8 @@ from rest_framework.views import APIView
 from eeg_api.file_names import name_download
 from eeg_api.models import MailLogEntry
 from eeg_api.query_params import body_text
-from eeg_api.services.accounts import display_name
-from eeg_api.services.notifications import TEMPLATES, as_eml, entry_summary, mail_status, notify
+from eeg_api.services.accounts.accounts import display_name
+from eeg_api.services.accounts.notifications import TEMPLATES, as_eml, entry_summary, mail_status, notify
 
 
 class MailStatusView(APIView):

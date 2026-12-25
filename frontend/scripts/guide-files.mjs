@@ -10,17 +10,20 @@ async function loadAppModules (names) {
   const scratch = mkdtempSync(join(tmpdir(), 'eeg-guides-'))
   const done = new Set()
   const prepare = (name) => {
+    const [topic] = name.split('/')
     if (done.has(name)) return
     done.add(name)
     const source = readFileSync(join(FRONTEND, 'src', 'utils', `${name}.js`), 'utf8')
-      .replace(/from '(?:@\/utils\/|\.\/)([A-Za-z]+)'/g, (unused, other) => { prepare(other); return `from './${other}.mjs'` })
+      .replace(/from '(?:@\/utils\/([a-z]+)|\.)\/([A-Za-z]+)'/g, (unused, folder = topic, other) => {
+        prepare(`${folder}/${other}`)
+        return `from '../${folder}/${other}.mjs'`
+      })
+    mkdirSync(join(scratch, topic), { recursive: true })
     writeFileSync(join(scratch, `${name}.mjs`), source, 'utf8')
   }
   try {
     names.forEach(prepare)
-    const loaded = {}
-    for (const name of names) loaded[name] = await import(pathToFileURL(join(scratch, `${name}.mjs`)).href)
-    return loaded
+    return await Promise.all(names.map(name => import(pathToFileURL(join(scratch, `${name}.mjs`)).href)))
   } finally {
     rmSync(scratch, { recursive: true, force: true })
   }
@@ -34,7 +37,7 @@ const picture = (name) => {
 const text = (data, key) => key.split('.').reduce((node, part) => (node == null ? undefined : node[part]), data)
 
 export async function guideFiles (id, version = '') {
-  const { markdown, guides } = await loadAppModules(['markdown', 'guides'])
+  const [markdown, guides] = await loadAppModules(['help/markdown', 'help/guides'])
   if (!guides.GUIDES.some(guide => guide.id === id)) throw new Error(`Unknown guide "${id}", known: ${guides.GUIDES.map(guide => guide.id).join(', ')}`)
   return LANGUAGES.map(language => {
     const source = readFileSync(join(FRONTEND, '..', 'docs', 'anleitungen', guides.guideFile(id, language)), 'utf8')

@@ -182,7 +182,7 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
 import { useToast } from '@/composables/useToast'
-import { formOf, needsPreparation, payloadOf, problemText, versionsDiffer } from '@/utils/serverLink'
+import { formOf, needsPreparation, payloadOf, problemText, versionsDiffer } from '@/utils/system/serverLink'
 
 const QUIET = { hideToast: true, silentErrors: true, timeout: 60000 }
 

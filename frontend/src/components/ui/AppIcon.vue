@@ -11,7 +11,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { ICONS } from '@/utils/icons'
+import { ICONS } from '@/utils/ui/icons'
 
 const props = defineProps({
   name: { type: String, required: true },

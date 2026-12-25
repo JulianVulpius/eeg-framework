@@ -4,7 +4,7 @@ import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
 import { useDraft } from '@/composables/useUnsaved'
-import { validateSettings } from '@/utils/systemSettings'
+import { validateSettings } from '@/utils/system/systemSettings'
 
 export function useSystemSettings (fields) {
   const { t } = useI18n()

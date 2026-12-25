@@ -94,11 +94,11 @@ import { useAuth } from '@/composables/useAuth'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import SaveBar from '@/components/ui/SaveBar.vue'
 import { askBeforeLeaving, useDraft } from '@/composables/useUnsaved'
-import RightsMatrix from '@/components/domain/RightsMatrix.vue'
-import { standardDescription } from '@/utils/standardTexts'
+import RightsMatrix from '@/components/domain/admin/RightsMatrix.vue'
+import { standardDescription } from '@/utils/ui/standardTexts'
 import {
   ADMIN_AREAS, ALL_AREAS, AREAS, CONTENT_AREAS, LEVEL_RANK, OWN_AREAS, TAB_AREAS, compactLevels, completeLevels, roleLevel
-} from '@/utils/permissions'
+} from '@/utils/accounts/permissions'
 
 const { t } = useI18n()
 const auth = useAuth()

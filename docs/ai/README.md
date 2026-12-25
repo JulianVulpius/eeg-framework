@@ -17,7 +17,7 @@ itself carries no comments. People find the overview in the [design notes](../EN
   do. The assistant reads [AGENTS.md](../../AGENTS.md) and finds these files from there.
 - **With a chat in the browser:** give the AI [AGENTS.md](../../AGENTS.md), the file you want to change and its section
   from `modules.md`. If the change touches the database, add `datamodel.md`.
-- **Without an AI:** search `modules.md` for the path of a file, e.g. `services/backups.py`. Its section says what the
+- **Without an AI:** search `modules.md` for the path of a file, e.g. `services/system/backups.py`. Its section says what the
   file does and why.
 
 If you want an AI to write an add-on, you do not need these files. The program has its own template for that, see

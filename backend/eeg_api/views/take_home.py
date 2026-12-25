@@ -12,15 +12,14 @@ from rest_framework.views import APIView
 from eeg_api.file_names import name_download
 from eeg_api.models import Event, Session
 from eeg_api.parsers import BodyParser
-from eeg_api.permissions import can_in_scope, require_visible_session
+from eeg_api.permissions import can_in_scope, practice_filter, require_visible_session
 from eeg_api.query_params import parse_id
 from eeg_api.serializers.session import SessionLaunchSerializer
-from eeg_api.services import invitations, mail_drafts, take_home
-from eeg_api.services.answer_files import answer_sources, code_parts
-from eeg_api.services.audit_log import log_action
-from eeg_api.services.snapshots import build_session_snapshot
-from eeg_api.services.take_home_answers import read_answers
-from eeg_api.views.event import practice_filter
+from eeg_api.services.accounts.audit_log import log_action
+from eeg_api.services.imports.answer_files import answer_sources, code_parts
+from eeg_api.services.participants import invitations, mail_drafts, take_home
+from eeg_api.services.participants.take_home_answers import read_answers
+from eeg_api.services.sessions.snapshots import build_session_snapshot
 
 
 def _problem(code, message, http=status.HTTP_400_BAD_REQUEST, **params):

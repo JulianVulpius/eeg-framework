@@ -150,7 +150,7 @@ test('the add-on assistant: describe, order, practice answer, trial, save', asyn
   await expect(page.getByTestId('builder-addons')).toContainText('Lernpfad: Verdoppeln')
 })
 
-test('iteration 66: an example on the example study runs every block, and the blocks open as a dialog in view', async ({ page }) => {
+test('an example on the example study runs every block, and the blocks open as a dialog in view', async ({ page }) => {
   await page.goto('/sessions/analysis/builder')
   await page.getByTestId('builder-new').click()
   const groups = page.locator('[data-template-group]')

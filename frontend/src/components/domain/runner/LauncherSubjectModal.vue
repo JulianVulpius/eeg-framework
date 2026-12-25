@@ -20,15 +20,15 @@
 
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
-import SubjectFields from '@/components/domain/subject/SubjectFields.vue'
+import SubjectFields from '@/components/domain/participants/SubjectFields.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useCrud } from '@/composables/useCrud'
-import { escapeHtml } from '@/utils/markdown'
-import { nextIdentifier } from '@/utils/subjectSeries'
+import { escapeHtml } from '@/utils/help/markdown'
+import { nextIdentifier } from '@/utils/participants/subjectSeries'
 
 const props = defineProps({
   isOpen: Boolean,

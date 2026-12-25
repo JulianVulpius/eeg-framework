@@ -53,10 +53,10 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import { useFormatters } from '@/composables/useFormatters'
 import { useToast } from '@/composables/useToast'
 import api, { apiErrorMessage } from '@/services/api'
-import { printPage } from '@/utils/accessSheet'
-import { copyText } from '@/utils/clipboard'
-import { INVITATION_DAYS, invitationSheetHtml } from '@/utils/invitation'
-import { qrSvg } from '@/utils/qrcode'
+import { printPage } from '@/utils/files/accessSheet'
+import { copyText } from '@/utils/files/clipboard'
+import { INVITATION_DAYS, invitationSheetHtml } from '@/utils/participants/invitation'
+import { qrSvg } from '@/utils/files/qrcode'
 
 const props = defineProps({
   sessionId: { type: [Number, String], default: null },

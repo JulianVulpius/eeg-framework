@@ -7,7 +7,6 @@
       :value="modelValue"
       :maxlength="def.max_length || null"
       :required="required"
-      :disabled="disabled"
       class="form-control"
       :class="{ 'input-invalid': invalid }"
       :aria-invalid="invalid ? 'true' : null"
@@ -23,7 +22,6 @@
       :min="def.min_value ?? null"
       :max="def.max_value ?? null"
       :required="required"
-      :disabled="disabled"
       class="form-control"
       :class="{ 'input-invalid': invalid }"
       :aria-invalid="invalid ? 'true' : null"
@@ -40,13 +38,12 @@
       data-testid="yes-no"
     >
       <label v-for="option in [true, false]" :key="String(option)" class="yes-no-option"
-             :class="{ 'is-selected': modelValue === option, 'is-disabled': disabled }">
+             :class="{ 'is-selected': modelValue === option }">
         <input
           type="radio"
           class="tile-input"
           :name="groupName"
           :checked="modelValue === option"
-          :disabled="disabled"
           @click="clearAgain(option)"
           @change="update(option)"
         />
@@ -65,7 +62,6 @@
           :max="range.max"
           step="1"
           :value="answered ? Number(modelValue) : sliderStart(def)"
-          :disabled="disabled"
           :aria-labelledby="labelId || null"
           :aria-valuetext="answered ? String(modelValue) : $t('views.runner.slider_empty')"
           :aria-invalid="invalid ? 'true' : null"
@@ -95,7 +91,6 @@
           :name="groupName"
           :value="point"
           :checked="Number(modelValue) === point"
-          :disabled="disabled"
           @change="update(point)"
         />
         <span>{{ point }}</span>
@@ -116,7 +111,6 @@
           :name="groupName"
           :value="choice"
           :checked="modelValue === choice"
-          :disabled="disabled"
           @change="update(choice)"
         />
         {{ choice }}
@@ -136,7 +130,6 @@
           type="checkbox"
           :value="choice"
           :checked="multiValue.includes(choice)"
-          :disabled="disabled"
           @change="update(toggle(multiValue, choice, def))"
         />
         {{ choice }}
@@ -150,7 +143,6 @@
       :kind="type === 'DATE' ? 'date' : 'datetime'"
       :model-value="modelValue"
       :required="required"
-      :disabled="disabled"
       keep-text
       :hint="!invalid"
       class="date-input"
@@ -165,18 +157,18 @@
         <span class="ranking-pos">{{ index + 1 }}.</span>
         <span class="ranking-label">{{ choice }}</span>
         <button
-          type="button" class="btn-icon" :disabled="disabled || index === 0"
+          type="button" class="btn-icon" :disabled="index === 0"
           :aria-label="$t('views.runner.rank_up', { item: choice })"
           @click="update(move(rankingValue, index, -1))"
         ><AppIcon name="chevronUp" /></button>
         <button
-          type="button" class="btn-icon" :disabled="disabled || index === rankingValue.length - 1"
+          type="button" class="btn-icon" :disabled="index === rankingValue.length - 1"
           :aria-label="$t('views.runner.rank_down', { item: choice })"
           @click="update(move(rankingValue, index, 1))"
         ><AppIcon name="chevronDown" /></button>
       </li>
     </ol>
-    <p v-if="!answered && !disabled && choices.length" class="ranking-hint">
+    <p v-if="!answered && choices.length" class="ranking-hint">
       {{ $t('views.runner.rank_hint') }}
       <button type="button" class="btn-secondary btn-sm" data-testid="ranking-keep" @click="update([...choices])">
         {{ $t('views.runner.rank_keep') }}
@@ -189,7 +181,6 @@
       :id="inputId"
       :value="modelValue"
       rows="3"
-      :disabled="disabled"
       class="form-control"
       :class="{ 'input-invalid': invalid }"
       @input="update($event.target.value)"
@@ -202,7 +193,7 @@ import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import DateInput from '@/components/ui/DateInput.vue'
 import { useI18n } from 'vue-i18n'
-import { choicesOf, isExclusiveChoice, isSliderScale, moveRanking, scalePoints, scaleRange, sliderStart, toggleMulti } from '@/utils/metadataValues'
+import { choicesOf, isExclusiveChoice, isSliderScale, moveRanking, scalePoints, scaleRange, sliderStart, toggleMulti } from '@/utils/forms/metadataValues'
 import { isGiven } from '@/utils/values'
 
 const props = defineProps({
@@ -210,7 +201,6 @@ const props = defineProps({
   modelValue: { type: [String, Number, Boolean, Array], default: '' },
   required: { type: Boolean, default: false },
   invalid: { type: Boolean, default: false },
-  disabled: { type: Boolean, default: false },
   inputId: { type: String, default: '' },
   labelId: { type: String, default: '' }
 })
@@ -257,7 +247,6 @@ const updateNumber = (raw) => update(raw === '' ? '' : Number(raw))
 .yes-no-option.is-selected { border-color: var(--accent); background: var(--accent-subtle); color: var(--accent-text);
   font-weight: var(--fw-semibold);
   }
-.yes-no-option.is-disabled { cursor: default; opacity: 0.6; }
 .yes-no.is-invalid .yes-no-option, .ranking.is-invalid .ranking-item { border-color: var(--danger-text); }
 .ranking.is-empty .ranking-pos { color: var(--text-muted); }
 .ranking-hint { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; font-size: var(--fs-sm);

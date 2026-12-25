@@ -60,12 +60,12 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 import api, { apiErrorMessage } from '@/services/api'
 import { connectEngineWS, disconnectEngineWS, engineConnection, sendWSTrigger } from '@/services/engineApi'
-import AddonFrame from '@/components/domain/addon/AddonFrame.vue'
+import AddonFrame from '@/components/domain/addons/AddonFrame.vue'
 import { useAddonMedia } from '@/composables/useAddonMedia'
 import {
   COMPLETED_KEY, DURATION_KEY, localTimestamp, outputPayload, triggerStatus
-} from '@/utils/addons'
-import { toTriggerEventPayload } from '@/utils/presentation'
+} from '@/utils/addons/addons'
+import { toTriggerEventPayload } from '@/utils/sessions/presentation'
 import { isRefused } from '@/utils/apiErrors'
 import { holdAwake, releaseAwake } from '@/composables/useIdleLogout'
 
@@ -80,7 +80,7 @@ const props = defineProps({
   active: { type: Boolean, default: false },
   selfMode: { type: Boolean, default: false }
 })
-const emit = defineEmits(['next', 'completed'])
+const emit = defineEmits(['next'])
 
 const { t, locale } = useI18n()
 const { loadAddonMedia } = useAddonMedia()
@@ -123,7 +123,6 @@ const markCompleted = () => {
   doneAt = ''
   blockedMessage.value = ''
   logEvents([{ kind: 'event', msg: t('addons.runner.log_completed') }], 'COMPLETED')
-  emit('completed')
 }
 
 const flushSave = () => {

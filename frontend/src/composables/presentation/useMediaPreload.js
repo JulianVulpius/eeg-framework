@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import { canOpenMedia } from '@/utils/media'
+import { canOpenMedia } from '@/utils/files/media'
 
 const MEDIA_TYPES = ['IMAGE', 'VIDEO', 'AUDIO']
 

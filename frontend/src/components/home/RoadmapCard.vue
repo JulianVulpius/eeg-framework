@@ -90,7 +90,7 @@
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, ref } from 'vue'
 import { useAuth } from '@/composables/useAuth'
-import { BADGE, START_HELP, roadmapSteps } from '@/utils/roadmap'
+import { BADGE, START_HELP, roadmapSteps } from '@/utils/studies/roadmap'
 
 const props = defineProps({
   studies: { type: Array, required: true },

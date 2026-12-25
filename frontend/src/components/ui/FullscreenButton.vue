@@ -13,7 +13,7 @@
 
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { isFullscreen, toggleFullscreen } from '@/utils/fullscreen'
+import { isFullscreen, toggleFullscreen } from '@/utils/ui/fullscreen'
 
 const supported = typeof document !== 'undefined' && Boolean(document.documentElement?.requestFullscreen)
 const active = ref(isFullscreen(document))

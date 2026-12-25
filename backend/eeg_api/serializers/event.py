@@ -3,25 +3,14 @@ from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
 from eeg_api.models import (
-    DeviceModel,
-    DeviceModelEEGChannel,
-    Event,
-    EventDeviceModel,
-    EventGallery,
-    EventGroup,
-    EventGroupPageGroup,
-    EventGroupPageGroupDevice,
-    EventPageGroup,
-    EventRole,
-    EventStaffAssignment,
-    EventSubjectAssignment,
-    PageGroup,
+    DeviceModel, DeviceModelEEGChannel, Event, EventDeviceModel, EventGallery, EventGroup, EventGroupPageGroup,
+    EventGroupPageGroupDevice, EventPageGroup, EventRole, EventStaffAssignment, EventSubjectAssignment, PageGroup,
     Session,
 )
 from eeg_api.permissions import LEVEL_RANK, LEVELS, STUDY_AREAS, clean_study_levels, level_in_scope
 from eeg_api.serializers.fields import CreatorField
 from eeg_api.serializers.media import MediaAssetSerializer
-from eeg_api.services.accounts import display_name
+from eeg_api.services.accounts.accounts import display_name
 
 
 class EventSerializer(serializers.ModelSerializer):

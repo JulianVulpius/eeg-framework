@@ -50,7 +50,7 @@
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { holdUnsaved } from '@/composables/useUnsaved'
-import { openDialogs } from '@/utils/openDialogs'
+import { openDialogs } from '@/utils/ui/openDialogs'
 
 const props = defineProps({
   isOpen: Boolean,

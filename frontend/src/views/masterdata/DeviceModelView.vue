@@ -107,10 +107,10 @@ import CategoryBadge from '@/components/table/CategoryBadge.vue'
 import RecordTable from '@/components/table/RecordTable.vue'
 import RowName from '@/components/table/RowName.vue'
 import SortHeader from '@/components/table/SortHeader.vue'
-import DeviceMetadataManagerModal from '@/components/domain/DeviceMetadataManagerModal.vue'
+import DeviceMetadataManagerModal from '@/components/domain/masterdata/DeviceMetadataManagerModal.vue'
 import { useRecordForm } from '@/composables/useRecordForm'
 import { useRecords } from '@/composables/useRecords'
-import { nameById } from '@/utils/recordNames'
+import { nameById } from '@/utils/ui/recordNames'
 
 const SHOWN_CHANNELS = 8
 

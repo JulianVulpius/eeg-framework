@@ -1,5 +1,5 @@
 import { useAuth } from '@/composables/useAuth'
-import { onlyStudy } from '@/utils/studies'
+import { onlyStudy } from '@/utils/studies/studies'
 
 const KEY = 'eeg-study'
 

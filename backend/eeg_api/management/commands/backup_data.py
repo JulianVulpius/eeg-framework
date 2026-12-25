@@ -13,8 +13,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import DatabaseError, OperationalError, ProgrammingError, connection
 
 from eeg_api.models import SystemSettings
-from eeg_api.services import portable
 from eeg_api.services.file_kinds import RECORDING_SUFFIXES
+from eeg_api.services.system import portable
 
 
 def database_source():

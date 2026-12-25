@@ -31,7 +31,7 @@ import { useFormatters } from '@/composables/useFormatters'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useSystemSettings } from '@/composables/useSystemSettings'
 import { useToast } from '@/composables/useToast'
-import { RETENTION_MAX, RETENTION_MIN } from '@/utils/systemSettings'
+import { RETENTION_MAX, RETENTION_MIN } from '@/utils/system/systemSettings'
 
 const FIELDS = ['audit_retention_days', 'mail_retention_days']
 const emit = defineEmits(['cleaned'])

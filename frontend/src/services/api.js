@@ -3,7 +3,7 @@ import { useToast } from '@/composables/useToast'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import i18n from '@/i18n'
 import { failureMessage, serverDetail } from '@/utils/apiErrors'
-import { recordOfUrl } from '@/utils/recordNames'
+import { recordOfUrl } from '@/utils/ui/recordNames'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api/',

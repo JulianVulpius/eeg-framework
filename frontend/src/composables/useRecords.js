@@ -3,7 +3,7 @@ import api, { reportApiError } from '@/services/api'
 import { useDelete } from '@/composables/useDelete'
 import { useList } from '@/composables/useList'
 import { useManualMetadata } from '@/composables/useManualMetadata'
-import { hasSeveralCreators } from '@/utils/creators'
+import { hasSeveralCreators } from '@/utils/studies/creators'
 
 export function useRecords ({ endpoint, params, related = {}, metadata = '', shown = items => items, onLoaded = () => {}, ...listOptions }) {
   const items = ref([])

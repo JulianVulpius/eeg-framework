@@ -1,8 +1,8 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import * as dates from '@/utils/dates'
-import * as modalities from '@/utils/modalities'
-import { SRC, read, rel, report, sourceFiles, walk } from './support.js'
+import * as modalities from '@/utils/signals/modalities'
+import { SRC, read, rel, report, sourceFiles, walk } from '../support.js'
 
 const components = walk(SRC, ['.vue'])
 const views = walk(path.join(SRC, 'views'), ['.vue'])
@@ -128,33 +128,5 @@ describe('lists and forms', () => {
   it('one filled colour for the main action: no violet button', () => {
     const problems = [...components, ...styles].filter(file => /btn-violet/.test(read(file))).map(rel)
     expect(problems).toEqual([])
-  })
-})
-
-describe('symbols are drawn, not typed', () => {
-  const SYMBOL_IN_CODE = /[←→↑↓↔∞›⧉⟳☐☑─-╿]|&(larr|rarr|uarr|darr|harr|times);|\\2(1[9a-f]|2[0-9a-f]|5[0-9a-f]|6[0-9a-f]|7[0-9a-f])[0-9a-f]/i
-  const HOLDERS = ['frontend/src/utils/iconText.js', 'frontend/src/utils/shortcuts.js']
-
-  it('pages, components and code use symbols of the app, not characters', () => {
-    const found = []
-    for (const file of walk(SRC, ['.vue', '.js', '.css'])) {
-      if (HOLDERS.includes(rel(file))) continue
-      read(file).split('\n').forEach((line, index) => {
-        if (/^\s*(\/\/|\*|<!--|")/.test(line)) return
-        const hit = line.match(SYMBOL_IN_CODE)
-        if (hit) found.push(`${rel(file)}:${index + 1} ${hit[0]}`)
-      })
-    }
-    expect(found).toEqual([])
-  })
-
-  it('the manual and the guides draw their arrows as symbols, code stays as written', () => {
-    const plain = (file) => read(path.join(SRC, 'utils', file)).replace(/^import .*$/gm, '').replace(/^export /gm, '')
-    const { renderMarkdown } = new Function(`${plain('icons.js')}\n${plain('iconText.js')}\n${plain('markdown.js')}\nreturn { renderMarkdown }`)()
-    const [section] = renderMarkdown('# Titel\n\nUnter *Verwaltung → Einstellungen* und `a → b`.')
-    expect(section.html).toContain('<svg class="md-icon"')
-    expect(section.html).toContain('role="img" aria-label="→"')
-    expect(section.html).toContain('<code>a → b</code>')
-    expect(section.html.replace(/aria-label="→"/g, '').replace(/<code>[^<]*<\/code>/g, '')).not.toMatch(/[←→↑↓↔]/)
   })
 })

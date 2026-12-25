@@ -32,7 +32,7 @@
       </ul>
     </section>
 
-    <p v-if="loading && !state" class="loading-state">{{ $t('common.loading') }}…</p>
+    <p v-if="loading && !state" class="loading-state">{{ $t('common.loading') }}</p>
     <div v-else-if="state && !state.available" class="card info-card" role="note" data-testid="tests-unavailable">
       <h2>{{ $t('test_centre.unavailable_title') }}</h2>
       <p class="m-0">{{ $t(`test_centre.unavailable.${state.reason || 'missing'}`) }}</p>

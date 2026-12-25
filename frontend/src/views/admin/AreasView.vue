@@ -5,7 +5,7 @@
     </div>
     <p class="page-lead">{{ $t('modules.hint') }}</p>
 
-    <p v-if="loading" class="loading-state">{{ $t('common.loading') }}…</p>
+    <p v-if="loading" class="loading-state">{{ $t('common.loading') }}</p>
     <form v-else class="card" data-testid="settings-modules" data-tour="areas-card" @submit.prevent="save">
       <p class="field-label">{{ $t('modules.choose') }}</p>
       <div class="module-grid">
@@ -42,7 +42,7 @@ import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
 import { useDraft } from '@/composables/useUnsaved'
 import SaveBar from '@/components/ui/SaveBar.vue'
-import { MODULES, cleanHidden } from '@/utils/modules'
+import { MODULES, cleanHidden } from '@/utils/accounts/modules'
 
 const { t } = useI18n()
 const auth = useAuth()

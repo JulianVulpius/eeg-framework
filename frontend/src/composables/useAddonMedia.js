@@ -1,6 +1,6 @@
 import { useFormatters } from '@/composables/useFormatters'
-import { MAX_MEDIA_BYTES } from '@/utils/addons'
-import { asDataUrl } from '@/utils/files'
+import { MAX_MEDIA_BYTES } from '@/utils/addons/addons'
+import { asDataUrl } from '@/utils/files/files'
 
 export function useAddonMedia () {
   const { getAbsoluteUrl } = useFormatters()

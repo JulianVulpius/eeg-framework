@@ -8,8 +8,8 @@ from rest_framework.response import Response
 
 from eeg_api.models import SystemSettings
 from eeg_api.permissions import check_written
-from eeg_api.services.audit_log import log_action, target_label
-from eeg_api.services.deletion import build_delete_preview
+from eeg_api.services.accounts.audit_log import log_action, target_label
+from eeg_api.services.studies.deletion import build_delete_preview
 
 
 class DeletePreviewMixin:

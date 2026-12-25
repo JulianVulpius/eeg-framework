@@ -1843,7 +1843,7 @@ class Migration(migrations.Migration):
                     models.JSONField(
                         blank=True,
                         default=dict,
-                        help_text="Frozen copy of the phase content at launch (see services/snapshots.py).",
+                        help_text="Frozen copy of the phase content at launch (see services/sessions/snapshots.py).",
                     ),
                 ),
                 (
@@ -1866,7 +1866,7 @@ class Migration(migrations.Migration):
                     models.JSONField(
                         blank=True,
                         default=dict,
-                        help_text="Questionnaire for at home (iteration 22, services/take_home.py): the key of the files made for this session and when a file was made and an answer file was read. Empty: never used.",
+                        help_text="Questionnaire for at home (iteration 22, services/participants/take_home.py): the key of the files made for this session and when a file was made and an answer file was read. Empty: never used.",
                     ),
                 ),
                 (
@@ -2067,7 +2067,7 @@ class Migration(migrations.Migration):
                     models.JSONField(
                         blank=True,
                         default=dict,
-                        help_text="Device name, manufacturer and channels at setup time (see services/snapshots.py).",
+                        help_text="Device name, manufacturer and channels at setup time (see services/sessions/snapshots.py).",
                     ),
                 ),
                 (

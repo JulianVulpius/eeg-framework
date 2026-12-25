@@ -1,13 +1,13 @@
 <template>
   <div class="form-group custom-select-wrapper mb-0" :class="{ 'is-required': isRequired }" @click.stop @focusout="onFocusout">
     <label v-if="label" :for="inputId || null">{{ label }}</label>
-    <input 
-      type="text" 
-      v-model="searchQuery" 
+    <input
+      type="text"
+      v-model="searchQuery"
       class="form-control"
       :id="inputId || null"
       :disabled="disabled"
-      :class="{ 'input-invalid': error }" 
+      :class="{ 'input-invalid': error }"
       :aria-required="isRequired ? 'true' : null"
       :aria-invalid="error ? 'true' : null"
       role="combobox"
@@ -20,9 +20,9 @@
       @click="onClick"
       @input="onInput"
       @keydown="onKeydown"
-      :placeholder="displayPlaceholder" 
+      :placeholder="displayPlaceholder"
     />
-    
+
     <ul v-if="isOpen" :id="listId" class="dropdown-list" role="listbox">
       <li
         v-for="(opt, i) in entries" :key="opt ? opt.id : '__none__'" :id="optionId(i)" role="option"
@@ -33,7 +33,7 @@
         <template v-else>{{ opt ? opt.name : (nullLabel || $t('master_data.none')) }}</template>
       </li>
     </ul>
-    
+
     <BaseInputError :message="error" />
   </div>
 </template>
@@ -49,50 +49,17 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 const props = defineProps({
-  modelValue: {
-    type: [String, Number],
-    default: null
-  },
-  options: {
-    type: Array,
-    required: true
-  },
-  label: {
-    type: String,
-    default: ''
-  },
-  error: {
-    type: String,
-    default: ''
-  },
-  placeholder: {
-    type: String,
-    default: ''
-  },
-  nullLabel: {
-    type: String,
-    default: ''
-  },
-  inputId: {
-    type: String,
-    default: ''
-  },
-  disabled: {
-    type: Boolean,
-    default: false
-  },
-  required: {
-    type: Boolean,
-    default: false
-  },
-  category: {
-    type: [Boolean, String],
-    default: false
-  },
-  creator: {
-    type: Function,
-    default: null
-  }
+  modelValue: { type: [String, Number], default: null },
+  options: { type: Array, required: true },
+  label: { type: String, default: '' },
+  error: { type: String, default: '' },
+  placeholder: { type: String, default: '' },
+  nullLabel: { type: String, default: '' },
+  inputId: { type: String, default: '' },
+  disabled: { type: Boolean, default: false },
+  required: { type: Boolean, default: false },
+  category: { type: [Boolean, String], default: false },
+  creator: { type: Function, default: null }
 })
 
 const emit = defineEmits(['update:modelValue'])

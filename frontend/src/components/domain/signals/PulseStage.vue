@@ -31,8 +31,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { formatSample, PULSE_KIND } from '@/utils/biosignal'
-import { pulsePaths, pulseSpan, pulseStats, recentPoints, valueAxis } from '@/utils/pulse'
+import { formatSample, PULSE_KIND } from '@/utils/signals/biosignal'
+import { pulsePaths, pulseSpan, pulseStats, recentPoints, valueAxis } from '@/utils/signals/pulse'
 
 const { t } = useI18n()
 const props = defineProps({

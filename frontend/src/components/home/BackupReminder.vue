@@ -18,7 +18,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import api from '@/services/api'
-import { backupState } from '@/utils/backupReminder'
+import { backupState } from '@/utils/system/backupReminder'
 
 const KEY = 'eeg-backup-reminder-later'
 const info = ref({ state: 'ok', days: null })

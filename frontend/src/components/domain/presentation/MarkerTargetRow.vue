@@ -43,8 +43,8 @@ import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { applyEngineStatus, engineConnection, engineError, engineInfo, lslApi, sendWSTrigger } from '@/services/engineApi'
-import { formatClock } from '@/utils/presentation'
-import { markerTestText } from '@/utils/recordingPlan'
+import { formatClock } from '@/utils/sessions/presentation'
+import { markerTestText } from '@/utils/signals/recordingPlan'
 
 const props = defineProps({
   testCode: { type: String, default: '1' },

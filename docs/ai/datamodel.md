@@ -126,7 +126,7 @@ erDiagram
   marker group that a component uses cannot be deleted.
 * `flow` is the planned course: `{autoTransition, transitionTimeS, blackscreen, photodiode, pauseEnabled, shuffle}` or
   `null` (left open). A run stores the same names in `PresentationRun.settings`; the report compares both
-  (`services/presentation_flow.py`) and lists the order of a mixed run from `settings.stimuli`.
+  (`services/sessions/presentation_flow.py`) and lists the order of a mixed run from `settings.stimuli`.
 
 ## The same component more than once in an appointment (migration 0007)
 
@@ -165,26 +165,26 @@ erDiagram
   used slot replaces the old recording; the old file goes to the trash after the commit.
 * `RESTRICT` on the device setup: a setup with recordings cannot be deleted on its own, but deleting
   the session removes both.
-* **LSL / XDF (iteration 8):** type `LSL` is a LabRecorder file with several streams (EEG, markers, smartwatch).
+* **LSL / XDF:** type `LSL` is a LabRecorder file with several streams (EEG, markers, smartwatch).
   It comes from the LSL folder (`POST lsl/import/`, no slot; the original moves to `lsl_recordings/imported/`)
-  or from a normal upload of an `.xdf` file. `metadata` is filled by the app (`services/xdf.py`, own reader
+  or from a normal upload of an `.xdf` file. `metadata` is filled by the app (`services/signals/xdf.py`, own reader
   without extra packages): per stream name, type, channels, rate, sample count, first/last timestamp, clock
-  offsets, marker values (string streams, max. 2000) and `trigger_check` (`services/lsl_import.py`): every
+  offsets, marker values (string streams, max. 2000) and `trigger_check` (`services/signals/lsl_import.py`): every
   trigger of the session with an `lsl_time` inside the recording must appear in the marker stream with the
   same value within 1 ms. `POST recordings/<id>/xdf/` reads the file again. Path:
   `recordings/lsl/<study>/<file>`.
 * **CSV, BDF and EDF:** an upload of type EEG, HEART_RATE or LSL with one of these endings is translated into an XDF file in
-  the analysis cache (`services/signal_files.py`, folder `signals`, at most 4 GB); `metadata` then looks like that of an XDF file
+  the analysis cache (`services/signals/signal_files.py`, folder `signals`, at most 4 GB); `metadata` then looks like that of an XDF file
   plus `source: csv|bdf|edf`. Everything below works on this copy (`signal_path`), the uploaded file stays untouched. A table
   without EEG columns stays a plain file (`metadata = {"format": "csv"}`). Old rows with empty metadata are read when an
   evaluation first needs them. `trigger_check` comes from the trigger analysis here, because the file has no LSL clock.
-* **Content viewer (iteration 9):** `GET recordings/<id>/xdf-stream/?stream=<id>&channels=0,1&buckets=600&markers=<id>`
-  (`services/xdf_data.py`) reads the samples of one numeric stream in one pass and returns min/max/mean per time
+* **Content viewer:** `GET recordings/<id>/xdf-stream/?stream=<id>&channels=0,1&buckets=600&markers=<id>`
+  (`services/signals/xdf_data.py`) reads the samples of one numeric stream in one pass and returns min/max/mean per time
   bucket (max. 8 channels, max. 2000 buckets; streams with more than 200 000 samples are thinned out, `stride`),
   the markers with the text of the presentation log (match on `TriggerEvent.lsl_time` ±1 ms) and the mean of every
   channel per segment between two markers. `&download=1` returns the segment means as CSV. Nothing is stored.
-* **Band power (iteration 13):** `GET recordings/<id>/xdf-bands/?stream=<id>&channels=0,1&markers=<id>&window=1|2|4`
-  (`services/eeg_bands.py`, numpy) reads every sample of the chosen channels (no thinning; at most 3 000 000
+* **Band power:** `GET recordings/<id>/xdf-bands/?stream=<id>&channels=0,1&markers=<id>&window=1|2|4`
+  (`services/signals/eeg_bands.py`, numpy) reads every sample of the chosen channels (no thinning; at most 3 000 000
   samples) and returns per segment between two markers and for the whole recording the band power of delta
   (1-4 Hz), theta (4-8), alpha (8-13), beta (13-30) and gamma (30-45): `absolute` (area under the Welch spectrum,
   Hann window, half overlap, mean removed per window; µV² for EEG streams) and `relative` (share of 1-45 Hz), plus
@@ -192,14 +192,14 @@ erDiagram
   Acc/Gyr/Battery/Counter/Validation, max. 8). Needs a regular rate of at least 90 Hz. `&download=1` → CSV (one row
   per segment and channel, `abs_<band>`, `rel_<band>`). Error codes: `NUMPY_MISSING`, `SRATE`, `TOO_LONG`, `WINDOW`,
   `MARKERS`, `FORMAT`.
-* **Analysis cache (iteration 13):** `services/analysis_cache.py` keeps band power and the segment means of the study
+* **Analysis cache:** `services/analysis/analysis_cache.py` keeps band power and the segment means of the study
   evaluation as JSON files in `settings.ANALYSIS_CACHE_DIR` (default `cache/analysis/<kind>/` next to `media/`;
   environment `EEG_ANALYSIS_CACHE_DIR`, `off` = no cache). Key = file path, size, modification time and the
   parameters (stream, channels, markers, window, presentation log, version), so a replaced file or new log entries
   give a new entry. At most 500 entries per kind; entries unused for 90 days are removed. Not in the database, not in
   backups; deleting the folder is always safe.
 
-### Documents and galleries (iteration 9)
+### Documents and galleries
 
 ```mermaid
 erDiagram
@@ -265,7 +265,7 @@ erDiagram
         fk target_table "ContentType of MANUAL_METADATA_TABLES"
         fk allowed_category "MetaDataGroupCategory"
         bool is_active
-        bool is_required "iteration 14: every row needs a form of this category"
+        bool is_required "every row needs a form of this category"
     }
 ```
 
@@ -280,8 +280,8 @@ erDiagram
   can be used twice in one phase (e.g. before and after a task); the report and the export add the name of
   the component or of the page.
 * `MetaDataGroupDefinition.condition` is `{question: <definition id>, values: [...]}` (choices, yes/no as `"true"` /
-  `"false"`) or `{question, min, max}` (scale, numbers). `services/conditions.py` decides which questions are asked;
-  `utils/conditions.js` and `resources/fragebogen.html` follow the same rules. A question that is not asked is not required and
+  `"false"`) or `{question, min, max}` (scale, numbers). `services/forms/conditions.py` decides which questions are asked;
+  `utils/forms/conditions.js` and `resources/fragebogen.html` follow the same rules. A question that is not asked is not required and
   its answer is not stored. A condition that no longer fits (question gone, option renamed) counts as no condition,
   so no data get lost.
 * Required is decided per form (`MetaDataGroupDefinition.is_required`, default yes); limits per
@@ -293,27 +293,27 @@ erDiagram
   one column per option holding its rank). The form snapshot of a session contains the options and labels.
   In the runner, two or more SCALE questions in a row with the same range and labels are shown as one
   matrix (questions × points); the form component's `scale_matrix: false` switches this off.
-* Iteration 14: **multiple choice** (any number of `choices`, optionally at least `min_value` / at most
+* **Multiple choice** (any number of `choices`, optionally at least `min_value` / at most
   `max_value` ticked; stored as a JSON list in the order of the options, exported as one column per option holding
   1/0, imported the same way or as "A; B"), **date** (`YYYY-MM-DD`, also accepted as `DD.MM.YYYY`) and **date and
   time** (`YYYY-MM-DDTHH:MM`, local time; with a time zone it is converted). Search: dates compare as time
   (before/after), a multiple choice matches when the option is ticked. Evaluation: counts per option (share of
   the people who answered) and earliest/latest date.
 * Only tables with a screen for hand-added forms are offered in the registry (`MANUAL_METADATA_TABLES`:
-  location, session, event, playlist, stimulus, trigger group, manufacturer, frequency band, EEG channel and, since
-  iteration 14, subject). All these screens use the same tools (`useManualMetadata` + `MetadataHeaderActions` +
+  location, session, event, playlist, stimulus, trigger group, manufacturer, frequency band, EEG channel and
+  subject). All these screens use the same tools (`useManualMetadata` + `MetadataHeaderActions` +
   `MetadataModals`).
-* **Required forms** (iteration 14, `EntityMetaDataRegistry.is_required`): rows of the table without any form of
+* **Required forms** (`EntityMetaDataRegistry.is_required`): rows of the table without any form of
   that category are listed by `metadata-instances/required-status/` (`{required, missing: {id: [names]}}`), marked
   with a warning triangle in their table and filterable (*Nur unvollständige*); sessions also show it in `sessions/status/`
   (`forms_missing`) and the history filter *Pflichtformular fehlt*.
-* **Forms of subjects** (iteration 14): only readable with the right *subjects* (`PRIVATE_FORM_TABLES` in
+* **Forms of subjects**: only readable with the right *subjects* (`PRIVATE_FORM_TABLES` in
   `permissions.py`; list, search, bulk check, has-any and the CSV hide them otherwise), changed with *subjects:
   edit*; the subject account sees them read only in *Meine Daten* (`my/data/` → `forms`).
-* **CSV per table** (iteration 14): `GET metadata/table-forms/?model=<table>[&group_id=]` - one row per row of
+* **CSV per table**: `GET metadata/table-forms/?model=<table>[&group_id=]` - one row per row of
   the table (`id`, name / pseudonym), one column per question "Form - Question"; the import kind `table-forms`
   reads it back (rows found by `id` or name, rights of the table per row, check first as every import).
-* **Conditions** (iteration 14): the biosignal evaluation can summarise per answer of a question of the stimuli's
+* **Conditions**: the biosignal evaluation can summarise per answer of a question of the stimuli's
   forms (`condition_question`): the stimulus of a segment is found by the text of the presentation log
   ("Start: <name>") or its own trigger code.
 * A METADATA_FORM component references its form in its JSON parameters; a form used by a component
@@ -330,7 +330,7 @@ erDiagram
   presentation preselects; the roles of a run are still chosen and frozen per run.
 * `PresentationRun` (optionally linked to a session) stores the settings snapshot; `TriggerEvent` is its
   log. Both are deleted with the session.
-* `TriggerEvent.lsl_time` (iteration 8): LSL timestamp of the marker the engine pushed for this trigger
+* `TriggerEvent.lsl_time`: LSL timestamp of the marker the engine pushed for this trigger
   (`pylsl.local_clock()`, the clock LabRecorder stores for the marker stream). Empty without LSL. Used by the
   sync check of LSL recordings and exported in `markers.csv`.
 * Trigger analysis (`GET recordings/<id>/trigger-analysis/`, no table of its own): reads the trigger column
@@ -394,14 +394,14 @@ and `zip` (all three tables, codebook, devices, files, all recording files, bios
 `?layout=wide|subject|long|zip`; `?file_type=xlsx|semicolon|comma`, `?codebook=1` returns the explanation of the columns.
 `?preview=1` returns only the counts. With XDF recordings the ZIP also contains `analysis/xdf_analysis.py` and
 `analysis/README.txt` (source: `backend/eeg_api/analysis/`). The wide CSV has the columns `documents_confirmed` and
-(iteration 27) `filled_at_home`; `answers_long.csv` names the `source` of each answer: `runner`, `manual` or `home`
+`filled_at_home`; `answers_long.csv` names the `source` of each answer: `runner`, `manual` or `home`
 (read from a questionnaire for at home - `Session.take_home.home_answers` keeps a 16-character SHA-256 fingerprint per
 answer, and an answer counts as from home while it still has that fingerprint).
 
-## Add-on components (iteration 12)
+## Add-on components
 
 Component type `ADDON` (data migration 0028): an own building block as one HTML file, checked by
-`services/addons.py` (frontend mirror: `utils/addons.js`). Parameters: `html` (≤ 300 KB), `checksum`, `manifest`
+`services/addons/addons.py` (frontend mirror: `utils/addons/addons.js`). Parameters: `html` (≤ 300 KB), `checksum`, `manifest`
 (normalized JSON block `<script type="application/json" id="eeg-addon">`: name, outputs, settings, triggers,
 height), `settings` (chosen values), `media_asset_ids` (images/audio), `require_complete`, `warnings`,
 `metadata_group_id`, `outputs_map`. On save the serializer creates or updates the add-on's results form
@@ -419,13 +419,13 @@ logged by `POST sessions/<id>/addon-events/` {component_id, run_id?, events, fin
 `PresentationRun` "Add-on: <name>" (settings.addon = component, name, checksum), events are `TriggerEvent`s
 (idempotent by sequence), so they appear in the report, the LSL trigger check and the biosignal evaluation.
 
-## Import (iteration 11)
+## Import
 
 `POST /api/import/<kind>/` (multipart: `file`, `mode=fill|overwrite`, `dry_run=1` by default, `event`, `group`,
-`group_id`, `create_sessions`) reads a CSV or (iteration 13) an Excel workbook (`services/import_csv.py` reads the
-table, `services/xlsx_reader.py` the first visible worksheet of an .xlsx without extra packages - dates as
+`group_id`, `create_sessions`) reads a CSV or an Excel workbook (`services/imports/import_csv.py` reads the
+table, `services/imports/xlsx_reader.py` the first visible worksheet of an .xlsx without extra packages - dates as
 `YYYY-MM-DD` / `YYYY-MM-DD HH:MM`, the line numbers are the Excel row numbers, `file.delimiter` = `xlsx`;
-`services/imports.py` matches and saves); `GET /api/import/<kind>/template/` returns an empty template (with
+`services/imports/import_run.py` matches and saves); `GET /api/import/<kind>/template/` returns an empty template (with
 `create_sessions=1` also the planned appointments without a session). `columns` and `page_group` assign foreign columns,
 `failed_rows=1` returns the rows with mistakes, `POST /api/import/<kind>/undo/` takes an import back.
 
@@ -440,10 +440,10 @@ lists each row (`status` ok / unchanged / error, `target`, `changes`, `errors` /
 translated in the frontend under `data_import.issue.<code>`); rows with an error are skipped, the others are saved
 in one transaction. Each saving import adds an audit log entry `import`.
 
-## Questionnaire for at home (iteration 22)
+## Questionnaire for at home
 
 `Session.take_home` (JSON, migration 0030; empty = never used) is the only stored state of the questionnaire for at
-home (`services/take_home.py`): `{key, created_at, last_made_at, created_by, files, answered_at, imported_at, imported_by}`.
+home (`services/participants/take_home.py`): `{key, created_at, last_made_at, created_by, files, answered_at, imported_at, imported_by}`.
 
 * `key`: 32 random hex characters, made with the first file of a session and written into every file for it. An
   answer file or answer code must carry the key of the session it names. Kept in the database (not derived from
@@ -461,15 +461,15 @@ SUBJECT), so it shows what the session was launched with, like the runner. The a
 answers of the runner: one `MetaDataGroupInstance` per session and form component (`form_instance`), values through
 `upsert_metadata_values`. Nothing else is stored - no copy of the file, no copy of the answer file.
 
-## Study evaluation (iteration 11)
+## Study evaluation
 
 `GET /api/analysis/study/?event=…` (right *reports: view*, filters as in the export) returns `progress` (per group:
 assigned subjects x phases, cell state `missing` / `empty` / `started` / `complete` from
-`session_progress.session_status`) and `questions` (per form question and group x phase: `services/stats.summarize`,
+`session_progress.session_status`) and `questions` (per form question and group x phase: `services/analysis/stats.summarize`,
 built from the long export rows); `&download=progress|questions` gives CSV. `GET /api/analysis/biosignals/?event=…
 &stream_type=HeartRate&channel=0` averages one channel between the markers of every XDF file
-(`xdf_data.stream_overview`), labelled with the presentation log, summarised per label x group x phase. Iteration 13:
-`&measure=band&band=alpha&relative=1|0` uses the band power of one band instead (`services/eeg_bands.py`, 2 s
+(`xdf_data.stream_overview`), labelled with the presentation log, summarised per label x group x phase.
+`&measure=band&band=alpha&relative=1|0` uses the band power of one band instead (`services/signals/eeg_bands.py`, 2 s
 windows); every file goes through the analysis cache; rows carry `measure` (`mean`, `alpha_rel`, `alpha_abs` …) and
 `value` (CSV columns `measure;value`), `available` lists the highest `srate` per stream type.
 `GET /api/sessions/status/` returns `session_status` for every listed session (state, pages, recordings, XDF,
@@ -518,7 +518,7 @@ erDiagram
         string kiosk_pin "hashed"
         int failed_logins
         datetime locked_until
-        json tutorial "iteration 14: tours done, welcome seen, practice study"
+        json tutorial "tours done, welcome seen, practice study"
         string totp_secret "second factor, empty = off"
         json recovery_codes "hashed"
         string external_id "identifier of the university sign-in"
@@ -570,7 +570,7 @@ erDiagram
         int audit_retention_days "0 or 30-3650"
         int mail_retention_days "0 or 30-3650"
         datetime last_cleanup_at
-        bool auto_backup "iteration 14"
+        bool auto_backup
         int auto_backup_days "1-30"
         int auto_backup_keep "1-100"
         bool auto_backup_media
@@ -599,29 +599,29 @@ erDiagram
 * `created_by` / `changed_by` of every `AuditBaseModel` are filled from the logged-in user of the request
   (`eeg_api/audit.py`). Reports show `created_by` of the session as *performed by* and of each form as
   *entered by* (subject or experimenter).
-* `AuditLogEntry` (`services/audit_log.py`): sensitive actions only (logins, lockouts, accounts, roles,
+* `AuditLogEntry` (`services/accounts/audit_log.py`): sensitive actions only (logins, lockouts, accounts, roles,
   subject accounts, subject mode, view as role, deletions, exports, `settings_changed`, `logs_cleaned`). User
   name and target label are copied, so entries stay readable after renames or deletions. Read only through
   `audit-log/` (area users); `audit-log/export/` returns the filtered entries as CSV.
-* `SystemSettings` (iteration 9): exactly one row (`SystemSettings.load()`), edited on *Administration →
+* `SystemSettings`: exactly one row (`SystemSettings.load()`), edited on *Administration →
   Einstellungen* (`admin/settings/`, area users). `public()` (categories required, idle logout) is part of
-  `auth/me`. Lockout rules are read at every failed login. Retention: `services/retention.py` deletes audit log
+  `auth/me`. Lockout rules are read at every failed login. Retention: `services/system/retention.py` deletes audit log
   and outbox entries older than the set number of days (and the `.eml` file of an outbox entry, only plain
   file names inside the outbox folder); `admin/retention/` (GET preview, POST apply) and
   `manage.py cleanup_logs` (run by `start.bat`). *Kategorien Pflicht*: `CategoryRequiredMixin`
   (`views/base.py`) refuses new rows without category in every table with a nullable `category` FK, except
   Recording and MediaAsset; updates only when they send the category field.
-* Automatic backup (iteration 14): `manage.py backup_data --auto` (run by `start.bat`) writes
+* Automatic backup: `manage.py backup_data --auto` (run by `start.bat`) writes
   `backups/eeg_backup_auto_<time>.zip` when `auto_backup` is on and the newest automatic backup is at least
   `auto_backup_days` old, then keeps the newest `auto_backup_keep` automatic ones (by-hand backups are never
   deleted). `admin/settings/` also returns `backups` (folder, count, last). `manage.py restore_backup` /
   `restore.bat` restores a zip and keeps the current state.
-* Tours (iteration 14): `UserProfile.tutorial` = `{done: [tour ids], welcome_seen, dismissed, practice: {...ids}}`
-  (`tutorial/`, part of `auth/me`). The practice study (`tutorial/practice/`, `services/practice.py`) is an `Event`
+* Tours: `UserProfile.tutorial` = `{done: [tour ids], welcome_seen, dismissed, practice: {...ids}}`
+  (`tutorial/`, part of `auth/me`). The practice study (`tutorial/practice/`, `services/studies/practice.py`) is an `Event`
   with `is_practice = true`, created by and listed only for its account (and administrators), with its own form,
   questions, page, phase, group, two subjects `UEB-<user>-1/2`, a study role for the account and one finished
   session; deleting it removes exactly these rows.
-* `MailLogEntry` (`services/notifications.py`): every notification (account created, questionnaire released,
+* `MailLogEntry` (`services/accounts/notifications.py`): every notification (account created, questionnaire released,
   password reset, test) with recipient address, subject, text and status (`saved` / `sent` / `printed` /
   `disabled` / `no_address` / `failed`). Where mails go is a setting (`EEG_EMAIL_MODE`), not data; the text is
   kept so a mail can be downloaded as `.eml` later. Passwords are never part of a mail.

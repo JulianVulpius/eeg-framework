@@ -7,7 +7,7 @@
 <script setup>
 import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { iconParts } from '@/utils/iconText'
+import { iconParts } from '@/utils/ui/iconText'
 
 const props = defineProps({ text: { type: String, default: '' } })
 const parts = computed(() => iconParts(props.text))

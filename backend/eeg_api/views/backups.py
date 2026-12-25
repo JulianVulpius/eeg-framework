@@ -5,9 +5,9 @@ from rest_framework.views import APIView
 
 from eeg_api.parsers import BodyParser
 from eeg_api.permissions import forbidden, user_can
-from eeg_api.services import backups
-from eeg_api.services.accounts import display_name
-from eeg_api.services.audit_log import log_action
+from eeg_api.services.accounts.accounts import display_name
+from eeg_api.services.accounts.audit_log import log_action
+from eeg_api.services.system import backups
 
 
 def _require(request, level):

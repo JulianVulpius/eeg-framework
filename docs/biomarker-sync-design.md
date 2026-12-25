@@ -25,7 +25,7 @@ LSL.
   ping and pong and publishes its values as an LSL stream.
 * **EEG:** The Unicorn sends through its own LSL app. The engine reads that stream for the live view.
 * **Recording:** The engine starts, stops and names the recording in LabRecorder. The backend imports the XDF file and compares its
-  markers with those of the session (`services/xdf.py`, `services/lsl_import.py`).
+  markers with those of the session (`services/signals/xdf.py`, `services/signals/lsl_import.py`).
 * **Without LSL:** Live values are stored per session with the clock of the laptop (`BiosignalStream`, `BiosignalSample`, see
   [ai/datamodel.md](ai/datamodel.md)). The report shows them on one time axis with the markers.
 * **New devices:** Every device is a source of its own in `engine/sources/`, with one common interface (`base.py`).

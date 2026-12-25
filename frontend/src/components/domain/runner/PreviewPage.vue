@@ -39,9 +39,9 @@
 
 <script setup>
 import { ref } from 'vue'
-import { checkAddon } from '@/utils/addons'
+import { checkAddon } from '@/utils/addons/addons'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import AddonTestModal from '@/components/domain/addon/AddonTestModal.vue'
+import AddonTestModal from '@/components/domain/addons/AddonTestModal.vue'
 import StandardTextBlock from '@/components/domain/runner/StandardTextBlock.vue'
 import StandardMetadataForm from '@/components/domain/runner/StandardMetadataForm.vue'
 import StandardMediaBlock from '@/components/domain/runner/StandardMediaBlock.vue'

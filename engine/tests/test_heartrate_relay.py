@@ -7,7 +7,7 @@ import engine_test_env  # noqa: F401
 import lsl_api
 import poc_heartrate
 from sources.smartwatch import bridge
-from test_iteration17 import APP, TABLET, lan_mode
+from test_access import APP, TABLET, lan_mode
 from test_udp_markers import FakeSocket
 
 

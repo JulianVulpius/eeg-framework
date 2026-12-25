@@ -1,5 +1,5 @@
 <template>
-  <div class="card" :class="{ dimmed }">
+  <div class="card">
     <h3 class="card-title">{{ $t('views.session_control.manual_hotkeys') }}</h3>
 
     <template v-if="hotkeys.length > 0">
@@ -21,15 +21,13 @@
 <script setup>
 import AppIcon from '@/components/ui/AppIcon.vue'
 defineProps({
-  hotkeys: { type: Array, default: () => [] },
-  dimmed: { type: Boolean, default: false }
+  hotkeys: { type: Array, default: () => [] }
 })
 
 const enabled = defineModel('enabled', { type: Boolean })
 </script>
 
 <style scoped>
-.dimmed { opacity: 0.7; }
 .toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; margin-bottom: 10px; }
 .hotkey-list { list-style: none; padding: 0; margin: 0; }
 .hotkey-list li { padding: 8px 0; border-bottom: 1px dashed var(--border); }

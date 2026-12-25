@@ -105,7 +105,7 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import api, { apiErrorMessage, reportApiError } from '@/services/api'
 import { useToast } from '@/composables/useToast'
-import { canOpenMedia, readMediaDuration } from '@/utils/media'
+import { canOpenMedia, readMediaDuration } from '@/utils/files/media'
 
 defineProps({ categories: { type: Array, required: true } })
 const emit = defineEmits(['close', 'saved'])

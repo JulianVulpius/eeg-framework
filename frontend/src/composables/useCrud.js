@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { reportApiError } from '@/services/api'
-import { recordOfPage } from '@/utils/recordNames'
+import { recordOfPage } from '@/utils/ui/recordNames'
 
 const CATEGORY_REQUIRED = /category is required/i
 const DUPLICATE = /unique|already exists|eindeutig|existiert bereits/i

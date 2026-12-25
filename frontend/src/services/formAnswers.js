@@ -1,6 +1,6 @@
 import api, { reportApiError } from '@/services/api'
-import { answersOf } from '@/utils/conditions'
-import { toFormValue } from '@/utils/metadataValues'
+import { answersOf } from '@/utils/forms/conditions'
+import { toFormValue } from '@/utils/forms/metadataValues'
 
 const reportedAs = (fallback) => (error) => {
   reportApiError(error)

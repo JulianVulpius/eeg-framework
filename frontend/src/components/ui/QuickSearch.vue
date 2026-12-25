@@ -44,9 +44,9 @@ import api from '@/services/api'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import { extraPages } from '@/config/menuConfig.js'
 import { useAuth } from '@/composables/useAuth'
-import { useTour } from '@/composables/useTour'
-import { pageEntries, recordEntries, searchEntries } from '@/utils/quickSearch'
-import { isDialogOpen } from '@/utils/openDialogs'
+import { useTour } from '@/composables/help/useTour'
+import { pageEntries, recordEntries, searchEntries } from '@/utils/help/quickSearch'
+import { isDialogOpen } from '@/utils/ui/openDialogs'
 import { listOf } from '@/utils/values'
 
 const props = defineProps({

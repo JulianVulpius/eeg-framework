@@ -22,7 +22,7 @@ import api from '@/services/api'
 import { menuFor } from '@/config/menuConfig.js'
 import { useAuth } from '@/composables/useAuth'
 import { useStudyMemory } from '@/composables/useStudyMemory'
-import { STUDY_LIMIT, chooseStudy } from '@/utils/roadmap'
+import { STUDY_LIMIT, chooseStudy } from '@/utils/studies/roadmap'
 
 const QUIET = { hideToast: true, silentErrors: true }
 const { recallStudy, rememberStudy } = useStudyMemory()

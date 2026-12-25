@@ -1,11 +1,11 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { ROOT, SRC, read, rel, report } from './support.js'
+import { ROOT, SRC, read, rel, report } from '../support.js'
 
 const MANUAL = path.join(ROOT, 'docs', 'HANDBUCH.md')
 const ENGLISH = path.join(ROOT, 'docs', 'MANUAL.md')
 const TOPICS = path.join(SRC, 'config', 'helpTopics.js')
-const ROADMAP = path.join(SRC, 'utils', 'roadmap.js')
+const ROADMAP = path.join(SRC, 'utils', 'studies', 'roadmap.js')
 const MENU = path.join(SRC, 'config', 'menuConfig.js')
 
 const slugify = (text) => String(text).toLowerCase().replace(/ß/g, 'ss').normalize('NFKD').replace(/[̀-ͯ]/g, '')
@@ -51,16 +51,16 @@ describe('help for a page leads to a chapter of the manual', () => {
   it('helpTopic: every step of the signpost points to a chapter that exists', () => {
     const known = chapters()
     const block = read(ROADMAP).match(/export const STEP_HELP = \{([\s\S]*?)\}/)
-    expect(block, 'utils/roadmap.js: STEP_HELP nicht gefunden').toBeTruthy()
+    expect(block, 'utils/studies/roadmap.js: STEP_HELP nicht gefunden').toBeTruthy()
     const anchors = [...block[1].matchAll(/(\w+):\s*'([^']+)'/g)].map(found => [found[1], found[2]])
     expect(anchors.length).toBe(5)
     const start = read(ROADMAP).match(/export const START_HELP = '([^']+)'/)
-    expect(start, 'utils/roadmap.js: START_HELP nicht gefunden').toBeTruthy()
+    expect(start, 'utils/studies/roadmap.js: START_HELP nicht gefunden').toBeTruthy()
     anchors.push(['ohne Studie', start[1]])
     const problems = anchors.filter(([, anchor]) => !known.has(anchor))
       .map(([step, anchor]) => `${rel(ROADMAP)}: Schritt "${step}" verweist auf "#${anchor}" - dieses Kapitel gibt es im Handbuch nicht`)
     expect(problems, report(problems, 'helpTopic - "Im Handbuch nachlesen" im Wegweiser führt ins Leere:',
-      'Den Anker in utils/roadmap.js (STEP_HELP) an die Überschrift in docs/HANDBUCH.md anpassen.')).toEqual([])
+      'Den Anker in utils/studies/roadmap.js (STEP_HELP) an die Überschrift in docs/HANDBUCH.md anpassen.')).toEqual([])
   })
 
   it('helpTopic: every link inside the manual points to a chapter that exists', () => {

@@ -35,7 +35,7 @@
 <script setup>
 import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { preflightIcon, preflightState } from '@/utils/preflight'
+import { preflightIcon, preflightState } from '@/utils/sessions/preflight'
 
 const props = defineProps({
   checks: { type: Array, required: true }

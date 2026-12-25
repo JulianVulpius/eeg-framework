@@ -1,8 +1,8 @@
 from rest_framework import serializers
 
 from eeg_api.models import BiosignalSample, BiosignalStream, Modality
-from eeg_api.services.biosignal import stream_summary
-from eeg_api.services.session_service import device_label
+from eeg_api.services.sessions.session_service import device_label
+from eeg_api.services.signals.biosignal import stream_summary
 
 MAX_SAMPLES_PER_REQUEST = 5000
 

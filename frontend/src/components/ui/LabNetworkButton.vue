@@ -39,8 +39,8 @@ import { useI18n } from 'vue-i18n'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
-import { qrSvg } from '@/utils/qrcode'
-import { labNetworkLinks, labNetworkOn } from '@/utils/support'
+import { qrSvg } from '@/utils/files/qrcode'
+import { labNetworkLinks, labNetworkOn } from '@/utils/system/support'
 
 defineProps({ variant: { type: String, default: 'header' } })
 

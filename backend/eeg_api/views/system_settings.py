@@ -10,10 +10,10 @@ from eeg_api.models import SystemSettings
 from eeg_api.models.system_settings import OPTIONAL_MODULES
 from eeg_api.password_policy import LIMITS
 from eeg_api.permissions import forbidden, user_can
-from eeg_api.services import retention
-from eeg_api.services.accounts import display_name
-from eeg_api.services.audit_log import log_action
-from eeg_api.services.invitations import bases as invitation_bases
+from eeg_api.services.accounts.accounts import display_name
+from eeg_api.services.accounts.audit_log import log_action
+from eeg_api.services.participants.invitations import bases as invitation_bases
+from eeg_api.services.system import retention
 
 MAX_NETWORKS = 20
 RANGES = {

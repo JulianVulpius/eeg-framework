@@ -94,7 +94,7 @@ const partsIn = (vnode) => {
 export const pass = (ms = 0) => vi.advanceTimersByTimeAsync(ms)
 
 export async function mountPage (component, props = {}, { path = '/', route = '/:any(.*)*' } = {}) {
-  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: route, component: { render: () => null } }] })
+  const router = createRouter({ history: createMemoryHistory(), routes: [route, '/:any(.*)*'].map(path => ({ path, component: { render: () => null } })) })
   await router.push(path)
   const given = shallowReactive({ ...props })
   const exposed = ref(null)

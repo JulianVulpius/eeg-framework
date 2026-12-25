@@ -1,5 +1,5 @@
 import { computed, ref, watch } from 'vue'
-import { emptyFlow, flowOf, isSameFlow } from '@/utils/presentationFlow'
+import { emptyFlow, flowOf, isSameFlow } from '@/utils/sessions/presentationFlow'
 
 export function usePresentationFlow (planned) {
   const flow = ref(emptyFlow())

@@ -9,17 +9,16 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
-import { areaForPath } from '@/utils/permissions'
+import { areaForPath } from '@/utils/accounts/permissions'
 
 const props = defineProps({
   name: { type: String, default: '' },
   title: { type: String, default: '' },
-  area: { type: String, default: '' },
   level: { type: String, default: 'edit' }
 })
 defineEmits(['open'])
 
 const path = useRoute()?.path || ''
 const auth = useAuth()
-const allowed = computed(() => auth.can(props.area || areaForPath(path), props.level))
+const allowed = computed(() => auth.can(areaForPath(path), props.level))
 </script>

@@ -30,7 +30,7 @@
             {{ def.name }}<span v-if="isRequired(def)" class="required-mark" :title="$t('views.runner.required_title')"> *</span>
           </label>
           <p v-if="def.description" class="def-desc">{{ def.description }}</p>
-        
+
           <MetadataValueInput
             :def="def"
             v-model="formValues[def.id]"
@@ -58,8 +58,8 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import MetadataValueInput from '@/components/ui/MetadataValueInput.vue'
 import ScaleMatrix from '@/components/domain/runner/ScaleMatrix.vue'
-import { groupScaleBlocks, toApiValue, toFormValue, validateValue } from '@/utils/metadataValues'
-import { shownQuestions } from '@/utils/conditions'
+import { groupScaleBlocks, toApiValue, toFormValue, validateValue } from '@/utils/forms/metadataValues'
+import { shownQuestions } from '@/utils/forms/conditions'
 import { plainName } from '@/utils/names'
 
 const props = defineProps({
@@ -85,7 +85,7 @@ const showTitle = computed(() => {
   if (props.parameters && props.parameters.show_title !== undefined) {
     return props.parameters.show_title
   }
-  return true 
+  return true
 })
 
 const place = computed(() => (props.repeat ? `${props.componentId}-${props.repeat}` : props.componentId || 'f'))
@@ -165,7 +165,7 @@ const reload = () => {
 const submit = async () => {
   if (isLoading.value || loadFailed.value) throw new Error('The form is not loaded')
   let hasErrors = false
-  
+
   for (const question of activeDefinitions.value) {
     const error = shownIds.value.has(question.id) ? validate(question, formValues.value[question.id]) : ''
     fieldErrors.value[question.id] = error
@@ -188,10 +188,10 @@ const submit = async () => {
       repeat: props.repeat,
       values: valuesArray
     })
-    
+
   } catch (error) {
     reportApiError(error)
-    throw error 
+    throw error
   }
 }
 

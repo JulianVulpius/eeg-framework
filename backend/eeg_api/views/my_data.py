@@ -5,11 +5,11 @@ from rest_framework.views import APIView
 
 from eeg_api.models import MetaDataGroupInstance, Session
 from eeg_api.permissions import subject_profile_of
-from eeg_api.services.session_blueprint import generate_blueprint
-from eeg_api.services.session_progress import entry_done
-from eeg_api.services.session_report import ordered_answers
-from eeg_api.services.session_service import ensure_snapshot
-from eeg_api.services.snapshots import places, snapshot_form_components
+from eeg_api.services.sessions.session_blueprint import generate_blueprint
+from eeg_api.services.sessions.session_progress import entry_done
+from eeg_api.services.sessions.session_report import ordered_answers
+from eeg_api.services.sessions.session_service import ensure_snapshot
+from eeg_api.services.sessions.snapshots import places, snapshot_form_components
 
 
 class SubjectView(APIView):

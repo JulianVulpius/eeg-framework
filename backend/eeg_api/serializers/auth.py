@@ -8,21 +8,13 @@ from eeg_api import preferences
 from eeg_api.models import Event, EventGroup, EventRole, Role, SystemSettings, UserProfile
 from eeg_api.password_policy import current_rules, username_problems
 from eeg_api.permissions import (
-    apply_invitation,
-    apply_view_as,
-    clean_role_permissions,
-    effective_permissions,
-    is_admin,
-    is_subject_only,
-    real_is_admin,
-    signed_in_by_sso,
-    study_grants,
-    subject_profile_of,
+    apply_invitation, apply_view_as, clean_role_permissions, effective_permissions, is_admin, is_subject_only,
+    real_is_admin, signed_in_by_sso, study_grants, subject_profile_of,
 )
-from eeg_api.services import two_factor
-from eeg_api.services.accounts import get_profile, lock_remaining_seconds
-from eeg_api.services.invitations import bases, is_done
-from eeg_api.views.tutorial import public_state
+from eeg_api.services.accounts import two_factor
+from eeg_api.services.accounts.accounts import get_profile, lock_remaining_seconds
+from eeg_api.services.participants.invitations import bases, is_done
+from eeg_api.services.studies.learning import tutorial_state
 
 User = get_user_model()
 
@@ -112,7 +104,7 @@ def me_payload(user, request=None):
 
 
 def _tutorial_state(profile):
-    state = public_state(profile)
+    state = tutorial_state(profile)
     state['has_practice'] = bool((profile.tutorial or {}).get('practice'))
     return state
 

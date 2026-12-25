@@ -1,14 +1,14 @@
 <template>
   <div class="text-block-card">
     <div class="content" v-html="sanitizedContent"></div>
-    
+
     </div>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import DOMPurify from 'dompurify'
-import { toQuill2Html } from '@/utils/editorHtml'
+import { toQuill2Html } from '@/utils/ui/editorHtml'
 
 const props = defineProps({
   parameters: { type: Object, default: () => ({}) }
@@ -28,7 +28,7 @@ defineExpose({ submit })
 
 <style scoped>
 .text-block-card { background: var(--surface); padding: 30px; border-radius: var(--radius-lg); box-shadow: var(--shadow-md); }
-.content { font-size: var(--fs-lg); line-height: 1.6; color: var(--text); } 
+.content { font-size: var(--fs-lg); line-height: 1.6; color: var(--text); }
 
 .content { counter-reset: list-0 list-1 list-2 list-3; }
 .content :deep(p), .content :deep(h1), .content :deep(h2), .content :deep(h3) { counter-set: list-0 list-1 list-2 list-3; }

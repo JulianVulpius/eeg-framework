@@ -411,6 +411,38 @@ class ReadableCodeTests(unittest.TestCase):
                                        'Bitte in kleine Schritte mit sprechenden Namen aufteilen:\n' + listing(problems))
 
 
+class ImportDirectionTests(unittest.TestCase):
+
+    BACKEND_LAYERS = ('models', 'services', 'serializers', 'views')
+    WEB_LAYERS = (('utils', 'config'), ('services',), ('composables',), ('components',), ('layouts', 'views'), ('router',))
+    MESSAGES_FOR_SERVICES = {'composables/useToast', 'composables/useGlobalModal'}
+
+    def test_the_server_imports_only_downwards(self):
+        app = ROOT / 'backend' / 'eeg_api'
+        problems = []
+        for level, layer in enumerate(self.BACKEND_LAYERS):
+            above = tuple(f'eeg_api.{name}' for name in self.BACKEND_LAYERS[level + 1:])
+            for path in files('.py', under=app / layer):
+                modules = [node.module or '' for node in ast.walk(ast.parse(text_of(path))) if isinstance(node, ast.ImportFrom)]
+                problems += [f'{rel(path)} -> {module}' for module in modules if above and module.startswith(above)]
+        self.assertEqual(problems, [], 'Richtung im Server: views -> serializers -> services -> models. '
+                                       'Bitte nach unten verschieben, was beide brauchen:\n' + listing(problems))
+
+    def test_the_web_app_imports_only_downwards(self):
+        source = ROOT / 'frontend' / 'src'
+        level_of = {name: level for level, names in enumerate(self.WEB_LAYERS) for name in names}
+        problems = []
+        for path in files('.js', '.vue', under=source):
+            own = level_of.get(path.relative_to(source).parts[0])
+            for target in re.findall(r"from '@/([\w./-]+)'", text_of(path)):
+                other = level_of.get(target.split('/')[0])
+                messages = path.relative_to(source).parts[0] == 'services' and target in self.MESSAGES_FOR_SERVICES
+                if None not in (own, other) and other > own and not messages:
+                    problems.append(f'{rel(path)} -> {target}')
+        self.assertEqual(problems, [], 'Richtung in der Oberfläche: views -> components -> composables -> services -> utils. '
+                                       'Bitte nach unten verschieben, was beide brauchen:\n' + listing(problems))
+
+
 def load_tests(loader, standard_tests, pattern):
     folder = ROOT / 'tools' / 'werkzeugtests'
     if not folder.is_dir() or os.environ.get('EEG_SKIP_TOOL_TESTS') == '1':

@@ -11,18 +11,15 @@ from rest_framework.views import APIView
 from eeg_api.models import AnalysisAddon, AnalysisRecipe, Session
 from eeg_api.parsers import BodyParser
 from eeg_api.permissions import user_can, visible_sessions
-from eeg_api.services import python_pack
-from eeg_api.services.accounts import display_name
-from eeg_api.services.addons import AddonError
-from eeg_api.services.analysis_addons import check_analysis_addon
-from eeg_api.services.analysis_recordings import (
-    RecordingDataError,
-    list_recordings,
-    load_recording,
-    pack_recording,
+from eeg_api.services.accounts.accounts import display_name
+from eeg_api.services.addons import python_pack
+from eeg_api.services.addons.addons import AddonError
+from eeg_api.services.addons.analysis_addons import check_analysis_addon
+from eeg_api.services.analysis.analysis_recordings import (
+    RecordingDataError, list_recordings, load_recording, pack_recording,
 )
-from eeg_api.services.analysis_table import answers_table
-from eeg_api.services.session_selection import filter_sessions
+from eeg_api.services.analysis.analysis_table import answers_table
+from eeg_api.services.sessions.session_selection import filter_sessions
 from eeg_api.views.analysis import _event, _missing_event
 from eeg_api.views.base import AtomicModelViewSet
 

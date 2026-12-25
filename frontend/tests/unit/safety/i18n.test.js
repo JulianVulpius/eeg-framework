@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { AREAS, LEVELS } from '@/utils/permissions'
-import { TOURS } from '@/utils/tours'
-import { flatten, lineOf, parseLocale, read, rel, report, sourceFiles } from './support.js'
+import { AREAS, LEVELS } from '@/utils/accounts/permissions'
+import { TOURS } from '@/utils/help/tours'
+import { flatten, lineOf, parseLocale, read, rel, report, sourceFiles } from '../support.js'
 
 const LANGS = ['de', 'en']
 const locales = Object.fromEntries(LANGS.map(lang => [lang, parseLocale(lang)]))

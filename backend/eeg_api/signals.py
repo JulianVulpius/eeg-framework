@@ -8,18 +8,11 @@ from django.db.models import ProtectedError
 from django.db.models.signals import post_delete, post_save, pre_save
 
 from eeg_api.models import (
-    BiosignalSample,
-    MediaAsset,
-    MetaDataGroupInstance,
-    MetaDataValue,
-    PresentationRun,
-    Recording,
-    Stimulus,
-    TriggerEvent,
-    UserProfile,
+    BiosignalSample, MediaAsset, MetaDataGroupInstance, MetaDataValue, PresentationRun, Recording, Stimulus,
+    TriggerEvent, UserProfile,
 )
-from eeg_api.services.accounts import default_language
-from eeg_api.services.trash import move_to_trash
+from eeg_api.services.accounts.accounts import default_language
+from eeg_api.trash import move_to_trash
 
 logger = logging.getLogger(__name__)
 

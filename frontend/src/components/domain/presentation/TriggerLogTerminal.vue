@@ -30,7 +30,7 @@
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { triggerStatusIcon, triggerStatusText } from '@/utils/presentation'
+import { triggerStatusIcon, triggerStatusText } from '@/utils/sessions/presentation'
 
 const MAX_VISIBLE_LOG_LINES = 300
 

@@ -5,20 +5,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from eeg_api.permissions import is_subject_only, user_can
-from eeg_api.services import learning
-from eeg_api.services.accounts import get_profile
-from eeg_api.services.audit_log import log_action
-from eeg_api.services.practice import PracticeError, create_practice, delete_practice, practice_info
+from eeg_api.services.accounts.accounts import get_profile
+from eeg_api.services.accounts.audit_log import log_action
+from eeg_api.services.studies import learning
+from eeg_api.services.studies.practice import PracticeError, create_practice, delete_practice, practice_info
 
 TOUR_ID = re.compile(r'^[a-z0-9_.-]{1,40}$')
-MAX_DONE = 60
-
-
-def public_state(profile):
-    state = profile.tutorial or {}
-    return {'done': [tour for tour in state.get('done') or [] if isinstance(tour, str)][:MAX_DONE],
-            'dismissed': bool(state.get('dismissed')), 'welcome_seen': bool(state.get('welcome_seen')),
-            'help_hint_seen': bool(state.get('help_hint_seen'))}
 
 
 class TutorialView(APIView):
@@ -26,7 +18,7 @@ class TutorialView(APIView):
 
     def get(self, request):
         profile = get_profile(request.user)
-        return Response({'tutorial': public_state(profile), 'practice': practice_info(profile)})
+        return Response({'tutorial': learning.tutorial_state(profile), 'practice': practice_info(profile)})
 
     def patch(self, request):
         profile = get_profile(request.user)
@@ -39,13 +31,13 @@ class TutorialView(APIView):
         for tour_id in new:
             if tour_id not in done:
                 done.append(tour_id)
-        state['done'] = done[-MAX_DONE:]
+        state['done'] = done[-learning.MAX_DONE:]
         for key in ('dismissed', 'welcome_seen', 'help_hint_seen'):
             if key in data:
                 state[key] = str(data.get(key)).lower() in ('1', 'true')
         profile.tutorial = state
         profile.save(update_fields=['tutorial'])
-        return Response({'tutorial': public_state(profile), 'practice': practice_info(profile)})
+        return Response({'tutorial': learning.tutorial_state(profile), 'practice': practice_info(profile)})
 
 
 class PracticeView(APIView):
@@ -72,7 +64,7 @@ class PracticeView(APIView):
             return Response({'error_code': exc.code, 'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         if not existed:
             log_action(request, 'create', label=info['event']['name'], target_type='Practice study')
-        return Response({'tutorial': public_state(profile), 'practice': info},
+        return Response({'tutorial': learning.tutorial_state(profile), 'practice': info},
                         status=status.HTTP_200_OK if existed else status.HTTP_201_CREATED)
 
     def delete(self, request):
@@ -81,7 +73,7 @@ class PracticeView(APIView):
         kept = delete_practice(profile)
         if info is not None:
             log_action(request, 'delete', label=info['event']['name'], target_type='Practice study')
-        return Response({'tutorial': public_state(profile), 'practice': None, 'kept': kept})
+        return Response({'tutorial': learning.tutorial_state(profile), 'practice': None, 'kept': kept})
 
 
 class LearningView(APIView):

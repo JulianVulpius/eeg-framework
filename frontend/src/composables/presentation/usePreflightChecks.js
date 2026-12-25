@@ -1,8 +1,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { engineConnection, engineInfo } from '@/services/engineApi'
-import { preflightState } from '@/utils/preflight'
-import { pulseCheck } from '@/utils/recordingPlan'
+import { preflightState } from '@/utils/sessions/preflight'
+import { pulseCheck } from '@/utils/signals/recordingPlan'
 
 export function usePreflightChecks ({ session, playlist, group, planned, presentationFlow, markerRoles, media, pulsePlan, isAlone }) {
   const { t } = useI18n()

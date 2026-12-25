@@ -7,7 +7,7 @@ import engine_test_env  # noqa: F401
 import lsl_api
 import main
 from fastapi.routing import APIRoute, APIWebSocketRoute
-from test_iteration17 import APP, TABLET, lan_mode
+from test_access import APP, TABLET, lan_mode
 
 LAPTOP = ("http://localhost:8000", "127.0.0.1")
 VISITOR = ("https://evil.example", TABLET)

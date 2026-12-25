@@ -6,9 +6,9 @@ from rest_framework.exceptions import PermissionDenied
 from eeg_api import models as m
 from eeg_api.models import DeviceInstance, EventStaffAssignment, MetaDataGroupInstance, Role, Session, SubjectProfile
 from eeg_api.query_params import parse_id
-from eeg_api.services import two_factor
-from eeg_api.services.accounts import get_profile
-from eeg_api.services.invitations import valid
+from eeg_api.services.accounts import two_factor
+from eeg_api.services.accounts.accounts import get_profile
+from eeg_api.services.participants.invitations import valid
 
 LEVELS = ['none', 'view', 'edit', 'delete']
 LEVEL_RANK = {name: i for i, name in enumerate(LEVELS)}
@@ -458,6 +458,12 @@ def _grant_q(user, area, level, event_path, group_path=None):
         else:
             query |= Q(**{group_path: grant['group']})
     return query
+
+
+def practice_filter(queryset, user, field='is_practice', owner='created_by'):
+    if is_admin(user):
+        return queryset
+    return queryset.filter(Q(**{field: False}) | Q(**{owner: user}))
 
 
 def visible_sessions(queryset, user, level='view', prefix=''):

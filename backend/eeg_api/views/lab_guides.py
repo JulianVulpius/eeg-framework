@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from eeg_api.models import LabGuide
 from eeg_api.permissions import user_can
-from eeg_api.services.accounts import display_name
+from eeg_api.services.accounts.accounts import display_name
 from eeg_api.views.base import AtomicModelViewSet
 
 MAX_TEXT = 100_000

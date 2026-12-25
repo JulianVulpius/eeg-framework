@@ -26,7 +26,7 @@ import CrudHeader from '@/components/ui/CrudHeader.vue'
 import RecordTable from '@/components/table/RecordTable.vue'
 import RowName from '@/components/table/RowName.vue'
 import SortHeader from '@/components/table/SortHeader.vue'
-import MarkerDialog from '@/components/domain/trigger/MarkerDialog.vue'
+import MarkerDialog from '@/components/domain/triggers/MarkerDialog.vue'
 import { useRecords } from '@/composables/useRecords'
 
 const records = useRecords({

@@ -7,46 +7,25 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from eeg_api.models import (
-    Event,
-    EventDeviceModel,
-    EventGallery,
-    EventGroup,
-    EventGroupPageGroup,
-    EventGroupPageGroupDevice,
-    EventRole,
-    EventStaffAssignment,
-    EventSubjectAssignment,
-    MetaDataGroupInstance,
-    Session,
+    Event, EventDeviceModel, EventGallery, EventGroup, EventGroupPageGroup, EventGroupPageGroupDevice, EventRole,
+    EventStaffAssignment, EventSubjectAssignment, MetaDataGroupInstance, Session,
 )
-from eeg_api.permissions import can_in_scope, events_where, forbidden, is_admin, require_field_rights, user_can
+from eeg_api.permissions import can_in_scope, events_where, forbidden, practice_filter, require_field_rights, user_can
 from eeg_api.query_params import body_id, body_text, filter_by_ids, parse_id
 from eeg_api.serializers.event import (
-    EventDeviceModelSerializer,
-    EventGallerySerializer,
-    EventGroupPageGroupDeviceSerializer,
-    EventGroupSerializer,
-    EventRoleSerializer,
-    EventSerializer,
-    EventStaffAssignmentSerializer,
-    EventSubjectAssignmentSerializer,
+    EventDeviceModelSerializer, EventGallerySerializer, EventGroupPageGroupDeviceSerializer, EventGroupSerializer,
+    EventRoleSerializer, EventSerializer, EventStaffAssignmentSerializer, EventSubjectAssignmentSerializer,
 )
-from eeg_api.services import my_studies
-from eeg_api.services.answer_values import clone_metadata_group_instance
-from eeg_api.services.audit_log import log_action, target_label
-from eeg_api.services.copies import copy_event
-from eeg_api.services.roadmap import roadmap
+from eeg_api.services.accounts.audit_log import log_action, target_label
+from eeg_api.services.forms.answer_values import clone_metadata_group_instance
+from eeg_api.services.studies import my_studies
+from eeg_api.services.studies.copies import copy_event
+from eeg_api.services.studies.roadmap import roadmap
 from eeg_api.views.base import AtomicModelViewSet
 
 
 def _filter_by_params(queryset, params, allowed):
     return filter_by_ids(queryset, params, allowed)
-
-
-def practice_filter(queryset, user, field='is_practice', owner='created_by'):
-    if is_admin(user):
-        return queryset
-    return queryset.filter(Q(**{field: False}) | Q(**{owner: user}))
 
 
 EVENT_FIELD_TABS = {

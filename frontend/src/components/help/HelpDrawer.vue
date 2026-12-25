@@ -24,8 +24,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useRouter } from 'vue-router'
-import { useHandbook } from '@/composables/useHandbook'
-import { useHelpDrawer } from '@/composables/useHelpDrawer'
+import { useHandbook } from '@/composables/help/useHandbook'
+import { useHelpDrawer } from '@/composables/help/useHelpDrawer'
 
 const router = useRouter()
 const { chapters } = useHandbook()

@@ -1,10 +1,10 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import * as creators from '@/utils/creators'
-import * as layout from '@/utils/layout'
-import * as records from '@/utils/recordNames'
-import * as standard from '@/utils/standardTexts'
-import { BACKEND, SRC, flatten, parseLocale, read, rel, routeExists, walk } from './support.js'
+import * as creators from '@/utils/studies/creators'
+import * as layout from '@/utils/ui/layout'
+import * as records from '@/utils/ui/recordNames'
+import * as standard from '@/utils/ui/standardTexts'
+import { BACKEND, SRC, flatten, parseLocale, read, rel, routeExists, walk } from '../support.js'
 
 const views = walk(path.join(SRC, 'views'), ['.vue'])
 const locales = { de: flatten(parseLocale('de').data), en: flatten(parseLocale('en').data) }
@@ -33,7 +33,7 @@ describe('buttons and dialogs name what they create', () => {
   })
 
   it('every page with a name exists in the router', () => {
-    const source = read(path.join(SRC, 'utils', 'recordNames.js'))
+    const source = read(path.join(SRC, 'utils', 'ui', 'recordNames.js'))
     const pages = [...source.matchAll(/'(\/[a-z/-]+)': '/g)].map(match => match[1])
     expect(pages.length).toBeGreaterThan(15)
     expect(pages.filter(page => !routeExists(page))).toEqual([])

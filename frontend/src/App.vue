@@ -1,22 +1,8 @@
 <template>
   <ToastContainer />
-  
-  <WarningModal 
-    :isOpen="isWarningOpen" 
-    :title="$t(warningTitle || 'common.warning')" 
-    :message="warningMessage" 
-    @close="closeWarning" 
-  />
-  
-  <ConfirmDeleteModal 
-    :isOpen="isConfirmOpen" 
-    :options="confirmOptions"
-    @confirm="confirm" 
-    @cancel="cancelConfirm" 
-  />
-
+  <WarningModal :isOpen="isWarningOpen" :title="$t(warningTitle || 'common.warning')" :message="warningMessage" @close="closeWarning" />
+  <ConfirmDeleteModal :isOpen="isConfirmOpen" :options="confirmOptions" @confirm="confirm" @cancel="cancelConfirm" />
   <LeaveQuestion />
-
   <router-view />
 </template>
 
@@ -29,11 +15,11 @@ import { watch } from 'vue'
 import { useAuth } from '@/composables/useAuth'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import { setToastPreferences } from '@/composables/useToast'
-import { applyPreferences } from '@/utils/preferences'
+import { applyPreferences } from '@/utils/accounts/preferences'
 
-const { 
+const {
   isWarningOpen, warningTitle, warningMessage, closeWarning,
-  isConfirmOpen, confirmOptions, confirm, cancelConfirm 
+  isConfirmOpen, confirmOptions, confirm, cancelConfirm
 } = useGlobalModal()
 
 const auth = useAuth()

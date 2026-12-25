@@ -1,20 +1,20 @@
 <template>
   <nav class="breadcrumb-nav" aria-label="breadcrumb">
     <ol class="breadcrumb-list">
-      <li 
-        v-for="(item, index) in items" 
-        :key="index" 
+      <li
+        v-for="(item, index) in items"
+        :key="index"
         class="breadcrumb-item"
         :class="{ 'is-active': index === items.length - 1 }"
       >
-        <router-link 
-          v-if="index !== items.length - 1 && item.route" 
+        <router-link
+          v-if="index !== items.length - 1 && item.route"
           :to="item.route"
           class="breadcrumb-link"
         >
           {{ item.label }}
         </router-link>
-        
+
         <span v-else class="breadcrumb-current">
           {{ item.label }}
         </span>
@@ -26,13 +26,7 @@
 </template>
 
 <script setup>
-defineProps({
-  items: {
-    type: Array,
-    required: true,
-    default: () => []
-  }
-})
+defineProps({ items: { type: Array, required: true } })
 </script>
 
 <style scoped>
@@ -58,7 +52,7 @@ defineProps({
 .breadcrumb-link {
   color: var(--accent-text);
   text-decoration: none;
-  font-weight: 700; 
+  font-weight: 700;
   transition: color 0.2s ease;
 }
 

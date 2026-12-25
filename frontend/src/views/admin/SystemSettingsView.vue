@@ -102,8 +102,8 @@ import BaseInputError from '@/components/ui/BaseInputError.vue'
 import SaveBar from '@/components/ui/SaveBar.vue'
 import { useFormatters } from '@/composables/useFormatters'
 import { useSystemSettings } from '@/composables/useSystemSettings'
-import { RANGES } from '@/utils/systemSettings'
-import { DEFAULT_PREFERENCES, PREFERENCE_CHOICES, PREFERENCE_VALUE_LABELS, standardWith } from '@/utils/preferences'
+import { RANGES } from '@/utils/system/systemSettings'
+import { DEFAULT_PREFERENCES, PREFERENCE_CHOICES, PREFERENCE_VALUE_LABELS, standardWith } from '@/utils/accounts/preferences'
 
 const LOGIN_FIELDS = ['idle_logout_minutes', 'max_failed_logins', 'lock_minutes']
 const RULE_NUMBERS = ['password_min_length', 'username_min_length']

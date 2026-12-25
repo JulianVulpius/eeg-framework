@@ -22,7 +22,7 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { nextTabKey, tabIdFor } from '@/utils/tabs'
+import { nextTabKey, tabIdFor } from '@/utils/ui/tabs'
 
 const props = defineProps({
   tabs: { type: Array, required: true },

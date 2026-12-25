@@ -56,7 +56,7 @@ test('the language button shows a globe and the name of the language, no flag', 
   expect(await button.textContent()).not.toMatch(/[\u{1F1E6}-\u{1F1FF}]/u)
 })
 
-test('the menu of the administration leads to the areas (iteration 66)', async ({ page }) => {
+test('the menu of the administration leads to the areas', async ({ page }) => {
   await page.goto('/')
   const menu = page.getByRole('complementary')
   await menu.getByTestId('menu-toggle-admin').click()

@@ -10,9 +10,9 @@ from pathlib import Path, PurePosixPath
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from eeg_api.services import portable, server_link
-from eeg_api.services.backups import PENDING, carry_out_pending
 from eeg_api.services.file_kinds import RECORDING_SUFFIXES, ZIP_PROBLEMS
+from eeg_api.services.system import portable, server_link
+from eeg_api.services.system.backups import PENDING, carry_out_pending
 
 DB_ENTRY = 'backend/db.sqlite3'
 

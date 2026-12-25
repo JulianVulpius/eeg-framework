@@ -23,9 +23,10 @@ def _probes(tools):
 
 def counts(root=ROOT):
     root = Path(root)
-    backend = sorted((root / 'backend' / 'eeg_api' / 'tests').glob('test_*.py'))
-    logic = sorted((root / 'frontend' / 'tests' / 'unit').glob('*.test.js'))
-    safety = sorted((root / 'frontend' / 'tests' / 'unit' / 'safety').glob('*.test.js'))
+    backend = sorted((root / 'backend' / 'eeg_api' / 'tests').rglob('test_*.py'))
+    unit = root / 'frontend' / 'tests' / 'unit'
+    safety = sorted((unit / 'safety').glob('*.test.js'))
+    logic = sorted(set(unit.rglob('*.test.js')) - set(safety))
     clicks = sorted((root / 'frontend' / 'e2e').glob('*.spec.js'))
     engine = sorted((root / 'engine' / 'tests').glob('test_*.py'))
     tools = [root / 'tools' / 'project_checks.py', *sorted((root / 'tools' / 'werkzeugtests').glob('test_*.py'))]

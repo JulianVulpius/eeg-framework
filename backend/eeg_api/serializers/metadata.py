@@ -4,18 +4,13 @@ from django.contrib.contenttypes.models import ContentType
 from rest_framework import serializers
 
 from eeg_api.models.metadata import (
-    MANUAL_METADATA_TABLES,
-    EntityMetaDataRegistry,
-    MetaDataDefinition,
-    MetaDataGroup,
-    MetaDataGroupDefinition,
-    MetaDataGroupInstance,
-    MetaDataValue,
+    MANUAL_METADATA_TABLES, EntityMetaDataRegistry, MetaDataDefinition, MetaDataGroup, MetaDataGroupDefinition,
+    MetaDataGroupInstance, MetaDataValue,
 )
 from eeg_api.query_params import parse_id
 from eeg_api.serializers.fields import CreatorField
-from eeg_api.services.answer_values import upsert_metadata_values
-from eeg_api.services.conditions import ConditionError, check_circles, clean_condition
+from eeg_api.services.forms.answer_values import upsert_metadata_values
+from eeg_api.services.forms.conditions import ConditionError, check_circles, clean_condition
 
 WITH_OPTIONS = (MetaDataDefinition.DataType.CHOICE, MetaDataDefinition.DataType.RANKING, MetaDataDefinition.DataType.MULTI_CHOICE)
 

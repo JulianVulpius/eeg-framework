@@ -8,14 +8,14 @@ from eeg_api.models import Recording
 from eeg_api.permissions import check_written, visible_sessions
 from eeg_api.query_params import filter_by_ids
 from eeg_api.serializers.recordings import RecordingSerializer
-from eeg_api.services.csv_output import csv_response
-from eeg_api.services.eeg_bands import BandPowerError, bands_csv, cached_band_power
-from eeg_api.services.frequency_bands import bands_in_use
-from eeg_api.services.lsl_import import current_metadata, lsl_events, refresh_metadata
-from eeg_api.services.signal_files import has_signal, may_have_signal, signal_path
-from eeg_api.services.trigger_analysis import TriggerAnalysisError, analyze_recording, rows_csv
-from eeg_api.services.xdf import XdfError
-from eeg_api.services.xdf_data import DEFAULT_BUCKETS, for_display, segments_csv, stream_overview
+from eeg_api.services.analysis.trigger_analysis import TriggerAnalysisError, analyze_recording, rows_csv
+from eeg_api.services.exports.csv_output import csv_response
+from eeg_api.services.signals.eeg_bands import BandPowerError, bands_csv, cached_band_power
+from eeg_api.services.signals.frequency_bands import bands_in_use
+from eeg_api.services.signals.lsl_import import current_metadata, lsl_events, refresh_metadata
+from eeg_api.services.signals.signal_files import has_signal, may_have_signal, signal_path
+from eeg_api.services.signals.xdf import XdfError
+from eeg_api.services.signals.xdf_data import DEFAULT_BUCKETS, for_display, segments_csv, stream_overview
 from eeg_api.views.base import BaseModelViewSet
 
 

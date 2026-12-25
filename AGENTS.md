@@ -25,6 +25,10 @@ several that share a PostgreSQL server. Students and researchers without program
 | `frontend/` | Vue 3 with vue-i18n: the user interface |
 | `tools/` | start window, setup, tests, setup files. Python standard library only |
 
+Backend services, helpers of the web app and all tests are sorted by the same topics (`forms`, `sessions`, `signals`,
+...). The list of topics, the direction of imports and a table of the words (a study is called `Event` in the code) are in
+[docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md#where-a-file-lives).
+
 ## Rules
 
 1. **No comments in the code.** Only switches for tools stay, such as `noqa` or `type: ignore`. The reason for a change

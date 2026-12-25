@@ -6,10 +6,10 @@ from rest_framework.response import Response
 from eeg_api.models import Role
 from eeg_api.permissions import active_roles, effective_permissions, forbidden, is_admin, require_reach, role_within
 from eeg_api.serializers.auth import RoleSerializer, UserSerializer, _grants_payload
-from eeg_api.services import two_factor
-from eeg_api.services.accounts import active_admin_count, generate_password, get_profile
-from eeg_api.services.audit_log import log_action
-from eeg_api.services.notifications import entry_summary, notify
+from eeg_api.services.accounts import two_factor
+from eeg_api.services.accounts.accounts import active_admin_count, generate_password, get_profile
+from eeg_api.services.accounts.audit_log import log_action
+from eeg_api.services.accounts.notifications import entry_summary, notify
 from eeg_api.views.auth import _truthy
 from eeg_api.views.base import AtomicModelViewSet
 

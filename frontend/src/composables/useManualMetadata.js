@@ -1,7 +1,7 @@
 import { computed, ref, watch } from 'vue'
 import api, { reportApiError } from '@/services/api'
 import { recordsWithAnswers, recordsWithForms } from '@/services/formAnswers'
-import { downloadBlob, fileNameOf } from '@/utils/files'
+import { useDownload } from '@/composables/useDownload'
 
 export function useManualMetadata(model, items, { checksRequired = true } = {}) {
   const contentTypeId = ref(null)
@@ -83,14 +83,8 @@ export function useManualMetadata(model, items, { checksRequired = true } = {}) 
     return result
   }
 
-  const exportCsv = async () => {
-    try {
-      const response = await api.get('metadata/table-forms/', { params: { model }, responseType: 'blob' })
-      downloadBlob(response.data, fileNameOf(response, `forms_${model}.csv`))
-    } catch (error) {
-      reportApiError(error)
-    }
-  }
+  const { download } = useDownload()
+  const exportCsv = () => download('metadata/table-forms/', `forms_${model}.csv`, { model })
 
   return {
     model,

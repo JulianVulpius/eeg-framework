@@ -19,7 +19,7 @@ class Session(AuditBaseModel):
     )
     snapshot = models.JSONField(
         default=dict, blank=True,
-        help_text="Frozen copy of the phase content at launch (see services/snapshots.py)."
+        help_text="Frozen copy of the phase content at launch (see services/sessions/snapshots.py)."
     )
     notes = models.TextField(
         blank=True, default='',
@@ -36,7 +36,7 @@ class Session(AuditBaseModel):
     )
     take_home = models.JSONField(
         default=dict, blank=True,
-        help_text="Questionnaire for at home (iteration 22, services/take_home.py): the key of the files made for "
+        help_text="Questionnaire for at home (iteration 22, services/participants/take_home.py): the key of the files made for "
                   "this session and when a file was made and an answer file was read. Empty: never used."
     )
 

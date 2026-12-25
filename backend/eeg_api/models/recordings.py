@@ -6,7 +6,7 @@ from django.db import models, transaction
 from rest_framework.exceptions import APIException
 
 from eeg_api.file_names import safe_file, safe_name
-from eeg_api.services.trash import move_to_trash
+from eeg_api.trash import move_to_trash
 
 from .base import AuditBaseModel
 

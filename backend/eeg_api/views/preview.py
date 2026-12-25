@@ -4,7 +4,7 @@ from rest_framework.views import APIView
 
 from eeg_api.models import Component, Page, PageGroup
 from eeg_api.query_params import parse_id
-from eeg_api.services.snapshots import preview_pages
+from eeg_api.services.sessions.snapshots import preview_pages
 
 KINDS = {'component': Component, 'page': Page, 'page_group': PageGroup}
 

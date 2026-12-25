@@ -2,14 +2,14 @@
   <div class="image-box-container">
     <div class="upload-controls">
       <input type="file" accept="image/*" @change="onFileChange" ref="fileInput" class="hidden" />
-      
+
       <div v-if="selectedFile" class="pending-upload">
         <div class="mini-preview" v-if="localPreviewUrl">
           <img :src="localPreviewUrl" alt="Local Preview" />
         </div>
 
         <span class="file-name" :title="selectedFile.name">{{ selectedFile.name }}</span>
-        
+
         <div class="btn-group">
           <button class="btn-primary btn-sm" @click="upload" :disabled="isUploading">
             {{ isUploading ? $t('common.uploading') : $t('actions.save') }}
@@ -20,7 +20,7 @@
           </button>
         </div>
       </div>
-      
+
       <button v-else class="btn-secondary" @click="$refs.fileInput.click()">
         {{ $t('actions.select_image') }}
       </button>
@@ -69,8 +69,8 @@ const upload = async () => {
 
   try {
     const response = await api.post('media/assets/', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
-    emit('success', response.data.id) 
-    
+    emit('success', response.data.id)
+
     selectedFile.value = null
     localPreviewUrl.value = null
     if (fileInput.value) fileInput.value.value = ''

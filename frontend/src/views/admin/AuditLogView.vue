@@ -86,8 +86,7 @@ import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
-import { downloadBlob } from '@/utils/files'
-import { localDay } from '@/utils/dates'
+import { useDownload } from '@/composables/useDownload'
 import { latestOnly } from '@/utils/latest'
 
 const { t, te } = useI18n()
@@ -145,20 +144,8 @@ const search = async (target = 1) => {
   }
 }
 
-const exporting = ref(false)
-const exportCsv = async () => {
-  exporting.value = true
-  try {
-    const params = {}
-    for (const [key, value] of Object.entries(filters)) if (value) params[key] = value
-    const response = await api.get('audit-log/export/', { params, responseType: 'blob', timeout: 120000 })
-    downloadBlob(response.data, `audit_log_${localDay()}.csv`)
-  } catch (error) {
-    reportApiError(error)
-  } finally {
-    exporting.value = false
-  }
-}
+const { busy: exporting, download } = useDownload()
+const exportCsv = () => download('audit-log/export/', 'audit_log.csv', Object.fromEntries(Object.entries(filters).filter(([, value]) => value)))
 
 const resetFilters = () => {
   Object.assign(filters, { action: '', q: '', date_from: '', date_to: '' })

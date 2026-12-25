@@ -54,13 +54,13 @@ Testläufe selbst melden deshalb größere Zahlen.
 
 | Teil | Dateien | Tests |
 |---|---|---|
-| Projektprüfungen und Werkzeugtests | <!--n:projekt_dateien-->11<!--/n--> | <!--n:projekt_tests-->130<!--/n--> |
-| Backend | <!--n:backend_dateien-->84<!--/n--> | <!--n:backend_tests-->954<!--/n--> |
-| Frontend: Logik | <!--n:logik_dateien-->75<!--/n--> | <!--n:logik_tests-->684<!--/n--> |
-| Frontend: Sicherheitsnetz | <!--n:sicherheit_dateien-->16<!--/n--> | <!--n:sicherheit_tests-->109<!--/n--> |
+| Projektprüfungen und Werkzeugtests | <!--n:projekt_dateien-->11<!--/n--> | <!--n:projekt_tests-->132<!--/n--> |
+| Backend | <!--n:backend_dateien-->87<!--/n--> | <!--n:backend_tests-->955<!--/n--> |
+| Frontend: Logik | <!--n:logik_dateien-->88<!--/n--> | <!--n:logik_tests-->637<!--/n--> |
+| Frontend: Sicherheitsnetz | <!--n:sicherheit_dateien-->20<!--/n--> | <!--n:sicherheit_tests-->134<!--/n--> |
 | Klicktests | <!--n:klick_dateien-->42<!--/n--> | <!--n:klick_tests-->184<!--/n--> |
 | Engine | <!--n:engine_dateien-->15<!--/n--> | <!--n:engine_tests-->86<!--/n--> |
-| Selbsttest | 1 | <!--n:proben-->331<!--/n--> Proben |
+| Selbsttest | 1 | <!--n:proben-->335<!--/n--> Proben |
 
 ---
 
@@ -76,7 +76,7 @@ Testläufe selbst melden deshalb größere Zahlen.
 | 4 | **Klicktests** (`klick`) | 5 bis 10 Min. | ein echter Browser: jede Seite in beiden Sprachen, dunkel und auf dem Tablet, jede Rolle, ganze Abläufe | nach größeren Änderungen |
 | 5 | **Engine** (`engine`) | 1 Min. | Marker, LSL, simulierte Geräte, Pakete | nach Änderungen an der Engine |
 | 6 | **Alles** (`alles`) | 15 bis 20 Min. | 1 bis 5 zusammen | vor einer Weitergabe |
-| 7 | **Selbsttest** (`selbsttest`) | etwa 40 Min. | <!--n:proben-->331<!--/n--> eingebaute Fehler müssen auffallen | nach Änderungen an Tests |
+| 7 | **Selbsttest** (`selbsttest`) | etwa 40 Min. | <!--n:proben-->335<!--/n--> eingebaute Fehler müssen auffallen | nach Änderungen an Tests |
 | 8 | **Abdeckung** (`abdeckung`) | 5 Min. | welchen Code die Tests ausführen (Bericht im Browser) | vor neuen Tests |
 | 9 | **Golden-Dateien aktualisieren** (`golden`) | Sekunden | schreibt die aktuellen Exportspalten in die Golden-Datei | nur nach einer gewollten Änderung |
 
@@ -102,7 +102,7 @@ Signatur.
 
 | Befehl | Was er macht |
 |---|---|
-| `test.bat backend eeg_api.tests.test_auth` | startet nur bestimmte Backend-Tests |
+| `test.bat backend eeg_api.tests.forms` | startet nur die Backend-Tests eines Themas, mit `eeg_api.tests.forms.test_conditions` nur eine Datei |
 | `test.bat hook` und `test.bat hook-aus` | schaltet den [Git-Hook](#git-hook) ein und aus |
 | `test.bat pakete` | packt die Python-Pakete des Backends für einen anderen Rechner (siehe [Tests aus der Ferne](#tests-aus-der-ferne)) |
 | `test.bat audit` | sucht bekannte Sicherheitslücken in den Frontend-Paketen (braucht Internet) |
@@ -122,7 +122,7 @@ Ohne `test.bat` starten Sie die Tests einzeln im jeweiligen Ordner:
 ```bat
 cd backend
 venv\Scripts\python.exe manage.py test eeg_api                      :: alle Backend-Tests
-venv\Scripts\python.exe manage.py test eeg_api.tests.test_safety_net :: nur das Sicherheitsnetz
+venv\Scripts\python.exe manage.py test eeg_api.tests.system.test_safety_net :: nur das Sicherheitsnetz
 cd ..\frontend
 npm test                                 :: alle Frontend-Tests
 npm run test:safety                      :: nur das Sicherheitsnetz des Frontends
@@ -140,7 +140,7 @@ python tools\project_checks.py           :: Projektprüfungen
 Die Tests bilden Schichten: viele schnelle Prüfungen ohne Server und wenige langsame, die wie ein Mensch durch die App
 klicken. Jede Schicht findet andere Fehler.
 
-### 1. Projektprüfungen: `tools/project_checks.py` (<!--n:projekt_tests-->130<!--/n--> Tests, etwa 30 s)
+### 1. Projektprüfungen: `tools/project_checks.py` (<!--n:projekt_tests-->132<!--/n--> Tests, etwa 30 s)
 
 Sie prüfen Dateien, die von Hand bearbeitet werden, und brauchen keine Pakete:
 
@@ -155,6 +155,7 @@ Sie prüfen Dateien, die von Hand bearbeitet werden, und brauchen keine Pakete:
 | Deutsch und Englisch haben dieselben Texte | einen Text in nur einer Sprache |
 | Links und Befehle in den Anleitungen stimmen, und kein Befehl ruft die `pip.exe` des venv direkt auf | eine umbenannte Anleitung |
 | `.gitignore` schützt Datenbank, Medien, Sicherungen und Passwörter | Studiendaten im nächsten Commit |
+| Kein Teil greift nach oben: ein Dienst nicht auf eine Ansicht, ein Helfer nicht auf eine Komponente | einen Umbau, nach dem niemand mehr weiß, was woran hängt |
 | Zeilen und Funktionen in Python bleiben kurz (130 Zeichen, 90 Zeilen, 20 Verzweigungen) | eine Funktion, die alles auf einmal macht |
 | Der Git-Hook behält seine Unix-Zeilenenden | einen Hook, den git nicht starten kann |
 
@@ -162,7 +163,7 @@ Dazu gehören die **Werkzeugtests** in `tools/werkzeugtests/` für Einrichten, S
 Setup-Programm, Updateschutz, Hilfepaket, Sprache und die Server der Klicktests. Sie installieren nichts und fassen
 das echte Projekt nicht an. Einzeln starten Sie sie z. B. mit `python tools\werkzeugtests installer fenster`.
 
-### 2. Sicherheitsnetz des Backends: `test_safety_net.py` (<!--n:sicherheitsnetz_tests-->26<!--/n--> Tests)
+### 2. Sicherheitsnetz des Backends: `system/test_safety_net.py` (<!--n:sicherheitsnetz_tests-->26<!--/n--> Tests)
 
 Es gilt für das ganze Backend und liest alle Adressen selbst aus. Eine neue Adresse wird also von Anfang an
 mitgeprüft.
@@ -178,7 +179,7 @@ mitgeprüft.
 * **Weiteres:** Pakete passen zu `requirements.txt`, Exportspalten sind unverändert, alle Mailvorlagen sind
   vollständig, und eine Sicherung lässt sich zurückspielen.
 
-### 3. Rauchtest mit Demodaten: `test_smoke_api.py` (<!--n:rauchtest_tests-->5<!--/n--> Tests)
+### 3. Rauchtest mit Demodaten: `system/test_smoke_api.py` (<!--n:rauchtest_tests-->5<!--/n--> Tests)
 
 Der Test legt die Demostudie an und öffnet jede lesbare Adresse:
 
@@ -189,18 +190,19 @@ Der Test legt die Demostudie an und öffnet jede lesbare Adresse:
   zentral in `eeg_api/query_params.py`.
 * `demo_data.bat --delete` entfernt die Demo wieder, ohne fremde Probanden zu löschen.
 
-`test_iteration18.py` prüft mit denselben Daten die Geschwindigkeit: Mit zwölf weiteren Sitzungen darf eine Adresse
-höchstens vier Datenbankabfragen mehr brauchen.
+`system/test_speed.py` prüft mit denselben Daten die Geschwindigkeit: Mit zwölf weiteren Sitzungen samt Aufnahme darf eine
+Adresse höchstens vier Datenbankabfragen mehr brauchen.
 
 ### 4. Übrige Backend-Tests
 
 Sie prüfen einzelne Funktionen mit Beispielen: Sitzungen, Gruppen, Fragetypen, Aufnahmen, Marker, Geräte, Exporte,
 Importe, Auswertung, Add-ons, Mails, Konten, Rechte, Sicherungen, Vorlagen, Selbstanmeldung und den Betrieb mit
-einem Server. Welche Datei was prüft, steht in der [Abdeckungskarte](#abdeckungskarte).
+einem Server. Sie liegen nach Themen in Ordnern, zum Beispiel
+`tests/forms/` für Fragebögen. Eine Übersicht gibt die [Abdeckungskarte](#abdeckungskarte).
 
 Drei Gruppen halten die Regeln fest, an denen Forschungsdaten hängen:
 
-* **Nur eigene Einträge:** `test_own_entries`, `test_subject_mode_rows` und `test_foreign_accounts_and_forms` legen
+* **Nur eigene Einträge:** `test_own_entries`, `test_subject_mode` und `test_foreign_accounts_and_forms` legen
   zwei Personen mit eigenen Daten an und rufen jede Adresse als eine der beiden auf. Nirgends dürfen Daten der anderen
   auftauchen.
 * **Zeit:** `test_time_axis` vergleicht Aufnahmen mit einer von Hand gerechneten Zeitachse, auch bei zwei Uhren,
@@ -208,14 +210,19 @@ Drei Gruppen halten die Regeln fest, an denen Forschungsdaten hängen:
 * **Hin und zurück:** `test_export_rows` und `test_import_rules` prüfen Werte statt Spaltennamen. Ein eigener Export
   darf beim Einlesen nichts ändern.
 
-### 5. Sicherheitsnetz des Frontends: `tests/unit/safety/` (<!--n:sicherheit_dateien-->16<!--/n--> Dateien, <!--n:sicherheit_tests-->109<!--/n--> Tests)
+### 5. Sicherheitsnetz des Frontends: `tests/unit/safety/` (<!--n:sicherheit_dateien-->20<!--/n--> Dateien, <!--n:sicherheit_tests-->134<!--/n--> Tests)
 
-Diese Tests lesen die Dateien direkt und vergleichen Stellen, die zusammenpassen müssen:
+Diese Tests lesen die Dateien direkt. Sie prüfen Regeln, die für alle Seiten gelten, und Stellen, die zusammenpassen
+müssen:
 
 | Datei | Prüft |
 |---|---|
 | `i18n` | Beide Sprachen haben dieselben Texte und Platzhalter, jeder Text lässt sich anzeigen, und jeder verlangte Text ist da |
-| `components` | Alle Komponenten lassen sich übersetzen und benutzen im Template nur Namen, die es gibt |
+| `components` | Alle Komponenten lassen sich übersetzen und benutzen im Template nur Namen, die es gibt. Datumsfelder, Reiter und Diagramme kommen immer aus demselben Baustein |
+| `same-as-server` | Oberfläche und Server meinen dasselbe: Einstellungen, Grenzen, Bausteine, Vorlagen |
+| `choices-have-texts` | Jede Auswahl einer Liste hat ihren Text in beiden Sprachen |
+| `symbols` | Symbole sind gezeichnet, kein Schriftzeichen steht an ihrer Stelle |
+| `project` | Lizenz, Name und Testseite stimmen, und der Code enthält keine Kommentare |
 | `navigation` | Jeder Menüpunkt öffnet eine Seite und hat einen Rechtebereich, jeder Rundgang findet seine Elemente |
 | `api-paths` | Jede Adresse, die das Frontend aufruft, gibt es im Backend oder in der Engine |
 | `accessibility` | Knöpfe, Links, Felder und Bilder haben einen Namen für Bildschirmleser, Reiter sind echte Reiter |
@@ -225,21 +232,22 @@ Diese Tests lesen die Dateien direkt und vergleichen Stellen, die zusammenpassen
 | `doc-labels` | Die Anleitungen nennen Knöpfe und Menüs genau so wie die App. Namen von Windows, Browser oder Setup stehen in `doc-labels.exceptions.json` |
 | `doc-pictures` | Deutsch und Englisch haben dieselben Bilder, und kein Bild liegt ungenutzt herum |
 | `wording` | Einfache Wörter, durchgehend „Sie“, lesbare Farben im hellen und dunklen Design |
-| `appearance` | Alle Seiten sehen einheitlich aus: Datum, Seitenkopf, Listen, Symbole |
+| `appearance` | Alle Seiten sehen einheitlich aus: Datum, Seitenkopf, Listen |
 | `lists` | Listen und Dialoge nennen, was sie enthalten, die Spalte „Ersteller“ erscheint nur bei mehreren |
 | `take-home-file` | Der Fragebogen für zu Hause hält seine Regeln ein |
 | `analysis-builder`, `analysis-statistics` | Die Vorlagen des Analysebaukastens nutzen jeden Baustein und jeden Test, die Statistik stimmt mit SciPy überein |
 
-### 6. Logiktests des Frontends: `tests/unit/` (<!--n:logik_dateien-->75<!--/n--> Dateien, <!--n:logik_tests-->684<!--/n--> Tests)
+### 6. Logik und Seiten des Frontends: `tests/unit/` (<!--n:logik_dateien-->88<!--/n--> Dateien, <!--n:logik_tests-->637<!--/n--> Tests)
 
-Sie prüfen die Rechenlogik der Oberfläche ohne Browser: Zeitplan der Präsentation, Randomisierung, Fragebogenwerte,
-Signalqualität, Import, Filter, Auswertung, Add-ons, Rundgänge, Schnellsuche und Fehlermeldungen.
-`rendered.test.js` rendert einige Komponenten tatsächlich und prüft das Ergebnis.
+Sie liegen nach denselben Themen in Ordnern wie die Backend-Tests und laufen ohne Browser, in Sekunden. Es gibt zwei
+Arten:
 
-Einige Tests rendern ganze Seiten und klicken darin, ohne Browser und in Sekunden: `control-page` (Präsentation),
-`recording-cards` und `recording-loss` (Aufnahmen und verlorene Verbindungen), `addon-block`, `questionnaire-block`
-und `runner-next` (Sitzung) und `shared-views`. Das Hilfsmittel dafür ist `mountPage.js`. Nur Server, Engine
-und Browser sind durch Attrappen ersetzt.
+* **Rechenlogik:** Zeitplan der Präsentation, Randomisierung, Fragebogenwerte, Signalqualität, Filter, Statistik,
+  Rundgänge, Schnellsuche und Fehlermeldungen.
+* **Ganze Seiten:** Der Test baut die Seite auf, tippt und klickt, zum Beispiel `sessions/control-page` (Präsentation),
+  `signals/recording-cards` (Aufnahmen), `accounts/rights-on-pages` (welche Knöpfe ein Recht zeigt) und `ui/dialog`
+  (Rückfrage vor verworfenen Eingaben). Das Hilfsmittel dafür ist `mountPage.js`. Nur Server, Engine und Browser sind
+  durch Attrappen ersetzt.
 
 `conditions.json` im Golden-Ordner des Backends beschreibt die Bedingungen der Folgefragen. Backend, App und der
 Fragebogen für zu Hause rechnen dieselben Fälle und müssen dasselbe Ergebnis liefern.
@@ -271,10 +279,10 @@ einer mit einer Datenbank wie nach einer neuen Installation.
 | `aufbau`, `sitzungen`, `workflow` | Termine und Studien aufbauen, Sitzungen starten, unterbrechen und fortsetzen, Berichte, Export |
 | `regie`, `aufnahme`, `ablauf`, `marker` | Präsentation, Probandenfenster, Geräte und Aufnahme, Verlassen und Fortsetzen, jeder Marker vom Stimulus bis zum Bericht |
 | `fragebogen` | der ganze Weg des Fragebogens für zu Hause |
-| `baukasten`, `phase5`, `phase6`, `aufnahmen-addons` | Analysebaukasten, fertige Aufgaben und Experimente, Add-ons, Anleitungen des Labors |
+| `baukasten`, `baukasten-verbinden`, `baukasten-statistik`, `aufnahmen-addons` | Analysebaukasten, fertige Aufgaben und Experimente, Add-ons, Anleitungen des Labors |
 | `tours`, `einsteiger`, `notizen`, `wegweiser`, `hilfe`, `anleitungen` | Rundgänge, Lernpfad, Wegweiser, Hilfe neben der Seite, Anleitungen |
-| `sicherungen`, `server`, `phase7` | Sicherungen in der App, *Server & Rechner*, Labornetz, Hilfepaket |
-| `safeguards`, `editor`, `metadata`, `iteration30` | Schnellsuche, Rückfrage vor verworfenen Eingaben, Kopien, Editor, Fragetypen, Formulare |
+| `sicherungen`, `server`, `labornetz` | Sicherungen in der App, *Server & Rechner*, Labornetz, Hilfepaket |
+| `safeguards`, `editor`, `fragetypen`, `kleine-hilfen` | Schnellsuche, Rückfrage vor verworfenen Eingaben, Kopien, Editor, Fragetypen, Formulare |
 | `aufgeraeumt`, `einheitlich`, `version`, `testseite` | Menü, einheitliche Listen und Seitenköpfe, Version, Testseite |
 
 Auf jeder geöffneten Seite prüfen die Klicktests außerdem:
@@ -287,7 +295,7 @@ Auf jeder geöffneten Seite prüfen die Klicktests außerdem:
 Jede Seite muss innerhalb von 15 Sekunden erscheinen. Sonst meldet der Test sie und prüft die nächste. Bei Fehlern gibt es
 Bildschirmfotos und eine Aufzeichnung: `npm run test:e2e:report` im Ordner `frontend`.
 
-### 10. Selbsttest: `tools/sabotage.py` (<!--n:proben-->331<!--/n--> Proben)
+### 10. Selbsttest: `tools/sabotage.py` (<!--n:proben-->335<!--/n--> Proben)
 
 Ein Test, der nie fehlschlägt, ist wertlos. Deshalb baut der Selbsttest nacheinander typische Fehler in eine Kopie
 des Projekts ein und prüft, dass der passende Test jeden davon meldet.
@@ -413,13 +421,15 @@ Sie eine Spalte **absichtlich** geändert:
 * **Gefundener Fehler:** Er bekommt einen Test, der ohne die Korrektur rot wäre. Ist er allen Tests durchgerutscht,
   kommt eine Probe in `tools/sabotage_proben.json` dazu: Datei, alter Text, neuer Text und der Test, der rot werden
   muss.
-* **Neue Funktion:** Schreiben Sie Tests in `backend/eeg_api/tests/` oder `frontend/tests/unit/`. Hilfen sind
-  `fixtures.py`, `test_auth.make_user`, `api_routes.py`, `safety/support.js` und für ganze Seiten `mountPage.js`.
+* **Neue Funktion:** Schreiben Sie Tests in `backend/eeg_api/tests/` oder `frontend/tests/unit/`. Jede
+  Datei liegt im Ordner ihres Themas und heißt nach dem, was sie prüft. Hilfen im Backend sind `fixtures.py` (Konten,
+  Studie), `fixture_files.py` (Dateien) und `api_routes.py`, im Frontend `support.js` und für ganze Seiten
+  `mountPage.js`. Prüfen Sie, was eine Seite tut, und nicht, wie ihr Quelltext aussieht.
 * **Neue Adresse im Backend:** Setzen Sie den Bereich in `BASENAME_AREAS` oder `permission_area`. Öffentliche
   Adressen brauchen einen Eintrag in `PUBLIC_VIEWS` und eine Begründung in [datenschutz.md](datenschutz.md).
 * **Neue Seite:** Sie braucht Texte in beiden Sprachen und einen Menüeintrag mit Rechtebereich. Die Klicktests
   öffnen sie von selbst. Ihre Adresse darf nicht mit `api/`, `media/`, `static/` oder `django-admin/` beginnen.
-  Nummern aus der Adresse liest `queryId()` aus `src/utils/routeQuery.js`.
+  Nummern aus der Adresse liest `queryId()` aus `src/utils/ui/routeQuery.js`.
 * **Neuer Filter im Backend:** Lesen Sie Nummern mit `id_param` oder `filter_by_ids`. Der Rauchtest ruft ihn von
   selbst mit Unsinn auf.
 * **Neuer Sicherheitstest im Frontend:** Lesen Sie Dateien über `support.js`, damit der Selbsttest ihn auf seine
@@ -429,30 +439,24 @@ Sie eine Spalte **absichtlich** geändert:
 
 ## Abdeckungskarte
 
-| Bereich | Backend | Frontend | Klicktests und Sonstiges |
-|---|---|---|---|
-| Anmeldung, Konten, Passwortregeln, zweiter Faktor | test_auth, test_access, test_server_rules, test_foreign_accounts_and_forms, test_iteration6, 9, 29 | permissions, access, iteration29 | roles, anmeldung |
-| Rollen, Rechte, Studienrollen, nur eigene Einträge | test_auth, test_own_entries, test_server_rules, test_iteration6, 14, 68, test_safety_net | permissions, iteration68, safety/navigation | roles, rechte, einzelrechte |
-| Probandenkonten, Probandenmodus, Einladungen, Selbstanmeldung | test_auth, test_access, test_subject_mode_rows, test_enrolment, test_iteration14 | access | zugang, ablauf |
-| Studien, Gruppen, Termine | test_phases, test_assignments, test_my_studies, test_preview, test_iteration75, 77 | assignments, random, iteration75, 77 | aufbau, erststart, planung |
-| Sitzungen | test_sessions, test_session_state, test_presentation, test_iteration74 | presentation, runner-next, shared-views, iteration9, 74 | sitzungen, workflow, ablauf |
-| Fragebögen, Zusatzangaben, Pflichtformulare | test_metadata, test_question_types, test_question_snapshot, test_conditions, test_entry_checks, test_iteration14, 30, 31, 77 | metadataValues, conditions, questionnaire-block, iteration14, 30, 31, 77 | metadata, iteration30, planung |
-| Fragebogen für zu Hause | test_iteration22, test_home_by_mail, test_links_for_many | iteration22, home-for-many, safety/take-home-file | fragebogen, viele-auf-einmal |
-| Stimuli, Marker, Markeranalyse | test_stimuli, test_triggers, test_trigger_analysis, test_time_axis | presentation, control-page, recording-loss, triggerAnalysis | regie, marker |
-| Geräte, Aufnahmen, LabRecorder, Bandleistung | test_devices, test_recordings, test_biosignals, test_measurement_files, test_time_axis, test_file_names, test_recording_match, test_damaged_input, test_iteration8, 10, 13, 77 | biosignal, lsl, recording-cards, recording-import, engine-connection, iteration10, 13, 72, 77 | aufnahme, planung, viele-auf-einmal, Engine-Tests |
-| Export, BIDS, Import | test_export, test_export_rows, test_import_rules, test_files_in_and_out, test_export_formats, test_import_helps, test_damaged_input, test_iteration10, 11, 14 | iteration11, 15, csv-text, files-in-and-out, export-page, import-page, late-answers | workflow, export, import-hilfen, Golden-Datei |
-| Auswertung, Analysebaukasten, Add-ons | test_study_tasks, test_iteration11, 12, 13, 35, 36, 38, 41, 46, 54, 73 | addon-block, addon-manifest, iteration11, 12, 13, 35, 36, 38, 41, 46, 54, 73, safety/analysis-builder, safety/analysis-statistics | baukasten, phase5, phase6, aufnahmen-addons |
-| Sicherung, Wiederherstellung, Update | test_upgrade, test_iteration9, 14, 15, 24, 28 | iteration14, 28, rendered | sicherungen, Paketprobe |
-| Mehrere Rechner mit einem Server, Labornetz | test_server_mode, test_iteration62 | server, iteration62 | server, phase7 |
-| Datenschutz, Aufbewahrung, Protokoll | test_iteration6, 9, test_smoke_api | - | workflow |
-| Sicherheitsregeln des Browsers, hochgeladene Dateien | test_iteration28 | - | pages |
-| Mails, Zugangsblatt | test_iteration7 | qrcode | Sicherheitsnetz |
-| Vorlagen, Kopien, Löschen | test_iteration18, 29, test_deletion | iteration18, delete | safeguards, notizen |
-| Wegweiser, Hilfe, Anleitungen, Rundgänge | test_iteration20, 29 | iteration14, 20, 29, 33, 34, safety/help-topics | wegweiser, hilfe, tours, einsteiger, anleitungen |
-| Schnellsuche, ungespeicherte Eingaben, Fehlermeldungen | test_iteration18 | iteration18, api-errors, safety/unsaved-input | safeguards |
-| Aussehen, Texte, Sprachen, Listen | - | safety/i18n, wording, appearance, lists, rendered, iteration76 | pages, einheitlich, aufgeraeumt |
-| Bereiche ausblenden, Darstellung für alle | test_iteration30, 65 | iteration30, 65, toast | bereiche, iteration30 |
-| Einrichten, Starten, eigenes Fenster, Testzentrum, Setup | test_iteration23, 38, 66 | iteration38 | Werkzeugtests, testseite, Startprobe, Paketprobe |
-| Geschwindigkeit bei vielen Sitzungen | test_iteration18 | - | Selbsttest |
+Backend-Tests (`backend/eeg_api/tests/`) und Frontend-Tests (`frontend/tests/unit/`) haben dieselben Ordner. Wer etwas
+an einem Thema ändert, startet dessen Ordner und die Klicktests daneben.
+
+| Ordner | Was er prüft | Klicktests und Sonstiges |
+|---|---|---|
+| `accounts` | Anmeldung, zweiter Faktor, Rollen und Rechte, nur eigene Einträge, Probandenkonten, Mails, erster Start | roles, rechte, einzelrechte, bereiche, anmeldung, zugang, erststart |
+| `studies` | Studien, Termine, Geräte einer Studie, Stimuli, Marker, Vorlagen, Kopien, Löschen, Lernpfad, Wegweiser | aufbau, planung, safeguards, notizen, wegweiser |
+| `participants` | Fragebogen für zu Hause, Links für viele, Selbstanmeldung, Zufallsgruppen | fragebogen, viele-auf-einmal, zugang |
+| `sessions` | Sitzungen starten, unterbrechen und beenden, Präsentation und ihr Ablauf, Berichte | sitzungen, workflow, ablauf, regie, marker |
+| `forms` | Fragetypen, Folgefragen, Pflichtformulare, Zusatzangaben, Formulare als Datei | fragetypen, planung, kleine-hilfen, zusatzangaben |
+| `signals` | Aufnahmen, XDF, LSL, Zeitachse, Frequenzbänder, Störungen, Live-Ansicht | aufnahme, planung, Engine-Tests |
+| `analysis` | Studienauswertung, Analysebaukasten, Statistik, Markeranalyse | baukasten, baukasten-verbinden, baukasten-statistik |
+| `addons` | Add-ons für Präsentation und Auswertung, Python-Paket | aufnahmen-addons, baukasten |
+| `exports`, `imports` (im Frontend `files`) | Tabellen, BIDS und Excel, Import mit Vorschau und Rücknahme | export, import-hilfen, workflow, Golden-Datei |
+| `system` | Sicherung, Update, Server und Labornetz, Systemprüfung, Hilfepaket, Aufbewahrung, Protokoll, Geschwindigkeit | sicherungen, server, labornetz, testseite, Startprobe, Paketprobe |
+| `help` (nur Frontend) | Handbuch, Anleitungen, Rundgänge, Hilfe neben der Seite, Schnellsuche | hilfe, anleitungen, tours, einsteiger |
+| `ui` (nur Frontend) | Dialoge, Listen, Menü, Datum, Meldungen, Adressen der App | pages, einheitlich, aufgeraeumt |
+
+Einrichten, Starten, eigenes Fenster und Setup-Programme prüfen die Werkzeugtests.
 
 Siehe auch: [DEVELOPER.md](DEVELOPER.md), [HANDBUCH.md](HANDBUCH.md) und [datenschutz.md](datenschutz.md).

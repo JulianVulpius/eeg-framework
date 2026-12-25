@@ -5,9 +5,9 @@ from rest_framework.views import APIView
 from eeg_api.network import is_this_computer
 from eeg_api.parsers import BodyParser
 from eeg_api.permissions import forbidden, user_can
-from eeg_api.services import server_link
-from eeg_api.services.accounts import display_name
-from eeg_api.services.audit_log import log_action
+from eeg_api.services.accounts.accounts import display_name
+from eeg_api.services.accounts.audit_log import log_action
+from eeg_api.services.system import server_link
 
 
 def _problem(exc, http=status.HTTP_400_BAD_REQUEST):

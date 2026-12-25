@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import api from '@/services/api'
-import { choosePlanned } from '@/utils/presentationFlow'
+import { choosePlanned } from '@/utils/sessions/presentationFlow'
 
 export function usePlannedPresentation ({ session, playlist, group, lists, locked, firstPlace }) {
   const plan = ref(null)

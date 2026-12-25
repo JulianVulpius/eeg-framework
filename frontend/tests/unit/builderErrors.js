@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const FOLDER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'utils', 'analysisBuilder')
+const FOLDER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'utils', 'analysis')
 
 export function builderErrors () {
   const code = fs.readdirSync(FOLDER).map(name => fs.readFileSync(path.join(FOLDER, name), 'utf8')).join('\n')

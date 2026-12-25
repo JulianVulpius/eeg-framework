@@ -5,7 +5,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from eeg_api.models import Session, TriggerEvent
-from eeg_api.services.xdf_writer import demo_recording
+from eeg_api.services.signals.xdf_writer import demo_recording
 
 
 class Command(BaseCommand):

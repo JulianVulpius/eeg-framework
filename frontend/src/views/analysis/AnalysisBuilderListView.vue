@@ -11,7 +11,7 @@
     </div>
     <p class="page-lead">{{ $t('builder.intro') }}</p>
 
-    <p v-if="loading" class="loading-state">{{ $t('common.loading') }}…</p>
+    <p v-if="loading" class="loading-state">{{ $t('common.loading') }}</p>
     <div v-else-if="!recipes.length" class="card empty-state" data-testid="builder-empty">{{ $t('builder.list_empty') }}</div>
     <div v-else class="builder-list" data-tour="builder-list">
       <article v-for="recipe in recipes" :key="recipe.id" class="card builder-card" :data-testid="`recipe-${recipe.id}`">
@@ -140,19 +140,19 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import BaseModal from '@/components/ui/BaseModal.vue'
-import PythonPackCard from '@/components/domain/PythonPackCard.vue'
-import AddonAiAssistant from '@/components/domain/AddonAiAssistant.vue'
+import PythonPackCard from '@/components/domain/addons/PythonPackCard.vue'
+import AddonAiAssistant from '@/components/domain/addons/AddonAiAssistant.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useToast } from '@/composables/useToast'
 import { useStudyMemory } from '@/composables/useStudyMemory'
-import { withIds } from '@/utils/analysisBuilder'
-import { DEMO_LABELS, TEMPLATE_GROUPS, TEMPLATES, templateSteps } from '@/utils/analysisExamples'
-import { checkAnalysisAddon } from '@/utils/analysisAddons'
+import { withIds } from '@/utils/analysis'
+import { DEMO_LABELS, TEMPLATE_GROUPS, TEMPLATES, templateSteps } from '@/utils/analysis/analysisExamples'
+import { checkAnalysisAddon } from '@/utils/addons/analysisAddons'
 import { ANALYSIS_ADDON_EXAMPLES } from '@/addons/analysis/index.js'
 import { buildAnalysisTemplate } from '@/addons/analysisTemplate'
-import { copyText } from '@/utils/clipboard'
-import { downloadText } from '@/utils/files'
+import { copyText } from '@/utils/files/clipboard'
+import { downloadText } from '@/utils/files/files'
 import { useFormatters } from '@/composables/useFormatters'
 import { listOf } from '@/utils/values'
 

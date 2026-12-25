@@ -1,12 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
-import { docImage, inlineImages } from '@/utils/docImages'
+import { docImage, inlineImages } from '@/utils/help/docImages'
+import { renderInline, renderMarkdown } from '@/utils/help/markdown'
 import { guideFiles } from '../../../scripts/guide-files.mjs'
-import { ROOT as root, SRC, read } from './support.js'
+import { ROOT as root, read } from '../support.js'
 
-const plain = (file) => read(path.join(SRC, 'utils', file)).replace(/^import .*$/gm, '').replace(/^export /gm, '')
-const { renderInline, renderMarkdown } = new Function(`${plain('icons.js')}\n${plain('iconText.js')}\n${plain('markdown.js')}\nreturn { renderInline, renderMarkdown }`)()
 const pictures = path.join(root, 'docs', 'bilder')
 const names = language => fs.readdirSync(path.join(pictures, language)).filter(name => name.endsWith('.png')).sort()
 const documents = () => {

@@ -1,17 +1,17 @@
 <template>
   <div class="searchable-checkbox-group">
-    <input v-if="searchable" :aria-label="searchPlaceholder || $t('common.search')" 
-      type="text" 
-      v-model="searchQuery" 
-      :placeholder="searchPlaceholder || $t('common.search')" 
-      class="form-control search-input" 
+    <input v-if="searchable" :aria-label="searchPlaceholder || $t('common.search')"
+      type="text"
+      v-model="searchQuery"
+      :placeholder="searchPlaceholder || $t('common.search')"
+      class="form-control search-input"
     />
     <div class="checkbox-list">
       <div v-for="opt in filteredOptions" :key="opt.id" class="checkbox-item">
         <label>
-          <input 
-            type="checkbox" 
-            :value="opt.id" 
+          <input
+            type="checkbox"
+            :value="opt.id"
             :checked="modelValue.includes(opt.id)"
             @change="toggleSelection(opt.id)"
           />
@@ -26,7 +26,8 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { computed, ref } from 'vue'
+import { withName } from '@/utils/names'
 
 const props = defineProps({
   modelValue: { type: Array, required: true },
@@ -38,21 +39,11 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 const searchQuery = ref('')
 
-const filteredOptions = computed(() => {
-  if (!searchQuery.value) return props.options
-  const query = searchQuery.value.toLowerCase()
-  return props.options.filter(option => option.name.toLowerCase().includes(query))
-})
+const filteredOptions = computed(() => withName(props.options, searchQuery.value))
 
 const toggleSelection = (id) => {
-  const current = [...props.modelValue]
-  const index = current.indexOf(id)
-  if (index === -1) {
-    current.push(id)
-  } else {
-    current.splice(index, 1)
-  }
-  emit('update:modelValue', current)
+  const chosen = props.modelValue
+  emit('update:modelValue', chosen.includes(id) ? chosen.filter(entry => entry !== id) : [...chosen, id])
 }
 </script>
 

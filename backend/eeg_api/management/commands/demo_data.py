@@ -15,56 +15,18 @@ from django.db.models import ProtectedError
 from django.utils import timezone
 
 from eeg_api.models import (
-    Component,
-    ComponentCategory,
-    ComponentType,
-    DeviceInstance,
-    DeviceModel,
-    DeviceModelEEGChannel,
-    EEGChannel,
-    Event,
-    EventCategory,
-    EventDeviceModel,
-    EventGroup,
-    EventGroupPageGroup,
-    EventGroupPageGroupDevice,
-    EventPageGroup,
-    EventSubjectAssignment,
-    Location,
-    Manufacturer,
-    MetaDataCategory,
-    MetaDataDefinition,
-    MetaDataGroup,
-    MetaDataGroupCategory,
-    MetaDataGroupDefinition,
-    MetaDataGroupInstance,
-    Page,
-    PageCategory,
-    PageComponent,
-    PageGroup,
-    PageGroupCategory,
-    PageGroupPage,
-    Playlist,
-    PlaylistCategory,
-    PlaylistStimulus,
-    PresentationRun,
-    Recording,
-    Session,
-    Stimulus,
-    StimulusCategory,
-    SubjectProfile,
-    SubjectProfileInfo,
-    TriggerDefinition,
-    TriggerEvent,
-    TriggerGroup,
-    TriggerGroupCategory,
-    TriggerGroupDefinition,
-    TriggerHotkeyMapping,
+    Component, ComponentCategory, ComponentType, DeviceInstance, DeviceModel, DeviceModelEEGChannel, EEGChannel,
+    Event, EventCategory, EventDeviceModel, EventGroup, EventGroupPageGroup, EventGroupPageGroupDevice,
+    EventPageGroup, EventSubjectAssignment, Location, Manufacturer, MetaDataCategory, MetaDataDefinition,
+    MetaDataGroup, MetaDataGroupCategory, MetaDataGroupDefinition, MetaDataGroupInstance, Page, PageCategory,
+    PageComponent, PageGroup, PageGroupCategory, PageGroupPage, Playlist, PlaylistCategory, PlaylistStimulus,
+    PresentationRun, Recording, Session, Stimulus, StimulusCategory, SubjectProfile, SubjectProfileInfo,
+    TriggerDefinition, TriggerEvent, TriggerGroup, TriggerGroupCategory, TriggerGroupDefinition, TriggerHotkeyMapping,
     TriggerPair,
 )
-from eeg_api.services import starter
-from eeg_api.services.answer_values import clone_metadata_group_instance, upsert_metadata_values
-from eeg_api.services.snapshots import build_device_snapshot, build_session_snapshot
+from eeg_api.services.forms.answer_values import clone_metadata_group_instance, upsert_metadata_values
+from eeg_api.services.sessions.snapshots import build_device_snapshot, build_session_snapshot
+from eeg_api.services.studies import starter
 
 EVENT_NAME = "Emotionsstudie 2026"
 LOCATION_NAME = "EEG-Labor 1"

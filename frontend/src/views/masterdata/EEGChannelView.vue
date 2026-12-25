@@ -27,7 +27,7 @@ import TextField from '@/components/ui/TextField.vue'
 import RecordTable from '@/components/table/RecordTable.vue'
 import RowName from '@/components/table/RowName.vue'
 import SortHeader from '@/components/table/SortHeader.vue'
-import MetadataHeaderActions from '@/components/domain/metadata/MetadataHeaderActions.vue'
+import MetadataHeaderActions from '@/components/domain/forms/MetadataHeaderActions.vue'
 import { useRecordForm } from '@/composables/useRecordForm'
 import { useRecords } from '@/composables/useRecords'
 

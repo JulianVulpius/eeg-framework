@@ -45,12 +45,12 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AnswerFields from '@/components/domain/metadata/AnswerFields.vue'
+import AnswerFields from '@/components/domain/forms/AnswerFields.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import api, { reportApiError } from '@/services/api'
 import { loadAnsweredForm } from '@/services/formAnswers'
-import { answersOf, shownOf } from '@/utils/conditions'
-import { validateValue } from '@/utils/metadataValues'
+import { answersOf, shownOf } from '@/utils/forms/conditions'
+import { validateValue } from '@/utils/forms/metadataValues'
 
 const props = defineProps({
   isOpen: { type: Boolean, default: false },

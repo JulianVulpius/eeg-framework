@@ -7,24 +7,18 @@ from eeg_api.file_names import safe_name
 from eeg_api.models import Event
 from eeg_api.permissions import hidden_form_tables
 from eeg_api.query_params import bad_parameter, id_param, parse_id
-from eeg_api.services.csv_output import csv_response, csv_text
-from eeg_api.services.eeg_bands import BandPowerError
-from eeg_api.services.export import DELIMITERS
-from eeg_api.services.frequency_bands import bands_in_use
-from eeg_api.services.session_selection import filter_sessions
-from eeg_api.services.signal_markers import exclusion
-from eeg_api.services.signal_statistics import biosignal_header, biosignal_rows, biosignal_segments
-from eeg_api.services.study_analysis import (
-    CONDITION_SOURCES,
-    PROGRESS_HEADER,
-    QUESTION_HEADER,
-    progress,
-    progress_rows,
-    question_rows,
-    question_stats,
+from eeg_api.services.analysis.study_analysis import (
+    CONDITION_SOURCES, PROGRESS_HEADER, QUESTION_HEADER, progress, progress_rows, question_rows, question_stats,
     study_sessions,
 )
-from eeg_api.services.xdf import XdfError
+from eeg_api.services.exports.csv_output import csv_response, csv_text
+from eeg_api.services.exports.session_export import DELIMITERS
+from eeg_api.services.sessions.session_selection import filter_sessions
+from eeg_api.services.signals.eeg_bands import BandPowerError
+from eeg_api.services.signals.frequency_bands import bands_in_use
+from eeg_api.services.signals.signal_markers import exclusion
+from eeg_api.services.signals.signal_statistics import biosignal_header, biosignal_rows, biosignal_segments
+from eeg_api.services.signals.xdf import XdfError
 
 
 def _event(params):

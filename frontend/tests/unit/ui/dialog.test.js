@@ -1,0 +1,76 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { h } from 'vue'
+import KioskExitModal from '@/components/accounts/KioskExitModal.vue'
+import TriggerAnalysisModal from '@/components/domain/triggers/TriggerAnalysisModal.vue'
+import XdfViewerModal from '@/components/domain/signals/XdfViewerModal.vue'
+import BaseModal from '@/components/ui/BaseModal.vue'
+import api from '@/services/api'
+import { hasUnsaved } from '@/composables/useUnsaved'
+import { fakeBrowser, fakeServer, fire, mountPage, pass, restore } from '../mountPage.js'
+
+let page, closed, browser
+const open = async (props = {}) => {
+  closed = 0
+  page = await mountPage({ render: () => h(BaseModal, { isOpen: true, title: 'Formular', onClose: () => { closed++ }, ...props }, () => h('form')) })
+  await pass()
+}
+const dialog = () => page.nodes(node => node.props.role === 'dialog')[0]
+const overlay = () => page.nodes(node => String(node.props.class).includes('modal-overlay'))[0]
+const type = () => fire(dialog(), 'input', { target: { closest: () => true } })
+const escape = async () => { await fire(dialog(), 'keydown', { key: 'Escape' }); await pass() }
+const asks = () => page.parts('BaseModal')[0].setupState.askDiscard
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  browser = fakeBrowser()
+})
+afterEach(async () => {
+  await page?.leave()
+  page = null
+  restore()
+})
+
+describe('a dialog', () => {
+  it('closes at once while nothing was typed', async () => {
+    await open()
+    await escape()
+    expect([closed, asks()]).toEqual([1, false])
+  })
+
+  it('asks before typed input is thrown away, and a second ESC goes back to the form', async () => {
+    await open()
+    await type()
+    await escape()
+    expect([closed, asks(), hasUnsaved()]).toEqual([0, true, true])
+    await escape()
+    expect([closed, asks()]).toEqual([0, false])
+  })
+
+  it('a click beside it asks as well, a double click does nothing', async () => {
+    await open()
+    await type()
+    await fire(overlay(), 'click', { detail: 2 })
+    expect(asks()).toBe(false)
+    await fire(overlay(), 'click', { detail: 1 })
+    expect([closed, asks()]).toEqual([0, true])
+  })
+
+  it('warns before the tab is closed as long as something is not saved', async () => {
+    await open()
+    const warned = () => { const event = { preventDefault: vi.fn() }; browser.listeners.beforeunload(event); return event.preventDefault.mock.calls.length }
+    expect(warned()).toBe(0)
+    await type()
+    expect(warned()).toBe(1)
+  })
+
+  it('without a question where nothing can be lost: viewers and the PIN', async () => {
+    fakeServer(api)
+    for (const [viewer, props] of [[XdfViewerModal, { recording: { id: 1 } }], [TriggerAnalysisModal, { recordingId: 1 }], [KioskExitModal, {}]]) {
+      page = await mountPage(viewer, { isOpen: true, ...props })
+      await pass()
+      expect(page.parts('BaseModal')[0].props.confirmDiscard, viewer.__name).toBe(false)
+      await page.leave()
+    }
+    page = null
+  })
+})

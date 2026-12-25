@@ -6,15 +6,9 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.management.base import BaseCommand
 
 from eeg_api.models import (
-    DeviceInstance,
-    DeviceModel,
-    EventGroupPageGroupDevice,
-    MediaAsset,
-    MetaDataGroupInstance,
-    Recording,
-    Stimulus,
+    DeviceInstance, DeviceModel, EventGroupPageGroupDevice, MediaAsset, MetaDataGroupInstance, Recording, Stimulus,
 )
-from eeg_api.services.trash import empty_trash, trash_root, trash_usage
+from eeg_api.trash import empty_trash, trash_root, trash_usage
 
 FILE_MODELS = (Recording, Stimulus, MediaAsset)
 DIRECT_METADATA_LINKS = (

@@ -1,10 +1,7 @@
 from eeg_api.models import Component
 from eeg_api.models.trigger import TriggerDefinition, TriggerGroup, TriggerHotkeyMapping, TriggerPair
 from eeg_api.serializers.trigger import (
-    TriggerDefinitionSerializer,
-    TriggerGroupSerializer,
-    TriggerHotkeyMappingSerializer,
-    TriggerPairSerializer,
+    TriggerDefinitionSerializer, TriggerGroupSerializer, TriggerHotkeyMappingSerializer, TriggerPairSerializer,
 )
 from eeg_api.views.base import AtomicModelViewSet
 

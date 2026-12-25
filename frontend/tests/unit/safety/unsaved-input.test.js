@@ -1,12 +1,12 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { SRC, read, rel, report, walk } from './support.js'
+import { SRC, read, rel, report, walk } from '../support.js'
 
 const BASE_MODAL = path.join(SRC, 'components', 'ui', 'BaseModal.vue')
-const RUNNER = path.join(SRC, 'views', 'session', 'SessionRunnerView.vue')
+const RUNNER = path.join(SRC, 'views', 'sessions', 'SessionRunnerView.vue')
 const UNSAVED = path.join(SRC, 'composables', 'useUnsaved.js')
 const ROUTER = path.join(SRC, 'router', 'index.js')
-const HELP_MENU = path.join(SRC, 'components', 'tour', 'TourMenu.vue')
+const HELP_MENU = path.join(SRC, 'components', 'help', 'TourMenu.vue')
 const HELP_DRAWER = path.join(SRC, 'components', 'help', 'HelpDrawer.vue')
 const LAYOUT = path.join(SRC, 'layouts', 'MainLayout.vue')
 
@@ -57,7 +57,7 @@ describe('unsaved input is protected', () => {
       problems.push(`${rel(HELP_DRAWER)}: die Hilfe nimmt einem offenen Dialog den Fokus weg - wer weitertippt, tippt ins Leere`)
     }
     expect(problems, report(problems, 'unsavedInput - wer mitten in einem Formular Hilfe aufruft, verliert seine Eingaben:',
-      'F1 und "Hilfe zu dieser Seite" zeigen das Kapitel in der Leiste neben der Seite (composables/useHelpDrawer.js, components/help/HelpDrawer.vue).'))
+      'F1 und "Hilfe zu dieser Seite" zeigen das Kapitel in der Leiste neben der Seite (composables/help/useHelpDrawer.js, components/help/HelpDrawer.vue).'))
       .toEqual([])
   })
 
@@ -73,6 +73,6 @@ describe('unsaved input is protected', () => {
     if (!read(ROUTER).includes('hasUnsaved() && !(await askBeforeLeaving())')) problems.push('ein Klick im Menü fragt nicht mehr nach')
     expect(problems.map(problem => `${rel(RUNNER)}: ${problem}`),
       report(problems, 'unsavedInput - der Runner würde Antworten beim Neuladen ohne Rückfrage verlieren:',
-        'Siehe useUnsaved in views/session/SessionRunnerView.vue und composables/useUnsaved.js.')).toEqual([])
+        'Siehe useUnsaved in views/sessions/SessionRunnerView.vue und composables/useUnsaved.js.')).toEqual([])
   })
 })

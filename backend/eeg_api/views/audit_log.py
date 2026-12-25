@@ -9,8 +9,8 @@ from rest_framework.pagination import PageNumberPagination
 
 from eeg_api.models import AuditLogEntry
 from eeg_api.query_params import filter_by_ids
-from eeg_api.services.audit_log import ACTIONS, log_action
-from eeg_api.services.csv_output import csv_response, csv_text
+from eeg_api.services.accounts.audit_log import ACTIONS, log_action
+from eeg_api.services.exports.csv_output import csv_response, csv_text
 
 EXPORT_COLUMNS = ['created_at', 'username', 'action', 'target_type', 'target_id', 'target_label', 'details',
                   'ip_address']

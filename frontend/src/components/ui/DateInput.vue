@@ -21,7 +21,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { dateText, noSuchDay, parseDateText } from '@/utils/dateInput'
+import { dateText, noSuchDay, parseDateText } from '@/utils/ui/dateInput'
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps({

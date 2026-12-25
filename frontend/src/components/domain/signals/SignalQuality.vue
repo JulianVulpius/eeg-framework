@@ -18,7 +18,7 @@
 </template>
 
 <script setup>
-import { batteryLevel, qualityCounts, qualityDetail } from '@/utils/lsl'
+import { batteryLevel, qualityCounts, qualityDetail } from '@/utils/signals/lsl'
 
 defineProps({ entries: { type: Array, required: true } })
 const battery = (entry) => batteryLevel(entry.quality?.battery)

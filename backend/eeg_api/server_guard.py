@@ -2,7 +2,7 @@ from django.conf import settings
 from django.core.management.base import CommandError
 from django.db.models.signals import post_migrate, pre_migrate
 
-from eeg_api.services import server_link
+from eeg_api.services.system import server_link
 
 
 def check_before(sender, using, **kwargs):

@@ -36,7 +36,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFormatters } from '@/composables/useFormatters'
-import { STUDY_LIMIT as LIMIT, sessionProgress } from '@/utils/roadmap'
+import { STUDY_LIMIT as LIMIT, sessionProgress } from '@/utils/studies/roadmap'
 
 const props = defineProps({
   studies: { type: Array, required: true },

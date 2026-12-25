@@ -11,7 +11,7 @@ from django.utils.csp import CSP
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.static import serve
 
-from eeg_api.services.participant_media import may_open
+from eeg_api.services.participants.participant_media import may_open
 
 ACTIVE_CONTENT = {'text/html', 'application/xhtml+xml', 'image/svg+xml', 'text/xml', 'application/xml'}
 MEDIA_SANDBOX = {'sandbox': True, 'default-src': [CSP.NONE], 'img-src': [CSP.SELF, 'data:'],

@@ -1,8 +1,8 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { SRC, exists, read, rel, report, walk } from './support.js'
+import { SRC, exists, read, rel, report, walk } from '../support.js'
 
-const CONVERTER = path.join(SRC, 'utils', 'editorHtml.js')
+const CONVERTER = path.join(SRC, 'utils', 'ui', 'editorHtml.js')
 const RUNNER_BLOCK = path.join(SRC, 'components', 'domain', 'runner', 'StandardTextBlock.vue')
 const converts = (source) => /\btoQuill2Html\(/.test(source)
 
@@ -18,7 +18,7 @@ describe('text blocks keep their lists (editor Quill 2)', () => {
     const problems = [...editors, RUNNER_BLOCK].filter(file => !converts(read(file)))
       .map(file => `${rel(file)}: gespeicherter Text ohne toQuill2Html(...)`)
     expect(problems, report(problems, 'Hier gehen die Listen alter Textbausteine verloren:',
-      'Text aus der Datenbank vor dem Editor bzw. der Anzeige mit toQuill2Html() umwandeln (utils/editorHtml.js).'))
+      'Text aus der Datenbank vor dem Editor bzw. der Anzeige mit toQuill2Html() umwandeln (utils/ui/editorHtml.js).'))
       .toEqual([])
   })
 })

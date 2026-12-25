@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from eeg_api.models import Component, ComponentType
 from eeg_api.permissions import forbidden, user_can
 from eeg_api.serializers.component import ComponentSerializer, ComponentTypeSerializer
-from eeg_api.services.copies import copy_component
+from eeg_api.services.studies.copies import copy_component
 from eeg_api.views.base import AtomicModelViewSet
 
 

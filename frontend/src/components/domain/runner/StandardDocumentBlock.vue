@@ -36,7 +36,7 @@ import { useI18n } from 'vue-i18n'
 import api, { apiErrorMessage } from '@/services/api'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import { useFormatters } from '@/composables/useFormatters'
-import { isInlineDocument } from '@/utils/runnerMedia'
+import { isInlineDocument } from '@/utils/sessions/runnerMedia'
 
 const props = defineProps({
   parameters: { type: Object, default: () => ({}) },

@@ -5,8 +5,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 
-from eeg_api.services import two_factor
-from eeg_api.services.accounts import admin_role, get_profile
+from eeg_api.services.accounts import two_factor
+from eeg_api.services.accounts.accounts import admin_role, get_profile
 
 
 class Command(BaseCommand):

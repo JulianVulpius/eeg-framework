@@ -1,5 +1,5 @@
 import { PERCENT_OF_MAX_EXAMPLE, RECORDING_EXAMPLE, RECORDING_EXAMPLE_PYTHON } from './analysis/index.js'
-import { sampleWords } from '@/utils/sampleRecording'
+import { sampleWords } from '@/utils/addons/sampleRecording'
 
 const NUMBER = (key, de, en) => ({ key, de, en, type: 'number' })
 const TEXT = (key, de, en) => ({ key, de, en, type: 'text' })

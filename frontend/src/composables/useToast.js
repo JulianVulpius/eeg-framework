@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { toastDuration, withDefaults } from '@/utils/preferences'
+import { toastDuration, withDefaults } from '@/utils/accounts/preferences'
 
 const toasts = ref([])
 let toastId = 0

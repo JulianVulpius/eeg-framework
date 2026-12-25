@@ -1,5 +1,5 @@
 import { useI18n } from 'vue-i18n'
-import { useStageWindow } from '@/composables/useStageWindow'
+import { useStageWindow } from '@/composables/presentation/useStageWindow'
 
 export function useParticipantStage ({ home, host, media, isRunning, isPaused, warn, onKeydown }) {
   const { t } = useI18n()

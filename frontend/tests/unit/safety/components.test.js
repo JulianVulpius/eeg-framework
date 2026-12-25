@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import * as sfc from 'vue/compiler-sfc'
-import { SRC, isFile, lineOf, read, rel, report, sourceFiles, walk } from './support.js'
+import { SRC, isFile, lineOf, read, rel, report, sourceFiles, walk } from '../support.js'
 
 const components = walk(SRC, ['.vue'])
 const GLOBALS = new Set(['$t', '$te', '$tm', '$rt', '$d', '$n', '$route', '$router', '$i18n', '$attrs', '$slots', '$emit',
@@ -113,5 +113,22 @@ describe('imports between the files of the app', () => {
     }
     expect(problems, report(problems, 'Diese Attribute hängen an einem Text, der leer beginnt. Vue setzt sie dann (leerer Text = an):',
       'In der genannten Zeile !!name schreiben (oder den Ref mit false/null beginnen lassen).')).toEqual([])
+  })
+})
+
+describe('one way for the same thing', () => {
+  const pagesWith = (pattern, allowed) => components.filter(file => !file.endsWith(allowed) && pattern.test(read(file))).map(rel)
+
+  it.each([
+    ['a date is typed into DateInput, because the field of the browser follows Windows', /type="(date|time|datetime-local)"/, 'DateInput.vue'],
+    ['tabs are BaseTabs, with the keys and roles that belong to them', /<button[^>]*class="[^"]*\btab-btn\b/, 'BaseTabs.vue']
+  ])('%s', (_name, pattern, allowed) => {
+    expect(pagesWith(pattern, allowed)).toEqual([])
+  })
+
+  it('every chart uses the colours of the theme', () => {
+    const charts = components.filter(file => /from 'chart\.js/.test(read(file)))
+    expect(charts.length).toBeGreaterThan(1)
+    expect(charts.filter(file => !/useChartColours\(\)[^]*themed\(/.test(read(file))).map(rel)).toEqual([])
   })
 })

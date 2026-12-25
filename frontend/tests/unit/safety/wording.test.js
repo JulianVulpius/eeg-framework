@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { menuStructure } from '@/config/menuConfig'
-import { BACKEND, SRC, flatten, parseLocale, read, rel, report, walk } from './support.js'
+import { BACKEND, SRC, flatten, parseLocale, read, rel, report, walk } from '../support.js'
 
 const texts = (lang) => Object.entries(flatten(parseLocale(lang).data || {})).filter(([, value]) => typeof value === 'string')
 const lines = (rows) => rows.map(([key, text]) => `${key}: ${text}`)
@@ -81,7 +81,14 @@ describe('the words of the pages', () => {
     expect(found, report(found, 'Fest eingebautes „Search...“ (erscheint auch in deutschen Seiten):', "Stattdessen $t('common.search').")).toEqual([])
   })
 
-  it('column headers take their names from the texts, not written into the page (iteration 27)', () => {
+  it('a sentence mark stands once, in the text or behind it', () => {
+    const text = translator('de')
+    const found = walk(SRC, ['.vue']).flatMap(file => [...read(file).matchAll(/\$t\('([\w.]+)'[^{}]*\) ?\}\}([….:?!])/g)]
+      .filter(([, key, mark]) => String(text(key)).trimEnd().endsWith(mark)).map(([all]) => `${rel(file)}: ${all}`))
+    expect(found).toEqual([])
+  })
+
+  it('column headers take their names from the texts, not written into the page', () => {
     const found = []
     for (const file of walk(SRC, ['.vue'])) {
       for (const match of read(file).matchAll(/<(?:SortHeader|CrudHeader|BaseModal)\b[^>]*>/g)) {
@@ -149,6 +156,6 @@ describe('the colours keep every text readable', () => {
       })
     }
     expect(found, report(found, 'color: var(--success | --warning | --danger | --violet) als Textfarbe:', 'Für Text --success-text usw. verwenden.')).toEqual([])
-    expect(fs.existsSync(path.join(SRC, 'views', 'session', 'StudyAnalysisView.vue'))).toBe(true)
+    expect(fs.existsSync(path.join(SRC, 'views', 'analysis', 'StudyAnalysisView.vue'))).toBe(true)
   })
 })

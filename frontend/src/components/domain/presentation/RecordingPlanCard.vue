@@ -40,13 +40,13 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import LslRecordingCard from '@/components/domain/lsl/LslRecordingCard.vue'
+import LslRecordingCard from '@/components/domain/signals/LslRecordingCard.vue'
 import MarkerTargetRow from './MarkerTargetRow.vue'
 import PulseRecordingRow from './PulseRecordingRow.vue'
 import { useAuth } from '@/composables/useAuth'
 import { applyEngineStatus, engineConnection, engineError, engineInfo, lslApi } from '@/services/engineApi'
-import { loadFlag, saveFlag } from '@/utils/lsl'
-import { LSL_AUTO_KEY, PLAN_KEYS } from '@/utils/recordingPlan'
+import { loadFlag, saveFlag } from '@/utils/signals/lsl'
+import { LSL_AUTO_KEY, PLAN_KEYS } from '@/utils/signals/recordingPlan'
 
 defineProps({
   sessionId: { type: Number, default: null },

@@ -24,7 +24,7 @@
 <script setup>
 import { nextTick, ref, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { formatElapsed } from '@/utils/biosignal'
+import { formatElapsed } from '@/utils/signals/biosignal'
 
 const props = defineProps({
   items: { type: Array, required: true },

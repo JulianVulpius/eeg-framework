@@ -6,11 +6,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from eeg_api.models import Enrolment, Event, EventGroup, Registration, SubjectProfile
-from eeg_api.permissions import can_in_scope, user_can, visible_subjects
+from eeg_api.permissions import can_in_scope, practice_filter, user_can, visible_subjects
 from eeg_api.query_params import body_id, body_ids, body_text, id_param, parse_id
-from eeg_api.services import enrolment, invitations
-from eeg_api.services.audit_log import log_action
-from eeg_api.views.event import practice_filter
+from eeg_api.services.accounts.audit_log import log_action
+from eeg_api.services.participants import enrolment, invitations
 
 MAX_AT_ONCE = 100
 

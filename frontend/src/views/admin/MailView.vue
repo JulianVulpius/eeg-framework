@@ -134,7 +134,7 @@ import BaseInputError from '@/components/ui/BaseInputError.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
 import { latestOnly } from '@/utils/latest'
-import { MAIL_STATUSES, mailStatusText } from '@/utils/mail'
+import { MAIL_STATUSES, mailStatusText } from '@/utils/system/mail'
 
 const { t } = useI18n()
 const auth = useAuth()

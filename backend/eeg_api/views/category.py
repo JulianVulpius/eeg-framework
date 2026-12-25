@@ -4,21 +4,9 @@ from django.http import Http404
 from rest_framework.serializers import IntegerField as IntegerSerializerField, ModelSerializer
 
 from eeg_api.models import (
-    ComponentCategory,
-    DeviceModelCategory,
-    EventCategory,
-    GenericRecordingCategory,
-    LocationCategory,
-    ManufacturerCategory,
-    MediaAssetCategory,
-    MetaDataCategory,
-    MetaDataGroupCategory,
-    PageCategory,
-    PageGroupCategory,
-    PlaylistCategory,
-    StimulusCategory,
-    SubjectProfileInfoCategory,
-    TriggerGroupCategory,
+    ComponentCategory, DeviceModelCategory, EventCategory, GenericRecordingCategory, LocationCategory,
+    ManufacturerCategory, MediaAssetCategory, MetaDataCategory, MetaDataGroupCategory, PageCategory,
+    PageGroupCategory, PlaylistCategory, StimulusCategory, SubjectProfileInfoCategory, TriggerGroupCategory,
 )
 from eeg_api.views.base import AtomicModelViewSet
 

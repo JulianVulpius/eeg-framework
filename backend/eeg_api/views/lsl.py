@@ -8,8 +8,8 @@ from eeg_api.parsers import BodyParser
 from eeg_api.permissions import forbidden, require_visible_session, user_can
 from eeg_api.query_params import body_id, parse_id
 from eeg_api.serializers.recordings import RecordingSerializer
-from eeg_api.services.lsl_import import LslImportError, import_file, import_upload, incoming_dir, list_incoming
-from eeg_api.services.recording_match import RecordingMatcher, day_of
+from eeg_api.services.signals.lsl_import import LslImportError, import_file, import_upload, incoming_dir, list_incoming
+from eeg_api.services.signals.recording_match import RecordingMatcher, day_of
 
 MAX_NAMES = 500
 

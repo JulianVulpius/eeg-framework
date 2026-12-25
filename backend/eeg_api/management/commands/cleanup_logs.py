@@ -2,7 +2,8 @@ from django.core.management.base import BaseCommand
 from django.db.utils import OperationalError, ProgrammingError
 
 from eeg_api.models import SystemSettings
-from eeg_api.services import enrolment, retention
+from eeg_api.services.participants import enrolment
+from eeg_api.services.system import retention
 
 
 class Command(BaseCommand):

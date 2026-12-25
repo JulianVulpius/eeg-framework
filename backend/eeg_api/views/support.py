@@ -6,8 +6,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from eeg_api.parsers import BodyParser
-from eeg_api.services import support
-from eeg_api.services.audit_log import log_action
+from eeg_api.services.accounts.audit_log import log_action
+from eeg_api.services.system import support
 
 
 def _problem(exc, http=status.HTTP_409_CONFLICT):

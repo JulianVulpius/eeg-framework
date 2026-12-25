@@ -96,5 +96,17 @@ test('the evaluation opens with the demo study', async ({ page }) => {
   expect(result.problems).toEqual([])
   await expect(page.locator('#main-content')).toContainText('Emotionsstudie 2026')
   const analysis = await api(page, 'GET', `/api/analysis/study/?event=${demo.event}`)
-  expect(analysis).toBeTruthy()
+  await expect(page.locator('.progress-table tbody tr')).toHaveCount(analysis.progress.groups.flatMap(group => group.subjects).length)
+
+  await page.getByRole('tab', { name: 'Fragebögen' }).click()
+  await expect(page.locator('.question-card')).toHaveCount(analysis.questions.questions.length)
+  const file = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'CSV' }).click()
+  expect((await file).suggestedFilename()).toMatch(/\.csv$/)
+  await page.getByLabel('Suchen').fill(analysis.questions.questions[0].question)
+  await expect(page.locator('.question-card').first()).toContainText(analysis.questions.questions[0].question)
+
+  await page.getByRole('tab', { name: 'Biosignale' }).click()
+  const { available } = await api(page, 'GET', `/api/analysis/biosignals/?event=${demo.event}`)
+  await expect(page.locator('#bio-type option')).toHaveCount(available.length + 1)
 })

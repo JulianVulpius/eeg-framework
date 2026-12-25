@@ -7,10 +7,7 @@
 <script setup>
 import AppIcon from '@/components/ui/AppIcon.vue'
 defineProps({
-  message: {
-    type: String,
-    default: ''
-  }
+  message: { type: String, default: '' }
 })
 </script>
 

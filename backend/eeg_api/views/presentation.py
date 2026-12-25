@@ -10,7 +10,7 @@ from eeg_api.models import PresentationRun, TriggerEvent
 from eeg_api.permissions import visible_sessions
 from eeg_api.query_params import filter_by_ids
 from eeg_api.serializers.presentation import PresentationRunSerializer, TriggerEventSerializer
-from eeg_api.services.csv_output import csv_response, csv_text
+from eeg_api.services.exports.csv_output import csv_response, csv_text
 from eeg_api.views.base import AtomicModelViewSet
 
 EXPORT_COLUMNS = [

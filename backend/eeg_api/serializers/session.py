@@ -1,18 +1,11 @@
 from rest_framework import serializers
 
 from eeg_api.models import (
-    Event,
-    EventGroup,
-    EventGroupPageGroup,
-    EventSubjectAssignment,
-    Location,
-    PageGroup,
-    Session,
-    SubjectProfile,
+    Event, EventGroup, EventGroupPageGroup, EventSubjectAssignment, Location, PageGroup, Session, SubjectProfile,
 )
 from eeg_api.serializers.fields import PlausibleDateTimeField
-from eeg_api.services.accounts import display_name
-from eeg_api.services.take_home import public_state
+from eeg_api.services.accounts.accounts import display_name
+from eeg_api.services.participants.take_home import public_state
 
 
 class SessionSerializer(serializers.ModelSerializer):

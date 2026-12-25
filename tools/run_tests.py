@@ -191,7 +191,7 @@ def step_project():
 
 def step_backend_safety():
     return Step('Backend-Sicherheitsnetz (Anmeldung, Rechte, Migrationen, Pakete, Exportspalten)',
-                [str(BACKEND_PY), 'manage.py', 'test', 'eeg_api.tests.test_safety_net', '--noinput'], BACKEND,
+                [str(BACKEND_PY), 'manage.py', 'test', 'eeg_api.tests.system.test_safety_net', '--noinput'], BACKEND,
                 need=need_backend)
 
 
@@ -318,7 +318,7 @@ def step_installer(title, *words):
 
 def step_golden():
     return Step('Golden-Dateien neu schreiben (Exportspalten)',
-                [str(BACKEND_PY), 'manage.py', 'test', 'eeg_api.tests.test_safety_net.GoldenFileTests', '--noinput'],
+                [str(BACKEND_PY), 'manage.py', 'test', 'eeg_api.tests.system.test_safety_net.GoldenFileTests', '--noinput'],
                 BACKEND, need=need_backend, env={'EEG_UPDATE_GOLDEN': '1'})
 
 

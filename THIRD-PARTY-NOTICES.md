@@ -199,5 +199,5 @@ PSF or MPL-2.0 licenses.
 
 ## Symbols
 
-The symbols of the app (`frontend/src/utils/icons.js`) and the desktop icons (`tools/symbole`) were made for this
+The symbols of the app (`frontend/src/utils/ui/icons.js`) and the desktop icons (`tools/symbole`) were made for this
 project and fall under its license.

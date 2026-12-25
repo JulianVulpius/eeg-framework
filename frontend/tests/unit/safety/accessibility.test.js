@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import * as sfc from 'vue/compiler-sfc'
-import { SRC, read, rel, report, walk } from './support.js'
+import { SRC, read, rel, report, walk } from '../support.js'
 
 const ELEMENT = 1
 const TEXT = 2
@@ -101,7 +101,7 @@ describe('accessibility of the templates', () => {
       'Beispiel: <button :aria-label="$t(\'actions.close\')">✕</button>')).toEqual([])
   })
 
-  it('tabs are tabs for screen readers too: BaseTabs, or role="tab" with aria-selected (iteration 28)', () => {
+  it('tabs are tabs for screen readers too: BaseTabs, or role="tab" with aria-selected', () => {
     const problems = []
     for (const file of components) {
       if (file.endsWith(`${path.sep}BaseTabs.vue`)) continue

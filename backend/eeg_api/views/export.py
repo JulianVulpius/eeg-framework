@@ -3,11 +3,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from eeg_api.file_names import name_download
-from eeg_api.services.audit_log import log_action
-from eeg_api.services.bids import BidsExport
-from eeg_api.services.export import FILE_TYPES, FORMATS, TABLES, SessionExport, file_name
-from eeg_api.services.session_selection import filter_sessions, ids_of
-from eeg_api.services.xlsx_output import CONTENT_TYPE
+from eeg_api.services.accounts.audit_log import log_action
+from eeg_api.services.exports.bids import BidsExport
+from eeg_api.services.exports.session_export import FILE_TYPES, FORMATS, TABLES, SessionExport, file_name
+from eeg_api.services.exports.xlsx_output import CONTENT_TYPE
+from eeg_api.services.sessions.session_selection import filter_sessions, ids_of
 
 
 def _download(content, name):

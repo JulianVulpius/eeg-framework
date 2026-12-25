@@ -34,7 +34,7 @@ import { computed } from 'vue'
 import ListBar from '@/components/table/ListBar.vue'
 import ListEnd from '@/components/table/ListEnd.vue'
 import TableActionButtons from '@/components/table/TableActionButtons.vue'
-import MetadataModals from '@/components/domain/metadata/MetadataModals.vue'
+import MetadataModals from '@/components/domain/forms/MetadataModals.vue'
 import { useAuth } from '@/composables/useAuth'
 
 const props = defineProps({

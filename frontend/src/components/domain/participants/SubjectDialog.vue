@@ -1,0 +1,114 @@
+<template>
+  <BaseModal ref="modal" :isOpen="isOpen" :title="subject ? $t('records.subject.edit') : $t('records.subject.new')"
+             :customClass="tab === 'notes' ? 'large-modal' : ''" @close="$emit('close')">
+    <div v-if="subject" class="person">
+      <strong data-testid="subject-dialog-name">{{ subject.identifier }}</strong>
+      <router-link v-if="auth.offers('/sessions/list')" :to="{ path: '/sessions/list', query: { q: subject.identifier } }" class="btn-link"
+                   data-testid="subject-sessions" @click="$emit('close')">
+        {{ $t('subject_dialog.sessions') }} <AppIcon name="arrowRight" :size="14" />
+      </router-link>
+    </div>
+    <BaseTabs v-if="tabs.length > 1" v-model="tab" :tabs="tabs" :label="$t('subject_dialog.tabs')" idPrefix="subject" class="subject-tabs" />
+    <div id="subject-panel">
+      <form v-show="tab === 'details'" @submit.prevent="save">
+        <fieldset :disabled="!canEdit" class="plain">
+          <SubjectFields v-model="form" v-model:errors="errors" :showPersonal="showPersonal" :canEdit="canEdit">
+            <p v-if="canEdit && showPersonal && !editPersonal" class="view-hint">
+              <AppIcon name="lock" /> {{ $t('subject_account.personal_readonly') }}
+            </p>
+          </SubjectFields>
+        </fieldset>
+        <div v-if="canEdit" class="modal-actions">
+          <button type="button" class="btn-secondary" @click="$emit('close')">{{ $t('actions.cancel') }}</button>
+          <button type="submit" class="btn-primary" :disabled="crud.sending.value">{{ $t('actions.save') }}</button>
+        </div>
+      </form>
+      <SubjectNotes v-if="subject && tab === 'notes'" :subject="subject" :canEdit="canEdit" :canDelete="canDelete" @saved="modal?.settled()" />
+      <SubjectAccountPanel v-if="subject && tab === 'account'" :subject="subject" @changed="onAccount" />
+    </div>
+  </BaseModal>
+</template>
+
+<script setup>
+import { computed, nextTick, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import BaseModal from '@/components/ui/BaseModal.vue'
+import BaseTabs from '@/components/ui/BaseTabs.vue'
+import SubjectAccountPanel from '@/components/domain/participants/SubjectAccountPanel.vue'
+import SubjectFields from '@/components/domain/participants/SubjectFields.vue'
+import SubjectNotes from '@/components/domain/participants/SubjectNotes.vue'
+import api from '@/services/api'
+import { useAuth } from '@/composables/useAuth'
+import { useCrud } from '@/composables/useCrud'
+import { nextIdentifier } from '@/utils/participants/subjectSeries'
+
+const props = defineProps({
+  isOpen: { type: Boolean, default: false },
+  subject: { type: Object, default: null },
+  start: { type: String, default: 'details' },
+  identifiers: { type: Array, default: () => [] }
+})
+const emit = defineEmits(['close', 'saved', 'changed'])
+
+const { t } = useI18n()
+const auth = useAuth()
+const crud = useCrud()
+const errors = crud.fieldErrors
+
+const modal = ref(null)
+const tab = ref('details')
+const canEdit = computed(() => auth.can('subjects', 'edit'))
+const canDelete = computed(() => auth.can('subjects', 'delete'))
+const showPersonal = computed(() => auth.can('personal_data', 'view'))
+const editPersonal = computed(() => auth.can('personal_data', 'edit'))
+const tabs = computed(() => (props.subject ? [
+  { key: 'details', label: t('subject_dialog.details') },
+  { key: 'notes', label: t('subject_dialog.notes') },
+  ...(auth.can('users', 'edit') ? [{ key: 'account', label: t('subject_dialog.account') }] : [])
+] : []))
+
+const EMPTY = { identifier: '', firstname: '', lastname: '', birthday: '', gender: null }
+const form = ref({ ...EMPTY })
+let suggested = ''
+const suggestIdentifier = () => {
+  suggested = nextIdentifier(props.identifiers)
+  form.value.identifier = suggested
+  nextTick(() => document.getElementById('subject-identifier')?.select())
+}
+
+watch(() => props.isOpen, (open) => {
+  if (!open) return
+  crud.clearErrors()
+  tab.value = props.subject ? props.start : 'details'
+  form.value = Object.fromEntries(Object.entries(EMPTY).map(([key, empty]) => [key, props.subject?.[key] || empty]))
+  if (!props.subject) suggestIdentifier()
+}, { immediate: true })
+watch(() => props.identifiers.length, () => {
+  if (props.isOpen && !props.subject && form.value.identifier === suggested) suggestIdentifier()
+})
+
+const onAccount = (subject) => {
+  modal.value?.settled()
+  emit('changed', subject)
+}
+
+const save = async () => {
+  crud.clearErrors()
+  if (!crud.requireText('identifier', form.value.identifier)) return
+  const payload = { ...form.value, birthday: form.value.birthday || null }
+  if (!editPersonal.value) ['firstname', 'lastname', 'birthday'].forEach(key => delete payload[key])
+  await crud.send(() => (props.subject ? api.put(`subjects/${props.subject.id}/`, payload) : api.post('subjects/', payload)), () => {
+    emit('saved')
+    emit('close')
+  })
+}
+</script>
+
+<style scoped>
+.person { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3);
+  font-size: var(--fs-lg); }
+.person .btn-link { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); }
+.subject-tabs { margin-bottom: var(--space-4); }
+.plain { border: none; margin: 0; padding: 0; min-width: 0; }
+</style>

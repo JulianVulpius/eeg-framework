@@ -18,7 +18,7 @@
 import { ref } from 'vue'
 import PresentationOptions from '@/components/domain/presentation/PresentationOptions.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
-import { flowOf } from '@/utils/presentationFlow'
+import { flowOf } from '@/utils/sessions/presentationFlow'
 
 const props = defineProps({ flow: { type: Object, default: null } })
 defineEmits(['close', 'save'])

@@ -17,12 +17,12 @@
 
 <script setup>
 import { onMounted } from 'vue'
-import LiveSignalChart from '@/components/domain/lsl/LiveSignalChart.vue'
+import LiveSignalChart from '@/components/domain/signals/LiveSignalChart.vue'
 import { useAuth } from '@/composables/useAuth'
-import { useLiveSignals } from '@/composables/useLiveSignals'
-import { useSignalKinds } from '@/composables/useSignalKinds'
-import { formatSample, PULSE_KIND } from '@/utils/biosignal'
-import { pulseLine } from '@/utils/pulse'
+import { useLiveSignals } from '@/composables/signals/useLiveSignals'
+import { useSignalKinds } from '@/composables/signals/useSignalKinds'
+import { formatSample, PULSE_KIND } from '@/utils/signals/biosignal'
+import { pulseLine } from '@/utils/signals/pulse'
 
 const auth = useAuth()
 const { loadModalities, kindName, kindUnit } = useSignalKinds()

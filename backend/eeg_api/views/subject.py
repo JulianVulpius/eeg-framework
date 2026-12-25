@@ -13,9 +13,9 @@ from eeg_api.password_policy import username_problems
 from eeg_api.permissions import forbidden, is_admin, require_reach, user_can, visible_subjects
 from eeg_api.query_params import body_id, body_text, filter_by_ids
 from eeg_api.serializers.subject import SubjectProfileInfoSerializer, SubjectProfileSerializer
-from eeg_api.services.accounts import generate_password, get_profile
-from eeg_api.services.audit_log import log_action
-from eeg_api.services.notifications import entry_summary, notify
+from eeg_api.services.accounts.accounts import generate_password, get_profile
+from eeg_api.services.accounts.audit_log import log_action
+from eeg_api.services.accounts.notifications import entry_summary, notify
 from eeg_api.views.base import AtomicModelViewSet
 
 User = get_user_model()

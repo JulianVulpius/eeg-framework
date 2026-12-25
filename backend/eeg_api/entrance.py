@@ -5,7 +5,7 @@ from eeg_api import network
 from eeg_api.models import Role
 from eeg_api.permissions import active_roles, is_subject_only
 from eeg_api.server_messages import translate
-from eeg_api.services import two_factor
+from eeg_api.services.accounts import two_factor
 
 GUARDED = ('/api/', '/media/', '/django-admin/')
 OPEN = ('/api/auth/state/', '/api/auth/login/', '/api/auth/login/code/', '/api/auth/logout/', '/api/auth/join/',

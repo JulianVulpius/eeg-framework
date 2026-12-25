@@ -34,10 +34,66 @@ Several lab computers share a PostgreSQL server. Every one of them runs the whol
 app); only the backend talks to the database, and uploaded files lie in a shared folder. The browser has to stay on
 `localhost`: a page served by another computer may not talk to the engine of this one without a secure context
 (Local Network Access of Chrome and Edge), and markers must not travel through the network. The same code runs on
-both databases; what differs is in `core/server_mode.py`, `services/portable.py` and `services/server_link.py`.
+both databases; what differs is in `core/server_mode.py`, `services/system/portable.py` and `services/system/server_link.py`.
 
 Why only the standard library in `tools/`: these programs must run when nothing else works yet (before the setup,
 with missing packages, in a fresh installation), so they can say what is missing.
+
+### Where a file lives
+
+Backend, web app and tests are sorted by the same topics. Whoever looks for something about forms finds it in a folder
+`forms` everywhere, one level deep and never deeper.
+
+| Topic | What belongs to it |
+|---|---|
+| `accounts` | login, second factor, roles and rights, notifications, audit log |
+| `studies` | studies, appointments, pages, components, templates, copies, deleting, learning path |
+| `participants` | subjects, self registration, invitations, the questionnaire for at home |
+| `sessions` | planning, running and resuming a session, snapshots, reports, the course of a presentation |
+| `forms` | questionnaires, answers, conditions, forms as files |
+| `signals` | recordings, XDF, LSL, frequency bands, live signals |
+| `analysis` | study evaluation, analysis builder, statistics, marker analysis |
+| `addons` | add-ons of presentations and analyses, the Python package |
+| `imports`, `exports` | tables in, tables and BIDS out (in the web app both are in `files`) |
+| `system` | backups, server, settings, system check, help package |
+| `help`, `ui` | web app only: manual, guides, tours, quick search; dialogs, lists, dates, symbols |
+
+These folders exist in `backend/eeg_api/services/`, `backend/eeg_api/tests/`, `frontend/src/utils/`,
+`frontend/src/components/domain/` and `frontend/tests/unit/`, wherever a topic has files. The pages in
+`frontend/src/views/` and their components add the places of the menu (`admin`, `masterdata`, `stimuli`, `triggers`) and
+the two big pages of a session (`presentation`, `runner`). A file that several topics need lies one level higher
+(`services/dates.py`, `utils/values.js`), and a topic with one or two files gets no folder of its own. Models, serializers
+and views of the backend stay flat: one file per table or page, found by its name.
+
+Imports point downwards only, and a project check watches it:
+
+* Backend: `views` → `serializers` → `services` → `models`
+* Web app: `views` → `components` → `composables` → `services` → `utils`. The one exception: requests may show a message
+  (`useToast`, `useGlobalModal`).
+
+What two parts need moves down to the lower one.
+
+### Words of the code and words of the app
+
+The first version named its tables in English, the screen got its words from the labs. The names of tables and addresses
+stay as they are, because exports, backups and the databases of the labs depend on them.
+
+| On the screen (German, English) | In the code |
+|---|---|
+| Studie, study | `Event`, `events/` |
+| Gruppe, group | `EventGroup` |
+| Termin, appointment | `PageGroup`, `page-groups/`; its place in a group is `EventGroupPageGroup`, short `phase` |
+| Seite, page | `Page` |
+| Baustein, component | `Component`, on a page `PageComponent` |
+| Fragebogen or Formular, form | `MetaDataGroup` |
+| Frage, question | `MetaDataDefinition` |
+| Antwort, answer | `MetaDataValue`, a filled-in form is a `MetaDataGroupInstance` |
+| Zusatzangaben, extra details | `EntityMetaDataRegistry` says which forms a table offers |
+| Marker | `TriggerDefinition`, a group `TriggerGroup`, one sent marker `TriggerEvent` |
+| Proband, subject | `SubjectProfile` |
+| Gerät, device | `DeviceModel`, in a study `EventDeviceModel` |
+| Durchlauf einer Präsentation, run | `PresentationRun` |
+| Fragebogen für zu Hause | `take_home` |
 
 ## 2. Working on the code
 
@@ -62,7 +118,7 @@ with missing packages, in a fresh installation), so they can say what is missing
   label in title or header. Only the tests exist just in the project folder. The test page and the setup window
   carry their own symbols (`testen.ico`, `einrichten.ico`) so they are told apart in the taskbar.
 * **Short pieces with speaking names:** because the code carries no comments, the names have to tell what happens.
-  A function does one thing, a page only connects its parts (`composables/presentation/`, `composables/builder/`), and
+  A function does one thing, a page only connects its parts (`composables/presentation/`, `composables/analysis/`), and
   a table of small functions replaces a long chain of conditions. Limits keep it that way: Python at most 130
   characters per line, 90 lines and 20 branches per function (`tools/project_checks.py`), web app at most 150
   characters per line, 550 lines per file, 20 branches per function and no choice inside a choice
@@ -72,7 +128,7 @@ with missing packages, in a fresh installation), so they can say what is missing
   and `# type: ignore`) and markers a tool reads (`/*EEG-DATEN*/` in `resources/fragebogen.html`, the number
   markers in `TESTS.md`). The lines of `.env.example` are the manual of that file and stay. A broad
   `except Exception` is always on purpose: the app has to start even when the automatic backup fails
-  (`services/backups.py`); every problem of the database is the answer of the check (`services/system_check.py`);
+  (`services/system/backups.py`); every problem of the database is the answer of the check (`services/system/system_check.py`);
   the help package must be written even when a table is missing (`management/commands/support_info.py`); a tool
   without a console has to say an error on its page or in its window and must still stop (`tools/fenster.py`,
   `starten.py`, `hilfepaket.py`, `einrichtfenster.py`); the language falls back to the environment
@@ -81,7 +137,7 @@ with missing packages, in a fresh installation), so they can say what is missing
   (setup window, test page) follow the language of Windows (`tools/paket.py: german`); an installed copy follows
   the language chosen in its setup. Steps and logs of the test runner stay German because the test page and the
   test centre read them.
-* **Symbols:** the app draws its own symbols (`frontend/src/utils/icons.js`, on the grid of the logo). No emoji and
+* **Symbols:** the app draws its own symbols (`frontend/src/utils/ui/icons.js`, on the grid of the logo). No emoji and
   no characters as symbols (arrows, ticks, crosses) in code. Texts may contain arrows
   (`Verwaltung → Einstellungen`); `IconText`, the manual and the guides draw them as symbols.
 * **Files:** batch files keep Windows line endings; `.json`, `.bat`, `.js`, `.vue`, `.css` and `.html` are UTF-8
@@ -141,7 +197,7 @@ The backend decides every request; the web app only hides what a user may not us
   is stored explicitly. *view* runs such add-ons, *edit* adds them. Changing the Python package needs *settings*.
 * **Parts of a study.** Every part of a study is an area of its own (`studies.general`, `studies.media`,
   `studies.gallery`, `studies.flow`, `studies.devices`, `studies.groups`, `studies.phases`, `studies.subjects`,
-  `studies.staff`, `studies.roles`). The page shows them in five tabs (`views/events/EventDetailView.vue`:
+  `studies.staff`, `studies.roles`). The page shows them in five tabs (`views/studies/EventDetailView.vue`:
   overview, design, subjects, team, details); a tab appears when at least one of its parts may be seen. A role
   without an entry for a part follows *studies*. The backend checks which fields a change touches
   (`require_field_rights`, `EVENT_FIELD_TABS`): changing the logo needs the media tab, the order of appointments
@@ -179,14 +235,14 @@ The backend decides every request; the web app only hides what a user may not us
 
 ## 4. Data that must not change afterwards
 
-A session freezes what it shows when it starts (`services/snapshots.py`): pages, texts, forms and device settings
+A session freezes what it shows when it starts (`services/sessions/snapshots.py`): pages, texts, forms and device settings
 are copied into the session. Templates can then be changed or deleted, and every report still shows what the
 subject really saw. Answers keep the wording and the options of their question at the start of the session, so an
 open appointment still accepts what it shows after somebody edited the form. A deleted component leaves its number
 behind in answers and recordings. The skeleton (study, group, appointment, subject) stays linked with `PROTECT`.
-Every snapshot carries a `schema_version`. Deleting goes through a trash with retention (`services/trash.py`,
-`services/retention.py`), and every change of research data is written to the audit log (`audit.py`,
-`services/audit_log.py`; `created_by` / `changed_by` are filled by middleware).
+Every snapshot carries a `schema_version`. Deleting goes through a trash with retention (`trash.py`,
+`services/system/retention.py`), and every change of research data is written to the audit log (`audit.py`,
+`services/accounts/audit_log.py`; `created_by` / `changed_by` are filled by middleware).
 
 ## 5. Start, window and installed copy
 
@@ -252,7 +308,13 @@ The full list of decisions with their pros and cons is part of the project repor
 | No charts on the start page, no drag and drop as the only way, no wizard | nothing a lab asked for; every function stays reachable with the keyboard | - |
 | No comments in code, reasons in these notes and in `docs/ai/` | code stays short; one place to read why | the reason is not next to the line |
 | Limits for the length of lines, functions and files, checked by the tests | code stays readable for people who join later, whoever or whatever wrote it | sometimes a function has to be split before a small change fits |
+| Files sorted by topic, with the same names in backend, web app and tests | 95 services and 97 helpers in one folder each could only be found by searching | a file can fit two topics; then the one that uses it most decides |
+| File names stay unique in the whole project (`imports/import_subjects.py`, not `imports/subjects.py`) | search, tabs and error messages show which file is meant | the topic stands twice in some paths |
+| The server stays one Django app | several apps would need new migrations for every database and old backups could not be restored | the models of all topics are in one package |
+| Tests open the page and use it instead of reading its source | they stay green when code is only moved or renamed | source is still read where a rule holds for all files (`tests/unit/safety/`) |
 | One way for every list page (`useRecords`, `useRecordForm`, `RecordTable`, `RecordDialog`) and one place for every request about filled-in forms (`services/formAnswers.js`) | 20 pages differed in small things nobody wanted; a bug is fixed once | a page with special wishes keeps its own code instead of a switch in the shared one |
+| Many sessions at once: what repeats (study, group, appointment, questionnaire) comes with `prefetch_related`, only what is different per session with `select_related`; answers are read as plain values | with 2400 sessions the study existed 2400 times in memory; export preview and evaluation take a third less time and less memory | up to four more small queries per page |
+| Python cleans up its memory as often as it wants to | cleaning up less often was measured: a third faster with 2400 sessions, but 400 to 500 MB more memory | large studies wait a little longer |
 | The same few lines may stand in backend, engine and tools (free disk space, comparing versions) | they are installed and updated separately and must not import each other | a change there has to be made in two or three places |
 | The description of every module and table as files for AI assistants (`docs/ai/`, `AGENTS.md`) | whoever reads finds short documents, an assistant finds every detail | one more folder to keep up to date |
 | AGPL-3.0-or-later | every further development, also as a web service, stays free | nobody may build a closed product on it |
@@ -287,7 +349,7 @@ All settings have defaults for a single laptop; override them with environment v
 | `EEG_LAN` | backend + frontend | `0` | `1` = lab network mode (set by `start.bat lan`) |
 | `EEG_PORT` | `serve.py` | `8000` | Port of the stable server (`start.bat lan`) |
 | `EEG_BACKUP_DIR` | backend | `backups` | Folder of the backups (backup.bat, automatic backup, restore.bat) |
-| `EEG_PYTHON_DIR` | backend | `python-paket` | Folder of the optional Python package for add-ons (`services/python_pack.py`) |
+| `EEG_PYTHON_DIR` | backend | `python-paket` | Folder of the optional Python package for add-ons (`services/addons/python_pack.py`) |
 | `EEG_LOG_DIR` | backend | `backend/logs` | Error log `backend.log` (2 MB, 3 old files kept) |
 | `EEG_DB_PATH` / `EEG_MEDIA_ROOT` | backend | `backend/db.sqlite3` / `media` | Other database / media folder (used by the click tests) |
 | `EEG_FRONTEND_DIST` | backend | `frontend/dist` | Built frontend served by `serve.py` |
@@ -372,10 +434,10 @@ All colours, font sizes, spacing, radii and shadows are defined once as CSS vari
 - A file is chosen with `components/ui/FileField.vue`; the file field of the browser is labelled in the language of
   Windows.
 - The button of a list and the title of its dialog name the record ("New study", "Edit study"); the names come from
-  `utils/recordNames.js`, not from the view.
-- A column that says the same in every row is left out (`utils/creators.js` for the creator).
+  `utils/ui/recordNames.js`, not from the view.
+- A column that says the same in every row is left out (`utils/studies/creators.js` for the creator).
 - Texts the app ships in the database are translated on display as long as nobody changed them
-  (`utils/standardTexts.js`, `utils/modalities.js`).
+  (`utils/ui/standardTexts.js`, `utils/signals/modalities.js`).
 - Pages a participant sees (route `meta.calm`: the running session, *Meine Daten → ausfüllen*) carry no menu and no
   top bar. What only the team needs, group and identifier included, stands in `RunnerMenu.vue`.
 - A date or time is typed with `components/ui/DateInput.vue`, never with the date field of the browser: that one
@@ -384,7 +446,7 @@ All colours, font sizes, spacing, radii and shadows are defined once as CSS vari
 - The buttons of a dialog (`modal-actions`) stick to its lower edge, so *Speichern* is in reach in long dialogs
   too.
 - Less important columns carry `col-extra` and disappear below 1100 px.
-- Accessibility: form labels are linked to their fields automatically (`utils/a11yLabels.js`; write `for`/`id`
+- Accessibility: form labels are linked to their fields automatically (`utils/ui/a11yLabels.js`; write `for`/`id`
   yourself where a label belongs to several fields), icon-only buttons need an `aria-label`, search selects work
   with the keyboard (arrow keys, Enter, Escape), *Zum Inhalt springen* skips the menu.
 

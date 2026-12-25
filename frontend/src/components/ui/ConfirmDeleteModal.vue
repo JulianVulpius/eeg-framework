@@ -1,10 +1,10 @@
 <template>
-  <BaseModal 
-    :isOpen="isOpen" 
-    :title="options.title || $t(preview && !preview.can_delete ? 'delete_preview.blocked_title' : 'modal.confirm_delete_title')" 
+  <BaseModal
+    :isOpen="isOpen"
+    :title="options.title || $t(preview && !preview.can_delete ? 'delete_preview.blocked_title' : 'modal.confirm_delete_title')"
     @close="$emit('cancel')"
   >
-    <div v-if="isLoading" class="text-muted">{{ $t('common.loading') }}…</div>
+    <div v-if="isLoading" class="text-muted">{{ $t('common.loading') }}</div>
 
     <template v-else-if="preview">
       <div v-if="!preview.can_delete" class="dialog-message is-warning">
@@ -81,7 +81,7 @@
         <p v-if="options.hint" class="preview-hint">{{ options.hint }}</p>
       </div>
     </div>
-    
+
     <div class="modal-actions">
       <button class="btn-secondary" @click="$emit('cancel')">
         {{ preview && !preview.can_delete ? $t('actions.close') : $t('actions.cancel') }}
@@ -100,7 +100,7 @@ import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import BaseModal from './BaseModal.vue'
-import { formatBytes } from '@/utils/files'
+import { formatBytes } from '@/utils/files/files'
 
 const props = defineProps({
   isOpen: Boolean,
@@ -152,7 +152,6 @@ const exampleText = (entry) => {
   const more = entry.count > entry.examples.length ? ` … (+${entry.count - entry.examples.length})` : ''
   return `: ${entry.examples.join(', ')}${more}`
 }
-
 
 const onConfirm = () => {
   isConfirming.value = true

@@ -3,44 +3,17 @@ from rest_framework.routers import DefaultRouter
 
 from .views.analysis import AnalysisBandsView, BiosignalAnalysisView, StudyAnalysisView
 from .views.analysis_builder import (
-    AnalysisAddonViewSet,
-    AnalysisRecipeViewSet,
-    AnalysisRecordingDataView,
-    AnalysisRecordingsView,
-    AnalysisTableView,
-    PythonPackChangeView,
-    PythonPackExportView,
-    PythonPackFileView,
-    PythonPackNeedsView,
-    PythonPackView,
+    AnalysisAddonViewSet, AnalysisRecipeViewSet, AnalysisRecordingDataView, AnalysisRecordingsView, AnalysisTableView,
+    PythonPackChangeView, PythonPackExportView, PythonPackFileView, PythonPackNeedsView, PythonPackView,
 )
 from .views.audit_log import AuditLogViewSet
 from .views.auth import (
-    ChangePasswordView,
-    EnrolStatusView,
-    EnrolView,
-    JoinView,
-    KioskExitView,
-    KioskStartView,
-    LoginCodeView,
-    LoginView,
-    LogoutView,
-    MetaView,
-    MeView,
-    PinView,
-    SetupView,
-    SsoView,
-    StateView,
-    TwoFactorView,
-    UserDirectoryView,
+    ChangePasswordView, EnrolStatusView, EnrolView, JoinView, KioskExitView, KioskStartView, LoginCodeView, LoginView,
+    LogoutView, MeView, MetaView, PinView, SetupView, SsoView, StateView, TwoFactorView, UserDirectoryView,
     ViewAsView,
 )
 from .views.backups import (
-    BackupDetailView,
-    BackupDownloadView,
-    BackupListView,
-    BackupRestoreCancelView,
-    BackupRestoreView,
+    BackupDetailView, BackupDownloadView, BackupListView, BackupRestoreCancelView, BackupRestoreView,
 )
 from .views.biosignal import BiosignalStreamViewSet, ModalityViewSet
 from .views.category import GenericCategoryViewSet
@@ -49,14 +22,8 @@ from .views.component import ComponentTypeViewSet, ComponentViewSet
 from .views.device import DeviceInstanceViewSet, DeviceModelViewSet
 from .views.enrolment import EnrolmentEndView, EnrolmentView, RegistrationView
 from .views.event import (
-    EventDeviceModelViewSet,
-    EventGalleryViewSet,
-    EventGroupPageGroupDeviceViewSet,
-    EventGroupViewSet,
-    EventRoleViewSet,
-    EventStaffAssignmentViewSet,
-    EventSubjectAssignmentViewSet,
-    EventViewSet,
+    EventDeviceModelViewSet, EventGalleryViewSet, EventGroupPageGroupDeviceViewSet, EventGroupViewSet,
+    EventRoleViewSet, EventStaffAssignmentViewSet, EventSubjectAssignmentViewSet, EventViewSet,
 )
 from .views.export import SessionExportView
 from .views.form_exchange import FormDuplicateView, FormExportView, FormImportView
@@ -67,12 +34,8 @@ from .views.mail import MailLogViewSet, MailStatusView, MailTestView
 from .views.masterdata import EEGChannelViewSet, FrequencyBandViewSet, LocationViewSet, ManufacturerViewSet
 from .views.media import MediaAssetViewSet
 from .views.metadata import (
-    ContentTypeViewSet,
-    EntityMetaDataRegistryViewSet,
-    MetaDataDefinitionViewSet,
-    MetaDataGroupInstanceViewSet,
-    MetaDataGroupViewSet,
-    TableFormsExportView,
+    ContentTypeViewSet, EntityMetaDataRegistryViewSet, MetaDataDefinitionViewSet, MetaDataGroupInstanceViewSet,
+    MetaDataGroupViewSet, TableFormsExportView,
 )
 from .views.my_data import MyAnswersView, MyDataView
 from .views.page import PageGroupViewSet, PageViewSet
@@ -89,10 +52,7 @@ from .views.take_home import TakeHomeAnswersView, TakeHomeFilesView, TakeHomeLin
 from .views.templates import ExperimentTemplatesView, TemplatesView
 from .views.test_centre import SystemCheckView, TestCentreOpenView, TestCentreView
 from .views.trigger import (
-    TriggerDefinitionViewSet,
-    TriggerGroupViewSet,
-    TriggerHotkeyMappingViewSet,
-    TriggerPairViewSet,
+    TriggerDefinitionViewSet, TriggerGroupViewSet, TriggerHotkeyMappingViewSet, TriggerPairViewSet,
 )
 from .views.tutorial import LearningView, PracticeView, TutorialView
 from .views.users import RoleViewSet, UserViewSet

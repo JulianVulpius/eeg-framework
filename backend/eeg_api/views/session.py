@@ -1,4 +1,3 @@
-
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -10,45 +9,29 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from eeg_api.models import (
-    DocumentConfirmation,
-    Invitation,
-    Location,
-    MetaDataGroup,
-    MetaDataGroupInstance,
-    MetaDataValue,
-    PresentationRun,
-    Session,
-    TriggerEvent,
+    DocumentConfirmation, Invitation, Location, MetaDataGroup, MetaDataGroupInstance, MetaDataValue, PresentationRun,
+    Session, TriggerEvent,
 )
 from eeg_api.permissions import (
-    check_written,
-    invited_session,
-    is_subject_only,
-    require_visible_session,
-    visible_sessions,
+    check_written, invited_session, is_subject_only, practice_filter, require_visible_session, visible_sessions,
 )
 from eeg_api.query_params import body_id, filter_by_ids, id_param, parse_id
 from eeg_api.serializers.presentation import TriggerEventSerializer
 from eeg_api.serializers.session import SessionLaunchSerializer, SessionSerializer
-from eeg_api.services import invitations
-from eeg_api.services.answer_values import upsert_metadata_values
-from eeg_api.services.audit_log import log_action
-from eeg_api.services.conditions import shown_questions
-from eeg_api.services.notifications import entry_summary, notify
-from eeg_api.services.required_forms import required_form_status
-from eeg_api.services.session_blueprint import generate_blueprint, session_presentation
-from eeg_api.services.session_progress import BEFORE_RESET, counted_runs, session_status, session_statuses
-from eeg_api.services.session_report import generate_report
-from eeg_api.services.session_service import ensure_snapshot, form_instance
-from eeg_api.services.snapshots import (
-    build_session_snapshot,
-    places,
-    snapshot_component,
-    snapshot_document_components,
-    snapshot_form_components,
+from eeg_api.services.accounts.audit_log import log_action
+from eeg_api.services.accounts.notifications import entry_summary, notify
+from eeg_api.services.forms.answer_values import upsert_metadata_values
+from eeg_api.services.forms.conditions import shown_questions
+from eeg_api.services.forms.required_forms import required_form_status
+from eeg_api.services.participants import invitations
+from eeg_api.services.sessions.session_blueprint import generate_blueprint, session_presentation
+from eeg_api.services.sessions.session_progress import BEFORE_RESET, counted_runs, session_status, session_statuses
+from eeg_api.services.sessions.session_report import generate_report
+from eeg_api.services.sessions.session_service import ensure_snapshot, form_instance
+from eeg_api.services.sessions.snapshots import (
+    build_session_snapshot, places, snapshot_component, snapshot_document_components, snapshot_form_components,
 )
 from eeg_api.views.base import AtomicModelViewSet
-from eeg_api.views.event import practice_filter
 
 
 def _is_blank(value):
@@ -147,7 +130,8 @@ class SessionViewSet(AtomicModelViewSet):
 
     @action(detail=False, methods=['get'], url_path='status')
     def states(self, request: Request) -> Response:
-        sessions = list(self.get_queryset().prefetch_related('recordings', 'device_instances', 'document_confirmations'))
+        sessions = list(self.get_queryset().select_related(None).prefetch_related(
+            'recordings', 'device_instances', 'document_confirmations'))
         states = {str(session_id): state for session_id, state in session_statuses(sessions).items()}
         missing = required_form_status(ContentType.objects.get_for_model(Session).id,
                                        [session.id for session in sessions])['missing']

@@ -4,12 +4,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from eeg_api.permissions import MODEL_AREAS, forbidden, user_can
-from eeg_api.services import import_csv as ic
-from eeg_api.services.csv_output import csv_response, csv_text
-from eeg_api.services.import_result import ImportOptionError
-from eeg_api.services.import_templates import template
-from eeg_api.services.import_undo import UndoError, undo_import
-from eeg_api.services.imports import KINDS, run_import
+from eeg_api.services.exports.csv_output import csv_response, csv_text
+from eeg_api.services.imports import import_csv as ic
+from eeg_api.services.imports.import_result import ImportOptionError
+from eeg_api.services.imports.import_run import KINDS, run_import
+from eeg_api.services.imports.import_templates import template
+from eeg_api.services.imports.import_undo import UndoError, undo_import
 
 AREAS = {'subjects': 'subjects', 'answers': 'sessions', 'session-forms': 'sessions'}
 OPTIONS = ('mode', 'event', 'group', 'group_id', 'create_sessions', 'model', 'columns', 'page_group', 'failed_rows')

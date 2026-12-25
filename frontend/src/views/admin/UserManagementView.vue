@@ -155,8 +155,8 @@
 </template>
 
 <script setup>
-import { standardDescription } from '@/utils/standardTexts'
-import { AREAS, areaKey } from '@/utils/permissions'
+import { standardDescription } from '@/utils/ui/standardTexts'
+import { AREAS, areaKey } from '@/utils/accounts/permissions'
 import { computed, onMounted, reactive, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import DateInput from '@/components/ui/DateInput.vue'
@@ -170,7 +170,7 @@ import ListEnd from '@/components/table/ListEnd.vue'
 import RowName from '@/components/table/RowName.vue'
 import SortHeader from '@/components/table/SortHeader.vue'
 import TableActionButtons from '@/components/table/TableActionButtons.vue'
-import StartPasswordBox from '@/components/auth/StartPasswordBox.vue'
+import StartPasswordBox from '@/components/accounts/StartPasswordBox.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
 import { useGlobalModal } from '@/composables/useGlobalModal'

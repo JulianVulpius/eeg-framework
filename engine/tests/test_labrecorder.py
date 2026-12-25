@@ -6,8 +6,9 @@ from datetime import datetime
 from pathlib import Path
 
 import engine_test_env  # noqa: F401
-from labrecorder import (LabRecorderClient, LabRecorderError, RecordingController, make_filename,
-                         safe_part, wait_until_complete)
+from labrecorder import (
+    LabRecorderClient, LabRecorderError, RecordingController, make_filename, safe_part, wait_until_complete,
+)
 
 
 class FakeLabRecorder:

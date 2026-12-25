@@ -1,6 +1,6 @@
 <template>
   <div class="builder-page">
-    <p v-if="loading" class="loading-state">{{ $t('common.loading') }}…</p>
+    <p v-if="loading" class="loading-state">{{ $t('common.loading') }}</p>
     <div v-else-if="!recipe" class="card empty-state">{{ $t('builder.not_found') }}</div>
     <template v-else>
       <div class="page-header">
@@ -53,24 +53,24 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import BuilderBlock from '@/components/domain/builder/BuilderBlock.vue'
-import BuilderPalette from '@/components/domain/builder/BuilderPalette.vue'
+import BuilderBlock from '@/components/domain/analysis/BuilderBlock.vue'
+import BuilderPalette from '@/components/domain/analysis/BuilderPalette.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { provideBuilder } from '@/composables/builder/context'
-import { useBuilderAddons } from '@/composables/builder/useBuilderAddons'
-import { useBuilderColumns } from '@/composables/builder/useBuilderColumns'
-import { useBuilderReport } from '@/composables/builder/useBuilderReport'
-import { useBuilderSaving } from '@/composables/builder/useBuilderSaving'
-import { useBuilderSource } from '@/composables/builder/useBuilderSource'
-import { useBuilderTexts } from '@/composables/builder/useBuilderTexts'
-import { useSecondTables } from '@/composables/builder/useSecondTables'
-import { useStudyLists } from '@/composables/builder/useStudyLists'
-import { useBands } from '@/composables/useBands'
+import { provideBuilder } from '@/composables/analysis/context'
+import { useBuilderAddons } from '@/composables/analysis/useBuilderAddons'
+import { useBuilderColumns } from '@/composables/analysis/useBuilderColumns'
+import { useBuilderReport } from '@/composables/analysis/useBuilderReport'
+import { useBuilderSaving } from '@/composables/analysis/useBuilderSaving'
+import { useBuilderSource } from '@/composables/analysis/useBuilderSource'
+import { useBuilderTexts } from '@/composables/analysis/useBuilderTexts'
+import { useSecondTables } from '@/composables/analysis/useSecondTables'
+import { useStudyLists } from '@/composables/analysis/useStudyLists'
+import { useBands } from '@/composables/signals/useBands'
 import api, { reportApiError } from '@/services/api'
-import { readAddonChart } from '@/utils/addonResults'
-import { MAX_STEPS, lastTable, newStep, runSteps, withIds } from '@/utils/analysisBuilder'
-import { tableToCsv } from '@/utils/csv'
-import { downloadText } from '@/utils/files'
+import { readAddonChart } from '@/utils/addons/addonResults'
+import { MAX_STEPS, lastTable, newStep, runSteps, withIds } from '@/utils/analysis'
+import { tableToCsv } from '@/utils/files/csv'
+import { downloadText } from '@/utils/files/files'
 import { listOf } from '@/utils/values'
 
 const { t } = useI18n()

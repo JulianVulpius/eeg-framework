@@ -42,9 +42,9 @@ import { useI18n } from 'vue-i18n'
 import api, { apiErrorMessage } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useGlobalModal } from '@/composables/useGlobalModal'
-import { useHelpPackage } from '@/composables/useHelpPackage'
+import { useHelpPackage } from '@/composables/help/useHelpPackage'
 import { useToast } from '@/composables/useToast'
-import { DEMO_ACTIONS } from '@/utils/support'
+import { DEMO_ACTIONS } from '@/utils/system/support'
 
 const { t } = useI18n()
 const auth = useAuth()

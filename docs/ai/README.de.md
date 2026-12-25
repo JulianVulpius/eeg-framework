@@ -17,7 +17,7 @@ das [Entwicklerhandbuch](../DEVELOPER.md). Alle diese Dateien sind auf Englisch.
   tun. Der Assistent liest [AGENTS.md](../../AGENTS.md) und findet von dort aus diese Dateien.
 - **Mit einem Chat im Browser:** Geben Sie der KI [AGENTS.md](../../AGENTS.md), die Datei, die Sie ändern möchten, und
   deren Abschnitt aus `modules.md`. Betrifft die Änderung die Datenbank, geben Sie auch `datamodel.md` mit.
-- **Ohne KI:** Suchen Sie in `modules.md` nach dem Pfad einer Datei, z. B. `services/backups.py`. Der Abschnitt sagt, was
+- **Ohne KI:** Suchen Sie in `modules.md` nach dem Pfad einer Datei, z. B. `services/system/backups.py`. Der Abschnitt sagt, was
   die Datei tut und warum.
 
 Soll eine KI ein Add-on schreiben, brauchen Sie diese Dateien nicht. Dafür hat das Programm eine eigene Vorlage, siehe

@@ -1,103 +1,56 @@
-<script setup>
-import { ref, computed, onUnmounted } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { supportedLanguages } from '@/config/languageConfig';
-import AppIcon from '@/components/ui/AppIcon.vue';
-import { loadLocaleMessages } from '@/i18n';
-import { useAuth } from '@/composables/useAuth';
-
-const auth = useAuth();
-
-const { locale } = useI18n();
-const isOpen = ref(false);
-const dropdownRef = ref(null);
-
-const isToggleMode = computed(() => supportedLanguages.length === 2);
-
-const otherLanguage = computed(() => {
-  return supportedLanguages.find(lang => lang.code !== locale.value) || supportedLanguages[1];
-});
-
-const currentLanguage = computed(() => {
-  return supportedLanguages.find(lang => lang.code === locale.value) || supportedLanguages[0];
-});
-
-const switchLanguage = async (newLocaleCode) => {
-  if (locale.value === newLocaleCode) {
-    isOpen.value = false;
-    return;
-  }
-  
-  await loadLocaleMessages(newLocaleCode);
-  isOpen.value = false;
-  if (auth.isLoggedIn.value && !auth.isInvited.value && ['de', 'en'].includes(newLocaleCode)) {
-    auth.updateMe({ language: newLocaleCode }).catch(() => {});
-  }
-};
-
-const handleClickOutside = (event) => {
-  if (dropdownRef.value && !dropdownRef.value.contains(event.target)) {
-    isOpen.value = false;
-  }
-};
-
-onUnmounted(() => {
-  document.removeEventListener('click', handleClickOutside);
-});
-</script>
-
 <template>
-  <div class="language-switcher" ref="dropdownRef">
-    
-    <button 
-      v-if="isToggleMode" 
-      @click="switchLanguage(otherLanguage.code)"
-      class="switcher-btn toggle-btn"
-      :title="`Switch to ${otherLanguage.name}`"
-    >
+  <div ref="root" class="language-switcher">
+    <button v-if="onlyTwo" class="switcher-btn toggle-btn" :title="`Switch to ${other.name}`" @click="choose(other.code)">
       <AppIcon name="globe" />
-      <span class="lang-name">{{ otherLanguage.name }}</span>
+      <span class="lang-name">{{ other.name }}</span>
     </button>
 
     <div v-else class="dropdown-container">
-      <button 
-        @click="isOpen = !isOpen" 
-        class="switcher-btn dropdown-trigger"
-        :class="{ 'is-open': isOpen }"
-      >
+      <button class="switcher-btn dropdown-trigger" :class="{ 'is-open': open }" :aria-expanded="open ? 'true' : 'false'" @click="open = !open">
         <AppIcon name="globe" />
-        <span class="lang-name">{{ currentLanguage.name }}</span>
-        <svg class="chevron" :class="{ 'rotate': isOpen }" viewBox="0 0 24 24" width="16" height="16">
-          <path fill="currentColor" d="M7 10l5 5 5-5z"/>
-        </svg>
+        <span class="lang-name">{{ current.name }}</span>
+        <AppIcon name="chevronDown" class="chevron" :class="{ rotate: open }" />
       </button>
 
       <transition name="fade-slide">
-        <ul v-if="isOpen" class="dropdown-menu">
-          <li 
-            v-for="lang in supportedLanguages" 
-            :key="lang.code"
-            @click="switchLanguage(lang.code)"
-            role="menuitemradio"
-            :aria-checked="lang.code === locale ? 'true' : 'false'"
-            tabindex="0"
-            @keydown.enter.prevent="switchLanguage(lang.code)"
-            @keydown.space.prevent="switchLanguage(lang.code)"
-            class="dropdown-item"
-            :class="{ 'is-active': lang.code === locale }"
-          >
-            <span class="lang-code">{{ lang.code.toUpperCase() }}</span>
-            <span class="lang-name">{{ lang.name }}</span>
-            <svg v-if="lang.code === locale" class="check-icon" viewBox="0 0 24 24" width="14" height="14">
-              <path fill="currentColor" d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
-            </svg>
+        <ul v-if="open" class="dropdown-menu" role="menu">
+          <li v-for="language in supportedLanguages" :key="language.code" class="dropdown-item" :class="{ 'is-active': language.code === locale }"
+              role="menuitemradio" tabindex="0" :aria-checked="language.code === locale ? 'true' : 'false'" @click="choose(language.code)"
+              @keydown.enter.prevent="choose(language.code)" @keydown.space.prevent="choose(language.code)">
+            <span class="lang-code">{{ language.code.toUpperCase() }}</span>
+            <span class="lang-name">{{ language.name }}</span>
+            <AppIcon v-if="language.code === locale" name="check" class="check-icon" />
           </li>
         </ul>
       </transition>
     </div>
-
   </div>
 </template>
+
+<script setup>
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import { useAuth } from '@/composables/useAuth'
+import { useDropdown } from '@/composables/useDropdown'
+import { supportedLanguages } from '@/config/languageConfig'
+import { loadLocaleMessages } from '@/i18n'
+
+const auth = useAuth()
+const { locale } = useI18n()
+const { open, root } = useDropdown()
+
+const onlyTwo = supportedLanguages.length === 2
+const current = computed(() => supportedLanguages.find(language => language.code === locale.value) || supportedLanguages[0])
+const other = computed(() => supportedLanguages.find(language => language.code !== locale.value) || supportedLanguages[1])
+
+const choose = async (code) => {
+  open.value = false
+  if (locale.value === code) return
+  await loadLocaleMessages(code)
+  if (auth.isLoggedIn.value && !auth.isInvited.value) auth.updateMe({ language: code }).catch(() => {})
+}
+</script>
 
 <style scoped>
 .lang-code { font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--text-muted); width: 22px; }

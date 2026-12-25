@@ -5,25 +5,9 @@ from rest_framework.exceptions import NotAuthenticated
 from eeg_api.audit import set_current_user
 from eeg_api.models import DeviceInstance, EventGroupPageGroupDevice, MetaDataGroupInstance, Session
 from eeg_api.permissions import (
-    MODEL_AREAS,
-    STUDY_AREAS,
-    TAB_AREAS,
-    apply_invitation,
-    apply_view_as,
-    can_in_scope,
-    forbidden,
-    grant_matches,
-    grants_for,
-    is_admin,
-    is_subject_only,
-    must_set_up,
-    own_row_allowed,
-    scope_from_data,
-    scope_of,
-    signed_in_by_sso,
-    subject_profile_of,
-    target_area_of,
-    user_can,
+    MODEL_AREAS, STUDY_AREAS, TAB_AREAS, apply_invitation, apply_view_as, can_in_scope, forbidden, grant_matches,
+    grants_for, is_admin, is_subject_only, must_set_up, own_row_allowed, scope_from_data, scope_of, signed_in_by_sso,
+    subject_profile_of, target_area_of, user_can,
 )
 from eeg_api.query_params import parse_id
 

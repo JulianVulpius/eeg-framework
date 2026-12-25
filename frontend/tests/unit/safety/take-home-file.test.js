@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { toggleMulti } from '@/utils/metadataValues'
-import { BACKEND, read } from './support.js'
+import { toggleMulti } from '@/utils/forms/metadataValues'
+import { BACKEND, read } from '../support.js'
 
 const FILE = path.join(BACKEND, 'eeg_api', 'resources', 'fragebogen.html')
 const html = () => read(FILE)
@@ -175,7 +175,7 @@ describe('options that stand alone', () => {
     expect(L.toggle(['Tee'], 'Kaffee', choices)).toEqual(['Kaffee', 'Tee'])
   })
 
-  it('the runner does the same (utils/metadataValues.js toggleMulti)', () => {
+  it('the runner does the same (utils/forms/metadataValues.js toggleMulti)', () => {
     const def = { expected_data_type: 'MULTI_CHOICE', choices, exclusive_choices: alone }
     expect(toggleMulti(['Kaffee', 'Tee'], 'Nichts davon', def)).toEqual(['Nichts davon'])
     expect(toggleMulti(['Nichts davon'], 'Tee', def)).toEqual(['Tee'])

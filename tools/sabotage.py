@@ -116,8 +116,8 @@ class Probe:
     detail: str = field(default='')
 
 
-SAFETY = 'eeg_api.tests.test_safety_net'
-SMOKE = 'eeg_api.tests.test_smoke_api.DemoDataSmokeTests'
+SAFETY = 'eeg_api.tests.system.test_safety_net'
+SMOKE = 'eeg_api.tests.system.test_smoke_api.DemoDataSmokeTests'
 DE = 'frontend/src/locales/de.json'
 EN = 'frontend/src/locales/en.json'
 PIP_EXE = 'venv' + '\\Scripts\\' + 'pip install -r requirements.txt'
@@ -132,12 +132,13 @@ PROBES = [
     Probe('Eine Komponente wird umbenannt', 'frontend',
           ('frontend/src/components/ui/BaseInputError.vue', 'frontend/src/components/ui/BaseInputFehler.vue'),
           rename('frontend/src/components/ui/BaseInputError.vue', 'BaseInputFehler.vue'), 'BaseInputError'),
-    Probe('In Python-Code fehlt ein Doppelpunkt', 'projekt', ('backend/eeg_api/services/stats.py',),
-          append('backend/eeg_api/services/stats.py', '\n\ndef kaputt()\n    return 1\n'), 'stats.py'),
-    Probe('Eine Zeile Python wird unlesbar lang', 'projekt', ('backend/eeg_api/services/stats.py',),
-          append('backend/eeg_api/services/stats.py', '\n\nLANGE_LISTE = [' + '1, ' * 60 + ']\n'), 'test_lines_stay_short'),
-    Probe('Eine Funktion bekommt 30 Verzweigungen', 'projekt', ('backend/eeg_api/services/stats.py',),
-          append('backend/eeg_api/services/stats.py',
+    Probe('In Python-Code fehlt ein Doppelpunkt', 'projekt', ('backend/eeg_api/services/analysis/stats.py',),
+          append('backend/eeg_api/services/analysis/stats.py', '\n\ndef kaputt()\n    return 1\n'), 'stats.py'),
+    Probe('Eine Zeile Python wird unlesbar lang', 'projekt', ('backend/eeg_api/services/analysis/stats.py',),
+          append('backend/eeg_api/services/analysis/stats.py', '\n\nLANGE_LISTE = [' + '1, ' * 60 + ']\n'),
+          'test_lines_stay_short'),
+    Probe('Eine Funktion bekommt 30 Verzweigungen', 'projekt', ('backend/eeg_api/services/analysis/stats.py',),
+          append('backend/eeg_api/services/analysis/stats.py',
                  '\n\ndef alles_auf_einmal(value):\n' + '    if value:\n        value -= 1\n' * 30 + '    return value\n'),
           'test_functions_stay_small'),
     Probe('Eine Anleitung nutzt die pip.exe des venv', 'projekt', ('README.md',),
@@ -184,13 +185,14 @@ PROBES = [
           'test_numbers_in_tests_md_are_current'),
     Probe('Das Hilfepaket bekommt jedes angemeldete Konto', 'backend', ('backend/eeg_api/views/support.py',),
           into_class('backend/eeg_api/views/support.py', 'HelpPackageView', '    auth_endpoint = True\n'),
-          'test_a_role_without_the_administration_gets_no_package', ('eeg_api.tests.test_iteration62.HelpPackageTests',)),
-    Probe('Die Karte eines Rundgangs darf wieder außerhalb des Fensters stehen', 'frontend', ('frontend/src/utils/tours.js',),
-          lambda root: (replace('frontend/src/utils/tours.js',
+          'test_a_role_without_the_administration_gets_no_package', ('eeg_api.tests.system.test_support.HelpPackageTests',)),
+    Probe('Die Karte eines Rundgangs darf wieder außerhalb des Fensters stehen', 'frontend',
+          ('frontend/src/utils/help/tours.js',),
+          lambda root: (replace('frontend/src/utils/help/tours.js',
                                 '    bottom: box.bottom + gap + pop.height <= view.height - margin && box.bottom + gap >= '
                                 'margin,',
                                 '    bottom: box.bottom + gap + pop.height <= view.height - margin,')(root)
-                        and replace('frontend/src/utils/tours.js',
+                        and replace('frontend/src/utils/help/tours.js',
                                     '  const clampTop = (y) => Math.min(Math.max(margin, y), view.height - pop.height - '
                                     'margin)\n',
                                     '  const clampTop = (y) => y\n')(root)),

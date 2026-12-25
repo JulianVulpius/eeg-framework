@@ -21,7 +21,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import RowMenu from '@/components/table/RowMenu.vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
-import { areaForPath } from '@/utils/permissions'
+import { areaForPath } from '@/utils/accounts/permissions'
 
 const props = defineProps({
   item: { type: Object, default: null },

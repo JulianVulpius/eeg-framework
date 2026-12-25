@@ -24,8 +24,8 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
-import { areaForPath } from '@/utils/permissions'
-import { recordOfPage } from '@/utils/recordNames'
+import { areaForPath } from '@/utils/accounts/permissions'
+import { recordOfPage } from '@/utils/ui/recordNames'
 
 defineProps({ list: { type: Object, required: true } })
 

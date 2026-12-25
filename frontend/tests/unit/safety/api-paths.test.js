@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BACKEND, ENGINE, lineOf, read, rel, report, sourceFiles, walk } from './support.js'
+import { BACKEND, ENGINE, lineOf, read, rel, report, sourceFiles, walk } from '../support.js'
 
 const PARAM = '{param}'
 

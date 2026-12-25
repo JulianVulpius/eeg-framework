@@ -55,7 +55,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import { useFormatters } from '@/composables/useFormatters'
-import { createSlideshow } from '@/utils/runnerMedia'
+import { createSlideshow } from '@/utils/sessions/runnerMedia'
 
 const props = defineProps({
   parameters: { type: Object, default: () => ({}) },

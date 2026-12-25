@@ -1,10 +1,10 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import * as stats from '@/utils/analysisBuilder'
-import { isSliderScale } from '@/utils/metadataValues'
-import { labNetworkLinks } from '@/utils/support'
-import { placePopover } from '@/utils/tours'
-import { SRC, read } from './support'
+import * as stats from '@/utils/analysis'
+import { isSliderScale } from '@/utils/forms/metadataValues'
+import { labNetworkLinks } from '@/utils/system/support'
+import { placePopover } from '@/utils/help/tours'
+import { SRC, read } from '../support.js'
 
 const near = (value, expected, digits = 6) => Math.abs(value - expected) < 10 ** -digits
 const SLEEP_A = [0.7, -1.6, -0.2, -1.2, -0.1, 3.4, 3.7, 0.8, 0.0, 2.0]

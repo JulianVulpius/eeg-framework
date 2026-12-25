@@ -1,7 +1,7 @@
 import { computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { loadChoice, saveChoice } from '@/utils/desk'
-import { findTriggerCodeConflicts, stimulusStartCode } from '@/utils/presentation'
+import { loadChoice, saveChoice } from '@/utils/sessions/desk'
+import { findTriggerCodeConflicts, stimulusStartCode } from '@/utils/sessions/presentation'
 
 const ROLE_TEXTS = {
   end: 'role_end',

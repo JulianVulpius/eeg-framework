@@ -35,7 +35,7 @@ import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
 import { useGlobalModal } from '@/composables/useGlobalModal'
-import { modalityName } from '@/utils/modalities'
+import { modalityName } from '@/utils/signals/modalities'
 
 const props = defineProps({
   sessionId: { type: Number, default: null },

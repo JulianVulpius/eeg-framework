@@ -8,9 +8,10 @@ from rest_framework.views import APIView
 
 from eeg_api.file_names import name_download
 from eeg_api.models import MetaDataGroup
-from eeg_api.services.accounts import get_profile
-from eeg_api.services.audit_log import log_action
-from eeg_api.services.form_exchange import FormFileError, duplicate_form, export_form, import_form, plan, read_file
+from eeg_api.serializers.form_file import FormFileError, export_form, read_file
+from eeg_api.services.accounts.accounts import get_profile
+from eeg_api.services.accounts.audit_log import log_action
+from eeg_api.services.forms.form_exchange import import_form, plan
 
 MAX_BYTES = 2 * 1024 * 1024
 
@@ -67,7 +68,7 @@ class FormDuplicateView(APIView):
         group = MetaDataGroup.objects.filter(pk=pk).first()
         if group is None:
             return Response({'detail': 'Form not found.'}, status=status.HTTP_404_NOT_FOUND)
-        copy, steps = duplicate_form(group, get_profile(request.user).language)
+        copy, steps = import_form(read_file(export_form(group)), get_profile(request.user).language)
         log_action(request, 'create', label=f'Copy of a form: {copy.name}', target_type='MetaDataGroup',
                    target_id=copy.id, details={'from': group.id, 'questions': len(steps['questions'])})
         return Response({'id': copy.id, 'name': copy.name, 'questions': len(steps['questions'])},

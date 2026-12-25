@@ -2,8 +2,8 @@ import { useI18n } from 'vue-i18n'
 import { useFormatters } from '@/composables/useFormatters'
 import { engineInfo, nowEpochMs } from '@/services/engineApi'
 import { fileStamp } from '@/utils/dates'
-import { downloadText } from '@/utils/files'
-import { buildLogCsv, buildLogTxt, formatClock, triggerStatusText } from '@/utils/presentation'
+import { downloadText } from '@/utils/files/files'
+import { buildLogCsv, buildLogTxt, formatClock, triggerStatusText } from '@/utils/sessions/presentation'
 
 export const rightNow = () => ({ epochMs: nowEpochMs(), perf: performance.now() })
 

@@ -3,17 +3,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from eeg_api.permissions import user_can
-from eeg_api.services.accounts import get_profile
-from eeg_api.services.audit_log import log_action
-from eeg_api.services.templates import (
-    EXPERIMENT_AREAS,
-    EXPERIMENTS,
-    PACKS,
-    TemplateError,
-    add_experiment,
-    add_pack,
-    experiments_overview,
-    overview,
+from eeg_api.services.accounts.accounts import get_profile
+from eeg_api.services.accounts.audit_log import log_action
+from eeg_api.services.studies.templates import (
+    EXPERIMENTS, EXPERIMENT_AREAS, PACKS, TemplateError, add_experiment, add_pack, experiments_overview, overview,
 )
 
 

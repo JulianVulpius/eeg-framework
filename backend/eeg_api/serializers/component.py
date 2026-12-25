@@ -6,8 +6,8 @@ from rest_framework.exceptions import ValidationError
 from eeg_api.models import Component, ComponentType, MediaAsset, Playlist, TriggerGroup
 from eeg_api.query_params import parse_id
 from eeg_api.serializers.fields import CreatorField
-from eeg_api.services.addons import AddonError, check_media, clean_addon_parameters, sync_output_form
-from eeg_api.services.presentation_flow import FLOW_SWITCHES
+from eeg_api.services.addons.addons import AddonError, check_media, clean_addon_parameters, sync_output_form
+from eeg_api.services.sessions.presentation_flow import FLOW_SWITCHES
 
 
 def _refuse_constant(name):

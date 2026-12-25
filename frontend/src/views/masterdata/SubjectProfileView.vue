@@ -47,12 +47,12 @@ import CrudHeader from '@/components/ui/CrudHeader.vue'
 import RecordTable from '@/components/table/RecordTable.vue'
 import RowName from '@/components/table/RowName.vue'
 import SortHeader from '@/components/table/SortHeader.vue'
-import MetadataHeaderActions from '@/components/domain/metadata/MetadataHeaderActions.vue'
-import SubjectDialog from '@/components/domain/subject/SubjectDialog.vue'
+import MetadataHeaderActions from '@/components/domain/forms/MetadataHeaderActions.vue'
+import SubjectDialog from '@/components/domain/participants/SubjectDialog.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
 import { useRecords } from '@/composables/useRecords'
-import { GENDERS } from '@/utils/subjects'
+import { GENDERS } from '@/utils/participants/subjects'
 
 const { t } = useI18n()
 const router = useRouter()

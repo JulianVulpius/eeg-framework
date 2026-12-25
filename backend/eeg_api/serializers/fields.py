@@ -1,7 +1,7 @@
 from django.db import models
 from rest_framework import serializers
 
-from eeg_api.services.accounts import display_name
+from eeg_api.services.accounts.accounts import display_name
 
 
 class CreatorField(serializers.Field):

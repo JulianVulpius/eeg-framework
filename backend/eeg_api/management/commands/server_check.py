@@ -4,7 +4,7 @@ from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 
-from eeg_api.services import server_link
+from eeg_api.services.system import server_link
 
 TEXTS = {
     'host': ('Der Datenbankserver {host} antwortet nicht (Port {port}). Ist er eingeschaltet und im selben Netz?',

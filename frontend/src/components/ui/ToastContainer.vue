@@ -46,7 +46,7 @@
 import IconText from '@/components/ui/IconText.vue'
 import { computed } from 'vue'
 import { useToast } from '@/composables/useToast'
-import { toastPlacement } from '@/utils/preferences'
+import { toastPlacement } from '@/utils/accounts/preferences'
 
 const { toasts, preferences, removeToast, pauseToast, resumeToast } = useToast()
 const placement = computed(() => toastPlacement(preferences.value.toast_position))

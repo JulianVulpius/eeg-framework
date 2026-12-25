@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { ref } from 'vue'
-import { engineBaseUrl } from '@/utils/network'
+import { engineBaseUrl } from '@/utils/system/network'
 
 const baseURL = engineBaseUrl(import.meta.env.VITE_ENGINE_URL,
   typeof window !== 'undefined' ? window.location.hostname : '')

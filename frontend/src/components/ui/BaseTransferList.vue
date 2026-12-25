@@ -4,11 +4,11 @@
       <label>{{ leftTitle }}</label>
       <slot name="left-filters"></slot>
       <input :aria-label="`${leftTitle}: ${searchText}`" type="text" v-model="searchLeft" :placeholder="searchText" class="shuffle-search" />
-      
+
       <div class="shuffle-list custom-list" role="listbox" aria-multiselectable="true" :aria-label="leftTitle">
-        <div 
-          v-for="opt in leftOptions" 
-          :key="opt.id" 
+        <div
+          v-for="opt in leftOptions"
+          :key="opt.id"
           class="custom-option"
           :class="{ selected: selectedLeft.includes(opt.id) }"
           role="option"
@@ -84,6 +84,7 @@
 import { ref, computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
+import { withName } from '@/utils/names'
 
 const props = defineProps({
   modelValue: { type: Array, required: true },
@@ -91,9 +92,7 @@ const props = defineProps({
   leftTitle: { type: String, required: true },
   rightTitle: { type: String, required: true },
   searchPlaceholder: { type: String, default: '' },
-  enableOrdering: { type: Boolean, default: false },
-  leftFilterFn: { type: Function, default: () => true },
-  rightFilterFn: { type: Function, default: () => true }
+  enableOrdering: { type: Boolean, default: false }
 })
 const emit = defineEmits(['update:modelValue'])
 const { t } = useI18n()
@@ -104,31 +103,17 @@ const searchRight = ref('')
 const selectedLeft = ref([])
 const selectedRight = ref([])
 
-const leftOptions = computed(() => {
-  return props.options.filter(option => {
-    if (props.modelValue.includes(option.id)) return false
-    if (!props.leftFilterFn(option)) return false
-    if (searchLeft.value && !option.name.toLowerCase().includes(searchLeft.value.toLowerCase())) return false
-    return true
-  })
-})
-
-const rightOptions = computed(() => {
-  let items = props.modelValue.map(id => props.options.find(option => option.id === id)).filter(Boolean)
-  return items.filter(option => {
-    if (!props.rightFilterFn(option)) return false
-    if (searchRight.value && !option.name.toLowerCase().includes(searchRight.value.toLowerCase())) return false
-    return true
-  })
-})
+const leftOptions = computed(() => withName(props.options.filter(option => !props.modelValue.includes(option.id)), searchLeft.value))
+const rightOptions = computed(() => withName(
+  props.modelValue.map(id => props.options.find(option => option.id === id)).filter(Boolean), searchRight.value))
 
 const toggleSelect = (id, side) => {
-  const targetArray = side === 'left' ? selectedLeft.value : selectedRight.value;
-  const index = targetArray.indexOf(id);
+  const targetArray = side === 'left' ? selectedLeft.value : selectedRight.value
+  const index = targetArray.indexOf(id)
   if (index > -1) {
-    targetArray.splice(index, 1);
+    targetArray.splice(index, 1)
   } else {
-    targetArray.push(id);
+    targetArray.push(id)
   }
 }
 

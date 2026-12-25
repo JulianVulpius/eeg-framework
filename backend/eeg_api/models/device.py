@@ -75,7 +75,7 @@ class DeviceInstance(AuditBaseModel):
     )
     device_snapshot = models.JSONField(
         default=dict, blank=True,
-        help_text="Device name, manufacturer and channels at setup time (see services/snapshots.py)."
+        help_text="Device name, manufacturer and channels at setup time (see services/sessions/snapshots.py)."
     )
 
     metadata_overwrite_instance = models.OneToOneField(

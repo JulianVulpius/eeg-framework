@@ -30,7 +30,7 @@
 <script setup>
 import { computed, onBeforeUnmount, reactive, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { loadPanels, savePanels } from '@/utils/desk'
+import { loadPanels, savePanels } from '@/utils/sessions/desk'
 
 const props = defineProps({
   name: { type: String, required: true },

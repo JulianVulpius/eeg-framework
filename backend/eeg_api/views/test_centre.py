@@ -3,7 +3,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from eeg_api.models import SystemSettings
-from eeg_api.services import system_check, test_centre
+from eeg_api.services.system import system_check, test_centre
 
 
 def _refuse(code, text, http=status.HTTP_403_FORBIDDEN):

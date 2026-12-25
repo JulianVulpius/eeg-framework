@@ -1,8 +1,8 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BLOCK_TYPES, CHART_KINDS, COMPUTE_KINDS, RESHAPE_KINDS, TEST_KINDS, applyStep, newStep, runSteps } from '@/utils/analysisBuilder'
-import { DEMO_TEMPLATES, templateSteps } from '@/utils/analysisExamples'
-import { SRC, read } from './support'
+import { BLOCK_TYPES, CHART_KINDS, COMPUTE_KINDS, RESHAPE_KINDS, TEST_KINDS, applyStep, newStep, runSteps } from '@/utils/analysis'
+import { DEMO_TEMPLATES, templateSteps } from '@/utils/analysis/analysisExamples'
+import { SRC, read } from '../support.js'
 
 function runAddon (file, input) {
   const code = read(path.join(SRC, 'addons', 'analysis', file))

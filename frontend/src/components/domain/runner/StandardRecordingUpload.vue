@@ -56,7 +56,7 @@ import api, { reportApiError } from '@/services/api'
 import { useAppointmentDevices } from '@/composables/useAppointmentDevices'
 import { useCategories } from '@/composables/useCategories'
 import { useGlobalModal } from '@/composables/useGlobalModal'
-import { foreignName } from '@/utils/recordingMatch'
+import { foreignName } from '@/utils/files/recordingMatch'
 
 const props = defineProps({
   componentId: { type: [String, Number], required: true },

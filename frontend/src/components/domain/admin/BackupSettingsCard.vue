@@ -30,8 +30,8 @@ import SettingNumber from '@/components/domain/admin/SettingNumber.vue'
 import SaveBar from '@/components/ui/SaveBar.vue'
 import { useFormatters } from '@/composables/useFormatters'
 import { useSystemSettings } from '@/composables/useSystemSettings'
-import { formatBytes } from '@/utils/files'
-import { RANGES } from '@/utils/systemSettings'
+import { formatBytes } from '@/utils/files/files'
+import { RANGES } from '@/utils/system/systemSettings'
 
 const NUMBERS = ['auto_backup_days', 'auto_backup_keep']
 

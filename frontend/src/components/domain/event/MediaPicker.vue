@@ -67,7 +67,8 @@ const known = computed(() => assets.value.filter(asset => props.kinds.includes(a
 const labelOf = (asset) =>
   props.kinds.length > 1 ? `${asset.original_filename} (${t(`media_picker.types.${asset.media_type}`)})` : asset.original_filename
 const options = computed(() => known.value.map(asset => ({ id: asset.id, name: labelOf(asset) })))
-const chosen = computed(() => (props.multiple ? props.modelValue.map(id => known.value.find(asset => asset.id === id)).filter(Boolean) : []))
+const assetOf = (id) => known.value.find(asset => asset.id === id)
+const chosen = computed(() => (props.multiple ? props.modelValue.map(assetOf).filter(Boolean) : []))
 const mayAdd = computed(() => !props.multiple || chosen.value.every(asset => asset.media_type === 'IMAGE'))
 const free = computed(() =>
   (mayAdd.value ? known.value : [])

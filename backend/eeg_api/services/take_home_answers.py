@@ -14,6 +14,7 @@ from eeg_api.permissions import can_in_scope, own_row_allowed
 from eeg_api.server_messages import translate
 from eeg_api.services.accounts import display_name
 from eeg_api.services.answer_values import frozen_definition, normalize_metadata_value, upsert_metadata_values
+from eeg_api.services.audit_log import log_action
 from eeg_api.services.conditions import shown_questions
 from eeg_api.services.session_service import ensure_snapshot, form_instance
 from eeg_api.services.take_home import FILE_FORMAT, VERSION, TakeHomeError, home_content
@@ -256,7 +257,6 @@ def read_answer(request, data, name, mode='fill', dry_run=True, error=None):
                 'message': 'The answer file is incomplete or was changed; nothing of it is saved.'}
     if not dry_run:
         row['imported_at'] = _save(session, form_plans, plan['filled_at'], request.user)
-        from eeg_api.services.audit_log import log_action
         log_action(request, 'import', target=session, label=f'Import (take-home): {session.subject.identifier}',
                    details={'file': name, 'mode': mode, 'summary': plan['summary']})
     return row

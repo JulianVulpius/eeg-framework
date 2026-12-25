@@ -1,6 +1,14 @@
+from django.contrib.contenttypes.models import ContentType
+from django.db.models import Q
+from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied
 
+from eeg_api import models as m
+from eeg_api.models import DeviceInstance, EventStaffAssignment, MetaDataGroupInstance, Role, Session, SubjectProfile
 from eeg_api.query_params import parse_id
+from eeg_api.services import two_factor
+from eeg_api.services.accounts import get_profile
+from eeg_api.services.invitations import valid
 
 LEVELS = ['none', 'view', 'edit', 'delete']
 LEVEL_RANK = {name: i for i, name in enumerate(LEVELS)}
@@ -16,7 +24,7 @@ STUDY_TABS = ['general', 'media', 'gallery', 'flow', 'devices', 'groups', 'phase
 TAB_AREAS = [f'studies.{tab}' for tab in STUDY_TABS]
 ALL_AREAS = AREAS + TAB_AREAS
 
-FOLLOWS = {'recording_addons': 'analyses', **{tab: 'studies' for tab in TAB_AREAS}}
+FOLLOWS = {'recording_addons': 'analyses', **dict.fromkeys(TAB_AREAS, 'studies')}
 
 OWN_AREAS = ['sessions', 'subjects']
 OWN_FLAGS = [f'{area}.own' for area in OWN_AREAS]
@@ -82,12 +90,12 @@ MODEL_AREAS = {
     'component': 'studies',
 }
 
+
 def signed_in_by_sso(request):
     return bool(hasattr(request, 'session') and request.session.get('sso'))
 
 
 def must_set_up(profile, session):
-    from eeg_api.services import two_factor
     return two_factor.must_set_up(profile, session)
 
 
@@ -113,7 +121,6 @@ def apply_view_as(request):
     role_id = request.session.get('view_as_role')
     role = None
     if role_id:
-        from eeg_api.models import Role
         role = Role.objects.filter(pk=role_id, is_admin=False).first()
         if role is None or not real_is_admin(user):
             request.session.pop('view_as_role', None)
@@ -125,7 +132,7 @@ def apply_view_as(request):
 
 
 def merge_levels(role_permissions):
-    result = {area: 'none' for area in ALL_AREAS}
+    result = dict.fromkeys(ALL_AREAS, 'none')
     for perms in role_permissions:
         for area in ALL_AREAS:
             level = role_level(perms, area)
@@ -135,7 +142,7 @@ def merge_levels(role_permissions):
 
 
 def merge_full_levels(role_permissions):
-    result = {area: 'none' for area in OWN_AREAS}
+    result = dict.fromkeys(OWN_AREAS, 'none')
     for perms in role_permissions:
         for area in OWN_AREAS:
             if role_is_own(perms, area):
@@ -158,7 +165,6 @@ def grant_level(grant, area):
 
 
 def _today():
-    from django.utils import timezone
     return timezone.localdate()
 
 
@@ -176,8 +182,6 @@ def study_grants(user):
         return cached
     grants = []
     if user and user.is_authenticated and getattr(user, '_view_as_role', None) is None:
-        from django.db.models import Q
-        from eeg_api.models import EventStaffAssignment
         today = _today()
         staff_rows = EventStaffAssignment.objects.filter(user=user).filter(
             Q(valid_until__isnull=True) | Q(valid_until__gte=today)).select_related('role__event')
@@ -196,14 +200,13 @@ def study_grants(user):
 def subject_profile_of(user):
     if not user or not user.is_authenticated or getattr(user, '_view_as_role', None) is not None:
         return None
-    from eeg_api.models import SubjectProfile
     return SubjectProfile.objects.filter(user=user).first()
 
 
 def effective_permissions(user):
     if is_admin(user):
-        levels = {area: 'delete' for area in ALL_AREAS}
-        return {'levels': levels, 'role_levels': dict(levels), 'full_levels': {area: 'delete' for area in OWN_AREAS},
+        levels = dict.fromkeys(ALL_AREAS, 'delete')
+        return {'levels': levels, 'role_levels': dict(levels), 'full_levels': dict.fromkeys(OWN_AREAS, 'delete'),
                 'own': [], 'readable': list(ALL_AREAS), 'is_admin': True}
     view_as = getattr(user, '_view_as_role', None)
     if view_as is not None:
@@ -240,7 +243,6 @@ def apply_invitation(request):
     if profile is None or not profile.technical:
         user._invited_session = None
         return None
-    from eeg_api.services.invitations import valid
     invitation = valid().filter(pk=request.session.get('invitation')).select_related('session').first()
     user._invited_session = invitation.session_id if invitation is not None else 0
     return invitation
@@ -305,7 +307,6 @@ def scope_of(obj):
     if name == 'MetaDataGroupInstance':
         content_type = obj.content_type
         if content_type is not None and content_type.model == 'session':
-            from eeg_api.models import Session
             session = Session.objects.filter(pk=obj.object_id).select_related('phase__event_group').first()
             return _session_scope(session) if session else None
         if content_type is not None and content_type.model == 'event':
@@ -318,7 +319,6 @@ def scope_of(obj):
 
 
 def scope_from_data(data):
-    from eeg_api import models as m
     if not hasattr(data, 'get'):
         return None
 
@@ -330,7 +330,6 @@ def scope_from_data(data):
     if session is not None:
         return _session_scope(session)
     if data.get('content_type') and data.get('object_id'):
-        from django.contrib.contenttypes.models import ContentType
         ct_id = parse_id(data.get('content_type'))
         content_type = ContentType.objects.filter(pk=ct_id).first() if ct_id is not None else None
         model = content_type.model if content_type else None
@@ -442,7 +441,6 @@ def grants_within(user, target):
 
 
 def require_reach(actor, target):
-    from eeg_api.services.accounts import get_profile
     if is_admin(actor) or target.pk == actor.pk:
         return
     if is_admin(target):
@@ -453,7 +451,6 @@ def require_reach(actor, target):
 
 
 def _grant_q(user, area, level, event_path, group_path=None):
-    from django.db.models import Q
     query = Q(pk__in=[])
     for grant in grants_for(user, area, level):
         if grant['group'] is None or group_path is None:
@@ -466,7 +463,6 @@ def _grant_q(user, area, level, event_path, group_path=None):
 def visible_sessions(queryset, user, level='view', prefix=''):
     if not own_only(user, 'sessions', level):
         return queryset
-    from django.db.models import Q
     query = Q(**{f'{prefix}created_by': user}) | _grant_q(
         user, 'sessions', level, f'{prefix}phase__event_group__event_id', f'{prefix}phase__event_group_id')
     return queryset.filter(query).distinct()
@@ -475,7 +471,6 @@ def visible_sessions(queryset, user, level='view', prefix=''):
 def visible_subjects(queryset, user, level='view', prefix=''):
     if not own_only(user, 'subjects', level):
         return queryset
-    from django.db.models import Q
     query = Q(**{f'{prefix}created_by': user})
     for area in ('studies.subjects', 'sessions'):
         query |= _grant_q(user, area, level, f'{prefix}event_assignments__event_id',
@@ -484,9 +479,6 @@ def visible_subjects(queryset, user, level='view', prefix=''):
 
 
 def visible_forms(queryset, user, level='view'):
-    from django.contrib.contenttypes.models import ContentType
-    from django.db.models import Q
-    from eeg_api.models import DeviceInstance, Session, SubjectProfile
     sessions = visible_sessions(Session.objects.all(), user, level)
     owners = [(area, model, rows) for area, model, rows in (
         ('sessions', Session, sessions),
@@ -530,7 +522,6 @@ def own_row_allowed(user, obj, level):
     if name == 'SubjectProfileInfo':
         return own_row_allowed(user, obj.subject, level)
     if name == 'MetaDataGroupInstance':
-        from eeg_api.models import MetaDataGroupInstance
         return obj.pk is None or visible_forms(MetaDataGroupInstance.objects.filter(pk=obj.pk), user, level).exists()
     session = obj if name == 'Session' else getattr(obj, 'session', None)
     if session is None or session.__class__.__name__ != 'Session':

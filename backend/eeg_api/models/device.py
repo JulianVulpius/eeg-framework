@@ -1,7 +1,9 @@
-from django.db import models
 from django.contrib.contenttypes.fields import GenericRelation
+from django.db import models
+
 from .base import AuditBaseModel
-from .masterdata import Manufacturer, EEGChannel
+from .masterdata import EEGChannel, Manufacturer
+
 
 class DeviceModelCategory(models.Model):
     name = models.CharField(max_length=255, unique=True)
@@ -12,6 +14,7 @@ class DeviceModelCategory(models.Model):
 
     def __str__(self):
         return self.name
+
 
 class DeviceModel(models.Model):
     name = models.CharField(max_length=150, unique=True)
@@ -49,6 +52,7 @@ class DeviceModel(models.Model):
     def __str__(self):
         return f"{self.manufacturer} {self.name}" if self.manufacturer else self.name
 
+
 class DeviceModelEEGChannel(models.Model):
     device_model = models.ForeignKey(DeviceModel, on_delete=models.CASCADE)
     eeg_channel = models.ForeignKey(EEGChannel, on_delete=models.CASCADE)
@@ -61,6 +65,7 @@ class DeviceModelEEGChannel(models.Model):
 
     def __str__(self):
         return f"{self.device_model.name} supports {self.eeg_channel.name}"
+
 
 class DeviceInstance(AuditBaseModel):
     session = models.ForeignKey('eeg_api.Session', on_delete=models.CASCADE, related_name='device_instances')

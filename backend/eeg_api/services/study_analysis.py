@@ -4,8 +4,15 @@ from collections import defaultdict
 from django.contrib.contenttypes.models import ContentType
 from django.utils import timezone
 
-from eeg_api.models import (EventGroup, EventGroupPageGroup, EventSubjectAssignment, MetaDataDefinition,
-                            MetaDataValue, Session, SubjectProfile)
+from eeg_api.models import (
+    EventGroup,
+    EventGroupPageGroup,
+    EventSubjectAssignment,
+    MetaDataDefinition,
+    MetaDataValue,
+    Session,
+    SubjectProfile,
+)
 from eeg_api.services import stats
 from eeg_api.services.export_rows import ExportRows
 from eeg_api.services.session_progress import session_statuses
@@ -146,8 +153,8 @@ def _grouped_by(condition, answers, session_count):
 
 def _condition_targets(sessions, source):
     if source == 'subject':
-        return ContentType.objects.get_for_model(SubjectProfile), {s.subject_id for s in sessions}
-    return ContentType.objects.get_for_model(Session), {s.id for s in sessions}
+        return ContentType.objects.get_for_model(SubjectProfile), {session.subject_id for session in sessions}
+    return ContentType.objects.get_for_model(Session), {session.id for session in sessions}
 
 
 def condition_questions(sessions, subject_forms=True):
@@ -212,7 +219,7 @@ def _distribution(summary):
 
 def study_sessions(params):
     sessions = filter_sessions(params)
-    ids = [s.id for s in sessions]
-    prefetched = {s.id: s for s in Session.objects.filter(id__in=ids).prefetch_related('recordings')
+    ids = [session.id for session in sessions]
+    prefetched = {session.id: session for session in Session.objects.filter(id__in=ids).prefetch_related('recordings')
                   .select_related('subject', 'phase__event_group__event', 'phase__page_group')}
-    return [prefetched[s.id] for s in sessions if s.id in prefetched]
+    return [prefetched[session.id] for session in sessions if session.id in prefetched]

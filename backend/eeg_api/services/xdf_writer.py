@@ -31,7 +31,7 @@ class XdfWriter:
                fmt: str = "float32", source_id: str = "", hostname: str = "labpc") -> None:
         self.streams[stream_id] = {"fmt": fmt, "count": len(channels), "n": 0, "first": None, "last": None,
                                    "srate": srate}
-        labels = "".join(f"<channel><label>{escape(c)}</label></channel>" for c in channels)
+        labels = "".join(f"<channel><label>{escape(channel)}</label></channel>" for channel in channels)
         xml = ('<?xml version="1.0"?><info>'
                f"<name>{escape(name)}</name><type>{escape(type_)}</type>"
                f"<channel_count>{len(channels)}</channel_count><nominal_srate>{srate}</nominal_srate>"
@@ -87,7 +87,7 @@ def demo_recording(seconds: float = 60.0, rate: float = 250.0, start: float = 10
     n = int(seconds * rate)
     block = int(rate)
     for begin in range(0, n, block):
-        rows = [[10 * math.sin(2 * math.pi * 10 * (i / rate) + c) for c in range(len(eeg))]
+        rows = [[10 * math.sin(2 * math.pi * 10 * (i / rate) + shift) for shift in range(len(eeg))]
                 for i in range(begin, min(begin + block, n))]
         stamps = [start + begin / rate] + [None] * (len(rows) - 1)
         writer.samples(1, rows, stamps)

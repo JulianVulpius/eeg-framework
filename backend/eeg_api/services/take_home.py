@@ -7,9 +7,11 @@ from pathlib import Path
 
 from django.utils import timezone
 
-from eeg_api.models import Session
+from eeg_api.models import EventGroupPageGroup, EventSubjectAssignment, Session
 from eeg_api.permissions import can_in_scope, visible_sessions, visible_subjects
 from eeg_api.services.accounts import display_name
+from eeg_api.services.coded_error import CodedError
+from eeg_api.services.invitations import links_of, only_in_lab_network, subject_pages
 from eeg_api.services.rich_text import text_nodes
 from eeg_api.services.session_progress import entry_done, load_progress_data, page_progress, session_status
 from eeg_api.services.session_service import ensure_snapshot
@@ -24,12 +26,8 @@ MAX_FILES = 200
 MAX_NOTE, MAX_REPLY = 600, 254
 
 
-class TakeHomeError(Exception):
-
-    def __init__(self, code, message, **params):
-        super().__init__(message)
-        self.code = code
-        self.params = params
+class TakeHomeError(CodedError):
+    pass
 
 
 def _question(definition):
@@ -166,7 +164,6 @@ def build_file(session, user, reply_to='', note=''):
 
 
 def _questions_done(session, data):
-    from eeg_api.services.invitations import subject_pages
     pages = []
     for page in subject_pages(session):
         forms = [comp for comp in page['components'] if comp.get('type') == 'METADATA_FORM' and comp.get('form')]
@@ -176,9 +173,6 @@ def _questions_done(session, data):
 
 
 def overview(event, user):
-    from eeg_api.models import EventGroupPageGroup
-    from eeg_api.services.invitations import only_in_lab_network
-
     phases = list(EventGroupPageGroup.objects.filter(event_group__event=event)
                   .select_related('event_group', 'page_group').order_by('event_group_id', 'order', 'id'))
     return {
@@ -190,9 +184,6 @@ def overview(event, user):
 
 
 def _appointment_rows(event, phases, user):
-    from eeg_api.models import EventSubjectAssignment
-    from eeg_api.services.invitations import links_of
-
     phases_of = defaultdict(list)
     for phase in phases:
         phases_of[phase.event_group_id].append(phase)

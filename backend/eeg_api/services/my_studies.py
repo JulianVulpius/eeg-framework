@@ -3,7 +3,13 @@ from django.db.models import Count, Max, Q
 from django.utils import timezone
 
 from eeg_api.models import (
-    EventStaffAssignment, MetaDataGroupInstance, PresentationRun, Recording, Registration, Session)
+    EventStaffAssignment,
+    MetaDataGroupInstance,
+    PresentationRun,
+    Recording,
+    Registration,
+    Session,
+)
 
 EVENT_OF_SESSION = 'phase__event_group__event_id'
 

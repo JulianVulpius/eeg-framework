@@ -5,6 +5,7 @@ import re
 from collections import Counter
 from types import SimpleNamespace
 
+from eeg_api.models import EventGroupPageGroup
 from eeg_api.permissions import can_in_scope, user_can
 from eeg_api.query_params import parse_id
 from eeg_api.services import import_csv as ic
@@ -60,7 +61,6 @@ def _mapping(raw, header):
 def _phases(event, options, user):
     if event is None:
         return []
-    from eeg_api.models import EventGroupPageGroup
     phases = EventGroupPageGroup.objects.filter(event_group__event=event).select_related(
         'event_group__event', 'page_group').order_by('event_group__name', 'order', 'id')
     chosen = parse_id(options.get('page_group')) if options.get('page_group') else None

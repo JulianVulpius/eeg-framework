@@ -2,7 +2,13 @@ from collections import defaultdict
 
 from django.contrib.contenttypes.models import ContentType
 
-from eeg_api.models import EntityMetaDataRegistry, MetaDataGroup, MetaDataGroupDefinition, MetaDataGroupInstance, Session
+from eeg_api.models import (
+    EntityMetaDataRegistry,
+    MetaDataGroup,
+    MetaDataGroupDefinition,
+    MetaDataGroupInstance,
+    Session,
+)
 from eeg_api.models.metadata import MANUAL_METADATA_TABLES
 from eeg_api.services.bids_writer import bids_label
 from eeg_api.services.csv_output import number

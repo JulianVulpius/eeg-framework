@@ -28,8 +28,10 @@ export function rowsOf (overview, order) {
   const phases = overview?.phases || {}
   return (overview?.rows || [])
     .filter(row => row.order === order)
-    .map(row => ({ ...row, key: `${row.subject}:${row.phase}`, status: rowState(row, phases),
-                   selectable: selectable(row, phases), group_name: phases[row.phase]?.group_name || '' }))
+    .map(row => ({
+      ...row, key: `${row.subject}:${row.phase}`, status: rowState(row, phases),
+      selectable: selectable(row, phases), group_name: phases[row.phase]?.group_name || ''
+    }))
     .sort((a, b) => String(a.identifier).localeCompare(String(b.identifier), undefined, { numeric: true }) ||
       String(a.group_name).localeCompare(String(b.group_name)))
 }
@@ -44,7 +46,8 @@ export const wayOf = (rows) => {
 
 export function startOrder (overview) {
   const usable = appointments(overview).filter(option => option.usable)
-  const since = (option) => reminded(rowsOf(overview, option.order)).map(row => row.take_home?.created_at || row.link?.created_at || '').sort().at(-1)
+  const createdAt = (row) => row.take_home?.created_at || row.link?.created_at || ''
+  const since = (option) => reminded(rowsOf(overview, option.order)).map(createdAt).sort().at(-1)
   const open = usable
     .map((option) => [option, since(option)])
     .filter(([, day]) => day !== undefined)

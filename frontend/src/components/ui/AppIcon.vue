@@ -5,7 +5,7 @@
     :stroke-width="stroke" stroke-linecap="round" stroke-linejoin="round" focusable="false"
     :aria-hidden="label ? undefined : 'true'" :role="label ? 'img' : undefined" :aria-label="label || undefined"
   >
-    <path v-for="(d, index) in paths" :key="index" :d="d" />
+    <path v-for="(path, index) in paths" :key="index" :d="path" />
   </svg>
 </template>
 

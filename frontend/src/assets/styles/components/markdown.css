@@ -1,0 +1,23 @@
+.md h1 { font-size: var(--fs-xl); margin: 0 0 var(--space-3); }
+.md h2 { font-size: var(--fs-lg); margin: var(--space-5) 0 var(--space-2); padding-top: var(--space-2); scroll-margin-top: var(--space-4); }
+.md h3 { font-size: var(--fs-md); margin: var(--space-4) 0 var(--space-2); }
+.md p, .md li { line-height: 1.55; max-width: 80ch; }
+.md ul, .md ol { padding-left: 1.4em; }
+.md li { margin-bottom: 4px; }
+.md code, .md .md-file { font-family: var(--font-mono); font-size: 0.92em; background: var(--surface-2); padding: 1px 4px; border-radius: 4px; }
+.md .md-file { cursor: help; border-bottom: 1px dotted var(--text-muted); }
+.md .md-file code { background: none; padding: 0; }
+.md .md-image { display: block; max-width: 100%; height: auto; margin: 0.6rem 0; border: 1px solid var(--border); border-radius: 8px; }
+.md blockquote { margin: var(--space-3) 0; padding: var(--space-2) var(--space-3); border-left: 3px solid var(--accent); background: var(--accent-subtle); border-radius: var(--radius); }
+.md blockquote p { margin: 0; }
+.md hr { border: none; border-top: 1px solid var(--border); margin: var(--space-4) 0; }
+.md .table-container { margin: var(--space-2) 0 var(--space-3); }
+
+.md.is-narrow h1 { font-size: var(--fs-lg); }
+.md.is-narrow h2 { font-size: var(--fs-md); margin-top: var(--space-2); padding-top: 0; }
+.md.is-narrow h3 { font-size: var(--fs-base); }
+.md.is-narrow p, .md.is-narrow li { max-width: none; }
+.md.is-narrow ul, .md.is-narrow ol { padding-left: 1.3em; }
+.md.is-narrow code, .md.is-narrow .md-file { overflow-wrap: anywhere; }
+.md.is-narrow .table-container { overflow-x: auto; }
+.md.is-narrow th, .md.is-narrow td { padding: 6px 8px; font-size: var(--fs-sm); vertical-align: top; }

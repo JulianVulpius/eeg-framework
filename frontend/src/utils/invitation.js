@@ -1,8 +1,9 @@
 import { escapeHtml } from './markdown'
 import { qrSvg } from '@/utils/qrcode'
+import { isSame } from '@/utils/values'
 
 export const INVITATION_DAYS = [1, 7, 14, 30, 90]
-export const CODE_LENGTH = 10
+const CODE_LENGTH = 10
 
 export const plainCode = (code) => String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
 
@@ -15,7 +16,7 @@ export const codeComplete = (code) => plainCode(code).length === CODE_LENGTH
 
 export function invitedMayOpen (to, invitation) {
   if (to.name === 'join') return true
-  return !!invitation && !invitation.done && to.path === '/my-data/fill' && String(to.query?.sessionId) === String(invitation.session)
+  return !!invitation && !invitation.done && to.path === '/my-data/fill' && isSame(to.query?.sessionId, invitation.session)
 }
 
 export const phonesReachThis = (user) => Boolean(user?.phones_reach)

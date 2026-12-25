@@ -16,7 +16,7 @@
 
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { buildSrcdoc, isStalled, readFrameMessage } from '@/utils/addons'
+import { buildSrcdoc, isStalled, readFrameMessage } from '@/utils/addonFrame'
 
 const props = defineProps({
   code: { type: String, required: true },

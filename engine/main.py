@@ -5,11 +5,11 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-import lsl_support  # noqa: F401
 import access
-from stimuli_player_sync import router as trigger_router, ALLOWED_ORIGINS
-from poc_heartrate import router as heartrate_router
 import lsl_api
+import lsl_support  # noqa: F401
+from poc_heartrate import router as heartrate_router
+from stimuli_player_sync import ALLOWED_ORIGINS, router as trigger_router
 
 
 @asynccontextmanager

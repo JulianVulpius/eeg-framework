@@ -1,9 +1,13 @@
 from django.db import models
-from .base import AuditBaseModel
+
 from eeg_api.file_names import safe_file
+
+from .base import AuditBaseModel
+
 
 def stimulus_directory_path(instance, filename):
     return f'stimuli/{instance.type.lower()}/{safe_file(filename)}'
+
 
 class StimulusCategory(models.Model):
     name = models.CharField(max_length=100, unique=True)
@@ -14,6 +18,7 @@ class StimulusCategory(models.Model):
 
     def __str__(self):
         return self.name
+
 
 class Stimulus(AuditBaseModel):
     TYPE_CHOICES = (
@@ -44,6 +49,7 @@ class Stimulus(AuditBaseModel):
     def __str__(self):
         return self.name
 
+
 class PlaylistCategory(models.Model):
     name = models.CharField(max_length=100, unique=True)
     description = models.TextField(blank=True, null=True)
@@ -53,6 +59,7 @@ class PlaylistCategory(models.Model):
 
     def __str__(self):
         return self.name
+
 
 class Playlist(AuditBaseModel):
     name = models.CharField(max_length=150)
@@ -71,6 +78,7 @@ class Playlist(AuditBaseModel):
 
     def __str__(self):
         return self.name
+
 
 class PlaylistStimulus(models.Model):
     playlist = models.ForeignKey(Playlist, on_delete=models.CASCADE)

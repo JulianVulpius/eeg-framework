@@ -138,7 +138,7 @@
       <div class="form-group">
         <label for="enrolment-days">{{ $t('invitation.days') }}</label>
         <select id="enrolment-days" v-model.number="form.days" class="form-control narrow">
-          <option v-for="n in INVITATION_DAYS" :key="n" :value="n">{{ $t('invitation.days_n', { n }, n) }}</option>
+          <option v-for="day in INVITATION_DAYS" :key="day" :value="day">{{ $t('invitation.days_n', day) }}</option>
         </select>
       </div>
       <BaseInputError :message="problem" />
@@ -240,7 +240,9 @@ const change = async (work) => {
 
 const startForm = () => {
   const last = data.value.links[0]
-  Object.assign(form, { group: last?.group ?? null, fields: [...(last?.fields || [])], consent_text: last?.consent_text || '', days: 14 })
+  Object.assign(form, {
+    group: last?.group ?? null, fields: [...(last?.fields || [])], consent_text: last?.consent_text || '', days: 14
+  })
   problem.value = ''
   formOpen.value = true
 }
@@ -253,7 +255,10 @@ const end = (link) => requireConfirmation(() => change(() => api.post(`enrolment
   title: t('enrolment.end'), message: t('enrolment.end_confirm'), confirmLabel: t('enrolment.end')
 })
 
-const send = (action, rows, extra = {}) => change(() => api.post('registrations/', { action, ids: rows.map(row => row.id), ...extra }, QUIET))
+const send = (action, rows, extra = {}) => {
+  const ids = rows.map(row => row.id)
+  return change(() => api.post('registrations/', { action, ids, ...extra }, QUIET))
+}
 
 const accept = async (rows) => {
   const extra = typed.value && identifier.value.trim() ? { identifier: identifier.value.trim() } : {}

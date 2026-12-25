@@ -1,5 +1,4 @@
 import json
-from typing import Set
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
@@ -8,9 +7,10 @@ from sources.smartwatch import bridge
 
 router = APIRouter()
 
+
 class ConnectionManager:
     def __init__(self):
-        self.active_connections: Set[WebSocket] = set()
+        self.active_connections: set[WebSocket] = set()
 
     async def connect(self, websocket: WebSocket):
         await websocket.accept()
@@ -36,7 +36,9 @@ class ConnectionManager:
         for connection in dead:
             self.disconnect(connection)
 
+
 manager = ConnectionManager()
+
 
 @router.websocket("/ws/heartrate")
 async def websocket_endpoint(websocket: WebSocket):

@@ -17,7 +17,7 @@
           @click="select(role)"
         >
           <span class="role-name">{{ role.name }} <AppIcon v-if="role.is_admin" name="lock" :size="14" /></span>
-          <small>{{ $t('admin.user_count', { count: role.user_count }, role.user_count) }}</small>
+          <small>{{ $t('admin.user_count', role.user_count) }}</small>
         </button>
         <div v-if="!roles.length" class="text-muted empty">{{ $t('common.no_data') }}</div>
       </nav>
@@ -40,7 +40,7 @@
         </div>
 
         <form @submit.prevent="save">
-          <div class="form-row form-columns">
+          <div class="form-row">
             <div class="form-group">
               <label for="role-name">{{ $t('common.name') }} *</label>
               <input id="role-name" v-model="draft.name" class="form-control" :disabled="readOnly"
@@ -164,7 +164,7 @@ const copyRole = async () => {
   if (!(await askBeforeLeaving())) return
   const source = draft.value
   show(null, toDraft({ id: null, name: '', description: '', is_admin: false, permissions: {} }))
-  const permissions = source.is_admin ? Object.fromEntries(ALL_AREAS.map(a => [a, 'delete'])) : { ...source.permissions }
+  const permissions = source.is_admin ? Object.fromEntries(ALL_AREAS.map(area => [area, 'delete'])) : { ...source.permissions }
   draft.value = toDraft({ id: null, name: `${source.name} (${t('admin.copy_suffix')})`, description: source.description,
     is_admin: false, permissions: withinOwn(completeLevels(permissions)), login_place: source.login_place,
     require_two_factor: source.require_two_factor })
@@ -172,9 +172,9 @@ const copyRole = async () => {
 
 const load = async () => {
   try {
-    const [r, meta] = await Promise.all([api.get('roles/'), api.get('auth/meta/')])
-    roles.value = r.data
-    implied.value = meta.data.implied_read || {}
+    const [{ data: allRoles }, { data: meta }] = await Promise.all([api.get('roles/'), api.get('auth/meta/')])
+    roles.value = allRoles
+    implied.value = meta.implied_read || {}
     selected.value = roles.value.find(role => role.id === selected.value?.id) || selected.value
   } catch (error) { reportApiError(error) }
 }
@@ -187,13 +187,13 @@ const save = async () => {
   const access = { login_place: draft.value.login_place, require_two_factor: draft.value.require_two_factor }
   const payload = { name: draft.value.name, description: draft.value.description, permissions: compactLevels(draft.value.permissions), ...access }
   try {
-    let res
-    if (draft.value.is_admin) res = await api.patch(`roles/${draft.value.id}/`, access, { authRequest: true })
-    else if (draft.value.id) res = await api.put(`roles/${draft.value.id}/`, payload, { authRequest: true })
-    else res = await api.post('roles/', payload, { authRequest: true })
+    let response
+    if (draft.value.is_admin) response = await api.patch(`roles/${draft.value.id}/`, access, { authRequest: true })
+    else if (draft.value.id) response = await api.put(`roles/${draft.value.id}/`, payload, { authRequest: true })
+    else response = await api.post('roles/', payload, { authRequest: true })
     if (draft.value === edited) {
-      selected.value = res.data
-      receive(toDraft(res.data), before)
+      selected.value = response.data
+      receive(toDraft(response.data), before)
     }
     await load()
     auth.refresh()
@@ -240,7 +240,6 @@ onMounted(() => load())
 .empty { padding: var(--space-3); }
 .role-editor { padding: var(--space-5); }
 .admin-box { margin-bottom: var(--space-4); }
-.form-columns { display: flex; gap: var(--space-3); }
 .flex-2 { flex: 2; }
 .hint { font-size: var(--fs-xs); color: var(--text-muted); margin: var(--space-2) 0 var(--space-3); }
 .editor-actions { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); flex-wrap: wrap; justify-content: flex-end; }
@@ -253,6 +252,5 @@ onMounted(() => load())
 @media (max-width: 860px) {
   .role-layout { grid-template-columns: minmax(0, 1fr); }
   .role-list { flex-direction: row; flex-wrap: wrap; }
-  .form-columns { flex-wrap: wrap; }
 }
 </style>

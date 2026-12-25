@@ -63,6 +63,8 @@ TOOLS = ('starten.py', 'starten.bat', 'fenster.py', 'fenster.bat', 'startseite.h
          'hilfepaket.py', 'hilfepaket.bat')
 ROOT_FILES = ('backup.bat', 'restore.bat', 'demo_data.bat', 'VERSION')
 DOCS = ('docs/HANDBUCH.md', 'docs/MANUAL.md', 'docs/INSTALLATION.md', 'docs/INSTALLATION.en.md')
+NEEDED_FILES = ('backend/manage.py', 'backend/serve.py', 'engine/main.py', 'frontend/dist/index.html', 'tools/fenster.py',
+                'tools/symbole/app.ico', 'backend/venv/pyvenv.cfg', 'engine/venv/pyvenv.cfg')
 DATA_NAMES = {'db.sqlite3', '.secret_key', '.env', '.coverage', 'lsl_settings.json', 'lsl_api.cfg', 'version.json', 'server.json',
               'server_pending.json', 'server_last.json'}
 SKIP_DIRS = {'__pycache__', '.git', 'node_modules', 'logs', 'media', 'backups', 'outbox', 'lsl_recordings', 'cache',
@@ -92,34 +94,35 @@ def dev_package(name):
     return base in DEV_PACKAGES or name.lower() == 'distutils-precedence.pth'
 
 
+def _venv_file_wanted(name, inside):
+    if '__pycache__' in inside or inside[-1].endswith('.pyc'):
+        return False
+    if inside in (['pyvenv.cfg'], ['scripts', 'python.exe'], ['scripts', 'pythonw.exe']):
+        return True
+    return inside[:2] == ['lib', 'site-packages'] and len(inside) > 2 and not dev_package(name)
+
+
+WANTED_IN = {
+    'docs': lambda parts: '/'.join(parts) in DOCS,
+    'tools': lambda parts: (parts[1] in TOOLS if len(parts) == 2 else len(parts) == 3 and parts[1] == 'symbole'),
+    'frontend': lambda parts: len(parts) > 2 and parts[1] == 'dist',
+    'backend': lambda parts: parts[1].lower() not in ('tests', 'venv') and parts[1:3] != ('eeg_api', 'tests'),
+    'engine': lambda parts: parts[1].lower() not in ('tests', 'venv'),
+}
+
+
 def wanted(relative):
-    path = PurePosixPath(str(relative).replace('\\', '/'))
-    parts = path.parts
+    parts = PurePosixPath(str(relative).replace('\\', '/')).parts
     if not parts:
         return False
     top = parts[0].lower()
     if top in ('backend', 'engine') and len(parts) > 2 and parts[1].lower() == 'venv':
-        inside = [part.lower() for part in parts[2:]]
-        if '__pycache__' in inside or inside[-1].endswith('.pyc'):
-            return False
-        if inside == ['pyvenv.cfg'] or inside in (['scripts', 'python.exe'], ['scripts', 'pythonw.exe']):
-            return True
-        return inside[:2] == ['lib', 'site-packages'] and len(inside) > 2 and not dev_package(parts[4])
-    if is_data(path.name) or any(part.lower() in SKIP_DIRS for part in parts[:-1]):
+        return _venv_file_wanted(parts[4] if len(parts) > 4 else '', [part.lower() for part in parts[2:]])
+    if is_data(parts[-1]) or any(part.lower() in SKIP_DIRS for part in parts[:-1]):
         return False
     if len(parts) == 1:
-        return path.name in ROOT_FILES
-    if top == 'docs':
-        return path.as_posix() in DOCS
-    if top == 'tools':
-        return (len(parts) == 2 and path.name in TOOLS) or (len(parts) == 3 and parts[1] == 'symbole')
-    if top == 'frontend':
-        return len(parts) > 2 and parts[1] == 'dist'
-    if top not in ('backend', 'engine'):
-        return False
-    if parts[1].lower() in ('tests', 'venv'):
-        return False
-    return not (top == 'backend' and len(parts) > 2 and parts[1] == 'eeg_api' and parts[2] == 'tests')
+        return parts[0] in ROOT_FILES
+    return top in WANTED_IN and WANTED_IN[top](parts)
 
 
 def runtime_wanted(relative):
@@ -284,7 +287,7 @@ class Build:
 
     def run(self, command, cwd=None, env=None, timeout=1800, log=None):
         try:
-            done = subprocess.run([str(c) for c in command], cwd=cwd, env=env, capture_output=True, timeout=timeout,
+            done = subprocess.run([str(part) for part in command], cwd=cwd, env=env, capture_output=True, timeout=timeout,
                                   stdin=subprocess.DEVNULL, **({'creationflags': 0x08000000} if rt.WINDOWS else {}))
             raw = done.stdout + done.stderr
             try:
@@ -342,6 +345,16 @@ class Build:
         if PACKAGE.exists():
             return self.say('FEHLER', f'{PACKAGE} lässt sich nicht leeren. Läuft das Paket noch? Bitte beenden.')
         PACKAGE.mkdir(parents=True)
+        if not self.copy_program() or not self.copy_python(version):
+            return False
+        self.copy_labrecorder()
+        paket.repair(PACKAGE)
+        if not self.package_is_whole():
+            return False
+        self.tell_runtime_needs()
+        return self.say('OK', f'Paket {version} liegt in {PACKAGE}, ohne Datenbank, Medien, Schlüssel und Einstellungen')
+
+    def copy_program(self):
         for part in ('backend', 'engine'):
             if not rt.venv_python(self.root / part).exists():
                 return self.say('FEHLER', f'{part}/venv fehlt. Bitte zuerst setup.bat ausführen')
@@ -354,31 +367,37 @@ class Build:
             if (self.root / name).is_file():
                 shutil.copy2(self.root / name, PACKAGE / name)
                 files += 1
-        self.say('OK', f'Programm und Pakete: {files} Dateien, {size / 1e6:.0f} MB')
+        return self.say('OK', f'Programm und Pakete: {files} Dateien, {size / 1e6:.0f} MB')
+
+    def copy_python(self, version):
         home = Path(sys.base_prefix)
         if not (home / 'Lib' / 'os.py').is_file() or not any((home / name).is_file() for name in ('python.exe', 'python')):
             return self.say('FEHLER', f'Das Python dieses Rechners lässt sich nicht kopieren ({home}): Lib/os.py fehlt')
         files, size = self.copy_tree(home, PACKAGE / 'python', runtime_wanted)
-        self.say('OK', f'Eigenes Python {marker(version)["python"]} aus {home}: {files} Dateien, {size / 1e6:.0f} MB')
         (PACKAGE / rt.MARKER).write_text(json.dumps(marker(version), indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
+        return self.say('OK', f'Eigenes Python {marker(version)["python"]} aus {home}: {files} Dateien, {size / 1e6:.0f} MB')
+
+    def copy_labrecorder(self):
         recorder = labrecorder_folder(self.root)
-        if recorder is not None:
-            shutil.copytree(recorder, PACKAGE / 'tools' / 'LabRecorder', dirs_exist_ok=True)
-            size = sum(f.stat().st_size for f in (PACKAGE / 'tools' / 'LabRecorder').rglob('*') if f.is_file())
-            self.say('OK', f'LabRecorder aus {recorder}: {size / 1e6:.0f} MB (im Setup ein Haken, angehakt)')
-        else:
+        if recorder is None:
             self.say('HINWEIS', 'LabRecorder ist nicht dabei: tools\\installer_bauen.bat labrecorder lädt ihn einmal '
                                 f'({LABRECORDER["file"]}, MIT-Lizenz). Oder Sie entpacken ihn selbst nach tools\\LabRecorder')
-        paket.repair(PACKAGE)
-        missing = [name for name in ('backend/manage.py', 'backend/serve.py', 'engine/main.py', 'frontend/dist/index.html',
-                                     'tools/fenster.py', 'tools/symbole/app.ico', 'backend/venv/pyvenv.cfg',
-                                     'engine/venv/pyvenv.cfg', *DOCS)
-                   if not (PACKAGE / name).is_file()]
+            return
+        goal = PACKAGE / 'tools' / 'LabRecorder'
+        shutil.copytree(recorder, goal, dirs_exist_ok=True)
+        size = sum(path.stat().st_size for path in goal.rglob('*') if path.is_file())
+        self.say('OK', f'LabRecorder aus {recorder}: {size / 1e6:.0f} MB (im Setup ein Haken, angehakt)')
+
+    def package_is_whole(self):
+        missing = [name for name in (*NEEDED_FILES, *DOCS) if not (PACKAGE / name).is_file()]
         if missing:
             return self.say('FEHLER', 'Im Paket fehlt: ' + ', '.join(missing))
         leaked = data_in_package(PACKAGE)
         if leaked:
             return self.say('FEHLER', 'Im Paket liegen Daten dieses Rechners: ' + ', '.join(leaked[:8]))
+        return True
+
+    def tell_runtime_needs(self):
         needs = runtime_needs(PACKAGE)
         for name, users in sorted(needs.items()):
             self.say('HINWEIS', f'{name} (Microsoft Visual C++ Laufzeit) bringt das Paket nicht mit; geladen von '
@@ -386,7 +405,6 @@ class Build:
                                 'vorhanden. Fehlt sie auf einem Rechner: docs/INSTALLATION.md, "Wenn etwas nicht klappt"')
         if not needs:
             self.say('OK', 'Laufzeitbibliotheken (Microsoft Visual C++): alles, was das Paket lädt, bringt es selbst mit')
-        return self.say('OK', f'Paket {version} liegt in {PACKAGE}, ohne Datenbank, Medien, Schlüssel und Einstellungen')
 
     def clean_env(self, data):
         system = os.environ.get('SystemRoot') or r'C:\Windows'

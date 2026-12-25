@@ -58,7 +58,7 @@ class CfgTests(unittest.TestCase):
     def test_cfg_written_at_start_and_lslapicfg_points_to_it(self):
         self.assertTrue(Path(lsl_support.CFG_FILE).exists())
         self.assertEqual(os.environ.get("LSLAPICFG"), str(lsl_support.CFG_FILE))
-        self.assertEqual(lsl_support.cfg_mode(Path(lsl_support.CFG_FILE)), "local")
+        self.assertIn("; mode: local", Path(lsl_support.CFG_FILE).read_text(encoding="utf-8"))
 
     def test_user_wide_file_only_when_switched_on_and_never_overwrites_foreign_files(self):
         user_cfg = Path(engine_test_env.TEMP) / "home" / "lsl_api" / "lsl_api.cfg"
@@ -68,7 +68,7 @@ class CfgTests(unittest.TestCase):
             user_cfg.write_text("[lab]\nKnownPeers = {foreign}\n", encoding="utf-8")
             result = lsl_support.write_cfg(settings)
             self.assertEqual(result["user_cfg_file"], str(user_cfg))
-            self.assertEqual(lsl_support.cfg_mode(user_cfg), "lab")
+            self.assertIn("; mode: lab", user_cfg.read_text(encoding="utf-8"))
             backups = [p for p in user_cfg.parent.iterdir() if "before-eeg-framework" in p.name]
             self.assertEqual(len(backups), 1)
             settings["user_cfg"] = False

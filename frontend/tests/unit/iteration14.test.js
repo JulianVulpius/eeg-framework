@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  emptyFormValue, formatAnswer, formatDateValue, parseMulti, toApiValue, toDatetimeLocal, toFormValue, toggleMulti,
+  formatAnswer, formatDateValue, parseMulti, toApiValue, toDatetimeLocal, toFormValue, toggleMulti,
   validateValue
 } from '@/utils/metadataValues'
 import { engineBaseUrl } from '@/utils/network'
@@ -19,7 +19,7 @@ describe('question types multiple choice, date, date and time', () => {
     expect(parseMulti('["Grün","Rot"]', multi)).toEqual(['Rot', 'Grün'])
     expect(toggleMulti(['Grün'], 'Rot', multi)).toEqual(['Rot', 'Grün'])
     expect(toggleMulti(['Rot', 'Grün'], 'Rot', multi)).toEqual(['Grün'])
-    expect(emptyFormValue(multi)).toEqual([])
+    expect(toFormValue(multi)).toEqual([])
     expect(toFormValue(multi, '["Blau"]')).toEqual(['Blau'])
     expect(toApiValue(multi, ['Blau'])).toEqual(['Blau'])
   })

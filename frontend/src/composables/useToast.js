@@ -7,7 +7,7 @@ const timers = new Map()
 const preferences = ref(withDefaults())
 const MAX_VISIBLE = 4
 const quiet = ref(false)
-export const TOAST_TYPES = Object.freeze(['success', 'info', 'warning', 'error', 'deleted'])
+const TOAST_TYPES = Object.freeze(['success', 'info', 'warning', 'error', 'deleted'])
 
 export function setToastPreferences (value) {
   preferences.value = withDefaults(value)
@@ -21,7 +21,7 @@ export function useToast () {
   const removeToast = (id) => {
     clearTimeout(timers.get(id))
     timers.delete(id)
-    const index = toasts.value.findIndex(t => t.id === id)
+    const index = toasts.value.findIndex(toast => toast.id === id)
     if (index !== -1) {
       toasts.value.splice(index, 1)
     }
@@ -37,7 +37,7 @@ export function useToast () {
   }
 
   const pauseToast = (id) => {
-    const toast = toasts.value.find(t => t.id === id)
+    const toast = toasts.value.find(entry => entry.id === id)
     if (!toast || toast.paused) return
     clearTimeout(timers.get(id))
     toast.remaining = Math.max(400, toast.endsAt - Date.now())
@@ -45,7 +45,7 @@ export function useToast () {
   }
 
   const resumeToast = (id) => {
-    const toast = toasts.value.find(t => t.id === id)
+    const toast = toasts.value.find(entry => entry.id === id)
     if (!toast || !toast.paused) return
     toast.paused = false
     toast.endsAt = Date.now() + toast.remaining
@@ -55,7 +55,7 @@ export function useToast () {
   const showToast = (message, type = 'success') => {
     if (quiet.value && type === 'success') return
     const kind = TOAST_TYPES.includes(type) ? type : 'info'
-    const existing = toasts.value.find(t => t.message === message && t.type === kind)
+    const existing = toasts.value.find(entry => entry.message === message && entry.type === kind)
     if (existing) {
       existing.count = (existing.count || 1) + 1
       schedule(existing)

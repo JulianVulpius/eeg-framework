@@ -15,25 +15,56 @@ from django.db.models import ProtectedError
 from django.utils import timezone
 
 from eeg_api.models import (
-    ComponentCategory, ComponentType, Component,
-    DeviceInstance, DeviceModel, DeviceModelEEGChannel, EEGChannel, Manufacturer,
-    Recording,
-    Event, EventCategory, EventDeviceModel, EventGroup, EventGroupPageGroup,
-    EventGroupPageGroupDevice, EventPageGroup, EventSubjectAssignment,
+    Component,
+    ComponentCategory,
+    ComponentType,
+    DeviceInstance,
+    DeviceModel,
+    DeviceModelEEGChannel,
+    EEGChannel,
+    Event,
+    EventCategory,
+    EventDeviceModel,
+    EventGroup,
+    EventGroupPageGroup,
+    EventGroupPageGroupDevice,
+    EventPageGroup,
+    EventSubjectAssignment,
     Location,
-    MetaDataCategory, MetaDataDefinition, MetaDataGroup, MetaDataGroupCategory,
-    MetaDataGroupDefinition, MetaDataGroupInstance,
-    Page, PageCategory, PageComponent, PageGroup, PageGroupCategory, PageGroupPage,
-    Playlist, PlaylistCategory, PlaylistStimulus, Stimulus, StimulusCategory,
-    PresentationRun, TriggerEvent,
-    Session, SubjectProfile, SubjectProfileInfo,
-    TriggerDefinition, TriggerGroup, TriggerGroupCategory, TriggerGroupDefinition,
-    TriggerHotkeyMapping, TriggerPair,
+    Manufacturer,
+    MetaDataCategory,
+    MetaDataDefinition,
+    MetaDataGroup,
+    MetaDataGroupCategory,
+    MetaDataGroupDefinition,
+    MetaDataGroupInstance,
+    Page,
+    PageCategory,
+    PageComponent,
+    PageGroup,
+    PageGroupCategory,
+    PageGroupPage,
+    Playlist,
+    PlaylistCategory,
+    PlaylistStimulus,
+    PresentationRun,
+    Recording,
+    Session,
+    Stimulus,
+    StimulusCategory,
+    SubjectProfile,
+    SubjectProfileInfo,
+    TriggerDefinition,
+    TriggerEvent,
+    TriggerGroup,
+    TriggerGroupCategory,
+    TriggerGroupDefinition,
+    TriggerHotkeyMapping,
+    TriggerPair,
 )
 from eeg_api.services import starter
 from eeg_api.services.answer_values import clone_metadata_group_instance, upsert_metadata_values
 from eeg_api.services.snapshots import build_device_snapshot, build_session_snapshot
-
 
 EVENT_NAME = "Emotionsstudie 2026"
 LOCATION_NAME = "EEG-Labor 1"
@@ -214,14 +245,14 @@ class Command(BaseCommand):
 
     def _collisions(self):
         checks = [
-            (Stimulus, 'name', [STIM_FIXATION, STIM_SOUND] + [f[0] for f in FACES], "Stimulus"),
+            (Stimulus, 'name', [STIM_FIXATION, STIM_SOUND] + [face[0] for face in FACES], "Stimulus"),
             (Playlist, 'name', list(PLAYLISTS), "Playlist"),
             (TriggerGroup, 'name', [TRIGGER_GROUP], "Markergruppe"),
-            (TriggerPair, 'name', [p[0] for p in TRIGGER_PAIRS], "Markerpaar"),
-            (TriggerDefinition, 'name', [t[1] for t in TRIGGERS], "Marker"),
-            (SubjectProfile, 'identifier', [s[0] for s in SUBJECTS], "Proband"),
+            (TriggerPair, 'name', [pair[0] for pair in TRIGGER_PAIRS], "Markerpaar"),
+            (TriggerDefinition, 'name', [trigger[1] for trigger in TRIGGERS], "Marker"),
+            (SubjectProfile, 'identifier', [subject[0] for subject in SUBJECTS], "Proband"),
             (MetaDataGroup, 'name', [MD_GROUP], "Formular"),
-            (MetaDataDefinition, 'name', [d[0] for d in MD_DEFINITIONS], "Frage"),
+            (MetaDataDefinition, 'name', [definition[0] for definition in MD_DEFINITIONS], "Frage"),
             (PageGroup, 'name', [PHASE_EMOTION, PHASE_NEUTRAL], "Termin"),
             (Page, 'name', [PAGE_WELCOME, PAGE_QUESTIONNAIRE, PAGE_UPLOAD], "Seite"),
             (Component, 'name', [COMP_WELCOME, COMP_QUESTIONNAIRE, COMP_STAFF_NOTE, COMP_UPLOAD], "Baustein"),
@@ -236,7 +267,6 @@ class Command(BaseCommand):
     def _remember_file(self, obj):
         self.written_files.append(obj.file)
         return obj
-
 
     def _local(self, text):
         return timezone.make_aware(datetime.strptime(text, "%Y-%m-%d %H:%M"), self.tz)
@@ -261,7 +291,6 @@ class Command(BaseCommand):
         except ProtectedError:
             self.stdout.write(self.style.WARNING(f"  Behalten (wird noch verwendet): {label} '{obj}'"))
             return False
-
 
     def _delete_demo(self):
         self._delete_study()
@@ -599,7 +628,7 @@ class Command(BaseCommand):
 
     def _create_run(self, session, playlist_name, run_start):
         playlist = self.playlists[playlist_name]
-        items = [ps.stimulus for ps in PlaylistStimulus.objects.filter(playlist=playlist)
+        items = [link.stimulus for link in PlaylistStimulus.objects.filter(playlist=playlist)
                  .select_related('stimulus').order_by('order')]
         start_char = self.triggers['start'].trigger_character
         end_char = self.triggers['end'].trigger_character
@@ -621,8 +650,8 @@ class Command(BaseCommand):
                 "pauseStart": self.triggers['pauseStart'].trigger_character,
                 "pauseEnd": self.triggers['pauseEnd'].trigger_character,
             },
-            "stimuli": [{"id": s.id, "name": s.name, "type": s.type, "duration": s.duration,
-                         "trigger_code": s.trigger_code} for s in items],
+            "stimuli": [{"id": item.id, "name": item.name, "type": item.type, "duration": item.duration,
+                         "trigger_code": item.trigger_code} for item in items],
         }
         run = PresentationRun.objects.create(
             session=session, playlist=playlist, trigger_group=self.trigger_group,
@@ -680,7 +709,6 @@ class Command(BaseCommand):
         run.save(update_fields=['status', 'ended_at'])
         self._backdate(run, run_start)
         return run, run_end
-
 
     def _print_summary(self):
         ok = self.style.SUCCESS
@@ -773,7 +801,7 @@ def _sound_wav(seconds, rate=22050):
     for i in range(total):
         t = i / rate
         envelope = min(1.0, i / fade, (total - i) / fade)
-        value = sum(math.sin(2 * math.pi * f * t) for f in frequencies) / len(frequencies)
+        value = sum(math.sin(2 * math.pi * frequency * t) for frequency in frequencies) / len(frequencies)
         samples.append(int(value * envelope * 0.35 * 32767))
     buffer = BytesIO()
     with wave.open(buffer, "wb") as wav:

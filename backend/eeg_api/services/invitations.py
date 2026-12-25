@@ -9,6 +9,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from eeg_api.models import Invitation, SystemSettings, UserProfile
+from eeg_api.services.coded_error import CodedError
 from eeg_api.services.session_blueprint import generate_blueprint
 from eeg_api.services.session_progress import entry_done, page_progress
 from eeg_api.services.session_service import ensure_snapshot
@@ -21,11 +22,8 @@ DEFAULT_DAYS = 14
 ACCOUNT = 'einladung'
 
 
-class InvitationError(Exception):
-
-    def __init__(self, code, message):
-        super().__init__(message)
-        self.code = code
+class InvitationError(CodedError):
+    pass
 
 
 def plain(code):

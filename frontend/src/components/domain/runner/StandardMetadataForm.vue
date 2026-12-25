@@ -58,7 +58,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import MetadataValueInput from '@/components/ui/MetadataValueInput.vue'
 import ScaleMatrix from '@/components/domain/runner/ScaleMatrix.vue'
-import { emptyFormValue, groupScaleBlocks, toApiValue, toFormValue, validateValue } from '@/utils/metadataValues'
+import { groupScaleBlocks, toApiValue, toFormValue, validateValue } from '@/utils/metadataValues'
 import { shownQuestions } from '@/utils/conditions'
 import { plainName } from '@/utils/names'
 
@@ -90,7 +90,7 @@ const showTitle = computed(() => {
 
 const place = computed(() => (props.repeat ? `${props.componentId}-${props.repeat}` : props.componentId || 'f'))
 const shownIds = computed(() => shownQuestions(activeDefinitions.value, formValues.value))
-const shown = computed(() => activeDefinitions.value.filter(def => shownIds.value.has(def.id)))
+const shown = computed(() => activeDefinitions.value.filter(question => shownIds.value.has(question.id)))
 const small = globalThis.matchMedia?.('(max-width: 560px)')
 const isSmall = ref(!!small?.matches)
 const onSize = (event) => { isSmall.value = event.matches }
@@ -101,21 +101,21 @@ const selectScale = (defId, point) => {
   clearError(defId)
 }
 
-const isRequired = (def) => def.is_required !== false
-const hasRequired = computed(() => shown.value.some(def => isRequired(def)))
+const isRequired = (question) => question.is_required !== false
+const hasRequired = computed(() => shown.value.some(question => isRequired(question)))
 
-const limitText = (def) => {
-  if (['SCALE', 'CHOICE', 'MULTI_CHOICE', 'RANKING', 'BOOLEAN', 'DATE', 'DATETIME'].includes(def.expected_data_type)) return ''
-  const hasMin = def.min_value !== null && def.min_value !== undefined
-  const hasMax = def.max_value !== null && def.max_value !== undefined
-  if (hasMin && hasMax) return t('views.runner.limit_between', { min: def.min_value, max: def.max_value })
-  if (hasMin) return t('views.runner.limit_min', { min: def.min_value })
-  if (hasMax) return t('views.runner.limit_max', { max: def.max_value })
-  if (def.max_length) return t('views.runner.limit_length', { max: def.max_length })
+const limitText = (question) => {
+  if (['SCALE', 'CHOICE', 'MULTI_CHOICE', 'RANKING', 'BOOLEAN', 'DATE', 'DATETIME'].includes(question.expected_data_type)) return ''
+  const hasMin = question.min_value !== null && question.min_value !== undefined
+  const hasMax = question.max_value !== null && question.max_value !== undefined
+  if (hasMin && hasMax) return t('views.runner.limit_between', { min: question.min_value, max: question.max_value })
+  if (hasMin) return t('views.runner.limit_min', { min: question.min_value })
+  if (hasMax) return t('views.runner.limit_max', { max: question.max_value })
+  if (question.max_length) return t('views.runner.limit_length', { max: question.max_length })
   return ''
 }
 
-const validate = (def, val) => validateValue(def, val, isRequired(def), t)
+const validate = (question, value) => validateValue(question, value, isRequired(question), t)
 
 const clearError = (id) => {
   if (fieldErrors.value[id]) fieldErrors.value[id] = ''
@@ -134,7 +134,7 @@ const loadFormDefinition = async () => {
       activeDefinitions.value = props.form.definitions || []
       if (props.form.group_description === undefined) {
         api.get(`metadata/groups/${groupId}/`)
-          .then(res => { groupData.value = { ...groupData.value, description: res.data.description || '' } })
+          .then(response => { groupData.value = { ...groupData.value, description: response.data.description || '' } })
           .catch(() => {})
       }
     } else {
@@ -144,9 +144,9 @@ const loadFormDefinition = async () => {
     }
     const savedData = (await savedRequest).data || {}
 
-    activeDefinitions.value.forEach(def => {
-      fieldErrors.value[def.id] = ''
-      formValues.value[def.id] = savedData[def.id] !== undefined ? toFormValue(def, savedData[def.id]) : emptyFormValue(def)
+    activeDefinitions.value.forEach(question => {
+      fieldErrors.value[question.id] = ''
+      formValues.value[question.id] = toFormValue(question, savedData[question.id])
     })
   } catch (error) {
     console.error('loading the form failed', error)
@@ -166,9 +166,9 @@ const submit = async () => {
   if (isLoading.value || loadFailed.value) throw new Error('The form is not loaded')
   let hasErrors = false
   
-  for (const def of activeDefinitions.value) {
-    const error = shownIds.value.has(def.id) ? validate(def, formValues.value[def.id]) : ''
-    fieldErrors.value[def.id] = error
+  for (const question of activeDefinitions.value) {
+    const error = shownIds.value.has(question.id) ? validate(question, formValues.value[question.id]) : ''
+    fieldErrors.value[question.id] = error
     if (error) hasErrors = true
   }
 
@@ -177,9 +177,9 @@ const submit = async () => {
   }
 
   try {
-    const valuesArray = activeDefinitions.value.map(def => ({
-      definition_id: def.id,
-      value: shownIds.value.has(def.id) ? toApiValue(def, formValues.value[def.id]) : ''
+    const valuesArray = activeDefinitions.value.map(question => ({
+      definition_id: question.id,
+      value: shownIds.value.has(question.id) ? toApiValue(question, formValues.value[question.id]) : ''
     }))
 
     await api.post(`sessions/${props.sessionId}/save_metadata/`, {

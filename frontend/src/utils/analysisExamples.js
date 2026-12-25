@@ -110,9 +110,9 @@ function demoLongTable (names) {
   const own = (key, type) => ({ key, label: key, labelKey: `builder.practice.columns.${key}`, type })
   const columns = [base('subject', 'text'), own('condition', 'text'), own('heart_rate', 'number'), own('alpha', 'number'),
     own('rt', 'number'), own('errors', 'number')]
-  const rows = DEMO.heart_rate.flatMap((rates, i) => conditions.map((condition, c) => ({
-    subject: person(i), condition, heart_rate: rates[c], alpha: DEMO.alpha[i][c],
-    rt: c === 1 ? DEMO.rt[i] : null, errors: c === 1 ? DEMO.errors[i] : null
+  const rows = DEMO.heart_rate.flatMap((rates, i) => conditions.map((condition, index) => ({
+    subject: person(i), condition, heart_rate: rates[index], alpha: DEMO.alpha[i][index],
+    rt: index === 1 ? DEMO.rt[i] : null, errors: index === 1 ? DEMO.errors[i] : null
   })))
   return { columns, rows }
 }

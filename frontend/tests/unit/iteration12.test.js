@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { FRAME_CSP, buildSrcdoc, readFrameMessage, scriptJson } from '@/utils/addonFrame'
 import {
-  COMPLETED_KEY, DURATION_KEY, FRAME_CSP, addonText, buildSrcdoc, checkAddon, cleanCode, cleanSettings,
-  localTimestamp, outputPayload, readFrameMessage, scriptJson, settingValue, triggerStatus
+  COMPLETED_KEY, DURATION_KEY, addonText, checkAddon, cleanCode, cleanSettings, localTimestamp, outputPayload,
+  settingValue, triggerStatus
 } from '@/utils/addons'
 import { ADDON_EXAMPLES } from '@/addons/examples/index.js'
 import { formatAnswer } from '@/utils/metadataValues'

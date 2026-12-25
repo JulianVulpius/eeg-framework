@@ -1,9 +1,9 @@
 import { PRACTICE_TABLES } from '@/utils/analysisBuilder'
+import { isGiven } from '@/utils/values'
 
 const WITHOUT_VALUE = ['empty', 'filled', 'inlier']
 const GROUPED = ['zscore', 'rank', 'baseline', 'outlier']
 const isSignal = (kind) => kind === 'heartrate' || kind === 'eeg'
-const isGiven = (value) => value !== '' && value !== null && value !== undefined
 const oneOf = (value, allowed) => (allowed.includes(value) ? value : allowed[0])
 
 function wordsOf (say) {

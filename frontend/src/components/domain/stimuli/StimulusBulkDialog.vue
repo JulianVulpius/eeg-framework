@@ -15,7 +15,7 @@
       <template v-if="rows.length">
         <fieldset class="common">
           <legend>{{ $t('stimulus_bulk.common') }}</legend>
-          <div class="form-row form-columns">
+          <div class="form-row">
             <div class="form-group flex-1">
               <label>{{ $t('master_data.category') }}</label>
               <BaseSearchSelect v-model="common.category" category="stimulus" :options="categories" :nullLabel="$t('master_data.none')"
@@ -68,7 +68,7 @@
         </div>
         <fieldset class="common">
           <legend>{{ $t('stimulus_bulk.playlist') }}</legend>
-          <div class="form-row form-columns">
+          <div class="form-row">
             <div class="form-group flex-1">
               <select v-model="playlist.choice" class="form-control" :aria-label="$t('stimulus_bulk.playlist')" data-testid="bulk-playlist">
                 <option value="">{{ $t('stimulus_bulk.playlist_none') }}</option>
@@ -89,7 +89,7 @@
       <div class="modal-actions">
         <button type="button" class="btn-secondary" :disabled="saving" @click="$emit('close')">{{ $t('actions.cancel') }}</button>
         <button type="submit" class="btn-primary" :disabled="saving || !rows.length" data-testid="bulk-save">
-          {{ saving ? $t('stimulus_bulk.saving', { n: done + 1, total }) : $t('stimulus_bulk.save', { n: rows.length }, rows.length) }}
+          {{ saving ? $t('stimulus_bulk.saving', { n: done + 1, total }) : $t('stimulus_bulk.save', rows.length) }}
         </button>
       </div>
     </form>
@@ -194,6 +194,31 @@ const check = () => {
   return ok
 }
 
+const upload = async (row) => {
+  const form = new FormData()
+  const values = {
+    name: row.name.trim(), type: row.type, category: common.category || '', description: '',
+    trigger_code: row.trigger_code.trim(), duration: secondsOf(row) ?? '', file: row.file
+  }
+  Object.entries(values).forEach(([key, value]) => form.append(key, value))
+  try {
+    const { data } = await api.post('stimuli/', form, { ...QUIET, headers: { 'Content-Type': 'multipart/form-data' }, timeout: 0 })
+    made.push({ at: row.key, id: data.id })
+    drop(rows.value.indexOf(row))
+    done.value++
+  } catch (error) {
+    if (error.response?.data?.category) categoryError.value = t('errors.category_required')
+    row.error = apiErrorMessage(error, t('errors.save_failed'))
+  }
+}
+const addToPlaylist = async (ids) => {
+  if (playlist.choice === 'new') {
+    return api.post('playlists/', { name: playlist.name.trim(), category: null, description: '', stimuli: ids }, QUIET)
+  }
+  const { data: chosen } = await api.get(`playlists/${playlist.choice}/`, QUIET)
+  return api.patch(`playlists/${chosen.id}/`, { stimuli: [...chosen.stimuli, ...ids] }, QUIET)
+}
+
 const save = async () => {
   problem.value = ''
   categoryError.value = ''
@@ -205,37 +230,16 @@ const save = async () => {
   saving.value = true
   done.value = 0
   total.value = rows.value.length
-  for (const row of [...rows.value]) {
-    const form = new FormData()
-    const seconds = secondsOf(row)
-    const values = {
-      name: row.name.trim(), type: row.type, category: common.category || '', description: '',
-      trigger_code: row.trigger_code.trim(), duration: seconds ?? '', file: row.file
-    }
-    Object.entries(values).forEach(([key, value]) => form.append(key, value))
-    try {
-      const { data } = await api.post('stimuli/', form, { ...QUIET, headers: { 'Content-Type': 'multipart/form-data' }, timeout: 0 })
-      made.push({ at: row.key, id: data.id })
-      drop(rows.value.indexOf(row))
-      done.value++
-    } catch (error) {
-      if (error.response?.data?.category) categoryError.value = t('errors.category_required')
-      row.error = apiErrorMessage(error, t('errors.save_failed'))
-    }
-  }
+  for (const row of [...rows.value]) await upload(row)
   if (rows.value.length) {
     saving.value = false
-    problem.value = t('stimulus_bulk.partly', { n: rows.value.length }, rows.value.length)
+    problem.value = t('stimulus_bulk.partly', rows.value.length)
     return
   }
   const ids = made.sort((a, b) => a.at - b.at).map(entry => entry.id)
   try {
-    if (playlist.choice === 'new') await api.post('playlists/', { name: playlist.name.trim(), category: null, description: '', stimuli: ids }, QUIET)
-    else if (playlist.choice) {
-      const chosen = (await api.get(`playlists/${playlist.choice}/`, QUIET)).data
-      await api.patch(`playlists/${chosen.id}/`, { stimuli: [...chosen.stimuli, ...ids] }, QUIET)
-    }
-    showToast(t('stimulus_bulk.saved', { n: ids.length }, ids.length), 'success')
+    if (playlist.choice) await addToPlaylist(ids)
+    showToast(t('stimulus_bulk.saved', ids.length), 'success')
   } catch (error) {
     showToast(`${t('stimulus_bulk.playlist_failed')} ${apiErrorMessage(error, '')}`.trim(), 'warning')
   }

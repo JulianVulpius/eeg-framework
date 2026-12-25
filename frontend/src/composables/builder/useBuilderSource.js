@@ -1,7 +1,8 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api, { apiErrorMessage } from '@/services/api'
-import { MAX_SOURCE_ROWS, readAddonResult } from '@/utils/analysisAddons'
+import { readAddonResult } from '@/utils/addonResults'
+import { MAX_SOURCE_ROWS } from '@/utils/analysisAddons'
 import { answersTable, biosignalTable, formatCell, sourceParams, sourceUrl } from '@/utils/analysisBuilder'
 import { storedTable } from '@/utils/recordingRun'
 

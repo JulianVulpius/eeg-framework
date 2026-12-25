@@ -79,8 +79,10 @@ describe('questions that depend on an earlier answer', () => {
       .toEqual([{ definition: 1, value: 'false' }, { definition: 2, value: '' }, { definition: 3, value: '' }])
     for (const name of ['domain/DeviceMetadataManagerModal', 'domain/metadata/MetaDataManagerModal', 'domain/event/PhaseConfigMetadataModal', 'domain/runner/DeviceInstanceModal']) {
       const code = readFileSync(new URL(`../../src/components/${name}.vue`, import.meta.url), 'utf8')
-      expect([code.includes('in shownOf('), code.includes('answersOf(')], name).toEqual([true, true])
+      expect([code.includes('<AnswerFields'), /answersOf\(|saveAnsweredForm/.test(code)], name).toEqual([true, true])
     }
+    const fields = readFileSync(new URL('../../src/components/domain/metadata/AnswerFields.vue', import.meta.url), 'utf8')
+    expect(fields).toContain('in shownOf(')
   })
 
   it('stay editable when the order or an answer type changes', () => {

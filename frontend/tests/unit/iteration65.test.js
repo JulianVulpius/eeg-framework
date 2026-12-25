@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { ICONS, ICON_NAMES } from '@/utils/icons'
+import { ICONS } from '@/utils/icons'
 import { EXPERIMENT_ICONS, PACK_ICONS, TEMPLATE_PLACES, packsFor, taskAdded, taskComponentName } from '@/utils/templates'
 import { MODULES, MODULE_IDS, cleanHidden, moduleOf, routeHidden } from '@/utils/modules'
 import { menuStructure } from '@/config/menuConfig'
@@ -28,11 +28,11 @@ const lookup = (data, key) => key.split('.').reduce((node, part) => node?.[part]
 
 describe('the symbols of the app', () => {
   it('every symbol is drawn from plain paths on the grid of the logo', () => {
-    expect(ICON_NAMES.length).toBeGreaterThan(60)
-    for (const name of ICON_NAMES) {
-      expect(ICONS[name].length, name).toBeGreaterThan(0)
-      for (const d of ICONS[name]) expect(d, name).toMatch(/^M[\d.\s-]/)
-      for (const match of ICONS[name].join(' ').matchAll(/M(-?[\d.]+)[ ,](-?[\d.]+)/g)) {
+    expect(Object.keys(ICONS).length).toBeGreaterThan(60)
+    for (const [name, paths] of Object.entries(ICONS)) {
+      expect(paths.length, name).toBeGreaterThan(0)
+      for (const d of paths) expect(d, name).toMatch(/^M[\d.\s-]/)
+      for (const match of paths.join(' ').matchAll(/M(-?[\d.]+)[ ,](-?[\d.]+)/g)) {
         const [x, y] = [Number(match[1]), Number(match[2])]
         expect(x >= 0 && x <= 24 && y >= 0 && y <= 24, `${name} M${x} ${y}`).toBe(true)
       }

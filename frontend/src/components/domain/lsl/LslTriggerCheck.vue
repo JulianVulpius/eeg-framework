@@ -7,11 +7,11 @@
     <template v-else-if="state === 'markers_only'">{{ $t('lsl.sync.markers_only', { n: check.markers }) }}</template>
     <template v-else>{{ $t('lsl.sync.none') }}</template>
     <small v-if="check && check.triggers_without_lsl_time" class="d-block">
-      {{ $t('lsl.sync.without_lsl_time', { n: check.triggers_without_lsl_time }, check.triggers_without_lsl_time) }}
+      {{ $t('lsl.sync.without_lsl_time', check.triggers_without_lsl_time) }}
     </small>
     <small v-if="check && check.markers_truncated" class="d-block">{{ $t('lsl.sync.truncated') }}</small>
     <small v-if="check && check.names_unclear" class="d-block">
-      {{ $t('lsl.sync.names_unclear', { n: check.names_unclear }, check.names_unclear) }}
+      {{ $t('lsl.sync.names_unclear', check.names_unclear) }}
     </small>
   </p>
 </template>

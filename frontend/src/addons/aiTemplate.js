@@ -218,7 +218,7 @@ export function buildAiTemplate (wish = '', language = 'de') {
 }
 
 export function buildCorrectionPrompt (problems, language = 'de') {
-  const lines = (problems || []).filter(Boolean).map(p => `- ${p}`)
+  const lines = (problems || []).filter(Boolean).map(problem => `- ${problem}`)
   if (String(language).toLowerCase().startsWith('en')) {
     return [
       'The app "EEG Framework" reports about your file:',

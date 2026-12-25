@@ -19,7 +19,7 @@
         </span>
       </div>
       <div v-if="logs.length > visibleLogs.length" class="terminal-empty">
-        {{ $t('views.session_control.log_older_entries', { count: logs.length - visibleLogs.length }, logs.length - visibleLogs.length) }}
+        {{ $t('views.session_control.log_older_entries', logs.length - visibleLogs.length) }}
       </div>
       <div v-if="logs.length === 0" class="terminal-empty">{{ $t('views.session_control.waiting_events') }}</div>
     </div>
@@ -53,7 +53,7 @@ const syncClass = computed(() => {
 })
 const syncText = computed(() => {
   if (props.sync.error) return t('views.session_control.log_sync_error', { error: props.sync.error })
-  if (props.sync.unsynced > 0) return t('views.session_control.log_sync_pending', { count: props.sync.unsynced }, props.sync.unsynced)
+  if (props.sync.unsynced > 0) return t('views.session_control.log_sync_pending', props.sync.unsynced)
   return t('views.session_control.log_sync_ok')
 })
 </script>

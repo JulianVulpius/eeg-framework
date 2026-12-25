@@ -7,7 +7,7 @@ import {
   ADMIN_PATH, LEARNING_PATH, TOURS, nextInPath, pageTour, pathProgress, recommendedTour, shouldAdvance, stepKeys, waitDone
 } from '@/utils/tours'
 import { DEFAULT_PREFERENCES, PREFERENCE_CHOICES, applyPreferences, toastDuration, toastPlacement, withDefaults } from '@/utils/preferences'
-import { passwordChecks, passwordOk, usernameOk } from '@/utils/passwordRules'
+import { passwordChecks, usernameOk } from '@/utils/passwordRules'
 import { isShortcutKey } from '@/utils/shortcuts'
 import { preflightIcon, preflightState } from '@/utils/preflight'
 import { isFullscreen, toggleFullscreen } from '@/utils/fullscreen'
@@ -176,9 +176,10 @@ describe('password rules on the page (iteration 29)', () => {
 
   it('by default only the length; the second entry must match when it is asked for', () => {
     expect(passwordChecks('abc', null).map(c => c.key)).toEqual(['length'])
-    expect(passwordOk('achtlang', null)).toBe(true)
-    expect(passwordOk('achtlang', null, 'achtlanG')).toBe(false)
-    expect(passwordOk('achtlang', null, 'achtlang')).toBe(true)
+    const passwordOk = (password, repeat) => passwordChecks(password, null, repeat).every(c => c.ok)
+    expect(passwordOk('achtlang')).toBe(true)
+    expect(passwordOk('achtlang', 'achtlanG')).toBe(false)
+    expect(passwordOk('achtlang', 'achtlang')).toBe(true)
   })
 
   it('user names', () => {

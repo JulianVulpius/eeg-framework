@@ -12,11 +12,11 @@
     </p>
 
     <div class="kind-tabs" role="tablist" :aria-label="$t('data_import.kind_label')">
-      <button v-for="k in IMPORT_KINDS" :key="k.key" type="button" role="tab" class="kind-tab"
-              :class="{ active: kind === k.key }" :aria-selected="kind === k.key ? 'true' : 'false'"
-              :disabled="!allowed(k)" @click="selectKind(k.key)">
-        <strong>{{ $t(`data_import.kind_${k.key}`) }}</strong>
-        <small>{{ allowed(k) ? $t(`data_import.kind_${k.key}_desc`) : $t('data_import.no_right') }}</small>
+      <button v-for="entry in IMPORT_KINDS" :key="entry.key" type="button" role="tab" class="kind-tab"
+              :class="{ active: kind === entry.key }" :aria-selected="kind === entry.key ? 'true' : 'false'"
+              :disabled="!allowed(entry)" @click="selectKind(entry.key)">
+        <strong>{{ $t(`data_import.kind_${entry.key}`) }}</strong>
+        <small>{{ allowed(entry) ? $t(`data_import.kind_${entry.key}_desc`) : $t('data_import.no_right') }}</small>
       </button>
     </div>
 
@@ -24,7 +24,7 @@
       <h2 class="block-title">1. {{ $t('data_import.step_options') }}</h2>
       <p class="hint m-0">{{ $t(`data_import.help_${kind}`) }}</p>
 
-      <div class="form-row form-columns options-row">
+      <div class="form-row options-row">
         <template v-if="kind === 'table-forms'">
           <div class="form-group flex-1">
             <label for="import-table">{{ $t('data_import.table') }}</label>
@@ -37,7 +37,7 @@
             <label for="import-table-form">{{ $t('data_import.form') }}</label>
             <select id="import-table-form" v-model="options.group_id" class="form-control" :disabled="!options.model" @change="resetResult">
               <option value="">{{ $t('data_import.choose_form') }}</option>
-              <option v-for="f in tableForms" :key="f.id" :value="String(f.id)">{{ f.name }}</option>
+              <option v-for="form in tableForms" :key="form.id" :value="String(form.id)">{{ form.name }}</option>
             </select>
             <p v-if="options.model && tableFormsLoaded && !tableForms.length" class="hint-text">
               <IconText :text="$t('data_import.no_table_forms')" />
@@ -48,7 +48,7 @@
           <label for="import-form">{{ $t('data_import.form') }}</label>
           <select id="import-form" v-model="options.group_id" class="form-control" @change="resetResult">
             <option value="">{{ $t('data_import.choose_form') }}</option>
-            <option v-for="f in sessionForms" :key="f.id" :value="String(f.id)">{{ f.name }}</option>
+            <option v-for="form in sessionForms" :key="form.id" :value="String(form.id)">{{ form.name }}</option>
           </select>
           <p v-if="formsLoaded && !sessionForms.length" class="hint-text"><IconText :text="$t('data_import.no_session_forms')" /></p>
         </div>
@@ -56,14 +56,14 @@
           <label for="import-event">{{ kind === 'subjects' ? $t('data_import.default_study') : $t('data_import.study_filter') }}</label>
           <select id="import-event" v-model="options.event" class="form-control" @change="onEventChange">
             <option value="">{{ kind === 'subjects' ? $t('data_import.no_assignment') : $t('data_import.all_studies') }}</option>
-            <option v-for="e in events" :key="e.id" :value="String(e.id)">{{ e.name }}</option>
+            <option v-for="study in events" :key="study.id" :value="String(study.id)">{{ study.name }}</option>
           </select>
         </div>
         <div v-if="!['session-forms', 'table-forms'].includes(kind) && options.event" class="form-group flex-1">
           <label for="import-group">{{ kind === 'subjects' ? $t('data_import.default_group') : $t('data_import.template_group') }}</label>
           <select id="import-group" v-model="options.group" class="form-control" @change="resetResult">
             <option value="">{{ kind === 'subjects' ? $t('data_import.pool') : $t('data_import.all_groups') }}</option>
-            <option v-for="g in groupOptions" :key="g.id" :value="String(g.id)">{{ g.name }}</option>
+            <option v-for="entry in groupOptions" :key="entry.id" :value="String(entry.id)">{{ entry.name }}</option>
           </select>
         </div>
         <div class="form-group flex-1">
@@ -109,29 +109,29 @@
     <section v-if="result" ref="resultCard" class="card import-card" aria-live="polite">
       <h2 class="block-title">3. {{ result.dry_run ? $t('data_import.step_check') : $t('data_import.step_done') }}</h2>
       <div class="summary-chips">
-        <span class="chip">{{ $t('data_import.rows', { n: result.summary.rows }, result.summary.rows) }}</span>
+        <span class="chip">{{ $t('data_import.rows', result.summary.rows) }}</span>
         <span class="chip chip-ok">
           <AppIcon name="check" />
-          {{ $t(result.dry_run ? 'data_import.would_save' : 'data_import.saved', { n: result.summary.ok }, result.summary.ok) }}
+          {{ $t(result.dry_run ? 'data_import.would_save' : 'data_import.saved', result.summary.ok) }}
         </span>
         <span v-if="result.summary.create" class="chip">{{ $t('data_import.new_entries', { n: result.summary.create }) }}</span>
         <span v-if="result.summary.update" class="chip">{{ $t('data_import.updated_entries', { n: result.summary.update }) }}</span>
-        <span class="chip">{{ $t('data_import.changes', { n: result.summary.changes }, result.summary.changes) }}</span>
+        <span class="chip">{{ $t('data_import.changes', result.summary.changes) }}</span>
         <span v-if="result.summary.replaced" class="chip chip-warning" data-testid="import-replaced">
           <AppIcon name="alert" />
-          {{ $t(result.dry_run ? 'data_import.will_replace' : 'data_import.replaced', { n: result.summary.replaced }, result.summary.replaced) }}
+          {{ $t(result.dry_run ? 'data_import.will_replace' : 'data_import.replaced', result.summary.replaced) }}
         </span>
         <span v-if="result.summary.unchanged" class="chip">= {{ $t('data_import.unchanged', { n: result.summary.unchanged }) }}</span>
         <span v-if="result.summary.error" class="chip chip-error">
           <AppIcon name="alert" /> {{ $t('data_import.with_errors', { n: result.summary.error }) }}
         </span>
       </div>
-      <p v-for="w in result.warnings" :key="w" class="note note-warning">{{ $t(`data_import.warning_${w}`) }}</p>
+      <p v-for="warning in result.warnings" :key="warning" class="note note-warning">{{ $t(`data_import.warning_${warning}`) }}</p>
       <ColumnMapping v-if="mapping" v-model="mapping.draft" v-model:phase="mapping.phase" :info="mapping.info" :open="mapping.open"
                      :remembered="mapping.remembered" :busy="busy" @check="checkMapping" />
       <p v-else-if="result.ignored_columns.length" class="hint">
-        {{ $t('data_import.ignored_columns', { n: result.ignored_columns.length }, result.ignored_columns.length) }}
-        <code v-for="c in result.ignored_columns.slice(0, 12)" :key="c" class="ignored">{{ c }}</code>
+        {{ $t('data_import.ignored_columns', result.ignored_columns.length) }}
+        <code v-for="column in result.ignored_columns.slice(0, 12)" :key="column" class="ignored">{{ column }}</code>
         <span v-if="result.ignored_columns.length > 12">…</span>
       </p>
       <div class="result-actions">
@@ -142,14 +142,14 @@
           <input v-model="onlyReplaced" type="checkbox" /> {{ $t('data_import.only_replaced') }}
         </label>
         <button v-if="canApply(result)" type="button" class="btn-primary" :disabled="busy || mappingChanged" @click="run(false)">
-          {{ $t('data_import.apply', { n: result.summary.ok }, result.summary.ok) }}
+          {{ $t('data_import.apply', result.summary.ok) }}
         </button>
         <button v-if="!result.dry_run" type="button" class="btn-secondary" @click="startOver">{{ $t('data_import.next_file') }}</button>
         <button v-if="result.undo" type="button" class="btn-secondary" :disabled="busy" data-testid="import-undo" @click="askUndo">
           <AppIcon name="undo" /> {{ $t('data_import.undo') }}
         </button>
         <button v-if="result.summary.error" type="button" class="btn-link" :disabled="busy" data-testid="import-failed-rows" @click="downloadFailed">
-          {{ $t('data_import.failed_rows', { n: result.summary.error }, result.summary.error) }}
+          {{ $t('data_import.failed_rows', result.summary.error) }}
         </button>
       </div>
       <p v-if="canApply(result) && mappingChanged" class="hint-text">{{ $t('data_import.mapping.changed') }}</p>
@@ -185,8 +185,8 @@
               </td>
               <td>
                 <ul v-if="row.errors.length || row.notes.length" class="issue-list">
-                  <li v-for="(e, i) in row.errors" :key="`e${i}`" class="error-text">{{ issueText(e, t, te) }}</li>
-                  <li v-for="(n, i) in row.notes" :key="`n${i}`" class="text-muted">{{ issueText(n, t, te) }}</li>
+                  <li v-for="(entry, i) in row.errors" :key="`e${i}`" class="error-text">{{ issueText(entry, t, te) }}</li>
+                  <li v-for="(note, i) in row.notes" :key="`n${i}`" class="text-muted">{{ issueText(note, t, te) }}</li>
                 </ul>
               </td>
             </tr>
@@ -224,10 +224,10 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import api, { reportApiError } from '@/services/api'
+import { formsForTable } from '@/services/formAnswers'
 import { useAuth } from '@/composables/useAuth'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useStudyMemory } from '@/composables/useStudyMemory'
-import { useMetadataRegistry } from '@/composables/useMetadataRegistry'
 import { downloadBlob, downloadText, fileNameOf } from '@/utils/files'
 import { csvText } from '@/utils/csv'
 import FileField from '@/components/ui/FileField.vue'
@@ -236,6 +236,7 @@ import {
   FORM_TABLES, IMPORT_KINDS, canApply, draftOf, fieldName, importAllowed, importFormData, issueText, keepMapping, keptMapping, problemText,
   rowClass, sameMapping, valueText, visibleRows
 } from '@/utils/dataImport'
+import { isSame } from '@/utils/values'
 
 const { t, te, locale } = useI18n()
 const shown = (entry, value) => valueText(value, t, entry.field ? entry.name : '', locale.value)
@@ -243,7 +244,6 @@ const auth = useAuth()
 const route = useRoute()
 const { requireConfirmation } = useGlobalModal()
 const { recallStudy } = useStudyMemory()
-const { getAvailableGroupsForTable } = useMetadataRegistry()
 
 const allowed = (k) => auth.can('import', 'edit') && importAllowed(k, auth.canSomewhere)
 const kind = ref((IMPORT_KINDS.find(allowed) || IMPORT_KINDS[1]).key)
@@ -252,16 +252,16 @@ const contentTypes = ref([])
 const tableForms = ref([])
 const tableFormsLoaded = ref(false)
 const formTables = computed(() => contentTypes.value
-  .filter(ct => FORM_TABLES[ct.model] && auth.canSomewhere(FORM_TABLES[ct.model], 'edit')))
+  .filter(type => FORM_TABLES[type.model] && auth.canSomewhere(FORM_TABLES[type.model], 'edit')))
 const tableLabel = (model) => (te(`views.registry.tables.${model}`) ? t(`views.registry.tables.${model}`) : model)
 const onTableChange = async () => {
   options.group_id = ''
   tableForms.value = []
   tableFormsLoaded.value = false
   resetResult()
-  const ct = contentTypes.value.find(c => c.model === options.model)
-  const forms = ct ? await getAvailableGroupsForTable(ct.id) : []
-  if (options.model !== (ct?.model || '')) return
+  const table = contentTypes.value.find(type => type.model === options.model)
+  const forms = table ? await formsForTable(table.id) : []
+  if (options.model !== (table?.model || '')) return
   tableForms.value = forms
   tableFormsLoaded.value = true
 }
@@ -293,7 +293,7 @@ const toggle = (line) => {
   opened.value = next
 }
 
-const groupOptions = computed(() => groups.value.filter(g => String(g.event) === String(options.event)))
+const groupOptions = computed(() => groups.value.filter(group => isSame(group.event, options.event)))
 const templateReady = computed(() => {
   if (kind.value === 'answers') return Boolean(options.event)
   if (kind.value === 'session-forms' || kind.value === 'table-forms') return Boolean(options.group_id)
@@ -417,11 +417,11 @@ const downloadFailed = async () => {
     const { header, rows } = (await send(true, { failed_rows: true })).data
     const lines = [
       [...header, t('data_import.failed_column')],
-      ...rows.map((row) => [...row.cells, row.errors.map((e) => issueText(e, t, te)).join('; ')])
+      ...rows.map((row) => [...row.cells, row.errors.map((error) => issueText(error, t, te)).join('; ')])
     ]
     downloadText(csvText(lines), t('data_import.failed_file', { name: file.value.name.replace(/\.[^.]+$/, '') }), 'text/csv')
-  } catch (err) {
-    reportApiError(err)
+  } catch (error) {
+    reportApiError(error)
   } finally {
     busy.value = false
   }
@@ -440,10 +440,10 @@ const undo = async () => {
       t('data_import.undone'),
       data.kept ? t('data_import.undone_kept', { n: data.kept, names: data.kept_names.join(', ') }, data.kept) : ''
     ].filter(Boolean).join(' ')
-  } catch (err) {
-    const data = err.response?.data
+  } catch (error) {
+    const data = error.response?.data
     if (data?.error_code) problem.value = problemText(data, t, te)
-    else reportApiError(err)
+    else reportApiError(error)
   } finally {
     busy.value = false
   }
@@ -459,10 +459,10 @@ const downloadTemplate = async () => {
     'table-forms': { model: options.model, group_id: options.group_id }
   }[kind.value] || {}
   try {
-    const res = await api.get(`import/${kind.value}/template/`, { params, responseType: 'blob' })
-    downloadBlob(res.data, fileNameOf(res, `import_${kind.value}.csv`))
-  } catch (err) {
-    reportApiError(err)
+    const response = await api.get(`import/${kind.value}/template/`, { params, responseType: 'blob' })
+    downloadBlob(response.data, fileNameOf(response, `import_${kind.value}.csv`))
+  } catch (error) {
+    reportApiError(error)
   }
 }
 
@@ -471,22 +471,22 @@ onMounted(async () => {
     const [evRes, grpRes] = await Promise.all([api.get('events/'), api.get('event-management/groups/')])
     events.value = evRes.data
     groups.value = grpRes.data
-    const wanted = IMPORT_KINDS.find(k => k.key === route.query.kind && allowed(k))
+    const wanted = IMPORT_KINDS.find(entry => entry.key === route.query.kind && allowed(entry))
     if (wanted) kind.value = wanted.key
-    const known = (list, id) => (list.some(entry => String(entry.id) === String(id)) ? String(id) : '')
+    const known = (list, id) => (list.some(entry => isSame(entry.id, id)) ? String(id) : '')
     options.event = known(events.value, route.query.event) || (kind.value === 'answers' ? String(recallStudy(events.value) ?? '') : '')
     options.group = known(groupOptions.value, route.query.group)
-  } catch (err) {
-    reportApiError(err)
+  } catch (error) {
+    reportApiError(error)
   }
   try {
     contentTypes.value = (await api.get('content-types/')).data
-  } catch (err) {
-    reportApiError(err)
+  } catch (error) {
+    reportApiError(error)
   }
   if (auth.canSomewhere('sessions', 'edit')) {
-    const sessionCt = contentTypes.value.find(c => c.model === 'session')
-    if (sessionCt) sessionForms.value = await getAvailableGroupsForTable(sessionCt.id)
+    const sessionCt = contentTypes.value.find(type => type.model === 'session')
+    if (sessionCt) sessionForms.value = await formsForTable(sessionCt.id)
   }
   formsLoaded.value = true
 })

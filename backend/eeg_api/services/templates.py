@@ -3,11 +3,25 @@ import re
 from django.db import transaction
 
 from eeg_api.models import (
-    Component, ComponentType, MetaDataCategory, MetaDataDefinition, MetaDataGroup, MetaDataGroupCategory,
-    MetaDataGroupDefinition, Page, PageComponent, PageGroup, PageGroupPage, TriggerDefinition, TriggerGroup,
-    TriggerGroupCategory, TriggerGroupDefinition, TriggerHotkeyMapping,
+    Component,
+    ComponentType,
+    MetaDataCategory,
+    MetaDataDefinition,
+    MetaDataGroup,
+    MetaDataGroupCategory,
+    MetaDataGroupDefinition,
+    Page,
+    PageComponent,
+    PageGroup,
+    PageGroupPage,
+    TriggerDefinition,
+    TriggerGroup,
+    TriggerGroupCategory,
+    TriggerGroupDefinition,
+    TriggerHotkeyMapping,
 )
 from eeg_api.services.addons import AddonError, clean_addon_parameters, sync_output_form
+from eeg_api.services.coded_error import CodedError
 from eeg_api.services.practice import CAFFEINE
 
 CAFFEINE_EN = ['Coffee', 'Black tea', 'Green tea', 'Mate', 'Energy drink', 'Cola or other soft drink with caffeine',
@@ -190,7 +204,6 @@ MARKERS = {
     'hotkeys': [('m', 'marker')],
 }
 
-DISTURBANCE_WORD = {'de': 'Störung', 'en': 'Disturbance'}
 DISTURBANCE_MARKERS = {
     'name': {'de': 'Vorlage: Marker mit Störungen', 'en': 'Template: Markers with disturbances'},
     'description': {'de': 'Wie die Standardmarker, dazu Tasten für Störungen: B Bewegung, G Geräusch, V Visuelles, '
@@ -223,10 +236,8 @@ PACKS = {
 }
 
 
-class TemplateError(Exception):
-    def __init__(self, code, text):
-        super().__init__(text)
-        self.code = code
+class TemplateError(CodedError):
+    pass
 
 
 def plain_name(name):
@@ -397,6 +408,7 @@ PAGE_NAMES = {
     'mood_after': {'de': 'Befinden danach', 'en': 'Mood afterwards'}, 'setup': {'de': 'Geräte-Setup', 'en': 'Device setup'},
     'task': {'de': 'Aufgabe', 'en': 'Task'}, 'upload': {'de': 'Aufnahme', 'en': 'Recording'},
 }
+PAGE_KINDS = {'text': 'TEXT_BLOCK', 'form': 'METADATA_FORM', 'setup': 'DEVICE_SETUP', 'upload': 'RECORDING_UPLOAD'}
 MADE_BY = {'de': 'Aus einer Vorlage angelegt.', 'en': 'Made from a template.'}
 
 
@@ -432,6 +444,19 @@ def _task_component(name, html, settings, lang):
                                     parameter=cleaned), True
 
 
+def _required_tasks(spec, tasks):
+    given = {key: tasks.get(key) if isinstance(tasks, dict) else None for key in spec['tasks']}
+    for key, task in given.items():
+        if not isinstance(task, dict) or not str(task.get('html') or '').strip() or not str(task.get('name') or '').strip():
+            raise TemplateError('TASK_MISSING', f"The code of the task '{key}' is missing.")
+    return given
+
+
+def _page_component(kind, name, parameter, lang):
+    return Component.objects.create(name=name, component_type=_component_type(PAGE_KINDS[kind]), parameter=parameter,
+                                    description=MADE_BY[lang])
+
+
 def add_experiment(experiment_id, tasks, lang='de', user=None):
     if experiment_id not in EXPERIMENTS:
         raise TemplateError('UNKNOWN_TEMPLATE', f"Unknown experiment '{experiment_id}'.")
@@ -439,11 +464,7 @@ def add_experiment(experiment_id, tasks, lang='de', user=None):
         return []
     spec = EXPERIMENTS[experiment_id]
     lang = lang if lang in ('de', 'en') else 'de'
-    tasks = tasks if isinstance(tasks, dict) else {}
-    for key in spec['tasks']:
-        given = tasks.get(key) if isinstance(tasks.get(key), dict) else {}
-        if not str(given.get('html') or '').strip() or not str(given.get('name') or '').strip():
-            raise TemplateError('TASK_MISSING', f"The code of the task '{key}' is missing.")
+    tasks = _required_tasks(spec, tasks)
     title = _pick(spec['name'], lang)
     created = []
     with transaction.atomic():
@@ -452,29 +473,20 @@ def add_experiment(experiment_id, tasks, lang='de', user=None):
             created += add_pack(pack_id, lang, user)
             forms[pack_id] = MetaDataGroup.objects.filter(name__in=list(FORMS[pack_id]['name'].values())).order_by('id').first()
         page_group = PageGroup.objects.create(name=title, description=_pick(spec['description'], lang))
-        for order, (key, scope, part) in enumerate(spec['pages'], start=1):
+        for order, (key, scope, (kind, *part)) in enumerate(spec['pages'], start=1):
             page_name = f"{_pick(PAGE_NAMES[key], lang)} ({plain_name(title)})"[:150]
-            kind = part[0]
-            if kind == 'text':
-                component = Component.objects.create(name=page_name, component_type=_component_type('TEXT_BLOCK'),
-                                                     parameter={'text': _pick(EXPERIMENT_TEXTS[experiment_id], lang)},
-                                                     description=MADE_BY[lang])
+            is_new = True
+            if kind == 'task':
+                task = tasks[part[0]]
+                component, is_new = _task_component(str(task['name']).strip(), task['html'], spec['tasks'][part[0]], lang)
+            elif kind == 'text':
+                component = _page_component(kind, page_name, {'text': _pick(EXPERIMENT_TEXTS[experiment_id], lang)}, lang)
             elif kind == 'form':
-                component = Component.objects.create(name=page_name, component_type=_component_type('METADATA_FORM'),
-                                                     parameter={'metadata_group_id': forms[part[1]].id, 'show_title': True},
-                                                     description=MADE_BY[lang])
-            elif kind == 'setup':
-                component = Component.objects.create(name=page_name, component_type=_component_type('DEVICE_SETUP'),
-                                                     parameter={}, description=MADE_BY[lang])
-            elif kind == 'upload':
-                component = Component.objects.create(name=page_name, component_type=_component_type('RECORDING_UPLOAD'),
-                                                     parameter={}, description=MADE_BY[lang])
+                parameter = {'metadata_group_id': forms[part[0]].id, 'show_title': True}
+                component = _page_component(kind, page_name, parameter, lang)
             else:
-                given = tasks[part[1]]
-                component, new = _task_component(str(given['name']).strip(), given['html'], spec['tasks'][part[1]], lang)
-                if new:
-                    created.append(component.name)
-            if kind != 'task':
+                component = _page_component(kind, page_name, {}, lang)
+            if is_new:
                 created.append(component.name)
             page = Page.objects.create(name=page_name, scope=scope, description=MADE_BY[lang])
             PageComponent.objects.create(page=page, component=component, order=1)

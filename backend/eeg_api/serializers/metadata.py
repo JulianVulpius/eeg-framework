@@ -3,8 +3,15 @@ import math
 from django.contrib.contenttypes.models import ContentType
 from rest_framework import serializers
 
-from eeg_api.models.metadata import (MANUAL_METADATA_TABLES, EntityMetaDataRegistry, MetaDataDefinition, MetaDataGroup,
-                                     MetaDataGroupDefinition, MetaDataGroupInstance, MetaDataValue)
+from eeg_api.models.metadata import (
+    MANUAL_METADATA_TABLES,
+    EntityMetaDataRegistry,
+    MetaDataDefinition,
+    MetaDataGroup,
+    MetaDataGroupDefinition,
+    MetaDataGroupInstance,
+    MetaDataValue,
+)
 from eeg_api.query_params import parse_id
 from eeg_api.serializers.fields import CreatorField
 from eeg_api.services.answer_values import upsert_metadata_values
@@ -222,7 +229,7 @@ class MetaDataGroupSerializer(serializers.ModelSerializer):
         definitions_data = validated_data.pop('definitions', [])
         optional_data = validated_data.pop('optional_definitions', [])
         conditions = validated_data.pop('conditions', {})
-        group = MetaDataGroup.objects.create(**validated_data)
+        group = super().create(validated_data)
         self._write_definitions(group, definitions_data, optional_data, conditions)
         return group
 
@@ -230,11 +237,7 @@ class MetaDataGroupSerializer(serializers.ModelSerializer):
         definitions_data = validated_data.pop('definitions', None)
         optional_data = validated_data.pop('optional_definitions', None)
         conditions = validated_data.pop('conditions', None)
-        instance.name = validated_data.get('name', instance.name)
-        instance.category = validated_data.get('category', instance.category)
-        instance.description = validated_data.get('description', instance.description)
-        instance.save()
-
+        instance = super().update(instance, validated_data)
         if definitions_data is not None:
             if optional_data is None:
                 optional_data = list(MetaDataGroupDefinition.objects.filter(

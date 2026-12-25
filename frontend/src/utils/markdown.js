@@ -224,7 +224,7 @@ export function renderMarkdown(source, options = {}) {
   }
   sections.push(current)
   const context = { ids: new Map(), options, onSection: () => {} }
-  return sections.filter(section => section.lines.some(l => !isBlank(l))).map(section => {
+  return sections.filter(section => section.lines.some(line => !isBlank(line))).map(section => {
     context.onSection = (id, title) => {
       if (!section.id) Object.assign(section, { id, title })
     }

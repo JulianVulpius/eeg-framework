@@ -2,15 +2,19 @@ import os
 from pathlib import Path
 
 from django.conf import settings
+from django.contrib.contenttypes.models import ContentType
 from django.core.management.base import BaseCommand
 
-from django.contrib.contenttypes.models import ContentType
-
 from eeg_api.models import (
-    MetaDataGroupInstance, Recording, Stimulus, MediaAsset,
-    DeviceModel, DeviceInstance, EventGroupPageGroupDevice,
+    DeviceInstance,
+    DeviceModel,
+    EventGroupPageGroupDevice,
+    MediaAsset,
+    MetaDataGroupInstance,
+    Recording,
+    Stimulus,
 )
-from eeg_api.services.trash import trash_root, trash_usage, empty_trash
+from eeg_api.services.trash import empty_trash, trash_root, trash_usage
 
 FILE_MODELS = (Recording, Stimulus, MediaAsset)
 DIRECT_METADATA_LINKS = (
@@ -18,6 +22,10 @@ DIRECT_METADATA_LINKS = (
     (EventGroupPageGroupDevice, 'metadata_instance'), (DeviceInstance, 'metadata_overwrite_instance'),
 )
 MANAGED_FOLDERS = ('recordings', 'stimuli', 'assets')
+
+
+def _real_path(path):
+    return os.path.normcase(os.path.realpath(str(path)))
 
 
 class Command(BaseCommand):
@@ -83,43 +91,35 @@ class Command(BaseCommand):
             self.stdout.write("  (run with --empty-trash to delete them for good)")
 
     def _files(self, delete):
-        self.stdout.write(self.style.MIGRATE_HEADING("Files in MEDIA_ROOT without database row"))
         media_root = Path(settings.MEDIA_ROOT)
+        folders = [media_root / folder for folder in MANAGED_FOLDERS if (media_root / folder).is_dir()]
+        self.stdout.write(self.style.MIGRATE_HEADING("Files in MEDIA_ROOT without database row"))
+        self._orphan_files(media_root, folders, delete)
+        self.stdout.write(self.style.MIGRATE_HEADING("Empty folders in MEDIA_ROOT"))
+        self._empty_folders(media_root, folders, delete)
 
-        referenced = set()
-        for model_class in FILE_MODELS:
-            for name in model_class.objects.exclude(file='').values_list('file', flat=True):
-                if name:
-                    referenced.add(os.path.normcase(os.path.realpath(str(media_root / name))))
-
-        orphan_files = []
-        for folder in MANAGED_FOLDERS:
-            base = media_root / folder
-            if not base.is_dir():
-                continue
-            for path in base.rglob('*'):
-                if path.is_file() and os.path.normcase(os.path.realpath(str(path))) not in referenced:
-                    orphan_files.append(path)
-                    size_mb = path.stat().st_size / 1_000_000
-                    self.stdout.write(f"  {path.relative_to(media_root)}  ({size_mb:.1f} MB)")
-        if not orphan_files:
+    def _orphan_files(self, media_root, folders, delete):
+        referenced = {_real_path(media_root / name) for model_class in FILE_MODELS
+                      for name in model_class.objects.exclude(file='').values_list('file', flat=True) if name}
+        orphans = [path for folder in folders for path in folder.rglob('*')
+                   if path.is_file() and _real_path(path) not in referenced]
+        for path in orphans:
+            self.stdout.write(f"  {path.relative_to(media_root)}  ({path.stat().st_size / 1_000_000:.1f} MB)")
+        if not orphans:
             self.stdout.write("  none")
         elif delete:
-            for path in orphan_files:
+            for path in orphans:
                 path.unlink()
-            self.stdout.write(self.style.SUCCESS(f"  deleted {len(orphan_files)} files"))
+            self.stdout.write(self.style.SUCCESS(f"  deleted {len(orphans)} files"))
 
-        self.stdout.write(self.style.MIGRATE_HEADING("Empty folders in MEDIA_ROOT"))
-        empty_dirs = []
-        for folder in MANAGED_FOLDERS:
-            base = media_root / folder
-            if not base.is_dir():
-                continue
-            for path in sorted(base.rglob('*'), key=lambda p: len(p.parts), reverse=True):
+    def _empty_folders(self, media_root, folders, delete):
+        found = False
+        for folder in folders:
+            for path in sorted(folder.rglob('*'), key=lambda entry: len(entry.parts), reverse=True):
                 if path.is_dir() and not any(path.iterdir()):
-                    empty_dirs.append(path)
+                    found = True
                     self.stdout.write(f"  {path.relative_to(media_root)}")
                     if delete:
                         path.rmdir()
-        if not empty_dirs:
+        if not found:
             self.stdout.write("  none")

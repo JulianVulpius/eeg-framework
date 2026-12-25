@@ -1,6 +1,6 @@
 <template>
   <div class="category-manager">
-    <CrudHeader :title="$t('nav.categories')" @add="crud.openAddDialog(resetForm)">
+    <CrudHeader :title="$t('nav.categories')" @add="openNew">
       <label class="kind-picker">
         <span>{{ $t('categories_info.kind') }}</span>
         <select class="form-control" data-testid="category-kind" :value="`/categories/${categoryType}`" @change="router.push($event.target.value)">
@@ -18,140 +18,76 @@
     </p>
     <SettingSwitch field="categories_required" />
 
-    <ListBar :list="list" />
-    <div class="table-container">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th v-if="crud.showIdColumn.value" class="id-column">{{ $t('common.id') }}</th>
-            <SortHeader class="col-40" :list="list" column="name" :title="$t('common.name')" />
-            <SortHeader v-if="list.has('description')" class="col-40" :list="list" column="description" :title="$t('common.description')" />
-            <SortHeader class="col-10" :list="list" column="used" :title="$t('categories_info.used')" />
-            <th class="actions-column">{{ $t('actions.actions') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in list.rows.value" :key="item.id">
-            <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
-            <td><RowName :name="item.name" @open="crud.openEditDialog(item.id, () => populateForm(item))" /></td>
-            <td v-if="list.has('description')">{{ item.description }}</td>
-            <td data-testid="category-used">{{ item.used ?? '-' }}</td>
-            <td class="actions-cell">
-              <TableActionButtons 
-                @edit="crud.openEditDialog(item.id, () => populateForm(item))" 
-                @delete="confirmAndDelete(item.id)" 
-              />
-            </td>
-          </tr>
-          <ListEnd :list="list" />
-        </tbody>
-      </table>
-    </div>
+    <RecordTable :records="records" @edit="openItem">
+      <template #columns>
+        <SortHeader class="col-40" :list="list" column="name" :title="$t('common.name')" />
+        <SortHeader v-if="list.has('description')" class="col-40" :list="list" column="description" :title="$t('common.description')" />
+        <SortHeader class="col-10" :list="list" column="used" :title="$t('categories_info.used')" />
+      </template>
+      <template #cells="{ item }">
+        <td><RowName :name="item.name" @open="openItem(item)" /></td>
+        <td v-if="list.has('description')">{{ item.description }}</td>
+        <td data-testid="category-used">{{ item.used ?? '-' }}</td>
+      </template>
+    </RecordTable>
 
-    <BaseModal :isOpen="crud.isDialogOpen.value" :title="crud.dialogTitle.value" @close="crud.closeDialog">
-      <form @submit.prevent="saveRecord">
-        <div class="form-group">
-          <label>{{ $t('common.name') }} *</label>
-          <input type="text" v-model="formData.name" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.name }"
-                 :placeholder="$t('modal.name_placeholder')" />
-          <BaseInputError :message="crud.fieldErrors.value.name" />
-        </div>
-        <div class="form-group">
-          <label>{{ $t('common.description') }}</label>
-          <textarea v-model="formData.description" rows="4" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.description }"
-                    :placeholder="$t('modal.desc_placeholder')"></textarea>
-          <BaseInputError :message="crud.fieldErrors.value.description" />
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn-secondary" @click="crud.closeDialog">{{ $t('actions.cancel') }}</button>
-          <button type="submit" class="btn-primary">{{ $t('actions.save') }}</button>
-        </div>
-      </form>
-    </BaseModal>
-
-    </div>
+    <RecordDialog :crud="crud" @save="save">
+      <TextField v-model="form.name" :label="$t('common.name')" required :placeholder="$t('modal.name_placeholder')"
+                 :error="crud.fieldErrors.value.name" />
+      <TextField v-model="form.description" rows="4" :label="$t('common.description')" :placeholder="$t('modal.desc_placeholder')"
+                 :error="crud.fieldErrors.value.description" />
+    </RecordDialog>
+  </div>
 </template>
 
 <script setup>
-import IconText from '@/components/ui/IconText.vue'
-import { ref, watch, onMounted, computed } from 'vue'
-import AppIcon from '@/components/ui/AppIcon.vue'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import api, { reportApiError } from '@/services/api'
-import { categoryPages } from '@/config/menuConfig.js'
-import { useAuth } from '@/composables/useAuth'
-import { useCrud } from '@/composables/useCrud'
-import { useDelete } from '@/composables/useDelete'
-
-import BaseModal from '@/components/ui/BaseModal.vue'
-import BaseInputError from '@/components/ui/BaseInputError.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import CrudHeader from '@/components/ui/CrudHeader.vue'
-import SettingSwitch from '@/components/domain/admin/SettingSwitch.vue'
-import ListBar from '@/components/table/ListBar.vue'
-import ListEnd from '@/components/table/ListEnd.vue'
+import IconText from '@/components/ui/IconText.vue'
+import RecordDialog from '@/components/ui/RecordDialog.vue'
+import TextField from '@/components/ui/TextField.vue'
+import RecordTable from '@/components/table/RecordTable.vue'
 import RowName from '@/components/table/RowName.vue'
 import SortHeader from '@/components/table/SortHeader.vue'
-import TableActionButtons from '@/components/table/TableActionButtons.vue'
-import { useList } from '@/composables/useList'
+import SettingSwitch from '@/components/domain/admin/SettingSwitch.vue'
+import { categoryPages } from '@/config/menuConfig.js'
+import { useAuth } from '@/composables/useAuth'
+import { useRecordForm } from '@/composables/useRecordForm'
+import { useRecords } from '@/composables/useRecords'
 import { categoryInfoKey, categoryUse } from '@/utils/categoryInfo'
 
-const { t, te } = useI18n()
 const props = defineProps({ categoryType: { type: String, required: true } })
+const { t, te } = useI18n()
+const router = useRouter()
+const auth = useAuth()
 
-const items = ref([])
-const crud = useCrud()
+const kinds = computed(() => categoryPages.filter(page => auth.offers(page.route) || page.route === `/categories/${props.categoryType}`))
+const infoKey = computed(() => categoryInfoKey(props.categoryType))
+const use = computed(() => categoryUse(props.categoryType))
+const note = computed(() => (te(`${infoKey.value}_note`) ? t(`${infoKey.value}_note`) : ''))
 
-const list = useList(items, {
+const endpoint = () => `category/${props.categoryType}`
+const records = useRecords({
+  endpoint,
+  params: { used: 1 },
   columns: {
     name: item => item.name,
     description: item => item.description,
     used: item => item.used
   }
 })
-
-const router = useRouter()
-const auth = useAuth()
-const kinds = computed(() => categoryPages.filter(page => auth.offers(page.route) || page.route === `/categories/${props.categoryType}`))
-const infoKey = computed(() => categoryInfoKey(props.categoryType))
-const use = computed(() => categoryUse(props.categoryType))
-const note = computed(() => (te(`${infoKey.value}_note`) ? t(`${infoKey.value}_note`) : ''))
-const formData = ref({ name: '', description: '' })
-
-const resetForm = () => { formData.value = { name: '', description: '' } }
-const populateForm = (item) => { formData.value = { name: item.name, description: item.description } }
-
-const loadData = async () => {
-  try {
-    const response = await api.get(`category/${props.categoryType}/`, { params: { used: 1 } })
-    items.value = response.data
-  } catch (error) { reportApiError(error) }
-}
-
-const saveRecord = async () => {
-  crud.clearErrors()
-  if (!formData.value.name || formData.value.name.trim() === '') {
-    crud.fieldErrors.value.name = t('errors.required_field')
-    return
-  }
-
-  try {
-    if (crud.isEditing.value) {
-      await api.put(`category/${props.categoryType}/${crud.editingId.value}/`, formData.value)
-    } else {
-      await api.post(`category/${props.categoryType}/`, formData.value)
-    }
-    crud.closeDialog()
-    loadData()
-  } catch (error) { 
-    crud.handleFormError(error, t)
-  }
-}
-
-const { confirmAndDelete } = useDelete(() => `category/${props.categoryType}`, loadData)
-
-onMounted(loadData)
+const { list, loadData } = records
 watch(() => props.categoryType, loadData)
+
+const { crud, form, openNew, openItem, save } = useRecordForm({
+  endpoint,
+  empty: () => ({ name: '', description: '' }),
+  fromItem: ({ name, description }) => ({ name, description }),
+  onSaved: loadData
+})
 </script>
 
 <style scoped>

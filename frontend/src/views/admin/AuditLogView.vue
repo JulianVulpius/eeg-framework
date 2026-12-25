@@ -9,7 +9,7 @@
         <label for="audit-action">{{ $t('audit.action') }}</label>
         <select id="audit-action" v-model="filters.action" class="form-control">
           <option value="">{{ $t('audit.all_actions') }}</option>
-          <option v-for="a in actions" :key="a" :value="a">{{ actionLabel(a) }}</option>
+          <option v-for="action in actions" :key="action" :value="action">{{ actionLabel(action) }}</option>
         </select>
       </div>
       <div class="form-group">
@@ -48,15 +48,15 @@
           <tr v-if="loading"><td colspan="5" class="empty-state">{{ $t('common.loading') }}</td></tr>
           <tr v-else-if="!entries.length"><td colspan="5" class="empty-state">{{ $t('common.no_data') }}</td></tr>
           <template v-else>
-          <tr v-for="e in entries" :key="e.id">
-            <td class="nowrap">{{ formatDate(e.created_at) }}</td>
-            <td>{{ e.username || '-' }}<small v-if="e.ip_address" class="text-muted d-block">{{ e.ip_address }}</small></td>
-            <td><span class="badge" :class="actionClass(e.action)">{{ actionLabel(e.action) }}</span></td>
+          <tr v-for="entry in entries" :key="entry.id">
+            <td class="nowrap">{{ formatDate(entry.created_at) }}</td>
+            <td>{{ entry.username || '-' }}<small v-if="entry.ip_address" class="text-muted d-block">{{ entry.ip_address }}</small></td>
+            <td><span class="badge" :class="actionClass(entry.action)">{{ actionLabel(entry.action) }}</span></td>
             <td>
-              <span v-if="e.target_type"
-                    class="text-muted">{{ e.target_type }}<span v-if="e.target_id"> #{{ e.target_id }}</span>: </span>{{ entryLabel(e.target_label) }}
+              <span v-if="entry.target_type" class="text-muted">{{ entry.target_type }}{{ entry.target_id ? ` #${entry.target_id}` : '' }}:</span>
+              {{ entryLabel(entry.target_label) }}
             </td>
-            <td class="details">{{ detailText(e.details) }}</td>
+            <td class="details">{{ detailText(entry.details) }}</td>
           </tr>
           </template>
         </tbody>
@@ -115,16 +115,14 @@ const actionClass = (action) => {
 const entryLabel = (label) =>
   String(label || '-').replace(/\(([\w-]+)\)/, (all, word) => (te(`audit.values.${word}`) ? `(${t(`audit.values.${word}`)})` : all))
 const labelOf = (key) => (te(`audit.keys.${key}`) ? t(`audit.keys.${key}`) : key)
-const detailText = (details) => {
-  if (!details || !Object.keys(details).length) return ''
-  const show = (value) => {
-    if (Array.isArray(value)) return value.join(', ') || '-'
-    if (value && typeof value === 'object') return Object.entries(value).map(([k, v]) => `${labelOf(k)}: ${show(v)}`).join('; ')
-    if (typeof value === 'boolean') return t(value ? 'common.yes' : 'common.no')
-    return te(`audit.values.${value}`) ? t(`audit.values.${value}`) : String(value)
-  }
-  return Object.entries(details).map(([key, value]) => `${labelOf(key)}: ${show(value)}`).join(' · ')
+const linesOf = (details, separator) => Object.entries(details).map(([key, value]) => `${labelOf(key)}: ${valueText(value)}`).join(separator)
+const valueText = (value) => {
+  if (Array.isArray(value)) return value.join(', ') || '-'
+  if (value && typeof value === 'object') return linesOf(value, '; ')
+  if (typeof value === 'boolean') return t(value ? 'common.yes' : 'common.no')
+  return te(`audit.values.${value}`) ? t(`audit.values.${value}`) : String(value)
 }
+const detailText = (details) => linesOf(details || {}, ' · ')
 
 const ask = latestOnly()
 const search = async (target = 1) => {
@@ -133,11 +131,11 @@ const search = async (target = 1) => {
   try {
     const params = { page: target, page_size: pageSize }
     for (const [key, value] of Object.entries(filters)) if (value) params[key] = value
-    const res = await api.get('audit-log/', { params })
+    const response = await api.get('audit-log/', { params })
     if (!isLatest()) return
-    entries.value = res.data.results
-    count.value = res.data.count
-    actions.value = res.data.actions || actions.value
+    entries.value = response.data.results
+    count.value = response.data.count
+    actions.value = response.data.actions || actions.value
     page.value = target
   } catch (error) {
     if (error.response?.status === 404 && target > 1) return search(1)
@@ -153,8 +151,8 @@ const exportCsv = async () => {
   try {
     const params = {}
     for (const [key, value] of Object.entries(filters)) if (value) params[key] = value
-    const res = await api.get('audit-log/export/', { params, responseType: 'blob', timeout: 120000 })
-    downloadBlob(res.data, `audit_log_${localDay()}.csv`)
+    const response = await api.get('audit-log/export/', { params, responseType: 'blob', timeout: 120000 })
+    downloadBlob(response.data, `audit_log_${localDay()}.csv`)
   } catch (error) {
     reportApiError(error)
   } finally {

@@ -54,11 +54,11 @@ defineProps({
 })
 
 const addon = ref(null)
-const tryAddon = (comp) => {
-  const checked = checkAddon(comp.parameters?.html || '')
+const tryAddon = (component) => {
+  const checked = checkAddon(component.parameters?.html || '')
   addon.value = {
-    code: checked.code, manifest: checked.manifest, settings: comp.parameters?.settings || {},
-    media: (comp.addon_media || []).map(file => ({ name: file.name, media_type: file.media_type, url: file.url }))
+    code: checked.code, manifest: checked.manifest, settings: component.parameters?.settings || {},
+    media: (component.addon_media || []).map(file => ({ name: file.name, media_type: file.media_type, url: file.url }))
   }
 }
 </script>

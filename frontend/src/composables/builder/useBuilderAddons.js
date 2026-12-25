@@ -4,9 +4,10 @@ import { ANALYSIS_ADDON_EXAMPLES, LABCHART_SAMPLE } from '@/addons/analysis/inde
 import { useAuth } from '@/composables/useAuth'
 import api, { reportApiError } from '@/services/api'
 import { fingerprint } from '@/utils/addonRunner'
-import {
-  MAX_SOURCE_ROWS, addonSettings, checkAnalysisAddon, chosenTable, readAddonResult, runAnalysisAddon
-} from '@/utils/analysisAddons'
+import { chosenTable, readAddonResult } from '@/utils/addonResults'
+import { MAX_SOURCE_ROWS, addonSettings, checkAnalysisAddon } from '@/utils/analysisAddons'
+import { runAnalysisAddon } from '@/utils/analysisRun'
+import { isSame } from '@/utils/values'
 
 const MAX_KEPT_RESULTS = 60
 const FROM_ADDONS = ['addon', 'recording']
@@ -20,7 +21,7 @@ export function useBuilderAddons (source, keepPictures) {
   const auth = useAuth()
   const addons = ref([])
   const ofKind = (kind) => computed(() => addons.value.filter(addon => addon.kind === kind))
-  const addonOf = (step) => addons.value.find(addon => String(addon.id) === String(step.addon || '')) || null
+  const addonOf = (step) => addons.value.find(addon => isSame(addon.id, step.addon || '')) || null
 
   const results = reactive(new Map())
   const running = new Set()

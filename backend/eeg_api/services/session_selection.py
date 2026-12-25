@@ -3,10 +3,13 @@ from datetime import date
 from django.db.models import prefetch_related_objects
 from django.utils import timezone
 
+from eeg_api.audit import get_current_user
 from eeg_api.models import Session
+from eeg_api.permissions import visible_sessions, visible_subjects
 from eeg_api.query_params import parse_id
 from eeg_api.services.dates import age_on
 from eeg_api.services.session_progress import session_statuses
+from eeg_api.views.event import practice_filter
 
 ID_FILTERS = {
     'sessions': 'pk__in', 'event': 'phase__event_group__event_id__in', 'group': 'phase__event_group_id__in',
@@ -62,14 +65,11 @@ def _date(value):
 
 
 def _reader():
-    from eeg_api.audit import get_current_user
     user = get_current_user()
     return user if user is not None and user.is_authenticated else None
 
 
 def visible_rows(sessions):
-    from eeg_api.permissions import visible_sessions
-    from eeg_api.views.event import practice_filter
     user = _reader()
     if user is None:
         return sessions
@@ -78,6 +78,5 @@ def visible_rows(sessions):
 
 
 def visible_people(subjects):
-    from eeg_api.permissions import visible_subjects
     user = _reader()
     return subjects if user is None else visible_subjects(subjects, user)

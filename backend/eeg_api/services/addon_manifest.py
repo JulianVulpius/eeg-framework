@@ -1,5 +1,7 @@
 import re
 
+from eeg_api.services.coded_error import TextParamsError, as_texts
+
 MAX_SETTINGS = 20
 MAX_OPTIONS = 50
 KEY_PATTERN = re.compile(r'^[A-Za-z][A-Za-z0-9_]{0,39}$')
@@ -14,16 +16,12 @@ YES = ('true', '1', 'yes', 'ja', 'on')
 NO = ('false', '0', 'no', 'nein', 'off')
 
 
-class AddonError(ValueError):
-
-    def __init__(self, error_code, text, **params):
-        super().__init__(text)
-        self.code = error_code
-        self.params = {key: str(value) for key, value in params.items()}
+class AddonError(TextParamsError, ValueError):
+    pass
 
 
 def note(code, **params):
-    return {'code': code, 'params': {key: str(value) for key, value in params.items()}}
+    return {'code': code, 'params': as_texts(params)}
 
 
 def short_text(value, limit):

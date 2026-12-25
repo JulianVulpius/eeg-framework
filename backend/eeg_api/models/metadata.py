@@ -1,8 +1,10 @@
+from django.contrib.contenttypes.fields import GenericForeignKey
+from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from django.db.models.functions import Lower
-from django.contrib.contenttypes.models import ContentType
-from django.contrib.contenttypes.fields import GenericForeignKey
+
 from .base import AuditBaseModel
+
 
 class MetaDataCategory(models.Model):
     name = models.CharField(max_length=100, unique=True)
@@ -13,6 +15,7 @@ class MetaDataCategory(models.Model):
 
     def __str__(self):
         return self.name
+
 
 class MetaDataDefinition(AuditBaseModel):
     class DataType(models.TextChoices):
@@ -52,6 +55,7 @@ class MetaDataDefinition(AuditBaseModel):
     def __str__(self):
         return f"{self.name} ({self.expected_data_type})"
 
+
 class MetaDataGroupCategory(models.Model):
     name = models.CharField(max_length=100, unique=True)
     description = models.TextField(blank=True, null=True)
@@ -61,6 +65,7 @@ class MetaDataGroupCategory(models.Model):
 
     def __str__(self):
         return self.name
+
 
 class MetaDataGroup(AuditBaseModel):
     category = models.ForeignKey(MetaDataGroupCategory, on_delete=models.PROTECT, null=True, blank=True)
@@ -82,6 +87,7 @@ class MetaDataGroup(AuditBaseModel):
     def __str__(self):
         return self.name
 
+
 class MetaDataGroupDefinition(models.Model):
     group = models.ForeignKey(MetaDataGroup, on_delete=models.CASCADE)
     definition = models.ForeignKey(MetaDataDefinition, on_delete=models.CASCADE)
@@ -101,6 +107,7 @@ class MetaDataGroupDefinition(models.Model):
 
     def __str__(self):
         return f"{self.group.name} - {self.definition.name} (Pos: {self.order})"
+
 
 class MetaDataGroupInstance(AuditBaseModel):
     class CreationSource(models.TextChoices):
@@ -136,6 +143,7 @@ class MetaDataGroupInstance(AuditBaseModel):
     def __str__(self):
         return f"Instance of {self.group.name} ({self.creation_source}) for {self.content_type.model} ID {self.object_id}"
 
+
 class MetaDataValue(models.Model):
     instance = models.ForeignKey(MetaDataGroupInstance, on_delete=models.CASCADE, related_name='values')
     definition = models.ForeignKey(MetaDataDefinition, on_delete=models.PROTECT)
@@ -153,6 +161,7 @@ class MetaDataValue(models.Model):
 
     def __str__(self):
         return f"{self.definition.name}: {self.value}"
+
 
 MANUAL_METADATA_TABLES = (
     'location', 'session',

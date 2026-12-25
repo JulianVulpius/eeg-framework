@@ -10,7 +10,7 @@
             <label for="acc-user">{{ $t('auth.username') }}</label>
             <input id="acc-user" :value="user?.username" class="form-control" disabled />
           </div>
-          <div class="form-row form-columns">
+          <div class="form-row">
             <div class="form-group">
               <label for="acc-first">{{ $t('auth.first_name') }}</label>
               <input id="acc-first" v-model="profile.first_name" class="form-control" />
@@ -100,9 +100,9 @@
         <template v-if="user?.study_grants?.length">
           <h3 class="sub-title">{{ $t('study_roles.my_study_roles') }}</h3>
           <ul class="grant-list">
-            <li v-for="(g, i) in user.study_grants" :key="i">
-              <strong>{{ g.event_name }}</strong><span v-if="g.group_name"> · {{ g.group_name }}</span>, {{ g.role }}:
-              <span v-for="(level, area) in g.levels" :key="area" class="badge badge-accent grant-badge">
+            <li v-for="(entry, i) in user.study_grants" :key="i">
+              <strong>{{ entry.event_name }}</strong><span v-if="entry.group_name"> · {{ entry.group_name }}</span>, {{ entry.role }}:
+              <span v-for="(level, area) in entry.levels" :key="area" class="badge badge-accent grant-badge">
                 {{ $t(`auth.areas.${areaKey(area)}`) }}: {{ $t(`auth.levels.${level}`) }}
               </span>
             </li>
@@ -142,13 +142,15 @@ const pinError = ref('')
 
 const { sent, receive } = useDraft(() => profile, { save: () => saveProfile(), apply: value => Object.assign(profile, value) })
 
-const profileOf = (u) => ({ first_name: u.first_name, last_name: u.last_name, email: u.email || '', language: u.language })
-watch(user, (u) => { if (u) receive(profileOf(u)) }, { immediate: true })
+const profileOf = (account) => ({
+  first_name: account.first_name, last_name: account.last_name, email: account.email || '', language: account.language
+})
+watch(user, (account) => { if (account) receive(profileOf(account)) }, { immediate: true })
 
-const roleNames = computed(() => (user.value?.roles || []).map(r => r.name).join(', '))
+const roleNames = computed(() => (user.value?.roles || []).map(role => role.name).join(', '))
 const roleEnds = computed(() => (user.value?.roles || [])
-  .filter(r => user.value?.role_valid_until?.[r.id])
-  .map(r => ({ name: r.name, day: formatDay(user.value.role_valid_until[r.id]) })))
+  .filter(role => user.value?.role_valid_until?.[role.id])
+  .map(role => ({ name: role.name, day: formatDay(user.value.role_valid_until[role.id]) })))
 const levelOf = (area) => (user.value?.is_admin ? 'delete' : (user.value?.levels?.[area] || 'none'))
 
 const saveProfile = async () => {
@@ -185,7 +187,6 @@ const removePin = () => sendPin('')
 .account-view { max-width: 1100px; }
 .account-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-5); }
 .card-title { font-size: var(--fs-lg); margin: 0 0 var(--space-4); }
-.form-columns { display: flex; gap: var(--space-3); }
 .hint { font-size: var(--fs-sm); color: var(--text-2); margin: 0 0 var(--space-2); }
 .pin-state { font-size: var(--fs-sm); font-weight: var(--fw-semibold); margin: 0 0 var(--space-3); }
 .pin-actions { display: flex; gap: var(--space-3); }

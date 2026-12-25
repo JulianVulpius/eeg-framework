@@ -5,11 +5,12 @@ import api from '@/services/api'
 import { renderMarkdown } from '@/utils/markdown'
 import { docImage } from '@/utils/docImages'
 import { GUIDES, buildGuideHtml, guideFile, guideKey, guideTitle, isLabGuide, labGuideEntry, labGuideNumber, labGuideSource } from '@/utils/guides'
+import { listOf } from '@/utils/values'
 
 const FILES = import.meta.glob('../../../docs/anleitungen/*.md', { query: '?raw', import: 'default', eager: true })
 const SOURCES = Object.fromEntries(Object.entries(FILES).map(([path, text]) => [path.split('/').pop(), text]))
 
-export const guideSource = (id, locale) => SOURCES[guideFile(id, locale)] || SOURCES[guideFile(id, 'de')] || ''
+const guideSource = (id, locale) => SOURCES[guideFile(id, locale)] || SOURCES[guideFile(id, 'de')] || ''
 
 export function useGuides () {
   const { t, locale } = useI18n()
@@ -20,7 +21,7 @@ export function useGuides () {
     labState.value = 'loading'
     try {
       const response = await api.get('lab-guides/', { hideToast: true })
-      labRows.value = Array.isArray(response.data) ? response.data : (response.data?.results || [])
+      labRows.value = listOf(response.data)
       labState.value = 'ready'
     } catch {
       labRows.value = []

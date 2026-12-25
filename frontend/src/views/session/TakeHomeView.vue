@@ -18,7 +18,7 @@
 
     <section class="card block" data-test="make">
       <h2 class="block-title">{{ $t('take_home.make_title') }}</h2>
-      <div class="form-row form-columns">
+      <div class="form-row">
         <div class="form-group flex-1">
           <label for="take-home-study">{{ $t('take_home.study') }}</label>
           <select id="take-home-study" v-model="eventId" class="form-control">
@@ -115,7 +115,7 @@
         />
 
         <template v-if="currentAppointment.usable && canEdit">
-          <div class="form-row form-columns options">
+          <div class="form-row options">
             <div class="form-group flex-1">
               <label for="take-home-reply">{{ $t('take_home.reply_to') }}</label>
               <input
@@ -348,9 +348,9 @@ const makeFiles = async () => {
   problem.value = ''
   made.value = null
   try {
-    const res = await api.post('take-home/files/', body, { responseType: 'blob', timeout: 0, hideToast: true })
-    const file = fileNameOf(res, body.items.length > 1 || body.mail ? 'Frageboegen.zip' : 'Fragebogen.html')
-    downloadBlob(res.data, file)
+    const response = await api.post('take-home/files/', body, { responseType: 'blob', timeout: 0, hideToast: true })
+    const file = fileNameOf(response, body.items.length > 1 || body.mail ? 'Frageboegen.zip' : 'Fragebogen.html')
+    downloadBlob(response.data, file)
     made.value = { file, count: body.items.length, drafts: !!body.mail }
     try { window.localStorage.setItem(REPLY_KEY, body.reply_to) } catch {}
     await loadOverview(true)
@@ -381,7 +381,7 @@ const total = computed(() => {
   if (n < 2) return ''
   const parts = Object.entries({ ok, error, skipped })
     .filter(([, amount]) => amount)
-    .map(([key, amount]) => t(`take_home.total_${key}`, { n: amount }, amount))
+    .map(([key, amount]) => t(`take_home.total_${key}`, amount))
   return t('take_home.total', { n, parts: parts.join(', ') })
 })
 
@@ -407,10 +407,10 @@ const readAnswers = async (dryRun) => {
   checking.value = dryRun
   readProblem.value = ''
   try {
-    const res = await api.post('take-home/answers/', answersFormData(files.value, codeText.value, mode.value, dryRun), {
+    const response = await api.post('take-home/answers/', answersFormData(files.value, codeText.value, mode.value, dryRun), {
       timeout: 0, headers: { 'Content-Type': 'multipart/form-data' }, hideToast: true
     })
-    result.value = res.data
+    result.value = response.data
     if (!dryRun) await loadOverview(true)
   } catch (error) {
     const data = error.response?.data

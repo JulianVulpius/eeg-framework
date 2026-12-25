@@ -11,7 +11,7 @@ export function useSignalKinds () {
   const loadModalities = async () => {
     try { modalities.value = (await api.get('modalities/')).data } catch {}
   }
-  const modalityOf = (kind) => modalities.value.find(m => String(m.identifier || '').toUpperCase() === kind) || null
+  const modalityOf = (kind) => modalities.value.find(modality => String(modality.identifier || '').toUpperCase() === kind) || null
   const kindName = (kind) => (kind === PULSE_KIND ? t('signals.pulse') : modalityName(modalityOf(kind)?.name, t) || kind)
   const kindUnit = (kind) => (kind === PULSE_KIND ? 'bpm' : modalityOf(kind)?.unit || '')
 

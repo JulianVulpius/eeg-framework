@@ -18,7 +18,7 @@
     <slot></slot>
     <span class="list-count" role="status" data-testid="list-count">
       {{ list.filtered.value ? $t('list.found', { found: list.found.value, total: list.total.value })
-        : $t('list.total', { n: list.total.value }, list.total.value) }}
+        : $t('list.total', list.total.value) }}
     </span>
   </div>
 </template>

@@ -36,7 +36,8 @@ function placesOf (table, step) {
 }
 
 function boxesOf ({ labels, series, valuesAt }, statsOf) {
-  return labels.flatMap(x => series.filter(name => valuesAt(x, name)).map(name => ({ x, series: name, ...statsOf(valuesAt(x, name)) })))
+  const boxesAt = (x) => series.filter(name => valuesAt(x, name)).map(name => ({ x, series: name, ...statsOf(valuesAt(x, name)) }))
+  return labels.flatMap(boxesAt)
 }
 
 export function chartData (table, step) {

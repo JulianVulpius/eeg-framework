@@ -4,22 +4,15 @@ import { useAuth } from '@/composables/useAuth'
 import { REPORT_RESULT_ROWS, buildReportHtml, reportTable } from '@/utils/analysisReport'
 import { stepSettings } from '@/utils/reportSettings'
 import { imageFileName, picturesIn } from '@/utils/chartImage'
-import { downloadText } from '@/utils/files'
+import { asDataUrl, downloadText } from '@/utils/files'
 import { useChartTexts } from './useChartTexts'
 import { useTestTexts } from './useTestTexts'
 
 const MAX_PICTURES = 40
 
-const dataUrl = (blob) => new Promise((resolve, reject) => {
-  const reader = new FileReader()
-  reader.onload = () => resolve(reader.result)
-  reader.onerror = () => reject(reader.error)
-  reader.readAsDataURL(blob)
-})
-
 const drawnPictures = async (index, alt) => {
   const blobs = await picturesIn(document.querySelector(`[data-testid="builder-step-${index}"]`))
-  return Promise.all(blobs.map(async blob => ({ src: await dataUrl(blob), alt })))
+  return Promise.all(blobs.map(async blob => ({ src: await asDataUrl(blob), alt })))
 }
 
 export function useBuilderReport (builder) {

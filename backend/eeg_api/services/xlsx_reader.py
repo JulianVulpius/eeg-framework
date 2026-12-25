@@ -3,10 +3,11 @@ from __future__ import annotations
 import io
 import posixpath
 import re
-import zipfile
 import xml.etree.ElementTree as ET
+import zipfile
 from datetime import datetime, timedelta
 
+from eeg_api.services.coded_error import TextParamsError
 from eeg_api.services.file_kinds import ZIP_PROBLEMS
 
 MAIN = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
@@ -19,17 +20,13 @@ ZIP_SIGNATURE = b'PK\x03\x04'
 
 _BUILTIN_KINDS = {14: 'date', 15: 'date', 16: 'date', 17: 'date', 22: 'datetime',
                   18: 'time', 19: 'time', 20: 'time', 21: 'time', 45: 'time', 46: 'time', 47: 'time',
-                  **{i: 'date' for i in range(27, 37)}, **{i: 'date' for i in range(50, 59)}}
+                  **dict.fromkeys(range(27, 37), 'date'), **dict.fromkeys(range(50, 59), 'date')}
 _QUOTED = re.compile(r'"[^"]*"|\\.')
 _COLUMN = re.compile(r'^([A-Z]{1,3})')
 
 
-class XlsxError(Exception):
-
-    def __init__(self, code, text, **params):
-        super().__init__(text)
-        self.code = code
-        self.params = {key: str(value) for key, value in params.items()}
+class XlsxError(TextParamsError):
+    pass
 
 
 def is_xlsx(raw: bytes) -> bool:
@@ -66,10 +63,11 @@ def _first_sheet(archive: zipfile.ZipFile):
     candidates = list(sheets) if sheets is not None else []
     if not candidates:
         raise XlsxError('xlsx_no_sheet', 'the workbook has no worksheet')
-    sheet = next((s for s in candidates if s.get('state', 'visible') == 'visible'), candidates[0])
+    sheet = next((candidate for candidate in candidates if candidate.get('state', 'visible') == 'visible'), candidates[0])
     rel_id = sheet.get(f'{REL}id')
     relations = _xml(archive, 'xl/_rels/workbook.xml.rels')
-    target = next((r.get('Target') for r in relations.iter(f'{PACKAGE_REL}Relationship') if r.get('Id') == rel_id), None)
+    target = next((relation.get('Target') for relation in relations.iter(f'{PACKAGE_REL}Relationship')
+                   if relation.get('Id') == rel_id), None)
     if not target:
         raise XlsxError('xlsx_invalid', 'the worksheet is not linked', message='workbook.xml.rels')
     path = target.lstrip('/') if target.startswith('/') else posixpath.normpath(posixpath.join('xl', target))

@@ -1,4 +1,5 @@
 from rest_framework import serializers
+
 from eeg_api.models import Component, Recording
 from eeg_api.services.snapshots import place_name, snapshot_component
 

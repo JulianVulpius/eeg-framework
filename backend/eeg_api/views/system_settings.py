@@ -1,5 +1,6 @@
 import re
 
+from django.conf import settings
 from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -100,6 +101,7 @@ CLEANERS = {
 
 def backup_state():
     from datetime import datetime, timezone as dt_timezone
+
     from eeg_api.management.commands.backup_data import backup_folder, free_space, list_backups
 
     def describe(entry):
@@ -116,7 +118,6 @@ def backup_state():
 
 
 def installation_state():
-    from django.conf import settings
     chosen = settings.DATABASES['default']
     database = f"PostgreSQL: {chosen['NAME']} ({chosen['HOST']}:{chosen['PORT']})" if settings.EEG_SERVER else chosen.get('NAME')
     return {'version': settings.EEG_VERSION, 'installed': settings.EEG_INSTALLED,
@@ -126,7 +127,6 @@ def installation_state():
 
 
 def entrance_state(request):
-    from django.conf import settings
     return {'port': settings.EEG_PARTICIPANT_PORT, 'open': settings.EEG_PARTICIPANT_OPEN, 'lan': settings.EEG_LAN,
             'address_used': (invitation_bases() or [''])[0], 'suggested': network.suggested_networks(),
             'place': network.place_of(request),

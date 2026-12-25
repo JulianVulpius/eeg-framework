@@ -1,3 +1,7 @@
+from django.db.utils import OperationalError, ProgrammingError
+
+from eeg_api.models import SystemSettings
+
 CHOICES = {
     'toast_position': ('bottom-center', 'bottom-right', 'bottom-left', 'top-right', 'top-center', 'top-left'),
     'toast_duration': ('normal', 'short', 'long'),
@@ -37,8 +41,6 @@ def changed(stored, update, base=None):
 
 
 def lab_standard():
-    from django.db.utils import OperationalError, ProgrammingError
-    from eeg_api.models import SystemSettings
     try:
         return merged(SystemSettings.load().display_defaults)
     except (OperationalError, ProgrammingError, AttributeError):

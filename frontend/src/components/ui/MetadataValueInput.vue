@@ -203,6 +203,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import DateInput from '@/components/ui/DateInput.vue'
 import { useI18n } from 'vue-i18n'
 import { choicesOf, isExclusiveChoice, isSliderScale, moveRanking, scalePoints, scaleRange, sliderStart, toggleMulti } from '@/utils/metadataValues'
+import { isGiven } from '@/utils/values'
 
 const props = defineProps({
   def: { type: Object, required: true },
@@ -219,7 +220,7 @@ const type = computed(() => props.def.expected_data_type || 'STRING')
 const points = computed(() => scalePoints(props.def))
 const slider = computed(() => isSliderScale(props.def))
 const range = computed(() => scaleRange(props.def))
-const answered = computed(() => props.modelValue !== '' && props.modelValue !== null && props.modelValue !== undefined)
+const answered = computed(() => isGiven(props.modelValue))
 const choices = computed(() => choicesOf(props.def))
 const rankingValue = computed(() => (Array.isArray(props.modelValue) ? props.modelValue : choices.value))
 const groupName = computed(() => `q-${props.inputId || props.def.id}-${Math.random().toString(36).slice(2, 7)}`)
@@ -231,10 +232,9 @@ const { t } = useI18n()
 const multiHint = computed(() => {
   const min = props.def.min_value
   const max = props.def.max_value
-  const has = (v) => v !== null && v !== undefined && v !== ''
-  if (has(min) && has(max)) return t('views.runner.multi_between', { min, max })
-  if (has(min)) return t('views.runner.multi_min', { min })
-  if (has(max)) return t('views.runner.multi_max', { max })
+  if (isGiven(min) && isGiven(max)) return t('views.runner.multi_between', { min, max })
+  if (isGiven(min)) return t('views.runner.multi_min', { min })
+  if (isGiven(max)) return t('views.runner.multi_max', { max })
   return ''
 })
 

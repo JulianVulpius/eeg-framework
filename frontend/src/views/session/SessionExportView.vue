@@ -9,7 +9,7 @@
       <section class="card export-card">
         <h3>{{ $t('views.export.filters') }}</h3>
         <p v-if="listed.length" class="note listed" data-testid="export-listed">
-          {{ $t('views.export.from_list', { n: listed.length }, listed.length) }}
+          {{ $t('views.export.from_list', listed.length) }}
           <button type="button" class="btn-link" @click="listed = []">{{ $t('views.export.from_list_off') }}</button>
         </p>
 
@@ -22,7 +22,7 @@
           />
         </div>
 
-        <div v-if="filters.event" class="form-row form-columns">
+        <div v-if="filters.event" class="form-row">
           <div class="form-group flex-1">
             <label>{{ $t('views.export.groups') }}</label>
             <SearchableCheckboxGroup v-model="filters.groups" :options="groupOptions" :searchPlaceholder="$t('common.search')" />
@@ -55,7 +55,7 @@
           />
         </div>
 
-        <div class="form-row form-columns">
+        <div class="form-row">
           <div class="form-group flex-1">
             <label>{{ $t('views.export.date_from') }}</label>
             <DateInput v-model="filters.dateFrom" />
@@ -66,7 +66,7 @@
           </div>
         </div>
 
-        <div class="form-row form-columns">
+        <div class="form-row">
           <div class="form-group flex-1">
             <label>{{ $t('views.export.age_min') }}</label>
             <input type="number" min="0" v-model="filters.ageMin" class="form-control" />
@@ -183,6 +183,7 @@ import { useStudyMemory } from '@/composables/useStudyMemory'
 import { localDay } from '@/utils/dates'
 import { downloadBlob, fileNameOf, formatBytes } from '@/utils/files'
 import { latestOnly } from '@/utils/latest'
+import { isGiven } from '@/utils/values'
 
 const FILE_TYPES = ['xlsx', 'semicolon', 'comma']
 const NO_FILTERS = {
@@ -220,33 +221,32 @@ const formatOptions = computed(() => [
 ])
 
 const isTable = computed(() => ['wide', 'subject', 'long'].includes(format.value))
-const selectedEvent = computed(() => events.value.find(e => e.id === filters.value.event))
-const groupOptions = computed(() => groups.value.filter(g => g.event === filters.value.event))
+const selectedEvent = computed(() => events.value.find(study => study.id === filters.value.event))
+const groupOptions = computed(() => groups.value.filter(group => group.event === filters.value.event))
 const pageGroupOptions = computed(() => {
   const ids = selectedEvent.value?.page_groups || []
-  return pageGroups.value.filter(pg => ids.includes(pg.id))
+  return pageGroups.value.filter(group => ids.includes(group.id))
 })
-const subjectOptions = computed(() => subjects.value.map(s => ({ id: s.id, name: s.identifier })))
+const subjectOptions = computed(() => subjects.value.map(subject => ({ id: subject.id, name: subject.identifier })))
 
 const params = computed(() => {
-  const f = filters.value
+  const chosen = filters.value
   const result = { layout: format.value }
   if (format.value !== 'bids') result.file_type = fileType.value
   else if (leaveOut.value) result.originals = 0
   if (listed.value.length) result.sessions = listed.value.join(',')
-  if (f.event) result.event = f.event
-  if (f.groups.length) result.group = f.groups.join(',')
-  if (f.pageGroups.length) result.page_group = f.pageGroups.join(',')
-  if (f.forms.length && format.value !== 'bids') result.forms = f.forms.join(',')
-  if (f.complete) result.complete = 1
-  if (f.subject) result.subject = f.subject
-  if (f.dateFrom) result.date_from = f.dateFrom
-  if (f.dateTo) result.date_to = f.dateTo
-  if (f.ageMin !== '' && f.ageMin !== null) result.age_min = f.ageMin
-  if (f.ageMax !== '' && f.ageMax !== null) result.age_max = f.ageMax
+  if (chosen.event) result.event = chosen.event
+  if (chosen.groups.length) result.group = chosen.groups.join(',')
+  if (chosen.pageGroups.length) result.page_group = chosen.pageGroups.join(',')
+  if (chosen.forms.length && format.value !== 'bids') result.forms = chosen.forms.join(',')
+  if (chosen.complete) result.complete = 1
+  if (chosen.subject) result.subject = chosen.subject
+  if (chosen.dateFrom) result.date_from = chosen.dateFrom
+  if (chosen.dateTo) result.date_to = chosen.dateTo
+  if (isGiven(chosen.ageMin)) result.age_min = chosen.ageMin
+  if (isGiven(chosen.ageMax)) result.age_max = chosen.ageMax
   return result
 })
-
 
 let previewTimer = null
 const askPreview = latestOnly()
@@ -256,11 +256,11 @@ const loadPreview = () => {
   previewTimer = setTimeout(async () => {
     isPreviewLoading.value = true
     try {
-      const res = await api.get('export/sessions/', { params: { ...params.value, preview: 1 }, timeout: 0 })
+      const response = await api.get('export/sessions/', { params: { ...params.value, preview: 1 }, timeout: 0 })
       if (!isLatest()) return
-      preview.value = res.data
+      preview.value = response.data
       const known = new Set(formOptions.value.map(form => form.id))
-      formOptions.value = [...formOptions.value, ...(res.data.forms || []).filter(form => !known.has(form.id))]
+      formOptions.value = [...formOptions.value, ...(response.data.forms || []).filter(form => !known.has(form.id))]
         .sort((a, b) => a.name.localeCompare(b.name))
     } catch (error) {
       reportApiError(error)
@@ -291,18 +291,17 @@ const last = computed(() => {
 })
 const namesOf = (options, chosen) => options.filter(option => (chosen || []).includes(option.id)).map(option => option.name)
 const lastText = computed(() => {
-  const s = last.value?.settings || {}
+  const used = last.value?.settings || {}
+  const isFiltered = ['subject', 'dateFrom', 'dateTo', 'ageMin', 'ageMax'].some(field => used[field])
   return [
-    formatOptions.value.find((option) => option.value === s.format)?.label,
-    ...namesOf(groupOptions.value, s.groups),
-    ...namesOf(pageGroupOptions.value, s.pageGroups),
-    ...namesOf(formOptions.value, s.forms),
-    s.complete && t('views.export.only_complete'),
-    (s.subject || s.dateFrom || s.dateTo || s.ageMin || s.ageMax) && t('views.export.last_filtered'),
-    t('views.export.last_sessions', { n: last.value?.sessions ?? 0 }, last.value?.sessions ?? 0)
-  ]
-    .filter(Boolean)
-    .join(', ')
+    formatOptions.value.find((option) => option.value === used.format)?.label,
+    ...namesOf(groupOptions.value, used.groups),
+    ...namesOf(pageGroupOptions.value, used.pageGroups),
+    ...namesOf(formOptions.value, used.forms),
+    used.complete && t('views.export.only_complete'),
+    isFiltered && t('views.export.last_filtered'),
+    t('views.export.last_sessions', last.value?.sessions ?? 0)
+  ].filter(Boolean).join(', ')
 })
 const repeat = () => {
   const { format: layout, fileType: type, leaveOut: lean, ...chosen } = last.value.settings
@@ -315,15 +314,15 @@ const repeat = () => {
 const download = async (explained = false) => {
   isDownloading.value = true
   try {
-    const res = await api.get('export/sessions/', {
+    const response = await api.get('export/sessions/', {
       params: explained ? { ...params.value, codebook: 1 } : params.value,
       responseType: 'blob',
       timeout: 0
     })
     const tableEnding = fileType.value === 'xlsx' ? 'xlsx' : 'csv'
     const ending = isTable.value ? tableEnding : 'zip'
-    const name = fileNameOf(res, `export_${localDay()}.${ending}`)
-    downloadBlob(res.data, name)
+    const name = fileNameOf(response, `export_${localDay()}.${ending}`)
+    downloadBlob(response.data, name)
     lastFile.value = name
     if (explained || listed.value.length) return
     rememberExport(filters.value.event, settings.value, preview.value?.sessions ?? 0)
@@ -335,20 +334,20 @@ const download = async (explained = false) => {
   }
 }
 
-const ids = (value) => String(value || '').split(',').map(Number).filter(n => Number.isInteger(n) && n > 0)
+const ids = (value) => String(value || '').split(',').map(Number).filter(id => Number.isInteger(id) && id > 0)
 const applyQueryFilters = async () => {
-  const q = route.query
-  listed.value = ids(q.sessions)
-  const study = (q.subject || q.sessions) && !q.event ? null : recallStudy(events.value, q.event)
+  const query = route.query
+  listed.value = ids(query.sessions)
+  const study = (query.subject || query.sessions) && !query.event ? null : recallStudy(events.value, query.event)
   if (study) {
     filters.value.event = study
     await nextTick()
   }
-  if (q.group) filters.value.groups = ids(q.group)
-  if (q.page_group) filters.value.pageGroups = ids(q.page_group)
-  if (q.subject) filters.value.subject = Number(q.subject)
-  if (q.date_from) filters.value.dateFrom = String(q.date_from)
-  if (q.date_to) filters.value.dateTo = String(q.date_to)
+  if (query.group) filters.value.groups = ids(query.group)
+  if (query.page_group) filters.value.pageGroups = ids(query.page_group)
+  if (query.subject) filters.value.subject = Number(query.subject)
+  if (query.date_from) filters.value.dateFrom = String(query.date_from)
+  if (query.date_to) filters.value.dateTo = String(query.date_to)
 }
 
 onMounted(async () => {
@@ -356,7 +355,7 @@ onMounted(async () => {
     const [evRes, grpRes, pgRes, subRes] = await Promise.all([
       api.get('events/'), api.get('event-management/groups/'), api.get('page-groups/'), api.get('subjects/')
     ])
-    events.value = evRes.data.filter(e => !e.is_practice || String(e.id) === route.query.event)
+    events.value = evRes.data.filter(entry => !entry.is_practice || String(entry.id) === route.query.event)
     groups.value = grpRes.data
     pageGroups.value = pgRes.data
     subjects.value = subRes.data

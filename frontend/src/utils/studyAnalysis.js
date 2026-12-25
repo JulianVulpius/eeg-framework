@@ -1,3 +1,5 @@
+import { isGiven } from '@/utils/values'
+
 export const PROGRESS_STATES = ['complete', 'started', 'empty', 'missing']
 
 const ICONS = { complete: { name: 'check', tone: 'ok' }, started: { name: 'halfCircle', tone: 'warn' }, empty: { name: 'circle', tone: 'muted' },
@@ -32,7 +34,7 @@ export function questionCellLabel(cell, { noAnswer = '-', option = (value) => va
 }
 
 export function formatNumber(value, digits = 2) {
-  if (value === null || value === undefined || value === '' || !Number.isFinite(Number(value))) return '-'
+  if (!isGiven(value) || !Number.isFinite(Number(value))) return '-'
   const number = Number(value)
   return Number.isInteger(number) && digits > 0 && Math.abs(number) >= 1000 ? String(number) : number.toFixed(digits)
 }
@@ -57,7 +59,7 @@ export function phaseLabel(cell) {
 }
 
 export function phaseCounts(counts) {
-  return PROGRESS_STATES.filter(s => counts?.[s]).map(s => ({ state: s, count: counts[s] }))
+  return PROGRESS_STATES.filter(state => counts?.[state]).map(state => ({ state, count: counts[state] }))
 }
 
 export function groupCounts(group) {
@@ -69,13 +71,14 @@ export function groupCounts(group) {
 }
 
 export function progressShares(counts) {
-  const parts = PROGRESS_STATES.map(state => ({ state, count: Number(counts?.[state] || 0) })).filter(p => p.count > 0)
-  const total = parts.reduce((sum, p) => sum + p.count, 0)
+  const parts = PROGRESS_STATES.map(state => ({ state, count: Number(counts?.[state] || 0) })).filter(part => part.count > 0)
+  const total = parts.reduce((sum, part) => sum + part.count, 0)
   if (!total) return []
   let used = 0
-  return parts.map((p, i) => {
-    const pct = i === parts.length - 1 ? Math.round((100 - used) * 10) / 10 : Math.round((p.count / total) * 1000) / 10
+  return parts.map((part, index) => {
+    const isLast = index === parts.length - 1
+    const pct = Math.round((isLast ? 100 - used : (part.count / total) * 100) * 10) / 10
     used += pct
-    return { ...p, pct }
+    return { ...part, pct }
   })
 }

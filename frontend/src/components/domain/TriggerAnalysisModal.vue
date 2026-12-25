@@ -47,7 +47,7 @@
           </dt><dd>{{ formatFileTime(summary.duration_s) }} · {{ summary.file_triggers }} {{ $t('views.trigger_analysis.triggers') }}</dd>
         </div>
       </dl>
-      <p v-if="summary.unclear" class="hint warn">{{ $t('views.trigger_analysis.unclear', { n: summary.unclear }, summary.unclear) }}</p>
+      <p v-if="summary.unclear" class="hint warn">{{ $t('views.trigger_analysis.unclear', summary.unclear) }}</p>
       <p class="hint">{{ $t('views.trigger_analysis.resolution_hint', { ms: summary.sample_ms }) }}</p>
 
       <div class="table-tools">
@@ -128,7 +128,7 @@ const rows = computed(() => visibleRows(result.value?.rows, onlyProblems.value))
 
 const params = () => ({ sampling_rate: samplingRate.value || undefined, tolerance_ms: toleranceMs.value || undefined })
 const ms = (value) => (value === null || value === undefined ? '-' : `${value} ms`)
-const badgeClass = (res) => ({ ok: 'badge-success', missing: 'badge-danger', extra: 'badge-warning', not_sent: '' }[res] || '')
+const badgeClass = (response) => ({ ok: 'badge-success', missing: 'badge-danger', extra: 'badge-warning', not_sent: '' }[response] || '')
 
 const ask = latestOnly()
 const load = async () => {
@@ -137,13 +137,13 @@ const load = async () => {
   isLoading.value = true
   error.value = null
   try {
-    const res = await api.get(`recordings/${props.recording.id}/trigger-analysis/`, { params: params(), timeout: 120000 })
+    const response = await api.get(`recordings/${props.recording.id}/trigger-analysis/`, { params: params(), timeout: 120000 })
     if (!isLatest()) return
-    result.value = res.data
-    samplingRate.value = res.data.summary?.sampling_rate ?? samplingRate.value
-  } catch (err) {
+    result.value = response.data
+    samplingRate.value = response.data.summary?.sampling_rate ?? samplingRate.value
+  } catch (problem) {
     if (!isLatest()) return
-    const data = err.response?.data
+    const data = problem.response?.data
     result.value = null
     if (data?.error_code) {
       const key = `views.trigger_analysis.error_${String(data.error_code).toLowerCase()}`
@@ -159,12 +159,12 @@ const load = async () => {
 const download = async () => {
   isDownloading.value = true
   try {
-    const res = await api.get(`recordings/${props.recording.id}/trigger-analysis/`, {
+    const response = await api.get(`recordings/${props.recording.id}/trigger-analysis/`, {
       params: { ...params(), download: 1 }, responseType: 'blob', timeout: 120000
     })
-    downloadBlob(res.data, `trigger_analysis_${(props.recording.name || 'recording').replace(/\.[^.]+$/, '')}.csv`)
-  } catch (err) {
-    reportApiError(err)
+    downloadBlob(response.data, `trigger_analysis_${(props.recording.name || 'recording').replace(/\.[^.]+$/, '')}.csv`)
+  } catch (problem) {
+    reportApiError(problem)
   } finally {
     isDownloading.value = false
   }

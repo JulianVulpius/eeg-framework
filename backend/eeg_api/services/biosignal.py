@@ -104,8 +104,8 @@ def add_samples(stream, validated_samples):
                     .values_list('timestamp', 'value'))
         validated_samples = [sample for sample in validated_samples if (sample['timestamp'], sample['value']) not in known]
     BiosignalSample.objects.bulk_create([
-        BiosignalSample(stream=stream, timestamp=s['timestamp'], value=s['value'],
-                        device_timestamp=s.get('device_timestamp'))
-        for s in validated_samples
+        BiosignalSample(stream=stream, timestamp=entry['timestamp'], value=entry['value'],
+                        device_timestamp=entry.get('device_timestamp'))
+        for entry in validated_samples
     ])
     return len(validated_samples)

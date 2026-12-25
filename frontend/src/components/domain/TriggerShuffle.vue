@@ -16,9 +16,9 @@
         />
       </div>
       <ul class="transfer-list">
-        <li v-for="t in filteredAvailableOptions" :key="t.id" role="button" tabindex="0" @keydown.enter.self.prevent="addTrigger(t.id)"
-            @keydown.space.self.prevent="addTrigger(t.id)" @click="addTrigger(t.id)">
-          <span>{{ t.name }}</span>
+        <li v-for="option in filteredAvailableOptions" :key="option.id" role="button" tabindex="0" @keydown.enter.self.prevent="addTrigger(option.id)"
+            @keydown.space.self.prevent="addTrigger(option.id)" @click="addTrigger(option.id)">
+          <span>{{ option.name }}</span>
           <span class="add-btn">+</span>
         </li>
         <li v-if="filteredAvailableOptions.length === 0" class="transfer-empty">-</li>
@@ -36,18 +36,18 @@
         />
       </div>
       <ul class="transfer-list">
-        <li v-for="t in filteredSelectedOptions" :key="t.id" class="selected-item">
-          <span>{{ t.name }}</span>
-          <div style="display: flex; align-items: center; gap: 10px;">
+        <li v-for="option in filteredSelectedOptions" :key="option.id" class="selected-item">
+          <span>{{ option.name }}</span>
+          <div class="hotkey">
             <input :aria-label="$t('views.triggers.key_placeholder')" 
               type="text" 
-              :value="hotkeyMap[t.id]" 
-              @input="updateHotkey(t.id, $event.target.value)"
+              :value="hotkeyMap[option.id]" 
+              @input="updateHotkey(option.id, $event.target.value)"
               :placeholder="$t('views.triggers.key_short')"
               maxlength="10"
               class="hotkey-input"
             />
-            <button type="button" class="remove-btn" :aria-label="$t('common.remove')" @click="removeTrigger(t.id)"><AppIcon name="x" /></button>
+            <button type="button" class="remove-btn" :aria-label="$t('common.remove')" @click="removeTrigger(option.id)"><AppIcon name="x" /></button>
           </div>
         </li>
         <li v-if="filteredSelectedOptions.length === 0" class="transfer-empty">-</li>
@@ -71,7 +71,7 @@
             @keydown.space.self.prevent="addPair(pair)" @click="addPair(pair)">
           <div>
             <strong>{{ pair.name }}</strong>
-            <div style="font-size: var(--fs-sm); color: var(--text-2); margin-top: 4px;">
+            <div class="pair-markers">
               {{ getTriggerName(pair.start_trigger) }} <AppIcon name="arrowRight" /> {{ getTriggerName(pair.end_trigger) }}
             </div>
           </div>
@@ -120,19 +120,19 @@ const pairSearch = ref('')
 const isPairModalOpen = ref(false)
 
 const filteredAvailableOptions = computed(() => {
-  let options = props.allOptions.filter(opt => !props.selectedIds.includes(opt.id))
+  let options = props.allOptions.filter(option => !props.selectedIds.includes(option.id))
   if (availableSearch.value) {
     const query = availableSearch.value.toLowerCase()
-    options = options.filter(opt => opt.name.toLowerCase().includes(query))
+    options = options.filter(option => option.name.toLowerCase().includes(query))
   }
   return options
 })
 
 const filteredSelectedOptions = computed(() => {
-  let options = props.allOptions.filter(opt => props.selectedIds.includes(opt.id))
+  let options = props.allOptions.filter(option => props.selectedIds.includes(option.id))
   if (selectedSearch.value) {
     const query = selectedSearch.value.toLowerCase()
-    options = options.filter(opt => opt.name.toLowerCase().includes(query))
+    options = options.filter(option => option.name.toLowerCase().includes(query))
   }
   return options
 })
@@ -154,7 +154,7 @@ const filteredPairs = computed(() => {
 })
 
 const getTriggerName = (id) => {
-  const trigger = props.allOptions.find(opt => opt.id === id)
+  const trigger = props.allOptions.find(option => option.id === id)
   return trigger ? trigger.name : `ID: ${id}`
 }
 
@@ -185,20 +185,22 @@ const addPair = (pair) => {
 }
 
 const removeTrigger = (id) => {
-  const newSelected = props.selectedIds.filter(t => t !== id)
+  const newSelected = props.selectedIds.filter(entry => entry !== id)
   const newHotkeys = { ...props.hotkeyMap }
   delete newHotkeys[id]
   emit('update:selectedIds', newSelected)
   emit('update:hotkeyMap', newHotkeys)
 }
 
-const updateHotkey = (id, val) => {
-  const newHotkeys = { ...props.hotkeyMap, [id]: val }
+const updateHotkey = (id, value) => {
+  const newHotkeys = { ...props.hotkeyMap, [id]: value }
   emit('update:hotkeyMap', newHotkeys)
 }
 </script>
 
 <style scoped>
+.hotkey { display: flex; align-items: center; gap: 10px; }
+.pair-markers { margin-top: 4px; font-size: var(--fs-sm); color: var(--text-2); }
 .transfer-box { height: 300px; }
 .transfer-header { display: flex; flex-direction: column; gap: var(--space-2); }
 .transfer-header-title.is-row { display: flex; justify-content: space-between; align-items: center; }

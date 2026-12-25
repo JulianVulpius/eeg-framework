@@ -4,21 +4,30 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
-from eeg_api.models import Role, SystemSettings
-from eeg_api.permissions import (
-    apply_invitation, apply_view_as, clean_role_permissions, effective_permissions, is_admin, is_subject_only, real_is_admin,
-    signed_in_by_sso, study_grants, subject_profile_of,
-)
 from eeg_api import preferences
+from eeg_api.models import Event, EventGroup, EventRole, Role, SystemSettings, UserProfile
 from eeg_api.password_policy import current_rules, username_problems
-from eeg_api.services.accounts import get_profile
+from eeg_api.permissions import (
+    apply_invitation,
+    apply_view_as,
+    clean_role_permissions,
+    effective_permissions,
+    is_admin,
+    is_subject_only,
+    real_is_admin,
+    signed_in_by_sso,
+    study_grants,
+    subject_profile_of,
+)
 from eeg_api.services import two_factor
+from eeg_api.services.accounts import get_profile, lock_remaining_seconds
+from eeg_api.services.invitations import bases, is_done
+from eeg_api.views.tutorial import public_state
 
 User = get_user_model()
 
 
 def _grants_payload(user):
-    from eeg_api.models import Event, EventGroup, EventRole
     grants = study_grants(user)
     events = dict(Event.objects.filter(pk__in={grant['event'] for grant in grants}).values_list('pk', 'name'))
     groups = dict(
@@ -41,7 +50,6 @@ def lab_network():
 
 
 def invitation_bases():
-    from eeg_api.services.invitations import bases
     return bases()
 
 
@@ -50,7 +58,6 @@ def _invitation(request):
     if invitation is None:
         return None
     session = invitation.session
-    from eeg_api.services.invitations import is_done
     return {'session': session.pk, 'study': session.event.name, 'appointment': session.phase.order,
             'done': is_done(session)}
 
@@ -105,7 +112,6 @@ def me_payload(user, request=None):
 
 
 def _tutorial_state(profile):
-    from eeg_api.views.tutorial import public_state
     state = public_state(profile)
     state['has_practice'] = bool((profile.tutorial or {}).get('practice'))
     return state
@@ -180,7 +186,6 @@ class UserSerializer(serializers.ModelSerializer):
 
     def validate_external_id(self, value):
         value = value.strip()
-        from eeg_api.models import UserProfile
         others = UserProfile.objects.filter(external_id__iexact=value)
         if self.instance is not None:
             others = others.exclude(user=self.instance)
@@ -189,7 +194,6 @@ class UserSerializer(serializers.ModelSerializer):
         return value
 
     def get_locked(self, obj):
-        from eeg_api.services.accounts import lock_remaining_seconds
         return lock_remaining_seconds(get_profile(obj)) > 0
 
     def to_representation(self, instance):

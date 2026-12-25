@@ -18,7 +18,7 @@
 .badge-accent, .badge-info, .category-badge {
   background: var(--accent-subtle); color: var(--accent-text); border-color: var(--accent-border);
 }
-.badge-success, .badge-yes, .success-badge, .badge-active {
+.badge-success, .badge-yes {
   background: var(--success-subtle); color: var(--success-text); border-color: var(--success-border);
 }
 .badge-warning {
@@ -27,15 +27,6 @@
 .badge-danger, .badge-no {
   background: var(--danger-subtle); color: var(--danger-text); border-color: var(--danger-border);
 }
-.badge-neutral, .secondary-badge, .badge-idle {
+.badge-neutral {
   background: var(--surface-3); color: var(--text-2); border-color: var(--border);
-}
-.badge-active::before {
-  content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--success); animation: pulse 2s infinite;
-}
-
-@keyframes pulse {
-  0% { opacity: 1; }
-  50% { opacity: 0.4; }
-  100% { opacity: 1; }
 }

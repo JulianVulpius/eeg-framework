@@ -1,12 +1,12 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BACKEND, SRC, flatten, loadPlainModule, parseLocale, read, rel, routeExists, walk } from './support.js'
+import * as creators from '@/utils/creators'
+import * as layout from '@/utils/layout'
+import * as records from '@/utils/recordNames'
+import * as standard from '@/utils/standardTexts'
+import { BACKEND, SRC, flatten, parseLocale, read, rel, routeExists, walk } from './support.js'
 
 const views = walk(path.join(SRC, 'views'), ['.vue'])
-const records = loadPlainModule('frontend/src/utils/recordNames.js')
-const creators = loadPlainModule('frontend/src/utils/creators.js')
-const standard = loadPlainModule('frontend/src/utils/standardTexts.js')
-const layout = loadPlainModule('frontend/src/utils/layout.js')
 const locales = { de: flatten(parseLocale('de').data), en: flatten(parseLocale('en').data) }
 
 describe('buttons and dialogs name what they create', () => {
@@ -16,7 +16,7 @@ describe('buttons and dialogs name what they create', () => {
         expect(locales[lang][`records.${record}.new`], `${lang} ${record}`).toBeTruthy()
         expect(locales[lang][`records.${record}.edit`], `${lang} ${record}`).toBeTruthy()
       }
-      const known = new Set(records.NAMED_RECORDS)
+      const known = new Set([...records.RECORDS, 'group', 'role', 'guide', 'analysis', 'addon'])
       const texts = Object.keys(locales[lang]).filter(key => key.startsWith('records.')).map(key => key.split('.')[1])
       expect(texts.filter(record => !known.has(record)), lang).toEqual([])
     }
@@ -57,7 +57,7 @@ describe('the column of the creator only appears when it tells something', () =>
   })
 
   it('every list that asks hides the head and the cell together', () => {
-    const asking = views.filter(file => read(file).includes('hasSeveralCreators'))
+    const asking = views.filter(file => read(file).includes('showCreator'))
     expect(asking.length).toBe(9)
     for (const file of asking) {
       const source = read(file)
@@ -107,8 +107,8 @@ describe('a narrow window starts with the page, not with the menu', () => {
     expect(layout.sidebarStartsOpen(undefined)).toBe(true)
   })
 
-  it('the buttons of a row stay in reach in the session history as well', () => {
+  it('the buttons of a row stay in reach in every list', () => {
     const tables = read(path.join(SRC, 'assets', 'styles', 'components', 'tables.css'))
-    expect(tables).toMatch(/\.table-container > \.tree-table \.actions-cell\s*\{[^}]*position: sticky;[^}]*right: calc\(-1 \* var\(--page-pad\)\)/)
+    expect(tables).toMatch(/\.table-container > \.data-table \.actions-cell\s*\{[^}]*position: sticky;[^}]*right: calc\(-1 \* var\(--page-pad\)\)/)
   })
 })

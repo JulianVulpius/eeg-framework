@@ -1,6 +1,6 @@
 import { ref } from 'vue'
+import { isSame } from '@/utils/values'
 
-const isSame = (a, b) => String(a) === String(b)
 const nameIn = (list, id) => list.find(entry => isSame(entry.id, id))?.name || ''
 
 export function useStudyLists () {

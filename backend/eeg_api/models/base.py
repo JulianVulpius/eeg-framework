@@ -1,5 +1,8 @@
-from django.db import models
 from django.conf import settings
+from django.db import models
+
+from eeg_api.audit import get_current_user
+
 
 class AuditBaseModel(models.Model):
     created_by = models.ForeignKey(
@@ -21,7 +24,6 @@ class AuditBaseModel(models.Model):
         abstract = True
 
     def save(self, *args, **kwargs):
-        from eeg_api.audit import get_current_user
         user = get_current_user()
         if user is not None:
             if self._state.adding:

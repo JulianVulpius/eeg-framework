@@ -1,6 +1,6 @@
 from django.db import transaction
 
-from ..models import DeviceModel, DeviceModelEEGChannel, EEGChannel, Manufacturer
+from eeg_api.models import DeviceModel, DeviceModelEEGChannel, EEGChannel, Manufacturer
 
 UNICORN = 'Unicorn Hybrid Black'
 UNICORN_MAKER = 'g.tec'

@@ -5,7 +5,7 @@
     <div class="line">
       <label for="take-home-days">{{ $t('invitation.days') }}</label>
       <select id="take-home-days" v-model.number="days" class="form-control narrow">
-        <option v-for="n in INVITATION_DAYS" :key="n" :value="n">{{ $t('invitation.days_n', { n }, n) }}</option>
+        <option v-for="day in INVITATION_DAYS" :key="day" :value="day">{{ $t('invitation.days_n', day) }}</option>
       </select>
       <button type="button" class="btn-primary" :disabled="!items.length || busy" data-testid="links-make" @click="make">
         {{ $t('take_home.links_make', { n: items.length }) }}

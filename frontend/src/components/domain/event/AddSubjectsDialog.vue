@@ -11,7 +11,7 @@
                    data-testid="add-subjects-search" />
             <label class="row all">
               <input type="checkbox" :checked="allShown" data-testid="add-subjects-all" @change="toggleAll($event.target.checked)" />
-              {{ $t('add_subjects.all', { n: shown.length }, shown.length) }}
+              {{ $t('add_subjects.all', shown.length) }}
             </label>
             <ul class="people">
               <li v-for="person in shown" :key="person.id">
@@ -24,7 +24,7 @@
           </template>
         </template>
         <template v-else>
-          <div class="form-row form-columns">
+          <div class="form-row">
             <div class="form-group flex-1">
               <label for="series-first">{{ $t('add_subjects.first') }} *</label>
               <input id="series-first" v-model="first" type="text" class="form-control" autocomplete="off" />
@@ -67,7 +67,7 @@
       <div class="modal-actions">
         <button type="button" class="btn-secondary" :disabled="busy" @click="$emit('close')">{{ $t('actions.cancel') }}</button>
         <button type="submit" class="btn-primary" :disabled="busy || !amount" data-testid="add-subjects-save">
-          {{ busy ? $t('stimulus_bulk.saving', { n: Math.min(done + 1, amount), total: amount }) : $t('add_subjects.save', { n: amount }, amount) }}
+          {{ busy ? $t('stimulus_bulk.saving', { n: Math.min(done + 1, amount), total: amount }) : $t('add_subjects.save', amount) }}
         </button>
       </div>
     </form>
@@ -155,11 +155,11 @@ const save = async () => {
       await api.post('event-management/subject-assignments/', { event: props.eventId, subject: id, group: place.group }, QUIET)
       done.value++
     }
-    showToast(t('add_subjects.saved', { n: done.value }, done.value), 'success')
+    showToast(t('add_subjects.saved', done.value), 'success')
     emit('saved')
     emit('close')
   } catch (error) {
-    const partly = done.value ? `${t('add_subjects.partly', { n: done.value }, done.value)} ` : ''
+    const partly = done.value ? `${t('add_subjects.partly', done.value)} ` : ''
     problem.value = `${partly}${apiErrorMessage(error, t('errors.save_failed'))}`
     chosen.value = []
     if (mode.value === 'new' && done.value) {

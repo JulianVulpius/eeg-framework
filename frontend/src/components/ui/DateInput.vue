@@ -43,13 +43,15 @@ let sent = props.modelValue || ''
 let changed = false
 
 const readable = computed(() => (/^\d{4}-\d{2}-\d{2}/.test(props.modelValue || '') ? props.modelValue : ''))
-const tooEarly = (value) => Boolean(value && ((props.min && value < props.min) || (props.max && value > props.max)))
+const isTooEarly = (value) => Boolean(props.min && value < props.min)
+const isTooLate = (value) => Boolean(props.max && value > props.max)
+const isOutside = (value) => Boolean(value) && (isTooEarly(value) || isTooLate(value))
 const problem = computed(() => {
   const parsed = parseDateText(text.value, props.kind, locale.value)
-  if (parsed && tooEarly(parsed))
-    return t(props.min && parsed < props.min ? 'date_input.too_early' : 'date_input.too_late', {
-      day: dateText(parsed < props.min ? props.min : props.max, props.kind, locale.value)
-    })
+  if (isOutside(parsed)) {
+    const [key, limit] = isTooEarly(parsed) ? ['too_early', props.min] : ['too_late', props.max]
+    return t(`date_input.${key}`, { day: dateText(limit, props.kind, locale.value) })
+  }
   return t(noSuchDay(text.value) ? 'date_input.no_such_day' : 'date_input.unreadable', { form: t(`date_input.${props.kind}`) })
 })
 
@@ -69,7 +71,7 @@ const onType = (event) => {
   text.value = event.target.value
   const value = parseDateText(text.value, props.kind, locale.value)
   if (value === '' || complete(value)) {
-    judge(tooEarly(value))
+    judge(isOutside(value))
     send(value)
   } else {
     unreadable.value = false
@@ -83,7 +85,7 @@ const onLeave = () => {
     text.value = dateText(value, props.kind, locale.value)
     send(value)
   }
-  judge(value === null || tooEarly(value))
+  judge(value === null || isOutside(value))
   if (changed) {
     changed = false
     emit('change', sent)

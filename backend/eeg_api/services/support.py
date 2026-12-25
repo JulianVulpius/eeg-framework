@@ -7,13 +7,14 @@ from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
+from eeg_api.models import Event
+from eeg_api.services.coded_error import CodedError
+
 DEMO_ARGUMENTS = {'create': [], 'reset': ['--reset'], 'delete': ['--delete']}
 
 
-class SupportError(Exception):
-    def __init__(self, code, text=''):
-        super().__init__(text or code)
-        self.code = code
+class SupportError(CodedError):
+    pass
 
 
 def tools_dir():
@@ -38,7 +39,6 @@ def build_help_package(target=None, module=None):
 
 def demo_state():
     from eeg_api.management.commands.demo_data import EVENT_NAME
-    from eeg_api.models import Event
     return {'exists': Event.objects.filter(name=EVENT_NAME).exists(), 'name': EVENT_NAME}
 
 
@@ -51,5 +51,5 @@ def demo_action(action):
     try:
         call_command('demo_data', *DEMO_ARGUMENTS[action], stdout=said, stderr=said)
     except CommandError as exc:
-        raise SupportError('DEMO_FAILED', str(exc)) from exc
+        raise SupportError('DEMO_FAILED', str(exc) or 'DEMO_FAILED') from exc
     return said.getvalue().strip()

@@ -10,8 +10,9 @@
 .table-container > .data-table { border-radius: var(--radius-lg); }
 .table-scroll, .table-wrap { overflow-x: auto; }
 
-.data-table, .report-table, .tree-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.data-table, .report-table { width: 100%; border-collapse: separate; border-spacing: 0; }
 
+.data-table tr.is-inactive { opacity: 0.6; background-color: var(--surface-2); }
 .data-table th, .data-table td {
   padding: 10px var(--space-4);
   text-align: left;
@@ -38,13 +39,11 @@
 @media (max-width: 1500px) {
   .table-container > .data-table th, .table-container > .data-table td { padding-left: var(--space-3); padding-right: var(--space-3); }
 }
-.table-container > .data-table:not(.tree-table) .actions-column,
-.table-container > .data-table:not(.tree-table) .actions-cell { position: sticky; right: calc(-1 * var(--page-pad)); }
-.table-container > .data-table:not(.tree-table) td.actions-cell { background-color: var(--surface); transition: background-color var(--transition); }
-.table-container > .data-table:not(.tree-table) tbody tr:hover td.actions-cell { background-color: var(--surface-2); }
-.table-container > .data-table:not(.tree-table) tbody tr:last-child td.actions-cell { border-bottom-right-radius: var(--radius-lg); }
-.table-container > .tree-table .actions-column, .table-container > .tree-table .actions-cell { position: sticky; right: calc(-1 * var(--page-pad)); }
-.table-container > .tree-table td.actions-cell { background-color: inherit; }
+.table-container > .data-table .actions-column,
+.table-container > .data-table .actions-cell { position: sticky; right: calc(-1 * var(--page-pad)); }
+.table-container > .data-table td.actions-cell { background-color: var(--surface); transition: background-color var(--transition); }
+.table-container > .data-table tbody tr:hover td.actions-cell { background-color: var(--surface-2); }
+.table-container > .data-table tbody tr:last-child td.actions-cell { border-bottom-right-radius: var(--radius-lg); }
 
 .name-link { font-weight: var(--fw-semibold); color: var(--accent-text); text-decoration: none; }
 .name-link:hover { text-decoration: underline; }
@@ -91,6 +90,5 @@ html .data-table:not(:has(.actions-cell :is(button, a))) .actions-column { font-
 @media (max-width: 640px) {
   .data-table td:has(.row-name) { min-width: 140px; }
   .table-container { width: auto; min-width: 0; overflow-x: auto; }
-  .table-container > .data-table:not(.tree-table) .actions-column, .table-container > .data-table:not(.tree-table) .actions-cell,
-  .table-container > .tree-table .actions-column, .table-container > .tree-table .actions-cell { right: 0; }
+  .table-container > .data-table .actions-column, .table-container > .data-table .actions-cell { right: 0; }
 }

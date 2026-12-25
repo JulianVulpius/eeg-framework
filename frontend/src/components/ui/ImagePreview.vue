@@ -55,26 +55,26 @@ const selectedCategory = ref(null)
 const loadAsset = async (id) => {
   if (!id) return
   try {
-    const res = await api.get(`media/assets/${id}/`)
-    assetDetails.value = res.data
-    selectedCategory.value = res.data.category 
+    const response = await api.get(`media/assets/${id}/`)
+    assetDetails.value = response.data
+    selectedCategory.value = response.data.category 
     
-    let url = res.data.file
+    let url = response.data.file
     if (url && url.startsWith('/')) {
        const baseUrl = (import.meta.env.VITE_API_URL)
        url = baseUrl + url
     }
     assetUrl.value = url
-  } catch (err) {
-    reportApiError(err)
+  } catch (error) {
+    reportApiError(error)
   }
 }
 
-const updateCategory = async (newVal) => {
+const updateCategory = async (value) => {
   try {
-    await api.patch(`media/assets/${props.assetId}/`, { category: newVal || null })
-  } catch (err) {
-    reportApiError(err)
+    await api.patch(`media/assets/${props.assetId}/`, { category: value || null })
+  } catch (error) {
+    reportApiError(error)
   }
 }
 
@@ -85,8 +85,8 @@ const handleDelete = () => {
       emit('deleted') 
       assetDetails.value = null
       assetUrl.value = null
-    } catch (err) {
-      reportApiError(err)
+    } catch (error) {
+      reportApiError(error)
     }
   }, { previewUrl: `media/assets/${props.assetId}/delete-preview/` })
 }

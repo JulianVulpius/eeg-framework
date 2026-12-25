@@ -47,27 +47,27 @@ const failAllPending = (reason) => {
 }
 
 const handleMessage = (event) => {
-  let msg
-  try { msg = JSON.parse(event.data) } catch { return }
+  let message
+  try { message = JSON.parse(event.data) } catch { return }
 
-  if (msg.type === 'ack') {
-    const pending = pendingAcks.get(msg.id)
+  if (message.type === 'ack') {
+    const pending = pendingAcks.get(message.id)
     const roundTripMs = pending ? nowEpochMs() - pending.base.clientTs : null
-    resolvePending(msg.id, {
+    resolvePending(message.id, {
       acked: true,
-      ok: !!msg.ok,
-      error: msg.error || null,
+      ok: !!message.ok,
+      error: message.error || null,
       roundTripMs,
-      engineWallNs: msg.engine_wall_ns,
-      udpSendUs: msg.udp_send_us,
-      udp: msg.udp || null,
-      lslTime: typeof msg.lsl_time === 'number' ? msg.lsl_time : null,
-      logError: msg.log_error || null
+      engineWallNs: message.engine_wall_ns,
+      udpSendUs: message.udp_send_us,
+      udp: message.udp || null,
+      lslTime: typeof message.lsl_time === 'number' ? message.lsl_time : null,
+      logError: message.log_error || null
     })
-  } else if (msg.type === 'hello') {
-    engineInfo.value = { ...engineInfo.value, udpTarget: msg.udp_target, udp: msg.udp || null, lslMarkers: !!msg.lsl_markers }
-  } else if (msg.type === 'pong' && typeof msg.client_ts === 'number') {
-    engineInfo.value = { ...engineInfo.value, lastRoundTripMs: nowEpochMs() - msg.client_ts }
+  } else if (message.type === 'hello') {
+    engineInfo.value = { ...engineInfo.value, udpTarget: message.udp_target, udp: message.udp || null, lslMarkers: !!message.lsl_markers }
+  } else if (message.type === 'pong' && typeof message.client_ts === 'number') {
+    engineInfo.value = { ...engineInfo.value, lastRoundTripMs: nowEpochMs() - message.client_ts }
   }
 }
 
@@ -161,20 +161,22 @@ export const engineError = (error, fallback = '') => {
   return fallback || error.message
 }
 
+const dataOf = (response) => response.data
+
 export const lslApi = {
-  status: () => engineApi.get('lsl/status').then(r => r.data),
-  streams: (wait = 1) => engineApi.get('lsl/streams', { params: { wait }, timeout: 10000 }).then(r => r.data),
-  saveSettings: (settings) => engineApi.put('lsl/settings', settings).then(r => r.data),
-  preflight: () => engineApi.post('lsl/preflight', {}, { timeout: 15000 }).then(r => r.data),
-  startRecording: (payload) => engineApi.post('lsl/recording/start', payload, { timeout: 20000 }).then(r => r.data),
-  stopRecording: () => engineApi.post('lsl/recording/stop', {}, { timeout: 40000 }).then(r => r.data),
-  forgetRecording: () => engineApi.post('lsl/recording/forget', {}).then(r => r.data),
-  startLabRecorder: () => engineApi.post('lsl/labrecorder/start', {}, { timeout: 20000 }).then(r => r.data),
-  sources: () => engineApi.get('sources').then(r => r.data),
-  discover: (kind) => engineApi.get(`sources/${kind}/discover`, { timeout: 10000 }).then(r => r.data),
-  startSource: (kind, config) => engineApi.post(`sources/${kind}/start`, { config }, { timeout: 15000 }).then(r => r.data),
-  stopSource: (kind) => engineApi.post(`sources/${encodeURIComponent(kind)}/stop`, {}, { timeout: 10000 }).then(r => r.data),
-  newPairingCode: () => engineApi.post('sources/smartwatch/pairing', {}).then(r => r.data)
+  status: () => engineApi.get('lsl/status').then(dataOf),
+  streams: (wait = 1) => engineApi.get('lsl/streams', { params: { wait }, timeout: 10000 }).then(dataOf),
+  saveSettings: (settings) => engineApi.put('lsl/settings', settings).then(dataOf),
+  preflight: () => engineApi.post('lsl/preflight', {}, { timeout: 15000 }).then(dataOf),
+  startRecording: (payload) => engineApi.post('lsl/recording/start', payload, { timeout: 20000 }).then(dataOf),
+  stopRecording: () => engineApi.post('lsl/recording/stop', {}, { timeout: 40000 }).then(dataOf),
+  forgetRecording: () => engineApi.post('lsl/recording/forget', {}).then(dataOf),
+  startLabRecorder: () => engineApi.post('lsl/labrecorder/start', {}, { timeout: 20000 }).then(dataOf),
+  sources: () => engineApi.get('sources').then(dataOf),
+  discover: (kind) => engineApi.get(`sources/${kind}/discover`, { timeout: 10000 }).then(dataOf),
+  startSource: (kind, config) => engineApi.post(`sources/${kind}/start`, { config }, { timeout: 15000 }).then(dataOf),
+  stopSource: (kind) => engineApi.post(`sources/${encodeURIComponent(kind)}/stop`, {}, { timeout: 10000 }).then(dataOf),
+  newPairingCode: () => engineApi.post('sources/smartwatch/pairing', {}).then(dataOf)
 }
 
 export const applyEngineStatus = (status) => {

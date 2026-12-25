@@ -1,6 +1,5 @@
 <template>
-  <NamedRecordsPage entity="manufacturer" endpoint="manufacturers/" category-endpoint="category/manufacturer/"
-                    title-key="nav.manufacturers" hint-key="masterdata_hints.manufacturers" />
+  <NamedRecordsPage entity="manufacturer" endpoint="manufacturers" title-key="nav.manufacturers" hint-key="masterdata_hints.manufacturers" />
 </template>
 
 <script setup>

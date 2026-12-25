@@ -53,12 +53,12 @@ export function useLiveSignals ({ withValues = true, withStreams = true, onValue
     hub.onclose = () => { if (!closed) reconnect = setTimeout(connectHub, RECONNECT_MS) }
   }
 
-  const onLive = (msg) => {
-    if (msg.meta) {
-      for (const stream of msg.meta) if (!buffers[stream.key]) buffers[stream.key] = createLiveBuffer()
-      streams.value = msg.meta
+  const onLive = (message) => {
+    if (message.meta) {
+      for (const stream of message.meta) if (!buffers[stream.key]) buffers[stream.key] = createLiveBuffer()
+      streams.value = message.meta
     }
-    for (const [key, chunk] of Object.entries(msg.streams || {})) {
+    for (const [key, chunk] of Object.entries(message.streams || {})) {
       if (!buffers[key]) buffers[key] = createLiveBuffer()
       buffers[key].push(chunk)
       if (chunk.quality) qualities[key] = chunk.quality

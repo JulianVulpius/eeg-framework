@@ -1,10 +1,18 @@
 from collections import Counter, defaultdict
-from typing import Any, Dict
+from typing import Any
 
 from django.contrib.contenttypes.models import ContentType
 
-from eeg_api.models import (DeviceInstance, DocumentConfirmation, EventGroupPageGroupDevice, MetaDataGroupInstance,
-                            MetaDataValue, PresentationRun, Recording, Session)
+from eeg_api.models import (
+    DeviceInstance,
+    DocumentConfirmation,
+    EventGroupPageGroupDevice,
+    MetaDataGroupInstance,
+    MetaDataValue,
+    PresentationRun,
+    Recording,
+    Session,
+)
 from eeg_api.services.conditions import shown_questions
 from eeg_api.services.session_service import ensure_snapshot
 from eeg_api.services.snapshots import places
@@ -40,7 +48,7 @@ class SessionProgress:
         return answers
 
 
-def load_progress_data(sessions) -> Dict[int, SessionProgress]:
+def load_progress_data(sessions) -> dict[int, SessionProgress]:
     sessions = list(sessions)
     planned = _planned_devices({session.phase_id for session in sessions})
     progress_of = {session.id: SessionProgress(planned[session.phase_id]) for session in sessions}
@@ -194,13 +202,13 @@ def trigger_state(recordings) -> str | None:
     return 'partial' if matched else 'missing'
 
 
-def session_statuses(sessions) -> Dict[int, Dict[str, Any]]:
+def session_statuses(sessions) -> dict[int, dict[str, Any]]:
     sessions = list(sessions)
     progress_of = load_progress_data(sessions)
     return {session.id: session_status(session, progress_of[session.id]) for session in sessions}
 
 
-def session_status(session: Session, progress=None) -> Dict[str, Any]:
+def session_status(session: Session, progress=None) -> dict[str, Any]:
     if progress is None:
         progress = load_progress_data([session])[session.id]
     snapshot = ensure_snapshot(session)

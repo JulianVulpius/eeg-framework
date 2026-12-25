@@ -1,16 +1,15 @@
 <template>
-  <div class="report-display" style="margin-bottom: 40px;">
-    
+  <div class="report-display">
     <div class="card meta-card">
       <div class="meta-grid">
         <div><label>{{ $t('views.report.session_id') }}</label><div class="val">{{ report.session_id }}</div></div>
         <div><label>{{ $t('views.report.event') }}</label><div class="val">{{ report.event_name }}</div></div>
         <div v-if="report.page_group_name">
-          <label>
-            {{ $t('views.report.page_group') }}
-          </label><div class="val">
-          <span v-if="report.phase_order">{{ report.phase_order }}. </span>{{ report.page_group_name }}<span v-if="report.event_group_name"
-                              style="color: var(--text-muted);"> · {{ report.event_group_name }}</span></div>
+          <label>{{ $t('views.report.page_group') }}</label>
+          <div class="val">
+            {{ report.phase_order ? `${report.phase_order}. ` : '' }}{{ report.page_group_name }}
+            <span v-if="report.event_group_name" class="group-name">· {{ report.event_group_name }}</span>
+          </div>
         </div>
         <div><label>{{ $t('views.report.subject') }}</label><div class="val">{{ report.subject_identifier }}</div></div>
         <div><label>{{ $t('views.report.date') }}</label><div class="val">{{ formatDate(report.start_time) }}</div></div>
@@ -31,9 +30,8 @@
             : $t('views.report.take_home_waiting', { date: formatDate(report.take_home.created_at) }) }}</div>
         </div>
         <div v-if="report.snapshot_captured_at">
-          <label>
-            {{ $t('views.report.content_version') }}
-          </label><div class="val" :title="$t('views.report.content_version_hint')">{{ formatDate(report.snapshot_captured_at) }}</div>
+          <label>{{ $t('views.report.content_version') }}</label>
+          <div class="val" :title="$t('views.report.content_version_hint')">{{ formatDate(report.snapshot_captured_at) }}</div>
         </div>
       </div>
       <div v-if="report.notes" class="report-notes">
@@ -42,7 +40,7 @@
       </div>
     </div>
 
-    <div v-if="isEmpty" class="card empty-state" style="margin-top: -10px;">
+    <div v-if="isEmpty" class="card empty-state">
        {{ $t('views.report.no_data') }}
     </div>
 
@@ -140,7 +138,7 @@
               <td>{{ file.slot || '-' }}</td>
               <td>
                 <span class="badge">{{ file.type }}</span>
-                <span v-if="file.category" style="display: block; font-size: var(--fs-xs); color: var(--text-muted); margin-top: 4px;">
+                <span v-if="file.category" class="file-category">
                   {{ file.category }}
                 </span>
               </td>
@@ -161,12 +159,12 @@
               <td colspan="5">
                 <p v-if="file.lsl.error" class="lsl-error">{{ $t('lsl.report.unreadable') }}: {{ file.lsl.error }}</p>
                 <template v-else>
-                  <span v-for="s in file.lsl.streams" :key="s.name + s.type" class="stream-chip">
-                    {{ streamLabel(s, $t('lsl.irregular')) }} ·
-                    {{ s.marker_count != null ? $t('lsl.markers_n', { n: s.marker_count }) : $t('lsl.samples_n', { n: s.sample_count }) }}
+                  <span v-for="entry in file.lsl.streams" :key="entry.name + entry.type" class="stream-chip">
+                    {{ streamLabel(entry, $t('lsl.irregular')) }} ·
+                    {{ entry.marker_count != null ? $t('lsl.markers_n', { n: entry.marker_count }) : $t('lsl.samples_n', { n: entry.sample_count }) }}
                   </span>
                   <LslTriggerCheck :check="file.lsl.trigger_check" />
-                  <small v-for="w in file.lsl.warnings" :key="w" class="lsl-warning"><AppIcon name="alert" /> {{ w }}</small>
+                  <small v-for="warning in file.lsl.warnings" :key="warning" class="lsl-warning"><AppIcon name="alert" /> {{ warning }}</small>
                   <button
                     v-if="hasValues(file)" type="button" class="trigger-check"
                     :aria-label="`${$t('lsl.viewer.button')}: ${file.name}`" @click="viewerFile = file"
@@ -315,11 +313,8 @@ const analysisFile = ref(null)
 const viewerFile = ref(null)
 const hasValues = (file) => numericStreams(file.lsl?.streams).length > 0
 
-const isEmpty = computed(() => {
-  const r = props.report
-  return !r.metadata_groups.length && !r.uploaded_files.length && !(r.presentation_runs && r.presentation_runs.length) &&
-    !(r.devices && r.devices.length) && !(r.biosignals && r.biosignals.length) && !(r.documents && r.documents.length)
-})
+const PARTS = ['metadata_groups', 'uploaded_files', 'presentation_runs', 'devices', 'biosignals', 'documents']
+const isEmpty = computed(() => !PARTS.some(part => props.report[part]?.length))
 const { t, te, locale } = useI18n()
 
 const changeText = (change) => t(`presentation_flow.change_${change.name}`, {
@@ -337,8 +332,8 @@ const canNotify = auth.canSomewhere('sessions', 'edit')
 const notifySubject = async () => {
   notifying.value = true
   try {
-    const res = await api.post(`sessions/${props.report.session_id}/notify-subject/`, null, { hideToast: true })
-    showToast(mailStatusText(res.data.mail, t), mailToastType(res.data.mail))
+    const response = await api.post(`sessions/${props.report.session_id}/notify-subject/`, null, { hideToast: true })
+    showToast(mailStatusText(response.data.mail, t), mailToastType(response.data.mail))
   } catch (error) {
     reportApiError(error)
   } finally {
@@ -350,6 +345,10 @@ const formatAnswer = (answer) => formatAnswerValue(answer.type, answer.answer, t
 </script>
 
 <style scoped>
+.report-display { margin-bottom: 40px; }
+.report-display > .empty-state { margin-top: -10px; }
+.group-name { color: var(--text-muted); }
+.file-category { display: block; margin-top: 4px; font-size: var(--fs-xs); color: var(--text-muted); }
 .text-2 { color: var(--text-2); }
 .run-problems { color: var(--danger-text); font-size: var(--fs-sm); }
 .trigger-check { display: block; background: none; border: none; padding: 0; margin-top: 4px; color: var(--accent-text); cursor: pointer;

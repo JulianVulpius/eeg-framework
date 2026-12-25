@@ -73,7 +73,7 @@
                   @input="set({ caption: $event.target.value })"></textarea>
       </div>
       <template v-if="modelValue.media_asset_ids.length > 1">
-        <div class="form-row form-columns">
+        <div class="form-row">
           <div class="form-group flex-1">
             <label for="component-layout">{{ $t('views.components.gallery_layout') }}</label>
             <select id="component-layout" class="form-control" :value="modelValue.layout" @change="set({ layout: $event.target.value })">

@@ -87,7 +87,8 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import AddonFrame from '@/components/domain/addon/AddonFrame.vue'
 import { useAddonMedia } from '@/composables/useAddonMedia'
 import { connectEngineWS, disconnectEngineWS, engineConnection, sendWSTrigger } from '@/services/engineApi'
-import { frameDelayMs, hostTime, outputPayload, triggerStatus } from '@/utils/addons'
+import { frameDelayMs, hostTime } from '@/utils/addonFrame'
+import { outputPayload, triggerStatus } from '@/utils/addons'
 import { buildCorrectionPrompt } from '@/addons/aiTemplate'
 import { copyText } from '@/utils/clipboard'
 import { useFormatters } from '@/composables/useFormatters'
@@ -125,7 +126,7 @@ const add = (kind, text) => entries.value.push({ kind, text, time: clock() })
 
 const outputs = computed(() => props.manifest?.outputs || [])
 const valueRows = computed(() => Object.entries(values.value).map(([key, value]) => {
-  const output = outputs.value.find(o => o.key === key)
+  const output = outputs.value.find(entry => entry.key === key)
   const fakeMap = { [key]: 1 }
   const accepted = output ? outputPayload({ [key]: value }, outputs.value, fakeMap).values.length > 0 : false
   return { key, label: output ? `${output.label} (${key})` : key, text: JSON.stringify(value), invalid: !accepted }

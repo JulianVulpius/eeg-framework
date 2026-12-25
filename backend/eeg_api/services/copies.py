@@ -1,8 +1,21 @@
 from django.contrib.contenttypes.models import ContentType
 
-from eeg_api.models import (Component, Event, EventDeviceModel, EventGallery, EventGroup, EventGroupPageGroup,
-                            EventGroupPageGroupDevice, EventPageGroup, EventRole, MetaDataGroupInstance, Page,
-                            PageComponent, PageGroup, PageGroupPage)
+from eeg_api.models import (
+    Component,
+    Event,
+    EventDeviceModel,
+    EventGallery,
+    EventGroup,
+    EventGroupPageGroup,
+    EventGroupPageGroupDevice,
+    EventPageGroup,
+    EventRole,
+    MetaDataGroupInstance,
+    Page,
+    PageComponent,
+    PageGroup,
+    PageGroupPage,
+)
 from eeg_api.services.answer_values import clone_metadata_group_instance
 
 COPY_WORD = 'Kopie'

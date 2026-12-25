@@ -49,6 +49,7 @@
 <script setup>
 import { computed } from 'vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
+import { isGiven } from '@/utils/values'
 
 const props = defineProps({
   defs: { type: Array, required: true },
@@ -62,13 +63,13 @@ const props = defineProps({
 })
 const emit = defineEmits(['select'])
 
-const labelId = (def) => `ql-${props.idPrefix}-${def.id}`
-const hasError = computed(() => props.defs.some(def => !!props.errors[def.id]))
-const isSelected = (def, point) => {
-  const value = props.modelValue[def.id]
-  return value !== '' && value !== null && value !== undefined && Number(value) === point
+const labelId = (question) => `ql-${props.idPrefix}-${question.id}`
+const hasError = computed(() => props.defs.some(question => !!props.errors[question.id]))
+const isSelected = (question, point) => {
+  const value = props.modelValue[question.id]
+  return isGiven(value) && Number(value) === point
 }
-const select = (def, point) => emit('select', def.id, point)
+const select = (question, point) => emit('select', question.id, point)
 </script>
 
 <style scoped>

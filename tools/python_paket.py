@@ -69,7 +69,7 @@ def build(folder, number):
             expected = next((packages[key]['sha256'] for key in needed if packages[key]['file_name'] == name), None)
             if expected and expected != files[name]['sha256']:
                 raise SystemExit(f'{name}: the checksum differs from the lock file')
-    order = [name for name in CORE] + sorted(name for name in files if name not in CORE)
+    order = list(CORE) + sorted(name for name in files if name not in CORE)
     return {
         'number': number, 'pyodide': version, 'python': lock['info']['python'],
         'libraries': [{'name': name, 'import': IMPORT_NAMES.get(name, name), 'version': packages[name]['version'],

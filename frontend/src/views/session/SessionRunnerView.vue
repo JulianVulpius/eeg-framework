@@ -40,7 +40,7 @@
         
         <div v-if="isEmptyBlueprint" class="finished-state card">
           <h2><AppIcon name="alert" tone="warn" /> {{ $t('views.runner.empty_blueprint') }}</h2>
-          <div style="margin-top: 30px; display: flex; justify-content: center; align-items: center;">
+          <div class="finished-actions">
             <router-link :to="home" class="btn-secondary no-underline">
               <AppIcon name="arrowLeft" /> {{ $t('actions.back') }}
             </router-link>
@@ -58,7 +58,7 @@
         <div v-else-if="isFinished && selfMode" class="finished-state card">
           <h2>{{ $t('kiosk.finished_title') }}</h2>
           <p>{{ $t(invited ? 'invitation.finished_text' : 'my_data.finished_text') }}</p>
-          <div style="margin-top: 30px; display: flex; justify-content: center; gap: 15px;">
+          <div class="finished-actions">
             <button class="btn-secondary" @click="goBackFromFinished"><AppIcon name="arrowLeft" /> {{ $t('actions.back') }}</button>
             <button v-if="invited" type="button" class="btn-primary" data-testid="invitation-finish" @click="leave">
               {{ $t('invitation.finish') }}
@@ -79,8 +79,8 @@
           </template>
           <p v-else>{{ $t('views.runner.finished_desc') }}</p>
           
-          <div style="margin-top: 30px; display: flex; gap: 15px; justify-content: center; align-items: center;">
-            <button class="btn-secondary" @click="goBackFromFinished" style="margin-right: auto;">
+          <div class="finished-actions">
+            <button class="btn-secondary back" @click="goBackFromFinished">
               <AppIcon name="arrowLeft" /> {{ $t('actions.back') }}
             </button>
 
@@ -143,7 +143,6 @@
               <StandardRecordingUpload 
                 v-else-if="comp.type === 'RECORDING_UPLOAD'" 
                 :ref="el => setComponentRef(el, placeOf(comp))"
-                :parameters="comp.parameters" 
                 :componentId="comp.id"
                 :repeat="comp.repeat || 0"
                 :componentName="comp.name"
@@ -210,7 +209,6 @@
                 v-else-if="comp.type === 'DEVICE_SETUP'"
                 :ref="el => setComponentRef(el, placeOf(comp))"
                 :parameters="comp.parameters"
-                :componentId="comp.id"
                 :sessionId="sessionId"
                 :eventId="blueprint.event_id"
                 :pageGroupId="blueprint.page_group_id"
@@ -339,16 +337,16 @@ const percent = computed(() => {
 const teamInfo = computed(() => [blueprint.value?.subject_identifier, blueprint.value?.event_group_name].filter(Boolean).join(' · '))
 const showFirstError = async () => {
   await nextTick()
-  const visible = [...document.querySelectorAll('.runner-content .inline-error-message')].find(el => el.offsetParent)
+  const visible = [...document.querySelectorAll('.runner-content .inline-error-message')].find(element => element.offsetParent)
   const place = visible?.closest('.form-group, tr, .component-wrapper')
   const shown = place?.classList.contains('error-row') ? place.previousElementSibling : place
   shown?.scrollIntoView({ block: 'center' })
 }
 const toStart = () => nextTick(() => document.querySelector('.session-runner')?.closest('.page-container, .kiosk-wrapper')?.scrollTo(0, 0))
 
-const placeOf = (comp) => `${comp.id}:${comp.repeat || 0}`
-const setComponentRef = (el, place) => {
-  if (el) componentRefs.value[place] = el
+const placeOf = (component) => `${component.id}:${component.repeat || 0}`
+const setComponentRef = (element, place) => {
+  if (element) componentRefs.value[place] = element
 }
 
 
@@ -397,13 +395,13 @@ const markDirty = () => {
 
 const savePage = async (index = currentPageIndex.value) => {
   const seen = edits[index]
-  for (const comp of blueprint.value.pages[index].components) {
-    const compInstance = componentRefs.value[placeOf(comp)]
+  for (const component of blueprint.value.pages[index].components) {
+    const compInstance = componentRefs.value[placeOf(component)]
     if (typeof compInstance?.submit !== 'function') continue
     try {
       await compInstance.submit()
-    } catch (e) {
-      console.warn(`Validation or upload failed for component ${comp.id}:`, e)
+    } catch (error) {
+      console.warn(`Validation or upload failed for component ${component.id}:`, error)
       currentPageIndex.value = index
       showFirstError()
       return false
@@ -424,10 +422,10 @@ const handleContinue = async () => {
   }
 }
 
-const openPresentation = async (comp) => {
+const openPresentation = async (component) => {
   if (pageDirty.value && !(await savePage())) return
   router.push({ path: '/sessions/control', query: {
-    sessionId, component: comp.id, repeat: comp.repeat || 0, from: 'runner', scope, page: currentPageIndex.value + 1
+    sessionId, component: component.id, repeat: component.repeat || 0, from: 'runner', scope, page: currentPageIndex.value + 1
   } })
 }
 
@@ -525,6 +523,8 @@ onUnmounted(() => setQuietToasts(false))
 .runner-content { flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: var(--space-6) var(--page-pad); }
 .load-failed-actions { margin-top: var(--space-4); display: flex; justify-content: center; gap: var(--space-3); flex-wrap: wrap; }
 .component-wrapper, .resume-banner, .finished-state { max-width: 760px; margin-inline: auto; }
+.finished-actions { display: flex; justify-content: center; align-items: center; gap: 15px; margin-top: 30px; }
+.finished-actions .back { margin-right: auto; }
 .component-wrapper { margin-bottom: 20px; }
 .component-wrapper.is-wide { max-width: none; }
 .finished-state { text-align: center; padding: 60px 20px; }

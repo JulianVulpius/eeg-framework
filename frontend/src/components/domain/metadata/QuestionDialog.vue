@@ -15,7 +15,7 @@
         <BaseInputError :message="errors.expected_data_type" />
       </div>
 
-      <div v-if="isNumericType" class="form-row form-columns">
+      <div v-if="isNumericType" class="form-row">
         <div class="form-group flex-1">
           <label>{{ $t('views.metadata.min_value') }}</label>
           <input type="number" step="any" v-model="form.min_value" class="form-control" :class="{ 'input-invalid': errors.min_value }" />
@@ -35,7 +35,7 @@
       <p v-if="isNumericType || form.expected_data_type === 'STRING'" class="hint-text">{{ $t('views.metadata.limits_hint') }}</p>
 
       <template v-if="form.expected_data_type === 'SCALE'">
-        <div class="form-row form-columns">
+        <div class="form-row">
           <div class="form-group flex-1">
             <label>{{ $t('views.metadata.scale_from') }}</label>
             <input type="number" step="1" v-model="form.min_value" class="form-control" placeholder="1"
@@ -50,7 +50,7 @@
           </div>
         </div>
         <p class="hint-text">{{ $t('views.metadata.scale_slider_hint') }}</p>
-        <div class="form-row form-columns">
+        <div class="form-row">
           <div class="form-group flex-1">
             <label>{{ $t('views.metadata.scale_min_label') }}</label>
             <input type="text" v-model="form.scale_min_label" class="form-control" :placeholder="$t('views.metadata.scale_min_placeholder')" />
@@ -74,7 +74,7 @@
           <BaseInputError :message="errors.choices" />
           <p class="hint-text">{{ choicesHint }}</p>
         </div>
-        <div v-if="form.expected_data_type === 'MULTI_CHOICE'" class="form-row form-columns">
+        <div v-if="form.expected_data_type === 'MULTI_CHOICE'" class="form-row">
           <div class="form-group flex-1">
             <label for="def-multi-min">{{ $t('views.metadata.multi_min') }}</label>
             <input id="def-multi-min" type="number" step="1" min="0" v-model="form.min_value" class="form-control"
@@ -112,10 +112,10 @@
       <BaseSearchSelect v-model="form.category" category="metadata" :options="categories" :label="$t('views.metadata.category')"
                         :nullLabel="$t('master_data.none')" :error="errors.category" />
 
-      <p v-if="question && uses > 1" class="note note-warning spaced">{{ $t('form_builder.used_elsewhere', { n: uses - 1 }, uses - 1) }}</p>
+      <p v-if="question && uses > 1" class="note note-warning spaced">{{ $t('form_builder.used_elsewhere', uses - 1) }}</p>
       <div class="modal-actions">
         <button type="button" class="btn-secondary" @click="$emit('close')">{{ $t('actions.cancel') }}</button>
-        <button type="submit" class="btn-primary" :disabled="saving" data-testid="question-save">
+        <button type="submit" class="btn-primary" :disabled="crud.sending.value" data-testid="question-save">
           {{ $t(adding && !question ? 'views.components.add' : 'actions.save') }}
         </button>
       </div>
@@ -124,15 +124,17 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import MetadataValueInput from '@/components/ui/MetadataValueInput.vue'
-import api, { reportApiError } from '@/services/api'
+import api from '@/services/api'
+import { useCategories } from '@/composables/useCategories'
 import { useCrud } from '@/composables/useCrud'
 import { NEW_QUESTION_TYPES, QUESTION_TYPES } from '@/utils/questionTypes'
+import { isGiven } from '@/utils/values'
 
 const props = defineProps({
   question: { type: Object, default: null },
@@ -146,8 +148,7 @@ const emit = defineEmits(['close', 'saved'])
 const { t } = useI18n()
 const crud = useCrud()
 const errors = crud.fieldErrors
-const categories = ref([])
-const saving = ref(false)
+const categories = useCategories('metadata')
 
 const start = props.question || props.template || {}
 const types = start.expected_data_type === 'JSON' ? QUESTION_TYPES : NEW_QUESTION_TYPES
@@ -172,7 +173,7 @@ const choicesHint = computed(() => ({
 }[form.value.expected_data_type] || t('views.metadata.choices_hint')))
 const choiceList = computed(() => (form.value.choicesText || '').split('\n').map(choice => choice.trim()).filter(Boolean))
 const exclusive = computed(() => (form.value.exclusive || []).filter(choice => choiceList.value.includes(choice)))
-const toNumber = (value) => (value === '' || value === null || value === undefined ? null : Number(value))
+const toNumber = (value) => (isGiven(value) ? Number(value) : null)
 
 const previewValue = ref('')
 const previewDef = computed(() => ({
@@ -184,10 +185,7 @@ const previewDef = computed(() => ({
 
 const save = async () => {
   crud.clearErrors()
-  if (!form.value.name.trim()) {
-    errors.value.name = t('errors.required_field')
-    return
-  }
+  if (!crud.requireText('name', form.value.name)) return
   const rest = { ...form.value }
   delete rest.choicesText
   delete rest.exclusive
@@ -195,24 +193,11 @@ const save = async () => {
     ...rest, name: rest.name.replace(/\s*\n\s*/g, ' ').trim(), choices: choiceList.value, exclusive_choices: exclusive.value,
     min_value: toNumber(rest.min_value), max_value: toNumber(rest.max_value), max_length: toNumber(rest.max_length)
   }
-  saving.value = true
-  try {
-    const { data } = props.question
-      ? await api.put(`metadata/definitions/${props.question.id}/`, payload, { hideToast: props.adding })
-      : await api.post('metadata/definitions/', payload, { hideToast: props.adding })
-    emit('saved', data)
-  } catch (error) {
-    crud.handleFormError(error, t)
-  } finally {
-    saving.value = false
-  }
+  const quiet = { hideToast: props.adding }
+  await crud.send(() => (props.question
+    ? api.put(`metadata/definitions/${props.question.id}/`, payload, quiet)
+    : api.post('metadata/definitions/', payload, quiet)), data => emit('saved', data))
 }
-
-onMounted(async () => {
-  try {
-    categories.value = (await api.get('category/metadata/')).data
-  } catch (error) { reportApiError(error) }
-})
 </script>
 
 <style scoped>

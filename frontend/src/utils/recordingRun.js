@@ -1,13 +1,14 @@
-import { MAX_RECORDING_ROWS, addonScripts, pythonCode, readAddonResult } from '@/utils/analysisAddons'
+import { readAddonResult } from '@/utils/addonResults'
+import { MAX_RECORDING_ROWS, addonScripts, pythonCode } from '@/utils/analysisAddons'
 import { AddonRunner, RECORDING_TIMEOUT_MS, pythonRunner } from '@/utils/addonRunner'
 
 export const RECORDING_COLUMNS = [
   ['subject', 'text'], ['group', 'text'], ['phase_order', 'number'], ['phase', 'text'], ['session_id', 'number'], ['file', 'text']
 ]
-export const MAX_RECORDING_PICTURES = 200
-export const MAX_RECORDING_PICTURE_CHARS = 10000000
-export const MAX_RESULT_CHARS = 4500000
-export const GIVE_UP_AFTER = 2
+const MAX_RECORDING_PICTURES = 200
+const MAX_RECORDING_PICTURE_CHARS = 10000000
+const MAX_RESULT_CHARS = 4500000
+const GIVE_UP_AFTER = 2
 
 const FIXED = new Set(RECORDING_COLUMNS.map(([key]) => key))
 const decoder = new TextDecoder()
@@ -23,11 +24,11 @@ export function decodeRecording (buffer) {
 
 export const entryLabel = (entry) => [entry.subject, entry.phase].filter(Boolean).join(', ') || entry.file || ''
 
-export function fixedColumns (t) {
+function fixedColumns (t) {
   return RECORDING_COLUMNS.map(([key, type]) => ({ key, label: t(`builder.columns.${key}`), labelKey: `builder.columns.${key}`, type }))
 }
 
-export function withFixedLabels (table) {
+function withFixedLabels (table) {
   if (!table) return table
   return {
     ...table,
@@ -48,27 +49,29 @@ export class ResultCollector {
 
   add (entry, read) {
     this.count += 1
-    for (const { name, table } of read.tables || [{ name: '', table: read.table }]) {
-      const known = this.tables.get(name) || { columns: [], rows: [] }
-      const renamed = new Map(table.columns.map(column => [column.key, FIXED.has(column.key) ? `${column.key}_addon` : column.key]))
-      for (const column of table.columns) {
-        const key = renamed.get(column.key)
-        const before = known.columns.find(c => c.key === key)
-        if (!before) known.columns.push({ ...column, key })
-        else if (before.type === 'number' && column.type === 'text' && table.rows.length) before.type = 'text'
-      }
-      for (const row of table.rows) {
-        known.rows.push({ ...Object.fromEntries(RECORDING_COLUMNS.map(([key]) => [key, entry[key] ?? ''])),
-          ...Object.fromEntries([...renamed].map(([from, to]) => [to, row[from]])) })
-      }
-      this.tables.set(name, known)
-    }
+    for (const { name, table } of read.tables || [{ name: '', table: read.table }]) this.addTable(entry, name, table)
     const label = entryLabel(entry)
     for (const picture of read.pictures || []) this.keep({ label, name: picture.name, src: picture.src })
     if (read.chart) this.keep({ label, name: read.chart.title, chart: read.chart })
     for (const warning of read.warnings || []) {
       if (this.warnings.length < 20) this.warnings.push(typeof warning === 'string' ? `${label}: ${warning}` : warning)
     }
+  }
+
+  addTable (entry, name, table) {
+    const known = this.tables.get(name) || { columns: [], rows: [] }
+    const nameFor = (key) => (FIXED.has(key) ? `${key}_addon` : key)
+    for (const column of table.columns) {
+      const key = nameFor(column.key)
+      const before = known.columns.find(other => other.key === key)
+      if (!before) known.columns.push({ ...column, key })
+      else if (before.type === 'number' && column.type === 'text' && table.rows.length) before.type = 'text'
+    }
+    const facts = Object.fromEntries(RECORDING_COLUMNS.map(([key]) => [key, entry[key] ?? '']))
+    for (const row of table.rows) {
+      known.rows.push({ ...facts, ...Object.fromEntries(table.columns.map(({ key }) => [nameFor(key), row[key]])) })
+    }
+    this.tables.set(name, known)
   }
 
   keep (picture) {
@@ -97,7 +100,7 @@ export class ResultCollector {
   }
 }
 
-export function recordingRunner (addon, onStatus) {
+function recordingRunner (addon, onStatus) {
   const code = addon.html || addon.code
   const python = pythonCode(code)
   if (python) return () => pythonRunner({ code: python, manifest: addon.manifest }, onStatus)

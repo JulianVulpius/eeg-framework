@@ -1,7 +1,10 @@
 import os
+
 from rest_framework import serializers
-from eeg_api.serializers.fields import AUDIT_FIELDS, CreatorField
+
 from eeg_api.models.media import MediaAsset
+from eeg_api.serializers.fields import AUDIT_FIELDS, CreatorField
+
 
 class MediaAssetSerializer(serializers.ModelSerializer):
     event_name = serializers.CharField(write_only=True, required=False)

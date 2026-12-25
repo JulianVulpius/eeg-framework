@@ -3,16 +3,8 @@
     <h2 id="settings-retention" class="block-title">{{ $t('settings.retention_title') }}</h2>
     <p class="hint">{{ $t('settings.retention_hint') }}</p>
     <div class="fields">
-      <div v-for="field in FIELDS" :key="field" class="form-group">
-        <label :for="`settings-${field}`">{{ $t(`settings.${field}`) }}</label>
-        <input
-          :id="`settings-${field}`" v-model.number="form[field]" type="number" class="form-control narrow"
-          min="0" :max="RETENTION_MAX" step="1" :disabled="!canEdit"
-          :aria-invalid="errors[field] ? 'true' : null" :aria-describedby="`settings-${field}-hint`"
-        />
-        <small :id="`settings-${field}-hint`" class="hint-text">{{ retentionText(form[field]) }}</small>
-        <BaseInputError :message="errors[field]" />
-      </div>
+      <SettingNumber v-for="field in FIELDS" :key="field" v-model="form[field]" :field="field" :range="[0, RETENTION_MAX]"
+                     :hint="retentionText(form[field])" :error="errors[field]" :disabled="!canEdit" />
     </div>
     <div v-if="retention" class="preview" role="status">
       <p class="m-0">{{ previewText }}</p>
@@ -31,8 +23,8 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import SettingNumber from '@/components/domain/admin/SettingNumber.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import BaseInputError from '@/components/ui/BaseInputError.vue'
 import SaveBar from '@/components/ui/SaveBar.vue'
 import api, { apiErrorMessage } from '@/services/api'
 import { useFormatters } from '@/composables/useFormatters'
@@ -92,6 +84,5 @@ const askCleanup = () => {
 .retention { margin-top: var(--space-5); }
 .fields { display: flex; flex-wrap: wrap; gap: var(--space-5); }
 .fields .form-group { min-width: 260px; }
-.narrow { max-width: 160px; }
 .preview { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius); background: var(--surface-2); }
 </style>

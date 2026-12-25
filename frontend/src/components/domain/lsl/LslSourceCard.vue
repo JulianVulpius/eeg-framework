@@ -14,9 +14,9 @@
         <div v-if="field.type === 'stream' || field.type === 'device'" class="stream-pick">
           <select :id="`src-${source.kind}-${field.key}`" v-model="config[field.key]" class="form-control">
             <option value="">{{ field.type === 'device' ? $t('lsl.sources.auto_device') : $t('lsl.sources.auto_pick') }}</option>
-            <option v-for="s in candidates" :key="s.uid" :value="s.uid">
-              {{ field.type === 'device' ? deviceLabel(s)
-                : `${streamLabel(s, $t('lsl.irregular'))} (${s.hostname})` }}{{ s.suggested ? ` (${$t('lsl.sources.suggested')})` : '' }}
+            <option v-for="candidate in candidates" :key="candidate.uid" :value="candidate.uid">
+              {{ field.type === 'device' ? deviceLabel(candidate)
+                : `${streamLabel(candidate, $t('lsl.irregular'))} (${candidate.hostname})` }}{{ candidate.suggested ? ` (${$t('lsl.sources.suggested')})` : '' }}
             </option>
           </select>
           <button type="button" class="btn btn-secondary btn-sm" :disabled="discovering" :aria-label="$t('lsl.sources.rediscover')"
@@ -25,7 +25,7 @@
           </button>
         </div>
         <select v-else-if="field.type === 'select'" :id="`src-${source.kind}-${field.key}`" v-model="config[field.key]" class="form-control">
-          <option v-for="o in field.options" :key="o.value" :value="o.value">{{ o.label }}</option>
+          <option v-for="entry in field.options" :key="entry.value" :value="entry.value">{{ entry.label }}</option>
         </select>
         <input v-else :id="`src-${source.kind}-${field.key}`" v-model="config[field.key]" class="form-control"
                :type="field.type === 'number' ? 'number' : 'text'" :min="field.min" :max="field.max" />
@@ -73,7 +73,7 @@
         </div>
         <p class="hint">{{ $t('lsl.sources.bridge_address') }}</p>
         <ul class="addresses">
-          <li v-for="a in lanAddresses" :key="a"><code>{{ bridgeUrl(a) }}</code></li>
+          <li v-for="address in lanAddresses" :key="address"><code>{{ bridgeUrl(address) }}</code></li>
           <li v-if="!lanAddresses.length" class="text-muted">{{ $t('lsl.sources.no_lan') }}</li>
         </ul>
         <table v-if="connections.length" class="mini-table">
@@ -81,15 +81,15 @@
             <tr><th>{{ $t('lsl.sources.device') }}</th><th>{{ $t('lsl.sources.samples') }}</th><th>{{ $t('lsl.sources.timing') }}</th></tr>
           </thead>
           <tbody>
-            <tr v-for="c in connections" :key="c.id">
+            <tr v-for="connection in connections" :key="connection.id">
               <td>
-                {{ c.device || c.address }}<small v-if="c.legacy" class="d-block text-muted">/ws/heartrate</small>
-                <small v-if="pairing.required" class="d-block" :class="c.paired ? 'success-text' : 'warning-text'">
-                  {{ c.paired ? $t('lsl.sources.paired') : $t('lsl.sources.not_paired') }}
+                {{ connection.device || connection.address }}<small v-if="connection.legacy" class="d-block text-muted">/ws/heartrate</small>
+                <small v-if="pairing.required" class="d-block" :class="connection.paired ? 'success-text' : 'warning-text'">
+                  {{ connection.paired ? $t('lsl.sources.paired') : $t('lsl.sources.not_paired') }}
                 </small>
               </td>
-              <td>{{ c.samples }}<span v-if="c.rejected" class="warning-text"> (−{{ c.rejected }})</span></td>
-              <td>{{ c.timing === 'device' ? $t('lsl.sources.timing_device', { rtt: c.rtt_ms }) : $t('lsl.sources.timing_arrival') }}</td>
+              <td>{{ connection.samples }}<span v-if="connection.rejected" class="warning-text"> (−{{ connection.rejected }})</span></td>
+              <td>{{ connection.timing === 'device' ? $t('lsl.sources.timing_device', { rtt: connection.rtt_ms }) : $t('lsl.sources.timing_arrival') }}</td>
             </tr>
           </tbody>
         </table>
@@ -145,7 +145,8 @@ const props = defineProps({
 const emit = defineEmits(['changed'])
 const { t } = useI18n()
 
-const config = reactive(Object.fromEntries((props.source.config_fields || []).map(f => [f.key, f.default ?? ''])))
+const fields = props.source.config_fields || []
+const config = reactive(Object.fromEntries(fields.map(field => [field.key, field.default ?? ''])))
 const candidates = ref([])
 const discovering = ref(false)
 const busy = ref(false)
@@ -173,15 +174,15 @@ const discover = async () => {
   error.value = ''
   try {
     candidates.value = (await lslApi.discover(props.source.kind)).items
-  } catch (err) {
-    error.value = engineError(err)
+  } catch (problem) {
+    error.value = engineError(problem)
   } finally {
     discovering.value = false
   }
 }
-const hasDeviceField = (props.source.config_fields || []).some(f => f.type === 'device')
-if (props.controls && (props.source.config_fields || []).some(f => f.type === 'stream' || f.type === 'device') &&
-    props.source.available && !props.source.running) discover()
+const hasDeviceField = fields.some(field => field.type === 'device')
+const canDiscover = fields.some(field => ['stream', 'device'].includes(field.type))
+if (props.controls && canDiscover && props.source.available && !props.source.running) discover()
 
 const start = async () => {
   busy.value = true
@@ -189,8 +190,8 @@ const start = async () => {
   try {
     await lslApi.startSource(props.source.kind, { ...config })
     emit('changed')
-  } catch (err) {
-    error.value = engineError(err)
+  } catch (problem) {
+    error.value = engineError(problem)
   } finally {
     busy.value = false
   }
@@ -202,8 +203,8 @@ const newCode = async () => {
   try {
     await lslApi.newPairingCode()
     emit('changed')
-  } catch (err) {
-    error.value = engineError(err)
+  } catch (problem) {
+    error.value = engineError(problem)
   } finally {
     busy.value = false
   }
@@ -215,8 +216,8 @@ const stop = async () => {
   try {
     await lslApi.stopSource(props.source.kind)
     emit('changed')
-  } catch (err) {
-    error.value = engineError(err)
+  } catch (problem) {
+    error.value = engineError(problem)
   } finally {
     busy.value = false
   }

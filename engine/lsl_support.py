@@ -168,7 +168,7 @@ def build_cfg(mode: str, peers: list[str]) -> str:
     if mode == "local":
         lines += ["ResolveScope = machine", "", "[lab]", "KnownPeers = {127.0.0.1}"]
     else:
-        all_peers = ["127.0.0.1"] + [p for p in peers if p != "127.0.0.1"]
+        all_peers = ["127.0.0.1"] + [peer for peer in peers if peer != "127.0.0.1"]
         lines += ["ResolveScope = site", "", "[lab]", "KnownPeers = {" + ", ".join(all_peers) + "}"]
     return "\r\n".join(lines) + "\r\n"
 
@@ -198,17 +198,6 @@ def _written_by_us(path: Path) -> bool:
             return handle.readline().startswith(CFG_MARKER)
     except OSError:
         return False
-
-
-def cfg_mode(path: Path) -> str | None:
-    try:
-        with open(path, encoding="utf-8", errors="replace") as handle:
-            if not handle.readline().startswith(CFG_MARKER):
-                return None
-            match = re.match(r";\s*mode:\s*(\w+)", handle.readline())
-            return match.group(1) if match else None
-    except OSError:
-        return None
 
 
 STARTUP_SETTINGS = load_settings()
@@ -324,7 +313,7 @@ def resolve_streams(wait: float = 1.0) -> list[dict]:
         names.setdefault((item["name"], item["type"]), []).append(item)
     for item in items:
         item["duplicate"] = len(names[(item["name"], item["type"])]) > 1
-    items.sort(key=lambda s: (s["type"] != "Markers", s["name"].lower(), s["hostname"]))
+    items.sort(key=lambda item: (item["type"] != "Markers", item["name"].lower(), item["hostname"]))
     return items
 
 

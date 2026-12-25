@@ -65,9 +65,9 @@ const submit = async () => {
     throw new Error('document not confirmed')
   }
   try {
-    const res = await api.post(`sessions/${props.sessionId}/confirm-document/`, { component_id: props.componentId, repeat: props.repeat },
+    const response = await api.post(`sessions/${props.sessionId}/confirm-document/`, { component_id: props.componentId, repeat: props.repeat },
       { hideToast: true })
-    savedAt.value = res.data.confirmed_at
+    savedAt.value = response.data.confirmed_at
   } catch (error) {
     errorText.value = apiErrorMessage(error, t('errors.save_failed'))
     throw error

@@ -26,7 +26,8 @@ describe('record numbers from the address (iteration 16)', () => {
     for (const name of REPORT_VIEWS) {
       const source = fs.readFileSync(path.join(SRC, 'views', 'session', name), 'utf8')
       expect(source, `${name} prüft route.query nicht`).toContain('queryId(route.query')
-      expect(source, `${name} zeigt keinen Hinweis ohne Auswahl`).toContain('<ReportUnavailable')
+      expect(source, `${name} zeigt keinen Hinweis ohne Auswahl`).toMatch(/<ReportPage .*:missing="\w+ === null/)
     }
+    expect(fs.readFileSync(path.join(SRC, 'components', 'domain', 'session', 'ReportPage.vue'), 'utf8')).toContain('<ReportUnavailable v-if="missing"')
   })
 })

@@ -1,6 +1,6 @@
 import os
 from collections import Counter
-from typing import Any, Dict
+from typing import Any
 
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Count, Q
@@ -13,16 +13,20 @@ from eeg_api.services.biosignal import stream_summary
 from eeg_api.services.presentation_flow import flow_changes
 from eeg_api.services.session_service import device_label, ensure_snapshot
 from eeg_api.services.signal_files import has_signal
-from eeg_api.services.snapshots import (place_name, places, snapshot_document_components, snapshot_form_components,
-                                        snapshot_forms)
+from eeg_api.services.snapshots import (
+    place_name,
+    places,
+    snapshot_document_components,
+    snapshot_form_components,
+    snapshot_forms,
+)
+from eeg_api.services.take_home import public_state
 from eeg_api.services.xdf import summary
 
 LAST = 10_000
 
 
-def generate_report(session: Session) -> Dict[str, Any]:
-    from eeg_api.services.take_home import public_state
-
+def generate_report(session: Session) -> dict[str, Any]:
     snapshot = ensure_snapshot(session)
     location = session.location.name if session.location_id else (snapshot.get('location') or {}).get('name')
     subject = session.subject
@@ -207,7 +211,8 @@ def _biosignals(session):
 
 def document_report(session: Session, snapshot=None):
     snapshot = snapshot if snapshot is not None else ensure_snapshot(session)
-    confirmations = {(c.component_id, c.repeat): c for c in session.document_confirmations.select_related('confirmed_by')}
+    confirmations = {(entry.component_id, entry.repeat): entry
+                     for entry in session.document_confirmations.select_related('confirmed_by')}
     items = []
     for place, entry in snapshot_document_components(snapshot).items():
         items.append(_document_item(place, entry['name'], (entry['media'] or {}).get('name') or '',

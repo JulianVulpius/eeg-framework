@@ -5,15 +5,15 @@ const byName = (a, b) => String(a).localeCompare(String(b), undefined, { numeric
 export const isOpen = (state) => state === 'started' || state === 'empty'
 
 export function nextAppointment (group, sessions, subjectId, eventId) {
-  const done = new Set(sessions.filter(s => s.subject === subjectId && s.event === eventId).map(s => s.page_group))
+  const done = new Set(sessions.filter(session => session.subject === subjectId && session.event === eventId).map(session => session.page_group))
   const order = (group?.page_groups || []).findIndex(id => !done.has(id))
   return order < 0 ? null : { pageGroupId: group.page_groups[order], order: order + 1 }
 }
 
 export function plannedRows ({ assignments, groups, sessions, statuses, events, study, today }) {
-  const groupOf = new Map(groups.map(g => [g.id, g]))
-  const eventOf = new Map(events.map(e => [e.id, e]))
-  const busy = new Set(sessions.filter(s => isOpen(statuses?.[s.id]?.state)).map(s => `${s.event}_${s.subject}`))
+  const groupOf = new Map(groups.map(group => [group.id, group]))
+  const eventOf = new Map(events.map(entry => [entry.id, entry]))
+  const busy = new Set(sessions.filter(session => isOpen(statuses?.[session.id]?.state)).map(session => `${session.event}_${session.subject}`))
   const rows = []
   for (const a of assignments) {
     if (a.group == null || (study ? a.event !== study : ended(eventOf.get(a.event), today))) continue

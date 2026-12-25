@@ -7,7 +7,7 @@ export function streamLabel(stream, irregularText = 'irregular') {
 }
 
 export function parsePeers(text) {
-  const items = String(text || '').split(/[\s,;]+/).map(s => s.trim()).filter(Boolean)
+  const items = String(text || '').split(/[\s,;]+/).map(part => part.trim()).filter(Boolean)
   return [...new Set(items)]
 }
 

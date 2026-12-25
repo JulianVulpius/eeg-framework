@@ -1,5 +1,7 @@
+import { isGiven } from '@/utils/values'
+
 export function formatBytes(bytes) {
-  if (bytes === null || bytes === undefined || bytes === '') return '-'
+  if (!isGiven(bytes)) return '-'
   const n = Number(bytes)
   if (!Number.isFinite(n) || n < 0) return '-'
   if (n < 1024) return `${n} B`
@@ -28,3 +30,10 @@ export function fileNameOf(response, fallback) {
   }
   return header.match(/filename="([^"]+)"/)?.[1] || fallback
 }
+
+export const asDataUrl = (blob) => new Promise((resolve, reject) => {
+  const reader = new FileReader()
+  reader.onload = () => resolve(reader.result)
+  reader.onerror = () => reject(reader.error)
+  reader.readAsDataURL(blob)
+})

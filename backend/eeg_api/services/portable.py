@@ -14,17 +14,15 @@ from django.db.backends.base.operations import BaseDatabaseOperations
 from django.db.migrations.loader import MigrationLoader
 from django.db.models.sql import InsertQuery
 
+from eeg_api.services.coded_error import CodedError
+
 BATCH = 1000
 NO_WINDOW = 0x08000000
 TEXT_FIELDS = (models.CharField, models.TextField, models.FileField, models.JSONField)
 
 
-class PortableError(Exception):
-
-    def __init__(self, code, message, **params):
-        super().__init__(message)
-        self.code = code
-        self.params = params
+class PortableError(CodedError):
+    pass
 
 
 def is_server():

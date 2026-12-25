@@ -45,6 +45,16 @@ describe('combobox keyboard', () => {
     expect(combo.activeDescendant.value).toBeNull()
   })
 
+  it('picks the empty first entry with Enter too, and does nothing without a marked entry', () => {
+    const { isOpen, chosen, combo } = setup()
+    combo.onKeydown(key('ArrowDown'))
+    combo.onKeydown(key('Enter'))
+    expect(chosen).toEqual([null])
+    isOpen.value = true
+    combo.onKeydown(key('Enter'))
+    expect(chosen).toEqual([null])
+  })
+
   it('closes with Escape without closing the dialog around it', () => {
     const { isOpen, combo } = setup()
     combo.onKeydown(key('ArrowDown'))

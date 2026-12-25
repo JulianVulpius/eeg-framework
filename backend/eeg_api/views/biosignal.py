@@ -9,7 +9,10 @@ from eeg_api.models import BiosignalStream, Modality
 from eeg_api.permissions import visible_sessions
 from eeg_api.query_params import filter_by_ids
 from eeg_api.serializers.biosignal import (
-    MAX_SAMPLES_PER_REQUEST, BiosignalSampleSerializer, BiosignalStreamSerializer, ModalitySerializer,
+    MAX_SAMPLES_PER_REQUEST,
+    BiosignalSampleSerializer,
+    BiosignalStreamSerializer,
+    ModalitySerializer,
 )
 from eeg_api.services.biosignal import DEFAULT_MAX_POINTS, add_samples, stream_data
 from eeg_api.views.base import AtomicModelViewSet

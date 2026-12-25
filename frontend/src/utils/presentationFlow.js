@@ -1,6 +1,6 @@
 import { seededRandomInt, shuffle } from '@/utils/random'
 
-export const FLOW_SWITCHES = ['autoTransition', 'blackscreen', 'photodiode', 'pauseEnabled', 'shuffle']
+const FLOW_SWITCHES = ['autoTransition', 'blackscreen', 'photodiode', 'pauseEnabled', 'shuffle']
 export const emptyFlow = () => ({
   autoTransition: false, transitionTimeS: 15, blackscreen: false, photodiode: false, pauseEnabled: false, shuffle: false
 })

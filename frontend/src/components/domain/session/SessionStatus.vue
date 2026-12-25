@@ -5,7 +5,7 @@
         {{ $t(`views.history.state_${status.state}`) }}
         <small v-if="stateBadge(status).pages"> · {{ $t('views.history.pages', { pages: stateBadge(status).pages }) }}</small>
       </span>
-      <span v-if="status.recordings" class="data-chip" :title="$t('views.history.recordings_n', { n: status.recordings }, status.recordings)">
+      <span v-if="status.recordings" class="data-chip" :title="$t('views.history.recordings_n', status.recordings)">
         <AppIcon name="headphones" /> {{ status.recordings }}
       </span>
       <span v-if="status.trigger_check" class="data-chip" :class="status.trigger_check === 'ok' ? 'is-ok' : 'is-warn'"
@@ -16,7 +16,7 @@
         <AppIcon name="file" /> {{ status.documents_open }}
       </span>
       <span v-if="status.channels_not_good" class="data-chip is-warn"
-            :title="$t('views.history.channels_not_good', { n: status.channels_not_good }, status.channels_not_good)">
+            :title="$t('views.history.channels_not_good', status.channels_not_good)">
         <AppIcon name="waves" /> {{ status.channels_not_good }}
       </span>
       <span v-if="(status.forms_missing || []).length" class="data-chip is-warn"

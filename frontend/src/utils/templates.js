@@ -16,7 +16,7 @@ export function packsFor (packs, place) {
     .sort((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind))
 }
 
-export const TASK_PREFIX = Object.freeze({ de: 'Vorlage', en: 'Template' })
+const TASK_PREFIX = Object.freeze({ de: 'Vorlage', en: 'Template' })
 export function taskComponentName (title, language) {
   return `${TASK_PREFIX[language === 'en' ? 'en' : 'de']}: ${String(title || '').trim()}`
 }

@@ -9,7 +9,7 @@ import { routeHidden } from '@/utils/modules'
 const user = ref(null)
 const needsSetup = ref(false)
 const version = ref('')
-export const DEFAULT_APP_SETTINGS = Object.freeze({ categories_required: false, idle_logout_minutes: 30, hidden_modules: [] })
+const DEFAULT_APP_SETTINGS = Object.freeze({ categories_required: false, idle_logout_minutes: 30, hidden_modules: [] })
 const loaded = ref(false)
 let loading = null
 const publicPasswordRules = ref(null)
@@ -51,7 +51,7 @@ export function useAuth() {
   }
 
   const canSomewhere = (area, level = 'view') =>
-    can(area, level) || (user.value?.study_grants || []).some(g => LEVEL_RANK[roleLevel(g.levels, area)] >= LEVEL_RANK[level])
+    can(area, level) || (user.value?.study_grants || []).some(grant => LEVEL_RANK[roleLevel(grant.levels, area)] >= LEVEL_RANK[level])
 
   const onlyOwn = (area) => !user.value?.is_admin && (user.value?.own || []).includes(area)
 
@@ -65,20 +65,20 @@ export function useAuth() {
   const offers = (path) => canOpen(path) && !isHidden(path)
 
   const refresh = async () => {
-    const res = await api.get('auth/state/', { authRequest: true })
-    needsSetup.value = res.data.needs_setup
-    version.value = res.data.version || ''
-    codeNeeded.value = !!res.data.code_needed
-    participantsOnly.value = !!res.data.participants_only
-    hasInvitations.value = !!res.data.invitations
-    sso.value = res.data.sso || null
-    if (res.data.password_rules) publicPasswordRules.value = res.data.password_rules
-    if (res.data.lab_preferences) publicLabPreferences.value = res.data.lab_preferences
-    const installed = languageOfInstallation(res.data, chosenLanguage())
+    const response = await api.get('auth/state/', { authRequest: true })
+    needsSetup.value = response.data.needs_setup
+    version.value = response.data.version || ''
+    codeNeeded.value = !!response.data.code_needed
+    participantsOnly.value = !!response.data.participants_only
+    hasInvitations.value = !!response.data.invitations
+    sso.value = response.data.sso || null
+    if (response.data.password_rules) publicPasswordRules.value = response.data.password_rules
+    if (response.data.lab_preferences) publicLabPreferences.value = response.data.lab_preferences
+    const installed = languageOfInstallation(response.data, chosenLanguage())
     if (installed) await loadLocaleMessages(installed, false)
-    await setUser(res.data.user)
+    await setUser(response.data.user)
     loaded.value = true
-    return res.data
+    return response.data
   }
 
   const ensureLoaded = () => {
@@ -89,17 +89,17 @@ export function useAuth() {
 
   const login = async (username, password) => {
     await api.get('auth/state/', { authRequest: true })
-    const res = await api.post('auth/login/', { username, password }, { authRequest: true, hideToast: true })
-    if (res.data.code_needed) {
+    const response = await api.post('auth/login/', { username, password }, { authRequest: true, hideToast: true })
+    if (response.data.code_needed) {
       codeNeeded.value = true
       return null
     }
-    return setUser(res.data)
+    return setUser(response.data)
   }
 
   const sendCode = async (code) => {
-    const res = await api.post('auth/login/code/', { code }, { authRequest: true, hideToast: true })
-    return setUser(res.data)
+    const response = await api.post('auth/login/code/', { code }, { authRequest: true, hideToast: true })
+    return setUser(response.data)
   }
 
   const cancelCode = async () => {
@@ -109,22 +109,22 @@ export function useAuth() {
 
   const join = async (code) => {
     await api.get('auth/state/', { authRequest: true })
-    const res = await api.post('auth/join/', { code }, { authRequest: true, hideToast: true })
-    if (res.data.enrolment) return res.data
-    return setUser(res.data)
+    const response = await api.post('auth/join/', { code }, { authRequest: true, hideToast: true })
+    if (response.data.enrolment) return response.data
+    return setUser(response.data)
   }
 
   const twoFactor = async (action, payload = {}) => {
-    const res = await api.post('auth/two-factor/', { action, ...payload }, { authRequest: true, hideToast: true })
-    if (res.data.user) user.value = res.data.user
-    return res.data
+    const response = await api.post('auth/two-factor/', { action, ...payload }, { authRequest: true, hideToast: true })
+    if (response.data.user) user.value = response.data.user
+    return response.data
   }
 
   const setup = async (payload) => {
     await api.get('auth/state/', { authRequest: true })
-    const res = await api.post('auth/setup/', payload, { authRequest: true, hideToast: true })
+    const response = await api.post('auth/setup/', payload, { authRequest: true, hideToast: true })
     needsSetup.value = false
-    return setUser(res.data)
+    return setUser(response.data)
   }
 
   const logout = async () => {
@@ -137,42 +137,42 @@ export function useAuth() {
   const forget = () => { user.value = null }
 
   const changePassword = async (oldPassword, newPassword) => {
-    const res = await api.post('auth/change-password/', { old_password: oldPassword, new_password: newPassword },
+    const response = await api.post('auth/change-password/', { old_password: oldPassword, new_password: newPassword },
       { authRequest: true, hideToast: true })
-    return setUser(res.data)
+    return setUser(response.data)
   }
 
   const updateMe = async (payload) => {
-    const res = await api.patch('auth/me/', payload, { authRequest: true, hideToast: true })
-    return setUser(res.data)
+    const response = await api.patch('auth/me/', payload, { authRequest: true, hideToast: true })
+    return setUser(response.data)
   }
 
   const savePreferences = (changes) => updateMe({ preferences: changes })
 
   const setPin = async (password, pin) => {
-    const res = await api.post('auth/pin/', { password, pin }, { authRequest: true, hideToast: true })
-    user.value = res.data
-    return res.data
+    const response = await api.post('auth/pin/', { password, pin }, { authRequest: true, hideToast: true })
+    user.value = response.data
+    return response.data
   }
 
   const switchKiosk = async (request, move) => {
-    const res = await request
+    const response = await request
     switchingKiosk.value = true
     try {
       await move?.()
     } finally {
       switchingKiosk.value = false
-      user.value = res.data
+      user.value = response.data
     }
-    return res.data
+    return response.data
   }
   const startKiosk = (sessionId, move) => switchKiosk(api.post('auth/kiosk/start/', { session: sessionId }, { hideToast: true }), move)
   const exitKiosk = (secret, move) => switchKiosk(api.post('auth/kiosk/exit/', { secret }, { authRequest: true, hideToast: true }), move)
 
   const setViewAs = async (roleId) => {
-    const res = await api.post('auth/view-as/', { role: roleId ?? null }, { authRequest: true })
-    user.value = res.data
-    return res.data
+    const response = await api.post('auth/view-as/', { role: roleId ?? null }, { authRequest: true })
+    user.value = response.data
+    return response.data
   }
 
   return {

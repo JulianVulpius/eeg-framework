@@ -1,4 +1,4 @@
-from typing import Any, Dict
+from typing import Any
 
 from django.contrib.contenttypes.models import ContentType
 
@@ -6,7 +6,7 @@ from eeg_api.models import MetaDataGroupInstance, Session
 from eeg_api.services.snapshots import build_session_snapshot
 
 
-def ensure_snapshot(session: Session) -> Dict[str, Any]:
+def ensure_snapshot(session: Session) -> dict[str, Any]:
     if not session.snapshot:
         session.snapshot = build_session_snapshot(session)
         session.save(update_fields=['snapshot', 'changed_at'])

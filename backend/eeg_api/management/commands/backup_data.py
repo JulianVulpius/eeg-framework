@@ -12,6 +12,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DatabaseError, OperationalError, ProgrammingError, connection
 
+from eeg_api.models import SystemSettings
 from eeg_api.services import portable
 from eeg_api.services.file_kinds import RECORDING_SUFFIXES
 
@@ -88,6 +89,8 @@ WRITE_ERRORS = (OSError, sqlite3.Error, DatabaseError, portable.PortableError)
 def update_prefix(version):
     safe = ''.join(char for char in str(version) if char.isalnum() or char in '.-')[:20] or 'unbekannt'
     return f'{UPDATE_PREFIX}von_{safe}_'
+
+
 RESERVE_BYTES = 500 * 1024 ** 2
 
 
@@ -172,12 +175,12 @@ def list_backups(folder=None):
             continue
         entries.append({'name': path.name, 'size': stat.st_size, 'mtime': stat.st_mtime,
                         'auto': path.name.startswith(AUTO_PREFIX)})
-    return sorted(entries, key=lambda e: e['mtime'], reverse=True)
+    return sorted(entries, key=lambda entry: entry['mtime'], reverse=True)
 
 
 def prune_auto_backups(folder, keep):
     removed = 0
-    for entry in [e for e in list_backups(folder) if e['auto']][max(keep, 1):]:
+    for entry in [backup for backup in list_backups(folder) if backup['auto']][max(keep, 1):]:
         try:
             (Path(folder) / entry['name']).unlink()
             removed += 1
@@ -187,7 +190,7 @@ def prune_auto_backups(folder, keep):
 
 
 def auto_backup_due(folder, days, now=None):
-    autos = [e for e in list_backups(folder) if e['auto']]
+    autos = [backup for backup in list_backups(folder) if backup['auto']]
     if not autos:
         return True
     return (now or time.time()) - autos[0]['mtime'] >= days * 86400 - 60
@@ -261,7 +264,6 @@ class Command(BaseCommand):
         return _Plan.of('eeg_backup_', with_media=not options['no_media'])
 
     def _automatic_plan(self, folder):
-        from eeg_api.models import SystemSettings
         try:
             system = SystemSettings.load()
         except (OperationalError, ProgrammingError):

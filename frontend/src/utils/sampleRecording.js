@@ -1,4 +1,4 @@
-export const SAMPLE_CHANNELS = ['Fz', 'C3', 'Cz', 'C4', 'Pz', 'PO7', 'Oz', 'PO8']
+const SAMPLE_CHANNELS = ['Fz', 'C3', 'Cz', 'C4', 'Pz', 'PO7', 'Oz', 'PO8']
 export const SAMPLE_SRATE = 250
 const EEG_SECONDS = 120
 const PULSE_SECONDS = 240

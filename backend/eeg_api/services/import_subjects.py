@@ -1,15 +1,23 @@
 from dataclasses import dataclass
 
-from django.db import transaction
 from django.utils import timezone
 
 from eeg_api.models import Event, EventGroup, EventSubjectAssignment, SubjectProfile
 from eeg_api.permissions import can_in_scope, own_row_allowed, user_can
 from eeg_api.services import import_csv as ic
 from eeg_api.services.import_columns import describe
-from eeg_api.services.import_result import (ImportOptionError, ImportResult, Row, chosen_mode, chosen_study, fold, issue,
-                                            record_by_id, same_name)
-from eeg_api.services.import_undo import Record, field_values
+from eeg_api.services.import_result import (
+    ImportOptionError,
+    ImportResult,
+    chosen_mode,
+    chosen_study,
+    fold,
+    issue,
+    record_by_id,
+    same_name,
+)
+from eeg_api.services.import_table import TableImport
+from eeg_api.services.import_undo import field_values
 
 PERSONAL_FIELDS = ('firstname', 'lastname', 'birthday')
 UNDO_FIELDS = ('gender', 'birthday', 'firstname', 'lastname')
@@ -53,20 +61,20 @@ def import_subjects(request, table, filename, options, dry_run=True):
     return _SubjectImport(request, table, filename, options, dry_run).run()
 
 
-class _SubjectImport:
+class _SubjectImport(TableImport):
 
     def __init__(self, request, table, filename, options, dry_run):
-        self.request, self.user, self.table = request, request.user, table
-        self.columns = ic.find_columns(table.header)
-        if 'subject' not in self.columns:
+        columns = ic.find_columns(table.header)
+        if 'subject' not in columns:
             raise ic.ImportFileError('need_subject_column',
                                      "A column 'identifier' (or subject, pseudonym, Kennung) is needed.")
-        self.result = ImportResult('subjects', table, filename, chosen_mode(options), dry_run)
+        super().__init__(request, table, columns, ImportResult('subjects', table, filename, chosen_mode(options), dry_run))
+        self.user = request.user
         self.may_edit_personal = user_can(self.user, 'personal_data', 'edit')
-        if not self.may_edit_personal and any(field in self.columns for field in PERSONAL_FIELDS):
+        if not self.may_edit_personal and any(field in columns for field in PERSONAL_FIELDS):
             self.result.warnings.append('personal_data')
         self.default_study, self.default_group = _chosen_study_and_group(options)
-        known = set(self.columns.values())
+        known = set(columns.values())
         self.result.ignored_columns = [name for name in table.header if name and name not in known]
         self.result.columns = describe('subjects', self.user, table, options)
         self.by_identifier, self.by_folded_identifier = {}, {}
@@ -75,17 +83,8 @@ class _SubjectImport:
             self.by_folded_identifier.setdefault(fold(subject.identifier), subject)
         self.studies = list(Event.objects.all())
         self.groups = list(EventGroup.objects.select_related('event'))
-        self.line_of = {}
-        self.plans = []
 
-    def run(self):
-        for line, values in self.table.rows:
-            self._read(Row(line, values, self.columns))
-        if self.plans and not self.result.dry_run:
-            self._save()
-        return self.result
-
-    def _read(self, row):
+    def read(self, row):
         identifier = self._identifier(row)
         if not identifier:
             self.result.add(row.line, 'error', errors=[issue('identifier_empty', 'identifier is empty')])
@@ -171,15 +170,10 @@ class _SubjectImport:
                             notes=row.notes, details=plan.details())
             self.plans.append(plan)
 
-    def _save(self):
-        record = Record()
-        with transaction.atomic():
-            for plan in self.plans:
-                subject = _create(plan, record) if plan.subject is None else _update(plan, record)
-                if plan.needs_assignment:
-                    _assign(plan, subject, record)
-        self.result.undo = record.token(self.user, 'subjects')
-        self.result.log(self.request)
+    def save_plan(self, plan, record):
+        subject = _create(plan, record) if plan.subject is None else _update(plan, record)
+        if plan.needs_assignment:
+            _assign(plan, subject, record)
 
 
 def _chosen_study_and_group(options):

@@ -1,7 +1,13 @@
 import csv
 from itertools import islice
 
-from eeg_api.services.channel_names import COUNTER_COLUMNS, DELTA_COLUMNS, SILENT_COLUMNS, STATUS_COLUMNS, TIME_COLUMNS
+from eeg_api.services.channel_names import (
+    COUNTER_COLUMNS,
+    DELTA_COLUMNS,
+    SILENT_COLUMNS,
+    STATUS_COLUMNS,
+    TIME_COLUMNS,
+)
 from eeg_api.services.signal_writer import SignalWriter, signal_kind
 from eeg_api.services.trigger_analysis import DEFAULT_SAMPLING_RATE, mark_value, sniff_delimiter
 from eeg_api.services.xdf import XdfError

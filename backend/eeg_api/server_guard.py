@@ -2,12 +2,13 @@ from django.conf import settings
 from django.core.management.base import CommandError
 from django.db.models.signals import post_migrate, pre_migrate
 
+from eeg_api.services import server_link
+
 
 def check_before(sender, using, **kwargs):
     if using != 'default' or not settings.EEG_SERVER:
         return
     from eeg_api.management.commands.server_check import explain
-    from eeg_api.services import server_link
     try:
         server_link.guard()
     except server_link.ServerError as exc:
@@ -17,7 +18,6 @@ def check_before(sender, using, **kwargs):
 def note_after(sender, using, **kwargs):
     if using != 'default' or not settings.EEG_SERVER:
         return
-    from eeg_api.services import server_link
     if server_link.version_state(settings.EEG_VERSION, server_link.stored_version()) in ('new', 'update'):
         server_link.store_version(settings.EEG_VERSION)
 

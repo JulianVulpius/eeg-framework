@@ -6,7 +6,7 @@
     <p v-else-if="expired && !auth.needsSetup.value && !codeStep" class="notice" role="status">{{ $t('auth.session_expired') }}</p>
 
     <form v-if="auth.needsSetup.value" @submit.prevent="submitSetup" novalidate>
-      <div class="form-row form-columns">
+      <div class="form-row">
         <div class="form-group">
           <label for="setup-first">{{ $t('auth.first_name') }}</label>
           <input id="setup-first" v-model="setupForm.first_name" class="form-control" autocomplete="given-name" />
@@ -201,5 +201,4 @@ onMounted(async () => {
 .login-code { font-family: Consolas, 'Courier New', monospace; font-size: var(--fs-lg); letter-spacing: 0.15em; }
 .other-ways { text-align: center; font-size: var(--fs-sm); margin: var(--space-2) 0 0; }
 .notice { background: var(--warning-subtle); color: var(--warning-text); padding: 8px 12px; border-radius: var(--radius); font-size: var(--fs-sm); }
-.form-columns { display: flex; gap: var(--space-3); }
 </style>

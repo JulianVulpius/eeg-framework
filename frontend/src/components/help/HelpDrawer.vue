@@ -14,7 +14,7 @@
       </select>
       <a :href="fullHref" target="_blank" rel="noopener" class="drawer-full" data-testid="help-drawer-full">{{ $t('help.drawer_full') }}</a>
     </div>
-    <article ref="text" class="drawer-text md" data-testid="help-drawer-text" tabindex="0" :aria-label="section?.title" @click="openAnchor"
+    <article ref="text" class="drawer-text md is-narrow" data-testid="help-drawer-text" tabindex="0" :aria-label="section?.title" @click="openAnchor"
              v-html="section?.html || ''"></article>
     <p class="drawer-foot">{{ $t('help.drawer_hint') }}</p>
   </aside>
@@ -95,24 +95,6 @@ onBeforeUnmount(() => {
 .drawer-text:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .drawer-foot { margin: 0; padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border); font-size: var(--fs-sm);
   color: var(--text-muted); }
-
-.md :deep(h1) { font-size: var(--fs-lg); margin: 0 0 var(--space-3); }
-.md :deep(h2) { font-size: var(--fs-md); margin: var(--space-2) 0 var(--space-2); }
-.md :deep(h3) { font-size: var(--fs-base, 1rem); margin: var(--space-4) 0 var(--space-2); }
-.md :deep(p), .md :deep(li) { line-height: 1.55; }
-.md :deep(ul), .md :deep(ol) { padding-left: 1.3em; }
-.md :deep(li) { margin-bottom: 4px; }
-.md :deep(code), .md :deep(.md-file) { font-family: var(--font-mono); font-size: 0.92em; background: var(--surface-2); padding: 1px 4px;
-  border-radius: 4px; overflow-wrap: anywhere; }
-.md :deep(.md-file) { cursor: help; border-bottom: 1px dotted var(--text-muted); }
-.md :deep(.md-file code) { background: none; padding: 0; }
-.md :deep(.md-image) { display: block; max-width: 100%; height: auto; margin: 0.6rem 0; border: 1px solid var(--border); border-radius: 8px; }
-.md :deep(blockquote) { margin: var(--space-3) 0; padding: var(--space-2) var(--space-3); border-left: 3px solid var(--accent);
-  background: var(--accent-subtle); border-radius: var(--radius); }
-.md :deep(blockquote p) { margin: 0; }
-.md :deep(hr) { border: none; border-top: 1px solid var(--border); margin: var(--space-4) 0; }
-.md :deep(.table-container) { margin: var(--space-2) 0 var(--space-3); overflow-x: auto; }
-.md :deep(th), .md :deep(td) { padding: 6px 8px; font-size: var(--fs-sm); vertical-align: top; }
 
 @media (max-width: 1100px) {
   .help-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); flex: none; box-shadow: -10px 0 30px rgba(0, 0, 0, 0.25); }

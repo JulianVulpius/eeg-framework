@@ -49,8 +49,8 @@
           <label for="staff-user">{{ $t('views.events.user') }} *</label>
           <select id="staff-user" v-model="form.user" class="form-control">
             <option :value="null">{{ $t('common.select') }}</option>
-            <option v-for="u in directory" :key="u.id" :value="u.id">
-              {{ u.display_name }}{{ u.display_name !== u.username ? ` (${u.username})` : '' }}
+            <option v-for="entry in directory" :key="entry.id" :value="entry.id">
+              {{ entry.display_name }}{{ entry.display_name !== entry.username ? ` (${entry.username})` : '' }}
             </option>
           </select>
         </div>
@@ -58,14 +58,14 @@
           <label for="staff-role">{{ $t('views.events.role') }} *</label>
           <select id="staff-role" v-model="form.role" class="form-control">
             <option :value="null">{{ $t('common.select') }}</option>
-            <option v-for="r in roles" :key="r.id" :value="r.id">{{ r.name }}</option>
+            <option v-for="role in roles" :key="role.id" :value="role.id">{{ role.name }}</option>
           </select>
         </div>
         <div class="form-group">
           <label for="staff-group">{{ $t('views.events.target_group') }}</label>
           <select id="staff-group" v-model="form.event_group" class="form-control">
             <option :value="null">{{ $t('views.events.global_all_groups') }}</option>
-            <option v-for="g in eventGroups" :key="g.id" :value="g.id">{{ g.name }}</option>
+            <option v-for="group in eventGroups" :key="group.id" :value="group.id">{{ group.name }}</option>
           </select>
           <small class="hint">{{ $t('study_roles.group_hint') }}</small>
         </div>
@@ -120,16 +120,16 @@ const error = ref('')
 const form = reactive({ user: null, role: null, event_group: null, valid_until: '' })
 const { formatDay } = useFormatters()
 
-const roleOf = (id) => roles.value.find(r => r.id === id)
+const roleOf = (id) => roles.value.find(role => role.id === id)
 const roleName = (id) => roleOf(id)?.name ?? id
 const roleDescription = (id) => standardDescription('roles', roleOf(id)?.key, roleOf(id)?.description, t)
 const roleRights = (id) => {
   const perms = roleOf(id)?.permissions
   if (!perms || Array.isArray(perms)) return ''
-  return STUDY_AREAS.filter(a => perms[a] && perms[a] !== 'none')
-    .map(a => `${t(`auth.areas.${areaKey(a)}`)}: ${t(`auth.levels.${perms[a]}`)}`).join(', ')
+  return STUDY_AREAS.filter(area => perms[area] && perms[area] !== 'none')
+    .map(area => `${t(`auth.areas.${areaKey(area)}`)}: ${t(`auth.levels.${perms[area]}`)}`).join(', ')
 }
-const groupName = (id) => id ? (props.eventGroups.find(g => g.id === id)?.name ?? id) : t('views.events.global_all_groups')
+const groupName = (id) => id ? (props.eventGroups.find(group => group.id === id)?.name ?? id) : t('views.events.global_all_groups')
 
 const list = useList(staffAssignments, {
   key: `study-${props.eventId}-staff`,
@@ -145,8 +145,8 @@ const loadStaff = async () => {
     ])
     staffAssignments.value = staffRes.data
     roles.value = rolesRes.data
-  } catch (err) {
-    console.error(err)
+  } catch (problem) {
+    console.error(problem)
   }
 }
 
@@ -169,8 +169,8 @@ const saveStaff = async () => {
     await api.post('event-management/staff-assignments/', { ...form, valid_until: form.valid_until || null }, { hideToast: true })
     isModalOpen.value = false
     loadStaff()
-  } catch (err) {
-    error.value = apiErrorMessage(err, t('errors.save_failed'))
+  } catch (problem) {
+    error.value = apiErrorMessage(problem, t('errors.save_failed'))
   } finally {
     saving.value = false
   }
@@ -180,8 +180,8 @@ const removeStaff = (staff) => {
   requireConfirmation(async () => {
     try {
       await api.delete(`event-management/staff-assignments/${staff.id}/`)
-    } catch (err) {
-      console.error(err)
+    } catch (problem) {
+      console.error(problem)
     } finally {
       loadStaff()
     }

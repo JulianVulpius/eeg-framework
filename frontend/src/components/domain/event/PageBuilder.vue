@@ -27,7 +27,7 @@
             </span>
           </header>
           <p v-if="groupId && (page.scope !== 'ALL' || pageUses(page.id) > 1)" class="flow-badges">
-            <span v-if="page.scope !== 'ALL'" class="badge secondary-badge">{{ $t(`views.pages.scope_${page.scope.toLowerCase()}`) }}</span>
+            <span v-if="page.scope !== 'ALL'" class="badge badge-neutral">{{ $t(`views.pages.scope_${page.scope.toLowerCase()}`) }}</span>
             <span v-if="pageUses(page.id) > 1" class="badge badge-warning" :title="$t('flow.shared_hint')">
               {{ pageUses(page.id) === 2 ? $t('flow.shared_one') : $t('flow.shared', { n: pageUses(page.id) - 1 }) }}
             </span>
@@ -146,20 +146,20 @@ const typeName = (identifier) => componentTypeName(typeOf(identifier), t)
 const pageUses = (id) => groups.value.filter(item => (item.pages || []).includes(id)).length
 const componentUses = (id) => libraryPages.value.filter(page => (page.components || []).includes(id)).length
 const pageOptions = computed(() => libraryPages.value.filter(page => !pages.value.some(used => used.id === page.id)))
-const componentOptions = (page) => libraryComponents.value.filter(comp => !page.components.some(used => used.id === comp.id))
-  .map(comp => {
-    const type = types.value.find(entry => entry.id === comp.component_type)
-    return { id: comp.id, name: type ? `${comp.name} (${componentTypeName(type, t)})` : comp.name }
+const componentOptions = (page) => libraryComponents.value.filter(component => !page.components.some(used => used.id === component.id))
+  .map(component => {
+    const type = types.value.find(entry => entry.id === component.component_type)
+    return { id: component.id, name: type ? `${component.name} (${componentTypeName(type, t)})` : component.name }
   })
 const kindActions = (page) => COMPONENT_KINDS.filter(kind => types.value.some(type => type.identifier === kind.id)).map(kind => ({
   key: `kind-${kind.id}`, icon: kind.icon, label: typeName(kind.id), run: () => { target.value = { page, component: null, kind: kind.id, uses: 0 } }
 }))
-const opensQuestions = (comp) => comp.type === 'METADATA_FORM' && comp.form && auth.canOpen('/metadata/groups')
-const openQuestions = (comp) => router.push({ path: `/metadata/groups/${comp.form.group_id}`, query: { from: route.fullPath } })
-const actionsOf = (page, comp) => [
-  { key: 'edit-component', icon: 'pencil', label: t('flow.edit_component'), run: () => editComponent(comp) },
-  ...(opensQuestions(comp) ? [{ key: 'edit-questions', icon: 'form', label: t('flow.edit_questions'), run: () => openQuestions(comp) }] : []),
-  { key: 'remove-component', icon: 'x', label: t('flow.remove_component'), run: () => removeComponent(page, comp) }
+const opensQuestions = (component) => component.type === 'METADATA_FORM' && component.form && auth.canOpen('/metadata/groups')
+const openQuestions = (component) => router.push({ path: `/metadata/groups/${component.form.group_id}`, query: { from: route.fullPath } })
+const actionsOf = (page, component) => [
+  { key: 'edit-component', icon: 'pencil', label: t('flow.edit_component'), run: () => editComponent(component) },
+  ...(opensQuestions(component) ? [{ key: 'edit-questions', icon: 'form', label: t('flow.edit_questions'), run: () => openQuestions(component) }] : []),
+  { key: 'remove-component', icon: 'x', label: t('flow.remove_component'), run: () => removeComponent(page, component) }
 ]
 
 const loadStructure = async () => {
@@ -230,12 +230,16 @@ const pageSaved = () => {
 }
 
 const show = (page) => { index.value = Math.max(0, pages.value.findIndex(entry => entry.id === page.id)) }
-const moveComponent = (page, comp, step) => change(() => saveComponents(page, ids => swapped(ids, comp.id, step))).then(() => show(page))
-const removeComponent = (page, comp) => change(() => saveComponents(page, ids => ids.filter(id => id !== comp.id))).then(() => show(page))
-const addComponent = (page, id) => { if (id) change(() => saveComponents(page, ids => [...ids, id])).then(() => show(page)) }
-const editComponent = (comp) => {
-  const stored = libraryComponents.value.find(entry => entry.id === comp.id)
-  if (stored) target.value = { page: null, component: stored, kind: '', uses: componentUses(comp.id) }
+const changeComponents = async (page, next) => {
+  await change(() => saveComponents(page, next))
+  show(page)
+}
+const moveComponent = (page, component, step) => changeComponents(page, ids => swapped(ids, component.id, step))
+const removeComponent = (page, component) => changeComponents(page, ids => ids.filter(id => id !== component.id))
+const addComponent = (page, id) => { if (id) changeComponents(page, ids => [...ids, id]) }
+const editComponent = (component) => {
+  const stored = libraryComponents.value.find(entry => entry.id === component.id)
+  if (stored) target.value = { page: null, component: stored, kind: '', uses: componentUses(component.id) }
 }
 const componentSaved = async (component) => {
   const page = target.value?.page

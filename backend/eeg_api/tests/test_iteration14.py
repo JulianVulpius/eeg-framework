@@ -39,7 +39,7 @@ from eeg_api.services import stats
 from eeg_api.services.answer_values import normalize_metadata_value, upsert_metadata_values
 from eeg_api.services.form_columns import option_values
 from eeg_api.services.signal_statistics import condition_of, stimulus_conditions
-from eeg_api.views.metadata import _value_matches
+from eeg_api.services.answer_search import value_matches
 
 from .fixtures import StudyFixtureMixin, TempMediaMixin, logged_in_client
 from .test_auth import login, make_user
@@ -119,13 +119,13 @@ class SummaryAndColumnTests(SimpleTestCase):
             ic.multi_from_flags({'Lesen': 'vielleicht'}, ['Lesen', 'Sport'])
 
     def test_search_compares_dates_and_ticked_options(self):
-        self.assertTrue(_value_matches('2026-11-15', 'gt', '01.11.2026', 'DATE'))
-        self.assertFalse(_value_matches('2026-11-15', 'lt', '2026-11-15', 'DATE'))
-        self.assertTrue(_value_matches('2026-11-15T14:30', 'exact', '2026-11-15', 'DATETIME'))
-        self.assertTrue(_value_matches('2026-11-15T14:30', 'lte', '15.11.2026 15:00', 'DATETIME'))
-        self.assertTrue(_value_matches('["Lesen","Sport"]', 'exact', 'sport', 'MULTI_CHOICE'))
-        self.assertFalse(_value_matches('["Lesen"]', 'exact', 'Les', 'MULTI_CHOICE'))
-        self.assertTrue(_value_matches('["Lesen"]', 'contains', 'Les', 'MULTI_CHOICE'))
+        self.assertTrue(value_matches('2026-11-15', 'gt', '01.11.2026', 'DATE'))
+        self.assertFalse(value_matches('2026-11-15', 'lt', '2026-11-15', 'DATE'))
+        self.assertTrue(value_matches('2026-11-15T14:30', 'exact', '2026-11-15', 'DATETIME'))
+        self.assertTrue(value_matches('2026-11-15T14:30', 'lte', '15.11.2026 15:00', 'DATETIME'))
+        self.assertTrue(value_matches('["Lesen","Sport"]', 'exact', 'sport', 'MULTI_CHOICE'))
+        self.assertFalse(value_matches('["Lesen"]', 'exact', 'Les', 'MULTI_CHOICE'))
+        self.assertTrue(value_matches('["Lesen"]', 'contains', 'Les', 'MULTI_CHOICE'))
 
     def test_condition_of_segment(self):
         by_name, by_code = {'bild a': 'positiv'}, {'12': 'negativ'}

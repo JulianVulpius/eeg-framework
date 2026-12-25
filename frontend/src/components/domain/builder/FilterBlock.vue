@@ -4,7 +4,7 @@
     <div class="form-group">
       <label :for="`f-op-${step.id}`">{{ $t('builder.filter.op') }}</label>
       <select :id="`f-op-${step.id}`" v-model="step.op" class="form-control">
-        <option v-for="op in FILTER_OPS" :key="op" :value="op">{{ $t(`builder.filter.ops.${op}`) }}</option>
+        <option v-for="entry in FILTER_OPS" :key="entry" :value="entry">{{ $t(`builder.filter.ops.${entry}`) }}</option>
       </select>
     </div>
     <div v-if="!WITHOUT_VALUE.includes(step.op)" class="form-group">

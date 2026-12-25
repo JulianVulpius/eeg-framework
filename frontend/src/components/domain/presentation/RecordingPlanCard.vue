@@ -84,8 +84,8 @@ const switchRecorder = async (event) => {
   error.value = ''
   try {
     applyEngineStatus(await lslApi.saveSettings({ udp_markers: on }))
-  } catch (err) {
-    error.value = engineError(err, t('errors.save_failed'))
+  } catch (problem) {
+    error.value = engineError(problem, t('errors.save_failed'))
     event.target.checked = udpOn.value
   } finally {
     switching.value = false

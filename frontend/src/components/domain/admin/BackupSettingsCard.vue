@@ -8,14 +8,8 @@
       <span>{{ $t('settings.auto_backup') }}</span>
     </label>
     <div v-if="form.auto_backup" class="fields">
-      <div v-for="field in NUMBERS" :key="field" class="form-group">
-        <label :for="`settings-${field}`">{{ $t(`settings.${field}`) }}</label>
-        <input
-          :id="`settings-${field}`" v-model.number="form[field]" type="number" class="form-control narrow"
-          :min="RANGES[field][0]" :max="RANGES[field][1]" step="1" :disabled="!canEdit" :aria-invalid="errors[field] ? 'true' : null"
-        />
-        <BaseInputError :message="errors[field]" />
-      </div>
+      <SettingNumber v-for="field in NUMBERS" :key="field" v-model="form[field]" :field="field" :range="RANGES[field]" :error="errors[field]"
+                     :disabled="!canEdit" />
       <label class="checkbox-option" for="settings-backup-media">
         <input id="settings-backup-media" v-model="form.auto_backup_media" type="checkbox" :disabled="!canEdit" />
         <span>
@@ -32,7 +26,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import BaseInputError from '@/components/ui/BaseInputError.vue'
+import SettingNumber from '@/components/domain/admin/SettingNumber.vue'
 import SaveBar from '@/components/ui/SaveBar.vue'
 import { useFormatters } from '@/composables/useFormatters'
 import { useSystemSettings } from '@/composables/useSystemSettings'
@@ -57,6 +51,5 @@ const last = computed(() => {
 <style scoped>
 .fields { display: flex; flex-wrap: wrap; gap: var(--space-5); margin-top: var(--space-3); }
 .fields .form-group { min-width: 200px; }
-.narrow { max-width: 160px; }
 .checkbox-option input { margin-top: 4px; }
 </style>

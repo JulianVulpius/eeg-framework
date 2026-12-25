@@ -3,7 +3,6 @@ from collections import Counter
 from django.db.models import Count
 
 from eeg_api.models import EventDeviceModel, EventGroupPageGroup, EventSubjectAssignment, Session
-
 from eeg_api.services.session_progress import session_statuses
 
 ORDER = ('design', 'subjects', 'sessions')
@@ -25,8 +24,11 @@ def roadmap(event):
     sessions = list(Session.objects.filter(phase__event_group__event=event)
                     .prefetch_related('recordings', 'device_instances', 'document_confirmations'))
     states = session_statuses(sessions)
-    complete = {(s.subject_id, s.phase_id) for s in sessions if states[s.id]['state'] == 'complete'}
-    started = {(s.subject_id, s.phase_id) for s in sessions if states[s.id]['state'] == 'started'} - complete
+    visits = {'complete': set(), 'started': set()}
+    for session in sessions:
+        visits.setdefault(states[session.id]['state'], set()).add((session.subject_id, session.phase_id))
+    complete = visits['complete']
+    started = visits['started'] - complete
 
     pool = EventDeviceModel.objects.filter(event=event).count()
 

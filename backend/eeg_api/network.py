@@ -2,6 +2,8 @@ import ipaddress
 
 from django.conf import settings
 
+from eeg_api.models import SystemSettings
+
 COMPUTER, LAB, ELSEWHERE, ENTRANCE = 'computer', 'lab', 'elsewhere', 'entrance'
 PRIVATE = [ipaddress.ip_network(text) for text in
            ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16', 'fc00::/7', 'fe80::/10')]
@@ -64,7 +66,6 @@ def at_entrance(request):
 
 
 def lab_networks():
-    from eeg_api.models import SystemSettings
     chosen = [network for network in (parse_network(text) for text in SystemSettings.load().lab_networks or []) if network]
     return chosen or PRIVATE
 

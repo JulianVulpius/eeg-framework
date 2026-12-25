@@ -5,6 +5,7 @@ import secrets
 import time
 from urllib.parse import quote, urlencode
 
+from django.db import transaction
 from django.utils import timezone
 
 from eeg_api.models import UserProfile
@@ -115,7 +116,6 @@ def use_code(profile, code, now=None):
     if wanted not in before:
         return None
     left = [item for item in before if item != wanted]
-    from django.db import transaction
     with transaction.atomic():
         locked = UserProfile.objects.select_for_update().get(pk=profile.pk)
         if wanted not in (locked.recovery_codes or []):

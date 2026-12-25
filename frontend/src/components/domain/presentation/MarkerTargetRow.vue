@@ -84,8 +84,8 @@ const save = async () => {
     applyEngineStatus(await lslApi.saveSettings({ udp_host: form.host, udp_port: form.port }))
     editing.value = false
     result.value = null
-  } catch (err) {
-    error.value = engineError(err, t('errors.save_failed'))
+  } catch (problem) {
+    error.value = engineError(problem, t('errors.save_failed'))
   } finally {
     saving.value = false
   }

@@ -4,8 +4,16 @@ from urllib.parse import unquote
 from django.conf import settings
 
 from eeg_api.models import Recording, Session
-from eeg_api.permissions import (apply_invitation, apply_view_as, effective_permissions, is_subject_only, must_set_up,
-                                 own_row_allowed, signed_in_by_sso, user_can)
+from eeg_api.permissions import (
+    apply_invitation,
+    apply_view_as,
+    effective_permissions,
+    is_subject_only,
+    must_set_up,
+    own_row_allowed,
+    signed_in_by_sso,
+    user_can,
+)
 from eeg_api.services.session_blueprint import generate_blueprint
 from eeg_api.services.trash import TRASH_DIR_NAME
 

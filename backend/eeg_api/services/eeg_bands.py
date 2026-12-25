@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from eeg_api.services.analysis_cache import cached, fingerprint
 from eeg_api.services.channel_names import is_extra_channel
+from eeg_api.services.coded_error import CodedError
 from eeg_api.services.csv_output import csv_text
 from eeg_api.services.frequency_bands import BAND_KEYS, BANDS, band_tuples
 from eeg_api.services.signal_markers import Segments, marker_streams
@@ -15,11 +16,8 @@ MAX_SAMPLES = 3_000_000
 VERSION = 3
 
 
-class BandPowerError(XdfError):
-
-    def __init__(self, code: str, text: str):
-        super().__init__(text)
-        self.code = code
+class BandPowerError(CodedError, XdfError):
+    pass
 
 
 def default_channels(stream: dict) -> list[int]:
@@ -254,8 +252,8 @@ def band_power(path: str, meta: dict, stream_id, channels=None, marker_stream_id
 
 
 def events_key(events) -> str:
-    return fingerprint(sorted((e.get("lsl_time"), str(e.get("trigger_value", "")), e.get("message") or "")
-                              for e in events))
+    return fingerprint(sorted((event.get("lsl_time"), str(event.get("trigger_value", "")), event.get("message") or "")
+                              for event in events))
 
 
 def meta_key(meta: dict) -> str:
@@ -265,12 +263,12 @@ def meta_key(meta: dict) -> str:
 def cached_band_power(cache_dir, path: str, meta: dict, stream_id, channels=None, marker_stream_id=None,
                       events=(), window_s=DEFAULT_WINDOW_S, bands=None, exclude=None) -> dict:
     params = {
-        "v": VERSION, "stream": str(stream_id), "channels": [str(c) for c in channels or []],
+        "v": VERSION, "stream": str(stream_id), "channels": [str(channel) for channel in channels or []],
         "markers": str(marker_stream_id or ""), "window": str(window_s or DEFAULT_WINDOW_S),
         "events": events_key(events), "meta": meta_key(meta),
     }
     if bands:
-        params["bands"] = [[b["key"], b.get("name", ""), float(b["low"]), float(b["high"])] for b in bands]
+        params["bands"] = [[band["key"], band.get("name", ""), float(band["low"]), float(band["high"])] for band in bands]
     if exclude:
         params["exclude"] = [exclude["text"].casefold(), float(exclude["buffer"])]
     return cached(cache_dir, "bands", path, params,

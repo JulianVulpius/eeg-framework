@@ -1,6 +1,7 @@
 from rest_framework import serializers
+
+from eeg_api.models.trigger import TriggerDefinition, TriggerGroup, TriggerHotkeyMapping, TriggerPair
 from eeg_api.serializers.fields import CreatorField
-from eeg_api.models.trigger import TriggerDefinition, TriggerGroup, TriggerPair, TriggerHotkeyMapping
 
 
 class TriggerDefinitionSerializer(serializers.ModelSerializer):
@@ -56,7 +57,7 @@ class TriggerGroupSerializer(serializers.ModelSerializer):
         roles = attrs.get('default_roles')
         if roles:
             if 'triggers' in attrs:
-                allowed = {d.pk for d in attrs['triggers']}
+                allowed = {trigger.pk for trigger in attrs['triggers']}
             elif self.instance is not None:
                 allowed = set(self.instance.triggers.values_list('pk', flat=True))
             else:

@@ -4,8 +4,10 @@ import math
 
 from eeg_api.models import TriggerEvent
 from eeg_api.services.channel_names import COUNTER_COLUMNS, DELTA_COLUMNS, TRIGGER_COLUMNS
+from eeg_api.services.coded_error import CodedError
 from eeg_api.services.csv_output import csv_text
 from eeg_api.services.marker_alignment import DEFAULT_TOLERANCE_MS, align
+from eeg_api.services.xdf import XdfError
 
 DEFAULT_SAMPLING_RATE = 250.0
 NO_MARK = {'', '0', 'nan', 'none', 'null', 'na', 'n/a', '-'}
@@ -16,12 +18,8 @@ RESULT_COLUMNS = [
 ]
 
 
-class TriggerAnalysisError(Exception):
-    def __init__(self, code, message, **extra):
-        super().__init__(message)
-        self.code = code
-        self.message = message
-        self.extra = extra
+class TriggerAnalysisError(CodedError):
+    pass
 
 
 def normalize_value(value):
@@ -112,16 +110,15 @@ def session_log_triggers(session):
               .select_related('run').order_by('client_time', 'run_id', 'sequence'))
     return [
         {
-            't': _laptop_seconds(e), 'value': normalize_value(e.trigger_value), 'status': e.status or '',
-            'run_id': e.run_id, 'playlist': e.run.playlist_name, 'sequence': e.sequence, 'message': e.message,
+            't': _laptop_seconds(event), 'value': normalize_value(event.trigger_value), 'status': event.status or '',
+            'run_id': event.run_id, 'playlist': event.run.playlist_name, 'sequence': event.sequence, 'message': event.message,
         }
-        for e in events
+        for event in events
     ]
 
 
 def _record_triggers(recording, required):
     from eeg_api.services.signal_files import file_triggers
-    from eeg_api.services.xdf import XdfError
     try:
         parsed = file_triggers(recording)
     except (XdfError, OSError) as exc:
@@ -170,10 +167,10 @@ def analyze_recording(recording, sampling_rate=None, tolerance_ms=None):
         'trigger_column': parsed['trigger_column'],
         'sampling_rate': rate,
         'estimated_rate': parsed['estimated_rate'],
-        'runs': sorted({e['run_id'] for e in log}),
+        'runs': sorted({event['run_id'] for event in log}),
     })
     return {'summary': summary, 'rows': rows}
 
 
 def rows_csv(rows, delimiter=';'):
-    return csv_text(RESULT_COLUMNS, ([row.get(c) for c in RESULT_COLUMNS] for row in rows), delimiter)
+    return csv_text(RESULT_COLUMNS, ([row.get(column) for column in RESULT_COLUMNS] for row in rows), delimiter)

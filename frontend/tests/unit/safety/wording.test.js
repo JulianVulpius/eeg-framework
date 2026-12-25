@@ -1,7 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BACKEND, SRC, flatten, loadPlainModule, parseLocale, read, rel, report, walk } from './support.js'
+import { menuStructure } from '@/config/menuConfig'
+import { BACKEND, SRC, flatten, parseLocale, read, rel, report, walk } from './support.js'
 
 const texts = (lang) => Object.entries(flatten(parseLocale(lang).data || {})).filter(([, value]) => typeof value === 'string')
 const lines = (rows) => rows.map(([key, text]) => `${key}: ${text}`)
@@ -59,7 +60,6 @@ describe('the words of the pages', () => {
   })
 
   it('no section of the menu is called like one of its pages', () => {
-    const { menuStructure } = loadPlainModule('frontend/src/config/menuConfig.js')
     const problems = []
     for (const lang of ['de', 'en']) {
       const t = translator(lang)

@@ -26,14 +26,14 @@ export function useFormatters() {
   }
 
   const parseDuration = (text) => {
-    const str = String(text ?? '').replace(',', '.').replace(/[^0-9:.]/g, '').trim()
-    if (!str) return null
-    const parts = str.split(':')
+    const plain = String(text ?? '').replace(',', '.').replace(/[^0-9:.]/g, '').trim()
+    if (!plain) return null
+    const parts = plain.split(':')
     if (parts.length > 3) return null
-    const nums = parts.map(p => (p === '' ? 0 : Number(p)))
-    if (nums.some(n => Number.isNaN(n))) return null
+    const numbers = parts.map(part => (part === '' ? 0 : Number(part)))
+    if (numbers.some(number => Number.isNaN(number))) return null
     let total = 0
-    for (const n of nums) total = total * 60 + n
+    for (const n of numbers) total = total * 60 + n
     return Math.round(total * 1000) / 1000
   }
 

@@ -232,8 +232,7 @@ class NewTemplateTests(TestCase):
         self.assertEqual(TriggerGroup.objects.get(name='Vorlage: Standardmarker').hotkey_mappings.get().key_code, 'm')
 
     def test_the_names_of_the_markers_are_what_the_analysis_looks_for(self):
-        for lang in ('de', 'en'):
-            word = templates.DISTURBANCE_WORD[lang]
+        for lang, word in (('de', 'Störung'), ('en', 'Disturbance')):
             position = 1 if lang == 'de' else 2
             names = [trigger[position] for trigger in templates.DISTURBANCE_MARKERS['triggers'][len(templates.MARKERS['triggers']):]]
             markers = [{'rel': float(i), 'value': str(90 + i), 'label': f'Manual: {name}'} for i, name in enumerate(names)]

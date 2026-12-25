@@ -1,11 +1,16 @@
 import os
+
 from django.db import models
-from .base import AuditBaseModel
+
 from eeg_api.file_names import safe_file, safe_name
+
+from .base import AuditBaseModel
+
 
 def media_directory_path(instance, filename):
     event_name = getattr(instance, 'event_name_for_path', 'general')
     return f"assets/{instance.media_type.lower()}/{safe_name(event_name, 'general')}/{safe_file(filename)}"
+
 
 class MediaAssetCategory(models.Model):
     name = models.CharField(max_length=255, unique=True)
@@ -16,6 +21,7 @@ class MediaAssetCategory(models.Model):
 
     def __str__(self):
         return self.name
+
 
 class MediaAsset(AuditBaseModel):
     TYPE_CHOICES = (

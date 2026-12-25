@@ -46,6 +46,8 @@ import { extraPages } from '@/config/menuConfig.js'
 import { useAuth } from '@/composables/useAuth'
 import { useTour } from '@/composables/useTour'
 import { pageEntries, recordEntries, searchEntries } from '@/utils/quickSearch'
+import { isDialogOpen } from '@/utils/openDialogs'
+import { listOf } from '@/utils/values'
 
 const props = defineProps({
   menu: { type: Array, default: () => [] }
@@ -74,14 +76,15 @@ const pages = computed(() => pageEntries({
 const results = computed(() => searchEntries([...pages.value, ...records.value], query.value))
 watch(results, () => { active.value = 0 })
 
-const list = (data) => (Array.isArray(data) ? data : (data?.results || []))
+const recordsOf = async (path, page) => {
+  if (!auth.canOpen(page)) return []
+  return api.get(path, QUIET).then(({ data }) => listOf(data)).catch(() => [])
+}
 const loadRecords = async () => {
   if (Date.now() - loadedAt < RELOAD_AFTER_MS) return
   loadedAt = Date.now()
   const [studies, subjects, devices] = await Promise.all([
-    auth.canOpen('/events') ? api.get('events/', QUIET).then(r => list(r.data)).catch(() => []) : [],
-    auth.canOpen('/masterdata/subjects') ? api.get('subjects/', QUIET).then(r => list(r.data)).catch(() => []) : [],
-    auth.canOpen('/masterdata/device-models') ? api.get('device-models/', QUIET).then(r => list(r.data)).catch(() => []) : []
+    recordsOf('events/', '/events'), recordsOf('subjects/', '/masterdata/subjects'), recordsOf('device-models/', '/masterdata/device-models')
   ])
   records.value = recordEntries({
     studies, subjects, devices, studyContext: '', subjectContext: '', deviceContext: ''
@@ -114,7 +117,7 @@ const onGlobalKey = (event) => {
     close()
     return
   }
-  if (tour.active.value || (globalThis.__eegModalStack || []).length) return
+  if (tour.active.value || isDialogOpen()) return
   event.preventDefault()
   open()
 }

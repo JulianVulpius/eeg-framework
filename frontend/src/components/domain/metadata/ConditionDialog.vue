@@ -9,7 +9,7 @@
         </select>
       </div>
       <p v-if="!source" class="note note-warning">{{ $t('conditions.no_source') }}</p>
-      <div v-else-if="numeric" class="form-row form-columns">
+      <div v-else-if="numeric" class="form-row">
         <div class="form-group flex-1">
           <label for="condition-min">{{ $t('conditions.min') }}</label>
           <input id="condition-min" v-model="min" type="number" step="any" class="form-control" />

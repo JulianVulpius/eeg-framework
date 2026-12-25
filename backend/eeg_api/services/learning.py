@@ -1,12 +1,26 @@
+from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 from django.db.models import ProtectedError, Q
 
-from django.contrib.contenttypes.models import ContentType
-
 from eeg_api.models import (
-    AnalysisAddon, AnalysisRecipe, Component, EntityMetaDataRegistry, Event, Location, MetaDataDefinition, MetaDataGroup,
+    AnalysisAddon,
+    AnalysisRecipe,
+    Component,
+    EntityMetaDataRegistry,
+    Event,
+    Location,
+    MetaDataDefinition,
+    MetaDataGroup,
     MetaDataGroupCategory,
-    MetaDataGroupInstance, Page, PageGroup, Playlist, PresentationRun, Role, Session, Stimulus, SubjectProfile,
+    MetaDataGroupInstance,
+    Page,
+    PageGroup,
+    Playlist,
+    PresentationRun,
+    Role,
+    Session,
+    Stimulus,
+    SubjectProfile,
 )
 from eeg_api.permissions import is_admin, user_can
 

@@ -181,4 +181,3 @@ def title(layout=None):
 
 def header(with_table=False):
     return [translate(name) for name in ((('Table',) if with_table else ()) + HEADER)]
-

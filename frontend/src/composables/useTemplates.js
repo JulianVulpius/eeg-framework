@@ -64,10 +64,10 @@ export function useTemplates () {
     if (!ids.length) return false
     busy.value = true
     try {
-      const res = await api.post('templates/', { packs: ids }, { hideToast: true })
-      packs.value = res.data.templates
-      const names = Object.values(res.data.created).flat()
-      showToast(names.length ? t('templates.done', { n: names.length }, names.length) : t('templates.nothing'), names.length ? 'success' : 'info')
+      const response = await api.post('templates/', { packs: ids }, { hideToast: true })
+      packs.value = response.data.templates
+      const names = Object.values(response.data.created).flat()
+      showToast(names.length ? t('templates.done', names.length) : t('templates.nothing'), names.length ? 'success' : 'info')
       return names.length > 0
     } catch {
       showToast(t('errors.save_failed'), 'error')

@@ -1,5 +1,6 @@
 from django.db import models
 
+
 class LocationCategory(models.Model):
     name = models.CharField(max_length=100, unique=True)
     description = models.TextField(blank=True, null=True)
@@ -9,6 +10,7 @@ class LocationCategory(models.Model):
 
     def __str__(self):
         return self.name
+
 
 class Location(models.Model):
     name = models.CharField(max_length=150, unique=True)
@@ -20,6 +22,7 @@ class Location(models.Model):
 
     def __str__(self):
         return self.name
+
 
 class FrequencyBand(models.Model):
     name = models.CharField(max_length=50, unique=True)
@@ -33,6 +36,7 @@ class FrequencyBand(models.Model):
     def __str__(self):
         return f"{self.name} ({self.low_hz}-{self.high_hz} Hz)"
 
+
 class EEGChannel(models.Model):
     name = models.CharField(max_length=50, unique=True, help_text="Standardized channel name (e.g., 'Fp1', 'Cz')")
 
@@ -41,6 +45,7 @@ class EEGChannel(models.Model):
 
     def __str__(self):
         return self.name
+
 
 class ManufacturerCategory(models.Model):
     name = models.CharField(max_length=255, unique=True)
@@ -51,6 +56,7 @@ class ManufacturerCategory(models.Model):
 
     def __str__(self):
         return self.name
+
 
 class Manufacturer(models.Model):
     name = models.CharField(max_length=150, unique=True)

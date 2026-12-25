@@ -3,6 +3,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from eeg_api.models import FrequencyBand, SystemSettings
+
 BANDS = (("delta", 1.0, 4.0), ("theta", 4.0, 8.0), ("alpha", 8.0, 13.0), ("beta", 13.0, 30.0),
          ("gamma", 30.0, 45.0))
 BAND_KEYS = tuple(key for key, _, _ in BANDS)
@@ -11,7 +13,7 @@ MAX_BAND_HZ = 500.0
 
 
 def band_key(name) -> str:
-    text = "".join(c for c in unicodedata.normalize("NFKD", str(name or "")) if not unicodedata.combining(c)).lower()
+    text = "".join(char for char in unicodedata.normalize("NFKD", str(name or "")) if not unicodedata.combining(char)).lower()
     return re.sub(r"[^a-z0-9]+", "_", text).strip("_")[:40]
 
 
@@ -42,7 +44,6 @@ def classic_bands() -> list[dict]:
 
 
 def bands_in_use() -> dict:
-    from eeg_api.models import FrequencyBand, SystemSettings
     wanted = bool(SystemSettings.load().bands_from_masterdata)
     own, left_out = custom_bands(FrequencyBand.objects.all().order_by("id")) if wanted else ([], [])
     return {"custom": bool(own), "bands": own or classic_bands(), "left_out": left_out, "wanted": wanted}
@@ -51,5 +52,5 @@ def bands_in_use() -> dict:
 def band_tuples(bands) -> tuple:
     if not bands:
         return BANDS
-    return tuple((b["key"], float(b["low"]), float(b["high"])) if isinstance(b, dict) else (b[0], float(b[1]), float(b[2]))
-                 for b in bands)
+    parts = [(band["key"], band["low"], band["high"]) if isinstance(band, dict) else band[:3] for band in bands]
+    return tuple((key, float(low), float(high)) for key, low, high in parts)

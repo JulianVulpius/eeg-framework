@@ -158,8 +158,8 @@ const saveSettings = async () => {
     settingsSaved.value = true
     if (answer.written?.user_cfg_error) settingsError.value = answer.written.user_cfg_error
     emit('changed', answer)
-  } catch (err) {
-    settingsError.value = engineError(err, t('errors.save_failed'))
+  } catch (error) {
+    settingsError.value = engineError(error, t('errors.save_failed'))
   } finally {
     saving.value = false
   }
@@ -170,8 +170,8 @@ const forget = async () => {
   try {
     await lslApi.forgetRecording()
     emit('changed', null)
-  } catch (err) {
-    settingsError.value = engineError(err)
+  } catch (error) {
+    settingsError.value = engineError(error)
   }
 }
 </script>

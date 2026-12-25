@@ -14,7 +14,7 @@
             {{ study.name }}
             <span v-if="study.is_practice" class="badge badge-neutral">{{ $t('tour.practice_badge') }}</span>
             <span v-if="study.waiting" class="badge badge-info"
-                  data-testid="study-waiting">{{ $t('enrolment.waiting_badge', { n: study.waiting }, study.waiting) }}</span>
+                  data-testid="study-waiting">{{ $t('enrolment.waiting_badge', study.waiting) }}</span>
           </span>
           <span class="progress-text">
             <template v-if="progress[study.id]">{{ progressText(progress[study.id]) }}</template>

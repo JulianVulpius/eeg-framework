@@ -10,9 +10,10 @@ import {
 } from '@/utils/analysisBuilder'
 import { TEMPLATES, practiceTable, templateSteps } from '@/utils/analysisExamples'
 import { stepSettings } from '@/utils/reportSettings'
-import { buildSrcdoc, checkAddon } from '@/utils/addons'
+import { buildSrcdoc } from '@/utils/addonFrame'
+import { checkAddon } from '@/utils/addons'
 import { placePopover } from '@/utils/tours'
-import { MAX_SCALE_POINTS, SLIDER_FROM_POINTS, groupScaleBlocks, isSliderScale, sliderStart, validateValue } from '@/utils/metadataValues'
+import { SLIDER_FROM_POINTS, groupScaleBlocks, isSliderScale, sliderStart, validateValue } from '@/utils/metadataValues'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const read = (...parts) => fs.readFileSync(path.resolve(HERE, '..', '..', ...parts), 'utf8')
@@ -543,13 +544,13 @@ describe('a scale with many points is a slider (iteration 58)', () => {
   const scale = (min, max, extra = {}) => ({ id: `${min}-${max}`, name: 'Frage', expected_data_type: 'SCALE', min_value: min, max_value: max, ...extra })
 
   it('up to 11 points buttons, from 12 a slider; the server allows up to 101', () => {
-    expect([SLIDER_FROM_POINTS, MAX_SCALE_POINTS]).toEqual([12, 101])
+    expect(SLIDER_FROM_POINTS).toBe(12)
     expect([scale(1, 5), scale(0, 10), scale(1, 12), scale(0, 100)].map(isSliderScale)).toEqual([false, false, true, true])
     expect(isSliderScale({ expected_data_type: 'INTEGER', min_value: 0, max_value: 100 })).toBe(false)
     expect(isSliderScale({ expected_data_type: 'SCALE' })).toBe(false)
     expect(sliderStart(scale(0, 100))).toBe(50)
     const server = read('..', 'backend', 'eeg_api', 'serializers', 'metadata.py')
-    expect(/MAX_SCALE_POINTS = (\d+)/.exec(server)[1]).toBe(String(MAX_SCALE_POINTS))
+    expect(/MAX_SCALE_POINTS = (\d+)/.exec(server)[1]).toBe('101')
   })
 
   it('a slider is never a row of a matrix; the answers are checked like every scale', () => {
@@ -666,7 +667,7 @@ describe('ready tasks (iteration 59)', () => {
   it('an add-on knows the number of its session (for an order that takes turns); a test run counts as 0', () => {
     expect(buildSrcdoc('<html><head></head></html>', { session: 7 })).toContain('"session":7')
     expect(buildSrcdoc('<html><head></head></html>', {})).toContain('"session":0')
-    expect(read('src', 'utils', 'addons.js')).toContain('session: Number(C.session) || 0')
+    expect(read('src', 'utils', 'addonFrame.js')).toContain('session: Number(C.session) || 0')
     expect(task('stimulus-block')).toContain('eeg.session')
     expect(read('src', 'addons', 'aiTemplate.js').match(/eeg\.session/g).length).toBe(2)
   })

@@ -3,21 +3,21 @@
     <h2 class="mb-10">{{ $t('views.runner.device_setup_title') }}</h2>
     <p class="text-muted setup-intro">{{ $t('views.runner.device_setup_intro') }}</p>
 
-    <div v-if="isLoading" class="text-muted">{{ $t('views.runner.loading_device_context') }}</div>
+    <div v-if="loading" class="text-muted">{{ $t('views.runner.loading_device_context') }}</div>
 
-    <div v-else-if="plannedConfigs.length === 0" class="text-muted">{{ $t('views.runner.device_setup_none_planned') }}</div>
+    <div v-else-if="!planned.length" class="text-muted">{{ $t('views.runner.device_setup_none_planned') }}</div>
 
     <div v-else class="setup-list">
-      <div v-for="cfg in plannedConfigs" :key="cfg.id" class="setup-row" :class="{ 'is-missing': showMissing && !setupsFor(cfg).length }">
+      <div v-for="entry in planned" :key="entry.id" class="setup-row" :class="{ 'is-missing': problem && !setupsFor(entry).length }">
         <div class="setup-main">
-          <strong>{{ cfg.device_name }}</strong>
+          <strong>{{ entry.device_name }}</strong>
           <span class="text-muted setup-meta">
-            {{ $t('views.runner.device_setup_channels', { count: (cfg.expected_channels || []).length }, (cfg.expected_channels || []).length) }}
+            {{ $t('views.runner.device_setup_channels', (entry.expected_channels || []).length) }}
           </span>
-          <ul v-if="setupsFor(cfg).length" class="setup-instances">
-            <li v-for="inst in setupsFor(cfg)" :key="inst.id">
-              {{ $t('views.runner.instance_id', { id: inst.id, time: formatTime(inst.created_at) }) }}
-              <span v-for="(count, status) in statusCounts(inst)" :key="status" class="badge status-badge"
+          <ul v-if="setupsFor(entry).length" class="setup-instances">
+            <li v-for="setup in setupsFor(entry)" :key="setup.id">
+              {{ $t('views.runner.instance_id', { id: setup.id, time: formatTime(setup.created_at) }) }}
+              <span v-for="(count, status) in statusCounts(setup)" :key="status" class="badge status-badge"
                     :class="status === 'GOOD' ? 'badge-success' : 'badge-warning'">
                 {{ count }} × {{ statusLabel(status) }}
               </span>
@@ -25,104 +25,68 @@
           </ul>
           <span v-else class="setup-missing-text">{{ $t('views.runner.device_setup_missing') }}</span>
         </div>
-        <button type="button" class="btn-sm" :class="setupsFor(cfg).length ? 'btn-secondary' : 'btn-primary'" @click="openSetup(cfg)">
-          {{ setupsFor(cfg).length ? $t('views.runner.device_setup_again') : $t('views.runner.start_setup') }}
+        <button type="button" class="btn-sm" :class="setupsFor(entry).length ? 'btn-secondary' : 'btn-primary'" @click="openSetup(entry)">
+          {{ setupsFor(entry).length ? $t('views.runner.device_setup_again') : $t('views.runner.start_setup') }}
         </button>
       </div>
-      <BaseInputError :message="errorText" />
+      <BaseInputError :message="problem" />
     </div>
 
-    <DeviceInstanceModal
-      :isOpen="isModalOpen"
-      :sessionId="sessionId"
-      :phaseConfig="activeConfig"
-      @saved="onSaved"
-      @close="isModalOpen = false"
-    />
+    <DeviceInstanceModal :isOpen="setupOpen" :sessionId="sessionId" :phaseConfig="device" @saved="onSaved" @close="setupOpen = false" />
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import api from '@/services/api'
-import BaseInputError from '@/components/ui/BaseInputError.vue'
 import DeviceInstanceModal from '@/components/domain/runner/DeviceInstanceModal.vue'
+import BaseInputError from '@/components/ui/BaseInputError.vue'
+import { useAppointmentDevices } from '@/composables/useAppointmentDevices'
 import { useFormatters } from '@/composables/useFormatters'
 
 const props = defineProps({
   parameters: { type: Object, default: () => ({}) },
-  componentId: { type: [String, Number], default: null },
   sessionId: { type: [String, Number], required: true },
-  eventId: [String, Number],
-  pageGroupId: [String, Number],
-  eventGroupId: [String, Number]
+  eventId: { type: [String, Number], default: null },
+  pageGroupId: { type: [String, Number], default: null },
+  eventGroupId: { type: [String, Number], default: null }
 })
 
 const { t, te } = useI18n()
 const { formatTime } = useFormatters()
+const { planned, loading, setupsFor, load, addSetup } = useAppointmentDevices(props)
 
-const isLoading = ref(true)
-const plannedConfigs = ref([])
-const instances = ref([])
-const isModalOpen = ref(false)
-const activeConfig = ref(null)
-const showMissing = ref(false)
-const errorText = ref('')
+const device = ref(null)
+const setupOpen = ref(false)
+const problem = ref('')
 
-const setupsFor = (cfg) => instances.value.filter(inst => inst.phase_config === cfg.id)
-
-const statusCounts = (inst) => {
+const statusCounts = (setup) => {
   const counts = {}
-  Object.values(inst.final_channels || {}).forEach(status => { counts[status] = (counts[status] || 0) + 1 })
+  for (const status of Object.values(setup.final_channels || {})) counts[status] = (counts[status] || 0) + 1
   return counts
 }
-
 const statusLabel = (status) => {
   const key = `views.runner.status_${String(status).toLowerCase()}`
   return te(key) ? t(key) : status
 }
 
-const load = async () => {
-  isLoading.value = true
-  try {
-    let configUrl = `event-management/phase-device-configs/?phase__page_group=${props.pageGroupId}`
-    configUrl += props.eventGroupId ? `&phase__event_group=${props.eventGroupId}` : `&phase__event_group__event=${props.eventId}`
-    const [configRes, instanceRes] = await Promise.all([
-      api.get(configUrl),
-      api.get(`device-instances/?session=${props.sessionId}`)
-    ])
-    plannedConfigs.value = configRes.data
-    instances.value = instanceRes.data
-  } catch (error) {
-    console.error(error)
-  } finally {
-    isLoading.value = false
-  }
+const openSetup = (entry) => {
+  device.value = entry
+  setupOpen.value = true
 }
-
-const openSetup = (cfg) => {
-  activeConfig.value = cfg
-  isModalOpen.value = true
-}
-
-const onSaved = (newInstance) => {
-  instances.value.push(newInstance)
-  errorText.value = ''
+const onSaved = (setup) => {
+  addSetup(setup)
+  problem.value = ''
 }
 
 const submit = async () => {
-  errorText.value = ''
-  showMissing.value = false
+  problem.value = ''
   if (!props.parameters?.require_all_devices) return
-  const missing = plannedConfigs.value.filter(cfg => !setupsFor(cfg).length)
-  if (missing.length) {
-    showMissing.value = true
-    errorText.value = t('views.runner.device_setup_required', { devices: missing.map(c => c.device_name).join(', ') })
-    throw new Error('device setup missing')
-  }
+  const missing = planned.value.filter(entry => !setupsFor(entry).length)
+  if (!missing.length) return
+  problem.value = t('views.runner.device_setup_required', { devices: missing.map(entry => entry.device_name).join(', ') })
+  throw new Error('device setup missing')
 }
-
 defineExpose({ submit })
 
 onMounted(load)

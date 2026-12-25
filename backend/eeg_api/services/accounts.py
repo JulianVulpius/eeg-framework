@@ -6,7 +6,8 @@ from django.contrib.auth import get_user_model
 from django.db.models import F
 from django.utils import timezone
 
-from eeg_api.models import Role, UserProfile
+from eeg_api.models import Role, SystemSettings, UserProfile
+from eeg_api.password_policy import current_rules, is_special, password_problems
 
 MAX_FAILED_LOGINS = 5
 LOCK_MINUTES = 5
@@ -25,15 +26,14 @@ def get_profile(user):
 
 
 def generate_password(length=None, rules=None):
-    from eeg_api.password_policy import current_rules, is_special, password_problems
     rules = rules or current_rules()
     length = max(length or 12, rules['min_length'])
     alphabet = PASSWORD_ALPHABET + (PASSWORD_SPECIALS if rules['require_special'] else '')
     while True:
         password = ''.join(secrets.choice(alphabet) for _ in range(length))
-        if any(c.isdigit() for c in password) and any(c.islower() for c in password) \
-                and any(c.isupper() for c in password) \
-                and (not rules['require_special'] or any(is_special(c) for c in password)) \
+        if any(char.isdigit() for char in password) and any(char.islower() for char in password) \
+                and any(char.isupper() for char in password) \
+                and (not rules['require_special'] or any(is_special(char) for char in password)) \
                 and not password_problems(password, rules):
             return password
 
@@ -69,7 +69,6 @@ def lock_remaining_seconds(profile):
 
 
 def lockout_rules():
-    from eeg_api.models import SystemSettings
     try:
         system = SystemSettings.load()
         return max(1, system.max_failed_logins), max(1, system.lock_minutes)

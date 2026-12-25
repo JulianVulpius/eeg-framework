@@ -1,328 +1,180 @@
 <template>
   <div class="category-manager">
-    <CrudHeader 
-      :title="$t('nav.device_models')" 
-      @add="crud.openAddDialog(resetForm)" 
-    >
+    <CrudHeader :title="$t('nav.device_models')" @add="openNew">
       <label class="header-toggle-wrapper">
-        <input type="checkbox" v-model="showInactive" />
+        <input v-model="showInactive" type="checkbox" />
         {{ $t('master_data.show_inactive') }}
       </label>
     </CrudHeader>
 
     <p class="page-lead" data-testid="masterdata-hint">{{ $t('masterdata_hints.device_models') }}</p>
 
-    <ListBar :list="list" />
-    <div class="table-container">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th v-if="crud.showIdColumn.value" class="id-column">{{ $t('common.id') }}</th>
-            <SortHeader class="col-20" :list="list" column="name" :title="$t('common.name')" />
-            <SortHeader v-if="list.has('manufacturer')" class="col-15" :list="list" column="manufacturer" :title="$t('master_data.manufacturer')" />
-            <SortHeader v-if="list.has('category')" class="col-15" :list="list" column="category" :title="$t('master_data.category')" />
-            <SortHeader v-if="list.has('channels')" class="col-15" :list="list" column="channels" :title="$t('common.eeg_channel')" /> 
-            <th class="col-10">{{ $t('common.status') }}</th>
-            <th class="actions-column col-15">{{ $t('actions.actions') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr 
-            v-for="item in list.rows.value" 
-            :key="item.id"
-            :style="!item.is_active ? 'opacity: 0.6; background-color: var(--surface-2);' : ''"
-          >
-            <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
-            <td>
-              <RowName :name="item.name" @open="crud.openEditDialog(item.id, () => populateForm(item))" />
-              <span v-if="item.in_use" class="badge" style="margin-left: 8px;" :title="$t('master_data.in_use_hint')">
-                {{ $t('master_data.in_use', { count: item.in_use }, item.in_use) }}
-              </span>
-            </td>
-            <td v-if="list.has('manufacturer')">{{ getManufacturerName(item.manufacturer) }}</td>
-            <td v-if="list.has('category')"><span v-if="item.category" class="badge category-badge">{{ getCategoryName(item.category) }}</span>
-            <span v-else class="text-faint">-</span></td>
-            
-            <td v-if="list.has('channels')" class="channels-cell">
-              <span v-if="item.channel_names?.length" :title="item.channel_names.join(', ')">
-                {{ item.channel_names.slice(0, SHOWN_CHANNELS).join(', ') }}<span v-if="item.channel_names.length > SHOWN_CHANNELS"
-                                    class="text-muted"> +{{ item.channel_names.length - SHOWN_CHANNELS }}</span>
-              </span>
-              <span v-else class="text-faint">-</span>
-            </td>
+    <RecordTable :records="records" :actions="actionsOf" :rowClass="item => ({ 'is-inactive': !item.is_active })" @edit="openItem">
+      <template #columns>
+        <SortHeader class="col-20" :list="list" column="name" :title="$t('common.name')" />
+        <SortHeader v-if="list.has('manufacturer')" class="col-15" :list="list" column="manufacturer" :title="$t('master_data.manufacturer')" />
+        <SortHeader v-if="list.has('category')" class="col-15" :list="list" column="category" :title="$t('master_data.category')" />
+        <SortHeader v-if="list.has('channels')" class="col-30" :list="list" column="channels" :title="$t('common.eeg_channel')" />
+        <th class="col-10">{{ $t('common.status') }}</th>
+      </template>
+      <template #cells="{ item }">
+        <td>
+          <RowName :name="item.name" @open="openItem(item)" />
+          <span v-if="item.in_use" class="badge in-use" :title="$t('master_data.in_use_hint')">
+            {{ $t('master_data.in_use', item.in_use) }}
+          </span>
+        </td>
+        <td v-if="list.has('manufacturer')">{{ manufacturerName(item) || '-' }}</td>
+        <td v-if="list.has('category')"><CategoryBadge :name="categoryName(item)" /></td>
+        <td v-if="list.has('channels')" class="channels-cell">
+          <span v-if="item.channel_names?.length" :title="item.channel_names.join(', ')">
+            {{ item.channel_names.slice(0, SHOWN_CHANNELS).join(', ') }}
+            <span v-if="item.channel_names.length > SHOWN_CHANNELS" class="text-muted">+{{ item.channel_names.length - SHOWN_CHANNELS }}</span>
+          </span>
+          <span v-else class="text-faint">-</span>
+        </td>
+        <td>
+          <span v-if="item.is_active" class="badge badge-success">{{ $t('common.active') }}</span>
+          <span v-else class="badge">{{ $t('common.inactive') }}</span>
+        </td>
+      </template>
+    </RecordTable>
 
-            <td>
-              <span v-if="!item.is_active" class="badge">{{ $t('common.inactive') }}</span>
-              <span v-else class="badge success-badge">{{ $t('common.active') }}</span>
-            </td>
-            
-            <td class="actions-cell">
-              <TableActionButtons
-                :item="item" :extra="[{ key: 'metadata', icon: 'form', label: $t('master_data.edit_metadata'), run: () => openMetadataTabs(item) }]"
-                @edit="crud.openEditDialog(item.id, () => populateForm(item))" @delete="confirmAndDelete(item.id)"
-              />
-            </td>
-          </tr>
-          <ListEnd :list="list" />
-        </tbody>
-      </table>
-    </div>
+    <RecordDialog :crud="crud" wide @save="save">
+      <TextField v-model="form.name" :label="$t('common.name')" required :error="crud.fieldErrors.value.name" />
 
-    <BaseModal 
-      :isOpen="crud.isDialogOpen.value" 
-      :title="crud.dialogTitle.value"
-      @close="crud.closeDialog"
-      customClass="large-modal"
-    >
-      <form @submit.prevent="saveRecord">
+      <div class="form-row">
+        <div class="form-group flex-1">
+          <label>{{ $t('master_data.manufacturer') }}</label>
+          <BaseSearchSelect v-model="form.manufacturer" :options="manufacturers" :error="crud.fieldErrors.value.manufacturer" />
+        </div>
+        <div class="form-group flex-1">
+          <label>{{ $t('master_data.category') }}</label>
+          <BaseSearchSelect v-model="form.category" category="device-model" :options="categories" :nullLabel="$t('master_data.none')"
+                            :error="crud.fieldErrors.value.category" />
+        </div>
+      </div>
+
+      <div class="form-group inline-flex">
+        <input id="isEegDevice" v-model="form.is_eeg" type="checkbox" />
+        <label for="isEegDevice">{{ $t('master_data.is_eeg') }}</label>
+      </div>
+      <div class="form-group inline-flex">
+        <input id="isActiveDevice" v-model="form.is_active" type="checkbox" />
+        <label for="isActiveDevice">{{ $t('master_data.is_active') }}</label>
+      </div>
+      <small class="hint-text active-hint">{{ $t('master_data.is_active_hint') }}</small>
+
+      <div v-if="form.is_eeg" class="form-group mb-20">
+        <label>{{ $t('common.eeg_channel') }}</label>
+        <small class="hint-text order-hint">{{ $t('master_data.channel_order_hint') }}</small>
+        <BaseTransferList v-model="form.channels" :options="channels" enableOrdering :searchPlaceholder="$t('common.search')"
+                          :leftTitle="$t('master_data.channels_available')" :rightTitle="$t('master_data.channels_selected')" />
+        <small v-if="isInUse" class="hint-text">{{ $t('master_data.channels_in_use_hint') }}</small>
+        <BaseInputError :message="crud.fieldErrors.value.channels" />
+      </div>
+
+      <div class="device-forms">
+        <div class="form-group mb-15">
+          <label class="specs-label">{{ $t('master_data.hardware_specs') }}</label>
+          <BaseSearchSelect v-model="form.hardware_specs_group_id" :options="forms" :placeholder="$t('master_data.select_specs_group')"
+                            :nullLabel="$t('master_data.none')" />
+          <small class="hint-text">{{ $t('master_data.device_specs_hint') }}</small>
+        </div>
         <div class="form-group">
-          <label>{{ $t('common.name') }} *</label>
-          <input type="text" v-model="formData.name" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value?.name }" />
-          <BaseInputError :message="crud.fieldErrors.value?.name" />
+          <label class="settings-label">{{ $t('master_data.default_settings') }}</label>
+          <BaseSearchSelect v-model="form.default_settings_group_id" :options="forms" :placeholder="$t('master_data.select_settings_group')"
+                            :nullLabel="$t('master_data.none')" />
+          <small class="hint-text">{{ $t('master_data.device_settings_hint') }}</small>
         </div>
+      </div>
+    </RecordDialog>
 
-        <div class="form-row form-columns">
-          <div class="form-group flex-1">
-            <label>{{ $t('master_data.manufacturer') }}</label>
-            <BaseSearchSelect 
-              v-model="formData.manufacturer"
-              :options="manufacturers"
-              :error="crud.fieldErrors.value?.manufacturer"
-            />
-          </div>
-          <div class="form-group flex-1">
-            <label>{{ $t('master_data.category') }}</label>
-            <BaseSearchSelect 
-              v-model="formData.category" category="device-model"
-              :options="categories"
-              :nullLabel="$t('master_data.none')"
-              :error="crud.fieldErrors.value?.category"
-            />
-          </div>
-        </div>
-
-        <div class="form-group inline-flex">
-          <input type="checkbox" v-model="formData.is_eeg" id="isEegDevice" />
-          <label for="isEegDevice">{{ $t('master_data.is_eeg') }}</label>
-        </div>
-
-        <div class="form-group inline-flex">
-          <input type="checkbox" v-model="formData.is_active" id="isActiveDevice" />
-          <label for="isActiveDevice">{{ $t('master_data.is_active') }}</label>
-        </div>
-        <small class="hint-text" style="margin-top: -10px; margin-bottom: 15px;">{{ $t('master_data.is_active_hint') }}</small>
-
-        <div class="form-group mb-20" v-if="formData.is_eeg">
-          <label>{{ $t('common.eeg_channel') }}</label>
-          <small class="hint-text" style="display: block; margin-bottom: 8px;">{{ $t('master_data.channel_order_hint') }}</small>
-          <BaseTransferList
-            v-model="formData.channels"
-            :options="channels"
-            :leftTitle="$t('master_data.channels_available')"
-            :rightTitle="$t('master_data.channels_selected')"
-            :searchPlaceholder="$t('common.search')"
-            :enableOrdering="true"
-          />
-          <small v-if="crud.isEditing.value && activeItemInUse" class="hint-text">{{ $t('master_data.channels_in_use_hint') }}</small>
-          <BaseInputError :message="crud.fieldErrors.value?.channels" />
-        </div>
-
-        <div style="border-top: 2px solid var(--border); padding-top: 20px; margin-bottom: 1.5rem;">
-          <div class="form-group mb-15">
-            <label style="color: var(--accent-text); font-weight: bold; margin-bottom: 10px; display: block;">
-              {{ $t('master_data.hardware_specs') }}
-            </label>
-            <BaseSearchSelect 
-              v-model="formData.hardware_specs_group_id" 
-              :options="metadataGroups" 
-              :placeholder="$t('master_data.select_specs_group')"
-              :nullLabel="$t('master_data.none')"
-            />
-            <small class="hint-text">{{ $t('master_data.device_specs_hint') }}</small>
-          </div>
-
-          <div class="form-group">
-            <label style="color: var(--success-text); font-weight: bold; margin-bottom: 10px; display: block;">
-              {{ $t('master_data.default_settings') }}
-            </label>
-            <BaseSearchSelect 
-              v-model="formData.default_settings_group_id" 
-              :options="metadataGroups" 
-              :placeholder="$t('master_data.select_settings_group')"
-              :nullLabel="$t('master_data.none')"
-            />
-            <small class="hint-text">{{ $t('master_data.device_settings_hint') }}</small>
-          </div>
-        </div>
-
-        <div class="modal-actions">
-          <button type="button" class="btn-secondary" @click="crud.closeDialog">{{ $t('actions.cancel') }}</button>
-          <button type="submit" class="btn-primary">{{ $t('actions.save') }}</button>
-        </div>
-      </form>
-    </BaseModal>
-
-    <DeviceMetadataManagerModal
-      v-if="showMetadataTabsModal"
-      :isOpen="showMetadataTabsModal"
-      :device="activeDeviceForMetadata"
-      @close="closeMetadataTabs"
-    />
+    <DeviceMetadataManagerModal v-if="deviceForForms" isOpen :device="deviceForForms" @close="deviceForForms = null; loadData()" />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import api, { reportApiError } from '@/services/api'
-import { useCrud } from '@/composables/useCrud'
-import { useDelete } from '@/composables/useDelete'
-
-import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import BaseTransferList from '@/components/ui/BaseTransferList.vue'
 import CrudHeader from '@/components/ui/CrudHeader.vue'
-
-import ListBar from '@/components/table/ListBar.vue'
-import ListEnd from '@/components/table/ListEnd.vue'
+import RecordDialog from '@/components/ui/RecordDialog.vue'
+import TextField from '@/components/ui/TextField.vue'
+import CategoryBadge from '@/components/table/CategoryBadge.vue'
+import RecordTable from '@/components/table/RecordTable.vue'
 import RowName from '@/components/table/RowName.vue'
 import SortHeader from '@/components/table/SortHeader.vue'
-import TableActionButtons from '@/components/table/TableActionButtons.vue'
-import { useList } from '@/composables/useList'
 import DeviceMetadataManagerModal from '@/components/domain/DeviceMetadataManagerModal.vue'
+import { useRecordForm } from '@/composables/useRecordForm'
+import { useRecords } from '@/composables/useRecords'
 import { nameById } from '@/utils/recordNames'
 
-const { t } = useI18n()
-const crud = useCrud()
+const SHOWN_CHANNELS = 8
 
-const items = ref([])
-const categories = ref([])
-const manufacturers = ref([])
-const channels = ref([])
-const metadataGroups = ref([])
+const { t } = useI18n()
 
 const showInactive = ref(false)
-
-const showMetadataTabsModal = ref(false)
-const activeDeviceForMetadata = ref(null)
-
-const activeItemInUse = computed(() => {
-  if (!crud.isEditing.value) return false
-  const item = items.value.find(i => i.id === crud.editingId.value)
-  return item ? item.in_use > 0 : false
-})
-
-const SHOWN_CHANNELS = 8
-const list = useList(computed(() => items.value.filter(item => showInactive.value || item.is_active)), {
+const records = useRecords({
+  endpoint: 'device-models',
+  related: {
+    categories: 'category/device-model',
+    manufacturers: 'manufacturers',
+    channels: 'eeg-channels',
+    forms: 'metadata/groups'
+  },
+  shown: devices => devices.filter(device => showInactive.value || device.is_active),
   columns: {
     name: item => item.name,
-    manufacturer: item => item.manufacturer ? getManufacturerName(item.manufacturer) : null,
-    category: item => item.category ? getCategoryName(item.category) : null,
+    manufacturer: item => manufacturerName(item),
+    category: item => categoryName(item),
     channels: item => item.channel_names
   },
   facets: { category: 'master_data.category', manufacturer: 'master_data.manufacturer' }
 })
+const { items, categories, manufacturers, channels, forms, list, loadData } = records
 
-const formData = ref({ 
-  name: '', 
-  manufacturer: null, 
-  category: null, 
-  is_eeg: false, 
-  is_active: true,
-  channels: [],
-  hardware_specs_group_id: null,
-  default_settings_group_id: null
-})
+const categoryName = (item) => item.category && nameById(categories.value, item.category)
+const manufacturerName = (item) => item.manufacturer && nameById(manufacturers.value, item.manufacturer, String(item.manufacturer))
 
-const resetForm = () => { 
-  formData.value = { 
-    name: '', 
-    manufacturer: null, 
-    category: null, 
-    is_eeg: false, 
-    is_active: true,
-    channels: [],
-    hardware_specs_group_id: null,
-    default_settings_group_id: null
-  } 
-}
-
-const populateForm = (item) => { 
-  formData.value = { 
-    name: item.name, 
-    manufacturer: item.manufacturer, 
+const { crud, form, openNew, openItem, save } = useRecordForm({
+  endpoint: 'device-models',
+  empty: () => ({
+    name: '', manufacturer: null, category: null, is_eeg: false, is_active: true, channels: [],
+    hardware_specs_group_id: null, default_settings_group_id: null
+  }),
+  fromItem: item => ({
+    name: item.name,
+    manufacturer: item.manufacturer,
     category: item.category,
-    is_eeg: item.is_eeg !== undefined ? item.is_eeg : false,
+    is_eeg: Boolean(item.is_eeg),
     is_active: item.is_active !== false,
     channels: item.channels || [],
     hardware_specs_group_id: item.current_hardware_specs_group_id || null,
     default_settings_group_id: item.current_default_settings_group_id || null
-  } 
-}
+  }),
+  toPayload: device => ({ ...device, channels: device.is_eeg ? device.channels : [] }),
+  onSaved: loadData
+})
+const isInUse = computed(() => crud.isEditing.value && items.value.some(item => item.id === crud.editingId.value && item.in_use > 0))
 
-const loadData = async () => {
-  try {
-    const [resModels, resCats, resManuf, resChannels, mdRes] = await Promise.all([
-      api.get('device-models/'),
-      api.get('category/device-model/'),
-      api.get('manufacturers/'),
-      api.get('eeg-channels/'),
-      api.get('metadata/groups/')
-    ])
-    items.value = resModels.data
-    categories.value = resCats.data
-    manufacturers.value = resManuf.data
-    channels.value = resChannels.data 
-    metadataGroups.value = mdRes.data
-  } catch (error) { reportApiError(error) }
-}
-
-const getCategoryName = (id) => nameById(categories.value, id)
-const getManufacturerName = (id) => nameById(manufacturers.value, id, String(id || '-'))
-
-const saveRecord = async () => {
-  crud.clearErrors() 
-
-  if (!formData.value.name || formData.value.name.trim() === '') {
-    crud.fieldErrors.value = { name: t('errors.required_field') }
-    return
-  }
-
-  const payload = { ...formData.value }
-  if (!payload.is_eeg) payload.channels = []
-
-  try {
-    if (crud.isEditing.value) {
-      await api.put(`device-models/${crud.editingId.value}/`, payload)
-    } else {
-      await api.post('device-models/', payload)
-    }
-    crud.closeDialog()
-    loadData()
-  } catch (error) {
-    crud.handleFormError(error, t)
-  }
-}
-
-const { confirmAndDelete } = useDelete('device-models', loadData)
-
-const openMetadataTabs = (item) => {
-  activeDeviceForMetadata.value = item;
-  showMetadataTabsModal.value = true;
-}
-
-const closeMetadataTabs = () => {
-  showMetadataTabsModal.value = false;
-  loadData(); 
-}
-
-onMounted(() => { loadData() })
+const deviceForForms = ref(null)
+const actionsOf = (item) => ({
+  extra: [{ key: 'metadata', icon: 'form', label: t('master_data.edit_metadata'), run: () => { deviceForForms.value = item } }]
+})
 </script>
 
 <style scoped>
+.in-use { margin-left: 8px; }
 .inline-flex { display: flex; align-items: center; gap: 8px; margin-top: 15px; margin-bottom: 15px; }
 .inline-flex input { margin: 0; width: auto; cursor: pointer; height: 18px; width: 18px; }
 .inline-flex label { margin: 0; font-weight: 600; cursor: pointer; color: var(--text); }
-
+.active-hint { margin-top: -10px; margin-bottom: 15px; }
+.order-hint { display: block; margin-bottom: 8px; }
+.device-forms { border-top: 2px solid var(--border); padding-top: 20px; margin-bottom: 1.5rem; }
+.specs-label, .settings-label { display: block; margin-bottom: 10px; font-weight: bold; }
+.specs-label { color: var(--accent-text); }
+.settings-label { color: var(--success-text); }
 </style>

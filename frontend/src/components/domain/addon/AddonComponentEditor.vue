@@ -14,8 +14,8 @@
                   data-testid="addon-wish"></textarea>
         <div class="button-row">
           <span class="hint m-0">{{ $t('addons.editor.wish_examples') }}</span>
-          <button v-for="n in WISH_EXAMPLES" :key="n" type="button" class="btn-secondary btn-sm" :data-wish-example="n"
-                  @click="wish = $t(`addons.editor.wishes.${n}.text`)">{{ $t(`addons.editor.wishes.${n}.label`) }}</button>
+          <button v-for="example in WISH_EXAMPLES" :key="example" type="button" class="btn-secondary btn-sm" :data-wish-example="example"
+                  @click="wish = $t(`addons.editor.wishes.${example}.text`)">{{ $t(`addons.editor.wishes.${example}.label`) }}</button>
         </div>
         <p class="hint m-0" :class="{ 'is-ready': wishGiven }" data-testid="addon-wish-state">
           <AppIcon v-if="wishGiven" name="check" tone="ok" :size="14" />
@@ -76,7 +76,7 @@
     </div>
 
     <template v-if="check.ok">
-      <div class="form-row form-columns mt-10">
+      <div class="form-row mt-10">
         <section class="flex-1" :aria-label="$t('addons.editor.outputs_title')">
           <span class="config-title">{{ $t('addons.editor.outputs_title') }}</span>
           <ul class="plain-list">
@@ -200,13 +200,14 @@ const sizeKb = computed(() => Math.max(1, Math.round(new TextEncoder().encode(co
 
 const problemTexts = computed(() => [
   ...(check.value.error ? [addonText('error', check.value.error, t, te)] : []),
-  ...check.value.notes.filter(n => n.code !== 'cleaned' && n.code !== 'setting_default_fixed').map(n => addonText('note', n, t, te))
+  ...check.value.notes.filter(note => note.code !== 'cleaned' && note.code !== 'setting_default_fixed').map(note => addonText('note', note, t, te))
 ])
 
-const usableMedia = computed(() => props.mediaAssets.filter(a => a.media_type === 'IMAGE' || a.media_type === 'AUDIO'))
-const chosenMedia = computed(() => mediaIds.value.map(id => usableMedia.value.find(a => a.id === id)).filter(Boolean))
-const mediaChoices = computed(() => usableMedia.value.filter(a => !mediaIds.value.includes(a.id)))
-const testMediaFiles = computed(() => chosenMedia.value.map(a => ({ name: a.original_filename, media_type: a.media_type, url: a.file })))
+const usableMedia = computed(() => props.mediaAssets.filter(asset => asset.media_type === 'IMAGE' || asset.media_type === 'AUDIO'))
+const chosenMedia = computed(() => mediaIds.value.map(id => usableMedia.value.find(medium => medium.id === id)).filter(Boolean))
+const mediaChoices = computed(() => usableMedia.value.filter(medium => !mediaIds.value.includes(medium.id)))
+const testMediaFiles = computed(() => chosenMedia.value
+  .map(medium => ({ name: medium.original_filename, media_type: medium.media_type, url: medium.file })))
 
 const emitValue = () => {
   const result = check.value

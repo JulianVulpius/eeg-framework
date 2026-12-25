@@ -3,9 +3,8 @@ import {
   BANDS, bandParams, bandValue, canComputeBands, formatBand, formatMeasure, formatPower, measureParams
 } from '@/utils/eegBands'
 import { formatNumber, groupCounts, progressShares } from '@/utils/studyAnalysis'
-import {
-  FIRST_BEAT_MS, STALL_MS, buildSrcdoc, checkAddon, frameDelayMs, isStalled, readFrameMessage
-} from '@/utils/addons'
+import { FIRST_BEAT_MS, STALL_MS, buildSrcdoc, frameDelayMs, isStalled, readFrameMessage } from '@/utils/addonFrame'
+import { checkAddon } from '@/utils/addons'
 import {
   ADDON_SKELETON_EN, AI_WISH_PLACEHOLDER, AI_WISH_PLACEHOLDER_EN, buildAiTemplate, buildCorrectionPrompt
 } from '@/addons/aiTemplate'

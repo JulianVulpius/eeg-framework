@@ -239,7 +239,7 @@ class WatchBridge:
         for conn in list(self.connections.values()):
             if conn.legacy and conn.last_seen and now - conn.last_seen > 60:
                 self.connections.pop(conn.id, None)
-        return [c.status() for c in self.connections.values()]
+        return [connection.status() for connection in self.connections.values()]
 
 
 bridge = WatchBridge()
@@ -272,7 +272,7 @@ class SmartwatchSource(BiomarkerSource):
     def clean_config(cls, config):
         result = super().clean_config(config)
         result["stream_name"] = str(result.get("stream_name") or "Smartwatch-HR").strip()[:80]
-        labels = [c.strip() for c in str(result.get("channels") or "heart_rate").split(",") if c.strip()]
+        labels = [part.strip() for part in str(result.get("channels") or "heart_rate").split(",") if part.strip()]
         if not labels or len(labels) > 16:
             raise SourceError("1-16 channels")
         result["channels"] = ",".join(labels)

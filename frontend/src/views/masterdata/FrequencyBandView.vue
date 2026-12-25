@@ -1,10 +1,7 @@
 <template>
   <div class="category-manager">
-    <CrudHeader 
-      :title="$t('nav.frequency_bands')" 
-      @add="crud.openAddDialog(resetForm)"
-    >
-      <MetadataHeaderActions :meta="meta" />
+    <CrudHeader :title="$t('nav.frequency_bands')" @add="openNew">
+      <MetadataHeaderActions :meta="records.meta" />
     </CrudHeader>
 
     <p class="page-lead" data-testid="masterdata-hint">{{ $t('masterdata_hints.frequency_bands') }}</p>
@@ -15,114 +12,63 @@
         {{ $t('masterdata_hints.bands_left_out', { names: lab.leftOut.value.join(', ') }) }}
       </template>
     </p>
-    <SettingSwitch field="bands_from_masterdata" @changed="lab.loadBands('frequency-bands/in-use/')" />
+    <SettingSwitch field="bands_from_masterdata" @changed="loadBandsInUse" />
 
-    <ListBar :list="list" />
-    <div class="table-container">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th v-if="crud.showIdColumn.value" class="id-column">{{ $t('common.id') }}</th>
-            <SortHeader class="col-25" :list="list" column="name" :title="$t('common.name')" />
-            <SortHeader class="col-20" :list="list" column="low_hz" :title="$t('master_data.low_hz')" />
-            <SortHeader class="col-20" :list="list" column="high_hz" :title="$t('master_data.high_hz')" />
-            <SortHeader v-if="list.has('description')" class="col-25" :list="list" column="description" :title="$t('common.description')" />
-            <th class="actions-column">{{ $t('actions.actions') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in list.rows.value" :key="item.id">
-            <td v-if="crud.showIdColumn.value" class="id-column">{{ item.id }}</td>
-            <td><RowName :name="item.name" @open="crud.openEditDialog(item.id, () => populateForm(item))" /></td>
-            <td><span class="badge secondary-badge">{{ item.low_hz }}</span></td>
-            <td><span class="badge secondary-badge">{{ item.high_hz }}</span></td>
-            <td v-if="list.has('description')">{{ item.description || '-' }}</td>
-            <td class="actions-cell">
-              <TableActionButtons
-                :table-supports-metadata="meta.tableSupportsMetadata.value"
-                :has-metadata="!!meta.presence.value[item.id]"
-                :missing-forms="meta.missing.value[item.id] || []"
-                @view-metadata="meta.openView(item)"
-                @edit-metadata="meta.openEdit(item)" @edit="crud.openEditDialog(item.id, () => populateForm(item))"
-                @delete="confirmAndDelete(item.id)" />
-            </td>
-          </tr>
-          <ListEnd :list="list" />
-        </tbody>
-      </table>
-    </div>
+    <RecordTable :records="records" @edit="openItem">
+      <template #columns>
+        <SortHeader class="col-25" :list="list" column="name" :title="$t('common.name')" />
+        <SortHeader class="col-20" :list="list" column="low_hz" :title="$t('master_data.low_hz')" />
+        <SortHeader class="col-20" :list="list" column="high_hz" :title="$t('master_data.high_hz')" />
+        <SortHeader v-if="list.has('description')" class="col-25" :list="list" column="description" :title="$t('common.description')" />
+      </template>
+      <template #cells="{ item }">
+        <td><RowName :name="item.name" @open="openItem(item)" /></td>
+        <td><span class="badge badge-neutral">{{ item.low_hz }}</span></td>
+        <td><span class="badge badge-neutral">{{ item.high_hz }}</span></td>
+        <td v-if="list.has('description')">{{ item.description || '-' }}</td>
+      </template>
+    </RecordTable>
 
-    <BaseModal 
-      :isOpen="crud.isDialogOpen.value" 
-      :title="crud.dialogTitle.value"
-      @close="crud.closeDialog"
-    >
-      <form @submit.prevent="saveRecord">
-        <div class="form-group">
-          <label>{{ $t('common.name') }} *</label>
-          <input type="text" v-model="formData.name" class="form-control" :class="{ 'input-invalid': crud.fieldErrors.value.name }" />
-          <BaseInputError :message="crud.fieldErrors.value.name" />
+    <RecordDialog :crud="crud" @save="save">
+      <TextField v-model="form.name" :label="$t('common.name')" required :error="crud.fieldErrors.value.name" />
+      <div class="form-group flex-gap-10">
+        <div v-for="limit in ['low_hz', 'high_hz']" :key="limit" class="flex-1">
+          <label :for="`band-${limit}`">{{ $t(`master_data.${limit}`) }} *</label>
+          <input :id="`band-${limit}`" v-model.number="form[limit]" type="number" step="0.1" min="0" class="form-control"
+                 :class="{ 'input-invalid': crud.fieldErrors.value[limit] }" />
+          <BaseInputError :message="crud.fieldErrors.value[limit]" />
         </div>
-        <div class="form-group flex-gap-10">
-          <div class="flex-1">
-            <label>{{ $t('master_data.low_hz') }} *</label>
-            <input type="number" step="0.1" min="0" v-model.number="formData.low_hz" class="form-control"
-                   :class="{ 'input-invalid': crud.fieldErrors.value.low_hz }" />
-            <BaseInputError :message="crud.fieldErrors.value.low_hz" />
-          </div>
-          <div class="flex-1">
-            <label>{{ $t('master_data.high_hz') }} *</label>
-            <input type="number" step="0.1" min="0" v-model.number="formData.high_hz" class="form-control"
-                   :class="{ 'input-invalid': crud.fieldErrors.value.high_hz }" />
-            <BaseInputError :message="crud.fieldErrors.value.high_hz" />
-          </div>
-        </div>
-        <div class="form-group">
-          <label>{{ $t('common.description') }}</label>
-          <textarea v-model="formData.description" rows="4" class="form-control"
-                    :class="{ 'input-invalid': crud.fieldErrors.value.description }"></textarea>
-          <BaseInputError :message="crud.fieldErrors.value.description" />
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn-secondary" @click="crud.closeDialog">{{ $t('actions.cancel') }}</button>
-          <button type="submit" class="btn-primary">{{ $t('actions.save') }}</button>
-        </div>
-      </form>
-    </BaseModal>
-
-    <MetadataModals :meta="meta" />
+      </div>
+      <TextField v-model="form.description" rows="4" :label="$t('common.description')" :error="crud.fieldErrors.value.description" />
+    </RecordDialog>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { useI18n } from 'vue-i18n'
-import api, { reportApiError } from '@/services/api'
-import { useBands } from '@/composables/useBands'
-import { useCrud } from '@/composables/useCrud'
-import { useDelete } from '@/composables/useDelete'
-
-import BaseModal from '@/components/ui/BaseModal.vue'
+import { computed } from 'vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import CrudHeader from '@/components/ui/CrudHeader.vue'
-import SettingSwitch from '@/components/domain/admin/SettingSwitch.vue'
-
-import ListBar from '@/components/table/ListBar.vue'
-import ListEnd from '@/components/table/ListEnd.vue'
+import RecordDialog from '@/components/ui/RecordDialog.vue'
+import TextField from '@/components/ui/TextField.vue'
+import RecordTable from '@/components/table/RecordTable.vue'
 import RowName from '@/components/table/RowName.vue'
 import SortHeader from '@/components/table/SortHeader.vue'
-import TableActionButtons from '@/components/table/TableActionButtons.vue'
-import { useList } from '@/composables/useList'
 import MetadataHeaderActions from '@/components/domain/metadata/MetadataHeaderActions.vue'
-import MetadataModals from '@/components/domain/metadata/MetadataModals.vue'
-import { useManualMetadata } from '@/composables/useManualMetadata'
+import SettingSwitch from '@/components/domain/admin/SettingSwitch.vue'
+import { useBands } from '@/composables/useBands'
+import { useRecordForm } from '@/composables/useRecordForm'
+import { useRecords } from '@/composables/useRecords'
 
-const { t } = useI18n()
-const items = ref([])
-const crud = useCrud()
+const lab = useBands()
+const loadBandsInUse = () => lab.loadBands('frequency-bands/in-use/')
+const labState = computed(() => {
+  if (lab.custom.value) return 'bands_on'
+  return lab.wanted.value ? 'bands_none' : 'bands_off'
+})
 
-const meta = useManualMetadata('frequencyband', items)
-const list = useList(computed(() => meta.applyFilter(items.value)), {
+const records = useRecords({
+  endpoint: 'frequency-bands',
+  metadata: 'frequencyband',
   columns: {
     name: item => item.name,
     low_hz: item => Number(item.low_hz),
@@ -130,61 +76,16 @@ const list = useList(computed(() => meta.applyFilter(items.value)), {
     description: item => item.description
   },
   sort: 'low_hz',
-  narrowed: () => meta.filterState.value.isActive || meta.onlyIncomplete.value
+  onLoaded: loadBandsInUse
 })
+const { list, loadData } = records
 
-const formData = ref({ name: '', description: '', low_hz: 0, high_hz: 0 })
-const lab = useBands()
-const labState = computed(() => {
-  if (lab.custom.value) return 'bands_on'
-  return lab.wanted.value ? 'bands_none' : 'bands_off'
-})
-
-const resetForm = () => { formData.value = { name: '', description: '', low_hz: 0, high_hz: 0 } }
-const populateForm = (item) => { formData.value = { ...item } }
-
-const loadData = async () => {
-  try {
-    const response = await api.get('frequency-bands/')
-    items.value = response.data
-  } catch (error) { reportApiError(error) }
-  lab.loadBands('frequency-bands/in-use/')
-}
-
-const saveRecord = async () => {
-  crud.clearErrors()
-  let hasErrors = false
-
-  if (!formData.value.name || formData.value.name.trim() === '') {
-    crud.fieldErrors.value.name = t('errors.required_field'); hasErrors = true
-  }
-  if (formData.value.low_hz === null || formData.value.low_hz === '') {
-    crud.fieldErrors.value.low_hz = t('errors.required_field'); hasErrors = true
-  }
-  if (formData.value.high_hz === null || formData.value.high_hz === '') {
-    crud.fieldErrors.value.high_hz = t('errors.required_field'); hasErrors = true
-  }
-
-  if (hasErrors) return
-
-  try {
-    if (crud.isEditing.value) {
-      await api.put(`frequency-bands/${crud.editingId.value}/`, formData.value)
-    } else {
-      await api.post('frequency-bands/', formData.value)
-    }
-    crud.closeDialog()
-    loadData()
-  } catch (error) {
-    crud.handleFormError(error, t)
-  }
-}
-
-const { confirmAndDelete } = useDelete('frequency-bands', loadData)
-
-onMounted(() => {
-  loadData()
-  meta.init()
+const { crud, form, openNew, openItem, save } = useRecordForm({
+  endpoint: 'frequency-bands',
+  empty: () => ({ name: '', description: '', low_hz: 0, high_hz: 0 }),
+  fromItem: item => ({ ...item }),
+  required: ['name', 'low_hz', 'high_hz'],
+  onSaved: loadData
 })
 </script>
 

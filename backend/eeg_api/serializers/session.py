@@ -1,10 +1,18 @@
 from rest_framework import serializers
-from eeg_api.services.accounts import display_name
+
 from eeg_api.models import (
-    Session, Event, EventGroup, EventGroupPageGroup, EventSubjectAssignment,
-    SubjectProfile, PageGroup, Location
+    Event,
+    EventGroup,
+    EventGroupPageGroup,
+    EventSubjectAssignment,
+    Location,
+    PageGroup,
+    Session,
+    SubjectProfile,
 )
 from eeg_api.serializers.fields import PlausibleDateTimeField
+from eeg_api.services.accounts import display_name
+from eeg_api.services.take_home import public_state
 
 
 class SessionSerializer(serializers.ModelSerializer):
@@ -41,7 +49,6 @@ class SessionSerializer(serializers.ModelSerializer):
         return obj.subject.user_id is not None
 
     def get_take_home(self, obj):
-        from eeg_api.services.take_home import public_state
         return public_state(obj)
 
 

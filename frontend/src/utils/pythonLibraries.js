@@ -5,4 +5,7 @@ export const LIBRARY_IMPORTS = Object.freeze({
 
 const ALWAYS = { recording: ['numpy'], step: ['numpy', 'pandas'], source: ['numpy'] }
 
-export const neededLibraries = (manifest) => [...new Set([...(ALWAYS[manifest?.kind] || ['numpy']), ...(manifest?.libraries || [])])]
+export function neededLibraries (manifest) {
+  const always = ALWAYS[manifest?.kind] || ['numpy']
+  return [...new Set([...always, ...(manifest?.libraries || [])])]
+}

@@ -163,8 +163,8 @@ describe('copies (iteration 18)', () => {
       ['PageGroupView', 'page-groups']]) {
       const view = read(`views/events/${file}.vue`)
       expect(view, file).toContain(`useCopy('${resource}', loadData)`)
-      expect(view, file).toContain('show-copy')
-      expect(view, file).toContain('@copy="copyRecord(item)"')
+      expect(view, file).toContain('showCopy: true')
+      expect(view, file).toContain('@copy="copyRecord"')
     }
     const composable = read('composables/useCopy.js')
     expect(composable).toContain('api.post(`${resource}/${item.id}/copy/`, body, { hideToast: true })')
@@ -175,10 +175,10 @@ describe('copies (iteration 18)', () => {
 
   it('a study is copied with a name; only with the right to edit studies everywhere, never the practice study', () => {
     const view = read('views/events/EventManagementView.vue')
-    expect(view).toContain(':show-copy="canCopyStudies && !item.is_practice"')
+    expect(view).toContain('showCopy: canCopyStudies.value && !item.is_practice')
     expect(view).toContain("const canCopyStudies = computed(() => auth.can('studies', 'edit'))")
     expect(view).toContain('api.post(`events/${copyState.source.id}/copy/`, { name: copyState.name }, { hideToast: true })')
-    expect(view).toContain("error.response.data?.error_code === 'NAME_EXISTS'")
+    expect(view).toContain("data?.error_code === 'NAME_EXISTS'")
     expect(view).toContain("t('copies.study_name_exists')")
   })
 
@@ -243,11 +243,13 @@ describe('quick search (iteration 18)', () => {
   it('opens with Ctrl+K, but not in the text editor, over a dialog or during a tour', () => {
     const search = read('components/ui/QuickSearch.vue')
     expect(search).toContain("if (event.target?.closest?.('.ql-editor')) return")
-    expect(search).toContain('if (tour.active.value || (globalThis.__eegModalStack || []).length) return')
-    expect(search).toContain("auth.canOpen('/masterdata/subjects') ? api.get('subjects/', QUIET)")
+    expect(search).toContain('if (tour.active.value || isDialogOpen()) return')
+    expect(search).toContain('if (!auth.canOpen(page)) return []')
+    expect(search).toContain("recordsOf('subjects/', '/masterdata/subjects')")
     const layout = read('layouts/MainLayout.vue')
     expect(layout).toContain('<QuickSearch v-if="visibleMenu.length"')
     expect(read('composables/useList.js')).toContain('route?.query?.q || route?.query?.search')
-    expect(read('views/masterdata/SubjectProfileView.vue')).toContain('useList(')
+    expect(read('views/masterdata/SubjectProfileView.vue')).toContain('useRecords(')
+    expect(read('composables/useRecords.js')).toContain('useList(')
   })
 })

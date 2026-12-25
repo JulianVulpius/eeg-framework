@@ -1,5 +1,7 @@
 from django.db import models
+
 from .base import AuditBaseModel
+
 
 class TriggerDefinition(models.Model):
     name = models.CharField(max_length=100)
@@ -15,6 +17,7 @@ class TriggerDefinition(models.Model):
     def __str__(self):
         return f"{self.name} ({self.trigger_character})"
 
+
 class TriggerGroupCategory(models.Model):
     name = models.CharField(max_length=100, unique=True)
     description = models.TextField(blank=True, null=True)
@@ -24,6 +27,7 @@ class TriggerGroupCategory(models.Model):
 
     def __str__(self):
         return self.name
+
 
 class TriggerGroup(AuditBaseModel):
     name = models.CharField(max_length=150)
@@ -77,6 +81,7 @@ class TriggerPair(models.Model):
 
     def __str__(self):
         return f"{self.name}: {self.start_trigger.name} -> {self.end_trigger.name}"
+
 
 class TriggerHotkeyMapping(AuditBaseModel):
     group = models.ForeignKey(TriggerGroup, on_delete=models.CASCADE, related_name='hotkey_mappings')

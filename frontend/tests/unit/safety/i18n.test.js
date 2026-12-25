@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { flatten, loadPlainModule, lineOf, parseLocale, read, rel, report, sourceFiles } from './support.js'
+import { AREAS, LEVELS } from '@/utils/permissions'
+import { TOURS } from '@/utils/tours'
+import { flatten, lineOf, parseLocale, read, rel, report, sourceFiles } from './support.js'
 
 const LANGS = ['de', 'en']
 const locales = Object.fromEntries(LANGS.map(lang => [lang, parseLocale(lang)]))
@@ -122,8 +124,6 @@ describe('texts of the app (de.json / en.json)', () => {
   })
 
   it('every tour, area and level has its texts', () => {
-    const { TOURS } = loadPlainModule('frontend/src/utils/tours.js')
-    const { AREAS, LEVELS } = loadPlainModule('frontend/src/utils/permissions.js')
     const needed = []
     for (const tour of TOURS) {
       needed.push(`tour.${tour.id}.title`, `tour.${tour.id}.desc`)

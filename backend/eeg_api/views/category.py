@@ -2,11 +2,23 @@ from django.db.models import Count, IntegerField, OuterRef, Subquery, Value
 from django.db.models.functions import Coalesce
 from django.http import Http404
 from rest_framework.serializers import IntegerField as IntegerSerializerField, ModelSerializer
+
 from eeg_api.models import (
-    MetaDataCategory, StimulusCategory, ComponentCategory,
-    MetaDataGroupCategory, DeviceModelCategory, PageCategory, PageGroupCategory,
-    EventCategory, TriggerGroupCategory, LocationCategory, PlaylistCategory, ManufacturerCategory,
-    GenericRecordingCategory, MediaAssetCategory, SubjectProfileInfoCategory
+    ComponentCategory,
+    DeviceModelCategory,
+    EventCategory,
+    GenericRecordingCategory,
+    LocationCategory,
+    ManufacturerCategory,
+    MediaAssetCategory,
+    MetaDataCategory,
+    MetaDataGroupCategory,
+    PageCategory,
+    PageGroupCategory,
+    PlaylistCategory,
+    StimulusCategory,
+    SubjectProfileInfoCategory,
+    TriggerGroupCategory,
 )
 from eeg_api.views.base import AtomicModelViewSet
 
@@ -27,6 +39,7 @@ CATEGORY_MODEL_MAP = {
     'media-asset': MediaAssetCategory,
     'subject-profile-info': SubjectProfileInfoCategory,
 }
+
 
 class GenericCategoryViewSet(AtomicModelViewSet):
     def get_model_class(self):

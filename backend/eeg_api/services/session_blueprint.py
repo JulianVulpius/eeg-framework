@@ -1,5 +1,5 @@
 from collections import Counter
-from typing import Any, Dict
+from typing import Any
 
 from eeg_api.models import PresentationRun, Session
 from eeg_api.services.session_progress import load_progress_data, page_progress, resume_page_index
@@ -9,7 +9,7 @@ from eeg_api.services.snapshots import place_name, places
 RUNNER_KEYS = ("id", "name", "type", "parameters", "form", "media", "gallery", "addon_media", "presentation")
 
 
-def generate_blueprint(session: Session, scope: str = 'ALL') -> Dict[str, Any]:
+def generate_blueprint(session: Session, scope: str = 'ALL') -> dict[str, Any]:
     snapshot, event = ensure_snapshot(session), session.event
     progress = load_progress_data([session])[session.id]
     pages = _pages(session, snapshot, scope, progress)
@@ -64,7 +64,7 @@ def _runner_component(component, repeat, confirmed_at, progress):
     return entry
 
 
-def session_presentation(session) -> Dict[str, Any]:
+def session_presentation(session) -> dict[str, Any]:
     snapshot = ensure_snapshot(session)
     progress = load_progress_data([session])[session.id]
     planned = []

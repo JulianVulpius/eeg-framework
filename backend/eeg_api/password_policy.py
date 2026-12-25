@@ -1,13 +1,14 @@
 from django.core.exceptions import ValidationError
 from django.db.utils import OperationalError, ProgrammingError
 
+from eeg_api.models import SystemSettings
+
 DEFAULTS = {'min_length': 8, 'require_digit': False, 'require_mixed_case': False, 'require_special': False,
             'username_min_length': 3}
 LIMITS = {'password_min_length': (6, 64), 'username_min_length': (1, 30)}
 
 
 def current_rules():
-    from eeg_api.models import SystemSettings
     try:
         return SystemSettings.load().password_rules()
     except (OperationalError, ProgrammingError):
@@ -24,11 +25,12 @@ def password_problems(password, rules=None):
     problems = []
     if len(password) < rules['min_length']:
         problems.append(f"The password needs at least {rules['min_length']} characters.")
-    if rules['require_digit'] and not any(c.isdigit() for c in password):
+    if rules['require_digit'] and not any(char.isdigit() for char in password):
         problems.append('The password needs at least one digit.')
-    if rules['require_mixed_case'] and not (any(c.islower() for c in password) and any(c.isupper() for c in password)):
+    has_both_cases = any(char.islower() for char in password) and any(char.isupper() for char in password)
+    if rules['require_mixed_case'] and not has_both_cases:
         problems.append('The password needs upper and lower case letters.')
-    if rules['require_special'] and not any(is_special(c) for c in password):
+    if rules['require_special'] and not any(is_special(char) for char in password):
         problems.append('The password needs at least one special character (e.g. ! ? # %).')
     return problems
 

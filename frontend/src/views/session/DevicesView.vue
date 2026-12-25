@@ -165,7 +165,7 @@ import { useSignalRecorder } from '@/composables/useSignalRecorder'
 import { formatElapsed, formatSample, PULSE_KIND } from '@/utils/biosignal'
 import { loadFlag, saveFlag } from '@/utils/lsl'
 import { sessionLabel } from '@/utils/recordingMatch'
-import { pulsePaths, pulseSpan, recentPoints, sparkline, valueAxis } from '@/utils/pulse'
+import { pulseLine, sparkline } from '@/utils/pulse'
 
 const FLAGS = { pulse: 'eeg.devices.pulse', lsl: 'eeg.devices.lsl' }
 
@@ -184,11 +184,11 @@ const sessions = ref([])
 const sessionId = ref(route.query.sessionId ? Number(route.query.sessionId) : null)
 const deviceSetups = ref([])
 const form = reactive({ device_instance: null, source: 'Smartwatch (live)', notes: '' })
-const sessionOptions = computed(() => sessions.value.map(s => ({
-  id: s.id,
-  name: sessionLabel(s, formatDate)
+const sessionOptions = computed(() => sessions.value.map(session => ({
+  id: session.id,
+  name: sessionLabel(session, formatDate)
 })))
-const subject = computed(() => sessions.value.find(s => s.id === sessionId.value)?.subject_identifier || '')
+const subject = computed(() => sessions.value.find(session => session.id === sessionId.value)?.subject_identifier || '')
 
 const recorder = useSignalRecorder()
 const { recording, isRecording } = recorder
@@ -207,12 +207,7 @@ const { values, kinds, history, isLive, otherStreams, buffers, ticks, qualities,
   }
 })
 
-const tilePath = (kind) => {
-  const spanS = pulseSpan(history[kind], now.value)
-  const points = recentPoints(history[kind], now.value, spanS)
-  const { low, high } = valueAxis(points, kind === PULSE_KIND ? 30 : 0)
-  return pulsePaths(points, { now: now.value, low, high, spanS, height: 60 }).line
-}
+const tilePath = (kind) => pulseLine(history[kind], { now: now.value, isPulse: kind === PULSE_KIND })
 const signals = computed(() => [
   ...kinds.value.map(kind => ({
     id: `value:${kind}`, kind, name: kindName(kind), path: tilePath(kind),
@@ -220,7 +215,7 @@ const signals = computed(() => [
   })),
   ...otherStreams.value.map(stream => ({
     id: `stream:${stream.key}`, stream, name: stream.name, path: now.value ? sparkline(buffers[stream.key]) : '',
-    text: t('signals.channels', { n: stream.channels.length }, stream.channels.length)
+    text: t('signals.channels', stream.channels.length)
   }))
 ])
 const chosenId = ref(route.query.signal === 'pulse' ? `value:${PULSE_KIND}` : null)
@@ -242,7 +237,7 @@ const panels = computed(() => [
           id: 'devices',
           icon: 'plug',
           label: t('desk.devices'),
-          dot: sources.value.some((s) => s.running && s.status?.state === 'error') ? 'error' : ''
+          dot: sources.value.some((source) => source.running && source.status?.state === 'error') ? 'error' : ''
         }
       ]
     : []),
@@ -265,8 +260,8 @@ const loadStatus = async () => {
   try {
     status.value = await lslApi.status()
     engineDown.value = ''
-  } catch (err) {
-    engineDown.value = engineError(err)
+  } catch (problem) {
+    engineDown.value = engineError(problem)
   }
 }
 const loadStreams = async () => {
@@ -274,17 +269,17 @@ const loadStreams = async () => {
   loadingStreams.value = true
   try {
     streams.value = (await lslApi.streams(1)).streams
-  } catch (err) {
-    engineDown.value = engineError(err)
+  } catch (problem) {
+    engineDown.value = engineError(problem)
   } finally {
     loadingStreams.value = false
   }
 }
 const loadSources = async () => {
   try {
-    const res = await lslApi.sources()
-    sources.value = res.sources
-    loadErrors.value = res.load_errors || {}
+    const response = await lslApi.sources()
+    sources.value = response.sources
+    loadErrors.value = response.load_errors || {}
   } catch {}
 }
 const refreshAll = async () => {
@@ -308,7 +303,10 @@ const importsKey = ref(0)
 
 const lslPhase = computed(() => (lsl.value && lslCard.value ? lslCard.value.phase : 'idle'))
 const running = computed(() => isRecording.value || lslPhase.value === 'recording')
-const leftOut = computed(() => (pulse.value && !lsl.value && !isLive(recordKind.value) && otherStreams.value[0]?.name) || '')
+const leftOut = computed(() => {
+  const isPulseWithoutSignal = pulse.value && !lsl.value && !isLive(recordKind.value)
+  return (isPulseWithoutSignal && otherStreams.value[0]?.name) || ''
+})
 const canStart = computed(
   () =>
     !leftOut.value &&
@@ -335,8 +333,8 @@ const start = async () => {
     if (pulse.value) {
       try {
         await recorder.start({ session: sessionId.value, modality: modalityOf(recordKind.value).id, ...form })
-      } catch (err) {
-        error.value = err.response?.data?.device_instance?.[0] || t('views.biosignal.start_error')
+      } catch (problem) {
+        error.value = problem.response?.data?.device_instance?.[0] || t('views.biosignal.start_error')
         if (lsl.value) lslCard.value.stopRecording()
         return
       }
@@ -359,8 +357,8 @@ const stop = async () => {
     }
     await file
     if (!isRecording.value) startedAt.value = 0
-  } catch (err) {
-    reportApiError(err)
+  } catch (problem) {
+    reportApiError(problem)
   } finally {
     busy.value = false
   }
@@ -373,7 +371,7 @@ const sentence = computed(() => {
   if (lslPhase.value === 'stopping') return t('lsl.card.stopping')
   if (lslPhase.value === 'importing') return t('lsl.card.importing')
   if (saved.value === 0) return t('views.biosignal.nothing_saved')
-  if (saved.value !== null) return t('views.biosignal.stopped', { count: saved.value }, saved.value)
+  if (saved.value !== null) return t('views.biosignal.stopped', saved.value)
   if (leftOut.value) return t('signals.say_left_out')
   if (!pulse.value && !lsl.value) return t('signals.say_nothing')
   if (pulse.value && !sessionId.value) return t('signals.say_session')
@@ -401,7 +399,7 @@ watch(sessionId, async (id) => {
   try {
     const { data } = await api.get('device-instances/', { params: { session: id } })
     if (id === sessionId.value) deviceSetups.value = data
-  } catch (err) { reportApiError(err) }
+  } catch (problem) { reportApiError(problem) }
 }, { immediate: true })
 
 const demoSignal = ref(false)
@@ -426,12 +424,12 @@ onBeforeRouteLeave(() => !isRecording.value || window.confirm(t('views.biosignal
 onMounted(async () => {
   window.addEventListener('beforeunload', beforeUnload)
   loadModalities()
-  api.get('sessions/').then((res) => {
-    sessions.value = [...res.data].sort((a, b) => String(b.start_datetime).localeCompare(String(a.start_datetime)))
+  api.get('sessions/').then((response) => {
+    sessions.value = [...response.data].sort((a, b) => String(b.start_datetime).localeCompare(String(a.start_datetime)))
   }).catch(reportApiError)
   if (!lslOffered) return
   statusTimer = setInterval(loadStatus, 5000)
-  sourcesTimer = setInterval(() => { if (sources.value.some(s => s.running)) loadSources() }, 2000)
+  sourcesTimer = setInterval(() => { if (sources.value.some(source => source.running)) loadSources() }, 2000)
   await loadStatus()
   if (!engineDown.value) refreshAll()
 })

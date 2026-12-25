@@ -14,9 +14,9 @@
     </div>
     <div v-if="quality && quality.channels && quality.channels.length && !fill && !plain" class="quality-row">
       <span class="quality-title">{{ $t('lsl.live.quality_title') }}</span>
-      <span v-for="c in quality.channels" :key="c.index" class="quality-chip" :class="`q-${c.status}`" :title="qualityDetail(c, quality.line_hz)">
+      <span v-for="channel in quality.channels" :key="channel.index" class="quality-chip" :class="`q-${channel.status}`" :title="qualityDetail(channel, quality.line_hz)">
         <span class="q-dot"
-              aria-hidden="true"></span>{{ c.label }}: {{ $t(`lsl.live.q_${c.status}`) }}<template v-if="c.reason"> · {{ $t(`lsl.live.q_reason_${c.reason}`) }}</template>
+              aria-hidden="true"></span>{{ channel.label }}: {{ $t(`lsl.live.q_${channel.status}`) }}<template v-if="channel.reason"> · {{ $t(`lsl.live.q_reason_${channel.reason}`) }}</template>
       </span>
       <span class="sr-only" role="status">{{ $t('lsl.live.quality_summary', qualityCounts(quality)) }}</span>
     </div>
@@ -61,25 +61,25 @@ const color = (name, fallback) => {
   return value || fallback
 }
 
-const fitCanvas = (el, width, height, ratio) => {
+const fitCanvas = (element, width, height, ratio) => {
   const [pixelWidth, pixelHeight] = [Math.round(width * ratio), Math.round(height * ratio)]
-  if (el.width === pixelWidth && el.height === pixelHeight) return
-  el.width = pixelWidth
-  el.height = pixelHeight
-  el.style.width = `${width}px`
-  el.style.height = `${height}px`
+  if (element.width === pixelWidth && element.height === pixelHeight) return
+  element.width = pixelWidth
+  element.height = pixelHeight
+  element.style.width = `${width}px`
+  element.style.height = `${height}px`
 }
 
 const draw = () => {
   frame = null
-  const el = canvas.value
-  if (!el || !wrap.value) return
+  const element = canvas.value
+  if (!element || !wrap.value) return
   const { channels, unit, reduced } = props.stream
   const ratio = window.devicePixelRatio || 1
   const width = box.value.clientWidth
   const height = Math.max(1, channels.length) * laneHeight()
-  fitCanvas(el, width, height, ratio)
-  const ctx = el.getContext('2d')
+  fitCanvas(element, width, height, ratio)
+  const ctx = element.getContext('2d')
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
   ctx.clearRect(0, 0, width, height)
   drawSignals(ctx, {

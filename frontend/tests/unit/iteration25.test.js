@@ -157,7 +157,7 @@ describe('the language before the login (iteration 25)', () => {
 
   it('the login state passes the language of the installation on, and the first account keeps the one it saw', () => {
     const auth = read('composables/useAuth.js')
-    expect(auth).toMatch(/const installed = languageOfInstallation\(res\.data, chosenLanguage\(\)\)\s+if \(installed\) await loadLocaleMessages\(installed, false\)\s+await setUser\(res\.data\.user\)/)
+    expect(auth).toMatch(/const installed = languageOfInstallation\(response\.data, chosenLanguage\(\)\)\s+if \(installed\) await loadLocaleMessages\(installed, false\)\s+await setUser\(response\.data\.user\)/)
     expect(read('views/auth/LoginView.vue')).toContain('{ ...setupForm, language: locale.value }')
   })
 })

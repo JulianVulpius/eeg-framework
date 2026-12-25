@@ -66,7 +66,7 @@
         <label for="subject-account-user">{{ $t('subject_account.existing_account') }} *</label>
         <select id="subject-account-user" v-model="linkUser" class="form-control">
           <option :value="null">{{ $t('common.select') }}</option>
-          <option v-for="u in linkableUsers" :key="u.id" :value="u.id">{{ userLabel(u) }}</option>
+          <option v-for="user in linkableUsers" :key="user.id" :value="user.id">{{ userLabel(user) }}</option>
         </select>
         <small v-if="!linkableUsers.length" class="hint">{{ $t('subject_account.no_linkable') }}</small>
       </div>
@@ -108,10 +108,10 @@ const issuedMail = ref(null)
 const email = ref('')
 const notify = ref(true)
 const account = computed(() => props.subject.account || null)
-const linkableUsers = computed(() => users.value.filter(u => u.is_active && !u.is_admin && !u.subject))
-const userLabel = (u) => {
-  const name = `${u.first_name || ''} ${u.last_name || ''}`.trim()
-  return name ? `${name} (${u.username})` : u.username
+const linkableUsers = computed(() => users.value.filter(user => user.is_active && !user.is_admin && !user.subject))
+const userLabel = (user) => {
+  const name = `${user.first_name || ''} ${user.last_name || ''}`.trim()
+  return name ? `${name} (${user.username})` : user.username
 }
 
 const start = () => {
@@ -140,15 +140,15 @@ const submit = async () => {
     const payload = mode.value === 'new'
       ? { mode: 'new', username: username.value.trim(), email: email.value.trim(), notify: !!email.value.trim() && notify.value }
       : { mode: 'link', user: linkUser.value }
-    const res = await api.post(`subjects/${props.subject.id}/account/`, payload, { hideToast: true })
-    emit('changed', res.data.subject)
-    if (res.data.initial_password) {
-      issuedUser.value = res.data.subject.account?.username || payload.username
-      issuedMail.value = res.data.mail || null
-      issuedPassword.value = res.data.initial_password
+    const response = await api.post(`subjects/${props.subject.id}/account/`, payload, { hideToast: true })
+    emit('changed', response.data.subject)
+    if (response.data.initial_password) {
+      issuedUser.value = response.data.subject.account?.username || payload.username
+      issuedMail.value = response.data.mail || null
+      issuedPassword.value = response.data.initial_password
     }
-  } catch (err) {
-    error.value = apiErrorMessage(err, t('errors.save_failed'))
+  } catch (problem) {
+    error.value = apiErrorMessage(problem, t('errors.save_failed'))
   } finally {
     busy.value = false
   }
@@ -158,12 +158,12 @@ const resetPassword = async () => {
   error.value = ''
   busy.value = true
   try {
-    const res = await api.post(`users/${account.value.id}/reset-password/`, null, { hideToast: true })
+    const response = await api.post(`users/${account.value.id}/reset-password/`, null, { hideToast: true })
     issuedUser.value = account.value.username
-    issuedMail.value = res.data.mail || null
-    issuedPassword.value = res.data.initial_password
-  } catch (err) {
-    error.value = apiErrorMessage(err, t('errors.save_failed'))
+    issuedMail.value = response.data.mail || null
+    issuedPassword.value = response.data.initial_password
+  } catch (problem) {
+    error.value = apiErrorMessage(problem, t('errors.save_failed'))
   } finally {
     busy.value = false
   }
@@ -173,11 +173,11 @@ const unlink = async () => {
   error.value = ''
   busy.value = true
   try {
-    const res = await api.post(`subjects/${props.subject.id}/account/unlink/`, { deactivate: deactivate.value }, { hideToast: true })
-    emit('changed', res.data.subject)
+    const response = await api.post(`subjects/${props.subject.id}/account/unlink/`, { deactivate: deactivate.value }, { hideToast: true })
+    emit('changed', response.data.subject)
     start()
-  } catch (err) {
-    error.value = apiErrorMessage(err, t('errors.save_failed'))
+  } catch (problem) {
+    error.value = apiErrorMessage(problem, t('errors.save_failed'))
   } finally {
     busy.value = false
   }

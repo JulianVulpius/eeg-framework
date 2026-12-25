@@ -122,7 +122,7 @@ const data = ref(null)
 const loading = ref(true)
 const answers = ref(null)
 
-const openCount = computed(() => (data.value?.sessions || []).filter(s => s.status === 'open').length)
+const openCount = computed(() => (data.value?.sessions || []).filter(session => session.status === 'open').length)
 
 const statusClass = (status) => ({
   open: 'badge-warning', done: 'badge-success', team: 'badge-neutral', nothing: 'badge-neutral'

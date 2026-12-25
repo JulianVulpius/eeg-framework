@@ -49,6 +49,6 @@ class TestSignalSource(BiomarkerSource):
             if due <= sent:
                 continue
             times = [start_clock + i / rate for i in range(sent, due)]
-            samples = [[self.value(ch, t - start_clock) for ch in range(count)] for t in times]
+            samples = [[self.value(channel, moment - start_clock) for channel in range(count)] for moment in times]
             emit(samples, times)
             sent = due

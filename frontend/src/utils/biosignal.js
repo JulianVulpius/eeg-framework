@@ -1,5 +1,7 @@
+import { isGiven } from '@/utils/values'
+
 export const MAX_BATCH = 500
-export const MAX_BUFFERED = 20000
+const MAX_BUFFERED = 20000
 
 export function createSampleBuffer(maxBuffered = MAX_BUFFERED) {
   let items = []
@@ -32,7 +34,7 @@ export function createSampleBuffer(maxBuffered = MAX_BUFFERED) {
 export function deviceSeconds(payload) {
   const raw = payload?.timestamp ?? payload?.ts ?? payload?.time
   const number = Number(raw)
-  if (raw === undefined || raw === null || raw === '' || !Number.isFinite(number)) return null
+  if (!isGiven(raw) || !Number.isFinite(number)) return null
   return number > 1e11 ? number / 1000 : number
 }
 
@@ -46,7 +48,7 @@ export function sampleKind(payload) {
 
 export function sampleValue(payload) {
   const raw = payload?.bpm ?? payload?.value
-  if (raw === undefined || raw === null || raw === '' || typeof raw === 'boolean') return null
+  if (!isGiven(raw) || typeof raw === 'boolean') return null
   const number = Number(raw)
   if (!Number.isFinite(number)) return null
   return sampleKind(payload) === PULSE_KIND && number <= 0 ? null : number
@@ -77,10 +79,10 @@ export function markerLabel(marker) {
 }
 
 export function buildChartData(data, { signalLabel, markerLabelText, color = '#dc2626', markerColor = '#2563eb' }) {
-  const points = (data?.points || []).map(p => ({ x: p.s, y: p.v }))
-  const values = points.map(p => p.y)
+  const points = (data?.points || []).map(point => ({ x: point.s, y: point.v }))
+  const values = points.map(point => point.y)
   const top = values.length ? Math.max(...values) : 0
-  const markers = (data?.markers || []).map(m => ({ x: m.s, y: top, label: markerLabel(m) }))
+  const markers = (data?.markers || []).map(marker => ({ x: marker.s, y: top, label: markerLabel(marker) }))
   return {
     datasets: [
       {

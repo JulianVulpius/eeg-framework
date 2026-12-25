@@ -5,6 +5,7 @@ import { useAuth } from '@/composables/useAuth'
 import { askBeforeLeaving, hasUnsaved } from '@/composables/useUnsaved'
 import { isSubjectPath } from '@/utils/permissions'
 import { invitedMayOpen } from '@/utils/invitation'
+import { isSame } from '@/utils/values'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -310,7 +311,7 @@ const forGuests = (to, auth) => {
 }
 
 const forKiosk = (to, session) => {
-  if (to.path === '/sessions/runner' && String(to.query.sessionId) === String(session)) return true
+  if (to.path === '/sessions/runner' && isSame(to.query.sessionId, session)) return true
   let scope = 'ALL'
   try { scope = sessionStorage.getItem('kiosk-scope') || 'ALL' } catch {}
   return { path: '/sessions/runner', query: { sessionId: session, scope, kiosk: '1' } }

@@ -124,5 +124,3 @@ export const ICONS = Object.freeze({
   square: [box(4.5, 4.5, 15, 15, 2.5)],
   checkSquare: [box(4.5, 4.5, 15, 15, 2.5), 'M8.5 12.2l2.5 2.5 4.7-5']
 })
-
-export const ICON_NAMES = Object.freeze(Object.keys(ICONS))

@@ -93,7 +93,7 @@
         </div>
 
         <div class="media-info">
-          <div class="info-text" style="width: 100%;">
+          <div class="info-text">
             <span class="file-name" :title="item.media_asset_details?.original_filename">
               {{ item.media_asset_details?.original_filename || $t('common.unknown') }}
             </span>
@@ -108,7 +108,7 @@
               <option v-for="cat in mediaCategories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
             </select>
 
-            <span v-if="item.media_asset_details?.creator" style="font-size: var(--fs-xs); color: var(--text-muted); margin-top: 2px;">
+            <span v-if="item.media_asset_details?.creator" class="uploader">
               {{ item.media_asset_details.creator }}
             </span>
           </div>
@@ -155,6 +155,7 @@ import { useGlobalModal } from '@/composables/useGlobalModal'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import { useFormatters } from '@/composables/useFormatters'
 import { downloadBlob } from '@/utils/files'
+import { isGiven, wait } from '@/utils/values'
 
 const props = defineProps({
   eventId: { type: [String, Number], required: true },
@@ -181,7 +182,7 @@ const mediaTypeFilter = ref('')
 
 const isSavingOrder = ref(false)
 const isFiltered = computed(
-  () => !!creatorFilter.value || (categoryFilter.value !== null && categoryFilter.value !== '') || mediaTypeFilter.value !== ''
+  () => !!creatorFilter.value || isGiven(categoryFilter.value) || mediaTypeFilter.value !== ''
 )
 
 const filteredGalleryItems = computed(() => {
@@ -189,7 +190,7 @@ const filteredGalleryItems = computed(() => {
     const details = item.media_asset_details
     if (!details) return false
 
-    if (categoryFilter.value !== null && categoryFilter.value !== '' && details.category !== categoryFilter.value) {
+    if (isGiven(categoryFilter.value) && details.category !== categoryFilter.value) {
       return false
     }
 
@@ -237,7 +238,7 @@ const updateCategory = async (assetId, categoryId) => {
     const payload = { category: categoryId ? parseInt(categoryId) : null }
     await api.patch(`media/assets/${assetId}/`, payload)
     
-    const item = galleryItems.value.find(i => i.media_asset_details?.id === assetId)
+    const item = galleryItems.value.find(entry => entry.media_asset_details?.id === assetId)
     if (item && item.media_asset_details) {
       item.media_asset_details.category = categoryId ? parseInt(categoryId) : null
     }
@@ -301,7 +302,7 @@ const move = async (index, step) => {
   galleryItems.value = items
   isSavingOrder.value = true
   try {
-    await api.post('event-gallery/reorder/', { event: props.eventId, order: items.map(i => i.id) }, { hideToast: true })
+    await api.post('event-gallery/reorder/', { event: props.eventId, order: items.map(item => item.id) }, { hideToast: true })
   } catch (error) {
     galleryItems.value = previous
     reportApiError(error)
@@ -339,7 +340,7 @@ const exportVisibleFiles = async () => {
     if (!details?.file_exists) continue
     const filename = details.original_filename || `export_${details.id}`
     if (!(await downloadFile(getAbsoluteUrl(details.file), filename))) failed.push(filename)
-    await new Promise(resolve => setTimeout(resolve, 400))
+    await wait(400)
   }
   isExporting.value = false
   if (failed.length) showWarning(t('views.events.gallery_download_failed', { names: failed.join(', ') }), t('common.error'))
@@ -349,6 +350,7 @@ onMounted(loadGalleryAndCategories)
 </script>
 
 <style scoped>
+.uploader { margin-top: 2px; font-size: var(--fs-xs); color: var(--text-muted); }
 .gallery-toolbar { 
   margin-bottom: 20px; 
   display: flex; 
@@ -426,7 +428,7 @@ onMounted(loadGalleryAndCategories)
 .inline-audio-player { width: 90%; max-width: 200px; outline: none; }
 
 .media-info { display: flex; justify-content: space-between; align-items: flex-start; padding: 12px 15px; background: var(--surface); gap: 10px; }
-.info-text { display: flex; flex-direction: column; overflow: hidden; gap: 8px; }
+.info-text { width: 100%; display: flex; flex-direction: column; overflow: hidden; gap: 8px; }
 .file-name { font-size: var(--fs-base); font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   max-width: 140px; }
 

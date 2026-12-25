@@ -436,7 +436,7 @@ Login accounts: profiles, start passwords, lockout after failed logins.
 ```text
 Add-on components: an own page building block written as ONE html file - typically by an AI
 from the template in the app (frontend/src/addons/aiTemplate.js) - and run sealed off in the session runner
-(sandboxed iframe without network, frontend/src/utils/addons.js). The frontend mirrors the checks below for
+(sandboxed iframe without network, frontend/src/utils/addonFrame.js). The frontend mirrors the checks below for
 the live check in the editor; the backend has the final word.
 
 The file describes itself in a JSON block:
@@ -473,7 +473,7 @@ AddonError carries a code the web app translates.
 ```text
 Analysis add-ons: an own building block of the analysis builder written as ONE html file - typically
 by an AI from the template in the app (frontend/src/addons/analysisTemplate.js) - and run sealed off in the browser
-(sandboxed iframe without network, frontend/src/utils/analysisAddons.js). Like the add-on components,
+(sandboxed iframe without network, frontend/src/utils/analysisRun.js). Like the add-on components,
 but the file gets a table (or files) and gives a table back.
 
 The file describes itself in a JSON block:
@@ -889,11 +889,37 @@ Empty cells never delete anything. mode "fill" only fills empty fields / unanswe
 mode "overwrite" replaces existing values with those of the file. Every import is written to the audit log.
 ```
 
-### `backend/eeg_api/services/import_result.py`, `backend/eeg_api/services/import_sessions.py`, `backend/eeg_api/services/import_values.py`, `backend/eeg_api/services/import_subjects.py`, `backend/eeg_api/services/import_answers.py`, `backend/eeg_api/services/import_forms.py`, `backend/eeg_api/services/import_templates.py`, `backend/eeg_api/services/table_forms.py`
+### `backend/eeg_api/services/coded_error.py`
+
+```text
+Errors the web app translates: a code, an English text for logs and tests, and params for the placeholders. Earlier 18
+services had a class of their own with the same lines; now they only give it a name (class BandPowerError(CodedError)), so
+that a view can catch exactly the errors of one service. TextParamsError turns the params into texts, because the error
+answers of the import have always held texts.
+```
+
+### `backend/eeg_api/services/answer_search.py`, `backend/eeg_api/services/required_forms.py`
+
+```text
+Both came out of views/metadata.py, which now only reads the request and answers.
+answer_search.py   which records have the answers somebody looks for (one or several rules, all or any of them). A date
+                   is compared as a date, a number as a number, a choice as a whole word, everything else as text.
+required_forms.py  which required forms are missing at the records of a table.
+```
+
+### `backend/eeg_api/serializers/ordered_parts.py`
+
+```text
+Saving a list with an order: the components of a page, the pages of an appointment, the stimuli of a playlist. The list
+is only replaced when the request holds it; a PATCH without it leaves the order alone.
+```
+
+### `backend/eeg_api/services/import_result.py`, `backend/eeg_api/services/import_sessions.py`, `backend/eeg_api/services/import_values.py`, `backend/eeg_api/services/import_subjects.py`, `backend/eeg_api/services/import_answers.py`, `backend/eeg_api/services/import_forms.py`, `backend/eeg_api/services/import_table.py`, `backend/eeg_api/services/import_templates.py`, `backend/eeg_api/services/table_forms.py`
 
 ```text
 The steps of an import, one file per question:
   import_result.py     ImportResult: what happened to every row, and the errors an option can cause
+  import_table.py      TableImport: read every row, plan, save all plans in one transaction, keep the way back
   import_sessions.py   which session a row means (SessionMatcher), and creating a missing one
   import_values.py     which question a column means, and what storing the values would change (ValuePlan)
   import_subjects.py   people with their study and group
@@ -901,7 +927,9 @@ The steps of an import, one file per question:
   import_forms.py      values of a hand-added form, per session or per record of another table
   import_templates.py  the empty tables to fill in
   table_forms.py       the questions and values of hand-added forms, also used by their export
-imports.py only chooses the right one.
+imports.py only chooses the right one. The three imports with rows (people, questionnaires, forms) are subclasses of
+TableImport: they only say how a row is read (read) and how its plan is saved (save_plan). The order around it - nothing
+is written before every row was read, one transaction, one undo record, one entry in the audit log - stands once.
 ```
 
 ### `backend/eeg_api/services/enrolment.py`
@@ -2588,6 +2616,58 @@ The colours of a chart in the theme that is shown right now (utils/chartTheme.js
 puts them into its options is drawn again when somebody switches between light and dark.
 ```
 
+### `frontend/src/composables/useRecords.js`, `frontend/src/composables/useRecordForm.js`, `frontend/src/components/table/RecordTable.vue`, `frontend/src/components/table/CategoryBadge.vue`, `frontend/src/components/ui/RecordDialog.vue`, `frontend/src/components/ui/TextField.vue`
+
+```text
+What the list pages share (subjects, devices, stimuli, markers, playlists, roles, components, ...). Every page
+used to carry its own copy of loading, sorting, the table with its menu, the dialog and the way of an error into the field.
+
+  useRecords.js     loads the list and the lists beside it (related), filter by forms, search and sorting (useList),
+                    deleting with the preview of the server. shown() is for pages that hide rows.
+  useRecordForm.js  the dialog: empty form, form from a row, required fields, own checks, save. An error of the server lands
+                    in its field (composables/useCrud.js: send).
+  RecordTable.vue   the table; a page only fills its own columns (slots) and says which actions a row has.
+  CategoryBadge.vue a category in a cell, "-" without one.
+  RecordDialog.vue  the frame of the dialog with title, message, cancel and save.
+  TextField.vue     label, field and message with matching ids.
+
+A page that needs something else keeps its own code; nothing here has a switch for a single page.
+```
+
+### `frontend/src/services/formAnswers.js`, `frontend/src/composables/useCategories.js`, `frontend/src/components/domain/metadata/AnswerFields.vue`
+
+```text
+formAnswers.js    every request about filled-in forms: load a form with its answers, save it, add, change and remove a
+                  hand-added form, which records have forms or certain answers. It replaced useMetadataRegistry.js and
+                  the same requests in four dialogs. saveAnsweredForm sends PATCH: the settings of a device in a study go
+                  through the same address, and a PUT without the other fields was refused.
+useCategories.js  the categories of one kind, loaded once when the page opens.
+AnswerFields.vue  the questions of a form one below the other, with the mark of a required one and the message.
+```
+
+### `frontend/src/composables/useAppointmentDevices.js`, `frontend/src/components/domain/runner/RecordingDevice.vue`
+
+```text
+Device setup and upload both need the devices of the appointment and the one a recording belongs to; they show the same
+heading with the device and its channels.
+```
+
+### `frontend/src/components/domain/session/SessionFilters.vue`, `frontend/src/components/domain/session/SessionNotesDialog.vue`, `frontend/src/components/domain/session/ReportPage.vue`
+
+```text
+SessionFilters.vue      the filters above the list of sessions (utils/sessionFilters.js decides what fits)
+SessionNotesDialog.vue  the notes of one session
+ReportPage.vue          the two report pages (one session, all sessions of a person): title, loading, message, reports
+```
+
+### `frontend/src/components/domain/subject/SubjectFields.vue`, `frontend/src/components/domain/admin/SettingNumber.vue`, `frontend/src/composables/useDropdown.js`
+
+```text
+SubjectFields.vue   the fields of a subject, the same in the list of subjects and in the launcher
+SettingNumber.vue   a number of the system settings with its unit, range and message
+useDropdown.js      open and close a small menu, also by a click beside it
+```
+
 ### `frontend/src/composables/useDelete.js`
 
 ```text
@@ -2775,6 +2855,26 @@ answer, try it out and save. This file holds what needs no browser: the text of 
 the AI what went wrong, and the small table an add-on is tried on.
 ```
 
+### `frontend/src/utils/addonFrame.js`
+
+```text
+The sealed-off frame of an add-on component: the document with its content security policy, the `eeg` bridge inside it,
+and the check of every message the frame sends. Also the watch over a frame that no longer answers (isStalled). Split from
+utils/addons.js, which only reads and checks files: whoever changes the policy finds nothing else here.
+```
+
+### `frontend/src/utils/analysisRun.js`, `frontend/src/utils/addonResults.js`
+
+```text
+analysisRun.js    runAnalysisAddon starts an add-on in a worker (utils/addonRunner.js); one that touches `document`
+                  keeps the older way, a sandboxed iframe with the content security policy of the add-on components
+                  (utils/addonFrame.js). Either way it has no network and only answers with a result - it cannot
+                  reach the app, the data or the internet.
+addonResults.js   checks what comes back: tables, pictures, a chart, warnings. Too many rows are refused, unknown types
+                  are guessed from the values. Pictures are taken only as PNG, JPEG, WebP or SVG and shown in an <img>,
+                  where an SVG runs no script.
+```
+
 ### `frontend/src/utils/addonRunner.js`
 
 ```text
@@ -2782,7 +2882,7 @@ Runs an add-on of the analysis builder away from the page: a sandboxed iframe (p
 messages go through both. Why a page of its own instead of srcdoc: a srcdoc frame inherits the policy of the app, which
 forbids eval and WebAssembly on purpose; the runner page gets its own policy (core/urls.py) that allows them but no network at
 all. Why a worker: an endless loop must not freeze the page, and cancelling is removing the frame.
-hiddenFrame() and fingerprint() are shared with utils/analysisAddons.js.
+hiddenFrame() is shared with utils/analysisRun.js, fingerprint() with composables/builder/useBuilderAddons.js.
 A Python runner stays alive (two at most, one per add-on), because starting takes seconds; every add-on has its own, so
 none can prepare something for another.
 ```
@@ -2790,20 +2890,18 @@ none can prepare something for another.
 ### `frontend/src/utils/addons.js`
 
 ```text
-Add-on components: checks of an add-on file (same rules as the backend,
-eeg_api/services/addons.py, for the live check in the editor), the sealed-off frame document with the
-`eeg` bridge, and the checks of everything the frame sends to the app.
+Add-on components: checks of an add-on file (same rules as the backend, eeg_api/services/addons.py, for the live
+check in the editor), its settings, and the check of the values it gives back (outputPayload). checkedCode() is the way
+around every check: clean the pasted text, read the manifest, turn an AddonCheckError into { ok: false, error }. The
+check of the analysis builder (utils/analysisAddons.js) goes the same way. The frame itself: utils/addonFrame.js.
 ```
 
 ### `frontend/src/utils/analysisAddons.js`
 
 ```text
 Add-ons of the analysis builder: the check of an add-on file (same rules as the server,
-eeg_api/services/analysis_addons.py), the sealed-off frame with its small `eeg` bridge, and the check of the table
-the add-on gives back (tables, pictures, a chart). runAnalysisAddon starts it in a worker (utils/addonRunner.js); an add-on that
-touches `document` keeps the older way, a sandboxed iframe with the content security policy of the add-on
-components (utils/addons.js). Either way it has no network and only answers with a result - it cannot reach the app, the
-data or the internet. Pictures are taken only as PNG, JPEG, WebP or SVG and shown in an <img>, where an SVG runs no script.
+eeg_api/services/analysis_addons.py) with its hints, and the values of its settings. Running it: utils/analysisRun.js;
+reading what it gives back: utils/addonResults.js.
 ```
 
 ### `frontend/src/utils/analysisBuilder/`
@@ -2848,6 +2946,15 @@ as a picture and the numbers of a test - to hand to a supervisor, to put beside 
 Like the guides (utils/guides.js) the file loads nothing: no script, no font, the pictures are inside it.
 This file needs no browser; the page (views/analysis/AnalysisBuilderView.vue) brings the texts in the language of
 the app and the pictures of the charts.
+```
+
+### `frontend/src/utils/values.js`, `frontend/src/utils/openDialogs.js`
+
+```text
+values.js        small questions the whole app asks: isGiven (not empty: '', null and undefined are empty, 0 and false are
+                 not), numberOrNull, isSame (an id from the address is a text, from the server a number), listOf, wait.
+                 Earlier the check for "empty" stood in 21 files in four spellings.
+openDialogs.js   the open dialogs, the newest last. Only the newest reacts to Escape, and shortcuts wait while one is open.
 ```
 
 ### `frontend/src/utils/reportSettings.js`
@@ -3731,6 +3838,8 @@ page must not exist twice.
                 host, a POST also as origin, and carry JSON (an object, at most MAX_BODY bytes).
     Server      threads that end with the program; the port is free again at once (not on Windows, where
                 "reuse address" would let two programs share a port).
+    open_server the first free port of a list, or an error with the text of the window
+    running_page the address of a window of the same name that already runs
 
 A window sets app_name, its symbol (icon()) and whether umlauts stay readable in the JSON (json_ascii), and
 writes only get and post. Not part of the installed program (like both windows); fenster.py, the window of the

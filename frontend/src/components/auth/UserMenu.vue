@@ -27,34 +27,32 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import ThemeSwitcher from '@/components/ui/ThemeSwitcher.vue'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { useI18n } from 'vue-i18n'
 import { useAuth } from '@/composables/useAuth'
+import { useDropdown } from '@/composables/useDropdown'
 import { askBeforeLeaving } from '@/composables/useUnsaved'
 
+const { t } = useI18n()
 const auth = useAuth()
 const router = useRouter()
 const user = auth.user
-const open = ref(false)
-const root = ref(null)
+const { open, root } = useDropdown()
 
 const initials = computed(() => {
-  const u = user.value
-  if (!u) return ''
-  const parts = [u.first_name, u.last_name].filter(Boolean)
-  return (parts.length ? parts.map(p => p[0]).join('') : u.username.slice(0, 2)).toUpperCase()
+  if (!user.value) return ''
+  const names = [user.value.first_name, user.value.last_name].filter(Boolean)
+  return (names.map(name => name[0]).join('') || user.value.username.slice(0, 2)).toUpperCase()
 })
-const { t } = useI18n()
 const roleText = computed(() => {
-  const u = user.value
-  if (!u) return ''
-  if (u.view_as) return t('admin.view_as_short', { role: u.view_as.name })
-  if (u.is_admin) return t('auth.administrator')
-  if (u.subject_only) return t('my_data.subject_label', { id: u.subject?.identifier })
-  return (u.roles || []).map(r => r.name).join(', ')
+  if (!user.value) return ''
+  if (user.value.view_as) return t('admin.view_as_short', { role: user.value.view_as.name })
+  if (user.value.is_admin) return t('auth.administrator')
+  if (user.value.subject_only) return t('my_data.subject_label', { id: user.value.subject?.identifier })
+  return (user.value.roles || []).map(role => role.name).join(', ')
 })
 
 const logout = async () => {
@@ -63,12 +61,6 @@ const logout = async () => {
   await auth.logout()
   router.push({ name: 'login' })
 }
-
-const onClickOutside = (event) => {
-  if (root.value && !root.value.contains(event.target)) open.value = false
-}
-onMounted(() => document.addEventListener('click', onClickOutside))
-onUnmounted(() => document.removeEventListener('click', onClickOutside))
 </script>
 
 <style scoped>

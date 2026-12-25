@@ -4,11 +4,20 @@ import hashlib
 import json
 import re
 
+from eeg_api.models import MediaAsset, MetaDataDefinition, MetaDataGroup, MetaDataGroupDefinition
 from eeg_api.query_params import parse_id
 from eeg_api.services.addon_manifest import (
-    MAX_SETTINGS, VALUE_TYPE_ALIASES, AddonError, clean_settings, entries_of, finite_number, known_type, new_key,
+    MAX_SETTINGS,
+    VALUE_TYPE_ALIASES,
+    AddonError,
+    clean_settings,
+    entries_of,
+    finite_number,
+    known_type,
+    new_key,
     normalize_setting,
-    note, short_text,
+    note,
+    short_text,
 )
 
 MAX_HTML_BYTES = 300_000
@@ -193,7 +202,6 @@ def _media_ids(given):
 
 
 def check_media(media_ids):
-    from eeg_api.models import MediaAsset
     found = {a.pk: a for a in MediaAsset.objects.filter(pk__in=media_ids)}
     for asset_id in media_ids:
         asset = found.get(asset_id)
@@ -203,7 +211,6 @@ def check_media(media_ids):
 
 
 def _free_group_name(base):
-    from eeg_api.models import MetaDataGroup
     name, n = base, 2
     while MetaDataGroup.objects.filter(name__iexact=name).exists():
         name, n = f'{base} ({n})', n + 1
@@ -211,7 +218,6 @@ def _free_group_name(base):
 
 
 def sync_output_form(component_name, cleaned):
-    from eeg_api.models import MetaDataDefinition, MetaDataGroup, MetaDataGroupDefinition
     group = MetaDataGroup.objects.filter(pk=cleaned.get('metadata_group_id') or 0).first()
     if group is None:
         group = MetaDataGroup.objects.create(name=_free_group_name(f'Add-on: {component_name}'[:140]),
@@ -232,7 +238,6 @@ def sync_output_form(component_name, cleaned):
 
 
 def _question_for(output, question, component_name):
-    from eeg_api.models import MetaDataDefinition
     data_type, name = OUTPUT_TYPES[output['type']], output['label'][:150]
     if question is None or question.expected_data_type != data_type:
         return MetaDataDefinition.objects.create(

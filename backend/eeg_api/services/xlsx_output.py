@@ -75,10 +75,9 @@ def _cell(reference, value, style=0):
         else:
             value = value.isoformat()
     mark = f' s="{style}"' if style else ''
-    if isinstance(value, (int, float, Decimal)):
-        if math.isfinite(value):
-            number = repr(value) if isinstance(value, float) else value
-            return f'<c r="{reference}"{mark}><v>{number}</v></c>'
+    if isinstance(value, (int, float, Decimal)) and math.isfinite(value):
+        number = repr(value) if isinstance(value, float) else value
+        return f'<c r="{reference}"{mark}><v>{number}</v></c>'
     text = _text('' if value is None else value)
     if not text:
         return ''

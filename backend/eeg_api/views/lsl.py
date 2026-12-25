@@ -5,6 +5,7 @@ from rest_framework.views import APIView
 
 from eeg_api.models import DeviceInstance, Session
 from eeg_api.parsers import BodyParser
+from eeg_api.permissions import forbidden, require_visible_session, user_can
 from eeg_api.query_params import body_id, parse_id
 from eeg_api.serializers.recordings import RecordingSerializer
 from eeg_api.services.lsl_import import LslImportError, import_file, import_upload, incoming_dir, list_incoming
@@ -45,7 +46,6 @@ class LslImportView(APIView):
     parser_classes = [BodyParser, MultiPartParser, FormParser]
 
     def post(self, request):
-        from eeg_api.permissions import forbidden, require_visible_session, user_can
         if not user_can(request.user, 'biosignals', 'edit'):
             raise forbidden('PERMISSION_DENIED', 'Missing right: biosignals (edit).')
         session_id = parse_id(request.data.get('session'))

@@ -67,10 +67,11 @@ import { useSecondTables } from '@/composables/builder/useSecondTables'
 import { useStudyLists } from '@/composables/builder/useStudyLists'
 import { useBands } from '@/composables/useBands'
 import api, { reportApiError } from '@/services/api'
-import { readAddonChart } from '@/utils/analysisAddons'
+import { readAddonChart } from '@/utils/addonResults'
 import { MAX_STEPS, lastTable, newStep, runSteps, withIds } from '@/utils/analysisBuilder'
 import { tableToCsv } from '@/utils/csv'
 import { downloadText } from '@/utils/files'
+import { listOf } from '@/utils/values'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -153,7 +154,7 @@ const load = async (id) => {
       api.get(`analysis/recipes/${id}/`), api.get('events/'), api.get('event-management/groups/'), api.get('page-groups/'),
       api.get('analysis/addons/')
     ])).map(response => response.data)
-    addons.addons.value = Array.isArray(allAddons) ? allAddons : allAddons?.results || []
+    addons.addons.value = listOf(allAddons)
     lists.set(events, groups, phases)
     recipe.value = stored
     pictures.value = stored.pictures || {}

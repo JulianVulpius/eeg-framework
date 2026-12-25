@@ -1,11 +1,29 @@
+from django.contrib.contenttypes.models import ContentType
 from rest_framework import permissions
 from rest_framework.exceptions import NotAuthenticated
 
 from eeg_api.audit import set_current_user
+from eeg_api.models import DeviceInstance, EventGroupPageGroupDevice, MetaDataGroupInstance, Session
 from eeg_api.permissions import (
-    MODEL_AREAS, STUDY_AREAS, TAB_AREAS, apply_invitation, apply_view_as, can_in_scope, forbidden, grant_matches, grants_for,
-    is_admin, is_subject_only, must_set_up, own_row_allowed, scope_from_data, scope_of, signed_in_by_sso, subject_profile_of,
-    target_area_of, user_can,
+    MODEL_AREAS,
+    STUDY_AREAS,
+    TAB_AREAS,
+    apply_invitation,
+    apply_view_as,
+    can_in_scope,
+    forbidden,
+    grant_matches,
+    grants_for,
+    is_admin,
+    is_subject_only,
+    must_set_up,
+    own_row_allowed,
+    scope_from_data,
+    scope_of,
+    signed_in_by_sso,
+    subject_profile_of,
+    target_area_of,
+    user_can,
 )
 from eeg_api.query_params import parse_id
 
@@ -234,7 +252,6 @@ class AreaPermission(permissions.BasePermission):
 
     @staticmethod
     def _subject_allowed(request, view):
-        from eeg_api.models import Session
         basename = getattr(view, 'basename', None)
         if basename in SUBJECT_READ_BASENAMES and required_level(request, view) == 'view':
             return True
@@ -292,7 +309,6 @@ def _session_id_of(obj, basename, kiosk_session):
 
 
 def _target_area_from_request(request):
-    from django.contrib.contenttypes.models import ContentType
     ct_id = parse_id(request.data.get('content_type')) if hasattr(request.data, 'get') else None
     content_type = ContentType.objects.filter(pk=ct_id).first() if ct_id is not None else None
     if content_type is None:
@@ -304,13 +320,11 @@ def _target_area_of_view(view):
     pk = parse_id((getattr(view, 'kwargs', None) or {}).get('pk'))
     if pk is None:
         return None
-    from eeg_api.models import MetaDataGroupInstance
     instance = MetaDataGroupInstance.objects.filter(pk=pk).select_related('content_type').first()
     return target_area_of(instance) if instance is not None else None
 
 
 def _form_of_session(form, session_id):
-    from eeg_api.models import DeviceInstance, EventGroupPageGroupDevice, Session
     kind = form.content_type.model if form.content_type_id else ''
     if kind == 'session':
         return form.object_id == session_id

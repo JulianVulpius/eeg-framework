@@ -172,7 +172,9 @@ import { formatCell } from '@/utils/analysisBuilder'
 import { RECORDING_COLUMNS, runRecordings } from '@/utils/recordingRun'
 import { encodeRecording, fittingSettings, markerNames, sampleEntry } from '@/utils/sampleRecording'
 import { SAMPLE_MAX, SAMPLE_TABLE, problemForAi, wishReady, wishText } from '@/utils/addonAssistant'
-import { MAX_SOURCE_ROWS, addonSettings, checkAnalysisAddon, readAddonResult, runAnalysisAddon } from '@/utils/analysisAddons'
+import { readAddonResult } from '@/utils/addonResults'
+import { MAX_SOURCE_ROWS, addonSettings, checkAnalysisAddon } from '@/utils/analysisAddons'
+import { runAnalysisAddon } from '@/utils/analysisRun'
 import { copyText } from '@/utils/clipboard'
 
 const props = defineProps({ isOpen: Boolean })
@@ -248,7 +250,7 @@ const prefill = () => {
   const values = {}
   for (const setting of check.value?.manifest.settings || []) {
     if (setting.type !== 'column' || setting.optional) continue
-    const column = SAMPLE_TABLE.columns.find(c => !used.has(c.key) && (!setting.numbers || c.type === 'number'))
+    const column = SAMPLE_TABLE.columns.find(entry => !used.has(entry.key) && (!setting.numbers || entry.type === 'number'))
     if (column) {
       values[setting.key] = column.key
       used.add(column.key)

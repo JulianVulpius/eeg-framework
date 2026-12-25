@@ -68,8 +68,8 @@ const upload = async () => {
   formData.append('event_name', props.eventName)
 
   try {
-    const res = await api.post('media/assets/', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
-    emit('success', res.data.id) 
+    const response = await api.post('media/assets/', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
+    emit('success', response.data.id) 
     
     selectedFile.value = null
     localPreviewUrl.value = null

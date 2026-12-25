@@ -18,29 +18,29 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="u in list.rows.value" :key="u.id" :class="{ 'row-inactive': !u.is_active }">
-            <td v-if="showId" class="id-column">{{ u.id }}</td>
-            <td><RowName :name="u.username" @open="openEdit(u)" /><span v-if="u.id === me?.id" class="you"> ({{ $t('admin.you') }})</span></td>
-            <td>{{ fullName(u) || '-' }}<small v-if="u.email" class="text-muted d-block"><AppIcon name="mail" :size="13" /> {{ u.email }}</small></td>
+          <tr v-for="row in list.rows.value" :key="row.id" :class="{ 'row-inactive': !row.is_active }">
+            <td v-if="showId" class="id-column">{{ row.id }}</td>
+            <td><RowName :name="row.username" @open="openEdit(row)" /><span v-if="row.id === me?.id" class="you"> ({{ $t('admin.you') }})</span></td>
+            <td>{{ fullName(row) || '-' }}<small v-if="row.email" class="text-muted d-block"><AppIcon name="mail" :size="13" /> {{ row.email }}</small></td>
             <td>
-              <span v-for="rid in u.roles" :key="rid" class="badge role-badge"
-                    :class="[roleById(rid)?.is_admin ? 'badge-danger' : 'badge-accent', { 'role-ended': ended(u, rid) }]">
-                {{ roleText(u, rid) }}
+              <span v-for="rid in row.roles" :key="rid" class="badge role-badge"
+                    :class="[roleById(rid)?.is_admin ? 'badge-danger' : 'badge-accent', { 'role-ended': ended(row, rid) }]">
+                {{ roleText(row, rid) }}
               </span>
-              <span v-if="u.subject" class="badge badge-warning role-badge" :title="$t('subject_account.subject_badge_hint')">
-                {{ $t('my_data.subject_label', { id: u.subject.identifier }) }}
+              <span v-if="row.subject" class="badge badge-warning role-badge" :title="$t('subject_account.subject_badge_hint')">
+                {{ $t('my_data.subject_label', { id: row.subject.identifier }) }}
               </span>
-              <span v-if="!u.roles.length && !u.subject" class="text-muted">-</span>
+              <span v-if="!row.roles.length && !row.subject" class="text-muted">-</span>
             </td>
             <td>
-              <span class="badge" :class="STATUS_BADGE[statusOf(u)]">{{ $t(`admin.${statusOf(u)}`) }}</span>
-              <span v-if="u.two_factor?.enabled" class="badge badge-neutral two-factor-badge" data-testid="user-two-factor">
+              <span class="badge" :class="STATUS_BADGE[statusOf(row)]">{{ $t(`admin.${statusOf(row)}`) }}</span>
+              <span v-if="row.two_factor?.enabled" class="badge badge-neutral two-factor-badge" data-testid="user-two-factor">
                 {{ $t('two_factor.badge') }}
               </span>
             </td>
-            <td>{{ u.last_login ? formatDate(u.last_login) : $t('admin.never') }}</td>
+            <td>{{ row.last_login ? formatDate(row.last_login) : $t('admin.never') }}</td>
             <td class="actions-cell">
-              <TableActionButtons :item-label="u.username" :show-delete="false" :extra="moreFor(u)" @edit="openEdit(u)" />
+              <TableActionButtons :item-label="row.username" :show-delete="false" :extra="moreFor(row)" @edit="openEdit(row)" />
             </td>
           </tr>
           <ListEnd :list="list" />
@@ -57,7 +57,7 @@
           <small id="usr-name-hint" class="hint-text">{{ $t('pw_rules.username', { n: auth.passwordRules.value?.username_min_length || 3 }) }}</small>
           <BaseInputError :message="fieldErrors.username" />
         </div>
-        <div class="form-row form-columns">
+        <div class="form-row">
           <div class="form-group">
             <label for="usr-first">{{ $t('auth.first_name') }}</label>
             <input id="usr-first" v-model="form.first_name" class="form-control" />
@@ -193,19 +193,19 @@ const editing = ref(null)
 const saving = ref(false)
 const form = reactive({ username: '', first_name: '', last_name: '', email: '', external_id: '', roles: [], role_valid_until: {} })
 const today = () => localDay()
-const ended = (u, rid) => !!u.role_valid_until?.[rid] && u.role_valid_until[rid] < today()
+const ended = (user, rid) => !!user.role_valid_until?.[rid] && user.role_valid_until[rid] < today()
 const rights = ref(null)
-const openRights = async (u) => {
+const openRights = async (user) => {
   try {
-    rights.value = { user: u, ...(await api.get(`users/${u.id}/rights/`)).data }
+    rights.value = { user: user, ...(await api.get(`users/${user.id}/rights/`)).data }
   } catch (error) { reportApiError(error) }
 }
 const fieldErrors = reactive({ username: '', email: '', external_id: '', general: '' })
 const issued = ref(null)
 const notify = ref(true)
 
-const fullName = (u) => `${u.first_name || ''} ${u.last_name || ''}`.trim()
-const roleById = (id) => roles.value.find(r => r.id === id)
+const fullName = (user) => `${user.first_name || ''} ${user.last_name || ''}`.trim()
+const roleById = (id) => roles.value.find(role => role.id === id)
 const roleText = (user, id) => {
   const end = user.role_valid_until?.[id]
   return `${roleById(id)?.name || `#${id}`}${end ? ` · ${t('admin.until', { day: formatDay(end) })}` : ''}`
@@ -219,47 +219,47 @@ const statusOf = (user) => {
 const list = useList(users, {
   sort: 'username',
   columns: {
-    username: u => u.username,
-    name: u => fullName(u),
-    email: u => u.email,
-    roles: u => [...u.roles.map(id => roleById(id)?.name || ''), u.subject?.identifier || ''].filter(Boolean),
-    status: u => t(`admin.${statusOf(u)}`),
-    last_login: u => u.last_login
+    username: user => user.username,
+    name: user => fullName(user),
+    email: user => user.email,
+    roles: user => [...user.roles.map(id => roleById(id)?.name || ''), user.subject?.identifier || ''].filter(Boolean),
+    status: user => t(`admin.${statusOf(user)}`),
+    last_login: user => user.last_login
   },
   facets: { status: 'admin.status' }
 })
-const moreFor = (u) => {
-  const other = u.id !== me.value?.id
+const moreFor = (user) => {
+  const other = user.id !== me.value?.id
   return [
-    { key: 'user-rights', icon: 'eye', label: t('admin.rights_overview'), run: () => openRights(u) },
-    canEdit.value && { key: 'reset-password', icon: 'key', label: t('admin.reset_password'), run: () => resetPassword(u) },
+    { key: 'user-rights', icon: 'eye', label: t('admin.rights_overview'), run: () => openRights(user) },
+    canEdit.value && { key: 'reset-password', icon: 'key', label: t('admin.reset_password'), run: () => resetPassword(user) },
     canEdit.value &&
       other &&
-      u.two_factor?.enabled && { key: 'reset-two-factor', icon: 'phone', label: t('two_factor.reset'), run: () => resetTwoFactor(u) },
+      user.two_factor?.enabled && { key: 'reset-two-factor', icon: 'phone', label: t('two_factor.reset'), run: () => resetTwoFactor(user) },
     canEdit.value &&
       other && {
         key: 'toggle-active',
-        icon: u.is_active ? 'pause' : 'play',
-        label: t(u.is_active ? 'admin.deactivate' : 'admin.activate'),
-        run: () => toggleActive(u)
+        icon: user.is_active ? 'pause' : 'play',
+        label: t(user.is_active ? 'admin.deactivate' : 'admin.activate'),
+        run: () => toggleActive(user)
       }
   ]
 }
 
 const load = async () => {
   try {
-    const [u, r] = await Promise.all([api.get('users/'), api.get('roles/')])
-    users.value = u.data
-    roles.value = r.data
+    const [allUsers, allRoles] = await Promise.all([api.get('users/'), api.get('roles/')])
+    users.value = allUsers.data
+    roles.value = allRoles.data
   } catch (error) { reportApiError(error) }
 }
 
 const resetErrors = () => { fieldErrors.username = ''; fieldErrors.email = ''; fieldErrors.external_id = ''; fieldErrors.general = '' }
 
-const issuedFor = (u, password, mail = null) => ({
-  username: u.username, password, mail,
-  who: u.subject ? t('my_data.subject_label', { id: u.subject.identifier }) : (fullName(u) || u.username),
-  isSubject: !!u.subject
+const issuedFor = (user, password, mail = null) => ({
+  username: user.username, password, mail,
+  who: user.subject ? t('my_data.subject_label', { id: user.subject.identifier }) : (fullName(user) || user.username),
+  isSubject: !!user.subject
 })
 
 const openCreate = () => {
@@ -270,10 +270,10 @@ const openCreate = () => {
   dialogOpen.value = true
 }
 
-const openEdit = (u) => {
-  editing.value = u
-  Object.assign(form, { username: u.username, first_name: u.first_name, last_name: u.last_name, email: u.email || '',
-    external_id: u.external_id || '', roles: [...u.roles], role_valid_until: { ...(u.role_valid_until || {}) } })
+const openEdit = (user) => {
+  editing.value = user
+  Object.assign(form, { username: user.username, first_name: user.first_name, last_name: user.last_name, email: user.email || '',
+    external_id: user.external_id || '', roles: [...user.roles], role_valid_until: { ...(user.role_valid_until || {}) } })
   resetErrors()
   dialogOpen.value = true
 }
@@ -289,12 +289,12 @@ const save = async () => {
     if (editing.value) {
       await api.patch(`users/${editing.value.id}/`, { ...form, role_valid_until: untilPayload() }, { authRequest: true })
     } else {
-      const res = await api.post(
+      const response = await api.post(
         'users/',
         { ...form, role_valid_until: untilPayload(), notify: !!form.email && notify.value },
         { authRequest: true, hideToast: true }
       )
-      issued.value = issuedFor(res.data, res.data.initial_password, res.data.mail || null)
+      issued.value = issuedFor(response.data, response.data.initial_password, response.data.mail || null)
     }
     dialogOpen.value = false
     load()
@@ -310,28 +310,28 @@ const save = async () => {
   }
 }
 
-const resetPassword = (u) => {
+const resetPassword = (user) => {
   requireConfirmation(async () => {
     try {
-      const res = await api.post(`users/${u.id}/reset-password/`, null, { hideToast: true })
-      issued.value = issuedFor(u, res.data.initial_password, res.data.mail || null)
+      const response = await api.post(`users/${user.id}/reset-password/`, null, { hideToast: true })
+      issued.value = issuedFor(user, response.data.initial_password, response.data.mail || null)
       load()
     } catch (error) { reportApiError(error) }
-  }, { title: t('admin.reset_password'), message: t('admin.reset_confirm', { user: u.username }), confirmLabel: t('admin.reset_password') })
+  }, { title: t('admin.reset_password'), message: t('admin.reset_confirm', { user: user.username }), confirmLabel: t('admin.reset_password') })
 }
 
-const resetTwoFactor = (u) => {
+const resetTwoFactor = (user) => {
   requireConfirmation(async () => {
     try {
-      await api.post(`users/${u.id}/reset-two-factor/`, null, { hideToast: true })
+      await api.post(`users/${user.id}/reset-two-factor/`, null, { hideToast: true })
       load()
     } catch (error) { reportApiError(error) }
-  }, { title: t('two_factor.reset'), message: t('two_factor.reset_confirm', { user: u.username }), confirmLabel: t('two_factor.reset') })
+  }, { title: t('two_factor.reset'), message: t('two_factor.reset_confirm', { user: user.username }), confirmLabel: t('two_factor.reset') })
 }
 
-const toggleActive = async (u) => {
+const toggleActive = async (user) => {
   try {
-    await api.patch(`users/${u.id}/`, { is_active: !u.is_active }, { authRequest: true })
+    await api.patch(`users/${user.id}/`, { is_active: !user.is_active }, { authRequest: true })
     load()
   } catch (error) {
     reportApiError(error)
@@ -352,7 +352,6 @@ onMounted(load)
 .rights-roles { margin: 0; padding-left: 1.2em; }
 .rights-table th { text-align: left; font-weight: var(--fw-semibold); }
 .row-actions { display: flex; align-items: center; gap: 2px; justify-content: flex-end; }
-.form-columns { display: flex; gap: var(--space-3); }
 .notify-option { margin-top: 6px; font-weight: normal; }
 .role-choice { border: none; padding: 0; margin: 0 0 var(--space-4); }
 .role-choice legend { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-2); margin-bottom: 6px; }

@@ -20,7 +20,7 @@
         <input id="marker-code" v-model="form.code" type="text" maxlength="50" class="form-control code" :class="{ 'input-invalid': errors.code }" />
         <BaseInputError :message="errors.code" />
       </div>
-      <div v-else-if="kind === 'pair'" class="form-row form-columns">
+      <div v-else-if="kind === 'pair'" class="form-row">
         <div class="form-group flex-1">
           <label for="marker-start">{{ $t('marker_dialog.start_code') }} *</label>
           <input id="marker-start" v-model="form.code" type="text" maxlength="50" class="form-control code"

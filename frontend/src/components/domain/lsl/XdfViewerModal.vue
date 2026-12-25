@@ -7,13 +7,13 @@
       <div class="form-group">
         <label for="xdf-stream">{{ $t('lsl.viewer.stream') }}</label>
         <select id="xdf-stream" v-model="streamId" class="form-control" @change="onStreamChange">
-          <option v-for="s in streams" :key="s.id" :value="s.id">{{ streamLabel(s, $t('lsl.irregular')) }}</option>
+          <option v-for="stream in streams" :key="stream.id" :value="stream.id">{{ streamLabel(stream, $t('lsl.irregular')) }}</option>
         </select>
       </div>
       <div v-if="overview && overview.marker_streams.length > 1" class="form-group">
         <label for="xdf-markers">{{ $t('lsl.viewer.marker_stream') }}</label>
         <select id="xdf-markers" v-model="markerStreamId" class="form-control" @change="load">
-          <option v-for="m in overview.marker_streams" :key="m.id" :value="m.id">{{ m.name }}</option>
+          <option v-for="stream in overview.marker_streams" :key="stream.id" :value="stream.id">{{ stream.name }}</option>
         </select>
       </div>
       <button type="submit" class="btn-secondary" :disabled="loading"><AppIcon name="refresh" /> {{ $t('lsl.viewer.reload') }}</button>
@@ -123,7 +123,7 @@
           <div class="form-group narrow">
             <label for="band-window">{{ $t('lsl.bands.window') }}</label>
             <select id="band-window" v-model.number="bandWindow" class="form-control" :disabled="bandsLoading">
-              <option v-for="w in BAND_WINDOWS" :key="w" :value="w">{{ $t('lsl.bands.window_option', { s: w, hz: 1 / w }) }}</option>
+              <option v-for="window in BAND_WINDOWS" :key="window" :value="window">{{ $t('lsl.bands.window_option', { s: window, hz: 1 / window }) }}</option>
             </select>
           </div>
           <button type="button" class="btn-primary" :disabled="bandsLoading || loading" @click="loadBands">
@@ -133,7 +133,7 @@
             <div class="form-group narrow">
               <label for="band-key">{{ $t('lsl.bands.band') }}</label>
               <select id="band-key" v-model="bandKey" class="form-control">
-                <option v-for="b in shownBands" :key="b.key" :value="b.key">{{ bandName(b, $t) }} ({{ bandRange(b, $t) }})</option>
+                <option v-for="band in shownBands" :key="band.key" :value="band.key">{{ bandName(band, $t) }} ({{ bandRange(band, $t) }})</option>
               </select>
             </div>
             <fieldset class="scale-pick">
@@ -339,9 +339,9 @@ const bandQuery = () => bandParams({
   stream: streamId.value, channels: picked.value, markers: markerStreamId.value, window: bandWindow.value
 })
 
-const bandErrorText = (err) => {
-  const code = err?.response?.data?.error_code
-  return code && te(`lsl.bands.error_${code}`) ? t(`lsl.bands.error_${code}`) : apiErrorMessage(err, t('common.error_loading'))
+const bandErrorText = (problem) => {
+  const code = problem?.response?.data?.error_code
+  return code && te(`lsl.bands.error_${code}`) ? t(`lsl.bands.error_${code}`) : apiErrorMessage(problem, t('common.error_loading'))
 }
 
 const loadBands = async () => {
@@ -350,16 +350,16 @@ const loadBands = async () => {
   bandsLoading.value = true
   bandsError.value = ''
   try {
-    const res = await api.get(`recordings/${props.recording.id}/xdf-bands/`, { params: bandQuery(), timeout: 300000 })
+    const response = await api.get(`recordings/${props.recording.id}/xdf-bands/`, { params: bandQuery(), timeout: 300000 })
     if (!isLatest()) return
-    bands.value = res.data
+    bands.value = response.data
     if (!shownBands.value.some(band => band.key === bandKey.value)) {
       bandKey.value = (shownBands.value.find(band => band.key === 'alpha') || shownBands.value[0]).key
     }
-  } catch (err) {
+  } catch (problem) {
     if (!isLatest()) return
     bands.value = null
-    bandsError.value = bandErrorText(err)
+    bandsError.value = bandErrorText(problem)
   } finally {
     if (isLatest()) bandsLoading.value = false
   }
@@ -368,18 +368,19 @@ const loadBands = async () => {
 const downloadBands = async () => {
   bandsDownloading.value = true
   try {
-    const res = await api.get(`recordings/${props.recording.id}/xdf-bands/`, {
+    const response = await api.get(`recordings/${props.recording.id}/xdf-bands/`, {
       params: { ...bandQuery(), download: 1 }, responseType: 'blob', timeout: 300000
     })
     const stem = (props.recording.name || 'recording').replace(/\.[^.]+$/, '')
-    downloadBlob(res.data, `bandpower_${stem}_${bands.value?.stream?.name || 'stream'}.csv`)
-  } catch (err) {
-    reportApiError(err)
+    downloadBlob(response.data, `bandpower_${stem}_${bands.value?.stream?.name || 'stream'}.csv`)
+  } catch (problem) {
+    reportApiError(problem)
   } finally {
     bandsDownloading.value = false
   }
 }
 
+const selectionOf = (view) => view && JSON.stringify([view.stream?.id, view.marker_stream?.id, view.picked])
 const askOverview = latestOnly()
 const load = async () => {
   const isLatest = askOverview()
@@ -388,22 +389,19 @@ const load = async () => {
   error.value = ''
   try {
     const query = { ...params(), ...windowParams(windowRange.value, full.value) }
-    const res = await api.get(`recordings/${props.recording.id}/xdf-stream/`, { params: query, timeout: 120000 })
+    const response = await api.get(`recordings/${props.recording.id}/xdf-stream/`, { params: query, timeout: 120000 })
     if (!isLatest()) return
-    const sameSelection = bands.value && bands.value.stream?.id === res.data.stream?.id &&
-      (bands.value.marker_stream?.id ?? null) === (res.data.marker_stream?.id ?? null) &&
-      bands.value.picked.join(',') === res.data.picked.join(',')
-    if (!sameSelection) resetBands()
-    overview.value = res.data
-    picked.value = res.data.picked
-    markerStreamId.value = res.data.marker_stream?.id ?? null
-    const win = shownWindow(res.data)
+    if (selectionOf(bands.value) !== selectionOf(response.data)) resetBands()
+    overview.value = response.data
+    picked.value = response.data.picked
+    markerStreamId.value = response.data.marker_stream?.id ?? null
+    const win = shownWindow(response.data)
     windowInput.start = Math.round(win.start * 1000) / 1000
     windowInput.end = Math.round(win.end * 1000) / 1000
-  } catch (err) {
+  } catch (problem) {
     if (!isLatest()) return
     overview.value = null
-    error.value = apiErrorMessage(err, t('common.error_loading'))
+    error.value = apiErrorMessage(problem, t('common.error_loading'))
   } finally {
     if (isLatest()) loading.value = false
   }
@@ -434,13 +432,13 @@ const onToggle = (channel) => {
 const download = async () => {
   downloading.value = true
   try {
-    const res = await api.get(`recordings/${props.recording.id}/xdf-stream/`, {
+    const response = await api.get(`recordings/${props.recording.id}/xdf-stream/`, {
       params: { ...params(), download: 1 }, responseType: 'blob', timeout: 120000
     })
     const stem = (props.recording.name || 'recording').replace(/\.[^.]+$/, '')
-    downloadBlob(res.data, `segments_${stem}_${overview.value?.stream?.name || 'stream'}.csv`)
-  } catch (err) {
-    reportApiError(err)
+    downloadBlob(response.data, `segments_${stem}_${overview.value?.stream?.name || 'stream'}.csv`)
+  } catch (problem) {
+    reportApiError(problem)
   } finally {
     downloading.value = false
   }

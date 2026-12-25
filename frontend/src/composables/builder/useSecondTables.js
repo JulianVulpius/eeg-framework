@@ -1,16 +1,18 @@
 import { computed, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api, { apiErrorMessage } from '@/services/api'
-import { MAX_SOURCE_ROWS, readAddonResult } from '@/utils/analysisAddons'
+import { readAddonResult } from '@/utils/addonResults'
+import { MAX_SOURCE_ROWS } from '@/utils/analysisAddons'
 import {
   answersTable, biosignalTable, joinTables, lastTable, newStep, runSteps, sourceParams, sourceUrl, withIds
 } from '@/utils/analysisBuilder'
 import { storedTable } from '@/utils/recordingRun'
+import { isSame, listOf } from '@/utils/values'
 
 const MAX_KEPT_TABLES = 12
 const FROM_SERVER = ['answers', 'heartrate', 'eeg']
 const fail = (code, params = {}) => ({ error: { code, params } })
-const isSame = (a, b) => String(a) === String(b)
+const filledStep = (step) => ({ ...newStep(step.type), ...step })
 
 export function useSecondTables ({ recipe, source, runAddon, texts }) {
   const { t } = useI18n()
@@ -44,8 +46,7 @@ export function useSecondTables ({ recipe, source, runAddon, texts }) {
     others.state = 'loading'
     try {
       const { data } = await api.get('analysis/recipes/')
-      const list = Array.isArray(data) ? data : data?.results || []
-      others.list = list.map(({ id, name, steps }) => ({ id, name, steps: withIds(steps).map(step => ({ ...newStep(step.type), ...step })) }))
+      others.list = listOf(data).map(({ id, name, steps }) => ({ id, name, steps: withIds(steps).map(filledStep) }))
       others.state = 'ready'
     } catch (error) {
       Object.assign(others, failed(error))

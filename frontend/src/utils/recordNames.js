@@ -21,7 +21,6 @@ const RECORD_OF_PAGE = {
 }
 
 export const RECORDS = Object.freeze([...new Set(Object.values(RECORD_OF_PAGE)), 'category'])
-export const NAMED_RECORDS = Object.freeze([...RECORDS, 'group', 'role', 'guide', 'analysis', 'addon'])
 
 const RECORD_OF_URL = {
   events: 'study',

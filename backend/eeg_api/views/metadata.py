@@ -1,28 +1,37 @@
-import json
-from collections import defaultdict
-
+from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
-from rest_framework import viewsets, status
+from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from django.contrib.contenttypes.models import ContentType
+
 from eeg_api.models import Component
 from eeg_api.models.metadata import (
-    MANUAL_METADATA_TABLES, EntityMetaDataRegistry, MetaDataDefinition, MetaDataGroup, MetaDataGroupInstance, MetaDataValue
+    MANUAL_METADATA_TABLES,
+    EntityMetaDataRegistry,
+    MetaDataDefinition,
+    MetaDataGroup,
+    MetaDataGroupInstance,
+    MetaDataValue,
 )
 from eeg_api.permissions import MODEL_AREAS, check_written, hidden_form_tables, visible_forms
 from eeg_api.query_params import bad_parameter, body_id, body_ids, id_param, parse_id
-from eeg_api.services.answer_values import upsert_metadata_values
-from eeg_api.services.dates import format_datetime_value, parse_date_value, parse_datetime_value
 from eeg_api.serializers.metadata import (
     ContentTypeSerializer,
     EntityMetaDataRegistrySerializer,
     MetaDataDefinitionSerializer,
-    MetaDataGroupSerializer,
     MetaDataGroupInstanceSerializer,
+    MetaDataGroupSerializer,
 )
+from eeg_api.services.answer_search import records_with_answers
+from eeg_api.services.answer_values import upsert_metadata_values
+from eeg_api.services.csv_output import csv_response, csv_text
+from eeg_api.services.export import DELIMITERS
+from eeg_api.services.import_result import ImportOptionError
+from eeg_api.services.required_forms import required_form_status
+from eeg_api.services.table_forms import export_table_forms
 from eeg_api.views.base import AtomicModelViewSet
+
 
 class ContentTypeViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = ContentTypeSerializer
@@ -33,13 +42,16 @@ class ContentTypeViewSet(viewsets.ReadOnlyModelViewSet):
             queryset = queryset.filter(model__in=MANUAL_METADATA_TABLES)
         return queryset
 
+
 class EntityMetaDataRegistryViewSet(AtomicModelViewSet):
     queryset = EntityMetaDataRegistry.objects.all().order_by('-created_at')
     serializer_class = EntityMetaDataRegistrySerializer
 
+
 class MetaDataDefinitionViewSet(AtomicModelViewSet):
     queryset = MetaDataDefinition.objects.select_related('created_by').order_by('id')
     serializer_class = MetaDataDefinitionSerializer
+
 
 class MetaDataGroupViewSet(AtomicModelViewSet):
     queryset = MetaDataGroup.objects.select_related('created_by').distinct().order_by('id')
@@ -63,6 +75,11 @@ class MetaDataGroupViewSet(AtomicModelViewSet):
         groups = self.get_queryset().filter(category_id__in=allowed_category_ids)
         serializer = self.get_serializer(groups, many=True)
         return Response(serializer.data)
+
+
+def _rows_missing():
+    return Response({"error": "content_type and a list of object_ids are required"}, status=status.HTTP_400_BAD_REQUEST)
+
 
 class MetaDataGroupInstanceViewSet(AtomicModelViewSet):
     queryset = MetaDataGroupInstance.objects.all().order_by('-created_at')
@@ -144,14 +161,9 @@ class MetaDataGroupInstanceViewSet(AtomicModelViewSet):
 
     @action(detail=False, methods=['post'], url_path='bulk-check')
     def bulk_check(self, request):
-        content_type_id = body_id(request.data, 'content_type')
-        object_ids = body_ids(request.data, 'object_ids')
-
+        content_type_id, object_ids = body_id(request.data, 'content_type'), body_ids(request.data, 'object_ids')
         if not content_type_id or object_ids is None:
-            return Response(
-                {"error": "content_type and a list of object_ids are required"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            return _rows_missing()
         if self._hidden(content_type_id):
             return Response({str(obj_id): False for obj_id in object_ids}, status=status.HTTP_200_OK)
 
@@ -166,11 +178,9 @@ class MetaDataGroupInstanceViewSet(AtomicModelViewSet):
 
     @action(detail=False, methods=['post'], url_path='required-status')
     def required_status(self, request):
-        content_type_id = body_id(request.data, 'content_type')
-        object_ids = body_ids(request.data, 'object_ids')
+        content_type_id, object_ids = body_id(request.data, 'content_type'), body_ids(request.data, 'object_ids')
         if not content_type_id or object_ids is None:
-            return Response({"error": "content_type and a list of object_ids are required"},
-                            status=status.HTTP_400_BAD_REQUEST)
+            return _rows_missing()
         if self._hidden(content_type_id):
             return Response({'required': [], 'missing': {}})
         return Response(required_form_status(content_type_id, object_ids))
@@ -178,7 +188,6 @@ class MetaDataGroupInstanceViewSet(AtomicModelViewSet):
     @action(detail=False, methods=['post'], url_path='search')
     def search(self, request):
         content_type_id = body_id(request.data, 'content_type')
-        match_type = request.data.get('match_type', 'AND')
         rules = request.data.get('rules', [])
 
         if not content_type_id:
@@ -188,116 +197,13 @@ class MetaDataGroupInstanceViewSet(AtomicModelViewSet):
         if self._hidden(content_type_id):
             return Response([], status=status.HTTP_200_OK)
 
-        instances = self.get_queryset().order_by().filter(content_type_id=content_type_id)
-        all_obj_ids = set(instances.values_list('object_id', flat=True))
-
-        if not rules:
-            return Response(sorted(all_obj_ids), status=status.HTTP_200_OK)
-
         for rule in rules:
             rule['definition'] = parse_id(rule.get('definition'))
             if rule['definition'] is None:
                 return Response({"error": "Every rule needs a numeric 'definition'."}, status=status.HTTP_400_BAD_REQUEST)
-
-        rule_definition_ids = {rule['definition'] for rule in rules}
-        types = dict(MetaDataDefinition.objects.filter(id__in=rule_definition_ids)
-                     .values_list('id', 'expected_data_type'))
-        for rule in rules:
-            rule['data_type'] = types.get(rule['definition'], 'STRING')
-        values_by_object = defaultdict(lambda: defaultdict(list))
-        for obj_id, def_id, value in MetaDataValue.objects.filter(
-            instance__content_type_id=content_type_id,
-            definition_id__in=rule_definition_ids,
-        ).values_list('instance__object_id', 'definition_id', 'value'):
-            values_by_object[obj_id][def_id].append(value)
-
-        matching_obj_ids = set()
-        for obj_id in all_obj_ids:
-            obj_values = values_by_object.get(obj_id, {})
-            rule_matches = [
-                any(_value_matches(v, rule.get('operator', 'exact'), rule.get('value', ''), rule['data_type'])
-                    for v in obj_values.get(rule['definition'], []))
-                for rule in rules
-            ]
-
-            if match_type == 'AND' and all(rule_matches):
-                matching_obj_ids.add(obj_id)
-            elif match_type == 'OR' and any(rule_matches):
-                matching_obj_ids.add(obj_id)
-
-        return Response(sorted(matching_obj_ids), status=status.HTTP_200_OK)
-
-
-def _comparable_date(value, data_type):
-    if data_type == 'DATE':
-        parsed = parse_date_value(value)
-        if parsed is None:
-            parsed_dt = parse_datetime_value(value)
-            parsed = parsed_dt.date() if parsed_dt else None
-        return parsed.isoformat() if parsed else ''
-    parsed = parse_datetime_value(value)
-    if parsed is None:
-        day = parse_date_value(value)
-        return f"{day.isoformat()}T00:00" if day else ''
-    return format_datetime_value(parsed)
-
-
-def _value_matches(db_value, operator, query_value, data_type='STRING'):
-    if data_type in ('DATE', 'DATETIME'):
-        stored, wanted = _comparable_date(db_value, data_type), _comparable_date(query_value, data_type)
-        if not stored or not wanted:
-            return False
-        if data_type == 'DATETIME' and operator == 'exact' and len(str(query_value).strip()) <= 10:
-            return stored[:10] == wanted[:10]
-        return {'gt': stored > wanted, 'gte': stored >= wanted, 'lt': stored < wanted,
-                'lte': stored <= wanted}.get(operator, stored == wanted)
-    if data_type == 'MULTI_CHOICE' and operator in ('exact', 'contains'):
-        try:
-            selected = [str(item).lower() for item in json.loads(db_value)]
-        except (ValueError, TypeError):
-            selected = [str(db_value).lower()]
-        query_str = str(query_value).strip().lower()
-        if operator == 'exact':
-            return query_str in selected
-        return any(query_str in item for item in selected)
-    if operator in ('gt', 'gte', 'lt', 'lte'):
-        try:
-            db_num = float(str(db_value).replace(',', '.'))
-            query_num = float(str(query_value).replace(',', '.'))
-        except (ValueError, TypeError):
-            return False
-        return {
-            'gt': db_num > query_num,
-            'gte': db_num >= query_num,
-            'lt': db_num < query_num,
-            'lte': db_num <= query_num,
-        }[operator]
-
-    db_str = str(db_value).lower()
-    query_str = str(query_value).lower()
-    if operator == 'contains':
-        return query_str in db_str
-    return query_str == db_str
-
-
-def required_form_status(content_type_id, object_ids):
-    required = list(EntityMetaDataRegistry.objects.filter(
-        target_table_id=content_type_id, is_active=True, is_required=True
-    ).select_related('allowed_category').order_by('allowed_category__name'))
-    result = {'required': [{'id': r.allowed_category_id, 'name': r.allowed_category.name} for r in required],
-              'missing': {}}
-    if not required:
-        return result
-    ids = [number for number in (parse_id(value) for value in object_ids) if number is not None]
-    present = defaultdict(set)
-    for object_id, category_id in MetaDataGroupInstance.objects.filter(
-            content_type_id=content_type_id, object_id__in=ids).values_list('object_id', 'group__category_id'):
-        present[object_id].add(category_id)
-    for object_id in ids:
-        gaps = [r.allowed_category.name for r in required if r.allowed_category_id not in present[object_id]]
-        if gaps:
-            result['missing'][str(object_id)] = gaps
-    return result
+        instances = self.get_queryset().order_by().filter(content_type_id=content_type_id)
+        found = records_with_answers(instances, content_type_id, rules, request.data.get('match_type', 'AND'))
+        return Response(sorted(found), status=status.HTTP_200_OK)
 
 
 class TableFormsExportView(APIView):
@@ -307,10 +213,6 @@ class TableFormsExportView(APIView):
         return MODEL_AREAS.get(str(self.request.query_params.get('model') or '').lower(), 'metadata')
 
     def get(self, request):
-        from eeg_api.services.csv_output import csv_response, csv_text
-        from eeg_api.services.export import DELIMITERS
-        from eeg_api.services.import_result import ImportOptionError
-        from eeg_api.services.table_forms import export_table_forms
         try:
             name, header, rows = export_table_forms(request.query_params.get('model'), request.query_params.get('group_id'))
         except ImportOptionError as exc:

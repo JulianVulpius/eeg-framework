@@ -1,12 +1,10 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import * as stats from '@/utils/analysisBuilder'
+import { isSliderScale } from '@/utils/metadataValues'
+import { labNetworkLinks } from '@/utils/support'
+import { placePopover } from '@/utils/tours'
 import { SRC, read } from './support'
-
-function load (file, names) {
-  const code = read(path.join(SRC, 'utils', file)).replace(/^export /gm, '')
-  return new Function(`${code}\nreturn { ${names.join(', ')} }`)()
-}
 
 const near = (value, expected, digits = 6) => Math.abs(value - expected) < 10 ** -digits
 const SLEEP_A = [0.7, -1.6, -0.2, -1.2, -0.1, 3.4, 3.7, 0.8, 0.0, 2.0]
@@ -55,13 +53,11 @@ describe('statistics of the analysis builder (safety net)', () => {
 
 describe('questions, tours and the lab network (safety net)', () => {
   it('a scale is a slider from 12 points on - 1 to 5 and 0 to 10 stay buttons', () => {
-    const { isSliderScale } = load('metadataValues.js', ['isSliderScale'])
     const scale = (min, max) => ({ expected_data_type: 'SCALE', min_value: min, max_value: max })
     expect([scale(1, 5), scale(0, 10), scale(1, 12), scale(0, 100)].map(isSliderScale)).toEqual([false, false, true, true])
   })
 
   it('the card of a tour stays inside the window, wherever its target is', () => {
-    const { placePopover } = load('tours.js', ['placePopover'])
     const view = { width: 1400, height: 900 }
     const pop = { width: 380, height: 220 }
     const inside = (pos) => pos.top >= 8 && pos.top + pop.height <= view.height - 8 && pos.left >= 8 && pos.left + pop.width <= view.width - 8
@@ -73,7 +69,6 @@ describe('questions, tours and the lab network (safety net)', () => {
   })
 
   it('only http addresses of the server become links and QR codes in the lab network', () => {
-    const { labNetworkLinks } = load('support.js', ['labNetworkLinks'])
     const user = { lab_network: { on: true, addresses: ['http://192.168.1.20:8000', 'javascript:alert(1)', 'http://a b'] } }
     expect(labNetworkLinks(user)).toEqual(['http://192.168.1.20:8000'])
   })

@@ -223,7 +223,7 @@ class SourceManager:
     def list(self) -> list[dict]:
         items = []
         entries = []
-        for kind, cls in sorted(self.registry.items(), key=lambda kv: kv[1].label or kv[0]):
+        for kind, cls in sorted(self.registry.items(), key=lambda entry: entry[1].label or entry[0]):
             entries += [(key, cls) for key in self.running if key.startswith(f"{kind}:")] if cls.several else [(kind, cls)]
         for kind, cls in entries:
             item = cls.describe_class()

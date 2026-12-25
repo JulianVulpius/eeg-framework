@@ -437,7 +437,7 @@ export function pathProgress (tours, done = [], way = LEARNING_PATH) {
   return { done: steps.filter(id => done.includes(id)).length, total: steps.length }
 }
 
-export const WAY_MINUTES = Object.freeze({ path: 40, admin: 10 })
+const WAY_MINUTES = Object.freeze({ path: 40, admin: 10 })
 export function wayWords (id, total) {
   const all = (id === 'admin' ? ADMIN_PATH : LEARNING_PATH).length
   return {
@@ -530,7 +530,7 @@ export function placePopover(box, pop, view, wanted = 'bottom', gap = 12) {
   }
   const opposite = { bottom: 'top', top: 'bottom', left: 'right', right: 'left' }
   const order = [wanted, opposite[wanted], 'bottom', 'top', 'right', 'left']
-  const side = order.find(s => fits[s]) || 'center'
+  const side = order.find(entry => fits[entry]) || 'center'
   const clampLeft = (x) => Math.min(Math.max(margin, x), view.width - pop.width - margin)
   const clampTop = (y) => Math.min(Math.max(margin, y), view.height - pop.height - margin)
   const centreX = box.left + box.width / 2 - pop.width / 2

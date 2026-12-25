@@ -35,11 +35,11 @@
           </div>
         </details>
       </template>
-      <p v-if="component && uses > 1" class="note note-warning">{{ $t('views.components.used_elsewhere', { n: uses - 1 }, uses - 1) }}</p>
+      <p v-if="component && uses > 1" class="note note-warning">{{ $t('views.components.used_elsewhere', uses - 1) }}</p>
       <BaseInputError :message="errors.non_field_errors" />
       <div class="modal-actions">
         <button type="button" class="btn-secondary" @click="$emit('close')">{{ $t('actions.cancel') }}</button>
-        <button type="submit" class="btn-primary" :disabled="saving || !chosen" data-testid="component-save">
+        <button type="submit" class="btn-primary" :disabled="crud.sending.value || !chosen" data-testid="component-save">
           {{ $t(component || !adding ? 'actions.save' : 'views.components.add') }}
         </button>
       </div>
@@ -48,15 +48,16 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import ComponentSettings from '@/components/domain/event/ComponentSettings.vue'
-import api, { reportApiError } from '@/services/api'
+import api from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
+import { useCategories } from '@/composables/useCategories'
 import { useCrud } from '@/composables/useCrud'
 import { COMPONENT_KINDS, parameterOf, parameterReady } from '@/utils/componentKinds'
 import { componentTypeName } from '@/utils/componentTypes'
@@ -90,8 +91,7 @@ const form = reactive({
   description: props.component?.description || ''
 })
 const suggested = ref('')
-const saving = ref(false)
-const categories = ref([])
+const categories = useCategories('component')
 const moreOpen = computed(
   () => !!auth.appSettings.value.categories_required || !!form.category || !!props.component?.description || !!errors.value.category
 )
@@ -117,32 +117,16 @@ const save = async () => {
     return
   }
   const name = form.name.trim() || suggested.value
-  if (!name) {
-    errors.value.name = t('errors.required_field')
-    return
-  }
+  if (!crud.requireText('name', name)) return
   const payload = {
     name: name.slice(0, 150), category: form.category, description: form.description,
     component_type: props.component?.component_type || typeOf(chosen.value).id, parameter: parameter.value
   }
-  saving.value = true
-  try {
-    const { data } = props.component
-      ? await api.put(`components/${props.component.id}/`, payload, { hideToast: props.adding })
-      : await api.post('components/', payload, { hideToast: props.adding })
-    emit('saved', data)
-  } catch (error) {
-    crud.handleFormError(error, t)
-  } finally {
-    saving.value = false
-  }
+  const quiet = { hideToast: props.adding }
+  await crud.send(() => (props.component
+    ? api.put(`components/${props.component.id}/`, payload, quiet)
+    : api.post('components/', payload, quiet)), data => emit('saved', data))
 }
-
-onMounted(async () => {
-  try {
-    categories.value = (await api.get('category/component/')).data
-  } catch (error) { reportApiError(error) }
-})
 </script>
 
 <style scoped>

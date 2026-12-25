@@ -2,12 +2,13 @@ from types import SimpleNamespace
 
 from django.utils import timezone
 
+from eeg_api import models as m
+
 SESSION_SNAPSHOT_VERSION = 1
 DEVICE_SNAPSHOT_VERSION = 1
 
 
 def _real_models():
-    from eeg_api import models as m
     return SimpleNamespace(
         PageGroupPage=m.PageGroupPage, PageComponent=m.PageComponent,
         MetaDataGroup=m.MetaDataGroup, MetaDataGroupDefinition=m.MetaDataGroupDefinition,
@@ -145,7 +146,7 @@ def build_device_snapshot(device_model, phase_config=None, models=None):
         return {"schema_version": DEVICE_SNAPSHOT_VERSION, "device_model": None, "channels": [],
                 "expected_channels": list(phase_config.expected_channels or []) if phase_config else []}
     link_model = models.DeviceModelEEGChannel
-    fields = ['eeg_channel__name', 'position'] if any(f.name == 'position' for f in link_model._meta.get_fields()) \
+    fields = ['eeg_channel__name', 'position'] if any(field.name == 'position' for field in link_model._meta.get_fields()) \
         else ['eeg_channel__name']
     links = [tuple(row) + (None,) * (2 - len(row)) for row in
              link_model.objects.filter(device_model_id=device_model.pk).values_list(*fields)]

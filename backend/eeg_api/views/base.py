@@ -6,6 +6,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
+from eeg_api.models import SystemSettings
 from eeg_api.permissions import check_written
 from eeg_api.services.audit_log import log_action, target_label
 from eeg_api.services.deletion import build_delete_preview
@@ -81,7 +82,6 @@ class CategoryRequiredMixin:
             return
         if not creating and 'category' not in (getattr(serializer, 'initial_data', None) or {}):
             return
-        from eeg_api.models import SystemSettings
         if not SystemSettings.load().categories_required:
             return
         value = serializer.validated_data.get('category', getattr(serializer.instance, 'category', None))

@@ -34,8 +34,8 @@ def counts(root=ROOT):
     return {
         'backend_dateien': len(backend),
         'backend_tests': _count(backend, python_test),
-        'sicherheitsnetz_tests': _count([p for p in backend if p.name == 'test_safety_net.py'], python_test),
-        'rauchtest_tests': _count([p for p in backend if p.name == 'test_smoke_api.py'], python_test),
+        'sicherheitsnetz_tests': _count([path for path in backend if path.name == 'test_safety_net.py'], python_test),
+        'rauchtest_tests': _count([path for path in backend if path.name == 'test_smoke_api.py'], python_test),
         'logik_dateien': len(logic),
         'logik_tests': _count(logic, js_test),
         'sicherheit_dateien': len(safety),

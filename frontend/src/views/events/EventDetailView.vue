@@ -102,8 +102,8 @@ const loadAppointments = async (done) => {
 }
 const loadLists = async () => {
   try {
-    const [cats, places, models] = await Promise.all([api.get('category/event/'), api.get('locations/'), api.get('device-models/')])
-    categories.value = cats.data
+    const [kinds, places, models] = await Promise.all([api.get('category/event/'), api.get('locations/'), api.get('device-models/')])
+    categories.value = kinds.data
     locations.value = places.data
     devices.value = models.data.map(model => {
       const maker = model.manufacturer_name ? ` (${model.manufacturer_name})` : ''

@@ -34,10 +34,10 @@ export function useSearchList ({
   }
 
   const keys = useComboboxKeys({ entries, isOpen, open: () => open(), close, choose: select })
-  watch(searchQuery, (q) => {
+  watch(searchQuery, (query) => {
     if (!isOpen.value) return
     const first = required() ? 0 : 1
-    keys.active.value = q && entries.value.some(Boolean) ? first : -1
+    keys.active.value = query && entries.value.some(Boolean) ? first : -1
   })
   watch(nameOfChosen, () => { if (!isOpen.value) showChosen() }, { immediate: true })
 

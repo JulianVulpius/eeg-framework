@@ -34,8 +34,8 @@ const later = () => {
 onMounted(async () => {
   if (hidden.value) return
   try {
-    const res = await api.get('admin/backups/', { hideToast: true })
-    info.value = backupState(res.data?.backups, Date.now(), res.data?.reminder_days || undefined)
+    const response = await api.get('admin/backups/', { hideToast: true })
+    info.value = backupState(response.data?.backups, Date.now(), response.data?.reminder_days || undefined)
   } catch {
     info.value = { state: 'ok', days: null }
   }

@@ -17,13 +17,13 @@
         <input :aria-label="$t('common.search')" type="text" v-model="searchAvailable" :placeholder="$t('common.search')" class="shuffle-search" />
       </div>
       <ul class="transfer-list">
-        <li v-for="s in filteredAvailable" :key="s.id" role="button" tabindex="0" @keydown.enter.self.prevent="addStimulus(s.id)"
-            @keydown.space.self.prevent="addStimulus(s.id)" @click="addStimulus(s.id)">
+        <li v-for="entry in filteredAvailable" :key="entry.id" role="button" tabindex="0" @keydown.enter.self.prevent="addStimulus(entry.id)"
+            @keydown.space.self.prevent="addStimulus(entry.id)" @click="addStimulus(entry.id)">
           <span class="item-label">
-            <StimulusThumb :stimulus="s" small />
+            <StimulusThumb :stimulus="entry" small />
             <span class="item-text">
-              <span>{{ s.name }}</span>
-              <small class="item-meta">{{ itemMeta(s) }}</small>
+              <span>{{ entry.name }}</span>
+              <small class="item-meta">{{ itemMeta(entry) }}</small>
             </span>
           </span>
           <span class="add-btn">+</span>
@@ -86,6 +86,7 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseSearchSelect from '../ui/BaseSearchSelect.vue'
 import { useFormatters } from '@/composables/useFormatters'
+import { isGiven } from '@/utils/values'
 
 const { t } = useI18n()
 const { formatDuration } = useFormatters()
@@ -120,17 +121,17 @@ const draggedItemIndex = ref(null)
 const filteredAvailable = computed(() => {
   let list = props.availableItems
   if (filterCategoryAvailable.value) {
-    list = list.filter(s => s.category === filterCategoryAvailable.value)
+    list = list.filter(entry => entry.category === filterCategoryAvailable.value)
   }
   if (searchAvailable.value) {
-    const q = searchAvailable.value.toLowerCase()
-    list = list.filter(s => s.name.toLowerCase().includes(q))
+    const query = searchAvailable.value.toLowerCase()
+    list = list.filter(entry => entry.name.toLowerCase().includes(query))
   }
   return list
 })
 
 const getStimulusData = (id) => {
-  return props.availableItems.find(st => st.id === id)
+  return props.availableItems.find(item => item.id === id)
 }
 
 const mappedSelected = computed(() => {
@@ -152,13 +153,13 @@ const mappedSelected = computed(() => {
   }
   
   if (searchSelected.value) {
-    const q = searchSelected.value.toLowerCase()
-    mapped = mapped.filter(item => item.name.toLowerCase().includes(q))
+    const query = searchSelected.value.toLowerCase()
+    mapped = mapped.filter(item => item.name.toLowerCase().includes(query))
   }
   return mapped
 })
 
-const hasDuration = (item) => item.duration !== null && item.duration !== undefined && item.duration !== ''
+const hasDuration = (item) => isGiven(item.duration)
 
 const itemMeta = (item) => {
   const length = hasDuration(item) ? formatDuration(item.duration) : t('views.playlist.untimed')
@@ -167,8 +168,8 @@ const itemMeta = (item) => {
 
 const totalDurationText = computed(() => {
   const items = props.modelValue.map(getStimulusData).filter(Boolean)
-  const total = items.reduce((sum, s) => sum + (hasDuration(s) ? Number(s.duration) : 0), 0)
-  const untimed = items.filter(s => !hasDuration(s)).length
+  const total = items.reduce((sum, item) => sum + (hasDuration(item) ? Number(item.duration) : 0), 0)
+  const untimed = items.filter(item => !hasDuration(item)).length
   return untimed ? `${formatDuration(total)} + ${t('views.playlist.untimed_count', { count: untimed })}` : formatDuration(total)
 })
 

@@ -25,7 +25,7 @@ class StreamSpec:
 
     @property
     def unit(self) -> str:
-        units = {c.get("unit", "") for c in self.channels}
+        units = {channel.get("unit", "") for channel in self.channels}
         return units.pop() if len(units) == 1 else ""
 
     def as_dict(self) -> dict:
@@ -71,7 +71,8 @@ class BiomarkerSource:
                     raise SourceError(f"{item.get('label', key)}: {item.get('min')}-{item.get('max')}")
                 if isinstance(item.get("default"), int) and value.is_integer():
                     value = int(value)
-            if item.get("type") == "select" and item.get("options") and value not in [o["value"] for o in item["options"]]:
+            allowed = [option["value"] for option in item.get("options") or []]
+            if item.get("type") == "select" and allowed and value not in allowed:
                 raise SourceError(f"{item.get('label', key)}: invalid choice")
             result[key] = value
         return result

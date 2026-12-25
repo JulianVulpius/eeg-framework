@@ -20,7 +20,7 @@ def chosen_stream(meta: dict, stream_id) -> dict:
         wanted = int(stream_id)
     except (TypeError, ValueError):
         raise XdfError("choose a stream")
-    stream = next((s for s in meta.get("streams") or [] if s.get("id") == wanted), None)
+    stream = next((entry for entry in meta.get("streams") or [] if entry.get("id") == wanted), None)
     if stream is None:
         raise XdfError(f"stream {wanted} is not in the file")
     return stream

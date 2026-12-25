@@ -338,8 +338,8 @@ def read_xdf(path: str) -> dict:
 
 
 def _span(streams: list[dict]) -> tuple[float | None, float | None]:
-    starts = [common_time(s, s["first_timestamp"]) for s in streams if s["first_timestamp"] is not None]
-    ends = [common_time(s, s["last_timestamp"]) for s in streams if s["last_timestamp"] is not None]
+    starts = [common_time(stream, stream["first_timestamp"]) for stream in streams if stream["first_timestamp"] is not None]
+    ends = [common_time(stream, stream["last_timestamp"]) for stream in streams if stream["last_timestamp"] is not None]
     return min(starts, default=None), max(ends, default=None)
 
 
@@ -357,7 +357,7 @@ def summary(metadata: dict | None) -> list[dict]:
         return []
     keys = ("id", "name", "type", "channel_count", "nominal_srate", "effective_srate", "sample_count",
             "duration_s", "hostname", "footer", "marker_count")
-    return [{k: s.get(k) for k in keys if k in s} for s in metadata["streams"]]
+    return [{k: stream.get(k) for k in keys if k in stream} for stream in metadata["streams"]]
 
 
 def summary_text(metadata: dict | None) -> str:

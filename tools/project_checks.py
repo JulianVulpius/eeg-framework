@@ -30,16 +30,12 @@ MAX_LINE = 130
 MAX_BRANCHES = 20
 MAX_FUNCTION_LINES = 90
 BRANCHES = (ast.If, ast.For, ast.While, ast.ExceptHandler, ast.BoolOp, ast.IfExp, ast.comprehension)
-WINDOWS_ONLY = {
-    'tools/fenster.py: probe', 'tools/fenster.py: run', 'tools/starten.py: main', 'tools/hilfepaket.py: overview',
-    'tools/installer_bauen.py: wanted', 'tools/sabotage.py: run',
-}
 
 
 def files(*suffixes, under=None):
     found = []
     for folder, dirs, names in os.walk(under or ROOT):
-        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.startswith(('media_before_restore', '.')))
+        dirs[:] = sorted(name for name in dirs if name not in SKIP_DIRS and not name.startswith(('media_before_restore', '.')))
         for name in names:
             path = Path(folder) / name
             if not suffixes or path.suffix.lower() in suffixes:
@@ -56,7 +52,7 @@ def text_of(path):
 
 
 def listing(problems):
-    shown = '\n'.join(f'  - {p}' for p in problems[:MAX_LISTED])
+    shown = '\n'.join(f'  - {problem}' for problem in problems[:MAX_LISTED])
     return shown + (f'\n  ... und {len(problems) - MAX_LISTED} weitere' if len(problems) > MAX_LISTED else '')
 
 
@@ -85,7 +81,7 @@ class BatchFileTests(unittest.TestCase):
         problems = []
         for path in bat_files():
             text = text_of(path)
-            labels = {m.group(1).lower() for m in re.finditer(r'^\s*:(\w+)', text, re.M)}
+            labels = {match.group(1).lower() for match in re.finditer(r'^\s*:(\w+)', text, re.M)}
             for m in re.finditer(r'\b(?:goto|call)\s+:?(\w+)', text, re.I):
                 target = m.group(1).lower()
                 if target == 'eof' or (m.group(0).lower().startswith('call') and ':' not in m.group(0)):
@@ -163,7 +159,7 @@ class InstructionTests(unittest.TestCase):
                            'venv\\Scripts\\python.exe -m pip install ...')
 
     def test_management_commands_exist(self):
-        own = {p.stem for p in (ROOT / 'backend' / 'eeg_api' / 'management' / 'commands').glob('*.py')}
+        own = {path.stem for path in (ROOT / 'backend' / 'eeg_api' / 'management' / 'commands').glob('*.py')}
         problems = []
         for path in files('.bat', '.md', '.txt', '.mjs'):
             text = text_of(path)
@@ -221,7 +217,9 @@ class SourceFileTests(unittest.TestCase):
 
     def test_json_files_are_valid(self):
         candidates = files('.json', under=ROOT / 'frontend' / 'src') + files('.json', under=ROOT / 'backend' / 'eeg_api')
-        candidates += [p for p in (ROOT / 'frontend' / 'package.json', ROOT / 'frontend' / '.oxlintrc.json') if p.exists()]
+        for name in ('package.json', '.oxlintrc.json'):
+            if (ROOT / 'frontend' / name).exists():
+                candidates.append(ROOT / 'frontend' / name)
         problems = []
         for path in candidates:
             data = path.read_bytes()
@@ -403,7 +401,7 @@ class ReadableCodeTests(unittest.TestCase):
         problems = []
         for path in self.python_files():
             for node in ast.walk(ast.parse(text_of(path))):
-                if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) or f'{rel(path)}: {node.name}' in WINDOWS_ONLY:
+                if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                     continue
                 lines = node.end_lineno - node.lineno + 1
                 branches = sum(isinstance(part, BRANCHES) for part in ast.walk(node))

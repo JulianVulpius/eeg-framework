@@ -1,7 +1,9 @@
+from django.conf import settings
 from django.db import models
 from django.utils.translation import gettext_lazy as _
+
 from .base import AuditBaseModel
-from django.conf import settings
+
 
 class SubjectProfile(AuditBaseModel):
 
@@ -37,6 +39,7 @@ class SubjectProfile(AuditBaseModel):
     def __str__(self):
         return self.identifier
 
+
 class SubjectProfileInfoCategory(models.Model):
     name = models.CharField(max_length=100, unique=True)
     description = models.TextField(blank=True, null=True)
@@ -46,6 +49,7 @@ class SubjectProfileInfoCategory(models.Model):
 
     def __str__(self):
         return self.name
+
 
 class SubjectProfileInfo(AuditBaseModel):
     subject = models.ForeignKey(SubjectProfile, on_delete=models.CASCADE, related_name='profile_infos')

@@ -4,6 +4,8 @@ import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import starten
+
 LOCAL_ONLY = 'Diese Seite gibt es nur auf diesem Rechner.'
 NO_KEY = 'Der Schlüssel dieser Sitzung fehlt.'
 ONLY_JSON = 'Nur JSON.'
@@ -108,3 +110,26 @@ class Handler(BaseHTTPRequestHandler):
 class Server(ThreadingHTTPServer):
     allow_reuse_address = os.name != 'nt'
     daemon_threads = True
+
+
+def open_server(handler, ports, problem):
+    for port in ports:
+        try:
+            return Server(('127.0.0.1', port), handler)
+        except OSError:
+            continue
+    raise OSError(problem)
+
+
+def running_page(app_name, ports):
+    for port in ports:
+        if not starten.port_open(port, host='127.0.0.1', timeout=0.2):
+            continue
+        address = f'http://127.0.0.1:{port}/'
+        try:
+            with starten.LOCAL.open(f'{address}api/ping', timeout=2) as response:
+                if json.loads(response.read().decode('utf-8')).get('app') == app_name:
+                    return address
+        except (OSError, ValueError):
+            continue
+    return None

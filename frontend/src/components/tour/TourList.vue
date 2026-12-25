@@ -92,7 +92,7 @@ const removePractice = () => {
   requireConfirmation(async () => {
     try {
       const kept = await tour.deletePractice()
-      showToast(kept.length ? t('tour.practice_deleted_kept', { n: kept.length }, kept.length) : t('tour.practice_deleted'))
+      showToast(kept.length ? t('tour.practice_deleted_kept', kept.length) : t('tour.practice_deleted'))
     } catch {}
   }, { title: t('tour.practice_delete'), message: t('tour.practice_delete_confirm') })
 }
@@ -105,12 +105,12 @@ const cleanupLearning = async () => {
   if (!preview.total) { showToast(t('tour.learning_nothing'), 'info'); return }
   requireConfirmation(async () => {
     try {
-      const res = await api.delete('tutorial/learning/', { hideToast: true })
-      const kept = res.data.kept || []
+      const response = await api.delete('tutorial/learning/', { hideToast: true })
+      const kept = response.data.kept || []
       showToast(
         kept.length
-          ? t('tour.learning_cleaned_kept', { n: res.data.deleted, kept: kept.length })
-          : t('tour.learning_cleaned', { n: res.data.deleted }, res.data.deleted),
+          ? t('tour.learning_cleaned_kept', { n: response.data.deleted, kept: kept.length })
+          : t('tour.learning_cleaned', response.data.deleted),
         'deleted'
       )
     } catch { showToast(t('errors.save_failed'), 'error') }

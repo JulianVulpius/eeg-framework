@@ -24,8 +24,8 @@ _STIMULUS_START = re.compile(r'(?:^|\]\s*)Start:\s*(.+?)\s*$')
 def stimulus_questions():
     stimulus_ct = ContentType.objects.get_for_model(Stimulus)
     ids = set(MetaDataValue.objects.filter(instance__content_type=stimulus_ct).values_list('definition_id', flat=True))
-    return [{'id': d.id, 'name': d.name, 'data_type': d.expected_data_type}
-            for d in MetaDataDefinition.objects.filter(id__in=ids).order_by('name', 'id')]
+    return [{'id': definition.id, 'name': definition.name, 'data_type': definition.expected_data_type}
+            for definition in MetaDataDefinition.objects.filter(id__in=ids).order_by('name', 'id')]
 
 
 def stimulus_conditions(definition_id):

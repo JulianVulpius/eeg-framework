@@ -109,7 +109,7 @@ const setOwn = (area, value) => emit('update:modelValue', { ...props.modelValue,
 const impliedText = (area) => {
   const list = props.implied[area] || []
   if (!list.length) return ''
-  return t('admin.implied', { areas: list.map(a => t(`auth.areas.${areaKey(a)}`)).join(', ') })
+  return t('admin.implied', { areas: list.map(entry => t(`auth.areas.${areaKey(entry)}`)).join(', ') })
 }
 </script>
 

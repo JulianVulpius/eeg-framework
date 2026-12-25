@@ -66,9 +66,9 @@ def list_incoming(with_streams: bool = True, matcher=None) -> list[dict]:
         elif with_streams and not item['in_use']:
             try:
                 meta = read_xdf(str(path))
-                item.update(streams=[{k: s.get(k) for k in ('name', 'type', 'channel_count', 'nominal_srate',
+                item.update(streams=[{k: stream.get(k) for k in ('name', 'type', 'channel_count', 'nominal_srate',
                                                             'sample_count', 'marker_count', 'duration_s')}
-                                     for s in meta['streams']],
+                                     for stream in meta['streams']],
                             duration_s=meta['duration_s'], recorded_at=meta['recorded_at'],
                             warnings=translate(meta['warnings']))
             except (XdfError, OSError, ValueError) as exc:
@@ -99,9 +99,9 @@ def _matches(stream: dict, meta: dict, events: list) -> tuple[int, int, float]:
     offset = stream.get('clock_offset_mean') or 0.0
     start = meta['start_timestamp'] - offset
     end = start + (meta.get('duration_s') or 0.0)
-    markers = sorted((m['t'], m['value']) for m in stream.get('markers', []) if m.get('t') is not None)
+    markers = sorted((marker['t'], marker['value']) for marker in stream.get('markers', []) if marker.get('t') is not None)
     times = [t for t, _ in markers]
-    in_window = [e for e in events if e.lsl_time is not None and start - 0.5 <= e.lsl_time <= end + 0.5]
+    in_window = [event for event in events if event.lsl_time is not None and start - 0.5 <= event.lsl_time <= end + 0.5]
     matched, deviation = 0, 0.0
     for event in in_window:
         i = bisect.bisect_left(times, event.lsl_time - MATCH_TOLERANCE_S)
@@ -116,7 +116,8 @@ def _matches(stream: dict, meta: dict, events: list) -> tuple[int, int, float]:
 
 def trigger_check(meta: dict, session) -> dict:
     events = list(TriggerEvent.objects.filter(run__session=session, kind='trigger').order_by('client_time', 'id'))
-    streams = sorted(marker_streams(meta), key=lambda s: not str(s.get('source_id', '')).startswith('eegframework-markers'))
+    streams = sorted(marker_streams(meta),
+                     key=lambda entry: not str(entry.get('source_id', '')).startswith('eegframework-markers'))
     counted = [(_matches(stream, meta, events) if meta.get('start_timestamp') is not None else (0, 0, 0.0), stream)
                for stream in streams]
     (matched, in_window, deviation), stream = max(counted, key=lambda entry: entry[0][0], default=((0, 0, 0.0), {}))
@@ -125,7 +126,7 @@ def trigger_check(meta: dict, session) -> dict:
         'marker_stream': stream.get('name'),
         'markers': stream.get('marker_count', 0),
         'triggers_total': len(events),
-        'triggers_without_lsl_time': sum(1 for e in events if e.lsl_time is None),
+        'triggers_without_lsl_time': sum(1 for event in events if event.lsl_time is None),
         'triggers_in_file_window': in_window, 'matched': matched,
         'max_deviation_ms': round(deviation * 1000, 3) if matched else None,
         'markers_truncated': bool(stream.get('markers_truncated')),

@@ -41,24 +41,24 @@ class Segments:
         chosen = self.marker_stream
         return {
             "marker_stream": {"id": chosen["id"], "name": chosen.get("name")} if chosen else None,
-            "marker_streams": [{"id": s["id"], "name": s.get("name")} for s in marker_streams(self.meta)],
+            "marker_streams": [{"id": stream["id"], "name": stream.get("name")} for stream in marker_streams(self.meta)],
         }
 
 
 def marker_streams(meta: dict) -> list[dict]:
-    return [s for s in meta.get("streams") or [] if s.get("channel_format") == "string"]
+    return [stream for stream in meta.get("streams") or [] if stream.get("channel_format") == "string"]
 
 
 def marker_stream(meta: dict, marker_stream_id) -> dict | None:
     candidates = marker_streams(meta)
     if marker_stream_id in (None, ""):
-        own = [s for s in candidates if str(s.get("source_id", "")).startswith("eegframework-markers")]
+        own = [candidate for candidate in candidates if str(candidate.get("source_id", "")).startswith("eegframework-markers")]
         return next(iter(own or candidates), None)
     try:
         wanted = int(marker_stream_id)
     except (TypeError, ValueError):
         raise XdfError(f"invalid marker stream '{marker_stream_id}'")
-    found = next((s for s in candidates if s.get("id") == wanted), None)
+    found = next((candidate for candidate in candidates if candidate.get("id") == wanted), None)
     if found is None:
         raise XdfError(f"stream {wanted} is not a marker stream of this file")
     return found
@@ -72,8 +72,8 @@ def placed_markers(stream: dict | None, events=()) -> list[dict]:
 
 
 def label_markers(markers: list[dict], events) -> None:
-    logged = sorted((e["lsl_time"], str(e.get("trigger_value", "")), e.get("message") or "")
-                    for e in events if e.get("lsl_time") is not None)
+    logged = sorted((event["lsl_time"], str(event.get("trigger_value", "")), event.get("message") or "")
+                    for event in events if event.get("lsl_time") is not None)
     times = [t for t, _, _ in logged]
     for marker in markers:
         t = marker.get("t")

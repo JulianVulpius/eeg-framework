@@ -73,9 +73,9 @@
               :placeholder="$t('views.registry.search_table')" 
             />
             <ul v-if="showTableDropdown && !isEditing" class="dropdown-list">
-              <li v-for="ct in filteredContentTypes" :key="ct.id" role="option" tabindex="0" @keydown.enter.self.prevent="selectTargetTable(ct)"
-                  @keydown.space.self.prevent="selectTargetTable(ct)" @click="selectTargetTable(ct)">
-                {{ tableLabel(ct.model) }}
+              <li v-for="type in filteredContentTypes" :key="type.id" role="option" tabindex="0" @keydown.enter.self.prevent="selectTargetTable(type)"
+                  @keydown.space.self.prevent="selectTargetTable(type)" @click="selectTargetTable(type)">
+                {{ tableLabel(type.model) }}
               </li>
               <li v-if="filteredContentTypes.length === 0" class="no-results">{{ $t('views.registry.no_tables_found') }}</li>
             </ul>
@@ -192,31 +192,31 @@ const list = useList(groupedRegistry, {
 const usedTableIds = computed(() => groupedRegistry.value.map(group => group.target_table))
 
 const filteredContentTypes = computed(() => {
-  const availableCts = contentTypes.value.filter(ct => !usedTableIds.value.includes(ct.id))
+  const availableCts = contentTypes.value.filter(type => !usedTableIds.value.includes(type.id))
   if (!tableSearchQuery.value) return availableCts
   const query = tableSearchQuery.value.toLowerCase()
-  return availableCts.filter(ct => ct.model.toLowerCase().includes(query) || tableLabel(ct.model).toLowerCase().includes(query))
+  return availableCts.filter(entry => entry.model.toLowerCase().includes(query) || tableLabel(entry.model).toLowerCase().includes(query))
 })
 
-const selectTargetTable = (ct) => {
-  formData.value.target_table = ct.id
-  tableSearchQuery.value = tableLabel(ct.model)
+const selectTargetTable = (table) => {
+  formData.value.target_table = table.id
+  tableSearchQuery.value = tableLabel(table.model)
   showTableDropdown.value = false
   fieldErrorTable.value = ''
 }
 
 const vClickOutside = {
-  mounted(el, binding) {
-    el.clickOutsideEvent = function(event) {
-      if (!(el === event.target || el.contains(event.target))) { binding.value(event) }
+  mounted(element, binding) {
+    element.clickOutsideEvent = function(event) {
+      if (!(element === event.target || element.contains(event.target))) { binding.value(event) }
     }
-    document.body.addEventListener('click', el.clickOutsideEvent)
+    document.body.addEventListener('click', element.clickOutsideEvent)
   },
-  unmounted(el) { document.body.removeEventListener('click', el.clickOutsideEvent) }
+  unmounted(element) { document.body.removeEventListener('click', element.clickOutsideEvent) }
 }
 
 const tableLabel = (model) => (te(`views.registry.tables.${model}`) ? t(`views.registry.tables.${model}`) : model)
-const getTableName = (id) => { const ct = contentTypes.value.find(c => c.id === id); return ct ? tableLabel(ct.model) : t('common.unknown') }
+const getTableName = (id) => { const table = contentTypes.value.find(type => type.id === id); return table ? tableLabel(table.model) : t('common.unknown') }
 const getCategoryName = (id) => nameById(categories.value, id, t('common.unknown'))
 
 const openAddDialog = () => {

@@ -3,7 +3,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from eeg_api.models import Page, PageGroup
-from eeg_api.serializers.page import PageSerializer, PageGroupSerializer
+from eeg_api.serializers.page import PageGroupSerializer, PageSerializer
 from eeg_api.services.copies import copy_page, copy_page_group
 from eeg_api.views.base import AtomicModelViewSet
 

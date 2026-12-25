@@ -6,12 +6,30 @@ from django.db.models import ProtectedError
 from django.utils import timezone
 
 from eeg_api.models import (
-    Component, ComponentType, Event, EventGroup, EventGroupPageGroup, EventPageGroup, EventRole,
-    EventStaffAssignment, EventSubjectAssignment, MetaDataCategory, MetaDataDefinition, MetaDataGroup,
-    MetaDataGroupCategory, MetaDataGroupDefinition, MetaDataGroupInstance, Page, PageComponent, PageGroup,
-    PageGroupPage, Session, SubjectProfile,
+    Component,
+    ComponentType,
+    Event,
+    EventGroup,
+    EventGroupPageGroup,
+    EventPageGroup,
+    EventRole,
+    EventStaffAssignment,
+    EventSubjectAssignment,
+    MetaDataCategory,
+    MetaDataDefinition,
+    MetaDataGroup,
+    MetaDataGroupCategory,
+    MetaDataGroupDefinition,
+    MetaDataGroupInstance,
+    Page,
+    PageComponent,
+    PageGroup,
+    PageGroupPage,
+    Session,
+    SubjectProfile,
 )
 from eeg_api.services.answer_values import upsert_metadata_values
+from eeg_api.services.coded_error import CodedError
 from eeg_api.services.snapshots import build_session_snapshot
 
 PREFIX = 'Übung'
@@ -32,10 +50,8 @@ QUESTIONS = [
 DONE_ANSWERS = {'Befinden': 4, 'Schlaf (Stunden)': 7, 'Koffein heute': ['Kaffee', 'Grüner Tee'], 'Anmerkung': 'Beispiel'}
 
 
-class PracticeError(Exception):
-    def __init__(self, code, text):
-        super().__init__(text)
-        self.code = code
+class PracticeError(CodedError):
+    pass
 
 
 def label(user, text):

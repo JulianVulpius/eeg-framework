@@ -1,26 +1,40 @@
 from django.db import transaction
-from django.db.models import Count, IntegerField, Max, OuterRef, Subquery, Value
+from django.db.models import Count, IntegerField, Max, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from eeg_api.services.answer_values import clone_metadata_group_instance
 from eeg_api.models import (
-    Event, EventGallery, EventRole, EventGroup,
-    EventSubjectAssignment, EventStaffAssignment,
-    EventDeviceModel, EventGroupPageGroupDevice, MetaDataGroupInstance, Session
+    Event,
+    EventDeviceModel,
+    EventGallery,
+    EventGroup,
+    EventGroupPageGroup,
+    EventGroupPageGroupDevice,
+    EventRole,
+    EventStaffAssignment,
+    EventSubjectAssignment,
+    MetaDataGroupInstance,
+    Session,
 )
+from eeg_api.permissions import can_in_scope, events_where, forbidden, is_admin, require_field_rights, user_can
+from eeg_api.query_params import body_id, body_text, filter_by_ids, parse_id
 from eeg_api.serializers.event import (
-    EventSerializer, EventGallerySerializer, EventRoleSerializer,
-    EventGroupSerializer, EventSubjectAssignmentSerializer,
-    EventStaffAssignmentSerializer, EventDeviceModelSerializer,
-    EventGroupPageGroupDeviceSerializer
+    EventDeviceModelSerializer,
+    EventGallerySerializer,
+    EventGroupPageGroupDeviceSerializer,
+    EventGroupSerializer,
+    EventRoleSerializer,
+    EventSerializer,
+    EventStaffAssignmentSerializer,
+    EventSubjectAssignmentSerializer,
 )
-from eeg_api.query_params import body_id, filter_by_ids, parse_id
 from eeg_api.services import my_studies
+from eeg_api.services.answer_values import clone_metadata_group_instance
 from eeg_api.services.audit_log import log_action, target_label
+from eeg_api.services.copies import copy_event
 from eeg_api.services.roadmap import roadmap
 from eeg_api.views.base import AtomicModelViewSet
 
@@ -30,8 +44,6 @@ def _filter_by_params(queryset, params, allowed):
 
 
 def practice_filter(queryset, user, field='is_practice', owner='created_by'):
-    from django.db.models import Q
-    from eeg_api.permissions import is_admin
     if is_admin(user):
         return queryset
     return queryset.filter(Q(**{field: False}) | Q(**{owner: user}))
@@ -44,8 +56,6 @@ EVENT_FIELD_TABS = {
 
 
 def _scoped(queryset, user, area, event_path, group_path=None):
-    from django.db.models import Q
-    from eeg_api.permissions import events_where
     where = events_where(user, area, 'view')
     if where is None:
         return queryset
@@ -64,7 +74,6 @@ class EventViewSet(AtomicModelViewSet):
         return practice_filter(super().get_queryset(), self.request.user)
 
     def perform_update(self, serializer):
-        from eeg_api.permissions import require_field_rights
         event = serializer.instance
         require_field_rights(self.request.user, event, serializer.validated_data, EVENT_FIELD_TABS,
                              'studies.general', (event.pk, None), current={
@@ -84,9 +93,6 @@ class EventViewSet(AtomicModelViewSet):
 
     @action(detail=True, methods=['post'])
     def copy(self, request, pk=None):
-        from eeg_api.permissions import user_can
-        from eeg_api.query_params import body_text
-        from eeg_api.services.copies import copy_event
         event = self.get_object()
         if not user_can(request.user, 'studies', 'edit'):
             raise PermissionDenied('Copying a study creates a new study: the right "studies: edit" is needed.')
@@ -141,12 +147,14 @@ class EventGalleryViewSet(AtomicModelViewSet):
         queryset = self.get_queryset().filter(event_id=event_id)
         return Response(self.get_serializer(queryset, many=True).data)
 
+
 class EventRoleViewSet(AtomicModelViewSet):
     serializer_class = EventRoleSerializer
 
     def get_queryset(self):
         queryset = _scoped(EventRole.objects.all().order_by('name'), self.request.user, 'studies.roles', 'event_id')
         return _filter_by_params(queryset, self.request.query_params, {'event': 'event_id'})
+
 
 class EventGroupViewSet(AtomicModelViewSet):
     serializer_class = EventGroupSerializer
@@ -156,12 +164,10 @@ class EventGroupViewSet(AtomicModelViewSet):
         return _filter_by_params(queryset, self.request.query_params, {'event': 'event_id'})
 
     def _phase_ids(self, group):
-        from eeg_api.models import EventGroupPageGroup
         return list(EventGroupPageGroup.objects.filter(event_group=group).order_by('order', 'id')
                     .values_list('page_group_id', flat=True))
 
     def perform_create(self, serializer):
-        from eeg_api.permissions import can_in_scope, forbidden
         event = serializer.validated_data.get('event')
         if serializer.validated_data.get('page_groups') and event is not None and \
                 not can_in_scope(self.request.user, 'studies.phases', 'edit', (event.pk, None)):
@@ -169,11 +175,10 @@ class EventGroupViewSet(AtomicModelViewSet):
         super().perform_create(serializer)
 
     def perform_update(self, serializer):
-        from eeg_api.permissions import can_in_scope, forbidden
         group = serializer.instance
         scope = (group.event_id, group.pk)
         data = serializer.validated_data
-        if 'page_groups' in data and [pg.pk for pg in data['page_groups']] != self._phase_ids(group) and \
+        if 'page_groups' in data and [phase.pk for phase in data['page_groups']] != self._phase_ids(group) and \
                 not can_in_scope(self.request.user, 'studies.phases', 'edit', scope):
             raise forbidden('PERMISSION_DENIED', 'Missing right: studies.phases (edit) in this study.')
         rest = {key: value for key, value in data.items() if key != 'page_groups'}
@@ -202,6 +207,7 @@ class EventGroupViewSet(AtomicModelViewSet):
             EventSubjectAssignment(event_id=instance.event_id, subject_id=subject_id, group=None)
             for subject_id in set(member_ids) - in_other_groups - already_in_pool
         ])
+
 
 class EventSubjectAssignmentViewSet(AtomicModelViewSet):
     serializer_class = EventSubjectAssignmentSerializer
@@ -247,6 +253,7 @@ class EventSubjectAssignmentViewSet(AtomicModelViewSet):
         self._validate_and_normalize(serializer, instance=serializer.instance)
         serializer.save()
 
+
 class EventStaffAssignmentViewSet(AtomicModelViewSet):
     serializer_class = EventStaffAssignmentSerializer
 
@@ -255,12 +262,14 @@ class EventStaffAssignmentViewSet(AtomicModelViewSet):
                            self.request.user, 'studies.staff', 'role__event_id', 'event_group_id')
         return _filter_by_params(queryset, self.request.query_params, {'event': 'role__event_id'})
 
+
 class EventDeviceModelViewSet(AtomicModelViewSet):
     serializer_class = EventDeviceModelSerializer
 
     def get_queryset(self):
         queryset = EventDeviceModel.objects.all()
         return _filter_by_params(queryset, self.request.query_params, {'event': 'event_id'})
+
 
 class EventGroupPageGroupDeviceViewSet(AtomicModelViewSet):
     serializer_class = EventGroupPageGroupDeviceSerializer

@@ -114,6 +114,7 @@ import { useAuth } from '@/composables/useAuth'
 import { useHelpDrawer } from '@/composables/useHelpDrawer'
 import { useIdleLogout } from '@/composables/useIdleLogout'
 import { useTour } from '@/composables/useTour'
+import { isDialogOpen } from '@/utils/openDialogs'
 
 const auth = useAuth()
 const router = useRouter()
@@ -183,7 +184,8 @@ watch(() => [tour.active.value, tour.step.value?.target], ([running, target]) =>
 })
 
 const onShortcutKey = (event) => {
-  if (!isShortcutKey(event) || calm.value || tour.active.value || (globalThis.__eegModalStack || []).length || auth.isSubjectOnly.value) return
+  if (!isShortcutKey(event)) return
+  if (calm.value || tour.active.value || isDialogOpen() || auth.isSubjectOnly.value) return
   event.preventDefault()
   router.push({ path: '/guides', query: { tab: 'keys' } })
 }

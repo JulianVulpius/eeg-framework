@@ -56,24 +56,24 @@ export function formatClock(epochMs) {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`
 }
 
-export const LOG_CSV_HEADER = [
+const LOG_CSV_HEADER = [
   'client_time_iso', 'run_elapsed_s', 'kind', 'trigger_value', 'message', 'status', 'roundtrip_ms', 'engine_wall_ns', 'error',
   'warning'
 ]
 
 const rounded = (value, digits) => (value === null || value === undefined ? null : Number(value.toFixed(digits)))
 
-export const buildLogCsv = (logs) => csvText([LOG_CSV_HEADER, ...[...logs].reverse().map(l => [
-  l.iso, rounded(l.runElapsedS, 4), l.kind, l.code, l.msg, l.status, rounded(l.roundTripMs, 2), l.engineWallNs, l.error,
-  l.isWarning ? 1 : 0
+export const buildLogCsv = (logs) => csvText([LOG_CSV_HEADER, ...[...logs].reverse().map(log => [
+  log.iso, rounded(log.runElapsedS, 4), log.kind, log.code, log.msg, log.status, rounded(log.roundTripMs, 2), log.engineWallNs, log.error,
+  log.isWarning ? 1 : 0
 ])])
 
 export function buildLogTxt(logs, { playlistName, udpTarget, statusText }) {
   let content = `EEG Session Export\nDate: ${localDay()}\nPlaylist: ${playlistName}\nUDP target: ${udpTarget || '-'}\n\n[TIME | SESSION_DUR] - [EVENT] [TRIGGER STATUS]\n`
   content += '---------------------------------------------------\n'
-  ;[...logs].reverse().forEach(l => {
-    const status = l.kind === 'trigger' ? `  ${statusText(l)}` : ''
-    content += `[${l.time} | ${l.sessionDur}] ${l.isWarning ? 'WARNING: ' : ''}${l.msg}${status}\n`
+  ;[...logs].reverse().forEach(log => {
+    const status = log.kind === 'trigger' ? `  ${statusText(log)}` : ''
+    content += `[${log.time} | ${log.sessionDur}] ${log.isWarning ? 'WARNING: ' : ''}${log.msg}${status}\n`
   })
   return content
 }

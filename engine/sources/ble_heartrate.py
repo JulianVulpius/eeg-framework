@@ -112,14 +112,14 @@ class BleHeartRateSource(BiomarkerSource):
         found = await bleak.BleakScanner.discover(timeout=SCAN_SECONDS, return_adv=True)
         items = []
         for address, (device, adv) in found.items():
-            uuids = [str(u).lower() for u in (getattr(adv, "service_uuids", None) or [])]
+            uuids = [str(uuid).lower() for uuid in (getattr(adv, "service_uuids", None) or [])]
             name = getattr(adv, "local_name", None) or getattr(device, "name", None) or ""
             suggested = HR_SERVICE in uuids
             if not suggested and not name:
                 continue
             items.append({"uid": str(address), "name": name or "(ohne Namen)", "rssi": getattr(adv, "rssi", None),
                           "suggested": suggested})
-        items.sort(key=lambda d: (not d["suggested"], -(d["rssi"] if d["rssi"] is not None else -999)))
+        items.sort(key=lambda item: (not item["suggested"], -(item["rssi"] if item["rssi"] is not None else -999)))
         return items[:MAX_LISTED]
 
     def stream_spec(self) -> StreamSpec:
@@ -145,7 +145,7 @@ class BleHeartRateSource(BiomarkerSource):
             return device
         found = await bleak.BleakScanner.discover(timeout=SCAN_SECONDS, return_adv=True)
         for _address, (device, adv) in found.items():
-            if HR_SERVICE in [str(u).lower() for u in (getattr(adv, "service_uuids", None) or [])]:
+            if HR_SERVICE in [str(uuid).lower() for uuid in (getattr(adv, "service_uuids", None) or [])]:
                 return device
         raise SourceError("kein Gerät mit Herzfrequenzprofil gefunden. Bitte an der Uhr „Herzfrequenz senden“ "
                           "einschalten oder das Gerät in der Liste wählen")

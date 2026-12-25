@@ -141,22 +141,22 @@ const busy = ref(false)
 const named = (list) => list.map(entry => ({ id: entry.id, name: entry.name }))
 const studyOptions = computed(() => named(props.events))
 const locationOptions = computed(() => named(props.locations))
-const studyName = computed(() => props.events.find(e => e.id === props.study)?.name || '')
-const inStudy = computed(() => props.assignments.filter(a => a.event === props.study))
-const subject = computed(() => props.subjects.find(s => s.id === subjectId.value))
+const studyName = computed(() => props.events.find(study => study.id === props.study)?.name || '')
+const inStudy = computed(() => props.assignments.filter(assignment => assignment.event === props.study))
+const subject = computed(() => props.subjects.find(entry => entry.id === subjectId.value))
 const subjectHasEmail = computed(() => !!subject.value?.account?.has_email)
 const subjectOptions = computed(() => {
-  const ids = new Set(inStudy.value.map(a => a.subject))
+  const ids = new Set(inStudy.value.map(entry => entry.subject))
   return props.subjects
-    .filter((s) => ids.has(s.id))
-    .map((s) => ({ id: s.id, name: `${s.identifier} ${s.firstname ? `(${s.firstname} ${s.lastname || ''})` : ''}`.trim() }))
+    .filter((entry) => ids.has(entry.id))
+    .map((entry) => ({ id: entry.id, name: `${entry.identifier} ${entry.firstname ? `(${entry.firstname} ${entry.lastname || ''})` : ''}`.trim() }))
 })
 const groupChoices = computed(() => inStudy.value
-  .filter(a => a.subject === subjectId.value && a.group !== null)
-  .map(a => ({ id: a.group, name: props.groups.find(g => g.id === a.group)?.name || `#${a.group}` })))
-const chosenGroup = computed(() => props.groups.find(g => g.id === groupId.value))
+  .filter(entry => entry.subject === subjectId.value && entry.group !== null)
+  .map(entry => ({ id: entry.group, name: props.groups.find(group => group.id === entry.group)?.name || `#${entry.group}` })))
+const chosenGroup = computed(() => props.groups.find(group => group.id === groupId.value))
 const appointmentOptions = computed(() => (chosenGroup.value?.page_groups || []).map((id, index) => ({
-  id, name: `${index + 1}. ${props.pageGroups.find(p => p.id === id)?.name || `#${id}`}`
+  id, name: `${index + 1}. ${props.pageGroups.find(group => group.id === id)?.name || `#${id}`}`
 })))
 const modes = computed(() => [
   'here',
@@ -169,7 +169,7 @@ const ready = computed(() => props.study && subjectId.value && groupId.value && 
 watch(modes, (list) => { if (!list.includes(mode.value)) mode.value = 'here' })
 watch(() => props.study, () => {
   subjectId.value = null
-  locationId.value = props.events.find(e => e.id === props.study)?.location ?? null
+  locationId.value = props.events.find(study => study.id === props.study)?.location ?? null
 }, { immediate: true })
 watch(subjectId, () => { groupId.value = groupChoices.value.length === 1 ? groupChoices.value[0].id : null })
 watch([subjectId, groupId], () => {
@@ -223,7 +223,7 @@ const startChosen = () =>
   start({ event: props.study, subject: subjectId.value, eventGroup: groupId.value, pageGroup: pageGroupId.value, location: locationId.value })
 const startRow = (row) => start({
   event: row.eventId, subject: row.subjectId, eventGroup: row.eventGroupId, pageGroup: row.pageGroupId,
-  location: row.eventId === props.study ? locationId.value : props.events.find(e => e.id === row.eventId)?.location ?? null
+  location: row.eventId === props.study ? locationId.value : props.events.find(study => study.id === row.eventId)?.location ?? null
 })
 
 const resumeSession = () => {

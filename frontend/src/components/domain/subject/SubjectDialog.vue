@@ -12,49 +12,15 @@
     <div id="subject-panel">
       <form v-show="tab === 'details'" @submit.prevent="save">
         <fieldset :disabled="!canEdit" class="plain">
-          <div class="form-group">
-            <label for="subject-identifier">{{ $t('master_data.identifier') }} *</label>
-            <input id="subject-identifier" v-model="form.identifier" type="text" class="form-control" :class="{ 'input-invalid': errors.identifier }"
-                   autocomplete="off" @input="errors.identifier = ''" />
-            <BaseInputError :message="errors.identifier" />
-          </div>
-          <p v-if="showPersonal && !editPersonal && canEdit" class="view-hint">
-            <AppIcon name="lock" /> {{ $t('subject_account.personal_readonly') }}
-          </p>
-          <div v-if="showPersonal" class="form-row form-columns">
-            <div class="form-group flex-1">
-              <label for="subject-firstname">{{ $t('master_data.firstname') }}</label>
-              <input id="subject-firstname" v-model="form.firstname" type="text" class="form-control" :disabled="!editPersonal"
-                     :class="{ 'input-invalid': errors.firstname }" />
-              <BaseInputError :message="errors.firstname" />
-            </div>
-            <div class="form-group flex-1">
-              <label for="subject-lastname">{{ $t('master_data.lastname') }}</label>
-              <input id="subject-lastname" v-model="form.lastname" type="text" class="form-control" :disabled="!editPersonal"
-                     :class="{ 'input-invalid': errors.lastname }" />
-              <BaseInputError :message="errors.lastname" />
-            </div>
-          </div>
-          <div class="form-row form-columns">
-            <div v-if="showPersonal" class="form-group flex-1">
-              <label for="subject-birthday">{{ $t('master_data.birthday') }}</label>
-              <DateInput id="subject-birthday" v-model="form.birthday" :max="localDay()" :disabled="!editPersonal || !canEdit"
-                         :class="{ 'input-invalid': errors.birthday }" />
-              <BaseInputError :message="errors.birthday" />
-            </div>
-            <div class="form-group flex-1">
-              <label for="subject-gender">{{ $t('master_data.gender') }}</label>
-              <select id="subject-gender" v-model="form.gender" class="form-control" :class="{ 'input-invalid': errors.gender }">
-                <option :value="null">{{ $t('master_data.none') }}</option>
-                <option v-for="(key, value) in GENDERS" :key="value" :value="value">{{ $t(key) }}</option>
-              </select>
-              <BaseInputError :message="errors.gender" />
-            </div>
-          </div>
+          <SubjectFields v-model="form" v-model:errors="errors" :showPersonal="showPersonal" :canEdit="canEdit">
+            <p v-if="canEdit && showPersonal && !editPersonal" class="view-hint">
+              <AppIcon name="lock" /> {{ $t('subject_account.personal_readonly') }}
+            </p>
+          </SubjectFields>
         </fieldset>
         <div v-if="canEdit" class="modal-actions">
           <button type="button" class="btn-secondary" @click="$emit('close')">{{ $t('actions.cancel') }}</button>
-          <button type="submit" class="btn-primary" :disabled="saving">{{ $t('actions.save') }}</button>
+          <button type="submit" class="btn-primary" :disabled="crud.sending.value">{{ $t('actions.save') }}</button>
         </div>
       </form>
       <SubjectNotes v-if="subject && tab === 'notes'" :subject="subject" :canEdit="canEdit" :canDelete="canDelete" @saved="modal?.settled()" />
@@ -67,18 +33,15 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseTabs from '@/components/ui/BaseTabs.vue'
-import DateInput from '@/components/ui/DateInput.vue'
 import SubjectAccountPanel from '@/components/domain/subject/SubjectAccountPanel.vue'
+import SubjectFields from '@/components/domain/subject/SubjectFields.vue'
 import SubjectNotes from '@/components/domain/subject/SubjectNotes.vue'
 import api from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useCrud } from '@/composables/useCrud'
-import { GENDERS } from '@/utils/subjects'
 import { nextIdentifier } from '@/utils/subjectSeries'
-import { localDay } from '@/utils/dates'
 
 const props = defineProps({
   isOpen: { type: Boolean, default: false },
@@ -95,7 +58,6 @@ const errors = crud.fieldErrors
 
 const modal = ref(null)
 const tab = ref('details')
-const saving = ref(false)
 const canEdit = computed(() => auth.can('subjects', 'edit'))
 const canDelete = computed(() => auth.can('subjects', 'delete'))
 const showPersonal = computed(() => auth.can('personal_data', 'view'))
@@ -126,23 +88,13 @@ const onAccount = (subject) => {
 
 const save = async () => {
   crud.clearErrors()
-  if (!form.value.identifier.trim()) {
-    errors.value.identifier = t('errors.required_field')
-    return
-  }
+  if (!crud.requireText('identifier', form.value.identifier)) return
   const payload = { ...form.value, birthday: form.value.birthday || null }
   if (!editPersonal.value) ['firstname', 'lastname', 'birthday'].forEach(key => delete payload[key])
-  saving.value = true
-  try {
-    if (props.subject) await api.put(`subjects/${props.subject.id}/`, payload)
-    else await api.post('subjects/', payload)
+  await crud.send(() => (props.subject ? api.put(`subjects/${props.subject.id}/`, payload) : api.post('subjects/', payload)), () => {
     emit('saved')
     emit('close')
-  } catch (error) {
-    crud.handleFormError(error, t)
-  } finally {
-    saving.value = false
-  }
+  })
 }
 </script>
 

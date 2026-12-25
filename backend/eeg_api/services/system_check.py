@@ -11,6 +11,7 @@ from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 
 from eeg_api.management.commands.backup_data import backup_folder, free_space, list_backups
+from eeg_api.services.backups import reminder_days
 
 GB = 1024 ** 3
 FREE_WARN = 1 * GB
@@ -88,7 +89,6 @@ def check_free_space(folder=None):
 
 
 def check_backups(folder=None, now=None):
-    from eeg_api.services.backups import reminder_days
     entries = list_backups(folder or backup_folder())
     if not entries:
         return _item('backups', 'warn', count=0, days=None, limit=reminder_days())

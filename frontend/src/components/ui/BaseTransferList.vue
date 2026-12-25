@@ -105,19 +105,19 @@ const selectedLeft = ref([])
 const selectedRight = ref([])
 
 const leftOptions = computed(() => {
-  return props.options.filter(opt => {
-    if (props.modelValue.includes(opt.id)) return false
-    if (!props.leftFilterFn(opt)) return false
-    if (searchLeft.value && !opt.name.toLowerCase().includes(searchLeft.value.toLowerCase())) return false
+  return props.options.filter(option => {
+    if (props.modelValue.includes(option.id)) return false
+    if (!props.leftFilterFn(option)) return false
+    if (searchLeft.value && !option.name.toLowerCase().includes(searchLeft.value.toLowerCase())) return false
     return true
   })
 })
 
 const rightOptions = computed(() => {
-  let items = props.modelValue.map(id => props.options.find(o => o.id === id)).filter(Boolean)
-  return items.filter(opt => {
-    if (!props.rightFilterFn(opt)) return false
-    if (searchRight.value && !opt.name.toLowerCase().includes(searchRight.value.toLowerCase())) return false
+  let items = props.modelValue.map(id => props.options.find(option => option.id === id)).filter(Boolean)
+  return items.filter(option => {
+    if (!props.rightFilterFn(option)) return false
+    if (searchRight.value && !option.name.toLowerCase().includes(searchRight.value.toLowerCase())) return false
     return true
   })
 })
@@ -138,7 +138,7 @@ const moveRight = () => {
 }
 
 const moveAllRight = () => {
-  const allLeftIds = leftOptions.value.map(o => o.id)
+  const allLeftIds = leftOptions.value.map(option => option.id)
   emit('update:modelValue', [...props.modelValue, ...allLeftIds])
   selectedLeft.value = []
 }
@@ -149,7 +149,7 @@ const moveLeft = () => {
 }
 
 const moveAllLeft = () => {
-  const allRightIds = rightOptions.value.map(o => o.id)
+  const allRightIds = rightOptions.value.map(option => option.id)
   emit('update:modelValue', props.modelValue.filter(id => !allRightIds.includes(id)))
   selectedRight.value = []
 }
@@ -158,8 +158,8 @@ const moveUp = () => {
   const arr = [...props.modelValue]
   const selected = [...selectedRight.value].sort((a, b) => arr.indexOf(a) - arr.indexOf(b))
   selected.forEach(id => {
-    const idx = arr.indexOf(id)
-    if (idx > 0) { const temp = arr[idx - 1]; arr[idx - 1] = id; arr[idx] = temp }
+    const index = arr.indexOf(id)
+    if (index > 0) { const temp = arr[index - 1]; arr[index - 1] = id; arr[index] = temp }
   })
   emit('update:modelValue', arr)
 }
@@ -168,8 +168,8 @@ const moveDown = () => {
   const arr = [...props.modelValue]
   const selected = [...selectedRight.value].sort((a, b) => arr.indexOf(b) - arr.indexOf(a))
   selected.forEach(id => {
-    const idx = arr.indexOf(id)
-    if (idx < arr.length - 1 && idx !== -1) { const temp = arr[idx + 1]; arr[idx + 1] = id; arr[idx] = temp }
+    const index = arr.indexOf(id)
+    if (index < arr.length - 1 && index !== -1) { const temp = arr[index + 1]; arr[index + 1] = id; arr[index] = temp }
   })
   emit('update:modelValue', arr)
 }

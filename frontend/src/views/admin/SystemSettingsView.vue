@@ -8,35 +8,15 @@
     <form v-else-if="form" class="settings-grid" novalidate @submit.prevent="save">
       <section class="card block" aria-labelledby="settings-login">
         <h2 id="settings-login" class="block-title">{{ $t('settings.login_title') }}</h2>
-        <div v-for="field in LOGIN_FIELDS" :key="field" class="form-group">
-          <label :for="`settings-${field}`">{{ $t(`settings.${field}`) }}</label>
-          <input
-            :id="`settings-${field}`" v-model.number="form[field]" type="number" class="form-control narrow"
-            :min="RANGES[field][0]" :max="RANGES[field][1]" step="1" :disabled="!canEdit"
-            :aria-invalid="errors[field] ? 'true' : null" :aria-describedby="`settings-${field}-hint`"
-          />
-          <small :id="`settings-${field}-hint`" class="hint-text">
-            {{ $t(`settings.${field}_hint`, { min: RANGES[field][0], max: RANGES[field][1] }) }}
-          </small>
-          <BaseInputError :message="errors[field]" />
-        </div>
+        <SettingNumber v-for="field in LOGIN_FIELDS" :key="field" v-model="form[field]" :field="field" :range="RANGES[field]" :hint="hintOf(field)"
+                       :error="errors[field]" :disabled="!canEdit" />
       </section>
 
       <section class="card block" aria-labelledby="settings-security" data-testid="settings-security" data-tour="settings-security">
         <h2 id="settings-security" class="block-title">{{ $t('settings.security_title') }}</h2>
         <p class="hint-text security-intro">{{ $t('settings.security_hint') }}</p>
-        <div v-for="field in RULE_NUMBERS" :key="field" class="form-group">
-          <label :for="`settings-${field}`">{{ $t(`settings.${field}`) }}</label>
-          <input
-            :id="`settings-${field}`" v-model.number="form[field]" type="number" class="form-control narrow"
-            :min="RANGES[field][0]" :max="RANGES[field][1]" step="1" :disabled="!canEdit"
-            :aria-invalid="errors[field] ? 'true' : null" :aria-describedby="`settings-${field}-hint`"
-          />
-          <small :id="`settings-${field}-hint`" class="hint-text">
-            {{ $t(`settings.${field}_hint`, { min: RANGES[field][0], max: RANGES[field][1] }) }}
-          </small>
-          <BaseInputError :message="errors[field]" />
-        </div>
+        <SettingNumber v-for="field in RULE_NUMBERS" :key="field" v-model="form[field]" :field="field" :range="RANGES[field]" :hint="hintOf(field)"
+                       :error="errors[field]" :disabled="!canEdit" />
         <label v-for="field in RULE_SWITCHES" :key="field" class="checkbox-option" :for="`settings-${field}`">
           <input :id="`settings-${field}`" v-model="form[field]" type="checkbox" :disabled="!canEdit" />
           <span>{{ $t(`settings.${field}`) }}</span>
@@ -116,6 +96,8 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import SettingNumber from '@/components/domain/admin/SettingNumber.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import SaveBar from '@/components/ui/SaveBar.vue'
 import { useFormatters } from '@/composables/useFormatters'
@@ -127,10 +109,13 @@ const LOGIN_FIELDS = ['idle_logout_minutes', 'max_failed_logins', 'lock_minutes'
 const RULE_NUMBERS = ['password_min_length', 'username_min_length']
 const RULE_SWITCHES = ['password_require_digit', 'password_require_mixed_case', 'password_require_special']
 
+const { t } = useI18n()
 const { formatDate } = useFormatters()
 const { data, form, errors, canEdit, loading, saving, dirty, save, reset } = useSystemSettings([
   ...LOGIN_FIELDS, ...RULE_NUMBERS, ...RULE_SWITCHES, 'display_defaults', 'lab_networks', 'participant_entrance', 'invitation_address'
 ])
+
+const hintOf = (field) => t(`settings.${field}_hint`, { min: RANGES[field][0], max: RANGES[field][1] })
 
 const access = computed(() => data.value?.access || null)
 const networksText = ref('')
@@ -145,13 +130,9 @@ const labValue = (key) => (form.value?.display_defaults || {})[key] || DEFAULT_P
 const setLabValue = (key, value) => { form.value.display_defaults = standardWith(form.value.display_defaults, key, value) }
 
 const examplePassword = computed(() => {
-  const f = form.value || {}
-  let text = 'laborEEG'
-  if (f.password_require_mixed_case) text = 'LaborEEG'
-  if (f.password_require_digit) text += '24'
-  if (f.password_require_special) text += '!'
-  while (text.length < (Number(f.password_min_length) || 8)) text += 'x'
-  return text
+  const rules = form.value || {}
+  const text = `${rules.password_require_mixed_case ? 'L' : 'l'}aborEEG${rules.password_require_digit ? '24' : ''}${rules.password_require_special ? '!' : ''}`
+  return text.padEnd(Number(rules.password_min_length) || 8, 'x')
 })
 </script>
 

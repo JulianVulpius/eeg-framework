@@ -1,7 +1,8 @@
 export function assignmentsWithSessions(removedAssignments) {
-  return (removedAssignments || []).filter(a => a && a.group != null && (a.session_count || 0) > 0)
+  return (removedAssignments || []).filter(assignment => assignment?.group != null && assignment.session_count > 0)
 }
 
 export function sessionWarningLines(rows, labelSubject, labelGroup) {
-  return assignmentsWithSessions(rows).map(a => `${labelSubject(a.subject)} · ${labelGroup(a.group)}: ${a.session_count}`)
+  return assignmentsWithSessions(rows)
+    .map(({ subject, group, session_count: count }) => `${labelSubject(subject)} · ${labelGroup(group)}: ${count}`)
 }

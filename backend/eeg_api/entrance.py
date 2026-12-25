@@ -1,6 +1,11 @@
+from django.db.models import prefetch_related_objects
 from django.http import JsonResponse
 
 from eeg_api import network
+from eeg_api.models import Role
+from eeg_api.permissions import active_roles, is_subject_only
+from eeg_api.server_messages import translate
+from eeg_api.services import two_factor
 
 GUARDED = ('/api/', '/media/', '/django-admin/')
 OPEN = ('/api/auth/state/', '/api/auth/login/', '/api/auth/login/code/', '/api/auth/logout/', '/api/auth/join/',
@@ -13,7 +18,6 @@ MESSAGES = {
 
 
 def _profile(user):
-    from django.db.models import prefetch_related_objects
     profile = getattr(user, 'profile', None)
     if profile is not None and 'roles' not in getattr(profile, '_prefetched_objects_cache', {}):
         prefetch_related_objects([profile], 'roles')
@@ -21,14 +25,11 @@ def _profile(user):
 
 
 def is_participant(user, profile=None):
-    from eeg_api.permissions import is_subject_only
     profile = profile if profile is not None else _profile(user)
     return bool(profile and profile.technical) or is_subject_only(user)
 
 
 def place_problem(request, user):
-    from eeg_api.models import Role
-    from eeg_api.permissions import active_roles
     profile = _profile(user)
     place = network.place_of(request)
     if place == network.ENTRANCE:
@@ -64,7 +65,6 @@ class AccessMiddleware:
             request.META['QUERY_STRING'] = request.META['QUERY_STRING'].replace('%00', '')
         code = self.problem(request)
         if code is not None:
-            from eeg_api.server_messages import translate
             return JsonResponse(translate({'error_code': code, 'detail': MESSAGES[code]}), status=403)
         return self.get_response(request)
 
@@ -82,7 +82,6 @@ class AccessMiddleware:
             return None
         code = place_problem(request, user)
         if code is None and django_admin:
-            from eeg_api.services import two_factor
             if two_factor.must_set_up(_profile(user), request.session):
                 return 'TWO_FACTOR_SETUP_REQUIRED'
         return code

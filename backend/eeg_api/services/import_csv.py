@@ -6,6 +6,7 @@ import re
 from datetime import date
 
 from eeg_api.services import xlsx_reader
+from eeg_api.services.coded_error import TextParamsError
 from eeg_api.services.csv_output import unguarded
 
 MAX_BYTES = 5 * 1024 * 1024
@@ -39,12 +40,8 @@ _DATE_PATTERNS = (
 )
 
 
-class ImportFileError(Exception):
-
-    def __init__(self, code, text, **params):
-        super().__init__(text)
-        self.code = code
-        self.params = {key: str(value) for key, value in params.items()}
+class ImportFileError(TextParamsError):
+    pass
 
 
 def plain(text) -> str:
@@ -191,9 +188,9 @@ def ranking_from_ranks(ranks: dict, choices: list):
             raise ValueError
     except ValueError:
         raise ValueError('ranks must be whole numbers (1 = first)')
-    expected = [str(c) for c in choices]
+    expected = [str(choice) for choice in choices]
     if sorted(numbers) != sorted(expected):
-        missing = [c for c in expected if c not in numbers]
+        missing = [choice for choice in expected if choice not in numbers]
         raise ValueError(f"every option needs a rank; missing: {', '.join(missing)}")
     if sorted(numbers.values()) != list(range(1, len(expected) + 1)):
         raise ValueError(f"ranks must be 1 to {len(expected)}, each once")
@@ -208,10 +205,10 @@ def multi_from_flags(flags: dict, choices: list):
     filled = {option: str(value).strip().lower() for option, value in flags.items() if str(value).strip()}
     if not filled:
         return None
-    unknown = [option for option in filled if option not in [str(c) for c in choices]]
+    unknown = [option for option in filled if option not in [str(choice) for choice in choices]]
     if unknown:
         raise ValueError(f"unknown options: {', '.join(unknown)}")
     wrong = [option for option, value in filled.items() if value not in TICKED | NOT_TICKED]
     if wrong:
         raise ValueError(f"use 1 (ticked) or 0 (not ticked): {', '.join(wrong)}")
-    return [str(c) for c in choices if filled.get(str(c)) in TICKED]
+    return [str(choice) for choice in choices if filled.get(str(choice)) in TICKED]

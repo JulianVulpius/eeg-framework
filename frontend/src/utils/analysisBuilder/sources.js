@@ -1,5 +1,6 @@
 import { ALL_BANDS, BANDS, MAX_EXCLUDE_BUFFER } from './blocks'
 import { toNumber } from './numbers'
+import { isGiven } from '@/utils/values'
 
 const BIOSIGNAL_COLUMNS = {
   subject: 'text', group: 'text', phase_order: 'number', phase: 'text', label: 'text', condition: 'text', value: 'number',
@@ -61,7 +62,7 @@ function bandParams (step) {
 }
 
 export function formatCell (value, type, column = null) {
-  if (value === null || value === undefined || value === '') return '-'
+  if (!isGiven(value)) return '-'
   if (type !== 'number' || typeof value !== 'number') return String(value)
   if (column?.format === 'p') return value < 0.001 ? '< 0.001' : value.toFixed(3)
   if (Number.isInteger(value)) return String(value)

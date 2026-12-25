@@ -2,26 +2,26 @@ from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
-from eeg_api.permissions import LEVEL_RANK, LEVELS, STUDY_AREAS, level_in_scope
+from eeg_api.models import (
+    DeviceModel,
+    DeviceModelEEGChannel,
+    Event,
+    EventDeviceModel,
+    EventGallery,
+    EventGroup,
+    EventGroupPageGroup,
+    EventGroupPageGroupDevice,
+    EventPageGroup,
+    EventRole,
+    EventStaffAssignment,
+    EventSubjectAssignment,
+    PageGroup,
+    Session,
+)
+from eeg_api.permissions import LEVEL_RANK, LEVELS, STUDY_AREAS, clean_study_levels, level_in_scope
 from eeg_api.serializers.fields import CreatorField
 from eeg_api.serializers.media import MediaAssetSerializer
 from eeg_api.services.accounts import display_name
-from eeg_api.models import (
-    Event,
-    EventGallery,
-    PageGroup,
-    DeviceModel,
-    EventPageGroup,
-    Session,
-    EventRole,
-    EventGroup,
-    EventSubjectAssignment,
-    EventStaffAssignment,
-    EventDeviceModel,
-    EventGroupPageGroup,
-    EventGroupPageGroupDevice,
-    DeviceModelEEGChannel,
-)
 
 
 class EventSerializer(serializers.ModelSerializer):
@@ -66,55 +66,40 @@ class EventSerializer(serializers.ModelSerializer):
         return ret
 
     def create(self, validated_data):
-        page_groups_data = validated_data.pop('page_groups', [])
-        devices_data = validated_data.pop('devices', [])
-
-        event = Event.objects.create(**validated_data)
-
-        for page_group in page_groups_data:
-            EventPageGroup.objects.create(event=event, page_group=page_group)
-
-        for device in devices_data:
-            EventDeviceModel.objects.create(event=event, device_model=device)
-
+        page_groups, devices = validated_data.pop('page_groups', []), validated_data.pop('devices', [])
+        event = super().create(validated_data)
+        self._save_page_groups(event, page_groups)
+        self._save_devices(event, devices)
         return event
 
     def update(self, instance, validated_data):
-        page_groups_data = validated_data.pop('page_groups', None)
-        devices_data = validated_data.pop('devices', None)
+        page_groups, devices = validated_data.pop('page_groups', None), validated_data.pop('devices', None)
+        event = super().update(instance, validated_data)
+        if page_groups is not None:
+            self._save_page_groups(event, page_groups)
+        if devices is not None:
+            self._save_devices(event, devices)
+        return event
 
-        instance = super().update(instance, validated_data)
+    @staticmethod
+    def _save_page_groups(event, page_groups):
+        links = EventPageGroup.objects.filter(event=event)
+        present, wanted = set(links.values_list('page_group_id', flat=True)), {entry.pk: entry for entry in page_groups}
+        gone = present - wanted.keys()
+        EventGroupPageGroup.objects.filter(event_group__event=event, page_group_id__in=gone).delete()
+        links.filter(page_group_id__in=gone).delete()
+        for number, page_group in wanted.items():
+            if number not in present:
+                EventPageGroup.objects.create(event=event, page_group=page_group)
 
-        if page_groups_data is not None:
-            current_pg_ids = set(EventPageGroup.objects.filter(event=instance).values_list('page_group_id', flat=True))
-            new_pg_ids = set(page_group.id for page_group in page_groups_data)
-
-            to_remove_pg = current_pg_ids - new_pg_ids
-            if to_remove_pg:
-                EventGroupPageGroup.objects.filter(
-                    event_group__event=instance, page_group_id__in=to_remove_pg
-                ).delete()
-                EventPageGroup.objects.filter(event=instance, page_group_id__in=to_remove_pg).delete()
-
-            to_add_pg = new_pg_ids - current_pg_ids
-            for pg_id in to_add_pg:
-                pg_instance = next(page_group for page_group in page_groups_data if page_group.id == pg_id)
-                EventPageGroup.objects.create(event=instance, page_group=pg_instance)
-
-        if devices_data is not None:
-            current_device_ids = set(EventDeviceModel.objects.filter(event=instance).values_list('device_model_id', flat=True))
-            new_device_ids = set(dev.id for dev in devices_data)
-
-            to_remove_dev = current_device_ids - new_device_ids
-            if to_remove_dev:
-                EventDeviceModel.objects.filter(event=instance, device_model_id__in=to_remove_dev).delete()
-
-            to_add_dev = new_device_ids - current_device_ids
-            for dev_id in to_add_dev:
-                dev_instance = next(device for device in devices_data if device.id == dev_id)
-                EventDeviceModel.objects.create(event=instance, device_model=dev_instance)
-
-        return instance
+    @staticmethod
+    def _save_devices(event, devices):
+        links = EventDeviceModel.objects.filter(event=event)
+        present, wanted = set(links.values_list('device_model_id', flat=True)), {entry.pk: entry for entry in devices}
+        links.filter(device_model_id__in=present - wanted.keys()).delete()
+        for number, device_model in wanted.items():
+            if number not in present:
+                EventDeviceModel.objects.create(event=event, device_model=device_model)
 
 
 class FixedStudyMixin:
@@ -132,6 +117,7 @@ class EventGallerySerializer(FixedStudyMixin, serializers.ModelSerializer):
         model = EventGallery
         fields = ['id', 'event', 'media', 'media_asset_details', 'display_order']
         extra_kwargs = {'display_order': {'required': False}}
+
 
 def _check_not_above_own(request, levels, scope):
     if request is None:
@@ -228,7 +214,7 @@ class EventGroupSerializer(FixedStudyMixin, serializers.ModelSerializer):
 
     def create(self, validated_data):
         page_groups = validated_data.pop('page_groups', [])
-        group = EventGroup.objects.create(**validated_data)
+        group = super().create(validated_data)
         self._sync_phases(group, page_groups)
         return group
 
@@ -277,7 +263,6 @@ class EventStaffAssignmentSerializer(serializers.ModelSerializer):
         if user is not None and not user.is_active:
             raise ValidationError({'user': ['This account is deactivated.']})
         if role is not None:
-            from eeg_api.permissions import clean_study_levels
             _check_not_above_own(self.context.get('request'), clean_study_levels(role.permissions),
                                  (role.event_id, group.id if group is not None else None))
         qs = EventStaffAssignment.objects.filter(user=user, role=role, event_group=group)
@@ -325,11 +310,8 @@ class EventGroupPageGroupDeviceSerializer(serializers.ModelSerializer):
         device_model_id = obj.device_from_pool.device_model_id if obj.device_from_pool_id else None
         if not device_model_id:
             return {}
-        return {
-            name: position for name, position in DeviceModelEEGChannel.objects.filter(
-                device_model_id=device_model_id, position__isnull=False
-            ).values_list('eeg_channel__name', 'position')
-        }
+        channels = DeviceModelEEGChannel.objects.filter(device_model_id=device_model_id, position__isnull=False)
+        return dict(channels.values_list('eeg_channel__name', 'position'))
 
     def validate(self, attrs):
         group = self._chosen_group(attrs.pop('event_group_id', None))

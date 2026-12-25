@@ -1,4 +1,5 @@
-import { localDay } from './dates'
+import { localDay } from '@/utils/dates'
+import { isSame } from '@/utils/values'
 
 export const DEFAULT_SESSION_FILTERS = Object.freeze({
   dateFrom: '', dateTo: '', pageGroup: '', location: '', state: '', data: '', notes: ''
@@ -23,8 +24,8 @@ const DATA_CHECKS = {
 const FILTER_CHECKS = {
   dateFrom: (from, { day }) => Boolean(day) && day >= from,
   dateTo: (to, { day }) => Boolean(day) && day <= to,
-  pageGroup: (id, { session }) => String(session.page_group) === String(id),
-  location: (id, { session }) => (id === 'none' ? (session.location ?? null) === null : String(session.location) === String(id)),
+  pageGroup: (id, { session }) => isSame(session.page_group, id),
+  location: (id, { session }) => (id === 'none' ? (session.location ?? null) === null : isSame(session.location, id)),
   notes: (text, { session }) => String(session.notes || '').toLowerCase().includes(text.trim().toLowerCase()),
   state: (state, { status }) => status?.state === state,
   data: (name, { status }) => Boolean(status) && (DATA_CHECKS[name]?.(status) ?? true)
@@ -40,18 +41,25 @@ export function activeFilterCount(filters) {
     .filter(([, value]) => String(value || '').trim() !== '').length
 }
 
+function commonValue(sessions, field) {
+  const values = new Set((sessions || []).map(session => session[field] ?? null))
+  const [value] = values
+  return values.size === 1 && value !== null ? String(value) : null
+}
+
 export function exportQuery(filters, sessions, all = sessions) {
   const query = {}
   if (filters?.dateFrom) query.date_from = filters.dateFrom
   if (filters?.dateTo) query.date_to = filters.dateTo
   if (filters?.pageGroup) query.page_group = String(filters.pageGroup)
-  const events = [...new Set((sessions || []).map(s => s.event))]
-  if (events.length === 1 && events[0] != null) query.event = String(events[0])
-  const subjects = [...new Set((sessions || []).map(s => s.subject))]
-  if (subjects.length === 1 && subjects[0] != null) query.subject = String(subjects[0])
-  const taken = (all || []).filter(s => sessionMatches(s, null, { dateFrom: query.date_from, dateTo: query.date_to, pageGroup: query.page_group })
-    && (!query.event || String(s.event) === query.event) && (!query.subject || String(s.subject) === query.subject))
-  if (taken.length !== (sessions || []).length) query.sessions = sessions.map(s => s.id).join(',')
+  const event = commonValue(sessions, 'event')
+  const subject = commonValue(sessions, 'subject')
+  if (event) query.event = event
+  if (subject) query.subject = subject
+  const asked = { dateFrom: query.date_from, dateTo: query.date_to, pageGroup: query.page_group }
+  const taken = (all || []).filter(entry => sessionMatches(entry, null, asked) &&
+    (!query.event || String(entry.event) === query.event) && (!query.subject || String(entry.subject) === query.subject))
+  if (taken.length !== (sessions || []).length) query.sessions = sessions.map(session => session.id).join(',')
   return query
 }
 

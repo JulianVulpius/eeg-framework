@@ -5,9 +5,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from eeg_api.permissions import is_subject_only, user_can
+from eeg_api.services import learning
 from eeg_api.services.accounts import get_profile
 from eeg_api.services.audit_log import log_action
-from eeg_api.services import learning
 from eeg_api.services.practice import PracticeError, create_practice, delete_practice, practice_info
 
 TOUR_ID = re.compile(r'^[a-z0-9_.-]{1,40}$')
@@ -16,7 +16,7 @@ MAX_DONE = 60
 
 def public_state(profile):
     state = profile.tutorial or {}
-    return {'done': [d for d in state.get('done') or [] if isinstance(d, str)][:MAX_DONE],
+    return {'done': [tour for tour in state.get('done') or [] if isinstance(tour, str)][:MAX_DONE],
             'dismissed': bool(state.get('dismissed')), 'welcome_seen': bool(state.get('welcome_seen')),
             'help_hint_seen': bool(state.get('help_hint_seen'))}
 
@@ -34,7 +34,7 @@ class TutorialView(APIView):
         data = request.data if hasattr(request.data, 'get') else {}
         done = [] if str(data.get('reset', '')).lower() in ('1', 'true') else list(state.get('done') or [])
         new = data.get('done', [])
-        if not isinstance(new, list) or any(not isinstance(d, str) or not TOUR_ID.match(d) for d in new):
+        if not isinstance(new, list) or any(not isinstance(tour, str) or not TOUR_ID.match(tour) for tour in new):
             return Response({'done': ['Expected a list of tour ids.']}, status=status.HTTP_400_BAD_REQUEST)
         for tour_id in new:
             if tour_id not in done:

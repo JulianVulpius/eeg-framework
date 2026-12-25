@@ -1,3 +1,5 @@
+import { isGiven, listOf } from '@/utils/values'
+
 export const BANDS = [
   { key: 'delta', low: 1, high: 4 },
   { key: 'theta', low: 4, high: 8 },
@@ -7,11 +9,13 @@ export const BANDS = [
 ]
 export const BAND_WINDOWS = [1, 2, 4]
 export const DEFAULT_BAND_WINDOW = 2
-export const MIN_BAND_SRATE = 90
+const MIN_BAND_SRATE = 90
 
 export function bandList (data) {
-  const list = Array.isArray(data?.bands) ? data.bands.filter(band => band && band.key && Number(band.high) > Number(band.low)) : []
-  return list.length ? list.map(band => ({ key: String(band.key), name: band.name || '', low: Number(band.low), high: Number(band.high) })) : BANDS
+  const list = listOf(data?.bands).filter(Boolean)
+    .map(({ key, name, low, high }) => ({ key: String(key || ''), name: name || '', low: Number(low), high: Number(high) }))
+    .filter(band => band.key && band.high > band.low)
+  return list.length ? list : BANDS
 }
 
 export function bandName (band, t) {
@@ -26,7 +30,7 @@ export function canComputeBands(stream, bands = BANDS) {
 }
 
 export function bandIndex(key, bands = BANDS) {
-  return bands.findIndex(b => b.key === key)
+  return bands.findIndex(band => band.key === key)
 }
 
 export function bandRange(band, t) {
@@ -70,7 +74,7 @@ export function formatMeasure(value, result, formatNumber) {
 export function bandParams({ stream, channels, markers, window }) {
   const params = { stream }
   if (channels?.length) params.channels = channels.join(',')
-  if (markers !== null && markers !== undefined && markers !== '') params.markers = markers
+  if (isGiven(markers)) params.markers = markers
   params.window = BAND_WINDOWS.includes(Number(window)) ? Number(window) : DEFAULT_BAND_WINDOW
   return params
 }

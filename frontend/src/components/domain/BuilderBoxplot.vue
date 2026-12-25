@@ -1,17 +1,17 @@
 <template>
   <figure ref="figure" class="builder-boxplot" :data-testid="means ? 'builder-means' : 'builder-boxplot'">
-    <svg ref="picture" :viewBox="`0 0 ${W} ${H}`" role="img" :aria-label="label" preserveAspectRatio="xMidYMid meet">
+    <svg ref="picture" :viewBox="`0 0 ${WIDTH} ${HEIGHT}`" role="img" :aria-label="label" preserveAspectRatio="xMidYMid meet">
       <g class="axis">
         <template v-for="tick in ticks" :key="tick">
-          <line :x1="LEFT" :x2="W - RIGHT" :y1="y(tick)" :y2="y(tick)" class="grid" />
+          <line :x1="LEFT" :x2="WIDTH - RIGHT" :y1="y(tick)" :y2="y(tick)" class="grid" />
           <text :x="LEFT - 8" :y="y(tick)" class="tick" text-anchor="end" dominant-baseline="middle">{{ format(tick) }}</text>
         </template>
-        <line :x1="LEFT" :x2="LEFT" :y1="TOP" :y2="H - BOTTOM" class="rule" />
-        <line :x1="LEFT" :x2="W - RIGHT" :y1="H - BOTTOM" :y2="H - BOTTOM" class="rule" />
-        <text v-if="yTitle" :transform="`translate(14 ${(TOP + H - BOTTOM) / 2}) rotate(-90)`" class="title" text-anchor="middle">{{ yTitle }}</text>
-        <text v-if="xTitle" :x="(LEFT + W - RIGHT) / 2" :y="H - 6" class="title" text-anchor="middle">{{ xTitle }}</text>
+        <line :x1="LEFT" :x2="LEFT" :y1="TOP" :y2="HEIGHT - BOTTOM" class="rule" />
+        <line :x1="LEFT" :x2="WIDTH - RIGHT" :y1="HEIGHT - BOTTOM" :y2="HEIGHT - BOTTOM" class="rule" />
+        <text v-if="yTitle" :transform="`translate(14 ${(TOP + HEIGHT - BOTTOM) / 2}) rotate(-90)`" class="title" text-anchor="middle">{{ yTitle }}</text>
+        <text v-if="xTitle" :x="(LEFT + WIDTH - RIGHT) / 2" :y="HEIGHT - 6" class="title" text-anchor="middle">{{ xTitle }}</text>
       </g>
-      <text v-for="(name, i) in chart.labels" :key="`l${i}`" :x="bandStart(i) + band / 2" :y="H - BOTTOM + 16" class="tick" text-anchor="middle">
+      <text v-for="(name, i) in chart.labels" :key="`l${i}`" :x="bandStart(i) + band / 2" :y="HEIGHT - BOTTOM + 16" class="tick" text-anchor="middle">
         {{ short(name) }}<title>{{ name }}</title>
       </text>
       <g v-for="box in drawn" :key="`${box.x}|${box.series}`" class="box" :style="{ color: box.color }" data-testid="boxplot-box">
@@ -73,8 +73,8 @@ const save = async () => {
 onMounted(() => registerPicture(figure.value, makePicture))
 onBeforeUnmount(() => registerPicture(figure.value, null))
 
-const W = 720
-const H = 300
+const WIDTH = 720
+const HEIGHT = 300
 const LEFT = 62
 const RIGHT = 12
 const TOP = 12
@@ -89,20 +89,21 @@ const ticks = computed(() => {
 const y = (value) => {
   const low = ticks.value[0]
   const high = ticks.value[ticks.value.length - 1]
-  return H - BOTTOM - ((value - low) / (high - low || 1)) * (H - BOTTOM - TOP)
+  return HEIGHT - BOTTOM - ((value - low) / (high - low || 1)) * (HEIGHT - BOTTOM - TOP)
 }
-const band = computed(() => (W - LEFT - RIGHT) / Math.max(1, props.chart.labels.length))
+const band = computed(() => (WIDTH - LEFT - RIGHT) / Math.max(1, props.chart.labels.length))
 const bandStart = (index) => LEFT + index * band.value
-const legend = computed(() => props.chart.series.map((name, index) => ({ name: name || props.yTitle, color: COLORS[index % COLORS.length] })))
+const colorOf = (index) => COLORS[index % COLORS.length]
+const legend = computed(() => props.chart.series.map((name, index) => ({ name: name || props.yTitle, color: colorOf(index) })))
 
 const drawn = computed(() => {
   const count = Math.max(1, props.chart.series.length)
   const slot = (band.value * 0.8) / count
   const width = Math.min(70, slot * 0.8)
   return props.chart.boxes.map(box => {
-    const i = props.chart.labels.indexOf(box.x)
-    const s = props.chart.series.indexOf(box.series)
-    return { ...box, w: width, cx: bandStart(i) + band.value * 0.1 + slot * (s + 0.5), color: COLORS[s % COLORS.length] }
+    const place = props.chart.labels.indexOf(box.x)
+    const series = props.chart.series.indexOf(box.series)
+    return { ...box, w: width, cx: bandStart(place) + band.value * 0.1 + slot * (series + 0.5), color: colorOf(series) }
   })
 })
 

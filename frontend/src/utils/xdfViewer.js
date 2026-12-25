@@ -2,12 +2,12 @@ export const MAX_CHANNELS = 8
 export const MIN_WINDOW_S = 0.1
 
 export function numericStreams(streams) {
-  return (streams || []).filter(s => s && s.id !== undefined && s.id !== null && s.marker_count == null)
+  return (streams || []).filter(stream => stream?.id != null && stream.marker_count == null)
 }
 
 export function defaultStream(streams) {
   const numeric = numericStreams(streams)
-  return numeric.find(s => String(s.type).toUpperCase() === 'EEG') || numeric[0] || null
+  return numeric.find(entry => String(entry.type).toUpperCase() === 'EEG') || numeric[0] || null
 }
 
 export function channelParam(picked) {

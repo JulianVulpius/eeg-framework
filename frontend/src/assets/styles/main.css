@@ -4,7 +4,6 @@
 @import './base/preferences.css';
 
 @import './layout/page.css';
-@import './layout/grid.css';
 
 @import './components/buttons.css';
 @import './components/forms.css';
@@ -16,6 +15,7 @@
 @import './components/toasts.css';
 @import './components/chat.css';
 @import './components/notes.css';
+@import './components/markdown.css';
 @import './components/desk.css';
 
 @import './utilities.css';

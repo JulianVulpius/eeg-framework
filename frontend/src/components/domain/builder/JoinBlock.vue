@@ -94,7 +94,8 @@ const offered = computed(() => {
 })
 
 const setPair = (slot, change) => {
-  step.on = pairs.value.map((pair, index) => (index === slot ? { ...pair, ...change } : { ...pair })).filter(pair => pair.left || pair.right)
+  const changed = pairs.value.map((pair, index) => ({ ...pair, ...(index === slot && change) }))
+  step.on = changed.filter(pair => pair.left || pair.right)
 }
 const startAgain = () => Object.assign(step, { on: [], take: [] })
 </script>

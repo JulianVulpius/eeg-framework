@@ -8,6 +8,7 @@ from eeg_api.models import BiosignalStream, Recording, Session
 from eeg_api.server_messages import translate
 from eeg_api.services.biosignal import session_markers, stream_window
 from eeg_api.services.channel_names import is_extra_channel
+from eeg_api.services.coded_error import CodedError
 from eeg_api.services.eeg_bands import BandPowerError, read_channels
 from eeg_api.services.lsl_import import current_metadata, lsl_events
 from eeg_api.services.signal_files import has_signal, signal_path
@@ -26,10 +27,8 @@ _KEY = re.compile(r'^(x)(\d{1,18})-(\d{1,10})$|^(b)(\d{1,18})$')
 _MESSAGE = re.compile(r'^(?:\[[^\]]*\]\s*)?(?:Start:\s*)?(.*?)\s*$', re.S)
 
 
-class RecordingDataError(Exception):
-    def __init__(self, code, text):
-        super().__init__(text)
-        self.code = code
+class RecordingDataError(CodedError):
+    pass
 
 
 def signal_of(stream_type):
@@ -84,7 +83,8 @@ def _picked(stream):
 
 def _xdf_streams(recording):
     meta = current_metadata(recording)
-    return meta, [s for s in meta.get('streams') or [] if s.get('channel_format') != 'string' and s.get('id') is not None]
+    return meta, [stream for stream in meta.get('streams') or []
+                  if stream.get('channel_format') != 'string' and stream.get('id') is not None]
 
 
 def _xdf_markers(meta, events):
@@ -96,9 +96,9 @@ def _xdf_markers(meta, events):
 def _db_markers(stream):
     first, last = stream_window(stream)
     origin = stream.started_at
-    return [{'time': round((m['client_time'] - origin).total_seconds(), 4), 'value': str(m['trigger_value'] or ''),
-             'label': marker_name(m['trigger_value'], m['message'])}
-            for m in session_markers(stream.session, first, last)]
+    return [{'time': round((marker['client_time'] - origin).total_seconds(), 4), 'value': str(marker['trigger_value'] or ''),
+             'label': marker_name(marker['trigger_value'], marker['message'])}
+            for marker in session_markers(stream.session, first, last)]
 
 
 def _entry(session, **values):
@@ -192,7 +192,7 @@ def _load_xdf(recording_id, stream_id, sessions):
     if recording is None or not has_signal(recording):
         raise RecordingDataError('NOT_FOUND', 'This recording does not exist (any more).')
     meta, streams = _xdf_streams(recording)
-    stream = next((s for s in streams if int(s['id']) == stream_id), None)
+    stream = next((entry for entry in streams if int(entry['id']) == stream_id), None)
     if stream is None:
         raise RecordingDataError('NOT_FOUND', 'This signal is not in the recording (any more).')
     picked = _picked(stream)

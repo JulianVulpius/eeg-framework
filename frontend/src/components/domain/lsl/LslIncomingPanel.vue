@@ -21,33 +21,33 @@
       </button>
       <p v-if="busy" class="hint" role="status">{{ $t('lsl.incoming.running', { n: running, total: amount, file: busy }) }}</p>
       <ul class="file-list">
-        <li v-for="f in files" :key="f.key" data-testid="incoming-file">
-          <strong>{{ f.name }}</strong>
+        <li v-for="entry in files" :key="entry.key" data-testid="incoming-file">
+          <strong>{{ entry.name }}</strong>
           <small class="text-muted">
-            {{ formatDate(f.modified) }}<template v-if="f.duration_s"> · {{ formatElapsed(f.duration_s) }}</template>
-            · {{ formatBytes(f.size) }}<template v-if="f.kind"> · {{ f.kind }}</template>
-            <template v-if="f.upload"> · {{ $t('lsl.incoming.from_here') }}</template>
+            {{ formatDate(entry.modified) }}<template v-if="entry.duration_s"> · {{ formatElapsed(entry.duration_s) }}</template>
+            · {{ formatBytes(entry.size) }}<template v-if="entry.kind"> · {{ entry.kind }}</template>
+            <template v-if="entry.upload"> · {{ $t('lsl.incoming.from_here') }}</template>
           </small>
-          <span v-if="f.in_use" class="badge badge-warning">{{ $t('lsl.incoming.in_use') }}</span>
-          <span v-else-if="f.error" class="error-text">{{ f.error }}</span>
+          <span v-if="entry.in_use" class="badge badge-warning">{{ $t('lsl.incoming.in_use') }}</span>
+          <span v-else-if="entry.error" class="error-text">{{ entry.error }}</span>
           <template v-else>
-            <span v-if="f.streams">
-              <span v-for="s in f.streams" :key="s.name + s.type" class="stream-chip">{{ s.type }}: {{ s.name }}</span>
-              <small v-if="f.warnings && f.warnings.length" class="d-block warning-text"><AppIcon name="alert" /> {{ f.warnings[0] }}</small>
+            <span v-if="entry.streams">
+              <span v-for="{ name, type } in entry.streams" :key="name + type" class="stream-chip">{{ type }}: {{ name }}</span>
+              <small v-if="entry.warnings?.length" class="d-block warning-text"><AppIcon name="alert" /> {{ entry.warnings[0] }}</small>
             </span>
             <div v-if="canImport" class="file-target">
               <BaseSearchSelect
-                :model-value="assigned(f)" :input-id="`incoming-session-${f.key}`" :options="options" :disabled="!!busy"
-                :label="$t('lsl.incoming.session')" @update:model-value="chosen[f.key] = $event"
+                :model-value="assigned(entry)" :input-id="`incoming-session-${entry.key}`" :options="options" :disabled="!!busy"
+                :label="$t('lsl.incoming.session')" @update:model-value="chosen[entry.key] = $event"
                 :null-label="$t(sessionId ? 'lsl.incoming.session_above' : 'lsl.incoming.session_none')"
                 :placeholder="$t('lsl.incoming.session_none')"
               />
-              <button type="button" class="btn btn-secondary btn-sm" :disabled="!sessionOf(f) || !!busy" @click="importOne(f)">
+              <button type="button" class="btn btn-secondary btn-sm" :disabled="!sessionOf(entry) || !!busy" @click="importOne(entry)">
                 {{ $t('lsl.incoming.import') }}
               </button>
             </div>
-            <p v-if="foreign(f)" class="note note-warning m-0" data-testid="foreign-name">
-              {{ $t('lsl.incoming.foreign', { named: foreign(f), own: subjectOf(f) }) }}
+            <p v-if="foreign(entry)" class="note note-warning m-0" data-testid="foreign-name">
+              {{ $t('lsl.incoming.foreign', { named: foreign(entry), own: subjectOf(entry) }) }}
             </p>
           </template>
         </li>
@@ -105,9 +105,9 @@ const ready = computed(() => files.value.filter(file => usable(file) && assigned
 const load = async () => {
   loading.value = true
   try {
-    const res = await api.get('lsl/incoming/')
-    inFolder.value = res.data.files.map(file => ({ ...file, key: `folder-${file.name}` }))
-    folder.value = res.data.folder
+    const response = await api.get('lsl/incoming/')
+    inFolder.value = response.data.files.map(file => ({ ...file, key: `folder-${file.name}` }))
+    folder.value = response.data.folder
   } catch (error) {
     reportApiError(error)
   } finally {

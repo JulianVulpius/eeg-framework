@@ -45,11 +45,11 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import FullscreenButton from '@/components/ui/FullscreenButton.vue'
 import LanguageSwitcher from '@/components/ui/LanguageSwitcher.vue'
 import { useAuth } from '@/composables/useAuth'
+import { useDropdown } from '@/composables/useDropdown'
 
 defineProps({
   sessionId: { type: [String, Number], default: null },
@@ -61,15 +61,11 @@ defineProps({
 const emit = defineEmits(['pause', 'go', 'open'])
 
 const auth = useAuth()
-const open = ref(false)
-const root = ref(null)
+const { open, root } = useDropdown()
 const toggle = () => {
   open.value = !open.value
   if (open.value) emit('open')
 }
-const onClickOutside = (event) => { if (root.value && !root.value.contains(event.target)) open.value = false }
-onMounted(() => document.addEventListener('click', onClickOutside))
-onUnmounted(() => document.removeEventListener('click', onClickOutside))
 </script>
 
 <style scoped>

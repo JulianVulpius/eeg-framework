@@ -5,14 +5,13 @@ from django.conf import settings
 from django.contrib import admin
 from django.contrib.staticfiles.views import serve as staticfiles_serve
 from django.http import FileResponse, Http404, HttpResponseForbidden, HttpResponseRedirect
-from django.urls import path, include, re_path
-from django.utils.csp import CSP
+from django.urls import include, path, re_path
 from django.utils._os import safe_join
+from django.utils.csp import CSP
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.static import serve
 
 from eeg_api.services.participant_media import may_open
-
 
 ACTIVE_CONTENT = {'text/html', 'application/xhtml+xml', 'image/svg+xml', 'text/xml', 'application/xml'}
 MEDIA_SANDBOX = {'sandbox': True, 'default-src': [CSP.NONE], 'img-src': [CSP.SELF, 'data:'],
@@ -61,6 +60,7 @@ def frontend(request, path=''):
 DJANGO_ADMIN_PREFIX = 'django-admin/'
 
 SERVER_PREFIXES = ('api/', 'media/', 'static/', DJANGO_ADMIN_PREFIX)
+
 
 def app_login(request):
     return HttpResponseRedirect(f'{settings.EEG_APP_URL}/login')

@@ -2,6 +2,7 @@ import { ref, computed } from 'vue'
 import api from '@/services/api'
 import { isRefused } from '@/utils/apiErrors'
 import { toTriggerEventPayload } from '@/utils/presentation'
+import { wait } from '@/utils/values'
 
 const QUIET = { hideToast: true, silentErrors: true }
 const FLUSH_INTERVAL_MS = 3000
@@ -21,7 +22,6 @@ export function usePresentationRun(logs) {
   let flushing = Promise.resolve()
   let finishPromise = Promise.resolve()
 
-  const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms))
   const openOf = (entries) => entries.filter(entry => !entry.synced)
   const entriesOf = (id) => logs.value.filter(entry => entry.runId === id)
 

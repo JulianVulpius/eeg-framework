@@ -32,7 +32,7 @@ class Command(BaseCommand):
             if not events:
                 raise CommandError("this session has no triggers with an LSL time (was pylsl installed in the "
                                    "engine during the presentation?)")
-            markers = [(e.lsl_time, e.trigger_value) for e in events]
+            markers = [(event.lsl_time, event.trigger_value) for event in events]
             start = events[0].lsl_time - 2.0
             seconds = max(seconds, events[-1].lsl_time - start + 2.0)
             label = f"{session.subject.identifier}_session{session.id}"

@@ -72,7 +72,7 @@ class Command(BaseCommand):
                 out(f'  offen: {name}')
             out('')
             out('Zeilen je Tabelle (nur Anzahlen):')
-            for model in sorted(apps.get_models(), key=lambda m: m._meta.label):
+            for model in sorted(apps.get_models(), key=lambda entry: entry._meta.label):
                 try:
                     count = model._default_manager.count()
                 except Exception as exc:

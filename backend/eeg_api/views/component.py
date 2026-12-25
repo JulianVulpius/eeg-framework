@@ -2,8 +2,9 @@ from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from eeg_api.models import ComponentType, Component
-from eeg_api.serializers.component import ComponentTypeSerializer, ComponentSerializer
+from eeg_api.models import Component, ComponentType
+from eeg_api.permissions import forbidden, user_can
+from eeg_api.serializers.component import ComponentSerializer, ComponentTypeSerializer
 from eeg_api.services.copies import copy_component
 from eeg_api.views.base import AtomicModelViewSet
 
@@ -14,7 +15,6 @@ class ComponentTypeViewSet(AtomicModelViewSet):
 
 
 def _require_addon_right(request, component_type, level):
-    from eeg_api.permissions import user_can, forbidden
     if component_type is not None and component_type.identifier == 'ADDON' and \
             not user_can(request.user, 'addons', level):
         raise forbidden('PERMISSION_DENIED', f'Missing right: addons ({level}).')

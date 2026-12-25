@@ -225,24 +225,14 @@ class Handler(lokalseite.Handler):
         return self.refuse(404, lokalseite.UNKNOWN)
 
 
-Server = lokalseite.Server
-
-
 class TestWindow:
     def __init__(self, command=default_command, port=None, opener=None, echo=print, cwd=None):
         self.key = secrets.token_urlsafe(24)
         self.runs = TestRuns(command=command, cwd=cwd, echo=echo)
         self.opener = opener or self.open_in_explorer
         self.last_seen = time.time()
-        self.server = None
-        for candidate in ([port] if port is not None else PORTS):
-            try:
-                self.server = Server(('127.0.0.1', candidate), Handler)
-                break
-            except OSError:
-                continue
-        if self.server is None:
-            raise OSError('Kein freier Port für die Testseite (8020-8029).')
+        self.server = lokalseite.open_server(Handler, PORTS if port is None else [port],
+                                             'Kein freier Port für die Testseite (8020-8029).')
         self.server.app = self
         self.port = self.server.server_address[1]
         self.url = f'http://127.0.0.1:{self.port}/'
@@ -313,19 +303,6 @@ def follow(window, on_closed):
     threading.Thread(target=wait, daemon=True).start()
 
 
-def running_instance():
-    for port in PORTS:
-        if not starten.port_open(port, host='127.0.0.1', timeout=0.2):
-            continue
-        try:
-            with starten.LOCAL.open(f'http://127.0.0.1:{port}/api/ping', timeout=2) as response:
-                if json.loads(response.read().decode('utf-8')).get('app') == APP_NAME:
-                    return f'http://127.0.0.1:{port}/'
-        except (OSError, ValueError):
-            continue
-    return None
-
-
 def main(argv):
     words = [word.lower().lstrip('-') for word in argv]
     if starten.without_console() and starten.hand_over_to_hidden_console(Path(__file__).resolve(), [*argv, 'fenster']):
@@ -335,7 +312,7 @@ def main(argv):
         sys.stdout.reconfigure(errors='replace')
     print('\n EEG Framework - Tests')
     print(' ' + '=' * 60)
-    already = running_instance()
+    already = lokalseite.running_page(APP_NAME, PORTS)
     if already:
         print(paket.tr(f' Die Testseite ist schon offen: {already}', f' The test page is already open: {already}'))
         if in_window:

@@ -1,11 +1,9 @@
 import { computed, ref, watch } from 'vue'
 import api, { reportApiError } from '@/services/api'
-import { useMetadataRegistry } from '@/composables/useMetadataRegistry'
+import { recordsWithAnswers, recordsWithForms } from '@/services/formAnswers'
 import { downloadBlob, fileNameOf } from '@/utils/files'
 
-export function useManualMetadata(model, items) {
-  const { bulkCheckMetadata, searchMetadata } = useMetadataRegistry()
-
+export function useManualMetadata(model, items, { checksRequired = true } = {}) {
   const contentTypeId = ref(null)
   const tableSupportsMetadata = ref(false)
   const presence = ref({})
@@ -21,21 +19,21 @@ export function useManualMetadata(model, items) {
   const checkAny = async () => {
     if (!contentTypeId.value) return
     try {
-      const res = await api.get('metadata-instances/has-any/', { params: { content_type: contentTypeId.value } })
-      hasAnyInDb.value = res.data.has_metadata
+      const response = await api.get('metadata-instances/has-any/', { params: { content_type: contentTypeId.value } })
+      hasAnyInDb.value = response.data.has_metadata
     } catch {
       hasAnyInDb.value = false
     }
   }
 
   const refreshRequired = async () => {
-    if (!contentTypeId.value || !items.value.length) return
+    if (!checksRequired) return
     try {
-      const res = await api.post('metadata-instances/required-status/', {
+      const response = await api.post('metadata-instances/required-status/', {
         content_type: contentTypeId.value, object_ids: items.value.map(row => row.id)
       }, { hideToast: true })
-      requiredCategories.value = res.data.required || []
-      missing.value = res.data.missing || {}
+      requiredCategories.value = response.data.required || []
+      missing.value = response.data.missing || {}
     } catch {
       requiredCategories.value = []
       missing.value = {}
@@ -44,15 +42,15 @@ export function useManualMetadata(model, items) {
 
   const refreshPresence = async () => {
     if (!contentTypeId.value || !items.value.length) return
-    presence.value = await bulkCheckMetadata(contentTypeId.value, items.value.map(row => row.id))
+    presence.value = await recordsWithForms(contentTypeId.value, items.value.map(row => row.id))
     checkAny()
     refreshRequired()
   }
 
   const init = async () => {
     try {
-      const res = await api.get('content-types/')
-      const target = res.data.find(c => c.model === model)
+      const response = await api.get('content-types/')
+      const target = response.data.find(entry => entry.model === model)
       if (!target) return
       const { data: allowed } = await api.get('metadata/groups/available-for-table/', { params: { content_type: target.id }, silentErrors: true })
       contentTypeId.value = target.id
@@ -69,7 +67,7 @@ export function useManualMetadata(model, items) {
   }
 
   const applyMetaFilter = async (filterData) => {
-    const ids = await searchMetadata(contentTypeId.value, filterData.matchType, filterData.rules)
+    const ids = await recordsWithAnswers(contentTypeId.value, filterData.matchType, filterData.rules)
     filterState.value = { isActive: true, ruleCount: filterData.rules.length, allowedIds: ids }
   }
 
@@ -87,10 +85,10 @@ export function useManualMetadata(model, items) {
 
   const exportCsv = async () => {
     try {
-      const res = await api.get('metadata/table-forms/', { params: { model }, responseType: 'blob' })
-      downloadBlob(res.data, fileNameOf(res, `forms_${model}.csv`))
-    } catch (err) {
-      reportApiError(err)
+      const response = await api.get('metadata/table-forms/', { params: { model }, responseType: 'blob' })
+      downloadBlob(response.data, fileNameOf(response, `forms_${model}.csv`))
+    } catch (error) {
+      reportApiError(error)
     }
   }
 

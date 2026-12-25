@@ -54,7 +54,7 @@
     <div class="filters">
       <select v-model="filters.status" class="form-control" :aria-label="$t('admin.status')" @change="load(1)">
         <option value="">{{ $t('mail.all_statuses') }}</option>
-        <option v-for="s in MAIL_STATUSES" :key="s" :value="s">{{ $t(`mail.status.${s}`) }}</option>
+        <option v-for="entry in MAIL_STATUSES" :key="entry" :value="entry">{{ $t(`mail.status.${entry}`) }}</option>
       </select>
       <select v-model="filters.template" class="form-control" :aria-label="$t('mail.template')" @change="load(1)">
         <option value="">{{ $t('mail.all_templates') }}</option>
@@ -75,23 +75,23 @@
         </thead>
         <tbody>
           <tr v-if="!entries.length"><td colspan="6" class="empty-state">{{ loading ? $t('common.loading') : $t('common.no_data') }}</td></tr>
-          <tr v-for="e in entries" :key="e.id">
-            <td class="nowrap">{{ formatDate(e.created_at) }}</td>
-            <td>{{ e.recipient_name || '-' }}<small class="d-block text-muted">{{ e.to_address || $t('mail.no_address') }}</small></td>
-            <td>{{ $t(`mail.templates.${e.template}`) }}</td>
-            <td>{{ e.subject }}</td>
+          <tr v-for="entry in entries" :key="entry.id">
+            <td class="nowrap">{{ formatDate(entry.created_at) }}</td>
+            <td>{{ entry.recipient_name || '-' }}<small class="d-block text-muted">{{ entry.to_address || $t('mail.no_address') }}</small></td>
+            <td>{{ $t(`mail.templates.${entry.template}`) }}</td>
+            <td>{{ entry.subject }}</td>
             <td>
-              <span class="badge" :class="statusClass(e.status)">{{ $t(`mail.status.${e.status}`) }}</span>
-              <small v-if="e.error" class="d-block error-text">{{ e.error }}</small>
+              <span class="badge" :class="statusClass(entry.status)">{{ $t(`mail.status.${entry.status}`) }}</span>
+              <small v-if="entry.error" class="d-block error-text">{{ entry.error }}</small>
             </td>
             <td class="actions-cell">
               <div class="row-actions">
-                <button type="button" class="btn-icon" :title="$t('mail.show_text')" :aria-label="`${$t('mail.show_text')}: ${e.subject}`"
-                        @click="shown = e">
+                <button type="button" class="btn-icon" :title="$t('mail.show_text')" :aria-label="`${$t('mail.show_text')}: ${entry.subject}`"
+                        @click="shown = entry">
                   <AppIcon name="eye" />
                 </button>
-                <a class="btn-icon no-underline" :href="emlUrl(e)" :title="$t('mail.download_eml')"
-                   :aria-label="`${$t('mail.download_eml')}: ${e.subject}`">
+                <a class="btn-icon no-underline" :href="emlUrl(entry)" :title="$t('mail.download_eml')"
+                   :aria-label="`${$t('mail.download_eml')}: ${entry.subject}`">
                   <AppIcon name="download" />
                 </a>
               </div>
@@ -169,9 +169,9 @@ const emlUrl = (entry) => `${String(api.defaults.baseURL || '/api/').replace(/\/
 
 const loadStatus = async () => {
   try {
-    const res = await api.get('mail/status/')
-    status.value = res.data
-    templates.value = res.data.templates || []
+    const response = await api.get('mail/status/')
+    status.value = response.data
+    templates.value = response.data.templates || []
   } catch (error) { reportApiError(error) }
 }
 
@@ -183,11 +183,11 @@ const load = async (target = 1) => {
     const params = { page: target, page_size: pageSize }
     if (filters.status) params.status = filters.status
     if (filters.template) params.template = filters.template
-    const res = await api.get('mail-log/', { params })
+    const response = await api.get('mail-log/', { params })
     if (!isLatest()) return
-    entries.value = res.data.results
-    count.value = res.data.count
-    if (!canSee.value) templates.value = [...new Set([...templates.value, ...entries.value.map(e => e.template)])].sort()
+    entries.value = response.data.results
+    count.value = response.data.count
+    if (!canSee.value) templates.value = [...new Set([...templates.value, ...entries.value.map(entry => entry.template)])].sort()
     page.value = target
   } catch (error) {
     if (error.response?.status === 404 && target > 1) return load(1)
@@ -202,8 +202,8 @@ const sendTest = async () => {
   testResult.value = ''
   testing.value = true
   try {
-    const res = await api.post('mail/test/', { to: testTo.value.trim() }, { hideToast: true })
-    testResult.value = mailStatusText(res.data.mail, t)
+    const response = await api.post('mail/test/', { to: testTo.value.trim() }, { hideToast: true })
+    testResult.value = mailStatusText(response.data.mail, t)
     load(1)
   } catch (error) {
     const data = error.response?.data || {}

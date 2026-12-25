@@ -220,7 +220,7 @@ class LiveHub:
 
     def meta(self) -> list[dict]:
         with self._lock:
-            return [s.meta() for s in self._streams.values()]
+            return [stream.meta() for stream in self._streams.values()]
 
     def drain_all(self) -> dict:
         with self._lock:

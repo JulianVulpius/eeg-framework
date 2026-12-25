@@ -19,7 +19,7 @@
           <router-link :to="`/sessions/analysis/builder/${recipe.id}`" class="builder-card-title">{{ recipe.name }}</router-link>
           <p class="builder-card-meta">
             {{ recipe.event_name || $t('builder.study_none') }} ·
-            {{ $t('builder.blocks_count', { n: Math.max(0, (recipe.steps || []).length - 1) }, Math.max(0, (recipe.steps || []).length - 1)) }} ·
+            {{ $t('builder.blocks_count', blocksIn(recipe)) }} ·
             {{ $t('builder.by', { name: recipe.created_by_name || '-' }) }} ·
             {{ $t('builder.changed', { date: formatDate(recipe.changed_at) }) }}
           </p>
@@ -154,6 +154,7 @@ import { buildAnalysisTemplate } from '@/addons/analysisTemplate'
 import { copyText } from '@/utils/clipboard'
 import { downloadText } from '@/utils/files'
 import { useFormatters } from '@/composables/useFormatters'
+import { listOf } from '@/utils/values'
 
 const { t, te, locale } = useI18n()
 const router = useRouter()
@@ -167,13 +168,12 @@ const { showToast } = useToast()
 
 const recipes = ref([])
 const loading = ref(true)
+const blocksIn = (recipe) => Math.max(0, (recipe.steps || []).length - 1)
 const choosing = ref(false)
 const chosen = ref('questions')
 const templateGroups = TEMPLATE_GROUPS.map(id => ({ id, templates: TEMPLATES.filter(template => template.group === id) }))
 const name = ref('')
 const creating = ref(false)
-
-const rowsOf = (data) => (Array.isArray(data) ? data : data?.results || [])
 
 const addons = ref([])
 const assistant = ref(false)
@@ -184,14 +184,16 @@ const assistantSaved = (addon) => {
 }
 const uploadError = ref('')
 const uploadNotes = ref([])
-const examples = computed(() => ANALYSIS_ADDON_EXAMPLES.filter(example => !example.recording || canRecordings.value).map(example => {
-  const manifest = checkAnalysisAddon(example.code).manifest
+const versionOf = (manifest) => String(manifest?.version || '')
+const withState = (example) => {
+  const { manifest } = checkAnalysisAddon(example.code)
   const name = manifest?.name || example.key
-  const found = addons.value.find(addon => addon.name === name) || null
-  const outdated = Boolean(found && found.mine && String(found.manifest?.version || '') !== String(manifest?.version || ''))
+  const found = addons.value.find(addon => addon.name === name)
+  const outdated = Boolean(found?.mine) && versionOf(found.manifest) !== versionOf(manifest)
   const icon = found ? 'check' : 'plus'
   return { ...example, name, installed: Boolean(found), outdated, icon: outdated ? 'refresh' : icon, id: found?.id }
-}))
+}
+const examples = computed(() => ANALYSIS_ADDON_EXAMPLES.filter(example => !example.recording || canRecordings.value).map(withState))
 const checkText = (code, params = {}) => {
   const key = [`builder.addon_check.${code}`, `addons.error.${code}`].find(candidate => te(candidate))
   return key ? t(key, params) : code
@@ -252,8 +254,8 @@ const load = async () => {
   loading.value = true
   try {
     const [recipeRes, addonRes] = await Promise.all([api.get('analysis/recipes/'), api.get('analysis/addons/')])
-    recipes.value = rowsOf(recipeRes.data)
-    addons.value = rowsOf(addonRes.data)
+    recipes.value = listOf(recipeRes.data)
+    addons.value = listOf(addonRes.data)
   } catch (error) {
     reportApiError(error)
   } finally {

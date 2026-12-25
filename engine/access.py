@@ -33,7 +33,7 @@ def lan_origins(addresses, hostname: str = "", ports=APP_PORTS) -> set[str]:
 
 
 def configured_origins() -> set[str]:
-    return {o.strip() for o in os.environ.get("ENGINE_ALLOWED_ORIGINS", DEFAULT_ORIGINS).split(",") if o.strip()}
+    return {part.strip() for part in os.environ.get("ENGINE_ALLOWED_ORIGINS", DEFAULT_ORIGINS).split(",") if part.strip()}
 
 
 def normalize_host(host) -> str:
@@ -90,6 +90,6 @@ def may_view(origin, client_host) -> bool:
 def describe() -> str:
     if not LAN_MODE:
         return "control and status pages: this computer only"
-    shown = ", ".join(sorted(o for o in LAN_ORIGINS if o.endswith(":8000"))) or "-"
+    shown = ", ".join(sorted(origin for origin in LAN_ORIGINS if origin.endswith(":8000"))) or "-"
     return f"lab network mode: status pages also on tablets of the lab network ({shown}); triggers and control " \
            f"{'from other computers too (ENGINE_ALLOW_REMOTE_TRIGGERS=1)' if ALLOW_REMOTE else 'on this computer only'}"

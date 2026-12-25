@@ -1,8 +1,11 @@
 import math
 
 from rest_framework import serializers
+
+from eeg_api.models.stimulus import Playlist, PlaylistStimulus, Stimulus
 from eeg_api.serializers.fields import AUDIT_FIELDS, CreatorField
-from eeg_api.models.stimulus import Stimulus, Playlist, PlaylistStimulus
+from eeg_api.serializers.ordered_parts import OrderedPartsMixin
+
 
 class StimulusSerializer(serializers.ModelSerializer):
     creator = CreatorField()
@@ -23,12 +26,10 @@ class StimulusSerializer(serializers.ModelSerializer):
         return round(value, 3) if value is not None else None
 
 
-class PlaylistSerializer(serializers.ModelSerializer):
-    stimuli = serializers.PrimaryKeyRelatedField(
-        queryset=Stimulus.objects.all(),
-        many=True,
-        required=False
-    )
+class PlaylistSerializer(OrderedPartsMixin, serializers.ModelSerializer):
+    parts_field, link_model, owner_name, part_name = 'stimuli', PlaylistStimulus, 'playlist', 'stimulus'
+
+    stimuli = serializers.PrimaryKeyRelatedField(queryset=Stimulus.objects.all(), many=True, required=False)
     creator = CreatorField()
 
     class Meta:
@@ -40,29 +41,3 @@ class PlaylistSerializer(serializers.ModelSerializer):
         if (self.instance is None and not stimuli) or (stimuli is not None and len(stimuli) == 0):
             raise serializers.ValidationError({"stimuli": "A playlist needs at least one stimulus."})
         return attrs
-
-    def create(self, validated_data):
-        stimuli_data = validated_data.pop('stimuli', [])
-        playlist = Playlist.objects.create(**validated_data)
-        for index, stimulus in enumerate(stimuli_data):
-            PlaylistStimulus.objects.create(
-                playlist=playlist,
-                stimulus=stimulus,
-                order=index + 1
-            )
-        return playlist
-
-    def update(self, instance, validated_data):
-        stimuli_data = validated_data.pop('stimuli', None)
-        instance = super().update(instance, validated_data)
-
-        if stimuli_data is not None:
-            PlaylistStimulus.objects.filter(playlist=instance).delete()
-            for index, stimulus in enumerate(stimuli_data):
-                PlaylistStimulus.objects.create(
-                    playlist=instance,
-                    stimulus=stimulus,
-                    order=index + 1
-                )
-
-        return instance

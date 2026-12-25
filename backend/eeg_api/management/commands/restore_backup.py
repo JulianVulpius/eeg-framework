@@ -10,6 +10,8 @@ from pathlib import Path, PurePosixPath
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
+from eeg_api.services import portable, server_link
+from eeg_api.services.backups import PENDING, carry_out_pending
 from eeg_api.services.file_kinds import RECORDING_SUFFIXES, ZIP_PROBLEMS
 
 DB_ENTRY = 'backend/db.sqlite3'
@@ -108,7 +110,6 @@ def swap_database_file(unpacked, db_path, log):
 
 
 def restore_server_database(archive, stamp, log, forced=False):
-    from eeg_api.services import portable, server_link
     others = [] if forced else server_link.others_active()
     if others:
         raise CommandError('Other computers still work with the server: '
@@ -217,7 +218,6 @@ class Command(BaseCommand):
             self._list(folder)
 
     def _carry_out_order(self, folder, forced):
-        from eeg_api.services.backups import PENDING, carry_out_pending
         if not (folder / PENDING).exists():
             return
         if server_running() and not forced:

@@ -54,15 +54,6 @@ export function parseLocale (lang) {
   }
 }
 
-export function loadPlainModule (relative) {
-  const source = read(path.join(ROOT, relative))
-  if (/^\s*import\s/m.test(source)) throw new Error(`${relative} imports other files - load it differently`)
-  const declaration = /^export\s+((?:async\s+)?function|const|let|var|class)\s+([A-Za-z_$][\w$]*)/gm
-  const names = [...source.matchAll(declaration)].map(m => m[2])
-  const body = source.replace(/^export\s+(?=(?:async\s+)?function\s|const\s|let\s|var\s|class\s)/gm, '')
-  return new Function(`${body}\nreturn { ${names.join(', ')} }`)()
-}
-
 export const sourceFiles = () => walk(SRC, ['.vue', '.js'])
 
 export function report (problems, title, help = '') {

@@ -1,13 +1,13 @@
 import { PERCENT_OF_MAX_EXAMPLE } from './analysis/index.js'
 
-export const ANALYSIS_WISH_PLACEHOLDER = '<<< HIER IN NORMALEN WORTEN BESCHREIBEN: Was soll das Add-on rechnen? ' +
+const ANALYSIS_WISH_PLACEHOLDER = '<<< HIER IN NORMALEN WORTEN BESCHREIBEN: Was soll das Add-on rechnen? ' +
   'Liest es Dateien ein (welche, wie sehen sie aus?) oder bekommt es die Tabelle des Bausteins darüber? ' +
   'Welche Spalten soll die Ergebnistabelle haben? >>>'
-export const ANALYSIS_WISH_PLACEHOLDER_EN = '<<< DESCRIBE HERE IN PLAIN WORDS: What should the add-on calculate? ' +
+const ANALYSIS_WISH_PLACEHOLDER_EN = '<<< DESCRIBE HERE IN PLAIN WORDS: What should the add-on calculate? ' +
   'Does it read files (which ones, what do they look like?) or does it get the table of the block above? ' +
   'Which columns should the result table have? >>>'
 
-export const ANALYSIS_SKELETON = `<!DOCTYPE html>
+const ANALYSIS_SKELETON = `<!DOCTYPE html>
 <html lang="de">
 <head>
 <meta charset="utf-8">

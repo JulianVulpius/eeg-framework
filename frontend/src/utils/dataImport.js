@@ -1,5 +1,6 @@
 import { formatDateValue } from '@/utils/metadataValues'
 import { GENDERS } from '@/utils/subjects'
+import { isGiven } from '@/utils/values'
 
 export const IMPORT_KINDS = [
   { key: 'subjects', area: 'subjects' },
@@ -52,7 +53,7 @@ export function importFormData(file, options = {}, dryRun = true) {
   const data = new FormData()
   data.append('file', file)
   for (const [key, value] of Object.entries(options)) {
-    if (value === null || value === undefined || value === '' || value === false) continue
+    if (!isGiven(value) || value === false) continue
     data.append(key, value === true ? '1' : String(value))
   }
   data.append('dry_run', dryRun ? '1' : '0')
@@ -60,13 +61,15 @@ export function importFormData(file, options = {}, dryRun = true) {
 }
 
 export function canApply(result) {
-  return Boolean(result && result.dry_run && result.summary && result.summary.ok > 0)
+  return Boolean(result?.dry_run && result.summary?.ok > 0)
 }
 
 export function visibleRows(result, onlyProblems = false, onlyReplaced = false) {
   const rows = result?.rows || []
   if (!onlyProblems && !onlyReplaced) return rows
-  return rows.filter(r => (onlyProblems && r.status === 'error') || (onlyReplaced && r.status === 'ok' && r.replaced > 0))
+  const isProblem = (row) => row.status === 'error'
+  const isReplaced = (row) => row.status === 'ok' && row.replaced > 0
+  return rows.filter(row => (onlyProblems && isProblem(row)) || (onlyReplaced && isReplaced(row)))
 }
 
 const KEY = 'eeg-import-columns'
@@ -94,5 +97,5 @@ export function keptMapping(kind, event, info) {
 }
 
 export const draftOf = (info) => Object.fromEntries(info.columns.map(column => [column.name, column.target || '']))
-export const sameMapping = (one, other) => [...new Set([...Object.keys(one || {}), ...Object.keys(other || {})])]
+export const sameMapping = (one, other) => Object.keys({ ...one, ...other })
   .every(name => (one?.[name] || '') === (other?.[name] || ''))

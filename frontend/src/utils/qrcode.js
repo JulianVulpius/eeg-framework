@@ -200,38 +200,51 @@ function applyMask(modules, isFunction, mask) {
   return modules.map((row, y) => row.map((dark, x) => (isFunction[y][x] ? dark : dark !== MASKS[mask](x, y))))
 }
 
-function penalty(m) {
-  const size = m.length
+const FINDER_LIKE = [true, false, true, true, true, false, true]
+
+function longRuns(line) {
   let score = 0
-  const lines = []
-  for (let i = 0; i < size; i++) {
-    lines.push(m[i])
-    lines.push(m.map(row => row[i]))
+  let run = 1
+  for (let i = 1; i <= line.length; i++) {
+    if (i < line.length && line[i] === line[i - 1]) { run++; continue }
+    if (run >= 5) score += 3 + (run - 5)
+    run = 1
   }
-  const finderLike = [true, false, true, true, true, false, true]
-  for (const line of lines) {
-    let run = 1
-    for (let i = 1; i <= size; i++) {
-      if (i < size && line[i] === line[i - 1]) { run++; continue }
-      if (run >= 5) score += 3 + (run - 5)
-      run = 1
-    }
-    for (let i = 0; i + 7 <= size; i++) {
-      if (!finderLike.every((v, k) => line[i + k] === v)) continue
-      const lightBefore = [1, 2, 3, 4].every(k => i - k < 0 || !line[i - k])
-      const lightAfter = [0, 1, 2, 3].every(k => i + 7 + k >= size || !line[i + 7 + k])
-      if (lightBefore || lightAfter) score += 40
-    }
-  }
-  for (let y = 0; y + 1 < size; y++) {
-    for (let x = 0; x + 1 < size; x++) {
-      const c = m[y][x]
-      if (c === m[y][x + 1] && c === m[y + 1][x] && c === m[y + 1][x + 1]) score += 3
-    }
-  }
-  const dark = m.reduce((sum, row) => sum + row.filter(Boolean).length, 0)
-  score += Math.floor(Math.abs((dark * 100) / (size * size) - 50) / 5) * 10
   return score
+}
+
+function finderLikeParts(line) {
+  const isLight = (at) => !line[at]
+  let score = 0
+  for (let start = 0; start + 7 <= line.length; start++) {
+    if (!FINDER_LIKE.every((dark, at) => line[start + at] === dark)) continue
+    const lightBefore = [1, 2, 3, 4].every(distance => isLight(start - distance))
+    const lightAfter = [7, 8, 9, 10].every(distance => isLight(start + distance))
+    if (lightBefore || lightAfter) score += 40
+  }
+  return score
+}
+
+function sameSquares(modules) {
+  let score = 0
+  for (let y = 0; y + 1 < modules.length; y++) {
+    for (let x = 0; x + 1 < modules.length; x++) {
+      const square = [modules[y][x], modules[y][x + 1], modules[y + 1][x], modules[y + 1][x + 1]]
+      if (square.every(dark => dark === square[0])) score += 3
+    }
+  }
+  return score
+}
+
+function darkShare(modules) {
+  const dark = modules.flat().filter(Boolean).length
+  return Math.floor(Math.abs((dark * 100) / modules.length ** 2 - 50) / 5) * 10
+}
+
+function penalty(modules) {
+  const lines = modules.flatMap((row, index) => [row, modules.map(other => other[index])])
+  const ofLines = lines.reduce((sum, line) => sum + longRuns(line) + finderLikeParts(line), 0)
+  return ofLines + sameSquares(modules) + darkShare(modules)
 }
 
 export function qrMatrix(text) {

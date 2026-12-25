@@ -39,7 +39,6 @@ class SetupRun:
         self.root = rt.ROOT
         self.thread = None
 
-
     def add_line(self, text=''):
         with self.lock:
             self.lines.append(str(text))
@@ -73,7 +72,6 @@ class SetupRun:
             self.answer = bool(yes)
         self.answered.set()
         return True
-
 
     def start(self):
         with self.lock:
@@ -161,25 +159,14 @@ class Handler(lokalseite.Handler):
         return self.refuse(404, lokalseite.UNKNOWN)
 
 
-Server = lokalseite.Server
-
-
 class SetupWindow:
     def __init__(self, run=None, port=None, launch=start_app, start_after=False):
         self.key = secrets.token_urlsafe(24)
         self.start_after = start_after
         self.run = run or SetupRun()
         self.launch = launch
-        self.server = None
-        for candidate in ([port] if port is not None else PORTS):
-            try:
-                self.server = Server(('127.0.0.1', candidate), Handler)
-                break
-            except OSError:
-                continue
-        if self.server is None:
-            raise OSError(einrichten.tr('Kein freier Port für das Fenster der Einrichtung (8010-8019).',
-                                        'No free port for the setup window (8010-8019).'))
+        self.server = lokalseite.open_server(Handler, PORTS if port is None else [port], einrichten.tr(
+            'Kein freier Port für das Fenster der Einrichtung (8010-8019).', 'No free port for the setup window (8010-8019).'))
         self.server.app = self
         self.url = f'http://127.0.0.1:{self.server.server_address[1]}/'
 
@@ -206,19 +193,6 @@ class SetupWindow:
             self.server.server_close()
 
 
-def running_instance():
-    for port in PORTS:
-        if not starten.port_open(port, host='127.0.0.1', timeout=0.2):
-            continue
-        try:
-            with starten.LOCAL.open(f'http://127.0.0.1:{port}/api/ping', timeout=2) as response:
-                if json.loads(response.read().decode('utf-8')).get('app') == APP_NAME:
-                    return f'http://127.0.0.1:{port}/'
-        except (OSError, ValueError):
-            continue
-    return None
-
-
 def open_window(url, browser):
     profile = fenster.profile_dir().with_name(PROFILE)
     return fenster.Window(fenster.browser_command(browser, url, profile, not profile.exists()), profile)
@@ -243,7 +217,7 @@ def main(argv):
                                           'Please double-click setup.bat in the project folder. Then the setup runs in '
                                           'the black window.'), 'warnung')
         return 1
-    already = running_instance()
+    already = lokalseite.running_page(APP_NAME, PORTS)
     if already:
         open_window(already, browser)
         return 0

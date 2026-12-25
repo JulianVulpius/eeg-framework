@@ -34,10 +34,10 @@ class LslInletSource(BiomarkerSource):
 
     @classmethod
     def discover(cls) -> list[dict]:
-        items = [s for s in lsl_support.resolve_streams(1.0) if s["channel_format"] != "string"]
+        items = [stream for stream in lsl_support.resolve_streams(1.0) if stream["channel_format"] != "string"]
         for item in items:
             item["suggested"] = cls.match(item)
-        items.sort(key=lambda s: not s["suggested"])
+        items.sort(key=lambda item: not item["suggested"])
         return items
 
     async def prepare(self) -> None:

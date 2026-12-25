@@ -11,8 +11,8 @@
       <template v-else>
         <div v-if="pages.length > 1 || target.kind !== 'component'" class="preview-head">
           <strong data-testid="preview-page-name">{{ $t('preview.page_of', { n: index + 1, total: pages.length }) }}: {{ page.name }}</strong>
-          <span v-if="page.scope === 'ADMIN'" class="badge secondary-badge">{{ $t('views.pages.scope_admin') }}</span>
-          <span v-else-if="page.scope === 'SUBJECT'" class="badge secondary-badge">{{ $t('views.pages.scope_subject') }}</span>
+          <span v-if="page.scope === 'ADMIN'" class="badge badge-neutral">{{ $t('views.pages.scope_admin') }}</span>
+          <span v-else-if="page.scope === 'SUBJECT'" class="badge badge-neutral">{{ $t('views.pages.scope_subject') }}</span>
         </div>
 
         <PreviewPage :key="page.id + '-' + index" :page="page" />
@@ -54,8 +54,8 @@ const page = computed(() => pages.value[index.value])
 
 onMounted(async () => {
   try {
-    const res = await api.get('preview/', { params: { [props.target.kind]: props.target.id } })
-    pages.value = res.data.pages || []
+    const response = await api.get('preview/', { params: { [props.target.kind]: props.target.id } })
+    pages.value = response.data.pages || []
   } catch {
     failed.value = true
   } finally {

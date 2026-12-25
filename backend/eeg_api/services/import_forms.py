@@ -1,7 +1,6 @@
 from collections import defaultdict
 
 from django.contrib.contenttypes.models import ContentType
-from django.db import transaction
 
 from eeg_api.models import MetaDataGroupInstance, Session
 from eeg_api.permissions import MODEL_AREAS, can_in_scope, own_row_allowed, scope_of
@@ -11,11 +10,19 @@ from eeg_api.services.answer_values import upsert_metadata_values
 from eeg_api.services.form_columns import as_entry, column_lookup
 from eeg_api.services.import_answers import chosen_appointment
 from eeg_api.services.import_columns import EXPORT_COLUMNS, describe
-from eeg_api.services.import_result import ImportResult, Row, RowProblem, chosen_mode, chosen_study, fold, issue
+from eeg_api.services.import_result import ImportResult, RowProblem, chosen_mode, chosen_study, fold, issue
 from eeg_api.services.import_sessions import SessionMatcher
-from eeg_api.services.import_undo import Record
+from eeg_api.services.import_table import TableImport
 from eeg_api.services.import_values import ValuePlan, answers_in, find_question
-from eeg_api.services.table_forms import MANUAL, NAME_FIELDS, latest_forms, questions_of, session_form, table_form, table_of
+from eeg_api.services.table_forms import (
+    MANUAL,
+    NAME_FIELDS,
+    latest_forms,
+    questions_of,
+    session_form,
+    table_form,
+    table_of,
+)
 
 SESSION_COLUMNS = ['session_id', 'subject', 'study', 'group', 'page_group']
 
@@ -28,31 +35,21 @@ def import_table_forms(request, table, filename, options, dry_run=True):
     return _TableFormImport(request, table, filename, options, dry_run).run()
 
 
-class _FormImport:
+class _FormImport(TableImport):
     twice = ('', '')
 
-    def __init__(self, request, table, group, content_type, result):
-        self.request, self.table, self.group = request, table, group
-        self.content_type = content_type
-        self.result = result
+    def __init__(self, request, table, columns, group, content_type, result):
+        super().__init__(request, table, columns, result)
+        self.group, self.content_type = group, content_type
         self.definitions = {definition.id: definition for definition in questions_of(group)}
         self.entries = {pk: as_entry(definition) for pk, definition in self.definitions.items()}
         self.answer_columns = {}
         self.existing = {}
-        self.line_of = {}
-        self.plans = []
-
-    def run(self):
-        for line, values in self.table.rows:
-            self._read(Row(line, values, self.columns))
-        if self.plans and not self.result.dry_run:
-            self._save()
-        return self.result
 
     def find(self, row):
         raise NotImplementedError
 
-    def _read(self, row):
+    def read(self, row):
         label = ''
         try:
             obj, label = self.find(row)
@@ -101,17 +98,13 @@ class _FormImport:
                                      form=self.group.name)
         self.answer_columns = {column: question for question, column in column_of.items()}
 
-    def _save(self):
-        record = Record()
-        with transaction.atomic():
-            for obj, instance, to_save in self.plans:
-                if instance is None:
-                    instance = MetaDataGroupInstance.objects.create(
-                        group=self.group, content_type=self.content_type, object_id=obj.pk, creation_source=MANUAL)
-                upsert_metadata_values(instance, to_save)
-                record.saved(instance, to_save)
-        self.result.undo = record.token(self.request.user, self.result.kind)
-        self.result.log(self.request)
+    def save_plan(self, plan, record):
+        obj, instance, to_save = plan
+        if instance is None:
+            instance = MetaDataGroupInstance.objects.create(
+                group=self.group, content_type=self.content_type, object_id=obj.pk, creation_source=MANUAL)
+        upsert_metadata_values(instance, to_save)
+        record.saved(instance, to_save)
 
 
 class _SessionFormImport(_FormImport):
@@ -120,7 +113,7 @@ class _SessionFormImport(_FormImport):
     def __init__(self, request, table, filename, options, dry_run):
         group = session_form(options.get('group_id'))
         result = ImportResult('session-forms', table, filename, chosen_mode(options), dry_run)
-        super().__init__(request, table, group, ContentType.objects.get_for_model(Session), result)
+        super().__init__(request, table, {}, group, ContentType.objects.get_for_model(Session), result)
         questions = column_lookup(list(self.entries.values()))
         self.columns = ic.find_columns([column for column in table.header
                                         if column in SESSION_COLUMNS or fold(column) not in questions])
@@ -149,8 +142,7 @@ class _TableFormImport(_FormImport):
         group = table_form(content_type, options.get('group_id'))
         self.name_field = NAME_FIELDS[content_type.model]
         result = ImportResult('table-forms', table, filename, chosen_mode(options), dry_run)
-        self.columns = _key_columns(table.header, self.name_field)
-        super().__init__(request, table, group, content_type, result)
+        super().__init__(request, table, _key_columns(table.header, self.name_field), group, content_type, result)
         self._match_columns(self.columns.values())
         known = {*self.columns.values(), *self.answer_columns}
         result.ignored_columns = [column for column in table.header if column and column not in known]

@@ -1,15 +1,16 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
+import { isGiven } from '@/utils/values'
 
-export const LIST_STEP = 50
+const LIST_STEP = 50
 const memory = new Map()
 
-const isEmpty = (value) => value === null || value === undefined || value === '' || (Array.isArray(value) && !value.length)
+const isEmpty = (value) => !isGiven(value) || (Array.isArray(value) && !value.length)
 const asText = (value) => (Array.isArray(value) ? value.join(' ') : String(value ?? ''))
 const words = (text) => String(text || '').toLowerCase().split(/\s+/).filter(Boolean)
 
-export function compareValues (a, b) {
+function compareValues (a, b) {
   if (typeof a === 'number' && typeof b === 'number') return a - b
   return asText(a).localeCompare(asText(b), undefined, { numeric: true, sensitivity: 'base' })
 }

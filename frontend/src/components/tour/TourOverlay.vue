@@ -102,9 +102,9 @@ const measure = () => {
   } else {
     box.value = null
   }
-  const el = card.value
-  if (el) {
-    const pop = { width: el.offsetWidth, height: el.offsetHeight }
+  const element = card.value
+  if (element) {
+    const pop = { width: element.offsetWidth, height: element.offsetHeight }
     const view = { width: window.innerWidth, height: window.innerHeight }
     cardPos.value = placePopover(avoidBox(target, box.value), pop, view, tour.step.value?.placement || 'bottom')
   }

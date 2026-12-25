@@ -4,8 +4,8 @@ import pythonBridge from '@/addons/worker/bridge.py?raw'
 import { neededLibraries } from '@/utils/pythonLibraries'
 import { loadPythonFiles } from '@/utils/pythonPack'
 
-export const JS_TIMEOUT_MS = 30000
-export const PYTHON_TIMEOUT_MS = 180000
+const JS_TIMEOUT_MS = 30000
+const PYTHON_TIMEOUT_MS = 180000
 export const RECORDING_TIMEOUT_MS = 300000
 const OPEN_TIMEOUT_MS = 20000
 const BOOT_TIMEOUT_MS = 180000

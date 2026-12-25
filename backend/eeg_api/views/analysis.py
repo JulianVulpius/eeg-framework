@@ -12,11 +12,18 @@ from eeg_api.services.eeg_bands import BandPowerError
 from eeg_api.services.export import DELIMITERS
 from eeg_api.services.frequency_bands import bands_in_use
 from eeg_api.services.session_selection import filter_sessions
+from eeg_api.services.signal_markers import exclusion
 from eeg_api.services.signal_statistics import biosignal_header, biosignal_rows, biosignal_segments
 from eeg_api.services.study_analysis import (
-    CONDITION_SOURCES, PROGRESS_HEADER, QUESTION_HEADER, progress, progress_rows, question_rows, question_stats, study_sessions,
+    CONDITION_SOURCES,
+    PROGRESS_HEADER,
+    QUESTION_HEADER,
+    progress,
+    progress_rows,
+    question_rows,
+    question_stats,
+    study_sessions,
 )
-from eeg_api.services.signal_markers import exclusion
 from eeg_api.services.xdf import XdfError
 
 

@@ -16,7 +16,10 @@ from eeg_api.services.accounts import display_name
 from eeg_api.services.addons import AddonError
 from eeg_api.services.analysis_addons import check_analysis_addon
 from eeg_api.services.analysis_recordings import (
-    RecordingDataError, list_recordings, load_recording, pack_recording,
+    RecordingDataError,
+    list_recordings,
+    load_recording,
+    pack_recording,
 )
 from eeg_api.services.analysis_table import answers_table
 from eeg_api.services.session_selection import filter_sessions

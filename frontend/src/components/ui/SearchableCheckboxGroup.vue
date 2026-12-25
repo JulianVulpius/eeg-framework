@@ -40,8 +40,8 @@ const searchQuery = ref('')
 
 const filteredOptions = computed(() => {
   if (!searchQuery.value) return props.options
-  const q = searchQuery.value.toLowerCase()
-  return props.options.filter(opt => opt.name.toLowerCase().includes(q))
+  const query = searchQuery.value.toLowerCase()
+  return props.options.filter(option => option.name.toLowerCase().includes(query))
 })
 
 const toggleSelection = (id) => {

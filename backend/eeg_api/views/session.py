@@ -1,4 +1,3 @@
-from typing import Optional
 
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
@@ -10,24 +9,46 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from eeg_api.models import (DocumentConfirmation, Invitation, Location, MetaDataGroup, MetaDataGroupInstance, MetaDataValue,
-                            PresentationRun, Session, TriggerEvent)
-from eeg_api.permissions import check_written, invited_session, is_subject_only, require_visible_session
+from eeg_api.models import (
+    DocumentConfirmation,
+    Invitation,
+    Location,
+    MetaDataGroup,
+    MetaDataGroupInstance,
+    MetaDataValue,
+    PresentationRun,
+    Session,
+    TriggerEvent,
+)
+from eeg_api.permissions import (
+    check_written,
+    invited_session,
+    is_subject_only,
+    require_visible_session,
+    visible_sessions,
+)
 from eeg_api.query_params import body_id, filter_by_ids, id_param, parse_id
 from eeg_api.serializers.presentation import TriggerEventSerializer
-from eeg_api.serializers.session import SessionSerializer, SessionLaunchSerializer
+from eeg_api.serializers.session import SessionLaunchSerializer, SessionSerializer
 from eeg_api.services import invitations
+from eeg_api.services.answer_values import upsert_metadata_values
 from eeg_api.services.audit_log import log_action
 from eeg_api.services.conditions import shown_questions
 from eeg_api.services.notifications import entry_summary, notify
+from eeg_api.services.required_forms import required_form_status
 from eeg_api.services.session_blueprint import generate_blueprint, session_presentation
 from eeg_api.services.session_progress import BEFORE_RESET, counted_runs, session_status, session_statuses
 from eeg_api.services.session_report import generate_report
 from eeg_api.services.session_service import ensure_snapshot, form_instance
-from eeg_api.services.snapshots import (build_session_snapshot, places, snapshot_component,
-                                        snapshot_document_components, snapshot_form_components)
-from eeg_api.services.answer_values import upsert_metadata_values
+from eeg_api.services.snapshots import (
+    build_session_snapshot,
+    places,
+    snapshot_component,
+    snapshot_document_components,
+    snapshot_form_components,
+)
 from eeg_api.views.base import AtomicModelViewSet
+from eeg_api.views.event import practice_filter
 
 
 def _is_blank(value):
@@ -74,7 +95,6 @@ class SessionViewSet(AtomicModelViewSet):
     serializer_class = SessionSerializer
 
     def get_queryset(self):
-        from eeg_api.permissions import visible_sessions
         queryset = visible_sessions(Session.objects.select_related(
             'subject', 'location', 'phase__event_group__event', 'phase__page_group', 'created_by'
         ).order_by('-start_datetime'), self.request.user)
@@ -87,7 +107,6 @@ class SessionViewSet(AtomicModelViewSet):
             'phase': 'phase_id',
         })
 
-        from eeg_api.views.event import practice_filter
         return practice_filter(queryset, self.request.user, field='phase__event_group__event__is_practice',
                                owner='phase__event_group__event__created_by')
 
@@ -130,8 +149,6 @@ class SessionViewSet(AtomicModelViewSet):
     def states(self, request: Request) -> Response:
         sessions = list(self.get_queryset().prefetch_related('recordings', 'device_instances', 'document_confirmations'))
         states = {str(session_id): state for session_id, state in session_statuses(sessions).items()}
-        from django.contrib.contenttypes.models import ContentType
-        from eeg_api.views.metadata import required_form_status
         missing = required_form_status(ContentType.objects.get_for_model(Session).id,
                                        [session.id for session in sessions])['missing']
         for key, state in states.items():
@@ -170,7 +187,7 @@ class SessionViewSet(AtomicModelViewSet):
         return Response(invitations.describe(session))
 
     @action(detail=True, methods=['get'])
-    def blueprint(self, request: Request, pk: Optional[int] = None) -> Response:
+    def blueprint(self, request: Request, pk: int | None = None) -> Response:
         session = self.get_object()
         scope = request.query_params.get('scope', 'ALL').upper()
         if is_subject_only(request.user):
@@ -181,7 +198,7 @@ class SessionViewSet(AtomicModelViewSet):
         return Response(generate_blueprint(session, scope))
 
     @action(detail=True, methods=['get'])
-    def presentation(self, request: Request, pk: Optional[int] = None) -> Response:
+    def presentation(self, request: Request, pk: int | None = None) -> Response:
         return Response(session_presentation(self.get_object()))
 
     @staticmethod
@@ -189,7 +206,7 @@ class SessionViewSet(AtomicModelViewSet):
         return form_instance(session, group, component_id, repeat, create=create)
 
     @action(detail=True, methods=['post', 'put'])
-    def save_metadata(self, request: Request, pk: Optional[int] = None) -> Response:
+    def save_metadata(self, request: Request, pk: int | None = None) -> Response:
         session = self.get_object()
         group = get_object_or_404(MetaDataGroup, id=body_id(request.data, 'group_id', required=True))
         values, place, frozen = request.data.get('values', []), (None, 0), None
@@ -210,7 +227,7 @@ class SessionViewSet(AtomicModelViewSet):
         return Response({"status": "success", "updated": existed})
 
     @action(detail=True, methods=['post'])
-    def finish(self, request: Request, pk: Optional[int] = None) -> Response:
+    def finish(self, request: Request, pk: int | None = None) -> Response:
         session = self.get_object()
         if session.finished_at is None:
             session.finished_at = timezone.now()
@@ -218,7 +235,7 @@ class SessionViewSet(AtomicModelViewSet):
         return Response({'finished_at': session.finished_at, 'state': session_status(session)['state']})
 
     @action(detail=True, methods=['post'], url_path='confirm-document')
-    def confirm_document(self, request: Request, pk: Optional[int] = None) -> Response:
+    def confirm_document(self, request: Request, pk: int | None = None) -> Response:
         session = self.get_object()
         place = _place(request.data)
         snapshot = ensure_snapshot(session)
@@ -243,7 +260,7 @@ class SessionViewSet(AtomicModelViewSet):
                         status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
     @action(detail=True, methods=['post'], url_path='addon-events')
-    def addon_events(self, request: Request, pk: Optional[int] = None) -> Response:
+    def addon_events(self, request: Request, pk: int | None = None) -> Response:
         session = self.get_object()
         component_id, repeat = _place(request.data)
         snapshot = ensure_snapshot(session)
@@ -279,7 +296,7 @@ class SessionViewSet(AtomicModelViewSet):
         return Response({'run_id': run.pk, 'saved': len(serializer.validated_data), 'status': run.status})
 
     @action(detail=True, methods=['get'])
-    def saved_metadata(self, request: Request, pk: Optional[int] = None) -> Response:
+    def saved_metadata(self, request: Request, pk: int | None = None) -> Response:
         session = self.get_object()
         session_ct = ContentType.objects.get_for_model(Session)
         group_id = id_param(request.query_params, 'group')
@@ -307,7 +324,7 @@ class SessionViewSet(AtomicModelViewSet):
         return Response(saved_data)
 
     @action(detail=True, methods=['post'])
-    def reset(self, request: Request, pk: Optional[int] = None) -> Response:
+    def reset(self, request: Request, pk: int | None = None) -> Response:
         session = self.get_object()
         session_ct = ContentType.objects.get_for_model(Session)
 
@@ -339,6 +356,6 @@ class SessionViewSet(AtomicModelViewSet):
         return Response({"status": "session_reset"})
 
     @action(detail=True, methods=['get'])
-    def report(self, request: Request, pk: Optional[int] = None) -> Response:
+    def report(self, request: Request, pk: int | None = None) -> Response:
         session = self.get_object()
         return Response(generate_report(session))

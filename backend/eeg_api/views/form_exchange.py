@@ -54,9 +54,9 @@ class FormImportView(APIView):
         if str(data.get('dry_run', '')).lower() in ('1', 'true'):
             return Response({'dry_run': True, **plan(spec)})
         group, steps = import_form(spec, get_profile(request.user).language)
+        reused = sum(1 for question in steps['questions'] if question['action'] == 'reuse')
         log_action(request, 'create', label=f'Form from file: {group.name}', target_type='MetaDataGroup',
-                   target_id=group.id, details={'questions': len(steps['questions']),
-                                                'reused': sum(1 for s in steps['questions'] if s['action'] == 'reuse')})
+                   target_id=group.id, details={'questions': len(steps['questions']), 'reused': reused})
         return Response({'dry_run': False, 'id': group.id, **steps}, status=status.HTTP_201_CREATED)
 
 

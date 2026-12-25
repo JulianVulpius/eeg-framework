@@ -17,7 +17,7 @@ export const STANDARD_DESCRIPTIONS = {
   }
 }
 
-export function standardDescriptionKey (kind, identifier, description) {
+function standardDescriptionKey (kind, identifier, description) {
   const standard = STANDARD_DESCRIPTIONS[kind]?.[identifier]
   return standard && String(description ?? '').trim() === standard ? `standard_descriptions.${kind}.${identifier}` : ''
 }

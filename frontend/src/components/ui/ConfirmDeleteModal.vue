@@ -123,8 +123,8 @@ const loadPreview = async () => {
   if (!props.options?.previewUrl) return
   isLoading.value = true
   try {
-    const res = await api.get(props.options.previewUrl, { hideToast: true, silentErrors: true })
-    preview.value = res.data
+    const response = await api.get(props.options.previewUrl, { hideToast: true, silentErrors: true })
+    preview.value = response.data
   } catch (error) {
     console.warn('delete preview not available', error)
     preview.value = null

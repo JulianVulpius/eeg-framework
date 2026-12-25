@@ -1,9 +1,10 @@
-from rest_framework import serializers
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ObjectDoesNotExist
+from rest_framework import serializers
 
-from eeg_api.models import DeviceModel, DeviceModelEEGChannel, DeviceInstance, EEGChannel
+from eeg_api.models import DeviceInstance, DeviceModel, DeviceModelEEGChannel, EEGChannel
 from eeg_api.models.metadata import MetaDataGroup, MetaDataGroupInstance
+
 
 class DeviceModelSerializer(serializers.ModelSerializer):
     in_use = serializers.IntegerField(read_only=True, default=0)
@@ -83,8 +84,7 @@ class DeviceModelSerializer(serializers.ModelSerializer):
                     current_instance.creation_source = creation_source
                     current_instance.save()
                 return current_instance
-            else:
-                current_instance.delete()
+            current_instance.delete()
 
         return MetaDataGroupInstance.objects.create(
             group=group,
@@ -120,8 +120,8 @@ class DeviceModelSerializer(serializers.ModelSerializer):
         has_ds = 'default_settings_group_id' in validated_data
         ds_group = validated_data.pop('default_settings_group_id', None)
 
-        for attr, value in validated_data.items():
-            setattr(instance, attr, value)
+        for name, value in validated_data.items():
+            setattr(instance, name, value)
 
         if channels is not None:
             DeviceModelEEGChannel.objects.filter(device_model=instance).delete()
@@ -139,6 +139,7 @@ class DeviceModelSerializer(serializers.ModelSerializer):
 
         instance.save()
         return instance
+
 
 class DeviceInstanceSerializer(serializers.ModelSerializer):
     device_name = serializers.SerializerMethodField()

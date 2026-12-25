@@ -39,7 +39,7 @@ const props = defineProps({
   meta: { type: Object, required: true }
 })
 
-const requiredNames = computed(() => props.meta.requiredCategories.value.map(c => c.name).join(', '))
+const requiredNames = computed(() => props.meta.requiredCategories.value.map(category => category.name).join(', '))
 </script>
 
 <style scoped>

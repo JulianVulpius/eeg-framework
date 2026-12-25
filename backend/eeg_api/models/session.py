@@ -1,8 +1,9 @@
 from django.db import models
+
 from .base import AuditBaseModel
-from .subject import SubjectProfile
 from .event import EventGroupPageGroup
 from .masterdata import Location
+from .subject import SubjectProfile
 
 
 class Session(AuditBaseModel):

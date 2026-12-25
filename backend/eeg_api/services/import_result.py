@@ -3,6 +3,7 @@ from collections import Counter
 from eeg_api.models import Event
 from eeg_api.query_params import parse_id
 from eeg_api.services.audit_log import log_action
+from eeg_api.services.coded_error import TextParamsError, as_texts
 
 MODES = ('fill', 'overwrite')
 MAX_REPORTED_ROWS = 500
@@ -10,23 +11,19 @@ MAX_SHOWN = 200
 SUMMARY_KEYS = ('rows', 'ok', 'unchanged', 'error', 'create', 'update', 'changes', 'replaced')
 
 
-class ImportOptionError(Exception):
-
-    def __init__(self, code, text, **params):
-        super().__init__(text)
-        self.code = code
-        self.params = {key: str(value) for key, value in params.items()}
+class ImportOptionError(TextParamsError):
+    pass
 
 
-class RowProblem(Exception):
+class RowProblem(TextParamsError):
 
-    def __init__(self, code, text, **params):
-        super().__init__(text)
-        self.issue = issue(code, text, **params)
+    @property
+    def issue(self):
+        return issue(self.code, str(self), **self.params)
 
 
 def issue(code, text, **params):
-    return {'code': code, 'params': {key: str(value) for key, value in params.items()}, 'text': text}
+    return {'code': code, 'params': as_texts(params), 'text': text}
 
 
 def fold(text):

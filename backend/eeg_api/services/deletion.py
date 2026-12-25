@@ -8,6 +8,7 @@ from django.db.models import FileField, ProtectedError, QuerySet, RestrictedErro
 from django.db.models.deletion import Collector
 
 from eeg_api.audit import get_current_user
+from eeg_api.models import MetaDataGroupInstance, MetaDataValue
 from eeg_api.permissions import own_row_allowed
 
 MAX_EXAMPLES = 5
@@ -212,8 +213,6 @@ def _add_some(bucket, queryset):
 
 
 def _add_forms(deleted, collected):
-    from eeg_api.models import MetaDataGroupInstance, MetaDataValue
-
     known = {entry.pk for entry in collected if isinstance(entry, MetaDataGroupInstance)}
     ids_of = defaultdict(set)
     for entry in collected:

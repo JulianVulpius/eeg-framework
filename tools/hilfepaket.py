@@ -142,48 +142,65 @@ def port_answers(port):
         return False
 
 
+def program_lines(root, data, logs, env):
+    kept = paket.data_version(data) or '(keine Notiz)' if data is not None else '-'
+    return [f'Version des Programms:   {paket.program_version(root) or "?"}',
+            f'Installierte Fassung:    {"ja" if rt.installation(root) else "nein (Projektordner)"}',
+            f'Programmordner:          {root}',
+            f'Datenordner:             {data if data is not None else "(keiner, die Daten liegen im Projektordner)"}',
+            f'Version laut Datenordner: {kept}',
+            f'Protokolle:              {logs}', '',
+            f'Windows / System:        {platform.platform()}',
+            f'Rechnerart:              {platform.machine()}',
+            f'Python dieses Werkzeugs: {sys.version.split()[0]} ({sys.executable})',
+            f'Sprache des Systems:     {env.get("LANG") or env.get("LC_ALL") or "-"}',
+            f'Sprache laut Setup:      {paket.language(root, env) or "(keine gewählt)"}']
+
+
+def space_line(folder):
+    try:
+        usage = shutil.disk_usage(folder)
+    except OSError:
+        return 'Freier Speicher:         ?'
+    return f'Freier Speicher:         {usage.free / 1e9:.1f} GB von {usage.total / 1e9:.1f} GB'
+
+
+def setting_lines(title, file):
+    names = setting_names(file)
+    return ['', title, '  ' + (', '.join(names) if names else '(keine)')]
+
+
+def folder_lines(data):
+    lines = ['', 'Was im Datenordner liegt (Name und Größe):']
+    try:
+        for entry in sorted(Path(data).iterdir(), key=lambda item: item.name.lower()):
+            lines.append(f'  {entry.name}{"/" if entry.is_dir() else ""}   {size_text(entry)}')
+    except OSError:
+        lines.append('  (nicht lesbar)')
+    return lines
+
+
 def overview(root=ROOT, env=None, now=None):
     env = os.environ if env is None else env
     root = Path(root)
     data = rt.data_dir(env, root)
-    place = data if data is not None else root / 'backend'
-    logs = (data / 'logs') if data is not None else root / 'logs'
+    place = Path(data if data is not None else root / 'backend')
+    kept_in = data if data is not None else root
     lines = [f'EEG Framework - Hilfepaket vom {(now or datetime.now()):%d.%m.%Y %H:%M}', '',
-             f'Version des Programms:   {paket.program_version(root) or "?"}',
-             f'Installierte Fassung:    {"ja" if rt.installation(root) else "nein (Projektordner)"}',
-             f'Programmordner:          {root}',
-             f'Datenordner:             {data if data is not None else "(keiner, die Daten liegen im Projektordner)"}',
-             f'Version laut Datenordner: {paket.data_version(data) or "(keine Notiz)" if data is not None else "-"}',
-             f'Protokolle:              {logs}', '',
-             f'Windows / System:        {platform.platform()}',
-             f'Rechnerart:              {platform.machine()}',
-             f'Python dieses Werkzeugs: {sys.version.split()[0]} ({sys.executable})',
-             f'Sprache des Systems:     {env.get("LANG") or env.get("LC_ALL") or "-"}',
-             f'Sprache laut Setup:      {paket.language(root, env) or "(keine gewählt)"}']
-    try:
-        usage = shutil.disk_usage(place if Path(place).exists() else root)
-        lines.append(f'Freier Speicher:         {usage.free / 1e9:.1f} GB von {usage.total / 1e9:.1f} GB')
-    except OSError:
-        lines.append('Freier Speicher:         ?')
-    lines += ['', 'Größen (nur Zahlen):',
-              f'  Datenbank:     {size_text(Path(place) / "db.sqlite3")}',
-              f'  Medien:        {size_text(Path(place) / "media")}',
-              f'  Sicherungen:   {size_text((data / "backups") if data is not None else root / "backups")}',
-              f'  LSL-Aufnahmen: {size_text(Path(place) / "lsl_recordings")}', '',
-              'Antwortet gerade etwas auf den Ports des EEG Frameworks?']
-    lines += [f'  Port {port}: {"ja" if port_answers(port) else "nein"}' for port in PORTS]
-    for title, file in (('Einstellungen im Datenordner (.env), nur die Namen:', (data / '.env') if data is not None else None),
-                        ('Einstellungen des Backends (backend/.env), nur die Namen:', root / 'backend' / '.env')):
-        if file is not None:
-            names = setting_names(file)
-            lines += ['', title, '  ' + (', '.join(names) if names else '(keine)')]
+             *program_lines(root, data, kept_in / 'logs', env),
+             space_line(place if place.exists() else root), '',
+             'Größen (nur Zahlen):',
+             f'  Datenbank:     {size_text(place / "db.sqlite3")}',
+             f'  Medien:        {size_text(place / "media")}',
+             f'  Sicherungen:   {size_text(kept_in / "backups")}',
+             f'  LSL-Aufnahmen: {size_text(place / "lsl_recordings")}', '',
+             'Antwortet gerade etwas auf den Ports des EEG Frameworks?',
+             *(f'  Port {port}: {"ja" if port_answers(port) else "nein"}' for port in PORTS)]
+    if data is not None:
+        lines += setting_lines('Einstellungen im Datenordner (.env), nur die Namen:', data / '.env')
+    lines += setting_lines('Einstellungen des Backends (backend/.env), nur die Namen:', root / 'backend' / '.env')
     if data is not None and Path(data).is_dir():
-        lines += ['', 'Was im Datenordner liegt (Name und Größe):']
-        try:
-            for entry in sorted(Path(data).iterdir(), key=lambda item: item.name.lower()):
-                lines.append(f'  {entry.name}{"/" if entry.is_dir() else ""}   {size_text(entry)}')
-        except OSError:
-            lines.append('  (nicht lesbar)')
+        lines += folder_lines(data)
     return '\n'.join(lines) + '\n'
 
 
@@ -277,7 +294,7 @@ def main(argv, show=dialog):
     no_console = sys.stdout is None
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(errors='replace')
-    words = [word for word in argv]
+    words = list(argv)
     target = next((word.split('=', 1)[1] for word in words if word.lower().startswith('nach=')), '')
     quiet = any(word.lower().lstrip('-') == 'still' for word in words)
     if paket.language() == 'en' and os.name == 'nt':

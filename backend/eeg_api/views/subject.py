@@ -12,10 +12,7 @@ from eeg_api.models.subject import SubjectProfile, SubjectProfileInfo
 from eeg_api.password_policy import username_problems
 from eeg_api.permissions import forbidden, is_admin, require_reach, user_can, visible_subjects
 from eeg_api.query_params import body_id, body_text, filter_by_ids
-from eeg_api.serializers.subject import (
-    SubjectProfileSerializer,
-    SubjectProfileInfoSerializer
-)
+from eeg_api.serializers.subject import SubjectProfileInfoSerializer, SubjectProfileSerializer
 from eeg_api.services.accounts import generate_password, get_profile
 from eeg_api.services.audit_log import log_action
 from eeg_api.services.notifications import entry_summary, notify
@@ -57,6 +54,40 @@ class SubjectProfileViewSet(AtomicModelViewSet):
         if not user_can(self.request.user, 'users', 'edit'):
             raise forbidden('PERMISSION_DENIED', 'Linking login accounts needs the right "users: edit".')
 
+    @staticmethod
+    def _email_of(data):
+        email = body_text(data, 'email').strip()
+        if email:
+            try:
+                validate_email(email)
+            except DjangoValidationError:
+                raise ValidationError({'email': ['Enter a valid e-mail address.']})
+        return email
+
+    @staticmethod
+    def _account_to_link(request):
+        user = get_object_or_404(User, pk=body_id(request.data, 'user', required=True))
+        if SubjectProfile.objects.filter(user=user).exists():
+            raise ValidationError({'user': ['This account is already linked to another subject.']})
+        if is_admin(user):
+            raise ValidationError({'user': ['An administrator account cannot be a subject account.']})
+        require_reach(request.user, user)
+        return user
+
+    @staticmethod
+    def _new_account(username, password):
+        if not username:
+            raise ValidationError({'username': ['Required.']})
+        if User.objects.filter(username__iexact=username).exists():
+            raise ValidationError({'username': ['This user name is already taken.']})
+        if username_problems(username):
+            raise ValidationError({'username': username_problems(username)})
+        user = User.objects.create_user(username=username, password=password)
+        profile = get_profile(user)
+        profile.must_change_password = True
+        profile.save(update_fields=['must_change_password'])
+        return user
+
     @action(detail=True, methods=['post'], url_path='account')
     def account(self, request, pk=None):
         subject = self.get_object()
@@ -64,43 +95,21 @@ class SubjectProfileViewSet(AtomicModelViewSet):
         if subject.user_id:
             raise ValidationError({'detail': 'This subject already has an account.'})
         mode = request.data.get('mode') or 'new'
-        email = body_text(request.data, 'email').strip()
-        if email:
-            try:
-                validate_email(email)
-            except DjangoValidationError:
-                raise ValidationError({'email': ['Enter a valid e-mail address.']})
-        password = None
+        email = self._email_of(request.data)
+        if mode not in ('new', 'link'):
+            raise ValidationError({'mode': ["Expected 'new' or 'link'."]})
+        password = generate_password() if mode == 'new' else None
         with transaction.atomic():
             if mode == 'link':
-                user = get_object_or_404(User, pk=body_id(request.data, 'user', required=True))
-                if SubjectProfile.objects.filter(user=user).exists():
-                    raise ValidationError({'user': ['This account is already linked to another subject.']})
-                if is_admin(user):
-                    raise ValidationError({'user': ['An administrator account cannot be a subject account.']})
-                require_reach(request.user, user)
-                action_name = 'subject_account_linked'
-            elif mode == 'new':
-                username = (body_text(request.data, 'username') or subject.identifier).strip()
-                if not username:
-                    raise ValidationError({'username': ['Required.']})
-                if User.objects.filter(username__iexact=username).exists():
-                    raise ValidationError({'username': ['This user name is already taken.']})
-                if username_problems(username):
-                    raise ValidationError({'username': username_problems(username)})
-                password = generate_password()
-                user = User.objects.create_user(username=username, password=password)
-                profile = get_profile(user)
-                profile.must_change_password = True
-                profile.save(update_fields=['must_change_password'])
-                action_name = 'subject_account_created'
+                user = self._account_to_link(request)
             else:
-                raise ValidationError({'mode': ["Expected 'new' or 'link'."]})
+                user = self._new_account((body_text(request.data, 'username') or subject.identifier).strip(), password)
             if email:
                 user.email = email[:254]
                 user.save(update_fields=['email'])
             subject.user = user
             subject.save(update_fields=['user', 'changed_by', 'changed_at'])
+        action_name = 'subject_account_created' if mode == 'new' else 'subject_account_linked'
         log_action(request, action_name, target=subject, details={'account': user.username})
         data = {'subject': self.get_serializer(subject).data}
         if password:

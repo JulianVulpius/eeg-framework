@@ -2,17 +2,23 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from types import SimpleNamespace
 
-from django.db import transaction
-
 from eeg_api.models import MetaDataDefinition, MetaDataGroup, PageGroup, Session
 from eeg_api.services import import_csv as ic
+from eeg_api.services.answer_values import upsert_metadata_values
 from eeg_api.services.form_columns import column_lookup
 from eeg_api.services.import_columns import EXPORT_COLUMNS, describe
-from eeg_api.services.import_result import (MAX_SHOWN, ImportOptionError, ImportResult, Row, RowProblem, chosen_mode,
-                                            chosen_study, issue, record_by_id)
-from eeg_api.services.answer_values import upsert_metadata_values
+from eeg_api.services.import_result import (
+    MAX_SHOWN,
+    ImportOptionError,
+    ImportResult,
+    RowProblem,
+    chosen_mode,
+    chosen_study,
+    issue,
+    record_by_id,
+)
 from eeg_api.services.import_sessions import SessionMatcher, SessionTarget
-from eeg_api.services.import_undo import Record
+from eeg_api.services.import_table import TableImport
 from eeg_api.services.import_values import ValuePlan, answers_in, find_question
 from eeg_api.services.session_service import ensure_snapshot, form_instance
 from eeg_api.services.snapshots import build_session_snapshot, form_labels
@@ -57,39 +63,29 @@ def import_answers(request, table, filename, options, dry_run=True):
     return _AnswerImport(request, table, filename, options, dry_run).run()
 
 
-class _AnswerImport:
+class _AnswerImport(TableImport):
 
     def __init__(self, request, table, filename, options, dry_run):
-        self.request, self.table, self.options = request, table, options
-        self.columns = ic.find_columns(table.header)
-        names_a_session = bool({'session_id', 'page_group'} & set(self.columns))
+        columns = ic.find_columns(table.header)
+        names_a_session = bool({'session_id', 'page_group'} & set(columns))
         if 'age_at_first_session' in table.header and not names_a_session:
             raise ic.ImportFileError('per_subject_table',
                                      'This is the table per subject. Only the table per session (wide) can be read in.')
-        self.result = ImportResult('answers', table, filename, chosen_mode(options), dry_run)
-        if 'session_id' not in self.columns and 'subject' not in self.columns:
+        super().__init__(request, table, columns, ImportResult('answers', table, filename, chosen_mode(options), dry_run))
+        if 'session_id' not in columns and 'subject' not in columns:
             raise ic.ImportFileError('need_session_column',
                                      "A column 'session_id' or 'subject' (with 'page_group') is needed.")
+        self.options = options
         self.study = chosen_study(options)
         self.matcher = SessionMatcher(request.user, self.study, chosen_appointment(options))
         self.may_create = is_ticked(options.get('create_sessions', ''))
-        known = set(self.columns.values()) | EXPORT_COLUMNS
+        known = set(columns.values()) | EXPORT_COLUMNS
         self.answer_columns = [name for name in table.header if name and name not in known]
         self.used_columns = set()
         self.definitions = {}
         self.current_names = dict(MetaDataDefinition.objects.values_list('id', 'name'))
-        self.line_of = {}
-        self.plans = []
 
-    def run(self):
-        for line, values in self.table.rows:
-            self._read(Row(line, values, self.columns))
-        self._describe_columns()
-        if self.plans and not self.result.dry_run:
-            self._save()
-        return self.result
-
-    def _read(self, row):
+    def read(self, row):
         try:
             target = self.matcher.find(row, self.may_create)
         except RowProblem as problem:
@@ -167,7 +163,7 @@ class _AnswerImport:
         self.result.add(row.line, 'ok', label, action, changes=plan.change_count, notes=row.notes, details=details)
         self.plans.append(plan)
 
-    def _describe_columns(self):
+    def finish_reading(self):
         result = self.result
         result.ignored_columns = [column for column in self.answer_columns if column not in self.used_columns]
         result.columns = describe('answers', self.request.user, self.table, self.options, self.study,
@@ -176,22 +172,17 @@ class _AnswerImport:
         if nothing_matched and result.summary['rows'] > result.summary['error']:
             raise ic.ImportFileError('no_answer_column', 'No column matches a question of these appointments.')
 
-    def _save(self):
-        record = Record()
-        with transaction.atomic():
-            for plan in self.plans:
-                session = _create_session(plan.target, record) if plan.target.is_new else plan.target.session
-                for form, to_save in plan.forms:
-                    group = MetaDataGroup.objects.get(pk=form.group_id)
-                    instance = form_instance(session, group, *form.place, create=True)
-                    upsert_metadata_values(instance, to_save, frozen=form.entries)
-                    record.saved(instance, to_save)
-                if plan.notes is not None:
-                    record.notes.append([session.pk, session.notes or '', plan.notes])
-                    session.notes = plan.notes
-                    session.save(update_fields=['notes'])
-        self.result.undo = record.token(self.request.user, 'answers')
-        self.result.log(self.request)
+    def save_plan(self, plan, record):
+        session = _create_session(plan.target, record) if plan.target.is_new else plan.target.session
+        for form, to_save in plan.forms:
+            group = MetaDataGroup.objects.get(pk=form.group_id)
+            instance = form_instance(session, group, *form.place, create=True)
+            upsert_metadata_values(instance, to_save, frozen=form.entries)
+            record.saved(instance, to_save)
+        if plan.notes is not None:
+            record.notes.append([session.pk, session.notes or '', plan.notes])
+            session.notes = plan.notes
+            session.save(update_fields=['notes'])
 
 
 def _saved_answers(target, form):

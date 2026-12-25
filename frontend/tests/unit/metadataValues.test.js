@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  toFormValue, toApiValue, emptyFormValue, validateValue, formatAnswer, scalePoints, moveRanking, groupScaleBlocks
+  toFormValue, toApiValue, validateValue, formatAnswer, scalePoints, moveRanking, groupScaleBlocks
 } from '@/utils/metadataValues'
 
 const t = (key, params) => (params ? `${key}:${JSON.stringify(params)}` : key)
@@ -19,8 +19,8 @@ describe('metadata values', () => {
     expect(toFormValue({ expected_data_type: 'BOOLEAN' }, 'true')).toBe(true)
     expect(toFormValue(scale, '4')).toBe(4)
     expect(toFormValue(ranking, '["C","A"]')).toEqual(['C', 'A', 'B'])
-    expect(emptyFormValue(ranking)).toBe('')
-    expect(emptyFormValue({ expected_data_type: 'BOOLEAN' })).toBe('')
+    expect(toFormValue(ranking)).toBe('')
+    expect(toFormValue({ expected_data_type: 'BOOLEAN' })).toBe('')
     expect(toFormValue({ expected_data_type: 'BOOLEAN' }, '')).toBe('')
   })
 

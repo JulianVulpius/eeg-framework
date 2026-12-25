@@ -1,12 +1,6 @@
 import { useFormatters } from '@/composables/useFormatters'
 import { MAX_MEDIA_BYTES } from '@/utils/addons'
-
-const readAsDataUrl = (blob) => new Promise((resolve, reject) => {
-  const reader = new FileReader()
-  reader.onload = () => resolve(reader.result)
-  reader.onerror = () => reject(reader.error)
-  reader.readAsDataURL(blob)
-})
+import { asDataUrl } from '@/utils/files'
 
 export function useAddonMedia () {
   const { getAbsoluteUrl } = useFormatters()
@@ -24,7 +18,7 @@ export function useAddonMedia () {
         const blob = await response.blob()
         if (total + blob.size > MAX_MEDIA_BYTES) { skipped.push(file.name); continue }
         total += blob.size
-        media.push({ name: file.name || '', type, url: await readAsDataUrl(blob) })
+        media.push({ name: file.name || '', type, url: await asDataUrl(blob) })
       } catch {
         skipped.push(file.name || '?')
       }

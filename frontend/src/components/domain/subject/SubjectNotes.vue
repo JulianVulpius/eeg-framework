@@ -95,7 +95,6 @@
 <script setup>
 import { ref, computed, watch, nextTick, onMounted } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import { useCrud } from '@/composables/useCrud'
 import { useFormatters } from '@/composables/useFormatters'
@@ -112,7 +111,6 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['saved'])
-const { t } = useI18n()
 const crud = useCrud()
 const { formatDate } = useFormatters()
 
@@ -144,14 +142,14 @@ watch(selectedCategoryIds, () => scrollToBottom())
 const loadCategories = async () => {
   try {
     const response = await api.get('category/subject-profile-info/')
-    categories.value = response.data.results || response.data
+    categories.value = response.data
   } catch (error) { reportApiError(error) }
 }
 
 const loadInfos = async () => {
   try {
     const response = await api.get(`subject-profile-infos/?subject=${props.subject.id}`)
-    infos.value = response.data.results || response.data
+    infos.value = response.data
   } catch (error) { reportApiError(error) }
 }
 
@@ -178,7 +176,7 @@ const submitInfo = async () => {
     await loadInfos()
     scrollToBottom()
   } catch (error) {
-    crud.handleFormError(error, t)
+    crud.handleFormError(error)
   } finally {
     isSubmitting.value = false
   }
@@ -190,7 +188,7 @@ const executeDelete = async (infoId) => {
     deletingInfoId.value = null
     await loadInfos()
   } catch (error) {
-    crud.handleFormError(error, t)
+    crud.handleFormError(error)
   }
 }
 

@@ -65,7 +65,7 @@ const mount = () => {
   watchLabels();
 };
 
-loadLocaleMessages(initialLocale, !!chosen).then(mount).catch(err => {
-  console.error("Kritischer Fehler beim Laden der Initialsprache:", err);
+loadLocaleMessages(initialLocale, !!chosen).then(mount).catch(error => {
+  console.error("Kritischer Fehler beim Laden der Initialsprache:", error);
   mount();
 });

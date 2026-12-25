@@ -50,6 +50,7 @@
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { holdUnsaved } from '@/composables/useUnsaved'
+import { openDialogs } from '@/utils/openDialogs'
 
 const props = defineProps({
   isOpen: Boolean,
@@ -98,26 +99,20 @@ const discard = () => {
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-const openStack = BaseModalStack()
 const titleId = `modal-title-${Math.random().toString(36).slice(2, 9)}`
 const dialog = ref(null)
 let returnFocusTo = null
 let release = null
 
-function BaseModalStack() {
-  if (!globalThis.__eegModalStack) globalThis.__eegModalStack = []
-  return globalThis.__eegModalStack
-}
-
 const focusables = () => Array.from(dialog.value?.querySelectorAll(FOCUSABLE) || [])
-  .filter(el => el.offsetParent !== null || el === document.activeElement)
+  .filter(element => element.offsetParent !== null || element === document.activeElement)
 
 const onOpen = async () => {
   dirty.value = false
   sent.value = false
   askDiscard.value = false
   returnFocusTo = document.activeElement
-  openStack.push(titleId)
+  openDialogs.push(titleId)
   document.documentElement.classList.add('has-modal')
   release = holdUnsaved({ isDirty: () => dirty.value && !sent.value, discard })
   await nextTick()
@@ -129,9 +124,9 @@ const onOpen = async () => {
 const onClose = () => {
   release?.()
   release = null
-  const index = openStack.lastIndexOf(titleId)
-  if (index !== -1) openStack.splice(index, 1)
-  if (!openStack.length) document.documentElement.classList.remove('has-modal')
+  const index = openDialogs.lastIndexOf(titleId)
+  if (index !== -1) openDialogs.splice(index, 1)
+  if (!openDialogs.length) document.documentElement.classList.remove('has-modal')
   if (returnFocusTo && typeof returnFocusTo.focus === 'function' && document.contains(returnFocusTo)) {
     returnFocusTo.focus()
   }
@@ -139,7 +134,7 @@ const onClose = () => {
 }
 
 const onKeydown = (event) => {
-  if (openStack[openStack.length - 1] !== titleId) return
+  if (openDialogs[openDialogs.length - 1] !== titleId) return
   if (event.key === 'Escape') {
     event.stopPropagation()
     if (askDiscard.value) keepEditing()

@@ -69,8 +69,13 @@ input[type="file"]::file-selector-button:hover { background: var(--surface-3); }
 .dropdown-list li { padding: 7px 10px; cursor: pointer; border-radius: var(--radius-sm); font-size: var(--fs-sm); color: var(--text-2); }
 .dropdown-list li:hover, .dropdown-list li.active { background-color: var(--accent-subtle); color: var(--accent-text); }
 
-.form-row { display: flex; gap: var(--space-4); margin-bottom: var(--space-4); }
+.form-row, .form-columns { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-bottom: var(--space-4); }
+.form-row { align-items: flex-start; }
 .form-row .form-group { flex: 1; margin-bottom: 0; }
+.form-columns { align-items: flex-end; }
+.form-columns .form-group { flex: 1 1 10rem; margin: 0; }
+.form-row > .form-group, .form-columns > .form-group { min-width: min(100%, 150px); }
+.form-row > .form-group.date-time { min-width: min(100%, 300px); }
 
 .header-toggle-wrapper {
   display: flex; align-items: center; gap: var(--space-2); cursor: pointer;

@@ -11,7 +11,8 @@ import {
 import { extraPages } from '@/config/menuConfig'
 import { helpAnchorFor } from '@/config/helpTopics'
 import { BANDS as CLASSIC, bandIndex, bandList, bandName, bandValue, canComputeBands, measureParams } from '@/utils/eegBands'
-import { MAX_CHART_POINTS, MAX_CHART_SERIES, checkAnalysisAddon, readAddonChart, readAddonResult } from '@/utils/analysisAddons'
+import { MAX_CHART_POINTS, MAX_CHART_SERIES, readAddonChart, readAddonResult } from '@/utils/addonResults'
+import { checkAnalysisAddon } from '@/utils/analysisAddons'
 import { SAMPLE_PICTURE_NAME, SAMPLE_TONE_NAME, drawSamplePicture, toneWav } from '@/utils/sampleMedia'
 import { TOURS, stepKeys } from '@/utils/tours'
 import { builderErrors } from './builderErrors'
@@ -391,6 +392,6 @@ describe('sample media for the learning path (iteration 45)', () => {
     }
     const form = read('src', 'views', 'stimuli', 'StimulusView.vue')
     expect(form).toContain('data-testid="stimulus-sample"')
-    expect(form).toContain("SAMPLE_TYPES = ['IMAGE', 'AUDIO']")
+    expect(form).toMatch(/SAMPLES = \{\s+IMAGE: .*\s+AUDIO: /)
   })
 })

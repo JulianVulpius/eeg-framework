@@ -14,7 +14,6 @@ export const GUIDES = [
 
 export const guideLanguage = (locale) => (String(locale || '').toLowerCase().startsWith('de') ? 'de' : 'en')
 export const guideFile = (id, locale) => `${id}.${guideLanguage(locale)}.md`
-export const findGuide = (id) => GUIDES.find(guide => guide.id === id) || null
 export const guideKey = (id) => String(id || '').replace(/-/g, '_')
 
 export function guideTitle (source) {
@@ -74,7 +73,7 @@ ${footer ? `<footer>${arrowsAsIcons(escapeHtml(footer))}</footer>` : ''}
 `
 }
 
-export const LAB_PREFIX = 'labor-'
+const LAB_PREFIX = 'labor-'
 export const LAB_GUIDE_MAX = 100000
 export const LAB_GUIDE_NEW = 'neu'
 

@@ -56,9 +56,9 @@ Testläufe selbst melden deshalb größere Zahlen.
 |---|---|---|
 | Projektprüfungen und Werkzeugtests | <!--n:projekt_dateien-->11<!--/n--> | <!--n:projekt_tests-->130<!--/n--> |
 | Backend | <!--n:backend_dateien-->84<!--/n--> | <!--n:backend_tests-->954<!--/n--> |
-| Frontend: Logik | <!--n:logik_dateien-->75<!--/n--> | <!--n:logik_tests-->683<!--/n--> |
+| Frontend: Logik | <!--n:logik_dateien-->75<!--/n--> | <!--n:logik_tests-->684<!--/n--> |
 | Frontend: Sicherheitsnetz | <!--n:sicherheit_dateien-->16<!--/n--> | <!--n:sicherheit_tests-->109<!--/n--> |
-| Klicktests | <!--n:klick_dateien-->41<!--/n--> | <!--n:klick_tests-->182<!--/n--> |
+| Klicktests | <!--n:klick_dateien-->42<!--/n--> | <!--n:klick_tests-->184<!--/n--> |
 | Engine | <!--n:engine_dateien-->15<!--/n--> | <!--n:engine_tests-->86<!--/n--> |
 | Selbsttest | 1 | <!--n:proben-->331<!--/n--> Proben |
 
@@ -230,7 +230,7 @@ Diese Tests lesen die Dateien direkt und vergleichen Stellen, die zusammenpassen
 | `take-home-file` | Der Fragebogen für zu Hause hält seine Regeln ein |
 | `analysis-builder`, `analysis-statistics` | Die Vorlagen des Analysebaukastens nutzen jeden Baustein und jeden Test, die Statistik stimmt mit SciPy überein |
 
-### 6. Logiktests des Frontends: `tests/unit/` (<!--n:logik_dateien-->75<!--/n--> Dateien, <!--n:logik_tests-->683<!--/n--> Tests)
+### 6. Logiktests des Frontends: `tests/unit/` (<!--n:logik_dateien-->75<!--/n--> Dateien, <!--n:logik_tests-->684<!--/n--> Tests)
 
 Sie prüfen die Rechenlogik der Oberfläche ohne Browser: Zeitplan der Präsentation, Randomisierung, Fragebogenwerte,
 Signalqualität, Import, Filter, Auswertung, Add-ons, Rundgänge, Schnellsuche und Fehlermeldungen.
@@ -258,7 +258,7 @@ Sie prüfen Live-Ansicht, Signalqualität, simulierte Quellen (Testsignal, Uhr, 
 die Steuerung von LabRecorder, das Markerprotokoll und **wer was darf**: Ein Tablet im Labornetz sieht den Stand,
 kann aber keine Marker senden und nichts steuern.
 
-### 9. Klicktests: `frontend/e2e/` (<!--n:klick_dateien-->41<!--/n--> Dateien, <!--n:klick_tests-->182<!--/n--> Tests)
+### 9. Klicktests: `frontend/e2e/` (<!--n:klick_dateien-->42<!--/n--> Dateien, <!--n:klick_tests-->184<!--/n--> Tests)
 
 Ein echter Browser (Chromium) klickt durch die App. Dafür laufen zwei Testserver: einer mit der Demostudie und
 einer mit einer Datenbank wie nach einer neuen Installation.

@@ -35,8 +35,8 @@ const start = async () => {
     const result = await lslApi.startLabRecorder()
     if (!result.reachable) problem.value = t('lsl.labrecorder.no_answer')
     emit('started', result)
-  } catch (err) {
-    problem.value = engineError(err, t('lsl.labrecorder.failed'))
+  } catch (error) {
+    problem.value = engineError(error, t('lsl.labrecorder.failed'))
   } finally {
     busy.value = false
   }

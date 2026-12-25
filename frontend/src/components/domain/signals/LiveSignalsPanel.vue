@@ -22,7 +22,7 @@ import { useAuth } from '@/composables/useAuth'
 import { useLiveSignals } from '@/composables/useLiveSignals'
 import { useSignalKinds } from '@/composables/useSignalKinds'
 import { formatSample, PULSE_KIND } from '@/utils/biosignal'
-import { pulsePaths, pulseSpan, recentPoints, valueAxis } from '@/utils/pulse'
+import { pulseLine } from '@/utils/pulse'
 
 const auth = useAuth()
 const { loadModalities, kindName, kindUnit } = useSignalKinds()
@@ -31,12 +31,7 @@ const { values, kinds, history, isLive, otherStreams, buffers, ticks, qualities,
   withStreams: !auth.isHidden('/sessions/lsl') && auth.can('biosignals', 'view')
 })
 
-const pathOf = (kind) => {
-  const spanS = Math.min(60, pulseSpan(history[kind], now.value))
-  const points = recentPoints(history[kind], now.value, spanS)
-  const { low, high } = valueAxis(points, kind === PULSE_KIND ? 30 : 0)
-  return pulsePaths(points, { now: now.value, low, high, spanS, height: 60 }).line
-}
+const pathOf = (kind) => pulseLine(history[kind], { now: now.value, isPulse: kind === PULSE_KIND, maxSpanS: 60 })
 
 onMounted(loadModalities)
 </script>

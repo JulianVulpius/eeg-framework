@@ -7,8 +7,14 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from eeg_api.file_names import safe_name
-from eeg_api.models import (DeviceInstance, DocumentConfirmation, MetaDataDefinition, MetaDataGroupInstance, Recording,
-                            Session)
+from eeg_api.models import (
+    DeviceInstance,
+    DocumentConfirmation,
+    MetaDataDefinition,
+    MetaDataGroupInstance,
+    Recording,
+    Session,
+)
 from eeg_api.services.dates import age_on
 from eeg_api.services.export_codebook import RULES
 from eeg_api.services.export_columns import LONG_COLUMNS

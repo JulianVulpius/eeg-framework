@@ -1,6 +1,8 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { SRC, loadPlainModule, read, rel, report, sourceFiles, walk } from './support.js'
+import * as dates from '@/utils/dates'
+import * as modalities from '@/utils/modalities'
+import { SRC, read, rel, report, sourceFiles, walk } from './support.js'
 
 const components = walk(SRC, ['.vue'])
 const views = walk(path.join(SRC, 'views'), ['.vue'])
@@ -8,8 +10,6 @@ const styles = walk(path.join(SRC, 'assets', 'styles'), ['.css'])
 const templateOf = (file) => (read(file).match(/<template>([\s\S]*)<\/template>/) || [])[1] || ''
 const styleOf = (file) => [...read(file).matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(match => match[1]).join('\n')
 
-const dates = loadPlainModule('frontend/src/utils/dates.js')
-const modalities = loadPlainModule('frontend/src/utils/modalities.js')
 
 describe('dates look the same everywhere', () => {
   it('a day and a time follow the language of the app, not the language of Windows', () => {

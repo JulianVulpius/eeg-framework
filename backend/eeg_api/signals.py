@@ -1,16 +1,25 @@
 import logging
 
 from django.apps import apps
+from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 from django.db.models import ProtectedError
 from django.db.models.signals import post_delete, post_save, pre_save
 
-from .models import (
-    Recording, Stimulus, MediaAsset,
-    MetaDataGroupInstance, MetaDataValue, PresentationRun, TriggerEvent, BiosignalSample,
+from eeg_api.models import (
+    BiosignalSample,
+    MediaAsset,
+    MetaDataGroupInstance,
+    MetaDataValue,
+    PresentationRun,
+    Recording,
+    Stimulus,
+    TriggerEvent,
+    UserProfile,
 )
-from .services.trash import move_to_trash
+from eeg_api.services.accounts import default_language
+from eeg_api.services.trash import move_to_trash
 
 logger = logging.getLogger(__name__)
 
@@ -94,16 +103,10 @@ for _model in apps.get_app_config('eeg_api').get_models():
     )
 
 
-from django.conf import settings as _settings
-from django.db.models.signals import post_save as _post_save
-
-
 def _create_user_profile(sender, instance, created, raw=False, **kwargs):
     if created and not raw:
-        from eeg_api.models import UserProfile
-        from eeg_api.services.accounts import default_language
         UserProfile.objects.get_or_create(user=instance, defaults={'language': default_language()})
 
 
-_post_save.connect(_create_user_profile, sender=_settings.AUTH_USER_MODEL,
-                   dispatch_uid='eeg_create_user_profile')
+post_save.connect(_create_user_profile, sender=settings.AUTH_USER_MODEL,
+                  dispatch_uid='eeg_create_user_profile')

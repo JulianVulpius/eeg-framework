@@ -109,7 +109,6 @@ class Setup:
         self.restart_needed = False
         self.echo, self.notify = echo, notify or (lambda steps: None)
 
-
     def run(self, command, cwd, env=None):
         self.log.parent.mkdir(exist_ok=True)
         code, _ = rt.run_command(command, cwd, rt.child_env(**(env or {})), self.log, 3600, echo=self.echo)
@@ -132,7 +131,6 @@ class Setup:
     def which(self, name):
         return shutil.which(name)
 
-
     def venv_python(self, folder):
         return folder / 'venv' / ('Scripts/python.exe' if self.windows else 'bin/python')
 
@@ -150,7 +148,6 @@ class Setup:
 
     def npx(self, *args):
         return ([os.environ.get('COMSPEC', 'cmd.exe'), '/c', 'npx', *args] if self.windows else ['npx', *args])
-
 
     def node_version(self):
         return self.capture(['node', '--version']) if self.which('node') else None
@@ -332,7 +329,6 @@ class Setup:
                               hint=tr('Ohne Symbol: start.bat im Projektordner doppelklicken.',
                                       'Without the symbol: double-click start.bat in the project folder.')))
         return steps
-
 
     def execute(self, check_only=False):
         steps = self.steps()

@@ -1,57 +1,22 @@
 <template>
-  <div class="session-report pb-40">
-    <BaseBreadcrumb :items="breadcrumbItems" />
-
-    <div class="page-header mb-20">
-      <h1 class="page-title-lg">{{ $t('views.report.title') }}</h1>
-    </div>
-
-    <div v-if="isLoading" class="loading-state">{{ $t('common.loading') }}</div>
-
-    <ReportUnavailable v-else-if="sessionId === null" />
-    <div v-else-if="reportData" class="report-content">
-      <SessionReportDisplay :report="reportData" />
-    </div>
-    <ReportUnavailable v-else :message="$t('views.report.load_failed')" />
-  </div>
+  <ReportPage :crumb="crumb" :titleOf="() => $t('views.report.title')" :missing="sessionId === null" :load="load" />
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import ReportPage from '@/components/domain/session/ReportPage.vue'
 import api from '@/services/api'
-import BaseBreadcrumb from '@/components/ui/BaseBreadcrumb.vue'
-import SessionReportDisplay from '@/components/domain/SessionReportDisplay.vue'
-import ReportUnavailable from '@/components/domain/ReportUnavailable.vue'
 import { queryId } from '@/utils/routeQuery'
 
-const route = useRoute()
 const { t } = useI18n()
-
+const route = useRoute()
 const sessionId = queryId(route.query.sessionId)
-const reportData = ref(null)
-const isLoading = ref(true)
 
-const breadcrumbItems = computed(() => [
-  { label: t('nav.sessions'), route: '/sessions/list' },
-  { label: sessionId === null ? t('breadcrumb.history_single_report') : `${t('breadcrumb.history_single_report')} #${sessionId}`, route: null }
-])
-
-const loadReport = async () => {
-  if (sessionId === null) {
-    isLoading.value = false
-    return
-  }
-  try {
-    const response = await api.get(`sessions/${sessionId}/report/`)
-    reportData.value = response.data
-  } catch (error) {
-    console.error(error)
-  } finally {
-    isLoading.value = false
-  }
-}
-
-onMounted(loadReport)
+const crumb = computed(() => {
+  const label = t('breadcrumb.history_single_report')
+  return sessionId === null ? label : `${label} #${sessionId}`
+})
+const load = async () => [(await api.get(`sessions/${sessionId}/report/`)).data]
 </script>

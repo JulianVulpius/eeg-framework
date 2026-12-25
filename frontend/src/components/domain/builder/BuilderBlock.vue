@@ -78,9 +78,6 @@ const { result } = provideBlock(props)
 </style>
 <style>
 .builder-step .step-body { margin-top: var(--space-3); }
-.builder-step .form-columns { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-end; }
-.builder-step .form-columns .form-group { flex: 1 1 10rem; margin: 0; }
-.builder-step .form-columns .flex-2 { flex: 2 1 14rem; }
 .builder-step .full-width { flex-basis: 100%; }
 .builder-step .form-columns .form-group.full-width { flex: 1 1 100%; }
 .builder-step .field-label { margin: var(--space-3) 0 var(--space-1); font-weight: var(--fw-medium); }

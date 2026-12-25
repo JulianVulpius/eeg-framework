@@ -1,3 +1,5 @@
+import { isSame } from '@/utils/values'
+
 export const LEVELS = ['none', 'view', 'edit', 'delete']
 export const LEVEL_RANK = { none: 0, view: 1, edit: 2, delete: 3 }
 
@@ -19,7 +21,7 @@ export const OWN_AREAS = ['sessions', 'subjects']
 
 export const STUDY_AREAS = ['studies', 'sessions', ...TAB_AREAS]
 
-export const FOLLOWS = { recording_addons: 'analyses', ...Object.fromEntries(TAB_AREAS.map(tab => [tab, 'studies'])) }
+const FOLLOWS = { recording_addons: 'analyses', ...Object.fromEntries(TAB_AREAS.map(tab => [tab, 'studies'])) }
 
 export const areaKey = (area) => String(area).replace('.', '_')
 
@@ -29,7 +31,7 @@ export function roleLevel(levels, area) {
   return LEVELS.includes(own) ? own : 'none'
 }
 
-export const SUBJECT_PATHS = ['/my-data', '/account', '/change-password']
+const SUBJECT_PATHS = ['/my-data', '/account', '/change-password']
 
 const PATH_AREAS = [
   ['/masterdata/subjects', 'subjects'],
@@ -83,10 +85,10 @@ export function areaForPath(path) {
 
 export function grantAllows(grants, area, level, scope) {
   if (!scope || scope.event == null || !STUDY_AREAS.includes(area)) return false
-  return (grants || []).some(g =>
-    String(g.event) === String(scope.event) &&
-    (g.group == null || (scope.group != null && String(g.group) === String(scope.group))) &&
-    LEVEL_RANK[roleLevel(g.levels, area)] >= LEVEL_RANK[level]
+  return (grants || []).some(grant =>
+    isSame(grant.event, scope.event) &&
+    (grant.group == null || (scope.group != null && isSame(grant.group, scope.group))) &&
+    LEVEL_RANK[roleLevel(grant.levels, area)] >= LEVEL_RANK[level]
   )
 }
 
@@ -106,7 +108,9 @@ export function completeLevels(levels) {
 export function compactLevels(levels) {
   const result = {}
   for (const [area, level] of Object.entries(levels || {})) {
-    if (AREAS.includes(area) && LEVELS.includes(level) && level !== roleLevel({ [FOLLOWS[area]]: levels[FOLLOWS[area]] }, area)) result[area] = level
+    const followed = FOLLOWS[area]
+    const follows = level === roleLevel({ [followed]: levels[followed] }, area)
+    if (AREAS.includes(area) && LEVELS.includes(level) && !follows) result[area] = level
     if (TAB_AREAS.includes(area) && LEVELS.includes(level)) result[area] = level
     if (OWN_AREAS.some(own => area === `${own}.own`) && level === true) result[area] = true
   }

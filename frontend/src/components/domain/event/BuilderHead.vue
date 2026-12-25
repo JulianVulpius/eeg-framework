@@ -32,13 +32,14 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
-import api, { reportApiError } from '@/services/api'
+import api from '@/services/api'
+import { useCategories } from '@/composables/useCategories'
 import { useCrud } from '@/composables/useCrud'
 import { useUnsaved } from '@/composables/useUnsaved'
 import { PAGE_SCOPES } from '@/utils/pages'
@@ -60,8 +61,7 @@ const { t } = useI18n()
 const route = useRoute()
 const crud = useCrud()
 const errors = crud.fieldErrors
-const categories = ref([])
-const saving = ref(false)
+const categories = useCategories(props.category, props.canEdit)
 const touched = ref(false)
 const pick = (record) => ({
   name: record.name,
@@ -72,7 +72,7 @@ const pick = (record) => ({
 const form = reactive(pick(props.record))
 const dirty = computed(() => JSON.stringify(form) !== JSON.stringify(pick(props.record)))
 const state = computed(() => {
-  if (saving.value || props.working) return 'saving'
+  if (crud.sending.value || props.working) return 'saving'
   return touched.value && !dirty.value && !props.failed ? 'saved' : ''
 })
 watch(() => props.working, () => { touched.value = true })
@@ -84,29 +84,13 @@ const backLabel = computed(() => (from.value ? t('actions.back') : props.listLab
 const save = async () => {
   if (!dirty.value) return
   crud.clearErrors()
-  if (!form.name.trim()) {
-    errors.value.name = t('errors.required_field')
-    return
-  }
-  saving.value = true
-  try {
-    const { data } = await api.patch(`${props.endpoint}/${props.record.id}/`, { ...form }, { hideToast: true })
+  if (!crud.requireText('name', form.name)) return
+  await crud.send(() => api.patch(`${props.endpoint}/${props.record.id}/`, { ...form }, { hideToast: true }), (data) => {
     touched.value = true
     emit('saved', data)
-  } catch (error) {
-    crud.handleFormError(error, t)
-  } finally {
-    saving.value = false
-  }
+  })
 }
 useUnsaved(() => props.canEdit && dirty.value, { save })
-
-onMounted(async () => {
-  if (!props.canEdit) return
-  try {
-    categories.value = (await api.get(`category/${props.category}/`)).data
-  } catch (error) { reportApiError(error) }
-})
 </script>
 
 <style scoped>

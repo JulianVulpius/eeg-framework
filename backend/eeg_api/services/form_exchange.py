@@ -3,8 +3,15 @@ from datetime import datetime, timezone
 from django.conf import settings
 from django.db import transaction
 
-from eeg_api.models import (MetaDataCategory, MetaDataDefinition, MetaDataGroup, MetaDataGroupCategory,
-                            MetaDataGroupDefinition)
+from eeg_api.models import (
+    MetaDataCategory,
+    MetaDataDefinition,
+    MetaDataGroup,
+    MetaDataGroupCategory,
+    MetaDataGroupDefinition,
+)
+from eeg_api.serializers.metadata import MetaDataDefinitionSerializer
+from eeg_api.services.coded_error import CodedError
 from eeg_api.services.conditions import ConditionError, check_circles, clean_condition
 
 FORMAT = 'eeg-framework-form'
@@ -14,10 +21,8 @@ EMPTY = {'description': '', 'choices': [], 'exclusive_choices': [], 'scale_min_l
 SETTINGS = ('min_value', 'max_value', 'max_length', 'choices', 'exclusive_choices', 'scale_min_label', 'scale_max_label')
 
 
-class FormFileError(Exception):
-    def __init__(self, code, message):
-        super().__init__(message)
-        self.code = code
+class FormFileError(CodedError):
+    pass
 
 
 def export_form(group):
@@ -87,7 +92,6 @@ def _questions(given):
 
 
 def _question(entry):
-    from eeg_api.serializers.metadata import MetaDataDefinitionSerializer
     name = _text(entry.get('name'), 500)
     if not name:
         raise ValueError('missing')
@@ -137,7 +141,7 @@ def plan(spec):
     planned, new_names, used = [], set(), set()
     for question in spec['questions']:
         existing = list(MetaDataDefinition.objects.filter(name__iexact=question['name']))
-        match = next((d for d in existing if d.id not in used and _same(d, question)), None)
+        match = next((known for known in existing if known.id not in used and _same(known, question)), None)
         entry = {'original': question['name'], 'type': question['expected_data_type'], 'required': question['required']}
         if match is not None:
             entry.update(name=match.name, action='reuse', id=match.id)

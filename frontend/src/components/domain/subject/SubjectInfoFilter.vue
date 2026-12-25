@@ -37,8 +37,8 @@ const selectedDropdownValue = ref(null)
 
 const availableCategoryOptions = computed(() => {
   return props.categories
-    .filter(cat => !props.modelValue.includes(cat.id))
-    .map(cat => ({ id: cat.id, name: cat.name }))
+    .filter(category => !props.modelValue.includes(category.id))
+    .map(category => ({ id: category.id, name: category.name }))
 })
 
 const getCategoryName = (id) => nameById(props.categories, id, '')

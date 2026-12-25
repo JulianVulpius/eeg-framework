@@ -4,12 +4,26 @@ from datetime import datetime, timezone as dt_timezone
 from pathlib import Path
 
 from django.conf import settings
+from django.db.utils import OperationalError, ProgrammingError
 from django.utils import timezone
 
 from eeg_api.management.commands.backup_data import (
-    AUTO_PREFIX, PART_SUFFIX, RESTORE_PREFIX, SERVER_PREFIX, UPDATE_PREFIX, WRITE_ERRORS, backup_folder, database_source,
-    estimated_size, free_space, list_backups, space_problem, write_backup
+    AUTO_PREFIX,
+    PART_SUFFIX,
+    RESTORE_PREFIX,
+    SERVER_PREFIX,
+    UPDATE_PREFIX,
+    WRITE_ERRORS,
+    backup_folder,
+    database_source,
+    estimated_size,
+    free_space,
+    list_backups,
+    space_problem,
+    write_backup,
 )
+from eeg_api.models import SystemSettings
+from eeg_api.services.coded_error import CodedError
 from eeg_api.services.file_kinds import ZIP_PROBLEMS
 
 PENDING = 'restore_pending.json'
@@ -21,12 +35,8 @@ def database_path():
     return database_source()
 
 
-class BackupError(Exception):
-
-    def __init__(self, code, message, **params):
-        super().__init__(message)
-        self.code = code
-        self.params = params
+class BackupError(CodedError):
+    pass
 
 
 def kind_of(name):
@@ -90,8 +100,6 @@ def overview():
 
 
 def reminder_days():
-    from django.db.utils import OperationalError, ProgrammingError
-    from eeg_api.models import SystemSettings
     try:
         current = SystemSettings.load()
     except (OperationalError, ProgrammingError):

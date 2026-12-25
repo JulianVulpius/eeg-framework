@@ -211,7 +211,7 @@ def place_events(markers: list[dict], times: list[float], srate: float) -> tuple
         return events, len(markers)
     first, last = times[0], times[-1]
     tolerance = 1.0 / srate if srate > 0 else 0.0
-    for marker in sorted(markers, key=lambda m: m["rel"]):
+    for marker in sorted(markers, key=lambda entry: entry["rel"]):
         rel = marker["rel"]
         if rel < first - tolerance or rel > last + tolerance:
             skipped += 1

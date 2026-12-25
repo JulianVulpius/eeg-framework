@@ -10,9 +10,10 @@ import time
 import traceback
 import urllib.request
 from datetime import datetime
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
+import lokalseite
 import paket
 import run_tests as rt
 import starten
@@ -320,23 +321,12 @@ class Handler(BaseHTTPRequestHandler):
     do_HEAD = do_GET
 
 
-class Server(ThreadingHTTPServer):
-    allow_reuse_address = not WINDOWS
-    daemon_threads = True
-
-
 class StartPage:
 
     def __init__(self, status, port=None):
-        self.status, self.server = status, None
-        for candidate in ([port] if port is not None else PORTS):
-            try:
-                self.server = Server(('127.0.0.1', candidate), Handler)
-                break
-            except OSError:
-                continue
-        if self.server is None:
-            raise OSError('Kein freier Port für die Startseite (8030-8039).')
+        self.status = status
+        self.server = lokalseite.open_server(Handler, PORTS if port is None else [port],
+                                             'Kein freier Port für die Startseite (8030-8039).')
         self.server.status = status
         chosen = paket.language()
         self.url = f'http://127.0.0.1:{self.server.server_address[1]}/' + (f'?lang={chosen}' if chosen else '')
@@ -376,6 +366,65 @@ def part_ended_text(part):
               f'To restart, close the window of the EEG Framework and start it again.\nDetails: {part.log_path}')
 
 
+def explain_wrong_mode(out, notify):
+    out('Das EEG Framework läuft schon, aber nur für diesen Rechner. Das Labornetz startet nicht.')
+    notify(tr('Das EEG Framework läuft schon, aber nur für diesen Rechner. Tablets erreichen es so nicht.\n\n'
+              'Bitte das Fenster des EEG Frameworks schließen und dann „EEG Framework im Labornetz“ starten.',
+              'The EEG Framework is already running, but for this computer only. Tablets cannot reach it.\n\n'
+              'Please close the window of the EEG Framework, then start “EEG Framework in the lab network”.'),
+           'warnung')
+
+
+def explain_busy_ports(busy, out, notify):
+    ports = ', '.join(str(port) for port in busy)
+    out(f'Ein Teil läuft schon oder ein Port ist belegt: {ports}')
+    notify(tr(f'Das EEG Framework kann nicht starten: Ein Teil läuft schon oder ein Port ist belegt ({ports}).\n\n'
+              'Vermutlich ist noch ein altes Fenster offen (Backend, Engine, Frontend oder "EEG Framework"). '
+              'Bitte diese Fenster schließen und dann erneut starten.',
+              f'The EEG Framework cannot start: a part is already running or a port is in use ({ports}).\n\n'
+              'Probably an old window is still open (backend, engine, frontend or "EEG Framework"). '
+              'Please close these windows and start again.'), 'warnung')
+
+
+def tell_ended_parts(launcher, told, out, notify):
+    for part in launcher.parts:
+        if part.key in told or part.process is None or part.process.poll() is None:
+            continue
+        told.add(part.key)
+        part.ended = True
+        out(f'{part.title} wurde beendet (Code {part.process.returncode}).')
+        threading.Thread(target=notify, args=(part_ended_text(part), 'warnung'), daemon=True).start()
+
+
+def start_and_follow(launcher, window, status, url, notify, ask_stop, poll):
+    out = launcher.out
+    good = launcher.prepare_all()
+    if good and not launcher.cancel():
+        launcher.start_all()
+        good = launcher.wait_ready()
+    if launcher.cancel():
+        out('Das Fenster wurde während des Starts geschlossen. Alles wird beendet.')
+        return 0
+    if not good:
+        launcher.stop_all()
+        status.failed('Start', [], str(launcher.logs / 'fenster.log'))
+        out('Der Start ist fehlgeschlagen. Die Startseite zeigt den Grund.')
+        if not window.handed_over():
+            window.ended.wait()
+        return 1
+    status.ready(url)
+    out(f'Alle Teile laufen. Die App: {url}')
+    told = set()
+    while not window.ended.wait(poll):
+        tell_ended_parts(launcher, told, out, notify)
+    if window.handed_over():
+        out('Das Fenster lässt sich nicht verfolgen. Ein Dialog beendet das EEG Framework.')
+        ask_stop()
+    else:
+        out(f'Das Fenster wurde geschlossen (verfolgt über: {window.followed_by}). Alles wird beendet.')
+    return 0
+
+
 def run(mode=None, launcher=None, browser=None, profile=None, env=None, notify=message_box, ask_stop=stop_dialog,
         classic=start_classic, set_up=starten.is_set_up, debug_port=None, on_window=None, poll=0.3, url=None):
     env = os.environ if env is None else env
@@ -396,26 +445,14 @@ def run(mode=None, launcher=None, browser=None, profile=None, env=None, notify=m
 
     state, busy = launcher.ports_state()
     if state == 'laeuft' and launcher.mode == 'netz' and not starten.http_json(f'{url}/api/auth/state/').get('lab_network'):
-        out('Das EEG Framework läuft schon, aber nur für diesen Rechner. Das Labornetz startet nicht.')
-        notify(tr('Das EEG Framework läuft schon, aber nur für diesen Rechner. Tablets erreichen es so nicht.\n\n'
-                  'Bitte das Fenster des EEG Frameworks schließen und dann „EEG Framework im Labornetz“ starten.',
-                  'The EEG Framework is already running, but for this computer only. Tablets cannot reach it.\n\n'
-                  'Please close the window of the EEG Framework, then start “EEG Framework in the lab network”.'),
-               'warnung')
+        explain_wrong_mode(out, notify)
         return 1
     if state == 'laeuft':
         out(f'Das EEG Framework läuft bereits. Ein weiteres Fenster wird geöffnet: {url}')
         Window(browser_command(browser, url, profile, first_start, None, extra))
         return 0
     if state == 'teilweise':
-        ports = ', '.join(str(port) for port in busy)
-        out(f'Ein Teil läuft schon oder ein Port ist belegt: {ports}')
-        notify(tr(f'Das EEG Framework kann nicht starten: Ein Teil läuft schon oder ein Port ist belegt ({ports}).\n\n'
-                  'Vermutlich ist noch ein altes Fenster offen (Backend, Engine, Frontend oder "EEG Framework"). '
-                  'Bitte diese Fenster schließen und dann erneut starten.',
-                  f'The EEG Framework cannot start: a part is already running or a port is in use ({ports}).\n\n'
-                  'Probably an old window is still open (backend, engine, frontend or "EEG Framework"). '
-                  'Please close these windows and start again.'), 'warnung')
+        explain_busy_ports(busy, out, notify)
         return 1
 
     status = Status([title for title, *_ in launcher.prepare] + [part.title for part in launcher.parts])
@@ -427,37 +464,7 @@ def run(mode=None, launcher=None, browser=None, profile=None, env=None, notify=m
     if on_window:
         on_window(window, status, launcher)
     try:
-        good = launcher.prepare_all()
-        if good and not launcher.cancel():
-            launcher.start_all()
-            good = launcher.wait_ready()
-        if launcher.cancel():
-            out('Das Fenster wurde während des Starts geschlossen. Alles wird beendet.')
-            return 0
-        if not good:
-            launcher.stop_all()
-            status.failed('Start', [], str(launcher.logs / 'fenster.log'))
-            out('Der Start ist fehlgeschlagen. Die Startseite zeigt den Grund.')
-            if window.handed_over():
-                return 1
-            window.ended.wait()
-            return 1
-        status.ready(url)
-        out(f'Alle Teile laufen. Die App: {url}')
-        told = set()
-        while not window.ended.wait(poll):
-            for part in launcher.parts:
-                if part.key not in told and part.process is not None and part.process.poll() is not None:
-                    told.add(part.key)
-                    part.ended = True
-                    out(f'{part.title} wurde beendet (Code {part.process.returncode}).')
-                    threading.Thread(target=notify, args=(part_ended_text(part), 'warnung'), daemon=True).start()
-        if window.handed_over():
-            out('Das Fenster lässt sich nicht verfolgen. Ein Dialog beendet das EEG Framework.')
-            ask_stop()
-        else:
-            out(f'Das Fenster wurde geschlossen (verfolgt über: {window.followed_by}). Alles wird beendet.')
-        return 0
+        return start_and_follow(launcher, window, status, url, notify, ask_stop, poll)
     finally:
         launcher.stop_all()
         page.close()
@@ -487,6 +494,58 @@ def close_pages(port):
                 continue
 
 
+class WindowProbe:
+
+    def __init__(self, port, url, timeout, out):
+        self.port, self.url, self.timeout, self.out = port, url, timeout, out
+        self.good = True
+        self.window = None
+
+    def check(self, ok, text, detail=''):
+        self.good = self.good and bool(ok)
+        self.out(f' [{"OK" if ok else "FEHLER"}]{"     " if ok else " "}{text}{"" if ok or not detail else ": " + detail}')
+
+    def pages(self, field):
+        return ', '.join(page.get(field, '?') for page in window_pages(self.port))
+
+    def follow(self, window, status, launcher):
+        self.window = window
+        threading.Thread(target=self.watch, args=(status, launcher), daemon=True).start()
+
+    def watch(self, status, launcher):
+        try:
+            state = self.wait_for_start(status, launcher)
+            if state == 'bereit':
+                self.check_app(launcher)
+        except Exception as exc:
+            self.check(False, 'Die Fensterprobe ist selbst gescheitert', repr(exc))
+        finally:
+            close_pages(self.port)
+            if not self.window.ended.wait(20):
+                self.check(False, 'Das Fenster ließ sich nicht schließen')
+                starten.kill_tree(self.window.process)
+
+    def wait_for_start(self, status, launcher):
+        deadline = time.time() + (self.timeout or launcher.timeout + 60)
+        self.check(wait_for(lambda: window_pages(self.port), 30), 'Das Fenster ist offen und zeigt die Startseite',
+                   'der Browser hat kein Fenster geöffnet')
+        while time.time() < deadline and status.snapshot()['state'] == 'startet' and not self.window.closed():
+            time.sleep(0.3)
+        found = status.snapshot()
+        error = found.get('error') or {}
+        self.check(found['state'] == 'bereit', 'Alle Teile sind gestartet', error.get('title', 'nicht rechtzeitig'))
+        for line in error.get('lines', []):
+            self.out(f'            {line}')
+        return found['state']
+
+    def check_app(self, launcher):
+        shown = wait_for(lambda: any(page.get('url', '').startswith(self.url) for page in window_pages(self.port)), 30)
+        self.check(shown, f'Das Fenster hat die App geöffnet ({self.url})', 'es zeigt: ' + self.pages('url'))
+        titled = wait_for(lambda: any(APP_NAME in page.get('title', '') for page in window_pages(self.port)), 20)
+        self.check(titled, f'Die App ist geladen (Titel "{APP_NAME}")', 'Titel: ' + self.pages('title'))
+        self.check(launcher.check_answers(), 'Jeder Teil antwortet')
+
+
 def probe(mode=None, out=print, launcher=None, browser=None, timeout=None, url=None):
     browser = browser or find_browser()
     if not browser:
@@ -495,64 +554,23 @@ def probe(mode=None, out=print, launcher=None, browser=None, timeout=None, url=N
         return 0
     mode = mode or starten.default_mode()
     launcher = launcher or starten.Launcher(mode, out=lambda text: None, hidden=True, job=Job())
-    url = url or starten.app_url(launcher.mode)
-    port = free_port()
-    result = {'good': True}
-    seen = {}
-
-    def check(ok, text, detail=''):
-        result['good'] = result['good'] and bool(ok)
-        out(f' [{"OK" if ok else "FEHLER"}]{"     " if ok else " "}{text}{"" if ok or not detail else ": " + detail}')
-
-    def driver(window, status, running):
-        seen.update(window=window, status=status)
-        try:
-            deadline = time.time() + (timeout or running.timeout + 60)
-            first = wait_for(lambda: window_pages(port), 30)
-            check(first, 'Das Fenster ist offen und zeigt die Startseite',
-                  'der Browser hat kein Fenster geöffnet' if not first else '')
-            while time.time() < deadline and status.snapshot()['state'] == 'startet' and not window.closed():
-                time.sleep(0.3)
-            state = status.snapshot()
-            check(state['state'] == 'bereit', 'Alle Teile sind gestartet',
-                  (state.get('error') or {}).get('title', 'nicht rechtzeitig'))
-            for line in (state.get('error') or {}).get('lines', []):
-                out(f'            {line}')
-            if state['state'] == 'bereit':
-                shown = wait_for(lambda: [p for p in window_pages(port) if p.get('url', '').startswith(url)], 30)
-                check(shown, f'Das Fenster hat die App geöffnet ({url})',
-                      'es zeigt: ' + ', '.join(p.get('url', '?') for p in window_pages(port)))
-                titled = wait_for(lambda: [p for p in window_pages(port) if APP_NAME in p.get('title', '')], 20)
-                check(titled, f'Die App ist geladen (Titel "{APP_NAME}")',
-                      'Titel: ' + ', '.join(p.get('title', '?') for p in window_pages(port)))
-                check(running.check_answers(), 'Jeder Teil antwortet')
-        except Exception as exc:
-            check(False, 'Die Fensterprobe ist selbst gescheitert', repr(exc))
-        finally:
-            close_pages(port)
-            if not window.ended.wait(20):
-                check(False, 'Das Fenster ließ sich nicht schließen')
-                starten.kill_tree(window.process)
-
-    def on_window(window, status, running):
-        threading.Thread(target=driver, args=(window, status, running), daemon=True).start()
-
+    test = WindowProbe(free_port(), url or starten.app_url(launcher.mode), timeout, out)
     with tempfile.TemporaryDirectory(prefix='eeg-fensterprobe-') as folder:
         said = []
         code = run(mode, launcher=launcher, browser=browser, profile=Path(folder) / 'profil',
                    notify=lambda text, kind='info': said.append(text), ask_stop=lambda: said.append('nicht verfolgbar'),
-                   classic=lambda: 1, set_up=lambda: True, debug_port=port, on_window=on_window, url=url)
-        window = seen.get('window')
-        check(window is not None and window.closed() and not window.handed_over(),
-              f'Das Schließen des Fensters wurde bemerkt (verfolgt über: {getattr(window, "followed_by", "?") or "nichts"})',
-              'der Browser gab das Fenster ab' if said else '')
-        check(code == 0 and not said, 'Der Start lief ohne Meldung durch', ' | '.join(said)[:300])
-        check(launcher.ports_closed(), 'Nach dem Schließen des Fensters sind alle Ports wieder frei',
-              'ein Teil läuft weiter')
+                   classic=lambda: 1, set_up=lambda: True, debug_port=test.port, on_window=test.follow, url=test.url)
+        window = test.window
+        test.check(window is not None and window.closed() and not window.handed_over(),
+                   f'Das Schließen des Fensters wurde bemerkt (verfolgt über: {getattr(window, "followed_by", "?") or "nichts"})',
+                   'der Browser gab das Fenster ab' if said else '')
+        test.check(code == 0 and not said, 'Der Start lief ohne Meldung durch', ' | '.join(said)[:300])
+        test.check(launcher.ports_closed(), 'Nach dem Schließen des Fensters sind alle Ports wieder frei',
+                   'ein Teil läuft weiter')
         time.sleep(0.5)
     out('')
-    out(' Fensterprobe bestanden.' if result['good'] else ' Fensterprobe NICHT bestanden, siehe oben.')
-    return 0 if result['good'] else 1
+    out(' Fensterprobe bestanden.' if test.good else ' Fensterprobe NICHT bestanden, siehe oben.')
+    return 0 if test.good else 1
 
 
 def wait_for(condition, seconds):

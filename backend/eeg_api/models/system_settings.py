@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.db.utils import OperationalError, ProgrammingError
 
 OPTIONAL_MODULES = ('presentation', 'markers', 'biosignals', 'heartrate', 'take_home', 'analysis_builder', 'data_import')
 
@@ -57,7 +58,6 @@ class SystemSettings(models.Model):
 
     @classmethod
     def public_or_defaults(cls):
-        from django.db.utils import OperationalError, ProgrammingError
         try:
             return cls.load().public()
         except (OperationalError, ProgrammingError):

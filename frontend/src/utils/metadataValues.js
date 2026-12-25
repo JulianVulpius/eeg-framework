@@ -1,33 +1,32 @@
+import { isGiven } from '@/utils/values'
 
-const isEmpty = (v) => v === '' || v === null || v === undefined || (typeof v === 'number' && Number.isNaN(v))
+const isEmpty = (value) => !isGiven(value) || Number.isNaN(value)
+const wholeOr = (value, fallback) => (isGiven(value) && Number.isFinite(Number(value)) ? Math.round(Number(value)) : fallback)
 
-export function scaleRange(def) {
-  const min = Number.isFinite(Number(def?.min_value)) && def?.min_value !== null && def?.min_value !== '' ? Math.round(Number(def.min_value)) : 1
-  const max = Number.isFinite(Number(def?.max_value)) && def?.max_value !== null && def?.max_value !== '' ? Math.round(Number(def.max_value)) : 5
-  return { min, max }
+export function scaleRange(question) {
+  return { min: wholeOr(question?.min_value, 1), max: wholeOr(question?.max_value, 5) }
 }
 
-export function scalePoints(def) {
-  const { min, max } = scaleRange(def)
+export function scalePoints(question) {
+  const { min, max } = scaleRange(question)
   const points = []
   for (let p = min; p <= max && points.length < 21; p++) points.push(p)
   return points
 }
 
 export const SLIDER_FROM_POINTS = 12
-export const MAX_SCALE_POINTS = 101
-export function isSliderScale(def) {
-  if ((def?.expected_data_type || '') !== 'SCALE') return false
-  const { min, max } = scaleRange(def)
+export function isSliderScale(question) {
+  if ((question?.expected_data_type || '') !== 'SCALE') return false
+  const { min, max } = scaleRange(question)
   return max - min + 1 >= SLIDER_FROM_POINTS
 }
-export function sliderStart(def) {
-  const { min, max } = scaleRange(def)
+export function sliderStart(question) {
+  const { min, max } = scaleRange(question)
   return Math.round((min + max) / 2)
 }
 
-export function choicesOf(def) {
-  return Array.isArray(def?.choices) ? def.choices.filter(c => c !== '' && c !== null && c !== undefined) : []
+export function choicesOf(question) {
+  return Array.isArray(question?.choices) ? question.choices.filter(isGiven) : []
 }
 
 function parseList(raw) {
@@ -38,66 +37,60 @@ function parseList(raw) {
   return Array.isArray(list) ? list : null
 }
 
-export function parseMulti(raw, def) {
+export function parseMulti(raw, question) {
   const list = parseList(raw) || []
-  const choices = choicesOf(def)
-  return [...choices.filter(c => list.includes(c)), ...list.filter(c => !choices.includes(c))]
+  const choices = choicesOf(question)
+  return [...choices.filter(choice => list.includes(choice)), ...list.filter(entry => !choices.includes(entry))]
 }
 
-export function toggleMulti(value, option, def) {
+export function toggleMulti(value, option, question) {
   const current = Array.isArray(value) ? value : []
-  const alone = Array.isArray(def?.exclusive_choices) ? def.exclusive_choices : []
+  const alone = Array.isArray(question?.exclusive_choices) ? question.exclusive_choices : []
   let next
-  if (current.includes(option)) next = current.filter(c => c !== option)
+  if (current.includes(option)) next = current.filter(entry => entry !== option)
   else if (alone.includes(option)) next = [option]
-  else next = [...current.filter(c => !alone.includes(c)), option]
-  return parseMulti(next, def)
+  else next = [...current.filter(entry => !alone.includes(entry)), option]
+  return parseMulti(next, question)
 }
 
-export const isExclusiveChoice = (def, option) => Array.isArray(def?.exclusive_choices) && def.exclusive_choices.includes(option)
+export const isExclusiveChoice = (question, option) => Array.isArray(question?.exclusive_choices) && question.exclusive_choices.includes(option)
 
 export function toDatetimeLocal(raw) {
   const match = String(raw || '').match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/)
   return match ? `${match[1]}T${match[2]}` : ''
 }
 
-function parseRanking(raw, def) {
+function parseRanking(raw, question) {
   let list = raw
   if (typeof raw === 'string') {
     try { list = JSON.parse(raw) } catch { list = null }
   }
-  const choices = choicesOf(def)
+  const choices = choicesOf(question)
   if (!Array.isArray(list)) return [...choices]
-  const kept = list.filter(c => choices.includes(c))
-  return [...kept, ...choices.filter(c => !kept.includes(c))]
+  const kept = list.filter(entry => choices.includes(entry))
+  return [...kept, ...choices.filter(choice => !kept.includes(choice))]
 }
 
-export function toFormValue(def, raw) {
-  const type = def?.expected_data_type || 'STRING'
-  if (type === 'BOOLEAN') return isEmpty(raw) ? '' : raw === true || raw === 'true' || raw === 'True'
-  if (type === 'RANKING') return isEmpty(raw) || !choicesOf(def).length ? '' : parseRanking(raw, def)
-  if (type === 'MULTI_CHOICE') return parseMulti(raw, def)
+const numberOrEmpty = (number) => (Number.isNaN(number) ? '' : number)
+const FORM_VALUES = {
+  BOOLEAN: (raw) => [true, 'true', 'True'].includes(raw),
+  RANKING: (raw, question) => (choicesOf(question).length ? parseRanking(raw, question) : ''),
+  DATE: (raw) => String(raw).slice(0, 10),
+  DATETIME: (raw) => toDatetimeLocal(raw),
+  INTEGER: (raw) => numberOrEmpty(parseInt(raw, 10)),
+  SCALE: (raw) => numberOrEmpty(parseInt(raw, 10)),
+  FLOAT: (raw) => numberOrEmpty(parseFloat(raw))
+}
+
+export function toFormValue(question, raw) {
+  const type = question?.expected_data_type
+  if (type === 'MULTI_CHOICE') return parseMulti(raw, question)
   if (isEmpty(raw)) return ''
-  if (type === 'DATE') return String(raw).slice(0, 10)
-  if (type === 'DATETIME') return toDatetimeLocal(raw)
-  if (type === 'INTEGER' || type === 'SCALE') {
-    const n = parseInt(raw, 10)
-    return Number.isNaN(n) ? '' : n
-  }
-  if (type === 'FLOAT') {
-    const n = parseFloat(raw)
-    return Number.isNaN(n) ? '' : n
-  }
-  return raw
+  return FORM_VALUES[type] ? FORM_VALUES[type](raw, question) : raw
 }
 
-export function emptyFormValue(def) {
-  const type = def?.expected_data_type || 'STRING'
-  return type === 'MULTI_CHOICE' ? [] : ''
-}
-
-export function toApiValue(def, value) {
-  const type = def?.expected_data_type || 'STRING'
+export function toApiValue(question, value) {
+  const type = question?.expected_data_type || 'STRING'
   if (type === 'RANKING' || type === 'MULTI_CHOICE') return Array.isArray(value) ? value : []
   if (isEmpty(value)) return ''
   if (type === 'BOOLEAN') return value ? 'true' : 'false'
@@ -106,48 +99,48 @@ export function toApiValue(def, value) {
 
 const PATTERNS = { DATE: /^\d{4}-\d{2}-\d{2}$/, DATETIME: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/ }
 
-const outside = (def, number) => {
-  if (!isEmpty(def.min_value) && number < def.min_value) return 'min'
-  return !isEmpty(def.max_value) && number > def.max_value ? 'max' : ''
+const outside = (question, number) => {
+  if (!isEmpty(question.min_value) && number < question.min_value) return 'min'
+  return !isEmpty(question.max_value) && number > question.max_value ? 'max' : ''
 }
-const limitText = (def, side, name, t) => t(`views.runner.${name}_${side}`, { [side]: def[`${side}_value`] })
+const limitText = (question, side, name, t) => t(`views.runner.${name}_${side}`, { [side]: question[`${side}_value`] })
 
-const checkNumber = (def, value, t) => {
+const checkNumber = (question, value, t) => {
   const number = Number(value)
   if (Number.isNaN(number)) return t('errors.invalid_number')
-  const side = outside(def, number)
-  return side ? limitText(def, side, 'limit', t) : ''
+  const side = outside(question, number)
+  return side ? limitText(question, side, 'limit', t) : ''
 }
-const checkDate = (def, value, t) => (PATTERNS[def.expected_data_type].test(String(value)) ? '' : t('views.runner.invalid_date'))
+const checkDate = (question, value, t) => (PATTERNS[question.expected_data_type].test(String(value)) ? '' : t('views.runner.invalid_date'))
 
 const CHECKS = {
   DATE: checkDate,
   DATETIME: checkDate,
   INTEGER: checkNumber,
   FLOAT: checkNumber,
-  SCALE (def, value, t) {
-    const { min, max } = scaleRange(def)
+  SCALE (question, value, t) {
+    const { min, max } = scaleRange(question)
     const number = Number(value)
     return Number.isInteger(number) && number >= min && number <= max ? '' : t('views.runner.limit_between', { min, max })
   },
-  CHOICE: (def, value, t) => (choicesOf(def).includes(value) ? '' : t('errors.required_field')),
-  STRING (def, value, t) {
-    const isTooLong = def?.max_length && String(value).length > def.max_length
-    return isTooLong ? t('views.runner.limit_length', { max: def.max_length }) : ''
+  CHOICE: (question, value, t) => (choicesOf(question).includes(value) ? '' : t('errors.required_field')),
+  STRING (question, value, t) {
+    const isTooLong = question?.max_length && String(value).length > question.max_length
+    return isTooLong ? t('views.runner.limit_length', { max: question.max_length }) : ''
   }
 }
 
-export function validateValue(def, value, required, t) {
-  const type = def?.expected_data_type || 'STRING'
+export function validateValue(question, value, required, t) {
+  const type = question?.expected_data_type || 'STRING'
   const missing = required ? t('errors.required_field') : ''
   if (type === 'MULTI_CHOICE') {
     const ticked = Array.isArray(value) ? value.length : 0
-    const side = ticked ? outside(def, ticked) : ''
+    const side = ticked ? outside(question, ticked) : ''
     if (!ticked) return missing
-    return side ? limitText(def, side, 'limit_multi', t) : ''
+    return side ? limitText(question, side, 'limit_multi', t) : ''
   }
   if (isEmpty(value)) return missing
-  return CHECKS[type]?.(def, value, t) ?? ''
+  return CHECKS[type]?.(question, value, t) ?? ''
 }
 
 export function formatDateValue(raw, withTime, locale = 'de') {
@@ -183,13 +176,13 @@ const FORMATS = {
     const list = parsed(raw, null)
     return Array.isArray(list) ? list.map((choice, index) => `${index + 1}. ${choice}`).join(', ') : String(raw)
   },
-  SCALE: (raw, { def }) => (def ? `${raw} / ${scaleRange(def).max}` : String(raw)),
+  SCALE: (raw, { def: question }) => (question ? `${raw} / ${scaleRange(question).max}` : String(raw)),
   JSON: (raw, { t }) => shortJson(raw, t)
 }
 
-export function formatAnswer(type, raw, t, def = null, locale = 'de') {
-  if (raw === null || raw === undefined || raw === '') return '-'
-  return FORMATS[type]?.(raw, { t, def, locale }) ?? String(raw)
+export function formatAnswer(type, raw, t, question = null, locale = 'de') {
+  if (!isGiven(raw)) return '-'
+  return FORMATS[type]?.(raw, { t, def: question, locale }) ?? String(raw)
 }
 
 const JSON_INLINE_CHARS = 120
@@ -205,9 +198,9 @@ export function moveRanking(list, index, step) {
 
 export function groupScaleBlocks(definitions, matrix = true) {
   const blocks = []
-  const key = (def) => {
-    const { min, max } = scaleRange(def)
-    return `${min}|${max}|${def.scale_min_label || ''}|${def.scale_max_label || ''}`
+  const key = (question) => {
+    const { min, max } = scaleRange(question)
+    return `${min}|${max}|${question.scale_min_label || ''}|${question.scale_max_label || ''}`
   }
   let run = []
   const flush = () => {
@@ -217,19 +210,19 @@ export function groupScaleBlocks(definitions, matrix = true) {
         minLabel: run[0].scale_min_label || '', maxLabel: run[0].scale_max_label || ''
       })
     } else {
-      run.forEach(def => blocks.push({ kind: 'single', def }))
+      run.forEach(question => blocks.push({ kind: 'single', def: question }))
     }
     run = []
   }
-  const likert = (def) => def.expected_data_type === 'SCALE' && !isSliderScale(def)
-  for (const def of definitions || []) {
-    if (matrix && likert(def) && (!run.length || key(run[0]) === key(def))) {
-      run.push(def)
+  const likert = (question) => question.expected_data_type === 'SCALE' && !isSliderScale(question)
+  for (const question of definitions || []) {
+    if (matrix && likert(question) && (!run.length || key(run[0]) === key(question))) {
+      run.push(question)
       continue
     }
     flush()
-    if (matrix && likert(def)) run.push(def)
-    else blocks.push({ kind: 'single', def })
+    if (matrix && likert(question)) run.push(question)
+    else blocks.push({ kind: 'single', def: question })
   }
   flush()
   return blocks

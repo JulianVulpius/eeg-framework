@@ -23,14 +23,27 @@ from eeg_api.entrance import MESSAGES as PLACE_MESSAGES, is_participant, place_p
 from eeg_api.models import Role, Session, SubjectProfile, UserProfile
 from eeg_api.password_policy import current_rules, username_problems
 from eeg_api.permissions import (
-    AREAS, IMPLIED_READ, LEVELS, OWN_AREAS, STUDY_AREAS, STUDY_TABS, forbidden, real_is_admin, require_visible_session,
+    AREAS,
+    IMPLIED_READ,
+    LEVELS,
+    OWN_AREAS,
+    STUDY_AREAS,
+    STUDY_TABS,
+    forbidden,
+    real_is_admin,
+    require_visible_session,
     signed_in_by_sso,
 )
 from eeg_api.query_params import body_text, parse_id
 from eeg_api.serializers.auth import PasswordChangeSerializer, me_payload
 from eeg_api.services import enrolment, invitations, two_factor
 from eeg_api.services.accounts import (
-    admin_role, display_name, get_profile, lock_remaining_seconds, register_failed_login, register_successful_login,
+    admin_role,
+    display_name,
+    get_profile,
+    lock_remaining_seconds,
+    register_failed_login,
+    register_successful_login,
 )
 from eeg_api.services.audit_log import log_action
 from eeg_api.services.starter import add_starter_devices
@@ -505,4 +518,4 @@ class UserDirectoryView(APIView):
         subject_users = set(SubjectProfile.objects.filter(user__isnull=False).values_list('user_id', flat=True))
         users = (User.objects.filter(is_active=True).exclude(profile__technical=True).exclude(pk__in=subject_users)
                  .order_by('first_name', 'last_name', 'username'))
-        return Response([{'id': u.id, 'username': u.username, 'display_name': display_name(u)} for u in users])
+        return Response([{'id': user.id, 'username': user.username, 'display_name': display_name(user)} for user in users])

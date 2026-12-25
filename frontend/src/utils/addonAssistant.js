@@ -1,4 +1,4 @@
-export const WISH_MIN = 15
+const WISH_MIN = 15
 export const SAMPLE_MAX = 3000
 
 export const SAMPLE_TABLE = Object.freeze({

@@ -4,9 +4,8 @@ import vm from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { RECORDING_TEMPLATES, buildRecordingTemplate, checkAgainstSample, recordingTemplate } from '@/addons/recordingTemplate'
 import { ANALYSIS_ADDON_EXAMPLES } from '@/addons/analysis/index.js'
-import {
-  MAX_TABLES, addonScripts, addonSettings, checkAnalysisAddon, chosenTable, importedModules, needsPage, readAddonPictures, readAddonResult
-} from '@/utils/analysisAddons'
+import { MAX_TABLES, chosenTable, readAddonPictures, readAddonResult } from '@/utils/addonResults'
+import { addonScripts, addonSettings, checkAnalysisAddon, importedModules, needsPage } from '@/utils/analysisAddons'
 import { TEMPLATES } from '@/utils/analysisExamples'
 import { compactLevels, completeLevels, roleLevel } from '@/utils/permissions'
 import { RECORDING_COLUMNS, ResultCollector, decodeRecording, storedTable } from '@/utils/recordingRun'

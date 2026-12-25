@@ -6,6 +6,7 @@ import {
   ADMIN_PATH, TOURS, availableTours, nextInPath, pageTour, pathProgress, recommendedTour, routeMatches, shouldAdvance, stepRoute, targetSelector,
   waitDone
 } from '@/utils/tours'
+import { wait } from '@/utils/values'
 
 let saveChain = Promise.resolve()
 const state = reactive({
@@ -30,8 +31,6 @@ let runId = 0
 const FIND_TIMEOUT_MS = 5000
 const POLL_MS = 250
 
-const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
-
 function stopWatching () {
   if (watcher) {
     clearInterval(watcher)
@@ -47,7 +46,7 @@ async function findTarget (step, id) {
     if (id !== runId) return null
     const element = document.querySelector(selector)
     if (element && element.getClientRects().length) return element
-    await sleep(POLL_MS)
+    await wait(POLL_MS)
   }
   return null
 }
@@ -65,9 +64,9 @@ export function useTour () {
   const saveState = (payload) => {
     saveChain = saveChain.then(async () => {
       try {
-        const res = await api.patch('tutorial/', payload, { hideToast: true })
-        if (auth.user.value) auth.user.value.tutorial = { ...auth.user.value.tutorial, ...res.data.tutorial }
-        state.practice = res.data.practice
+        const response = await api.patch('tutorial/', payload, { hideToast: true })
+        if (auth.user.value) auth.user.value.tutorial = { ...auth.user.value.tutorial, ...response.data.tutorial }
+        state.practice = response.data.practice
         state.practiceLoaded = true
       } catch {
       }
@@ -77,9 +76,9 @@ export function useTour () {
 
   const loadState = async () => {
     try {
-      const res = await api.get('tutorial/', { hideToast: true })
-      state.practice = res.data.practice
-      return res.data
+      const response = await api.get('tutorial/', { hideToast: true })
+      state.practice = response.data.practice
+      return response.data
     } catch {
       return null
     } finally {
@@ -90,8 +89,8 @@ export function useTour () {
   const createPractice = async () => {
     state.busy = true
     try {
-      const res = await api.post('tutorial/practice/')
-      state.practice = res.data.practice
+      const response = await api.post('tutorial/practice/')
+      state.practice = response.data.practice
       state.practiceLoaded = true
       if (auth.user.value) auth.user.value.tutorial = { ...auth.user.value.tutorial, has_practice: true }
       return state.practice
@@ -103,11 +102,11 @@ export function useTour () {
   const deletePractice = async () => {
     state.busy = true
     try {
-      const res = await api.delete('tutorial/practice/')
+      const response = await api.delete('tutorial/practice/')
       state.practice = null
       state.practiceLoaded = true
       if (auth.user.value) auth.user.value.tutorial = { ...auth.user.value.tutorial, has_practice: false }
-      return res.data.kept || []
+      return response.data.kept || []
     } finally {
       state.busy = false
     }
@@ -153,7 +152,7 @@ export function useTour () {
   }
 
   const start = async (tourId) => {
-    const tour = TOURS.find(t => t.id === tourId)
+    const tour = TOURS.find(entry => entry.id === tourId)
     if (!tour) return
     menuOpen.value = false
     welcomeOpen.value = false
@@ -216,11 +215,12 @@ export function useTour () {
     await finish(true)
     await start(id)
   }
+  const isQuiet = () => Boolean(auth.isSubjectOnly.value || auth.kioskSession.value || state.tour)
   const showHelpCallout = computed(() => hintNow.value && showHelpHint.value)
   const hideHelpCallout = () => { hintNow.value = false }
   const showHelpHint = computed(() => {
     const tutorial = auth.user.value?.tutorial
-    if (!tutorial || tutorial.help_hint_seen || auth.isSubjectOnly.value || auth.kioskSession.value || state.tour || welcomeOpen.value) return false
+    if (!tutorial || tutorial.help_hint_seen || isQuiet() || welcomeOpen.value) return false
     return Boolean(tutorial.welcome_seen || tutorial.dismissed || (tutorial.done || []).length)
   })
   const helpHintSeen = () => {
@@ -231,7 +231,7 @@ export function useTour () {
 
   const maybeWelcome = () => {
     const tutorial = auth.user.value?.tutorial
-    if (!tutorial || tutorial.welcome_seen || tutorial.dismissed || auth.isSubjectOnly.value || auth.kioskSession.value || state.tour) return
+    if (!tutorial || tutorial.welcome_seen || tutorial.dismissed || isQuiet()) return
     if (!tours.value.length || !menuFor(auth.offers).length) return
     welcomeOpen.value = true
   }

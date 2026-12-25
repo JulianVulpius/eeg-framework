@@ -149,7 +149,7 @@ export function menuFor (offers) {
     .filter(section => section.items.length)
 }
 
-export const underRoute = (path, start) => path === start || String(path).startsWith(`${start}/`)
+const underRoute = (path, start) => path === start || String(path).startsWith(`${start}/`)
 
 const startsOf = (item) => (item.pages ? item.pages.flatMap(startsOf).concat(item.match || []) : [item.match || item.route])
 

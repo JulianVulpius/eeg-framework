@@ -4,8 +4,8 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from eeg_api.models import Role
-from eeg_api.permissions import forbidden, is_admin, require_reach, role_within
-from eeg_api.serializers.auth import RoleSerializer, UserSerializer
+from eeg_api.permissions import active_roles, effective_permissions, forbidden, is_admin, require_reach, role_within
+from eeg_api.serializers.auth import RoleSerializer, UserSerializer, _grants_payload
 from eeg_api.services import two_factor
 from eeg_api.services.accounts import active_admin_count, generate_password, get_profile
 from eeg_api.services.audit_log import log_action
@@ -30,7 +30,7 @@ class UserViewSet(AtomicModelViewSet):
         wanted = set(roles)
         if (current ^ wanted) and target is not None and target.pk == actor.pk and not actor_is_admin:
             raise forbidden('PERMISSION_DENIED', 'Only administrators may change their own roles.')
-        touches_admin = any(r.is_admin for r in current ^ wanted)
+        touches_admin = any(role.is_admin for role in current ^ wanted)
         if touches_admin and not actor_is_admin:
             raise forbidden('PERMISSION_DENIED', 'Only administrators may give or take the administrator role.')
         for role in current ^ wanted:
@@ -65,7 +65,7 @@ class UserViewSet(AtomicModelViewSet):
         self._save_valid_until(user, roles, until)
         self._initial_password = password
         self._created_user = user
-        log_action(self.request, 'user_created', target=user, details={'roles': sorted(r.name for r in roles)})
+        log_action(self.request, 'user_created', target=user, details={'roles': sorted(role.name for role in roles)})
 
     def create(self, request, *args, **kwargs):
         response = super().create(request, *args, **kwargs)
@@ -87,11 +87,11 @@ class UserViewSet(AtomicModelViewSet):
         if deactivating and target.pk == self.request.user.pk:
             raise ValidationError({'is_active': ['You cannot deactivate your own account.']})
         losing_admin = is_admin(target) and (
-            deactivating or (roles is not None and not target.is_superuser and not any(r.is_admin for r in roles))
+            deactivating or (roles is not None and not target.is_superuser and not any(role.is_admin for role in roles))
         )
         if losing_admin and active_admin_count(exclude_user_id=target.pk) == 0:
             raise ValidationError({'detail': 'The last administrator cannot lose the administrator rights.'})
-        before_roles = sorted(r.name for r in get_profile(target).roles.all())
+        before_roles = sorted(role.name for role in get_profile(target).roles.all())
         before_active = target.is_active
         user = serializer.save()
         details = {}
@@ -103,7 +103,7 @@ class UserViewSet(AtomicModelViewSet):
         if roles is not None:
             get_profile(user).roles.set(roles)
         self._save_valid_until(user, roles if roles is not None else get_profile(user).roles.all(), until)
-        after_roles = sorted(r.name for r in get_profile(user).roles.all())
+        after_roles = sorted(role.name for role in get_profile(user).roles.all())
         if after_roles != before_roles:
             details['roles'] = {'before': before_roles, 'after': after_roles}
         if user.is_active != before_active:
@@ -113,8 +113,6 @@ class UserViewSet(AtomicModelViewSet):
 
     @action(detail=True, methods=['get'])
     def rights(self, request, pk=None):
-        from eeg_api.permissions import active_roles, effective_permissions
-        from eeg_api.serializers.auth import _grants_payload
         target = User.objects.select_related('profile').get(pk=self.get_object().pk)
         profile = get_profile(target)
         active = {role.pk for role in active_roles(profile)}
@@ -145,7 +143,6 @@ class UserViewSet(AtomicModelViewSet):
         if user.email:
             data['mail'] = entry_summary(notify(user, 'password_reset', request=request))
         return Response(data)
-
 
     @action(detail=True, methods=['post'], url_path='reset-two-factor')
     def reset_two_factor(self, request, pk=None):
@@ -189,7 +186,7 @@ class RoleViewSet(AtomicModelViewSet):
         return {'require_two_factor': role.require_two_factor, 'login_place': role.login_place}
 
     def get_delete_blockers(self, instance):
-        users = [p.user for p in instance.profiles.select_related('user')]
+        users = [profile.user for profile in instance.profiles.select_related('user')]
         return [(User, users)] if users else []
 
     def perform_destroy(self, instance):

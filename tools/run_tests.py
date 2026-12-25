@@ -115,7 +115,7 @@ def chromium_installed():
         folders.append(Path(os.environ.get('LOCALAPPDATA', Path.home() / 'AppData' / 'Local')) / 'ms-playwright')
     else:
         folders += [Path.home() / '.cache' / 'ms-playwright', Path.home() / 'Library' / 'Caches' / 'ms-playwright']
-    return any(f.is_dir() and any(c.name.startswith('chromium') for c in f.iterdir()) for f in folders if f.exists())
+    return any(entry.name.startswith('chromium') for folder in folders if folder.is_dir() for entry in folder.iterdir())
 
 
 def port_free(port):
@@ -390,7 +390,7 @@ def run_command(command, cwd, env, log_path, timeout, echo=True, popen=None):
     with open(log_path, 'a', encoding='utf-8', errors='replace') as log:
         log.write(f'$ {" ".join(map(str, command))}\n  (Ordner: {cwd}, Start: {datetime.now():%H:%M:%S})\n\n')
         try:
-            process = subprocess.Popen([str(c) for c in command], cwd=cwd, env=env, stdout=subprocess.PIPE,
+            process = subprocess.Popen([str(part) for part in command], cwd=cwd, env=env, stdout=subprocess.PIPE,
                                        stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, **(popen or {}))
         except OSError as exc:
             log.write(f'Konnte nicht gestartet werden: {exc}\n')
@@ -427,7 +427,7 @@ def shown_command(fix):
     cwd, command = fix
     if WINDOWS and len(command) > 2 and command[1] == '/c':
         command = command[2:]
-    text = ' '.join(str(c) for c in command)
+    text = ' '.join(str(part) for part in command)
     return text.replace(str(BACKEND_PY), 'venv\\Scripts\\python.exe' if WINDOWS else 'venv/bin/python')
 
 
@@ -479,8 +479,8 @@ def summary(title, steps, run_dir, extra=''):
         if step.why:
             out.append(f'                {step.why}')
     out.append('-' * width)
-    failed = [s for s in steps if s.status == FAILED]
-    skipped = [s for s in steps if s.status in (SKIPPED, None)]
+    failed = [step for step in steps if step.status == FAILED]
+    skipped = [step for step in steps if step.status in (SKIPPED, None)]
     if failed:
         out.append(f' {len(failed)} von {len(steps)} Prüfungen sind FEHLGESCHLAGEN. Wichtigste Meldungen:')
         for step in failed:
@@ -512,7 +512,7 @@ def new_run_dir(key):
     RESULTS.mkdir(exist_ok=True)
     run_dir = RESULTS / f'{datetime.now():%Y-%m-%d_%H-%M-%S}_{key}'
     run_dir.mkdir()
-    runs = sorted(p for p in RESULTS.iterdir() if p.is_dir() and re.match(r'\d{4}-\d{2}-\d{2}_', p.name))
+    runs = sorted(path for path in RESULTS.iterdir() if path.is_dir() and re.match(r'\d{4}-\d{2}-\d{2}_', path.name))
     for old in runs[:-KEEP_RUNS]:
         shutil.rmtree(old, ignore_errors=True)
     return run_dir
@@ -537,7 +537,7 @@ def run_suite(key, labels=(), interactive=False):
     if key == 'abdeckung':
         extra = (f' Berichte zum Öffnen im Browser:\n   {run_dir / "abdeckung-backend" / "index.html"}\n'
                  f'   {run_dir / "abdeckung-frontend" / "index.html"}')
-    if key in ('klick', 'alles') and any(s.status == FAILED and 'Klick' in s.title for s in steps):
+    if key in ('klick', 'alles') and any(step.status == FAILED and 'Klick' in step.title for step in steps):
         extra = ' Bericht der Klicktests mit Bildschirmfotos:  cd frontend   dann   npx playwright show-report e2e/report'
     return summary(title, steps, run_dir, extra)
 

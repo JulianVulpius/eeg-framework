@@ -8,7 +8,13 @@ from django.db.models import F
 from django.utils import timezone
 
 from eeg_api.models import (
-    Enrolment, EventGroupPageGroup, EventSubjectAssignment, Registration, Session, SubjectProfile)
+    Enrolment,
+    EventGroupPageGroup,
+    EventSubjectAssignment,
+    Registration,
+    Session,
+    SubjectProfile,
+)
 from eeg_api.services import invitations
 from eeg_api.services.snapshots import build_session_snapshot
 

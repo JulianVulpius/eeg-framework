@@ -62,9 +62,9 @@
         <template v-if="imported">
           <p class="note note-success"><AppIcon name="check" /> {{ $t('lsl.card.imported') }}</p>
           <ul class="stream-list">
-            <li v-for="s in importedStreams" :key="s.id">{{ streamLabel(s, $t('lsl.irregular')) }}
+            <li v-for="stream in importedStreams" :key="stream.id">{{ streamLabel(stream, $t('lsl.irregular')) }}
               <small class="text-muted">
-                · {{ s.marker_count != null ? $t('lsl.markers_n', { n: s.marker_count }) : $t('lsl.samples_n', { n: s.sample_count }) }}
+                · {{ stream.marker_count != null ? $t('lsl.markers_n', { n: stream.marker_count }) : $t('lsl.samples_n', { n: stream.sample_count }) }}
               </small>
             </li>
           </ul>
@@ -97,6 +97,7 @@ import { streamLabel } from '@/utils/lsl'
 import { holdAwake, releaseAwake } from '@/composables/useIdleLogout'
 import LslTriggerCheck from './LslTriggerCheck.vue'
 import LabRecorderStart from './LabRecorderStart.vue'
+import { wait } from '@/utils/values'
 
 const props = defineProps({
   sessionId: { type: Number, default: null },
@@ -176,8 +177,8 @@ const loadStatus = async () => {
     } else if (phase.value === 'recording') {
       phase.value = 'idle'
     }
-  } catch (err) {
-    statusError.value = engineError(err)
+  } catch (failure) {
+    statusError.value = engineError(failure)
   }
 }
 
@@ -188,10 +189,10 @@ const runChecks = async () => {
     checks.value = result.checks
     ready.value = result.ready
     if (result.checks.some(check => check.key === 'eeg' && check.level === 'ok')) hadEeg = true
-  } catch (err) {
+  } catch (failure) {
     checks.value = []
     ready.value = false
-    error.value = engineError(err)
+    error.value = engineError(failure)
   } finally {
     checking.value = false
   }
@@ -210,24 +211,24 @@ const startRecording = async () => {
     importError.value = ''
     startPolling()
     return true
-  } catch (err) {
-    error.value = engineError(err, t('lsl.card.start_failed'))
+  } catch (failure) {
+    error.value = engineError(failure, t('lsl.card.start_failed'))
     phase.value = 'idle'
     return false
   }
 }
 
 const waitForLog = async () => {
-  for (let i = 0; i < 30 && props.logBusy; i++) await new Promise(r => setTimeout(r, 500))
+  for (let i = 0; i < 30 && props.logBusy; i++) await wait(500)
 }
 
 const sendImport = async (session, file) => {
   for (let attempt = 1; ; attempt++) {
     try {
       return await api.post('lsl/import/', { session, file }, { hideToast: true, timeout: 0 })
-    } catch (err) {
-      if (err.response?.data?.error_code !== 'FILE_IN_USE' || attempt === IN_USE_TRIES) throw err
-      await new Promise(r => setTimeout(r, 2000))
+    } catch (failure) {
+      if (failure.response?.data?.error_code !== 'FILE_IN_USE' || attempt === IN_USE_TRIES) throw failure
+      await wait(2000)
     }
   }
 }
@@ -239,12 +240,12 @@ const importFile = async (name) => {
   phase.value = 'importing'
   await waitForLog()
   try {
-    const res = await sendImport(sessionOf(lastStop.value), name)
-    imported.value = res.data.recording
-    importInfo.value = { moved_to: res.data.moved_to, move_error: res.data.move_error }
-    emit('imported', res.data.recording)
-  } catch (err) {
-    importError.value = apiErrorMessage(err, t('lsl.card.import_failed'))
+    const response = await sendImport(sessionOf(lastStop.value), name)
+    imported.value = response.data.recording
+    importInfo.value = { moved_to: response.data.moved_to, move_error: response.data.move_error }
+    emit('imported', response.data.recording)
+  } catch (failure) {
+    importError.value = apiErrorMessage(failure, t('lsl.card.import_failed'))
   } finally {
     phase.value = 'idle'
   }
@@ -261,8 +262,8 @@ const stopRecording = async () => {
       await importFile(lastStop.value.filename)
       return
     }
-  } catch (err) {
-    error.value = engineError(err, t('lsl.card.stop_failed'))
+  } catch (failure) {
+    error.value = engineError(failure, t('lsl.card.stop_failed'))
     await loadStatus()
     if (lost.value) await lslApi.forgetRecording().catch(() => {})
   }
@@ -310,7 +311,7 @@ const startChecked = async () => {
 const stopSoon = () => {
   if (phase.value !== 'recording') return stopping
   phase.value = 'stopping'
-  stopping = new Promise(r => setTimeout(r, 2000)).then(stopRecording).finally(() => { stopping = null })
+  stopping = wait(2000).then(stopRecording).finally(() => { stopping = null })
   return stopping
 }
 

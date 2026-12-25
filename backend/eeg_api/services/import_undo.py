@@ -8,6 +8,8 @@ from django.db import transaction
 
 from eeg_api.models import EventSubjectAssignment, MetaDataGroupInstance, MetaDataValue, Session, SubjectProfile
 from eeg_api.permissions import MODEL_AREAS, can_in_scope, own_row_allowed, scope_of, user_can
+from eeg_api.services.audit_log import log_action
+from eeg_api.services.coded_error import CodedError
 
 SALT = 'import-undo'
 MAX_AGE = 24 * 60 * 60
@@ -15,12 +17,8 @@ MAX_TOKEN = 1_500_000
 MAX_NAMES = 20
 
 
-class UndoError(Exception):
-
-    def __init__(self, code, text):
-        super().__init__(text)
-        self.code = code
-        self.params = {}
+class UndoError(CodedError):
+    pass
 
 
 class Record:
@@ -184,7 +182,6 @@ def undo_import(request, kind, token):
         undo.sessions()
         undo.fields()
         undo.subjects()
-    from eeg_api.services.audit_log import log_action
     counts = {name: undo.done.get(name, 0) for name in ('values', 'sessions', 'subjects', 'assignments')}
     log_action(request, 'import', label=f'Import ({kind})', target_type='Import', details={'undone': counts, 'kept': undo.kept})
     return {**counts, 'kept': undo.kept, 'kept_names': undo.names}

@@ -55,7 +55,7 @@
         {{ $t(`builder.recording.not_found.${signal}`) }}
       </p>
       <details v-if="offer.recordings.length && !step.sample" class="found" data-testid="recording-found">
-        <summary>{{ $t('builder.recording.found', { n: offer.recordings.length }, offer.recordings.length) }}</summary>
+        <summary>{{ $t('builder.recording.found', offer.recordings.length) }}</summary>
         <ul>
           <li v-for="entry in offer.recordings.slice(0, 100)" :key="entry.key">
             {{ entryLabel(entry) }} · {{ entry.file }} · {{ length(entry.duration_s) }}
@@ -90,7 +90,7 @@
       <template v-if="step.data && step.run && !busy">
         <p class="hint-text m-0" data-testid="recording-provenance">{{ provenance }}</p>
         <details v-if="step.run.failed?.length" class="found warning-text" data-testid="recording-failed">
-          <summary>{{ $t('builder.recording.failed', { n: step.run.failed.length }, step.run.failed.length) }}</summary>
+          <summary>{{ $t('builder.recording.failed', step.run.failed.length) }}</summary>
           <ul><li v-for="entry in step.run.failed" :key="entry.label">{{ entry.label }}: {{ errorText(entry.error) }}</li></ul>
         </details>
         <div v-if="step.data.tables?.length > 1" class="form-group table-choice">
@@ -116,6 +116,7 @@ import api, { apiErrorMessage } from '@/services/api'
 import { addonSettings } from '@/utils/analysisAddons'
 import { entryLabel, provenanceOf, runRecordings } from '@/utils/recordingRun'
 import { encodeRecording, fittingSettings, markerNames, sampleEntry } from '@/utils/sampleRecording'
+import { isSame } from '@/utils/values'
 
 const SAMPLE = 'sample'
 
@@ -132,7 +133,7 @@ const emit = defineEmits(['install', 'result'])
 const { t, locale } = useI18n()
 
 const step = props.step
-const addon = computed(() => props.addons.find(entry => String(entry.id) === String(step.addon)) || null)
+const addon = computed(() => props.addons.find(entry => isSame(entry.id, step.addon)) || null)
 const signal = computed(() => addon.value?.manifest?.signal || 'any')
 
 const offer = reactive({ recordings: [], markers: [], channels: [], loading: false, error: '', truncated: false })
@@ -280,9 +281,6 @@ const length = (seconds) => {
 
 <style scoped>
 .recording-source { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); flex-basis: 100%; min-width: 0; }
-.form-columns { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-end; }
-.form-columns .form-group { flex: 1 1 10rem; margin: 0; }
-.form-columns .flex-2 { flex: 2 1 14rem; }
 .no-addon, .run-line { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; }
 .no-addon p { flex-basis: 100%; }
 .run-progress { flex: 0 1 12rem; accent-color: var(--accent); }

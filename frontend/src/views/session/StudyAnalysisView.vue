@@ -9,13 +9,13 @@
     <p class="page-lead">{{ $t('analysis.intro') }}</p>
 
     <section class="card filter-card">
-      <div class="form-row form-columns">
+      <div class="form-row">
         <div class="form-group flex-2">
           <label for="analysis-event">{{ $t('analysis.study') }}</label>
           <select id="analysis-event" v-model="filters.event" class="form-control" @change="onEventChange">
             <option value="">{{ $t('analysis.choose_study') }}</option>
-            <option v-for="e in events" :key="e.id" :value="String(e.id)">
-              {{ e.name }}{{ e.is_practice ? ` (${$t('tour.practice_badge')})` : '' }}
+            <option v-for="study in events" :key="study.id" :value="String(study.id)">
+              {{ study.name }}{{ study.is_practice ? ` (${$t('tour.practice_badge')})` : '' }}
             </option>
           </select>
         </div>
@@ -23,14 +23,14 @@
           <label for="analysis-group">{{ $t('analysis.group') }}</label>
           <select id="analysis-group" v-model="filters.group" class="form-control" :disabled="!filters.event" @change="reload">
             <option value="">{{ $t('analysis.all_groups') }}</option>
-            <option v-for="g in groupOptions" :key="g.id" :value="String(g.id)">{{ g.name }}</option>
+            <option v-for="entry in groupOptions" :key="entry.id" :value="String(entry.id)">{{ entry.name }}</option>
           </select>
         </div>
         <div class="form-group flex-1">
           <label for="analysis-phase">{{ $t('analysis.phase') }}</label>
           <select id="analysis-phase" v-model="filters.pageGroup" class="form-control" :disabled="!filters.event" @change="reload">
             <option value="">{{ $t('analysis.all_phases') }}</option>
-            <option v-for="p in pageGroupOptions" :key="p.id" :value="String(p.id)">{{ p.name }}</option>
+            <option v-for="entry in pageGroupOptions" :key="entry.id" :value="String(entry.id)">{{ entry.name }}</option>
           </select>
         </div>
         <div class="form-group">
@@ -55,10 +55,10 @@
       <section v-else-if="tab === 'progress' && data" class="card">
         <div class="section-head">
           <div class="summary-chips">
-            <span class="chip">{{ $t('analysis.planned', { n: data.progress.totals.planned || 0 }, data.progress.totals.planned || 0) }}</span>
-            <span v-for="s in PROGRESS_STATES" :key="s" class="chip" :class="`state-${s}`">
-              <AppIcon :name="stateIcon(s).name" :tone="stateIcon(s).tone" :size="14" />
-              {{ $t(`analysis.state_${s}`) }}: {{ data.progress.totals[s] || 0 }}
+            <span class="chip">{{ $t('analysis.planned', data.progress.totals.planned || 0) }}</span>
+            <span v-for="entry in PROGRESS_STATES" :key="entry" class="chip" :class="`state-${entry}`">
+              <AppIcon :name="stateIcon(entry).name" :tone="stateIcon(entry).tone" :size="14" />
+              {{ $t(`analysis.state_${entry}`) }}: {{ data.progress.totals[entry] || 0 }}
             </span>
           </div>
           <button type="button" class="btn-secondary btn-sm" @click="download('progress')"><AppIcon name="download" /> CSV</button>
@@ -71,7 +71,7 @@
         <p v-if="!data.progress.groups.length" class="hint">{{ $t('analysis.no_groups') }}</p>
         <div v-for="group in data.progress.groups" :key="group.id" class="group-block">
           <h3 class="group-title">
-            {{ group.name }} <small class="text-muted">· {{ $t('analysis.subjects', { n: group.subjects.length }, group.subjects.length) }}</small>
+            {{ group.name }} <small class="text-muted">· {{ $t('analysis.subjects', group.subjects.length) }}</small>
           </h3>
           <div v-if="progressShares(groupCounts(group)).length" class="progress-stack" role="img"
                :aria-label="progressLabel(groupCounts(group))" :title="progressLabel(groupCounts(group))">
@@ -83,10 +83,10 @@
               <thead>
                 <tr>
                   <th>{{ $t('analysis.subject') }}</th>
-                  <th v-for="p in group.phases" :key="p.id">
-                    {{ p.order }}. {{ p.name }}
+                  <th v-for="phase in group.phases" :key="phase.id">
+                    {{ phase.order }}. {{ phase.name }}
                     <small class="d-block text-muted">
-                      <span v-for="c in phaseCounts(p.counts)" :key="c.state"
+                      <span v-for="c in phaseCounts(phase.counts)" :key="c.state"
                             class="count"><AppIcon :name="stateIcon(c.state).name" :tone="stateIcon(c.state).tone"
                                                 :label="$t(`analysis.state_${c.state}`)" :size="14" /> {{ c.count }}</span>
                     </small>
@@ -125,13 +125,13 @@
             <select id="analysis-split" v-model="questionSplit" class="form-control" @change="load">
               <option value="">{{ $t('analysis.split_group_phase') }}</option>
               <optgroup v-for="group in conditionOptions" :key="group.source" :label="$t(`analysis.condition_${group.source}_forms`)">
-                <option v-for="q in group.questions" :key="q.id" :value="`${group.source}:${q.id}`">
-                  {{ $t('analysis.group_by_question', { name: q.name }) }}
+                <option v-for="question in group.questions" :key="question.id" :value="`${group.source}:${question.id}`">
+                  {{ $t('analysis.group_by_question', { name: question.name }) }}
                 </option>
               </optgroup>
             </select>
           </div>
-          <span class="hint m-0">{{ $t('analysis.sessions_counted', { n: data.questions.sessions }, data.questions.sessions) }}</span>
+          <span class="hint m-0">{{ $t('analysis.sessions_counted', data.questions.sessions) }}</span>
           <button type="button" class="btn-secondary btn-sm" @click="download('questions')"><AppIcon name="download" /> CSV</button>
         </div>
         <template v-if="data.questions.grouped_by">
@@ -143,9 +143,9 @@
           </p>
         </template>
         <p v-if="!shownQuestions.length" class="hint">{{ $t('analysis.no_answers') }}</p>
-        <article v-for="q in shownQuestions" :key="`${q.form}|${q.question}`" class="question-card">
+        <article v-for="entry in shownQuestions" :key="`${entry.form}|${entry.question}`" class="question-card">
           <h3 class="question-title">
-            {{ q.question }} <small class="text-muted">· {{ q.form }} · {{ $t(`analysis.type_${q.total.kind}`) }}</small>
+            {{ entry.question }} <small class="text-muted">· {{ entry.form }} · {{ $t(`analysis.type_${entry.total.kind}`) }}</small>
           </h3>
           <table class="report-table">
             <thead>
@@ -155,37 +155,37 @@
                     : $t('analysis.group_phase') }}
                 </th>
                 <th class="num">n</th>
-                <template v-if="q.total.kind === 'numeric'">
+                <template v-if="entry.total.kind === 'numeric'">
                   <th class="num">
                     M
                   </th><th class="num">SD</th><th class="num">{{ $t('analysis.median') }}</th><th class="num">{{ $t('analysis.range') }}</th>
                 </template>
-                <th v-else-if="q.total.kind === 'dates'">{{ $t('analysis.date_span') }}</th>
-                <th v-else-if="q.total.kind !== 'text'">{{ $t(distributionTitle(q.total)) }}</th>
+                <th v-else-if="entry.total.kind === 'dates'">{{ $t('analysis.date_span') }}</th>
+                <th v-else-if="entry.total.kind !== 'text'">{{ $t(distributionTitle(entry.total)) }}</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(cell, i) in [...q.cells, { ...q.total, group: '', phase: $t('analysis.all') }]" :key="i"
-                  :class="{ 'total-row': i === q.cells.length }">
+              <tr v-for="(cell, i) in [...entry.cells, { ...entry.total, group: '', phase: $t('analysis.all') }]" :key="i"
+                  :class="{ 'total-row': i === entry.cells.length }">
                 <td>{{ questionCellLabel(cell, { noAnswer: $t('analysis.no_answer'), option: optionLabel }) }}</td>
                 <td class="num mono">{{ cell.n }}</td>
-                <template v-if="q.total.kind === 'numeric'">
+                <template v-if="entry.total.kind === 'numeric'">
                   <td class="num mono">{{ formatNumber(cell.mean) }}</td>
                   <td class="num mono">{{ formatNumber(cell.sd) }}</td>
                   <td class="num mono">{{ formatNumber(cell.median) }}</td>
                   <td class="num mono">{{ $t('common.range', { from: formatNumber(cell.min), to: formatNumber(cell.max) }) }}</td>
                 </template>
-                <td v-else-if="q.total.kind === 'categories'">
+                <td v-else-if="entry.total.kind === 'categories'">
                   <div v-for="c in categoryRows(cell)" :key="c.option" class="bar-line">
                     <span class="bar-label">{{ optionLabel(c.option) }}</span>
                     <span class="bar" :style="{ width: `${Math.max(c.pct, 1)}%` }" aria-hidden="true"></span>
                     <span class="mono">{{ c.count }} ({{ c.pct }} %)</span>
                   </div>
                 </td>
-                <td v-else-if="q.total.kind === 'dates'" class="mono">
-                  {{ dayRange(cell, q.data_type === 'DATETIME') }}
+                <td v-else-if="entry.total.kind === 'dates'" class="mono">
+                  {{ dayRange(cell, entry.data_type === 'DATETIME') }}
                 </td>
-                <td v-else-if="q.total.kind === 'ranking'">
+                <td v-else-if="entry.total.kind === 'ranking'">
                   <span v-for="r in rankRows(cell)" :key="r.option" class="rank-item">{{ r.option }}: {{ formatNumber(r.rank, 1) }}</span>
                 </td>
               </tr>
@@ -197,13 +197,13 @@
 
       <section v-else-if="tab === 'biosignals'" class="card">
         <p class="hint bio-intro">{{ $t('analysis.bio_intro') }}</p>
-        <div class="form-row form-columns">
+        <div class="form-row">
           <div class="form-group flex-1">
             <label for="bio-type">{{ $t('analysis.stream_type') }}</label>
             <select id="bio-type" v-model="bio.streamType" class="form-control" @change="startWithSignal">
               <option value="">{{ bio.available.length ? $t('analysis.choose_stream') : $t('analysis.no_streams') }}</option>
-              <option v-for="a in bio.available" :key="a.type" :value="a.type">
-                {{ a.type }} ({{ $t('analysis.files', { n: a.files }, a.files) }})
+              <option v-for="entry in bio.available" :key="entry.type" :value="entry.type">
+                {{ entry.type }} ({{ $t('analysis.files', entry.files) }})
               </option>
             </select>
           </div>
@@ -217,8 +217,8 @@
             <label for="bio-measure">{{ $t('analysis.measure') }}</label>
             <select id="bio-measure" v-model="bio.measure" class="form-control">
               <option value="mean">{{ $t('analysis.measure_mean') }}</option>
-              <option v-for="b in lab.bands.value" :key="b.key" :value="`band:${b.key}`">
-                {{ $t('analysis.measure_band', { band: lab.label(b), range: bandRange(b, $t) }) }}
+              <option v-for="band in lab.bands.value" :key="band.key" :value="`band:${band.key}`">
+                {{ $t('analysis.measure_band', { band: lab.label(band), range: bandRange(band, $t) }) }}
               </option>
             </select>
           </div>
@@ -233,7 +233,7 @@
             <label for="bio-condition">{{ $t('analysis.group_by') }}</label>
             <select id="bio-condition" v-model="bio.condition" class="form-control">
               <option value="">{{ $t('analysis.group_by_stimulus') }}</option>
-              <option v-for="q in bio.questions" :key="q.id" :value="String(q.id)">{{ $t('analysis.group_by_question', { name: q.name }) }}</option>
+              <option v-for="question in bio.questions" :key="question.id" :value="String(question.id)">{{ $t('analysis.group_by_question', { name: question.name }) }}</option>
             </select>
           </div>
           <div class="form-group bio-button">
@@ -244,12 +244,12 @@
         </div>
         <template v-if="bio.result">
           <div class="section-head">
-            <span class="hint m-0">{{ $t('analysis.bio_files', { n: bio.result.files }, bio.result.files) }}</span>
+            <span class="hint m-0">{{ $t('analysis.bio_files', bio.result.files) }}</span>
             <button type="button" class="btn-secondary btn-sm" :disabled="!bio.result.rows.length" @click="downloadBio">
               <AppIcon name="download" /> CSV
             </button>
           </div>
-          <p v-for="(w, i) in bio.result.warnings" :key="i" class="note note-warning">{{ w }}</p>
+          <p v-for="(warning, i) in bio.result.warnings" :key="i" class="note note-warning">{{ warning }}</p>
           <p v-if="!bio.result.summary.length" class="hint">{{ $t('analysis.bio_empty') }}</p>
           <table v-else class="report-table">
             <thead>
@@ -260,15 +260,15 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(s, i) in bio.result.summary" :key="i">
-                <td>{{ s.label || (bio.result.grouped_by ? '-' : $t('analysis.before_first')) }}</td>
-                <td>{{ phaseLabel(s) }}</td>
-                <td class="num mono">{{ s.n }}</td>
-                <td class="num mono">{{ formatMeasure(s.mean, bio.result, formatNumber) }}</td>
-                <td class="num mono">{{ formatMeasure(s.sd, bio.result, formatNumber) }}</td>
+              <tr v-for="(entry, i) in bio.result.summary" :key="i">
+                <td>{{ entry.label || (bio.result.grouped_by ? '-' : $t('analysis.before_first')) }}</td>
+                <td>{{ phaseLabel(entry) }}</td>
+                <td class="num mono">{{ entry.n }}</td>
+                <td class="num mono">{{ formatMeasure(entry.mean, bio.result, formatNumber) }}</td>
+                <td class="num mono">{{ formatMeasure(entry.sd, bio.result, formatNumber) }}</td>
                 <td class="num mono">
-                  {{ $t('common.range', { from: formatMeasure(s.min, bio.result, formatNumber),
-                    to: formatMeasure(s.max, bio.result, formatNumber) }) }}
+                  {{ $t('common.range', { from: formatMeasure(entry.min, bio.result, formatNumber),
+                    to: formatMeasure(entry.max, bio.result, formatNumber) }) }}
                 </td>
               </tr>
             </tbody>
@@ -304,6 +304,7 @@ import { formatDateValue } from '@/utils/metadataValues'
 import { panelIdFor, tabIdFor } from '@/utils/tabs'
 import { useStudyMemory } from '@/composables/useStudyMemory'
 import { useFormatters } from '@/composables/useFormatters'
+import { isSame } from '@/utils/values'
 
 const TABS = ['progress', 'questions', 'biosignals']
 const tabList = computed(() => TABS.map(name => ({ key: name, label: t(`analysis.tab_${name}`) })))
@@ -327,19 +328,19 @@ const questionSplit = ref('')
 const bio = reactive({ available: [], streamType: '', channel: '0', measure: 'mean', relative: true, loading: false, result: null,
   questions: [], condition: '' })
 
-const groupOptions = computed(() => groups.value.filter(g => String(g.event) === String(filters.event)))
+const groupOptions = computed(() => groups.value.filter(group => isSame(group.event, filters.event)))
 const pageGroupOptions = computed(() => {
-  const ids = events.value.find(e => String(e.id) === String(filters.event))?.page_groups || []
-  return pageGroups.value.filter(p => ids.includes(p.id))
+  const ids = events.value.find(study => isSame(study.id, filters.event))?.page_groups || []
+  return pageGroups.value.filter(group => ids.includes(group.id))
 })
 const shownQuestions = computed(() => {
   const term = search.value.trim().toLowerCase()
   const items = data.value?.questions?.questions || []
-  return term ? items.filter(q => `${q.form} ${q.question}`.toLowerCase().includes(term)) : items
+  return term ? items.filter(item => `${item.form} ${item.question}`.toLowerCase().includes(term)) : items
 })
 const conditionOptions = computed(() => {
   const offered = data.value?.questions?.condition_questions || []
-  return ['subject', 'session'].map(source => ({ source, questions: offered.filter(q => q.source === source) }))
+  return ['subject', 'session'].map(source => ({ source, questions: offered.filter(entry => entry.source === source) }))
     .filter(group => group.questions.length)
 })
 const channelNames = computed(() => {
@@ -347,7 +348,7 @@ const channelNames = computed(() => {
   return entry?.channels?.length ? entry.channels : ['ch1']
 })
 const lab = useBands()
-const bandsPossible = computed(() => canComputeBands(bio.available.find(a => a.type === bio.streamType), lab.bands.value))
+const bandsPossible = computed(() => canComputeBands(bio.available.find(entry => entry.type === bio.streamType), lab.bands.value))
 const progressLabel = (counts) => t('analysis.progress_bar', {
   complete: counts?.complete || 0, started: counts?.started || 0, empty: counts?.empty || 0, missing: counts?.missing || 0
 })
@@ -365,8 +366,8 @@ const YES_NO = { true: 'common.yes', false: 'common.no' }
 const optionLabel = (option) => (YES_NO[option] ? t(YES_NO[option]) : option)
 const cellTitle = (cell) => [
   formatDay(cell.date), cell.pages_total ? t('analysis.pages', { done: cell.pages_complete, total: cell.pages_total }) : '',
-  cell.recordings ? t('analysis.recordings', { n: cell.recordings }, cell.recordings) : '',
-  cell.documents_open ? t('analysis.documents_open', { n: cell.documents_open }, cell.documents_open) : '',
+  cell.recordings ? t('analysis.recordings', cell.recordings) : '',
+  cell.documents_open ? t('analysis.documents_open', cell.documents_open) : '',
   cell.trigger_check ? t(`analysis.trigger_${cell.trigger_check}`) : ''
 ].filter(Boolean).join(' · ')
 
@@ -378,22 +379,22 @@ const load = async () => {
   if (!filters.event) return
   loading.value = true
   try {
-    const res = await api.get('analysis/study/', {
+    const response = await api.get('analysis/study/', {
       params: { ...analysisParams(filters), ...conditionParams(questionSplit.value) }, timeout: 0
     })
     if (!isLatest()) return
-    const offered = res.data.questions?.condition_questions || []
-    if (questionSplit.value && !offered.some(q => `${q.source}:${q.id}` === questionSplit.value)) {
+    const offered = response.data.questions?.condition_questions || []
+    if (questionSplit.value && !offered.some(entry => `${entry.source}:${entry.id}` === questionSplit.value)) {
       questionSplit.value = ''
       return await load()
     }
-    data.value = res.data
-  } catch (err) {
+    data.value = response.data
+  } catch (error) {
     if (isLatest()) {
       data.value = null
       questionSplit.value = ''
     }
-    reportApiError(err)
+    reportApiError(error)
   } finally {
     if (isLatest()) loading.value = false
   }
@@ -408,17 +409,17 @@ const startWithSignal = () => {
 const loadStreams = async () => {
   const isLatest = askStreams()
   try {
-    const res = await api.get('analysis/biosignals/', { params: analysisParams(filters), timeout: 0 })
+    const response = await api.get('analysis/biosignals/', { params: analysisParams(filters), timeout: 0 })
     if (!isLatest()) return
-    bio.available = res.data.available
-    bio.questions = res.data.stimulus_questions || []
-    if (!bio.questions.some(q => String(q.id) === bio.condition)) bio.condition = ''
-    if (!bio.available.some(a => a.type === bio.streamType)) {
-      bio.streamType = (bio.available.find(a => /heart/i.test(a.type)) || bio.available[0])?.type || ''
+    bio.available = response.data.available
+    bio.questions = response.data.stimulus_questions || []
+    if (!bio.questions.some(question => String(question.id) === bio.condition)) bio.condition = ''
+    if (!bio.available.some(entry => entry.type === bio.streamType)) {
+      bio.streamType = (bio.available.find(entry => /heart/i.test(entry.type)) || bio.available[0])?.type || ''
       startWithSignal()
     }
-  } catch (err) {
-    reportApiError(err)
+  } catch (error) {
+    reportApiError(error)
   }
 }
 
@@ -455,10 +456,10 @@ const computeBio = async () => {
   const isLatest = askSignals()
   bio.loading = true
   try {
-    const res = await api.get('analysis/biosignals/', { params: bioParams(), timeout: 0 })
-    if (isLatest()) bio.result = res.data
-  } catch (err) {
-    reportApiError(err)
+    const response = await api.get('analysis/biosignals/', { params: bioParams(), timeout: 0 })
+    if (isLatest()) bio.result = response.data
+  } catch (error) {
+    reportApiError(error)
   } finally {
     if (isLatest()) bio.loading = false
   }
@@ -466,10 +467,10 @@ const computeBio = async () => {
 
 const saveCsv = async (url, params, name) => {
   try {
-    const res = await api.get(url, { params, responseType: 'blob', timeout: 0 })
-    downloadBlob(res.data, fileNameOf(res, name))
-  } catch (err) {
-    reportApiError(err)
+    const response = await api.get(url, { params, responseType: 'blob', timeout: 0 })
+    downloadBlob(response.data, fileNameOf(response, name))
+  } catch (error) {
+    reportApiError(error)
   }
 }
 const download = (what) => saveCsv('analysis/study/', {
@@ -493,8 +494,8 @@ onMounted(async () => {
     events.value = [...evRes.data].sort((a, b) => Number(Boolean(a.is_practice)) - Number(Boolean(b.is_practice)))
     groups.value = grpRes.data
     pageGroups.value = pgRes.data
-  } catch (err) {
-    reportApiError(err)
+  } catch (error) {
+    reportApiError(error)
   }
   const wanted = tour.active.value ? route.query.event : recallStudy(events.value, route.query.event)
   if (wanted) {

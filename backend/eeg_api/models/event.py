@@ -1,9 +1,11 @@
-from django.db import models
 from django.conf import settings
+from django.db import models
+
 from .base import AuditBaseModel
 from .masterdata import Location
 from .page import PageGroup
 from .subject import SubjectProfile
+
 
 class EventCategory(models.Model):
     name = models.CharField(max_length=100, unique=True)
@@ -14,6 +16,7 @@ class EventCategory(models.Model):
 
     def __str__(self):
         return self.name
+
 
 class Event(AuditBaseModel):
     name = models.CharField(max_length=150, unique=True)
@@ -43,6 +46,7 @@ class Event(AuditBaseModel):
     def __str__(self):
         return self.name
 
+
 class EventGallery(models.Model):
     event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='gallery')
     media = models.ForeignKey('eeg_api.MediaAsset', on_delete=models.CASCADE)
@@ -52,6 +56,7 @@ class EventGallery(models.Model):
         unique_together = ('event', 'media')
         ordering = ['display_order']
         db_table = 'Event_MediaAsset'
+
 
 class EventPageGroup(models.Model):
     event = models.ForeignKey(Event, on_delete=models.CASCADE)
@@ -63,6 +68,7 @@ class EventPageGroup(models.Model):
 
     def __str__(self):
         return f"{self.event.name} -> {self.page_group.name}"
+
 
 class EventRole(models.Model):
     event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='roles')
@@ -76,6 +82,7 @@ class EventRole(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.event.name})"
+
 
 class EventGroup(models.Model):
     event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='groups')
@@ -96,6 +103,7 @@ class EventGroup(models.Model):
     def __str__(self):
         return f"{self.name} ({self.event.name})"
 
+
 class EventGroupPageGroup(models.Model):
     event_group = models.ForeignKey(EventGroup, on_delete=models.CASCADE)
     page_group = models.ForeignKey(PageGroup, on_delete=models.CASCADE)
@@ -112,6 +120,7 @@ class EventGroupPageGroup(models.Model):
 
     def __str__(self):
         return f"{self.event_group.name} -> {self.page_group.name} (#{self.order})"
+
 
 class EventSubjectAssignment(models.Model):
     event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='subject_assignments')
@@ -132,6 +141,7 @@ class EventSubjectAssignment(models.Model):
     def __str__(self):
         group_name = self.group.name if self.group else "unassigned"
         return f"{self.subject.identifier} -> {group_name} @ {self.event.name}"
+
 
 class EventStaffAssignment(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='event_roles')
@@ -154,6 +164,7 @@ class EventStaffAssignment(models.Model):
         scope = f"group: {self.event_group.name}" if self.event_group else "global"
         return f"{self.user} as {self.role.name} ({scope}) @ {self.role.event.name}"
 
+
 class EventDeviceModel(models.Model):
     event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='device_pool')
     device_model = models.ForeignKey('eeg_api.DeviceModel', on_delete=models.CASCADE, related_name='event_pools')
@@ -164,6 +175,7 @@ class EventDeviceModel(models.Model):
 
     def __str__(self):
         return f"{self.device_model.name} allowed in {self.event.name}"
+
 
 class EventGroupPageGroupDevice(models.Model):
     phase = models.ForeignKey(EventGroupPageGroup, on_delete=models.CASCADE, related_name='device_configs')

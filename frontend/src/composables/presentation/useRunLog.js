@@ -11,13 +11,13 @@ export function useRunLog ({ logs, clock, tagEntry, playlistName }) {
   const { t } = useI18n()
   const { formatDuration } = useFormatters()
 
-  const add = (msg, isWarning = false, extra = {}, { epochMs, perf } = rightNow()) => {
+  const add = (message, isWarning = false, extra = {}, { epochMs, perf } = rightNow()) => {
     logs.value.unshift({
       time: formatClock(epochMs),
       iso: new Date(epochMs).toISOString(),
       runElapsedS: clock.secondsSinceStart(perf),
       sessionDur: formatDuration(clock.seconds.value),
-      msg, isWarning,
+      msg: message, isWarning,
       kind: 'event', code: null, status: null, roundTripMs: null, engineWallNs: null, lslTime: null, error: null,
       ...tagEntry(),
       ...extra

@@ -9,6 +9,8 @@ from django.db import connections
 from django.utils import timezone
 
 from core import server_mode
+from eeg_api.services.coded_error import CodedError
+from eeg_api.services.portable import manage
 
 VERSION_TABLE = 'eeg_framework_server'
 CONTENT_MODELS = {'sessions': 'Session', 'subjects': 'SubjectProfile', 'studies': 'Event', 'forms': 'MetaDataGroup',
@@ -16,12 +18,8 @@ CONTENT_MODELS = {'sessions': 'Session', 'subjects': 'SubjectProfile', 'studies'
 ACTIONS = ('transfer', 'connect', 'local')
 
 
-class ServerError(Exception):
-
-    def __init__(self, code, message, **params):
-        super().__init__(message)
-        self.code = code
-        self.params = params
+class ServerError(CodedError):
+    pass
 
 
 def driver_available():
@@ -350,7 +348,6 @@ def switch_off():
 
 def _transfer(connection, log):
     from eeg_api.management.commands.backup_data import SERVER_PREFIX, backup_folder, write_backup
-    from eeg_api.services.portable import manage
     if test(connection)['state'] != 'empty':
         raise ServerError('not_empty', 'The server already holds data.')
     folder = backup_folder()
@@ -371,7 +368,6 @@ def _transfer(connection, log):
 
 def _back_to_local(with_data, log):
     from eeg_api.management.commands.backup_data import SERVER_PREFIX, backup_folder, write_backup
-    from eeg_api.services.portable import manage
     name = ''
     if with_data:
         folder = backup_folder()

@@ -3,7 +3,7 @@
     <form v-if="can('general', 'view')" class="card" data-testid="study-general" novalidate @submit.prevent="save">
       <h2 class="block-title">{{ $t('views.events.tab_general') }}</h2>
       <fieldset :disabled="!can('general')" class="plain">
-        <div class="form-row form-columns">
+        <div class="form-row">
           <div class="form-group flex-1">
             <label for="study-name">{{ $t('common.name') }} *</label>
             <input id="study-name" v-model="form.name" type="text" class="form-control" :class="{ 'input-invalid': errors.name }" />
@@ -20,7 +20,7 @@
                               :nullLabel="$t('master_data.none')" />
           </div>
         </div>
-        <div class="form-row form-columns">
+        <div class="form-row">
           <div v-for="side in SIDES" :key="side" class="form-group flex-1 date-time">
             <label>{{ $t(`views.events.${side}`) }}</label>
             <div class="flex-gap-10">
@@ -46,7 +46,7 @@
       <div class="media-management-grid">
         
         <div class="media-slot">
-          <h4 style="color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 5px; margin-bottom: 15px;">
+          <h4>
             {{ $t('views.events.tab_logo') }}
           </h4>
           <div class="slot-content">
@@ -71,7 +71,7 @@
         </div>
 
         <div class="media-slot">
-          <h4 style="color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 5px; margin-bottom: 15px;">
+          <h4>
             {{ $t('views.events.tab_poster') }}
           </h4>
           <div class="slot-content">

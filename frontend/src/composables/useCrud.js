@@ -1,73 +1,78 @@
-import { ref, computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { useAuth } from '@/composables/useAuth'
 import { reportApiError } from '@/services/api'
 import { recordOfPage } from '@/utils/recordNames'
 
 const CATEGORY_REQUIRED = /category is required/i
 const DUPLICATE = /unique|already exists|eindeutig|existiert bereits/i
 
-export function useCrud() {
-  const showIdColumn = computed(() => useAuth().preferences.value.id_column === 'shown')
-  const searchQuery = ref('')
+export function useCrud () {
+  const route = useRoute()
+  const { t } = useI18n()
   const isDialogOpen = ref(false)
   const isEditing = ref(false)
   const editingId = ref(null)
-  const fieldErrors = ref({}) 
-  const route = useRoute()
-  const { t } = useI18n()
+  const fieldErrors = ref({})
+  const sending = ref(false)
+
   const dialogTitle = computed(() => {
     const record = recordOfPage(route.path)
     if (!record) return t(isEditing.value ? 'modal.edit_record' : 'modal.add_record')
     return t(`records.${record}.${isEditing.value ? 'edit' : 'new'}`)
   })
 
-  const clearErrors = () => {
-    fieldErrors.value = {}
-  }
+  const clearErrors = () => { fieldErrors.value = {} }
 
-  const openAddDialog = (resetFormCallback) => {
-    clearErrors() 
-    isEditing.value = false
-    editingId.value = null
-    if (resetFormCallback) resetFormCallback()
-    isDialogOpen.value = true
-  }
-
-  const openEditDialog = (id, populateFormCallback) => {
-    clearErrors() 
-    isEditing.value = true
+  const openDialog = (id, fillForm) => {
+    clearErrors()
+    isEditing.value = id !== null
     editingId.value = id
-    if (populateFormCallback) populateFormCallback()
+    fillForm?.()
     isDialogOpen.value = true
   }
+  const openAddDialog = (resetForm) => openDialog(null, resetForm)
+  const openEditDialog = (id, fillForm) => openDialog(id, fillForm)
+  const closeDialog = () => { isDialogOpen.value = false }
 
-  const closeDialog = () => { 
-    isDialogOpen.value = false 
+  const messageFor = (field, answer) => {
+    const message = Array.isArray(answer) ? answer[0] : answer
+    if (typeof message !== 'string') return message
+    if (DUPLICATE.test(message)) return t('errors.duplicate_entry')
+    if (field === 'category' && CATEGORY_REQUIRED.test(message)) return t('errors.category_required')
+    return message
   }
 
-  const handleFormError = (error, t) => {
-    if (error.response?.data) {
-      const serverData = error.response.data
-      if (serverData.detail) reportApiError(error)
-      if (typeof serverData === 'object' && !serverData.detail) {
-        for (const field in serverData) {
-          const msg = Array.isArray(serverData[field]) ? serverData[field][0] : serverData[field]
-          if (msg && typeof msg === 'string' && DUPLICATE.test(msg)) {
-            fieldErrors.value[field] = t('errors.duplicate_entry')
-          } else if (field === 'category' && typeof msg === 'string' && CATEGORY_REQUIRED.test(msg)) {
-            fieldErrors.value[field] = t('errors.category_required')
-          } else {
-            fieldErrors.value[field] = msg
-          }
-        }
-      }
+  const handleFormError = (error) => {
+    const answer = error.response?.data
+    if (!answer) return
+    if (answer.detail) {
+      reportApiError(error)
+      return
+    }
+    if (typeof answer !== 'object') return
+    for (const [field, value] of Object.entries(answer)) fieldErrors.value[field] = messageFor(field, value)
+  }
+
+  const requireText = (field, value) => {
+    if (String(value ?? '').trim()) return true
+    fieldErrors.value[field] = t('errors.required_field')
+    return false
+  }
+
+  const send = async (request, onSaved) => {
+    sending.value = true
+    try {
+      onSaved((await request()).data)
+    } catch (error) {
+      handleFormError(error)
+    } finally {
+      sending.value = false
     }
   }
 
   return {
-    showIdColumn, searchQuery, isDialogOpen, isEditing, editingId, fieldErrors, dialogTitle,
-    openAddDialog, openEditDialog, closeDialog, clearErrors, handleFormError
+    isDialogOpen, isEditing, editingId, dialogTitle, openAddDialog, openEditDialog, closeDialog,
+    fieldErrors, clearErrors, requireText, handleFormError, sending, send
   }
 }

@@ -29,11 +29,11 @@ export function useIdleLogout({ minutes = 30, onIdle, isEnabled = () => true }) 
   }
 
   onMounted(() => {
-    EVENTS.forEach(e => window.addEventListener(e, touch, { passive: true }))
+    EVENTS.forEach(study => window.addEventListener(study, touch, { passive: true }))
     timer = setInterval(check, 20 * 1000)
   })
   onUnmounted(() => {
-    EVENTS.forEach(e => window.removeEventListener(e, touch))
+    EVENTS.forEach(study => window.removeEventListener(study, touch))
     clearInterval(timer)
   })
 }

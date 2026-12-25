@@ -13,6 +13,7 @@ from pathlib import Path
 
 from django.conf import settings
 
+from eeg_api.services.coded_error import CodedError
 from eeg_api.services.file_kinds import ZIP_PROBLEMS
 
 RESOURCE = Path(__file__).resolve().parent.parent / 'resources' / 'python_pack.json'
@@ -24,11 +25,8 @@ _job = {'state': 'idle', 'done': 0, 'total': 0, 'error': '', 'file': ''}
 _stop = threading.Event()
 
 
-class PythonPackError(Exception):
-    def __init__(self, code, text, **params):
-        super().__init__(text)
-        self.code = code
-        self.params = params
+class PythonPackError(CodedError):
+    pass
 
 
 @lru_cache(maxsize=1)

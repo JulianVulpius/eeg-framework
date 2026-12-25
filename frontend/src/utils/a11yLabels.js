@@ -1,7 +1,7 @@
 const FIELDS = 'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]), select, textarea'
 let counter = 0
 
-export function linkLabels(root) {
+function linkLabels(root) {
   const scope = root || (typeof document !== 'undefined' ? document : null)
   if (!scope) return 0
   let linked = 0

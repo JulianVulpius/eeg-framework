@@ -173,10 +173,10 @@ export function chiSquare (firsts, seconds) {
   const { rows, columns, counts } = crossTable(firsts, seconds)
   if (rows.length < 2 || columns.length < 2) return fail('test_one_category')
   const rowSums = counts.map(sumOf)
-  const columnSums = columns.map((unused, c) => sumOf(counts.map(row => row[c])))
+  const columnSums = columns.map((unused, index) => sumOf(counts.map(row => row[index])))
   const n = sumOf(rowSums)
   const yates = rows.length === 2 && columns.length === 2
-  const cells = counts.flatMap((row, r) => row.map((observed, c) => ({ observed, expected: rowSums[r] * columnSums[c] / n })))
+  const cells = counts.flatMap((row, index) => row.map((observed, c) => ({ observed, expected: rowSums[index] * columnSums[c] / n })))
   const plain = sumOf(cells.map(({ observed, expected }) => (observed - expected) ** 2 / expected))
   const corrected = sumOf(cells.map(({ observed, expected }) => Math.max(0, Math.abs(observed - expected) - 0.5) ** 2 / expected))
   const chi2 = yates ? corrected : plain

@@ -1,66 +1,101 @@
-from django.urls import path, include
+from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
-from .views.category import GenericCategoryViewSet
-from .views.session import SessionViewSet
-from .views.stimulus import StimulusViewSet, PlaylistViewSet
-from .views.subject import SubjectProfileViewSet, SubjectProfileInfoViewSet
-from .views.recordings import RecordingViewSet
-from .views.media import MediaAssetViewSet
-from .views.trigger import (
-    TriggerDefinitionViewSet, TriggerGroupViewSet,
-    TriggerPairViewSet, TriggerHotkeyMappingViewSet
-)
-from .views.metadata import (
-    ContentTypeViewSet, EntityMetaDataRegistryViewSet,
-    MetaDataDefinitionViewSet, MetaDataGroupViewSet,
-    MetaDataGroupInstanceViewSet, TableFormsExportView
-)
-from .views.masterdata import (
-    LocationViewSet, FrequencyBandViewSet,
-    EEGChannelViewSet, ManufacturerViewSet
-)
-from .views.device import DeviceModelViewSet, DeviceInstanceViewSet
-from .views.component import ComponentTypeViewSet, ComponentViewSet
-from .views.page import PageViewSet, PageGroupViewSet
-from .views.presentation import PresentationRunViewSet
-from .views.export import SessionExportView
-from .views.imports import ImportTemplateView, ImportUndoView, ImportView
-from .views.enrolment import EnrolmentEndView, EnrolmentView, RegistrationView
-from .views.take_home import TakeHomeAnswersView, TakeHomeFilesView, TakeHomeLinksView, TakeHomeOverviewView
 from .views.analysis import AnalysisBandsView, BiosignalAnalysisView, StudyAnalysisView
 from .views.analysis_builder import (
-    AnalysisAddonViewSet, AnalysisRecipeViewSet, AnalysisRecordingDataView, AnalysisRecordingsView, AnalysisTableView,
-    PythonPackChangeView, PythonPackExportView, PythonPackFileView, PythonPackNeedsView, PythonPackView,
+    AnalysisAddonViewSet,
+    AnalysisRecipeViewSet,
+    AnalysisRecordingDataView,
+    AnalysisRecordingsView,
+    AnalysisTableView,
+    PythonPackChangeView,
+    PythonPackExportView,
+    PythonPackFileView,
+    PythonPackNeedsView,
+    PythonPackView,
 )
-from .views.lab_guides import LabGuideViewSet
-from .views.biosignal import ModalityViewSet, BiosignalStreamViewSet
-from .views.auth import (
-    ChangePasswordView, EnrolStatusView, EnrolView, JoinView, KioskExitView, KioskStartView, LoginCodeView, LoginView,
-    LogoutView, MetaView, MeView, PinView, SetupView, SsoView, StateView, TwoFactorView, UserDirectoryView, ViewAsView,
-)
-from .views.users import RoleViewSet, UserViewSet
 from .views.audit_log import AuditLogViewSet
-from .views.my_data import MyAnswersView, MyDataView
-from .views.mail import MailLogViewSet, MailStatusView, MailTestView
-from .views.lsl import LslImportView, LslIncomingView, LslMatchView
-from .views.system_settings import RetentionView, SystemSettingsView
-from .views.preview import PreviewView
-from .views.templates import ExperimentTemplatesView, TemplatesView
-from .views.tutorial import LearningView, PracticeView, TutorialView
-from .views.client_errors import ClientErrorView
-from .views.form_exchange import FormDuplicateView, FormExportView, FormImportView
-from .views.server import ServerPrepareView, ServerTestView, ServerView
-from .views.test_centre import SystemCheckView, TestCentreOpenView, TestCentreView
-from .views.support import DemoDataView, HelpPackageView
-from .views.backups import (BackupDetailView, BackupDownloadView, BackupListView, BackupRestoreCancelView,
-                            BackupRestoreView)
-from .views.event import (
-    EventViewSet, EventGalleryViewSet,
-    EventRoleViewSet, EventGroupViewSet,
-    EventSubjectAssignmentViewSet, EventStaffAssignmentViewSet,
-    EventDeviceModelViewSet, EventGroupPageGroupDeviceViewSet
+from .views.auth import (
+    ChangePasswordView,
+    EnrolStatusView,
+    EnrolView,
+    JoinView,
+    KioskExitView,
+    KioskStartView,
+    LoginCodeView,
+    LoginView,
+    LogoutView,
+    MetaView,
+    MeView,
+    PinView,
+    SetupView,
+    SsoView,
+    StateView,
+    TwoFactorView,
+    UserDirectoryView,
+    ViewAsView,
 )
+from .views.backups import (
+    BackupDetailView,
+    BackupDownloadView,
+    BackupListView,
+    BackupRestoreCancelView,
+    BackupRestoreView,
+)
+from .views.biosignal import BiosignalStreamViewSet, ModalityViewSet
+from .views.category import GenericCategoryViewSet
+from .views.client_errors import ClientErrorView
+from .views.component import ComponentTypeViewSet, ComponentViewSet
+from .views.device import DeviceInstanceViewSet, DeviceModelViewSet
+from .views.enrolment import EnrolmentEndView, EnrolmentView, RegistrationView
+from .views.event import (
+    EventDeviceModelViewSet,
+    EventGalleryViewSet,
+    EventGroupPageGroupDeviceViewSet,
+    EventGroupViewSet,
+    EventRoleViewSet,
+    EventStaffAssignmentViewSet,
+    EventSubjectAssignmentViewSet,
+    EventViewSet,
+)
+from .views.export import SessionExportView
+from .views.form_exchange import FormDuplicateView, FormExportView, FormImportView
+from .views.imports import ImportTemplateView, ImportUndoView, ImportView
+from .views.lab_guides import LabGuideViewSet
+from .views.lsl import LslImportView, LslIncomingView, LslMatchView
+from .views.mail import MailLogViewSet, MailStatusView, MailTestView
+from .views.masterdata import EEGChannelViewSet, FrequencyBandViewSet, LocationViewSet, ManufacturerViewSet
+from .views.media import MediaAssetViewSet
+from .views.metadata import (
+    ContentTypeViewSet,
+    EntityMetaDataRegistryViewSet,
+    MetaDataDefinitionViewSet,
+    MetaDataGroupInstanceViewSet,
+    MetaDataGroupViewSet,
+    TableFormsExportView,
+)
+from .views.my_data import MyAnswersView, MyDataView
+from .views.page import PageGroupViewSet, PageViewSet
+from .views.presentation import PresentationRunViewSet
+from .views.preview import PreviewView
+from .views.recordings import RecordingViewSet
+from .views.server import ServerPrepareView, ServerTestView, ServerView
+from .views.session import SessionViewSet
+from .views.stimulus import PlaylistViewSet, StimulusViewSet
+from .views.subject import SubjectProfileInfoViewSet, SubjectProfileViewSet
+from .views.support import DemoDataView, HelpPackageView
+from .views.system_settings import RetentionView, SystemSettingsView
+from .views.take_home import TakeHomeAnswersView, TakeHomeFilesView, TakeHomeLinksView, TakeHomeOverviewView
+from .views.templates import ExperimentTemplatesView, TemplatesView
+from .views.test_centre import SystemCheckView, TestCentreOpenView, TestCentreView
+from .views.trigger import (
+    TriggerDefinitionViewSet,
+    TriggerGroupViewSet,
+    TriggerHotkeyMappingViewSet,
+    TriggerPairViewSet,
+)
+from .views.tutorial import LearningView, PracticeView, TutorialView
+from .views.users import RoleViewSet, UserViewSet
 
 router = DefaultRouter()
 

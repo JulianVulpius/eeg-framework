@@ -1,5 +1,5 @@
-export const PULSE_SPAN_S = 120
-export const PULSE_GAP_S = 10
+const PULSE_SPAN_S = 120
+const PULSE_GAP_S = 10
 
 const NICE = [1, 2, 5]
 const SPANS_S = [30, 60, PULSE_SPAN_S]
@@ -56,7 +56,7 @@ export function pulsePaths (points, { now, low, high, spanS = PULSE_SPAN_S, widt
     part.push(point)
   }
   if (part.length) parts.push(part)
-  const line = (list) => list.map((point, k) => `${k ? 'L' : 'M'}${x(point)} ${y(point)}`).join('')
+  const line = (list) => list.map((point, index) => `${index ? 'L' : 'M'}${x(point)} ${y(point)}`).join('')
   return {
     line: parts.map(line).join(''),
     area: parts.filter(list => list.length > 1).map(list => `${line(list)}L${x(list[list.length - 1])} ${height}L${x(list[0])} ${height}Z`).join('')
@@ -79,9 +79,14 @@ export function sparkline (buffer, channel = 0, { width = 640, height = 60, colu
   const range = Math.max(...values) - low || 1
   const start = rows[0][0]
   const span = rows[rows.length - 1][0] - start || 1
-  return rows
-    .map(
-      ([t, v], k) => `${k ? 'L' : 'M'}${(((t - start) / span) * width).toFixed(1)} ${(height - 4 - ((v - low) / range) * (height - 8)).toFixed(1)}`
-    )
-    .join('')
+  const x = (time) => (((time - start) / span) * width).toFixed(1)
+  const y = (value) => (height - 4 - ((value - low) / range) * (height - 8)).toFixed(1)
+  return rows.map(([time, value], index) => `${index ? 'L' : 'M'}${x(time)} ${y(value)}`).join('')
+}
+
+export function pulseLine (history, { now, isPulse, maxSpanS = Infinity }) {
+  const spanS = Math.min(maxSpanS, pulseSpan(history, now))
+  const points = recentPoints(history, now, spanS)
+  const { low, high } = valueAxis(points, isPulse ? 30 : 0)
+  return pulsePaths(points, { now, low, high, spanS, height: 60 }).line
 }

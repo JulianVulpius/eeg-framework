@@ -8,7 +8,7 @@ export function loginUrl(appUrl, username) {
 
 export const isLocalUrl = (url) => /\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(String(url || ''))
 
-export function accessSheetHtml(data, texts, lang = 'de') {
+function accessSheetHtml(data, texts, lang = 'de') {
   const qr = qrSvg(data.url, { scale: 5, margin: 4 })
   const steps = (texts.steps || []).map(step => `<li>${escapeHtml(step)}</li>`).join('')
   return `<!doctype html>

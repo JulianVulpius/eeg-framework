@@ -15,9 +15,9 @@
     <EnrolmentCard v-if="canEdit" v-model:open="enrolmentOpen" :eventId="eventId" :eventGroups="eventGroups" @accepted="loadSubjects" />
 
     <ListBar :list="list" />
-    <div v-if="picked.length" class="picked" role="region" :aria-label="$t('study_subjects.picked', { n: picked.length }, picked.length)"
+    <div v-if="picked.length" class="picked" role="region" :aria-label="$t('study_subjects.picked', picked.length)"
          data-testid="subjects-picked">
-      <strong>{{ $t('study_subjects.picked', { n: picked.length }, picked.length) }}</strong>
+      <strong>{{ $t('study_subjects.picked', picked.length) }}</strong>
       <select class="form-control" :aria-label="$t('study_subjects.set_group')" data-testid="picked-group" @change="moveAll">
         <option value="">{{ $t('study_subjects.set_group') }}</option>
         <option v-for="group in eventGroups" :key="group.id" :value="group.id">{{ group.name }}</option>

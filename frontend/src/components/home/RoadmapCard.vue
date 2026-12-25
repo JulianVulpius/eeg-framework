@@ -110,7 +110,8 @@ const open = ref(recall(KEY_OPEN) !== '0')
 
 const skippedSteps = computed(() => (auth.isHidden('/sessions/devices') ? ['devices'] : []))
 const steps = computed(() => (props.roadmap ? roadmapSteps(props.roadmap, { canOpen: auth.offers, skip: skippedSteps.value }) : []))
-const nextStep = computed(() => steps.value.find(step => step.state === 'next') || steps.value.find(step => step.state === 'ready') || null)
+const firstIn = (state) => steps.value.find(step => step.state === state)
+const nextStep = computed(() => firstIn('next') || firstIn('ready') || null)
 const badgeOf = (state) => BADGE[state] || 'badge-neutral'
 
 const toggle = () => {

@@ -15,7 +15,7 @@
         <header class="group-head">
           <h3>{{ group.name }}</h3>
           <span v-if="group.id && subjectCounts" class="count">
-            {{ $t('study.subjects', { n: subjectCounts[group.id] || 0 }, subjectCounts[group.id] || 0) }}
+            {{ $t('study.subjects', subjectCounts[group.id] || 0) }}
           </span>
           <RowMenu v-if="group.id && can('groups', 'edit', group)" :label="`${$t('list.more_actions')}: ${group.name}`" :actions="[
             { key: 'edit-group', icon: 'pencil', label: $t('views.events.edit_group'), run: () => editGroup(group) },
@@ -51,7 +51,7 @@
               <button v-for="config in configsOf(group, id)" :key="config.id" type="button" class="device" :title="$t('study.device_open')"
                       data-testid="design-device" @click="device = config">
                 <AppIcon name="plug" :size="13" /> {{ config.device_name }}
-                <small>{{ $t('study.channels', { n: (config.expected_channels || []).length }, (config.expected_channels || []).length) }}</small>
+                <small>{{ $t('study.channels', config.expected_channels?.length || 0) }}</small>
               </button>
               <RowMenu v-if="can('phases', 'edit', group) && deviceActions(group, id).length" :text="$t('study.device')"
                        :label="`${$t('views.events.assign_device')}: ${nameOf(id)}`" testid="design-add-device" :actions="deviceActions(group, id)" />
@@ -186,7 +186,8 @@ const configsOf = (group, id) => configs.value.filter(entry => entry.group === g
 const deviceActions = (group, id) => {
   if (!group.id) return []
   const used = configsOf(group, id).map(entry => entry.device_model_id)
-  const offered = props.devices.filter(entry => !used.includes(entry.id) && (poolIds.value.includes(entry.id) || (entry.is_active && can('devices'))))
+  const isOffered = (device) => poolIds.value.includes(device.id) || (device.is_active && can('devices'))
+  const offered = props.devices.filter(device => !used.includes(device.id) && isOffered(device))
   return offered.map(entry => ({ key: `device-${entry.id}`, icon: 'plug', label: entry.name, run: () => addDevice(group, id, entry) }))
 }
 const stepActions = (group, id) => [

@@ -24,7 +24,7 @@ def find_xdf_files(paths) -> list[Path]:
     for raw in paths:
         path = Path(raw)
         if path.is_dir():
-            found.extend(sorted(p for p in path.rglob("*") if p.suffix.lower() == ".xdf"))
+            found.extend(sorted(entry for entry in path.rglob("*") if entry.suffix.lower() == ".xdf"))
         elif path.suffix.lower() == ".xdf" and path.is_file():
             found.append(path)
     unique = []
@@ -71,15 +71,15 @@ def is_marker_stream(stream: dict) -> bool:
 
 
 def markers_of(streams: list) -> list[tuple[float, str, str]]:
-    marker_streams = [s for s in streams if is_marker_stream(s)]
-    own = [s for s in marker_streams if str(stream_info(s)["source_id"]).startswith(OWN_MARKERS)]
+    marker_streams = [stream for stream in streams if is_marker_stream(stream)]
+    own = [stream for stream in marker_streams if str(stream_info(stream)["source_id"]).startswith(OWN_MARKERS)]
     result = []
     for stream in own or marker_streams:
         name = stream_info(stream)["name"]
         for t, row in zip(stream.get("time_stamps", []), stream.get("time_series", [])):
             values = [row] if isinstance(row, str) else row
             result.append((float(t), str(values[0]) if len(values) else "", name))
-    result.sort(key=lambda m: m[0])
+    result.sort(key=lambda marker: marker[0])
     return result
 
 
@@ -183,7 +183,7 @@ class Tables:
 
     def add(self, path: Path, streams: list, markers: list) -> None:
         file = str(path.relative_to(self.export_root)) if path.is_relative_to(self.export_root) else str(path)
-        origin = min((float(s["time_stamps"][0]) for s in streams if len(s.get("time_stamps", []))), default=0.0)
+        origin = min((float(stream["time_stamps"][0]) for stream in streams if len(stream.get("time_stamps", []))), default=0.0)
         for moment, value, stream_name in markers:
             label = label_for(moment, value, self.labels)
             self.markers.append([file, stream_name, _time(moment - origin), value, label])

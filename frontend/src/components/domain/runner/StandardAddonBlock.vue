@@ -178,7 +178,7 @@ const entry = (current, fields) => {
 
 const logEvents = (fields, finish = '', current = run) => {
   if (!current || current.finished) return
-  if (!current.started && !fields.some(f => f.kind === 'trigger')) return
+  if (!current.started && !fields.some(field => field.kind === 'trigger')) return
   current.started = true
   current.unsent.push(...fields.map(field => entry(current, field)))
   if (finish) {

@@ -1,167 +1,111 @@
 <template>
-  <BaseModal 
-    :isOpen="isOpen" 
-    :title="modalTitle"
-    customClass="large-modal"
-    @close="closeModal"
-  >
-    <div class="metadata-manager" v-if="!isLoading">
-      <div class="mode-toggle" v-if="hasAnyData">
-        <button class="btn-secondary" :class="{ active: currentMode === 'view' }" @click="currentMode = 'view'">
+  <BaseModal :isOpen="isOpen" :title="title" customClass="large-modal" @close="$emit('close')">
+    <div v-if="loading" class="loading-state">{{ $t('common.loading') }}</div>
+    <template v-else>
+      <div v-if="entries.length" class="modes">
+        <button type="button" class="btn-secondary" :class="{ active: mode === 'view' }" @click="mode = 'view'">
           <AppIcon name="tag" /> {{ $t('metadata_tool.view') }}
         </button>
-        <button class="btn-secondary" :class="{ active: currentMode === 'edit' }" @click="currentMode = 'edit'">
+        <button type="button" class="btn-secondary" :class="{ active: mode === 'edit' }" @click="mode = 'edit'">
           <AppIcon name="pencil" /> {{ $t('metadata_tool.edit') }}
         </button>
       </div>
 
-      <div v-if="currentMode === 'view'" class="view-mode">
-        <div v-if="attachedInstances.length === 0" class="empty-state">
+      <template v-if="mode === 'view'">
+        <div v-if="!entries.length" class="empty-state">
           <p>{{ $t('common.no_data') }}</p>
-          <button v-if="tableSupportsMetadata" class="btn-primary mt-2" @click="currentMode = 'edit'">
+          <button v-if="tableSupportsMetadata" type="button" class="btn-primary mt-2" @click="mode = 'edit'">
             <AppIcon name="plus" /> {{ $t('metadata_tool.add_new') }}
           </button>
         </div>
+        <section v-for="entry in entries" :key="entry.id" class="form-card">
+          <header class="card-head">
+            <h4>{{ entry.name }}</h4>
+            <span v-if="entry.isReadOnly" class="badge badge-info">{{ $t('metadata_tool.system') }}</span>
+            <span v-if="entry.isLegacy" class="badge badge-warning">{{ $t('metadata_tool.legacy') }}</span>
+          </header>
+          <table class="data-table small-table">
+            <tbody>
+              <tr v-for="question in entry.questions" :key="question.id">
+                <td class="col-40"><strong>{{ question.name }}</strong></td>
+                <td :class="{ 'text-muted': !entry.answers[question.id] }">{{ shownAnswer(question, entry.answers[question.id]) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </template>
 
-        <div v-else class="metadata-groups">
-          <div v-for="instance in processedInstances" :key="instance.id" class="metadata-card">
-            <div class="card-header">
-              <h4>{{ getGroupName(instance.group) }}</h4>
-              <span v-if="instance.creation_source === 'COMPONENT'" class="badge badge-info">{{ $t('metadata_tool.system') }}</span>
-              <span v-if="instance.isLegacy" class="badge badge-warning">{{ $t('metadata_tool.legacy') }}</span>
-            </div>
-            <table class="data-table small-table">
-              <tbody>
-                <tr v-for="val in getCompleteValues(instance)" :key="val.definition">
-                  <td class="col-40"><strong>{{ getDefName(val.definition) }}</strong></td>
-                  <td :class="{ 'text-muted': val.value === '' }">{{ formatValue(val.value, val.definition) }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <div v-if="currentMode === 'edit'" class="edit-mode">
-        
-        <div class="add-section" v-if="tableSupportsMetadata">
+      <template v-else>
+        <section v-if="tableSupportsMetadata" class="add">
           <h3>{{ $t('metadata_tool.add_new') }}</h3>
-          
-          <div class="form-row flex-gap" v-if="!draftGroup">
+          <div v-if="!draft" class="form-row">
             <div class="form-group flex-1">
               <label>{{ $t('metadata_tool.select_category') }}</label>
-              <BaseSearchSelect 
-                v-model="selectedCategory" 
-                :options="availableCategoryOptions" 
-                :nullLabel="$t('common.all')"
-                @update:modelValue="draftGroup = null"
-              />
+              <BaseSearchSelect v-model="category" :options="freeCategories" :nullLabel="$t('common.all')" />
             </div>
-
             <div class="form-group flex-1">
               <label>{{ $t('metadata_tool.select_group') }}</label>
-              <BaseSearchSelect 
-                v-model="draftGroup" 
-                :options="filteredUnassignedGroups" 
-                :nullLabel="$t('master_data.none')"
-                @update:modelValue="initializeDraft"
-              />
+              <BaseSearchSelect :modelValue="null" :options="freeForms" :nullLabel="$t('master_data.none')" @update:modelValue="startDraft" />
             </div>
           </div>
-
-          <div v-if="draftGroup" class="draft-form-card">
-            <div class="draft-header">
-              <h4>{{ $t('metadata_tool.draft') }} {{ getGroupName(draftGroup) }}</h4>
-              <button type="button" class="btn-icon" :aria-label="$t('actions.close')" :title="$t('actions.close')" @click="cancelDraft">
+          <div v-else class="draft">
+            <header class="card-head">
+              <h4>{{ $t('metadata_tool.draft') }} {{ draft.name }}</h4>
+              <button type="button" class="btn-icon" :aria-label="$t('actions.close')" :title="$t('actions.close')" @click="draft = null">
                 <AppIcon name="x" />
               </button>
-            </div>
-            
-            <div class="draft-fields">
-              <div v-for="def in shownOf(activeDraftDefinitions, draftValues)" :key="def.id" class="form-group">
-                <label :for="`mm-new-${def.id}`" :id="`mml-new-${def.id}`">{{ def.name }}</label>
-                <MetadataValueInput :def="def" v-model="draftValues[def.id]" :input-id="`mm-new-${def.id}`" :label-id="`mml-new-${def.id}`" />
-              </div>
-            </div>
-
-            <div class="modal-actions" style="margin-top: 1rem">
-              <button class="btn-secondary" @click="cancelDraft">{{ $t('actions.cancel') }}</button>
-              <button class="btn-primary" @click="saveDraft">{{ $t('metadata_tool.save') }}</button>
+            </header>
+            <AnswerFields v-model="draft.values" :definitions="draft.questions" idPrefix="new-form" />
+            <div class="modal-actions">
+              <button type="button" class="btn-secondary" @click="draft = null">{{ $t('actions.cancel') }}</button>
+              <button type="button" class="btn-primary" @click="saveDraft">{{ $t('metadata_tool.save') }}</button>
             </div>
           </div>
-          <hr />
-        </div>
+        </section>
 
-        <div class="existing-management" v-if="processedInstances.length > 0">
+        <template v-if="entries.length">
           <h3>{{ $t('metadata_tool.attached_data') }}</h3>
-          
-          <div v-for="instance in processedInstances" :key="instance.id" class="metadata-card manage-card">
-            <div class="card-header manage-header">
-              <div class="card-info">
-                <h4>{{ getGroupName(instance.group) }}</h4>
-                <span v-if="instance.creation_source === 'COMPONENT'" class="text-muted">({{ $t('metadata_tool.readonly_session_data') }})</span>
-                <span v-if="instance.isLegacy" class="badge badge-warning text-small">{{ $t('metadata_tool.archived_category') }}</span>
-              </div>
-              
-              <div class="card-actions">
-                <div v-if="deleteConfirmId === instance.id" class="inline-confirm">
-                  <span class="text-danger"><strong>{{ $t('common.are_you_sure') }}</strong></span>
-                  <button class="btn-danger btn-sm" @click="executeDelete(instance.id)">{{ $t('common.yes') }}</button>
-                  <button class="btn-secondary btn-sm" @click="deleteConfirmId = null">{{ $t('common.no') }}</button>
-                </div>
-                <button 
-                  v-else-if="!instance.isReadOnly" 
-                  class="btn-icon text-danger" 
-                  :title="$t('actions.delete')"
-                  @click="deleteConfirmId = instance.id"
-                >
-                  <AppIcon name="trash" />
-                </button>
-              </div>
-            </div>
-            
-            <div class="draft-fields" v-if="!instance.isReadOnly && editValues[instance.id]">
-              <div v-for="def in shownOf(questionsOf(instance.group), editValues[instance.id])" :key="def.id" class="form-group">
-                <label :for="`mm-${instance.id}-${def.id}`" :id="`mml-${instance.id}-${def.id}`">{{ def.name }}</label>
-                <MetadataValueInput
-                  :def="def"
-                  v-model="editValues[instance.id][def.id]"
-                  :input-id="`mm-${instance.id}-${def.id}`"
-                  :label-id="`mml-${instance.id}-${def.id}`"
-                />
-              </div>
-              <button class="btn-primary mt-2" @click="saveExistingEdits(instance.id)">{{ $t('metadata_tool.save') }}</button>
-            </div>
-          </div>
-        </div>
-
-        <div v-if="!tableSupportsMetadata && processedInstances.length === 0" class="empty-state">
+          <section v-for="entry in entries" :key="entry.id" class="form-card">
+            <header class="card-head">
+              <h4>{{ entry.name }}</h4>
+              <span v-if="entry.isReadOnly" class="text-muted">({{ $t('metadata_tool.readonly_session_data') }})</span>
+              <span v-if="entry.isLegacy" class="badge badge-warning">{{ $t('metadata_tool.archived_category') }}</span>
+              <span v-if="deleting === entry.id" class="ask">
+                <strong class="text-danger">{{ $t('common.are_you_sure') }}</strong>
+                <button type="button" class="btn-danger btn-sm" @click="remove(entry)">{{ $t('common.yes') }}</button>
+                <button type="button" class="btn-secondary btn-sm" @click="deleting = null">{{ $t('common.no') }}</button>
+              </span>
+              <button v-else-if="!entry.isReadOnly" type="button" class="btn-icon text-danger remove" :title="$t('actions.delete')"
+                      :aria-label="`${$t('actions.delete')}: ${entry.name}`" @click="deleting = entry.id">
+                <AppIcon name="trash" />
+              </button>
+            </header>
+            <template v-if="!entry.isReadOnly">
+              <AnswerFields v-model="edited[entry.id]" :definitions="entry.questions" :idPrefix="`form-${entry.id}`" />
+              <button type="button" class="btn-primary mt-2" @click="saveEntry(entry)">{{ $t('metadata_tool.save') }}</button>
+            </template>
+          </section>
+        </template>
+        <div v-else-if="!tableSupportsMetadata" class="empty-state">
           <p><IconText :text="$t('metadata_tool.table_not_configured')" /></p>
         </div>
-
-      </div>
-    </div>
-    
-    <div v-else class="loading-state">
-      <p>{{ $t('common.loading') }}</p>
-    </div>
+      </template>
+    </template>
   </BaseModal>
 </template>
 
 <script setup>
-import IconText from '@/components/ui/IconText.vue'
-import { ref, computed, watch } from 'vue'
-import AppIcon from '@/components/ui/AppIcon.vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useMetadataRegistry } from '@/composables/useMetadataRegistry'
-import api from '@/services/api'
+import AnswerFields from '@/components/domain/metadata/AnswerFields.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
-import MetadataValueInput from '@/components/ui/MetadataValueInput.vue'
-import { emptyFormValue, formatAnswer, toFormValue } from '@/utils/metadataValues'
-import { answersOf, shownOf } from '@/utils/conditions'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
-
-const { t, locale } = useI18n()
+import IconText from '@/components/ui/IconText.vue'
+import api from '@/services/api'
+import { addForm, changeForm, formsForTable, formsOfRecord, removeForm, valuesOf } from '@/services/formAnswers'
+import { answersOf } from '@/utils/conditions'
+import { formatAnswer } from '@/utils/metadataValues'
 
 const props = defineProps({
   isOpen: Boolean,
@@ -171,185 +115,101 @@ const props = defineProps({
   objectName: String,
   tableSupportsMetadata: Boolean
 })
-
 const emit = defineEmits(['close', 'updated'])
 
-const { 
-  isLoading, loadAttachedMetadata, getAvailableGroupsForTable, 
-  saveManualMetadataDraft, updateManualMetadata, deleteManualInstance, checkLegacyStatus 
-} = useMetadataRegistry()
+const { t, locale } = useI18n()
+const loading = ref(false)
+const mode = ref('view')
+const attached = ref([])
+const allowed = ref([])
+const forms = ref([])
+const categories = ref([])
+const category = ref(null)
+const draft = ref(null)
+const edited = ref({})
+const deleting = ref(null)
 
-const currentMode = ref('view')
-const attachedInstances = ref([])
-const availableGroups = ref([])
-const allGroups = ref([]) 
-const allDefinitions = ref([]) 
-const allCategories = ref([]) 
+const title = computed(() =>
+  `${t(mode.value === 'view' ? 'metadata_tool.title_view' : 'metadata_tool.title_manage')} ${props.objectName || `ID ${props.objectId}`}`)
 
-const selectedCategory = ref(null)
-const deleteConfirmId = ref(null)
+const entries = computed(() => attached.value.map((instance) => {
+  const form = forms.value.find(entry => entry.id === instance.group)
+  const isReadOnly = instance.creation_source === 'COMPONENT'
+  return {
+    id: instance.id,
+    name: form?.name || instance.group,
+    questions: form?.full_definitions || [],
+    answers: Object.fromEntries(instance.values.map(answer => [answer.definition, answer.value])),
+    given: instance.values,
+    isReadOnly,
+    isLegacy: !isReadOnly && !allowed.value.some(entry => entry.id === instance.group)
+  }
+}))
+const unused = computed(() => allowed.value.filter(form => !attached.value.some(instance => instance.group === form.id)))
+const freeCategories = computed(() => categories.value.filter(entry => unused.value.some(form => form.category === entry.id)))
+const freeForms = computed(() => unused.value.filter(form => !category.value || form.category === category.value))
 
-const draftGroup = ref(null)
-const draftValues = ref({})
-const activeDraftDefinitions = ref([])
+const shownAnswer = (question, answer) => formatAnswer(question.expected_data_type, answer ?? '', t, question, locale.value)
 
-const editValues = ref({})
-
-const modalTitle = computed(() => {
-  const prefix = currentMode.value === 'view' ? t('metadata_tool.title_view') : t('metadata_tool.title_manage')
-  return `${prefix} ${props.objectName || `ID ${props.objectId}`}`
-})
-
-const hasAnyData = computed(() => attachedInstances.value.length > 0)
-
-const processedInstances = computed(() => {
-  return checkLegacyStatus(attachedInstances.value, availableGroups.value)
-})
-
-const unassignedGroupsRaw = computed(() => {
-  return availableGroups.value.filter(g => !attachedInstances.value.some(i => i.group === g.id))
-})
-
-const availableCategoryOptions = computed(() => {
-  const groupCatIds = [...new Set(unassignedGroupsRaw.value.map(g => g.category))]
-  return allCategories.value.filter(c => groupCatIds.includes(c.id))
-})
-
-const filteredUnassignedGroups = computed(() => {
-  if (!selectedCategory.value) return unassignedGroupsRaw.value
-  return unassignedGroupsRaw.value.filter(g => g.category === selectedCategory.value)
-})
-
-const getGroupName = (id) => allGroups.value.find(g => g.id === id)?.name || id
-const getDefName = (id) => allDefinitions.value.find(d => d.id === id)?.name || id
-const getDefType = (id) => allDefinitions.value.find(d => d.id === id)?.expected_data_type || 'STRING'
-const questionsOf = (groupId) => allGroups.value.find(g => g.id === groupId)?.full_definitions || []
-const getDef = (id) => allDefinitions.value.find(d => d.id === id) || { id, expected_data_type: 'STRING' }
-
-const getCompleteValues = (instance) => {
-  const group = allGroups.value.find(g => g.id === instance.group)
-  if (!group || !group.assigned_definitions) return []
-  
-  return group.assigned_definitions.map(defId => {
-    const existingVal = instance.values.find(v => v.definition === defId)
-    return {
-      definition: defId,
-      value: existingVal ? existingVal.value : ''
-    }
-  })
-}
-
-const formatValue = (val, defId) => formatAnswer(getDefType(defId), val, t, getDef(defId), locale.value)
-
-const initEditState = () => {
-  editValues.value = {}
-  processedInstances.value.forEach(instance => {
-    if (!instance.isReadOnly) {
-      editValues.value[instance.id] = {}
-      getCompleteValues(instance).forEach(v => {
-        const def = getDef(v.definition)
-        editValues.value[instance.id][v.definition] = v.value === '' ? emptyFormValue(def) : toFormValue(def, v.value)
-      })
-    }
-  })
-}
-
-const loadData = async () => {
+const listOf = (path) => api.get(path).then(response => response.data, () => [])
+const load = async () => {
   if (!props.contentTypeId || !props.objectId) return
-  
-  const [instances, available, allGroupsRes, defs, cats] = await Promise.all([
-    loadAttachedMetadata(props.contentTypeId, props.objectId),
-    getAvailableGroupsForTable(props.contentTypeId),
-    api.get('metadata/groups/').then(res => res.data).catch(() => []), 
-    api.get('metadata/definitions/').then(res => res.data).catch(() => []),
-    api.get('category/metadata-group/').then(res => res.data).catch(() => [])
+  loading.value = true
+  const [instances, allowedForms, allForms, allCategories] = await Promise.all([
+    formsOfRecord(props.contentTypeId, props.objectId), formsForTable(props.contentTypeId),
+    listOf('metadata/groups/'), listOf('category/metadata-group/')
   ])
-  
-  attachedInstances.value = instances
-  availableGroups.value = available
-  allGroups.value = allGroupsRes
-  allDefinitions.value = defs
-  allCategories.value = cats
-  
-  initEditState()
-  currentMode.value = props.initialMode
+  attached.value = instances
+  allowed.value = allowedForms
+  forms.value = allForms
+  categories.value = allCategories
+  edited.value = Object.fromEntries(entries.value.filter(entry => !entry.isReadOnly).map(entry => [entry.id, valuesOf(entry.questions, entry.given)]))
+  mode.value = props.initialMode
+  loading.value = false
 }
 
-watch(() => props.isOpen, (newVal) => {
-  if (newVal) {
-    deleteConfirmId.value = null
-    selectedCategory.value = null
-    cancelDraft()
-    loadData()
-  }
+watch(() => props.isOpen, (open) => {
+  if (!open) return
+  deleting.value = null
+  category.value = null
+  draft.value = null
+  load()
 })
 
-const initializeDraft = (groupId) => {
-  if (!groupId) return cancelDraft()
-  if (questionsOf(groupId).length) {
-    activeDraftDefinitions.value = questionsOf(groupId)
-    draftValues.value = Object.fromEntries(activeDraftDefinitions.value.map(def => [def.id, emptyFormValue(def)]))
-  }
-}
-
-const cancelDraft = () => {
-  draftGroup.value = null
-  draftValues.value = {}
-  activeDraftDefinitions.value = []
+const startDraft = (id) => {
+  const form = forms.value.find(entry => entry.id === id)
+  if (!form?.full_definitions?.length) return
+  draft.value = { id, name: form.name, questions: form.full_definitions, values: valuesOf(form.full_definitions) }
 }
 
 const saveDraft = async () => {
-  const result = await saveManualMetadataDraft(
-    props.contentTypeId,
-    props.objectId,
-    draftGroup.value,
-    answersOf(activeDraftDefinitions.value, draftValues.value)
-  )
-  if (result) {
-    cancelDraft()
-    await loadData()
-    emit('updated') 
-  }
+  const { id, questions, values } = draft.value
+  if (!await addForm(props.contentTypeId, props.objectId, id, answersOf(questions, values))) return
+  draft.value = null
+  await load()
+  emit('updated')
 }
 
-const saveExistingEdits = async (instanceId) => {
-  const { group } = attachedInstances.value.find(instance => instance.id === instanceId)
-  const success = await updateManualMetadata(instanceId, answersOf(questionsOf(group), editValues.value[instanceId]))
-  if (success) await loadData()
+const saveEntry = async (entry) => {
+  if (await changeForm(entry.id, answersOf(entry.questions, edited.value[entry.id]))) await load()
 }
 
-const executeDelete = async (instanceId) => {
-  const success = await deleteManualInstance(instanceId)
-  if (success) {
-    deleteConfirmId.value = null
-    await loadData()
-    emit('updated')
-  }
+const remove = async (entry) => {
+  if (!await removeForm(entry.id)) return
+  deleting.value = null
+  await load()
+  emit('updated')
 }
-
-const closeModal = () => emit('close')
 </script>
 
 <style scoped>
-.metadata-manager { position: relative; overflow: visible !important; }
-
-.flex-gap { display: flex; gap: 1rem; }
-
-.mode-toggle { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
-.mode-toggle button { opacity: 0.6; }
-.mode-toggle button.active { opacity: 1; border-bottom: 2px solid var(--accent); border-radius: 0; }
-
-.metadata-card { background: var(--surface-2); border-radius: var(--radius-lg); padding: 1rem; margin-bottom: 1rem; }
-.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; border-bottom: 1px solid var(--border);
-  padding-bottom: 0.5rem; }
-.card-header h4 { margin: 0; color: var(--accent-text); }
-
-.manage-card { display: flex; flex-direction: column; }
-.manage-header { border-bottom: none; padding-bottom: 0; margin-bottom: 1rem; }
-.inline-confirm { display: flex; gap: 0.5rem; align-items: center; background: var(--danger-subtle); padding: 0.25rem 0.5rem;
-  border-radius: var(--radius-sm); }
-
-.draft-form-card { border: 2px dashed var(--accent); border-radius: var(--radius-lg); padding: 1rem; margin-top: 1rem; }
-.draft-header { display: flex; justify-content: space-between; margin-bottom: 1rem; }
-.text-muted { opacity: 0.6; }
+.modes { display: flex; gap: var(--space-2); margin-bottom: var(--space-5); padding-bottom: var(--space-4); border-bottom: 1px solid var(--border); }
+.modes button { opacity: 0.6; }
+.modes button.active { opacity: 1; border-bottom: 2px solid var(--accent); border-radius: 0; }
+.form-card { margin-bottom: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface-2); }
+.card-head { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+.card-head h4 { margin: 0 auto 0 0; color: var(--accent-text); }
+.add { margin-bottom: var(--space-5); padding-bottom: var(--space-4); border-bottom: 1px solid var(--border); }
+.draft { padding: var(--space-4); border: 2px dashed var(--accent); border-radius: var(--radius-lg); }
+.ask { display: flex; align-items: center; gap: var(--space-2); padding: 4px 8px; border-radius: var(--radius-sm); background: var(--danger-subtle); }
 </style>

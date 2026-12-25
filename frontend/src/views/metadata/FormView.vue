@@ -147,9 +147,9 @@ const loadLibrary = async () => {
 const loadPlaces = async () => {
   if (!auth.can('studies', 'view')) return
   const [components, pages, groups] = await Promise.all([api.get('components/'), api.get('pages/'), api.get('page-groups/')])
-  const used = components.data.filter(entry => entry.parameter?.metadata_group_id === id).map(entry => entry.id)
-  const on = pages.data.filter(page => (page.components || []).some(entry => used.includes(entry))).map(page => page.id)
-  places.value = groups.data.filter(group => (group.pages || []).some(page => on.includes(page))).map(group => group.name)
+  const withForm = components.data.filter(component => component.parameter?.metadata_group_id === id).map(component => component.id)
+  const pageIds = pages.data.filter(page => page.components?.some(component => withForm.includes(component))).map(page => page.id)
+  places.value = groups.data.filter(group => group.pages?.some(page => pageIds.includes(page))).map(group => group.name)
 }
 
 const reload = async () => {
@@ -180,11 +180,12 @@ const move = (question, step) => store((list) => {
   ;[next[at], next[to]] = [next[to], next[at]]
   return next
 })
-const toggle = (question, required) => store(list => list.map(entry => (entry.id === question.id ? { ...entry, is_required: required } : entry)))
+const changeQuestion = (questionId, change) => store(list => list.map(entry => (entry.id === questionId ? { ...entry, ...change } : entry)))
+const toggle = (question, required) => changeQuestion(question.id, { is_required: required })
 const setCondition = (condition) => {
   const { id: questionId } = conditioned.value
   conditioned.value = null
-  store(list => list.map(entry => (entry.id === questionId ? { ...entry, condition } : entry)))
+  changeQuestion(questionId, { condition })
 }
 const remove = (question) => store(list => list.filter(entry => entry.id !== question.id))
 const add = (questionId) => { if (questionId) store(list => [...list, { id: questionId, is_required: true }]) }

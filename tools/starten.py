@@ -246,7 +246,6 @@ class Launcher:
         if self.on_step:
             self.on_step(title, state, [line for line in lines if line.strip()], str(log) if log else '')
 
-
     def ports_state(self):
         busy = [part.port for part in self.parts if port_open(part.port)]
         if not busy:
@@ -315,7 +314,6 @@ class Launcher:
         if state in ('neu', 'update') or (state == 'gleich' and noted != program):
             paket.write_data_version(folder, program)
         return True
-
 
     def start_all(self):
         self.logs.mkdir(parents=True, exist_ok=True)
@@ -457,6 +455,54 @@ def not_set_up_text():
             'Please double-click setup.bat in the project folder first.')
 
 
+def start_probe(launcher, out):
+    good = launcher.check_answers()
+    launcher.stop_all()
+    closed = launcher.ports_closed()
+    out(' [OK]     Nach dem Beenden sind alle Ports wieder frei' if closed else
+        ' [FEHLER] Nach dem Beenden ist noch ein Port belegt. Ein Teil läuft weiter.')
+    out('')
+    out(' Startprobe bestanden.' if good and closed else ' Startprobe NICHT bestanden, siehe oben.')
+    return 0 if good and closed else 1
+
+
+def ports_taken(launcher, probe, out):
+    state, busy = launcher.ports_state()
+    if state == 'laeuft' and probe:
+        out(' Das EEG Framework läuft gerade. Die Startprobe braucht die Ports selbst. Bitte erst beenden.')
+        return 2
+    if state == 'laeuft':
+        url = app_url(launcher.mode)
+        out(f' Das EEG Framework läuft bereits. Die App wird im Browser geöffnet: {url}')
+        launcher.open_browser(url)
+        time.sleep(4)
+        return 0
+    if state == 'teilweise':
+        out(f' Ein Teil läuft schon oder ein Port ist belegt: {", ".join(str(port) for port in busy)}.')
+        out(' Vermutlich ist noch ein altes Fenster offen (Backend, Engine, Frontend oder "EEG Framework").')
+        out(' Bitte diese Fenster schließen und dann erneut starten.')
+        return 1
+    return None
+
+
+def open_and_watch(launcher, out):
+    url = app_url(launcher.mode)
+    out('')
+    out(f' Die App ist im Browser geöffnet: {url}')
+    if launcher.mode == 'netz':
+        for line in [line for line in tail(launcher.parts[0].log_path, 40) if 'http://' in line][:6]:
+            out(f'   {line.strip()}')
+    launcher.open_browser(url)
+    out('')
+    out(' Dieses Fenster offen lassen, solange Sie arbeiten.')
+    out(' Beenden: dieses Fenster schließen.')
+    out(f' Protokolle der Teile: {launcher.logs}')
+    code = launcher.watch()
+    launcher.stop_all()
+    out(' Beendet.')
+    return code
+
+
 def main(argv):
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(errors='replace')
@@ -476,21 +522,9 @@ def main(argv):
                 out(f' {line}')
         return 1
     launcher = Launcher(mode, out=out)
-    url = app_url(mode)
-    state, busy = launcher.ports_state()
-    if state == 'laeuft':
-        if probe:
-            out(' Das EEG Framework läuft gerade. Die Startprobe braucht die Ports selbst. Bitte erst beenden.')
-            return 2
-        out(f' Das EEG Framework läuft bereits. Die App wird im Browser geöffnet: {url}')
-        launcher.open_browser(url)
-        time.sleep(4)
-        return 0
-    if state == 'teilweise':
-        out(f' Ein Teil läuft schon oder ein Port ist belegt: {", ".join(str(port) for port in busy)}.')
-        out(' Vermutlich ist noch ein altes Fenster offen (Backend, Engine, Frontend oder "EEG Framework").')
-        out(' Bitte diese Fenster schließen und dann erneut starten.')
-        return 1
+    code = ports_taken(launcher, probe, out)
+    if code is not None:
+        return code
     if not launcher.prepare_all():
         return 1
     console_title('EEG Framework - running (close the window to quit)' if paket.language() == 'en'
@@ -502,29 +536,7 @@ def main(argv):
     if not launcher.wait_ready():
         launcher.stop_all()
         return 1
-    if probe:
-        good = launcher.check_answers()
-        launcher.stop_all()
-        closed = launcher.ports_closed()
-        out(f' [{"OK" if closed else "FEHLER"}]     Nach dem Beenden sind alle Ports wieder frei' if closed else
-            ' [FEHLER] Nach dem Beenden ist noch ein Port belegt. Ein Teil läuft weiter.')
-        out('')
-        out(' Startprobe bestanden.' if good and closed else ' Startprobe NICHT bestanden, siehe oben.')
-        return 0 if good and closed else 1
-    out('')
-    out(f' Die App ist im Browser geöffnet: {url}')
-    if mode == 'netz':
-        for line in [line for line in tail(launcher.parts[0].log_path, 40) if 'http://' in line][:6]:
-            out(f'   {line.strip()}')
-    launcher.open_browser(url)
-    out('')
-    out(' Dieses Fenster offen lassen, solange Sie arbeiten.')
-    out(' Beenden: dieses Fenster schließen.')
-    out(f' Protokolle der Teile: {launcher.logs}')
-    code = launcher.watch()
-    launcher.stop_all()
-    out(' Beendet.')
-    return code
+    return start_probe(launcher, out) if probe else open_and_watch(launcher, out)
 
 
 if __name__ == '__main__':

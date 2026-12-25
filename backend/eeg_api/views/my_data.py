@@ -58,8 +58,8 @@ class MyDataView(SubjectView):
                 'birthday': subject.birthday,
                 'gender': subject.gender,
             },
-            'studies': [{'id': pk, 'name': name} for pk, name in sorted(events.items(), key=lambda e: e[1])],
-            'sessions': [_session_row(s) for s in sessions],
+            'studies': [{'id': pk, 'name': name} for pk, name in sorted(events.items(), key=lambda event: event[1])],
+            'sessions': [_session_row(session) for session in sessions],
             'forms': _subject_forms(subject),
         })
 

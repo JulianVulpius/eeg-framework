@@ -10,7 +10,7 @@ export const RANGES = {
 
 export const RETENTION_MIN = 30
 export const RETENTION_MAX = 3650
-export const RETENTION_FIELDS = ['audit_retention_days', 'mail_retention_days']
+const RETENTION_FIELDS = ['audit_retention_days', 'mail_retention_days']
 
 const isWhole = (value) => typeof value === 'number' && Number.isInteger(value)
 

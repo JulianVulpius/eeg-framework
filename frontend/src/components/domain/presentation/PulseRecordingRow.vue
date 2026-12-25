@@ -13,7 +13,7 @@
     <label v-if="kinds.length > 1" class="kind-row">
       {{ $t('plan.pulse.signal') }}
       <select v-model="kind" class="form-control" :disabled="recorder.isRecording.value" data-testid="pulse-kind">
-        <option v-for="k in kinds" :key="k" :value="k">{{ kindName(k) }}</option>
+        <option v-for="entry in kinds" :key="entry" :value="entry">{{ kindName(entry) }}</option>
       </select>
     </label>
     <p v-if="!sessionId" class="hint warn-text">{{ $t('plan.pulse.needs_session') }}</p>
@@ -22,7 +22,7 @@
     <p v-if="error" class="note note-danger">{{ error }}</p>
     <p v-if="saved === 0" class="note note-warning" role="status" data-testid="pulse-saved">{{ $t('views.biosignal.nothing_saved') }}</p>
     <p v-else-if="saved !== null" class="note note-success" role="status" data-testid="pulse-saved">
-      {{ $t('views.biosignal.stopped', { count: saved }, saved) }}
+      {{ $t('views.biosignal.stopped', saved) }}
     </p>
   </div>
 </template>
@@ -36,6 +36,7 @@ import { useLiveSignals } from '@/composables/useLiveSignals'
 import { useSignalKinds } from '@/composables/useSignalKinds'
 import { useSignalRecorder } from '@/composables/useSignalRecorder'
 import { formatElapsed, formatSample, PULSE_KIND } from '@/utils/biosignal'
+import { wait } from '@/utils/values'
 
 const TAIL_MS = 2000
 const MAX_WAIT_MS = 10000
@@ -67,8 +68,6 @@ const { values, kinds, isLive: kindLive } = useLiveSignals({
 })
 const liveText = computed(() => `${formatSample(values[kind.value], kind.value)} ${kindUnit(kind.value)}`.trim())
 watch(() => kindLive(kind.value), (now) => { isLive.value = now }, { immediate: true })
-
-const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms))
 
 const start = async () => {
   if (stopping) await Promise.race([stopping, wait(MAX_WAIT_MS)])

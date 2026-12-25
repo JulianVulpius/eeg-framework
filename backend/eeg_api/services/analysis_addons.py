@@ -1,7 +1,16 @@
 import re
 
-from eeg_api.services.addon_manifest import MAX_SETTINGS, AddonError, entries_of, new_key, normalize_setting, note, short_text
+from eeg_api.services.addon_manifest import (
+    MAX_SETTINGS,
+    AddonError,
+    entries_of,
+    new_key,
+    normalize_setting,
+    note,
+    short_text,
+)
 from eeg_api.services.addons import DIALOG, ENDLESS_LOOP, NETWORK, STORAGE, checksum, parse_manifest, readable_code
+from eeg_api.services.python_pack import pack
 
 KINDS = ('source', 'step', 'recording')
 SIGNALS = ('eeg', 'pulse', 'any')
@@ -42,7 +51,6 @@ def imported_modules(source):
 
 
 def library_names():
-    from eeg_api.services.python_pack import pack
     return {entry['import']: entry['name'] for entry in pack()['libraries']}
 
 

@@ -1,3 +1,5 @@
+import { isSame } from '@/utils/values'
+
 export const STEP_HELP = {
   design: '3-eine-studie-aufbauen-studienleitung',
   subjects: '3-eine-studie-aufbauen-studienleitung',
@@ -24,26 +26,19 @@ const stepLinks = (eventId) => {
   }
 }
 
+const DETAILS = {
+  design: ({ groups = 0, phases = 0, empty_phases: empty }) => [['detail', { groups, phases }], empty && ['empty', { n: empty }]],
+  subjects: ({ assigned = 0, ungrouped }) => [['detail', { assigned }], ungrouped && ['ungrouped', { n: ungrouped }]],
+  devices: ({ pool = 0 }) => [['detail', { pool }]],
+  sessions: ({ complete = 0, expected, started }) => [
+    expected ? ['detail', { complete, expected }] : ['none'], started && ['started', { n: started }]
+  ],
+  evaluate: ({ complete }) => [complete ? ['detail', { complete }] : ['none']]
+}
+
 export function stepDetails (step) {
-  const lines = []
-  const add = (name, params = {}) => lines.push({ key: `roadmap.${step.key}.${name}`, params })
-  if (step.key === 'design') {
-    add('detail', { groups: step.groups || 0, phases: step.phases || 0 })
-    if (step.empty_phases) add('empty', { n: step.empty_phases })
-  } else if (step.key === 'subjects') {
-    add('detail', { assigned: step.assigned || 0 })
-    if (step.ungrouped) add('ungrouped', { n: step.ungrouped })
-  } else if (step.key === 'devices') {
-    add('detail', { pool: step.pool || 0 })
-  } else if (step.key === 'sessions') {
-    if (step.expected) add('detail', { complete: step.complete || 0, expected: step.expected })
-    else add('none')
-    if (step.started) add('started', { n: step.started })
-  } else if (step.key === 'evaluate') {
-    if (step.complete) add('detail', { complete: step.complete })
-    else add('none')
-  }
-  return lines
+  const lines = DETAILS[step.key]?.(step) || []
+  return lines.filter(Boolean).map(([name, params = {}]) => ({ key: `roadmap.${step.key}.${name}`, params }))
 }
 
 export function roadmapSteps (data, { canOpen = () => true, skip = [] } = {}) {
@@ -63,7 +58,7 @@ export function roadmapSteps (data, { canOpen = () => true, skip = [] } = {}) {
 
 export function chooseStudy (studies, remembered) {
   const list = Array.isArray(studies) ? studies : []
-  const wanted = list.find(study => String(study.id) === String(remembered))
+  const wanted = list.find(study => isSame(study.id, remembered))
   return (wanted || list.find(study => !study.is_practice) || list[0] || null)?.id ?? null
 }
 

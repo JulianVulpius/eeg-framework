@@ -24,6 +24,17 @@ def _no_signal():
                     status=status.HTTP_400_BAD_REQUEST)
 
 
+def _wanted_streams(request, recording):
+    params = request.query_params
+    channels = [name.strip() for name in params.get('channels', '').split(',') if name.strip()]
+    return {'channels': channels or None, 'marker_stream_id': params.get('markers'),
+            'events': lsl_events(recording.session_id)}
+
+
+def _unreadable(exc):
+    return Response({'error_code': 'XDF_STREAM', 'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+
 def _stem(recording):
     return recording.file.name.rsplit('/', 1)[-1].rsplit('.', 1)[0] or 'recording'
 
@@ -72,15 +83,13 @@ class RecordingViewSet(BaseModelViewSet):
         if not has_signal(recording):
             return _no_signal()
         params = request.query_params
-        meta, events = current_metadata(recording), lsl_events(recording.session_id)
-        channels = [c.strip() for c in params.get('channels', '').split(',') if c.strip()] or None
+        meta, wanted = current_metadata(recording), _wanted_streams(request, recording)
         try:
-            overview = stream_overview(signal_path(recording), meta, params.get('stream'), channels=channels,
+            overview = stream_overview(signal_path(recording), meta, params.get('stream'),
                                        buckets=params.get('buckets') or DEFAULT_BUCKETS,
-                                       marker_stream_id=params.get('markers'), events=events,
-                                       start=params.get('start'), end=params.get('end'))
+                                       start=params.get('start'), end=params.get('end'), **wanted)
         except (XdfError, OSError, ValueError, OverflowError, NotImplementedError) as exc:
-            return Response({'error_code': 'XDF_STREAM', 'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+            return _unreadable(exc)
         if params.get('download'):
             return csv_response(f"segments_{_stem(recording)}_{overview['stream']['name'] or 'stream'}.csv",
                                 segments_csv(overview))
@@ -92,18 +101,16 @@ class RecordingViewSet(BaseModelViewSet):
         if not has_signal(recording):
             return _no_signal()
         params = request.query_params
-        meta, events = current_metadata(recording), lsl_events(recording.session_id)
-        channels = [c.strip() for c in params.get('channels', '').split(',') if c.strip()] or None
+        meta, wanted = current_metadata(recording), _wanted_streams(request, recording)
         try:
             in_use = bands_in_use()
             result = cached_band_power(getattr(settings, 'ANALYSIS_CACHE_DIR', None), signal_path(recording), meta,
-                                       params.get('stream'), channels=channels, marker_stream_id=params.get('markers'),
-                                       events=events, window_s=params.get('window'),
-                                       bands=in_use['bands'] if in_use['custom'] else None)
+                                       params.get('stream'), window_s=params.get('window'),
+                                       bands=in_use['bands'] if in_use['custom'] else None, **wanted)
         except BandPowerError as exc:
             return Response({'error_code': exc.code, 'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         except (XdfError, OSError, ValueError, OverflowError) as exc:
-            return Response({'error_code': 'XDF_STREAM', 'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+            return _unreadable(exc)
         if params.get('download'):
             return csv_response(f"bandpower_{_stem(recording)}_{result['stream']['name'] or 'stream'}.csv", bands_csv(result))
         return Response(for_display(result))
@@ -118,9 +125,7 @@ class RecordingViewSet(BaseModelViewSet):
                 tolerance_ms=request.query_params.get('tolerance_ms') or None,
             )
         except (TriggerAnalysisError, ValueError) as exc:
-            code = getattr(exc, 'code', 'BAD_PARAMETER')
-            body = {'error_code': code, 'detail': getattr(exc, 'message', str(exc))}
-            body.update(getattr(exc, 'extra', {}))
+            body = {'error_code': getattr(exc, 'code', 'BAD_PARAMETER'), 'detail': str(exc), **getattr(exc, 'params', {})}
             return Response(body, status=status.HTTP_400_BAD_REQUEST)
 
         if request.query_params.get('download'):

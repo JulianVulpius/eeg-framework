@@ -54,7 +54,6 @@ class BiomarkerSource:
     def __init__(self, config: dict | None = None):
         self.config = self.clean_config(config or {})
         self.spec: StreamSpec | None = None
-        self.error: str | None = None
 
     @classmethod
     def clean_config(cls, config: dict) -> dict:

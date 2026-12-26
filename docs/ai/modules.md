@@ -239,6 +239,7 @@ translated here, in one place, without touching the hundreds of places that rais
     German is active. Field names, error codes and parameters stay as they are; only texts are translated.
   * A part that changes may itself be a message ("The file cannot be read as XDF: truncated samples chunk"):
     it is translated as well.
+  * The German texts of Django REST framework say "du". _POLITE turns the phrases they use into "Sie".
   * tests/system/test_server_messages.py reads the sources and fails for a message that has no German text here, with the
     file and line - so a new message cannot slip into German pages in English.
 
@@ -246,7 +247,8 @@ Answers that are not errors are never changed: a name a user gave something migh
 
 The English message is what an account with English texts reads, so it uses the words of the app as well: study, group,
 appointment, form, component. No names of tables (event, phase, page group, metadata). A new message needs its German
-entry in GERMAN, tests/system/test_server_messages.py finds one that is missing.
+entry in GERMAN. tests/system/test_server_messages.py finds a missing one for raised errors and Response(...). It does not see
+single words, texts that only go through translate() (the codebook of the export) and the files in its list CODE_TRANSLATED.
 ```
 
 ### `backend/eeg_api/signals.py`
@@ -264,6 +266,14 @@ Cleanup that has to happen whenever rows disappear, no matter how they were dele
 
 File removal is deferred with transaction.on_commit, so a rolled-back delete never
 loses a file.
+```
+
+### `backend/eeg_api/session_store.py`
+
+```text
+The sign-in session is renewed with every request (SESSION_SAVE_EVERY_REQUEST), so it ends 12 hours after the last click. Django would
+write the whole content each time. A slow request that started before the subject mode was switched on then brought back the old state
+afterwards, and the browser was free again. So a request that changed nothing only moves the end of the session.
 ```
 
 ### `backend/eeg_api/trash.py`
@@ -666,6 +676,8 @@ page_group, subject, date_from/date_to, age_min/age_max.
 The question summary can be split by a condition as well - the answer to one question of the
 subject's hand-added forms (e.g. "Händigkeit") or of a form of the session itself (e.g. "Bedingung" noted by the
 experimenter). Groups are pooled then, phases stay apart; sessions without an answer form their own column.
+Appointments are compared by their place in the design of today, so a moved appointment stays one column. The export keeps
+the place on the day of the session.
 
 Only description; tests belong in R, SPSS, JASP or Python - every table is also offered as CSV.
 ```
@@ -753,7 +765,8 @@ frontend/src/utils/files/csv.js does the same in the browser.
 ```text
 Explanation of the columns of the export: meaning, form, question, type of answer, possible values, what an empty cell means. The
 fixed columns are listed in TABLES, the questions come from the frozen forms of the sessions; if a scale was changed between two sessions,
-both versions are shown. Texts are English and translated with server_messages.
+both versions are shown. Texts are English and translated with server_messages. A new column or type of answer needs its German text in
+GERMAN; tests/forms/test_question_types.py finds one that is missing.
 ```
 
 ### `backend/eeg_api/services/exports/export_columns.py`, `backend/eeg_api/services/exports/export_rows.py`, `backend/eeg_api/services/exports/export_samples.py`, `backend/eeg_api/services/sessions/session_selection.py`
@@ -1050,6 +1063,8 @@ turns them into a tree of the few allowed elements, and the file builds its page
 
 Texts of the file: resources/fragebogen.html, object TEXTS, German and English. A key may appear only once per language: a
 second one with the same name silently replaces the first (rankHint and rankQuestion are two texts for that reason).
+The file has two scripts: "logik" (EEGLogik) holds the rules without a page, the second one draws. What the second one uses as L.<name> has
+to be listed in the return at the end of EEGLogik; only a click test notices when it is missing there.
 ```
 
 ### `backend/eeg_api/services/participants/take_home_answers.py`, `backend/eeg_api/services/participants/rich_text.py`
@@ -1071,8 +1086,11 @@ counts while transition markers are on in both.
 ```text
 What a session consists of and how far it is:
   session_service.py    freezes the questions of a session at its first start (ensure_snapshot), the values of one form
-  session_blueprint.py  the pages with their blocks and questions as the runner needs them
-  session_progress.py   SessionProgress counts pages, forms, recordings and markers for many sessions with few queries
+  session_blueprint.py  the pages with their blocks and questions as the runner needs them. `turn` is the number of this session
+                        among those of its appointment (1, 2, 3 ...). Add-ons get it as eeg.session and rotate the order of
+                        their stimuli with it. The id of the session would not do: appointments share the numbers
+  session_progress.py   SessionProgress counts pages, forms, recordings and markers for many sessions with few queries. A question
+                        deleted since the snapshot is not asked for any more (existing_questions), or the page could never end
   session_report.py     the answers, documents, devices and runs for the report
 ```
 
@@ -1174,7 +1192,8 @@ signals is refused and stays where it is. The only free upload place of the appo
 
 ```text
 align(): finds the shift between the markers in a file and those the app sent, even when some are missing on one side, and says
-which belong together. trigger_analysis.py makes the check of a recording out of it.
+which belong together. trigger_analysis.py makes the check of a recording out of it. MATCH_WINDOWS_S: the first round may be
+0.5 s off to find the shift, the next two only 0.1 s, otherwise one missing marker in a series every 0.5 s bends the line.
 ```
 
 ### `backend/eeg_api/services/signals/recording_match.py`
@@ -2161,7 +2180,8 @@ network cannot add values. After 5 wrong codes an address is blocked until a new
 Devices that were paired stay paired when a new code is generated.
 
 Time base: with ping/pong the device time of each value is converted to engine time (NTP-style offset,
-measurement with the shortest round trip wins) and then to the LSL clock. Without pong, or without a
+measurement with the shortest round trip wins) and then to the LSL clock. The engine time never jumps when
+the laptop's clock is set (now_ms); a watch whose clock was set is noticed with the next pong (_clock_jumped). Without pong, or without a
 device time, the arrival time at the engine is used (minus half the round trip if known).
 ```
 
@@ -2523,7 +2543,8 @@ how many are already in and continues with the rest at the next click.
 
 ```text
 Create or change a component. The name may stay empty: ComponentSettings suggests one from the content (first
-words of a text, name of the form or playlist). Pictures and documents are uploaded in place (MediaPicker), a form
+words of a text, name of the form or playlist). Pictures and documents are uploaded in place (MediaPicker, with `mixed`
+for add-ons, which take several sounds; a gallery shows several pictures or one sound or film), a form
 or playlist that does not exist yet is created by typing its name. The save button waits until the content is
 complete (parameterReady in utils/studies/componentKinds.js). A component used on other pages says so.
 ```
@@ -2537,6 +2558,8 @@ own (views/studies/PageView.vue, for both: the route gives the kind). Every chan
 pages/<id>/ {components} or page-groups/<id>/ {pages}); afterwards the structure is read again from
 /api/preview/ - the page never guesses what the server did. Changes go through useSaveQueue one after the other
 and find their entry by id: two quick clicks used to send the state before the first one and lost a change.
+A new page is made and then put into the appointment. When only the second request fails, the next attempt uses the page
+that is already there (unplaced) instead of making a second one, unless it was picked from the list meanwhile.
 A page that other appointments use says so, because its components change there too. "Neuer Baustein" first asks
 for the kind (utils/studies/componentKinds.js), then opens ComponentDialog; the questions of a questionnaire open in the
 builder of the form with ?from=, which leads back.
@@ -2638,6 +2661,24 @@ One symbol of the app (utils/ui/icons.js) - in the style of the logo, in the col
        grey, accent blue); "filled" fills it (the red dot of a recording).
 ```
 
+### `frontend/src/components/ui/BaseModal.vue`, `frontend/src/App.vue`
+
+```text
+BaseModal.vue  every dialog. It asks before typed input is thrown away. It notices typing by the input and change events of a <form>, so
+               a dialog with input needs one. confirmDiscard=false is for dialogs where nothing can be lost; only there Escape also works
+               when the pressed button is gone and nothing has the focus.
+App.vue        the page first, then the messages and questions for all pages. In this order a message lies above an open dialog. The
+               other way round it stood behind it, and a refused change looked like a dead button.
+```
+
+### `frontend/src/components/domain/forms/MetaDataManagerModal.vue`
+
+```text
+The additional forms of one record (subject, place, stimulus ...). Several forms are open at once and saved one by one, so load(unsaved)
+keeps what stands in the others. latestOnly: on a slow connection the answers of the person opened before must not land under the name
+of the one opened now. Who may only read gets no way to change them (initialMode "view").
+```
+
 ### `frontend/src/components/ui/BaseTabs.vue`
 
 ```text
@@ -2681,6 +2722,14 @@ A text whose arrows (left, right, up, down, both ways) are drawn as symbols of t
 The lab network mode used to show its addresses in a black console window. Now the header says
        "Labornetz" while it is on (wide screens), the help menu has the same entry (every screen), and the dialog
        shows how tablets reach the app - with a QR code to scan.
+```
+
+### `frontend/src/components/ui/MetadataValueInput.vue`
+
+```text
+The field for the answer to one question, in the session, in the forms and in the preview of the question dialog. The template is one single
+chain of v-if and v-else-if, one branch per question type, the last one (JSON) is v-else. Nothing may stand between two
+branches: an element with a v-if of its own starts a second chain, and a text question then shows two fields.
 ```
 
 ### `frontend/src/components/ui/PanelDock.vue`
@@ -2952,6 +3001,15 @@ left. placeInMenu(menu, path) finds the item of an address, the longest start wi
 many addresses (the fifteen lists of categories).
 ```
 
+### `frontend/src/services/api.js`
+
+```text
+Every request to the backend. After a success it shows a message (hideToast: true leaves it out), after an error a dialog.
+Exception: a 400 shows nothing, because it usually belongs to the fields of a form. The page has to show it, with
+reportApiError(error) or, in a form, with useCrud. silentErrors: true leaves out every dialog. The same POST sent twice
+while the first one is running goes out once, and both calls get its answer (sendOnce).
+```
+
 ### `frontend/src/services/formAnswers.js`, `frontend/src/composables/useCategories.js`, `frontend/src/components/domain/forms/AnswerFields.vue`
 
 ```text
@@ -3106,7 +3164,8 @@ analysisRun.js    runAnalysisAddon starts an add-on in a worker (utils/addons/ad
                   reach the app, the data or the internet.
 addonResults.js   checks what comes back: tables, pictures, a chart, warnings. Too many rows are refused, unknown types
                   are guessed from the values. Pictures are taken only as PNG, JPEG, WebP or SVG and shown in an <img>,
-                  where an SVG runs no script.
+                  where an SVG runs no script. A column the add-on only passes on keeps the translated name of the app
+                  (labelKey), as long as the add-on did not rename it.
 ```
 
 ### `frontend/src/utils/addons/pythonLibraries.js` and `frontend/src/utils/addons/pythonPack.js`
@@ -3129,7 +3188,8 @@ two fail with the same message, the add-on is broken and the run ends at once.
 ```text
 The invented example recordings with a known solution, always the same (own random numbers with a fixed seed). EEG: 2 minutes, 8
 channels, 18 "Ziel" and 54 "Standard", a P300 of 12 µV at 300 ms at Pz, alpha of 6 µV at Oz, 45 µV of 50 Hz hum at C4. Pulse: 2
-minutes at 65 and 2 at 90 beats per minute, with beat intervals.
+minutes at 65 and 2 at 90 beats per minute, with beat intervals. rareMarkersFirst puts "Ziel" before "Standard", so an add-on
+whose preset does not fit is tried with the marker people ask about.
 ```
 
 ### `frontend/src/utils/analysis/`
@@ -3156,7 +3216,8 @@ One file per block, index.js names what the rest of the app uses:
   blocks.js table.js rows.js numbers.js sources.js run.js   lists of blocks, reading cells, running the steps one after another
   compute.js reshape.js join.js                              new columns, wide and long, a second table
   charts.js testBlock.js                                     what the chart and the test block return
-  distributions.js significance.js correlation.js            the statistics
+  distributions.js significance.js correlation.js            the statistics. isFlat (numbers.js) finds values that only differ by
+                                                             rounding: three times 0.1 has no spread, so there is no test
 ```
 
 ### `frontend/src/utils/analysis/analysisExamples.js`
@@ -3245,6 +3306,25 @@ Numbers are typed as text (utils/forms/numbers.js: numberIn, shownNumber): a com
 whole number has no separators. The browser field type="number" dropped "7,5" without a word in some languages.
 BOOLEAN and RANKING start without an answer: earlier an untouched yes/no question was stored as "no" and an
 untouched ranking in the order of its options, also when the question was required.
+```
+
+### `frontend/src/utils/forms/questionTypes.js`
+
+```text
+Names and symbols of the question types (MetaDataDefinition.DataType) for lists and dialogs. A new type has to be known in all these
+places. The tests report a missing migration, text, check, explanation or field and a type fragebogen.html does not name, but not
+every other forgotten place:
+  backend   models/metadata.py with a migration, serializers/metadata.py (which limits and options it has),
+            services/forms/answer_values.py (_NORMALIZERS, _check_limits), services/forms/conditions.py (NUMBER_TYPES, CHOICE_TYPES),
+            services/analysis/stats.py (summarize), services/analysis/study_analysis.py (CONDITION_TYPES),
+            services/exports/session_export.py (TYPED_IN_NUMBERS, _typed), services/exports/export_codebook.py (TYPES, _values) with the
+            German word in server_messages.py
+  at home   resources/fragebogen.html: validate, apiValue, restore, usable, fulfilled, limitText, inputOf, questionBox
+  web app   utils/forms/questionTypes.js, metadataValues.js (FORM_VALUES, CHECKS, FORMATS, toApiValue), conditions.js, numbers.js;
+            components/ui/MetadataValueInput.vue; components/domain/forms/QuestionDialog.vue and MetaDataFilterModal.vue;
+            components/domain/runner/StandardMetadataForm.vue (limitText); locales/de.json and en.json (views.metadata.type_...)
+The lists of numbers differ on purpose: conditions and statistics count a scale as a number (NUMBER_TYPES, NUMERIC_TYPES, isNumeric), the
+field, its limits and the CSV only mean what somebody types in (TYPED_IN_NUMBERS, isNumber, isNumericType).
 ```
 
 ### `frontend/src/utils/help/docImages.js`
@@ -3451,6 +3531,7 @@ MEDIA holds one file or several pictures in media_asset_ids; the server stores a
 The kinds of components with their symbol, their empty settings and what has to be filled in. The kinds are part of
 the program (a kind without code in the runner shows nothing), so the page "Bausteintypen" of the master data is
 gone; its address leads to the components. The table stays in the database, names a lab changed are still shown.
+mayBuild leaves out a kind whose own right is missing (add-ons), so nobody fills in a dialog the server refuses at the end.
 ```
 
 ### `frontend/src/utils/studies/componentTypes.js`
@@ -3739,6 +3820,16 @@ The planned course of the study (flow of the component) is taken over and locked
 report names the difference. Before, every run started with all options off, and a forgotten tick made one subject
 different from the others. The mixed order comes from session, component and repeat (utils/random.seededRandomInt), so it is the
 same after a reload and different for every session. choosePlanned finds the place when a playlist is shown twice.
+```
+
+### `frontend/src/views/sessions/SessionRunnerView.vue`
+
+```text
+A running session, page by page. "Weiter" calls submit() of every block (savePage) and then opens the next page; after the
+last one it sends sessions/<id>/finish/. Without an answer, with a 5xx or with 401, 408, 409 or 429 it stays on the last page. Any
+other refusal (4xx, isRefused in utils/apiErrors.js) does not hold it there: the session shows its end, and a 400 not even shows a
+message (services/api.js). A new reason to refuse the end has to be handled in nextPage.
+The server does not know which pages were opened, only what was stored on them (complete and has_data of page_progress).
 ```
 
 ## Tools

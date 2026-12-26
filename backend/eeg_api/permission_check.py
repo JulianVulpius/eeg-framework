@@ -61,7 +61,7 @@ READ_ACTIONS = {'bulk_check', 'search', 'required_status'}
 
 KIOSK_READ_BASENAMES = {
     'sessions', 'metadata-groups', 'metadata-instances', 'generic-category', 'device-instances',
-    'event-device-pool', 'phase-device-configs', 'device-models', 'content-types',
+    'event-device-pool', 'phase-device-configs', 'device-models', 'content-types', 'recordings',
 }
 KIOSK_WRITE_BASENAMES = {'sessions', 'device-instances', 'recordings'}
 KIOSK_SESSION_READS = {'retrieve', 'blueprint', 'saved_metadata', 'presentation'}
@@ -257,10 +257,12 @@ class AreaPermission(permissions.BasePermission):
     def _require_kiosk_read(request, view, session_id):
         if view.basename == 'sessions' and _pk(view) is None:
             raise forbidden('KIOSK_ACTIVE', 'Subject mode: session lists are not available.')
+        asks_for_this = str(request.query_params.get('session')) == str(session_id)
         allowed = {
             'sessions': _pk(view) == str(session_id) and view.action in KIOSK_SESSION_READS,
             'metadata-instances': view.action == 'retrieve',
-            'device-instances': _pk(view) is not None or str(request.query_params.get('session')) == str(session_id),
+            'device-instances': _pk(view) is not None or asks_for_this,
+            'recordings': view.action == 'list' and asks_for_this,
         }
         if not allowed.get(view.basename, True):
             raise forbidden('KIOSK_ACTIVE', 'Subject mode: only the current session is available.')

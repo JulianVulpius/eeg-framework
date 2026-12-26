@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import MetadataValueInput from '@/components/ui/MetadataValueInput.vue'
 import { numberIn, shownNumber } from '@/utils/forms/numbers'
-import { validateValue } from '@/utils/forms/metadataValues'
+import { formatAnswer, validateValue } from '@/utils/forms/metadataValues'
 import { fakeBrowser, fire, mountPage, pass, restore } from '../mountPage.js'
 
 const t = (key) => key
@@ -31,6 +31,8 @@ describe('numbers as people type them', () => {
   it('shows numbers in the language of the page', () => {
     expect([shownNumber(7.5, 'de'), shownNumber(7.5, 'en'), shownNumber('', 'de'), shownNumber(0, 'de'), shownNumber('7,5 h', 'de')])
       .toEqual(['7,5', '7.5', '', '0', '7,5 h'])
+    expect(['de', 'en'].map(language => formatAnswer('FLOAT', '7.5', t, null, language))).toEqual(['7,5', '7.5'])
+    expect(['0.0', '12.0', '1e-07'].map(stored => formatAnswer('FLOAT', stored, t))).toEqual(['0', '12', '1e-07'])
   })
 })
 
@@ -62,6 +64,14 @@ describe('the field for a number', () => {
     await fire(field(), 'change')
     await pass()
     expect(field().props.value).toBe('7,5')
+  })
+
+  it('offers a keyboard with a minus where an answer may be negative', async () => {
+    await open({ ...whole, min_value: -3 })
+    expect(field().props.inputmode).toBe('text')
+    page.props.def = whole
+    await pass()
+    expect(field().props.inputmode).toBe('numeric')
   })
 
   it('keeps the text it does not understand, so that it can be corrected', async () => {

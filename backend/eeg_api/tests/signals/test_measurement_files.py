@@ -176,6 +176,15 @@ class MarkerNameTests(SimpleTestCase):
             position = round((row['file_time_s'] - 3) / 2)
             self.assertEqual({first[position]['message'], second[position]['message']}, {row['message']})
 
+    def test_one_lost_trigger_in_a_fast_sequence_does_not_blur_the_others(self):
+        late = (0, 0.003, -0.004, 0.002, -0.002, 0.005, -0.001)
+        log = [log_entry(0.5 * i, '1', '', 1, i) for i in range(60)]
+        in_file = [(round((2 + 0.5 * i + late[i % 7]) * 250), '1') for i in range(60) if i != 8]
+        _rows, summary = align(in_file, log, 250.0)
+        self.assertEqual((summary['matched'], summary['missing'], summary['extra']), (59, 1, 0))
+        self.assertLess(abs(summary['drift_ppm']), 10)
+        self.assertLess(summary['deviation_max_ms'], 6)
+
     def test_a_late_start_with_equal_distances_is_unclear(self):
         log = [log_entry(2.0 * i, '1', f'Reiz {i + 1}', 1, i) for i in range(10)]
         rows, summary = align([(int((1 + 2.0 * i) * 250), '1') for i in range(8)], log, 250.0)

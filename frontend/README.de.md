@@ -8,5 +8,5 @@ nichts tun. Der Installer bringt die fertige Oberfläche mit.
 
 **Für Entwickler:** `src/` ist der Quelltext, `tests/` enthält die Logik- und Sicherheitstests, `e2e/` die Klicktests
 mit einem echten Browser, `scripts/` erzeugt die Anleitungsdateien und Bilder. Wie man das Frontend einrichtet, steht im
-[Entwicklerhandbuch](../docs/DEVELOPER.md), was die Tests prüfen, in [TESTS.md](../docs/TESTS.md) und was jede Datei
-tut, in [docs/ai/modules.md](../docs/ai/modules.md).
+[Entwicklerhandbuch](../docs/DEVELOPER.md), was die Tests prüfen, in [TESTS.md](../docs/TESTS.md) und was die Dateien
+tun, in [docs/ai/modules.md](../docs/ai/modules.md).

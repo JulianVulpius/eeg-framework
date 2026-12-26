@@ -49,6 +49,7 @@ eeg.analysis(function (input) {
         im += value * Math.sin(turn * b)
         total += value * value
       }
+      if (!isFinite(total)) continue
       hums.push(2 * Math.sqrt(re * re + im * im) / block)
       spreads.push(Math.sqrt(total / block))
     }

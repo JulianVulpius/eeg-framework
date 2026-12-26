@@ -116,35 +116,38 @@
     </BaseModal>
 
     <BaseModal :isOpen="formOpen" :title="`${$t('enrolment.team_title')}: ${$t('enrolment.new_link')}`" @close="formOpen = false">
-      <div v-if="eventGroups.length > 1" class="form-group">
-        <label for="enrolment-form-group">{{ $t('enrolment.group') }}</label>
-        <select id="enrolment-form-group" v-model="form.group" class="form-control">
-          <option :value="null">{{ $t('enrolment.group_later') }}</option>
-          <option v-for="item in eventGroups" :key="item.id" :value="item.id">{{ item.name }}</option>
-        </select>
-      </div>
-      <fieldset class="form-group asked">
-        <legend>{{ $t('enrolment.fields') }}</legend>
-        <label v-for="name in ENROLMENT_FIELDS" :key="name">
-          <input v-model="form.fields" type="checkbox" :value="name" /> {{ $t(`master_data.${name}`) }}
-        </label>
-        <small class="hint">{{ $t('enrolment.fields_hint') }}</small>
-      </fieldset>
-      <div class="form-group">
-        <label for="enrolment-text">{{ $t('enrolment.consent_text') }} *</label>
-        <textarea id="enrolment-text" v-model="form.consent_text" class="form-control" rows="9" maxlength="20000"></textarea>
-        <small class="hint">{{ $t('enrolment.consent_text_hint') }}</small>
-      </div>
-      <div class="form-group">
-        <label for="enrolment-days">{{ $t('invitation.days') }}</label>
-        <select id="enrolment-days" v-model.number="form.days" class="form-control narrow">
-          <option v-for="day in INVITATION_DAYS" :key="day" :value="day">{{ $t('invitation.days_n', day) }}</option>
-        </select>
-      </div>
-      <BaseInputError :message="problem" />
+      <form id="enrolment-form" @submit.prevent="create">
+        <div v-if="eventGroups.length > 1" class="form-group">
+          <label for="enrolment-form-group">{{ $t('enrolment.group') }}</label>
+          <select id="enrolment-form-group" v-model="form.group" class="form-control">
+            <option :value="null">{{ $t('enrolment.group_later') }}</option>
+            <option v-for="item in eventGroups" :key="item.id" :value="item.id">{{ item.name }}</option>
+          </select>
+        </div>
+        <fieldset class="form-group asked">
+          <legend>{{ $t('enrolment.fields') }}</legend>
+          <label v-for="name in ENROLMENT_FIELDS" :key="name">
+            <input v-model="form.fields" type="checkbox" :value="name" /> {{ $t(`master_data.${name}`) }}
+          </label>
+          <small class="hint">{{ $t('enrolment.fields_hint') }}</small>
+        </fieldset>
+        <div class="form-group">
+          <label for="enrolment-text">{{ $t('enrolment.consent_text') }} *</label>
+          <textarea id="enrolment-text" v-model="form.consent_text" class="form-control" rows="9" maxlength="20000"></textarea>
+          <small class="hint">{{ $t('enrolment.consent_text_hint') }}</small>
+        </div>
+        <div class="form-group">
+          <label for="enrolment-days">{{ $t('invitation.days') }}</label>
+          <select id="enrolment-days" v-model.number="form.days" class="form-control narrow">
+            <option v-for="day in INVITATION_DAYS" :key="day" :value="day">{{ $t('invitation.days_n', day) }}</option>
+          </select>
+        </div>
+        <BaseInputError :message="problem" />
+      </form>
       <template #actions>
         <button type="button" class="btn-secondary" @click="formOpen = false">{{ $t('actions.cancel') }}</button>
-        <button type="button" class="btn-primary" :disabled="busy || !form.consent_text.trim()" data-testid="enrolment-create" @click="create">
+        <button type="submit" form="enrolment-form" class="btn-primary" :disabled="busy || !form.consent_text.trim()"
+                data-testid="enrolment-create">
           {{ $t('enrolment.new_link') }}
         </button>
       </template>

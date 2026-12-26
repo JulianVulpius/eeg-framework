@@ -1,4 +1,4 @@
-BASE_COLUMNS = [
+WIDE_COLUMNS = [
     'session_id', 'study', 'group', 'phase_order', 'page_group', 'subject', 'gender', 'age_at_session',
     'start', 'location', 'notes', 'device_setups', 'recordings', 'documents_confirmed',
     'filled_at_home',

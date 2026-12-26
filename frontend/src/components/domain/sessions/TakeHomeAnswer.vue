@@ -48,7 +48,7 @@
                 <small v-if="['kept', 'overwrite'].includes(question.state)" class="state-date">
                   {{ $t('take_home.q_stored', { value: shown(question, question.old) }) }}
                 </small>
-                <small v-if="question.state === 'invalid' && question.message" class="state-date">{{ question.message }}</small>
+                <small v-if="question.message" class="state-date">{{ question.message }}</small>
               </td>
             </tr>
           </tbody>

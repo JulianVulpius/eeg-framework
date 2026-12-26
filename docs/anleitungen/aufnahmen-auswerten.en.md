@@ -13,9 +13,9 @@ one table. You then work with it in the builder as usual.
 
 1. Open **Analysis builder** in the menu, click **New analysis** and choose the template *Recordings with an add-on*.
 2. If there is no add-on for recordings yet, the first block offers four ready-made ones. Click one, e.g. *Reaktion auf Marker* (response to markers, their texts are in German).
-3. **Study** starts with the *Example recording (invented)*. Click **Evaluate** and look at the result.
+3. **Study** starts with the *Example recording (invented)*. For *Reaktion auf Marker* choose the marker *Target*. Click **Evaluate** and look at the result.
 4. Then choose your study. Below it says how many recordings were found. You choose the **marker** from a list. It holds only markers that occur in the recordings.
-5. Click **Evaluate** again. Table and pictures are saved with the analysis.
+5. Click **Evaluate again**. Table and pictures are saved with the analysis.
 
 | Ready-made add-on | What it calculates | Needs |
 | --- | --- | --- |
@@ -34,6 +34,7 @@ At the bottom of the page *Analysis builder* under **Add-ons** click **Create an
 2. Click **Copy the order for the AI**, paste it into an AI of your choice and send it.
 3. Copy the whole answer back into the app.
 4. The app tries the add-on on the example recording. Because its solution is known, you see right away whether the result is correct: *Calculated correctly: … about 300 ms, the add-on says 312 ms.*
+5. If the result fits, click **Save the add-on**. After that you can choose the add-on in the block *Data*.
 
 If it says **Please check**, give that sentence back to the AI and paste its new answer.
 
@@ -69,8 +70,8 @@ Below the button it says when the values were calculated, with which add-on (ver
 
 | Problem | Solution |
 | --- | --- |
-| “There is no EEG recording in this selection” | Do the sessions have a file the app can read (XDF, CSV, BDF or EDF)? Under *Sessions* a headphone shows the number of recordings. Otherwise choose another group or appointment. |
-| The marker is not in the list | The recording lacks the data stream with the markers. When measuring with LabRecorder, tick *EEGFramework-Markers* as well. |
+| “There is no EEG recording … in this selection” | Do the sessions have a file the app can read (XDF, CSV, BDF or EDF)? Under *Sessions* a headphone shows the number of recordings. Otherwise choose another group or appointment. |
+| The marker is not in the list, or there is only a text field | The recording lacks the data stream with the markers. When measuring with LabRecorder, tick *EEGFramework-Markers* as well. |
 | Some recordings could not be evaluated | The note below the button names each one with its reason. The others are evaluated. |
 | “The selection has changed” | The table still belongs to the old selection. Click **Evaluate again**. |
 | The add-on calculates for a very long time | You can **Cancel** at any time. After five minutes on one recording the app stops by itself. |

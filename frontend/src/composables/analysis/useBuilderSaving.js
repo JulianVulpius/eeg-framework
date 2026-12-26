@@ -81,7 +81,7 @@ export function useBuilderSaving ({ recipe, name, description, steps, pictures }
   const saveCopy = async () => {
     try {
       const copy = { ...contents(), pictures: pictures.value, name: t('builder.copy_name', { name: name.value }).slice(0, 200) }
-      const { data } = await api.post('analysis/recipes/', copy)
+      const { data } = await api.post('analysis/recipes/', copy, { hideToast: true })
       showToast(t('builder.copied'), 'success')
       router.push(`/sessions/analysis/builder/${data.id}`)
     } catch (error) {

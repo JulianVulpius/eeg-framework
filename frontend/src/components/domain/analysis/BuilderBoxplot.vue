@@ -1,6 +1,6 @@
 <template>
   <figure ref="figure" class="builder-boxplot" :data-testid="means ? 'builder-means' : 'builder-boxplot'">
-    <svg ref="picture" :viewBox="`0 0 ${WIDTH} ${HEIGHT}`" role="img" :aria-label="label" preserveAspectRatio="xMidYMid meet">
+    <svg ref="picture" class="plot" :viewBox="`0 0 ${WIDTH} ${HEIGHT}`" role="img" :aria-label="label" preserveAspectRatio="xMidYMid meet">
       <g class="axis">
         <template v-for="tick in ticks" :key="tick">
           <line :x1="LEFT" :x2="WIDTH - RIGHT" :y1="y(tick)" :y2="y(tick)" class="grid" />
@@ -122,7 +122,7 @@ const describe = (box) => (means.value ? t(`builder.chart.means_title.${props.ch
 
 <style scoped>
 .builder-boxplot { margin: var(--space-3) 0 0; }
-svg { width: 100%; height: auto; max-height: 22rem; display: block; }
+.plot { width: 100%; height: auto; max-height: 22rem; display: block; }
 .grid { stroke: var(--border); stroke-width: 1; }
 .rule { stroke: var(--text-muted); stroke-width: 1; }
 .tick, .title { fill: var(--text-muted); font-size: 12px; }

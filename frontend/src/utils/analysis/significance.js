@@ -1,6 +1,6 @@
 import { pearson } from './correlation'
 import { chi2Upper, fUpper, normalTwoSided, tCritical, tTwoSided } from './distributions'
-import { describe, isEmpty, meanOf, numbersOf, pairsOf, ranksOf, sumOf, tieSizes, toNumber, varianceOf } from './numbers'
+import { describe, isEmpty, isFlat, meanOf, numbersOf, pairsOf, ranksOf, sumOf, tieSizes, toNumber, varianceOf } from './numbers'
 import { fail } from './table'
 
 const MAX_EXACT = 50
@@ -13,7 +13,7 @@ export function welchTest (firsts, seconds) {
   const varianceY = varianceOf(y)
   const partX = varianceX / x.length
   const partY = varianceY / y.length
-  if (!(partX + partY > 0)) return fail('test_no_spread')
+  if (isFlat(Math.sqrt(partX + partY), [...x, ...y])) return fail('test_no_spread')
   const mean1 = meanOf(x)
   const mean2 = meanOf(y)
   const df = (partX + partY) ** 2 / (partX ** 2 / (x.length - 1) + partY ** 2 / (y.length - 1))
@@ -32,7 +32,7 @@ export function pairedTest (firsts, seconds) {
   if (n < 2) return fail('test_too_few', { n })
   const differences = x.map((value, i) => value - y[i])
   const sd = Math.sqrt(varianceOf(differences))
-  if (!(sd > 0)) return fail('test_no_spread')
+  if (isFlat(sd, [...x, ...y])) return fail('test_no_spread')
   const difference = meanOf(differences)
   return {
     test: {
@@ -48,7 +48,7 @@ export function oneSampleTest (values, mu = 0) {
   if (n < 2) return fail('test_too_few', { n })
   const mean = meanOf(x)
   const sd = Math.sqrt(varianceOf(x))
-  if (!(sd > 0)) return fail('test_no_spread')
+  if (isFlat(sd, x)) return fail('test_no_spread')
   return {
     test: {
       kind: 'onesample', n1: n, mean1: mean, sd1: sd, mu, ...tResult(mean - mu, sd / Math.sqrt(n), n - 1), d: (mean - mu) / sd
@@ -153,16 +153,17 @@ export function anovaTest (groups) {
   if (filled.length < 2) return fail('test_choose_groups', { n: filled.length })
   const smallest = Math.min(...filled.map(group => group.values.length))
   if (smallest < 2) return fail('test_too_few', { n: smallest })
-  const grandMean = meanOf(filled.flatMap(group => group.values))
+  const all = filled.flatMap(group => group.values)
+  const grandMean = meanOf(all)
   const sides = filled.map(({ name, values }) => {
     const mean = meanOf(values)
     return { name, n: values.length, mean, sd: Math.sqrt(varianceOf(values, mean)) }
   })
   const between = sumOf(sides.map(side => side.n * (side.mean - grandMean) ** 2))
   const within = sumOf(filled.map(({ values }, i) => sumOf(values.map(value => (value - sides[i].mean) ** 2))))
-  if (!(within > 0)) return fail('test_no_spread')
   const df1 = sides.length - 1
-  const df2 = sumOf(sides.map(side => side.n)) - sides.length
+  const df2 = all.length - sides.length
+  if (isFlat(Math.sqrt(within / df2), all)) return fail('test_no_spread')
   const f = (between / df1) / (within / df2)
   return {
     test: { kind: 'anova', sides, f, df1, df2, p: fUpper(f, df1, df2), eta2: between / (between + within), n1: smallest, n2: smallest }
@@ -224,7 +225,7 @@ export function cronbach (items) {
 
 function alphaOf (people, columns) {
   const totalVariance = varianceOf(people.map(answers => sumOf(columns.map(column => answers[column]))))
-  if (!(totalVariance > 0)) return null
+  if (isFlat(Math.sqrt(totalVariance), people.flat())) return null
   const itemVariance = sumOf(columns.map(column => varianceOf(people.map(answers => answers[column]))))
   return columns.length / (columns.length - 1) * (1 - itemVariance / totalVariance)
 }

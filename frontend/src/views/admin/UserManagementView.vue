@@ -331,7 +331,7 @@ const resetTwoFactor = (user) => {
 
 const toggleActive = async (user) => {
   try {
-    await api.patch(`users/${user.id}/`, { is_active: !user.is_active }, { authRequest: true })
+    await api.patch(`users/${user.id}/`, { is_active: !user.is_active })
     load()
   } catch (error) {
     reportApiError(error)

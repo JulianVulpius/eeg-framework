@@ -44,7 +44,8 @@ const BLOCKS = {
   ADDON: ({ parameters, form, name, addon_media: media }, stored) => ({
     is: StandardAddonBlock,
     props: {
-      parameters, form: form || null, componentName: name, media: media || [], active: props.active, selfMode: props.selfMode, ...stored,
+      parameters, form: form || null, componentName: name, media: media || [], active: props.active, selfMode: props.selfMode,
+      turn: props.blueprint.turn, ...stored,
       onNext: () => emit('next')
     }
   }),

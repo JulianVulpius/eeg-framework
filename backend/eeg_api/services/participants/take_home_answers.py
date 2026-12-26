@@ -166,7 +166,8 @@ class _FormPlan:
         question = {'id': pk, 'name': frozen.get('name') or '', 'type': frozen.get('expected_data_type') or 'STRING',
                     'value': '', 'old': self.stored.get(pk, ''), 'state': 'invalid', 'message': ''}
         if self.group is None or self.definitions.get(pk) is None:
-            return {**question, 'message': 'This question no longer exists.'}
+            state = 'invalid' if self.group is None else 'empty'
+            return {**question, 'state': state, 'message': translate('This question no longer exists.')}
         raw = self.given.get(str(pk)) if pk in self.asked else ''
         try:
             question['value'] = normalize_metadata_value(frozen_definition(frozen), raw)

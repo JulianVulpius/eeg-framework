@@ -3,6 +3,7 @@ from collections import defaultdict
 
 from eeg_api.models import MetaDataDefinition, MetaDataValue
 from eeg_api.services.dates import format_datetime_value, parse_date_value, parse_datetime_value
+from eeg_api.services.forms.conditions import NUMBER_TYPES
 
 COMPARISONS = {
     'gt': lambda stored, wanted: stored > wanted,
@@ -10,6 +11,7 @@ COMPARISONS = {
     'lt': lambda stored, wanted: stored < wanted,
     'lte': lambda stored, wanted: stored <= wanted,
 }
+NUMBER_COMPARISONS = {**COMPARISONS, 'exact': lambda stored, wanted: stored == wanted}
 
 
 def records_with_answers(instances, content_type_id, rules, match_type):
@@ -45,7 +47,7 @@ def value_matches(stored, operator, wanted, data_type='STRING'):
         return _date_matches(stored, operator, wanted, data_type)
     if data_type == 'MULTI_CHOICE' and operator in ('exact', 'contains'):
         return _choice_matches(stored, operator, wanted)
-    if operator in COMPARISONS:
+    if operator in COMPARISONS or operator == 'exact' and data_type in NUMBER_TYPES:
         return _number_matches(stored, operator, wanted)
     stored, wanted = str(stored).lower(), str(wanted).lower()
     return wanted in stored if operator == 'contains' else wanted == stored
@@ -87,4 +89,4 @@ def _number_matches(stored, operator, wanted):
         stored, wanted = float(str(stored).replace(',', '.')), float(str(wanted).replace(',', '.'))
     except (ValueError, TypeError):
         return False
-    return COMPARISONS[operator](stored, wanted)
+    return NUMBER_COMPARISONS[operator](stored, wanted)

@@ -15,6 +15,7 @@ GERMAN = {
     "'{0}' expects a whole number from {1} to {2}, got '{3}'.":
         "„{0}“ erwartet eine ganze Zahl von {1} bis {2}, eingegeben: „{3}“.",
     "'{0}' expects a whole number, got '{1}'.": "„{0}“ erwartet eine ganze Zahl, eingegeben: „{1}“.",
+    "'{0}' is required.": "Bitte noch „{0}“ beantworten.",
     "'{0}' expects one of: {1}.": "„{0}“ erwartet eine dieser Antworten: {1}.",
     "'{0}' expects options out of: {1} (unknown: {2}).":
         "„{0}“ erwartet Antworten aus: {1} (unbekannt: {2}).",
@@ -403,6 +404,7 @@ GERMAN = {
     "The data source comes first, and only once.": "Die Datenquelle steht an erster Stelle und kommt nur einmal vor.",
     "Your role may not add add-ons with access to recordings.":
         "Mit Ihrer Rolle dürfen Sie keine Add-ons mit Zugriff auf Aufnahmen hinzufügen.",
+    "This question no longer exists.": "Diese Frage gibt es nicht mehr.",
     "This recording does not exist (any more).": "Diese Aufnahme gibt es nicht (mehr).",
     "This signal is not in the recording (any more).": "Dieses Signal steckt nicht (mehr) in der Aufnahme.",
     "Unknown recording.": "Diese Aufnahme gibt es nicht.",
@@ -590,6 +592,13 @@ _TEMPLATES = sorted(((_pattern(english), german) for english, german in GERMAN.i
                      if re.search(r'\{\d+\}', english)), key=lambda item: -len(item[0].pattern))
 
 
+_POLITE = {
+    'Stelle sicher': 'Stellen Sie sicher', 'Gib ein': 'Geben Sie ein', 'Lade ein': 'Laden Sie ein', 'Prüfe den': 'Prüfen Sie den',
+    'Nutze stattdessen': 'Verwenden Sie stattdessen', 'Benutze stattdessen': 'Verwenden Sie stattdessen',
+}
+_INFORMAL = re.compile(rf"(^|\. )({'|'.join(_POLITE)})")
+
+
 def german_text(text, depth=0):
     if not isinstance(text, str) or depth > 3:
         return text
@@ -600,7 +609,8 @@ def german_text(text, depth=0):
         match = pattern.match(stripped)
         if match:
             return fill(german, [german_text(value, depth + 1) for value in match.groups()])
-    return text
+    polite = _INFORMAL.sub(lambda found: found[1] + _POLITE[found[2]], stripped)
+    return text if polite == stripped else polite
 
 
 def translate(data, language=None):

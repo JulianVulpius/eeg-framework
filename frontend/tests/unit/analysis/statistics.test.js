@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   alphaWord, anovaTest, applyStep, chi2Upper, chiSquare, COLUMN_TESTS, cronbach, effectSize, effectWord, fUpper,
-  GROUP_TESTS, kendall, mannWhitney, newStep, normalTwoSided, oneSampleTest, PAIR_STATS, pairedTest, runSteps,
+  GROUP_TESTS, kendall, mannWhitney, newStep, normalTwoSided, oneSampleTest, PAIR_STATS, pairedTest, pearson, runSteps,
   scatterData, scatterTable, SMALL_SAMPLE, spearman, tCritical, TEST_KINDS, testGroups, testTables, tTwoSided, welchTest,
   wilcoxonTest
 } from '@/utils/analysis'
@@ -259,6 +259,20 @@ describe('statistics - the numbers a statistics program gives', () => {
     expect(Math.min(zeros.w, 45 - zeros.w)).toBe(5.5)
     expect(near(zeros.p, 0.0475923, 7)).toBe(true)
     expect(wilcoxonTest([1, 2, 3], [1, 2, 3]).error.code).toBe('test_no_spread')
+  })
+
+  it('equal decimal numbers have no spread, even when their sum is rounded', () => {
+    const same = (value, count) => Array(count).fill(value)
+    expect(welchTest(same(3.7, 49), same(3.7, 30)).error.code).toBe('test_no_spread')
+    expect(pairedTest([3.4, 2.8, 4.1, 3.9, 2.2], [3.3, 2.7, 4.0, 3.8, 2.1]).error.code).toBe('test_no_spread')
+    expect(oneSampleTest(same(0.1, 10), 0).error.code).toBe('test_no_spread')
+    const groups = [['a', 10], ['b', 12], ['c', 7]].map(([name, count]) => ({ name, values: same(3.7, count) }))
+    expect(anovaTest(groups).error.code).toBe('test_no_spread')
+    expect(cronbach([{ name: 'a', values: same(3.7, 6) }, { name: 'b', values: same(0.1, 6) }]).error.code).toBe('test_no_spread')
+    expect(pearson(same(0.1, 20), same(1.2, 20))).toMatchObject({ n: 20, r: null, p: null })
+    const table = { columns: [{ key: 'v', label: 'v', type: 'number' }], rows: same(0.1, 10).map(v => ({ v })) }
+    expect(applyStep(table, { ...newStep('compute'), kind: 'zscore', columns: ['v'] }).error.code).toBe('no_spread')
+    expect(near(welchTest([1e9, 1e9 + 1, 1e9 + 2], [1e9 + 3, 1e9 + 4, 1e9 + 5]).test.t, -3.6742346)).toBe(true)
   })
 
   it('one-way ANOVA (SciPy: f_oneway; R: summary(aov(weight ~ group, PlantGrowth)))', () => {

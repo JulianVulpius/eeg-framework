@@ -266,11 +266,15 @@ const createAppointment = async (name) => {
 }
 const move = (group, id, step) => change(() => saveSteps(group, ids => withSwapped(ids, ids.indexOf(id), step)))
 const leaveStudy = (id) => saveInStudy('page_groups', withoutId(id))
+const leaveStudyIfUnused = async (id) => {
+  const { data: groups } = await api.get('event-management/groups/', { params: { event: props.event.id } })
+  if (!groups.some(entry => entry.page_groups.includes(id))) await leaveStudy(id)
+}
 const remove = (group, id) => change(async () => {
   await saveSteps(group, withoutId(id))
-  if (mayFlow.value && !props.groups.some(entry => entry.id !== group.id && entry.page_groups.includes(id))) await leaveStudy(id)
+  if (mayFlow.value) await leaveStudyIfUnused(id)
 })
-const takeOut = (id) => change(() => leaveStudy(id))
+const takeOut = (id) => change(() => leaveStudyIfUnused(id))
 
 const addToPool = (id) => change(() => saveInStudy('devices', withId(id)))
 const removeFromPool = (entry) => {

@@ -112,17 +112,14 @@ def use_code(profile, code, now=None):
         return None
     if len(_plain(code)) != 10:
         return None
-    wanted, before = _hashed(code, profile), list(profile.recovery_codes or [])
-    if wanted not in before:
-        return None
-    left = [item for item in before if item != wanted]
+    wanted = _hashed(code, profile)
     with transaction.atomic():
         locked = UserProfile.objects.select_for_update().get(pk=profile.pk)
         if wanted not in (locked.recovery_codes or []):
             return None
         locked.recovery_codes = [item for item in locked.recovery_codes if item != wanted]
         locked.save(update_fields=['recovery_codes'])
-    profile.recovery_codes = left
+    profile.recovery_codes = locked.recovery_codes
     return 'recovery'
 
 

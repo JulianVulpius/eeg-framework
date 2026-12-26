@@ -17,7 +17,7 @@ from eeg_api.services.signals.xdf import MAX_MARKERS, XdfError
 from eeg_api.services.signals.xdf_data import stream_overview
 
 MAX_FILES = 300
-SEGMENTS_VERSION = 2
+SEGMENTS_VERSION = 3
 _STIMULUS_START = re.compile(r'(?:^|\]\s*)Start:\s*(.+?)\s*$')
 
 

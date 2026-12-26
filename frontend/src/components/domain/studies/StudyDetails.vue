@@ -63,7 +63,7 @@
               </p>
               <ImagePreview
                 :assetId="event.logo"
-                :mediaCategories="mediaCategories"
+                :mediaCategories="mediaCategories" :canEdit="can('media')" :canDelete="can('media', 'delete')"
                 @deleted="savePart({ logo: null })"
               />
             </div>
@@ -88,14 +88,14 @@
               </p>
               <ImagePreview
                 :assetId="event.poster"
-                :mediaCategories="mediaCategories"
+                :mediaCategories="mediaCategories" :canEdit="can('media')" :canDelete="can('media', 'delete')"
                 @deleted="savePart({ poster: null })"
               />
               <label class="checkbox-label poster-toggle">
                 <input
                   type="checkbox"
                   :checked="!!event.show_poster_in_runner" :disabled="!can('media')"
-                  @change="savePart({ show_poster_in_runner: $event.target.checked })"
+                  @change="switchPoster($event.target)"
                 />
                 {{ $t('views.events.poster_in_runner') }}
               </label>
@@ -195,12 +195,19 @@ const savePart = async (part) => {
   try {
     await api.patch(`events/${props.event.id}/`, part)
     emit('event')
-  } catch (error) { reportApiError(error) }
+    return true
+  } catch (error) {
+    reportApiError(error)
+    return false
+  }
+}
+const switchPoster = async (box) => {
+  if (!await savePart({ show_poster_in_runner: box.checked })) box.checked = !!props.event.show_poster_in_runner
 }
 const replaceImage = async (field, id) => {
   const before = props.event[field]
-  await savePart({ [field]: id })
-  if (before && before !== id) await api.delete(`media/assets/${before}/`, { hideToast: true, silentErrors: true }).catch(() => {})
+  const isSaved = await savePart({ [field]: id })
+  if (isSaved && before && before !== id) await api.delete(`media/assets/${before}/`, { hideToast: true, silentErrors: true }).catch(() => {})
 }
 
 onMounted(async () => {

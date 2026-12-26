@@ -9,7 +9,7 @@ import { chosenTable, MAX_TABLES, readAddonPictures, readAddonResult } from '@/u
 import { addonScripts, addonSettings, checkAnalysisAddon, importedModules, needsPage } from '@/utils/addons/analysisAddons'
 import { decodeRecording, RECORDING_COLUMNS, ResultCollector, storedTable } from '@/utils/addons/recordingRun'
 import {
-  encodeRecording, fittingSettings, markerNames, SAMPLE_SRATE, sampleEntry, sampleRecording
+  encodeRecording, fittingSettings, markerNames, rareMarkersFirst, SAMPLE_SRATE, sampleEntry, sampleRecording
 } from '@/utils/addons/sampleRecording'
 import { TEMPLATES } from '@/utils/analysis/analysisExamples'
 
@@ -60,6 +60,25 @@ describe('add-ons for recordings', () => {
     expect(checkAgainstSample(recordingTemplate('response'), response.table, 'en').ok).toBe(true)
   })
 
+  it('missing values neither count as a good channel nor stop the average', async () => {
+    const ask = async (key, recording) => {
+      const checked = example(key)
+      const { settings } = addonSettings(checked.manifest, {}, null)
+      return (await inWorker(checked.code, { recording: decodeRecording(encodeRecording(recording)), settings, language: 'de' })).payload
+    }
+    const broken = sampleRecording('eeg')
+    broken.values.fill(NaN, 0, broken.samples)
+    const lost = Math.round(broken.markers.find(marker => marker.label === 'Ziel').time * SAMPLE_SRATE)
+    broken.values.fill(NaN, broken.samples + lost, broken.samples + lost + 10)
+    const quality = await ask('recording_quality', broken)
+    expect(quality.rows.slice(0, 2).map(row => row.rating)).toEqual(['kein Signal', 'gut'])
+    const response = await ask('recording_response', broken)
+    expect(response.rows.some(row => row.channel === 'Fz')).toBe(false)
+    const target = response.rows.find(row => row.channel === 'C3' && row.marker === 'Ziel')
+    expect(target.n).toBe(17)
+    expect(Math.abs(target.latency_ms - 300)).toBeLessThan(40)
+  })
+
   it('the promised alpha power is really in the example recording', () => {
     const { channels, samples, values } = sampleRecording('eeg')
     const series = values.subarray(channels.indexOf('Oz') * samples, (channels.indexOf('Oz') + 1) * samples)
@@ -103,7 +122,7 @@ describe('add-ons for recordings', () => {
 describe('markers of a recording in the settings', () => {
   it('a preset that does not occur is replaced in the example and left open in a study', () => {
     const { manifest } = example('recording_response')
-    const offer = { markers: ['Target', '2', 'Standard', '1'], channels: ['Pz'] }
+    const offer = { markers: rareMarkersFirst(sampleRecording('eeg', 'en').markers), channels: ['Pz'] }
     expect(fittingSettings(manifest, {}, offer, true)).toEqual({ ziel: 'Target' })
     expect(fittingSettings(manifest, {}, { markers: ['Bild 1'], channels: ['Cz'] })).toEqual({ ziel: '', vergleich: '', kanal: '' })
     expect(fittingSettings(manifest, { ziel: 'eigener' }, offer, true)).toEqual({ ziel: 'eigener' })

@@ -16,6 +16,9 @@ except ImportError:                     # pragma: no cover
 HERE = Path(__file__).resolve().parent
 EXPORT_ROOT = HERE.parent
 LABEL_TOLERANCE_S = 0.005
+MICROVOLTS = {"v": 1e6, "volt": 1e6, "volts": 1e6, "mv": 1e3, "millivolt": 1e3, "millivolts": 1e3, "nv": 1e-3, "nanovolt": 1e-3,
+              "nanovolts": 1e-3}
+PULSE_LABEL = re.compile(r"heart|herz|puls|(?<![a-z])(?:hr|bpm|rr)(?![a-z])", re.I)
 OWN_MARKERS = "eegframework-markers"
 
 
@@ -49,10 +52,11 @@ def _first(info: dict, key: str, default=""):
 
 def stream_info(stream: dict) -> dict:
     info = stream.get("info", {})
-    labels = []
+    labels, units = [], []
     try:
         for channel in info["desc"][0]["channels"][0]["channel"]:
             labels.append(_first(channel, "label"))
+            units.append(str(_first(channel, "unit")).strip().lower())
     except (KeyError, IndexError, TypeError):
         pass
     count = int(float(_first(info, "channel_count", 0) or 0))
@@ -62,7 +66,7 @@ def stream_info(stream: dict) -> dict:
         "name": _first(info, "name"), "type": _first(info, "type"),
         "channel_count": count, "nominal_srate": float(_first(info, "nominal_srate", 0) or 0),
         "channel_format": _first(info, "channel_format"), "source_id": _first(info, "source_id"),
-        "labels": labels,
+        "labels": labels, "units": [*units, *[""] * count][:count],
     }
 
 
@@ -117,6 +121,19 @@ def label_for(t: float, value: str, labels) -> str:
     return ""
 
 
+def values_of(stream: dict):
+    info = stream_info(stream)
+    values = np.asarray(stream["time_series"], dtype=float).reshape(len(stream["time_stamps"]), -1)
+    kind = info["type"].casefold()
+    if kind == "eeg":
+        return values * np.array([MICROVOLTS.get(unit, 1.0) for unit in info["units"]])
+    if "heart" in kind or kind in ("hr", "bpm"):
+        pulse = np.array([bool(PULSE_LABEL.search(str(label))) for label in info["labels"]], dtype=bool)
+        pulse[:1] |= not pulse.any()
+        return np.where((values > 0) | ~pulse, values, np.nan)
+    return values
+
+
 def segment_means(timestamps, values, marker_times) -> list[dict]:
     if not len(timestamps):
         return []
@@ -158,7 +175,7 @@ def to_fif(stream: dict, markers, target: Path) -> bool:
     info = stream_info(stream)
     if info["nominal_srate"] <= 0:
         return False
-    data = np.asarray(stream["time_series"], dtype=float).T
+    data = values_of(stream).T
     if info["type"].upper() == "EEG":
         data = data * 1e-6
     raw = mne.io.RawArray(data, mne.create_info(info["labels"], info["nominal_srate"],
@@ -197,7 +214,7 @@ class Tables:
                              len(stamps), _time(duration)])
         if info["channel_format"] == "string" or not len(stamps):
             return
-        for segment in segment_means(stamps, stream["time_series"], [moment for moment, _value, _name in markers]):
+        for segment in segment_means(stamps, values_of(stream), [moment for moment, _value, _name in markers]):
             value = label = ""
             if segment["index"]:
                 moment, value, _name = markers[segment["index"] - 1]

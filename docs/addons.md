@@ -32,8 +32,8 @@ entsteht so:
 5. Die App prüft sofort. Grün heißt: erkannt. Rot heißt: So lässt sich das Add-on nicht verwenden. Gelb heißt: Es läuft, aber
    etwas fehlt oder ist gesperrt. Klicken Sie bei Problemen auf **Probleme für die KI kopieren** und geben Sie den Text der KI.
    Sie liefert dann eine verbesserte Datei.
-6. Stellen Sie das Add-on ein, z. B. die Zahl der Durchgänge. Was sich einstellen lässt, legt das Add-on selbst fest. Ordnen
-   Sie bei Bedarf Bilder oder Töne aus der Mediathek zu.
+6. Stellen Sie das Add-on ein, z. B. die Zahl der Durchgänge. Was sich einstellen lässt, legt das Add-on selbst fest. Laden
+   Sie bei Bedarf unter *Bilder und Töne für das Add-on* Dateien hoch.
 7. Starten Sie den **Testlauf**. Dabei wird nichts gespeichert. Unter dem Add-on stehen die gemeldeten Werte und das
    Protokoll mit Markern, Zwischenständen und Fehlern. Auch Fehler aus dem Testlauf können Sie für die KI kopieren. Bei jedem
    Marker steht, wie lange er bis zur App gebraucht hat (meist unter 1 ms). Mit **Marker wirklich senden (Engine)** sehen Sie
@@ -104,7 +104,7 @@ Im Code stellt die App das Objekt `eeg` bereit:
 | `eeg.log('Text')` | schreibt eine Zeile in das Protokoll des Testlaufs |
 | `eeg.mode` | ist `'run'` in der Sitzung und `'test'` im Testlauf |
 | `eeg.language` | Sprache der App: `'de'` oder `'en'` |
-| `eeg.session` | Nummer der Sitzung (im Testlauf 0), z. B. um die Reihenfolge von Sitzung zu Sitzung zu wechseln |
+| `eeg.session` | laufende Nummer der Sitzung unter allen Sitzungen dieses Termins in der Gruppe (im Testlauf 0), z. B. um die Reihenfolge von Sitzung zu Sitzung zu wechseln |
 
 **Gesperrt sind** das Laden aus dem Internet (Bibliotheken, Schriften, Bilder), `fetch`, `XMLHttpRequest`, `WebSocket`,
 `localStorage`, `sessionStorage`, Cookies, `alert`, `confirm`, `prompt` und Links auf andere Seiten. Eine Datei darf höchstens

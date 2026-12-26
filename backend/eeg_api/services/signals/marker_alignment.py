@@ -5,7 +5,7 @@ from datetime import datetime, timezone as dt_timezone
 from django.utils import timezone
 
 DEFAULT_TOLERANCE_MS = 100.0
-COARSE_WINDOW_S = 0.5
+MATCH_WINDOWS_S = (0.5, 0.1, 0.1)
 VOTE_BIN_S = 0.05
 MAX_VOTES = 2_000_000
 MAX_CANDIDATES = 12
@@ -130,14 +130,16 @@ def _likely_offsets(sent, times_of, origin):
 
 
 def _refined(sent, times_of, origin, offset):
-    pairs = _match(sent, times_of, lambda moment: offset + (moment - origin), COARSE_WINDOW_S)
-    if len(pairs) < 3:
-        return offset, 1.0
-    points = [(sent[index]['t'] - origin, times_of[value][position]) for index, (value, position) in pairs.items()]
-    offset, slope = _fit(points)
-    if 0.99 < slope < 1.01:
-        return offset, slope
-    return sorted(in_file - in_log for in_log, in_file in points)[len(points) // 2], 1.0
+    slope = 1.0
+    for window in MATCH_WINDOWS_S:
+        pairs = _match(sent, times_of, lambda moment: offset + slope * (moment - origin), window)
+        if len(pairs) < 3:
+            break
+        points = [(sent[index]['t'] - origin, times_of[value][position]) for index, (value, position) in pairs.items()]
+        offset, slope = _fit(points)
+        if not 0.99 < slope < 1.01:
+            offset, slope = sorted(in_file - in_log for in_log, in_file in points)[len(points) // 2], 1.0
+    return offset, slope
 
 
 def _fit(points):

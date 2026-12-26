@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import timedelta, timezone
 
 from django.db.models import Avg, Count, Max, Min
 
@@ -99,10 +99,11 @@ def stream_data(stream, max_points=DEFAULT_MAX_POINTS):
 
 def add_samples(stream, validated_samples):
     if validated_samples:
-        moments = [sample['timestamp'] for sample in validated_samples]
+        moments = [sample['timestamp'].astimezone(timezone.utc) for sample in validated_samples]
         known = set(BiosignalSample.objects.filter(stream=stream, timestamp__range=(min(moments), max(moments)))
                     .values_list('timestamp', 'value'))
-        validated_samples = [sample for sample in validated_samples if (sample['timestamp'], sample['value']) not in known]
+        validated_samples = [sample for sample, moment in zip(validated_samples, moments)
+                             if (moment, sample['value']) not in known]
     BiosignalSample.objects.bulk_create([
         BiosignalSample(stream=stream, timestamp=entry['timestamp'], value=entry['value'],
                         device_timestamp=entry.get('device_timestamp'))

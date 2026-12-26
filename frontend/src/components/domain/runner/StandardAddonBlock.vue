@@ -31,7 +31,7 @@
       :height="manifest.height || 480"
       :title="title"
       :language="locale"
-      :session="Number(sessionId) || 0"
+      :session="turn"
       @save="onSave"
       @complete="onComplete"
       @trigger="onTrigger"
@@ -67,6 +67,7 @@ import {
 } from '@/utils/addons/addons'
 import { toTriggerEventPayload } from '@/utils/sessions/presentation'
 import { isRefused } from '@/utils/apiErrors'
+import { plainName } from '@/utils/names'
 import { holdAwake, releaseAwake } from '@/composables/useIdleLogout'
 
 const props = defineProps({
@@ -76,6 +77,7 @@ const props = defineProps({
   repeat: { type: Number, default: 0 },
   componentName: { type: String, default: '' },
   sessionId: { type: [Number, String], required: true },
+  turn: { type: Number, default: 0 },
   media: { type: Array, default: () => [] },
   active: { type: Boolean, default: false },
   selfMode: { type: Boolean, default: false }
@@ -89,7 +91,7 @@ const SAVE_DELAY_MS = 800
 const RETRY_MS = 5000
 
 const manifest = computed(() => props.parameters.manifest || {})
-const title = computed(() => props.componentName || manifest.value.name || '')
+const title = computed(() => plainName(props.componentName || manifest.value.name))
 const outputsMap = computed(() => props.parameters.outputs_map || {})
 const groupId = computed(() => props.form?.group_id || props.parameters.metadata_group_id)
 const requireComplete = computed(() => props.parameters.require_complete !== false)

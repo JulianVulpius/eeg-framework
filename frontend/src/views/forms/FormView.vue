@@ -39,7 +39,7 @@
               <label class="required">
                 <input type="checkbox" :checked="question.is_required !== false" :disabled="!canEdit"
                        :aria-label="`${$t('form_builder.required')}: ${question.name}`"
-                       @change="toggle(question, $event.target.checked)" /> {{ $t('form_builder.required') }}
+                       @change="toggle(question, $event.target)" /> {{ $t('form_builder.required') }}
               </label>
               <span v-if="canEdit" class="tools">
                 <button type="button" class="btn-icon" :disabled="i === 0" :title="$t('flow.up')" :aria-label="`${$t('flow.up')}: ${question.name}`"
@@ -178,7 +178,10 @@ const store = (next) => enqueue(async () => {
 
 const move = (question, step) => store(list => withSwapped(list, list.findIndex(entry => entry.id === question.id), step))
 const changeQuestion = (questionId, change) => store(list => list.map(entry => (entry.id === questionId ? { ...entry, ...change } : entry)))
-const toggle = (question, required) => changeQuestion(question.id, { is_required: required })
+const toggle = async (question, box) => {
+  if (await changeQuestion(question.id, { is_required: box.checked })) return
+  box.checked = questions.value.find(entry => entry.id === question.id)?.is_required !== false
+}
 const setCondition = (condition) => {
   const { id: questionId } = conditioned.value
   conditioned.value = null

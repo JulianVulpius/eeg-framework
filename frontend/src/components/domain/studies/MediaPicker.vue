@@ -18,7 +18,7 @@
               <AppIcon name="arrowDown" />
             </button>
             <button type="button" class="btn-icon" :aria-label="$t('views.components.gallery_remove', { name: image.original_filename })"
-                    @click="$emit('update:modelValue', modelValue.filter((_, at) => at !== i))">
+                    @click="$emit('update:modelValue', chosenIds.filter(id => id !== image.id))">
               <AppIcon name="x" />
             </button>
           </span>
@@ -30,7 +30,7 @@
     <button v-if="mayAdd" type="button" class="btn-secondary btn-sm upload" :disabled="busy" data-testid="media-upload" @click="file.click()">
       <AppIcon name="upload" /> {{ busy ? $t('common.loading') : $t(multiple ? 'media_picker.upload_many' : 'media_picker.upload') }}
     </button>
-    <input ref="file" type="file" class="sr-only" tabindex="-1" aria-hidden="true" :accept="ACCEPT[kinds[0]]" :multiple="multiple"
+    <input ref="file" type="file" class="sr-only" tabindex="-1" aria-hidden="true" :accept="kinds.map(kind => ACCEPT[kind]).join(',')" :multiple="multiple"
            data-testid="media-file" @change="upload" />
     <BaseInputError :message="problem" />
   </div>
@@ -46,13 +46,14 @@ import api, { apiErrorMessage, reportApiError } from '@/services/api'
 import { useFormatters } from '@/composables/useFormatters'
 import { withSwapped } from '@/utils/values'
 
-const ACCEPT = { IMAGE: 'image/*,audio/*,video/*', DOCUMENT: '.pdf,.doc,.docx,.odt,.txt,application/pdf' }
+const ACCEPT = { IMAGE: 'image/*', AUDIO: 'audio/*', VIDEO: 'video/*', DOCUMENT: '.pdf,.doc,.docx,.odt,.txt,application/pdf' }
 const TYPE_OF = { image: 'IMAGE', audio: 'AUDIO', video: 'VIDEO' }
 
 const props = defineProps({
   modelValue: { type: [Number, Array], default: null },
   kinds: { type: Array, required: true },
   multiple: { type: Boolean, default: false },
+  mixed: { type: Boolean, default: false },
   inputId: { type: String, default: '' }
 })
 const emit = defineEmits(['update:modelValue', 'loaded'])
@@ -70,15 +71,17 @@ const labelOf = (asset) =>
 const options = computed(() => known.value.map(asset => ({ id: asset.id, name: labelOf(asset) })))
 const assetOf = (id) => known.value.find(asset => asset.id === id)
 const chosen = computed(() => (props.multiple ? props.modelValue.map(assetOf).filter(Boolean) : []))
-const mayAdd = computed(() => !props.multiple || chosen.value.every(asset => asset.media_type === 'IMAGE'))
+const chosenIds = computed(() => chosen.value.map(asset => asset.id))
+const isGallery = computed(() => props.multiple && !props.mixed)
+const mayAdd = computed(() => !isGallery.value || chosen.value.every(asset => asset.media_type === 'IMAGE'))
 const free = computed(() =>
   (mayAdd.value ? known.value : [])
-    .filter((asset) => !props.modelValue.includes(asset.id) && (!chosen.value.length || asset.media_type === 'IMAGE'))
+    .filter((asset) => !props.modelValue.includes(asset.id) && (!isGallery.value || !chosen.value.length || asset.media_type === 'IMAGE'))
     .map((asset) => ({ id: asset.id, name: labelOf(asset) }))
 )
 
 const pick = (id) => { if (id) emit('update:modelValue', [...props.modelValue, id]) }
-const move = (at, step) => emit('update:modelValue', withSwapped(props.modelValue, at, step))
+const move = (at, step) => emit('update:modelValue', withSwapped(chosenIds.value, at, step))
 
 const upload = async (event) => {
   const files = [...event.target.files]
@@ -89,7 +92,7 @@ const upload = async (event) => {
     problem.value = t('media_picker.wrong_type')
     return
   }
-  if (props.multiple && files.length + chosen.value.length > 1 && files.some(entry => kindOf(entry) !== 'IMAGE')) {
+  if (isGallery.value && files.length + chosen.value.length > 1 && files.some(entry => kindOf(entry) !== 'IMAGE')) {
     problem.value = t('media_picker.several_only_images')
     return
   }

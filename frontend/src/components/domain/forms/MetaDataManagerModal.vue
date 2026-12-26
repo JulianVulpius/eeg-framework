@@ -1,8 +1,8 @@
 <template>
-  <BaseModal :isOpen="isOpen" :title="title" customClass="large-modal" @close="$emit('close')">
+  <BaseModal ref="modal" :isOpen="isOpen" :title="title" customClass="large-modal" @close="$emit('close')">
     <div v-if="loading" class="loading-state">{{ $t('common.loading') }}</div>
     <template v-else>
-      <div v-if="entries.length" class="modes">
+      <div v-if="entries.length && mayEdit" class="modes">
         <button type="button" class="btn-secondary" :class="{ active: mode === 'view' }" @click="mode = 'view'">
           <AppIcon name="tag" /> {{ $t('metadata_tool.view') }}
         </button>
@@ -14,7 +14,7 @@
       <template v-if="mode === 'view'">
         <div v-if="!entries.length" class="empty-state">
           <p>{{ $t('common.no_data') }}</p>
-          <button v-if="tableSupportsMetadata" type="button" class="btn-primary mt-2" @click="mode = 'edit'">
+          <button v-if="tableSupportsMetadata && mayEdit" type="button" class="btn-primary mt-2" @click="mode = 'edit'">
             <AppIcon name="plus" /> {{ $t('metadata_tool.add_new') }}
           </button>
         </div>
@@ -48,19 +48,19 @@
               <BaseSearchSelect :modelValue="null" :options="freeForms" :nullLabel="$t('master_data.none')" @update:modelValue="startDraft" />
             </div>
           </div>
-          <div v-else class="draft">
+          <form v-else class="draft" novalidate @submit.prevent="saveDraft">
             <header class="card-head">
               <h4>{{ $t('metadata_tool.draft') }} {{ draft.name }}</h4>
-              <button type="button" class="btn-icon" :aria-label="$t('actions.close')" :title="$t('actions.close')" @click="draft = null">
+              <button type="button" class="btn-icon" :aria-label="$t('actions.close')" :title="$t('actions.close')" @click="dropDraft">
                 <AppIcon name="x" />
               </button>
             </header>
             <AnswerFields v-model="draft.values" :definitions="draft.questions" idPrefix="new-form" />
             <div class="modal-actions">
-              <button type="button" class="btn-secondary" @click="draft = null">{{ $t('actions.cancel') }}</button>
-              <button type="button" class="btn-primary" @click="saveDraft">{{ $t('metadata_tool.save') }}</button>
+              <button type="button" class="btn-secondary" @click="dropDraft">{{ $t('actions.cancel') }}</button>
+              <button type="submit" class="btn-primary">{{ $t('metadata_tool.save') }}</button>
             </div>
-          </div>
+          </form>
         </section>
 
         <template v-if="entries.length">
@@ -80,10 +80,10 @@
                 <AppIcon name="trash" />
               </button>
             </header>
-            <template v-if="!entry.isReadOnly">
+            <form v-if="!entry.isReadOnly" novalidate @submit.prevent="saveEntry(entry)">
               <AnswerFields v-model="edited[entry.id]" :definitions="entry.questions" :idPrefix="`form-${entry.id}`" />
-              <button type="button" class="btn-primary mt-2" @click="saveEntry(entry)">{{ $t('metadata_tool.save') }}</button>
-            </template>
+              <button type="submit" class="btn-primary mt-2">{{ $t('metadata_tool.save') }}</button>
+            </form>
           </section>
         </template>
         <div v-else-if="!tableSupportsMetadata" class="empty-state">
@@ -106,6 +106,7 @@ import api from '@/services/api'
 import { addForm, changeForm, formsForTable, formsOfRecord, removeForm, valuesOf } from '@/services/formAnswers'
 import { answersOf } from '@/utils/forms/conditions'
 import { formatAnswer } from '@/utils/forms/metadataValues'
+import { latestOnly } from '@/utils/latest'
 
 const props = defineProps({
   isOpen: Boolean,
@@ -128,6 +129,8 @@ const category = ref(null)
 const draft = ref(null)
 const edited = ref({})
 const deleting = ref(null)
+const modal = ref(null)
+const mayEdit = computed(() => props.initialMode === 'edit')
 
 const title = computed(() =>
   `${t(mode.value === 'view' ? 'metadata_tool.title_view' : 'metadata_tool.title_manage')} ${props.objectName || `ID ${props.objectId}`}`)
@@ -151,19 +154,28 @@ const freeForms = computed(() => unused.value.filter(form => !category.value || 
 
 const shownAnswer = (question, answer) => formatAnswer(question.expected_data_type, answer ?? '', t, question, locale.value)
 
+const ownEntries = () => entries.value.filter(entry => !entry.isReadOnly)
+const storedOf = (entry) => valuesOf(entry.questions, entry.given)
+const settle = () => {
+  const isStored = (entry) => JSON.stringify(edited.value[entry.id]) === JSON.stringify(storedOf(entry))
+  modal.value?.settled(!draft.value && ownEntries().every(isStored))
+}
 const listOf = (path) => api.get(path).then(response => response.data, () => [])
-const load = async () => {
+const newest = latestOnly()
+const load = async (unsaved = {}) => {
   if (!props.contentTypeId || !props.objectId) return
+  const isNewest = newest()
   loading.value = true
   const [instances, allowedForms, allForms, allCategories] = await Promise.all([
     formsOfRecord(props.contentTypeId, props.objectId), formsForTable(props.contentTypeId),
     listOf('metadata/groups/'), listOf('category/metadata-group/')
   ])
+  if (!isNewest()) return
   attached.value = instances
   allowed.value = allowedForms
   forms.value = allForms
   categories.value = allCategories
-  edited.value = Object.fromEntries(entries.value.filter(entry => !entry.isReadOnly).map(entry => [entry.id, valuesOf(entry.questions, entry.given)]))
+  edited.value = { ...Object.fromEntries(ownEntries().map(entry => [entry.id, storedOf(entry)])), ...unsaved }
   mode.value = props.initialMode
   loading.value = false
 }
@@ -182,22 +194,33 @@ const startDraft = (id) => {
   draft.value = { id, name: form.name, questions: form.full_definitions, values: valuesOf(form.full_definitions) }
 }
 
+const dropDraft = () => {
+  draft.value = null
+  settle()
+}
+
 const saveDraft = async () => {
   const { id, questions, values } = draft.value
   if (!await addForm(props.contentTypeId, props.objectId, id, answersOf(questions, values))) return
   draft.value = null
-  await load()
+  await load(edited.value)
+  settle()
   emit('updated')
 }
 
 const saveEntry = async (entry) => {
-  if (await changeForm(entry.id, answersOf(entry.questions, edited.value[entry.id]))) await load()
+  if (!await changeForm(entry.id, answersOf(entry.questions, edited.value[entry.id]))) return
+  const others = { ...edited.value }
+  delete others[entry.id]
+  await load(others)
+  settle()
 }
 
 const remove = async (entry) => {
   if (!await removeForm(entry.id)) return
   deleting.value = null
-  await load()
+  await load(edited.value)
+  settle()
   emit('updated')
 }
 </script>

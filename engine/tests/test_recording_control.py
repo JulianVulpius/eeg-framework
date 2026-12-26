@@ -2,9 +2,10 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import engine_test_env  # noqa: F401
-from labrecorder import LabRecorderClient, LabRecorderError, RecordingController
+from labrecorder import LabRecorderClient, LabRecorderError, RecordingController, wait_until_complete
 
 
 class LabRecorder(LabRecorderClient):
@@ -63,6 +64,28 @@ class RecordingControlTests(unittest.TestCase):
         started = self.controller.start(LabRecorder(self.root), self.root, "S001", 7, file_timeout=0)
         self.assertIs(started["file_seen"], True)
         self.assertEqual(self.controller.status()["current"]["size"], 4)
+
+    def test_the_end_waits_until_the_file_stops_growing(self):
+        path = Path(self.root) / "a.xdf"
+        path.write_bytes(b"")
+        sizes = iter([b"", b"", b"ab", b"abcd"])
+
+        def grow(_seconds):
+            content = next(sizes, None)
+            if content is not None:
+                path.write_bytes(content)
+        with mock.patch("labrecorder.time.sleep", side_effect=grow) as slept:
+            self.assertEqual(wait_until_complete(path, timeout=5), 4)
+        self.assertEqual(slept.call_count, 6)
+        self.assertIsNone(wait_until_complete(Path(self.root) / "weg.xdf", timeout=0))
+
+    def test_the_length_of_the_recording_is_told_at_the_end(self):
+        lab = LabRecorder(self.root)
+        with mock.patch("labrecorder.time.monotonic", return_value=100.0):
+            self.controller.start(lab, self.root, "S001", 7, file_timeout=0)
+        with mock.patch("labrecorder.time.monotonic", return_value=161.26):
+            stopped = self.controller.stop(lab, complete_timeout=0)
+        self.assertEqual((stopped["duration_s"], stopped["size"], stopped["known"]), (61.3, 4, True))
 
     def test_two_starts_at_the_same_time_make_one_recording(self):
         lab = LabRecorder(self.root, meet=2)

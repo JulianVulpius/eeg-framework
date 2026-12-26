@@ -9,6 +9,8 @@ export const COMPONENT_KINDS = Object.freeze([
   { id: 'ADDON', icon: 'puzzle' }
 ])
 
+export const mayBuild = (id, auth) => id !== 'ADDON' || auth.can('addons', 'edit')
+
 const EMPTY = {
   TEXT_BLOCK: () => ({ text: '' }),
   METADATA_FORM: () => ({ metadata_group_id: null, show_title: true, scale_matrix: true }),

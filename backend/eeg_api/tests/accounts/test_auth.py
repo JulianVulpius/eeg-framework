@@ -1,4 +1,8 @@
+from importlib import import_module
+
+from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.sessions.backends.base import UpdateError
 from django.test import TestCase
 from rest_framework.test import APIClient
 
@@ -173,6 +177,8 @@ class KioskModeTests(StudyFixtureMixin, TestCase):
         other_id = self.make_session(phase=self.phase_b_intro).id
         user = make_user('nina', ['experimenter'])
         client = login(user)
+        for pin in ('246', '123456789', '24a8'):
+            self.assertEqual(client.post('/api/auth/pin/', {'password': PASSWORD, 'pin': pin}, format='json').status_code, 400, pin)
         self.assertEqual(client.post('/api/auth/pin/', {'password': PASSWORD, 'pin': '2468'}, format='json').status_code, 200)
         started = client.post('/api/auth/kiosk/start/', {'session': session_id}, format='json')
         self.assertEqual(started.status_code, 200, started.data)
@@ -191,6 +197,18 @@ class KioskModeTests(StudyFixtureMixin, TestCase):
         self.assertEqual(left.status_code, 200)
         self.assertIsNone(left.data['kiosk_session'])
         self.assertEqual(client.get('/api/stimuli/').status_code, 200)
+
+    def test_a_slow_answer_does_not_end_the_subject_mode_again(self):
+        client = login(make_user('nina', ['experimenter']))
+        slow = import_module(settings.SESSION_ENGINE).SessionStore(client.cookies[settings.SESSION_COOKIE_NAME].value)
+        self.assertIsNone(slow.get('kiosk_session'))
+        session_id = self.launch(self.group_a, self.intro).data['id']
+        self.assertEqual(client.post('/api/auth/kiosk/start/', {'session': session_id}, format='json').status_code, 200)
+        slow.save()
+        self.assertEqual(client.get('/api/stimuli/').data['error_code'], 'KIOSK_ACTIVE')
+        slow.model.objects.all().delete()
+        with self.assertRaises(UpdateError):
+            slow.save()
 
     def test_subject_mode_needs_session_rights(self):
         session_id = self.launch(self.group_a, self.intro).data['id']

@@ -141,7 +141,7 @@ class SourceManager:
             raise
         except Exception as exc:
             run.state = "error"
-            run.error = f"{type(exc).__name__}: {exc}"
+            run.error = str(exc) if isinstance(exc, SourceError) else f"{type(exc).__name__}: {exc}"
             print(f"[SOURCE {kind}] stopped with an error: {run.error}")
         finally:
             try:

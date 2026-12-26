@@ -96,7 +96,7 @@ describe('reading many answers', () => {
 
 describe('links for many subjects', () => {
   const made = (more = {}) => ({
-    rows: [{ identifier: '=VP1', code: 'ABCDE-FGHJK', addresses: ['http://10.0.0.5/join/ABCDE-FGHJK'], valid_until: '2027-01-05T10:00:00Z' }],
+    rows: [{ identifier: '=VP1', code: 'ABCDE-FGHJK', addresses: ['http://10.0.0.5/join/ABCDE-FGHJK'], valid_until: '2027-01-05T11:00:00' }],
     left_out: [{ identifier: 'VP2', reason: 'done' }], lab_network: true, ...more
   })
   const open = async (answer) => {

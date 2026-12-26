@@ -1,5 +1,6 @@
 import asyncio
 import unittest
+from unittest import mock
 
 import engine_test_env  # noqa: F401
 import fake_pylsl
@@ -8,7 +9,7 @@ from live import LiveHub, LiveStream
 from sources import LOAD_ERRORS, REGISTRY, SourceError, load_sources
 from sources.base import BiomarkerSource, StreamSpec
 from sources.manager import SourceManager
-from sources.smartwatch import ClockSync, WatchBridge, parse_items, to_ms
+from sources.smartwatch import ClockSync, WatchBridge, now_ms, parse_items, to_ms
 from sources.unicorn import UNICORN_EEG, UnicornSource
 
 
@@ -56,12 +57,12 @@ class RegistryTests(unittest.TestCase):
     def test_config_defaults_and_validation(self):
         cls = REGISTRY["test_signal"]
         self.assertEqual(cls.clean_config({}), {"rate": 250, "channels": 4})
-        with self.assertRaises(SourceError):
-            cls.clean_config({"rate": 5000})
-        with self.assertRaises(SourceError):
-            cls.clean_config({"channels": "many"})
-        with self.assertRaises(SourceError):
-            REGISTRY["smartwatch"].clean_config({"lsl_type": "Nonsense"})
+        watch = REGISTRY["smartwatch"]
+        self.assertEqual(watch.clean_config({"channels": " a, b ,"})["channels"], "a,b")
+        for source, config in ((cls, {"rate": 5000}), (cls, {"rate": 0}), (cls, {"channels": "many"}),
+                               (watch, {"lsl_type": "Nonsense"}), (watch, {"channels": ","}), (watch, {"channels": "a," * 17})):
+            with self.subTest(config), self.assertRaises(SourceError):
+                source.clean_config(config)
 
 
 class EchoSource(BiomarkerSource):
@@ -79,9 +80,10 @@ class EchoSource(BiomarkerSource):
 
 class FailingSource(EchoSource):
     kind = "fail"
+    problem = RuntimeError("device unplugged")
 
     async def run(self, emit):
-        raise RuntimeError("device unplugged")
+        raise self.problem
 
 
 class ManagerTests(unittest.IsolatedAsyncioTestCase):
@@ -121,7 +123,10 @@ class ManagerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(listed["status"]["state"], "error")
         self.assertIn("device unplugged", listed["status"]["error"])
         self.assertEqual(self.hub.meta(), [])
-        await self.manager.start("fail")
+        with mock.patch.object(FailingSource, "problem", SourceError("COM3 nicht gefunden")):
+            await self.manager.start("fail")
+            await asyncio.sleep(0.05)
+        self.assertEqual(self.manager.describe_running("fail")["error"], "COM3 nicht gefunden")
 
     async def test_test_signal_delivers_at_its_rate(self):
         await self.manager.start("test_signal", {"rate": 200, "channels": 2})
@@ -155,6 +160,25 @@ class ClockAndProtocolTests(unittest.TestCase):
         self.assertEqual(clock.offset_ms, 5000)
         self.assertEqual(clock.rtt_ms, 40)
         self.assertEqual(clock.to_engine_ms(9000), 4000)
+
+    def test_a_new_time_on_the_watch_counts_from_the_next_comparison(self):
+        for jump in (300, -300, 30000):
+            with self.subTest(jump=jump):
+                clock = ClockSync()
+                clock.add(t0=1000, t1=6020, t2=1040)
+                clock.add(t0=6000, t1=11050 + jump, t2=6100)
+                self.assertEqual(clock.offset_ms, 5000 + jump)
+
+    def test_a_slow_answer_is_not_a_new_time(self):
+        clock = ClockSync()
+        clock.add(t0=1000, t1=6020, t2=1040)
+        clock.add(t0=6000, t1=11290, t2=6300)
+        self.assertEqual(clock.offset_ms, 5000)
+
+    def test_a_new_time_on_the_laptop_does_not_move_the_values(self):
+        before = now_ms()
+        with mock.patch("sources.smartwatch.time.time", return_value=before / 1000 + 3600):
+            self.assertLess(now_ms() - before, 60_000)
 
     def test_message_formats(self):
         self.assertEqual(parse_items({"type": "sample", "value": 72, "ts": 1731650000}),

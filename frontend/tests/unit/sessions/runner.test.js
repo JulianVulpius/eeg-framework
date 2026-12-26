@@ -29,7 +29,7 @@ beforeEach(async () => {
   fakeBrowser()
   const one = (id, type) => ({ id, name: `Seite ${id}`, complete: false, components: [{ id, type, name: 'x', parameters: {}, repeat: 0 }] })
   server = fakeServer(api, ({ url }) => (url.includes('/blueprint/')
-    ? { pages: [one(1, 'ADDON'), one(2, 'TEXT_BLOCK'), one(3, 'TEXT_BLOCK')], resume_page_index: 0 }
+    ? { turn: 3, pages: [one(1, 'ADDON'), one(2, 'TEXT_BLOCK'), one(3, 'TEXT_BLOCK')], resume_page_index: 0 }
     : {}))
   page = await mountPage(SessionRunnerView, {}, { path: '/sessions/runner?sessionId=1' })
   await pass(10)
@@ -51,6 +51,10 @@ describe('going on in the session', () => {
     expect([now(), more().props.disabled]).toEqual([1, true])
     await pass(1000)
     expect([now(), more().props.disabled]).toEqual([2, false])
+  })
+
+  it('an add-on gets the turn of the session within its appointment', () => {
+    expect(page.parts('StandardAddonBlock')[0].attrs.turn).toBe(3)
   })
 
   it('the last page ends the session once', async () => {
@@ -77,7 +81,9 @@ describe('the end of the session', () => {
   }
   const done = () => page.parts('RunnerFinished').length > 0
 
-  it.each([['is out of reach', offline], ['has a problem', () => refused(503)]])('stays on the last page while the server %s', async (_, problem) => {
+  it.each([
+    ['is out of reach', offline], ['has a problem', () => refused(503)], ['wants a new sign-in', () => refused(401)]
+  ])('stays on the last page while the server %s', async (_, problem) => {
     await finish(problem)
     expect([now(), done()]).toEqual([3, false])
     await page.click(t('views.runner.finish'))

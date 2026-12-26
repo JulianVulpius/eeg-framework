@@ -23,7 +23,7 @@ Es gibt drei Arten:
 3. Öffnen Sie eine Analyse und klicken Sie auf **+ Baustein hinzufügen**. Die Add-ons stehen in der Auswahl ganz unten und haben einen gestrichelten Rand.
 4. Klicken Sie das Add-on an und stellen Sie es ein, z. B. welche Spalte es nehmen soll. Darunter erscheint das Ergebnis.
 
-Ein Add-on, das **Dateien einliest**, wählen Sie im ersten Baustein *Daten*. Stellen Sie dort die Art *Datei mit einem Add-on einlesen* ein und klicken Sie auf **Dateien wählen und einlesen**.
+Ein Add-on, das **Dateien einliest**, wählen Sie im ersten Baustein *Daten*. Stellen Sie dort die Art *Datei mit einem Add-on einlesen* ein und wählen Sie daneben das Add-on. Dann erscheint der Knopf **Dateien wählen und einlesen**.
 
 ## Ein eigenes Add-on mit KI erstellen
 
@@ -83,4 +83,4 @@ Sagen Sie auch, was mit leeren Feldern passieren soll und was man einstellen kan
 
 **Ist das sicher?** Ein Add-on läuft abgeschottet im Browser. Es hat kein Internet und sieht nur die Tabelle oder Datei, die Sie ihm geben. Außerdem prüft die App jede Datei, bevor sie gespeichert wird.
 
-Ausführlich: Handbuch, Kapitel 7a (Taste **F1** im Analysebaukasten) und `docs/addons.md` auf der Seite des Projekts (https://github.com/JulianVulpius/eeg-framework).
+Ausführlich: Handbuch, Kapitel 7a (Taste **F1** im Analysebaukasten) und `docs/addons.md` auf der Seite des Projekts ([https://github.com/JulianVulpius/eeg-framework](https://github.com/JulianVulpius/eeg-framework)).

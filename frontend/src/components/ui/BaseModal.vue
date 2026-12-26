@@ -107,12 +107,15 @@ let release = null
 const focusables = () => Array.from(dialog.value?.querySelectorAll(FOCUSABLE) || [])
   .filter(element => element.offsetParent !== null || element === document.activeElement)
 
+const onStrayKey = (event) => { if (!props.confirmDiscard && event.target === document.body) onKeydown(event) }
+
 const onOpen = async () => {
   dirty.value = false
   sent.value = false
   askDiscard.value = false
   returnFocusTo = document.activeElement
   openDialogs.push(titleId)
+  document.addEventListener('keydown', onStrayKey)
   document.documentElement.classList.add('has-modal')
   release = holdUnsaved({ isDirty: () => dirty.value && !sent.value, discard })
   await nextTick()
@@ -124,6 +127,7 @@ const onOpen = async () => {
 const onClose = () => {
   release?.()
   release = null
+  document.removeEventListener('keydown', onStrayKey)
   const index = openDialogs.lastIndexOf(titleId)
   if (index !== -1) openDialogs.splice(index, 1)
   if (!openDialogs.length) document.documentElement.classList.remove('has-modal')
@@ -163,5 +167,10 @@ watch(() => props.isOpen, (open, wasOpen) => {
 
 onBeforeUnmount(() => { if (props.isOpen) onClose() })
 
-defineExpose({ settled: () => { dirty.value = false } })
+defineExpose({
+  settled: (everything = true) => {
+    sent.value = false
+    if (everything) dirty.value = false
+  }
+})
 </script>

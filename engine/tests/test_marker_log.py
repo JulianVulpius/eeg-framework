@@ -57,6 +57,12 @@ class MarkerLogTests(unittest.TestCase):
             ["m1", "11", "Start: Gesicht, links", "7", "42", "1700000000123.5", "True", "", ""],
             ["m2", "12", "End: Gesicht, links", "7", "42", "1700000001623.5", "True", "", ""]])
 
+    def test_only_a_marker_is_sent_whatever_else_comes_in(self):
+        answers = send({"type": "ping", "client_ts": 5}, {"type": "trigger", "id": "x"}, {"type": "stop", "trigger_value": "9"}, ["11"],
+                       {"id": "m3", "trigger_value": "13"})
+        self.assertEqual([answer["type"] for answer in answers[:4]], ["pong", "error", "error", "error"])
+        self.assertEqual((answers[4]["ok"], [line["trigger_value"] for line in self.rows()]), (True, ["13"]))
+
     def test_a_udp_failure_is_told_and_logged(self):
         with mock.patch.object(udp_markers, "send", return_value=(False, "network is down")):
             ack, = send(START)

@@ -1,4 +1,4 @@
-import { numberIn } from '@/utils/forms/numbers'
+import { numberIn, shownNumber } from '@/utils/forms/numbers'
 import { isGiven } from '@/utils/values'
 
 const isEmpty = (value) => !isGiven(value) || Number.isNaN(value)
@@ -62,13 +62,8 @@ export function toDatetimeLocal(raw) {
 }
 
 function parseRanking(raw, question) {
-  let list = raw
-  if (typeof raw === 'string') {
-    try { list = JSON.parse(raw) } catch { list = null }
-  }
   const choices = choicesOf(question)
-  if (!Array.isArray(list)) return [...choices]
-  const kept = list.filter(entry => choices.includes(entry))
+  const kept = (parseList(raw) || []).filter(entry => choices.includes(entry))
   return [...kept, ...choices.filter(choice => !kept.includes(choice))]
 }
 
@@ -178,6 +173,10 @@ const FORMATS = {
     const list = parsed(raw, null)
     return Array.isArray(list) ? list.map((choice, index) => `${index + 1}. ${choice}`).join(', ') : String(raw)
   },
+  FLOAT (raw, { locale }) {
+    const number = numberIn(raw, 'FLOAT')
+    return Number.isNaN(number) ? String(raw) : shownNumber(number, locale)
+  },
   SCALE: (raw, { def: question }) => (question ? `${raw} / ${scaleRange(question).max}` : String(raw)),
   JSON: (raw, { t }) => shortJson(raw, t)
 }
@@ -188,15 +187,6 @@ export function formatAnswer(type, raw, t, question = null, locale = 'de') {
 }
 
 const JSON_INLINE_CHARS = 120
-
-export function moveRanking(list, index, step) {
-  const target = index + step
-  if (target < 0 || target >= list.length) return list
-  const copy = [...list]
-  const [item] = copy.splice(index, 1)
-  copy.splice(target, 0, item)
-  return copy
-}
 
 export function groupScaleBlocks(definitions, matrix = true) {
   const blocks = []

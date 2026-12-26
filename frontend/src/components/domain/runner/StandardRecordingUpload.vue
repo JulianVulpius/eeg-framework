@@ -97,7 +97,8 @@ const onFile = async (event) => {
   foreign.value = null
   if (!picked) return
   try {
-    const { data } = await api.post('lsl/match/', { session: props.sessionId, files: [{ name: picked.name }] }, { hideToast: true })
+    const { data } = await api.post('lsl/match/', { session: props.sessionId, files: [{ name: picked.name }] },
+      { hideToast: true, silentErrors: true })
     const named = foreignName(data.files[0]?.named, data.subject)
     if (named && file.value === picked) foreign.value = { named, own: data.subject }
   } catch {}

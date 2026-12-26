@@ -55,12 +55,12 @@ Testläufe selbst melden deshalb größere Zahlen.
 | Teil | Dateien | Tests |
 |---|---|---|
 | Projektprüfungen und Werkzeugtests | <!--n:projekt_dateien-->11<!--/n--> | <!--n:projekt_tests-->132<!--/n--> |
-| Backend | <!--n:backend_dateien-->88<!--/n--> | <!--n:backend_tests-->964<!--/n--> |
-| Frontend: Logik | <!--n:logik_dateien-->90<!--/n--> | <!--n:logik_tests-->651<!--/n--> |
-| Frontend: Sicherheitsnetz | <!--n:sicherheit_dateien-->20<!--/n--> | <!--n:sicherheit_tests-->134<!--/n--> |
+| Backend | <!--n:backend_dateien-->88<!--/n--> | <!--n:backend_tests-->990<!--/n--> |
+| Frontend: Logik | <!--n:logik_dateien-->93<!--/n--> | <!--n:logik_tests-->672<!--/n--> |
+| Frontend: Sicherheitsnetz | <!--n:sicherheit_dateien-->20<!--/n--> | <!--n:sicherheit_tests-->136<!--/n--> |
 | Klicktests | <!--n:klick_dateien-->42<!--/n--> | <!--n:klick_tests-->184<!--/n--> |
-| Engine | <!--n:engine_dateien-->15<!--/n--> | <!--n:engine_tests-->86<!--/n--> |
-| Selbsttest | 1 | <!--n:proben-->343<!--/n--> Proben |
+| Engine | <!--n:engine_dateien-->15<!--/n--> | <!--n:engine_tests-->95<!--/n--> |
+| Selbsttest | 1 | <!--n:proben-->357<!--/n--> Proben |
 
 ---
 
@@ -76,7 +76,7 @@ Testläufe selbst melden deshalb größere Zahlen.
 | 4 | **Klicktests** (`klick`) | 5 bis 10 Min. | ein echter Browser: jede Seite in beiden Sprachen, dunkel und auf dem Tablet, jede Rolle, ganze Abläufe | nach größeren Änderungen |
 | 5 | **Engine** (`engine`) | 1 Min. | Marker, LSL, simulierte Geräte, Pakete | nach Änderungen an der Engine |
 | 6 | **Alles** (`alles`) | 15 bis 20 Min. | 1 bis 5 zusammen | vor einer Weitergabe |
-| 7 | **Selbsttest** (`selbsttest`) | etwa 40 Min. | <!--n:proben-->343<!--/n--> eingebaute Fehler müssen auffallen | nach Änderungen an Tests |
+| 7 | **Selbsttest** (`selbsttest`) | etwa 40 Min. | <!--n:proben-->357<!--/n--> eingebaute Fehler müssen auffallen | nach Änderungen an Tests |
 | 8 | **Abdeckung** (`abdeckung`) | 5 Min. | welchen Code die Tests ausführen (Bericht im Browser) | vor neuen Tests |
 | 9 | **Golden-Dateien aktualisieren** (`golden`) | Sekunden | schreibt die aktuellen Exportspalten in die Golden-Datei | nur nach einer gewollten Änderung |
 
@@ -129,6 +129,7 @@ npm run test:safety                      :: nur das Sicherheitsnetz des Frontend
 npm run test:e2e                         :: Klicktests (Bericht: npm run test:e2e:report)
 cd ..\engine
 venv\Scripts\python.exe -m unittest discover -s tests
+venv\Scripts\python.exe -m unittest discover -s tests -p test_live_and_sources.py :: nur eine Datei
 cd ..
 python tools\project_checks.py           :: Projektprüfungen
 ```
@@ -210,7 +211,7 @@ Drei Gruppen halten die Regeln fest, an denen Forschungsdaten hängen:
 * **Hin und zurück:** `test_export_rows` und `test_import_rules` prüfen Werte statt Spaltennamen. Ein eigener Export
   darf beim Einlesen nichts ändern.
 
-### 5. Sicherheitsnetz des Frontends: `tests/unit/safety/` (<!--n:sicherheit_dateien-->20<!--/n--> Dateien, <!--n:sicherheit_tests-->134<!--/n--> Tests)
+### 5. Sicherheitsnetz des Frontends: `tests/unit/safety/` (<!--n:sicherheit_dateien-->20<!--/n--> Dateien, <!--n:sicherheit_tests-->136<!--/n--> Tests)
 
 Diese Tests lesen die Dateien direkt. Sie prüfen Regeln, die für alle Seiten gelten, und Stellen, die zusammenpassen
 müssen:
@@ -237,7 +238,7 @@ müssen:
 | `take-home-file` | Der Fragebogen für zu Hause hält seine Regeln ein |
 | `analysis-builder`, `analysis-statistics` | Die Vorlagen des Analysebaukastens nutzen jeden Baustein und jeden Test, die Statistik stimmt mit SciPy überein |
 
-### 6. Logik und Seiten des Frontends: `tests/unit/` (<!--n:logik_dateien-->90<!--/n--> Dateien, <!--n:logik_tests-->651<!--/n--> Tests)
+### 6. Logik und Seiten des Frontends: `tests/unit/` (<!--n:logik_dateien-->93<!--/n--> Dateien, <!--n:logik_tests-->672<!--/n--> Tests)
 
 Sie liegen nach denselben Themen in Ordnern wie die Backend-Tests und laufen ohne Browser, in Sekunden. Es gibt zwei
 Arten:
@@ -260,7 +261,7 @@ unbenutzte Variable oder ein Tippfehler im Template. In `src/` gelten außerdem 
 150 Zeichen je Zeile, 550 Zeilen je Datei, 20 Verzweigungen je Funktion und keine Auswahl in einer Auswahl
 (`frontend/eslint.config.js`, Abschnitt `app/readable`).
 
-### 8. Engine: `engine/tests/` (<!--n:engine_dateien-->15<!--/n--> Dateien, <!--n:engine_tests-->86<!--/n--> Tests)
+### 8. Engine: `engine/tests/` (<!--n:engine_dateien-->15<!--/n--> Dateien, <!--n:engine_tests-->95<!--/n--> Tests)
 
 Sie prüfen Live-Ansicht, Signalqualität, simulierte Quellen (Testsignal, Uhr, Unicorn, Brustgurt), Marker über LSL,
 die Steuerung von LabRecorder, das Markerprotokoll und **wer was darf**: Ein Tablet im Labornetz sieht den Stand,
@@ -295,7 +296,7 @@ Auf jeder geöffneten Seite prüfen die Klicktests außerdem:
 Jede Seite muss innerhalb von 15 Sekunden erscheinen. Sonst meldet der Test sie und prüft die nächste. Bei Fehlern gibt es
 Bildschirmfotos und eine Aufzeichnung: `npm run test:e2e:report` im Ordner `frontend`.
 
-### 10. Selbsttest: `tools/sabotage.py` (<!--n:proben-->343<!--/n--> Proben)
+### 10. Selbsttest: `tools/sabotage.py` (<!--n:proben-->357<!--/n--> Proben)
 
 Ein Test, der nie fehlschlägt, ist wertlos. Deshalb baut der Selbsttest nacheinander typische Fehler in eine Kopie
 des Projekts ein und prüft, dass der passende Test jeden davon meldet.
@@ -320,6 +321,45 @@ fehlt).
 
 Der Bericht zeigt, welche Zeilen die Tests ausführen. Rote Stellen zeigen, wo neue Tests am meisten bringen. Auch
 100 % heißt nicht, dass alles richtig geprüft ist.
+
+---
+
+## Nachgerechnet mit anderen Programmen
+
+Am 26.12.2026 haben wir die Berechnungen mit Zufallsdaten gegen fremde Bibliotheken verglichen (SciPy, pingouin, pandas,
+neurokit2, MNE, pyxdf, pyedflib und die BIDS-Prüfer). Dieser Vergleich läuft nicht mit den Tests, weil er große Pakete
+braucht. Wiederholen Sie ihn, wenn Sie eine Formel ändern.
+
+| Berechnung | Fälle | größte Abweichung | verglichen mit |
+|---|---|---|---|
+| t-Tests (Welch, gepaart, gegen einen Wert) | je 1500 | unter 1e-6 | SciPy, pingouin |
+| Mann-Whitney, Wilcoxon | je 2000 | 4e-14 | SciPy, pingouin |
+| ANOVA, Chi-Quadrat mit Cramérs V, Cronbachs Alpha | je 1500 | unter 1e-6 | SciPy, pingouin |
+| Pearson, Spearman, Kendall | je 1500 | unter 1e-7 | SciPy |
+| Mittelwert, SD, Median, Quantile, Ränge | 2500 | 0 | NumPy, pandas |
+| Bandleistung im EEG | 150 Aufnahmen | 6e-6 | `scipy.signal.welch` |
+| Werte aus XDF, BDF und EDF | 280 Dateien | Rundung | pyxdf, MNE, pyedflib |
+| Zeitachse mit abweichender Uhr | 200 Dateien | 0,5 ms | pyxdf |
+| Puls und RMSSD pro Abschnitt | 200 | 0 | neurokit2 |
+| BIDS-Export | 7 Aufnahmen | 1e-10 | MNE, BIDS-Validator |
+
+Der Vergleich hat sieben Fehler gezeigt, zum Beispiel ein p-Wert bei lauter gleichen Kommazahlen. Sie sind behoben, und
+jeder hat einen eigenen Test. Eine Abweichung bleibt: Springt die Uhr eines Geräts bei einzelnen Messungen grob, weicht
+die Zeitachse bis zu 34 ms von pyxdf ab. Von der wahren Zeit war die App dann höchstens 102 ms entfernt, pyxdf 115 ms.
+
+### Was sonst noch von Hand geprüft wurde
+
+Auch diese Prüfungen vom 26.12.2026 gehören nicht zu den Testläufen. Sie lohnen sich vor einer größeren Studie oder einem
+neuen Release.
+
+| Prüfung | So geht sie | Was sie gezeigt hat |
+|---|---|---|
+| Andere Tage | Tests mit verstellter Uhr: 29. Februar, Zeitumstellung, Silvester, 2031, dazu andere Zeitzonen | in der Nacht der Zeitumstellung wurde der Puls doppelt gespeichert (behoben) |
+| Kleine Fehler im Code | ein Programm vertauscht Rechenzeichen und Vergleiche, und die Tests müssen es merken | mehrere Lücken in den Tests und einen Fehler im BIDS-Export (behoben) |
+| Dauerlauf der Engine | drei Stunden EEG, Uhr und Marker, dazu Verbindungen, die abreißen | kein verlorener EEG-Wert, der Speicher bleibt bei etwa 80 MB. Eine nachgestellte Rechneruhr hätte Pulswerte bis zu 40 Sekunden lang falsch gestempelt (behoben) |
+| Wackliges Netz | Antworten verzögern, Fehler einstreuen, Verbindung trennen, Zufallsklicks | der gesperrte Probandenmodus konnte sich beim Start wieder öffnen (behoben) |
+| Bedienung ohne Maus und mit Bildschirmleser | jede Seite mit axe-core | nur Kleinigkeiten bei der Reihenfolge der Überschriften |
+| Update | Daten von Version 1.0.0 mit dem neuen Programm öffnen und wiederherstellen | gleiche Exporte bis auf gewollte Änderungen |
 
 ---
 
@@ -424,7 +464,8 @@ Sie eine Spalte **absichtlich** geändert:
 * **Neue Funktion:** Schreiben Sie Tests in `backend/eeg_api/tests/` oder `frontend/tests/unit/`. Jede
   Datei liegt im Ordner ihres Themas und heißt nach dem, was sie prüft. Hilfen im Backend sind `fixtures.py` (Konten,
   Studie), `fixture_files.py` (Dateien) und `api_routes.py`, im Frontend `support.js` und für ganze Seiten
-  `mountPage.js`. Prüfen Sie, was eine Seite tut, und nicht, wie ihr Quelltext aussieht.
+  `mountPage.js`. Prüfen Sie, was eine Seite tut, und nicht, wie ihr Quelltext aussieht. Schreiben Sie danach die
+  Zahlen dieser Anleitung neu: `python tools\testzahlen.py --schreiben`. Sonst sind die Projektprüfungen rot.
 * **Neue Adresse im Backend:** Setzen Sie den Bereich in `BASENAME_AREAS` oder `permission_area`. Öffentliche
   Adressen brauchen einen Eintrag in `PUBLIC_VIEWS` und eine Begründung in [datenschutz.md](datenschutz.md).
 * **Neue Seite:** Sie braucht Texte in beiden Sprachen und einen Menüeintrag mit Rechtebereich. Die Klicktests

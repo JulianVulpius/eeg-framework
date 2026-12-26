@@ -3,8 +3,8 @@
 ## Was Sie brauchen
 
 - Windows 10 oder 11 und etwa 5 Minuten. Administratorrechte sind nicht nötig, und das Programm kostet nichts.
-- **`EEG-Framework-Installer.exe`** (blaues Symbol mit Pulslinie): https://github.com/JulianVulpius/eeg-framework/releases/latest/download/EEG-Framework-Installer.exe
-- Der Rechner braucht bei der Installation Internet. Ohne Internet nehmen Sie **`EEG-Framework-Offline-Installer.exe`** (etwa 50 MB, enthält alles Nötige) von der Seite mit allen Dateien: https://github.com/JulianVulpius/eeg-framework/releases/latest
+- **`EEG-Framework-Installer.exe`** (blaues Symbol mit Pulslinie): [https://github.com/JulianVulpius/eeg-framework/releases/latest/download/EEG-Framework-Installer.exe](https://github.com/JulianVulpius/eeg-framework/releases/latest/download/EEG-Framework-Installer.exe)
+- Der Rechner braucht bei der Installation Internet. Ohne Internet nehmen Sie **`EEG-Framework-Offline-Installer.exe`** (etwa 50 MB, enthält alles Nötige) von der Seite mit allen Dateien: [https://github.com/JulianVulpius/eeg-framework/releases/latest](https://github.com/JulianVulpius/eeg-framework/releases/latest)
 
 ## Installieren
 
@@ -45,4 +45,4 @@ Das brauchen Sie nur, wenn das Programm schon einmal installiert war und Sie den
 | Das Programm erscheint in der falschen Sprache | Klicken Sie oben rechts auf *Deutsch* oder *English*. |
 | Es klappt immer noch nicht | Startmenü → **Hilfepaket erstellen**. Schicken Sie die Datei, die auf dem Desktop entsteht, an die Person, die das Programm betreut. Sie enthält keine Antworten und keine Passwörter, kann aber Kennungen von Probanden nennen. |
 
-Ausführlich steht alles in der Installationsanleitung auf der Seite des Projekts: https://github.com/JulianVulpius/eeg-framework/blob/main/docs/INSTALLATION.md
+Ausführlich steht alles in der Installationsanleitung auf der Seite des Projekts: [https://github.com/JulianVulpius/eeg-framework/blob/main/docs/INSTALLATION.md](https://github.com/JulianVulpius/eeg-framework/blob/main/docs/INSTALLATION.md)

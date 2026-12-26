@@ -109,7 +109,7 @@ import RowMenu from '@/components/table/RowMenu.vue'
 import api, { apiErrorMessage } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useSaveQueue } from '@/composables/useSaveQueue'
-import { COMPONENT_KINDS, kindIcon } from '@/utils/studies/componentKinds'
+import { COMPONENT_KINDS, kindIcon, mayBuild } from '@/utils/studies/componentKinds'
 import { componentTypeName } from '@/utils/studies/componentTypes'
 import { withSwapped } from '@/utils/values'
 
@@ -158,7 +158,8 @@ const componentOptions = (page) => libraryComponents.value.filter(component => !
     const type = types.value.find(entry => entry.id === component.component_type)
     return { id: component.id, name: type ? `${component.name} (${componentTypeName(type, t)})` : component.name }
   })
-const kindActions = (page) => COMPONENT_KINDS.filter(kind => types.value.some(type => type.identifier === kind.id)).map(kind => ({
+const kindsToAdd = computed(() => COMPONENT_KINDS.filter(kind => types.value.some(type => type.identifier === kind.id) && mayBuild(kind.id, auth)))
+const kindActions = (page) => kindsToAdd.value.map(kind => ({
   key: `kind-${kind.id}`, icon: kind.icon, label: typeName(kind.id), run: () => { target.value = { page, component: null, kind: kind.id, uses: 0 } }
 }))
 const opensQuestions = (component) => component.type === 'METADATA_FORM' && component.form && auth.canOpen('/metadata/groups')
@@ -213,13 +214,17 @@ const removePage = (page) => change(() => savePages(idsOf(pages.value).filter(id
 const addPage = async (id) => {
   if (id && await change(() => savePages([...idsOf(pages.value), id]))) index.value = pages.value.length - 1
 }
+let unplaced = null
 const createPage = async () => {
   const name = newPageName.value.trim()
   if (!name) return
   newPageName.value = ''
   const ok = await change(async () => {
-    const created = await api.post('pages/', { name, scope: 'ALL', category: null, description: '', components: [] }, QUIET)
-    await savePages([...idsOf(pages.value), created.data.id])
+    if (unplaced?.name !== name || pageUses(unplaced.id)) {
+      unplaced = (await api.post('pages/', { name, scope: 'ALL', category: null, description: '', components: [] }, QUIET)).data
+    }
+    await savePages([...idsOf(pages.value), unplaced.id])
+    unplaced = null
   })
   if (ok) index.value = pages.value.length - 1
   else newPageName.value ||= name

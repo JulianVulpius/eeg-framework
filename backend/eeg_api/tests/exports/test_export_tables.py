@@ -16,7 +16,7 @@ from eeg_api.models import (
     PageGroup, Playlist, Session, Stimulus, TriggerGroup,
 )
 from eeg_api.services.exports import session_export as export_service
-from eeg_api.services.exports.export_columns import BASE_COLUMNS
+from eeg_api.services.exports.export_columns import WIDE_COLUMNS
 from eeg_api.services.participants.take_home import public_state
 from eeg_api.services.participants.take_home_answers import answer_mark
 from eeg_api.tests.fixture_studies import TakeHomeFixture
@@ -119,8 +119,8 @@ class TakeHomeExportTests(TakeHomeFixture, TestCase):
         self.assertEqual(self.read(self.answer(data), dry_run=0).data['rows'][0]['status'], 'ok')
         header = self.client.get('/api/export/sessions/', {'layout': 'wide'}).content.decode('utf-8-sig').split('\n')[0]
         columns = header.strip().split(';')
-        self.assertEqual(columns[len(BASE_COLUMNS) - 1], 'filled_at_home')
-        self.assertEqual(columns[:len(BASE_COLUMNS) - 1], BASE_COLUMNS[:-1])
+        self.assertEqual(columns[len(WIDE_COLUMNS) - 1], 'filled_at_home')
+        self.assertEqual(columns[:len(WIDE_COLUMNS) - 1], WIDE_COLUMNS[:-1])
         rows = {row['session_id']: row for row in self.export('wide')}
         self.assertEqual(rows[str(session.id)]['filled_at_home'][:10], '2026-11-17')
         others = [row for key, row in rows.items() if key != str(session.id)]

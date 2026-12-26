@@ -2,7 +2,7 @@
   <div class="guides-view">
     <template v-if="form">
       <div class="guides-head">
-        <button type="button" class="btn-link" data-testid="guide-back" @click="closeForm">
+        <button type="button" class="btn-link" data-testid="guide-back" @click="leaveForm">
           <AppIcon name="arrowLeft" /> {{ $t('guides.back') }}
         </button>
       </div>
@@ -190,7 +190,7 @@ import { useAuth } from '@/composables/useAuth'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useGuides } from '@/composables/help/useGuides'
 import { useHelpDrawer } from '@/composables/help/useHelpDrawer'
-import { useToast } from '@/composables/useToast'
+import { askBeforeLeaving, useUnsaved } from '@/composables/useUnsaved'
 import {
   LAB_GUIDE_MAX, LAB_GUIDE_NEW, LAB_GUIDE_START, checkLabGuide, guideFileName, guideLanguage, isLabGuide, labGuideId, labGuideSource, searchGuides
 } from '@/utils/help/guides'
@@ -205,7 +205,6 @@ const router = useRouter()
 const auth = useAuth()
 const { t, locale } = useI18n()
 const { formatDay } = useFormatters()
-const { showToast } = useToast()
 const { requireConfirmation } = useGlobalModal()
 const { guides, render, renderSource, fileOf, labState, loadLab, labRow } = useGuides()
 
@@ -247,18 +246,24 @@ const HELP_ROWS = [
   { key: 'note', code: '> …' }, { key: 'table', code: '| A | B |\n|---|---|\n| 1 | 2 |' }, { key: 'link', code: '[…](https://…)' }
 ]
 
+let opened = ''
 const openForm = (id) => {
   const row = id ? labRow(id) : null
   triedToSave.value = false
   form.value = row
     ? { id: row.id, title: row.title, summary: row.summary || '', text: row.text || '', published: Boolean(row.published) }
     : { id: null, title: '', summary: '', text: LAB_GUIDE_START[guideLanguage(locale.value)], published: true }
+  opened = JSON.stringify(form.value)
 }
+useUnsaved(() => form.value && JSON.stringify(form.value) !== opened, {
+  discard: () => { opened = JSON.stringify(form.value) }
+})
 const closeForm = () => {
   const wasNew = form.value && !form.value.id
   form.value = null
   if (wasNew || route.params.id === LAB_GUIDE_NEW) router.push('/guides')
 }
+const leaveForm = async () => { if (await askBeforeLeaving()) closeForm() }
 const saveForm = async () => {
   triedToSave.value = true
   if (formProblems.value.length || saving.value) return
@@ -281,7 +286,6 @@ const removeGuide = () => {
   requireConfirmation(async () => {
     try {
       await api.delete(`lab-guides/${id}/`)
-      showToast(t('toast.deleted'), 'deleted')
       form.value = null
       await loadLab()
       router.push('/guides')

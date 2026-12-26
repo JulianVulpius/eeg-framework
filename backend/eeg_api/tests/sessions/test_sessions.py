@@ -5,8 +5,8 @@ from django.test import TestCase
 from django.utils import timezone
 
 from eeg_api.models import (
-    Component, ComponentType, EventGroup, EventGroupPageGroup, MetaDataDefinition, MetaDataGroup,
-    MetaDataGroupDefinition, MetaDataGroupInstance, Page, PageComponent, PageGroupPage, Session,
+    Component, ComponentType, EventGroup, EventGroupPageGroup, EventSubjectAssignment, MetaDataDefinition, MetaDataGroup,
+    MetaDataGroupDefinition, MetaDataGroupInstance, Page, PageComponent, PageGroupPage, Session, SubjectProfile,
 )
 from eeg_api.tests.fixtures import StudyFixtureMixin
 
@@ -64,6 +64,16 @@ class SessionLaunchTests(StudyFixtureMixin, TestCase):
         self.assertEqual(blueprint['event_group_id'], self.group_b.id)
         self.assertEqual(blueprint['event_group_name'], 'Standard')
         self.assertEqual(blueprint['phase_order'], 1)
+
+    def test_the_turn_counts_only_sessions_of_the_same_appointment(self):
+        turns = []
+        for number in range(3):
+            person = SubjectProfile.objects.create(identifier=f'T{number}')
+            EventSubjectAssignment.objects.create(event=self.event, group=self.group_a, subject=person)
+            for phase in (self.phase_a_intro, self.phase_a_rec):
+                session = self.client.post('/api/sessions/', {'subject': person.id, 'phase': phase.id}, format='json').data
+                turns.append(self.client.get(f"/api/sessions/{session['id']}/blueprint/").data['turn'])
+        self.assertEqual(turns, [1, 1, 2, 2, 3, 3])
 
     def test_reset_sets_new_start_time_location_and_clears_answers(self):
         session_id = self.launch(self.group_a, self.intro, start_datetime=(timezone.now() - timedelta(days=2)).isoformat()).data['id']

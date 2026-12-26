@@ -49,6 +49,13 @@ describe('the table an add-on gives back', () => {
     expect(fingerprint({ a: 1 })).toBe(fingerprint({ a: 1 }))
   })
 
+  it('a column it passes on keeps the translated name, a renamed or new one does not', () => {
+    const known = [{ key: 'subject', label: 'subject', labelKey: 'builder.columns.subject' }, { key: 'group', label: 'group', labelKey: 'builder.columns.group' }]
+    const columns = [{ key: 'subject' }, { key: 'group', label: 'Gruppe' }, { key: 'pct' }]
+    const { table } = readAddonResult({ columns, rows: [{ subject: 'S1', group: 'A', pct: 1 }] }, undefined, known)
+    expect(table.columns.map(column => column.labelKey)).toEqual(['builder.columns.subject', undefined, undefined])
+  })
+
   it('an add-on step that still runs lets the blocks below wait', () => {
     const table = { columns: [{ key: 'a', label: 'a', type: 'number' }], rows: [{ a: 1 }] }
     const steps = [newStep('source'), { ...newStep('addon'), addon: '1' }, { ...newStep('sort'), column: 'a' }]

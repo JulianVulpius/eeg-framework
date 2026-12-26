@@ -90,7 +90,7 @@
       </div>
     </RecordDialog>
 
-    <DeviceMetadataManagerModal v-if="deviceForForms" isOpen :device="deviceForForms" @close="deviceForForms = null; loadData()" />
+    <DeviceMetadataManagerModal v-if="deviceForForms" isOpen :device="deviceForForms" :canEdit="canEdit" @close="deviceForForms = null; loadData()" />
   </div>
 </template>
 
@@ -108,6 +108,7 @@ import RecordTable from '@/components/table/RecordTable.vue'
 import RowName from '@/components/table/RowName.vue'
 import SortHeader from '@/components/table/SortHeader.vue'
 import DeviceMetadataManagerModal from '@/components/domain/masterdata/DeviceMetadataManagerModal.vue'
+import { useAuth } from '@/composables/useAuth'
 import { useRecordForm } from '@/composables/useRecordForm'
 import { useRecords } from '@/composables/useRecords'
 import { nameById } from '@/utils/ui/recordNames'
@@ -115,6 +116,7 @@ import { nameById } from '@/utils/ui/recordNames'
 const SHOWN_CHANNELS = 8
 
 const { t } = useI18n()
+const auth = useAuth()
 
 const showInactive = ref(false)
 const records = useRecords({
@@ -160,9 +162,13 @@ const { crud, form, openNew, openItem, save } = useRecordForm({
 })
 const isInUse = computed(() => crud.isEditing.value && items.value.some(item => item.id === crud.editingId.value && item.in_use > 0))
 
+const canEdit = computed(() => auth.can('masterdata', 'edit'))
 const deviceForForms = ref(null)
 const actionsOf = (item) => ({
-  extra: [{ key: 'metadata', icon: 'form', label: t('master_data.edit_metadata'), run: () => { deviceForForms.value = item } }]
+  extra: [{
+    key: 'metadata', icon: 'form', label: t(canEdit.value ? 'master_data.edit_metadata' : 'metadata_tool.action'),
+    run: () => { deviceForForms.value = item }
+  }]
 })
 </script>
 

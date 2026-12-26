@@ -2,7 +2,7 @@ import json
 import sqlite3
 import tempfile
 import zipfile
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -332,11 +332,12 @@ class BodyTests(StudyFixtureMixin, TestCase):
 
     def test_a_repeated_batch_of_samples_is_saved_once(self):
         stream = BiosignalStream.objects.create(session=self.make_session(), modality=Modality.objects.first(), started_at=timezone.now())
-        start = timezone.now()
-        batch = [{'timestamp': (start + timedelta(seconds=n)).isoformat(), 'value': 70 + n} for n in range(3)]
-        for _ in range(2):
-            self.assertEqual(self.client.post(f'/api/biosignal-streams/{stream.id}/samples/', batch, format='json').status_code, 201)
-        self.assertEqual(BiosignalSample.objects.count(), 3)
+        end_of_summer_time = datetime.fromisoformat('2026-10-25T00:59:59+00:00')
+        for start, saved in ((timezone.now(), 3), (end_of_summer_time, 6)):
+            batch = [{'timestamp': (start + timedelta(seconds=n)).isoformat(), 'value': 70 + n} for n in range(3)]
+            for _ in range(2):
+                self.assertEqual(self.client.post(f'/api/biosignal-streams/{stream.id}/samples/', batch, format='json').status_code, 201)
+            self.assertEqual(BiosignalSample.objects.count(), saved)
 
 
 class FormRightsTests(PlanMixin, TestCase):

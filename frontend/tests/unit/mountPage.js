@@ -41,6 +41,7 @@ class PageNode {
   decode () { return Promise.resolve() }
   play () { this.paused = false; return Promise.resolve() }
   pause () { this.paused = true }
+  toJSON () { return `<${this.type}> ${textOf(this).slice(0, 80)}` }
 }
 
 const remove = (node) => {

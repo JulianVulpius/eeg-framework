@@ -162,6 +162,11 @@ class UndoTests(ImportFixture, TestCase):
         result = self.undo('answers', done).data
         self.assertEqual((result['values'], result['kept'], result['kept_names']), (1, 1, ['Alter']))
         self.assertEqual(self.answers(), {'Alter': '40'})
+        done = self.fill(32, mode='overwrite')
+        Session.objects.filter(pk=self.session.pk).update(notes='sehr laut')
+        result = self.undo('answers', done).data
+        self.assertEqual((result['values'], result['kept_names']), (1, [f'#{self.session.pk}']))
+        self.assertEqual((self.answers(), Session.objects.get(pk=self.session.pk).notes), ({'Alter': '40'}, 'sehr laut'))
 
     def test_created_sessions_go_only_while_nothing_was_added(self):
         text, sessions = 'subject;group;page_group;Fragebogen - Alter\n', []

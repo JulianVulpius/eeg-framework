@@ -116,7 +116,7 @@ test('a questionnaire goes home as a file and comes back as answers of the sessi
   await answers.nth(1).locator('summary').click()
   const lines = answers.nth(1).locator('tbody tr')
   await expect(lines).toHaveCount(4)
-  await expect(lines.nth(0)).toContainText('7.5')
+  await expect(lines.nth(0)).toContainText('7,5')
   await expect(lines.nth(1)).toContainText('Ja')
   await expect(lines.nth(3)).toContainText('Alles gut – „Grüße“')
   await page.locator('[data-test="save"]').click()

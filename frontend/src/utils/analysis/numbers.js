@@ -1,3 +1,4 @@
+const ROUNDING = 1e-11
 const NUMBER = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i
 
 export const isEmpty = (value) => value === null || value === undefined || (typeof value === 'string' && value.trim() === '')
@@ -22,6 +23,9 @@ export const meanOf = (numbers) => sumOf(numbers) / numbers.length
 export function varianceOf (numbers, mean = meanOf(numbers)) {
   return sumOf(numbers.map(number => (number - mean) ** 2)) / (numbers.length - 1)
 }
+
+export const isFlat = (spread, numbers) =>
+  !(spread > ROUNDING * numbers.reduce((most, number) => Math.max(most, Math.abs(number)), 0))
 
 const ascending = (values) => numbersOf(values).sort((a, b) => a - b)
 

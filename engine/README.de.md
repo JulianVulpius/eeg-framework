@@ -9,5 +9,5 @@ hier nichts tun.
 
 **Für Entwickler:** `sources/` enthält je Gerät eine Quelle, `tests/` die Tests. Wie man die Engine einrichtet, steht im
 [Entwicklerhandbuch](../docs/DEVELOPER.md), wie man ein Gerät anbindet, in
-[biomarker-adapter.md](../docs/biomarker-adapter.md) und was jede Datei tut, in
+[biomarker-adapter.md](../docs/biomarker-adapter.md) und was die Dateien tun, in
 [docs/ai/modules.md](../docs/ai/modules.md).

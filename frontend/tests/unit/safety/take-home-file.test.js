@@ -44,6 +44,15 @@ describe('the questionnaire for at home works on its own', () => {
     }
   })
 
+  it('takeHomeFile: the page reaches every rule it uses', () => {
+    const page = scripts().find(script => script.id === '' && script.code.includes('var L = EEGLogik')).code
+    const named = (code) => [...code.matchAll(/function (\w+) \(/g)].map(found => found[1])
+    const own = named(page)
+    const rules = named(scripts().find(script => script.id === 'logik').code).filter(name => !own.includes(name))
+    expect(rules.filter(name => new RegExp(`(?<![.\\w])${name}\\s*\\(`).test(page))).toEqual([])
+    expect([...page.matchAll(/\bL\.(\w+)/g)].map(found => found[1]).filter(name => !(name in logic()))).toEqual([])
+  })
+
   it('takeHomeFile: German and English have the same texts', () => {
     const all = texts()
     const keys = (object, prefix = '') => Object.entries(object).flatMap(([name, value]) =>

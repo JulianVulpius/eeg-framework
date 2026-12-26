@@ -283,6 +283,14 @@ class AnswerTests(TakeHomeFixture, TestCase):
         self.assertEqual((row['status'], row['code']), ('error', 'answers_unknown'))
         self.assertEqual(self.stored(session), {})
 
+    def test_a_question_deleted_meanwhile_does_not_refuse_the_others(self):
+        session, data = self.made()
+        answer = self.answer(data, Anmerkung='alles gut')
+        self.note.delete()
+        row = self.read(answer, dry_run=0).data['rows'][0]
+        self.assertEqual((row['status'], row['problems'], row['summary']['save']), ('ok', [], 3))
+        self.assertEqual(self.stored(session), {'Alter': '31', 'Stimmung': '5', 'Sport': '["Rad"]'})
+
     def test_an_answer_only_fits_the_session_its_file_was_made_for(self):
         session, data = self.made()
         other = SubjectProfile.objects.create(identifier='S002')

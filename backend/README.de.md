@@ -10,4 +10,4 @@ mit.
 **Für Entwickler:** `eeg_api/` enthält Modelle, Schnittstellen und Dienste, `core/` die Einstellungen, `serve.py` den
 Webserver für das installierte Programm. Wie man das Backend einrichtet, steht im
 [Entwicklerhandbuch](../docs/DEVELOPER.md), warum es so gebaut ist, in den [Notizen zum Aufbau](../docs/ENTWICKLUNG.md)
-und was jede Datei tut, in [docs/ai/modules.md](../docs/ai/modules.md).
+und was die Dateien tun, in [docs/ai/modules.md](../docs/ai/modules.md).

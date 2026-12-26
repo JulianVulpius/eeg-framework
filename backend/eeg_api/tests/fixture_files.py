@@ -51,7 +51,7 @@ MINIMAL = '''<!DOCTYPE html><html><head><script type="application/json" id="eeg-
 </script></head><body><script>eeg.analysis(function (input) { return input.table })</script></body></html>'''
 
 
-def bdf(seconds=20, rate=250, width=3):
+def bdf(seconds=20, rate=250, width=3, begin=0):
     labels = ['EEG 1', 'EEG 2', 'BAT', 'STATUS', 'BDF Annotations' if width == 3 else 'EDF Annotations']
     amounts, top = [rate, rate, rate, rate, 40], 2 ** (8 * width - 1) - 1
     scales = [(-1000, 1000), (-1000, 1000), (0, 100), (-top - 1, top), (-top - 1, top)]
@@ -72,7 +72,7 @@ def bdf(seconds=20, rate=250, width=3):
         body += (0).to_bytes(width, 'little') * rate
         for i in range(rate):
             body += (7 if second == 5 and i < 4 else 0).to_bytes(width, 'little')
-        note = f'+{second}\x14\x14\x00' + ('+8.5\x14Eyes closed\x14\x00' if second == 8 else '')
+        note = f'+{second + begin}\x14\x14\x00' + (f'+{8.5 + begin}\x14Eyes closed\x14\x00' if second == 8 else '')
         body += note.encode().ljust(40 * width, b'\x00')
     return head + bytes(body)
 

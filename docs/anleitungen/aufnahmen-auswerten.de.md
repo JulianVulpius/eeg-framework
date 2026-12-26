@@ -12,9 +12,9 @@ Sie wählen eine Studie und ein Add-on. Die App geht dann alle Aufnahmen nachein
 
 1. Öffnen Sie im Menü den **Analysebaukasten**, klicken Sie auf **Neue Analyse** und wählen Sie die Vorlage *Aufnahmen mit einem Add-on*.
 2. Gibt es noch kein Add-on für Aufnahmen, bietet der erste Baustein vier fertige an. Klicken Sie eines an, z. B. *Reaktion auf Marker*.
-3. Bei **Studie** steht zuerst die *Beispielaufnahme (erfunden)*. Klicken Sie auf **Auswerten** und sehen Sie sich an, was herauskommt.
+3. Bei **Studie** steht zuerst die *Beispielaufnahme (erfunden)*. Für *Reaktion auf Marker* gehört dazu der Marker *Ziel*. Klicken Sie auf **Auswerten** und sehen Sie sich an, was herauskommt.
 4. Wählen Sie danach Ihre Studie. Darunter steht, wie viele Aufnahmen gefunden wurden. Den **Marker** wählen Sie aus einer Liste. Sie enthält nur Marker, die in den Aufnahmen vorkommen.
-5. Klicken Sie noch einmal auf **Auswerten**. Tabelle und Bilder werden mit der Analyse gespeichert.
+5. Klicken Sie auf **Neu auswerten**. Tabelle und Bilder werden mit der Analyse gespeichert.
 
 | Fertiges Add-on | Was es ausrechnet | Braucht |
 | --- | --- | --- |
@@ -33,6 +33,7 @@ Klicken Sie unten auf der Seite *Analysebaukasten* bei **Add-ons** auf **Add-on 
 2. Klicken Sie auf **Auftrag für die KI kopieren**, fügen Sie den Auftrag in eine KI Ihrer Wahl ein und senden Sie ihn ab.
 3. Kopieren Sie die ganze Antwort zurück in die App.
 4. Die App probiert das Add-on an der Beispielaufnahme aus. Weil dort die Lösung bekannt ist, sehen Sie sofort, ob richtig gerechnet wurde: *Richtig gerechnet: … etwa 300 ms, das Add-on sagt 312 ms.*
+5. Passt das Ergebnis, klicken Sie auf **Add-on speichern**. Danach steht das Add-on im Baustein *Daten* zur Auswahl.
 
 Steht dort **Bitte prüfen**, geben Sie den Satz der KI zurück und fügen ihre neue Antwort ein.
 
@@ -69,7 +70,7 @@ Unter dem Knopf steht, wann gerechnet wurde, mit welchem Add-on (Fassung und Pr�
 | Problem | Lösung |
 | --- | --- |
 | „In dieser Auswahl gibt es keine EEG-Aufnahme“ | Gehört zu den Sitzungen eine Datei, die die App lesen kann (XDF, CSV, BDF oder EDF)? Unter *Sitzungen* steht neben dem Kopfhörersymbol die Zahl der Aufnahmen. Wählen Sie sonst eine andere Gruppe oder einen anderen Termin. |
-| Der Marker steht nicht in der Liste | In der Aufnahme fehlt der Datenstrom mit den Markern. Haken Sie bei der Messung mit LabRecorder auch *EEGFramework-Markers* an. |
+| Der Marker steht nicht in der Liste, oder es gibt nur ein Textfeld | In der Aufnahme fehlt der Datenstrom mit den Markern. Haken Sie bei der Messung mit LabRecorder auch *EEGFramework-Markers* an. |
 | Einige Aufnahmen ließen sich nicht auswerten | Der Hinweis unter dem Knopf nennt jede davon mit dem Grund. Die übrigen sind ausgewertet. |
 | „Die Auswahl hat sich geändert“ | Die Tabelle gehört noch zur alten Auswahl. Klicken Sie auf **Neu auswerten**. |
 | Das Add-on rechnet sehr lange | **Abbrechen** geht jederzeit. Nach fünf Minuten an einer Aufnahme bricht die App von selbst ab. |

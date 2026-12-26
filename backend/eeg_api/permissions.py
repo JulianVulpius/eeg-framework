@@ -86,7 +86,7 @@ MODEL_AREAS = {
     'stimulus': 'stimuli', 'triggergroup': 'triggers', 'manufacturer': 'masterdata',
     'frequencyband': 'masterdata', 'eegchannel': 'masterdata',
     'subjectprofile': 'subjects',
-    'devicemodel': 'masterdata', 'eventgrouppagegroupdevice': 'studies', 'deviceinstance': 'sessions',
+    'devicemodel': 'masterdata', 'eventgrouppagegroupdevice': 'studies.phases', 'deviceinstance': 'sessions',
     'component': 'studies',
 }
 
@@ -311,6 +311,9 @@ def scope_of(obj):
             return _session_scope(session) if session else None
         if content_type is not None and content_type.model == 'event':
             return obj.object_id, None
+        if content_type is not None and content_type.model == 'eventgrouppagegroupdevice':
+            device = m.EventGroupPageGroupDevice.objects.filter(pk=obj.object_id).select_related('phase__event_group').first()
+            return scope_of(device) if device else None
         return None
     session = getattr(obj, 'session', None)
     if session is not None and session.__class__.__name__ == 'Session':

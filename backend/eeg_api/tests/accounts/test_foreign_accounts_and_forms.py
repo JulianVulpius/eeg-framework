@@ -4,8 +4,9 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 
 from eeg_api.models import (
-    AuditLogEntry, EntityMetaDataRegistry, Location, MetaDataGroup, MetaDataGroupCategory, MetaDataGroupInstance,
-    MetaDataValue, Recording, Role, Session, SubjectProfile, UserProfile,
+    AuditLogEntry, EntityMetaDataRegistry, Event, EventGroup, EventGroupPageGroup, EventRole, EventStaffAssignment, Location,
+    MetaDataGroup, MetaDataGroupCategory, MetaDataGroupInstance, MetaDataValue, Recording, Role, Session, SubjectProfile,
+    UserProfile,
 )
 from eeg_api.services.forms.answer_values import upsert_metadata_values
 from eeg_api.tests.fixtures import PASSWORD, PlanMixin, TempMediaMixin, login, make_user
@@ -22,6 +23,14 @@ class FormFixture(TempMediaMixin, PlanMixin):
         self.notes = self.form('Zusatz', self.note)
         self.session = self.make_session()
         self.forms = {type(owner): self.fill(owner) for owner in (self.session, self.subject, self.location)}
+
+    def allow(self, *models):
+        self.notes.category = MetaDataGroupCategory.objects.create(name='Extra')
+        self.notes.save()
+        kinds = {model: ContentType.objects.get_for_model(model) for model in models}
+        for kind in kinds.values():
+            EntityMetaDataRegistry.objects.create(target_table=kind, allowed_category=self.notes.category)
+        return kinds
 
     def fill(self, owner):
         kind = ContentType.objects.get_for_model(owner)
@@ -59,6 +68,26 @@ class ForeignFormTests(FormFixture, TestCase):
         self.assertEqual((changed.status_code, self.forms[Location].values.get().value), (200, 'nachher'))
         self.assertEqual(tables.delete(url).status_code, 204)
         self.assertEqual(MetaDataValue.objects.count(), 2)
+
+
+class StudyRoleFormTests(FormFixture, TestCase):
+
+    def test_a_study_role_reaches_the_forms_of_its_own_study_only(self):
+        other = Event.objects.create(name='Andere Studie')
+        elsewhere = self.make_session(phase=EventGroupPageGroup.objects.create(
+            event_group=EventGroup.objects.create(name='Gruppe', event=other), page_group=self.intro))
+        ina = make_user('ina', roles=[Role.objects.create(name='Schaut zu', permissions={'studies': 'view', 'sessions': 'view'})])
+        lead = EventRole.objects.create(event=self.event, name='Leitung', permissions={'studies': 'edit', 'sessions': 'edit'})
+        EventStaffAssignment.objects.create(user=ina, role=lead)
+        client, kinds = login(ina), self.allow(Event, Session)
+        for own, foreign in ((self.event, other), (self.session, elsewhere)):
+            for owner, expected in ((own, (201, 200)), (foreign, (403, 403))):
+                added = client.post('/api/metadata-instances/', {
+                    'group': self.notes.id, 'content_type': kinds[type(owner)].id, 'object_id': owner.pk}, format='json')
+                form = self.fill(owner)
+                changed = client.put(f'/api/metadata-instances/{form.id}/update-manual-instance/', {
+                    'values': [{'definition': self.note.id, 'value': 'nachher'}]}, format='json')
+                self.assertEqual((added.status_code, changed.status_code), expected, f'{owner}: {added.data} {changed.data}')
 
 
 class AdministratorAccountTests(TestCase):
@@ -110,11 +139,7 @@ class DeletionLogTests(FormFixture, TestCase):
 class MovedFormTests(FormFixture, TestCase):
 
     def test_a_form_of_a_place_cannot_be_hung_on_a_session_or_subject(self):
-        self.notes.category = MetaDataGroupCategory.objects.create(name='Extra')
-        self.notes.save()
-        kinds = {model: ContentType.objects.get_for_model(model) for model in (Location, Session, SubjectProfile)}
-        for kind in kinds.values():
-            EntityMetaDataRegistry.objects.create(target_table=kind, allowed_category=self.notes.category)
+        kinds = self.allow(Location, Session, SubjectProfile)
         client = login(make_user('tom', roles=[Role.objects.create(name='Stammdaten', permissions={'masterdata': 'edit'})]))
         self.assertEqual(client.get('/api/sessions/').status_code, 403)
         for owner in (self.session, self.subject):

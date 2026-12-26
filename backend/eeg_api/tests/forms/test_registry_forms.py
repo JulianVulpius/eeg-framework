@@ -95,6 +95,19 @@ class TableFormTests(RegistryFixture, TestCase):
         self.assertIn(self.valence.id, [q['id'] for q in data['stimulus_questions']])
 
 
+class FormOffersTests(RegistryFixture, TestCase):
+
+    def test_a_table_offers_the_forms_of_its_category_and_knows_which_are_used(self):
+        kind = self.allow('location').id
+        offered = self.client.get('/api/metadata/groups/available-for-table/', {'content_type': kind}).data
+        self.assertEqual([form['name'] for form in offered], ['Bildmerkmale'])
+        self.assertEqual(self.client.get('/api/metadata/groups/available-for-table/').status_code, 400)
+        self.attach(self.location, [(self.valence, 'positiv')])
+        used = self.client.get('/api/metadata-instances/used-ids/', {'content_type': kind}).data
+        self.assertEqual(used, {'group_ids': [self.form.id], 'definition_ids': [self.valence.id]})
+        self.assertEqual(self.client.get('/api/metadata-instances/used-ids/').data, {'group_ids': [], 'definition_ids': []})
+
+
 class SubjectFormTests(RegistryFixture, TestCase):
 
     def test_subject_forms_need_the_subjects_right(self):
@@ -105,6 +118,7 @@ class SubjectFormTests(RegistryFixture, TestCase):
         self.assertEqual(client.get('/api/metadata-instances/', {'content_type': ct.id,
                                                                  'object_id': self.subject.id}).data, [])
         self.assertFalse(client.get('/api/metadata-instances/has-any/', {'content_type': ct.id}).data['has_metadata'])
+        self.assertEqual(client.get('/api/metadata-instances/used-ids/', {'content_type': ct.id}).data, {'group_ids': [], 'definition_ids': []})
         self.assertEqual(client.post('/api/metadata-instances/search/', {'content_type': ct.id, 'rules': []},
                                      format='json').data, [])
         self.assertEqual(client.get('/api/metadata/table-forms/', {'model': 'subjectprofile'}).status_code, 403)

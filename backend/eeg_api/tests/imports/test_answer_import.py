@@ -146,3 +146,4 @@ class SubjectImportTests(ImportFixture, TestCase):
         self.assertIsNone(SubjectProfile.objects.get(identifier='P30').firstname)
         refused = self.post('subjects', 'identifier;study\nP31;Test Study\n', client=recruiter).data
         self.assertEqual(refused['rows'][0]['errors'][0]['code'], 'no_right_assign')
+        self.assertNotIn('personal_data', self.post('subjects', 'identifier;gender\nP32;f\n', client=recruiter).data['warnings'])

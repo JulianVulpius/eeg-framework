@@ -8,6 +8,7 @@ import {
   formatAnswer, formatDateValue, groupScaleBlocks, isExclusiveChoice, isSliderScale, parseMulti, SLIDER_FROM_POINTS,
   sliderStart, toApiValue, toDatetimeLocal, toFormValue, toggleMulti, validateValue
 } from '@/utils/forms/metadataValues'
+import { QUESTION_TYPES } from '@/utils/forms/questionTypes'
 
 const t = (key, params) => (params ? `${key}:${JSON.stringify(params)}` : key)
 const multi = { expected_data_type: 'MULTI_CHOICE', choices: ['Rot', 'Blau', 'Grün'], min_value: 1, max_value: 2 }
@@ -93,6 +94,13 @@ const render = (component, props) => {
   app.use(createI18n({ legacy: false, locale: 'de', messages: { de } }))
   return renderToString(app)
 }
+
+describe('the field for an answer', () => {
+  it.each(QUESTION_TYPES.map(type => type.id))('%s has one of its own, only JSON falls back to the text area', async (type) => {
+    const html = await render(MetadataValueInput, { def: { id: 1, expected_data_type: type, choices: ['A', 'B'] }, modelValue: '' })
+    expect((html.match(/<textarea/g) || []).length).toBe(type === 'JSON' ? 1 : 0)
+  })
+})
 
 describe('answers nobody gave are not stored as answers', () => {
   const field = (definition, props = {}) => render(MetadataValueInput, { def: definition, modelValue: '', inputId: 'f', ...props })

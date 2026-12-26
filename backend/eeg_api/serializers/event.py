@@ -239,6 +239,7 @@ class EventStaffAssignmentSerializer(serializers.ModelSerializer):
     class Meta:
         model = EventStaffAssignment
         fields = ['id', 'user', 'user_name', 'username', 'role', 'event_group', 'valid_until']
+        validators = []
 
     def get_user_name(self, obj):
         return display_name(obj.user)

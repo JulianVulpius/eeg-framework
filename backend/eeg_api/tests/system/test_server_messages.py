@@ -1,14 +1,18 @@
 import ast
+import gettext
 import re
 from pathlib import Path
 
+import django
 from django.test import TestCase
+import rest_framework
 
 from eeg_api import server_messages
 from eeg_api.models import MetaDataGroup, SubjectProfile
 from eeg_api.tests.fixtures import logged_in_client, login, make_user
 
 SOURCES = Path(__file__).resolve().parents[2]
+LIBRARY_TEXTS = [Path(django.__file__).parent / 'conf' / 'locale', Path(rest_framework.__file__).parent / 'locale']
 CODE_TRANSLATED = {
     'addons.py', 'addon_manifest.py', 'analysis_addons.py', 'answer_files.py', 'take_home.py', 'take_home_answers.py', 'xlsx_reader.py', 'server_link.py', 'portable.py',
     'import_answers.py', 'import_csv.py', 'import_forms.py', 'import_result.py', 'import_sessions.py', 'import_subjects.py',
@@ -88,6 +92,16 @@ class ServerMessageTests(TestCase):
             if re.search(r'\b(du|dich|dir|dein\w*)\b', german, re.IGNORECASE):
                 problems.append(f'„du“ statt „Sie“: {german}')
         self.assertEqual(problems, [])
+
+    def test_the_texts_of_the_libraries_say_sie_too(self):
+        client = logged_in_client()
+        long = client.post('/api/metadata/groups/', {'name': 'x' * 500}, format='json', HTTP_ACCEPT_LANGUAGE='de')
+        self.assertTrue(long.data['name'][0].startswith('Stellen Sie sicher, dass'), long.data)
+        self.assertEqual(server_messages.german_text('Gib eine gültige URL ein.'), 'Geben Sie eine gültige URL ein.')
+        spoken = [text for path in LIBRARY_TEXTS for text in gettext.translation('django', path, ['de'])._catalog.values()]
+        self.assertGreater(len(spoken), 300)
+        informal = re.compile(r'\b(Stelle|Gib|Wähle|Lade|Prüfe|Nutze|Benutze|Verwende|dein\w*|du|dir|dich)\b')
+        self.assertEqual([text for text in map(server_messages.german_text, spoken) if text and informal.search(text)], [])
 
     def test_a_message_is_translated_with_the_parts_that_change(self):
         text = server_messages.german_text

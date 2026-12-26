@@ -119,21 +119,9 @@
       </section>
 
       <section class="mt-10" :aria-label="$t('addons.editor.media_title')">
-        <span class="config-title">{{ $t('addons.editor.media_title') }}</span>
-        <ul v-if="chosenMedia.length" class="plain-list">
-          <li v-for="asset in chosenMedia" :key="asset.id">
-            {{ asset.original_filename }} <span class="hint m-0">({{ asset.media_type }})</span>
-            <button type="button" class="btn-icon" :aria-label="$t('addons.editor.media_remove', { name: asset.original_filename })"
-                    @click="removeMedia(asset.id)">
-              <AppIcon name="x" />
-            </button>
-          </li>
-        </ul>
-        <label for="addon-media-add" class="sr-only">{{ $t('addons.editor.media_add') }}</label>
-        <select id="addon-media-add" class="form-control" :disabled="!mediaChoices.length" @change="addMedia">
-          <option value="">{{ mediaChoices.length ? $t('addons.editor.media_add') : $t('addons.editor.media_none') }}</option>
-          <option v-for="asset in mediaChoices" :key="asset.id" :value="asset.id">{{ asset.original_filename }} ({{ asset.media_type }})</option>
-        </select>
+        <label for="addon-media" class="config-title">{{ $t('addons.editor.media_title') }}</label>
+        <MediaPicker :modelValue="mediaIds" :kinds="['IMAGE', 'AUDIO']" multiple mixed inputId="addon-media"
+                     @loaded="assets = $event" @update:modelValue="setMedia" />
         <p class="hint">{{ $t('addons.editor.media_hint') }}</p>
       </section>
 
@@ -162,6 +150,7 @@ import { computed, ref, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 import AddonTestModal from '@/components/domain/addons/AddonTestModal.vue'
+import MediaPicker from '@/components/domain/studies/MediaPicker.vue'
 import { ADDON_EXAMPLES } from '@/addons/examples/index.js'
 import { ADDON_TASKS } from '@/addons/tasks/index.js'
 import { buildAiTemplate, buildCorrectionPrompt } from '@/addons/aiTemplate'
@@ -173,7 +162,6 @@ import { useGlobalModal } from '@/composables/useGlobalModal'
 
 const props = defineProps({
   modelValue: { type: Object, default: () => ({}) },
-  mediaAssets: { type: Array, default: () => [] },
   componentName: { type: String, default: '' }
 })
 const emit = defineEmits(['update:modelValue', 'suggest-name'])
@@ -203,10 +191,8 @@ const problemTexts = computed(() => [
   ...check.value.notes.filter(note => note.code !== 'cleaned' && note.code !== 'setting_default_fixed').map(note => addonText('note', note, t, te))
 ])
 
-const usableMedia = computed(() => props.mediaAssets.filter(asset => asset.media_type === 'IMAGE' || asset.media_type === 'AUDIO'))
-const chosenMedia = computed(() => mediaIds.value.map(id => usableMedia.value.find(medium => medium.id === id)).filter(Boolean))
-const mediaChoices = computed(() => usableMedia.value.filter(medium => !mediaIds.value.includes(medium.id)))
-const testMediaFiles = computed(() => chosenMedia.value
+const assets = ref([])
+const testMediaFiles = computed(() => mediaIds.value.map(id => assets.value.find(asset => asset.id === id)).filter(Boolean)
   .map(medium => ({ name: medium.original_filename, media_type: medium.media_type, url: medium.file })))
 
 const emitValue = () => {
@@ -272,16 +258,8 @@ const loadFile = async (event) => {
   setCode(await file.text())
 }
 
-const addMedia = (event) => {
-  const id = Number(event.target.value) || null
-  event.target.value = ''
-  if (!id || mediaIds.value.includes(id)) return
-  mediaIds.value = [...mediaIds.value, id]
-  emitValue()
-}
-
-const removeMedia = (id) => {
-  mediaIds.value = mediaIds.value.filter(x => x !== id)
+const setMedia = (ids) => {
+  mediaIds.value = ids
   emitValue()
 }
 </script>

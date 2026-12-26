@@ -132,6 +132,7 @@ import { setQuietToasts } from '@/composables/useToast'
 import { askBeforeLeaving, useUnsaved } from '@/composables/useUnsaved'
 import { holdAwake, releaseAwake } from '@/composables/useIdleLogout'
 import { useFormatters } from '@/composables/useFormatters'
+import { isRefused } from '@/utils/apiErrors'
 import { plainName } from '@/utils/names'
 
 const { t } = useI18n()
@@ -314,8 +315,7 @@ const nextPage = async () => {
   try {
     await api.post(`sessions/${sessionId}/finish/`, null, { hideToast: true })
   } catch (error) {
-    const isRefused = error.response?.status < 500
-    if (!isRefused) return
+    if (!isRefused(error)) return
     console.warn('The end of the session was refused:', error)
   }
   await refreshPages()

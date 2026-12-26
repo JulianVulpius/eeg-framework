@@ -1,5 +1,5 @@
 import { normalTwoSided, tTwoSided } from './distributions'
-import { meanOf, pairsOf, ranksOf, sumOf, tieSizes } from './numbers'
+import { isFlat, meanOf, pairsOf, ranksOf, sumOf, tieSizes } from './numbers'
 
 export const MAX_KENDALL = 2000
 const MAX_EXACT = 50
@@ -14,7 +14,7 @@ export function pearson (firsts, seconds) {
   const spreadX = sumOf(x.map(value => (value - meanX) ** 2))
   const spreadY = sumOf(y.map(value => (value - meanY) ** 2))
   const together = sumOf(x.map((value, i) => (value - meanX) * (y[i] - meanY)))
-  if (!(spreadX > 0) || !(spreadY > 0)) return none
+  if (isFlat(Math.sqrt(spreadX / n), x) || isFlat(Math.sqrt(spreadY / n), y)) return none
   const r = Math.max(-1, Math.min(1, together / Math.sqrt(spreadX * spreadY)))
   const p = Math.abs(r) === 1 ? 0 : tTwoSided(r * Math.sqrt((n - 2) / (1 - r * r)), n - 2)
   const slope = together / spreadX

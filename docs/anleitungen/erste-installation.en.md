@@ -3,8 +3,8 @@
 ## What you need
 
 - Windows 10 or 11 and about 5 minutes. You need no administrator rights, and the program costs nothing.
-- **`EEG-Framework-Installer.exe`** (blue icon with a pulse line): https://github.com/JulianVulpius/eeg-framework/releases/latest/download/EEG-Framework-Installer.exe
-- The computer needs the internet during the installation. Without internet take **`EEG-Framework-Offline-Installer.exe`** (about 50 MB, everything inside) from the page with all files: https://github.com/JulianVulpius/eeg-framework/releases/latest
+- **`EEG-Framework-Installer.exe`** (blue icon with a pulse line): [https://github.com/JulianVulpius/eeg-framework/releases/latest/download/EEG-Framework-Installer.exe](https://github.com/JulianVulpius/eeg-framework/releases/latest/download/EEG-Framework-Installer.exe)
+- The computer needs the internet during the installation. Without internet take **`EEG-Framework-Offline-Installer.exe`** (about 50 MB, everything inside) from the page with all files: [https://github.com/JulianVulpius/eeg-framework/releases/latest](https://github.com/JulianVulpius/eeg-framework/releases/latest)
 
 ## Installing
 
@@ -43,6 +43,6 @@ You only need this if the program has been installed before and you want to see 
 | “A part is already running or a port is in use” | Close old windows of the program. If that does not help, restart the computer. |
 | The start page stops with an error message | Close the window and start once more. |
 | The program is in the wrong language | Click *Deutsch* or *English* at the top right. |
-| It still does not work | Start menu → **Create a help package**. Send the file on the desktop to the person who looks after the program. It contains no research data and no passwords. |
+| It still does not work | Start menu → **Create a help package**. Send the file on the desktop to the person who looks after the program. It contains no answers and no passwords, but it can name identifiers of subjects. |
 
-Everything in detail is in the installation guide on the page of the project: https://github.com/JulianVulpius/eeg-framework/blob/main/docs/INSTALLATION.en.md
+Everything in detail is in the installation guide on the page of the project: [https://github.com/JulianVulpius/eeg-framework/blob/main/docs/INSTALLATION.en.md](https://github.com/JulianVulpius/eeg-framework/blob/main/docs/INSTALLATION.en.md)

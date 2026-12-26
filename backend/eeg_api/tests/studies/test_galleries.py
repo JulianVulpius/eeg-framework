@@ -197,6 +197,7 @@ class DocumentGalleryTests(TempMediaMixin, StudyFixtureMixin, TestCase):
         self.assertTrue(mine.data['by_subject'])
         self.assertEqual(self.confirm(subject, own_session, team_doc_id).status_code, 400)
         self.assertEqual(self.confirm(subject, lab_session, doc_id).status_code, 403)
+        self.assertFalse(self.confirm(self.client, lab_session, team_doc_id).data['by_subject'], 'the subject has an account, the team confirmed')
 
         experimenter = login(make_user('nina', ['experimenter']))
         self.assertEqual(experimenter.post('/api/auth/kiosk/start/', {'session': lab_session},

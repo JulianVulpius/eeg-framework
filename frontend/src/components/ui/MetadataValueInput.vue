@@ -18,7 +18,7 @@
       :id="inputId"
       type="text"
       autocomplete="off"
-      :inputmode="type === 'INTEGER' ? 'numeric' : 'decimal'"
+      :inputmode="inputMode"
       :value="typed"
       :required="required"
       class="form-control"
@@ -159,12 +159,12 @@
         <button
           type="button" class="btn-icon" :disabled="index === 0"
           :aria-label="$t('views.runner.rank_up', { item: choice })"
-          @click="update(move(rankingValue, index, -1))"
+          @click="update(withSwapped(rankingValue, index, -1))"
         ><AppIcon name="chevronUp" /></button>
         <button
           type="button" class="btn-icon" :disabled="index === rankingValue.length - 1"
           :aria-label="$t('views.runner.rank_down', { item: choice })"
-          @click="update(move(rankingValue, index, 1))"
+          @click="update(withSwapped(rankingValue, index, 1))"
         ><AppIcon name="chevronDown" /></button>
       </li>
     </ol>
@@ -193,9 +193,9 @@ import { computed, ref, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import DateInput from '@/components/ui/DateInput.vue'
 import { useI18n } from 'vue-i18n'
-import { choicesOf, isExclusiveChoice, isSliderScale, moveRanking, scalePoints, scaleRange, sliderStart, toggleMulti } from '@/utils/forms/metadataValues'
+import { choicesOf, isExclusiveChoice, isSliderScale, scalePoints, scaleRange, sliderStart, toggleMulti } from '@/utils/forms/metadataValues'
 import { numberIn, shownNumber } from '@/utils/forms/numbers'
-import { isGiven } from '@/utils/values'
+import { isGiven, withSwapped } from '@/utils/values'
 
 const props = defineProps({
   def: { type: Object, required: true },
@@ -216,7 +216,6 @@ const answered = computed(() => isGiven(props.modelValue))
 const choices = computed(() => choicesOf(props.def))
 const rankingValue = computed(() => (Array.isArray(props.modelValue) ? props.modelValue : choices.value))
 const groupName = computed(() => `q-${props.inputId || props.def.id}-${Math.random().toString(36).slice(2, 7)}`)
-const move = moveRanking
 const toggle = toggleMulti
 const isExclusive = (choice) => isExclusiveChoice(props.def, choice)
 const multiValue = computed(() => (Array.isArray(props.modelValue) ? props.modelValue : []))
@@ -236,6 +235,10 @@ const update = (value) => {
 }
 const clearAgain = (option) => { if (!props.required && props.modelValue === option) update('') }
 
+const inputMode = computed(() => {
+  if (props.def.min_value < 0) return 'text'
+  return type.value === 'INTEGER' ? 'numeric' : 'decimal'
+})
 const typed = ref('')
 watch(() => props.modelValue, (value) => {
   if (isNumber.value && value !== typed.value && value !== numberIn(typed.value, type.value)) typed.value = shownNumber(value, locale.value)

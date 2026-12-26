@@ -28,12 +28,15 @@ function columnsIn (result, rows) {
   return [...new Set(rows.slice(0, 50).flatMap(Object.keys))].map(key => ({ key }))
 }
 
-function cleanColumns (columns) {
+function cleanColumns (columns, given) {
   const found = new Map()
+  const nameOf = (key, label) => given.find(column => column.key === key && [column.label, key].includes(label))?.labelKey
   for (const column of columns) {
     const key = text(column?.key, 60)
     if (!key || found.has(key) || found.size >= MAX_COLUMNS) continue
-    found.set(key, { key, label: text(column.label, 150) || key, type: ['number', 'text'].includes(column.type) ? column.type : '' })
+    const label = text(column.label, 150) || key
+    const labelKey = nameOf(key, label)
+    found.set(key, { key, label, type: ['number', 'text'].includes(column.type) ? column.type : '', ...(labelKey && { labelKey }) })
   }
   return [...found.values()]
 }
@@ -43,11 +46,11 @@ function typeOfColumn (key, rows) {
   return values.length && values.every(value => typeof value === 'number') ? 'number' : 'text'
 }
 
-function readTable (result, maxRows) {
+function readTable (result, maxRows, known) {
   if (!result || typeof result !== 'object' || !Array.isArray(result.rows)) return problem('addon_no_table')
   if (result.rows.length > maxRows) return problem('addon_too_many_rows', { n: result.rows.length, max: maxRows })
   const given = result.rows.filter(row => row && typeof row === 'object' && !Array.isArray(row))
-  const columns = cleanColumns(columnsIn(result, given))
+  const columns = cleanColumns(columnsIn(result, given), known)
   if (!columns.length) return problem('addon_no_table')
   const cellsOf = (row) => Object.fromEntries(columns.map(({ key }) => [key, cell(row[key])]))
   const rows = given.map(cellsOf)
@@ -93,10 +96,10 @@ function freeName (wanted, tables) {
   return name
 }
 
-export function readAddonResult (result, maxRows = MAX_STEP_ROWS) {
+export function readAddonResult (result, maxRows = MAX_STEP_ROWS, known = []) {
   const tables = []
   for (const entry of tablesIn(result)) {
-    const read = readTable(entry, maxRows)
+    const read = readTable(entry, maxRows, known)
     if (read.error) return read
     tables.push({ name: freeName(text(entry.name, 80), tables), table: read.table })
   }

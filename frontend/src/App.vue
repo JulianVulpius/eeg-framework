@@ -1,9 +1,9 @@
 <template>
+  <router-view />
   <ToastContainer />
-  <WarningModal :isOpen="isWarningOpen" :title="$t(warningTitle || 'common.warning')" :message="warningMessage" @close="closeWarning" />
   <ConfirmDeleteModal :isOpen="isConfirmOpen" :options="confirmOptions" @confirm="confirm" @cancel="cancelConfirm" />
   <LeaveQuestion />
-  <router-view />
+  <WarningModal :isOpen="isWarningOpen" :title="$t(warningTitle || 'common.warning')" :message="warningMessage" @close="closeWarning" />
 </template>
 
 <script setup>

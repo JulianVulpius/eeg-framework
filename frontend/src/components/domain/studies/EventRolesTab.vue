@@ -38,26 +38,28 @@
     </div>
 
     <BaseModal :isOpen="isModalOpen" :title="editingId ? $t('study_roles.edit_role') : $t('study_roles.new_role')" @close="isModalOpen = false">
-      <div class="form-group">
-        <label for="study-role-name">{{ $t('common.name') }} *</label>
-        <input id="study-role-name" v-model="form.name" type="text" class="form-control" />
-        <BaseInputError :message="errors.name" />
-      </div>
-      <div class="form-group">
-        <label for="study-role-desc">{{ $t('common.description') }}</label>
-        <textarea id="study-role-desc" v-model="form.description" rows="2" class="form-control"
-                  :placeholder="$t('views.events.role_description_placeholder')"></textarea>
-      </div>
+      <form novalidate @submit.prevent="saveRole">
+        <div class="form-group">
+          <label for="study-role-name">{{ $t('common.name') }} *</label>
+          <input id="study-role-name" v-model="form.name" type="text" class="form-control" />
+          <BaseInputError :message="errors.name" />
+        </div>
+        <div class="form-group">
+          <label for="study-role-desc">{{ $t('common.description') }}</label>
+          <textarea id="study-role-desc" v-model="form.description" rows="2" class="form-control"
+                    :placeholder="$t('views.events.role_description_placeholder')"></textarea>
+        </div>
 
-      <RightsMatrix v-model="form.permissions" :groups="matrixGroups" :limit="ownLimit" id-prefix="study"
-                    desc-prefix="study_roles.area_desc" />
-      <p class="hint">{{ $t('study_roles.levels_hint') }}</p>
-      <BaseInputError :message="errors.permissions" />
+        <RightsMatrix v-model="form.permissions" :groups="matrixGroups" :limit="ownLimit" id-prefix="study"
+                      desc-prefix="study_roles.area_desc" />
+        <p class="hint">{{ $t('study_roles.levels_hint') }}</p>
+        <BaseInputError :message="errors.permissions" />
 
-      <div class="modal-actions">
-        <button @click="isModalOpen = false" class="btn-secondary">{{ $t('actions.cancel') }}</button>
-        <button @click="saveRole" class="btn-primary">{{ $t('actions.save') }}</button>
-      </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" @click="isModalOpen = false">{{ $t('actions.cancel') }}</button>
+          <button type="submit" class="btn-primary">{{ $t('actions.save') }}</button>
+        </div>
+      </form>
     </BaseModal>
   </div>
 </template>

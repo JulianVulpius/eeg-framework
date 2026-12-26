@@ -13,6 +13,7 @@ from django.utils import timezone
 from eeg_api.models import PresentationRun, Recording, TriggerEvent
 from eeg_api.services.exports.session_export import ANALYSIS_DIR
 from eeg_api.services.signals.xdf import XdfError, read_xdf, summary_text
+from eeg_api.services.signals.xdf_data import stream_overview
 from eeg_api.services.signals.xdf_writer import XdfWriter, demo_recording
 from eeg_api.tests.fixture_files import upload_xdf, write
 from eeg_api.tests.fixtures import StudyFixtureMixin, TempMediaMixin
@@ -162,6 +163,50 @@ class XdfViewerTests(TempMediaMixin, StudyFixtureMixin, TestCase):
         self.assertEqual([(s['samples'], s['mean']) for s in segments], [(2, [2.0]), (3, [15.0])])
         with redirect_stdout(StringIO()):
             self.assertEqual(script.main(['--out', tempfile.gettempdir(), str(ANALYSIS_DIR / 'missing')]), 1)
+
+    def test_analysis_script_reads_volts_and_skips_a_pulse_of_zero(self):
+        spec = importlib.util.spec_from_file_location('xdf_analysis', ANALYSIS_DIR / 'xdf_analysis.py')
+        script = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(script)
+
+        def stream(kind, unit, values):
+            channel = {'label': ['a'], 'unit': [unit]}
+            return {'info': {'type': [kind], 'channel_count': ['1'], 'desc': [{'channels': [{'channel': [channel]}]}]},
+                    'time_stamps': list(range(len(values))), 'time_series': [[value] for value in values]}
+        self.assertEqual(script.values_of(stream('EEG', 'V', [50e-6])).tolist(), [[50.0]])
+        pulse = script.segment_means([0, 1, 2], script.values_of(stream('HeartRate', 'bpm', [70, 0, 72])), [])
+        self.assertEqual(pulse[0]['mean'], [71.0])
+
+    def test_a_pulse_of_zero_is_no_measurement(self):
+        writer = XdfWriter()
+        writer.stream(1, 'Watch', 'HeartRate', ['heart_rate'], 0.0)
+        writer.samples(1, [[70], [0], [72]], [0.0, 1.0, 2.0])
+        writer.footer(1)
+        with tempfile.TemporaryDirectory() as folder:
+            path = write(folder, 'a.xdf', writer.bytes())
+            overview = stream_overview(path, read_xdf(path), 1)
+        self.assertEqual((overview['segments'][0]['mean'], overview['segments'][0]['samples']), ([71.0], 2))
+        self.assertEqual(min(value for value in overview['series'][0]['min'] if value is not None), 0.0)
+
+    def test_only_the_pulse_of_a_watch_loses_its_zeros(self):
+        writer = XdfWriter()
+        writer.stream(1, 'Watch', 'HeartRate', ['heart_rate', 'acc_x', 'contact'], 0.0)
+        writer.samples(1, [[70, -2, 0], [0, 2, 1], [72, -3, 0], [71, 1, 1]], [0.0, 1.0, 2.0, 3.0])
+        writer.footer(1)
+        with tempfile.TemporaryDirectory() as folder:
+            path = write(folder, 'a.xdf', writer.bytes())
+            overview = stream_overview(path, read_xdf(path), 1)
+        self.assertEqual(overview['segments'][0]['mean'], [71.0, -0.5, 0.5])
+
+    def test_the_pulse_is_found_under_the_names_labs_give_it(self):
+        for pulse in ('Herzfrequenz', 'hr_bpm', 'HR (bpm)', 'Polar HR', ''):
+            writer = XdfWriter()
+            writer.stream(1, 'Watch', 'HeartRate', [pulse, 'Kontakt' if pulse else ''], 0.0)
+            writer.samples(1, [[70, 1], [0, 0], [72, 1], [71, 0]], [0.0, 1.0, 2.0, 3.0])
+            writer.footer(1)
+            with self.subTest(pulse), tempfile.TemporaryDirectory() as folder:
+                path = write(folder, 'a.xdf', writer.bytes())
+                self.assertEqual(stream_overview(path, read_xdf(path), 1)['segments'][0]['mean'], [71.0, 0.5])
 
 
 class XdfZoomTests(TempMediaMixin, StudyFixtureMixin, TestCase):

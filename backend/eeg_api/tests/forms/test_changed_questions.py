@@ -3,7 +3,10 @@ import io
 
 from django.test import TestCase
 
-from eeg_api.models import MetaDataDefinition, MetaDataGroupDefinition, MetaDataValue
+from eeg_api.models import (
+    EventSubjectAssignment, MetaDataDefinition, MetaDataGroupDefinition, MetaDataValue, Session, SubjectProfile,
+)
+from eeg_api.services.analysis.analysis_table import answers_table
 from eeg_api.services.forms.answer_values import normalize_metadata_value
 from eeg_api.tests.fixtures import PlanMixin
 
@@ -23,9 +26,12 @@ class ChangedQuestionTests(PlanMixin, TestCase):
 
     def save(self, session, **answers):
         ids = {'often': self.often.id, 'which': self.which.id}
+        return self.save_values(session, {ids[name]: value for name, value in answers.items()})
+
+    def save_values(self, session, values):
         return self.client.post(f'/api/sessions/{session}/save_metadata/', {
             'group_id': self.group, 'component_id': self.form_part.id,
-            'values': [{'definition_id': ids[name], 'value': value} for name, value in answers.items()]}, format='json')
+            'values': [{'definition_id': question, 'value': value} for question, value in values.items()]}, format='json')
 
     def stored(self, session):
         return dict(MetaDataValue.objects.filter(instance__object_id=session).values_list('definition__name', 'value'))
@@ -93,11 +99,34 @@ class ChangedQuestionTests(PlanMixin, TestCase):
         self.assertEqual(answer.status_code, 200, answer.data)
         self.assertEqual(self.stored(session), {'Sport': 'nie'})
 
+    def test_questions_that_hung_on_a_deleted_one_do_not_stop_the_page_either(self):
+        links = MetaDataGroupDefinition.objects.filter(group_id=self.group)
+        links.update(is_required=True)
+        links.filter(definition=self.which).update(condition={'question': self.often.id, 'values': ['taeglich']})
+        session, gone = self.session(), self.often.id
+        MetaDataDefinition.objects.get(pk=gone).delete()
+        self.assertEqual(self.save_values(session, {gone: 'nie', self.which.id: ''}).status_code, 200)
+        self.assertEqual(self.save_values(session, {gone: 'taeglich', self.which.id: 'Laufen'}).status_code, 200)
+        self.assertEqual(self.stored(session), {'Sportart': 'Laufen'})
+        self.assertEqual(self.client.get('/api/sessions/status/').json()[str(session)]['state'], 'complete')
+
     def test_the_position_of_the_appointment_is_the_one_of_the_day(self):
         session = self.session()
         self.phase_a_intro.order = 9
         self.phase_a_intro.save()
         self.assertEqual(self.table()[session]['phase_order'], '1')
+
+    def test_an_appointment_that_moved_stays_one_column_of_the_analysis(self):
+        old = self.session()
+        self.save(old, often='nie')
+        self.client.patch(f'/api/event-management/groups/{self.group_a.id}/',
+                          {'page_groups': [self.recording_a.id, self.intro.id]}, format='json')
+        self.subject = SubjectProfile.objects.create(identifier='S002')
+        EventSubjectAssignment.objects.create(event=self.event, subject=self.subject, group=self.group_a)
+        self.save(self.session(), often='taeglich')
+        data = self.client.get('/api/analysis/study/', {'event': self.event.id}).data['questions']
+        self.assertEqual([(cell['phase_order'], cell['n']) for cell in data['questions'][0]['cells']], [(2, 2)])
+        self.assertEqual([row['phase_order'] for row in answers_table(Session.objects.all())['rows']], [2, 2])
 
 
 class WholeNumberTests(TestCase):

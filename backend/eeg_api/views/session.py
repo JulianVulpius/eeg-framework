@@ -65,7 +65,13 @@ def _without_deleted(questions, values):
         MetaDataDefinition.objects.filter(id__in=asked).values_list('id', flat=True))}
     if gone and isinstance(values, list):
         values = [entry for entry in values if not (isinstance(entry, dict) and str(entry.get('definition_id')) in gone)]
-    return [question for question in questions if str(question['id']) not in gone], values
+    left = [{**question, 'is_required': question.get('is_required', True) and not _depends_on(question, gone)}
+            for question in questions if str(question['id']) not in gone]
+    return left, values
+
+
+def _depends_on(question, others):
+    return str((question.get('condition') or {}).get('question')) in others
 
 
 def _complete_answers(questions, values, stored):

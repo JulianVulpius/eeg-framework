@@ -6,7 +6,7 @@ Diese Anleitung gilt für EEG mit dem g.tec Unicorn und den Puls einer Smartwatc
 
 - das Unicorn mit dem Programm **Unicorn Recorder**
 - das EEG Framework. Sendet die Uhr über das WLAN, starten Sie es im Startmenü mit **EEG Framework im Labornetz (für Tablets)**. Beim normalen Start ist das Programm im Netz nicht erreichbar.
-- eine Playlist und eine Markergruppe. Eine fertige gibt es unter *Vorbereiten → Marker* → **Aus Vorlage …** → *Standardmarker*.
+- eine Playlist (*Vorbereiten → Stimuli*) und eine Markergruppe. Eine fertige Markergruppe gibt es unter *Vorbereiten → Marker* → **Aus Vorlage …** → *Standardmarker*. Den Knopf sieht nur, wer das Recht *Marker: Bearbeiten* hat.
 - für den Puls eine Uhr, einen Brustgurt oder ein Handy, das seine Werte an den Laptop schickt
 
 ## Einmal einrichten

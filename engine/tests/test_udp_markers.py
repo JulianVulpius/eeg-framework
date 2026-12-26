@@ -148,12 +148,21 @@ class MarkerTargetTests(unittest.TestCase):
 
 class ForeignStreamTests(unittest.TestCase):
 
-    def check(self, hosts):
-        streams = [{"name": f"S{i}", "type": "EEG", "source_id": f"s{i}", "hostname": host} for i, host in enumerate(hosts)]
+    def checks_of(self, streams):
         with mock.patch.object(lsl_support, "resolve_streams", return_value=streams), \
                 mock.patch.object(lsl_support, "hostname", return_value="LAB-A"):
-            result = asyncio.run(preflight.preflight({}))
-        return [c for c in result["checks"] if c["key"] == "foreign"]
+            return asyncio.run(preflight.preflight({}))["checks"]
+
+    def check(self, hosts):
+        streams = [{"name": f"S{i}", "type": "EEG", "source_id": f"s{i}", "hostname": host} for i, host in enumerate(hosts)]
+        return [c for c in self.checks_of(streams) if c["key"] == "foreign"]
+
+    def test_a_test_signal_is_no_eeg_of_a_person(self):
+        stream = {"name": "S", "type": "EEG", "hostname": "LAB-A"}
+        test, cap = {**stream, "source_id": "eegframework-testsignal-x"}, {**stream, "source_id": "UN-2021"}
+        for streams, expected in (([test], ("eeg_test_only", "warn")), ([test, cap], ("eeg", "ok")), ([], ("eeg", "warn"))):
+            with self.subTest(expected):
+                self.assertEqual([(c["key"], c["level"]) for c in self.checks_of(streams) if c["key"].startswith("eeg")], [expected])
 
     def test_streams_of_another_computer_are_named_before_the_recording(self):
         found = self.check(["lab-a", "LAB-B"])

@@ -115,7 +115,7 @@ import PythonPackCard from '@/components/domain/addons/PythonPackCard.vue'
 import api, { apiErrorMessage } from '@/services/api'
 import { addonSettings } from '@/utils/addons/analysisAddons'
 import { entryLabel, provenanceOf, runRecordings } from '@/utils/addons/recordingRun'
-import { encodeRecording, fittingSettings, markerNames, sampleEntry } from '@/utils/addons/sampleRecording'
+import { encodeRecording, fittingSettings, rareMarkersFirst, sampleEntry } from '@/utils/addons/sampleRecording'
 import { isSame } from '@/utils/values'
 
 const SAMPLE = 'sample'
@@ -149,7 +149,7 @@ const search = async () => {
   if (!addon.value) return
   if (step.sample) {
     const entry = sampleEntry(signal.value, locale.value)
-    Object.assign(offer, { recordings: [entry], markers: markerNames(entry.recording.markers), channels: entry.channels })
+    Object.assign(offer, { recordings: [entry], markers: rareMarkersFirst(entry.recording.markers), channels: entry.channels })
     fit(true)
     return
   }

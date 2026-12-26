@@ -6,7 +6,7 @@
     "Changed a column on purpose? Then update this file: test.bat golden (or EEG_UPDATE_GOLDEN=1 manage.py test",
     "eeg_api.tests.system.test_safety_net) and mention the change in the documentation for the people analysing the data."
   ],
-  "eeg_api.services.exports.export_columns.BASE_COLUMNS": [
+  "eeg_api.services.exports.export_columns.WIDE_COLUMNS": [
     "session_id",
     "study",
     "group",

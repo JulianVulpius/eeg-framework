@@ -1,6 +1,6 @@
 <template>
   <div class="searchable-checkbox-group">
-    <input v-if="options.length > SEARCH_FROM" :aria-label="searchPlaceholder || $t('common.search')"
+    <input v-if="isSearchable" :aria-label="searchPlaceholder || $t('common.search')"
       type="text"
       v-model="searchQuery"
       :placeholder="searchPlaceholder || $t('common.search')"
@@ -40,7 +40,8 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 const searchQuery = ref('')
 
-const filteredOptions = computed(() => withName(props.options, searchQuery.value))
+const isSearchable = computed(() => props.options.length > SEARCH_FROM)
+const filteredOptions = computed(() => (isSearchable.value ? withName(props.options, searchQuery.value) : props.options))
 
 const toggleSelection = (id) => {
   const chosen = props.modelValue

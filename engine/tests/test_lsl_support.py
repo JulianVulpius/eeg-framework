@@ -99,10 +99,13 @@ class MarkerAndStreamTests(unittest.TestCase):
         first = lsl_support.make_outlet(spec)
         second = lsl_support.make_outlet(StreamSpec("Dup", "EEG", [{"label": "a"}], 250.0, source_id="other"))
         self.assertEqual(lsl_support.channel_labels(first.info_obj), ["Fz", "Cz"])
-        dups = [s for s in lsl_support.resolve_streams(0.2) if s["name"] == "Dup"]
+        alone = lsl_support.make_outlet(StreamSpec("Alone", "EEG", [{"label": "a"}], 250.0))
+        found = lsl_support.resolve_streams(0.2)
+        self.assertEqual([s["duplicate"] for s in found if s["name"] == "Alone"], [False])
+        dups = [s for s in found if s["name"] == "Dup"]
         self.assertEqual(len(dups), 2)
         self.assertTrue(all(s["duplicate"] for s in dups))
-        del first, second
+        del first, second, alone
 
     def test_status_reports_mode_and_restart_need(self):
         status = lsl_support.status()

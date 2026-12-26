@@ -11,14 +11,14 @@ Der Baukasten **beschreibt** die Daten (Anzahl, Mittelwert, Streuung), zeichnet 
 ## Die erste Analyse in fünf Schritten
 
 1. Öffnen Sie im Menü den **Analysebaukasten** und klicken Sie auf **Neue Analyse**.
-2. Wählen Sie eine **Vorlage**, z. B. *Fragebogen pro Gruppe und Termin*, geben Sie einen Namen ein und legen Sie die Analyse an.
+2. Wählen Sie eine **Vorlage**, z. B. *Fragebogen pro Gruppe und Termin*, und klicken Sie auf **Anlegen**. Den Namen ändern Sie danach ganz oben in der Analyse.
 3. Wählen Sie im ersten Baustein **Daten** die Studie. Darunter erscheint die Tabelle: eine Zeile pro Sitzung, eine Spalte pro Frage.
 4. Wählen Sie im Baustein **Zusammenfassen**, welcher Wert zusammengefasst wird. Darunter erscheinen Anzahl, Mittelwert und Streuung pro Gruppe.
 5. Der Baustein **Diagramm** zeigt das Ergebnis als Bild. **Ergebnis als CSV** speichert die letzte Tabelle. **Als Bericht speichern** speichert die ganze Analyse in einer Datei, die Sie weitergeben oder drucken können.
 
 Jede Änderung wird von selbst gespeichert.
 
-Zum Üben gibt es den Rundgang **Eigene Analyse bauen** (**?** oben rechts → *Rundgänge*). Ohne eigene Messung helfen drei Übungsvorlagen unter **Neue Analyse**, die mit erfundenen Daten rechnen: *Fragebogen und Messung verbinden*, *Alpha bei geschlossenen Augen* und *Reize vergleichen*.
+Zum Üben gibt es den Rundgang **Eigene Analyse bauen** (**?** oben rechts → *Rundgänge*). Ohne eigene Messung helfen drei Übungsvorlagen unter **Neue Analyse**, die mit erfundenen Daten rechnen: *Übung: Fragebogen und Messung verbinden*, *Übung: Alpha bei geschlossenen Augen* und *Übung: Reize vergleichen*. Im letzten Baustein *Test* wählen Sie die Spalten selbst.
 
 ## Die Bausteine
 

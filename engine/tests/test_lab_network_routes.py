@@ -99,6 +99,12 @@ class LabNetworkRouteTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(http(method, address, *VISITOR)[0], 200 if path == "/health" else 403)
 
+    def test_a_tablet_sees_the_sources_without_the_pairing_code(self):
+        watch = {"kind": "smartwatch", "status": {"state": "running", "info": {"pairing": {"required": True, "code": "4711"}}}}
+        with mock.patch.object(lsl_api.manager, "list", return_value=[watch]):
+            codes = [http("GET", "/sources", *who)[1]["sources"][0]["status"]["info"]["pairing"]["code"] for who in (LAPTOP, (APP, TABLET))]
+        self.assertEqual(codes, ["4711", None])
+
     def test_a_tablet_sends_no_markers(self):
         with mock.patch("stimuli_player_sync._log_trigger") as log:
             sent = socket("/ws", APP, TABLET, {"type": "trigger", "id": "a", "trigger_value": "1"})

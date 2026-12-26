@@ -4,11 +4,15 @@ import json
 import struct
 import zipfile
 
+from django.core.files.base import ContentFile
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
+import numpy as np
 
 from eeg_api.models import AuditLogEntry, DeviceInstance, PresentationRun, Recording, TriggerEvent
 from eeg_api.services.exports import bids_writer as bw
+from eeg_api.services.exports.bids import _units
+from eeg_api.services.signals.signal_writer import SignalWriter
 from eeg_api.tests.fixture_files import upload_xdf
 from eeg_api.tests.fixtures import StudyFixtureMixin, TempMediaMixin
 
@@ -66,7 +70,7 @@ class BidsExportTests(TempMediaMixin, StudyFixtureMixin, TestCase):
         sidecar = json.loads(archive.read(f'{base}_eeg.json'))
         self.assertEqual((sidecar['TaskName'], sidecar['SamplingFrequency'], sidecar['PowerLineFrequency']),
                          ('Test Study', 250.0, 50))
-        self.assertEqual((sidecar['EEGChannelCount'], sidecar['RecordingDuration']), (8, 30.0))
+        self.assertEqual((sidecar['EEGChannelCount'], sidecar['MiscChannelCount'], sidecar['RecordingDuration']), (8, 0, 30.0))
         self.assertEqual((sidecar['Manufacturer'], sidecar['DeviceSerialNumber']), ('g.tec', 'UN-2021.05.36'))
 
         channels = archive.read(f'{base}_channels.tsv').decode().splitlines()
@@ -92,6 +96,21 @@ class BidsExportTests(TempMediaMixin, StudyFixtureMixin, TestCase):
         self.assertEqual(rows[:3], ['70.0', '71.0', '72.0'])
         self.assertTrue(AuditLogEntry.objects.filter(action='export', target_label='Sessions (bids)').exists())
 
+    def test_two_caps_of_the_same_name_do_not_overwrite_each_other(self):
+        output = io.BytesIO()
+        writer = SignalWriter(output)
+        for stream_id, value in ((1, 5.0), (2, 9.0)):
+            writer.stream(stream_id, 'Unicorn', 'EEG', ['Cz'], 250.0)
+            writer.run(stream_id, 100.0, np.full((500, 1), value))
+            writer.footer(stream_id)
+        self.first.recordings.all().delete()
+        recording = Recording(session=self.first, recording_type='LSL')
+        recording.file.save('zwei.xdf', ContentFile(output.getvalue()), save=True)
+        archive = zipfile.ZipFile(io.BytesIO(b''.join(self.get().streaming_content)))
+        names = [name for name in archive.namelist() if 'ses-Intro/' in name and name.endswith('_eeg.eeg')]
+        self.assertEqual(len(set(names)), 2, names)
+        self.assertEqual({struct.unpack('<f', archive.read(name)[:4])[0] for name in names}, {5.0, 9.0})
+
     def test_without_xdf_files_the_dataset_is_empty_but_valid(self):
         Recording.objects.all().delete()
         archive = zipfile.ZipFile(io.BytesIO(b''.join(self.get().streaming_content)))
@@ -116,6 +135,28 @@ class BidsWriterTests(SimpleTestCase):
         self.assertEqual(bw.channel_names(['Fz', 'Fz'], 2), ['Fz', 'Fz_2'])
         self.assertEqual(bw.channel_status('Oz', {'Oz': 'BAD'}), ('bad', 'device setup: BAD'))
         self.assertEqual(bw.channel_status('Oz', {}), ('n/a', 'n/a'))
+
+    def test_channels_without_a_unit_say_so(self):
+        lines = bw.vhdr_text('a.eeg', 'a.vmrk', ['Fz', 'AccX', 'Counter'], ['uV', 'g', bw.NA], 250.0).splitlines()
+        self.assertEqual(lines[-3:], ['Ch1=Fz,,1,µV', 'Ch2=AccX,,1,g', 'Ch3=Counter,,1,n/a'])
+
+    def test_markers_sit_on_the_nearest_sample_of_a_later_beginning(self):
+        times = [2.0 + number / 250 for number in range(500)]
+        markers = [{'rel': rel, 'value': value} for rel, value in ((3.0, 'b'), (2.0, 'a'), (2.0061, 'c'), (1.99, 'zu früh'), (4.1, 'zu spät'))]
+        events, skipped = bw.place_events(markers, times, 250.0)
+        self.assertEqual(([(event['value'], event['sample'], event['onset']) for event in events], skipped),
+                         ([('a', 0, 0.0), ('c', 2, 0.008), ('b', 250, 1.0)], 2))
+
+    def test_small_numbers_keep_their_digits(self):
+        rows = [[4.2e-06, 0.00087123], [float('nan'), 72.0], [16777217.0, -123456.789], [0.10000000149011612, -0.0]]
+        self.assertEqual(gzip.decompress(bw._zipped_table(rows)).decode(),
+                         '4.2e-06\t0.00087123\nn/a\t72.0\n16777217.0\t-123456.789\n0.1\t-0.0\n')
+
+    def test_units_of_other_signals_come_from_the_file(self):
+        stream = {'type': 'EDA', 'channels': ['EDA', 'Temp'], 'units': ['S', ''], 'channel_count': 3}
+        self.assertEqual(_units(stream), ['S', '', ''])
+        pulse = {'type': 'HeartRate', 'channels': ['heart_rate', 'rr_interval'], 'channel_count': 2}
+        self.assertEqual(_units(pulse), ['bpm', 'ms'])
 
     def test_irregular_values_are_interpolated_onto_a_grid(self):
         grid = bw.resample([0.0, 2.0, 3.0], [[60.0], [80.0], [float('nan')]], 0.0, 3.0, 1.0)

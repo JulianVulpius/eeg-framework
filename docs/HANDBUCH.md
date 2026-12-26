@@ -565,9 +565,10 @@ ihre Marker selbst und speichert ihre Ergebnisse als Antworten. Dazu kommt jeder
 * Dauer, Anzahl und Texte ändern Sie im Baustein. Mit **Testlauf** probieren Sie die Aufgabe aus, ohne etwas zu
   speichern. Die Probanden sehen sie in der Sprache der App. Die Einstellungen im Baustein sind deutsch
   beschriftet.
-* „Reize bewerten und ordnen“ und „Paarvergleich“ brauchen Bilder oder Töne aus der Mediathek (*Bilder und Töne für
-  das Add-on*). Die Reihenfolge der Reize ist zufällig, wie zugeordnet oder **reihum**: Jede Sitzung beginnt einen
-  Reiz später. Das gleicht die Position der Reize aus. Ein vollständig ausbalancierter Plan ist es aber nicht.
+* „Reize bewerten und ordnen“ und „Paarvergleich“ brauchen Bilder oder Töne. Laden Sie sie im Baustein unter
+  *Bilder und Töne für das Add-on* hoch. Die Reihenfolge der Reize ist zufällig, wie zugeordnet oder **reihum**:
+  Jede Sitzung beginnt einen Reiz später. Das gleicht die Position der Reize aus. Ein vollständig ausbalancierter
+  Plan ist es aber nicht.
 * Die Marker entstehen im Browser in dem Moment, in dem ein Reiz erscheint oder ein Ton startet. Für ganze
   Abschnitte reicht das. Für ereigniskorrelierte Potenziale, die auf die Millisekunde stimmen müssen, brauchen Sie
   einen Laboraufbau, der die Verzögerung von Bildschirm und Ton misst.
@@ -1059,7 +1060,8 @@ Wählen Sie unter *Auswerten → Studienauswertung* eine Studie. Die Seite hat d
       dann ihre Kanäle und Marker und unter *Inhalt ansehen* die Kurven.
     * Beim EEG beginnt die Seite mit der Bandleistung Alpha, bei anderen Signalen mit dem Mittelwert. Kanäle ohne
       EEG (Trigger, Batterie, Zähler, Bewegung) zählen nicht mit.
-    * Lücken in der Aufnahme rechnet die App nicht mit. Ist eine Datei beschädigt, steht das beim Ergebnis.
+    * Lücken in der Aufnahme rechnet die App nicht mit, ebenso einen Puls von 0 (Uhr ohne Kontakt). Ist eine Datei
+      beschädigt, steht das beim Ergebnis.
     * Marker aus der Datei bekommen den Namen des Stimulus, wenn die Präsentation in derselben Sitzung lief.
     * Eine CSV-Datei braucht EEG-Spalten (z. B. *EEG 1* oder *Fz*) und eine Angabe zur Zeit: eine Zeitspalte oder
       den Zähler des Unicorn Recorders. Die hochgeladene Datei bleibt, wie sie ist.

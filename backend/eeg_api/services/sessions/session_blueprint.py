@@ -18,6 +18,7 @@ def generate_blueprint(session: Session, scope: str = 'ALL') -> dict[str, Any]:
     poster = event.poster if event.poster_id and event.show_poster_in_runner else None
     return {
         "session_id": session.id,
+        "turn": Session.objects.filter(phase=session.phase_id, pk__lte=session.pk).count(),
         "resume_page_index": resume_page_index(states),
         "event_id": session.event_id,
         "event_name": snapshot.get('event', {}).get('name') or event.name,

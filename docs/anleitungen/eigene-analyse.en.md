@@ -11,14 +11,14 @@ The builder **describes** the data (number, mean, spread), draws charts and runs
 ## The first analysis in five steps
 
 1. Open **Analysis builder** in the menu and click **New analysis**.
-2. Choose a **template**, e.g. *Questionnaire per group and appointment*, enter a name and create the analysis.
+2. Choose a **template**, e.g. *Questionnaire per group and appointment*, and click **Create**. You can change the name afterwards at the very top of the analysis.
 3. In the first block **Data** choose the study. The table appears below: one row per session, one column per question.
 4. In the block **Summarise** choose which value is summarised. Below appear number, mean and spread per group.
 5. The block **Chart** shows the result as a picture. **Result as CSV** saves the last table. **Save as report** puts the whole analysis into one file that you can pass on or print.
 
 Every change is saved by itself.
 
-For practice there is the tour **Build your own analysis** (**?** at the top right → *Tours*). Without a measurement of your own, three practice templates under **New analysis** help, which calculate with invented data: *Join a questionnaire and a measurement*, *Alpha with eyes closed* and *Comparing stimuli*.
+For practice there is the tour **Build your own analysis** (**?** at the top right → *Tours*). Without a measurement of your own, three practice templates under **New analysis** help, which calculate with invented data: *Practice: join a questionnaire and a measurement*, *Practice: alpha with eyes closed* and *Practice: comparing stimuli*. In the last block *Test* you choose the columns yourself.
 
 ## The blocks
 

@@ -12,7 +12,7 @@ from django.utils import timezone, translation
 from eeg_api.services.exports import export_codebook as codebook
 from eeg_api.services.exports.csv_output import csv_text, number
 from eeg_api.services.exports.export_columns import (
-    BASE_COLUMNS, BIOSIGNAL_COLUMNS, DEVICE_COLUMNS, FILE_COLUMNS, LONG_COLUMNS, MARKER_COLUMNS, SUBJECT_COLUMNS,
+    BIOSIGNAL_COLUMNS, DEVICE_COLUMNS, FILE_COLUMNS, LONG_COLUMNS, MARKER_COLUMNS, SUBJECT_COLUMNS, WIDE_COLUMNS,
 )
 from eeg_api.services.exports.export_rows import ExportRows
 from eeg_api.services.exports.export_samples import biosignal_rows, marker_rows, samples_of
@@ -27,7 +27,7 @@ SPOOL_BYTES = 50 * 1024 * 1024
 ANALYSIS_DIR = Path(__file__).resolve().parents[2] / 'analysis'
 ANALYSIS_FILES = ('xdf_analysis.py', 'README.txt')
 README_DIR = Path(__file__).resolve().parents[2] / 'resources'
-NUMBER_TYPES = ('FLOAT', 'INTEGER')
+TYPED_IN_NUMBERS = ('FLOAT', 'INTEGER')
 MOMENTS = {'start', 'set_up_at', 'filled_at_home'}
 FILES_IN_ZIP = {'wide': 'sessions_wide', 'subject': 'subjects_wide', 'long': 'answers_long', 'devices': 'devices',
                 'files': 'files'}
@@ -64,9 +64,9 @@ class SessionExport:
 
     def _wide_table(self):
         answers = self.rows.answer_columns
-        header = BASE_COLUMNS + [' - '.join(key) for key in answers]
-        kinds = _kinds(BASE_COLUMNS) + [self._kind(key) for key in answers]
-        return header, kinds, _picked(self.rows.wide, (*BASE_COLUMNS, *answers))
+        header = WIDE_COLUMNS + [' - '.join(key) for key in answers]
+        kinds = _kinds(WIDE_COLUMNS) + [self._kind(key) for key in answers]
+        return header, kinds, _picked(self.rows.wide, (*WIDE_COLUMNS, *answers))
 
     def _subject_table(self):
         columns = self._subject_columns()
@@ -145,7 +145,7 @@ class SessionExport:
                 codebook.question_row('value', *question, None, known['entries'], name)
                 for question, known in self.rows.questions.items()]
         if name == 'wide':
-            return codebook.base_rows(name, BASE_COLUMNS) + [
+            return codebook.base_rows(name, WIDE_COLUMNS) + [
                 self._question_row(' - '.join(key), key, name) for key in self.rows.answer_columns]
         rows = codebook.base_rows(name, SUBJECT_COLUMNS)
         for _pk, place, key in self._subject_columns():
@@ -161,7 +161,7 @@ class SessionExport:
         columns = len(self.rows.answer_columns)
         if layout in ('subject', 'zip'):
             columns = max(columns, len(self._subject_columns()))
-        return max(len(self.rows.long), len(self.rows.files)) >= MAX_ROWS or columns + len(BASE_COLUMNS) > MAX_COLUMNS
+        return max(len(self.rows.long), len(self.rows.files)) >= MAX_ROWS or columns + len(WIDE_COLUMNS) > MAX_COLUMNS
 
     def summary(self):
         sizes = [os.path.getsize(path) for path in (_file_path(recording) for _row, recording in self.rows.files) if path]
@@ -235,7 +235,7 @@ def _countable(entry):
 
 
 def _number_or_text(value, kind):
-    return number(value) if kind in NUMBER_TYPES else value
+    return number(value) if kind in TYPED_IN_NUMBERS else value
 
 
 def _typed(value, kind):
@@ -245,7 +245,7 @@ def _typed(value, kind):
         except (TypeError, ValueError):
             return value
         return moment.date() if kind == 'DATE' else moment
-    return number(value) if kind in (*NUMBER_TYPES, 'SCALE', 'DIGITS') else value
+    return number(value) if kind in (*TYPED_IN_NUMBERS, 'SCALE', 'DIGITS') else value
 
 
 def _file_path(recording):

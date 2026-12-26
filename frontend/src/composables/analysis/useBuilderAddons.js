@@ -43,7 +43,7 @@ export function useBuilderAddons (source, keepPictures) {
     running.add(key)
     const answer = await runAnalysisAddon(addon.html, { table, settings, files: [], language: locale.value })
     running.delete(key)
-    const read = answer.error ? answer : readAddonResult(answer.result)
+    const read = answer.error ? answer : readAddonResult(answer.result, undefined, table.columns)
     if (results.size > MAX_KEPT_RESULTS) results.delete(results.keys().next().value)
     results.set(key, read.error ? { error: read.error } : { ...read, addonChart: read.chart || null })
   }

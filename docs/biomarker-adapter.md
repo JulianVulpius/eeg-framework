@@ -137,7 +137,8 @@ Quelle *Smartwatch*. Jede Nachricht ist ein JSON-Objekt:
 * **`ts`** ist die Messzeit auf dem Gerät in Millisekunden oder Sekunden seit 1970. Sie ist freiwillig, aber empfohlen.
 * **Uhren abgleichen:** Die Engine schickt alle 5 Sekunden `{"type": "ping", "t0": …}`. Antwortet die App sofort mit
   `{"type": "pong", "t0": <t0 zurück>, "t1": <Gerätezeit in ms beim Empfang>}`, rechnet die Engine die Zeiten des Geräts genau auf
-  die LSL-Uhr um. Ohne diese Antwort gilt die Ankunftszeit.
+  die LSL-Uhr um. Ohne diese Antwort gilt die Ankunftszeit. Stellt sich die Uhr des Geräts während der Messung um, gilt die neue
+  Zeit ab dem nächsten Abgleich, also nach höchstens 5 Sekunden.
 * **Mehrere Werte** (`values`) brauchen dieselbe Zahl von Kanälen, die bei der Quelle eingestellt ist (Feld *Kanäle*). Sonst
   antwortet die Engine mit `{"type": "error", …}`.
 * **Nur bei laufender Quelle:** Werte werden nur aufgezeichnet, während die Quelle *Smartwatch* gestartet ist.

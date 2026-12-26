@@ -99,7 +99,7 @@
         </template>
         <template v-else-if="check?.manifest.kind === 'recording'">
           <p class="hint">{{ $t(`builder.assistant.try_recording.${sample.signal}`) }}</p>
-          <AddonSettingsForm :manifest="check.manifest" :modelValue="settings" :markers="markerNames(sample.recording.markers)"
+          <AddonSettingsForm :manifest="check.manifest" :modelValue="settings" :markers="rareMarkersFirst(sample.recording.markers)"
                              :channels="sample.channels"
                              idPrefix="assistant-set" @update:modelValue="value => { settings = value; tryRecording() }" />
         </template>
@@ -170,7 +170,7 @@ import { RECORDING_TEMPLATES, buildRecordingTemplate, checkAgainstSample, record
 import { useAuth } from '@/composables/useAuth'
 import { formatCell } from '@/utils/analysis'
 import { RECORDING_COLUMNS, runRecordings } from '@/utils/addons/recordingRun'
-import { encodeRecording, fittingSettings, markerNames, sampleEntry } from '@/utils/addons/sampleRecording'
+import { encodeRecording, fittingSettings, rareMarkersFirst, sampleEntry } from '@/utils/addons/sampleRecording'
 import { SAMPLE_MAX, SAMPLE_TABLE, problemForAi, wishReady, wishText } from '@/utils/addons/addonAssistant'
 import { readAddonResult } from '@/utils/addons/addonResults'
 import { MAX_SOURCE_ROWS, addonSettings, checkAnalysisAddon } from '@/utils/addons/analysisAddons'
@@ -256,9 +256,8 @@ const prefill = () => {
       used.add(column.key)
     }
   }
-  settings.value = sample.value
-    ? fittingSettings(check.value.manifest, values, { markers: markerNames(sample.value.recording.markers), channels: sample.value.channels }, true)
-    : values
+  const offer = sample.value && { markers: rareMarkersFirst(sample.value.recording.markers), channels: sample.value.channels }
+  settings.value = offer ? fittingSettings(check.value.manifest, values, offer, true) : values
 }
 
 const status = ref('')
@@ -349,7 +348,7 @@ const save = async () => {
   if (saving.value || !check.value?.ok) return
   saving.value = true
   try {
-    const response = await api.post('analysis/addons/', { html: check.value.code })
+    const response = await api.post('analysis/addons/', { html: check.value.code }, { hideToast: true })
     emit('saved', response.data)
   } catch (error) {
     reportApiError(error)

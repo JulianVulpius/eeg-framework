@@ -40,7 +40,8 @@ def answers_table(sessions):
         columns.append({'key': key, 'label': question, 'type': kind, 'form': form, 'question': question})
         answer_keys.append((key, (form, question), kind))
     rows = []
-    for wide in export.wide:
+    for session, wide in zip(export.sessions, export.wide):
         base = {key: _base_cell(wide.get(key), kind) for key, kind in BASE_COLUMNS}
-        rows.append({**base, **{key: _answer_cell(wide.get(source), kind) for key, source, kind in answer_keys}})
+        answers = {key: _answer_cell(wide.get(source), kind) for key, source, kind in answer_keys}
+        rows.append({**base, 'phase_order': session.phase.order, **answers})
     return {'columns': columns, 'rows': rows, 'sessions': len(rows), 'truncated': truncated}

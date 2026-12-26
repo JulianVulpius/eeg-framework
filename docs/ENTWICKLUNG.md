@@ -6,7 +6,7 @@ why they are built the way they are.
 | You want to | Read |
 |---|---|
 | get a copy running, test it, publish a release | [DEVELOPER.md](DEVELOPER.md) |
-| know what a single file does and why | [ai/modules.md](ai/modules.md), search for its path |
+| know why a file is built the way it is | [ai/modules.md](ai/modules.md), search for its path. About half of the files have no section |
 | know the tables of the database | [ai/datamodel.md](ai/datamodel.md) |
 | know what a test checks | [TESTS.md](TESTS.md) (German) |
 | use the program | [MANUAL.md](MANUAL.md), [HANDBUCH.md](HANDBUCH.md) |
@@ -298,9 +298,13 @@ The full list of decisions with their pros and cons is part of the project repor
 | Tables with a semicolon carry decimal commas, tables with a comma decimal points | German Excel took 7.5 for a date or a text | scripts read the first kind with `read.csv2` or `decimal=","` |
 | Excel files are written by a small module of our own, dates and numbers as such, text always as text | no further package to keep up to date, no cell can become a formula | only what the export needs: no colours, no formulas |
 | The table per subject names its columns by appointment, not by position | with counterbalanced groups the same condition stays in the same column | the position has to be read from the group |
+| The evaluation sorts appointments by the design of today, the export by the design on the day of the session | after a change of the order the same appointment stood in two columns of the evaluation; the export documents what happened | the two can name a different number for the same session |
+| A heart rate of 0 is a missing value in the mean of a section | watches send 0 while they have no contact | the curve still shows the 0; other channels of the same stream keep their zeros |
+| Add-ons count the sessions of their appointment to rotate the order of stimuli, not all sessions | the number of the session in the database skipped starting points | after a session was deleted, the next one repeats the starting point of the last one |
 | A run does not start while a stimulus cannot be loaded or the planned course is unknown | a measurement without its stimuli cannot be repeated with the same subject | one minute more when a file is broken |
 | Everything is checked before every start of a recording, not only when the page opens | between two subjects the cap is off and the stream gone | about two seconds per start |
 | Tests draw whole pages without a browser where a click test would need seconds (`tests/unit/mountPage.js`) | lost connections, a LabRecorder that crashes and slow servers can be played through in milliseconds | layout and focus stay with the click tests |
+| A request that changed nothing in the sign-in session only moves its end | a slow request wrote back the old state and silently ended the subject mode that had just been switched on | a session store of our own, 16 lines |
 | Nobody changes an account with more rights than their own | otherwise managing accounts leads to every right | a lost password of an administrator needs another administrator |
 | Reading the same rule from one place on both sides: pages, export, evaluation, files | a limit that holds in lists only is no limit | - |
 | Appointments, pages and forms are built on pages of their own, not in dialogs | room for the preview, an address to share, F1 and browser back work | one more page change |
@@ -317,7 +321,7 @@ The full list of decisions with their pros and cons is part of the project repor
 | Many sessions at once: what repeats (study, group, appointment, questionnaire) comes with `prefetch_related`, only what is different per session with `select_related`; answers are read as plain values | with 2400 sessions the study existed 2400 times in memory; export preview and evaluation take a third less time and less memory | up to four more small queries per page |
 | A page sends only the answers somebody changed, and lists (appointments of a group, pages, questions) are read again right before they are changed | two people, or two open tabs, no longer overwrite each other with an old state | one more short request per change |
 | `1.000` and `1,000` are no whole number, neither in the app nor in the file for at home nor on import | the same text means one thousand in one language and one in the other; a guess would be stored without a trace | whoever types a separator is asked to correct it |
-| A session counts as finished only when the server has stored it | before, the last page said "finished" although the network was gone | one more click after a lost connection |
+| A session counts as finished only when the server has stored it. If the server refuses for good, the last page still says "finished", because trying again would not help | before, the last page said "finished" although the network was gone | one more click after a lost connection |
 | Python cleans up its memory as often as it wants to | cleaning up less often was measured: a third faster with 2400 sessions, but 400 to 500 MB more memory | large studies wait a little longer |
 | The same few lines may stand in backend, engine and tools (free disk space, comparing versions) | they are installed and updated separately and must not import each other | a change there has to be made in two or three places |
 | The description of every module and table as files for AI assistants (`docs/ai/`, `AGENTS.md`) | whoever reads finds short documents, an assistant finds every detail | one more folder to keep up to date |

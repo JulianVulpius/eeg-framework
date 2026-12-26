@@ -63,7 +63,7 @@ const auth = useAuth()
 const connected = computed(() => engineConnection.value === 'connected')
 const canChange = computed(() => auth.can('biosignals', 'edit'))
 const udpOn = computed(() => engineInfo.value.udp?.enabled ?? !!engineInfo.value.udpTarget)
-const lslOffered = computed(() => !auth.isHidden('/sessions/lsl'))
+const lslOffered = computed(() => !auth.isHidden('/sessions/lsl') && auth.can('biosignals', 'edit'))
 const pulseOffered = computed(() => !auth.isHidden('/sessions/heartrate') && (auth.can('biosignals', 'edit') || auth.can('sessions', 'edit')))
 
 const pulse = ref(pulseOffered.value && loadFlag(PLAN_KEYS.pulse, false))

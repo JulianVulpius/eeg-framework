@@ -58,6 +58,13 @@ class SubjectModeRowsTests(TwoPeopleFixture, TestCase):
             self.assertEqual((device.status_code, recording.status_code), (expected, expected), device.data)
             self.assertEqual((DeviceInstance.objects.count(), Recording.objects.count()), (rows, rows))
 
+    def test_the_upload_page_knows_the_file_it_already_has(self):
+        own, foreign = (person['session'].id for person in (self.own, self.foreign))
+        listed = self.tablet.get('/api/recordings/', {'session': own})
+        self.assertEqual([entry['session'] for entry in listed.data], [own])
+        for query in ({}, {'session': foreign}, {'session': [own, foreign]}):
+            self.assertEqual(self.tablet.get('/api/recordings/', query).status_code, 403, query)
+
     def test_the_runner_of_this_session_keeps_working(self):
         url = f"/api/sessions/{self.own['session'].id}/"
         pages = self.tablet.get(f'{url}blueprint/').data['pages']

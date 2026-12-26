@@ -181,7 +181,7 @@ def vhdr_text(data_file: str, marker_file: str, names: list[str], units: list[st
         "; Each entry: Ch<Channel number>=<Name>,<Reference channel name>,<Resolution in \"Unit\">,<Unit>",
     ]
     for i, (name, unit) in enumerate(zip(names, units), start=1):
-        bv_unit = {"uV": "µV", NA: ""}.get(unit, unit)
+        bv_unit = {"uV": "µV"}.get(unit, unit)
         lines.append(f"Ch{i}={_bv_text(name)},,1,{bv_unit}")
     return "\n".join(lines) + "\n"
 
@@ -297,7 +297,7 @@ def _eeg_sidecar(stream: dict, srate: float, samples: int, kinds: list[str], inf
         "SoftwareFilters": NA,
         "HardwareFilters": NA,
         "EEGChannelCount": kinds.count("EEG"),
-        "MISCChannelCount": kinds.count("MISC"),
+        "MiscChannelCount": kinds.count("MISC"),
         "TriggerChannelCount": kinds.count("TRIG"),
         "RecordingDuration": round(samples / srate, 6),
         "RecordingType": "continuous",
@@ -389,8 +389,12 @@ def _resampling_note(irregular: bool, originals: bool) -> str:
     return f"; irregular samples, linearly interpolated onto a 1 Hz grid{source}"
 
 
+def _digits(value: float) -> float:
+    return round(value, 4) if abs(value) >= 1000 else float(f"{value:.7g}")
+
+
 def _zipped_table(rows: list[list[float]]) -> bytes:
-    lines = ("\t".join(NA if value != value else repr(round(value, 4)) for value in row) + "\n" for row in rows)
+    lines = ("\t".join(NA if value != value else repr(_digits(value)) for value in row) + "\n" for row in rows)
     return gzip.compress("".join(lines).encode("utf-8"), mtime=0)
 
 

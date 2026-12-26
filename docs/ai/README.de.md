@@ -8,7 +8,7 @@ das [Entwicklerhandbuch](../DEVELOPER.md). Alle diese Dateien sind auf Englisch.
 
 | Datei | Inhalt |
 | --- | --- |
-| [modules.md](modules.md) | was jede Datei tut und warum sie so gebaut ist, geordnet nach Backend, Engine, Oberfläche und Werkzeugen |
+| [modules.md](modules.md) | was die Dateien tun und warum sie so gebaut sind, geordnet nach Backend, Engine, Oberfläche und Werkzeugen. Etwa die Hälfte der Dateien hat keinen Abschnitt |
 | [datamodel.md](datamodel.md) | jede Tabelle der Datenbank, wie die Tabellen zusammenhängen und was beim Löschen passiert |
 
 ## So benutzen Sie diese Dateien
@@ -25,5 +25,5 @@ Soll eine KI ein Add-on schreiben, brauchen Sie diese Dateien nicht. Dafür hat 
 
 ## Auf dem neuesten Stand halten
 
-Wer eine Datei des Programms ändert, ändert auch ihren Abschnitt hier. Eine neue Datei bekommt einen neuen Abschnitt. Die
-Dateien beschreiben nur den jetzigen Stand. Frühere Fassungen finden sich in git.
+Wer eine Datei des Programms ändert, ändert auch ihren Abschnitt hier. Eine neue Datei bekommt einen neuen Abschnitt,
+wenn ihr Name und ihr Code nicht alles sagen. Die Dateien beschreiben nur den jetzigen Stand. Frühere Fassungen finden sich in git.

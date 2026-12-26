@@ -540,9 +540,10 @@ builder turns this list into rows with *Reshape → Unpack a list*.
 
 * You change durations, counts and texts in the component. With **Test run** you try the task without saving
   anything. Subjects see it in the language of the app. The settings in the component are in German.
-* “Rate and rank stimuli” and “Paired comparison” need pictures or sounds from the media library (*Images and
-  sounds for the add-on*). The order of the stimuli is random, as assigned or **taking turns**: every session
-  starts one stimulus later. That balances the position of the stimuli. It is not a fully counterbalanced design.
+* “Rate and rank stimuli” and “Paired comparison” need pictures or sounds. Upload them in the component
+  under *Images and sounds for the add-on*. The order of the stimuli is random, as assigned or **taking turns**:
+  every session starts one stimulus later. That balances the position of the stimuli. It is not a fully
+  counterbalanced design.
 * The markers are made in the browser at the moment a stimulus appears or a tone starts. That is enough for whole
   sections. For event-related potentials that have to be right to the millisecond, you need a lab setup that
   measures the delay of screen and sound.
@@ -1022,7 +1023,8 @@ Choose a study under *Evaluate → Study evaluation*. The page has three tabs:
       and markers and the curves under *View content*.
     * For an EEG the page starts with alpha band power, for other signals with the mean. Channels that are no EEG
       (trigger, battery, counter, movement) do not count.
-    * Gaps in the recording are left out of the calculation. If a file is damaged, the result says so.
+    * Gaps in the recording are left out of the calculation, and so is a pulse of 0 (watch without contact). If a
+      file is damaged, the result says so.
     * Markers from the file get the name of the stimulus if the presentation ran in the same session.
     * A CSV file needs EEG columns (e.g. *EEG 1* or *Fz*) and something about time: a time column or the counter of
       the Unicorn Recorder. The uploaded file stays as it is.

@@ -130,7 +130,7 @@
       </div>
     </template>
 
-    <AddonComponentEditor v-else-if="kind === 'ADDON'" :modelValue="modelValue" :mediaAssets="assets" :componentName="name"
+    <AddonComponentEditor v-else-if="kind === 'ADDON'" :modelValue="modelValue" :componentName="name"
                         @update:modelValue="$emit('update:modelValue', $event)" @suggest-name="suggest" />
 
     <template v-else-if="kind === 'DEVICE_SETUP'">
@@ -212,8 +212,7 @@ const LOADS = {
     playlists.value = lists.data
     triggerGroups.value = groups.data
     if (!props.modelValue.playlist && groups.data.length === 1) set({ trigger_group: groups.data[0].id })
-  },
-  ADDON: async () => { assets.value = (await api.get('media/assets/', { params: { media_type: 'IMAGE,AUDIO,VIDEO,DOCUMENT' } })).data }
+  }
 }
 
 watch(() => props.kind, async (kind) => {

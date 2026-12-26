@@ -8,13 +8,13 @@ from types import SimpleNamespace
 from eeg_api.models import EventGroupPageGroup
 from eeg_api.permissions import can_in_scope, user_can
 from eeg_api.query_params import parse_id
-from eeg_api.services.exports.export_columns import BASE_COLUMNS
+from eeg_api.services.exports.export_columns import WIDE_COLUMNS
 from eeg_api.services.forms.form_columns import OPTION_TYPES, named_columns
 from eeg_api.services.imports import import_csv as ic
 from eeg_api.services.sessions.snapshots import build_session_snapshot, form_labels
 
 ERROR_COLUMNS = ('hinweis vom import', 'note from the import')
-EXPORT_COLUMNS = {*BASE_COLUMNS, 'phase_order'}
+EXPORT_COLUMNS = {*WIDE_COLUMNS, 'phase_order'}
 FIELDS = {
     'subjects': ('subject', 'gender', 'birthday', 'firstname', 'lastname', 'study', 'group'),
     'answers': ('subject', 'session_id', 'page_group', 'group', 'study', 'start', 'notes'),

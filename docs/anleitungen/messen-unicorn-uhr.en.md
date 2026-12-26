@@ -6,7 +6,7 @@ This guide is for EEG with the g.tec Unicorn and the pulse of a smartwatch. LSL 
 
 - the Unicorn with the program **Unicorn Recorder**
 - the EEG Framework. If the watch sends over Wi-Fi, start it from the Start menu with **EEG Framework in the lab network (for tablets)**. With the normal start the program cannot be reached in the network.
-- a playlist and a marker group. A ready one is under *Prepare → Markers* → **From a template …** → *Standard markers*.
+- a playlist (*Prepare → Stimuli*) and a marker group. A ready marker group is under *Prepare → Markers* → **From a template …** → *Standard markers*. Only those with the right *Markers: Edit* see the button.
 - for the pulse a watch, a chest strap or a phone that sends its values to the laptop
 
 ## Set up once

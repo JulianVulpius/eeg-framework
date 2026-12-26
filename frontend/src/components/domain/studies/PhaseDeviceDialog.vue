@@ -20,7 +20,7 @@
       </ul>
       <div v-if="config.metadata_instance" class="settings">
         <button type="button" class="btn-secondary" @click="settings = true">
-          <AppIcon name="sliders" /> {{ $t('views.events.edit_settings') }}
+          <AppIcon name="sliders" /> {{ $t(canEdit ? 'views.events.edit_settings' : 'views.report.device_settings') }}
         </button>
       </div>
       <div class="modal-actions">
@@ -30,7 +30,8 @@
         <button type="button" class="btn-primary" @click="$emit('close')">{{ $t('actions.close') }}</button>
       </div>
     </div>
-    <PhaseConfigMetadataModal :isOpen="settings" :instanceId="config.metadata_instance" :configName="config.device_name" @close="settings = false" />
+    <PhaseConfigMetadataModal :isOpen="settings" :instanceId="config.metadata_instance" :configName="config.device_name"
+                              :canEdit="canEdit" @close="settings = false" />
   </BaseModal>
 </template>
 

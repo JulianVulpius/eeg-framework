@@ -8,7 +8,7 @@ from eeg_api.models import (
 from eeg_api.models.metadata import MANUAL_METADATA_TABLES
 from eeg_api.services.exports.bids_writer import bids_label
 from eeg_api.services.exports.csv_output import number
-from eeg_api.services.exports.session_export import NUMBER_TYPES
+from eeg_api.services.exports.session_export import TYPED_IN_NUMBERS
 from eeg_api.services.forms.form_columns import OPTION_TYPES, QuestionNames, as_entry, named_columns, option_values
 from eeg_api.services.imports.import_result import ImportOptionError, record_by_id
 from eeg_api.services.sessions.session_selection import visible_people
@@ -98,7 +98,7 @@ class _FormColumns:
         if definition.expected_data_type in OPTION_TYPES:
             pairs = [(f'{question} [{choice}]', cell) for choice, cell in option_values(definition, value.value)]
         else:
-            is_number = definition.expected_data_type in NUMBER_TYPES
+            is_number = definition.expected_data_type in TYPED_IN_NUMBERS
             pairs = [(question, number(value.value) if is_number else value.value)]
         return {self.add(group, name): cell for name, cell in pairs}
 

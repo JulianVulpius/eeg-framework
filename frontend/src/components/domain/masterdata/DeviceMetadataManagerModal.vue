@@ -1,5 +1,5 @@
 <template>
-  <BaseModal :isOpen="isOpen" :title="`${$t('master_data.edit_metadata')}: ${device.name}`" customClass="large-modal" @close="$emit('close')">
+  <BaseModal :isOpen="isOpen" :title="`${$t(canEdit ? 'master_data.edit_metadata' : 'metadata_tool.action')}: ${device.name}`" customClass="large-modal" @close="$emit('close')">
     <BaseTabs v-if="tabs.length" v-model="tab" :tabs="tabs" :label="$t('master_data.device_tabs_label')" id-prefix="device-metadata" />
 
     <div :id="panelIdFor('device-metadata')" class="panel" :role="tabs.length ? 'tabpanel' : null"
@@ -8,8 +8,10 @@
       <div v-else-if="!tabs.length" class="empty-state missing">{{ $t('master_data.missing_connection') }}</div>
       <form v-else @submit.prevent="save">
         <div v-if="!form?.definitions.length" class="empty-state">{{ $t('master_data.missing_definition') }}</div>
-        <AnswerFields v-else v-model="form.values" :definitions="form.definitions" :idPrefix="`device-${tab}`" />
-        <div class="modal-actions mt-25">
+        <fieldset v-else :disabled="!canEdit" class="plain">
+          <AnswerFields v-model="form.values" :definitions="form.definitions" :idPrefix="`device-${tab}`" />
+        </fieldset>
+        <div v-if="canEdit" class="modal-actions mt-25">
           <button type="button" class="btn-secondary" @click="$emit('close')">{{ $t('actions.cancel') }}</button>
           <button type="submit" class="btn-primary" :disabled="saving || !filledForms.length">
             {{ saving ? $t('common.saving') : $t('actions.save') }}
@@ -34,7 +36,8 @@ const KINDS = ['hardware_specs', 'default_settings']
 
 const props = defineProps({
   isOpen: { type: Boolean, default: false },
-  device: { type: Object, required: true }
+  device: { type: Object, required: true },
+  canEdit: { type: Boolean, default: true }
 })
 const emit = defineEmits(['close'])
 
@@ -78,4 +81,5 @@ const save = async () => {
 <style scoped>
 .panel { padding-top: var(--space-5); }
 .missing { color: var(--danger-text); }
+.plain { border: none; margin: 0; padding: 0; min-width: 0; }
 </style>

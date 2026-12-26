@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import {
-  toFormValue, toApiValue, validateValue, formatAnswer, scalePoints, moveRanking, groupScaleBlocks
+  toFormValue, toApiValue, validateValue, formatAnswer, scalePoints, groupScaleBlocks
 } from '@/utils/forms/metadataValues'
+import { withSwapped } from '@/utils/values'
 
 const t = (key, params) => (params ? `${key}:${JSON.stringify(params)}` : key)
 
@@ -53,9 +54,50 @@ describe('metadata values', () => {
     expect(formatAnswer('STRING', '', t)).toBe('-')
   })
 
-  it('moves ranking entries', () => {
-    expect(moveRanking(['A', 'B', 'C'], 2, -1)).toEqual(['A', 'C', 'B'])
-    expect(moveRanking(['A', 'B'], 0, -1)).toEqual(['A', 'B'])
+  it('puts only questions with the same ends of the scale into one matrix', () => {
+    const named = (id, low, high) => ({ id, expected_data_type: 'SCALE', scale_min_label: low, scale_max_label: high })
+    const blocks = groupScaleBlocks([named(1, 'nie', 'immer'), named(2, 'nie', 'immer'), named(3, 'nie', 'oft'), named(4, 'nie', 'oft')])
+    expect(blocks.map(block => [block.kind, block.defs.map(question => question.id), block.minLabel, block.maxLabel]))
+      .toEqual([['matrix', [1, 2], 'nie', 'immer'], ['matrix', [3, 4], 'nie', 'oft']])
+    expect(groupScaleBlocks([named(1), named(2)], false).map(block => block.kind)).toEqual(['single', 'single'])
+  })
+
+  it('moves an entry of a list by one place, never over the ends', () => {
+    const list = ['A', 'B', 'C']
+    expect([withSwapped(list, 2, -1), withSwapped(list, 0, 1)]).toEqual([['A', 'C', 'B'], ['B', 'A', 'C']])
+    for (const [at, step] of [[0, -1], [2, 1], [-1, 1]]) expect(withSwapped(list, at, step)).toEqual(['A', 'B', 'C'])
+  })
+
+  it('keeps to the limits of a question and accepts the limit itself', () => {
+    const whole = { expected_data_type: 'INTEGER', min_value: 18, max_value: 99 }
+    expect([17, 18, 99, 100].map(value => validateValue(whole, value, true, t)))
+      .toEqual(['views.runner.limit_min:{"min":18}', '', '', 'views.runner.limit_max:{"max":99}'])
+    const between = 'views.runner.limit_between:{"min":1,"max":7}'
+    expect([0, 1, 7, 8, 3.5].map(value => validateValue(scale, value, true, t))).toEqual([between, '', '', between, between])
+    const text = { expected_data_type: 'STRING', max_length: 5 }
+    expect(['Haus', 'Hause', 'Häuser'].map(value => validateValue(text, value, true, t))).toEqual(['', '', 'views.runner.limit_length:{"max":5}'])
+    expect(validateValue({ expected_data_type: 'STRING' }, 'x'.repeat(5000), true, t)).toBe('')
+  })
+
+  it('reads answers however they were stored', () => {
+    expect(['true', 'True', true, 'false', 'False', false].map(raw => toFormValue({ expected_data_type: 'BOOLEAN' }, raw)))
+      .toEqual([true, true, true, false, false, false])
+    expect(toFormValue({ expected_data_type: 'DATE' }, '2026-03-04T10:00:00Z')).toBe('2026-03-04')
+    expect(toFormValue(ranking, '["C","weg","A"]')).toEqual(['C', 'A', 'B'])
+    expect([toFormValue(ranking, 'kaputt'), toFormValue(ranking, '{}')]).toEqual([['A', 'B', 'C'], ['A', 'B', 'C']])
+    expect(toApiValue(ranking, '')).toEqual([])
+  })
+
+  it('shows every kind of answer in the language of the page', () => {
+    expect(['true', 'True', true, 'false'].map(raw => formatAnswer('BOOLEAN', raw, t))).toEqual(['common.yes', 'common.yes', 'common.yes', 'common.no'])
+    expect([formatAnswer('DATE', '2026-03-04T10:30', t), formatAnswer('DATETIME', '2026-03-04T10:30', t)]).toEqual(['04.03.2026', '04.03.2026, 10:30'])
+    expect(formatAnswer('DATETIME', '2026-03-04T10:30', t, null, 'en')).toBe('2026-03-04, 10:30')
+    expect(formatAnswer('DATE', 'irgendwann', t)).toBe('irgendwann')
+    const long = (value) => formatAnswer('JSON', JSON.stringify(value), t)
+    expect(long([1, 2])).toBe('[1,2]')
+    expect(long(Array(200).fill(1))).toBe('views.report.json_list:{"n":200}')
+    expect(long(Object.fromEntries(Array(50).fill().map((_, at) => [`k${at}`, at])))).toBe('views.report.json_object:{"n":50}')
+    expect(formatAnswer('JSON', 'x'.repeat(300), t)).toBe(`${'x'.repeat(120)} …`)
   })
 
   it('groups scale questions with the same scale into a matrix', () => {

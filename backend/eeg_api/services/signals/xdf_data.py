@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import re
 
 from eeg_api.services.exports.csv_output import csv_text
 from eeg_api.services.signals.signal_markers import Segments
@@ -13,6 +14,7 @@ MIN_BUCKETS, MAX_BUCKETS = 20, 2000
 MAX_SEGMENTS = 1000
 MAX_SHOWN_MARKERS = 2000
 MIN_WINDOW_S = 0.1
+PULSE_LABEL = re.compile(r"heart|herz|puls|(?<![a-z])(?:hr|bpm|rr)(?![a-z])", re.I)
 
 
 def chosen_stream(meta: dict, stream_id) -> dict:
@@ -128,8 +130,9 @@ class _TimeAxis:
 
 class _Curves:
 
-    def __init__(self, axis: _TimeAxis, segments: Segments, channel_count: int):
+    def __init__(self, axis: _TimeAxis, segments: Segments, channel_count: int, floors: list[float]):
         self.axis = axis
+        self.floors = floors
         shape, in_segments = (channel_count, axis.buckets), (channel_count, len(segments))
         self.low, self.high = np.full(shape, np.inf), np.full(shape, -np.inf)
         self.sums, self.counts = np.zeros(shape), np.zeros(shape, dtype=np.int64)
@@ -145,7 +148,7 @@ class _Curves:
         for j in range(len(self.sums)):
             column = values[:, j].astype(np.float64)
             finite = np.isfinite(column)
-            self._add_to_segments(j, segment, column, finite & counts)
+            self._add_to_segments(j, segment, column, finite & counts & (column > self.floors[j]))
             self._add_to_buckets(j, bucket, column, finite & shown)
 
     def series(self, j: int) -> dict:
@@ -184,6 +187,13 @@ def _shortened(value: float) -> float:
     return (round(value, 4) if abs(value) >= 1 else float(f"{value:.4g}")) + 0.0
 
 
+def _pulse_channels(stream: dict) -> set[int]:
+    kind = str(stream.get("type") or "").casefold()
+    if "heart" not in kind and kind not in ("hr", "bpm"):
+        return set()
+    return {channel for channel, name in enumerate(channel_names(stream)) if PULSE_LABEL.search(str(name))} or {0}
+
+
 def stream_overview(path: str, meta: dict, stream_id, channels=None, buckets=DEFAULT_BUCKETS,
                     marker_stream_id=None, events=(), start=None, end=None, exclude=None) -> dict:
     stream = chosen_stream(meta, stream_id)
@@ -199,7 +209,9 @@ def stream_overview(path: str, meta: dict, stream_id, channels=None, buckets=DEF
 
     axis = _TimeAxis(meta, stream, start, end, buckets)
     segments = Segments(meta, marker_stream_id, events, exclude)
-    curves, report = _Curves(axis, segments, len(picked)), {}
+    pulse = _pulse_channels(stream)
+    floors = [0.0 if channel in pulse else -np.inf for channel in picked]
+    curves, report = _Curves(axis, segments, len(picked), floors), {}
     for times, values in sample_blocks(path, stream, picked, report):
         curves.add(times, values)
 

@@ -59,7 +59,7 @@ import api from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useCategories } from '@/composables/useCategories'
 import { useCrud } from '@/composables/useCrud'
-import { COMPONENT_KINDS, parameterOf, parameterReady } from '@/utils/studies/componentKinds'
+import { COMPONENT_KINDS, mayBuild, parameterOf, parameterReady } from '@/utils/studies/componentKinds'
 import { componentTypeName } from '@/utils/studies/componentTypes'
 
 const props = defineProps({
@@ -78,7 +78,8 @@ const errors = crud.fieldErrors
 
 const typeOf = (identifier) => props.types.find(type => type.identifier === identifier)
 const kinds = computed(() => [
-  ...COMPONENT_KINDS.filter((entry) => typeOf(entry.id)).map((entry) => ({ ...entry, name: componentTypeName(typeOf(entry.id), t) })),
+  ...COMPONENT_KINDS.filter((entry) => typeOf(entry.id) && mayBuild(entry.id, auth))
+    .map((entry) => ({ ...entry, name: componentTypeName(typeOf(entry.id), t) })),
   ...props.types
     .filter((type) => !COMPONENT_KINDS.some((entry) => entry.id === type.identifier))
     .map((type) => ({ id: type.identifier, icon: 'blocks', name: componentTypeName(type, t) }))

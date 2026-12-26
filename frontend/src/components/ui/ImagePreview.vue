@@ -7,14 +7,14 @@
           v-model="selectedCategory"
           :options="mediaCategories"
           :placeholder="$t('views.events.select_media_category') || 'Kategorie'"
-          :nullLabel="$t('master_data.none')"
+          :nullLabel="$t('master_data.none')" :disabled="!canEdit"
           @update:modelValue="updateCategory"
         />
       </div>
 
       <div class="preview-container" v-if="assetDetails.file_exists">
         <img :src="assetUrl" alt="Preview" class="preview-img" />
-        <button class="delete-overlay-btn" @click="handleDelete" :title="$t('actions.delete_image')"><AppIcon name="trash" /></button>
+        <button v-if="canDelete" type="button" class="delete-overlay-btn" @click="handleDelete" :title="$t('actions.delete_image')"><AppIcon name="trash" /></button>
       </div>
 
       <div class="preview-container error-state" v-else>
@@ -22,7 +22,7 @@
           <span class="error-icon"><AppIcon name="alert" tone="error" :size="32" /></span>
           <span class="error-text">{{ $t('common.file_not_found') }}</span>
         </div>
-        <button class="delete-overlay-btn" @click="handleDelete" :title="$t('actions.delete_image')"><AppIcon name="trash" /></button>
+        <button v-if="canDelete" type="button" class="delete-overlay-btn" @click="handleDelete" :title="$t('actions.delete_image')"><AppIcon name="trash" /></button>
       </div>
 
     </div>
@@ -42,7 +42,9 @@ import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 
 const props = defineProps({
   assetId: { type: [Number, String], required: true },
-  mediaCategories: { type: Array, default: () => [] }
+  mediaCategories: { type: Array, default: () => [] },
+  canEdit: { type: Boolean, default: true },
+  canDelete: { type: Boolean, default: true }
 })
 const emit = defineEmits(['deleted'])
 

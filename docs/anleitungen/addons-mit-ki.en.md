@@ -26,7 +26,7 @@ There are three kinds:
 3. Open an analysis and click **+ Add a block**. The add-ons are at the very bottom of the choice and have a dashed border.
 4. Click the add-on and set it up, e.g. which column it should use. The result appears below.
 
-You choose an add-on that **reads files** in the first block *Data*. Set the kind *Read a file with an add-on* there and click **Choose and read files**.
+You choose an add-on that **reads files** in the first block *Data*. Set the kind *Read a file with an add-on* there and choose the add-on next to it. Then the button **Choose and read files** appears.
 
 ## Creating your own add-on with AI
 
@@ -86,4 +86,4 @@ Also say what should happen with empty fields and what can be set.
 
 **Is that safe?** An add-on runs sealed off in the browser. It has no internet and only sees the table or file you give it. The app also checks every file before it is saved.
 
-In detail: manual, chapter 7a (**F1** key in the analysis builder) and `docs/addons.md` (German) on the page of the project (https://github.com/JulianVulpius/eeg-framework).
+In detail: manual, chapter 7a (**F1** key in the analysis builder) and `docs/addons.md` (German) on the page of the project ([https://github.com/JulianVulpius/eeg-framework](https://github.com/JulianVulpius/eeg-framework)).

@@ -102,7 +102,8 @@ def question_stats(sessions, condition=None, subject_forms=True):
     sessions = list(sessions)
     export = ExportRows(sessions)
     answers = condition_answers(sessions, *condition) if condition else None
-    values, columns = _values_by_column(export.long, answers)
+    position_of = {session.id: session.phase.order for session in sessions}
+    values, columns = _values_by_column(export.long, answers, position_of)
     questions = [_question(form, name, meta, values[(form, name)], columns, by_condition=answers is not None)
                  for (form, name), meta in export.questions.items() if (form, name) in values]
     return {'columns': [_column_key(column, answers is not None) for column in columns], 'questions': questions,
@@ -111,11 +112,11 @@ def question_stats(sessions, condition=None, subject_forms=True):
             'condition_questions': condition_questions(sessions, subject_forms)}
 
 
-def _values_by_column(rows, answers):
+def _values_by_column(rows, answers, position_of):
     values, columns = defaultdict(lambda: defaultdict(list)), set()
     for row in rows:
         first = row['group'] if answers is None else answers.get(row['session_id'], '')
-        column = (first, row['phase_order'], row['page_group'])
+        column = (first, position_of[row['session_id']], row['page_group'])
         columns.add(column)
         values[(row['form'], row['question'])][column].append(row['value'])
     without_answer_last = answers is not None

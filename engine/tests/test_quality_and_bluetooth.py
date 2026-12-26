@@ -49,6 +49,15 @@ class SignalQualityTests(unittest.TestCase):
         self.assertEqual(assess(hum, rate)["reason"], "line")
         self.assertEqual(assess([], rate)["status"], "unknown")
 
+    def test_the_offset_of_the_cap_does_not_count_and_hum_is_a_share(self):
+        rate = 250
+        mixed = [180_000 + 10 * math.sin(2 * math.pi * 10 * n / rate) + 20 * math.sin(2 * math.pi * 50 * n / rate) for n in range(500)]
+        result = assess(mixed, rate)
+        self.assertEqual((result["status"], result["reason"]), ("check", "line"))
+        self.assertAlmostEqual(result["line"], 0.8, places=2)
+        self.assertAlmostEqual(result["rms"], math.sqrt(250), places=1)
+        self.assertEqual(line_share(mixed[::3], rate / 3), 0.0)
+
     def test_unicorn_stream_reports_quality_and_battery_once_per_second(self):
         stream = LiveStream("unicorn", "UN-2021.05.36", UNICORN_EEG + UNICORN_EXTRA, 250, "microvolts",
                             "unicorn", "EEG")

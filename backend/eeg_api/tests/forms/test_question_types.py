@@ -9,9 +9,11 @@ from eeg_api.models import (
     PageComponent, PageGroupPage,
 )
 from eeg_api.serializers.metadata import MetaDataDefinitionSerializer
+from eeg_api.server_messages import german_text
 from eeg_api.services.analysis import stats
+from eeg_api.services.exports import export_codebook
 from eeg_api.services.forms.answer_search import value_matches
-from eeg_api.services.forms.answer_values import normalize_metadata_value
+from eeg_api.services.forms.answer_values import _NORMALIZERS, normalize_metadata_value
 from eeg_api.services.forms.form_columns import option_values
 from eeg_api.services.imports import import_csv as ic
 from eeg_api.services.participants.take_home import _question
@@ -21,6 +23,17 @@ from eeg_api.tests.fixtures import StudyFixtureMixin, TempMediaMixin, logged_in_
 
 
 class QuestionTypeTests(TestCase):
+
+    def test_every_type_is_checked_and_explained(self):
+        types = set(MetaDataDefinition.DataType.values)
+        self.assertEqual(set(_NORMALIZERS), types - {'STRING'})
+        self.assertEqual(set(export_codebook.TYPES), types)
+
+    def test_every_explanation_of_the_export_has_a_german_text(self):
+        explained = [text for table in export_codebook.TABLES.values() for column in table.values() for text in column]
+        same_in_both = {'', 'JSON', 'Playlist', 'Text', ', '.join(export_codebook.TYPES)}
+        texts = {*explained, *export_codebook.HEADER, *export_codebook.TYPES.values()} - same_in_both
+        self.assertEqual([text for text in sorted(texts) if german_text(text) == text], [])
 
     def test_scale_answers(self):
         mood = MetaDataDefinition(name='Mood', expected_data_type='SCALE', min_value=1, max_value=7)
@@ -207,6 +220,8 @@ class SummaryAndColumnTests(SimpleTestCase):
         self.assertFalse(value_matches('2026-11-15', 'lt', '2026-11-15', 'DATE'))
         self.assertTrue(value_matches('2026-11-15T14:30', 'exact', '2026-11-15', 'DATETIME'))
         self.assertTrue(value_matches('2026-11-15T14:30', 'lte', '15.11.2026 15:00', 'DATETIME'))
+        self.assertTrue(value_matches('7.0', 'exact', '7', 'FLOAT'))
+        self.assertFalse(value_matches('7.5', 'exact', '7', 'FLOAT'))
         self.assertTrue(value_matches('["Lesen","Sport"]', 'exact', 'sport', 'MULTI_CHOICE'))
         self.assertFalse(value_matches('["Lesen"]', 'exact', 'Les', 'MULTI_CHOICE'))
         self.assertTrue(value_matches('["Lesen"]', 'contains', 'Les', 'MULTI_CHOICE'))

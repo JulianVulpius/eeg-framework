@@ -125,6 +125,8 @@ api.interceptors.response.use(
   }
 )
 
+const UNIQUE_SET = /\bname\b.*(unique set|eindeutige Menge)/
+
 export const apiErrorMessage = (error, fallback = '') => {
   const data = error?.response?.data
   if (!data) return fallback || error?.message || ''
@@ -132,7 +134,7 @@ export const apiErrorMessage = (error, fallback = '') => {
   const parts = []
   const walk = (value) => {
     if (value == null) return
-    if (typeof value === 'string') parts.push(value)
+    if (typeof value === 'string') parts.push(UNIQUE_SET.test(value) ? i18n.global.t('errors.duplicate_entry') : value)
     else if (Array.isArray(value)) value.forEach(walk)
     else if (typeof value === 'object') Object.entries(value).forEach(([key, entry]) => { if (key !== 'error_code') walk(entry) })
   }

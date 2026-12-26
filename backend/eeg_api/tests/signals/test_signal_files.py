@@ -121,6 +121,10 @@ class SignalFileTests(TempMediaMixin, StudyFixtureMixin, TestCase):
                 self.assertAlmostEqual(max(series['max']), 20, delta=0.1 if width == 3 or series['channel'] == 0 else 35)
             self.assertGreater(self.bands(recording)['segments'][1]['relative'][0][2], 0.9)
 
+    def test_a_file_whose_clock_does_not_begin_at_zero(self):
+        eeg, markers = self.upload('u.edf', bdf(width=2, begin=100)).metadata['streams']
+        self.assertEqual(([marker['rel'] for marker in markers['markers']], eeg['sample_count']), ([5.0, 8.5], 5000))
+
     def test_other_files_stay_plain_files(self):
         table = self.upload('list.csv', b'name,age\nA,3\n')
         self.assertEqual(table.metadata, {'format': 'csv'})

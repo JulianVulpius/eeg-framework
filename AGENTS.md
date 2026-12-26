@@ -8,11 +8,13 @@ several that share a PostgreSQL server. Students and researchers without program
 | You want to | Read |
 | --- | --- |
 | understand the parts and the decisions | [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md) |
-| change a file | its section in [docs/ai/modules.md](docs/ai/modules.md), search for the path of the file |
+| change a file | its section in [docs/ai/modules.md](docs/ai/modules.md), search for the path of the file. About half of the files have none, then the code is all there is |
+| add a question type | [docs/ai/modules.md](docs/ai/modules.md), section `questionTypes.js`: every place that has to know it |
 | change models, migrations or queries | [docs/ai/datamodel.md](docs/ai/datamodel.md) |
 | set up, start, test or release | [docs/DEVELOPER.md](docs/DEVELOPER.md) |
 | know what a test checks | [docs/TESTS.md](docs/TESTS.md) (German) |
 | write an add-on | [docs/addons.md](docs/addons.md) (German) |
+| connect a device | [docs/biomarker-adapter.md](docs/biomarker-adapter.md) (German) |
 
 `docs/ai/modules.md` is long. Search it, do not load it as a whole.
 

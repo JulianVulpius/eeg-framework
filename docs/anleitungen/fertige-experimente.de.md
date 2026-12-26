@@ -9,11 +9,11 @@ Das EEG Framework bringt zwei ganze Experimente mit, vom Termin über die Messun
 | **Alpha bei geschlossenen Augen** | Wird der Alpha-Rhythmus im EEG stärker, wenn die Augen zu sind? | etwa 10 Minuten |
 | **Reize vergleichen** | Hängt die Bewertung eines Bildes oder Tons mit dem EEG zusammen? | je nach Zahl der Reize |
 
-Sie können auch ohne Messung üben: Die Übungsvorlagen **Alpha bei geschlossenen Augen** und **Reize vergleichen** im *Analysebaukasten* unter **Neue Analyse** werten erfundene Daten aus.
+Sie können auch ohne Messung üben: Die Vorlagen **Übung: Alpha bei geschlossenen Augen** und **Übung: Reize vergleichen** im *Analysebaukasten* unter **Neue Analyse** werten erfundene Daten aus. Im letzten Baustein *Test* wählen Sie die Spalten selbst, bei *Reize vergleichen* zum Beispiel ρ (Spearman).
 
 ## Der Weg (bei beiden gleich)
 
-1. **Experiment übernehmen.** Öffnen Sie *Vorbereiten → Termine* → **Aus Vorlage …** und klicken Sie beim Experiment auf **Übernehmen**. So entsteht ein Termin mit Begrüßung, kurzer Frage nach dem Befinden, Geräte-Setup, der Aufgabe und einer Seite für die Aufnahme.
+1. **Experiment übernehmen.** Öffnen Sie *Vorbereiten → Termine* → **Aus Vorlage …** und klicken Sie beim Experiment auf **Übernehmen**. So entsteht ein Termin mit Begrüßung, kurzer Frage nach dem Befinden, Geräte-Setup, der Aufgabe und einer Seite für die Aufnahme. Dafür brauchen Sie die Rechte *Studien: Bearbeiten* und *Formulare: Bearbeiten*.
 2. **Studie anlegen.** Gehen Sie zu *Vorbereiten → Studien* → **Neue Studie**. Fügen Sie im Reiter *Aufbau* den Termin über das Suchfeld hinzu und wählen Sie bei *Gerät* das Unicorn. Die Probanden legen Sie an wie in der Anleitung „Die erste Studie“.
 3. **Messen.** Starten Sie zuerst die Aufnahme, unter *Geräte & Aufnahme* oder im Unicorn Recorder. Starten Sie dann unter *Sitzungen* die Sitzung des Probanden und gehen Sie die Seiten durch. Die Aufgabe sendet ihre **Marker von selbst**. Beenden Sie die Aufnahme erst nach der Aufgabe.
 4. **Aufnahme hochladen.** Laden Sie auf der letzten Seite des Termins die Aufnahme hoch (XDF, CSV, BDF oder EDF).
@@ -40,9 +40,9 @@ Die Aufgabe **Reize bewerten und ordnen** zeigt Bilder oder spielt Töne. Nach j
 Vor der ersten Messung:
 
 1. Öffnen Sie unter *Vorbereiten → Termine* den Termin des Experiments und klicken Sie auf den Baustein **Vorlage: Reize bewerten und ordnen**.
-2. Ordnen Sie unter **Bilder und Töne für das Add-on** die Reize aus der Mediathek zu. Sinnvoll sind mindestens fünf.
+2. Gehen Sie im Fenster nach unten bis **Bilder und Töne für das Add-on** und laden Sie Ihre Dateien dort hoch. Sinnvoll sind mindestens fünf. Dateien aus *Vorbereiten → Stimuli* gehören zu Präsentationen und stehen hier nicht zur Auswahl.
 3. Prüfen Sie die Einstellungen: Reihenfolge (zufällig, wie zugeordnet oder reihum), die Frage, weitere Fragen und die Dauer der Ruhemessung.
-4. Probieren Sie alles mit **Testlauf** aus.
+4. Probieren Sie alles mit **Testlauf** aus und klicken Sie dann auf **Speichern**.
 
 Die Vorlage **Reize vergleichen** im Baukasten rechnet so:
 
@@ -78,9 +78,9 @@ Jede Aufgabe speichert die **Einzelwerte** aller Durchgänge als Liste. Im Bauka
 | Problem | Lösung |
 | --- | --- |
 | In der Aufnahme fehlen die Marker | Lief die Aufnahme unter *Geräte & Aufnahme* schon, bevor die Aufgabe begann? Im **Testlauf** der Aufgabe lässt sich „Marker wirklich senden“ einschalten. |
-| Die Vorlage meldet „Die Spalte … gibt es hier nicht mehr“ | Die Marker haben Namen in der Sprache der Sitzung („Augen auf“ oder „Eyes open“). Lief die Sitzung auf Englisch, legen Sie die Analyse mit englischer Oberfläche an. Oder Sie wählen im Baustein **Zeilen filtern** das Wort und im **Test** die beiden Spalten neu. |
+| Die Vorlage zeigt „Keine Zeilen“ oder meldet „Die Spalte … gibt es hier nicht mehr“ | Die Marker haben Namen in der Sprache der Sitzung („Augen auf“ oder „Eyes open“). Lief die Sitzung auf Englisch, legen Sie die Analyse mit englischer Oberfläche an. Oder Sie wählen im Baustein **Zeilen filtern** das Wort und im **Test** die beiden Spalten neu. |
 | Kein Ton | Prüfen Sie die Lautstärke. Der Browser spielt Töne erst nach dem Klick auf **Start** ab. |
 | Im Baukasten steht „In dieser Spalte steht keine Liste“ | Wählen Sie bei **Umformen** die Spalte mit den Einzelwerten, nicht eine Spalte mit Zahlen. |
-| Die Rangliste lässt sich nicht ziehen | Fassen Sie den Eintrag am Griff an (drei Striche). Mit der Tastatur verschieben Sie ihn mit den Pfeiltasten nach oben und unten. |
+| Die Rangliste lässt sich nicht ziehen | Fassen Sie den Eintrag am Griff an (drei Striche). Oder klicken Sie rechts auf die Pfeile. |
 
 Ausführlich: Handbuch, Kapitel 3b und 7a.

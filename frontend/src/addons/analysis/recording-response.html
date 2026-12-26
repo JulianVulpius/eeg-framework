@@ -38,6 +38,7 @@ eeg.analysis(function (input) {
     markers.forEach(function (marker) {
       var zero = r.indexAt(marker.time)
       if (zero - before < 0 || zero + after > series.length) return
+      if (!series.subarray(zero - before, zero + after).every(isFinite)) return
       var base = 0
       for (var i = zero - before; i < zero; i++) base += series[i]
       base = base / before

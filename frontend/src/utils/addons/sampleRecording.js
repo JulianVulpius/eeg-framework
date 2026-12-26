@@ -129,3 +129,8 @@ export function fittingSettings (manifest, values, offer, choose = false) {
 }
 
 export const markerNames = (markers) => [...new Set(markers.flatMap(marker => [marker.label, marker.value]).filter(Boolean))]
+
+export function rareMarkersFirst (markers) {
+  const count = (name) => markers.filter(marker => [marker.label, marker.value].includes(name)).length
+  return markerNames(markers).sort((one, other) => count(one) - count(other))
+}

@@ -4,8 +4,8 @@ from typing import Any
 from django.contrib.contenttypes.models import ContentType
 
 from eeg_api.models import (
-    DeviceInstance, DocumentConfirmation, EventGroupPageGroupDevice, MetaDataGroupInstance, MetaDataValue,
-    PresentationRun, Recording, Session,
+    DeviceInstance, DocumentConfirmation, EventGroupPageGroupDevice, MetaDataDefinition, MetaDataGroupInstance,
+    MetaDataValue, PresentationRun, Recording, Session,
 )
 from eeg_api.services.forms.conditions import shown_questions
 from eeg_api.services.sessions.session_service import ensure_snapshot
@@ -17,7 +17,8 @@ BEFORE_RESET = 'before_reset'
 
 class SessionProgress:
 
-    def __init__(self, planned_devices=()):
+    def __init__(self, planned_devices=(), existing_questions=frozenset()):
+        self.existing_questions = existing_questions
         self.answers = {}
         self.answers_without_place = {}
         self.uploaded = set()
@@ -45,7 +46,8 @@ class SessionProgress:
 def load_progress_data(sessions) -> dict[int, SessionProgress]:
     sessions = list(sessions)
     planned = _planned_devices({session.phase_id for session in sessions})
-    progress_of = {session.id: SessionProgress(planned[session.phase_id]) for session in sessions}
+    existing = set(MetaDataDefinition.objects.values_list('id', flat=True)) if sessions else set()
+    progress_of = {session.id: SessionProgress(planned[session.phase_id], existing) for session in sessions}
     for ids in _chunks(progress_of):
         _load_answers(ids, progress_of)
         _load_runs(ids, progress_of)
@@ -158,7 +160,8 @@ def _form_state(component, repeat, progress):
         finished_at = (settings.get('outputs_map') or {}).get('_completed_at')
         return not settings.get('require_complete', True) or _is_given(answers, finished_at), True
     asked = shown_questions(questions, answers)
-    required = [question['id'] for question in questions if question['id'] in asked and question.get('is_required', True)]
+    required = [question['id'] for question in questions if question['id'] in asked & progress.existing_questions
+                and question.get('is_required', True)]
     return all(_is_given(answers, question_id) for question_id in required), True
 
 
@@ -166,18 +169,18 @@ def _is_given(answers, question_id):
     return bool(str(answers.get(question_id, '')).strip())
 
 
-def resume_page_index(progress) -> int:
-    if not any(page['has_data'] for page in progress):
+def resume_page_index(states) -> int:
+    if not any(page['has_data'] for page in states):
         return 0
-    for index, page in enumerate(progress):
+    for index, page in enumerate(states):
         if not page['complete']:
             return index
-    return max(len(progress) - 1, 0)
+    return max(len(states) - 1, 0)
 
 
-def entry_done(session: Session, pages) -> bool:
-    return bool(pages) and all(page.get('complete') for page in pages) and (
-        session.finished_at is not None or any(page.get('has_data') for page in pages))
+def entry_done(session: Session, states) -> bool:
+    return bool(states) and all(page.get('complete') for page in states) and (
+        session.finished_at is not None or any(page.get('has_data') for page in states))
 
 
 def trigger_state(recordings) -> str | None:

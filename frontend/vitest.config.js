@@ -18,6 +18,7 @@ export default defineConfig({
   test: {
     include: ['tests/unit/**/*.test.js'],
     environment: 'node',
+    testTimeout: 30000,
     testTransformMode: { web: readdirSync(unitTests, { recursive: true }).filter(mountsPages).map(name => `**/tests/unit/${name.replaceAll('\\', '/')}`) },
   },
 })

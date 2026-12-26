@@ -207,7 +207,7 @@ const send = async (html) => {
     return
   }
   try {
-    const response = await api.post('analysis/addons/', { html: checked.code })
+    const response = await api.post('analysis/addons/', { html: checked.code }, { hideToast: true })
     addons.value = [...addons.value, response.data].sort((a, b) => a.name.localeCompare(b.name))
     uploadNotes.value = (response.data.notes || []).map(item => checkText(item.code, item.params))
     showToast(t('builder.addons.added', { name: response.data.name }), 'success')
@@ -223,7 +223,7 @@ const upload = async (event) => {
 const addExample = (example) => send(example.code)
 const updateExample = async (example) => {
   try {
-    const response = await api.patch(`analysis/addons/${example.id}/`, { html: checkAnalysisAddon(example.code).code })
+    const response = await api.patch(`analysis/addons/${example.id}/`, { html: checkAnalysisAddon(example.code).code }, { hideToast: true })
     addons.value = addons.value.map(addon => (addon.id === response.data.id ? response.data : addon))
     showToast(t('builder.addons.example_updated', { name: response.data.name }), 'success')
   } catch (error) {
@@ -243,7 +243,6 @@ const removeAddon = (addon) => {
     try {
       await api.delete(`analysis/addons/${addon.id}/`)
       addons.value = addons.value.filter(item => item.id !== addon.id)
-      showToast(t('toast.deleted'), 'deleted')
     } catch (error) {
       reportApiError(error)
     }
@@ -313,7 +312,7 @@ const copy = async (listed) => {
     const response = await api.post('analysis/recipes/', {
       name: t('builder.copy_name', { name: recipe.name }).slice(0, 200), description: recipe.description,
       event: recipe.event, steps: withIds(recipe.steps).map(step => ({ ...step })), pictures: recipe.pictures || {}
-    })
+    }, { hideToast: true })
     showToast(t('builder.copied'), 'success')
     router.push(`/sessions/analysis/builder/${response.data.id}`)
   } catch (error) {
@@ -325,7 +324,6 @@ const remove = (recipe) => {
   requireConfirmation(async () => {
     try {
       await api.delete(`analysis/recipes/${recipe.id}/`)
-      showToast(t('toast.deleted'), 'deleted')
       await load()
     } catch (error) {
       reportApiError(error)

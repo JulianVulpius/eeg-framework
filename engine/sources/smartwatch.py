@@ -15,11 +15,14 @@ from .base import BiomarkerSource, SourceError, StreamSpec
 PING_INTERVAL_S = 5.0
 MAX_AGE_S = 120.0
 MAX_WRONG_CODES = 5
+CLOCK_JUMP_MS = 20.0
 PAIRING_TEXT = 'pairing required: send {"type": "hello", "code": ...} with the code shown on the recording laptop'
+
+STARTED_AT = time.time() - time.perf_counter()
 
 
 def now_ms() -> float:
-    return time.time() * 1000.0
+    return (STARTED_AT + time.perf_counter()) * 1000.0
 
 
 def to_ms(raw) -> float | None:
@@ -47,8 +50,17 @@ class ClockSync:
         rtt = t2 - t0
         if rtt < 0 or rtt > 10000:
             return False
-        self.measurements.append((rtt, t1 - (t0 + t2) / 2.0))
+        offset = t1 - (t0 + t2) / 2.0
+        if self._clock_jumped(rtt, offset):
+            self.measurements.clear()
+        self.measurements.append((rtt, offset))
         return True
+
+    def _clock_jumped(self, rtt: float, offset: float) -> bool:
+        if not self.synced:
+            return False
+        uncertainty = (rtt + self.rtt_ms) / 2.0
+        return abs(offset - self.offset_ms) > uncertainty + CLOCK_JUMP_MS
 
     @property
     def synced(self) -> bool:

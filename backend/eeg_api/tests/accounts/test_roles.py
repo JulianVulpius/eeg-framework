@@ -1,9 +1,13 @@
 import datetime
 from pathlib import Path
 
+from django.contrib.contenttypes.models import ContentType
 from django.test import TestCase
 
-from eeg_api.models import AuditLogEntry, Event, EventRole, EventStaffAssignment, Role, SystemSettings
+from eeg_api.models import (
+    AuditLogEntry, DeviceModel, Event, EventDeviceModel, EventGroupPageGroupDevice, EventRole, EventStaffAssignment,
+    MetaDataGroup, MetaDataGroupInstance, Role, SystemSettings,
+)
 from eeg_api.models.system_settings import OPTIONAL_MODULES
 from eeg_api.permissions import clean_role_permissions, effective_permissions, role_within
 from eeg_api.services.accounts.accounts import get_profile
@@ -30,6 +34,26 @@ class StudyRoleTests(StudyFixtureMixin, TestCase):
         foreign = self.client_tom.post('/api/event-management/groups/', {'event': self.other_event.id, 'name': 'C'}, format='json')
         self.assertEqual(foreign.status_code, 403)
         self.assertEqual(self.client_tom.delete(f'/api/events/{self.event.id}/').status_code, 403)
+
+    def test_who_plans_the_devices_of_a_study_also_changes_their_settings(self):
+        pool = EventDeviceModel.objects.create(event=self.event, device_model=DeviceModel.objects.create(name='Cap'))
+        planned = EventGroupPageGroupDevice.objects.create(phase=self.phase_a_intro, device_from_pool=pool)
+        settings = MetaDataGroupInstance.objects.create(
+            group=MetaDataGroup.objects.create(name='Settings'), object_id=planned.id, creation_source='DEVICE_PHASE',
+            content_type=ContentType.objects.get_for_model(planned))
+        body = {'group': settings.group_id, 'values': []}
+        for level, expected in (('edit', 200), ('view', 403)):
+            self.lead_role.permissions = {'studies': 'edit', 'studies.phases': level}
+            self.lead_role.save()
+            for url, data in ((f'/api/metadata-instances/{settings.id}/', body),
+                              (f'/api/event-management/phase-device-configs/{planned.id}/', {'expected_channels': []})):
+                self.assertEqual(self.client_tom.patch(url, data, format='json').status_code, expected, (level, url))
+
+    def test_the_same_task_twice_is_refused_in_plain_words(self):
+        body = {'user': make_user('ina').id, 'role': self.lead_role.id, 'event_group': self.group_a.id}
+        answers = [self.client.post('/api/event-management/staff-assignments/', body, format='json') for _ in range(2)]
+        self.assertEqual([answer.status_code for answer in answers], [201, 400])
+        self.assertEqual(answers[1].data, {'user': ['This account already has this role here.']})
 
     def test_group_role_only_for_its_group(self):
         runner_role = EventRole.objects.create(event=self.event, name='Runs A', permissions={'sessions': 'delete'})
@@ -105,7 +129,35 @@ class EscalationTests(TestCase):
             clean_role_permissions({'nothing': 'view'})
 
 
+class LastAdministratorTests(TestCase):
+
+    def test_the_last_administrator_keeps_the_rights(self):
+        admin = make_user('yara', ['admin'])
+        client, stimuli = login(admin), role('Stimuli', stimuli='edit')
+        address = f'/api/users/{admin.pk}/'
+        self.assertEqual(client.patch(address, {'roles': [stimuli.pk]}, format='json').status_code, 400)
+        resting = make_user('ruhend', ['admin'])
+        resting.is_active = False
+        resting.save()
+        self.assertEqual(client.patch(address, {'roles': [stimuli.pk]}, format='json').status_code, 400)
+        self.assertEqual(list(admin.profile.roles.values_list('key', flat=True)), ['admin'])
+        second = make_user('zoe', ['admin'])
+        self.assertEqual(client.patch(f'/api/users/{second.pk}/', {'is_active': False}, format='json').status_code, 200)
+        self.assertEqual(client.patch(f'/api/users/{second.pk}/', {'is_active': True}, format='json').status_code, 200)
+        self.assertEqual(client.patch(address, {'roles': [stimuli.pk]}, format='json').status_code, 200)
+
+
 class ValidityTests(StudyFixtureMixin, TestCase):
+    def test_the_end_of_a_role_is_stored_with_the_account(self):
+        stimuli, other = role('Stimuli', stimuli='edit'), role('Orte', masterdata='view')
+        user, client = make_user('gast'), login(make_user('yara', ['admin']))
+        saved = client.patch(f'/api/users/{user.pk}/', {
+            'roles': [stimuli.pk], 'role_valid_until': {str(stimuli.pk): '2020-01-31', str(other.pk): '2030-01-31'}}, format='json')
+        self.assertEqual((saved.status_code, saved.data['role_valid_until']), (200, {str(stimuli.pk): '2020-01-31'}))
+        self.assertEqual(login(user).get('/api/stimuli/').status_code, 403)
+        client.patch(f'/api/users/{user.pk}/', {'roles': [stimuli.pk], 'role_valid_until': {str(stimuli.pk): None}}, format='json')
+        self.assertEqual(login(user).get('/api/stimuli/').status_code, 200)
+
     def test_an_ended_role_gives_nothing(self):
         stimuli = role('Stimuli', stimuli='edit')
         user = make_user('temp', roles=[stimuli])

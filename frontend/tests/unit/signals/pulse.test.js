@@ -41,6 +41,14 @@ describe('the pulse as a picture', () => {
     }
   })
 
+  it('draws every value at its place: newest at the right edge, higher values further up', () => {
+    const points = [{ t: 55_000, v: 60 }, { t: 60_000, v: 80 }]
+    expect(valueAxis(points)).toEqual({ low: 50, high: 90, ticks: [50, 60, 70, 80, 90] })
+    const { line, area } = pulsePaths(points, { now: 60_000, low: 40, high: 80, spanS: 10, width: 600, height: 400 })
+    expect(line).toBe('M300.0 200.0L600.0 0.0')
+    expect(area).toBe('M300.0 200.0L600.0 0.0L600.0 400L300.0 400Z')
+  })
+
   it('leaves a gap where nothing arrived, instead of drawing a straight line', () => {
     const { line, area } = pulsePaths([at(40, 70), at(39, 71), at(10, 72), at(9, 73)], { now, low: 50, high: 100, spanS: 60 })
     expect(line.match(/M/g)).toHaveLength(2)

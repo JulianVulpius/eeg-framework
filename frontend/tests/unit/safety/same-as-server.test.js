@@ -5,6 +5,7 @@ import { MODULE_IDS } from '@/utils/accounts/modules'
 import { PREFERENCE_CHOICES } from '@/utils/accounts/preferences'
 import { BLOCK_TYPES } from '@/utils/analysis'
 import { SLIDER_FROM_POINTS } from '@/utils/forms/metadataValues'
+import { QUESTION_TYPES } from '@/utils/forms/questionTypes'
 import { LAB_GUIDE_MAX } from '@/utils/help/guides'
 import { COMPONENT_KINDS } from '@/utils/studies/componentKinds'
 import { STANDARD_TYPE_NAMES } from '@/utils/studies/componentTypes'
@@ -34,6 +35,14 @@ describe('the web app and the server mean the same', () => {
 
   it('the length of a guide of the lab', () => {
     expect(serverValue('views/lab_guides.py', 'MAX_TEXT')).toBe(LAB_GUIDE_MAX)
+  })
+
+  it('the types of a question, also in the questionnaire for at home', () => {
+    const [, listed] = read('backend/eeg_api/models/metadata.py').match(/class DataType\(.*\n([\s\S]*?)\n\n/)
+    const types = [...listed.matchAll(/^ {8}([A-Z_]+) = '\1',/gm)].map(match => match[1])
+    expect(sorted(QUESTION_TYPES.map(type => type.id))).toEqual(sorted(types))
+    const atHome = read('backend/eeg_api/resources/fragebogen.html')
+    expect(types.filter(type => !atHome.includes(`'${type}'`))).toEqual([])
   })
 
   it('from how many points on a scale is a slider, also in the questionnaire for at home', () => {

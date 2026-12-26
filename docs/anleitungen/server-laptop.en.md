@@ -16,9 +16,9 @@ If the IT department provides the server, ask for address, database, user, passw
 
 This takes about 30 minutes and is needed only once. You need administrator rights on the server laptop.
 
-1. **Name and operation:** Give Windows a fixed name, for example `EEG-SERVER`. Switch off sleep in the power options, also when the lid is closed. Set the lab network to *Private* in the network settings, otherwise the firewall locks the other computers out. Encrypt the drive with BitLocker.
+1. **Name and operation:** Give Windows a fixed name, for example `EEG-SERVER`. Switch off sleep and hibernation in the power options, also for closing the lid. Set the lab network to *Private* in the network settings, otherwise the firewall locks the other computers out. Encrypt the drive with BitLocker.
 2. **Install PostgreSQL:** It is free, the Windows installer is on postgresql.org. Accept all suggestions, including port 5432. Keep the password for the user `postgres` in a safe place. Untick *Stack Builder* at the end.
-3. **Admit the lab network:** Open the editor as administrator and in it the file `pg_hba.conf` from the folder `data` of PostgreSQL (usually `C:\Program Files\PostgreSQL\<version>\data`). The editor shows it only when you choose *All files* while opening. Add this line at the very end and then restart the laptop.
+3. **Admit the lab network:** Open Notepad as administrator and in it the file `pg_hba.conf` from the folder `data` of PostgreSQL (usually `C:\Program Files\PostgreSQL\<version>\data`). Notepad shows it only when you choose *All files* while opening. Add this line at the very end and then restart the laptop.
 
    `host eeg eeg samenet scram-sha-256`
 4. **Firewall and folder:** Open the *Windows PowerShell* as administrator and run these lines one after the other. The second command asks you for a password. The lab computers open the folder with this account.
@@ -34,7 +34,7 @@ You change nothing in the router: no port forwarding, no remote access.
 
 ## Move the first lab computer
 
-1. Open `\\EEG-SERVER\eeg-medien` in the Explorer, log in with the account `eeg-labor` and tick *Remember my credentials*.
+1. Open `\\EEG-SERVER\eeg-medien` in File Explorer, log in with the account `eeg-labor` and tick *Remember my credentials*.
 2. Under *Administration → Server & computers* enter the address `EEG-SERVER`, the user `eeg` with its password and the folder `\\EEG-SERVER\eeg-medien`. Click **Check the connection**.
 3. Choose **Move the data of this computer**. Close the EEG Framework and start it again.
 
@@ -61,7 +61,7 @@ We then recommend the second factor for the team: *Administration → Accounts &
 | --- | --- |
 | “does not answer” | Is the server switched on and in the same network? Is the network set to *Private* in Windows? Does it work with the IP address instead of the name? |
 | “does not admit this computer” | The line in `pg_hba.conf` is missing, or the laptop was not restarted afterwards. |
-| “cannot be written to” | Open the folder once in the Explorer and save the credentials. |
+| “cannot be written to” | Open the folder once in File Explorer and save the credentials. |
 | Update of the program | First close it on all computers, then install the same version everywhere. The first start backs up the shared database and brings it up to date. |
 | The server has failed | Replace the server and create an empty database. Switch one lab computer back to its own storage, restore the last backup there and move again. The manual, chapter 9b, explains it step by step. |
 

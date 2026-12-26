@@ -2,8 +2,8 @@
 
 How to get the project folder running, test it and publish a release. If you only want to use the program, take the
 installer instead ([INSTALLATION.en.md](INSTALLATION.en.md)). Why each part is built the way it is, is in the
-[design notes](ENTWICKLUNG.md). Every file and every table in detail is in [`docs/ai/`](ai/README.md), written as
-context for AI assistants.
+[design notes](ENTWICKLUNG.md). Every table and the files that need an explanation are described in
+[`docs/ai/`](ai/README.md), written as context for AI assistants.
 
 ## 1. The parts
 
@@ -110,8 +110,8 @@ log line is lost.
    *Private* in Windows.
 
 Without hardware: start the source *Testsignal* on the page *Geräte & Aufnahme*, or make a synthetic file with
-`venv\Scripts\python.exe manage.py make_test_xdf` in `backend`. The protocol for watch apps:
-[biomarker-adapter.md](biomarker-adapter.md).
+`venv\Scripts\python.exe manage.py make_test_xdf` in `backend`. How to connect a new device and
+what a watch app has to send: [biomarker-adapter.md](biomarker-adapter.md) (German).
 
 ## 5. Tests
 

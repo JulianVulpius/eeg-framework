@@ -1,5 +1,5 @@
 import { COMPUTE_KINDS, GROUPED } from './blocks'
-import { describe, isEmpty, keepsZeros, meanOf, numbersOf, ranksOf, sumOf, toNumber, tukeyFences } from './numbers'
+import { describe, isEmpty, isFlat, keepsZeros, meanOf, numbersOf, ranksOf, sumOf, toNumber, tukeyFences } from './numbers'
 import { chosenKeys, columnOf, fail, groupsOf, needColumn, needColumns, withWarnings } from './table'
 
 const OF_ALL_COLUMNS = ['mean', 'sum']
@@ -85,7 +85,7 @@ function zscore (task) {
   let flat = 0
   const cells = perGroup(task, numbers => {
     const { mean: middle, sd } = describe(numbers)
-    if (sd) return eachNumber(numbers, number => (number - middle) / sd)
+    if (!isFlat(sd, numbersOf(numbers))) return eachNumber(numbers, number => (number - middle) / sd)
     flat += 1
     return null
   })

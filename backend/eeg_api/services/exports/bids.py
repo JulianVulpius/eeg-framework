@@ -21,13 +21,13 @@ SPOOL_BYTES = 50 * 1024 * 1024
 PARTICIPANT_FIELDS = {
     'participant_id': {'Description': 'Pseudonym of the subject in the EEG Framework (letters and digits only).'},
     'sex': {'Description': 'Sex as entered in the subject profile.', 'Levels': {'M': 'male', 'F': 'female', 'O': 'other'}},
-    'age': {'Description': 'Age at the first exported session.', 'Units': 'years'},
+    'age': {'Description': 'Age at the first exported session.', 'Units': 'year'},
 }
 SESSION_FIELDS = {
     'study': {'Description': 'Study (event) in the EEG Framework.'},
     'group': {'Description': 'Group of the study the session belongs to.'},
     'phase': {'Description': 'Phase (page group) of the session.'},
-    'age': {'Description': 'Age at the session.', 'Units': 'years'},
+    'age': {'Description': 'Age at the session.', 'Units': 'year'},
 }
 
 
@@ -224,10 +224,10 @@ class _RecordingExport:
         device, setup_names, final_channels = self._device()
         info = {**device, 'task_name': self.session.phase.event_group.event.name,
                 'task_description': f'{self.session.phase.event_group.name} / {_phase_name(self.session)}'.strip(' /')}
-        prefixes, reference = [], None
+        prefixes, reference, used = [], None, set()
         for stream in streams:
-            acquisition = f"_acq-{bw.bids_label(stream.get('name'), 'eeg')}" if len(streams) > 1 else ''
-            prefix = self.place.prefix('eeg', acquisition)
+            label = bw.unique_label(bw.bids_label(stream.get('name'), 'eeg'), used, stream.get('id'))
+            prefix = self.place.prefix('eeg', f'_acq-{label}' if len(streams) > 1 else '')
             names = bw.channel_names(stream.get('channels') or [], int(stream['channel_count']), setup_names)
             try:
                 result = bw.write_eeg(self._entry, prefix, self.path, stream, self.origin, names, markers, final_channels, info)
@@ -306,8 +306,9 @@ def _phase_name(session):
 def _units(stream):
     kind = str(stream.get('type', '')).lower()
     labels = [str(label).lower() for label in stream.get('channels') or []]
+    units = stream.get('units') or []
     count = int(stream.get('channel_count') or 0)
-    return [_unit(label, kind) for label in [*labels, *[''] * count][:count]]
+    return [_unit(label, kind) or unit for label, unit in zip([*labels, *[''] * count][:count], [*units, *[''] * count])]
 
 
 def _unit(label, kind):

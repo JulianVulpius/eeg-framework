@@ -279,6 +279,11 @@ var EEGLogik = (function () {
     return NUMBER.test(text) ? Number(text.replace(',', '.')) : NaN
   }
 
+  function inputMode (question) {
+    if (Number(question.min) < 0) return 'text'
+    return question.type === 'INTEGER' ? 'numeric' : 'decimal'
+  }
+
   function validate (question, value) {
     var type = question.type
     var required = question.required !== false
@@ -512,7 +517,7 @@ var EEGLogik = (function () {
   return { scaleRange: scaleRange, scalePoints: scalePoints, isSlider: isSlider, choicesOf: choicesOf, emptyValue: emptyValue,
            validate: validate, apiValue: apiValue, blocks: blocks, forms: forms, restore: restore, toggle: toggle,
            move: move, shown: shown, pageErrors: pageErrors, answer: answer, code: code, fileName: fileName, hasLimit: hasLimit,
-           dateParts: dateParts, toNumber: toNumber }
+           dateParts: dateParts, toNumber: toNumber, inputMode: inputMode }
 })()
 </script>
 <script>
@@ -850,7 +855,7 @@ var EEGLogik = (function () {
       return node
     }
     if (type === 'INTEGER' || type === 'FLOAT') {
-      plain('input', { type: 'text', 'class': 'number', inputmode: type === 'INTEGER' ? 'numeric' : 'decimal',
+      plain('input', { type: 'text', 'class': 'number', inputmode: L.inputMode(question),
                        autocomplete: 'off' })
     } else if (type === 'DATE' || type === 'DATETIME') {
       plain('input', { type: type === 'DATE' ? 'date' : 'datetime-local' })

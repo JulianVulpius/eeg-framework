@@ -238,7 +238,8 @@ The backend decides every request; the web app only hides what a user may not us
 A session freezes what it shows when it starts (`services/sessions/snapshots.py`): pages, texts, forms and device settings
 are copied into the session. Templates can then be changed or deleted, and every report still shows what the
 subject really saw. Answers keep the wording and the options of their question at the start of the session, so an
-open appointment still accepts what it shows after somebody edited the form. A deleted component leaves its number
+open appointment still accepts what it shows after somebody edited the form. The export reads an answer the same way,
+as its question was asked, and names the position the appointment had on that day. A deleted component leaves its number
 behind in answers and recordings. The skeleton (study, group, appointment, subject) stays linked with `PROTECT`.
 Every snapshot carries a `schema_version`. Deleting goes through a trash with retention (`trash.py`,
 `services/system/retention.py`), and every change of research data is written to the audit log (`audit.py`,
@@ -314,6 +315,9 @@ The full list of decisions with their pros and cons is part of the project repor
 | Tests open the page and use it instead of reading its source | they stay green when code is only moved or renamed | source is still read where a rule holds for all files (`tests/unit/safety/`) |
 | One way for every list page (`useRecords`, `useRecordForm`, `RecordTable`, `RecordDialog`) and one place for every request about filled-in forms (`services/formAnswers.js`) | 20 pages differed in small things nobody wanted; a bug is fixed once | a page with special wishes keeps its own code instead of a switch in the shared one |
 | Many sessions at once: what repeats (study, group, appointment, questionnaire) comes with `prefetch_related`, only what is different per session with `select_related`; answers are read as plain values | with 2400 sessions the study existed 2400 times in memory; export preview and evaluation take a third less time and less memory | up to four more small queries per page |
+| A page sends only the answers somebody changed, and lists (appointments of a group, pages, questions) are read again right before they are changed | two people, or two open tabs, no longer overwrite each other with an old state | one more short request per change |
+| `1.000` and `1,000` are no whole number, neither in the app nor in the file for at home nor on import | the same text means one thousand in one language and one in the other; a guess would be stored without a trace | whoever types a separator is asked to correct it |
+| A session counts as finished only when the server has stored it | before, the last page said "finished" although the network was gone | one more click after a lost connection |
 | Python cleans up its memory as often as it wants to | cleaning up less often was measured: a third faster with 2400 sessions, but 400 to 500 MB more memory | large studies wait a little longer |
 | The same few lines may stand in backend, engine and tools (free disk space, comparing versions) | they are installed and updated separately and must not import each other | a change there has to be made in two or three places |
 | The description of every module and table as files for AI assistants (`docs/ai/`, `AGENTS.md`) | whoever reads finds short documents, an assistant finds every detail | one more folder to keep up to date |

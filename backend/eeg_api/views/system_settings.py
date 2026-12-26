@@ -99,24 +99,6 @@ CLEANERS = {
 }
 
 
-def backup_state():
-    from datetime import datetime, timezone as dt_timezone
-
-    from eeg_api.management.commands.backup_data import backup_folder, free_space, list_backups
-
-    def describe(entry):
-        if not entry:
-            return None
-        return {'name': entry['name'], 'size': entry['size'], 'auto': entry['auto'],
-                'created_at': datetime.fromtimestamp(entry['mtime'], tz=dt_timezone.utc).isoformat()}
-    folder = backup_folder()
-    entries = list_backups(folder)
-    autos = [e for e in entries if e['auto']]
-    return {'folder': str(folder), 'count': len(entries), 'auto_count': len(autos),
-            'last': describe(entries[0] if entries else None), 'last_auto': describe(autos[0] if autos else None),
-            'total_size': sum(e['size'] for e in entries), 'free_space': free_space(folder)}
-
-
 def installation_state():
     chosen = settings.DATABASES['default']
     database = f"PostgreSQL: {chosen['NAME']} ({chosen['HOST']}:{chosen['PORT']})" if settings.EEG_SERVER else chosen.get('NAME')
@@ -134,7 +116,7 @@ def entrance_state(request):
 
 
 def _payload(system, request):
-    return {**SystemSettingsSerializer(system).data, 'retention': retention.preview(system), 'backups': backup_state(),
+    return {**SystemSettingsSerializer(system).data, 'retention': retention.preview(system),
             'installation': installation_state(), 'access': entrance_state(request)}
 
 

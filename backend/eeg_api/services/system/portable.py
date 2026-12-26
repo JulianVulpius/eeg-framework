@@ -108,40 +108,35 @@ def count_rows(alias, chosen=None):
     return counts
 
 
-def _find(cursor, model, field, condition):
+def _count_where(cursor, model, field, condition):
     quote = connections['default'].ops.quote_name
     table, column = quote(model._meta.db_table), quote(field.column)
     cursor.execute(f'SELECT COUNT(*) FROM {table} WHERE {condition.format(column=column)}')
     return cursor.fetchone()[0]
 
 
+def _refused_by_server(field):
+    if isinstance(field, TEXT_FIELDS):
+        limit = getattr(field, 'max_length', None)
+        if limit and not isinstance(field, models.TextField):
+            yield {'kind': 'too_long', 'limit': limit}, f'length({{column}}) > {int(limit)}'
+        is_json = isinstance(field, models.JSONField)
+        yield {'kind': 'null_character'}, "instr({column}, '\\u0000') > 0" if is_json else 'instr({column}, char(0)) > 0'
+    elif isinstance(field, models.IntegerField):
+        low, high = BaseDatabaseOperations.integer_field_ranges.get(field.get_internal_type(), (None, None))
+        if low is not None:
+            yield {'kind': 'number'}, f'{{column}} < {int(low)} OR {{column}} > {int(high)}'
+
+
 def problems_for_server(alias):
     found = []
-    ranges = BaseDatabaseOperations.integer_field_ranges
     with connections[alias].cursor() as cursor:
         for model in all_models():
             for field in _columns(model):
-                kind = field.get_internal_type()
-                if isinstance(field, TEXT_FIELDS):
-                    limit = getattr(field, 'max_length', None)
-                    if limit and not isinstance(field, models.TextField):
-                        amount = _find(cursor, model, field, f'length({{column}}) > {int(limit)}')
-                        if amount:
-                            found.append({'table': model._meta.label, 'field': field.name, 'kind': 'too_long',
-                                          'limit': limit, 'count': amount})
-                    broken = 'instr({column}, char(0)) > 0'
-                    if isinstance(field, models.JSONField):
-                        broken = "instr({column}, '\\u0000') > 0"
-                    amount = _find(cursor, model, field, broken)
+                for problem, condition in _refused_by_server(field):
+                    amount = _count_where(cursor, model, field, condition)
                     if amount:
-                        found.append({'table': model._meta.label, 'field': field.name, 'kind': 'null_character', 'count': amount})
-                elif isinstance(field, models.IntegerField):
-                    low, high = ranges.get(kind, (None, None))
-                    if low is None:
-                        continue
-                    amount = _find(cursor, model, field, f'{{column}} < {int(low)} OR {{column}} > {int(high)}')
-                    if amount:
-                        found.append({'table': model._meta.label, 'field': field.name, 'kind': 'number', 'count': amount})
+                        found.append({'table': model._meta.label, 'field': field.name, **problem, 'count': amount})
     return found
 
 

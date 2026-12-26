@@ -19,7 +19,7 @@
         :placeholder="$t('views.components.search_form')" required
         :creator="auth.can('metadata', 'edit') ? createForm : null" @update:modelValue="set({ metadata_group_id: $event })"
       />
-      <small class="hint-text">{{ $t(freshForm ? 'views.components.form_is_empty' : 'views.components.metadata_auto_hint') }}</small>
+      <small v-if="freshForm || auth.can('metadata', 'edit')" class="hint-text">{{ $t(freshForm ? 'views.components.form_is_empty' : 'views.components.metadata_auto_hint') }}</small>
       <label class="config-check">
         <input type="checkbox" :checked="modelValue.show_title" @change="set({ show_title: $event.target.checked })" />
         {{ $t('views.components.show_component_title') }}

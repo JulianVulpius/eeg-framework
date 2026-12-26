@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { extraPages, menuStructure } from '@/config/menuConfig'
 import {
-  availableTours, LEARNING_PATH, pageTour, placePopover, recommendedTour, routeMatches, shouldAdvance, stepKeys,
+  availableTours, LEARNING_PATH, pageStep, pageTour, placePopover, recommendedTour, routeMatches, shouldAdvance, stepKeys,
   stepRoute, targetSelector, TOURS, unionBox, waitDone
 } from '@/utils/help/tours'
 import { menuRoutes } from '../menuPages'
@@ -31,6 +31,15 @@ describe('tours', () => {
     expect(pageTour(experimenter, '/sessions/list').id).toBe('session')
     expect(pageTour(availableTours(auth(['/sessions/list'])), '/sessions/list?x=1').id).toBe('history')
     expect(pageTour(experimenter, '/events')).toBeNull()
+  })
+
+  it('starts at the page that is open, but keeps an introduction before the first page', () => {
+    const admin = TOURS.find(tour => tour.id === 'admin')
+    expect(admin.steps[pageStep(admin, '/admin/backups')].key).toBe('backups')
+    expect(pageStep(admin, '/admin/users')).toBe(0)
+    expect(pageStep(admin, '/somewhere')).toBe(0)
+    const tour = { steps: [{ key: 'intro' }, { key: 'list', route: '/a' }, { key: 'next', route: '/b' }] }
+    expect([pageStep(tour, '/a'), pageStep(tour, '/b'), pageStep({ ...tour, practice: true }, '/b')]).toEqual([0, 2, 0])
   })
 
   it('finds targets, pages and wait conditions', () => {

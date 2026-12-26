@@ -81,7 +81,7 @@ describe('the rules of the questionnaire', () => {
     expect(['18', '99', ' 42 ', '+20'].map(value => key(L.validate(whole, value)))).toEqual([null, null, null, null])
     expect(key(L.validate(whole, '17'))).toBe('min')
     expect(key(L.validate(whole, '100'))).toBe('max')
-    expect(key(L.validate(whole, '20,5'))).toBe('integer')
+    for (const text of ['20,5', '1.000', '1,000', '20.0']) expect(key(L.validate(whole, text)), text).toBe('integer')
     for (const bad of ['zwölf', '12a', '1.2.3', '0x10', '1e3', '1.000,5', '--3', 'NaN', 'Infinity']) {
       expect(key(L.validate(whole, bad)), `takeHomeFile: "${bad}" gilt als Zahl`).toBe('number')
     }

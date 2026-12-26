@@ -135,6 +135,7 @@ import api, { apiErrorMessage, reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useSaveQueue } from '@/composables/useSaveQueue'
+import { withSwapped } from '@/utils/values'
 
 const props = defineProps({
   event: { type: Object, required: true },
@@ -177,7 +178,8 @@ const optionsFor = (group) =>
     .filter((entry) => !group.page_groups.includes(entry.id) && (mayFlow.value || inStudy.value.includes(entry.id)))
     .map((entry) => ({ id: entry.id, name: entry.name, also: entry.description || '' }))
 
-const poolIds = computed(() => (props.event.devices || []).map(entry => (typeof entry === 'object' ? entry.id : entry)))
+const idsOf = (list) => (list || []).map(entry => (typeof entry === 'object' ? entry.id : entry))
+const poolIds = computed(() => idsOf(props.event.devices))
 const pool = computed(() => poolIds.value.map(id => props.devices.find(entry => entry.id === id)).filter(Boolean))
 const poolChoices = computed(() => props.devices.filter(entry => entry.is_active && !poolIds.value.includes(entry.id))
   .map(entry => ({ key: `pool-${entry.id}`, icon: 'plug', label: entry.name, run: () => addToPool(entry.id) })))
@@ -228,19 +230,26 @@ const change = (work) => enqueue(async () => {
   await work()
   await refresh()
 })
-const now = (group) => props.groups.find(entry => entry.id === group.id) || group
-const saveSteps = (group, next) => api.patch(`event-management/groups/${group.id}/`, { page_groups: next(now(group).page_groups) }, QUIET)
+const saveList = async (url, field, next) => {
+  const { data } = await api.get(url)
+  await api.patch(url, { [field]: next(idsOf(data[field])) }, QUIET)
+}
+const saveSteps = (group, next) => saveList(`event-management/groups/${group.id}/`, 'page_groups', next)
+const saveInStudy = async (field, next) => {
+  await saveList(`events/${props.event.id}/`, field, next)
+  await refreshEvent()
+}
+const withId = (id) => (ids) => (ids.includes(id) ? ids : [...ids, id])
+const withoutId = (id) => (ids) => ids.filter(entry => entry !== id)
 
 const ensureInStudy = async (id) => {
-  if (inStudy.value.includes(id) || !mayFlow.value) return
-  await api.patch(`events/${props.event.id}/`, { page_groups: [...inStudy.value, id] }, QUIET)
-  await refreshEvent()
+  if (mayFlow.value && !inStudy.value.includes(id)) await saveInStudy('page_groups', withId(id))
 }
 const add = (group, id) => {
   if (!id) return
   change(async () => {
     await ensureInStudy(id)
-    if (group.id) return saveSteps(group, ids => (ids.includes(id) ? ids : [...ids, id]))
+    if (group.id) return saveSteps(group, withId(id))
     await api.post('event-management/groups/', { event: props.event.id, name: group.name, description: '', page_groups: [] }, QUIET)
       .then(({ data }) => api.patch(`event-management/groups/${data.id}/`, { page_groups: [id] }, QUIET))
   })
@@ -255,39 +264,20 @@ const createAppointment = async (name) => {
     return null
   }
 }
-const move = (group, id, step) => change(() => saveSteps(group, (ids) => {
-  const at = ids.indexOf(id)
-  const to = at + step
-  if (at < 0 || to < 0 || to >= ids.length) return ids
-  const next = [...ids]
-  ;[next[at], next[to]] = [next[to], next[at]]
-  return next
-}))
-const leaveStudy = async (id) => {
-  await api.patch(`events/${props.event.id}/`, { page_groups: inStudy.value.filter(entry => entry !== id) }, QUIET)
-  await refreshEvent()
-}
+const move = (group, id, step) => change(() => saveSteps(group, ids => withSwapped(ids, ids.indexOf(id), step)))
+const leaveStudy = (id) => saveInStudy('page_groups', withoutId(id))
 const remove = (group, id) => change(async () => {
-  await saveSteps(group, ids => ids.filter(entry => entry !== id))
+  await saveSteps(group, withoutId(id))
   if (mayFlow.value && !props.groups.some(entry => entry.id !== group.id && entry.page_groups.includes(id))) await leaveStudy(id)
 })
 const takeOut = (id) => change(() => leaveStudy(id))
 
-const addToPool = (id) => change(async () => {
-  await api.patch(`events/${props.event.id}/`, { devices: [...poolIds.value, id] }, QUIET)
-  await refreshEvent()
-})
+const addToPool = (id) => change(() => saveInStudy('devices', withId(id)))
 const removeFromPool = (entry) => {
-  requireConfirmation(() => change(async () => {
-    await api.patch(`events/${props.event.id}/`, { devices: poolIds.value.filter(id => id !== entry.id) }, QUIET)
-    await refreshEvent()
-  }), { message: t('study.pool_question', { name: entry.name }), confirmLabel: t('study.pool_remove') })
+  requireConfirmation(() => change(() => saveInStudy('devices', withoutId(entry.id))), { message: t('study.pool_question', { name: entry.name }), confirmLabel: t('study.pool_remove') })
 }
 const addDevice = (group, id, entry) => change(async () => {
-  if (!poolIds.value.includes(entry.id)) {
-    await api.patch(`events/${props.event.id}/`, { devices: [...poolIds.value, entry.id] }, QUIET)
-    await refreshEvent()
-  }
+  if (!poolIds.value.includes(entry.id)) await saveInStudy('devices', withId(entry.id))
   await api.post('event-management/phase-device-configs/', {
     event_group_id: group.id, target_page_group_id: id, master_device_id: entry.id, expected_channels: entry.channel_names || []
   }, QUIET)

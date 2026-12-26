@@ -153,7 +153,7 @@ import { useGlobalModal } from '@/composables/useGlobalModal'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import { useFormatters } from '@/composables/useFormatters'
 import { downloadBlob } from '@/utils/files/files'
-import { isGiven, wait } from '@/utils/values'
+import { isGiven, wait, withSwapped } from '@/utils/values'
 
 const props = defineProps({
   eventId: { type: [String, Number], required: true },
@@ -261,11 +261,9 @@ const deleteItem = (mediaAssetId) => {
 }
 
 const move = async (index, step) => {
-  const target = index + step
-  if (target < 0 || target >= galleryItems.value.length) return
-  const previous = [...galleryItems.value]
-  const items = [...galleryItems.value]
-  ;[items[index], items[target]] = [items[target], items[index]]
+  const previous = galleryItems.value
+  const items = withSwapped(previous, index, step)
+  if (items === previous) return
   galleryItems.value = items
   isSavingOrder.value = true
   try {

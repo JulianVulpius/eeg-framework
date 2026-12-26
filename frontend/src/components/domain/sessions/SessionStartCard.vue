@@ -32,6 +32,8 @@
     <div v-if="subjectId" class="group-line" data-tour="launcher-group">
       <p v-if="!groupChoices.length" class="note note-warning m-0">
         <AppIcon name="alert" tone="warn" /> {{ $t('views.launcher.no_group_assigned') }}
+        <router-link v-if="auth.can('studies.subjects', 'edit', { event: study })" :to="`/events/${study}?tab=subjects`">{{
+          $t('views.launcher.no_group_link') }}</router-link>
       </p>
       <span v-else-if="groupChoices.length === 1">{{ $t('views.launcher.select_group_title') }}: <strong>{{ groupChoices[0].name }}</strong></span>
       <BaseSearchSelect v-else v-model="groupId" input-id="start-group" :options="groupChoices" :label="$t('views.launcher.select_group_title')"
@@ -166,6 +168,8 @@ const modes = computed(() => [
 ])
 const ready = computed(() => props.study && subjectId.value && groupId.value && pageGroupId.value)
 
+const usualScope = (chosen) => (chosen === 'locked' ? 'SUBJECT' : 'ALL')
+watch(mode, (now, before) => { if (scope.value === usualScope(before)) scope.value = usualScope(now) })
 watch(modes, (list) => { if (!list.includes(mode.value)) mode.value = 'here' })
 watch(() => props.study, () => {
   subjectId.value = null
@@ -209,7 +213,7 @@ const start = async ({ event, subject: person, eventGroup, pageGroup, location =
   try {
     const response = await api.post('sessions/', {
       event, subject: person, event_group: eventGroup, page_group: pageGroup, location,
-      start_datetime: new Date().toISOString(), subject_entry: mode.value === 'account'
+      subject_entry: mode.value === 'account'
     }, { hideToast: true })
     if (mode.value === 'phone') invitedSessionId.value = response.data.id
     else if (mode.value === 'account') await handToAccount(response.data)

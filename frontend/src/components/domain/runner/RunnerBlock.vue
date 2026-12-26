@@ -35,7 +35,7 @@ const teamOnly = computed(() => props.selfMode && TEAM_ONLY.includes(props.compo
 const BLOCKS = {
   TEXT_BLOCK: ({ parameters }) => ({ is: StandardTextBlock, props: { parameters } }),
   METADATA_FORM: ({ parameters, form }, stored) => ({ is: StandardMetadataForm, props: { parameters, form, ...stored } }),
-  RECORDING_UPLOAD: ({ name }, stored, study) => ({ is: StandardRecordingUpload, props: { componentName: name, ...stored, ...study } }),
+  RECORDING_UPLOAD: (component, stored, study) => ({ is: StandardRecordingUpload, props: { ...stored, ...study } }),
   MEDIA: ({ parameters, gallery, media }) => (gallery
     ? { is: StandardGalleryBlock, props: { parameters, gallery, active: props.active } }
     : { is: StandardMediaBlock, props: { parameters, media, active: props.active } }),

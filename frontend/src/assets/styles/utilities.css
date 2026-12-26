@@ -27,6 +27,7 @@
 .col-45 { width: 45% !important; }
 .col-50 { width: 50% !important; }
 .col-70 { width: 70% !important; }
+.col-name { min-width: 150px; }
 
 .hint-text { display: block; margin-top: 5px; font-size: var(--fs-sm); color: var(--text-muted); line-height: 1.4; }
 .muted-note { font-size: var(--fs-sm) !important; color: var(--text-muted) !important; margin-bottom: 10px !important; font-style: italic !important; }

@@ -10,7 +10,7 @@ from eeg_api.models.metadata import (
 from eeg_api.query_params import parse_id
 from eeg_api.serializers.fields import CreatorField
 from eeg_api.services.forms.answer_values import upsert_metadata_values
-from eeg_api.services.forms.conditions import ConditionError, check_circles, clean_condition
+from eeg_api.services.forms.conditions import ConditionError, check_circles, clean_condition, follow_renamed_options
 
 WITH_OPTIONS = (MetaDataDefinition.DataType.CHOICE, MetaDataDefinition.DataType.RANKING, MetaDataDefinition.DataType.MULTI_CHOICE)
 
@@ -58,6 +58,12 @@ class MetaDataDefinitionSerializer(serializers.ModelSerializer):
             self._check_number_of_choices(attrs)
             self._check_exclusive_options(attrs)
         return attrs
+
+    def update(self, instance, validated_data):
+        before = list(instance.choices or [])
+        definition = super().update(instance, validated_data)
+        follow_renamed_options(definition, before)
+        return definition
 
     def _current(self, attrs, name):
         return attrs.get(name, getattr(self.instance, name, None))

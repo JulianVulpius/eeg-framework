@@ -14,7 +14,8 @@
         <StudyDesign v-else-if="active === 'design'" :event="event" :groups="groups" :appointments="appointments" :devices="devices"
                      @event="loadEvent" @groups="loadGroups" @library="loadAppointments" />
         <EventSubjectsTab v-else-if="active === 'subjects'" :eventId="eventId" :eventGroups="groups"
-                          :canEdit="can('subjects') || auth.can('sessions', 'edit', { event: eventId })" :canDelete="can('subjects', 'delete')" />
+                          :canEdit="can('subjects')" :canAdd="can('subjects') || auth.can('sessions', 'edit', { event: eventId })"
+                          :canDelete="can('subjects', 'delete')" />
         <div v-else-if="active === 'team'" class="team">
           <EventStaffTab v-if="can('staff', 'view')" :eventId="eventId" :eventGroups="groups" :canEdit="can('staff')" />
           <EventRolesTab v-if="can('roles', 'view')" :eventId="eventId" :canEdit="can('roles')" />

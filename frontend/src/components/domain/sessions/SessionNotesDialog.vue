@@ -24,7 +24,12 @@ const props = defineProps({ session: { type: Object, default: null } })
 const emit = defineEmits(['close', 'saved'])
 
 const text = ref('')
-watch(() => props.session, (session) => { if (session) text.value = session.notes })
+watch(() => props.session, async (session) => {
+  if (!session) return
+  text.value = session.notes
+  const { data } = await api.get(`sessions/${session.id}/`, { silentErrors: true }).catch(() => ({ data: session }))
+  if (props.session?.id === session.id && text.value === session.notes) text.value = data.notes
+})
 
 const save = async () => {
   try {

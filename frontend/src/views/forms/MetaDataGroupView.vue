@@ -18,7 +18,7 @@
 
     <RecordTable :records="records" :actions="actionsOf" @edit="build">
       <template #columns>
-        <SortHeader class="col-20" :list="list" column="name" :title="$t('common.name')" />
+        <SortHeader class="col-20 col-name" :list="list" column="name" :title="$t('common.name')" />
         <SortHeader v-if="list.has('category')" class="col-15" :list="list" column="category" :title="$t('views.metadata.category')" />
         <SortHeader class="col-30" :list="list" column="questions" :title="$t('views.metadata.assigned_definitions')" />
         <SortHeader v-if="list.has('description')" class="col-20" :list="list" column="description" :title="$t('common.description')" />

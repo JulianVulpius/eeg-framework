@@ -27,6 +27,9 @@ def normalize_metadata_value(definition, raw_value):
     return value
 
 
+_THOUSANDS = re.compile(r'^\s*[+-]?\d{1,3}([.,]\d{3})+\s*$')
+
+
 def _as_float(given):
     try:
         return float(str(given).replace(',', '.'))
@@ -44,7 +47,7 @@ def _boolean(definition, given):
 
 
 def _whole_number(definition, given):
-    if not isinstance(given, bool):
+    if not isinstance(given, bool) and not _THOUSANDS.match(str(given)):
         try:
             return str(int(str(given)))
         except ValueError:

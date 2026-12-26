@@ -94,12 +94,15 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import api, { apiErrorMessage } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
+import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useSaveQueue } from '@/composables/useSaveQueue'
 import { conditionText, isBelow, keptCondition, possibleSources } from '@/utils/forms/conditions'
 import { NEW_QUESTION_TYPES, questionType, questionTypeName } from '@/utils/forms/questionTypes'
+import { withSwapped } from '@/utils/values'
 
 const { t } = useI18n()
 const auth = useAuth()
+const { requireConfirmation } = useGlobalModal()
 const id = Number(useRoute().params.id)
 const canEdit = computed(() => auth.can('metadata', 'edit'))
 
@@ -162,6 +165,7 @@ const { enqueue, busy } = useSaveQueue(async (problem) => {
 })
 const store = (next) => enqueue(async () => {
   error.value = ''
+  record.value = (await api.get(`metadata/groups/${id}/`)).data
   const list = next(questions.value)
   const { data } = await api.patch(`metadata/groups/${id}/`, {
     definitions: list.map(question => question.id),
@@ -172,14 +176,7 @@ const store = (next) => enqueue(async () => {
   await loadLibrary()
 })
 
-const move = (question, step) => store((list) => {
-  const at = list.findIndex(entry => entry.id === question.id)
-  const to = at + step
-  if (at < 0 || to < 0 || to >= list.length) return list
-  const next = [...list]
-  ;[next[at], next[to]] = [next[to], next[at]]
-  return next
-})
+const move = (question, step) => store(list => withSwapped(list, list.findIndex(entry => entry.id === question.id), step))
 const changeQuestion = (questionId, change) => store(list => list.map(entry => (entry.id === questionId ? { ...entry, ...change } : entry)))
 const toggle = (question, required) => changeQuestion(question.id, { is_required: required })
 const setCondition = (condition) => {
@@ -187,7 +184,15 @@ const setCondition = (condition) => {
   conditioned.value = null
   changeQuestion(questionId, { condition })
 }
-const remove = (question) => store(list => list.filter(entry => entry.id !== question.id))
+const remove = (question) => {
+  const without = (list) => list.filter(entry => entry.id !== question.id)
+  const rest = without(questions.value)
+  const names = rest.filter(entry => entry.condition && !keptCondition(entry, rest)).map(entry => entry.name)
+  if (!names.length) return store(without)
+  requireConfirmation(() => store(without), {
+    message: t('form_builder.remove_question', { name: question.name }), details: names, confirmLabel: t('form_builder.remove')
+  })
+}
 const add = (questionId) => { if (questionId) store(list => [...list, { id: questionId, is_required: true }]) }
 const copy = (question) => { target.value = { question: null, kind: question.expected_data_type, from: question } }
 

@@ -44,8 +44,12 @@ def _question_condition(request):
     return question, source
 
 
+def _problem(code, detail):
+    return Response({'error_code': code, 'detail': detail}, status=status.HTTP_400_BAD_REQUEST)
+
+
 def _missing_event():
-    return Response({'error_code': 'EVENT_REQUIRED', 'detail': 'Choose a study.'}, status=status.HTTP_400_BAD_REQUEST)
+    return _problem('EVENT_REQUIRED', 'Choose a study.')
 
 
 class StudyAnalysisView(APIView):
@@ -87,31 +91,27 @@ class BiosignalAnalysisView(APIView):
         try:
             channel = max(0, int(params.get('channel') or 0))
         except ValueError:
-            return Response({'error_code': 'BAD_PARAMETER', 'detail': 'channel must be a number.'},
-                            status=status.HTTP_400_BAD_REQUEST)
+            return _problem('BAD_PARAMETER', 'channel must be a number.')
         measure = params.get('measure') or 'mean'
         band = params.get('band') or 'alpha'
         if measure not in ('mean', 'band', 'bands'):
-            return Response({'error_code': 'BAD_PARAMETER', 'detail': 'unknown measure or band.'},
-                            status=status.HTTP_400_BAD_REQUEST)
+            return _problem('BAD_PARAMETER', 'unknown measure or band.')
         in_use = bands_in_use()
         if measure == 'band' and band not in [entry['key'] for entry in in_use['bands']]:
-            return Response({'error_code': 'UNKNOWN_BAND',
-                             'detail': 'This frequency band does not exist any more. Please choose another one.'},
-                            status=status.HTTP_400_BAD_REQUEST)
+            return _problem('UNKNOWN_BAND', 'This frequency band does not exist any more. Please choose another one.')
         own_bands = in_use['bands'] if in_use['custom'] else None
         relative = str(params.get('relative', '1')).lower() not in ('0', 'false', 'no')
         condition = id_param(params, 'condition_question') or None
         try:
             exclude = exclusion(params.get('exclude'), params.get('exclude_buffer'))
         except XdfError as exc:
-            return Response({'error_code': 'BAD_PARAMETER', 'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+            return _problem('BAD_PARAMETER', str(exc))
         try:
             data = biosignal_segments(study_sessions(params), params.get('stream_type') or '', channel,
                                       measure=measure, band=band, relative=relative, condition_question=condition,
                                       bands=own_bands, exclude=exclude)
         except BandPowerError as exc:
-            return Response({'error_code': exc.code, 'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+            return _problem(exc.code, str(exc))
         data['bands'] = in_use['bands']
         data['custom_bands'] = in_use['custom']
         if params.get('download'):

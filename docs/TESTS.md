@@ -55,12 +55,12 @@ Testläufe selbst melden deshalb größere Zahlen.
 | Teil | Dateien | Tests |
 |---|---|---|
 | Projektprüfungen und Werkzeugtests | <!--n:projekt_dateien-->11<!--/n--> | <!--n:projekt_tests-->132<!--/n--> |
-| Backend | <!--n:backend_dateien-->87<!--/n--> | <!--n:backend_tests-->955<!--/n--> |
-| Frontend: Logik | <!--n:logik_dateien-->88<!--/n--> | <!--n:logik_tests-->637<!--/n--> |
+| Backend | <!--n:backend_dateien-->88<!--/n--> | <!--n:backend_tests-->964<!--/n--> |
+| Frontend: Logik | <!--n:logik_dateien-->90<!--/n--> | <!--n:logik_tests-->651<!--/n--> |
 | Frontend: Sicherheitsnetz | <!--n:sicherheit_dateien-->20<!--/n--> | <!--n:sicherheit_tests-->134<!--/n--> |
 | Klicktests | <!--n:klick_dateien-->42<!--/n--> | <!--n:klick_tests-->184<!--/n--> |
 | Engine | <!--n:engine_dateien-->15<!--/n--> | <!--n:engine_tests-->86<!--/n--> |
-| Selbsttest | 1 | <!--n:proben-->335<!--/n--> Proben |
+| Selbsttest | 1 | <!--n:proben-->343<!--/n--> Proben |
 
 ---
 
@@ -76,7 +76,7 @@ Testläufe selbst melden deshalb größere Zahlen.
 | 4 | **Klicktests** (`klick`) | 5 bis 10 Min. | ein echter Browser: jede Seite in beiden Sprachen, dunkel und auf dem Tablet, jede Rolle, ganze Abläufe | nach größeren Änderungen |
 | 5 | **Engine** (`engine`) | 1 Min. | Marker, LSL, simulierte Geräte, Pakete | nach Änderungen an der Engine |
 | 6 | **Alles** (`alles`) | 15 bis 20 Min. | 1 bis 5 zusammen | vor einer Weitergabe |
-| 7 | **Selbsttest** (`selbsttest`) | etwa 40 Min. | <!--n:proben-->335<!--/n--> eingebaute Fehler müssen auffallen | nach Änderungen an Tests |
+| 7 | **Selbsttest** (`selbsttest`) | etwa 40 Min. | <!--n:proben-->343<!--/n--> eingebaute Fehler müssen auffallen | nach Änderungen an Tests |
 | 8 | **Abdeckung** (`abdeckung`) | 5 Min. | welchen Code die Tests ausführen (Bericht im Browser) | vor neuen Tests |
 | 9 | **Golden-Dateien aktualisieren** (`golden`) | Sekunden | schreibt die aktuellen Exportspalten in die Golden-Datei | nur nach einer gewollten Änderung |
 
@@ -237,7 +237,7 @@ müssen:
 | `take-home-file` | Der Fragebogen für zu Hause hält seine Regeln ein |
 | `analysis-builder`, `analysis-statistics` | Die Vorlagen des Analysebaukastens nutzen jeden Baustein und jeden Test, die Statistik stimmt mit SciPy überein |
 
-### 6. Logik und Seiten des Frontends: `tests/unit/` (<!--n:logik_dateien-->88<!--/n--> Dateien, <!--n:logik_tests-->637<!--/n--> Tests)
+### 6. Logik und Seiten des Frontends: `tests/unit/` (<!--n:logik_dateien-->90<!--/n--> Dateien, <!--n:logik_tests-->651<!--/n--> Tests)
 
 Sie liegen nach denselben Themen in Ordnern wie die Backend-Tests und laufen ohne Browser, in Sekunden. Es gibt zwei
 Arten:
@@ -295,7 +295,7 @@ Auf jeder geöffneten Seite prüfen die Klicktests außerdem:
 Jede Seite muss innerhalb von 15 Sekunden erscheinen. Sonst meldet der Test sie und prüft die nächste. Bei Fehlern gibt es
 Bildschirmfotos und eine Aufzeichnung: `npm run test:e2e:report` im Ordner `frontend`.
 
-### 10. Selbsttest: `tools/sabotage.py` (<!--n:proben-->335<!--/n--> Proben)
+### 10. Selbsttest: `tools/sabotage.py` (<!--n:proben-->343<!--/n--> Proben)
 
 Ein Test, der nie fehlschlägt, ist wertlos. Deshalb baut der Selbsttest nacheinander typische Fehler in eine Kopie
 des Projekts ein und prüft, dass der passende Test jeden davon meldet.

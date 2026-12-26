@@ -18,7 +18,8 @@
         <AppIcon name="book" :size="18" />
         <span><strong>{{ $t('help.this_page') }}</strong><small>{{ $t('help.this_page_hint') }}</small></span>
       </button>
-      <button v-if="pageTour" type="button" class="help-row" data-testid="page-tour" :disabled="tour.state.busy" @click="tour.start(pageTour.id)">
+      <button v-if="pageTour" type="button" class="help-row" data-testid="page-tour" :disabled="tour.state.busy"
+              @click="tour.start(pageTour.id, route.path)">
         <AppIcon name="compass" :size="18" />
         <span><strong>{{ $t('tour.this_page') }}</strong><small>{{ $t(`tour.${pageTour.id}.desc`) }}</small></span>
       </button>

@@ -54,15 +54,22 @@ class RoadmapTests(TestCase):
         EventGroupPageGroup.objects.create(event_group=group_a, page_group=empty, order=3)
 
         data = self.get()
-        self.assertEqual((data['next'], numbers(data, 'design')), ('design', {'groups': 2, 'phases': 0, 'empty_phases': 1}))
+        self.assertEqual((data['next'], numbers(data, 'design')), ('design', {'groups': 2, 'phases': 0, 'empty_phases': 1,
+                                                                             'empty_groups': 1}))
 
         for page_group in (first, second):
             PageGroupPage.objects.create(page_group=page_group, page=page, order=1)
         phases = [EventGroupPageGroup.objects.create(event_group=group, page_group=page_group, order=order)
                   for group in (group_a, group_b) for order, page_group in enumerate((first, second), start=1)]
         data = self.get()
-        self.assertEqual((data['next'], numbers(data, 'design')), ('subjects', {'groups': 2, 'phases': 4, 'empty_phases': 1}))
-        self.assertEqual(states(data)['design'], 'done')
+        self.assertEqual((data['next'], numbers(data, 'design')), ('subjects', {'groups': 2, 'phases': 4, 'empty_phases': 1,
+                                                                               'empty_groups': 0}))
+        self.assertEqual(states(data)['design'], 'open', 'ein Termin ohne Seiten ist noch nicht erledigt')
+        EventGroupPageGroup.objects.filter(page_group=empty).delete()
+        self.assertEqual(states(self.get())['design'], 'done')
+        spare = EventGroup.objects.create(event=self.event, name='C')
+        self.assertEqual((states(self.get())['design'], numbers(self.get(), 'design')['empty_groups']), ('open', 1))
+        spare.delete()
 
         subjects = [SubjectProfile.objects.create(identifier=f'S{number}') for number in range(3)]
         EventSubjectAssignment.objects.create(event=self.event, subject=subjects[0], group=group_a)
@@ -72,8 +79,10 @@ class RoadmapTests(TestCase):
         self.assertEqual(data['next'], 'sessions')
         self.assertEqual(numbers(data, 'subjects'), {'assigned': 3, 'ungrouped': 1})
         self.assertEqual(numbers(data, 'sessions'), {'expected': 4, 'complete': 0, 'started': 0})
-        self.assertEqual(states(data), {'design': 'done', 'subjects': 'done', 'devices': 'optional', 'sessions': 'next',
-                                        'evaluate': 'open'})
+        self.assertEqual(states(data), {'design': 'done', 'subjects': 'open', 'devices': 'optional', 'sessions': 'next',
+                                        'evaluate': 'open'}, 'jemand ohne Gruppe: noch offen, aber die Sitzungen gehen weiter')
+        EventSubjectAssignment.objects.filter(subject=subjects[2]).delete()
+        self.assertEqual(states(self.get())['subjects'], 'done')
 
         EventDeviceModel.objects.create(event=self.event, device_model=DeviceModel.objects.create(name='Unicorn'))
         self.assertEqual((states(self.get())['devices'], numbers(self.get(), 'devices')), ('done', {'pool': 1}))
@@ -128,7 +137,7 @@ class RoadmapDemoTests(DemoDataCase):
     def test_the_demo_study_is_in_the_middle_of_its_sessions(self):
         data = logged_in_client().get(f'/api/events/{self.event.id}/roadmap/').data
         self.assertEqual(states(data)['design'], 'done')
-        self.assertEqual(states(data)['subjects'], 'done')
+        self.assertEqual((states(data)['subjects'], numbers(data, 'subjects')['ungrouped']), ('open', 2))
         self.assertEqual(data['next'], 'sessions')
         assigned = EventSubjectAssignment.objects.filter(event=self.event)
         self.assertEqual(numbers(data, 'subjects'), {

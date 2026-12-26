@@ -271,6 +271,34 @@ class Launcher:
             self.out(f'            {line}')
         self.note(SERVER_ORDER_STEP, 'ok' if code == 0 else 'uebersprungen')
 
+    def refuse_older_program(self, program, noted, log):
+        lines = paket.older_program_lines(program, noted)
+        self.out(f' [FEHLER] {VERSION_STEP}')
+        for line in lines:
+            self.out(f'            {line}')
+        with open(log, 'a', encoding='utf-8') as file:
+            file.write('\n'.join(lines) + '\n')
+        self.note(VERSION_STEP, 'fehler', lines, log)
+
+    def carry_out_step(self, step, timeout, log):
+        title, command, cwd, required = step
+        self.note(title, 'laeuft')
+        code, lines = rt.run_command(command, cwd, self.env, log, timeout, echo=False, popen=popen_kwargs(self.hidden))
+        if code == 0:
+            self.out(f' [OK]     {title}')
+            self.note(title, 'ok')
+            return True
+        if not required:
+            self.out(f' [--]     {title}: übersprungen (Einzelheiten in {log.name})')
+            self.note(title, 'uebersprungen')
+            return True
+        self.out(f' [FEHLER] {title}: hat nicht geklappt. Die letzten Zeilen:')
+        for line in [line for line in lines if line.strip()][-12:]:
+            self.out(f'            {line}')
+        self.out(f'          Alles dazu steht in {log}')
+        self.note(title, 'fehler', lines[-12:], log)
+        return False
+
     def prepare_all(self):
         self.logs.mkdir(parents=True, exist_ok=True)
         log = self.logs / 'start.log'
@@ -282,35 +310,15 @@ class Launcher:
         if state == 'server' and steps:
             steps.insert(0, (SERVER_CHECK_STEP, [str(rt.BACKEND_PY), 'manage.py', 'server_check'], rt.BACKEND, True))
         if state == 'aelter':
-            title, lines = VERSION_STEP, paket.older_program_lines(program, noted)
-            self.out(f' [FEHLER] {title}')
-            for line in lines:
-                self.out(f'            {line}')
-            with open(log, 'a', encoding='utf-8') as file:
-                file.write('\n'.join(lines) + '\n')
-            self.note(title, 'fehler', lines, log)
+            self.refuse_older_program(program, noted, log)
             return False
         if state == 'update' and steps:
             self.out(f' Update: die Daten stammen von Version {noted or "unbekannt"}, das Programm ist Version {program}.')
             steps.insert(0, (UPDATE_BACKUP_STEP, [str(rt.BACKEND_PY), 'manage.py', 'backup_data', '--before-update',
                                                   noted or 'unbekannt'], rt.BACKEND, True))
-        for title, command, cwd, required in steps:
-            self.note(title, 'laeuft')
-            code, lines = rt.run_command(command, cwd, self.env, log, LONG_TIMEOUT if state == 'server' else STEP_TIMEOUT,
-                                         echo=False, popen=popen_kwargs(self.hidden))
-            if code == 0:
-                self.out(f' [OK]     {title}')
-                self.note(title, 'ok')
-            elif required:
-                self.out(f' [FEHLER] {title}: hat nicht geklappt. Die letzten Zeilen:')
-                for line in [line for line in lines if line.strip()][-12:]:
-                    self.out(f'            {line}')
-                self.out(f'          Alles dazu steht in {log}')
-                self.note(title, 'fehler', lines[-12:], log)
-                return False
-            else:
-                self.out(f' [--]     {title}: übersprungen (Einzelheiten in {log.name})')
-                self.note(title, 'uebersprungen')
+        timeout = LONG_TIMEOUT if state == 'server' else STEP_TIMEOUT
+        if not all(self.carry_out_step(step, timeout, log) for step in steps):
+            return False
         if state in ('neu', 'update') or (state == 'gleich' and noted != program):
             paket.write_data_version(folder, program)
         return True

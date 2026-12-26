@@ -762,7 +762,8 @@ both versions are shown. Texts are English and translated with server_messages.
 The parts of the export of sessions:
   session_selection.py  which sessions the filters mean and which rows and people the user may see
   export_columns.py     names and types of the fixed columns
-  export_rows.py        ExportRows loads everything in blocks and builds the rows of every table once
+  export_rows.py        ExportRows loads everything in blocks and builds the rows of every table once. An answer is read with
+                        the type and options its question had in the session (_as_asked), phase_order comes from the snapshot
   export_samples.py     values of live recordings and the markers of the presentations, row by row
 export.py puts them into CSV, Excel or the ZIP.
 ```
@@ -812,7 +813,8 @@ required_forms.py  which required forms are missing at the records of a table.
 
 ```text
 Small helpers that several areas need:
-  answer_values.py   check a value against its question and store it (upsert_metadata_values), with the rules frozen in a session
+  answer_values.py   check a value against its question and store it (upsert_metadata_values), with the rules frozen in a session.
+                     A whole number with a separator ("1.000") is refused, because nobody can tell what was meant
   dates.py           age on a day, reading and writing days and moments
   file_kinds.py      endings of image, audio and video files, sizes
   api_errors.py      answer_for(exc): the exception handler of the API, turns a protected record or a server that is away into JSON
@@ -826,7 +828,8 @@ Small helpers that several areas need:
 shown_questions(definitions, answers) works on the frozen questions of a session as well as on database rows. A question is
 shown if its condition is fulfilled AND the question it depends on is shown itself, so a chain disappears as a whole.
 An unusable condition (question gone, option renamed, type changed) counts as none: asking too much loses nothing, asking too
-little loses data. clean_condition and check_circles guard what a form may store.
+little loses data. clean_condition and check_circles guard what a form may store. When an option gets a new name,
+follow_renamed_options changes the conditions that ask for it (same number of options, only the words differ).
 The same rules live in frontend/src/utils/forms/conditions.js and backend/eeg_api/resources/fragebogen.html (EEGLogik.shown);
 tests/unit/forms/conditions.test.js runs both on the same cases.
 ```
@@ -1375,6 +1378,8 @@ Steps in the order somebody without experience needs them:
     sessions   one finished session per subject and appointment of its group
     evaluate   evaluation and export - possible as soon as one session is finished
 state: 'done' | 'next' (the one to do now) | 'open' | 'optional' | 'ready'
+A step with something left over (a group without an appointment, an appointment without pages, a subject without a group)
+is 'open' and says so in numbers, but it does not hold back the next step.
 Everything is read in a fixed number of queries, however many sessions the study has (query budget,).
 ```
 
@@ -2439,6 +2444,16 @@ The eye in the lists Bausteine, Seiten, Termine: a dialog that shows a component
        placeholder; an add-on starts through its try-out dialog.
 ```
 
+### `frontend/src/components/domain/runner/StandardMetadataForm.vue`, `frontend/src/components/domain/runner/StandardRecordingUpload.vue`
+
+```text
+Both are blocks of a session page; the runner calls submit() before the page changes and stays when it throws.
+StandardMetadataForm.vue     remembers what was stored when the page opened and sends only answers somebody changed, everything
+                             the first time, nothing when nothing changed. So an old open tab cannot overwrite newer answers
+StandardRecordingUpload.vue  names the file this place already has. Going back and on again neither uploads it twice nor asks
+                             whether to go on without a file
+```
+
 ### `frontend/src/components/domain/runner/StandardPresentation.vue`
 
 ```text
@@ -2447,12 +2462,13 @@ afterwards whether everything was played (GET sessions/<id>/presentation/, servi
 snapshot of the session keeps names and ids; when the playlist was deleted since, the component says so.
 ```
 
-### `frontend/src/components/domain/sessions/SessionFilters.vue`, `frontend/src/components/domain/sessions/SessionNotesDialog.vue`, `frontend/src/components/domain/sessions/ReportPage.vue`
+### `frontend/src/components/domain/sessions/SessionFilters.vue`, `frontend/src/components/domain/sessions/SessionNotesDialog.vue`, `frontend/src/components/domain/sessions/ReportPage.vue`, `frontend/src/components/domain/sessions/ImportRows.vue`
 
 ```text
 SessionFilters.vue      the filters above the list of sessions (utils/sessions/sessionFilters.js decides what fits)
-SessionNotesDialog.vue  the notes of one session
+SessionNotesDialog.vue  the notes of one session, read again when it opens
 ReportPage.vue          the two report pages (one session, all sessions of a person): title, loading, message, reports
+ImportRows.vue          the table of a checked import: every row with its state, target, changes and problems
 ```
 
 ### `frontend/src/components/domain/sessions/SessionList.vue`
@@ -2468,7 +2484,7 @@ and appointment again. The person and the appointment are links to their reports
 ```text
 Starts a session: study, subject, appointment and who fills in. The next appointment without a session is filled in
 already. The four ways (here, here and locked, by phone, in the own account) are one choice instead of three ticks that
-could contradict each other. startRow() starts a row of the list "Als Nächstes" with the way chosen here.
+could contradict each other. "Locked" chooses the pages of the subject only, unless somebody changed that. startRow() starts a row of the list "Als Nächstes" with the way chosen here.
 Con: a study with several groups per person needs one more click for the group.
 ```
 
@@ -2533,6 +2549,7 @@ The tab "Aufbau": every column is a group with its appointments from top to bott
 It replaced four tabs (appointments, groups, schedule per group, device pool). A study without a group shows the
 column "Alle Probanden" that does not exist yet; the first appointment creates it. An appointment added to a group is
 added to the study (EventPageGroup) and a device to the pool by itself, so nobody has to know these two tables.
+Every change reads its list again first (saveList), so two people can work on one study at the same time.
 Appointments of the study that belong to no group are listed below with a way to take them out.
 ```
 
@@ -2608,7 +2625,8 @@ Together with SortHeader, RowName, RowMenu, ListEnd and composables/useList.js i
 
 ```text
 The buttons of a row: up to two stay visible, with more the first one stays and everything else moves into the menu
-"⋯" (RowMenu). `extra` adds actions of one list. The rights decide which exist (own entries, area, level).
+"⋯" (RowMenu). `extra` adds actions of one list. Extra details have one entry: it opens them for editing, or only
+for reading when the rights end there. The rights decide which exist (own entries, area, level).
 ```
 
 ### `frontend/src/components/ui/AppIcon.vue`
@@ -2993,7 +3011,8 @@ now: the head named study B, the numbers belonged to study A. Used on every page
 
 ```text
 values.js        small questions the whole app asks: isGiven (not empty: '', null and undefined are empty, 0 and false are
-                 not), numberOrNull, isSame (an id from the address is a text, from the server a number), listOf, wait.
+                 not), numberOrNull, isSame (an id from the address is a text, from the server a number), listOf, withSwapped (one
+                 entry of a list one place up or down), wait.
                  Earlier the check for "empty" stood in 21 files in four spellings.
 openDialogs.js   the open dialogs, the newest last. Only the newest reacts to Escape, and shortcuts wait while one is open.
 ```
@@ -3222,6 +3241,8 @@ Stored values are strings (MetaDataValue.value). SCALE is an integer, CHOICE one
 question's choices, RANKING a JSON list of all choices in the chosen order.
 MULTI_CHOICE a JSON list of the ticked choices (in the question's order), DATE
 'YYYY-MM-DD', DATETIME 'YYYY-MM-DDTHH:MM' (local time).
+Numbers are typed as text (utils/forms/numbers.js: numberIn, shownNumber): a comma and a point are both a decimal sign, a
+whole number has no separators. The browser field type="number" dropped "7,5" without a word in some languages.
 BOOLEAN and RANKING start without an answer: earlier an untouched yes/no question was stored as "no" and an
 untouched ranking in the order of its options, also when the question was required.
 ```
@@ -3315,6 +3336,7 @@ Step fields:
   waitFor also { routeMatch: '^/events/\\d+$' }
 Tour fields: pages: starts of addresses the tour explains - "Diese Seite erklären" in the help menu takes
   the tour with the longest matching start (pageTour); '/' fits the start page only;
+  it begins at the step of the page that is open (pageStep), practice tours always at their first step;
   edit: area - offered only to accounts that may edit there (the hands-on tours build real entries).
 LEARNING_PATH: the one path of hands-on tours, ADMIN_PATH the one of the administration; a tour on neither
 is a short tour of its pages. Earlier there were two parallel ways (20 short tours, 28 step by step) that

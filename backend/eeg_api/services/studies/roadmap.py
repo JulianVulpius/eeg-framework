@@ -13,6 +13,7 @@ def roadmap(event):
                   .annotate(page_count=Count('page_group__pages'))
                   .values_list('id', 'event_group_id', 'page_count'))
     groups = event.groups.count()
+    empty_groups = groups - len({group_id for _, group_id, _ in phases})
     phases_of_group = Counter(group_id for _, group_id, pages in phases if pages)
     usable = sum(phases_of_group.values())
 
@@ -37,13 +38,14 @@ def roadmap(event):
         'subjects': bool(subjects),
         'sessions': expected > 0 and len(complete) >= expected,
     }
+    unfinished = {'design': bool(empty_groups) or len(phases) > usable, 'subjects': bool(ungrouped)}
     following = next((key for key in ORDER if not done[key]), 'evaluate')
 
     def state(key):
         if key == following:
             return 'next'
         if key in done:
-            return 'done' if done[key] else 'open'
+            return 'done' if done[key] and not unfinished.get(key) else 'open'
         if key == 'devices':
             return 'done' if pool else 'optional'
         return 'ready' if complete else 'open'
@@ -53,7 +55,7 @@ def roadmap(event):
         'next': following,
         'steps': [
             {'key': 'design', 'state': state('design'), 'groups': groups, 'phases': usable,
-             'empty_phases': len(phases) - usable},
+             'empty_phases': len(phases) - usable, 'empty_groups': empty_groups},
             {'key': 'subjects', 'state': state('subjects'), 'assigned': len(subjects), 'ungrouped': len(ungrouped)},
             {'key': 'devices', 'state': state('devices'), 'pool': pool},
             {'key': 'sessions', 'state': state('sessions'), 'expected': expected, 'complete': len(complete),

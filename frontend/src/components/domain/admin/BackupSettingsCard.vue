@@ -18,34 +18,19 @@
         </span>
       </label>
     </div>
-    <p v-if="last" class="hint m-0">{{ last }}</p>
     <SaveBar :dirty="dirty" :saving="saving" @save="save" @reset="reset" />
   </form>
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 import SettingNumber from '@/components/domain/admin/SettingNumber.vue'
 import SaveBar from '@/components/ui/SaveBar.vue'
-import { useFormatters } from '@/composables/useFormatters'
 import { useSystemSettings } from '@/composables/useSystemSettings'
-import { formatBytes } from '@/utils/files/files'
 import { RANGES } from '@/utils/system/systemSettings'
 
 const NUMBERS = ['auto_backup_days', 'auto_backup_keep']
 
-const { t } = useI18n()
-const { formatDate } = useFormatters()
-const { data, form, errors, canEdit, saving, dirty, save, reset } = useSystemSettings(['auto_backup', 'auto_backup_media', ...NUMBERS])
-
-const last = computed(() => {
-  const backups = data.value?.backups
-  if (!backups) return ''
-  return backups.last
-    ? t('settings.backup_last', { date: formatDate(backups.last.created_at), size: formatBytes(backups.last.size) })
-    : t('settings.backup_none')
-})
+const { form, errors, canEdit, saving, dirty, save, reset } = useSystemSettings(['auto_backup', 'auto_backup_media', ...NUMBERS])
 </script>
 
 <style scoped>

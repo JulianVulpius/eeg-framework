@@ -162,16 +162,19 @@ class LiveStream:
                     self._close_bucket()
                     self._start_bucket(timestamp, values)
                 else:
-                    for i, v in enumerate(values[:len(self._mins)]):
-                        if v < self._mins[i]:
-                            self._mins[i] = v
-                        if v > self._maxs[i]:
-                            self._maxs[i] = v
+                    self._extend_bucket(values)
 
     def _start_bucket(self, timestamp, values):
         self._bucket_start = timestamp
         self._mins = [float(v) for v in values]
         self._maxs = [float(v) for v in values]
+
+    def _extend_bucket(self, values):
+        for i, v in enumerate(values[:len(self._mins)]):
+            if v < self._mins[i]:
+                self._mins[i] = v
+            if v > self._maxs[i]:
+                self._maxs[i] = v
 
     def _close_bucket(self):
         if self._bucket_start is not None:

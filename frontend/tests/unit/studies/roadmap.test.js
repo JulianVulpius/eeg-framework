@@ -48,6 +48,7 @@ describe('signpost of the start page', () => {
       { key: 'roadmap.design.detail', params: { groups: 1, phases: 0 } },
       { key: 'roadmap.design.empty', params: { n: 2 } }
     ])
+    expect(stepDetails({ key: 'design', groups: 2, phases: 1, empty_phases: 0, empty_groups: 1 })[1]).toEqual({ key: 'roadmap.design.without', params: { n: 1 } })
     expect(stepDetails({ key: 'subjects', assigned: 5, ungrouped: 0 })).toEqual([{ key: 'roadmap.subjects.detail', params: { assigned: 5 } }])
     expect(stepDetails({ key: 'sessions', expected: 0, complete: 0, started: 0 })).toEqual([{ key: 'roadmap.sessions.none', params: {} }])
     expect(stepDetails({ key: 'evaluate', complete: 0 })).toEqual([{ key: 'roadmap.evaluate.none', params: {} }])

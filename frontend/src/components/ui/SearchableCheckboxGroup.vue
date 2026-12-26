@@ -1,6 +1,6 @@
 <template>
   <div class="searchable-checkbox-group">
-    <input v-if="searchable" :aria-label="searchPlaceholder || $t('common.search')"
+    <input v-if="options.length > SEARCH_FROM" :aria-label="searchPlaceholder || $t('common.search')"
       type="text"
       v-model="searchQuery"
       :placeholder="searchPlaceholder || $t('common.search')"
@@ -29,10 +29,11 @@
 import { computed, ref } from 'vue'
 import { withName } from '@/utils/names'
 
+const SEARCH_FROM = 8
+
 const props = defineProps({
   modelValue: { type: Array, required: true },
   options: { type: Array, required: true },
-  searchable: { type: Boolean, default: true },
   searchPlaceholder: { type: String, default: '' }
 })
 

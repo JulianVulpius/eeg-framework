@@ -3,7 +3,8 @@ import api from '@/services/api'
 import { menuFor } from '@/config/menuConfig.js'
 import { useAuth } from '@/composables/useAuth'
 import {
-  ADMIN_PATH, TOURS, availableTours, nextInPath, pageTour, pathProgress, recommendedTour, routeMatches, shouldAdvance, stepRoute, targetSelector,
+  ADMIN_PATH, TOURS, availableTours, nextInPath, pageStep, pageTour, pathProgress, recommendedTour, routeMatches,
+  shouldAdvance, stepRoute, targetSelector,
   waitDone
 } from '@/utils/help/tours'
 import { wait } from '@/utils/values'
@@ -151,7 +152,7 @@ export function useTour () {
     }
   }
 
-  const start = async (tourId) => {
+  const start = async (tourId, path = '') => {
     const tour = TOURS.find(entry => entry.id === tourId)
     if (!tour) return
     menuOpen.value = false
@@ -168,7 +169,7 @@ export function useTour () {
       }
     }
     state.tour = tour
-    state.index = 0
+    state.index = pageStep(tour, path)
     await showStep()
   }
 

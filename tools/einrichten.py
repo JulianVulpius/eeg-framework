@@ -351,21 +351,24 @@ class Setup:
                 note = step.soft() if (check_only and step.soft) else ''
                 step.status, step.detail = (NOTE if note or not step.required else MISSING), note or step.hint
             else:
-                step.status = RUNNING
-                self.notify(steps)
-                started = time.time()
-                good = step.action()
-                step.seconds = time.time() - started
-                if good and step.done():
-                    step.status = OK
-                else:
-                    step.status, step.detail = (FAILED if step.required else NOTE), step.hint
+                self.carry_out(step, steps)
             self.out(f'     -> {word(step.status)}' + (f' ({step.seconds:.0f} s)' if step.seconds >= 1 else '')
                      + (f': {step.detail}' if step.detail else ''))
             self.notify(steps)
             if self.restart_needed:
                 break
         return self.finish(steps, check_only), steps
+
+    def carry_out(self, step, steps):
+        step.status = RUNNING
+        self.notify(steps)
+        started = time.time()
+        good = step.action()
+        step.seconds = time.time() - started
+        if good and step.done():
+            step.status = OK
+        else:
+            step.status, step.detail = (FAILED if step.required else NOTE), step.hint
 
     def finish(self, steps, check_only):
         bad = [step for step in steps if step.required and step.status not in (OK, NOTE)]

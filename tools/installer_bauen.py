@@ -74,6 +74,9 @@ WALK_SKIP = {'__pycache__', 'node_modules', '.git', 'LabRecorder', 'githooks', '
 RUNTIME_FILES = ('python.exe', 'pythonw.exe', 'license.txt')
 RUNTIME_LIBRARIES = ('msvcp140', 'vcruntime140', 'concrt140', 'vcomp140', 'vccorlib140')
 SHORTCUT_OPTIONS = ('-E', '-s')
+PE32_PLUS = 0x20b
+IMPORT_TABLE = (1, 20, 12)
+DELAYED_IMPORT_TABLE = (13, 32, 4)
 RUNTIME_SKIP = ('lib/site-packages', 'lib/test', 'lib/idlelib', 'lib/tkinter', 'lib/turtledemo', 'lib/ensurepip')
 RUNTIME_SKIP_FILES = ('_tkinter.pyd', 'tcl86t.dll', 'tk86t.dll')
 
@@ -172,7 +175,7 @@ def program_imports(path):
             return []
         section_count, optional_size = struct.unpack_from('<H', data, pe + 6)[0], struct.unpack_from('<H', data, pe + 20)[0]
         optional = pe + 24
-        directories = optional + (112 if struct.unpack_from('<H', data, optional)[0] == 0x20b else 96)
+        directories = optional + (112 if struct.unpack_from('<H', data, optional)[0] == PE32_PLUS else 96)
         directory_count = struct.unpack_from('<I', data, directories - 4)[0]
         sections = []
         for index in range(section_count):
@@ -183,7 +186,7 @@ def program_imports(path):
             return next((raw + address - start for start, size, raw in sections if start <= address < start + size), None)
 
         names = set()
-        for directory, step, name_at in ((1, 20, 12), (13, 32, 4)):
+        for directory, step, name_at in (IMPORT_TABLE, DELAYED_IMPORT_TABLE):
             address = struct.unpack_from('<I', data, directories + 8 * directory)[0] if directory < directory_count else 0
             at = position(address) if address else None
             while at is not None and at + step <= len(data) and any(data[at:at + step]):
@@ -828,6 +831,28 @@ class Build:
         (REPORT_DIR / 'bericht.txt').write_text(text, encoding='utf-8')
 
 
+def make_setup(build, out, with_probe, release):
+    if with_probe:
+        trial = build.compile(probe=True)
+        if not trial:
+            return
+        good = build.installation_probe(trial)
+        trial.unlink(missing_ok=True)
+        if not good:
+            return
+    setup = build.compile()
+    if not setup:
+        return
+    build.copy_to_root(setup)
+    build.write_guides([setup.parent, build.root])
+    if release:
+        build.release(setup)
+    out('')
+    out(f' Fertig: {build.root / ROOT_INSTALLER}')
+    out(' Geben Sie diese eine Datei weiter. Ein Doppelklick installiert das EEG Framework.')
+    out(f' Dazu passt die Anleitung daneben: {ROOT_GUIDES[0]} (Englisch: {ROOT_GUIDES[1]}).')
+
+
 def main(argv, out=print):
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(errors='replace')
@@ -849,22 +874,7 @@ def main(argv, out=print):
                             'selbst: bitte erst beenden.')
     good = not busy and build.build_web_app() and build.fill_package() and build.probe_copy(PACKAGE, 'Paket')
     if good and 'paket' not in words:
-        if 'ohne-probe' not in words:
-            trial = build.compile(probe=True)
-            good = bool(trial) and build.installation_probe(trial)
-            if trial:
-                trial.unlink(missing_ok=True)
-        if good:
-            setup = build.compile()
-            if setup:
-                build.copy_to_root(setup)
-                build.write_guides([setup.parent, build.root])
-                if 'release' in words:
-                    build.release(setup)
-                out('')
-                out(f' Fertig: {build.root / ROOT_INSTALLER}')
-                out(' Geben Sie diese eine Datei weiter. Ein Doppelklick installiert das EEG Framework.')
-                out(f' Dazu passt die Anleitung daneben: {ROOT_GUIDES[0]} (Englisch: {ROOT_GUIDES[1]}).')
+        make_setup(build, out, with_probe='ohne-probe' not in words, release='release' in words)
     build.report('Setup-Programm bauen')
     out('')
     out(' Alles in Ordnung.' if not build.failed else ' NICHT in Ordnung, siehe oben.')

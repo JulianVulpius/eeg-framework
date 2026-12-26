@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import api from '@/services/api'
 import StandardMetadataForm from '@/components/domain/runner/StandardMetadataForm.vue'
 import StandardPresentation from '@/components/domain/runner/StandardPresentation.vue'
-import { fakeBrowser, fakeServer, mountPage, offline, pass, restore, t } from '../mountPage.js'
+import { fakeBrowser, fakeServer, fire, mountPage, offline, pass, restore, t } from '../mountPage.js'
 
 let page
 beforeEach(() => {
@@ -43,9 +43,31 @@ describe('a questionnaire whose stored answers do not load', () => {
     await page.click(t('views.runner.retry'))
     expect(page.node('form-load-failed')).toBeNull()
     await page.use.submit()
-    expect(server.of('save_metadata').map(call => call.data)).toEqual([{
-      group_id: 4, component_id: 9, repeat: 2, values: [{ definition_id: 1, value: 7 }, { definition_id: 2, value: 'gut' }]
-    }])
+    expect(server.of('save_metadata')).toEqual([])
+  })
+
+  it('sends only what somebody changed, and everything the first time', async () => {
+    let answers = {}
+    const server = fakeServer(api, ({ url }) => (url.endsWith('/saved_metadata/') ? answers : {}))
+    const sent = () => server.of('save_metadata/').filter(call => call.method === 'post').map(call => call.data.values)
+    const field = (id) => page.node(node => node.props.id === `q-9-${id}`)
+    const open = async () => { page = await mountPage(StandardMetadataForm, { parameters: {}, sessionId: 1, componentId: 9, form }) }
+    await open()
+    await fire(field(2), 'input', { target: { value: 'gut' } })
+    await page.use.submit()
+    expect(sent()).toEqual([[{ definition_id: 1, value: '' }, { definition_id: 2, value: 'gut' }]])
+    await page.use.submit()
+    expect(sent()).toHaveLength(1)
+    await fire(field(1), 'input', { target: { value: '8' } })
+    await page.use.submit()
+    expect(sent()[1]).toEqual([{ definition_id: 1, value: 8 }])
+    await page.leave()
+
+    answers = { 1: '8', 2: 'gut' }
+    await open()
+    await fire(field(2), 'input', { target: { value: '' } })
+    await page.use.submit()
+    expect(sent()[2]).toEqual([{ definition_id: 2, value: '' }])
   })
 
   it('stores nothing while they are still on their way', async () => {

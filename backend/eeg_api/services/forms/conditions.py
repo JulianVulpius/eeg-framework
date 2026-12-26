@@ -1,5 +1,7 @@
 import json
 
+from eeg_api.models import MetaDataGroupDefinition
+
 CHOICE_TYPES = ('CHOICE', 'MULTI_CHOICE')
 NUMBER_TYPES = ('SCALE', 'INTEGER', 'FLOAT')
 SOURCE_TYPES = (*CHOICE_TYPES, 'BOOLEAN', *NUMBER_TYPES)
@@ -121,6 +123,17 @@ def clean_condition(condition, question_id, by_id):
     if not values:
         raise ConditionError('Choose at least one answer.')
     return {'question': condition['question'], 'values': values}
+
+
+def follow_renamed_options(definition, before):
+    after = definition.choices or []
+    renamed = {old: new for old, new in zip(before, after) if old not in after and new not in before}
+    if len(before) != len(after) or not renamed:
+        return
+    for link in MetaDataGroupDefinition.objects.filter(condition__question=definition.pk):
+        wanted = link.condition.get('values') or []
+        link.condition = {**link.condition, 'values': [renamed.get(value, value) for value in wanted]}
+        link.save(update_fields=['condition'])
 
 
 def check_circles(conditions):

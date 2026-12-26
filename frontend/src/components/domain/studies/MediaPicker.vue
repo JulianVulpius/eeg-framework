@@ -44,6 +44,7 @@ import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import api, { apiErrorMessage, reportApiError } from '@/services/api'
 import { useFormatters } from '@/composables/useFormatters'
+import { withSwapped } from '@/utils/values'
 
 const ACCEPT = { IMAGE: 'image/*,audio/*,video/*', DOCUMENT: '.pdf,.doc,.docx,.odt,.txt,application/pdf' }
 const TYPE_OF = { image: 'IMAGE', audio: 'AUDIO', video: 'VIDEO' }
@@ -77,11 +78,7 @@ const free = computed(() =>
 )
 
 const pick = (id) => { if (id) emit('update:modelValue', [...props.modelValue, id]) }
-const move = (at, step) => {
-  const ids = [...props.modelValue]
-  ;[ids[at], ids[at + step]] = [ids[at + step], ids[at]]
-  emit('update:modelValue', ids)
-}
+const move = (at, step) => emit('update:modelValue', withSwapped(props.modelValue, at, step))
 
 const upload = async (event) => {
   const files = [...event.target.files]

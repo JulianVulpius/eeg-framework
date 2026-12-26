@@ -186,38 +186,44 @@ class BleHeartRateSource(BiomarkerSource):
         self.state = "connecting"
         await client.connect()
         try:
-            try:
-                raw = await client.read_gatt_char(BATTERY_LEVEL)
-                self.battery = int(raw[0]) if raw else None
-            except Exception:
-                self.battery = None
+            self.battery = await self._read_battery(client)
             await client.start_notify(HR_MEASUREMENT, on_notify)
             self.state = "connected"
             self.error_text = None
-            while True:
-                try:
-                    item = await asyncio.wait_for(queue.get(), timeout=5.0)
-                except asyncio.TimeoutError:
-                    if getattr(client, "is_connected", True):
-                        continue
-                    break
-                if item is None:
-                    break
-                received, data = item
-                try:
-                    measurement = parse_measurement(data)
-                except ValueError:
-                    continue
-                self.contact = measurement["contact"]
-                if measurement["rr_ms"]:
-                    self.last_rr = measurement["rr_ms"][-1]
-                samples, stamps = to_samples(measurement, received, with_rr)
-                emit(samples, stamps)
+            await self._pass_on(client, queue, emit, with_rr)
         finally:
             try:
                 await client.disconnect()
             except Exception:
                 pass
+
+    async def _read_battery(self, client) -> int | None:
+        try:
+            raw = await client.read_gatt_char(BATTERY_LEVEL)
+            return int(raw[0]) if raw else None
+        except Exception:
+            return None
+
+    async def _pass_on(self, client, queue: asyncio.Queue, emit, with_rr: bool) -> None:
+        while True:
+            try:
+                item = await asyncio.wait_for(queue.get(), timeout=5.0)
+            except asyncio.TimeoutError:
+                if getattr(client, "is_connected", True):
+                    continue
+                return
+            if item is None:
+                return
+            received, data = item
+            try:
+                measurement = parse_measurement(data)
+            except ValueError:
+                continue
+            self.contact = measurement["contact"]
+            if measurement["rr_ms"]:
+                self.last_rr = measurement["rr_ms"][-1]
+            samples, stamps = to_samples(measurement, received, with_rr)
+            emit(samples, stamps)
 
     def info(self) -> dict:
         return {"ble": {"state": self.state, "device": self.device_name, "address": self.address,

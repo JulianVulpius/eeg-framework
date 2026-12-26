@@ -1,5 +1,6 @@
 import csv
 import io
+from unittest import mock
 
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
@@ -186,3 +187,22 @@ class MoreFormTablesTests(StudyFixtureMixin, TestCase):
         self.assertEqual(response.status_code, 201, response.data)
         manufacturer.delete()
         self.assertFalse(MetaDataGroupInstance.objects.filter(content_type=content_type).exists())
+
+
+class QuestionAddedMeanwhileTests(StudyFixtureMixin, TestCase):
+
+    def test_an_answer_stored_while_the_export_reads_does_not_stop_it(self):
+        session = self.make_session()
+        group = MetaDataGroup.objects.create(name='Fragebogen')
+        instance = MetaDataGroupInstance.objects.create(
+            group=group, content_type=ContentType.objects.get_for_model(Session), object_id=session.pk)
+        read = MetaDataDefinition.objects.in_bulk
+
+        def someone_else_adds_a_question():
+            found = read()
+            new = MetaDataDefinition.objects.create(name='Neu')
+            MetaDataValue.objects.create(instance=instance, definition=new, value='1')
+            return found
+        with mock.patch.object(type(MetaDataDefinition.objects), 'in_bulk', lambda _manager: someone_else_adds_a_question()):
+            response = self.client.get('/api/export/sessions/', {'layout': 'long'})
+        self.assertEqual(response.status_code, 200)

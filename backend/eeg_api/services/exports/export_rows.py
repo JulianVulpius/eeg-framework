@@ -13,6 +13,7 @@ from eeg_api.models import (
 from eeg_api.services.dates import age_on
 from eeg_api.services.exports.export_codebook import RULES
 from eeg_api.services.exports.export_columns import LONG_COLUMNS
+from eeg_api.services.forms.answer_values import frozen_definition
 from eeg_api.services.forms.form_columns import OPTION_TYPES, QuestionNames, as_entry, option_values
 from eeg_api.services.participants.take_home_answers import answer_mark, home_answers
 from eeg_api.services.sessions.session_service import device_label, ensure_snapshot
@@ -73,7 +74,7 @@ class ExportRows:
             definitions = (form or {}).get('definitions', [])
             for definition in definitions:
                 self._add_question(session, label, definition)
-            for value in _in_order(loaded.answers[instance.id], definitions):
+            for value in _in_order(_as_asked(loaded.answers[instance.id], definitions), definitions):
                 question = (label, self._names[label].of(value.definition.id, value.definition.name))
                 if question not in self.questions:
                     self._remember(question, _entry_of(value.definition))
@@ -136,16 +137,17 @@ class _Loaded(NamedTuple):
     def of(cls, ids):
         loaded = cls(*(defaultdict(list) for _name in cls._fields))
         session_type = ContentType.objects.get_for_model(Session)
-        definitions = MetaDataDefinition.objects.in_bulk()
         for start in range(0, len(ids), SESSIONS_PER_QUERY):
             chunk = ids[start:start + SESSIONS_PER_QUERY]
             for instance in (MetaDataGroupInstance.objects.filter(content_type=session_type, object_id__in=chunk)
                              .prefetch_related('group').order_by('created_at', 'id')):
                 loaded.instances[instance.object_id].append(instance)
-            for instance_id, definition_id, value in MetaDataValue.objects.filter(
-                    instance__content_type=session_type, instance__object_id__in=chunk
-                    ).order_by('id').values_list('instance_id', 'definition_id', 'value'):
-                loaded.answers[instance_id].append(_Answer(definitions[definition_id], value))
+            answers = list(MetaDataValue.objects.filter(instance__content_type=session_type, instance__object_id__in=chunk)
+                           .order_by('id').values_list('instance_id', 'definition_id', 'value'))
+            definitions = MetaDataDefinition.objects.in_bulk()
+            for instance_id, definition_id, value in answers:
+                if definition_id in definitions:
+                    loaded.answers[instance_id].append(_Answer(definitions[definition_id], value))
             for setup in (DeviceInstance.objects.filter(session_id__in=chunk)
                           .select_related('device_model', 'metadata_overwrite_instance')
                           .prefetch_related('metadata_overwrite_instance__values__definition').order_by('created_at', 'id')):
@@ -161,12 +163,13 @@ class _Loaded(NamedTuple):
 def _base_cells(session):
     subject, start = session.subject, timezone.localtime(session.start_datetime)
     location = session.location if session.location_id else None
-    former_location = (session.snapshot or {}).get('location') or {}
+    snapshot = session.snapshot or {}
+    former_location = snapshot.get('location') or {}
     return {
         'session_id': session.id,
         'study': session.event.name,
         'group': session.event_group.name,
-        'phase_order': session.phase.order,
+        'phase_order': (snapshot.get('phase') or {}).get('order') or session.phase.order,
         'page_group': session.page_group.name,
         'subject': subject.identifier,
         'gender': subject.gender or '',
@@ -224,6 +227,11 @@ def _unused(label, used):
         unique, number = f'{label} ({number})', number + 1
     used.add(unique)
     return unique
+
+
+def _as_asked(answers, definitions):
+    asked = {entry['id']: frozen_definition(entry) for entry in definitions if entry.get('expected_data_type')}
+    return [answer._replace(definition=asked.get(answer.definition.id, answer.definition)) for answer in answers]
 
 
 def _in_order(values, definitions):

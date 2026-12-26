@@ -73,7 +73,7 @@ test('session tour waits for the real clicks in the practice study', async ({ pa
   await expect(card).toContainText('6. Abschließen')
   const pageArea = page.locator('[data-tour="runner-page"]')
   await pageArea.getByRole('radio', { name: '4' }).first().check()
-  await pageArea.locator('input[type="number"]').first().fill('7')
+  await pageArea.locator('input[inputmode]').first().fill('7')
   await page.locator('[data-tour="runner-next"]').click()
   await expect(card).toContainText('Sitzung abgeschlossen')
   await card.getByRole('button', { name: 'Fertig' }).click()

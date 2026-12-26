@@ -203,6 +203,21 @@ def _cell_value(cell, strings: list[str], kinds: list, date1904: bool) -> str:
     return number_text(text)
 
 
+def _filled_cells(row, strings: list[str], kinds: list, date1904: bool) -> dict[int, str]:
+    cells = {}
+    next_column = 0
+    for cell in row.findall(f'{MAIN}c'):
+        column = column_index(cell.get('r', ''))
+        column = next_column if column is None else column
+        next_column = column + 1
+        if column >= MAX_COLUMNS:
+            raise XlsxError('xlsx_too_wide', f'more than {MAX_COLUMNS} columns', max=MAX_COLUMNS)
+        value = _cell_value(cell, strings, kinds, date1904)
+        if value != '':
+            cells[column] = value
+    return cells
+
+
 def read_xlsx(raw: bytes) -> list[tuple[int, list[str]]]:
     if is_ole(raw):
         raise XlsxError('xls_unsupported', 'old .xls files and files with a password cannot be read')
@@ -224,20 +239,7 @@ def read_xlsx(raw: bytes) -> list[tuple[int, list[str]]]:
         except (TypeError, ValueError):
             number = previous + 1
         previous = number
-        cells = {}
-        next_column = 0
-        for cell in row.findall(f'{MAIN}c'):
-            column = column_index(cell.get('r', ''))
-            column = next_column if column is None else column
-            next_column = column + 1
-            if column >= MAX_COLUMNS:
-                raise XlsxError('xlsx_too_wide', f'more than {MAX_COLUMNS} columns', max=MAX_COLUMNS)
-            value = _cell_value(cell, strings, kinds, date1904)
-            if value != '':
-                cells[column] = value
+        cells = _filled_cells(row, strings, kinds, date1904)
         if cells:
-            values = [''] * (max(cells) + 1)
-            for column, value in cells.items():
-                values[column] = value
-            rows.append((number, values))
+            rows.append((number, [cells.get(column, '') for column in range(max(cells) + 1)]))
     return rows

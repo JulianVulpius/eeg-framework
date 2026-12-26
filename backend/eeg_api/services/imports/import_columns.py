@@ -151,7 +151,6 @@ _SPLIT = re.compile(r'\s*[,;|>\n]\s*')
 
 
 def options_in(text, choices):
-    left = {ic.plain(choice): choice for choice in choices}
     rest, picked = str(text or '').strip(), []
     longest = sorted(choices, key=len, reverse=True)
     while rest:
@@ -165,7 +164,7 @@ def options_in(text, choices):
                     break
         else:
             return None
-    return picked if picked and len(set(picked)) == len(picked) and left else None
+    return picked if picked and len(set(picked)) == len(picked) else None
 
 
 def friendly(entry, raw):

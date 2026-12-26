@@ -9,8 +9,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from eeg_api.models import (
-    DocumentConfirmation, Invitation, Location, MetaDataGroup, MetaDataGroupInstance, MetaDataValue, PresentationRun,
-    Session, TriggerEvent,
+    DocumentConfirmation, Invitation, Location, MetaDataDefinition, MetaDataGroup, MetaDataGroupInstance, MetaDataValue,
+    PresentationRun, Session, TriggerEvent,
 )
 from eeg_api.permissions import (
     check_written, invited_session, is_subject_only, practice_filter, require_visible_session, visible_sessions,
@@ -59,9 +59,18 @@ def _questions_of_form(session, group, place, user):
     return entry['form'].get('definitions', [])
 
 
-def _complete_answers(questions, values):
+def _without_deleted(questions, values):
+    asked = {question['id'] for question in questions}
+    gone = {str(question_id) for question_id in asked.difference(
+        MetaDataDefinition.objects.filter(id__in=asked).values_list('id', flat=True))}
+    if gone and isinstance(values, list):
+        values = [entry for entry in values if not (isinstance(entry, dict) and str(entry.get('definition_id')) in gone)]
+    return [question for question in questions if str(question['id']) not in gone], values
+
+
+def _complete_answers(questions, values, stored):
     entries = [entry for entry in values if isinstance(entry, dict)] if isinstance(values, list) else []
-    given = {str(entry.get('definition_id')): entry.get('value') for entry in entries}
+    given = {**stored, **{str(entry.get('definition_id')): entry.get('value') for entry in entries}}
     asked = shown_questions(questions, given)
     missing = {str(question['id']): f"'{question['name']}' is required." for question in questions
                if question['id'] in asked and question.get('is_required', True) and _is_blank(given.get(str(question['id'])))}
@@ -196,9 +205,11 @@ class SessionViewSet(AtomicModelViewSet):
         values, place, frozen = request.data.get('values', []), (None, 0), None
         if request.data.get('component_id') not in (None, ''):
             place = _place(request.data)
-            questions = _questions_of_form(session, group, place, request.user)
+            questions, values = _without_deleted(_questions_of_form(session, group, place, request.user), values)
             frozen = {question['id']: question for question in questions}
-            values = _complete_answers(questions, values)
+            instance = self._form_instance(session, group, *place)
+            stored = {str(entry.definition_id): entry.value for entry in instance.values.all()} if instance else {}
+            values = _complete_answers(questions, values, stored)
         elif is_subject_only(request.user):
             raise ValidationError({"component_id": "This form is filled in by the study team."})
 

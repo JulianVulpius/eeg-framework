@@ -27,7 +27,9 @@ const stepLinks = (eventId) => {
 }
 
 const DETAILS = {
-  design: ({ groups = 0, phases = 0, empty_phases: empty }) => [['detail', { groups, phases }], empty && ['empty', { n: empty }]],
+  design: ({ groups = 0, phases = 0, empty_phases: empty, empty_groups: without }) => [
+    ['detail', { groups, phases }], empty && ['empty', { n: empty }], without && ['without', { n: without }]
+  ],
   subjects: ({ assigned = 0, ungrouped }) => [['detail', { assigned }], ungrouped && ['ungrouped', { n: ungrouped }]],
   devices: ({ pool = 0 }) => [['detail', { pool }]],
   sessions: ({ complete = 0, expected, started }) => [

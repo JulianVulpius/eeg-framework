@@ -33,7 +33,7 @@ export function useStimulusRun ({ items, flow, roles, hasTransitions, isRunning,
   let leavingSince = 0
 
   const isStill = (own) => own === shown && isRunning.value
-  const next = () => ({ number: shown.number + 1, hasStarted: false, hasEnded: false, hasEnteredFully: false, hasAnnouncedNext: false })
+  const newShowing = () => ({ number: shown.number + 1, hasStarted: false, hasEnded: false, hasEnteredFully: false, hasAnnouncedNext: false })
   const sendRole = (role, description) => send(roles.charOf(roles.roles[role]), description)
 
   const begin = () => {
@@ -47,7 +47,7 @@ export function useStimulusRun ({ items, flow, roles, hasTransitions, isRunning,
   const show = async () => {
     if (!item.value) { complete(); return }
     const current = item.value
-    const own = shown = next()
+    const own = shown = newShowing()
     isLeaving.value = false
     isBlack.value = false
     mediaProblem.value = ''
@@ -129,8 +129,13 @@ export function useStimulusRun ({ items, flow, roles, hasTransitions, isRunning,
       if (!isStill(own)) return
       const passed = now - lastFrameAt
       if (passed > LATE_FRAME_MS && !isPaused.value) say('log_frame_drop', { lag: Math.round(passed) }, true)
-      if (isPaused.value || isBlack.value) waitLonger(passed)
-      else if (isOver(current, times, now)) { end(); return }
+      if (isPaused.value || isBlack.value) {
+        waitLonger(passed)
+      } else {
+        const elapsed = elapsedOf(current, now)
+        sendDueTransitions(current, times, elapsed)
+        if (isOver(times, elapsed, now)) { end(); return }
+      }
       lastFrameAt = now
       frame = screen.frame(tick)
     }
@@ -142,13 +147,18 @@ export function useStimulusRun ({ items, flow, roles, hasTransitions, isRunning,
     if (isLeaving.value) leavingSince += passed
   }
 
-  const isOver = (current, times, now) => {
+  const elapsedOf = (current, now) => {
     const media = isTimedMedia(current) ? stage.media() : null
-    const elapsed = media ? media.currentTime * 1000 : now - startedAt
-    if (times.transition > 0 && elapsed >= times.transition) enterFully(`Trans End: ${current.name}`)
-    if (times.waitsForClick) return isLeaving.value && !flow.value.blackscreen && now - leavingSince >= times.transition
-    if (times.transition > 0 && elapsed >= times.duration - times.transition && !flow.value.blackscreen) announceNext('Trans Start Next')
-    return elapsed >= times.duration
+    return media ? media.currentTime * 1000 : now - startedAt
+  }
+  const sendDueTransitions = (current, { duration, transition, waitsForClick }, elapsed) => {
+    if (transition <= 0) return
+    if (elapsed >= transition) enterFully(`Trans End: ${current.name}`)
+    if (!waitsForClick && !flow.value.blackscreen && elapsed >= duration - transition) announceNext('Trans Start Next')
+  }
+  const isOver = ({ duration, transition, waitsForClick }, elapsed, now) => {
+    if (!waitsForClick) return elapsed >= duration
+    return isLeaving.value && !flow.value.blackscreen && now - leavingSince >= transition
   }
   const enterFully = (description) => {
     if (shown.hasEnteredFully) return
@@ -220,7 +230,7 @@ export function useStimulusRun ({ items, flow, roles, hasTransitions, isRunning,
   const togglePause = () => (isPaused.value ? resume() : pause())
 
   const stop = () => {
-    shown = next()
+    shown = newShowing()
     showsPhotodiode.value = false
     isRunning.value = false
     isPaused.value = false

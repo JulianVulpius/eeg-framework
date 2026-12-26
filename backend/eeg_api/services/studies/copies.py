@@ -53,6 +53,21 @@ def copy_page_group(page_group):
     return copy
 
 
+def _copy_phase_devices(phase, new_phase, pool):
+    configs = list(EventGroupPageGroupDevice.objects.filter(phase=phase).select_related('metadata_instance').order_by('id'))
+    for config in configs:
+        new_config = EventGroupPageGroupDevice.objects.create(
+            phase=new_phase, device_from_pool=pool[config.device_from_pool_id],
+            expected_channels=config.expected_channels,
+        )
+        if config.metadata_instance_id:
+            new_config.metadata_instance = clone_metadata_group_instance(
+                source_instance=config.metadata_instance, target_object=new_config,
+                creation_source=MetaDataGroupInstance.CreationSource.DEVICE_PHASE)
+            new_config.save(update_fields=['metadata_instance'])
+    return len(configs)
+
+
 def copy_event(event, name=None):
     name = str(name or '').strip()
     copy = Event.objects.create(
@@ -85,18 +100,7 @@ def copy_event(event, name=None):
             new_phase = EventGroupPageGroup.objects.create(event_group=new_group, page_group_id=phase.page_group_id,
                                                            order=phase.order)
             counts['phases'] += 1
-            for config in (EventGroupPageGroupDevice.objects.filter(phase=phase)
-                           .select_related('metadata_instance').order_by('id')):
-                new_config = EventGroupPageGroupDevice.objects.create(
-                    phase=new_phase, device_from_pool=pool[config.device_from_pool_id],
-                    expected_channels=config.expected_channels,
-                )
-                if config.metadata_instance_id:
-                    new_config.metadata_instance = clone_metadata_group_instance(
-                        source_instance=config.metadata_instance, target_object=new_config,
-                        creation_source=MetaDataGroupInstance.CreationSource.DEVICE_PHASE)
-                    new_config.save(update_fields=['metadata_instance'])
-                counts['device_configs'] += 1
+            counts['device_configs'] += _copy_phase_devices(phase, new_phase, pool)
 
     event_ct = ContentType.objects.get_for_model(Event)
     for instance in (MetaDataGroupInstance.objects.filter(

@@ -1,10 +1,10 @@
 <template>
   <div data-testid="study-subjects">
-    <div v-if="canEdit" class="subjects-head">
-      <button v-if="!enrolmentOpen" type="button" class="btn-secondary" data-testid="enrolment-open" @click="enrolmentOpen = true">
+    <div v-if="canAdd" class="subjects-head">
+      <button v-if="canEdit && !enrolmentOpen" type="button" class="btn-secondary" data-testid="enrolment-open" @click="enrolmentOpen = true">
         <AppIcon name="phone" /> {{ $t('enrolment.team_title') }}
       </button>
-      <button v-if="eventGroups.length > 1 && people.length" type="button" class="btn-secondary" data-testid="subjects-random"
+      <button v-if="canEdit && eventGroups.length > 1 && people.length" type="button" class="btn-secondary" data-testid="subjects-random"
               @click="isRandomizerOpen = true">
         <AppIcon name="dice" /> {{ $t('views.events.randomize') }}
       </button>
@@ -122,6 +122,7 @@ import { sessionWarningLines } from '@/utils/studies/assignments'
 const props = defineProps({
   eventId: { type: [String, Number], required: true },
   eventGroups: { type: Array, default: () => [] },
+  canAdd: { type: Boolean, default: false },
   canEdit: { type: Boolean, default: false },
   canDelete: { type: Boolean, default: false }
 })

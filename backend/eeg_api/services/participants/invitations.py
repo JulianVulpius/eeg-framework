@@ -61,12 +61,17 @@ def has_questions(session):
 
 
 def links_of(sessions, data):
-    found = {row.session_id: row for row in Invitation.objects.filter(session__in=sessions)}
-    return {session.pk: {'created_at': found[session.pk].created_at, 'valid_until': found[session.pk].valid_until,
-                         'opened_at': found[session.pk].first_used_at,
-                         'ended': found[session.pk].valid_until <= timezone.now(),
-                         'done': entry_done(session, page_progress(session, subject_pages(session), data[session.pk]))}
-            for session in sessions if session.pk in found}
+    links = {}
+    invitations = {row.session_id: row for row in Invitation.objects.filter(session__in=sessions)}
+    for session in sessions:
+        invitation = invitations.get(session.pk)
+        if invitation is not None:
+            links[session.pk] = {
+                'created_at': invitation.created_at, 'valid_until': invitation.valid_until,
+                'opened_at': invitation.first_used_at, 'ended': invitation.valid_until <= timezone.now(),
+                'done': entry_done(session, page_progress(session, subject_pages(session), data[session.pk])),
+            }
+    return links
 
 
 def subject_pages(session):

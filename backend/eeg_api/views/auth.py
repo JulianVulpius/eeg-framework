@@ -388,20 +388,19 @@ class MeView(AuthView):
                 except DjangoValidationError:
                     raise ValidationError({'email': ['Enter a valid e-mail address.']})
             user.email = email[:254]
-        user.save(update_fields=['first_name', 'last_name', 'email'])
         language = request.data.get('language')
         if language is not None:
             if language not in UserProfile.Language.values:
                 raise ValidationError({'language': ['Unknown language.']})
             profile.language = language
-            profile.save(update_fields=['language'])
         if 'preferences' in request.data:
             stored, problems = preferences.changed(profile.preferences, request.data.get('preferences'),
                                                    preferences.lab_standard())
             if problems:
                 raise ValidationError({'preferences': problems})
             profile.preferences = stored
-            profile.save(update_fields=['preferences'])
+        user.save(update_fields=['first_name', 'last_name', 'email'])
+        profile.save(update_fields=['language', 'preferences'])
         return Response(me_payload(user, request))
 
 

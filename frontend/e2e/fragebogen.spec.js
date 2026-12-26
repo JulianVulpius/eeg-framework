@@ -75,12 +75,12 @@ test('a questionnaire goes home as a file and comes back as answers of the sessi
   for (const question of QUESTIONS) await expect(home.getByText(question, { exact: false }).first()).toBeVisible()
 
   await home.locator('#next').click()
-  await expect(home.locator('#page-problem')).toHaveText('4 Antworten fehlen noch oder passen nicht.')
+  await expect(home.locator('#page-problem')).toHaveText('3 Antworten fehlen noch oder passen nicht.')
   await home.getByLabel(QUESTIONS[0]).fill('7,5')
   await home.getByRole('radiogroup', { name: QUESTIONS[1] }).getByRole('radio', { name: 'Ja' }).check()
   await home.getByLabel(QUESTIONS[2]).fill('viele')
   await home.locator('#next').click()
-  await expect(home.locator('#page-problem')).toHaveText('2 Antworten fehlen noch oder passen nicht.')
+  await expect(home.locator('#page-problem')).toHaveText('Eine Antwort fehlt noch oder passt nicht.')
   await expect(home.locator('.q-error:visible').first()).toHaveText('Bitte eine Zahl eingeben.')
   await home.getByLabel(QUESTIONS[2]).fill('8')
 

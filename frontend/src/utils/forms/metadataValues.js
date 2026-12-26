@@ -1,3 +1,4 @@
+import { numberIn } from '@/utils/forms/numbers'
 import { isGiven } from '@/utils/values'
 
 const isEmpty = (value) => !isGiven(value) || Number.isNaN(value)
@@ -106,8 +107,9 @@ const outside = (question, number) => {
 const limitText = (question, side, name, t) => t(`views.runner.${name}_${side}`, { [side]: question[`${side}_value`] })
 
 const checkNumber = (question, value, t) => {
-  const number = Number(value)
-  if (Number.isNaN(number)) return t('errors.invalid_number')
+  const isWhole = question.expected_data_type === 'INTEGER'
+  const number = numberIn(value, question.expected_data_type)
+  if (Number.isNaN(number) || (isWhole && !Number.isInteger(number))) return t(isWhole ? 'errors.invalid_whole_number' : 'errors.invalid_number')
   const side = outside(question, number)
   return side ? limitText(question, side, 'limit', t) : ''
 }

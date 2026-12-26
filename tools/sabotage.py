@@ -124,7 +124,7 @@ PIP_EXE = 'venv' + '\\Scripts\\' + 'pip install -r requirements.txt'
 
 PROBES = [
     Probe('Ein Text wird in en.json gelöscht', 'frontend', (EN,),
-          remove_json_key(EN, 'settings.backup_none'), 'settings.backup_none'),
+          remove_json_key(EN, 'settings.auto_backup'), 'settings.auto_backup'),
     Probe('In de.json fehlt ein Komma', 'projekt', (DE,),
           replace_regex(DE, r'",\r?\n', '"\n'), 'de.json'),
     Probe('Ein HTML-Tag wird nicht geschlossen', 'frontend', ('frontend/src/views/NotFoundView.vue',),

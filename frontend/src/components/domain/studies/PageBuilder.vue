@@ -111,6 +111,7 @@ import { useAuth } from '@/composables/useAuth'
 import { useSaveQueue } from '@/composables/useSaveQueue'
 import { COMPONENT_KINDS, kindIcon } from '@/utils/studies/componentKinds'
 import { componentTypeName } from '@/utils/studies/componentTypes'
+import { withSwapped } from '@/utils/values'
 
 const ComponentDialog = defineAsyncComponent(() => import('@/components/domain/studies/ComponentDialog.vue'))
 
@@ -145,7 +146,13 @@ const typeOf = (identifier) => types.value.find(type => type.identifier === iden
 const typeName = (identifier) => componentTypeName(typeOf(identifier), t)
 const pageUses = (id) => groups.value.filter(item => (item.pages || []).includes(id)).length
 const componentUses = (id) => libraryPages.value.filter(page => (page.components || []).includes(id)).length
-const pageOptions = computed(() => libraryPages.value.filter(page => !pages.value.some(used => used.id === page.id)))
+const placesOf = (id) => groups.value.filter(item => (item.pages || []).includes(id)).map(item => item.name).join(', ')
+const pageOptions = computed(() => {
+  const free = libraryPages.value.filter(page => !pages.value.some(used => used.id === page.id))
+  const names = free.map(page => page.name)
+  const twice = new Set(names.filter((name, at) => names.indexOf(name) !== at))
+  return free.map(({ id, name }) => ({ id, name: twice.has(name) && placesOf(id) ? `${name} (${placesOf(id)})` : name }))
+})
 const componentOptions = (page) => libraryComponents.value.filter(component => !page.components.some(used => used.id === component.id))
   .map(component => {
     const type = types.value.find(entry => entry.id === component.component_type)
@@ -188,6 +195,7 @@ watch(busy, value => emit('working', value))
 watch(error, value => emit('failed', !!value))
 const change = (work) => enqueue(async () => {
   error.value = ''
+  await loadStructure()
   await work()
   await loadAll()
 })
@@ -196,17 +204,10 @@ const idsOf = (list) => list.map(item => item.id)
 const savePages = (ids) => api.patch(`page-groups/${props.groupId}/`, { pages: ids }, QUIET)
 const pageNow = (page) => pages.value.find(entry => entry.id === page.id) || page
 const saveComponents = (page, next) => api.patch(`pages/${page.id}/`, { components: next(idsOf(pageNow(page).components)) }, QUIET)
-const swapped = (ids, id, step) => {
-  const at = ids.indexOf(id)
-  const to = at + step
-  if (at < 0 || to < 0 || to >= ids.length) return ids
-  const list = [...ids]
-  ;[list[at], list[to]] = [list[to], list[at]]
-  return list
-}
+const moved = (ids, id, step) => withSwapped(ids, ids.indexOf(id), step)
 
 const movePage = async (page, step) => {
-  if (await change(() => savePages(swapped(idsOf(pages.value), page.id, step)))) show(page)
+  if (await change(() => savePages(moved(idsOf(pages.value), page.id, step)))) show(page)
 }
 const removePage = (page) => change(() => savePages(idsOf(pages.value).filter(id => id !== page.id)))
 const addPage = async (id) => {
@@ -234,7 +235,7 @@ const changeComponents = async (page, next) => {
   await change(() => saveComponents(page, next))
   show(page)
 }
-const moveComponent = (page, component, step) => changeComponents(page, ids => swapped(ids, component.id, step))
+const moveComponent = (page, component, step) => changeComponents(page, ids => moved(ids, component.id, step))
 const removeComponent = (page, component) => changeComponents(page, ids => ids.filter(id => id !== component.id))
 const addComponent = (page, id) => { if (id) changeComponents(page, ids => [...ids, id]) }
 const editComponent = (component) => {

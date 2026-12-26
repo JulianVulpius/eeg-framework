@@ -715,13 +715,15 @@ presentation then no longer offers an LSL recording.
    chosen. **New** next to it creates a new subject, the next free identifier is already there. The next open
    appointment is already filled in, you can change it. *Who fills in?* decides where: *On this computer*, *On this
    computer, locked* (subject mode), *With a phone* (in the lab network) or *In their own account*. Place and *Show
-   pages for* (everybody, subject only, experimenter only) are folded under *More*. The list below is even quicker:
+   pages for* (everybody, subject only, experimenter only) are folded under *More*. With *locked*, *Subject only* is
+   chosen there, so pages for the study team are left out. The list below is even quicker:
    *Up next* shows who is due with which appointment, with a button *Start*.
 2. **Run:** The session shows one page after the other and nothing else but a bar for the progress at the top. What
    only the study team needs is at the top right under *Study team*: subject and group, *Stimulus presentation*,
    *Devices & recording* and *Pause*. The app saves the answers each time you change the page. An interrupted
    session is at the very top of *Sessions* under *In progress*. **Resume** opens it at the same place. The app
-   shows invalid input and missing required questions at once. If you close or reload the page with unsaved
+   shows invalid input and missing required questions at once. Decimals work with a point and with a comma (`7.5` or
+   `7,5`), thousands without a separator (`1000`). If you close or reload the page with unsaved
    answers, the app asks first. If the subject already has a session at this appointment, choose *Resume* or
    *Delete & start over*. The latter deletes the answers. Recordings, device setups, reading confirmations and the
    logs of earlier presentations are kept.

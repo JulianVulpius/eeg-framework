@@ -71,7 +71,7 @@ import { readAddonChart } from '@/utils/addons/addonResults'
 import { MAX_STEPS, lastTable, newStep, runSteps, withIds } from '@/utils/analysis'
 import { tableToCsv } from '@/utils/files/csv'
 import { downloadText } from '@/utils/files/files'
-import { listOf } from '@/utils/values'
+import { listOf, withSwapped } from '@/utils/values'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -124,11 +124,7 @@ const addStep = async (type, settings = {}) => {
   document.querySelector(`[data-testid="builder-step-${steps.value.length - 1}"]`)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
 }
 const moveStep = (index, by) => {
-  const target = index + by
-  if (target < 1 || target >= steps.value.length) return
-  const moved = [...steps.value]
-  ;[moved[index], moved[target]] = [moved[target], moved[index]]
-  steps.value = moved
+  if (index + by > 0) steps.value = withSwapped(steps.value, index, by)
 }
 const removeStep = (index) => { if (index > 0) steps.value.splice(index, 1) }
 

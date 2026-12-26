@@ -68,75 +68,93 @@ def practice_info(profile):
             'created_at': state.get('created_at')}
 
 
+def _create_form(user):
+    input_category = _category(MetaDataCategory, 'Probandenangabe')
+    form = MetaDataGroup.objects.create(
+        name=label(user, 'Fragebogen'), category=_category(MetaDataGroupCategory, 'Fragebogen'),
+        description='Fragebogen der Übungsstudie (Rundgang)')
+    definitions = {}
+    for order, (name, data_type, settings, required) in enumerate(QUESTIONS, start=1):
+        definitions[name] = MetaDataDefinition.objects.create(
+            name=label(user, name), expected_data_type=data_type, category=input_category,
+            description='Frage der Übungsstudie', **settings)
+        MetaDataGroupDefinition.objects.create(group=form, definition=definitions[name], order=order, is_required=required)
+    return form, definitions
+
+
+def _create_page(user, form):
+    text_type = _component_type('TEXT_BLOCK', 'Text')
+    form_type = _component_type('METADATA_FORM', 'Metadata')
+    welcome = Component.objects.create(name=label(user, 'Begrüßung'), component_type=text_type,
+                                       parameter={'text': WELCOME_HTML}, description='Rundgang')
+    questionnaire = Component.objects.create(
+        name=label(user, 'Fragebogen'), component_type=form_type,
+        parameter={'metadata_group_id': form.id, 'show_title': True}, description='Rundgang')
+    page = Page.objects.create(name=label(user, 'Fragebogen'), scope=Page.Scope.ALL, description='Rundgang')
+    PageComponent.objects.create(page=page, component=welcome, order=1)
+    PageComponent.objects.create(page=page, component=questionnaire, order=2)
+    return page, welcome, questionnaire
+
+
+def _create_study(user, page_group, now):
+    event = Event.objects.create(
+        name=label(user, 'Studie'), is_practice=True, event_start=now - timedelta(days=1),
+        event_end=now + timedelta(days=30),
+        description='Übungsstudie der Rundgänge (im Hilfemenü unter Rundgänge). Wird mit „Übungsstudie löschen“ entfernt.')
+    EventPageGroup.objects.create(event=event, page_group=page_group)
+    group = EventGroup.objects.create(event=event, name='Übungsgruppe', description='Rundgang')
+    phase = EventGroupPageGroup.objects.create(event_group=group, page_group=page_group, order=1)
+    role = EventRole.objects.create(event=event, name='Übung', description='Rechte in der Übungsstudie',
+                                    permissions={'studies': 'delete', 'sessions': 'delete'})
+    EventStaffAssignment.objects.create(user=user, role=role)
+    return event, group, phase, role
+
+
+def _create_subject(user, number, now):
+    identifier = f"UEB-{user.username}-{number}"[:100]
+    if SubjectProfile.objects.filter(identifier=identifier).exists():
+        identifier = f"UEB-{user.id}-{number}-{int(now.timestamp())}"
+    return SubjectProfile.objects.create(identifier=identifier, gender=None)
+
+
+def _answer_form(session, form, questionnaire, definitions):
+    instance = MetaDataGroupInstance.objects.create(
+        group=form, content_type=ContentType.objects.get_for_model(Session), object_id=session.id,
+        creation_source=MetaDataGroupInstance.CreationSource.COMPONENT, component=questionnaire)
+    upsert_metadata_values(instance, [{'definition': definitions[name].id, 'value': value}
+                                      for name, value in DONE_ANSWERS.items()])
+
+
 def create_practice(user, profile):
     info = practice_info(profile)
     if info is not None:
         return info
-    username = user.username
     if Event.objects.filter(name=label(user, 'Studie')).exists():
         raise PracticeError('PRACTICE_NAME_TAKEN', f"A study named '{label(user, 'Studie')}' already exists.")
-    ids = {'subjects': [], 'definitions': [], 'components': []}
     with transaction.atomic():
-        input_category = _category(MetaDataCategory, 'Probandenangabe')
-        form = MetaDataGroup.objects.create(
-            name=label(user, 'Fragebogen'), category=_category(MetaDataGroupCategory, 'Fragebogen'),
-            description='Fragebogen der Übungsstudie (Rundgang)')
-        definitions = {}
-        for order, (name, data_type, settings, required) in enumerate(QUESTIONS, start=1):
-            definition = MetaDataDefinition.objects.create(
-                name=label(user, name), expected_data_type=data_type, category=input_category,
-                description='Frage der Übungsstudie', **settings)
-            MetaDataGroupDefinition.objects.create(group=form, definition=definition, order=order, is_required=required)
-            definitions[name] = definition
-            ids['definitions'].append(definition.id)
-
-        text_type = _component_type('TEXT_BLOCK', 'Text')
-        form_type = _component_type('METADATA_FORM', 'Metadata')
-        welcome = Component.objects.create(name=label(user, 'Begrüßung'), component_type=text_type,
-                                           parameter={'text': WELCOME_HTML}, description='Rundgang')
-        questionnaire = Component.objects.create(
-            name=label(user, 'Fragebogen'), component_type=form_type,
-            parameter={'metadata_group_id': form.id, 'show_title': True}, description='Rundgang')
-        ids['components'] = [welcome.id, questionnaire.id]
-        page = Page.objects.create(name=label(user, 'Fragebogen'), scope=Page.Scope.ALL, description='Rundgang')
-        PageComponent.objects.create(page=page, component=welcome, order=1)
-        PageComponent.objects.create(page=page, component=questionnaire, order=2)
+        form, definitions = _create_form(user)
+        page, welcome, questionnaire = _create_page(user, form)
         page_group = PageGroup.objects.create(name=label(user, 'Termin'), description='Termin der Übungsstudie')
         PageGroupPage.objects.create(page_group=page_group, page=page, order=1)
 
         now = timezone.now()
-        event = Event.objects.create(
-            name=label(user, 'Studie'), is_practice=True, event_start=now - timedelta(days=1),
-            event_end=now + timedelta(days=30),
-            description='Übungsstudie der Rundgänge (im Hilfemenü unter Rundgänge). Wird mit „Übungsstudie löschen“ entfernt.')
-        EventPageGroup.objects.create(event=event, page_group=page_group)
-        group = EventGroup.objects.create(event=event, name='Übungsgruppe', description='Rundgang')
-        phase = EventGroupPageGroup.objects.create(event_group=group, page_group=page_group, order=1)
-        role = EventRole.objects.create(event=event, name='Übung', description='Rechte in der Übungsstudie',
-                                        permissions={'studies': 'delete', 'sessions': 'delete'})
-        EventStaffAssignment.objects.create(user=user, role=role)
-
-        for number in (1, 2):
-            identifier = f"UEB-{username}-{number}"[:100]
-            if SubjectProfile.objects.filter(identifier=identifier).exists():
-                identifier = f"UEB-{user.id}-{number}-{int(now.timestamp())}"
-            subject = SubjectProfile.objects.create(identifier=identifier, gender=None)
+        event, group, phase, role = _create_study(user, page_group, now)
+        subjects = [_create_subject(user, number, now) for number in (1, 2)]
+        for subject in subjects:
             EventSubjectAssignment.objects.create(event=event, subject=subject, group=group)
-            ids['subjects'].append(subject.id)
 
-        done = Session.objects.create(subject_id=ids['subjects'][1], phase=phase, start_datetime=now - timedelta(hours=2))
+        done = Session.objects.create(subject=subjects[1], phase=phase, start_datetime=now - timedelta(hours=2))
         done.snapshot = build_session_snapshot(done)
         done.save(update_fields=['snapshot'])
-        instance = MetaDataGroupInstance.objects.create(
-            group=form, content_type=ContentType.objects.get_for_model(Session), object_id=done.id,
-            creation_source=MetaDataGroupInstance.CreationSource.COMPONENT, component=questionnaire)
-        upsert_metadata_values(instance, [{'definition': definitions[name].id, 'value': value}
-                                          for name, value in DONE_ANSWERS.items()])
+        _answer_form(done, form, questionnaire, definitions)
 
         state = dict(profile.tutorial or {})
         state['practice'] = {
             'event': event.id, 'group': group.id, 'phase': phase.id, 'page_group': page_group.id, 'page': page.id,
-            'form': form.id, 'role': role.id, 'created_at': now.isoformat(), **ids,
+            'form': form.id, 'role': role.id, 'created_at': now.isoformat(),
+            'subjects': [subject.id for subject in subjects],
+            'definitions': [definition.id for definition in definitions.values()],
+            'components': [welcome.id, questionnaire.id],
         }
         profile.tutorial = state
         profile.save(update_fields=['tutorial'])

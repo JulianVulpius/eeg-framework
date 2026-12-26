@@ -105,6 +105,26 @@ describe('recordings of many sessions', () => {
     expect(page.node('foreign-name')).toBe(null)
   })
 
+  it('shows the file that is already there, asks no needless question and sends no file twice', async () => {
+    const there = [{ id: 8, component: 3, repeat: 0, file_name: 'erste.xdf' }, { id: 9, component: 4, repeat: 0, file_name: 'andere.xdf' }]
+    server = fakeServer(api, ({ url, method }) => {
+      if (url !== 'recordings/') return url === 'lsl/match/' ? { subject: 'VP09', files: [] } : []
+      return method === 'get' ? there : { id: 10, file_name: 'zweite.xdf' }
+    })
+    const sent = () => server.of('post recordings/').length
+    page = await mountPage(StandardRecordingUpload, { componentId: 3, sessionId: 12 })
+    await pass(10)
+    expect(textOf(page.node('upload-present'))).toBe(t('views.runner.upload_present', { name: 'erste.xdf' }))
+    await page.use.submit()
+    expect(sent()).toBe(0)
+    await fire(page.node(node => node.props.type === 'file'), 'change', { target: { files: [new File(['x'], 'zweite.xdf')] } })
+    await pass(10)
+    await page.use.submit()
+    await page.use.submit()
+    expect(sent()).toBe(1)
+    expect(textOf(page.node('upload-present'))).toContain('zweite.xdf')
+  })
+
   it('compares whole names only', () => {
     expect([foreignName(['VP08'], 'VP09'), foreignName(['VP08', 'VP09'], 'VP09'), foreignName([], 'VP09'), foreignName(['VP08'], '')])
       .toEqual(['VP08', '', '', ''])

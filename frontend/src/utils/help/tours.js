@@ -458,6 +458,12 @@ export function pageTour (tours, path) {
   return best ? best.tour : null
 }
 
+export function pageStep (tour, path) {
+  const here = tour.steps.findIndex(step => step.route === path)
+  const comesLater = here > tour.steps.findIndex(step => step.route)
+  return comesLater && !tour.practice ? here : 0
+}
+
 export function availableTours(auth, tours = TOURS) {
   const subjectOnly = Boolean(auth?.isSubjectOnly?.value)
   const hasSubject = Boolean(auth?.subject?.value)

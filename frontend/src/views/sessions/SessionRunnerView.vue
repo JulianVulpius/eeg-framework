@@ -187,11 +187,27 @@ const showFirstError = async () => {
   const shown = place?.classList.contains('error-row') ? place.previousElementSibling : place
   shown?.scrollIntoView({ block: 'center' })
 }
-const toStart = () => nextTick(() => document.querySelector('.session-runner')?.closest('.page-container, .kiosk-wrapper')?.scrollTo(0, 0))
+const scrollToTop = () => nextTick(() => document.querySelector('.session-runner')?.closest('.page-container, .kiosk-wrapper')?.scrollTo(0, 0))
 
 const placeOf = (component) => `${component.id}:${component.repeat || 0}`
 const setComponentRef = (element, place) => {
   if (element) componentRefs.value[place] = element
+}
+
+const openFirstPage = () => {
+  const { pages, event_poster: poster, resume_page_index: storedIndex } = blueprint.value
+  const cameFrom = Number(route.query.page) || 0
+  if (cameFrom > 0 && cameFrom <= pages.length) {
+    currentPageIndex.value = cameFrom - 1
+    return
+  }
+  const allDone = pages.every(page => page.complete)
+  const resumeIndex = allDone ? 0 : storedIndex || 0
+  if (resumeIndex > 0 && resumeIndex < pages.length) {
+    currentPageIndex.value = resumeIndex
+    resumedAt.value = resumeIndex
+  }
+  showPoster.value = !!poster && resumeIndex === 0 && !pages[0]?.complete
 }
 
 const loadBlueprint = async () => {
@@ -202,25 +218,9 @@ const loadBlueprint = async () => {
   try {
     const response = await api.get(`sessions/${sessionId}/blueprint/?scope=${scope}`)
     blueprint.value = response.data
-
     logoError.value = false
-
-    if (blueprint.value.pages.length === 0) {
-      isEmptyBlueprint.value = true
-    } else {
-      const cameFrom = Number(route.query.page) || 0
-      if (cameFrom > 0 && cameFrom <= blueprint.value.pages.length) {
-        currentPageIndex.value = cameFrom - 1
-        return
-      }
-      const allDone = blueprint.value.pages.every(page => page.complete)
-      const resumeIndex = allDone ? 0 : blueprint.value.resume_page_index || 0
-      if (resumeIndex > 0 && resumeIndex < blueprint.value.pages.length) {
-        currentPageIndex.value = resumeIndex
-        resumedAt.value = resumeIndex
-      }
-      showPoster.value = !!blueprint.value.event_poster && resumeIndex === 0 && !blueprint.value.pages[0]?.complete
-    }
+    if (blueprint.value.pages.length === 0) isEmptyBlueprint.value = true
+    else openFirstPage()
   } catch (error) {
     console.error(error)
   } finally {
@@ -291,7 +291,7 @@ const goTo = async (index) => {
   showPoster.value = false
   resumedAt.value = null
   currentPageIndex.value = index
-  toStart()
+  scrollToTop()
 }
 
 const retryLoad = () => {
@@ -308,11 +308,16 @@ useUnsaved(() => pageDirty.value && !isFinished.value, {
 const nextPage = async () => {
   if (currentPageIndex.value < blueprint.value.pages.length - 1) {
     currentPageIndex.value++
-    toStart()
+    scrollToTop()
     return
   }
-  await api.post(`sessions/${sessionId}/finish/`, null, { hideToast: true, silentErrors: true })
-    .catch(error => console.warn('The end of the session was not stored:', error))
+  try {
+    await api.post(`sessions/${sessionId}/finish/`, null, { hideToast: true })
+  } catch (error) {
+    const isRefused = error.response?.status < 500
+    if (!isRefused) return
+    console.warn('The end of the session was refused:', error)
+  }
   await refreshPages()
   isFinished.value = true
 }
@@ -321,7 +326,7 @@ const prevPage = () => {
   if (kiosk.value && currentPageIndex.value === 0) return
   if (currentPageIndex.value > 0) {
     currentPageIndex.value--
-    toStart()
+    scrollToTop()
   } else {
     router.push(home.value)
   }

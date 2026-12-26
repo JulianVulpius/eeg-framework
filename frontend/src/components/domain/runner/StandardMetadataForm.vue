@@ -121,6 +121,12 @@ const clearError = (id) => {
   if (fieldErrors.value[id]) fieldErrors.value[id] = ''
 }
 
+let stored = null
+const answersNow = () => Object.fromEntries(activeDefinitions.value.map(question => [
+  question.id, shownIds.value.has(question.id) ? toApiValue(question, formValues.value[question.id]) : ''
+]))
+const sameAnswer = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+
 const loadFormDefinition = async () => {
   try {
     const groupId = props.form?.group_id || props.parameters.metadata_group_id
@@ -148,6 +154,7 @@ const loadFormDefinition = async () => {
       fieldErrors.value[question.id] = ''
       formValues.value[question.id] = toFormValue(question, savedData[question.id])
     })
+    stored = Object.keys(savedData).length ? answersNow() : null
   } catch (error) {
     console.error('loading the form failed', error)
     loadFailed.value = true
@@ -176,19 +183,17 @@ const submit = async () => {
     throw new Error("Validation failed")
   }
 
+  const answers = answersNow()
+  const changed = activeDefinitions.value.filter(({ id }) => !stored || !sameAnswer(stored[id], answers[id]))
+  if (!changed.length) return
   try {
-    const valuesArray = activeDefinitions.value.map(question => ({
-      definition_id: question.id,
-      value: shownIds.value.has(question.id) ? toApiValue(question, formValues.value[question.id]) : ''
-    }))
-
     await api.post(`sessions/${props.sessionId}/save_metadata/`, {
       group_id: props.form?.group_id || props.parameters.metadata_group_id,
       component_id: props.componentId || null,
       repeat: props.repeat,
-      values: valuesArray
+      values: changed.map(({ id }) => ({ definition_id: id, value: answers[id] }))
     })
-
+    stored = answers
   } catch (error) {
     reportApiError(error)
     throw error

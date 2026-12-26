@@ -59,7 +59,7 @@
             <option v-for="study in events" :key="study.id" :value="String(study.id)">{{ study.name }}</option>
           </select>
         </div>
-        <div v-if="!['session-forms', 'table-forms'].includes(kind) && options.event" class="form-group flex-1">
+        <div v-if="!needsForm && options.event" class="form-group flex-1">
           <label for="import-group">{{ kind === 'subjects' ? $t('data_import.default_group') : $t('data_import.template_group') }}</label>
           <select id="import-group" v-model="options.group" class="form-control" @change="resetResult">
             <option value="">{{ kind === 'subjects' ? $t('data_import.pool') : $t('data_import.all_groups') }}</option>
@@ -94,7 +94,7 @@
         <label for="import-file" class="sr-only">{{ $t('data_import.file_label') }}</label>
         <FileField ref="fileInput" input-id="import-file"
                    accept=".csv,.txt,.tsv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" @change="onFile" />
-        <button type="button" class="btn-primary" :disabled="!file || busy || (['session-forms', 'table-forms'].includes(kind) && !options.group_id)"
+        <button type="button" class="btn-primary" :disabled="!file || busy || (needsForm && !options.group_id)"
                 @click="run(true)">
           {{ busy && checking ? $t('data_import.checking') : $t('data_import.check') }}
         </button>
@@ -155,63 +155,7 @@
       <p v-if="canApply(result) && mappingChanged" class="hint-text">{{ $t('data_import.mapping.changed') }}</p>
       <p v-if="result.dry_run && result.summary.error && result.summary.ok" class="hint-text">{{ $t('data_import.errors_skipped') }}</p>
 
-      <div class="table-wrap">
-        <table class="report-table">
-          <thead>
-            <tr>
-              <th>{{ $t('data_import.line') }}</th>
-              <th>{{ $t('data_import.status') }}</th>
-              <th>{{ $t('data_import.target') }}</th>
-              <th class="num">{{ $t('data_import.change_count') }}</th>
-              <th>{{ $t('data_import.issues') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <template v-for="row in visibleRows(result, onlyProblems, onlyReplaced)" :key="row.line">
-            <tr :class="rowClass(row.status)">
-              <td class="mono">{{ row.line }}</td>
-              <td>
-                {{ $t(`data_import.state_${row.status}`) }}<small v-if="row.action && row.status !== 'error'"
-                                    class="d-block text-muted">{{ $t(`data_import.action_${row.action}`) }}</small>
-              </td>
-              <td><IconText :text="row.target || '-'" /></td>
-              <td class="num mono">
-                <button v-if="row.status === 'ok' && row.details.length" type="button" class="btn-link count"
-                        :class="{ 'is-replacing': row.replaced }" :aria-expanded="opened.has(row.line) ? 'true' : 'false'"
-                        :aria-label="$t('data_import.show_values', { line: row.line })" @click="toggle(row.line)">
-                  {{ row.changes }} <AppIcon :name="opened.has(row.line) ? 'chevronUp' : 'chevronDown'" :size="12" />
-                </button>
-                <template v-else-if="row.status === 'ok'">{{ row.changes }}</template>
-              </td>
-              <td>
-                <ul v-if="row.errors.length || row.notes.length" class="issue-list">
-                  <li v-for="(entry, i) in row.errors" :key="`e${i}`" class="error-text">{{ issueText(entry, t, te) }}</li>
-                  <li v-for="(note, i) in row.notes" :key="`n${i}`" class="text-muted">{{ issueText(note, t, te) }}</li>
-                </ul>
-              </td>
-            </tr>
-            <tr v-if="opened.has(row.line)" class="values-row">
-              <td colspan="5">
-                <table class="report-table values-table">
-                  <thead>
-                    <tr>
-                      <th>{{ $t('data_import.value_name') }}</th><th>{{ $t('data_import.value_old') }}</th><th>{{ $t('data_import.value_new') }}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="entry in row.details" :key="entry.name" :class="{ 'is-replacing': entry.old }">
-                      <td>{{ entry.field ? fieldName(entry.name, t, te) : entry.name }}</td>
-                      <td>{{ entry.old ? shown(entry, entry.old) : '-' }}</td>
-                      <td>{{ shown(entry, entry.new) }}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </td>
-            </tr>
-            </template>
-          </tbody>
-        </table>
-      </div>
+      <ImportRows :result="result" :only-problems="onlyProblems" :only-replaced="onlyReplaced" />
       <p v-if="result.rows_truncated" class="hint-text">{{ $t('data_import.rows_truncated') }}</p>
     </section>
   </div>
@@ -233,78 +177,62 @@ import { downloadText } from '@/utils/files/files'
 import { csvText } from '@/utils/files/csv'
 import FileField from '@/components/ui/FileField.vue'
 import ColumnMapping from '@/components/domain/sessions/ColumnMapping.vue'
+import ImportRows from '@/components/domain/sessions/ImportRows.vue'
 import {
-  FORM_TABLES, IMPORT_KINDS, canApply, draftOf, fieldName, importAllowed, importFormData, issueText, keepMapping, keptMapping, problemText,
-  rowClass, sameMapping, valueText, visibleRows
+  FORM_TABLES, IMPORT_KINDS, canApply, draftOf, importAllowed, importFormData, issueText, keepMapping, keptMapping, problemText, sameMapping
 } from '@/utils/files/dataImport'
 import { isSame } from '@/utils/values'
 
-const { t, te, locale } = useI18n()
-const shown = (entry, value) => valueText(value, t, entry.field ? entry.name : '', locale.value)
+const { t, te } = useI18n()
 const auth = useAuth()
 const route = useRoute()
 const { requireConfirmation } = useGlobalModal()
 const { recallStudy } = useStudyMemory()
+const { download } = useDownload()
 
 const allowed = (k) => auth.can('import', 'edit') && importAllowed(k, auth.canSomewhere)
 const kind = ref((IMPORT_KINDS.find(allowed) || IMPORT_KINDS[1]).key)
 const options = reactive({ event: '', group: '', mode: 'fill', create_sessions: false, group_id: '', model: '' })
-const contentTypes = ref([])
-const tableForms = ref([])
-const tableFormsLoaded = ref(false)
-const formTables = computed(() => contentTypes.value
-  .filter(type => FORM_TABLES[type.model] && auth.canSomewhere(FORM_TABLES[type.model], 'edit')))
-const tableLabel = (model) => (te(`views.registry.tables.${model}`) ? t(`views.registry.tables.${model}`) : model)
-const onTableChange = async () => {
-  options.group_id = ''
-  tableForms.value = []
-  tableFormsLoaded.value = false
-  resetResult()
-  const table = contentTypes.value.find(type => type.model === options.model)
-  const forms = table ? await formsForTable(table.id) : []
-  if (options.model !== (table?.model || '')) return
-  tableForms.value = forms
-  tableFormsLoaded.value = true
-}
 const events = ref([])
 const groups = ref([])
+const contentTypes = ref([])
 const sessionForms = ref([])
 const formsLoaded = ref(false)
+const tableForms = ref([])
+const tableFormsLoaded = ref(false)
+
 const file = ref(null)
 const fileInput = ref(null)
-const result = ref(null)
-const problem = ref('')
-const resultCard = ref(null)
-const problemNote = ref(null)
-const showPart = (part) => nextTick(() => part.value?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }))
 const busy = ref(false)
 const checking = ref(false)
-const onlyProblems = ref(false)
-const onlyReplaced = ref(false)
-const opened = ref(new Set())
+const problem = ref('')
+const problemNote = ref(null)
 const undone = ref('')
 const mapping = ref(null)
 const applied = ref({ mapping: {}, phase: '' })
-const mappingChanged = computed(
-  () => Boolean(mapping.value) && (!sameMapping(mapping.value.draft, applied.value.mapping) || mapping.value.phase !== applied.value.phase)
-)
-const toggle = (line) => {
-  const next = new Set(opened.value)
-  if (!next.delete(line)) next.add(line)
-  opened.value = next
-}
 
+const result = ref(null)
+const resultCard = ref(null)
+const onlyProblems = ref(false)
+const onlyReplaced = ref(false)
+
+const formTables = computed(() => contentTypes.value
+  .filter(type => FORM_TABLES[type.model] && auth.canSomewhere(FORM_TABLES[type.model], 'edit')))
+const tableLabel = (model) => (te(`views.registry.tables.${model}`) ? t(`views.registry.tables.${model}`) : model)
 const groupOptions = computed(() => groups.value.filter(group => isSame(group.event, options.event)))
+const needsForm = computed(() => ['session-forms', 'table-forms'].includes(kind.value))
 const templateReady = computed(() => {
   if (kind.value === 'answers') return Boolean(options.event)
-  if (kind.value === 'session-forms' || kind.value === 'table-forms') return Boolean(options.group_id)
-  return true
+  return !needsForm.value || Boolean(options.group_id)
 })
 const templateHint = computed(() => {
   const forAnswers = options.create_sessions ? '_planned' : ''
   const state = options.event ? forAnswers : '_study'
   return t(`data_import.template_hint_${kind.value}${kind.value === 'answers' ? state : ''}`)
 })
+const mappingChanged = computed(
+  () => Boolean(mapping.value) && (!sameMapping(mapping.value.draft, applied.value.mapping) || mapping.value.phase !== applied.value.phase)
+)
 
 const resetResult = () => {
   result.value = null
@@ -327,6 +255,18 @@ const selectKind = (key) => {
   options.model = ''
   tableForms.value = []
   startOver()
+}
+
+const onTableChange = async () => {
+  options.group_id = ''
+  tableForms.value = []
+  tableFormsLoaded.value = false
+  resetResult()
+  const table = contentTypes.value.find(type => type.model === options.model)
+  const forms = table ? await formsForTable(table.id) : []
+  if (options.model !== (table?.model || '')) return
+  tableForms.value = forms
+  tableFormsLoaded.value = true
 }
 
 const onEventChange = () => {
@@ -372,11 +312,11 @@ const checkMapping = async () => {
   await run(true)
 }
 
+const showPart = (part) => nextTick(() => part.value?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }))
 const showResult = (data) => {
   result.value = data
   onlyProblems.value = false
   onlyReplaced.value = false
-  opened.value = new Set()
   showPart(resultCard)
 }
 const showProblem = (data) => {
@@ -392,19 +332,23 @@ const run = async (dryRun) => {
   checking.value = dryRun
   problem.value = ''
   undone.value = ''
+  const remembered = Boolean(mapping.value?.remembered)
+  const keepHint = () => { if (mapping.value && !first) mapping.value.remembered = remembered }
   try {
-    const remembered = Boolean(mapping.value?.remembered)
     const { data } = await send(dryRun)
-    if (dryRun && showMapping(data.columns, first)) return await run(true)
-    if (mapping.value && !first) mapping.value.remembered = remembered
+    const keptApplied = dryRun && showMapping(data.columns, first)
+    if (keptApplied) return await run(true)
+    keepHint()
     if (!dryRun) mapping.value = null
     showResult(data)
   } catch (error) {
     const data = error.response?.data
     if (error.response?.status !== 400 || !data?.error_code) return reportApiError(error)
     const chosen = data.columns?.columns ? null : mapping.value
-    if (showMapping(data.columns, first)) return await run(true)
+    const keptApplied = showMapping(data.columns, first)
+    if (keptApplied) return await run(true)
     if (chosen) mapping.value = chosen
+    keepHint()
     showProblem(data)
   } finally {
     busy.value = false
@@ -453,7 +397,6 @@ const askUndo = () => requireConfirmation(undo, {
   title: t('data_import.undo'), message: t('data_import.undo_question'), confirmLabel: t('data_import.undo')
 })
 
-const { download } = useDownload()
 const downloadTemplate = () => {
   const params = {
     answers: { event: options.event, group: options.group || undefined, create_sessions: options.create_sessions ? 1 : undefined },
@@ -463,16 +406,20 @@ const downloadTemplate = () => {
   return download(`import/${kind.value}/template/`, `import_${kind.value}.csv`, params)
 }
 
+const chooseFromRoute = () => {
+  const wanted = IMPORT_KINDS.find(entry => entry.key === route.query.kind && allowed(entry))
+  if (wanted) kind.value = wanted.key
+  const known = (list, id) => (list.some(entry => isSame(entry.id, id)) ? String(id) : '')
+  options.event = known(events.value, route.query.event) || (kind.value === 'answers' ? String(recallStudy(events.value) ?? '') : '')
+  options.group = known(groupOptions.value, route.query.group)
+}
+
 onMounted(async () => {
   try {
     const [evRes, grpRes] = await Promise.all([api.get('events/'), api.get('event-management/groups/')])
     events.value = evRes.data
     groups.value = grpRes.data
-    const wanted = IMPORT_KINDS.find(entry => entry.key === route.query.kind && allowed(entry))
-    if (wanted) kind.value = wanted.key
-    const known = (list, id) => (list.some(entry => isSame(entry.id, id)) ? String(id) : '')
-    options.event = known(events.value, route.query.event) || (kind.value === 'answers' ? String(recallStudy(events.value) ?? '') : '')
-    options.group = known(groupOptions.value, route.query.group)
+    chooseFromRoute()
   } catch (error) {
     reportApiError(error)
   }
@@ -505,14 +452,5 @@ onMounted(async () => {
 .chip-ok { border-color: var(--success, #16a34a); }
 .chip-error { border-color: var(--danger, #dc2626); }
 .chip-warning { border-color: var(--warning); }
-.count.is-replacing, .values-table .is-replacing td { color: var(--warning-text); }
-.values-row > td { background: var(--surface-2); }
-.values-table { margin: 0; }
 .ignored { margin: 0 4px; }
-.table-wrap { max-height: 55vh; overflow: auto; margin-top: var(--space-3); }
-.issue-list { margin: 0; padding-left: 1.1em; font-size: var(--fs-sm); }
-tr.is-error td { background: color-mix(in srgb, var(--danger, #dc2626) 8%, transparent); }
-tr.is-unchanged td { color: var(--text-muted); }
-.mono { font-variant-numeric: tabular-nums; }
-.num { text-align: right; }
 </style>

@@ -137,6 +137,8 @@ erDiagram
 * The number of the component stays in `Recording` and `MetaDataGroupInstance` when the component is deleted (no foreign key in the
   database, migration 0009). The session keeps its snapshot, so the number still names the place: answers, files and the state of
   finished sessions do not change when somebody tidies up the pages.
+* `save_metadata` accepts a part of the answers: what is not sent stays, and a required question counts as answered when its answer
+  is already stored.
 * The API takes `repeat` beside `component_id` (`save_metadata`, `saved_metadata`, `confirm-document`, `addon-events`,
   `recordings`, `presentation-runs`); the blueprint sends it with every component. In the file for at home and its answers the
   key is `"<id>"` or `"<id>.<repeat>"` (`place_key`).

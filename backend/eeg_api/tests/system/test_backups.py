@@ -116,8 +116,8 @@ class AutoBackupCommandTests(TempMediaMixin, TestCase):
             self.assertEqual(len(autos), 1)
             call_command('backup_data', '--auto', stdout=io.StringIO())
             self.assertEqual(len(backup_data.list_backups(folder)), 1)
-            settings_data = logged_in_client().get('/api/admin/settings/').data
-            self.assertEqual(settings_data['backups']['auto_count'], 1)
+            shown = logged_in_client().get('/api/admin/backups/').data['backups']
+            self.assertEqual([entry['kind'] for entry in shown], ['auto'])
         refused = logged_in_client().put('/api/admin/settings/', {'auto_backup_days': 0}, format='json')
         self.assertEqual(refused.status_code, 400)
 
@@ -188,15 +188,15 @@ class BackupCommandSpaceTests(TempMediaMixin, TestCase):
             call_command('backup_data', '--no-media', stdout=io.StringIO())
         self.assertEqual(len(backup_data.list_backups(self.folder)), 1)
 
-    def test_settings_show_the_size_of_all_backups_and_the_free_space(self):
+    def test_the_page_shows_the_size_of_all_backups_and_the_free_space(self):
         self.folder.mkdir(parents=True)
         (self.folder / 'eeg_backup_2026-11-01_08-00-00.zip').write_bytes(b'x' * 300)
         (self.folder / 'eeg_backup_auto_2026-11-02_08-00-00.zip').write_bytes(b'x' * 700)
         with override_settings(EEG_BACKUP_DIR=str(self.folder)):
-            backups = logged_in_client().get('/api/admin/settings/').data['backups']
-        self.assertEqual(backups['total_size'], 1000)
-        self.assertEqual((backups['count'], backups['auto_count']), (2, 1))
-        self.assertGreater(backups['free_space'], 0)
+            overview = logged_in_client().get('/api/admin/backups/').data
+        self.assertEqual(overview['total_size'], 1000)
+        self.assertEqual(sorted(entry['kind'] for entry in overview['backups']), ['auto', 'manual'])
+        self.assertGreater(overview['free_space'], 0)
 
 
 class BackupAndLanguageTests(TestCase):

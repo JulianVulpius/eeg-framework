@@ -298,7 +298,7 @@ var EEGLogik = (function () {
     if (type === 'INTEGER' || type === 'FLOAT') {
       var number = toNumber(text)
       if (isNaN(number) || !isFinite(number)) return { key: 'number' }
-      if (type === 'INTEGER' && Math.floor(number) !== number) return { key: 'integer' }
+      if (type === 'INTEGER' && !/^[+-]?\d+$/.test(text)) return { key: 'integer' }
       if (hasLimit(question.min) && number < Number(question.min)) return { key: 'min', min: question.min }
       if (hasLimit(question.max) && number > Number(question.max)) return { key: 'max', max: question.max }
       return null
@@ -542,7 +542,7 @@ var EEGLogik = (function () {
       fixOne: 'Eine Antwort fehlt noch oder passt nicht.', fixMany: '{n} Antworten fehlen noch oder passen nicht.',
       error: {
         required: 'Bitte diese Frage beantworten.', number: 'Bitte eine Zahl eingeben.',
-        integer: 'Bitte eine ganze Zahl eingeben.', min: 'Mindestens {min}.', max: 'Höchstens {max}.',
+        integer: 'Bitte eine ganze Zahl ohne Punkt und Komma eingeben.', min: 'Mindestens {min}.', max: 'Höchstens {max}.',
         between: 'Bitte einen Wert von {min} bis {max} wählen.', length: 'Höchstens {max} Zeichen.',
         multi_min: 'Bitte mindestens {min} auswählen.', multi_max: 'Bitte höchstens {max} auswählen.',
         date: 'Bitte ein gültiges Datum eingeben (TT.MM.JJJJ).',
@@ -592,7 +592,7 @@ var EEGLogik = (function () {
       fixOne: 'One answer is missing or does not fit.', fixMany: '{n} answers are missing or do not fit.',
       error: {
         required: 'Please answer this question.', number: 'Please enter a number.',
-        integer: 'Please enter a whole number.', min: 'At least {min}.', max: 'At most {max}.',
+        integer: 'Please enter a whole number without separators.', min: 'At least {min}.', max: 'At most {max}.',
         between: 'Please choose a value from {min} to {max}.', length: 'At most {max} characters.',
         multi_min: 'Please choose at least {min}.', multi_max: 'Please choose at most {max}.',
         date: 'Please enter a valid date (DD.MM.YYYY).',

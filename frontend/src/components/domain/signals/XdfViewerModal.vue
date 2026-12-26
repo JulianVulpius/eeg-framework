@@ -70,7 +70,7 @@
         <div class="channel-label">{{ series.label }}</div>
         <div class="chart-box">
           <Line
-            :data="{ datasets: channelDatasets(overview, i, colors) }"
+            :data="{ datasets: channelDatasets(overview, i, chartColours) }"
             :options="chartOptions(i === overview.series.length - 1)"
             :plugins="[markerPlugin]"
             role="img"
@@ -118,7 +118,7 @@
       <section v-if="bandsPossible" class="bands-section" aria-labelledby="bands-title">
         <h3 id="bands-title" class="segments-title">{{ $t('lsl.bands.title') }}</h3>
         <p class="hint m-0">{{ $t('lsl.bands.intro') }}</p>
-        <p v-if="lab.custom.value" class="hint m-0" data-testid="bands-own-hint"><IconText :text="$t('lsl.bands.own_hint')" /></p>
+        <p v-if="bandSettings.custom.value" class="hint m-0" data-testid="bands-own-hint"><IconText :text="$t('lsl.bands.own_hint')" /></p>
         <div class="viewer-settings">
           <div class="form-group narrow">
             <label for="band-window">{{ $t('lsl.bands.window') }}</label>
@@ -126,7 +126,7 @@
               <option v-for="window in BAND_WINDOWS" :key="window" :value="window">{{ $t('lsl.bands.window_option', { s: window, hz: 1 / window }) }}</option>
             </select>
           </div>
-          <button type="button" class="btn-primary" :disabled="bandsLoading || loading" @click="loadBands">
+          <button type="button" class="btn-primary" :disabled="bandsLoading || loading" @click="computeBands">
             {{ bandsLoading ? $t('lsl.bands.computing') : $t('lsl.bands.compute') }}
           </button>
           <template v-if="bands">
@@ -240,16 +240,6 @@ const { busy: downloading, download: saveSegments } = useDownload()
 const error = ref('')
 const windowRange = ref(null)
 const windowInput = reactive({ start: null, end: null })
-const bands = ref(null)
-const bandsLoading = ref(false)
-const { busy: bandsDownloading, download: saveBands } = useDownload()
-const bandsError = ref('')
-const bandWindow = ref(DEFAULT_BAND_WINDOW)
-const bandKey = ref('alpha')
-const bandRelative = ref(true)
-const lab = useBands()
-const bandsPossible = computed(() => canComputeBands(overview.value?.stream, lab.bands.value))
-const shownBands = computed(() => bandList(bands.value))
 
 const full = computed(() => fullRange(overview.value))
 const shown = computed(() => shownWindow(overview.value))
@@ -262,8 +252,8 @@ const cssVar = (name, fallback) => {
   if (typeof window === 'undefined') return fallback
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
 }
-const themeColours = useChartColours()
-const colors = computed(() => ({
+const axisColours = useChartColours()
+const chartColours = computed(() => ({
   theme: theme.value,
   line: cssVar('--accent', '#3b82f6'),
   band: 'rgba(100, 116, 139, 0.22)',
@@ -278,7 +268,7 @@ const markerPlugin = {
     const { ctx, chartArea, scales } = chart
     if (!markers.length || !scales.x) return
     ctx.save()
-    ctx.strokeStyle = colors.value.marker
+    ctx.strokeStyle = chartColours.value.marker
     ctx.lineWidth = 1
     ctx.setLineDash([4, 3])
     for (const marker of markers) {
@@ -305,9 +295,9 @@ const chartOptions = (showAxis) => themed({
       min: shown.value?.start,
       max: shown.value?.end,
       ticks: { display: showAxis, callback: (value) => formatSeconds(value, axisDecimals(shown.value)), maxTicksLimit: 10 },
-      grid: { color: colors.value.grid }
+      grid: { color: chartColours.value.grid }
     },
-    y: { ticks: { maxTicksLimit: 3 }, grid: { color: colors.value.grid } }
+    y: { ticks: { maxTicksLimit: 3 }, grid: { color: chartColours.value.grid } }
   },
   plugins: {
     legend: { display: false },
@@ -319,13 +309,18 @@ const chartOptions = (showAxis) => themed({
       }
     }
   }
-}, themeColours.value)
+}, axisColours.value)
 
-const params = () => ({
-  stream: streamId.value,
-  channels: channelParam(picked.value) || undefined,
-  markers: markerStreamId.value || undefined
-})
+const bandSettings = useBands()
+const bands = ref(null)
+const bandsLoading = ref(false)
+const { busy: bandsDownloading, download: saveBands } = useDownload()
+const bandsError = ref('')
+const bandWindow = ref(DEFAULT_BAND_WINDOW)
+const bandKey = ref('alpha')
+const bandRelative = ref(true)
+const bandsPossible = computed(() => canComputeBands(overview.value?.stream, bandSettings.bands.value))
+const shownBands = computed(() => bandList(bands.value))
 
 const askBands = latestOnly()
 const resetBands = () => {
@@ -344,7 +339,7 @@ const bandErrorText = (problem) => {
   return code && te(`lsl.bands.error_${code}`) ? t(`lsl.bands.error_${code}`) : apiErrorMessage(problem, t('common.error_loading'))
 }
 
-const loadBands = async () => {
+const computeBands = async () => {
   if (!props.recording || streamId.value === null) return
   const isLatest = askBands()
   bandsLoading.value = true
@@ -367,6 +362,11 @@ const loadBands = async () => {
 
 const downloadBands = () => saveBands(`recordings/${props.recording.id}/xdf-bands/`, 'bandpower.csv', { ...bandQuery(), download: 1 })
 
+const streamQuery = () => ({
+  stream: streamId.value,
+  channels: channelParam(picked.value) || undefined,
+  markers: markerStreamId.value || undefined
+})
 const selectionOf = (view) => view && JSON.stringify([view.stream?.id, view.marker_stream?.id, view.picked])
 const askOverview = latestOnly()
 const load = async () => {
@@ -375,7 +375,7 @@ const load = async () => {
   loading.value = true
   error.value = ''
   try {
-    const query = { ...params(), ...windowParams(windowRange.value, full.value) }
+    const query = { ...streamQuery(), ...windowParams(windowRange.value, full.value) }
     const response = await api.get(`recordings/${props.recording.id}/xdf-stream/`, { params: query, timeout: 120000 })
     if (!isLatest()) return
     if (selectionOf(bands.value) !== selectionOf(response.data)) resetBands()
@@ -416,11 +416,11 @@ const onToggle = (channel) => {
   load()
 }
 
-const download = () => saveSegments(`recordings/${props.recording.id}/xdf-stream/`, 'segments.csv', { ...params(), download: 1 })
+const download = () => saveSegments(`recordings/${props.recording.id}/xdf-stream/`, 'segments.csv', { ...streamQuery(), download: 1 })
 
 watch(() => [props.isOpen, props.recording?.id], ([open]) => {
-  if (open) lab.loadBands()
   if (!open) return
+  bandSettings.loadBands()
   overview.value = null
   picked.value = []
   markerStreamId.value = null

@@ -39,7 +39,7 @@ class TemplatesView(APIView):
             else:
                 skipped[pack_id] = reason
         if created:
-            log_action(request, 'create', label='Templates', target_type='Templates',
+            log_action(request, 'create', label=', '.join(sorted(created)), target_type='Templates',
                        details={'packs': sorted(created), 'entries': [name for names in created.values() for name in names]})
         return Response({'created': created, 'skipped': skipped, 'templates': _listing(user)},
                         status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
@@ -88,7 +88,7 @@ class ExperimentTemplatesView(APIView):
         except TemplateError as exc:
             return Response({'error_code': exc.code, 'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         if names:
-            log_action(request, 'create', label='Templates', target_type='Templates',
+            log_action(request, 'create', label=experiment, target_type='Templates',
                        details={'experiment': experiment, 'entries': names})
         return Response({'created': names, 'templates': _experiments(request.user)},
                         status=status.HTTP_201_CREATED if names else status.HTTP_200_OK)

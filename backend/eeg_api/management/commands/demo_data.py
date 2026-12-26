@@ -54,10 +54,10 @@ MD_COFFEE = "Heute schon Koffein getrunken?"
 MD_MOOD = "Aktuelle Stimmung (1 bis 10)"
 MD_NOTES = "Bemerkungen"
 MD_DEFINITIONS = [
-    (MD_SLEEP, MetaDataDefinition.DataType.FLOAT, "In Stunden, z. B. 7,5"),
-    (MD_COFFEE, MetaDataDefinition.DataType.BOOLEAN, "Kaffee, Tee, Energydrink oder Cola"),
-    (MD_MOOD, MetaDataDefinition.DataType.INTEGER, "1 = sehr schlecht, 10 = sehr gut"),
-    (MD_NOTES, MetaDataDefinition.DataType.STRING, "Alles, was das Studienteam wissen sollte"),
+    (MD_SLEEP, MetaDataDefinition.DataType.FLOAT, "In Stunden, z. B. 7,5", {'min_value': 0, 'max_value': 24}),
+    (MD_COFFEE, MetaDataDefinition.DataType.BOOLEAN, "Kaffee, Tee, Energydrink oder Cola", {}),
+    (MD_MOOD, MetaDataDefinition.DataType.INTEGER, "1 = sehr schlecht, 10 = sehr gut", {'min_value': 1, 'max_value': 10}),
+    (MD_NOTES, MetaDataDefinition.DataType.STRING, "Alles, was das Studienteam wissen sollte", {}),
 ]
 
 STIM_FIXATION = "Fixationskreuz"
@@ -367,10 +367,11 @@ class Command(BaseCommand):
             description="Bitte vor jeder Messung ausfüllen.",
         )
         self.md_defs = {}
-        for order, (name, data_type, description) in enumerate(MD_DEFINITIONS, start=1):
+        for order, (name, data_type, description, limits) in enumerate(MD_DEFINITIONS, start=1):
             definition = MetaDataDefinition.objects.create(
-                name=name, expected_data_type=data_type, description=description, category=input_cat)
-            MetaDataGroupDefinition.objects.create(group=self.md_group, definition=definition, order=order)
+                name=name, expected_data_type=data_type, description=description, category=input_cat, **limits)
+            MetaDataGroupDefinition.objects.create(group=self.md_group, definition=definition, order=order,
+                                                   is_required=name != MD_NOTES)
             self.md_defs[name] = definition
 
     def _create_pages(self):

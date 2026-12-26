@@ -37,8 +37,7 @@
 
         <div v-if="filters.event && format !== 'bids' && formOptions.length > 1" class="form-group" data-testid="export-forms">
           <label>{{ $t('views.export.forms') }}</label>
-          <SearchableCheckboxGroup v-model="filters.forms" :options="formOptions" :searchable="formOptions.length > 8"
-                              :searchPlaceholder="$t('common.search')" />
+          <SearchableCheckboxGroup v-model="filters.forms" :options="formOptions" :searchPlaceholder="$t('common.search')" />
           <p class="hint-text">{{ $t('views.export.none_means_all') }}</p>
         </div>
 
@@ -87,7 +86,7 @@
                 <span class="preview-number">{{ preview.xdf_sessions ?? 0 }}</span>{{ $t('views.export.preview_bids_sessions',
                   { n: preview.sessions }) }}
               </div>
-              <div><span class="preview-number">{{ preview.subjects }}</span>{{ $t('views.export.preview_subjects') }}</div>
+              <div><span class="preview-number">{{ preview.subjects }}</span>{{ $t('views.export.preview_subjects', preview.subjects) }}</div>
               <div>
                 <span class="preview-number">{{ preview.xdf_files ?? 0 }}</span>{{ $t('views.export.preview_bids_files',
                   { size: formatBytes(preview.files_bytes) }) }}
@@ -98,15 +97,14 @@
           </template>
           <template v-else-if="preview">
             <div class="preview-grid">
-              <div><span class="preview-number">{{ preview.sessions }}</span>{{ $t('views.export.preview_sessions') }}</div>
-              <div><span class="preview-number">{{ preview.subjects }}</span>{{ $t('views.export.preview_subjects') }}</div>
+              <div><span class="preview-number">{{ preview.sessions }}</span>{{ $t('views.export.preview_sessions', preview.sessions) }}</div>
+              <div><span class="preview-number">{{ preview.subjects }}</span>{{ $t('views.export.preview_subjects', preview.subjects) }}</div>
               <div>
-                <span class="preview-number">{{ format === 'subject' ? preview.subject_columns
-                  : preview.answer_columns }}</span>{{ $t('views.export.preview_columns') }}
+                <span class="preview-number">{{ answerColumns }}</span>{{ $t('views.export.preview_columns', answerColumns) }}
               </div>
               <div>
                 <span class="preview-number">{{ preview.files }}</span>{{ $t('views.export.preview_files',
-                  { size: formatBytes(preview.files_bytes) }) }}
+                  { size: formatBytes(preview.files_bytes) }, preview.files) }}
               </div>
               <div v-if="preview.biosignal_samples">
                 <span class="preview-number">{{ preview.biosignal_samples }}</span>{{ $t('views.export.preview_biosignals') }}
@@ -125,14 +123,14 @@
           <button type="button" class="btn-link" @click="repeat">{{ $t('views.export.last_again') }}</button>
         </p>
         <button class="btn-primary download-btn"
-                :disabled="isDownloading || !preview || !preview.sessions || (format === 'bids' && !preview.xdf_sessions)" @click="download()">
+                :disabled="!canDownload" @click="download">
           {{ isDownloading ? $t('views.export.downloading') : $t('views.export.download') }}
         </button>
         <p v-if="lastFile" class="hint-text export-done" data-testid="export-done" role="status">
           {{ $t('views.export.saved_as', { name: lastFile }) }}
         </p>
         <button v-if="isTable" type="button" class="btn-link codebook-link" data-testid="export-codebook"
-                :disabled="isDownloading || !preview || !preview.sessions" @click="download(true)">
+                :disabled="!canDownload" @click="downloadCodebook">
           {{ $t('views.export.codebook') }}
         </button>
         </div>
@@ -209,8 +207,11 @@ const format = ref('wide')
 const fileType = ref('semicolon')
 const leaveOut = ref(false)
 const preview = ref(null)
+const answerColumns = computed(() => (format.value === 'subject' ? preview.value.subject_columns : preview.value.answer_columns))
 const isPreviewLoading = ref(false)
 const { busy: isDownloading, download: saveFile } = useDownload()
+const lastFile = ref('')
+const remembered = ref(0)
 
 const formatOptions = computed(() => [
   { value: 'wide', label: t('views.export.format_wide'), desc: t('views.export.format_wide_desc') },
@@ -221,6 +222,10 @@ const formatOptions = computed(() => [
 ])
 
 const isTable = computed(() => ['wide', 'subject', 'long'].includes(format.value))
+const canDownload = computed(() => {
+  if (isDownloading.value || !preview.value?.sessions) return false
+  return format.value !== 'bids' || Boolean(preview.value.xdf_sessions)
+})
 const selectedEvent = computed(() => events.value.find(study => study.id === filters.value.event))
 const groupOptions = computed(() => groups.value.filter(group => group.event === filters.value.event))
 const pageGroupOptions = computed(() => {
@@ -282,8 +287,6 @@ watch(() => filters.value.event, (id) => {
   if (id) rememberStudy(id)
 })
 
-const lastFile = ref('')
-const remembered = ref(0)
 const settings = computed(() => ({ format: format.value, fileType: fileType.value, leaveOut: leaveOut.value, ...filters.value, event: undefined }))
 const last = computed(() => {
   const found = remembered.value >= 0 && !listed.value.length ? recallExport(filters.value.event) : null
@@ -311,26 +314,31 @@ const repeat = () => {
   filters.value = { ...NO_FILTERS, ...chosen, event: filters.value.event }
 }
 
-const download = async (explained = false) => {
+const saveExport = async (query) => {
   const tableEnding = fileType.value === 'xlsx' ? 'xlsx' : 'csv'
-  const name = await saveFile('export/sessions/', `export.${isTable.value ? tableEnding : 'zip'}`, explained ? { ...params.value, codebook: 1 } : params.value)
+  const name = await saveFile('export/sessions/', `export.${isTable.value ? tableEnding : 'zip'}`, query)
   if (name) lastFile.value = name
-  if (!name || explained || listed.value.length) return
+  return name
+}
+const downloadCodebook = () => saveExport({ ...params.value, codebook: 1 })
+const download = async () => {
+  const name = await saveExport(params.value)
+  if (!name || listed.value.length) return
   rememberExport(filters.value.event, settings.value, preview.value?.sessions ?? 0)
   remembered.value++
 }
 
-const ids = (value) => String(value || '').split(',').map(Number).filter(id => Number.isInteger(id) && id > 0)
+const idsIn = (value) => String(value || '').split(',').map(Number).filter(id => Number.isInteger(id) && id > 0)
 const applyQueryFilters = async () => {
   const query = route.query
-  listed.value = ids(query.sessions)
+  listed.value = idsIn(query.sessions)
   const study = (query.subject || query.sessions) && !query.event ? null : recallStudy(events.value, query.event)
   if (study) {
     filters.value.event = study
     await nextTick()
   }
-  if (query.group) filters.value.groups = ids(query.group)
-  if (query.page_group) filters.value.pageGroups = ids(query.page_group)
+  if (query.group) filters.value.groups = idsIn(query.group)
+  if (query.page_group) filters.value.pageGroups = idsIn(query.page_group)
   if (query.subject) filters.value.subject = Number(query.subject)
   if (query.date_from) filters.value.dateFrom = String(query.date_from)
   if (query.date_to) filters.value.dateTo = String(query.date_to)

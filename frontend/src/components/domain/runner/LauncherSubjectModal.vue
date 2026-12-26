@@ -69,7 +69,8 @@ const save = async () => {
   try {
     if (!created.value) await createSubject()
     if (!created.value) return
-    await api.post('event-management/subject-assignments/', { event: props.eventId, subject: created.value.id, group: groupId.value })
+    await api.post('event-management/subject-assignments/', { event: props.eventId, subject: created.value.id, group: groupId.value },
+      { hideToast: true })
     emit('saved', created.value)
     emit('close')
   } catch (error) { reportApiError(error) } finally {

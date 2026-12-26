@@ -62,8 +62,9 @@ const actions = computed(() => {
     props.showPreview && own('preview', 'eye', t('preview.action')),
     props.showCopy && canEdit.value && own('copy', 'copy', t('copies.action')),
     ...props.extra.filter(Boolean).map(action => ({ ...action, aria: label(action.label) })),
-    props.hasMetadata && own('view-metadata', 'tag', t('metadata_tool.view')),
-    (props.tableSupportsMetadata || props.hasMetadata) && canEdit.value && own('edit-metadata', 'form', t('metadata_tool.edit')),
+    canEdit.value
+      ? (props.tableSupportsMetadata || props.hasMetadata) && own('edit-metadata', 'tag', t('metadata_tool.action'))
+      : props.hasMetadata && own('view-metadata', 'tag', t('metadata_tool.action')),
     props.showDelete && canDelete.value && { ...own('delete', 'trash', t('actions.delete')), danger: true }
   ].filter(Boolean)
 })

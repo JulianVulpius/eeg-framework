@@ -299,50 +299,59 @@ def _form(spec, lang, user):
     return form
 
 
+def _add_consent(lang, user):
+    question = q(CONSENT['question']['de'], CONSENT['question']['en'], 'BOOLEAN', True)
+    form = _form({'name': CONSENT['name'], 'questions': [question]}, lang, user)
+    name = _pick(CONSENT['name'], lang)
+    text = Component.objects.create(name=name, component_type=_component_type('TEXT_BLOCK'),
+                                    parameter={'text': _pick(CONSENT['text'], lang)})
+    answer = Component.objects.create(
+        name=f"{name} ({'Zustimmung' if lang == 'de' else 'agreement'})",
+        component_type=_component_type('METADATA_FORM'), parameter={'metadata_group_id': form.id, 'show_title': False})
+    return [text.name, answer.name, form.name]
+
+
+def _add_texts(lang):
+    text_type = _component_type('TEXT_BLOCK')
+    return [Component.objects.create(name=_pick(names, lang), component_type=text_type,
+                                     parameter={'text': _pick(html, lang)}).name
+            for names, html in TEXTS]
+
+
+def _add_markers(pack, lang):
+    group = TriggerGroup.objects.create(
+        name=_pick(pack['name'], lang),
+        category=TriggerGroupCategory.objects.get_or_create(name='Vorlage' if lang == 'de' else 'Template')[0],
+        description=_pick(pack['description'], lang))
+    by_key, roles = {}, {}
+    for key, name_de, name_en, value, role in pack['triggers']:
+        definition = TriggerDefinition.objects.get_or_create(name=name_de if lang == 'de' else name_en,
+                                                             trigger_character=value)[0]
+        TriggerGroupDefinition.objects.create(group=group, definition=definition)
+        by_key[key] = definition
+        if role:
+            roles[role] = definition.id
+    group.default_roles = roles
+    group.save(update_fields=['default_roles'])
+    for key_code, key in pack['hotkeys']:
+        TriggerHotkeyMapping.objects.create(group=group, definition=by_key[key], key_code=key_code)
+    return [group.name]
+
+
 def add_pack(pack_id, lang='de', user=None):
     if pack_id not in PACKS:
         raise TemplateError('UNKNOWN_TEMPLATE', f"Unknown template '{pack_id}'.")
     if is_added(pack_id):
         return []
     lang = lang if lang in ('de', 'en') else 'de'
-    created = []
     with transaction.atomic():
         if pack_id in FORMS:
-            created.append(_form(FORMS[pack_id], lang, user).name)
-        elif pack_id == 'consent':
-            form = _form({'name': CONSENT['name'], 'questions': [q(CONSENT['question']['de'], CONSENT['question']['en'],
-                                                                    'BOOLEAN', True)]}, lang, user)
-            text = Component.objects.create(name=_pick(CONSENT['name'], lang), component_type=_component_type('TEXT_BLOCK'),
-                                            parameter={'text': _pick(CONSENT['text'], lang)})
-            answer = Component.objects.create(
-                name=f"{_pick(CONSENT['name'], lang)} ({'Zustimmung' if lang == 'de' else 'agreement'})",
-                component_type=_component_type('METADATA_FORM'), parameter={'metadata_group_id': form.id, 'show_title': False})
-            created += [text.name, answer.name, form.name]
-        elif pack_id == 'texts':
-            text_type = _component_type('TEXT_BLOCK')
-            for names, html in TEXTS:
-                created.append(Component.objects.create(name=_pick(names, lang), component_type=text_type,
-                                                        parameter={'text': _pick(html, lang)}).name)
-        else:
-            pack = MARKER_PACKS[pack_id]
-            group = TriggerGroup.objects.create(
-                name=_pick(pack['name'], lang),
-                category=TriggerGroupCategory.objects.get_or_create(name='Vorlage' if lang == 'de' else 'Template')[0],
-                description=_pick(pack['description'], lang))
-            by_key, roles = {}, {}
-            for key, name_de, name_en, value, role in pack['triggers']:
-                definition = TriggerDefinition.objects.get_or_create(name=name_de if lang == 'de' else name_en,
-                                                                     trigger_character=value)[0]
-                TriggerGroupDefinition.objects.create(group=group, definition=definition)
-                by_key[key] = definition
-                if role:
-                    roles[role] = definition.id
-            group.default_roles = roles
-            group.save(update_fields=['default_roles'])
-            for key_code, key in pack['hotkeys']:
-                TriggerHotkeyMapping.objects.create(group=group, definition=by_key[key], key_code=key_code)
-            created.append(group.name)
-    return created
+            return [_form(FORMS[pack_id], lang, user).name]
+        if pack_id == 'consent':
+            return _add_consent(lang, user)
+        if pack_id == 'texts':
+            return _add_texts(lang)
+        return _add_markers(MARKER_PACKS[pack_id], lang)
 
 
 EXPERIMENT_TEXTS = {

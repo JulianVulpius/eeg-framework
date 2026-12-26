@@ -748,13 +748,14 @@ ausblenden* aus. Die Präsentation bietet dann keine LSL-Aufnahme mehr an.
    da. Der nächste offene Termin ist eingetragen, Sie können ihn ändern. *Wer füllt aus?* legt fest, wo: *An diesem
    Computer*, *An diesem Computer, gesperrt* (Probandenmodus), *Mit dem Handy* (im Labornetz) oder *Im eigenen
    Konto*. Standort und *Seiten zeigen für* (alle, nur Proband, nur Versuchsleitung) stehen eingeklappt unter *Weitere
-   Angaben*. Noch schneller geht es über die Liste darunter: Unter *Als Nächstes* steht, wer mit welchem Termin
+   Angaben*. Bei *gesperrt* ist dort *Nur Proband* gewählt, Seiten für die Versuchsleitung bleiben also weg. Noch schneller geht es über die Liste darunter: Unter *Als Nächstes* steht, wer mit welchem Termin
    dran ist, mit einem Knopf *Starten*.
 2. **Durchführen:** Die Sitzung zeigt eine Seite nach der anderen und sonst nur oben einen Balken für den
    Fortschritt. Was nur die Versuchsleitung braucht, steht oben rechts unter *Versuchsleitung*: Proband und Gruppe,
    *Stimuluspräsentation*, *Geräte & Aufnahme* und *Unterbrechen*. Die App speichert die Antworten bei jedem
    Seitenwechsel. Eine unterbrochene Sitzung steht unter *Sitzungen* ganz oben bei *Angefangen*. **Fortsetzen**
-   öffnet sie an derselben Stelle. Ungültige Eingaben und fehlende Pflichtfragen zeigt die App sofort. Wenn Sie
+   öffnet sie an derselben Stelle. Ungültige Eingaben und fehlende Pflichtfragen zeigt die App sofort. Zahlen mit
+   Nachkommastellen gehen mit Komma und mit Punkt (`7,5` oder `7.5`), Tausender ohne Trennzeichen (`1000`). Wenn Sie
    die Seite mit ungespeicherten Antworten schließen oder neu laden, fragt die App vorher nach. Hat der Proband
    bei diesem Termin schon eine Sitzung, wählen Sie *Fortsetzen* oder *Antworten löschen & neu beginnen*. Der Neustart
    löscht die Antworten. Aufnahmen, Geräte-Setups, Lesebestätigungen und die Protokolle früherer Präsentationen

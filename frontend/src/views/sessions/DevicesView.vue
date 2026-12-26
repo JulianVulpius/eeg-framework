@@ -62,10 +62,11 @@
         <div class="record-panel" data-testid="record-panel">
           <div v-if="mayRecordPulse" class="record-row">
             <label class="record-head">
-              <input v-model="pulse" type="checkbox" :disabled="running || busy" data-testid="record-pulse" @change="saveFlag(FLAGS.pulse, pulse)" />
+              <input v-model="wantsPulse" type="checkbox" :disabled="running || busy" data-testid="record-pulse"
+                     @change="saveFlag(FLAGS.pulse, wantsPulse)" />
               <span><strong>{{ $t('signals.pulse_into_session') }}</strong><small>{{ $t('signals.pulse_into_session_text') }}</small></span>
             </label>
-            <div v-if="pulse" class="record-body">
+            <div v-if="wantsPulse" class="record-body">
               <label v-if="kinds.length > 1" class="kind-row">{{ $t('plan.pulse.signal') }}
                 <select v-model="recordKind" class="form-control" :disabled="running" data-testid="record-kind">
                   <option v-for="kind in kinds" :key="kind" :value="kind">{{ kindName(kind) }}</option>
@@ -95,10 +96,11 @@
           </div>
           <div v-if="lslOffered" class="record-row">
             <label class="record-head">
-              <input v-model="lsl" type="checkbox" :disabled="running || busy" data-testid="record-lsl" @change="saveFlag(FLAGS.lsl, lsl)" />
+              <input v-model="wantsFile" type="checkbox" :disabled="running || busy" data-testid="record-lsl"
+                     @change="saveFlag(FLAGS.lsl, wantsFile)" />
               <span><strong>{{ $t('plan.lsl.title') }}</strong><small>{{ $t('plan.lsl.desc') }}</small></span>
             </label>
-            <LslRecordingCard v-if="lsl" ref="lslCard" class="record-body" :session-id="sessionId" :participant="subject"
+            <LslRecordingCard v-if="wantsFile" ref="lslCard" class="record-body" :session-id="sessionId" :participant="subject"
                               @imported="recordingsKey++" />
           </div>
           <p v-if="error" class="note note-danger" role="alert">{{ error }}</p>
@@ -291,8 +293,8 @@ const onSettings = (answer) => {
   loadStatus()
 }
 
-const pulse = ref(mayRecordPulse && loadFlag(FLAGS.pulse, true))
-const lsl = ref(lslOffered && loadFlag(FLAGS.lsl, false))
+const wantsPulse = ref(mayRecordPulse && loadFlag(FLAGS.pulse, true))
+const wantsFile = ref(lslOffered && loadFlag(FLAGS.lsl, false))
 const lslCard = ref(null)
 const busy = ref(false)
 const error = ref('')
@@ -301,43 +303,47 @@ const startedAt = ref(0)
 const recordingsKey = ref(0)
 const importsKey = ref(0)
 
-const lslPhase = computed(() => (lsl.value && lslCard.value ? lslCard.value.phase : 'idle'))
+const lslPhase = computed(() => (wantsFile.value && lslCard.value ? lslCard.value.phase : 'idle'))
 const running = computed(() => isRecording.value || lslPhase.value === 'recording')
 const leftOut = computed(() => {
-  const isPulseWithoutSignal = pulse.value && !lsl.value && !isLive(recordKind.value)
+  const isPulseWithoutSignal = wantsPulse.value && !wantsFile.value && !isLive(recordKind.value)
   return (isPulseWithoutSignal && otherStreams.value[0]?.name) || ''
 })
 const canStart = computed(
   () =>
     !leftOut.value &&
-    (pulse.value || lsl.value) &&
+    (wantsPulse.value || wantsFile.value) &&
     lslPhase.value === 'idle' &&
-    (!pulse.value || (!!sessionId.value && !!modalityOf(recordKind.value)))
+    (!wantsPulse.value || (!!sessionId.value && !!modalityOf(recordKind.value)))
 )
 const elapsed = computed(() => {
   if (!running.value) return 0
   if (startedAt.value) return Math.max(0, (now.value - startedAt.value) / 1000)
   return lslCard.value?.current?.elapsed_s || 0
 })
-watch(() => status.value?.recording?.recording, (on) => { if (on && lslOffered) lsl.value = true })
+watch(() => status.value?.recording?.recording, (on) => { if (on && lslOffered) wantsFile.value = true })
 
+const startPulse = async () => {
+  try {
+    await recorder.start({ session: sessionId.value, modality: modalityOf(recordKind.value).id, ...form })
+    return true
+  } catch (problem) {
+    error.value = problem.response?.data?.device_instance?.[0] || t('views.biosignal.start_error')
+    return false
+  }
+}
 const start = async () => {
   busy.value = true
   error.value = ''
   saved.value = null
   try {
-    if (lsl.value && !(await lslCard.value.startChecked())) {
+    if (wantsFile.value && !(await lslCard.value.startChecked())) {
       error.value = t('signals.file_not_started')
       return
     }
-    if (pulse.value) {
-      try {
-        await recorder.start({ session: sessionId.value, modality: modalityOf(recordKind.value).id, ...form })
-      } catch (problem) {
-        error.value = problem.response?.data?.device_instance?.[0] || t('views.biosignal.start_error')
-        if (lsl.value) lslCard.value.stopRecording()
-        return
-      }
+    if (wantsPulse.value && !(await startPulse())) {
+      if (wantsFile.value) lslCard.value.stopRecording()
+      return
     }
     startedAt.value = Date.now()
   } finally {
@@ -365,7 +371,7 @@ const stop = async () => {
 }
 
 const sentence = computed(() => {
-  if (running.value && isRecording.value)
+  if (isRecording.value)
     return t('plan.pulse.recording', { time: formatElapsed(elapsed.value), count: recording.saved + recording.pending })
   if (running.value) return t('lsl.state.recording', { file: lslCard.value?.current?.filename || '' })
   if (lslPhase.value === 'stopping') return t('lsl.card.stopping')
@@ -373,22 +379,22 @@ const sentence = computed(() => {
   if (saved.value === 0) return t('views.biosignal.nothing_saved')
   if (saved.value !== null) return t('views.biosignal.stopped', saved.value)
   if (leftOut.value) return t('signals.say_left_out')
-  if (!pulse.value && !lsl.value) return t('signals.say_nothing')
-  if (pulse.value && !sessionId.value) return t('signals.say_session')
-  const what = [pulse.value && t('signals.say_pulse', { subject: subject.value }), lsl.value && t('signals.say_file')].filter(Boolean)
+  if (!wantsPulse.value && !wantsFile.value) return t('signals.say_nothing')
+  if (wantsPulse.value && !sessionId.value) return t('signals.say_session')
+  const what = [wantsPulse.value && t('signals.say_pulse', { subject: subject.value }), wantsFile.value && t('signals.say_file')].filter(Boolean)
   return what.join(' ')
 })
 const barState = computed(() => {
   if (error.value) return { tone: 'error', icon: 'alert', text: t('signals.state_error') }
-  if (running.value && isRecording.value && !isLive(recordKind.value))
+  if (isRecording.value && !isLive(recordKind.value))
     return { tone: 'error', icon: 'alert', text: t('views.biosignal.no_live_data') }
   if (running.value) return { tone: 'ok', icon: 'check', text: t('signals.state_running') }
   if (saved.value === 0) return { tone: 'warn', icon: 'alert', text: t('signals.state_empty') }
   if (saved.value !== null) return { tone: 'ok', icon: 'check', text: t('views.session_control.state_saved') }
   if (leftOut.value) return { tone: 'warn', icon: 'alert', text: t('signals.state_left_out', { name: leftOut.value }) }
-  if (lsl.value && lslCard.value && !lslCard.value.ready) return { tone: 'warn', icon: 'alert', text: t('signals.state_check_recorder') }
+  if (wantsFile.value && lslCard.value && !lslCard.value.ready) return { tone: 'warn', icon: 'alert', text: t('signals.state_check_recorder') }
   if (!canStart.value) return null
-  if (pulse.value && !isLive(recordKind.value)) return { tone: 'idle', icon: 'hourglass', text: t('signals.state_waiting') }
+  if (wantsPulse.value && !isLive(recordKind.value)) return { tone: 'idle', icon: 'hourglass', text: t('signals.state_waiting') }
   return { tone: 'ok', icon: 'check', text: t('signals.state_ready') }
 })
 

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import api from '@/services/api'
 import { createSlideshow, isInlineDocument } from '@/utils/sessions/runnerMedia'
 import SessionRunnerView from '@/views/sessions/SessionRunnerView.vue'
-import { fakeBrowser, fakeServer, mountPage, pass, restore, t } from '../mountPage.js'
+import { fakeBrowser, fakeServer, mountPage, offline, pass, refused, restore, t } from '../mountPage.js'
 
 const { block } = vi.hoisted(() => ({
   block: (name, slow) => ({
@@ -61,6 +61,33 @@ describe('going on in the session', () => {
     await page.click(t('views.runner.finish'))
     await pass(100)
     expect(server.of('/finish/')).toHaveLength(1)
+  })
+})
+
+describe('the end of the session', () => {
+  const finish = async (answer) => {
+    page.parts('StandardAddonBlock')[0].emit('next')
+    await pass(400)
+    await page.click(more())
+    const usual = server.answer
+    server.answer = (call) => { if (call.url.endsWith('/finish/')) throw answer(); return usual(call) }
+    await page.click(t('views.runner.finish'))
+    await pass(100)
+    server.answer = usual
+  }
+  const done = () => page.parts('RunnerFinished').length > 0
+
+  it.each([['is out of reach', offline], ['has a problem', () => refused(503)]])('stays on the last page while the server %s', async (_, problem) => {
+    await finish(problem)
+    expect([now(), done()]).toEqual([3, false])
+    await page.click(t('views.runner.finish'))
+    await pass(100)
+    expect(done()).toBe(true)
+  })
+
+  it('goes on when the server refuses, because trying again would not help', async () => {
+    await finish(() => refused(403, { error_code: 'PERMISSION_DENIED' }))
+    expect(done()).toBe(true)
   })
 })
 

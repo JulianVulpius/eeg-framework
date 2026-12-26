@@ -33,16 +33,15 @@
             <option v-for="entry in pageGroupOptions" :key="entry.id" :value="String(entry.id)">{{ entry.name }}</option>
           </select>
         </div>
-        <div class="form-group">
+        <div v-if="tab !== 'progress'" class="form-group">
           <label for="analysis-from">{{ $t('analysis.date_from') }}</label>
           <DateInput id="analysis-from" v-model="filters.dateFrom" :disabled="!filters.event" @change="reload" />
         </div>
-        <div class="form-group">
+        <div v-if="tab !== 'progress'" class="form-group">
           <label for="analysis-to">{{ $t('analysis.date_to') }}</label>
           <DateInput id="analysis-to" v-model="filters.dateTo" :disabled="!filters.event" @change="reload" />
         </div>
       </div>
-      <p class="hint-text m-0">{{ $t('analysis.filter_hint') }}</p>
     </section>
 
     <div v-if="!filters.event" class="card empty-state">{{ $t('analysis.choose_study_hint') }}</div>

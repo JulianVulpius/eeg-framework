@@ -48,8 +48,7 @@ test('extra details of a location: add, read, search, change and remove', async 
   await expect(row(first)).toHaveCount(1)
   await expect(row(second)).toHaveCount(0)
 
-  await rowAction(row(first), 'view-metadata')
-  await dialog.getByRole('button', { name: 'Verwalten' }).click()
+  await rowAction(row(first), 'edit-metadata')
   await dialog.getByText('Nein', { exact: true }).click()
   await expect(dialog.getByLabel(door.name)).toHaveCount(0)
   await dialog.getByRole('button', { name: 'Zusatzangaben speichern' }).click()

@@ -6,20 +6,14 @@
     <form v-else @submit.prevent>
       <RecordingDevice v-model="setup" :devices="devices" :session="props" />
 
-      <div class="form-row">
-        <div class="form-group flex-2">
-          <label>{{ $t('views.runner.upload_type') }} *</label>
-          <select v-model="kind" class="form-control" @change="categoryProblem = ''">
-            <option value="EEG">{{ $t('views.runner.upload_type_eeg') }}</option>
-            <option value="HEART_RATE">{{ $t('views.runner.upload_type_hr') }}</option>
-            <option value="LSL">{{ $t('views.runner.upload_type_lsl') }}</option>
-            <option value="GENERIC">{{ $t('views.runner.upload_type_generic') }}</option>
-          </select>
-        </div>
-        <div class="form-group flex-1">
-          <label>{{ $t('views.runner.upload_slot') }}</label>
-          <input type="text" :value="componentName || `#${componentId}`" class="form-control" disabled />
-        </div>
+      <div class="form-group">
+        <label>{{ $t('views.runner.upload_type') }} *</label>
+        <select v-model="kind" class="form-control" @change="categoryProblem = ''">
+          <option value="EEG">{{ $t('views.runner.upload_type_eeg') }}</option>
+          <option value="HEART_RATE">{{ $t('views.runner.upload_type_hr') }}</option>
+          <option value="LSL">{{ $t('views.runner.upload_type_lsl') }}</option>
+          <option value="GENERIC">{{ $t('views.runner.upload_type_generic') }}</option>
+        </select>
       </div>
 
       <div v-if="kind === 'GENERIC'" class="form-group">
@@ -30,7 +24,8 @@
 
       <div class="form-group">
         <label>{{ $t('views.runner.upload_file') }}</label>
-        <div><FileField @change="onFile" /></div>
+        <p v-if="present" class="note note-success" data-testid="upload-present">{{ $t('views.runner.upload_present', { name: present }) }}</p>
+        <div><FileField :key="present" @change="onFile" /></div>
         <p v-if="foreign" class="note note-warning" role="alert" data-testid="foreign-name">{{ $t('lsl.incoming.foreign', foreign) }}</p>
       </div>
       <TextField v-model="ownName" :label="$t('views.runner.upload_custom_name')" :placeholder="$t('views.runner.upload_custom_name_placeholder')" />
@@ -57,11 +52,11 @@ import { useAppointmentDevices } from '@/composables/useAppointmentDevices'
 import { useCategories } from '@/composables/useCategories'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import { foreignName } from '@/utils/files/recordingMatch'
+import { isSame } from '@/utils/values'
 
 const props = defineProps({
   componentId: { type: [String, Number], required: true },
   repeat: { type: Number, default: 0 },
-  componentName: { type: String, default: '' },
   sessionId: { type: [String, Number], required: true },
   eventId: { type: [String, Number], default: null },
   pageGroupId: { type: [String, Number], default: null },
@@ -82,7 +77,19 @@ const foreign = ref(null)
 const ownName = ref('')
 const description = ref('')
 
-onMounted(devices.load)
+const present = ref('')
+const loadPresent = async () => {
+  try {
+    const { data } = await api.get('recordings/', { params: { session: props.sessionId }, silentErrors: true })
+    const own = data.find(entry => isSame(entry.component, props.componentId) && (entry.repeat || 0) === props.repeat)
+    present.value = own?.file_name || ''
+  } catch (error) { console.warn('The file that is already there is not known:', error) }
+}
+
+onMounted(() => {
+  devices.load()
+  loadPresent()
+})
 
 const onFile = async (event) => {
   const picked = event.target.files[0] || null
@@ -130,11 +137,14 @@ const submit = async () => {
     throw new Error('no category is chosen')
   }
   if (!file.value) {
-    if (await mayGoOnWithoutFile()) return
+    if (present.value || await mayGoOnWithoutFile()) return
     throw new Error('no file is chosen')
   }
   try {
-    await api.post('recordings/', formData(), { headers: { 'Content-Type': 'multipart/form-data' } })
+    const { data } = await api.post('recordings/', formData(), { headers: { 'Content-Type': 'multipart/form-data' } })
+    present.value = data.file_name || uploadName()
+    file.value = null
+    foreign.value = null
   } catch (error) {
     reportApiError(error)
     throw error

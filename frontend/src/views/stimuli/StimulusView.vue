@@ -101,7 +101,8 @@
         <BaseInputError :message="crud.fieldErrors.value.trigger_code" />
         <small class="hint-text">{{ $t('views.stimulus.trigger_code_info') }}</small>
       </div>
-      <TextField v-model="form.description" rows="3" class="mb-15" :label="$t('common.description')" :placeholder="$t('modal.desc_placeholder')" />
+      <TextField v-model="form.description" rows="3" class="mb-15" :label="$t(isText ? 'views.stimulus.shown_text' : 'common.description')"
+                 :placeholder="$t(isText ? 'views.stimulus.shown_text_placeholder' : 'modal.desc_placeholder')" />
     </RecordDialog>
 
     <StimulusBulkDialog v-if="bulk" :categories="categories" @close="bulk = false" @saved="bulk = false; loadData()" />
@@ -197,7 +198,8 @@ const openItem = (item) => crud.openEditDialog(item.id, () => {
 })
 watch(() => form.value.type, () => { crud.clearErrors() })
 
-const needsFile = computed(() => Boolean(form.value.type) && form.value.type !== 'CUSTOM')
+const isText = computed(() => form.value.type === 'CUSTOM')
+const needsFile = computed(() => Boolean(form.value.type) && !isText.value)
 const hasFile = computed(() => Boolean(newFile.value || form.value.file))
 const sample = computed(() => SAMPLES[form.value.type])
 

@@ -1,14 +1,12 @@
 <template>
   <p v-if="label" class="field-label">{{ label }}</p>
-  <SearchableCheckboxGroup v-model="limited" :options="options" :searchable="columns.length > SEARCH_FROM" />
+  <SearchableCheckboxGroup v-model="limited" :options="options" />
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import SearchableCheckboxGroup from '@/components/ui/SearchableCheckboxGroup.vue'
 import { useBuilder } from '@/composables/analysis/context'
-
-const SEARCH_FROM = 8
 
 const props = defineProps({
   columns: { type: Array, required: true },

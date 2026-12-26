@@ -71,10 +71,10 @@ const tabs = computed(() => (props.subject ? [
 const EMPTY = { identifier: '', firstname: '', lastname: '', birthday: '', gender: null }
 const form = ref({ ...EMPTY })
 let suggested = ''
-const suggestIdentifier = () => {
+const suggestIdentifier = (mark = true) => {
   suggested = nextIdentifier(props.identifiers)
   form.value.identifier = suggested
-  nextTick(() => document.getElementById('subject-identifier')?.select())
+  if (mark) nextTick(() => document.getElementById('subject-identifier')?.select())
 }
 
 watch(() => props.isOpen, (open) => {
@@ -85,7 +85,7 @@ watch(() => props.isOpen, (open) => {
   if (!props.subject) suggestIdentifier()
 }, { immediate: true })
 watch(() => props.identifiers.length, () => {
-  if (props.isOpen && !props.subject && form.value.identifier === suggested) suggestIdentifier()
+  if (props.isOpen && !props.subject && form.value.identifier === suggested) suggestIdentifier(document.activeElement?.id === 'subject-identifier')
 })
 
 const onAccount = (subject) => {
@@ -98,7 +98,8 @@ const save = async () => {
   if (!crud.requireText('identifier', form.value.identifier)) return
   const payload = { ...form.value, birthday: form.value.birthday || null }
   if (!editPersonal.value) ['firstname', 'lastname', 'birthday'].forEach(key => delete payload[key])
-  await crud.send(() => (props.subject ? api.put(`subjects/${props.subject.id}/`, payload) : api.post('subjects/', payload)), () => {
+  const changed = Object.fromEntries(Object.entries(payload).filter(([key, value]) => (value || null) !== (props.subject?.[key] || null)))
+  await crud.send(() => (props.subject ? api.patch(`subjects/${props.subject.id}/`, changed) : api.post('subjects/', payload)), () => {
     emit('saved')
     emit('close')
   })

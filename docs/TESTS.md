@@ -104,7 +104,6 @@ Signatur.
 |---|---|
 | `test.bat backend eeg_api.tests.forms` | startet nur die Backend-Tests eines Themas, mit `eeg_api.tests.forms.test_conditions` nur eine Datei |
 | `test.bat hook` und `test.bat hook-aus` | schaltet den [Git-Hook](#git-hook) ein und aus |
-| `test.bat pakete` | packt die Python-Pakete des Backends für einen anderen Rechner (siehe [Tests aus der Ferne](#tests-aus-der-ferne)) |
 | `test.bat audit` | sucht bekannte Sicherheitslücken in den Frontend-Paketen (braucht Internet) |
 | `test.bat audit-fix` | installiert die Updates, die `package.json` erlaubt, und startet Frontend-Tests und Build. Starten Sie danach `test.bat alles` |
 
@@ -374,23 +373,6 @@ neuen Release.
 * **Mailversand** über einen echten Mailserver.
 * **Die Setup-Datei auf einem fremden Rechner** ohne Python, mit dem Virenschutz der Hochschule und dem blauen
   Hinweis von SmartScreen.
-
----
-
-## Tests aus der Ferne
-
-So laufen Tests, wenn am Laptop nur ein Doppelklick möglich ist:
-
-1. Schreiben Sie die gewünschten Tests in `test-results\testauftrag.txt`, einen je Zeile (z. B. `alles`). Zeilen
-   mit `;` am Anfang sind Bemerkungen.
-2. Doppelklicken Sie auf `tools\testlauf.bat`. Danach steht in `test-results\testauftrag-fertig.txt` je Zeile der
-   Rückgabewert. Ohne Auftragsdatei läuft `alles`.
-3. Das Fenster schließt sich zwei Minuten nach dem Ende von selbst.
-
-`test.bat pakete` packt die reinen Python-Pakete des Backends in `test-results\backend-pakete.zip`. Auf einem
-anderen Rechner mit Python 3.12 oder neuer genügt es, sie zu entpacken:
-`PYTHONPATH=<Ordner> python manage.py test eeg_api`. Pakete mit kompilierten Teilen wie numpy stehen nur in der
-Liste.
 
 ---
 

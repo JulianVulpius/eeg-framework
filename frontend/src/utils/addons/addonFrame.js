@@ -163,7 +163,7 @@ export function buildSrcdoc (code, config = {}) {
     `<script>${BRIDGE.replace('__CONFIG__', () => scriptJson({
       settings: config.settings || {}, media: config.media || [], language: config.language || 'de', mode: config.mode || 'run',
       session: Number(config.session) || 0
-    }))}<\/script>`
+    }))}</script>`
   return insertHead(code, head)
 }
 

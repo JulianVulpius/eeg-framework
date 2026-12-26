@@ -1,12 +1,9 @@
 # Modules of the EEG Framework
 
-> **Context for AI assistants.** This file describes every module in detail so that an AI knows the reasons behind the
-> code before it changes anything. It is not meant to be read from start to end. People find the overview in the
-> [design notes](../ENTWICKLUNG.md).
-
-What each module does and why. The code itself carries no comments, so this file is the comment of the code. Paths are
-relative to the project folder. Search for the path of a file to find its section, and change the section together
-with the file.
+What the files do and why they are built this way. The code itself carries no comments, so this file is the comment of the
+code. It is a reference, not a text to read from start to end: search for the path of a file to find its section. About half
+of the files have none, then names and code say everything. Change a section together with its file. For the overview, read
+the [design notes](ENTWICKLUNG.md).
 
 ## Backend
 
@@ -1099,7 +1096,7 @@ What a session consists of and how far it is:
 ```text
 Snapshots: frozen copies of template data, stored on the rows that represent facts.
 
-Rule of the data model (see docs/ai/datamodel.md):
+Rule of the data model (see docs/datamodel.md):
   * Skeleton (event, group, phase, subject) stays linked with PROTECT; no copy needed.
   * Content templates (pages, components, forms, device models) are copied into the fact
     when the fact is created. Afterwards the templates may be edited or deleted.
@@ -3832,6 +3829,14 @@ message (services/api.js). A new reason to refuse the end has to be handled in n
 The server does not know which pages were opened, only what was stored on them (complete and has_data of page_progress).
 ```
 
+### `frontend/vitest.config.js`, `frontend/tests/unit/browser-code.js`
+
+```text
+Two groups of tests: "pages" are the files that import mountPage.js, "plain" are all others. Vue files are translated in two
+ways, for the server and for the browser. mountPage.js draws pages like a browser does, so its tests need the browser way.
+browser-code.js asks for it and adds nothing else: there is no DOM. The group is found from the import, nobody keeps a list.
+```
+
 ## Tools
 
 ### `tools/einrichten.py`
@@ -4019,21 +4024,6 @@ Updates without surprises. The data folder notes which version of the program us
     way the older program does not know; starting anyway could damage data. Nothing is touched.
 ```
 
-### `tools/pakete_packen.py`
-
-```text
-Packs the Python packages of the backend into one file: test-results/backend-pakete.zip.
-
-What for: the backend tests need Django and its helpers. On a second computer with Python 3.12 or newer - for
-example when somebody helps from a distance and cannot run "pip install" there - unpacking this file is enough:
-    PYTHONPATH=<unpacked folder>  python manage.py test
-Only packages written in pure Python are packed (they work on Windows, Linux and macOS alike). Packages with
-compiled parts (numpy, coverage) are only listed in paket-liste.json inside the file. Nothing is installed or changed.
-
-Run:  test.bat pakete      or      backend\venv\Scripts\python.exe tools\pakete_packen.py
-Background: docs/TESTS.md, section "Tests aus der Ferne".
-```
-
 ### `tools/project_checks.py`
 
 ```text
@@ -4048,7 +4038,7 @@ that break quietly: batch files, texts, requirements, links in the documentation
 Every failure says what is wrong and what to do; the messages are German because the people who run test.bat read
 them. Background: docs/TESTS.md.
 
-The link check covers the READMEs, AGENTS.md, docs/ and docs/ai/.
+The link check covers the READMEs and docs/.
 
 ImportDirectionTests keeps the layers apart (docs/ENTWICKLUNG.md, "Where a file lives"): a service never imports a view, a
 helper of the web app never a component. Imports inside functions count as well.
@@ -4163,13 +4153,4 @@ the numbers stand between markers, <!--n:backend_tests-->429<!--/n-->, and this 
 The project checks (tools/project_checks.py) fail when a number in docs/TESTS.md is out of date, with this command
 as the remedy. What is counted - test functions in the source code, not runs: a test written once and run for every
 page, every role or every language counts once (the runners show the larger numbers of their runs).
-```
-
-### `tools/werkzeug_tests.py`
-
-```text
-Since the tests of the one-click tools stand in tools/werkzeugtests/ - one module per area, what they
-share in hilfen.py (earlier they were all in this file). It only keeps the old command working:
-
-    python tools\werkzeug_tests.py [area...]   =   python tools\werkzeugtests [area...]
 ```

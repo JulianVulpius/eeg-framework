@@ -2,8 +2,8 @@
 
 How to get the project folder running, test it and publish a release. If you only want to use the program, take the
 installer instead ([INSTALLATION.en.md](INSTALLATION.en.md)). Why each part is built the way it is, is in the
-[design notes](ENTWICKLUNG.md). Every table and the files that need an explanation are described in
-[`docs/ai/`](ai/README.md), written as context for AI assistants.
+[design notes](ENTWICKLUNG.md). The files that need an explanation are described in
+[modules.md](modules.md), every table in [datamodel.md](datamodel.md).
 
 ## 1. The parts
 
@@ -201,15 +201,23 @@ database, answers or passwords.
 
 ## 8. Project rules
 
-- **No comments in code.** The reason goes into the section of the file in [`docs/ai/modules.md`](ai/modules.md), a
+- **No comments in code.** The reason goes into the section of the file in [modules.md](modules.md), a
   decision for the whole program into [ENTWICKLUNG.md](ENTWICKLUNG.md).
 - **Short pieces with speaking names.** The tests refuse lines over 130 characters (Python) or 150 (web app), functions
   with more than 20 branches and choices inside choices. Split them into small functions whose names say what they do.
 - **Every text in two languages:** `frontend/src/locales/de.json` and `en.json` carry the same keys.
 - **Plain words for users.** No database words in the German interface (Metadaten, Event, Session). One word per
-  thing, the same in app, guides and manual.
+  thing, the same in app, guides and manual. German addresses the reader with *Sie*. Compounds are one word
+  (*Analysebaukasten*), a hyphen stays after abbreviations and names (*EEG-Gerät*).
+- **Singular and plural have their own form** in the locale files ("1 Datei | {n} Dateien"), never "Datei(en)".
 - **No history in user texts.** Guides and manuals describe the program as it is, without version notes.
-- **Rights are configurable per role.** Nothing is hard-coded to administrators.
+- **Rights are checked in the backend** (`backend/eeg_api/permissions.py`) and configurable per role. Nothing is hard-coded
+  to administrators.
+- **Research data stays true.** A session keeps a snapshot of what the subject saw, so changing a template never changes
+  a finished session. Deleting goes through the trash, and every change of research data is in the audit log.
+- **The keyboard is enough.** Every function works without a mouse and without drag and drop.
+- **A new question type** has to be known in several places. They are listed in [modules.md](modules.md), section
+  `questionTypes.js`.
 - **Nothing that costs money:** every dependency, service and tool is free.
 - **Research data and keys never go into git.** `.gitignore` covers media, recordings, backups, databases, keys and
   logs.

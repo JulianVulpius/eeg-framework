@@ -79,7 +79,7 @@ const BRIDGE = String.raw`(function () {
 })();`.replace(/\n\s*/g, ' ')
 
 function buildAnalysisSrcdoc (code) {
-  const head = `<meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}"><script>${BRIDGE}<\/script>`
+  const head = `<meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}"><script>${BRIDGE}</script>`
   return insertHead(code, head)
 }
 

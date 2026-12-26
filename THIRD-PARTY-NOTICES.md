@@ -50,7 +50,7 @@ The versions are those pinned in `backend/requirements.txt`, `engine/requirement
 
 Direct dependencies: `@fontsource-variable/inter`, `@vueup/vue-quill`, `axios`, `chart.js`, `dompurify`, `vue`, `vue-chartjs`, `vue-i18n`, `vue-router`. The table lists every package npm installs for
 them (`npm install --omit=dev`); only the parts the app uses end up in the built web app (`frontend/dist`). Tools
-that are only needed to develop and test (Vite, Vitest, ESLint, oxlint, Playwright and their dependencies) are not
+that are only needed to develop and test (Vite, Vitest, ESLint, Playwright and their dependencies) are not
 part of the program and are not listed.
 
 | Package | Version | License |
@@ -68,7 +68,7 @@ part of the program and are not listed.
 | @jridgewell/gen-mapping | 0.3.13 | MIT |
 | @jridgewell/remapping | 2.3.5 | MIT |
 | @jridgewell/resolve-uri | 3.1.2 | MIT |
-| @jridgewell/sourcemap-codec | 1.5.5 | MIT |
+| @jridgewell/sourcemap-codec | 1.6.0 | MIT |
 | @jridgewell/trace-mapping | 0.3.31 | MIT |
 | @kurkle/color | 0.3.4 | MIT |
 | @types/trusted-types | 2.0.7 | MIT |

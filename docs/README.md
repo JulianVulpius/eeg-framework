@@ -27,6 +27,7 @@ The program shows the short guides and the manual itself: **?** at the top right
 | [addons.md](addons.md) (German) | the format of add-ons and what they can do |
 | [biomarker-adapter.md](biomarker-adapter.md) (German) | connecting a new device |
 | [biomarker-sync-design.md](biomarker-sync-design.md) | how several devices share one time |
-| [ai/](ai/) | every module and table in detail, meant as context for AI assistants |
+| [modules.md](modules.md) | what the files do and why, to look up by path |
+| [datamodel.md](datamodel.md) | every table of the database and what happens when something is deleted |
 
 The pictures of the guides are in [`bilder/`](bilder/).

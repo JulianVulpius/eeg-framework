@@ -13,8 +13,7 @@ dist-ssr
 coverage
 *.local
 
-.vscode/*
-!.vscode/extensions.json
+.vscode/
 .idea
 *.suo
 *.ntvs*

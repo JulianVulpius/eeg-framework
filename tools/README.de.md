@@ -8,4 +8,4 @@ Standardbibliothek von Python. Deshalb laufen sie auch, wenn sonst noch nichts e
 Programm zu benutzen, müssen Sie hier nichts tun.
 
 **Für Entwickler:** Die Befehle stehen im [Entwicklerhandbuch](../docs/DEVELOPER.md), jede Datei im Einzelnen in
-[docs/ai/modules.md](../docs/ai/modules.md), Abschnitt *Tools*.
+[modules.md](../docs/modules.md), Abschnitt *Tools*.

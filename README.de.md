@@ -94,13 +94,11 @@ Dafür brauchen Sie ein kostenloses GitHub-Konto.
 | Ordner oder Datei | Inhalt |
 | --- | --- |
 | [`docs/`](docs/) | Handbuch, Installationsanleitung, Kurzanleitungen, Bilder, Unterlagen für Entwickler |
-| [`docs/ai/`](docs/ai/) | ausführliche Beschreibung aller Module und Datenbanktabellen, gedacht als Kontext für KI-Assistenten |
 | [`frontend/`](frontend/) | die Oberfläche: alles, was Sie im Fenster des Programms sehen |
 | [`backend/`](backend/) | speichert die Daten, prüft Rechte, erstellt Berichte und Exporte |
 | [`engine/`](engine/) | die Messung: EEG, Uhr, Marker, LSL und LabRecorder |
 | [`tools/`](tools/) | Hilfsprogramme: Start, Einrichtung, Tests, Bau der Setup-Dateien |
 | `*.bat` | Startdateien für Entwickler, erklärt im [Entwicklerhandbuch](docs/DEVELOPER.md) |
-| [`AGENTS.md`](AGENTS.md) | die Regeln des Projekts für KI-Assistenten, die am Code arbeiten |
 | [`LICENSE`](LICENSE), [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) | die Lizenz des Programms und der verwendeten Software |
 | [`CITATION.cff`](CITATION.cff), [`VERSION`](VERSION) | Angaben zum Zitieren, die Versionsnummer |
 
@@ -120,7 +118,7 @@ setup.bat
 - [Notizen zum Aufbau](docs/ENTWICKLUNG.md) (Englisch): wie das Programm gebaut ist und warum.
 - [Tests](docs/TESTS.md): was jeder Testlauf prüft und was zu tun ist, wenn ein Test fehlschlägt.
 - [Add-ons](docs/addons.md) und [Datenschutz](docs/datenschutz.md).
-- [Referenz für KI-Assistenten](docs/ai/README.de.md) (Englisch): jedes Modul und jede Datenbanktabelle im Einzelnen.
+- [Module](docs/modules.md) und [Datenmodell](docs/datamodel.md) (Englisch): wofür die Dateien und Tabellen da sind.
   Der Code selbst hat keine Kommentare. Warum er so gebaut ist, steht dort.
 
 ## Lizenz

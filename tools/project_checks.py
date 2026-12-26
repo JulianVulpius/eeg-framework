@@ -183,8 +183,8 @@ class InstructionTests(unittest.TestCase):
 
     def test_links_in_the_documentation_exist(self):
         problems = []
-        for path in [ROOT / 'README.md', ROOT / 'README.de.md', ROOT / 'AGENTS.md', *sorted((ROOT / 'docs').glob('*.md')),
-                     *sorted((ROOT / 'docs' / 'anleitungen').glob('*.md')), *sorted((ROOT / 'docs' / 'ai').glob('*.md')),
+        for path in [ROOT / 'README.md', ROOT / 'README.de.md', *sorted((ROOT / 'docs').glob('*.md')),
+                     *sorted((ROOT / 'docs' / 'anleitungen').glob('*.md')),
                      *(ROOT / part / name for part in ('backend', 'engine', 'frontend', 'tools')
                        for name in ('README.md', 'README.de.md'))]:
             if not path.exists():
@@ -217,9 +217,7 @@ class SourceFileTests(unittest.TestCase):
 
     def test_json_files_are_valid(self):
         candidates = files('.json', under=ROOT / 'frontend' / 'src') + files('.json', under=ROOT / 'backend' / 'eeg_api')
-        for name in ('package.json', '.oxlintrc.json'):
-            if (ROOT / 'frontend' / name).exists():
-                candidates.append(ROOT / 'frontend' / name)
+        candidates.append(ROOT / 'frontend' / 'package.json')
         problems = []
         for path in candidates:
             data = path.read_bytes()

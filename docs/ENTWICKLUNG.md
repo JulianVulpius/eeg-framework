@@ -6,12 +6,12 @@ why they are built the way they are.
 | You want to | Read |
 |---|---|
 | get a copy running, test it, publish a release | [DEVELOPER.md](DEVELOPER.md) |
-| know why a file is built the way it is | [ai/modules.md](ai/modules.md), search for its path. About half of the files have no section |
-| know the tables of the database | [ai/datamodel.md](ai/datamodel.md) |
+| know why a file is built the way it is | [modules.md](modules.md), search for its path. About half of the files have no section |
+| know the tables of the database | [datamodel.md](datamodel.md) |
 | know what a test checks | [TESTS.md](TESTS.md) (German) |
 | use the program | [MANUAL.md](MANUAL.md), [HANDBUCH.md](HANDBUCH.md) |
 
-The code itself carries no comments. The reasons are here and in `docs/ai/`, so change them together with the code.
+The code itself carries no comments. The reasons are here and in `modules.md`, so change them together with the code.
 
 ## 1. The parts
 
@@ -163,10 +163,8 @@ stay as they are, because exports, backups and the databases of the labs depend 
 * **One document per reader:** what the program can do stands in `docs/FEATURES.md` / `FUNKTIONEN.md` (ordered by
   what somebody wants to do, one picture per function), how to install it in `INSTALLATION.en.md` /
   `INSTALLATION.md`, how to use it in `MANUAL.md` / `HANDBUCH.md`, how to work on it in `DEVELOPER.md` (short:
-  commands and rules) and why it is built this way in this file. The long descriptions of every module and table
-  are in `docs/ai/`, marked as context for AI assistants: nobody reads 230 KB from start to end, but an assistant
-  needs exactly this before it changes a file. `AGENTS.md` in the project folder leads assistants there and names
-  the rules. Every main folder has a `README.md` and a `README.de.md` (what it is, and that nothing has to be done
+  commands and rules) and why it is built this way in this file. The long descriptions of the modules and tables
+  are in `modules.md` and `datamodel.md`, to look something up. Every main folder has a `README.md` and a `README.de.md` (what it is, and that nothing has to be done
   there to use the program) because GitHub shows the file under the file list. The folders are not renamed for
   readability: start files, setup, installer, tests and manuals refer to these paths, and a rename would touch all
   of them for a cosmetic gain.
@@ -311,7 +309,7 @@ The full list of decisions with their pros and cons is part of the project repor
 | The design of a study shows groups as columns | order and crossover are visible at a glance; one place instead of four tabs | with more than four groups the page scrolls sideways |
 | Settings stand where they act (backups, retention, frequency bands, categories) | whoever changes them is already there | no single page with everything |
 | No charts on the start page, no drag and drop as the only way, no wizard | nothing a lab asked for; every function stays reachable with the keyboard | - |
-| No comments in code, reasons in these notes and in `docs/ai/` | code stays short; one place to read why | the reason is not next to the line |
+| No comments in code, reasons in these notes and in `docs/modules.md` | code stays short; one place to read why | the reason is not next to the line |
 | Limits for the length of lines, functions and files, checked by the tests | code stays readable for people who join later, whoever or whatever wrote it | sometimes a function has to be split before a small change fits |
 | Files sorted by topic, with the same names in backend, web app and tests | 95 services and 97 helpers in one folder each could only be found by searching | a file can fit two topics; then the one that uses it most decides |
 | File names stay unique in the whole project (`imports/import_subjects.py`, not `imports/subjects.py`) | search, tabs and error messages show which file is meant | the topic stands twice in some paths |
@@ -324,7 +322,9 @@ The full list of decisions with their pros and cons is part of the project repor
 | A session counts as finished only when the server has stored it. If the server refuses for good, the last page still says "finished", because trying again would not help | before, the last page said "finished" although the network was gone | one more click after a lost connection |
 | Python cleans up its memory as often as it wants to | cleaning up less often was measured: a third faster with 2400 sessions, but 400 to 500 MB more memory | large studies wait a little longer |
 | The same few lines may stand in backend, engine and tools (free disk space, comparing versions) | they are installed and updated separately and must not import each other | a change there has to be made in two or three places |
-| The description of every module and table as files for AI assistants (`docs/ai/`, `AGENTS.md`) | whoever reads finds short documents, an assistant finds every detail | one more folder to keep up to date |
+| Long descriptions of modules and tables in files of their own (`modules.md`, `datamodel.md`) | the design notes stay short, the details can still be looked up | two more files to keep up to date |
+| One program checks the code of the web app (ESLint) | a second one (oxlint) was set up but never started, and ESLint left out the rules it was meant to check | ESLint is slower, which does not matter at this size |
+| Only files that the program or the people who work on it need | whoever opens the project sees only what matters | an AI assistant has to be pointed to the developer guide |
 | AGPL-3.0-or-later | every further development, also as a web service, stays free | nobody may build a closed product on it |
 | Releases on GitHub with a web, an offline and a developer setup | one small download for labs with internet, USB for the others | the release has to be built per version |
 
@@ -465,7 +465,7 @@ Every delete opens the same dialog, which first asks the backend what would happ
 the delete, and how many files are affected. Study skeleton (event, group, phase, subject) with sessions is
 protected; templates (pages, forms, devices, ...) can always be deleted because sessions and device setups keep
 their snapshot. Files of deleted or replaced recordings go to `media/_trash/` (empty it with
-`python manage.py cleanup_orphans --empty-trash`). Details: [`docs/ai/datamodel.md`](ai/datamodel.md).
+`python manage.py cleanup_orphans --empty-trash`). Details: [datamodel.md](datamodel.md).
 
 ## 11. Known limitations
 

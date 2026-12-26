@@ -12,7 +12,7 @@ import { ICONS } from '@/utils/ui/icons'
 import { menuPages } from '../menuPages'
 import { read, rel, report, ROOT, sourceFiles, SRC, walk } from '../support.js'
 
-const CHARACTER_SYMBOL = /[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF\u2300-\u23FF\u25A0-\u25FF\u21A6\u21AA\u21C5\u21E5\u21E9\u221E\u203A\u29C9\u27F3\uFF0B\uFF0D\uFE0F]/u
+const CHARACTER_SYMBOL = /[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF\u2300-\u23FF\u25A0-\u25FF\u21A6\u21AA\u21C5\u21E5\u21E9\u221E\u203A\u29C9\u27F3\uFF0B\uFF0D]|\uFE0F/u
 const SYMBOL_IN_CODE = /[←→↑↓↔∞›⧉⟳☐☑─-╿]|&(larr|rarr|uarr|darr|harr|times);|\\2(1[9a-f]|2[0-9a-f]|5[0-9a-f]|6[0-9a-f]|7[0-9a-f])[0-9a-f]/i
 const HOLDERS = ['frontend/src/utils/ui/iconText.js', 'frontend/src/utils/help/shortcuts.js']
 const COMMENT = /^\s*(\/\/|\*|<!--|")/
@@ -64,7 +64,7 @@ describe('symbols are drawn, not typed', () => {
 
   it('no text, task, tool window or document uses a character as a symbol', () => {
     const tools = under('tools', '.html').filter(file => !rel(file).startsWith('tools/installer/'))
-    const documents = under('docs', '.md').filter(file => !rel(file).startsWith('docs/ai/modules'))
+    const documents = under('docs', '.md').filter(file => !rel(file).startsWith('docs/modules'))
     const files = [...walk(SRC, ['.vue', '.js', '.json', '.html', '.css']), ...under('backend/eeg_api/resources', '.html'), ...tools, ...documents,
       ...['README.md', 'README.de.md'].map(name => path.join(ROOT, name))]
     const found = linesWith(files, CHARACTER_SYMBOL)

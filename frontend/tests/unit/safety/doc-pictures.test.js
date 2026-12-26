@@ -4,7 +4,7 @@ import path from 'node:path'
 import { docImage, inlineImages } from '@/utils/help/docImages'
 import { renderInline, renderMarkdown } from '@/utils/help/markdown'
 import { guideFiles } from '../../../scripts/guide-files.mjs'
-import { ROOT as root, read } from '../support.js'
+import { ROOT as root } from '../support.js'
 
 const pictures = path.join(root, 'docs', 'bilder')
 const names = language => fs.readdirSync(path.join(pictures, language)).filter(name => name.endsWith('.png')).sort()

@@ -27,7 +27,7 @@ LSL.
 * **Recording:** The engine starts, stops and names the recording in LabRecorder. The backend imports the XDF file and compares its
   markers with those of the session (`services/signals/xdf.py`, `services/signals/lsl_import.py`).
 * **Without LSL:** Live values are stored per session with the clock of the laptop (`BiosignalStream`, `BiosignalSample`, see
-  [ai/datamodel.md](ai/datamodel.md)). The report shows them on one time axis with the markers.
+  [datamodel.md](datamodel.md)). The report shows them on one time axis with the markers.
 * **New devices:** Every device is a source of its own in `engine/sources/`, with one common interface (`base.py`).
 
 ## Checking the accuracy

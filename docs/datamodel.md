@@ -1,8 +1,7 @@
 # Data model
 
-> **Context for AI assistants.** This file describes every table, how the tables relate and what happens when something
-> is deleted. An AI needs it before it changes models, migrations or queries. It is not meant to be read from start to
-> end.
+Every table of the database, how the tables relate and what happens when something is deleted. Read it before you change
+models, migrations or queries.
 
 The backend app `eeg_api` keeps everything in one database, SQLite on a single computer or PostgreSQL on a shared
 server. The diagrams are Mermaid. GitHub draws them, and so does VS Code with a Mermaid extension.

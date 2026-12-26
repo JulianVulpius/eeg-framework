@@ -89,13 +89,11 @@ a free GitHub account for that.
 | Folder or file | Content |
 | --- | --- |
 | [`docs/`](docs/) | manual, installation guide, short guides, pictures, documents for developers |
-| [`docs/ai/`](docs/ai/) | detailed reference of all modules and tables, meant as context for AI assistants |
 | [`frontend/`](frontend/) | the user interface: everything you see in the window of the program |
 | [`backend/`](backend/) | stores the data, checks rights, makes reports and exports |
 | [`engine/`](engine/) | measuring: EEG, watch, markers, LSL and LabRecorder |
 | [`tools/`](tools/) | helper programs: start, setup, tests, building the setup files |
 | `*.bat` | start files for developers, explained in the [developer guide](docs/DEVELOPER.md) |
-| [`AGENTS.md`](AGENTS.md) | the rules of the project for AI assistants that work on the code |
 | [`LICENSE`](LICENSE), [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) | the licence of the program and of the software it uses |
 | [`CITATION.cff`](CITATION.cff), [`VERSION`](VERSION) | how to cite the program, the version number |
 
@@ -114,8 +112,8 @@ setup.bat
 - [Design notes](docs/ENTWICKLUNG.md): how the program is built and why.
 - [Tests](docs/TESTS.md) (German): what each suite checks and what to do when one fails.
 - [Add-ons](docs/addons.md) and [data protection](docs/datenschutz.md) (German).
-- [Reference for AI assistants](docs/ai/README.md): every module and table in detail. The code itself carries no
-  comments, so the reasons are there.
+- [Modules](docs/modules.md) and [data model](docs/datamodel.md): what the files and tables are for. The code itself carries
+  no comments, so the reasons are there.
 
 ## License
 

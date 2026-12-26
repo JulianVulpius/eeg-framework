@@ -1,5 +1,5 @@
 import { computed, ref, watch } from 'vue'
-import api, { reportApiError } from '@/services/api'
+import api from '@/services/api'
 import { recordsWithAnswers, recordsWithForms } from '@/services/formAnswers'
 import { useDownload } from '@/composables/useDownload'
 

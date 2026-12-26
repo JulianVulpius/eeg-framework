@@ -8,4 +8,4 @@ brings the finished interface.
 
 **For developers:** `src/` is the source code, `tests/` holds the logic and safety tests, `e2e/` the click tests with a real
 browser, `scripts/` makes the guide files and the pictures. How to set it up: [developer guide](../docs/DEVELOPER.md). What the
-tests check: [TESTS.md](../docs/TESTS.md) (German). What the files do: [docs/ai/modules.md](../docs/ai/modules.md).
+tests check: [TESTS.md](../docs/TESTS.md) (German). What the files do: [modules.md](../docs/modules.md).

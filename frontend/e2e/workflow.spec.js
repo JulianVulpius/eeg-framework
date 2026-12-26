@@ -50,13 +50,13 @@ test('a report opened without its selection explains what is missing', async ({ 
 test('the export has the documented columns and pseudonyms only', async ({ page }) => {
   const wide = await page.request.get(`/api/export/sessions/?layout=wide&event=${demo.event}`)
   expect(wide.status()).toBe(200)
-  const text = (await wide.text()).replace(/^﻿/, '')
+  const text = (await wide.text()).replace(/^\uFEFF/, '')
   const header = text.split(/\r?\n/)[0].split(';')
   expect(header.slice(0, 6)).toEqual(['session_id', 'study', 'group', 'phase_order', 'page_group', 'subject'])
   expect(text).toContain('P-001')
   expect(text, 'Namen der Probanden gehören nicht in den Export').not.toContain('Becker')
   const long = await page.request.get(`/api/export/sessions/?layout=long&event=${demo.event}`)
-  const longHeader = (await long.text()).replace(/^﻿/, '').split(/\r?\n/)[0].split(';')
+  const longHeader = (await long.text()).replace(/^\uFEFF/, '').split(/\r?\n/)[0].split(';')
   expect(longHeader).toEqual(['session_id', 'study', 'group', 'phase_order', 'page_group', 'subject', 'start',
     'form', 'component', 'question', 'data_type', 'value', 'source'])
   const result = await checkPage(page, '/sessions/export')

@@ -28,6 +28,7 @@ Das Programm zeigt die Kurzanleitungen und das Handbuch auch selbst: **?** oben 
 | [addons.md](addons.md) | das Format der Add-ons und was sie können |
 | [biomarker-adapter.md](biomarker-adapter.md) | wie man ein neues Gerät anbindet |
 | [biomarker-sync-design.md](biomarker-sync-design.md) (Englisch) | wie mehrere Geräte eine gemeinsame Zeit bekommen |
-| [ai/](ai/README.de.md) (Englisch) | jedes Modul und jede Datenbanktabelle im Einzelnen, gedacht als Kontext für KI-Assistenten |
+| [modules.md](modules.md) (Englisch) | was die Dateien tun und warum, zum Nachschlagen nach Pfad |
+| [datamodel.md](datamodel.md) (Englisch) | jede Tabelle der Datenbank und was beim Löschen passiert |
 
 Die Bilder der Anleitungen liegen in [`bilder/`](bilder/).

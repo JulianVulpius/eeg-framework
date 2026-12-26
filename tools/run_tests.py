@@ -249,11 +249,6 @@ def steps_coverage(run_dir):
     ]
 
 
-def step_pack():
-    return Step('Backend-Pakete packen (test-results/backend-pakete.zip, für Tests auf einem zweiten Rechner)',
-                [str(BACKEND_PY), str(ROOT / 'tools' / 'pakete_packen.py')], ROOT, need=need_backend, timeout=600)
-
-
 def step_npm_audit():
     return Step('Frontend: gemeldete Schwachstellen der Pakete (npm audit, nur Hinweis, braucht Internet)',
                 npm('audit', '--json'), FRONTEND, need=need_frontend, informational=True, timeout=300)
@@ -342,8 +337,6 @@ SUITES = {
                   lambda run, labels: steps_coverage(run)),
     'golden': ('Golden-Dateien aktualisieren', '', 'Nur nach einer GEWOLLTEN Änderung an Exportspalten',
                lambda run, labels: [step_golden()]),
-    'pakete': ('Backend-Pakete packen', 'ca. 10 s', 'Django & Co. als Zip für Tests auf einem zweiten Rechner',
-               lambda run, labels: [step_pack()]),
     'audit': ('Schwachstellenbericht', 'ca. 10 s', 'npm audit der Frontend-Pakete (braucht Internet)',
               lambda run, labels: [step_npm_audit()]),
     'audit-fix': ('Schwachstellen beheben', 'ca. 1-3 Min.', 'npm audit fix: kostenlose Updates ohne Versionssprung, '

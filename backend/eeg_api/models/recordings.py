@@ -43,12 +43,13 @@ def _file_path(field_file):
 
 def _vacate_slot(current, stashed):
     if not current.component_id:
-        return
+        return []
     others = Recording.objects.filter(session_id=current.session_id, component_id=current.component_id,
                                       repeat=current.repeat)
     if current.pk:
         others = others.exclude(pk=current.pk)
 
+    replaced = [os.path.basename(old_entry.file.name or '') for old_entry in others]
     for old_entry in others:
         path = _file_path(old_entry.file)
         if path and os.path.isfile(path):
@@ -63,6 +64,7 @@ def _vacate_slot(current, stashed):
             stashed.append((path, stash_path, old_entry.file.name, old_entry.file.storage))
         old_entry._skip_file_cleanup = True
         old_entry.delete()
+    return replaced
 
 
 def _restore_stashed(stashed):
@@ -88,7 +90,7 @@ def save_into_slot(instance, save_func, *args, **kwargs):
     uploading_new_file = bool(instance.file) and not getattr(instance.file, '_committed', True)
     try:
         with transaction.atomic():
-            _vacate_slot(instance, stashed)
+            instance.replaced = _vacate_slot(instance, stashed)
             save_func(*args, **kwargs)
             if stashed:
                 transaction.on_commit(lambda: _trash_stashed(stashed))

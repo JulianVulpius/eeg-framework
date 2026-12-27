@@ -10,14 +10,23 @@ ACTIONS = [
     'user_created', 'user_changed', 'role_created', 'role_changed',
     'subject_account_created', 'subject_account_linked', 'subject_account_unlinked',
     'kiosk_started', 'kiosk_ended', 'view_as_started', 'view_as_ended',
-    'deleted', 'export', 'import', 'settings_changed', 'logs_cleaned',
-    'create', 'backup_created', 'backup_deleted', 'backup_downloaded', 'restore_ordered', 'restore_cancelled',
+    'deleted', 'export', 'import', 'study_copied', 'settings_changed', 'logs_cleaned',
+    'create', 'changed', 'backup_created', 'backup_deleted', 'backup_downloaded', 'restore_ordered', 'restore_cancelled',
     'server_ordered', 'server_order_cancelled', 'server_prepared',
     'help_package_downloaded', 'demo_data',
     'two_factor_on', 'two_factor_off', 'two_factor_reset', 'recovery_code_used', 'recovery_codes_renewed',
     'invitation_created', 'invitation_deleted', 'invitation_used',
     'enrolment_created', 'enrolment_ended', 'registration_received', 'registration_accepted', 'registration_declined',
 ]
+
+
+RESEARCH_FIELDS = {
+    'Session': ('start_datetime', 'location_id', 'notes'),
+    'SubjectProfile': ('identifier', 'gender', 'birthday', 'firstname', 'lastname'),
+    'DeviceInstance': ('final_channels',),
+    'EventSubjectAssignment': ('group_id',),
+}
+RESEARCH_FORMS = ('session', 'deviceinstance', 'subjectprofile')
 
 
 def _client_ip(request):
@@ -69,3 +78,18 @@ def log_action(request, action, target=None, details=None, user=None, label=None
     except Exception:
         logger.exception('Could not write the audit log entry %s', action)
         return None
+
+
+def research_values(obj):
+    return {field: getattr(obj, field) for field in RESEARCH_FIELDS.get(obj.__class__.__name__, ())}
+
+
+def log_changed_fields(request, obj, before):
+    changed = [field.removesuffix('_id') for field, value in before.items() if value and value != getattr(obj, field)]
+    if changed:
+        log_action(request, 'changed', target=obj, details={'fields': changed})
+
+
+def log_changed_answers(request, form, questions):
+    if questions and form.content_type.model in RESEARCH_FORMS:
+        log_action(request, 'changed', target=form.parent_entity, details={'forms': form.group.name, 'questions': questions})

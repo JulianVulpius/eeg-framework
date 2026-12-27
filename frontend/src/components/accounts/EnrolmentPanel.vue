@@ -1,10 +1,10 @@
 <template>
-  <form v-if="step === 'form'" novalidate data-testid="enrol-form" @submit.prevent="send">
+  <form v-if="step === 'form'" ref="form" novalidate data-testid="enrol-form" @submit.prevent="send">
     <dl class="facts"><dt>{{ $t('my_data.study') }}</dt><dd>{{ enrolment.study }}</dd></dl>
     <p class="consent" tabindex="0" data-testid="enrol-text">{{ enrolment.consent_text }}</p>
 
     <div v-for="name in enrolment.fields" :key="name" class="form-group">
-      <label :for="`enrol-${name}`">{{ $t(`master_data.${name}`) }}</label>
+      <label :for="`enrol-${name}`">{{ $t(`master_data.${name}`) }}{{ name === 'gender' ? '' : ' *' }}</label>
       <select v-if="name === 'gender'" :id="`enrol-${name}`" v-model="details.gender" class="form-control">
         <option value="">{{ $t('enrolment.not_said') }}</option>
         <option value="F">{{ $t('master_data.gender_female') }}</option>
@@ -52,7 +52,9 @@ import EnrolmentCode from '@/components/accounts/EnrolmentCode.vue'
 import DateInput from '@/components/ui/DateInput.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import api, { apiErrorMessage } from '@/services/api'
+import { forgetErrorsOnEdit } from '@/composables/useCrud'
 import { POLL_PHONE, keepEnrolment } from '@/utils/participants/enrolment'
+import { focusFirstInvalid } from '@/utils/ui/firstInvalid'
 
 const props = defineProps({
   code: { type: String, required: true },
@@ -68,7 +70,9 @@ const mine = ref(props.token)
 const status = ref({ state: props.token ? 'waiting' : 'form' })
 const details = reactive({ firstname: '', lastname: '', birthday: '', gender: '' })
 const consent = ref(false)
+const form = ref(null)
 const errors = ref({})
+forgetErrorsOnEdit(errors, details)
 const problem = ref('')
 const busy = ref(false)
 const offline = ref(false)
@@ -86,7 +90,7 @@ const send = async () => {
   problem.value = ''
   errors.value = Object.fromEntries(props.enrolment.fields
     .filter(name => name !== 'gender' && !details[name].trim()).map(name => [name, t('errors.required_field')]))
-  if (Object.keys(errors.value).length) return
+  if (Object.keys(errors.value).length) return focusFirstInvalid(form.value)
   busy.value = true
   try {
     const asked = Object.fromEntries(props.enrolment.fields.map(name => [name, details[name]]))

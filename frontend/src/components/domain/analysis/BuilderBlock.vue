@@ -8,9 +8,9 @@
         <p class="step-desc">{{ builder.descriptionOf(step) }}</p>
       </div>
       <div v-if="index > 0" class="step-tools">
-        <button type="button" class="btn-icon" :disabled="index === 1" :title="$t('builder.move_up')" :aria-label="$t('builder.move_up')"
+        <button type="button" class="btn-icon" :disabled="index === 1" :title="$t('actions.move_up')" :aria-label="$t('actions.move_up')"
                 @click="$emit('move', -1)"><AppIcon name="arrowUp" /></button>
-        <button type="button" class="btn-icon" :disabled="isLast" :title="$t('builder.move_down')" :aria-label="$t('builder.move_down')"
+        <button type="button" class="btn-icon" :disabled="isLast" :title="$t('actions.move_down')" :aria-label="$t('actions.move_down')"
                 @click="$emit('move', 1)"><AppIcon name="arrowDown" /></button>
         <button type="button" class="btn-icon danger" :title="$t('builder.remove')" :aria-label="$t('builder.remove')" data-testid="builder-remove"
                 @click="$emit('remove')"><AppIcon name="x" /></button>

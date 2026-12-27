@@ -19,7 +19,7 @@ Diese Anleitung gilt für EEG mit dem g.tec Unicorn und den Puls einer Smartwatc
 
 1. Schalten Sie das Unicorn ein, verbinden Sie es im Unicorn Recorder und prüfen Sie das Signal.
 2. Wählen Sie unter *Sitzungen* Studie und Proband und starten Sie die Sitzung.
-3. Klicken Sie in der Sitzung auf **Präsentation öffnen**. Sitzung, Playlist und Marker sind dann schon gewählt. Hat der Termin diesen Baustein nicht, öffnen Sie *Präsentation* im Menü und wählen oben alle drei. Bei zwei Bildschirmen klicken Sie auf **Probandenfenster** und ziehen das Fenster auf den zweiten Bildschirm.
+3. Klicken Sie in der Sitzung auf **Präsentation öffnen**. Sitzung, Playlist und Marker sind dann schon gewählt. Hat der Termin diesen Baustein nicht, öffnen Sie *Präsentation* im Menü und wählen oben alle drei. Bei zwei Bildschirmen klicken Sie auf **Probandenfenster**, ziehen das Fenster auf den zweiten Bildschirm und klicken einmal hinein.
 4. Kreuzen Sie rechts im Fenster *Aufnahme* **EEG mit dem Unicorn Recorder** und **Puls von der Uhr in die Sitzung** an. Sobald die Uhr sendet, steht dort ihr Wert.
 5. Starten Sie zuerst die Aufnahme im Unicorn Recorder und klicken Sie dann in der Präsentation auf **Start**. Die Vorprüfung zeigt, was noch fehlt. Der Puls wird von selbst mit aufgezeichnet.
 
@@ -28,7 +28,7 @@ Das Markerprotokoll bestätigt jeden Marker als gesendet. Ob er angekommen ist, 
 ## Nach der Messung
 
 1. Stoppen und speichern Sie die Aufnahme im Unicorn Recorder.
-2. Laden Sie die EEG-Datei in der Sitzung hoch, auf der Seite mit dem Baustein *Upload einer Aufnahme*. Die Aufzeichnung des Pulses endet von selbst mit der Präsentation. Dateien vieler Sitzungen übernehmen Sie auf einmal unter *Geräte & Aufnahme* im Fenster *Dateien*.
+2. Laden Sie die EEG-Datei in der Sitzung hoch, auf der Seite mit dem Baustein *Upload einer Aufnahme*. Die Aufnahme des Pulses endet von selbst mit der Präsentation. Dateien vieler Sitzungen übernehmen Sie auf einmal unter *Geräte & Aufnahme* im Fenster *Dateien*.
 3. Der Bericht der Sitzung zeigt Puls und Marker auf einer Zeitachse. Die EEG-Datei liest die App selbst, als CSV oder BDF. Im Bericht stehen dann ihre Kanäle und ob alle Marker angekommen sind. *Inhalt ansehen* zeigt die Kurven.
 4. Die Bandleistung und eigene Auswertungen finden Sie unter *Auswerten*, wie bei einer Aufnahme mit LabRecorder.
 

@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { api, checkPage, chooseOption, QUIET_TUTORIAL, rowAction } from './helpers.mjs'
+import { api, checkPage, chooseOption, DEMO, QUIET_TUTORIAL, rowAction } from './helpers.mjs'
 
-const DEMO = 'Emotionsstudie 2026'
 const row = (page, part, person) => page.getByTestId(`sessions-${part}`).locator('tr').filter({ hasText: person })
 const rows = (part) => part.locator('tr:not(.section-row):not(.more-row)')
 
@@ -78,8 +77,17 @@ test('start card: the next appointment is filled in, the link leads to the quest
   await chooseOption(page.locator('[data-tour="launcher-subject"]'), 'P-001')
   await expect(page.locator('#start-appointment')).toHaveValue(/^2\. /)
   await expect(page.locator('[data-tour="launcher-start"]')).toBeEnabled()
+  await page.locator('#start-subject').fill('P-002')
+  await expect(page.locator('[data-tour="launcher-start"]'), 'gestartet würde sonst P-001').toBeDisabled()
+  await page.locator('#start-subject').press('Enter')
+  await expect(page.locator('#start-subject')).toHaveValue(/^P-002/)
+  await expect(page.locator('[data-tour="launcher-start"]')).toBeEnabled()
   await page.getByText('An diesem Computer, gesperrt').click()
   await expect(page.locator('.mode-hint')).toContainText('Vollbild')
+  await page.getByRole('link', { name: 'Probanden', exact: true }).click()
+  await page.getByRole('link', { name: 'Sitzungen', exact: true }).click()
+  await expect(page.getByTestId('start-mode-locked'), 'der nächste Proband sitzt am selben gesperrten Tablet').toBeChecked()
+  await expect(page.locator('#start-study')).toHaveValue(DEMO)
 })
 
 test('dates: typed, picked by hand or wrong', async ({ page }) => {

@@ -1,3 +1,5 @@
+import { canvasToPng } from '@/utils/files/chartImage'
+
 export function toneWav ({ seconds = 1, hz = 440, rate = 22050, volume = 0.4 } = {}) {
   const count = Math.max(1, Math.round(seconds * rate))
   const bytes = new Uint8Array(44 + count * 2)
@@ -55,15 +57,10 @@ export function drawSamplePicture (context, width, height, text = '') {
   }
 }
 
-export function samplePictureFile (text = '') {
+export async function samplePictureFile (text = '') {
   const canvas = document.createElement('canvas')
   canvas.width = 800
   canvas.height = 600
   drawSamplePicture(canvas.getContext('2d'), canvas.width, canvas.height, text)
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => (blob ? resolve(new File([blob], SAMPLE_PICTURE_NAME, { type: 'image/png' })) : reject(new Error('no picture'))),
-      'image/png'
-    )
-  })
+  return new File([await canvasToPng(canvas)], SAMPLE_PICTURE_NAME, { type: 'image/png' })
 }

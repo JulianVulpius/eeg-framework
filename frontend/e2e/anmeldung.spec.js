@@ -46,7 +46,11 @@ test('people register with the phone, the team accepts them, the questionnaire o
     await expect(send).toBeDisabled()
     await phone.getByTestId('enrol-consent').check()
     if (first === 'Anna') {
+      await phone.setViewportSize({ width: 390, height: 500 })
+      const [tools, sheet] = await Promise.all(['.auth-tools', '.auth-card'].map(part => phone.locator(part).boundingBox()))
+      expect(sheet.y, 'die Karte beginnt unter den Knöpfen und nicht über dem Bildrand').toBeGreaterThanOrEqual(tools.y + tools.height)
       await send.click()
+      await expect(phone.getByLabel('Vorname')).toBeFocused()
       await expect(phone.getByTestId('enrol-form').locator('.input-invalid')).toHaveCount(2)
     }
     await phone.getByLabel('Vorname').fill(first)

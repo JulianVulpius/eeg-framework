@@ -1,12 +1,10 @@
-import { GROUP_TESTS, TEST_KINDS } from './blocks'
+import { GROUP_TESTS, RANK_TESTS, SIGNIFICANT, TEST_KINDS } from './blocks'
 import { isEmpty, sumOf, toNumber } from './numbers'
 import { anovaTest, chiSquare, cronbach, mannWhitney, oneSampleTest, pairedTest, welchTest, wilcoxonTest } from './significance'
 import { chosenKeys, columnOf, fail, needColumn, needColumns, statColumn } from './table'
 
 export const SMALL_SAMPLE = 10
 const MIN_EXPECTED = 5
-const SIGNIFICANT = 0.05
-const RANK_TESTS = ['mannwhitney', 'wilcoxon']
 
 export function runTest (table, step) {
   if (!TEST_KINDS.includes(step.kind)) return fail('choose_option')

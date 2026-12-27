@@ -27,6 +27,7 @@ import PasswordInput from '@/components/accounts/PasswordInput.vue'
 import PasswordRules from '@/components/accounts/PasswordRules.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
+import { serverDetail } from '@/utils/apiErrors'
 
 const emit = defineEmits(['changed'])
 const { t } = useI18n()
@@ -54,7 +55,7 @@ const submit = async () => {
     const data = error.response?.data || {}
     errors.old = [].concat(data.old_password || []).join(' ')
     errors.new = [].concat(data.new_password || []).join(' ')
-    if (!errors.old && !data.new_password) errors.new = t('errors.save_failed')
+    if (!errors.old && !data.new_password) errors.new = serverDetail(error) || t('errors.save_failed')
   } finally {
     busy.value = false
   }

@@ -12,7 +12,7 @@ from rest_framework.views import APIView
 from eeg_api.file_names import name_download
 from eeg_api.models import Event, Session
 from eeg_api.parsers import BodyParser
-from eeg_api.permissions import can_in_scope, practice_filter, require_visible_session
+from eeg_api.permissions import can_in_scope, practice_filter, require_own_row
 from eeg_api.query_params import parse_id
 from eeg_api.serializers.session import SessionLaunchSerializer
 from eeg_api.services.accounts.audit_log import log_action
@@ -51,7 +51,7 @@ def _chosen(request):
         if not can_in_scope(request.user, 'sessions', 'edit', (group.event_id, group.pk)):
             raise _Refused(_problem('no_right', 'No right to create sessions in this study/group.',
                                     http=status.HTTP_403_FORBIDDEN))
-        require_visible_session(request.user, subject, 'view')
+        require_own_row(request.user, subject, 'view')
         if (subject.pk, phase.pk) not in seen:
             seen.add((subject.pk, phase.pk))
             launches.append((subject, phase))
@@ -61,7 +61,7 @@ def _chosen(request):
 def _session_for(request, subject, phase):
     session, created = Session.objects.get_or_create(
         subject=subject, phase=phase, defaults={'start_datetime': timezone.now()})
-    require_visible_session(request.user, session, 'edit')
+    require_own_row(request.user, session, 'edit')
     if created:
         session.snapshot = build_session_snapshot(session)
         session.save(update_fields=['snapshot'])

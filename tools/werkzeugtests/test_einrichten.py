@@ -5,6 +5,7 @@ from pathlib import Path
 
 from .hilfen import ROOT, FakeSetup
 import einrichten         # noqa: E402
+import paket              # noqa: E402
 
 
 class SetupTests(unittest.TestCase):
@@ -12,7 +13,7 @@ class SetupTests(unittest.TestCase):
         self.folder = tempfile.TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)
         self.root = Path(self.folder.name) / 'eeg'
-        german = unittest.mock.patch.object(einrichten.paket, 'german', lambda *args, **kwargs: True)
+        german = unittest.mock.patch.object(paket, 'german', lambda *args, **kwargs: True)
         german.start()
         self.addCleanup(german.stop)
 
@@ -147,13 +148,13 @@ class SetupTests(unittest.TestCase):
         self.assertIn('tools\\einrichten.py', setup_bat, 'setup.bat ruft die vollständige Einrichtung nicht mehr auf')
 
     def test_the_tools_speak_the_language_of_windows(self):
-        with unittest.mock.patch.object(einrichten.paket, 'german', lambda env=None: False):
+        with unittest.mock.patch.object(paket, 'german', lambda env=None: False):
             setup = FakeSetup(self.root)
             titles = [step.title for step in setup.steps()]
             self.assertIn('Backend: its own Python environment', titles)
             self.assertEqual(setup.shortcut_list()[0][0], 'EEG Framework')
             self.assertEqual(einrichten.word(einrichten.MISSING), 'MISSING')
-        with unittest.mock.patch.object(einrichten.paket, 'german', lambda env=None: True):
+        with unittest.mock.patch.object(paket, 'german', lambda env=None: True):
             self.assertEqual(FakeSetup(self.root / 'de').shortcut_list()[0][0], 'EEG Framework')
 
     def test_the_symbol_is_called_eeg_framework_and_leaves_an_installed_program_alone(self):

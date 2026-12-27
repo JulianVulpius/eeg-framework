@@ -41,7 +41,7 @@ Vor der ersten Messung:
 
 1. Öffnen Sie unter *Vorbereiten → Termine* den Termin des Experiments und klicken Sie auf den Baustein **Vorlage: Reize bewerten und ordnen**.
 2. Gehen Sie im Fenster nach unten bis **Bilder und Töne für das Add-on** und laden Sie Ihre Dateien dort hoch. Sinnvoll sind mindestens fünf. Dateien aus *Vorbereiten → Stimuli* gehören zu Präsentationen und stehen hier nicht zur Auswahl.
-3. Prüfen Sie die Einstellungen: Reihenfolge (zufällig, wie zugeordnet oder reihum), die Frage, weitere Fragen und die Dauer der Ruhemessung.
+3. Prüfen Sie die Einstellungen: Reihenfolge (zufällig, wie zugeordnet oder reihum), die Frage, weitere Fragen und die Dauer der Ruhemessung. Die Probanden sehen die Aufgabe in der Sprache der App.
 4. Probieren Sie alles mit **Testlauf** aus und klicken Sie dann auf **Speichern**.
 
 Die Vorlage **Reize vergleichen** im Baukasten rechnet so:
@@ -58,18 +58,7 @@ Mit wenigen Reizen ist das ρ einer einzelnen Person sehr unsicher. Aussagekräf
 
 ## Weitere fertige Aufgaben
 
-*Vorbereiten → Termine → Bausteine → Aus Vorlage …* bietet acht Aufgaben. **Hinzufügen** macht daraus einen Baustein, den Sie in jede Seite einbauen können.
-
-| Aufgabe | Was sie misst | Marker |
-| --- | --- | --- |
-| Ruhe-EEG | Ruhe mit offenen und geschlossenen Augen | 21, 22, 29 |
-| Atemführung | Atmen im Takt, z. B. 6 Atemzüge pro Minute | 71, 72, 73, 79 |
-| Oddball (Töne) | Reaktion auf seltene Töne (P300) | 31, 32, 33 |
-| Go/No-Go | Reaktionshemmung | 41, 42, 43 |
-| Stroop | Farbe gegen Wort | 51, 52, 53, 54 |
-| n-back | Arbeitsgedächtnis | 61, 62, 63 |
-| Reize bewerten und ordnen | Bewertung und Rangliste | 80 bis 84, 89 |
-| Paarvergleich | jeder Reiz gegen jeden | 85, 86 |
+*Vorbereiten → Termine → Bausteine → Aus Vorlage …* bietet außerdem Atemführung, Oddball, Go/No-Go, Stroop, n-back und Paarvergleich. **Hinzufügen** macht daraus einen Baustein, den Sie in jede Seite einbauen können. Was jede Aufgabe tut und welche Marker sie sendet, steht im Handbuch, Kapitel 3b.
 
 Jede Aufgabe speichert die **Einzelwerte** aller Durchgänge als Liste. Im Baukasten macht **Umformen → Liste aufklappen** daraus einzelne Zeilen.
 

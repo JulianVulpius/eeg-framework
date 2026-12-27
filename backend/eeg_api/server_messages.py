@@ -39,13 +39,15 @@ GERMAN = {
     "Every value needs a numeric '{0}'.": "Jeder Wert braucht eine Nummer in „{0}“.",
     "Expected a list of values.": "Erwartet wird eine Liste von Werten.",
     "Unknown questions: {0}.": "Unbekannte Fragen: {0}.",
+    "This question is not part of the form.": "Diese Frage gehört nicht zu dem Formular.",
+    "This form is already filled in here.": "Dieses Formular ist hier schon ausgefüllt.",
     "A form needs at least one answer to be saved.":
         "Ein Formular braucht mindestens eine Antwort, damit es gespeichert wird.",
 
     "Expected a condition with a question and an answer.":
         "Eine Bedingung braucht eine Frage und eine Antwort.",
     "The condition needs another question of the same form.":
-        "Die Bedingung braucht eine andere Frage aus demselben Fragebogen.",
+        "Die Bedingung braucht eine andere Frage aus demselben Formular.",
     "A condition works with choices, yes or no, scales and numbers.":
         "Eine Bedingung ist nur bei Auswahlfragen, Ja/Nein-Fragen, Skalen und Zahlen möglich.",
     "Enter the smallest or the largest answer.": "Bitte die kleinste oder die größte Antwort eintragen.",
@@ -75,10 +77,10 @@ GERMAN = {
         "einmal.",
     "This address is only for participants. The study team uses the other address.":
         "Diese Adresse ist nur für Teilnehmer. Das Studienteam benutzt die andere Adresse.",
-    "Your role may only sign in from the lab.": "Mit Ihrer Rolle können Sie sich nur im Labor anmelden.",
+    "Your role may only log in from the lab.": "Mit Ihrer Rolle können Sie sich nur im Labor anmelden.",
     "Please set up the second factor first.": "Bitte richten Sie zuerst den zweiten Faktor ein.",
     "The code is wrong or has been used already.": "Der Code ist falsch oder wurde schon benutzt.",
-    "Please sign in again with user name and password.": "Bitte melden Sie sich noch einmal mit Benutzername und Passwort an.",
+    "Please log in again with user name and password.": "Bitte melden Sie sich noch einmal mit Benutzername und Passwort an.",
     "Please start the setup again.": "Bitte beginnen Sie die Einrichtung noch einmal.",
     "This code does not fit. Compare the time on both devices and try the next code.":
         "Dieser Code passt nicht. Vergleichen Sie die Uhrzeit auf beiden Geräten und nehmen Sie den nächsten Code.",
@@ -88,7 +90,7 @@ GERMAN = {
     "Only administrators may change the administrator role.": "Die Administratorrolle können nur Administratoren ändern.",
     "Another account already has this identifier.": "Diese Kennung gehört schon zu einem anderen Konto.",
     "This code is not known. Please check it.": "Diesen Code gibt es nicht. Bitte prüfen Sie ihn.",
-    "This invitation has ended. Please ask the study team for a new one.":
+    "This invitation has expired. Please ask the study team for a new one.":
         "Diese Einladung ist abgelaufen. Bitte fragen Sie das Studienteam nach einer neuen.",
     "This questionnaire has already been completed. Thank you!": "Dieser Fragebogen ist schon fertig ausgefüllt. Vielen Dank!",
     "Taking part needs your consent.": "Für die Teilnahme brauchen wir Ihre Einwilligung.",
@@ -112,7 +114,7 @@ GERMAN = {
     "This can only be changed at the computer the EEG Framework runs on.":
         "Das lässt sich nur an dem Rechner ändern, auf dem das EEG Framework läuft.",
     "Every rule needs a numeric 'definition'.": "Jede Bedingung braucht eine Frage (Nummer in „definition“).",
-    "Conditions from the forms of subjects need the right to read them (\"subjects\").":
+    "Conditions from the forms of subjects need the right \"subjects: view\".":
         "Für Bedingungen aus Formularen von Probanden brauchen Sie das Recht „Probanden: Ansehen“.",
     "content_type and a list of object_ids are required": "content_type und eine Liste von object_ids fehlen.",
     "content_type query parameter is required": "Der Parameter content_type fehlt.",
@@ -175,6 +177,10 @@ GERMAN = {
     "The current password is wrong.": "Das aktuelle Passwort stimmt nicht.",
     "The new password must differ from the old one.": "Das neue Passwort muss sich vom alten unterscheiden.",
     "The password is wrong.": "Das Passwort stimmt nicht.",
+    "User name or password is wrong.": "Benutzername oder Passwort ist falsch.",
+    "PIN or password is wrong.": "PIN oder Passwort ist falsch.",
+    "Too many failed attempts. Try again in {0} s.": "Zu viele Fehlversuche. Bitte versuchen Sie es in {0} s noch einmal.",
+    "An account already exists.": "Es gibt schon ein Konto.",
     "The PIN must have 4 to 8 digits.": "Die PIN muss 4 bis 8 Ziffern haben.",
     "Unknown language.": "Unbekannte Sprache.",
     "Enter a valid e-mail address.": "Bitte eine gültige E-Mail-Adresse eingeben.",
@@ -182,6 +188,7 @@ GERMAN = {
         "Bitte eine Adresse eingeben oder zuerst eine in Ihrem Konto hinterlegen.",
     "Unknown mail template {0}": "Unbekannte E-Mail-Vorlage {0}",
 
+    "Subject accounts may only use \"My data\".": "Probandenkonten können nur „Meine Daten“ benutzen.",
     "The subject has no account.": "Der Proband hat kein Konto.",
     "This subject already has an account.": "Dieser Proband hat schon ein Konto.",
     "This subject has no account.": "Dieser Proband hat kein Konto.",
@@ -227,7 +234,7 @@ GERMAN = {
     "The transition may take 0 to {0} seconds.": "Der Übergang darf 0 bis {0} Sekunden dauern.",
     "Choose an image, audio or video file from the media library.":
         "Bitte ein Bild, eine Audio- oder Videodatei aus der Mediathek wählen.",
-    "Only images, audio and video can be shown in the runner.":
+    "Only images, audio and video can be shown in the session.":
         "In der Sitzung lassen sich nur Bilder, Audio und Video zeigen.",
     "Invalid JSON format for parameters.": "Die Einstellungen sind kein gültiges JSON.",
     "Cannot delete {0}: still referenced.": "{0} lässt sich nicht löschen: Es wird noch verwendet.",
@@ -255,6 +262,8 @@ GERMAN = {
     "The file is still being written (is LabRecorder still recording?).":
         "Die Datei wird noch geschrieben (nimmt LabRecorder noch auf?).",
     "This recording has been stopped.": "Diese Aufnahme ist beendet.",
+    "The previous file '{0}' of this slot could not be replaced (is it open in another program?): {1}":
+        "Die bisherige Datei „{0}“ ließ sich nicht ersetzen (ist sie noch in einem anderen Programm geöffnet?): {1}",
     "This recording has no file.": "Zu dieser Aufnahme gibt es keine Datei.",
     "This recording has no signals the app can read.":
         "In dieser Datei findet die App keine Signale, die sie lesen kann.",
@@ -321,7 +330,6 @@ GERMAN = {
     "numpy is not installed (folder backend: venv\\Scripts\\python.exe -m pip install -r requirements.txt)":
         "numpy ist nicht installiert (im Ordner backend: venv\\Scripts\\python.exe -m pip install -r "
         "requirements.txt).",
-    "not an XDF file": "Keine XDF-Datei.",
     "the file does not say how many values there are per second":
         "In der Datei steht nicht, wie viele Werte es pro Sekunde gibt. Eine Spalte mit der Zeit würde genügen.",
     "the file has no values": "Die Datei enthält keine Messwerte.",
@@ -340,24 +348,29 @@ GERMAN = {
     "unknown channel format {0}": "Unbekanntes Kanalformat {0}.",
 
     "There is no backup with this name.": "Eine Sicherung mit diesem Namen gibt es nicht.",
-    "Backups in the app need the SQLite database.": "Sicherungen in der App brauchen die SQLite-Datenbank.",
     "Not enough free disk space for the backup.": "Für die Sicherung ist nicht genug Platz auf dem Laufwerk.",
     "A backup is being written right now. Please wait a moment.":
         "Gerade wird eine Sicherung geschrieben. Bitte einen Moment warten.",
     "The backup could not be written: {0}": "Die Sicherung ließ sich nicht schreiben: {0}",
     "Only backups made by hand can be deleted here.": "Hier lassen sich nur von Hand erstellte Sicherungen löschen.",
-    "This backup is ordered for restore. Cancel the order first.":
+    "This backup is scheduled to be restored. Cancel the restore first.":
         "Diese Sicherung ist zum Zurückspielen vorgemerkt. Bitte zuerst die Vormerkung aufheben.",
     "Type the name of the backup to confirm the restore.":
         "Bitte zur Bestätigung den Namen der Sicherung eintippen.",
 
-    "Choose a CSV file.": "Bitte eine CSV-Datei wählen.",
+    "Choose a CSV or Excel file.": "Bitte eine CSV- oder Excel-Datei wählen.",
     "Unknown import.": "Unbekannter Import.",
     "Choose one of: {0}.": "Bitte eines davon wählen: {0}.",
     "Expected a list of ids.": "Erwartet wird eine Liste von Nummern.",
     "Expected a whole number.": "Erwartet wird eine ganze Zahl.",
     "{0} must be a whole number.": "{0} muss eine ganze Zahl sein.",
     "\"{0}\" must be {1}, not \"{2}\".": "„{0}“ muss {1} sein, nicht „{2}“.",
+    "the number of a record": "die Nummer eines Eintrags",
+    "given (the number of a record)": "die Nummer eines Eintrags",
+    "a list of record numbers": "eine Liste mit Nummern von Einträgen",
+    "a text": "ein Text",
+    "\"subject\" or \"session\"": "„subject“ oder „session“",
+    "a list of rules ({{definition, operator, value}})": "eine Liste von Bedingungen ({{definition, operator, value}})",
 
     "The password needs at least {0} characters.": "Das Passwort braucht mindestens {0} Zeichen.",
     "The password needs at least one digit.": "Das Passwort braucht mindestens eine Ziffer.",
@@ -377,11 +390,10 @@ GERMAN = {
     "The form in the file has no name.": "Das Formular in der Datei hat keinen Namen.",
     "The form in the file has no questions.": "Das Formular in der Datei hat keine Fragen.",
     "A form file holds at most {0} questions.": "Eine Formulardatei enthält höchstens {0} Fragen.",
-    "Questions that cannot be taken over: {0}": "Fragen, die sich nicht übernehmen lassen: {0}",
+    "Questions that cannot be imported: {0}": "Fragen, die sich nicht übernehmen lassen: {0}",
     "A form file has at most 2 MB.": "Eine Formulardatei ist höchstens 2 MB groß.",
     "Form not found.": "Formular nicht gefunden.",
     "Allowed: {0}-{1}.": "Möglich: {0} bis {1}.",
-    "Expected a version like 0.29.0.": "Erwartet wird eine Versionsnummer wie 0.29.0.",
     "Expected a list of tour ids.": "Erwartet wird eine Liste von Rundgängen.",
     "Choose one or more of: {0}.": "Bitte eine oder mehrere davon wählen: {0}.",
     "Unknown template '{0}'.": "Unbekannte Vorlage „{0}“.",
@@ -390,17 +402,24 @@ GERMAN = {
         "Der Puffer um eine Störung muss zwischen 0 und {0} Sekunden liegen.",
     "Unknown experiment '{0}'.": "Unbekanntes Experiment „{0}“.",
     "The code of the task '{0}' is missing.": "Der Code der Aufgabe „{0}“ fehlt.",
-    "The task '{0}' is no valid add-on: {1}": "Die Aufgabe „{0}“ ist kein gültiges Add-on: {1}",
+    "The task '{0}' is not a valid add-on: {1}": "Die Aufgabe „{0}“ ist kein gültiges Add-on: {1}",
     "Missing right to edit the areas of these templates.":
         "Für diese Vorlagen fehlt das Recht zum Bearbeiten der jeweiligen Bereiche.",
     "An experiment needs the rights to edit studies and forms.":
         "Für ein Experiment brauchen Sie die Rechte, Studien und Formulare zu bearbeiten.",
-    "The component type {0} is missing (migration 0031).": "Der Bausteintyp {0} fehlt (Migration 0031).",
+    "The component type {0} is missing (migration 0002).": "Der Bausteintyp {0} fehlt (Migration 0002).",
+    "At most {0} media files.": "Höchstens {0} Mediendateien.",
+    "Add-ons can only get images and audio files of the media library.":
+        "Add-ons können nur Bilder und Töne aus der Mediathek bekommen.",
+    "This computer already works with its own database.": "Dieser Rechner arbeitet schon mit seiner eigenen Datenbank.",
+    "This computer already works with the server.": "Dieser Rechner arbeitet schon mit dem Server.",
+    "Unknown action.": "Unbekannte Aktion.",
+    "Not every row arrived: {0}": "Nicht jede Zeile ist angekommen: {0}",
     "A name is required.": "Bitte einen Namen eingeben.",
     "The steps must be a list.": "Die Bausteine müssen eine Liste sein.",
-    "At most {0} building blocks.": "Höchstens {0} Bausteine.",
+    "At most {0} blocks.": "Höchstens {0} Bausteine.",
     "The analysis is too large.": "Die Analyse ist zu groß.",
-    "Building block {0}: unknown type.": "Baustein {0}: unbekannte Art.",
+    "Block {0}: unknown type.": "Baustein {0}: unbekannte Art.",
     "The data source comes first, and only once.": "Die Datenquelle steht an erster Stelle und kommt nur einmal vor.",
     "Your role may not add add-ons with access to recordings.":
         "Mit Ihrer Rolle dürfen Sie keine Add-ons mit Zugriff auf Aufnahmen hinzufügen.",
@@ -418,7 +437,7 @@ GERMAN = {
     "The Python package is not installed.": "Das Python-Paket ist nicht installiert.",
     "The library '{0}' is not part of the Python package.": "Die Bibliothek „{0}“ gehört nicht zum Python-Paket.",
     "action: download, cancel, remove or a file.": "action: download, cancel, remove oder eine Datei.",
-    "The pictures must be lists per building block.": "Die Bilder müssen je Baustein eine Liste sein.",
+    "The pictures must be lists per block.": "Die Bilder müssen je Baustein eine Liste sein.",
     "Too many or too large pictures.": "Zu viele oder zu große Bilder.",
     "Every picture must be an object.": "Jedes Bild muss ein Objekt sein.",
     "Only pictures (PNG, JPEG, WebP, SVG) are allowed.": "Erlaubt sind nur Bilder (PNG, JPEG, WebP, SVG).",
@@ -427,13 +446,17 @@ GERMAN = {
         "Nur wer es angelegt hat, kann es ändern oder löschen. Legen Sie stattdessen eine Kopie an.",
     "A title is required.": "Bitte einen Titel eingeben.",
     "The study ends before it begins.": "Die Studie endet vor ihrem Beginn.",
-    "The birthday lies in the future.": "Das Geburtsdatum liegt in der Zukunft.",
-    "Too many levels.": "Der Inhalt ist zu tief verschachtelt.",
+    "The date of birth lies in the future.": "Das Geburtsdatum liegt in der Zukunft.",
+    "The content is nested too deeply.": "Der Inhalt ist zu tief verschachtelt.",
     "The request is too large.": "Die Anfrage ist zu groß.",
     "The year must lie between 1900 and 2199.": "Das Jahr muss zwischen 1900 und 2199 liegen.",
     "Expected an object ({{...}}).": "Erwartet wird ein Objekt ({{...}}).",
     "An entry stays in its study.": "Ein Eintrag lässt sich nicht in eine andere Studie verschieben.",
-    "Missing right: studies (view).": "Dafür fehlt Ihnen das Recht „Studien: Ansehen“.",
+    "An entry stays where it was recorded.": "Ein Eintrag bleibt dort, wo er erfasst wurde.",
+    "A session shows this file, so it stays as it is.": "Eine Sitzung zeigt diese Datei, darum bleibt sie, wie sie ist.",
+    "A band starts at 0 Hz or higher and ends above its start.":
+        "Ein Frequenzband beginnt bei 0 Hz oder höher und endet über seinem Anfang.",
+    "The right \"studies: view\" is missing.": "Dafür fehlt Ihnen das Recht „Studien: Ansehen“.",
     "Only administrators may change the account of an administrator.":
         "Das Konto eines Administrators können nur Administratoren ändern.",
     "This account has rights you do not have yourself. Only somebody with at least these rights can change it.":
@@ -441,7 +464,6 @@ GERMAN = {
     "The guide has no text yet.": "Die Anleitung hat noch keinen Text.",
     "The guide is too long: at most {0} characters.": "Die Anleitung ist zu lang: höchstens {0} Zeichen.",
     "At most {0} guides.": "Höchstens {0} Anleitungen.",
-    "Only administrators may use the test centre.": "Nur Administratoren können das Testzentrum benutzen.",
     "The tests can only be started at the computer the EEG Framework runs on.":
         "Die Tests lassen sich nur an dem Rechner starten, auf dem das EEG Framework läuft.",
     "This copy contains no tests. They belong to the project folder.":
@@ -530,12 +552,12 @@ GERMAN = {
     "Signals in the recording: name, channels, sampling rate, duration":
         "Signale in der Aufnahme: Name, Kanäle, Abtastrate, Dauer",
     "Not a file with signals": "Keine Datei mit Signalen",
-    "Number of the pulse or signal recording": "Nummer der Puls- oder Signalaufzeichnung",
+    "Number of the pulse or signal recording": "Nummer der Puls- oder Signalaufnahme",
     "Kind of signal, e.g. heart rate": "Art des Signals, z. B. Herzfrequenz",
     "Unit": "Einheit",
     "Source of the signal": "Quelle des Signals",
     "Time of the value on the clock of the lab computer": "Zeitpunkt des Werts nach der Uhr des Laborrechners",
-    "Seconds since the start of this recording": "Sekunden seit Beginn dieser Aufzeichnung",
+    "Seconds since the start of this recording": "Sekunden seit Beginn dieser Aufnahme",
     "Value": "Wert",
     "Time of the device itself": "Zeit des Geräts selbst",
     "The device sent no time": "Das Gerät hat keine Zeit gesendet",

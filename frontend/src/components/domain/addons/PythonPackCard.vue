@@ -32,7 +32,7 @@
           </a>
           <button v-if="status.may_change" type="button" class="btn-secondary btn-sm" :disabled="busy" data-testid="python-remove"
                   @click="act('remove')">
-            {{ $t('builder.python.remove') }}
+            {{ $t('common.remove') }}
           </button>
         </template>
       </div>
@@ -116,5 +116,4 @@ onBeforeUnmount(() => clearTimeout(timer))
 .python-pack progress { width: 100%; accent-color: var(--accent); }
 .file-button { cursor: pointer; display: inline-flex; align-items: center; gap: var(--space-1); }
 .file-button:focus-within { box-shadow: var(--focus-ring); }
-.error-text { color: var(--danger-text); }
 </style>

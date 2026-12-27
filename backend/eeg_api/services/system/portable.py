@@ -1,8 +1,9 @@
 import os
+import sqlite3
 import subprocess
 import sys
 import tempfile
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 from django.apps import apps
@@ -222,16 +223,15 @@ def export_sqlite(path, log=lambda text: None):
     return counts
 
 
+def copy_sqlite(path, copy):
+    with closing(sqlite3.connect(path)) as source, closing(sqlite3.connect(copy)) as target:
+        source.backup(target)
+
+
 def import_sqlite(path, log=lambda text: None):
     with tempfile.TemporaryDirectory(prefix='eeg_portable_', ignore_cleanup_errors=True) as folder:
-        import sqlite3
         copy = Path(folder) / 'db.sqlite3'
-        source, target = sqlite3.connect(str(path)), sqlite3.connect(copy)
-        try:
-            source.backup(target)
-        finally:
-            target.close()
-            source.close()
+        copy_sqlite(path, copy)
         migrate_sqlite(copy)
         with sqlite_alias(copy) as alias:
             found = problems_for_server(alias)

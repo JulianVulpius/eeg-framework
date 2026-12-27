@@ -105,12 +105,11 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import api, { apiErrorMessage, reportApiError } from '@/services/api'
 import { useToast } from '@/composables/useToast'
-import { canOpenMedia, readMediaDuration } from '@/utils/files/media'
+import { canOpenMedia, mediaTypeOf, readMediaDuration } from '@/utils/files/media'
 
 defineProps({ categories: { type: Array, required: true } })
 const emit = defineEmits(['close', 'saved'])
 
-const TYPES = { image: 'IMAGE', audio: 'AUDIO', video: 'VIDEO' }
 const QUIET = { hideToast: true, silentErrors: true }
 
 const { t } = useI18n()
@@ -137,7 +136,7 @@ const add = async (files) => {
   skipped.value = []
   const list = [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
   for (const file of list) {
-    const type = TYPES[file.type.split('/')[0]]
+    const type = mediaTypeOf(file)
     if (!type) {
       skipped.value.push(file.name)
       continue

@@ -34,7 +34,7 @@
             v-if="!readOnly && auth.realIsAdmin.value" type="button" class="btn-secondary btn-sm"
             :title="$t('admin.view_as_hint')" @click="viewAs"
           ><AppIcon name="eye" /> {{ $t('admin.view_as') }}</button>
-          <button v-if="!readOnly" type="button" class="btn-secondary btn-sm delete-role" @click="removeRole">
+          <button v-if="!readOnly" type="button" class="btn-secondary btn-sm delete-role" @click="confirmAndDelete(draft.id)">
             <AppIcon name="trash" /> {{ $t('actions.delete') }}
           </button>
         </div>
@@ -91,19 +91,19 @@ import { useRouter } from 'vue-router'
 import api, { apiErrorMessage, reportApiError } from '@/services/api'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import { useAuth } from '@/composables/useAuth'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import { forgetErrorsOnEdit } from '@/composables/useCrud'
+import { useDelete } from '@/composables/useDelete'
 import SaveBar from '@/components/ui/SaveBar.vue'
 import { askBeforeLeaving, useDraft } from '@/composables/useUnsaved'
 import RightsMatrix from '@/components/domain/admin/RightsMatrix.vue'
 import { standardDescription } from '@/utils/ui/standardTexts'
 import {
-  ADMIN_AREAS, ALL_AREAS, AREAS, CONTENT_AREAS, LEVEL_RANK, OWN_AREAS, TAB_AREAS, compactLevels, completeLevels, roleLevel
+  ADMIN_AREAS, ALL_AREAS, CONTENT_AREAS, LEVEL_RANK, OWN_AREAS, compactLevels, completeLevels, roleLevel
 } from '@/utils/accounts/permissions'
 
 const { t } = useI18n()
 const auth = useAuth()
 const router = useRouter()
-const { requireConfirmation } = useGlobalModal()
 
 const roles = ref([])
 const selected = ref(null)
@@ -111,6 +111,7 @@ const draft = ref(null)
 const implied = ref({})
 const saving = ref(false)
 const errors = reactive({ name: '', general: '' })
+forgetErrorsOnEdit(errors, draft)
 
 const mayChange = computed(() => auth.can('roles', 'edit'))
 const matrixGroups = computed(() => [
@@ -128,6 +129,8 @@ const toDraft = (role) => ({
   login_place: role.login_place || 'anywhere', require_two_factor: !!role.require_two_factor
 })
 
+const emptyDraft = () => toDraft({ id: null, name: '', description: '', is_admin: false, permissions: {} })
+
 const { dirty, keep, reset, sent, receive } = useDraft(() => draft.value, { save: () => save(), apply: value => { draft.value = value } })
 
 const show = (role, next) => {
@@ -142,17 +145,13 @@ const select = async (role) => {
 }
 
 const startNew = async () => {
-  if (await askBeforeLeaving()) show(null, toDraft({ id: null, name: '', description: '', is_admin: false, permissions: {} }))
+  if (await askBeforeLeaving()) show(null, emptyDraft())
 }
 
 const withinOwn = (permissions) => {
   if (!ownLimit.value) return permissions
   const result = { ...permissions }
-  for (const area of AREAS) {
-    const mine = roleLevel(ownLimit.value, area)
-    if (LEVEL_RANK[roleLevel(result, area)] > LEVEL_RANK[mine]) result[area] = mine
-  }
-  for (const area of TAB_AREAS) {
+  for (const area of ALL_AREAS) {
     const mine = roleLevel(ownLimit.value, area)
     if (LEVEL_RANK[roleLevel(result, area)] > LEVEL_RANK[mine]) result[area] = mine
   }
@@ -163,7 +162,7 @@ const withinOwn = (permissions) => {
 const copyRole = async () => {
   if (!(await askBeforeLeaving())) return
   const source = draft.value
-  show(null, toDraft({ id: null, name: '', description: '', is_admin: false, permissions: {} }))
+  show(null, emptyDraft())
   const permissions = source.is_admin ? Object.fromEntries(ALL_AREAS.map(area => [area, 'delete'])) : { ...source.permissions }
   draft.value = toDraft({ id: null, name: `${source.name} (${t('admin.copy_suffix')})`, description: source.description,
     is_admin: false, permissions: withinOwn(completeLevels(permissions)), login_place: source.login_place,
@@ -213,16 +212,10 @@ const viewAs = async () => {
   } catch (error) { reportApiError(error) }
 }
 
-const removeRole = () => {
-  const id = draft.value.id
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`roles/${id}/`)
-      show(null, null)
-      load()
-    } catch (error) { reportApiError(error) }
-  }, { previewUrl: `roles/${id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('roles', () => {
+  show(null, null)
+  load()
+})
 
 onMounted(() => load())
 </script>
@@ -240,7 +233,6 @@ onMounted(() => load())
 .empty { padding: var(--space-3); }
 .role-editor { padding: var(--space-5); }
 .admin-box { margin-bottom: var(--space-4); }
-.flex-2 { flex: 2; }
 .hint { font-size: var(--fs-xs); color: var(--text-muted); margin: var(--space-2) 0 var(--space-3); }
 .editor-actions { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); flex-wrap: wrap; justify-content: flex-end; }
 .delete-role { color: var(--danger-text); }

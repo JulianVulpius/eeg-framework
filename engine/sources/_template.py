@@ -9,13 +9,13 @@ from .base import BiomarkerSource, SourceError, StreamSpec
 
 class MyDeviceSource(BiomarkerSource):
     kind = "my_device"
-    label = "Mein Gerät (EDA)"
+    label = "My device (EDA)"
     modality = "EDA"
-    description = "Hautleitwert über die serielle Schnittstelle."
+    description = "Skin conductance over the serial port."
     needs_lsl = True
     config_fields = [
-        {"key": "port", "label": "COM-Port", "type": "text", "default": "COM3"},
-        {"key": "rate", "label": "Abtastrate (Hz)", "type": "number", "default": 32, "min": 1, "max": 1000},
+        {"key": "port", "label": "COM port", "type": "text", "default": "COM3"},
+        {"key": "rate", "label": "Sampling rate (Hz)", "type": "number", "default": 32, "min": 1, "max": 1000},
     ]
 
     @classmethod

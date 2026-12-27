@@ -1,7 +1,7 @@
 import { formatDayClock, localDay } from '@/utils/dates'
 import { isGiven } from '@/utils/values'
 
-export const MAX_HTML_BYTES = 300000
+const MAX_HTML_BYTES = 300000
 const MAX_JSON_CHARS = 200000
 const MAX_TEXT_CHARS = 10000
 export const MAX_MEDIA_BYTES = 15 * 1024 * 1024
@@ -30,7 +30,7 @@ const FENCE = /```[A-Za-z0-9_-]*[ \t]*\n([\s\S]*?)```/g
 const EXTERNAL = /(?:\b(?:src|href)\s*=\s*["']?\s*|url\(\s*["']?|@import\s+["'])((?:https?:)?\/\/[^\s"'<>)]+)/i
 export const STORAGE = /\b(?:localStorage|sessionStorage|indexedDB)\b|document\.cookie/
 export const DIALOG = /(?<![\w.$])(?:window\.)?(?:alert|confirm|prompt)\s*\(/
-export const NETWORK = /\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|navigator\.sendBeacon/
+export const NETWORK = /\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|\bRTCPeerConnection\b|navigator\.sendBeacon/
 const COMPLETE = /\beeg\.complete\s*\(/
 const REDEFINE = /\b(?:const|let|var|function)\s+eeg\b|\bwindow\.eeg\s*=(?!=)/
 export const ENDLESS_LOOP = /\bwhile\s*\(\s*(?:true|1|!0)\s*\)|\bfor\s*\(\s*;\s*;\s*\)/
@@ -303,14 +303,13 @@ export function outputPayload (values, outputs, outputsMap) {
   return { values: payload, rejected }
 }
 
-export function triggerStatus (result) {
-  if (result?.ok) return 'confirmed'
-  if (!result?.sent) return 'not_sent'
-  return result.acked ? 'udp_failed' : 'unconfirmed'
-}
-
 export function localTimestamp (date = new Date()) {
   return `${localDay(date)} ${formatDayClock(date)}`
+}
+
+export function analysisAddonText ({ code, params = {} }, t, te) {
+  const key = [`builder.addon_check.${code}`, `addons.error.${code}`, `addons.note.${code}`].find(candidate => te(candidate))
+  return key ? t(key, params) : code
 }
 
 export function addonText (kind, item, t, te) {

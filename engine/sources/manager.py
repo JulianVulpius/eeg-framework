@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import collections
+import math
 import time
 from datetime import datetime
 
@@ -13,9 +14,7 @@ from .base import BiomarkerSource
 
 
 def _json_number(value):
-    if isinstance(value, float) and (value != value or value in (float("inf"), float("-inf"))):
-        return None
-    return value
+    return None if isinstance(value, float) and not math.isfinite(value) else value
 
 
 def _plain(values):
@@ -91,10 +90,6 @@ class SourceManager:
         self.registry = REGISTRY if registry is None else registry
         self.running: dict[str, RunningSource] = {}
         self._lock = asyncio.Lock()
-
-    def get(self, kind: str) -> BiomarkerSource | None:
-        run = self.running.get(kind)
-        return run.source if run and run.state == "running" else None
 
     async def start(self, kind: str, config: dict | None = None) -> dict:
         cls = self.registry.get(kind)

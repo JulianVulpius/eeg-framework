@@ -4,11 +4,12 @@ from datetime import datetime, time
 from django.utils import timezone
 
 from eeg_api.models import EventGroupPageGroup, EventSubjectAssignment, Session, SubjectProfile
-from eeg_api.permissions import _session_scope, can_in_scope, own_row_allowed
+from eeg_api.permissions import can_in_scope, may_edit_session, own_row_allowed
 from eeg_api.query_params import parse_id
+from eeg_api.same_text import fold
 from eeg_api.services.exports.bids_writer import bids_label
-from eeg_api.services.imports import import_csv as ic
-from eeg_api.services.imports.import_result import RowProblem, fold, same_name
+from eeg_api.services.imports.import_csv import parse_date, strip_prefix
+from eeg_api.services.imports.import_result import RowProblem, same_name
 
 
 class SessionTarget:
@@ -62,7 +63,7 @@ class SessionMatcher:
         if subject is None:
             raise RowProblem('subject_unknown', f"unknown subject '{identifier}'", subject=identifier)
         appointment = row.get('page_group') or self.page_group
-        bids_name = ic.strip_prefix(number, 'ses-') if number else ''
+        bids_name = strip_prefix(number, 'ses-') if number else ''
         if not bids_name and not appointment:
             raise RowProblem('phase_missing', 'the phase (column page_group) is missing')
         found = [session for session in self.by_subject.get(subject.pk, [])
@@ -79,16 +80,20 @@ class SessionMatcher:
 
     def subject(self, value):
         given = str(value or '').strip()
-        text = ic.strip_prefix(given, 'sub-')
+        text = strip_prefix(given, 'sub-')
         if not text:
             return None
         if self._subjects is None:
-            self._subjects = {}
+            self._subjects = defaultdict(list)
             for subject in SubjectProfile.objects.all().only('id', 'identifier'):
-                self._subjects.setdefault(fold(subject.identifier), subject)
-                self._subjects.setdefault(_bids_key(bids_label(subject.identifier, '')), subject)
-        names = (fold(given), fold(text), _bids_key(text))
-        return next((self._subjects[name] for name in names if name in self._subjects), None)
+                name = subject.identifier
+                for key in (_exact_key(name), fold(name), _bids_key(bids_label(name, ''))):
+                    self._subjects[key].append(subject)
+        names = (_exact_key(given), _exact_key(text), fold(given), fold(text), _bids_key(text))
+        found = next((self._subjects[name] for name in names if name in self._subjects), [None])
+        if len(found) > 1:
+            raise RowProblem('subject_ambiguous', f"'{given}' fits {len(found)} subjects", subject=given, n=len(found))
+        return found[0]
 
     def _sessions(self):
         sessions = Session.objects.select_related('subject', 'phase__event_group__event', 'phase__page_group')
@@ -101,8 +106,7 @@ class SessionMatcher:
         return self._phases
 
     def _allowed(self, session):
-        if not can_in_scope(self.user, 'sessions', 'edit', _session_scope(session)) \
-                or not own_row_allowed(self.user, session, 'edit'):
+        if not may_edit_session(self.user, session):
             raise RowProblem('no_right_session', 'no right to change sessions of this study/group')
         return session
 
@@ -128,6 +132,8 @@ class SessionMatcher:
                              subject=subject.identifier, group=group.name)
         if not can_in_scope(self.user, 'sessions', 'edit', (group.event_id, group.pk)):
             raise RowProblem('no_right_create', 'no right to create sessions in this study/group')
+        if not own_row_allowed(self.user, subject, 'view'):
+            raise RowProblem('no_right_row', 'no right to change this row')
         try:
             start = moment_of(row.get('start'))
         except ValueError as exc:
@@ -147,6 +153,10 @@ class SessionMatcher:
             raise RowProblem('phase_ambiguous', f"phase '{appointment}' exists in {len(phases)} groups/studies, "
                              'add group (and study)', phase=appointment, n=len(phases))
         return phases[0]
+
+
+def _exact_key(identifier):
+    return f'exact:{identifier}'
 
 
 def _bids_key(label):
@@ -177,7 +187,7 @@ def moment_of(value):
     if not text:
         return timezone.now()
     day_text, _, clock_text = text.replace('T', ' ').partition(' ')
-    day = ic.parse_date(day_text or text, allow_future=True)
+    day = parse_date(day_text or text, allow_future=True)
     return timezone.make_aware(datetime.combine(day, _clock_of(clock_text)))
 
 

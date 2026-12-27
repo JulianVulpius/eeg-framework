@@ -8,7 +8,7 @@
     <template v-if="status && status.available">
       <ul v-if="openChecks.length" class="lsl-checks">
         <li v-for="(check, i) in openChecks" :key="`${check.key}-${i}`" :class="`lv-${check.level}`" :data-check="check.key">
-          <span class="lv-icon" aria-hidden="true"><AppIcon :name="icon(check.level).name" :tone="icon(check.level).tone" :size="14" /></span>
+          <span class="lv-icon" aria-hidden="true"><AppIcon v-bind="iconOf(check.level)" :size="14" /></span>
           <span>
             {{ checkText(check) }}
             <LabRecorderStart v-if="check.key === 'labrecorder' && check.level === 'error'" :info="check.params" @started="runChecks" />
@@ -107,7 +107,12 @@ const props = defineProps({
   locked: { type: Boolean, default: false }
 })
 const emit = defineEmits(['imported', 'problem'])
+const POLL_MS = 3000
 const GROW_MS = 15000
+const STOP_DELAY_MS = 2000
+const LOG_WAIT_MS = 500
+const LOG_TRIES = 30
+const IN_USE_WAIT_MS = 2000
 const IN_USE_TRIES = 8
 const { t } = useI18n()
 
@@ -143,11 +148,8 @@ const problem = computed(() => {
 watch(problem, (key) => { if (key) emit('problem', t(`lsl.card.${key}`)) })
 
 const importedStreams = computed(() => imported.value?.metadata?.streams || [])
-const icon = (level) =>
-  ({ ok: { name: 'check', tone: 'ok' }, warn: { name: 'alert', tone: 'warn' }, error: { name: 'x', tone: 'error' } })[level] || {
-    name: 'minus',
-    tone: 'muted'
-  }
+const CHECK_ICONS = { warn: { name: 'alert', tone: 'warn' }, error: { name: 'x', tone: 'error' } }
+const iconOf = (level) => CHECK_ICONS[level] || { name: 'minus', tone: 'muted' }
 const openChecks = computed(() => checks.value.filter(check => check.level !== 'ok'))
 const doneChecks = computed(() => checks.value.filter(check => check.level === 'ok'))
 const checkText = (check) => {
@@ -168,11 +170,11 @@ const loadStatus = async () => {
   try {
     status.value = await lslApi.status()
     statusError.value = ''
-    const rec = status.value.recording
-    if (rec?.recording) {
-      current.value = rec.current
+    const { recording } = status.value
+    if (recording?.recording) {
+      current.value = recording.current
       lost.value = status.value.labrecorder?.reachable === false
-      watchSize(rec.current)
+      watchSize(recording.current)
       if (phase.value === 'idle') phase.value = 'recording'
     } else if (phase.value === 'recording') {
       phase.value = 'idle'
@@ -219,7 +221,7 @@ const startRecording = async () => {
 }
 
 const waitForLog = async () => {
-  for (let i = 0; i < 30 && props.logBusy; i++) await wait(500)
+  for (let attempt = 1; attempt <= LOG_TRIES && props.logBusy; attempt++) await wait(LOG_WAIT_MS)
 }
 
 const sendImport = async (session, file) => {
@@ -228,7 +230,7 @@ const sendImport = async (session, file) => {
       return await api.post('lsl/import/', { session, file }, { hideToast: true, timeout: 0 })
     } catch (failure) {
       if (failure.response?.data?.error_code !== 'FILE_IN_USE' || attempt === IN_USE_TRIES) throw failure
-      await wait(2000)
+      await wait(IN_USE_WAIT_MS)
     }
   }
 }
@@ -282,7 +284,7 @@ const recheck = async () => {
 
 const startPolling = () => {
   stopPolling()
-  poll = setInterval(loadStatus, 3000)
+  poll = setInterval(loadStatus, POLL_MS)
 }
 const stopPolling = () => { clearInterval(poll); poll = null }
 
@@ -311,7 +313,7 @@ const startChecked = async () => {
 const stopSoon = () => {
   if (phase.value !== 'recording') return stopping
   phase.value = 'stopping'
-  stopping = wait(2000).then(stopRecording).finally(() => { stopping = null })
+  stopping = wait(STOP_DELAY_MS).then(stopRecording).finally(() => { stopping = null })
   return stopping
 }
 

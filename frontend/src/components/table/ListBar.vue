@@ -2,8 +2,8 @@
   <div v-if="list.total.value || list.filtered.value || $slots.default" class="list-bar" role="search">
     <span class="list-search">
       <AppIcon name="search" :size="16" />
-      <input :value="list.text.value" type="text" class="form-control" :placeholder="$t('list.search')"
-             :aria-label="$t('list.search')" data-testid="list-search" @input="list.search($event.target.value)"
+      <input :value="list.text.value" type="text" class="form-control" :placeholder="$t('common.search')"
+             :aria-label="$t('common.search')" data-testid="list-search" @input="list.search($event.target.value)"
              @keydown.esc="list.search('')" />
       <button v-if="list.text.value" type="button" class="clear-btn" :aria-label="$t('list.clear_search')" :title="$t('list.clear_search')"
               @click="list.search('')">

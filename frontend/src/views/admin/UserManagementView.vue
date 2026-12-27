@@ -12,7 +12,7 @@
             <SortHeader class="col-20" :list="list" column="username" :title="$t('auth.username')" />
             <SortHeader class="col-20" :list="list" column="name" :title="$t('common.name')" />
             <SortHeader class="col-25" :list="list" column="roles" :title="$t('auth.roles')" />
-            <SortHeader class="col-15" :list="list" column="status" :title="$t('admin.status')" />
+            <SortHeader class="col-15" :list="list" column="status" :title="$t('common.status')" />
             <SortHeader class="col-15" :list="list" column="last_login" :title="$t('admin.last_login')" />
             <th class="actions-column">{{ $t('actions.actions') }}</th>
           </tr>
@@ -23,9 +23,9 @@
             <td><RowName :name="row.username" @open="openEdit(row)" /><span v-if="row.id === me?.id" class="you"> ({{ $t('admin.you') }})</span></td>
             <td>{{ fullName(row) || '-' }}<small v-if="row.email" class="text-muted d-block"><AppIcon name="mail" :size="13" /> {{ row.email }}</small></td>
             <td>
-              <span v-for="rid in row.roles" :key="rid" class="badge role-badge"
-                    :class="[roleById(rid)?.is_admin ? 'badge-danger' : 'badge-accent', { 'role-ended': ended(row, rid) }]">
-                {{ roleText(row, rid) }}
+              <span v-for="roleId in row.roles" :key="roleId" class="badge role-badge"
+                    :class="[roleById(roleId)?.is_admin ? 'badge-danger' : 'badge-accent', { 'role-ended': ended(row, roleId) }]">
+                {{ roleText(row, roleId) }}
               </span>
               <span v-if="row.subject" class="badge badge-warning role-badge" :title="$t('subject_account.subject_badge_hint')">
                 {{ $t('my_data.subject_label', { id: row.subject.identifier }) }}
@@ -172,6 +172,7 @@ import SortHeader from '@/components/table/SortHeader.vue'
 import TableActionButtons from '@/components/table/TableActionButtons.vue'
 import StartPasswordBox from '@/components/accounts/StartPasswordBox.vue'
 import { useAuth } from '@/composables/useAuth'
+import { forgetErrorsOnEdit } from '@/composables/useCrud'
 import { useFormatters } from '@/composables/useFormatters'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useList } from '@/composables/useList'
@@ -191,16 +192,17 @@ const showId = computed(() => auth.preferences.value.id_column === 'shown')
 const dialogOpen = ref(false)
 const editing = ref(null)
 const saving = ref(false)
-const form = reactive({ username: '', first_name: '', last_name: '', email: '', external_id: '', roles: [], role_valid_until: {} })
-const today = () => localDay()
-const ended = (user, rid) => !!user.role_valid_until?.[rid] && user.role_valid_until[rid] < today()
+const emptyForm = () => ({ username: '', first_name: '', last_name: '', email: '', external_id: '', roles: [], role_valid_until: {} })
+const form = reactive(emptyForm())
+const ended = (user, roleId) => !!user.role_valid_until?.[roleId] && user.role_valid_until[roleId] < localDay()
 const rights = ref(null)
 const openRights = async (user) => {
   try {
-    rights.value = { user: user, ...(await api.get(`users/${user.id}/rights/`)).data }
+    rights.value = { user, ...(await api.get(`users/${user.id}/rights/`)).data }
   } catch (error) { reportApiError(error) }
 }
 const fieldErrors = reactive({ username: '', email: '', external_id: '', general: '' })
+forgetErrorsOnEdit(fieldErrors, form)
 const issued = ref(null)
 const notify = ref(true)
 
@@ -226,7 +228,7 @@ const list = useList(users, {
     status: user => t(`admin.${statusOf(user)}`),
     last_login: user => user.last_login
   },
-  facets: { status: 'admin.status' }
+  facets: { status: 'common.status' }
 })
 const moreFor = (user) => {
   const other = user.id !== me.value?.id
@@ -264,7 +266,7 @@ const issuedFor = (user, password, mail = null) => ({
 
 const openCreate = () => {
   editing.value = null
-  Object.assign(form, { username: '', first_name: '', last_name: '', email: '', external_id: '', roles: [], role_valid_until: {} })
+  Object.assign(form, emptyForm())
   notify.value = true
   resetErrors()
   dialogOpen.value = true
@@ -351,7 +353,6 @@ onMounted(load)
 .rights-title { font-size: var(--fs-sm); margin: var(--space-3) 0 var(--space-1); color: var(--text-2); }
 .rights-roles { margin: 0; padding-left: 1.2em; }
 .rights-table th { text-align: left; font-weight: var(--fw-semibold); }
-.row-actions { display: flex; align-items: center; gap: 2px; justify-content: flex-end; }
 .notify-option { margin-top: 6px; font-weight: normal; }
 .role-choice { border: none; padding: 0; margin: 0 0 var(--space-4); }
 .role-choice legend { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-2); margin-bottom: 6px; }

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import asyncio
 import math
-import time
 
 import lsl_support
 
@@ -67,24 +66,20 @@ def to_samples(measurement: dict, received: float, with_rr: bool) -> tuple[list,
     return [[hr, value] for value in rr], stamps
 
 
-def _clock() -> float:
-    return lsl_support.local_clock() if lsl_support.LSL_AVAILABLE else time.monotonic()
-
-
 class BleHeartRateSource(BiomarkerSource):
     kind = "ble_heartrate"
-    label = "Herzfrequenz über Bluetooth (Uhr / Brustgurt)"
+    label = "Heart rate over Bluetooth (watch or chest strap)"
     modality = "HR"
-    description = ("Verbindet sich direkt mit einer Uhr oder einem Brustgurt, die die Herzfrequenz über das "
-                   "Bluetooth-Standardprofil senden (z. B. Garmin „Herzfrequenz senden“, Polar, Brustgurte). "
-                   "Mit RR-Intervallen für die Herzratenvariabilität, falls das Gerät sie sendet.")
+    description = ("Connects directly to a watch or chest strap that sends the heart rate with the standard Bluetooth "
+                   "profile (e.g. Garmin “Broadcast heart rate”, Polar, chest straps). With RR intervals for the heart "
+                   "rate variability if the device sends them.")
     publishes_lsl = True
     needs_lsl = False
     config_fields = [
-        {"key": "device", "label": "Gerät", "type": "device", "default": ""},
-        {"key": "rr", "label": "RR-Intervalle", "type": "select", "default": "on", "options": [
-            {"value": "on", "label": "aufzeichnen (falls das Gerät sie sendet)"},
-            {"value": "off", "label": "nur Herzfrequenz"},
+        {"key": "device", "label": "Device", "type": "device", "default": ""},
+        {"key": "rr", "label": "RR intervals", "type": "select", "default": "on", "options": [
+            {"value": "on", "label": "record (if the device sends them)"},
+            {"value": "off", "label": "heart rate only"},
         ]},
     ]
 
@@ -102,7 +97,8 @@ class BleHeartRateSource(BiomarkerSource):
     @classmethod
     def requirement_error(cls) -> str | None:
         if bleak is None:
-            return f"Paket „bleak“ fehlt (im Ordner engine: venv\\Scripts\\python.exe -m pip install bleak): {BLEAK_ERROR}"
+            return ("the package “bleak” is missing (in the folder engine: venv\\Scripts\\python.exe -m pip install bleak): "
+                    f"{BLEAK_ERROR}")
         return None
 
     @classmethod
@@ -117,7 +113,7 @@ class BleHeartRateSource(BiomarkerSource):
             suggested = HR_SERVICE in uuids
             if not suggested and not name:
                 continue
-            items.append({"uid": str(address), "name": name or "(ohne Namen)", "rssi": getattr(adv, "rssi", None),
+            items.append({"uid": str(address), "name": name, "rssi": getattr(adv, "rssi", None),
                           "suggested": suggested})
         items.sort(key=lambda item: (not item["suggested"], -(item["rssi"] if item["rssi"] is not None else -999)))
         return items[:MAX_LISTED]
@@ -140,15 +136,15 @@ class BleHeartRateSource(BiomarkerSource):
         if self.address:
             device = await bleak.BleakScanner.find_device_by_address(self.address, timeout=SCAN_SECONDS * 2)
             if device is None:
-                raise SourceError(f"Gerät {self.address} nicht gefunden. Ist „Herzfrequenz senden“ "
-                                  "eingeschaltet und das Gerät in der Nähe?")
+                raise SourceError(f"device {self.address} not found. Is “Broadcast heart rate” switched on "
+                                  "and the device nearby?")
             return device
         found = await bleak.BleakScanner.discover(timeout=SCAN_SECONDS, return_adv=True)
         for _address, (device, adv) in found.items():
             if HR_SERVICE in [str(uuid).lower() for uuid in (getattr(adv, "service_uuids", None) or [])]:
                 return device
-        raise SourceError("kein Gerät mit Herzfrequenzprofil gefunden. Bitte an der Uhr „Herzfrequenz senden“ "
-                          "einschalten oder das Gerät in der Liste wählen")
+        raise SourceError("no device with the heart rate profile found. Switch on “Broadcast heart rate” "
+                          "on the watch or choose the device in the list")
 
     async def run(self, emit) -> None:
         with_rr = self.config.get("rr") != "off"
@@ -176,7 +172,7 @@ class BleHeartRateSource(BiomarkerSource):
         queue: asyncio.Queue = asyncio.Queue()
 
         def on_notify(_characteristic, data):
-            received = _clock()
+            received = lsl_support.local_clock()
             loop.call_soon_threadsafe(queue.put_nowait, (received, bytes(data)))
 
         def on_disconnect(_client):

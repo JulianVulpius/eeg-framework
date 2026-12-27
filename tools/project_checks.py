@@ -51,6 +51,10 @@ def text_of(path):
     return Path(path).read_text(encoding='utf-8', errors='replace')
 
 
+def line_of(match):
+    return match.string.count('\n', 0, match.start()) + 1
+
+
 def listing(problems):
     shown = '\n'.join(f'  - {problem}' for problem in problems[:MAX_LISTED])
     return shown + (f'\n  ... und {len(problems) - MAX_LISTED} weitere' if len(problems) > MAX_LISTED else '')
@@ -87,7 +91,7 @@ class BatchFileTests(unittest.TestCase):
                 if target == 'eof' or (m.group(0).lower().startswith('call') and ':' not in m.group(0)):
                     continue
                 if target not in labels:
-                    line = text[:m.start()].count('\n') + 1
+                    line = line_of(m)
                     problems.append(f'{rel(path)}:{line} springt zu ":{m.group(1)}", die Marke gibt es nicht')
         self.assertEqual(problems, [], 'Sprungmarken fehlen (goto/call):\n' + listing(problems))
 
@@ -101,7 +105,7 @@ class BatchFileTests(unittest.TestCase):
                 if not name or name.startswith('%'):
                     continue
                 if not any((base / name).exists() for base in bases):
-                    line = text[:m.start()].count('\n') + 1
+                    line = line_of(m)
                     problems.append(f'{rel(path)}:{line} nennt "{m.group(1)}", die Datei gibt es nicht')
         self.assertEqual(problems, [], 'Batch-Dateien rufen Dateien auf, die es nicht (mehr) gibt:\n' + listing(problems))
 
@@ -152,7 +156,7 @@ class InstructionTests(unittest.TestCase):
                 continue
             text = text_of(path)
             for m in pattern.finditer(text):
-                problems.append(f'{rel(path)}:{text[:m.start()].count(chr(10)) + 1}')
+                problems.append(f'{rel(path)}:{line_of(m)}')
         self.assertEqual(problems, [], 'Hier wird pip über die pip.exe des venv aufgerufen:\n' + listing(problems)
                          + '\nDiese pip.exe merkt sich den Ordner, in dem das venv angelegt wurde; nach dem Verschieben '
                            'oder Umbenennen des Projektordners kommt "Fatal error in launcher". Immer so schreiben:  '
@@ -165,7 +169,7 @@ class InstructionTests(unittest.TestCase):
             text = text_of(path)
             for m in re.finditer(r'manage\.py\s+([a-z_]+)', text):
                 if m.group(1) not in own | DJANGO_COMMANDS:
-                    problems.append(f'{rel(path)}:{text[:m.start()].count(chr(10)) + 1} manage.py {m.group(1)}')
+                    problems.append(f'{rel(path)}:{line_of(m)} manage.py {m.group(1)}')
         self.assertEqual(problems, [], 'Diese manage.py-Befehle gibt es nicht (Tippfehler oder umbenannt?):\n'
                          + listing(problems))
 
@@ -177,7 +181,7 @@ class InstructionTests(unittest.TestCase):
             for m in re.finditer(r'\bnpm\s+(?:run\s+([\w:.-]+)|(test)\b)', text):
                 name = m.group(1) or m.group(2)
                 if name not in scripts:
-                    problems.append(f'{rel(path)}:{text[:m.start()].count(chr(10)) + 1} npm run {name}')
+                    problems.append(f'{rel(path)}:{line_of(m)} npm run {name}')
         self.assertEqual(problems, [], f'Diese npm-Befehle fehlen in frontend/package.json ({", ".join(scripts)}):\n'
                          + listing(problems))
 
@@ -195,7 +199,7 @@ class InstructionTests(unittest.TestCase):
                 if not target or re.match(r'^(https?:|mailto:|computer:)', target):
                     continue
                 if not (path.parent / target).exists():
-                    problems.append(f'{rel(path)}:{text[:m.start()].count(chr(10)) + 1} -> {m.group(1)}')
+                    problems.append(f'{rel(path)}:{line_of(m)} -> {m.group(1)}')
         self.assertEqual(problems, [], 'Links in der Dokumentation zeigen auf Dateien, die es nicht gibt:\n'
                          + listing(problems))
 
@@ -253,7 +257,7 @@ class SourceFileTests(unittest.TestCase):
         for path in files(*CODE_SUFFIXES):
             text = text_of(path)
             for m in re.finditer(r'^(<{7}|>{7})( |$)', text, re.M):
-                problems.append(f'{rel(path)}:{text[:m.start()].count(chr(10)) + 1}')
+                problems.append(f'{rel(path)}:{line_of(m)}')
         self.assertEqual(problems, [], 'Reste eines Zusammenführens (<<<<<<< / >>>>>>>) im Code:\n' + listing(problems))
 
     def test_no_forgotten_debugging_stops(self):
@@ -261,14 +265,14 @@ class SourceFileTests(unittest.TestCase):
         for path in files('.js', '.mjs', '.vue', under=ROOT / 'frontend' / 'src'):
             text = text_of(path)
             for m in re.finditer(r'^\s*debugger\s*;?\s*$', text, re.M):
-                problems.append(f'{rel(path)}:{text[:m.start()].count(chr(10)) + 1} debugger')
+                problems.append(f'{rel(path)}:{line_of(m)} debugger')
         for folder in ('backend', 'engine'):
             for path in files('.py', under=ROOT / folder):
                 if rel(path) in SELF:
                     continue
                 text = text_of(path)
                 for m in re.finditer(r'^\s*(breakpoint\(\)|import pdb\b|pdb\.set_trace\(\))', text, re.M):
-                    problems.append(f'{rel(path)}:{text[:m.start()].count(chr(10)) + 1} {m.group(1)}')
+                    problems.append(f'{rel(path)}:{line_of(m)} {m.group(1)}')
         self.assertEqual(problems, [], 'Vergessene Haltepunkte (das Programm bliebe dort stehen):\n' + listing(problems))
 
 

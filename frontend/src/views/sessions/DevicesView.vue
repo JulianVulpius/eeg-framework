@@ -6,7 +6,7 @@
         <div class="desk-pick">
           <BaseSearchSelect v-model="sessionId" input-id="devices-session" :options="sessionOptions" :disabled="running || busy"
                             :label="$t('views.session_control.linked_session')"
-                            :nullLabel="$t('signals.no_session')" :placeholder="$t('signals.choose_session')" />
+                            :nullLabel="$t('signals.no_session')" :placeholder="$t('signals.choose_session')" typing-clears />
         </div>
       </header>
 
@@ -169,9 +169,12 @@ import { loadFlag, saveFlag } from '@/utils/signals/lsl'
 import { sessionLabel } from '@/utils/files/recordingMatch'
 import { pulseLine, sparkline } from '@/utils/signals/pulse'
 
+const STATUS_EVERY_MS = 5000
+const SOURCES_EVERY_MS = 2000
+const RAW_LINES = 10
 const FLAGS = { pulse: 'eeg.devices.pulse', lsl: 'eeg.devices.lsl' }
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const auth = useAuth()
 const route = useRoute()
 const { formatDate } = useFormatters()
@@ -205,7 +208,7 @@ const { values, kinds, history, isLive, otherStreams, buffers, ticks, qualities,
   onValue: (payload, value, kind) => {
     if (kinds.value.length === 1 && !isRecording.value) recordKind.value = kind
     if (kind === recordKind.value) recorder.add(payload, value)
-    if (showRaw.value) raw.value = [JSON.stringify(payload), ...raw.value].slice(0, 10)
+    if (showRaw.value) raw.value = [JSON.stringify(payload), ...raw.value].slice(0, RAW_LINES)
   }
 })
 
@@ -288,6 +291,7 @@ const refreshAll = async () => {
   await loadSources()
   loadStreams()
 }
+watch(locale, loadSources)
 const onSettings = (answer) => {
   if (answer) status.value = { ...status.value, ...answer }
   loadStatus()
@@ -309,8 +313,10 @@ const leftOut = computed(() => {
   const isPulseWithoutSignal = wantsPulse.value && !wantsFile.value && !isLive(recordKind.value)
   return (isPulseWithoutSignal && otherStreams.value[0]?.name) || ''
 })
+const isDecided = computed(() => sessionId.value !== undefined)
 const canStart = computed(
   () =>
+    isDecided.value &&
     !leftOut.value &&
     (wantsPulse.value || wantsFile.value) &&
     lslPhase.value === 'idle' &&
@@ -381,6 +387,7 @@ const sentence = computed(() => {
   if (leftOut.value) return t('signals.say_left_out')
   if (!wantsPulse.value && !wantsFile.value) return t('signals.say_nothing')
   if (wantsPulse.value && !sessionId.value) return t('signals.say_session')
+  if (!isDecided.value) return t('signals.say_undecided')
   const what = [wantsPulse.value && t('signals.say_pulse', { subject: subject.value }), wantsFile.value && t('signals.say_file')].filter(Boolean)
   return what.join(' ')
 })
@@ -434,8 +441,8 @@ onMounted(async () => {
     sessions.value = [...response.data].sort((a, b) => String(b.start_datetime).localeCompare(String(a.start_datetime)))
   }).catch(reportApiError)
   if (!lslOffered) return
-  statusTimer = setInterval(loadStatus, 5000)
-  sourcesTimer = setInterval(() => { if (sources.value.some(source => source.running)) loadSources() }, 2000)
+  statusTimer = setInterval(loadStatus, STATUS_EVERY_MS)
+  sourcesTimer = setInterval(() => { if (sources.value.some(source => source.running)) loadSources() }, SOURCES_EVERY_MS)
   await loadStatus()
   if (!engineDown.value) refreshAll()
 })

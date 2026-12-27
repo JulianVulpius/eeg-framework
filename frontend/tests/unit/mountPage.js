@@ -101,7 +101,8 @@ export async function mountPage (component, props = {}, { path = '/', route = '/
   const exposed = ref(null)
   const app = renderer.createApp({ render: () => h(component, { ...given, ref: exposed }) })
   app.use(router)
-  app.use(createI18n({ legacy: false, locale: 'de', messages: { de } }))
+  const words = createI18n({ legacy: false, locale: 'de', messages: { de } })
+  app.use(words)
   const root = new PageNode('root')
   app.mount(root)
   await pass()
@@ -120,6 +121,7 @@ export async function mountPage (component, props = {}, { path = '/', route = '/
       if (!button.props.disabled) await Promise.race([fire(button, 'click'), pass()])
       await pass()
     },
+    speak: async (language) => { words.global.locale.value = language; await pass() },
     leave: async () => { app.unmount(); await pass() }
   }
   return page

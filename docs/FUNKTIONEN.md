@@ -2,19 +2,18 @@
 
 English: [FEATURES.md](FEATURES.md)
 
-Das EEG Framework begleitet eine Laborstudie von der Planung bis zur Auswertung. Es läuft auf einem
-Windows-Rechner, braucht weder Server noch Internet und kostet nichts. Diese Seite zeigt, was Sie damit tun können,
-geordnet nach Aufgaben. Unter jeder Überschrift steht kursiv der Weg im Menü. Die einzelnen Schritte erklären das
-[Handbuch](HANDBUCH.md) und die Rundgänge im Programm.
+Diese Seite zeigt, was Sie mit dem EEG Framework tun können, geordnet nach Aufgaben. Unter jeder Überschrift steht
+kursiv der Weg im Menü. Die einzelnen Schritte erklärt das [Handbuch](HANDBUCH.md). Was das Programm nicht kann, steht
+[am Ende](#was-es-nicht-kann).
 
 ## Eine Studie planen
 
 *Vorbereiten → Studien*
 
-Zu einer Studie gehören ihre Gruppen, Termine, Probanden und Geräte. Jede Gruppe durchläuft ihre Termine in einer festen
-Reihenfolge. So können zwei Gruppen dieselben Teile in unterschiedlicher Reihenfolge durchlaufen. Eine Studie lässt sich
-ohne Probanden und Sitzungen kopieren, z. B. für einen Pilotversuch oder eine Folgestudie. Alle Probanden können Sie auf
-einmal anlegen. Auf Wunsch verteilt das Programm sie zufällig und gleichmäßig auf die Gruppen.
+Zu einer Studie gehören ihre Gruppen, Termine, Probanden und Geräte. Jede Gruppe durchläuft ihre Termine in einer
+festen Reihenfolge. So können zwei Gruppen dieselben Teile in unterschiedlicher Reihenfolge durchlaufen. Probanden
+legen Sie auf einmal an, und auf Wunsch verteilt das Programm sie zufällig und gleichmäßig auf die Gruppen. Eine
+Studie lässt sich ohne Probanden und Sitzungen kopieren, z. B. für einen Pilotversuch oder eine Folgestudie.
 
 ![Der Aufbau einer Studie: jede Spalte eine Gruppe](bilder/de/studie.png)
 
@@ -48,10 +47,9 @@ PIN oder Passwort verlassen.
 
 *Durchführen → Präsentation*
 
-Die Präsentation spielt eine Playlist aus Bildern, Tönen und Videos ab. Zu jedem Stimulus sendet sie einen Marker an die
-EEG-Aufnahme. Vor dem Start zeigt eine Vorprüfung, was noch fehlt. Am Anfang zeigt die Seite nur das Nötigste. Signale,
-Marker, Ablauf und Protokoll öffnen Sie bei Bedarf daneben. Bei zwei Bildschirmen bekommt der Proband ein eigenes
-Fenster, das nur die Stimuli zeigt.
+Die Präsentation spielt eine Playlist aus Bildern, Tönen und Videos ab. Zu jedem Stimulus sendet sie einen Marker an
+die EEG-Aufnahme. Vor dem Start zeigt eine Vorprüfung, was noch fehlt. Bei zwei Bildschirmen bekommt der Proband ein
+eigenes Fenster, das nur die Stimuli zeigt.
 
 Den Ablauf legen Sie einmal beim Planen fest, z. B. Pausen, Übergangsmarker oder eine für jede Sitzung neu gemischte
 Reihenfolge. In der Präsentation ist er dann gesperrt. Weicht eine Sitzung doch einmal ab, steht das im Bericht.
@@ -84,9 +82,9 @@ scannt eine ganze Gruppe denselben QR-Code, willigt ein und wartet, bis das Team
 
 **Zu Hause:** Das Programm erstellt eine Datei mit dem Fragebogen eines Termins, und Sie schicken sie per E-Mail. Der
 Proband füllt sie im Browser aus, ohne Konto und ohne Internet, und schickt eine Antwortdatei zurück. Das Programm
-liest die Antwort in die Sitzung ein. In der Datei steht nur die Kennung des Probanden, nie der Name. Für viele Probanden
-legt es fertige E-Mail-Entwürfe dazu, schreibt eine Erinnerung und liest auch ganze E-Mails und ZIP-Dateien ein. Statt der
-Dateien gibt es auf Wunsch eine Tabelle mit einem Link je Proband.
+liest die Antwort in die Sitzung ein. In der Datei steht nur die Kennung des Probanden, nie der Name. Für viele
+Probanden legt es fertige E-Mail-Entwürfe dazu. Statt der Dateien gibt es im Labornetz oder unter einer öffentlichen
+Adresse auch eine Tabelle mit einem Link je Proband.
 
 ![Fragebogen für zu Hause](bilder/de/fragebogen-zu-hause.png)
 
@@ -132,11 +130,13 @@ Herzratenvariabilität. Auf Wunsch nutzen sie Python mit MNE, SciPy und NeuroKit
 *Auswerten → Export* und *Auswerten → Daten importieren*
 
 Die Antworten exportieren Sie als Excel- oder CSV-Datei, mit einer Zeile je Sitzung, je Proband oder je Antwort. Eine
-Erklärung der Spalten nennt zu jeder Zahl die Frage und die Bedeutung. Das ZIP enthält auch Geräte-Setups und Aufnahmen.
-Aufnahmen gibt es auf Wunsch als BIDS-Datensatz, eine verbreitete Ordnerstruktur für Hirnforschungsdaten. Namen und
-Geburtsdaten stehen nicht in den Tabellen. Der Import liest Probandenlisten, Papierbögen und
-Online-Umfragen aus CSV oder Excel. Heißen die Spalten anders, ordnen Sie sie in der App zu. Bevor er etwas speichert, zeigt
-er für jede Zeile den alten und den neuen Wert. Ein Import lässt sich zurücknehmen.
+Erklärung der Spalten nennt zu jeder Zahl die Frage und die Bedeutung. Das ZIP enthält auch Geräte-Setups und
+Aufnahmen. Aufnahmen gibt es auf Wunsch als BIDS-Datensatz, eine verbreitete Ordnerstruktur für Hirnforschungsdaten.
+Namen und Geburtsdaten stehen nicht in den Tabellen.
+
+Der Import liest Probandenlisten, Papierbögen und Online-Umfragen aus CSV oder Excel. Heißen die Spalten anders,
+ordnen Sie sie in der App zu. Bevor er etwas speichert, zeigt er für jede Zeile den alten und den neuen Wert. Ein
+Import lässt sich zurücknehmen.
 
 ## Festlegen, wer was darf
 
@@ -155,8 +155,8 @@ vorbereitet, einrichten muss sie die IT.
 
 *Verwaltung → Sicherungen*
 
-Alle Daten bleiben auf dem Rechner, in einem einzigen Datenordner. Das Programm sichert sie beim Start (normalerweise
-einmal am Tag) und vor jedem Update. Zurückspielen können Sie eine Sicherung auf derselben Seite.
+Alle Daten bleiben auf dem Rechner, in einem einzigen Datenordner. Das Programm sichert sie beim Start (voreingestellt
+einmal am Tag) und vor jedem Update. Auf derselben Seite spielen Sie eine Sicherung zurück.
 
 ## Mit mehreren Laborrechnern arbeiten
 
@@ -170,7 +170,8 @@ Datenbank PostgreSQL. Vorhandene Daten ziehen mit um, und jeder Rechner kann sp�
 
 Die Startseite zeigt, welche Schritte einer Studie erledigt sind und welcher als Nächstes kommt. Im Hilfemenü (**?**)
 finden Sie Rundgänge, die auf die echten Knöpfe zeigen, kurze Anleitungen von ein bis zwei Seiten und das Handbuch.
-**F1** öffnet die Hilfe zur aktuellen Seite. Das Programm und alle Hilfetexte gibt es auf Deutsch und Englisch.
+**F1** öffnet die Hilfe zur aktuellen Seite. Das Programm, die Kurzanleitungen und das Handbuch gibt es auf Deutsch
+und Englisch.
 
 ![Die Startseite mit dem Wegweiser](bilder/de/startseite.png)
 
@@ -181,5 +182,5 @@ finden Sie Rundgänge, die auf die echten Knöpfe zeigen, kurze Anleitungen von 
   senden.
 * Es bereinigt keine EEG-Daten. Die Bandleistung ist ein grober Überblick ohne Filter und ohne Entfernung von
   Artefakten.
-* Es speichert nichts in einer Cloud und ist aus dem Internet nicht erreichbar. Tablets und weitere Laborrechner müssen
-  im selben Netz sein.
+* Es speichert nichts in einer Cloud. Aus dem Internet ist es nur erreichbar, wenn die IT dafür eine öffentliche Adresse
+  einrichtet. Sonst müssen Tablets, Handys und weitere Laborrechner im selben Netz sein.

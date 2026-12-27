@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from eeg_api.models import PresentationRun, TriggerEvent
+from eeg_api.serializers.fields import FixedFieldsMixin
 
 
 class TriggerEventSerializer(serializers.ModelSerializer):
@@ -26,7 +27,9 @@ class TriggerEventSerializer(serializers.ModelSerializer):
         return value or ''
 
 
-class PresentationRunSerializer(serializers.ModelSerializer):
+class PresentationRunSerializer(FixedFieldsMixin, serializers.ModelSerializer):
+    fixed_fields = ('session',)
+
     trigger_count = serializers.SerializerMethodField()
     problem_count = serializers.SerializerMethodField()
 

@@ -213,7 +213,7 @@ class BluetoothSourceTests(unittest.IsolatedAsyncioTestCase):
         await asyncio.sleep(0.05)
         status = self.manager.describe_running("ble_heartrate")
         self.assertEqual(status["state"], "error")
-        self.assertIn("nicht gefunden", status["error"])
+        self.assertIn("not found", status["error"])
 
     async def test_without_bleak_the_source_is_not_available(self):
         ble_heartrate.bleak = None

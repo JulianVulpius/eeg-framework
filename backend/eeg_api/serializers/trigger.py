@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from eeg_api.models.trigger import TriggerDefinition, TriggerGroup, TriggerHotkeyMapping, TriggerPair
-from eeg_api.serializers.fields import CreatorField
+from eeg_api.serializers.fields import CreatorField, given_or_saved
 
 
 class TriggerDefinitionSerializer(serializers.ModelSerializer):
@@ -103,8 +103,8 @@ class TriggerHotkeyMappingSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
     def validate(self, attrs):
-        group = attrs.get('group', getattr(self.instance, 'group', None))
-        definition = attrs.get('definition', getattr(self.instance, 'definition', None))
+        group = given_or_saved(self, attrs, 'group')
+        definition = given_or_saved(self, attrs, 'definition')
         if group is not None and definition is not None and not group.triggers.filter(pk=definition.pk).exists():
             raise serializers.ValidationError(
                 {"definition": f"Marker '{definition.name}' is not part of marker group '{group.name}'."}

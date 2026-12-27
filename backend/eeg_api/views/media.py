@@ -3,6 +3,7 @@ import re
 
 from django.db.models import TextField
 from django.db.models.functions import Cast
+from rest_framework.exceptions import ValidationError
 
 from eeg_api.models import Component, Session
 from eeg_api.models.media import MediaAsset
@@ -31,6 +32,11 @@ class MediaAssetViewSet(BaseModelViewSet):
         if media_type:
             queryset = queryset.filter(media_type__in=[part.strip().upper() for part in media_type.split(',')])
         return queryset
+
+    def perform_update(self, serializer):
+        if 'file' in serializer.validated_data and sessions_showing(serializer.instance):
+            raise ValidationError({'file': ['A session shows this file, so it stays as it is.']})
+        super().perform_update(serializer)
 
     def get_delete_blockers(self, instance):
         single = list(Component.objects.filter(parameter__media_asset_id=instance.id))

@@ -1,52 +1,41 @@
 import { csvText } from '@/utils/files/csv'
 import { localDay } from '@/utils/dates'
 
-export function buildPlaylistSchedule(items, options, formatDuration, labels) {
-  const { autoTransition, blackscreen, transitionTime } = options
-  let cumulativeS = 0
-  let isManualEncountered = false
-  let totalPlaylistDuration = 0
-  const transS = (autoTransition && !blackscreen) ? (Number(transitionTime) || 0) : 0
+const NO_TIME = '-'
+
+function timesOf (startS, durationS, transitionS, { blackscreen, formatDuration, labels }) {
+  const startStr = formatDuration(startS)
+  const transEndStr = transitionS > 0 ? formatDuration(startS + transitionS) : NO_TIME
+  if (durationS <= 0) {
+    return { startStr, transEndStr, transStartStr: blackscreen ? NO_TIME : labels.afterClick(0), endStr: labels.afterClick(transitionS) }
+  }
+  return {
+    startStr, transEndStr,
+    transStartStr: transitionS > 0 ? formatDuration(startS + durationS - transitionS) : NO_TIME,
+    endStr: formatDuration(startS + durationS)
+  }
+}
+
+export function buildPlaylistSchedule(items, { autoTransition, blackscreen, transitionTime }, formatDuration, labels) {
+  const wantedTransitionS = autoTransition && !blackscreen ? Number(transitionTime) || 0 : 0
+  const anyTime = labels.dependsOnClick
+  const unknownTimes = { startStr: anyTime, transEndStr: anyTime, transStartStr: anyTime, endStr: anyTime }
+  let elapsedS = 0
+  let waitsForClick = false
 
   const scheduled = items.map((item) => {
-    const durS = Number(item.duration) || 0
-    const isUntimed = durS <= 0
-
-    let startStr, transEndStr, transStartStr, endStr
-    let hasOverlapWarning = false
-    let effectiveTransS = transS
-
-    if (isManualEncountered) {
-      startStr = transEndStr = transStartStr = endStr = labels.dependsOnClick
-    } else {
-      startStr = formatDuration(cumulativeS)
-
-      effectiveTransS = isUntimed ? transS : Math.min(transS, durS / 2)
-      if (effectiveTransS < transS && !isUntimed) hasOverlapWarning = true
-
-      transEndStr = effectiveTransS > 0 ? formatDuration(cumulativeS + effectiveTransS) : '-'
-
-      if (isUntimed) {
-        transStartStr = blackscreen ? '-' : `Klick + 0s`
-        endStr = blackscreen ? `Klick + 0s` : `Klick + ${effectiveTransS}s`
-        isManualEncountered = true
-      } else {
-        transStartStr = effectiveTransS > 0 ? formatDuration(cumulativeS + durS - effectiveTransS) : '-'
-        endStr = formatDuration(cumulativeS + durS)
-        cumulativeS += durS
-      }
-    }
-
-    totalPlaylistDuration += durS
-    return { ...item, startStr, transEndStr, transStartStr, endStr, isUntimed, hasOverlapWarning, effectiveTransS }
+    const durationS = Number(item.duration) || 0
+    const isUntimed = durationS <= 0
+    const isTooShort = !isUntimed && !waitsForClick && durationS / 2 < wantedTransitionS
+    const transitionS = isTooShort ? durationS / 2 : wantedTransitionS
+    const times = waitsForClick ? unknownTimes : timesOf(elapsedS, durationS, transitionS, { blackscreen, formatDuration, labels })
+    waitsForClick = waitsForClick || isUntimed
+    elapsedS += durationS
+    return { ...item, ...times, isUntimed, hasOverlapWarning: isTooShort, effectiveTransS: transitionS }
   })
 
-  return {
-    items: scheduled,
-    totalExpected: isManualEncountered
-      ? `${formatDuration(totalPlaylistDuration)}+ (${labels.manual})`
-      : formatDuration(totalPlaylistDuration)
-  }
+  const total = formatDuration(elapsedS)
+  return { items: scheduled, totalExpected: waitsForClick ? `${total}+ (${labels.manual})` : total }
 }
 
 const pad = (n, len = 2) => String(n).padStart(len, '0')
@@ -93,6 +82,12 @@ export function toTriggerEventPayload(entry) {
     error: entry.error || '',
     is_warning: !!entry.isWarning
   }
+}
+
+export function triggerStatus(result) {
+  if (result?.ok) return 'confirmed'
+  if (!result?.sent) return 'not_sent'
+  return result.acked ? 'udp_failed' : 'unconfirmed'
 }
 
 export function triggerStatusText(log, t) {

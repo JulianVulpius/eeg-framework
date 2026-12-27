@@ -1,6 +1,5 @@
-import { isGiven } from '@/utils/values'
+import { isGiven, twoDigits } from '@/utils/values'
 
-const pad = (n) => String(n).padStart(2, '0')
 const DAY_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/
 
 function parts (value) {
@@ -10,8 +9,8 @@ function parts (value) {
   const date = value instanceof Date ? value : new Date(value)
   if (Number.isNaN(date.getTime())) return null
   return {
-    y: String(date.getFullYear()), m: pad(date.getMonth() + 1), d: pad(date.getDate()),
-    hh: pad(date.getHours()), mm: pad(date.getMinutes()), ss: pad(date.getSeconds())
+    y: String(date.getFullYear()), m: twoDigits(date.getMonth() + 1), d: twoDigits(date.getDate()),
+    hh: twoDigits(date.getHours()), mm: twoDigits(date.getMinutes()), ss: twoDigits(date.getSeconds())
   }
 }
 

@@ -2,6 +2,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -16,12 +17,13 @@ from eeg_api.serializers.metadata import (
     ContentTypeSerializer, EntityMetaDataRegistrySerializer, MetaDataDefinitionSerializer,
     MetaDataGroupInstanceSerializer, MetaDataGroupSerializer,
 )
+from eeg_api.services.accounts.audit_log import log_action, log_changed_answers
 from eeg_api.services.exports.csv_output import csv_response, csv_text
 from eeg_api.services.exports.session_export import DELIMITERS
 from eeg_api.services.forms.answer_search import records_with_answers
 from eeg_api.services.forms.answer_values import upsert_metadata_values
 from eeg_api.services.forms.required_forms import required_form_status
-from eeg_api.services.forms.table_forms import export_table_forms
+from eeg_api.services.forms.table_forms import export_table_forms, locked_forms
 from eeg_api.services.imports.import_result import ImportOptionError
 from eeg_api.views.base import AtomicModelViewSet
 
@@ -138,6 +140,8 @@ class MetaDataGroupInstanceViewSet(AtomicModelViewSet):
             serializer.is_valid(raise_exception=True)
             instance = serializer.save()
             check_written(request, instance)
+            if locked_forms(instance.content_type, instance.group, instance.object_id).exclude(pk=instance.pk).exists():
+                raise ValidationError({'group': ['This form is already filled in here.']})
             upsert_metadata_values(instance, values_data)
 
         return Response(self.get_serializer(instance).data, status=status.HTTP_201_CREATED)
@@ -148,7 +152,7 @@ class MetaDataGroupInstanceViewSet(AtomicModelViewSet):
         values_data = request.data.get('values', [])
 
         with transaction.atomic():
-            upsert_metadata_values(instance, values_data)
+            log_changed_answers(request, instance, upsert_metadata_values(instance, values_data))
 
         return Response(self.get_serializer(instance).data, status=status.HTTP_200_OK)
 
@@ -211,5 +215,7 @@ class TableFormsExportView(APIView):
         except ImportOptionError as exc:
             return Response({'error_code': 'IMPORT_OPTIONS', 'code': exc.code, 'params': exc.params, 'detail': str(exc)},
                             status=status.HTTP_400_BAD_REQUEST)
+        log_action(request, 'export', label='Export (table-forms)', target_type='TableForms',
+                   details={'file': name, 'rows': len(rows)})
         delimiter = DELIMITERS.get(request.query_params.get('delimiter', 'semicolon'), ';')
         return csv_response(name, csv_text(header, rows, delimiter))

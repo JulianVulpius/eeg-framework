@@ -1,4 +1,5 @@
-import { PRACTICE_TABLES, newStep, stepId, wideKey } from '@/utils/analysis'
+import { PRACTICE_TABLES, knownColumn, newStep, stepId, wideKey } from '@/utils/analysis'
+import { twoDigits } from '@/utils/values'
 
 const PRACTICE = {
   stress_before: [7, 5, 5, 6, 5, 5, 6, 5, 7, 4, 7, 5, 5, 4, 6, 6, 6, 5, 6, 9],
@@ -57,28 +58,28 @@ const DEMO = {
   ],
   errors: [4, 2, 1, 4, 2, 1, 5, 3, 0, 4, 3, 0, 3, 2, 2, 2, 1, 2, 2, 1, 3, 3, 1, 2, 1, 2, 4, 4, 3, 2]
 }
-const person = (i) => `P${String(i + 1).padStart(2, '0')}`
+const person = (index) => `P${twoDigits(index + 1)}`
+const practiceColumn = (key, type) => ({ key, label: key, labelKey: `builder.practice.columns.${key}`, type })
 
 function restTable (names) {
   const eyes = names.eyes?.length === 2 ? names.eyes : ['Augen auf', 'Augen zu']
-  const base = (key, type) => ({ key, label: key, labelKey: `builder.columns.${key}`, type })
   const rows = REST_ALPHA.flatMap((values, i) => [0, 2, 1, 3].map((at, section) => ({
     subject: person(i), label: eyes[at < 2 ? 0 : 1], segment: section + 1, value: values[at]
   })))
-  return { columns: [base('subject', 'text'), base('label', 'text'), base('segment', 'number'), base('value', 'number')], rows }
+  const columns = [knownColumn('subject', 'text'), knownColumn('label', 'text'), knownColumn('segment', 'number'), knownColumn('value', 'number')]
+  return { columns, rows }
 }
 
 function stimuliTable (names) {
   const rest = names.rest || 'Ruhe'
   const songs = names.songs?.length === 5 ? names.songs : ['Lied A', 'Lied B', 'Lied C', 'Lied D', 'Lied E']
-  const own = (key, type) => ({ key, label: key, labelKey: `builder.practice.columns.${key}`, type })
   const columns = [
-    { key: 'subject', label: 'subject', labelKey: 'builder.columns.subject', type: 'text' },
-    own('stimulus', 'text'),
-    own('position', 'number'),
-    own('rating', 'number'),
-    own('rank', 'number'),
-    own('alpha', 'number')
+    knownColumn('subject', 'text'),
+    practiceColumn('stimulus', 'text'),
+    practiceColumn('position', 'number'),
+    practiceColumn('rating', 'number'),
+    practiceColumn('rank', 'number'),
+    practiceColumn('alpha', 'number')
   ]
   const rows = STIMULI.flatMap(([atRest, ...played], i) => [
     { subject: person(i), stimulus: rest, position: 0, rating: null, rank: null, alpha: atRest },
@@ -89,14 +90,20 @@ function stimuliTable (names) {
 
 const DEMO_QUESTIONS = ['q1', 'q2', 'q3', 'q4', 'q5']
 
+const demoNames = (names) => ({
+  groups: names.demoGroups?.length === 3 ? names.demoGroups : ['Training', 'Entspannung', 'Kontrolle'],
+  conditions: names.conditions?.length === 3 ? names.conditions : ['Ruhe', 'Aufgabe', 'Erholung'],
+  yesNo: names.yesNo?.length === 2 ? names.yesNo : ['ja', 'nein'],
+  label: (key) => names.demoLabels?.[key] || ''
+})
+
 function demoTable (names) {
-  const groups = names.demoGroups?.length === 3 ? names.demoGroups : ['Training', 'Entspannung', 'Kontrolle']
+  const { groups, yesNo } = demoNames(names)
   const sexes = names.sexes?.length === 2 ? names.sexes : ['w', 'm']
-  const yesNo = names.yesNo?.length === 2 ? names.yesNo : ['ja', 'nein']
-  const base = (key, type) => ({ key, label: key, labelKey: `builder.columns.${key}`, type })
-  const own = (key, type) => ({ key, label: key, labelKey: `builder.practice.columns.${key}`, type })
-  const columns = [base('subject', 'text'), base('group', 'text'), own('sex', 'text'), own('age', 'number'), own('coffee', 'text'),
-    ...DEMO_QUESTIONS.map(key => own(key, 'number')), own('sleep', 'number')]
+  const columns = [
+    knownColumn('subject', 'text'), knownColumn('group', 'text'), practiceColumn('sex', 'text'), practiceColumn('age', 'number'),
+    practiceColumn('coffee', 'text'), ...DEMO_QUESTIONS.map(key => practiceColumn(key, 'number')), practiceColumn('sleep', 'number')
+  ]
   const rows = DEMO.age.map((age, i) => ({
     subject: person(i), group: groups[Math.floor(i / 10)], sex: sexes[DEMO.sex[i] === 'w' ? 0 : 1], age,
     coffee: yesNo[DEMO.coffee[i] === 'j' ? 0 : 1], ...Object.fromEntries(DEMO_QUESTIONS.map(key => [key, DEMO[key][i]])), sleep: DEMO.sleep[i]
@@ -105,11 +112,11 @@ function demoTable (names) {
 }
 
 function demoLongTable (names) {
-  const conditions = names.conditions?.length === 3 ? names.conditions : ['Ruhe', 'Aufgabe', 'Erholung']
-  const base = (key, type) => ({ key, label: key, labelKey: `builder.columns.${key}`, type })
-  const own = (key, type) => ({ key, label: key, labelKey: `builder.practice.columns.${key}`, type })
-  const columns = [base('subject', 'text'), own('condition', 'text'), own('heart_rate', 'number'), own('alpha', 'number'),
-    own('rt', 'number'), own('errors', 'number')]
+  const { conditions } = demoNames(names)
+  const columns = [
+    knownColumn('subject', 'text'), practiceColumn('condition', 'text'), practiceColumn('heart_rate', 'number'),
+    practiceColumn('alpha', 'number'), practiceColumn('rt', 'number'), practiceColumn('errors', 'number')
+  ]
   const rows = DEMO.heart_rate.flatMap((rates, i) => conditions.map((condition, index) => ({
     subject: person(i), condition, heart_rate: rates[index], alpha: DEMO.alpha[i][index],
     rt: index === 1 ? DEMO.rt[i] : null, errors: index === 1 ? DEMO.errors[i] : null
@@ -124,11 +131,10 @@ export function practiceTable (name = 'answers', names = {}) {
   if (which === 'demo') return demoTable(names)
   if (which === 'demo_long') return demoLongTable(names)
   const groups = names.groups?.length === 2 ? names.groups : ['Entspannung', 'Kontrolle']
-  const base = (key) => ({ key, label: key, labelKey: `builder.columns.${key}`, type: 'text' })
-  const columns = [base('subject'), ...(which === 'answers' ? [base('group')] : []),
-    ...PRACTICE_COLUMNS[which].map(key => ({ key, label: key, labelKey: `builder.practice.columns.${key}`, type: 'number' }))]
+  const columns = [knownColumn('subject', 'text'), ...(which === 'answers' ? [knownColumn('group', 'text')] : []),
+    ...PRACTICE_COLUMNS[which].map(key => practiceColumn(key, 'number'))]
   const rows = PRACTICE.pulse_rest.map((unused, i) => ({
-    subject: `P${String(i + 1).padStart(2, '0')}`,
+    subject: person(i),
     ...(which === 'answers' ? { group: groups[i < 10 ? 0 : 1] } : {}),
     ...Object.fromEntries(PRACTICE_COLUMNS[which].map(key => [key, PRACTICE[key][i]]))
   }))
@@ -142,12 +148,6 @@ const PER_PERSON_THEN_ALL = [
   { type: 'chart', kind: 'bar', x: 'label', y: 'mean', series: 'phase' }
 ]
 
-const demoNames = (names) => ({
-  groups: names.demoGroups?.length === 3 ? names.demoGroups : ['Training', 'Entspannung', 'Kontrolle'],
-  conditions: names.conditions?.length === 3 ? names.conditions : ['Ruhe', 'Aufgabe', 'Erholung'],
-  yesNo: names.yesNo?.length === 2 ? names.yesNo : ['ja', 'nein'],
-  label: (key) => names.demoLabels?.[key] || ''
-})
 export const DEMO_LABELS = ['reversed', 'score', 'change', 'rise', 'ratio', 'sum', 'z', 'place', 'age_class', 'coffee01']
 export const DEMO_TEMPLATES = [
   {

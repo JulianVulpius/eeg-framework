@@ -1,11 +1,16 @@
-import { computed, ref } from 'vue'
+import { computed, ref, toValue, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { reportApiError } from '@/services/api'
+import { focusFirstInvalid } from '@/utils/ui/firstInvalid'
 import { recordOfPage } from '@/utils/ui/recordNames'
 
 const CATEGORY_REQUIRED = /category is required/i
 const DUPLICATE = /unique|already exists|eindeutig|existiert bereits/i
+
+export const forgetErrorsOnEdit = (errors, form, errorNames = {}) => watch(() => ({ ...toValue(form) }), (now, before) => {
+  for (const field of Object.keys(now)) if (now[field] !== before[field]) delete toValue(errors)[errorNames[field] || field]
+}, { flush: 'sync' })
 
 export function useCrud () {
   const route = useRoute()
@@ -23,6 +28,7 @@ export function useCrud () {
   })
 
   const clearErrors = () => { fieldErrors.value = {} }
+  const clearErrorsOnEdit = (form, errorNames) => forgetErrorsOnEdit(fieldErrors, form, errorNames)
 
   const openDialog = (id, fillForm) => {
     clearErrors()
@@ -52,6 +58,7 @@ export function useCrud () {
     }
     if (typeof answer !== 'object') return
     for (const [field, value] of Object.entries(answer)) fieldErrors.value[field] = messageFor(field, value)
+    focusFirstInvalid()
   }
 
   const requireText = (field, value) => {
@@ -73,6 +80,6 @@ export function useCrud () {
 
   return {
     isDialogOpen, isEditing, editingId, dialogTitle, openAddDialog, openEditDialog, closeDialog,
-    fieldErrors, clearErrors, requireText, handleFormError, sending, send
+    fieldErrors, clearErrors, clearErrorsOnEdit, requireText, handleFormError, sending, send
   }
 }

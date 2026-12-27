@@ -168,7 +168,8 @@ import { useToast } from '@/composables/useToast'
 import api, { apiErrorMessage } from '@/services/api'
 import { printPage } from '@/utils/files/accessSheet'
 import { copyText } from '@/utils/files/clipboard'
-import { ENROLMENT_FIELDS, POLL_TEAM, personLine } from '@/utils/participants/enrolment'
+import { ENROLMENT_FIELDS, POLL_TEAM } from '@/utils/participants/enrolment'
+import { GENDERS, fullName } from '@/utils/participants/subjects'
 import { INVITATION_DAYS, invitationSheetHtml } from '@/utils/participants/invitation'
 import { qrSvg } from '@/utils/files/qrcode'
 
@@ -208,8 +209,8 @@ const asksGroup = computed(() => data.value.waiting.some(needsGroup))
 const groupMissing = computed(() => asksGroup.value && !group.value)
 
 const describe = (row) => [
-  personLine(row), row.birthday ? formatDay(row.birthday) : '',
-  row.gender ? t(`master_data.gender_${{ M: 'male', F: 'female', O: 'other' }[row.gender]}`) : ''
+  fullName(row), row.birthday ? formatDay(row.birthday) : '',
+  row.gender ? t(GENDERS[row.gender]) : ''
 ].filter(Boolean).join(', ') || '-'
 
 const take = (answer) => {

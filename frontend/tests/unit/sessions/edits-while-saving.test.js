@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import api from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { hasUnsaved, useDraft } from '@/composables/useUnsaved'
+import SessionNotesDialog from '@/components/domain/sessions/SessionNotesDialog.vue'
 import StudyDetails from '@/components/domain/studies/StudyDetails.vue'
 import AreasView from '@/views/admin/AreasView.vue'
 import RoleManagementView from '@/views/admin/RoleManagementView.vue'
@@ -156,6 +157,28 @@ describe('an analysis saves by itself', () => {
     state.name = 'Neu'
     await pass(800)
     expect([state.saveState, hasUnsaved()]).toEqual(['failed', true])
+  })
+})
+
+describe('a note that two people change', () => {
+  it('keeps both versions until somebody has looked at them', async () => {
+    let stored = 'Kappe 56'
+    server = fakeServer(api, ({ method, data }) => {
+      if (method === 'patch') stored = data.notes
+      return { id: 7, notes: stored }
+    })
+    page = await mountPage(SessionNotesDialog, { session: null })
+    page.props.session = { id: 7, label: 'S001', notes: 'Kappe 56' }
+    await pass(50)
+    await type('session-notes', 'Kappe 56, Proband müde')
+    stored = 'Kappe 56, Feueralarm'
+    const { save } = page.parts('SessionNotesDialog')[0].setupState
+    await save()
+    expect([stored, draftOf('SessionNotesDialog', 'text')])
+      .toEqual(['Kappe 56, Feueralarm', 'Kappe 56, Feueralarm\nKappe 56, Proband müde'])
+    expect(page.text).toContain('Beide Fassungen stehen jetzt untereinander')
+    await save()
+    expect(stored).toBe('Kappe 56, Feueralarm\nKappe 56, Proband müde')
   })
 })
 

@@ -1,10 +1,9 @@
-from collections import Counter
 from typing import Any
 
 from eeg_api.models import PresentationRun, Session
 from eeg_api.services.sessions.session_progress import load_progress_data, page_progress, resume_page_index
 from eeg_api.services.sessions.session_service import ensure_snapshot
-from eeg_api.services.sessions.snapshots import place_name, places
+from eeg_api.services.sessions.snapshots import is_in_scope, place_name, placed_pages, places
 
 RUNNER_KEYS = ("id", "name", "type", "parameters", "form", "media", "gallery", "addon_media", "presentation")
 
@@ -39,17 +38,11 @@ def generate_blueprint(session: Session, scope: str = 'ALL') -> dict[str, Any]:
 def _pages(session, snapshot, scope, progress):
     confirmed_at = {(entry.component_id, entry.repeat): entry.confirmed_at.isoformat()
                     for entry in session.document_confirmations.all()}
-    seen, pages = Counter(), []
-    for page in snapshot.get('pages', []):
-        components = []
-        for component in page.get('components', []):
-            repeat = seen[component.get('id')]
-            seen[component.get('id')] += 1
-            components.append(_runner_component(component, repeat, confirmed_at, progress))
-        is_for_team = (page.get('scope') or 'ALL') == 'ADMIN'
-        if scope == 'ADMIN' and not is_for_team or scope == 'SUBJECT' and is_for_team:
-            continue
-        pages.append({"id": page["id"], "name": page["name"], "components": components})
+    pages = []
+    for page, placed in placed_pages(snapshot):
+        if is_in_scope(page, scope):
+            components = [_runner_component(component, repeat, confirmed_at, progress) for component, repeat in placed]
+            pages.append({"id": page["id"], "name": page["name"], "components": components})
     return pages
 
 

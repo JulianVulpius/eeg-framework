@@ -10,13 +10,13 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from eeg_api.models import MetaDataDefinition, MetaDataGroup, Session
-from eeg_api.permissions import can_in_scope, own_row_allowed
+from eeg_api.permissions import may_edit_session
 from eeg_api.server_messages import translate
 from eeg_api.services.accounts.accounts import display_name
 from eeg_api.services.accounts.audit_log import log_action
 from eeg_api.services.forms.answer_values import frozen_definition, normalize_metadata_value, upsert_metadata_values
 from eeg_api.services.forms.conditions import shown_questions
-from eeg_api.services.participants.take_home import FILE_FORMAT, VERSION, TakeHomeError, home_content
+from eeg_api.services.participants.take_home import FILE_FORMAT, VERSION, TakeHomeError, home_content, locked_state
 from eeg_api.services.sessions.session_service import ensure_snapshot, form_instance
 
 ANSWER_FORMAT = 'eeg-framework-antwort'
@@ -36,7 +36,7 @@ def parse_answer(raw):
         text = _decoded(text)
     try:
         data = json.loads(text)
-    except ValueError:
+    except (ValueError, RecursionError):
         raise _not_an_answer()
     if not isinstance(data, dict) or data.get('format') != ANSWER_FORMAT:
         raise _not_an_answer()
@@ -84,8 +84,7 @@ def _session_of(user, data):
                .filter(pk=session_id).first())
     if session is None:
         raise TakeHomeError('session_missing', 'The appointment this answer belongs to does not exist (any more).')
-    group = session.phase.event_group
-    if not can_in_scope(user, 'sessions', 'edit', (group.event_id, group.pk)) or not own_row_allowed(user, session, 'edit'):
+    if not may_edit_session(user, session):
         raise TakeHomeError('no_right', 'No right to change sessions of this study/group.')
     key = (session.take_home or {}).get('key') or ''
     if not key:
@@ -265,7 +264,7 @@ def read_answer(request, data, name, mode='fill', dry_run=True, error=None):
 
 def _save(session, form_plans, filled_at, user):
     with transaction.atomic():
-        state = dict(session.take_home or {})
+        state = locked_state(session)
         marks = {component: dict(values) for component, values in (state.get('home_answers') or {}).items()}
         for plan in form_plans:
             instance = form_instance(session, plan.group, *plan.form['place'], create=True)

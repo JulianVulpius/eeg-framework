@@ -102,8 +102,8 @@ class LanguageTests(unittest.TestCase):
                 line = [text for text in said if 'Sprache der Installation (en)' in text]
                 self.assertEqual(len(line), 1, '\n'.join(said))
                 self.assertIn('[OK]' if good else '[FEHLER]', line[0])
-        self.assertTrue(fenster.german({'EEG_LANGUAGE': 'de', 'LANG': 'en_US.UTF-8'}))
-        self.assertFalse(fenster.german({'EEG_LANGUAGE': 'en', 'LANG': 'de_DE.UTF-8'}))
+        self.assertTrue(paket.german({'EEG_LANGUAGE': 'de', 'LANG': 'en_US.UTF-8'}))
+        self.assertFalse(paket.german({'EEG_LANGUAGE': 'en', 'LANG': 'de_DE.UTF-8'}))
         self.assertIn("(f'?lang={chosen}' if chosen else '')", (ROOT / 'tools' / 'fenster.py').read_text(encoding='utf-8'))
         page = fenster.PAGE.read_text(encoding='utf-8')
         self.assertIn("var chosen = (/[?&]lang=(de|en)(&|$)/.exec(window.location.search) || [])[1]", page)

@@ -1,3 +1,5 @@
+import { finiteOrNull, twoDigits } from '@/utils/values'
+
 export const MAX_CHANNELS = 8
 export const MIN_WINDOW_S = 0.1
 
@@ -120,12 +122,12 @@ export function formatSeconds(seconds, decimals = 1) {
   const minutes = Math.floor(abs / 60)
   const rest = (abs - minutes * 60).toFixed(decimals)
   const [whole, frac] = rest.split('.')
-  return `${sign}${minutes}:${whole.padStart(2, '0')}${frac !== undefined ? `.${frac}` : ''}`
+  return `${sign}${minutes}:${twoDigits(whole)}${frac !== undefined ? `.${frac}` : ''}`
 }
 
 export function formatValue(value) {
-  if (value === null || value === undefined || !Number.isFinite(Number(value))) return '-'
-  const number = Number(value)
+  const number = finiteOrNull(value)
+  if (number === null) return '-'
   if (number === 0) return '0'
   const digits = Math.abs(number) >= 1000 ? 0 : Math.max(0, 3 - Math.floor(Math.log10(Math.abs(number))))
   return number.toFixed(Math.min(digits, 4))

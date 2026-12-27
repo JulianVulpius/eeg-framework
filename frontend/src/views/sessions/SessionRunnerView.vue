@@ -101,15 +101,8 @@
         </button>
 
         <button class="btn-primary" data-tour="runner-next" @click="handleContinue" :disabled="isProcessingNext">
-          <template v-if="isProcessingNext">
-            {{ $t('common.saving') }}
-          </template>
-          <template v-else-if="currentPageIndex === blueprint.pages.length - 1">
-            {{ $t('views.runner.finish') }} <AppIcon name="arrowRight" />
-          </template>
-          <template v-else>
-            {{ $t('actions.continue') }} <AppIcon name="arrowRight" />
-          </template>
+          <template v-if="isProcessingNext">{{ $t('common.saving') }}</template>
+          <template v-else>{{ continueLabel }} <AppIcon name="arrowRight" /></template>
         </button>
       </div>
     </div>
@@ -132,11 +125,13 @@ import { setQuietToasts } from '@/composables/useToast'
 import { askBeforeLeaving, useUnsaved } from '@/composables/useUnsaved'
 import { holdAwake, releaseAwake } from '@/composables/useIdleLogout'
 import { useFormatters } from '@/composables/useFormatters'
-import { isRefused } from '@/utils/apiErrors'
+import { useGlobalModal } from '@/composables/useGlobalModal'
+import { failureMessage, isConnectionLost, isRefused } from '@/utils/apiErrors'
 import { plainName } from '@/utils/names'
 
 const { t } = useI18n()
 const { getAbsoluteUrl } = useFormatters()
+const { showWarning } = useGlobalModal()
 const route = useRoute()
 const router = useRouter()
 const auth = useAuth()
@@ -180,6 +175,9 @@ const percent = computed(() => {
   if (!total) return 0
   return isFinished.value ? 100 : Math.round((currentPageIndex.value + 1) / total * 100)
 })
+const isLastPage = computed(() => currentPageIndex.value === blueprint.value.pages.length - 1)
+const continueLabel = computed(() => t(isLastPage.value ? 'views.runner.finish' : 'actions.continue'))
+
 const teamInfo = computed(() => [blueprint.value?.subject_identifier, blueprint.value?.event_group_name].filter(Boolean).join(' · '))
 const showFirstError = async () => {
   await nextTick()
@@ -238,16 +236,23 @@ const markDirty = () => {
   if (!dirtyPages.value.includes(index)) dirtyPages.value.push(index)
 }
 
+const tellAnswersAreKept = (error) => {
+  if (!isConnectionLost(error)) return
+  const { key, params } = failureMessage(error)
+  showWarning(`${t(key, params)} ${t('views.runner.answers_kept', { button: continueLabel.value })}`, t('common.error'))
+}
+
 const savePage = async (index = currentPageIndex.value) => {
   const seen = edits[index]
   for (const component of blueprint.value.pages[index].components) {
-    const compInstance = componentRefs.value[placeOf(component)]
-    if (typeof compInstance?.submit !== 'function') continue
+    const block = componentRefs.value[placeOf(component)]
+    if (typeof block?.submit !== 'function') continue
     try {
-      await compInstance.submit()
+      await block.submit()
     } catch (error) {
       console.warn(`Validation or upload failed for component ${component.id}:`, error)
       currentPageIndex.value = index
+      tellAnswersAreKept(error)
       showFirstError()
       return false
     }
@@ -307,7 +312,7 @@ useUnsaved(() => pageDirty.value && !isFinished.value, {
 })
 
 const nextPage = async () => {
-  if (currentPageIndex.value < blueprint.value.pages.length - 1) {
+  if (!isLastPage.value) {
     currentPageIndex.value++
     scrollToTop()
     return
@@ -315,6 +320,7 @@ const nextPage = async () => {
   try {
     await api.post(`sessions/${sessionId}/finish/`, null, { hideToast: true })
   } catch (error) {
+    tellAnswersAreKept(error)
     if (!isRefused(error)) return
     console.warn('The end of the session was refused:', error)
   }

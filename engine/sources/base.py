@@ -67,7 +67,7 @@ class BiomarkerSource:
                 except (TypeError, ValueError):
                     raise SourceError(f"{item.get('label', key)}: not a number")
                 if "min" in item and value < item["min"] or "max" in item and value > item["max"]:
-                    raise SourceError(f"{item.get('label', key)}: {item.get('min')}-{item.get('max')}")
+                    raise SourceError(f"{item.get('label', key)}: from {item.get('min')} to {item.get('max')}")
                 if isinstance(item.get("default"), int) and value.is_integer():
                     value = int(value)
             allowed = [option["value"] for option in item.get("options") or []]

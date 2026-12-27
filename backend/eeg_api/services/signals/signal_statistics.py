@@ -102,7 +102,7 @@ class _Measure:
 
 
 def _cache_dir():
-    return getattr(settings, 'ANALYSIS_CACHE_DIR', None)
+    return settings.ANALYSIS_CACHE_DIR
 
 
 class _SignalStudy:

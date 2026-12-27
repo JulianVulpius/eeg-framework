@@ -18,6 +18,7 @@ from eeg_api.services.exports.export_rows import ExportRows
 from eeg_api.services.exports.export_samples import biosignal_rows, marker_rows, samples_of
 from eeg_api.services.exports.xlsx_output import MAX_COLUMNS, MAX_ROWS, xlsx_file
 from eeg_api.services.forms.form_columns import QuestionNames
+from eeg_api.services.signals.signal_files import recording_path
 
 TABLES = ('wide', 'subject', 'long')
 FORMATS = (*TABLES, 'zip', 'bids')
@@ -164,7 +165,7 @@ class SessionExport:
         return max(len(self.rows.long), len(self.rows.files)) >= MAX_ROWS or columns + len(WIDE_COLUMNS) > MAX_COLUMNS
 
     def summary(self):
-        sizes = [os.path.getsize(path) for path in (_file_path(recording) for _row, recording in self.rows.files) if path]
+        sizes = [os.path.getsize(path) for path in (recording_path(recording) for _row, recording in self.rows.files) if path]
         return {
             'sessions': len(self.rows.wide),
             'subjects': len({row['subject'] for row in self.rows.wide}),
@@ -204,7 +205,7 @@ class SessionExport:
                     archive.write(ANALYSIS_DIR / name, f'analysis/{name}')
         used = set()
         for row, recording in self.rows.files:
-            source, target = _file_path(recording), row['path_in_zip']
+            source, target = recording_path(recording), row['path_in_zip']
             if not source or not target:
                 continue
             unique, count = target, 2
@@ -246,14 +247,6 @@ def _typed(value, kind):
             return value
         return moment.date() if kind == 'DATE' else moment
     return number(value) if kind in (*TYPED_IN_NUMBERS, 'SCALE', 'DIGITS') else value
-
-
-def _file_path(recording):
-    try:
-        path = recording.file.path
-    except (ValueError, NotImplementedError):
-        return None
-    return path if os.path.isfile(path) else None
 
 
 def _is_xdf(recording):

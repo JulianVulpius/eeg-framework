@@ -207,7 +207,7 @@ const RULES = {
      : 'pictures: [{ name: "...", svg: "<svg ...>...</svg>" }]'}.
    - Optionally further tables: ${python ? "'tables': {'name': DataFrame}" : 'tables: [{ name, columns, rows }]'}.
    - On a problem: ${python ? 'raise ValueError("an understandable sentence")' : 'throw new Error("an understandable sentence")'}. The app shows it.
-7. The app adds subject, group, phase and file itself. The add-on does not know them and does not ask for them.
+7. The app adds subject, group, appointment and file itself. The add-on does not know them and does not ask for them.
 8. Calculate soundly and state the method in a short comment (filter, window, baseline, units). Do not use sections in which data is missing. Skip empty values, do not count them as 0.
 9. Simple, readable code. When in doubt, stay close to the example below.`,
     resultOther: () => `6. Return: a pandas DataFrame or a dict {'columns': [{'key', 'label', 'type'}], 'rows': [ {...} ], 'warnings': ['...']}. "type" is "number" or "text"; key only letters, digits and _; missing values as None.

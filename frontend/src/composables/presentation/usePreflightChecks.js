@@ -68,7 +68,9 @@ export function usePreflightChecks ({ session, playlist, group, planned, present
       hint: conflicts.map(conflict => `${conflict.stimulus}: ${conflict.code} = ${conflict.usedBy}`).join(' · ') || null
     }
   }
+  const isDecided = computed(() => session.value !== undefined)
   const checkSession = () => {
+    if (!isDecided.value) return { key: 'session', go: '#control-session', ok: false, todo: true, label: say('preflight_session_todo') }
     if (planned.state.value === 'failed') {
       return { key: 'session', go: 'plan', ok: false, label: say('preflight_plan_failed'), hint: say('preflight_again') }
     }
@@ -86,7 +88,7 @@ export function usePreflightChecks ({ session, playlist, group, planned, present
   ].filter(Boolean))
   const openCount = computed(() => checks.value.filter(check => !['ok', 'warn'].includes(preflightState(check))).length)
   const isReady = computed(() => Boolean(
-    playlist.value && group.value && markerRoles.areAssigned.value && isConnected.value && pulse.value?.ok !== false
+    isDecided.value && playlist.value && group.value && markerRoles.areAssigned.value && isConnected.value && pulse.value?.ok !== false
     && planned.state.value === 'ready' && !media.failed.value.length && media.isDone.value))
 
   return { checks, openCount, isReady }

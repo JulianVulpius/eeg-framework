@@ -1,10 +1,13 @@
 from rest_framework import serializers
 
 from eeg_api.models import Component, Recording
+from eeg_api.serializers.fields import FixedFieldsMixin, given_or_saved
 from eeg_api.services.sessions.snapshots import place_name, snapshot_component
 
 
-class RecordingSerializer(serializers.ModelSerializer):
+class RecordingSerializer(FixedFieldsMixin, serializers.ModelSerializer):
+    fixed_fields = ('session',)
+
     file_name = serializers.SerializerMethodField()
 
     class Meta:
@@ -27,12 +30,13 @@ class RecordingSerializer(serializers.ModelSerializer):
         return data
 
     def validate(self, attrs):
-        session = attrs.get('session', getattr(self.instance, 'session', None))
+        attrs = super().validate(attrs)
+        session = given_or_saved(self, attrs, 'session')
         component = attrs['component'] if 'component' in attrs else Component.objects.filter(
             pk=getattr(self.instance, 'component_id', None)).first()
-        device_instance = attrs.get('device_instance', getattr(self.instance, 'device_instance', None))
-        recording_type = attrs.get('recording_type', getattr(self.instance, 'recording_type', Recording.RecordingType.EEG))
-        category = attrs.get('category', getattr(self.instance, 'category', None))
+        device_instance = given_or_saved(self, attrs, 'device_instance')
+        recording_type = given_or_saved(self, attrs, 'recording_type', Recording.RecordingType.EEG)
+        category = given_or_saved(self, attrs, 'category')
 
         if device_instance is not None and session is not None and device_instance.session_id != session.id:
             raise serializers.ValidationError({"device_instance": "This device setup belongs to a different session."})
@@ -45,7 +49,7 @@ class RecordingSerializer(serializers.ModelSerializer):
         if component is not None:
             if component.component_type.identifier != 'RECORDING_UPLOAD':
                 raise serializers.ValidationError({"component": "This component is not meant for uploading a recording."})
-            repeat = attrs.get('repeat', getattr(self.instance, 'repeat', 0))
+            repeat = given_or_saved(self, attrs, 'repeat', 0)
             if session is not None and session.snapshot and snapshot_component(session.snapshot, component.id, repeat) is None:
                 raise serializers.ValidationError(
                     {"component": "This upload component is not part of the appointment of this session."}

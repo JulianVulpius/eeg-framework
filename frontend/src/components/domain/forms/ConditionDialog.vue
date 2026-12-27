@@ -22,7 +22,7 @@
       <fieldset v-else class="answers">
         <legend>{{ $t('conditions.answers') }}</legend>
         <label v-for="option in options" :key="option" class="answer">
-          <input v-model="values" type="checkbox" :value="option" /> {{ nameOf(option) }}
+          <input v-model="values" type="checkbox" :value="option" /> {{ optionText(option, source, t) }}
         </label>
       </fieldset>
       <BaseInputError :message="problem" />
@@ -43,7 +43,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
-import { isNumeric, isUsable, optionsOf } from '@/utils/forms/conditions'
+import { isNumeric, isUsable, optionText, optionsOf } from '@/utils/forms/conditions'
 
 const props = defineProps({
   question: { type: Object, required: true },
@@ -61,7 +61,6 @@ const problem = ref('')
 const source = computed(() => props.sources.find(entry => entry.id === sourceId.value))
 const numeric = computed(() => isNumeric(source.value))
 const options = computed(() => optionsOf(source.value))
-const nameOf = (option) => (source.value.expected_data_type === 'BOOLEAN' ? t(option === 'true' ? 'common.yes' : 'common.no') : option)
 
 const start = (condition) => {
   if (!source.value) return

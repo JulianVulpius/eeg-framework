@@ -127,6 +127,7 @@ import ImageUploadBox from '@/components/ui/ImageUploadBox.vue'
 import SaveBar from '@/components/ui/SaveBar.vue'
 import api, { apiErrorMessage, reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
+import { forgetErrorsOnEdit } from '@/composables/useCrud'
 import { useToast } from '@/composables/useToast'
 import { useDraft } from '@/composables/useUnsaved'
 import { isClock, localClock, localDay, momentOf } from '@/utils/dates'
@@ -154,6 +155,7 @@ const read = (event) => ({
   end_date: localDay(event.event_end || ''), end_time: localClock(event.event_end || '')
 })
 const form = ref(read(props.event))
+forgetErrorsOnEdit(errors, form, { start_date: 'start', start_time: 'start', end_date: 'end', end_time: 'end' })
 const { dirty, keep, reset, sent, receive } = useDraft(() => form.value, { save: () => save(), apply: value => { form.value = value } })
 keep()
 

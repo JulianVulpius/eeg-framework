@@ -148,7 +148,7 @@ const removeStimulus = (index) => {
 const onDragStart = (event, index) => {
   draggedItemIndex.value = index
   event.dataTransfer.effectAllowed = 'move'
-  if (event.dataTransfer) event.dataTransfer.setData('text/plain', index.toString())
+  event.dataTransfer.setData('text/plain', index.toString())
 }
 
 const onDrop = (event, targetIndex) => {

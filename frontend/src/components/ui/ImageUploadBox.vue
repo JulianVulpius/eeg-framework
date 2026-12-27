@@ -5,7 +5,7 @@
 
       <div v-if="selectedFile" class="pending-upload">
         <div class="mini-preview" v-if="localPreviewUrl">
-          <img :src="localPreviewUrl" alt="Local Preview" />
+          <img :src="localPreviewUrl" alt="" />
         </div>
 
         <span class="file-name" :title="selectedFile.name">{{ selectedFile.name }}</span>
@@ -43,8 +43,8 @@ const selectedFile = ref(null)
 const localPreviewUrl = ref(null)
 const isUploading = ref(false)
 
-const onFileChange = (e) => {
-  const file = e.target.files[0]
+const onFileChange = (event) => {
+  const file = event.target.files[0]
   if (file) {
     selectedFile.value = file
     localPreviewUrl.value = URL.createObjectURL(file)
@@ -70,10 +70,7 @@ const upload = async () => {
   try {
     const response = await api.post('media/assets/', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
     emit('success', response.data.id)
-
-    selectedFile.value = null
-    localPreviewUrl.value = null
-    if (fileInput.value) fileInput.value.value = ''
+    cancelSelection()
   } catch (error) {
     reportApiError(error)
   } finally { isUploading.value = false }

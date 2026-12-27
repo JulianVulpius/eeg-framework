@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_CHART_POINTS, MAX_CHART_SERIES, readAddonChart, readAddonResult } from '@/utils/addons/addonResults'
 import { fingerprint } from '@/utils/addons/addonRunner'
+import { analysisAddonText } from '@/utils/addons/addons'
 import { addonSettings, checkAnalysisAddon } from '@/utils/addons/analysisAddons'
 import { applyStep, MAX_UNPACK_ROWS, newStep, runSteps } from '@/utils/analysis'
 import { stepSettings } from '@/utils/analysis/reportSettings'
@@ -28,6 +29,14 @@ describe('the check of an add-on file', () => {
     expect(checkAnalysisAddon(PERCENT.replace('"step"', '"magic"')).error.code).toBe('kind_invalid')
     expect(checkAnalysisAddon(PERCENT.replace('eeg.analysis(', 'eeg.complete(')).error.code).toBe('no_analysis_call')
     expect(checkAnalysisAddon(PERCENT.replace('var table = input.table', 'fetch("x"); var table = input.table')).notes.map(n => n.code)).toEqual(['network_used'])
+  })
+
+  it('says every problem and every hint in words, a corrected start value too', () => {
+    const words = locale('de')
+    const te = (key) => typeof lookup(words, key) === 'string'
+    const texts = ['network_used', 'code_empty', 'setting_default_fixed'].map(code => analysisAddonText({ code }, key => key, te))
+    expect(texts).toEqual(['builder.addon_check.network_used', 'addons.error.code_empty', 'addons.note.setting_default_fixed'])
+    expect(analysisAddonText({ code: 'something_new' }, key => key, te)).toBe('something_new')
   })
 
   it('a column setting must name a column of the table above', () => {

@@ -219,7 +219,7 @@ import {
 import { useBands } from '@/composables/signals/useBands'
 import { useChartColours } from '@/composables/useChartColours'
 import { theme } from '@/composables/useTheme'
-import { themed } from '@/utils/ui/chartTheme'
+import { cssValue, themed } from '@/utils/ui/chartTheme'
 
 ChartJS.register(LinearScale, PointElement, LineElement, LineController, Filler, Tooltip)
 
@@ -248,16 +248,12 @@ const atStart = computed(() => !shown.value || shown.value.start - full.value.st
 const atEnd = computed(() => !shown.value || full.value.end - shown.value.end <= 0.001)
 const atMinimum = computed(() => !shown.value || shown.value.end - shown.value.start <= MIN_WINDOW_S + 0.0001)
 
-const cssVar = (name, fallback) => {
-  if (typeof window === 'undefined') return fallback
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
-}
 const axisColours = useChartColours()
 const chartColours = computed(() => ({
   theme: theme.value,
-  line: cssVar('--accent', '#3b82f6'),
+  line: cssValue('--accent', '#3b82f6'),
   band: 'rgba(100, 116, 139, 0.22)',
-  marker: cssVar('--warning', '#d97706'),
+  marker: cssValue('--warning', '#d97706'),
   grid: 'rgba(148, 163, 184, 0.25)'
 }))
 

@@ -1,8 +1,6 @@
 import fs from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { api, QUIET_TUTORIAL } from './helpers.mjs'
-
-const DEMO = 'Emotionsstudie 2026'
+import { api, DEMO, QUIET_TUTORIAL } from './helpers.mjs'
 
 test.beforeEach(async ({ page }) => {
   await api(page, 'PATCH', '/api/tutorial/', QUIET_TUTORIAL)

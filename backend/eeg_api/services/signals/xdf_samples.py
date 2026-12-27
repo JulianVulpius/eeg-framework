@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import struct
 
-from eeg_api.services.signals.xdf import XdfError, sample_places, varlen
+from eeg_api.services.signals.xdf import FOLLOWS, STAMPED, XdfError, sample_places, varlen
 
 try:
     import numpy as np
@@ -37,14 +37,14 @@ def _uniform_chunk(content, pos, count, dtype, n_channels):
     size = len(content) - pos
     if size == count * stamped.itemsize:
         rows = np.frombuffer(content, stamped, count, pos)
-        return (rows["t"], rows["v"]) if (rows["flag"] == 8).all() else None
+        return (rows["t"], rows["v"]) if (rows["flag"] == STAMPED).all() else None
     if size == count * plain.itemsize:
         rows = np.frombuffer(content, plain, count, pos)
-        return (None, rows["v"]) if (rows["flag"] == 0).all() else None
-    if size == stamped.itemsize + (count - 1) * plain.itemsize and content[pos] == 8:
+        return (None, rows["v"]) if (rows["flag"] == FOLLOWS).all() else None
+    if size == stamped.itemsize + (count - 1) * plain.itemsize and content[pos] == STAMPED:
         head = np.frombuffer(content, stamped, 1, pos)
         rows = np.frombuffer(content, plain, count - 1, pos + stamped.itemsize)
-        return (float(head["t"][0]), np.concatenate((head["v"], rows["v"]))) if (rows["flag"] == 0).all() else None
+        return (float(head["t"][0]), np.concatenate((head["v"], rows["v"]))) if (rows["flag"] == FOLLOWS).all() else None
     return None
 
 
@@ -55,12 +55,12 @@ def _mixed_chunk(content, pos, count, value_size, step, last, first):
             return times, raw, True
         flag = content[pos]
         pos += 1
-        if flag == 8:
+        if flag == STAMPED:
             if pos + 8 > len(content):
                 return times, raw, True
             last = struct.unpack_from("<d", content, pos)[0]
             pos += 8
-        elif flag == 0:
+        elif flag == FOLLOWS:
             last = (last + step) if last is not None else first
         else:
             raise XdfError(f"invalid timestamp field ({flag})")
@@ -116,6 +116,9 @@ class _ChunkReader:
             return (), None
         uniform = _uniform_chunk(content, pos, count, self.dtype, self.channel_count)
         times, values = self._mixed(content, pos, count) if uniform is None else (self._times(uniform[0], count), uniform[1])
+        if not np.isfinite(times).all():
+            self.damaged = True
+            return (), None
         if len(times):
             self.last = float(times[-1])
         return times, values

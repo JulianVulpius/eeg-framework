@@ -2,6 +2,7 @@ import {
   DIALOG, ENDLESS_LOOP, NETWORK, STORAGE, AddonCheckError, checkedCode, keyOf, listIn, normalizeManifest,
   note, parseManifest, settingValue, text
 } from '@/utils/addons/addons'
+import { fail } from '@/utils/analysis'
 import { LIBRARY_IMPORTS } from '@/utils/addons/pythonLibraries'
 
 export const MAX_SOURCE_ROWS = 5000
@@ -150,6 +151,8 @@ export function addonSettings (manifest, values, table) {
 
 const PAGE_CODE = /\bdocument\b|\bDOMParser\b|\bnew\s+Image\b|\bwindow\.(?:onload|addEventListener)\b|\brequestAnimationFrame\b/
 const SCRIPTS = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi
+
+export const settingsMissing = (names) => fail('addon_choose', { names: names.join(', ') })
 
 export function addonScripts (code) {
   return [...String(code || '').matchAll(SCRIPTS)]

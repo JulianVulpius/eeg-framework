@@ -1,5 +1,6 @@
 import ast
 import gettext
+import json
 import re
 from pathlib import Path
 
@@ -13,11 +14,16 @@ from eeg_api.tests.fixtures import logged_in_client, login, make_user
 
 SOURCES = Path(__file__).resolve().parents[2]
 LIBRARY_TEXTS = [Path(django.__file__).parent / 'conf' / 'locale', Path(rest_framework.__file__).parent / 'locale']
+WEB_TEXTS = SOURCES.parents[1] / 'frontend' / 'src' / 'locales' / 'de.json'
 CODE_TRANSLATED = {
-    'addons.py', 'addon_manifest.py', 'analysis_addons.py', 'answer_files.py', 'take_home.py', 'take_home_answers.py', 'xlsx_reader.py', 'server_link.py', 'portable.py',
-    'import_answers.py', 'import_csv.py', 'import_forms.py', 'import_result.py', 'import_sessions.py', 'import_subjects.py',
-    'import_templates.py', 'table_forms.py',
+    'addons.py': ('addons',), 'addon_manifest.py': ('addons',), 'analysis_addons.py': ('builder', 'addons'),
+    'answer_files.py': ('take_home',), 'take_home.py': ('take_home',), 'take_home_answers.py': ('take_home',),
+    'server_link.py': ('server',), 'portable.py': ('server',), 'xlsx_reader.py': ('data_import',),
+    'import_answers.py': ('data_import',), 'import_csv.py': ('data_import',), 'import_forms.py': ('data_import',),
+    'import_result.py': ('data_import',), 'import_sessions.py': ('data_import',), 'import_subjects.py': ('data_import',),
+    'import_templates.py': ('data_import',), 'table_forms.py': ('data_import',),
 }
+EXPLAINED_BY_THE_WEB_APP = ('PERMISSION_DENIED', 'KIOSK_ACTIVE', 'PASSWORD_CHANGE_REQUIRED')
 
 
 def _template(node):
@@ -53,6 +59,12 @@ def _texts(node):
             yield from _texts(item)
 
 
+def _reaches_the_reader(node, name):
+    if name == 'forbidden':
+        return not (isinstance(node.args[0], ast.Constant) and node.args[0].value in EXPLAINED_BY_THE_WEB_APP)
+    return name.endswith(('Error', 'Exception')) or name in ('Response', 'PermissionDenied', 'NotFound', 'SlotFileLocked')
+
+
 def server_messages_in_sources():
     found = {}
     for path in sorted(SOURCES.rglob('*.py')):
@@ -63,7 +75,7 @@ def server_messages_in_sources():
             if not isinstance(node, ast.Call):
                 continue
             name = ast.unparse(node.func).split('.')[-1]
-            if name.endswith(('Error', 'Exception')) or name in ('Response', 'PermissionDenied', 'NotFound', 'ParseError'):
+            if _reaches_the_reader(node, name):
                 for argument in (node.args[:1] if name == 'Response' else node.args):
                     for text in _texts(argument):
                         if len(text) > 3 and ' ' in text:
@@ -71,7 +83,43 @@ def server_messages_in_sources():
     return found
 
 
+def _names_below(texts):
+    for name, text in texts.items():
+        yield name
+        if isinstance(text, dict):
+            yield from _names_below(text)
+
+
+def _code_and_message(node):
+    is_problem = isinstance(node, ast.Call) and ast.unparse(node.func).endswith(('Error', 'RowProblem', 'issue'))
+    if not is_problem or len(node.args) < 2 or not isinstance(node.args[0], ast.Constant):
+        return None, None
+    message = _template(node.args[1])
+    return node.args[0].value, message[0] if message else None
+
+
+def coded_messages():
+    for path in sorted((SOURCES / 'services').rglob('*.py')):
+        if path.name not in CODE_TRANSLATED:
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding='utf-8'))):
+            code, message = _code_and_message(node)
+            if message and re.search('[a-z]{2}', message):
+                yield path.name, code, message
+
+
 class ServerMessageTests(TestCase):
+
+    def test_a_code_the_web_app_has_no_text_for_has_a_german_message(self):
+        if not WEB_TEXTS.is_file():
+            self.skipTest('ohne Projektordner (installierte Fassung) gibt es die Texte der Oberfläche nicht')
+        texts, found = json.loads(WEB_TEXTS.read_text(encoding='utf-8')), list(coded_messages())
+        self.assertGreater(len(found), 80)
+        missing = [f'{name}: {code} ({message})' for name, code, message in found
+                   if message not in server_messages.GERMAN
+                   and code not in {known for group in CODE_TRANSLATED[name] for known in _names_below(texts[group])}]
+        self.assertEqual(missing, [], 'Weder in de.json noch in server_messages.py gibt es einen deutschen Text für:\n'
+                                      + '\n'.join(missing))
 
     def test_every_message_of_the_server_has_a_german_text(self):
         found = server_messages_in_sources()
@@ -112,6 +160,8 @@ class ServerMessageTests(TestCase):
                          'Die Datei lässt sich nicht als XDF lesen: Abgeschnittene Messwerte (Datei unvollständig).')
         self.assertEqual(text('Expected {area: level}.'), 'Erwartet wird {Bereich: Stufe}.')
         self.assertEqual(text("'{0} x' must be at least 3."), '„{0} x“ muss mindestens 3 sein.')
+        self.assertEqual(text('"study" must be the number of a record, not "abc".'),
+                         '„study“ muss die Nummer eines Eintrags sein, nicht „abc“.')
         self.assertEqual(text('Emotionsstudie 2026'), 'Emotionsstudie 2026')
         self.assertEqual(server_messages.translate({'error_code': 'Unknown role.', 'detail': 'Unknown role.',
                                                     'name': ['Unknown role.']}, 'de'),

@@ -14,7 +14,7 @@
       <dl class="account-facts">
         <dt>{{ $t('auth.username') }}</dt>
         <dd><strong>{{ account.username }}</strong></dd>
-        <dt>{{ $t('admin.status') }}</dt>
+        <dt>{{ $t('common.status') }}</dt>
         <dd>
           <span class="badge" :class="account.is_active ? 'badge-success' : 'badge-neutral'">
             {{ account.is_active ? $t('admin.active') : $t('admin.inactive') }}
@@ -133,20 +133,11 @@ onMounted(async () => {
   } catch { users.value = [] }
 })
 
-const submit = async () => {
+const attempt = async (work) => {
   error.value = ''
   busy.value = true
   try {
-    const payload = mode.value === 'new'
-      ? { mode: 'new', username: username.value.trim(), email: email.value.trim(), notify: !!email.value.trim() && notify.value }
-      : { mode: 'link', user: linkUser.value }
-    const response = await api.post(`subjects/${props.subject.id}/account/`, payload, { hideToast: true })
-    emit('changed', response.data.subject)
-    if (response.data.initial_password) {
-      issuedUser.value = response.data.subject.account?.username || payload.username
-      issuedMail.value = response.data.mail || null
-      issuedPassword.value = response.data.initial_password
-    }
+    await work()
   } catch (problem) {
     error.value = apiErrorMessage(problem, t('errors.save_failed'))
   } finally {
@@ -154,34 +145,31 @@ const submit = async () => {
   }
 }
 
-const resetPassword = async () => {
-  error.value = ''
-  busy.value = true
-  try {
-    const response = await api.post(`users/${account.value.id}/reset-password/`, null, { hideToast: true })
-    issuedUser.value = account.value.username
-    issuedMail.value = response.data.mail || null
-    issuedPassword.value = response.data.initial_password
-  } catch (problem) {
-    error.value = apiErrorMessage(problem, t('errors.save_failed'))
-  } finally {
-    busy.value = false
-  }
+const showPassword = (name, answer) => {
+  issuedUser.value = name
+  issuedMail.value = answer.mail || null
+  issuedPassword.value = answer.initial_password
 }
 
-const unlink = async () => {
-  error.value = ''
-  busy.value = true
-  try {
-    const response = await api.post(`subjects/${props.subject.id}/account/unlink/`, { deactivate: deactivate.value }, { hideToast: true })
-    emit('changed', response.data.subject)
-    start()
-  } catch (problem) {
-    error.value = apiErrorMessage(problem, t('errors.save_failed'))
-  } finally {
-    busy.value = false
-  }
-}
+const submit = () => attempt(async () => {
+  const payload = mode.value === 'new'
+    ? { mode: 'new', username: username.value.trim(), email: email.value.trim(), notify: !!email.value.trim() && notify.value }
+    : { mode: 'link', user: linkUser.value }
+  const { data } = await api.post(`subjects/${props.subject.id}/account/`, payload, { hideToast: true })
+  emit('changed', data.subject)
+  if (data.initial_password) showPassword(data.subject.account?.username || payload.username, data)
+})
+
+const resetPassword = () => attempt(async () => {
+  const { data } = await api.post(`users/${account.value.id}/reset-password/`, null, { hideToast: true })
+  showPassword(account.value.username, data)
+})
+
+const unlink = () => attempt(async () => {
+  const { data } = await api.post(`subjects/${props.subject.id}/account/unlink/`, { deactivate: deactivate.value }, { hideToast: true })
+  emit('changed', data.subject)
+  start()
+})
 </script>
 
 <style scoped>
@@ -191,5 +179,4 @@ const unlink = async () => {
 .account-facts dd { margin: 0; }
 .mode-choice { border: none; padding: 0; margin: 0 0 var(--space-3); }
 .check-row { display: flex; align-items: center; gap: 8px; font-weight: normal; margin-bottom: 6px; cursor: pointer; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

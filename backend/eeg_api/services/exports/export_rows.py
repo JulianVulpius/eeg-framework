@@ -10,6 +10,7 @@ from eeg_api.file_names import safe_name
 from eeg_api.models import (
     DeviceInstance, DocumentConfirmation, MetaDataDefinition, MetaDataGroupInstance, MetaDataValue, Recording, Session,
 )
+from eeg_api.services.batches import batches
 from eeg_api.services.dates import age_on
 from eeg_api.services.exports.export_codebook import RULES
 from eeg_api.services.exports.export_columns import LONG_COLUMNS
@@ -20,7 +21,6 @@ from eeg_api.services.sessions.session_service import device_label, ensure_snaps
 from eeg_api.services.sessions.snapshots import form_labels, place_key
 from eeg_api.services.signals.xdf import summary_text
 
-SESSIONS_PER_QUERY = 500
 MINUTES = '%Y-%m-%d %H:%M'
 LAST = 10_000
 
@@ -137,8 +137,7 @@ class _Loaded(NamedTuple):
     def of(cls, ids):
         loaded = cls(*(defaultdict(list) for _name in cls._fields))
         session_type = ContentType.objects.get_for_model(Session)
-        for start in range(0, len(ids), SESSIONS_PER_QUERY):
-            chunk = ids[start:start + SESSIONS_PER_QUERY]
+        for chunk in batches(ids):
             for instance in (MetaDataGroupInstance.objects.filter(content_type=session_type, object_id__in=chunk)
                              .prefetch_related('group').order_by('created_at', 'id')):
                 loaded.instances[instance.object_id].append(instance)

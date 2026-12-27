@@ -10,7 +10,10 @@ export const PRACTICE_TABLES = ['answers', 'pulse', 'rest', 'stimuli', 'demo', '
 export const TEST_KINDS = ['welch', 'paired', 'mannwhitney', 'wilcoxon', 'anova', 'onesample', 'chi2', 'cronbach']
 export const GROUP_TESTS = ['welch', 'mannwhitney', 'anova']
 export const COLUMN_TESTS = ['paired', 'wilcoxon']
+export const RANK_TESTS = ['mannwhitney', 'wilcoxon']
+export const SIGNIFICANT = 0.05
 export const FILTER_OPS = ['eq', 'ne', 'gt', 'ge', 'lt', 'le', 'contains', 'empty', 'filled', 'inlier']
+export const FILTERS_WITHOUT_VALUE = ['empty', 'filled', 'inlier']
 export const COMPUTE_KINDS = [
   'mean', 'sum', 'difference', 'ratio', 'reverse', 'zscore', 'rank', 'baseline', 'bins', 'recode', 'outlier'
 ]

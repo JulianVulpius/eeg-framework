@@ -172,5 +172,5 @@ def analyze_recording(recording, sampling_rate=None, tolerance_ms=None):
     return {'summary': summary, 'rows': rows}
 
 
-def rows_csv(rows, delimiter=';'):
-    return csv_text(RESULT_COLUMNS, ([row.get(column) for column in RESULT_COLUMNS] for row in rows), delimiter)
+def rows_csv(rows):
+    return csv_text(RESULT_COLUMNS, ([row.get(column) for column in RESULT_COLUMNS] for row in rows))

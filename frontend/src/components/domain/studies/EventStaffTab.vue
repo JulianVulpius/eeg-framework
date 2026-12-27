@@ -34,7 +34,7 @@
             <td class="actions-cell">
               <TableActionButtons
                 v-if="canEdit" area="studies.staff" :showEdit="false" :itemLabel="staff.user_name"
-                :scope="{ event: eventId, group: staff.event_group }" @delete="removeStaff(staff)"
+                :scope="{ event: eventId, group: staff.event_group }" @delete="confirmAndDelete(staff.id)"
               />
             </td>
           </tr>
@@ -91,7 +91,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import DateInput from '@/components/ui/DateInput.vue'
 import { useI18n } from 'vue-i18n'
 import api, { apiErrorMessage } from '@/services/api'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useDelete } from '@/composables/useDelete'
 import { STUDY_AREAS, areaKey } from '@/utils/accounts/permissions'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
@@ -109,7 +109,6 @@ const props = defineProps({
 })
 
 const { t } = useI18n()
-const { requireConfirmation } = useGlobalModal()
 
 const staffAssignments = ref([])
 const roles = ref([])
@@ -124,10 +123,10 @@ const roleOf = (id) => roles.value.find(role => role.id === id)
 const roleName = (id) => roleOf(id)?.name ?? id
 const roleDescription = (id) => standardDescription('roles', roleOf(id)?.key, roleOf(id)?.description, t)
 const roleRights = (id) => {
-  const perms = roleOf(id)?.permissions
-  if (!perms || Array.isArray(perms)) return ''
-  return STUDY_AREAS.filter(area => perms[area] && perms[area] !== 'none')
-    .map(area => `${t(`auth.areas.${areaKey(area)}`)}: ${t(`auth.levels.${perms[area]}`)}`).join(', ')
+  const rights = roleOf(id)?.permissions
+  if (!rights || Array.isArray(rights)) return ''
+  return STUDY_AREAS.filter(area => rights[area] && rights[area] !== 'none')
+    .map(area => `${t(`auth.areas.${areaKey(area)}`)}: ${t(`auth.levels.${rights[area]}`)}`).join(', ')
 }
 const groupName = (id) => id ? (props.eventGroups.find(group => group.id === id)?.name ?? id) : t('views.events.global_all_groups')
 
@@ -176,17 +175,7 @@ const saveStaff = async () => {
   }
 }
 
-const removeStaff = (staff) => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`event-management/staff-assignments/${staff.id}/`)
-    } catch (problem) {
-      console.error(problem)
-    } finally {
-      loadStaff()
-    }
-  }, { previewUrl: `event-management/staff-assignments/${staff.id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('event-management/staff-assignments', loadStaff)
 
 onMounted(loadStaff)
 </script>

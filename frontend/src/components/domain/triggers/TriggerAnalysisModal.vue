@@ -79,9 +79,7 @@
               </td>
               <td class="mono">{{ row.trigger_value }}</td>
               <td><span class="badge" :class="badgeClass(row.result)">{{ $t(`views.trigger_analysis.result_${row.result}`) }}</span></td>
-              <td class="mono">
-                {{ row.deviation_ms === null || row.deviation_ms === undefined ? '-' : `${row.deviation_ms > 0 ? '+' : ''}${row.deviation_ms} ms` }}
-              </td>
+              <td class="mono">{{ deviationText(row.deviation_ms) }}</td>
               <td>
                 <span v-if="row.sequence">{{ row.playlist || '-' }} · #{{ row.sequence }}</span>
                 <span v-if="row.message" class="message">{{ row.message }}</span>
@@ -104,6 +102,7 @@ import { useFormatters } from '@/composables/useFormatters'
 import { formatFileTime, verdict, visibleRows } from '@/utils/analysis/triggerAnalysis'
 import { useDownload } from '@/composables/useDownload'
 import { latestOnly } from '@/utils/latest'
+import { isGiven } from '@/utils/values'
 
 const props = defineProps({
   isOpen: { type: Boolean, default: false },
@@ -128,7 +127,11 @@ const rows = computed(() => visibleRows(result.value?.rows, onlyProblems.value))
 
 const params = () => ({ sampling_rate: samplingRate.value || undefined, tolerance_ms: toleranceMs.value || undefined })
 const ms = (value) => (value === null || value === undefined ? '-' : `${value} ms`)
-const badgeClass = (response) => ({ ok: 'badge-success', missing: 'badge-danger', extra: 'badge-warning', not_sent: '' }[response] || '')
+const deviationText = (milliseconds) => {
+  if (!isGiven(milliseconds)) return '-'
+  return `${milliseconds > 0 ? '+' : ''}${milliseconds} ms`
+}
+const badgeClass = (result) => ({ ok: 'badge-success', missing: 'badge-danger', extra: 'badge-warning' }[result] || '')
 
 const ask = latestOnly()
 const load = async () => {

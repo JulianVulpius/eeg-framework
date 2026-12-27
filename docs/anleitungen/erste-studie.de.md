@@ -14,11 +14,11 @@
 
 ## In acht Schritten zur ersten Sitzung
 
-So kommen Sie von der leeren App zur ersten ausgewerteten Sitzung. In der App führt Sie der **Lernpfad** denselben Weg entlang, mit den echten Knöpfen: **?** oben rechts → *Als Nächstes* (etwa 40 Minuten, in Etappen).
+In der App führt der **Lernpfad** denselben Weg entlang, mit den echten Knöpfen: **?** oben rechts → *Als Nächstes* (etwa 40 Minuten, in Etappen).
 
 1. **Den Ablauf auf Papier planen.** Was passiert bei einem Termin nacheinander? Zum Beispiel: Begrüßung, Einwilligung, Fragebogen, Messung, Abschluss.
 2. **Eine Studie anlegen.** *Vorbereiten → Studien* → **Neue Studie**. Name und Zeitraum genügen. Danach öffnet sich der *Aufbau*. Jede Spalte darin ist eine Gruppe. Weitere Gruppen legt **Neue Gruppe** an.
-3. **Termine aufbauen.** Tippen Sie im *Aufbau* den Namen des ersten Termins in das Suchfeld der Spalte. Ein Klick auf den Termin öffnet ihn. Links legen Sie Seiten und Bausteine an, rechts sehen Sie sofort, was die Probanden sehen. Einen Fragebogen setzen Sie mit **Neuer Baustein** → *Fragebogen* auf die Seite. Für einen neuen tippen Sie dort einen Namen ein und klicken auf **neu anlegen**. Danach füllen Sie ihn mit **Fragen hinzufügen**. Schneller geht es mit einem fertigen Experiment unter **Aus Vorlage …**. Fertige Fragebögen finden Sie unter *Vorbereiten → Fragebögen* → **Aus Vorlage …**.
+3. **Termine aufbauen.** Tippen Sie im *Aufbau* den Namen des ersten Termins in das Suchfeld der Spalte. Ein Klick auf den Termin öffnet ihn. Links legen Sie Seiten und Bausteine an, rechts sehen Sie sofort, was die Probanden sehen. Einen Fragebogen setzen Sie mit **Neuer Baustein** → *Fragebogen* auf die Seite. Für einen neuen tippen Sie dort einen Namen ein und klicken auf **neu anlegen**. Danach füllen Sie ihn mit **Fragen hinzufügen**. Fertige Termine gibt es im *Aufbau* mit **Aus Vorlage …**, fertige Fragebögen unter *Vorbereiten → Fragebögen* → **Aus Vorlage …**.
 4. **Probanden hinzufügen.** In der Studie: Reiter *Probanden* → **Probanden hinzufügen**. Geben Sie die erste Kennung und die Anzahl ein. Wählen Sie dann eine Gruppe oder lassen Sie die App zufällig verteilen. Steht Ihre Probandenliste schon in Excel, klicken Sie dort auf **Liste einlesen**. Ohne Gruppe lässt sich keine Sitzung starten.
 5. **Geräte festlegen** (nur wenn Sie messen). Klicken Sie im *Aufbau* beim Termin auf *Gerät*. Unicorn-EEG und Smartwatch sind schon angelegt. Ob ein Gerät Daten liefert, zeigt *Geräte & Aufnahme*.
 6. **Proben.** Spielen Sie alles einmal mit sich selbst durch, am Messplatz und mit den echten Geräten.
@@ -40,7 +40,7 @@ Der **Wegweiser** auf der Startseite zeigt für Ihre Studie, was erledigt ist un
 | Problem | Lösung |
 | --- | --- |
 | Eine Sitzung lässt sich nicht starten | Hat der Proband eine Gruppe? Hat die Gruppe einen Termin? Der Wegweiser auf der Startseite zeigt, was fehlt. |
-| Der Browser wurde mitten in der Sitzung geschlossen | Es ist nichts verloren. Starten Sie die Sitzung noch einmal, sie geht an derselben Stelle weiter. |
+| Der Browser wurde mitten in der Sitzung geschlossen | Öffnen Sie die Sitzung unter *Sitzungen* mit **Fortsetzen**. Sie geht an derselben Stelle weiter, gespeichert ist alles bis zum letzten Klick auf *Weiter*. |
 | Eine Meldung erscheint | Lesen Sie sie ganz. Sie sagt, was nicht ging und warum. |
 | Es bleibt unklar | Notieren Sie Seite, Klick und Meldung (ein Foto genügt) und geben Sie das an die Person weiter, die das Programm betreut. |
 

@@ -47,8 +47,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument('--pending', action='store_true',
-                            help='Carry out a change between this computer and a server that was ordered in the app.')
-
+                            help='Carry out a change between this computer and a server that was scheduled in the app.')
         parser.add_argument('--local', action='store_true',
                             help='Work with the database of this computer again (the server is gone for good). Copies nothing.')
 

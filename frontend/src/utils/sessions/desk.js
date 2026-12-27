@@ -1,25 +1,19 @@
+import { readStored, writeStored } from '@/utils/storage'
+
 const key = (name) => `eeg.desk.${name}`
 
 export function loadPanels (name, defaults = []) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(key(name)))
-    return Array.isArray(saved) ? saved.filter(id => typeof id === 'string') : [...defaults]
-  } catch { return [...defaults] }
+  const saved = readStored(key(name))
+  return Array.isArray(saved) ? saved.filter(id => typeof id === 'string') : [...defaults]
 }
 
-export function savePanels (name, open) {
-  try { localStorage.setItem(key(name), JSON.stringify(open)) } catch {}
-}
+export const savePanels = (name, open) => writeStored(key(name), open)
 
-export function loadChoice (name, id) {
-  try { return JSON.parse(localStorage.getItem(key(name)))?.[id] ?? null } catch { return null }
-}
+export const loadChoice = (name, id) => readStored(key(name))?.[id] ?? null
 
 export function saveChoice (name, id, value) {
-  try {
-    const all = JSON.parse(localStorage.getItem(key(name))) || {}
-    if (value == null) delete all[id]
-    else all[id] = value
-    localStorage.setItem(key(name), JSON.stringify(all))
-  } catch {}
+  const all = readStored(key(name)) || {}
+  if (value == null) delete all[id]
+  else all[id] = value
+  writeStored(key(name), all)
 }

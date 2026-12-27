@@ -59,7 +59,7 @@
           <table class="data-table" data-testid="backup-list">
             <thead>
               <tr>
-                <th>{{ $t('backups.name') }}</th>
+                <th>{{ $t('common.name') }}</th>
                 <th>{{ $t('backups.created') }}</th>
                 <th>{{ $t('backups.kind') }}</th>
                 <th class="num">{{ $t('backups.size') }}</th>

@@ -116,12 +116,14 @@ class XlsxReaderTests(SimpleTestCase):
             with self.assertRaises(import_csv.ImportFileError) as raised:
                 import_csv.read_table(raw)
             self.assertEqual(raised.exception.code, code)
-        bomb = io.BytesIO()
-        with zipfile.ZipFile(bomb, 'w') as archive:
-            archive.writestr('xl/workbook.xml', '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "aaa">]><workbook/>')
-        with self.assertRaises(import_csv.ImportFileError) as raised:
-            import_csv.read_table(bomb.getvalue())
-        self.assertEqual(raised.exception.code, 'xlsx_invalid')
+        entity = '<!DOCTYPE x [<!ENTITY a "aaa">]><workbook/>'
+        for workbook in (entity, f'<!--{"x" * 5000}-->{entity}', entity.encode('utf-16')):
+            bomb = io.BytesIO()
+            with zipfile.ZipFile(bomb, 'w') as archive:
+                archive.writestr('xl/workbook.xml', workbook)
+            with self.assertRaises(import_csv.ImportFileError) as raised:
+                import_csv.read_table(bomb.getvalue())
+            self.assertIn('DOCTYPE', raised.exception.params['message'])
         self.assertEqual(import_csv.read_table(b'identifier;age\nS1;30\n')[1], [(2, {'identifier': 'S1', 'age': '30'})])
 
 

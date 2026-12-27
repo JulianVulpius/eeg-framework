@@ -20,7 +20,7 @@ from eeg_api.services.sessions.session_service import ensure_snapshot
 from eeg_api.services.sessions.snapshots import place_name, places
 from eeg_api.services.signals.recording_match import day_of
 from eeg_api.services.signals.signal_files import RECORDS, forget, heart_columns, is_xdf, read_signal, suffix
-from eeg_api.services.signals.signal_markers import marker_streams
+from eeg_api.services.signals.signal_markers import is_foreign, marker_streams
 from eeg_api.services.signals.signal_records import record_day
 from eeg_api.services.signals.xdf import PARSER_VERSION, XdfError, read_xdf
 
@@ -47,7 +47,7 @@ def _in_use(stat) -> bool:
     return time.time() - stat.st_mtime < IN_USE_SECONDS
 
 
-def list_incoming(with_streams: bool = True, matcher=None) -> list[dict]:
+def list_incoming(matcher=None) -> list[dict]:
     folder = incoming_dir()
     if not folder.is_dir():
         return []
@@ -63,7 +63,7 @@ def list_incoming(with_streams: bool = True, matcher=None) -> list[dict]:
         }
         if kind != '.xdf':
             item.update(kind=kind[1:].upper(), recorded_at=record_day(path) if kind in RECORDS and not item['in_use'] else '')
-        elif with_streams and not item['in_use']:
+        elif not item['in_use']:
             try:
                 meta = read_xdf(str(path))
                 item.update(streams=[{k: stream.get(k) for k in ('name', 'type', 'channel_count', 'nominal_srate',
@@ -76,7 +76,7 @@ def list_incoming(with_streams: bool = True, matcher=None) -> list[dict]:
         if matcher is not None:
             item['match'] = matcher.match(path.name, day_of(item.get('recorded_at')) or day_of(item['modified']))
         items.append(item)
-    items.sort(key=lambda i: i['modified'], reverse=True)
+    items.sort(key=lambda item: item['modified'], reverse=True)
     return items
 
 
@@ -116,8 +116,7 @@ def _matches(stream: dict, meta: dict, events: list) -> tuple[int, int, float]:
 
 def trigger_check(meta: dict, session) -> dict:
     events = list(TriggerEvent.objects.filter(run__session=session, kind='trigger').order_by('client_time', 'id'))
-    streams = sorted(marker_streams(meta),
-                     key=lambda entry: not str(entry.get('source_id', '')).startswith('eegframework-markers'))
+    streams = sorted(marker_streams(meta), key=is_foreign)
     counted = [(_matches(stream, meta, events) if meta.get('start_timestamp') is not None else (0, 0, 0.0), stream)
                for stream in streams]
     (matched, in_window, deviation), stream = max(counted, key=lambda entry: entry[0][0], default=((0, 0, 0.0), {}))

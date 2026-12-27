@@ -1,10 +1,11 @@
 # EEG Framework
 
-A free program for studies with EEG and other biosignals. You plan a study, run its sessions, record and analyse the
-data, all in one program.
+A free program for lab studies with questionnaires, pictures, sounds, EEG and pulse. You plan the study, run the
+sessions, record the data and analyse it, all in one program.
 
-It runs on a Windows computer in your lab. You need no programming skills, no administrator rights, no server and no
-subscription. If you like, several lab computers can share their data. The program is available in German and English.
+It is made for students and lab staff. You need no programming skills, no administrator rights, no server and no
+subscription. It runs on a computer with Windows 10 or 11, in English and German. If you like, several lab computers can
+share their data. The EEG Framework is free software under the [AGPL](LICENSE).
 
 Deutsche Fassung: [README.de.md](README.de.md)
 
@@ -15,92 +16,83 @@ Deutsche Fassung: [README.de.md](README.de.md)
 **[Download EEG-Framework-Installer.exe](https://github.com/JulianVulpius/eeg-framework/releases/latest/download/EEG-Framework-Installer.exe)**
 (about 2 MB, for computers with internet)
 
-No internet on the lab computer? Take the
+If the lab computer has no internet, take the
 [offline version](https://github.com/JulianVulpius/eeg-framework/releases/latest/download/EEG-Framework-Offline-Installer.exe)
-(about 50 MB, everything inside, e.g. for a USB stick).
+(about 50 MB, contains everything).
 
-You need Windows 10 or 11 and about 5 minutes. The other files and folders on this project page are the source
-code. You do not need them to use the program.
-
-## Install in six steps
-
-1. **Download.** Click the link above. The file lands in the folder *Downloads*. Your browser may warn you that the
-   file is not commonly downloaded. The reason is that the program is new and has no paid signature. In Edge, click
-   the three dots **…** in the download list, then *Keep*, *Show more*, *Keep anyway*. In Chrome, keep the file in
-   the download list (the button is named differently from version to version).
-2. **Start.** Double-click **EEG-Framework-Installer** in the folder *Downloads* (blue icon with a pulse line).
-3. **Windows notice.** If "Windows protected your PC" appears, click *More info*, then *Run anyway*. The reason is
-   the same missing signature.
-4. **Install.** Choose the language (Deutsch or English), click *Next* until *Install*, then *Finish*. The
-   installer downloads the program and checks it. This takes about a minute, longer with slow internet. Then the
-   program starts.
-5. **First account.** Enter a name and a password (at least 8 characters, not only digits) and click **Create
-   administrator**. This account may do everything. You create further accounts later in the program.
-6. **Learning path.** The welcome window offers the learning path. Step by step you build a small study and run its
-   first session. It takes about 40 minutes, and you can stop at any point. *Later* skips it.
-
-From now on you start the program from the Start menu: **EEG Framework**. When you close the window, the program ends.
-Your data stays saved.
-
-## Help inside the program
-
-| You want to | Do this |
-| --- | --- |
-| build a first study step by step | **?** at the top right, then the entry under *Next up* |
-| read a short guide | **?** → *Short guides* |
-| know what the current page can do | press **F1**, the matching chapter of the manual opens beside the page |
-| take a short tour of the current page | **?** → *Explain this page* |
-
-To read outside the program: [what the program can do](docs/FEATURES.md), [short guides](docs/anleitungen/),
-[manual](docs/MANUAL.md), [installation in detail](docs/INSTALLATION.en.md).
+The other files and folders on this project page are the source code. You do not need them to use the program.
 
 ## What the program can do
 
-- **Build a study:** groups, appointments and pages with texts, questionnaires and tasks. Two complete experiments
-  and eight tasks are included.
-- **Run a session:** the program leads the experimenter and the subject through the appointment page by page. It
-  saves at every step.
-- **Involve subjects:** they answer in the lab, on their own phone or at home. With a QR code a whole group can
+- **Build a study:** groups, appointments and pages with texts, questionnaires and tasks. Two complete experiments and
+  eight ready-made tasks are included.
+- **Run a session:** The program leads the experimenter and the subject through the appointment page by page and saves
+  the answers at every change of page.
+- **Involve subjects:** They answer in the lab, on their own phone or at home. With a QR code a whole group can
   register for a study.
-- **Record:** EEG from the g.tec Unicorn and the pulse of a smartwatch, both on the same time axis. Markers note when a
-  stimulus began.
+- **Measure:** EEG with the g.tec Unicorn and pulse with a smartwatch, if you like together in one file on the same time axis.
+  Markers record when a stimulus began.
 - **Analyse and export:** reports per session, an analysis builder for statistics and charts, add-ons for everything
   else, export for Excel, JASP, SPSS and R.
-- **Protect data:** roles decide who sees what, every change is logged, and backups run by themselves.
+- **Protect data:** There is no cloud, the data stays on your computer or your server. Roles decide who sees what. An
+  audit log records exports, deletions and changes to research data, and backups run by themselves.
 
-With pictures: [what the program can do](docs/FEATURES.md).
+In more detail, with pictures and the limits: [What the program can do](docs/FEATURES.md).
 
-## When something does not work
+## Install in six steps
 
-| Problem | Solution |
-| --- | --- |
-| The browser or Windows warns about the file | See steps 1 and 3 above. |
-| The virus protection holds the file back | Pass the file on by USB stick, or ask your IT to release it. |
-| "A part is already running or a port is in use" | Close old windows of the program. If that does not help, restart the computer. |
-| The start page stops with an error message | Close the window and start again. |
-| The program is in the wrong language | Click *Deutsch* or *English* at the top right. |
-| It still does not work | Start menu → **Create a help package**. Send the file that appears on the desktop to the person who looks after the program. It contains no answers and no passwords, but it may mention identifiers of subjects. |
+This takes about 5 minutes.
 
-You can report a bug or ask a question under [Issues](https://github.com/JulianVulpius/eeg-framework/issues). You need
-a free GitHub account for that.
+1. **Download.** Click the link above. If the browser warns you that the file is not commonly downloaded, click **…** in
+   the download list of Edge, then *Keep*, *Show more* and *Keep anyway*. In Chrome choose *Keep* (the button is named
+   slightly differently from version to version).
+2. **Start.** Double-click **EEG-Framework-Installer** in the folder *Downloads* (blue icon with a pulse line).
+3. **Windows notice.** If “Windows protected your PC” appears, click *More info* and then *Run anyway*. Both warnings
+   appear because the program is new and has no paid digital signature.
+4. **Install.** Choose the language, click *Next* until the button *Install* appears, and then click it. This takes about
+   a minute, longer with slow internet. *Finish* starts the program.
+5. **First account.** Enter a name and a password (at least 8 characters, not only digits) and click **Create
+   administrator**. This account may do everything. You create further accounts later in the program.
+6. **Learning path.** The welcome window offers the learning path. Step by step you build a small study and run its first
+   session. This takes about 40 minutes, and you can stop at any time. *Later* skips it.
 
-## What is where
+From now on you start the program from the Start menu with **EEG Framework**. When you close the window, it ends. Your
+data stays saved. Updating, moving to another computer and uninstalling:
+[installation in detail](docs/INSTALLATION.en.md).
+
+## Help
+
+In the program, **F1** opens the matching chapter of the manual beside the page. Under **?** at the top right you find
+tours and short guides. You can also read everything here:
+
+- [Short guides](docs/anleitungen/), each one or two pages long
+- [Manual](docs/MANUAL.md)
+- [Data protection](docs/datenschutz.md) (German): which data the program stores, where it is and who sees it
+
+If something does not work, the table in the
+[installation guide](docs/INSTALLATION.en.md#when-something-does-not-work) usually helps. Otherwise choose **Create a help
+package** in the Start menu and send the file that appears on the desktop to the person who looks after the program. It
+contains no answers and no passwords, but it can name identifiers of subjects.
+
+You can also report bugs and ask questions under [Issues](https://github.com/JulianVulpius/eeg-framework/issues). You need
+a free GitHub account for that. The page is public: write nothing about subjects there and do not attach a help package.
+
+## What is where?
 
 | Folder or file | Content |
 | --- | --- |
 | [`docs/`](docs/) | manual, installation guide, short guides, pictures, documents for developers |
 | [`frontend/`](frontend/) | the user interface: everything you see in the window of the program |
 | [`backend/`](backend/) | stores the data, checks rights, makes reports and exports |
-| [`engine/`](engine/) | measuring: EEG, watch, markers, LSL and LabRecorder |
+| [`engine/`](engine/) | the measurement: EEG, watch, markers, LSL and LabRecorder |
 | [`tools/`](tools/) | helper programs: start, setup, tests, building the setup files |
 | `*.bat` | start files for developers, explained in the [developer guide](docs/DEVELOPER.md) |
-| [`LICENSE`](LICENSE), [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) | the licence of the program and of the software it uses |
-| [`CITATION.cff`](CITATION.cff), [`VERSION`](VERSION) | how to cite the program, the version number |
 
 ## For developers
 
 [`EEG-Framework-Dev-Installer.exe`](https://github.com/JulianVulpius/eeg-framework/releases/latest/download/EEG-Framework-Dev-Installer.exe)
-installs Git, Python and Node.js where missing, fetches this repository and sets it up. By hand:
+installs Git, Python and Node.js if they are missing, downloads this repository and sets it up. By hand it works like
+this:
 
 ```bat
 git clone https://github.com/JulianVulpius/eeg-framework.git
@@ -108,25 +100,20 @@ cd eeg-framework
 setup.bat
 ```
 
-- [Developer guide](docs/DEVELOPER.md): setup, start, tests, release, project rules.
-- [Design notes](docs/ENTWICKLUNG.md): how the program is built and why.
-- [Tests](docs/TESTS.md) (German): what each suite checks and what to do when one fails.
-- [Add-ons](docs/addons.md) and [data protection](docs/datenschutz.md) (German).
-- [Modules](docs/modules.md) and [data model](docs/datamodel.md): what the files and tables are for. The code itself carries
-  no comments, so the reasons are there.
+The [developer guide](docs/DEVELOPER.md) then helps with setup, start, tests, release and project rules. The
+[overview](docs/README.md#for-developers) lists all other documents.
 
-## License
+## Licence
 
 Copyright (C) 2026 Julian Vulpius
 
-This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General
-Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any
-later version. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; see the
-[license](LICENSE) for details. The software it uses keeps its own licenses: [third-party notices](THIRD-PARTY-NOTICES.md).
+The EEG Framework is free software under the [GNU Affero General Public License 3.0 or later](LICENSE). You may use it,
+pass it on and change it. If you pass on a changed version or offer it to others over a network, the same licence applies
+to it. There is no warranty. The software it uses keeps its own licences: [third-party notices](THIRD-PARTY-NOTICES.md).
 
 ## Citation
 
-If you use the EEG Framework in research, please cite it. GitHub's *Cite this repository* uses
-[CITATION.cff](CITATION.cff):
+If you use the EEG Framework in research, please cite it. GitHub also shows the reference under *Cite this repository*
+(from [CITATION.cff](CITATION.cff)):
 
 > Vulpius, J. (2026). *EEG Framework* (Version 1.0.0) [Computer software]. https://github.com/JulianVulpius/eeg-framework

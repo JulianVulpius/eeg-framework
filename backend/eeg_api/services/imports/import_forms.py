@@ -5,15 +5,16 @@ from django.contrib.contenttypes.models import ContentType
 from eeg_api.models import MetaDataGroupInstance, Session
 from eeg_api.permissions import MODEL_AREAS, can_in_scope, own_row_allowed, scope_of
 from eeg_api.query_params import parse_id
+from eeg_api.same_text import fold
 from eeg_api.services.forms.answer_values import upsert_metadata_values
 from eeg_api.services.forms.form_columns import as_entry, column_lookup
 from eeg_api.services.forms.table_forms import (
-    MANUAL, NAME_FIELDS, latest_forms, questions_of, session_form, table_form, table_of,
+    MANUAL, NAME_FIELDS, latest_forms, locked_forms, questions_of, session_form, table_form, table_of,
 )
-from eeg_api.services.imports import import_csv as ic
+from eeg_api.services.imports.import_csv import ImportFileError, find_columns
 from eeg_api.services.imports.import_answers import chosen_appointment
 from eeg_api.services.imports.import_columns import EXPORT_COLUMNS, describe
-from eeg_api.services.imports.import_result import ImportResult, RowProblem, chosen_mode, chosen_study, fold, issue
+from eeg_api.services.imports.import_result import ImportResult, RowProblem, chosen_mode, chosen_study, issue
 from eeg_api.services.imports.import_sessions import SessionMatcher
 from eeg_api.services.imports.import_table import TableImport
 from eeg_api.services.imports.import_values import ValuePlan, answers_in, find_question
@@ -88,14 +89,14 @@ class _FormImport(TableImport):
             if question and (question not in column_of or fold(column).startswith(fold(prefix))):
                 column_of[question] = column
         if not column_of:
-            raise ic.ImportFileError('no_form_column', f"No column matches a question of '{self.group.name}'.",
-                                     form=self.group.name)
+            raise ImportFileError('no_form_column', f"No column matches a question of '{self.group.name}'.",
+                                  form=self.group.name)
         self.answer_columns = {column: question for question, column in column_of.items()}
 
     def save_plan(self, plan, record):
         obj, instance, to_save = plan
         if instance is None:
-            instance = MetaDataGroupInstance.objects.create(
+            instance = locked_forms(self.content_type, self.group, obj.pk).last() or MetaDataGroupInstance.objects.create(
                 group=self.group, content_type=self.content_type, object_id=obj.pk, creation_source=MANUAL)
         upsert_metadata_values(instance, to_save)
         record.saved(instance, to_save)
@@ -109,11 +110,11 @@ class _SessionFormImport(_FormImport):
         result = ImportResult('session-forms', table, filename, chosen_mode(options), dry_run)
         super().__init__(request, table, {}, group, ContentType.objects.get_for_model(Session), result)
         questions = column_lookup(list(self.entries.values()))
-        self.columns = ic.find_columns([column for column in table.header
-                                        if column in SESSION_COLUMNS or fold(column) not in questions])
+        self.columns = find_columns([column for column in table.header
+                                     if column in SESSION_COLUMNS or fold(column) not in questions])
         if 'session_id' not in self.columns and 'subject' not in self.columns:
-            raise ic.ImportFileError('need_session_column',
-                                     "A column 'session_id' or 'subject' (with 'page_group') is needed.")
+            raise ImportFileError('need_session_column',
+                                  "A column 'session_id' or 'subject' (with 'page_group') is needed.")
         self._match_columns(SESSION_COLUMNS)
         known = {*self.columns.values(), *EXPORT_COLUMNS, *self.answer_columns}
         result.ignored_columns = [column for column in table.header if column and column not in known]
@@ -181,5 +182,5 @@ def _key_columns(header, name_field):
         by_name.setdefault(fold(column), column)
     columns = {'id': by_name.get('id'), 'name': by_name.get(name_field) or by_name.get('name')}
     if not any(columns.values()):
-        raise ic.ImportFileError('need_table_column', f"A column 'id' or '{name_field}' is needed.", column=name_field)
+        raise ImportFileError('need_table_column', f"A column 'id' or '{name_field}' is needed.", column=name_field)
     return {field: column for field, column in columns.items() if column}

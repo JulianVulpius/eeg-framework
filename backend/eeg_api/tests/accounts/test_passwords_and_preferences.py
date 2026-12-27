@@ -47,6 +47,18 @@ class PasswordRuleTests(TestCase):
         me = client.get('/api/auth/me/').data
         self.assertTrue(me['password_rules']['require_special'])
 
+    def test_guessing_the_password_of_an_open_login_locks_the_account(self):
+        client = login(self.admin)
+        requests = (('change-password', {'old_password': 'geraten', 'new_password': 'Labor-EEG-2026!'}),
+                    ('pin', {'password': 'geraten', 'pin': '2468'}), ('two-factor', {'action': 'start', 'password': 'geraten'}))
+        rules(max_failed_logins=len(requests))
+        for path, body in requests:
+            self.assertEqual(client.post(f'/api/auth/{path}/', body, format='json').status_code, 400, path)
+        for path, body in requests:
+            answer = client.post(f'/api/auth/{path}/', body, format='json')
+            self.assertEqual((answer.status_code, answer.data['error_code']), (403, 'ACCOUNT_LOCKED'), path)
+        self.assertEqual(client.get('/api/auth/me/').status_code, 200)
+
     def test_an_existing_password_stays_valid_under_new_rules(self):
         rules(password_min_length=40)
         self.assertTrue(APIClient().login(username='chefin', password=PASSWORD))

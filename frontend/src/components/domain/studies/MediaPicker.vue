@@ -44,10 +44,10 @@ import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import api, { apiErrorMessage, reportApiError } from '@/services/api'
 import { useFormatters } from '@/composables/useFormatters'
+import { mediaTypeOf } from '@/utils/files/media'
 import { withSwapped } from '@/utils/values'
 
 const ACCEPT = { IMAGE: 'image/*', AUDIO: 'audio/*', VIDEO: 'video/*', DOCUMENT: '.pdf,.doc,.docx,.odt,.txt,application/pdf' }
-const TYPE_OF = { image: 'IMAGE', audio: 'AUDIO', video: 'VIDEO' }
 
 const props = defineProps({
   modelValue: { type: [Number, Array], default: null },
@@ -87,7 +87,7 @@ const upload = async (event) => {
   const files = [...event.target.files]
   event.target.value = ''
   problem.value = ''
-  const kindOf = (entry) => TYPE_OF[entry.type.split('/')[0]] || 'DOCUMENT'
+  const kindOf = (entry) => mediaTypeOf(entry) || 'DOCUMENT'
   if (files.some(entry => !props.kinds.includes(kindOf(entry)))) {
     problem.value = t('media_picker.wrong_type')
     return
@@ -104,16 +104,10 @@ const upload = async (event) => {
       form.append('file', entry)
       form.append('media_type', kindOf(entry))
       form.append('original_filename', entry.name)
-      created.push(
-        (
-          await api.post('media/assets/', form, {
-            headers: { 'Content-Type': 'multipart/form-data' },
-            hideToast: true,
-            silentErrors: true,
-            timeout: 0
-          })
-        ).data
-      )
+      const { data } = await api.post('media/assets/', form, {
+        headers: { 'Content-Type': 'multipart/form-data' }, hideToast: true, silentErrors: true, timeout: 0
+      })
+      created.push(data)
     }
   } catch (error) {
     problem.value = apiErrorMessage(error, t('errors.save_failed'))

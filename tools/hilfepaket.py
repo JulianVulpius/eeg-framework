@@ -18,8 +18,11 @@ LOG_LIMIT = 400_000
 PORTS = (8000, 8001, 5173)
 FORBIDDEN_NAMES = ('.env', '.secret_key', 'db.sqlite3', 'server.json', 'server_pending.json', 'server_last.json')
 FORBIDDEN_SUFFIXES = ('.sqlite3', '.sqlite3-wal', '.sqlite3-shm', '.xdf', '.eml', '.zip', '.pem', '.key')
-MAIL = re.compile(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}')
-SECRET = re.compile(r'(?i)\b(passwor[dt]|kennwort|secret|token|api[_-]?key|sessionid|csrftoken|authorization)\b(\s*[=:]\s*)\S+')
+MAIL = re.compile(r'[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}')
+SECRET = re.compile(r'(?i)((?:passwor[dt]|kennwort|secret|token|api[_-]?key|sessionid|csrftoken|authorization)'
+                    r'(?:_\w{1,20})?["\']?\s*[=:]\s*)(?:(?:basic|bearer)\s+)?(?:"[^"\n]*"|\'[^\'\n]*\'|\S+)')
+ADDRESS_PASSWORD = re.compile(r'(://[^\s/:@]*:)[^\s/@]+(?=@)')
+DATABASE_ROW = re.compile(r'(DETAIL:)\s.{0,4000}?\.(?=\s*(?:\n|\Z))', re.S)
 LONG_KEY = re.compile(r'[A-Za-z0-9_-]{32,}')
 DATE = re.compile(r'\d{4}-\d{2}-\d{2}')
 
@@ -52,13 +55,13 @@ README_ENGLISH = """EEG Framework - help package
 This package helps the person who looks after the EEG Framework to find an error. It holds text files
 only: versions, folders, the state of the database (numbers only) and the logs of the last starts.
 It never holds the database, answers, media, recordings, backups, e-mails, passwords or the values of
-settings. Logs may mention account names, subject identifiers and study names. E-mail addresses were
-replaced by <E-Mail>. Have a look before you send it.
+settings. Logs may mention account names, subject identifiers, study names and addresses of devices in
+the lab network. E-mail addresses were replaced by <E-Mail>. Have a look before you send it.
 
 What is inside
   uebersicht.txt   version, folders, Windows, free space, which parts are running
   datenbank.txt    state of the database and how many entries every table has (numbers only)
-  pakete_*.txt     versions of the building blocks
+  pakete_*.txt     versions of the Python packages
   logs/            logs of the last starts (the end of each), the last test run
 
 If you do not want to pass on account names or subject identifiers, delete the folder
@@ -68,7 +71,7 @@ logs from the package and send the rest.
 SEPARATOR = "\n" + "-" * 87 + "\n"
 
 
-def T(german, english):
+def spoken(german, english):
     return english if paket.language() == 'en' else german
 
 
@@ -86,7 +89,9 @@ def _hide_key(match):
 
 
 def clean(text):
-    text = SECRET.sub(lambda match: f'{match.group(1)}{match.group(2)}<...>', text)
+    text = DATABASE_ROW.sub(r'\1 <...>', text)
+    text = ADDRESS_PASSWORD.sub(r'\1<...>', text)
+    text = SECRET.sub(r'\1<...>', text)
     text = MAIL.sub('<E-Mail>', text)
     return LONG_KEY.sub(_hide_key, text)
 
@@ -207,7 +212,7 @@ def overview(root=ROOT, env=None, now=None):
 def run_text(command, cwd, env, timeout=90):
     try:
         done = subprocess.run([str(part) for part in command], cwd=str(cwd), env=env, capture_output=True, timeout=timeout,
-                              stdin=subprocess.DEVNULL, **({'creationflags': 0x08000000} if os.name == 'nt' else {}))
+                              stdin=subprocess.DEVNULL, **rt.without_window())
     except (OSError, subprocess.TimeoutExpired) as exc:
         return f'Konnte nicht ausgeführt werden: {type(exc).__name__}: {exc}\n'
     text = (done.stdout + done.stderr).decode('utf-8', errors='replace')
@@ -253,26 +258,28 @@ def build(root=ROOT, env=None, target=None, now=None, out=print, with_programs=T
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f'EEG-Framework-Hilfepaket_{now:%Y-%m-%d_%H-%M}.zip'
     child = {**env, 'PYTHONIOENCODING': 'utf-8', 'PYTHONUTF8': '1'}
-    child.update(rt.data_env(rt.data_dir(env, root)) if rt.data_dir(env, root) is not None else {})
+    data = rt.data_dir(env, root)
+    if data is not None:
+        child.update(rt.data_env(data))
     members = dict([readme(root, env), ('uebersicht.txt', overview(root, env, now))])
-    out(T(' [OK]  Übersicht', ' [OK]  Overview'))
+    out(spoken(' [OK]  Übersicht', ' [OK]  Overview'))
     if with_programs:
         inside = Path('venv', 'Scripts', 'python.exe') if os.name == 'nt' else Path('venv', 'bin', 'python')
         backend_python = root / 'backend' / inside
         engine_python = root / 'engine' / inside
         members['datenbank.txt'] = run_text([backend_python, 'manage.py', 'support_info'], root / 'backend', child)
-        out(T(' [OK]  Zustand der Datenbank (nur Zahlen)', ' [OK]  State of the database (numbers only)'))
+        out(spoken(' [OK]  Zustand der Datenbank (nur Zahlen)', ' [OK]  State of the database (numbers only)'))
         members['pakete_backend.txt'] = package_versions(backend_python, root / 'backend', child)
         members['pakete_engine.txt'] = package_versions(engine_python, root / 'engine', child)
-        out(T(' [OK]  Versionen der Python-Pakete', ' [OK]  Versions of the building blocks'))
+        out(spoken(' [OK]  Versionen der Python-Pakete', ' [OK]  Versions of the Python packages'))
     count = 0
     for name, file in log_files(root, env):
         text = log_tail(file)
         if text:
             members[name] = text
             count += 1
-    out(T(f' [OK]  {count} Protokolle (ohne E-Mail-Adressen und Schlüssel)',
-          f' [OK]  {count} logs (without e-mail addresses and keys)'))
+    out(spoken(f' [OK]  {count} Protokolle (ohne E-Mail-Adressen und Schlüssel)',
+               f' [OK]  {count} logs (without e-mail addresses and keys)'))
     with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as archive:
         for name, text in members.items():
             archive.writestr(name, text)
@@ -303,31 +310,33 @@ def main(argv, show=dialog):
             ctypes.windll.kernel32.SetConsoleTitleW('EEG Framework - help package')
         except Exception:
             pass
-    print(T('\n EEG Framework - Hilfepaket\n ', '\n EEG Framework - help package\n ') + '=' * 60)
-    print(T(' Sammelt Protokolle und technische Angaben in einer Datei für die Person, die das EEG Framework betreut.',
-            ' Collects logs and technical details in ONE file for the person who looks after the framework.'))
-    print(T(' Nicht dabei: Datenbank, Antworten, Medien, Aufnahmen, Passwörter, Einstellungen.\n',
-            ' Not included: database, answers, media, recordings, passwords, settings.\n'))
+    print(spoken('\n EEG Framework - Hilfepaket\n ', '\n EEG Framework - help package\n ') + '=' * 60)
+    print(spoken(' Sammelt Protokolle und technische Angaben in einer Datei für die Person, die das EEG Framework betreut.',
+                 ' Collects logs and technical details in one file for the person who looks after the EEG Framework.'))
+    print(spoken(' Nicht dabei: Datenbank, Antworten, Medien, Aufnahmen, Passwörter, Einstellungen.\n',
+                 ' Not included: database, answers, media, recordings, passwords, settings.\n'))
     try:
         path = build(target=target or None)
     except OSError as exc:
-        print(T(f' [FEHLER] Das Paket konnte nicht geschrieben werden: {exc}',
-                f' [ERROR] The package could not be written: {exc}'))
+        print(spoken(f' [FEHLER] Das Paket konnte nicht geschrieben werden: {exc}',
+                     f' [ERROR] The package could not be written: {exc}'))
         if no_console:
-            show(T(f'Das Hilfepaket konnte nicht geschrieben werden:\n\n{exc}',
-                   f'The help package could not be written:\n\n{exc}'), True)
+            show(spoken(f'Das Hilfepaket konnte nicht geschrieben werden:\n\n{exc}',
+                        f'The help package could not be written:\n\n{exc}'), True)
         return 1
-    print(T(f'\n Fertig: {path}  ({path.stat().st_size / 1000:.0f} KB)',
-            f'\n Done: {path}  ({path.stat().st_size / 1000:.0f} KB)'))
-    print(T(' Bitte einmal hineinsehen (LIESMICH.txt) und die Datei dann der Person schicken, die das EEG Framework betreut.',
-            ' Please have a look inside (README.txt), then send the file to the person who looks after the framework.'))
+    print(spoken(f'\n Fertig: {path}  ({path.stat().st_size / 1000:.0f} KB)',
+                 f'\n Done: {path}  ({path.stat().st_size / 1000:.0f} KB)'))
+    print(spoken(' Bitte einmal hineinsehen (LIESMICH.txt) und die Datei dann der Person schicken, '
+                 'die das EEG Framework betreut.',
+                 ' Please have a look inside (README.txt), then send the file to the person '
+                 'who looks after the EEG Framework.'))
     if not quiet and os.name == 'nt':
         subprocess.Popen(['explorer', f'/select,{path}'])
     if no_console:
-        show(T(f'Das Hilfepaket ist fertig:\n{path}\n\nBitte einmal hineinsehen (LIESMICH.txt) und die Datei dann der '
-               'Person schicken, die das EEG Framework betreut.',
-               f'The help package is ready:\n{path}\n\nPlease have a look inside (README.txt), then send the file to the '
-               'person who looks after the EEG Framework.'), False)
+        show(spoken(f'Das Hilfepaket ist fertig:\n{path}\n\nBitte einmal hineinsehen (LIESMICH.txt) und die Datei dann der '
+                    'Person schicken, die das EEG Framework betreut.',
+                    f'The help package is ready:\n{path}\n\nPlease have a look inside (README.txt), then send the file to the '
+                    'person who looks after the EEG Framework.'), False)
     return 0
 
 

@@ -1,5 +1,6 @@
 import { formatDateValue } from '@/utils/forms/metadataValues'
 import { GENDERS } from '@/utils/participants/subjects'
+import { readStored, writeStored } from '@/utils/storage'
 import { isGiven } from '@/utils/values'
 
 export const IMPORT_KINDS = [
@@ -74,9 +75,7 @@ export function visibleRows(result, onlyProblems = false, onlyReplaced = false) 
 
 const KEY = 'eeg-import-columns'
 const KEPT = 30
-const readKept = () => {
-  try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} }
-}
+const readKept = () => readStored(KEY) || {}
 const placeOf = (kind, event, info) => [kind, event || '', ...info.columns.map(column => column.name).sort()].join('\u0001')
 
 export function keepMapping(kind, event, info, mapping, phase) {
@@ -84,7 +83,7 @@ export function keepMapping(kind, event, info, mapping, phase) {
   const place = placeOf(kind, event, info)
   delete all[place]
   const entries = [...Object.entries(all), [place, { mapping, phase }]].slice(-KEPT)
-  try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(entries))) } catch {}
+  writeStored(KEY, Object.fromEntries(entries))
 }
 
 export function keptMapping(kind, event, info) {

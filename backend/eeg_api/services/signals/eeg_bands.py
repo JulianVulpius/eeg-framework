@@ -276,7 +276,7 @@ def cached_band_power(cache_dir, path: str, meta: dict, stream_id, channels=None
                                      events=events, window_s=window_s, bands=bands, exclude=exclude))
 
 
-def bands_csv(result: dict, delimiter: str = ";") -> str:
+def bands_csv(result: dict) -> str:
     keys = [band["key"] for band in result.get("bands") or []] or list(BAND_KEYS)
     header = (["segment", "marker", "label", "start_s", "end_s", "samples", "windows", "channel"]
               + [f"abs_{key}" for key in keys] + [f"rel_{key}" for key in keys])
@@ -285,4 +285,4 @@ def bands_csv(result: dict, delimiter: str = ";") -> str:
     return csv_text(header, (
         [index, marker, label, seg["start_s"], seg["end_s"], seg["samples"], seg["windows"], channel,
          *(seg["absolute"][j] or [None] * len(keys)), *(seg["relative"][j] or [None] * len(keys))]
-        for index, marker, label, seg in parts for j, channel in enumerate(result["labels"])), delimiter)
+        for index, marker, label, seg in parts for j, channel in enumerate(result["labels"])))

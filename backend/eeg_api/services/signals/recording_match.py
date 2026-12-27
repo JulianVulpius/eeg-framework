@@ -5,9 +5,7 @@ from functools import cached_property
 from django.utils import timezone
 
 from eeg_api.models import EventGroupPageGroup, Session, SubjectProfile
-from eeg_api.permissions import (
-    _session_scope, can_in_scope, own_row_allowed, practice_filter, visible_sessions, visible_subjects,
-)
+from eeg_api.permissions import may_edit_session, practice_filter, visible_sessions, visible_subjects
 
 START, END = r'(?<![^\W_])', r'(?![^\W_])'
 RECORDER = re.compile(r'_session(\d+)_(?:.*_)?\d{8}-\d{6}\b')
@@ -52,7 +50,7 @@ def day_of(value):
 class RecordingMatcher:
 
     def __init__(self, user):
-        self.user, self.scopes = user, {}
+        self.user = user
 
     @cached_property
     def sessions(self):
@@ -82,14 +80,8 @@ class RecordingMatcher:
         return next((session.subject.identifier for sessions in self.sessions.values() for session in sessions
                      if session.pk == session_id), '')
 
-    def _may_edit(self, session):
-        scope = _session_scope(session)
-        if scope not in self.scopes:
-            self.scopes[scope] = can_in_scope(self.user, 'sessions', 'edit', scope)
-        return self.scopes[scope] and own_row_allowed(self.user, session, 'edit')
-
     def _session(self, subject, span, text, day):
-        options = [session for session in self.sessions.get(subject, []) if self._may_edit(session)]
+        options = [session for session in self.sessions.get(subject, []) if may_edit_session(self.user, session)]
         recorder = RECORDER.search(text)
         if recorder:
             return next((session for session in options if session.pk == int(recorder.group(1))), None)

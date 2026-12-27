@@ -16,6 +16,7 @@ HIGHPASS_HZ = 1.0
 FLAT_UV = 0.3
 NOISY_CHECK_UV = 50.0
 NOISY_BAD_UV = 100.0
+LINE_MIN_UV = 20.0
 LINE_SHARE_CHECK = 0.5
 LINE_SHARE_BAD = 0.8
 NON_EEG = re.compile(r"^(acc|gyr|bat|count|valid|trig|marker|sample|index|time)", re.I)
@@ -52,7 +53,7 @@ def assess(values, srate: float, line_hz: float = LINE_HZ) -> dict:
         status, reason = "bad", "flat"
     elif rms > NOISY_BAD_UV:
         status, reason = "bad", "noisy"
-    elif share > LINE_SHARE_BAD and rms > 20.0:
+    elif share > LINE_SHARE_BAD and rms > LINE_MIN_UV:
         status, reason = "bad", "line"
     elif rms > NOISY_CHECK_UV:
         status, reason = "check", "noisy"
@@ -66,9 +67,7 @@ def _round(value):
         number = float(value)
     except (TypeError, ValueError):
         return None
-    if number != number or number in (float("inf"), float("-inf")):
-        return None
-    return round(number, 4)
+    return round(number, 4) if math.isfinite(number) else None
 
 
 class LiveStream:
@@ -117,7 +116,7 @@ class LiveStream:
                 x = float(values[i])
             except (TypeError, ValueError):
                 continue
-            if x != x:
+            if math.isnan(x):
                 continue
             state = self._hp[i]
             if state[0] is None:
@@ -217,9 +216,6 @@ class LiveHub:
         with self._lock:
             if self._streams.pop(key, None) is not None:
                 self.version += 1
-
-    def get(self, key: str) -> LiveStream | None:
-        return self._streams.get(key)
 
     def meta(self) -> list[dict]:
         with self._lock:

@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import api, { apiErrorMessage } from '@/services/api'
 import { readAddonResult } from '@/utils/addons/addonResults'
 import { MAX_SOURCE_ROWS } from '@/utils/addons/analysisAddons'
-import { answersTable, biosignalTable, formatCell, sourceParams, sourceUrl } from '@/utils/analysis'
+import { formatCell, sourceParams, sourceUrl, tableFrom } from '@/utils/analysis'
 import { storedTable } from '@/utils/addons/recordingRun'
 
 const WAIT_MS = 250
@@ -46,7 +46,7 @@ export function useBuilderSource (source, practice) {
       if (wanted !== key.value) return
       streams.value = data.available || streams.value
       if (step.kind !== 'answers') stimulusQuestions.value = data.stimulus_questions || []
-      show(step.kind === 'answers' ? answersTable(data) : biosignalTable(data), [...(data.warnings || []), ...excludedHint(data.excluded)])
+      show(tableFrom(step, data), [...(data.warnings || []), ...excludedHint(data.excluded)])
     } catch (problem) {
       if (wanted !== key.value) return
       table.value = null

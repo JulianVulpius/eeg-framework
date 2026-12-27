@@ -5,15 +5,19 @@ from rest_framework.response import Response
 
 from eeg_api.models import Role
 from eeg_api.permissions import active_roles, effective_permissions, forbidden, is_admin, require_reach, role_within
-from eeg_api.serializers.auth import RoleSerializer, UserSerializer, _grants_payload
+from eeg_api.query_params import is_yes
+from eeg_api.serializers.auth import RoleSerializer, UserSerializer, grants_payload
 from eeg_api.services.accounts import two_factor
 from eeg_api.services.accounts.accounts import active_admin_count, generate_password, get_profile
 from eeg_api.services.accounts.audit_log import log_action
 from eeg_api.services.accounts.notifications import entry_summary, notify
-from eeg_api.views.auth import _truthy
 from eeg_api.views.base import AtomicModelViewSet
 
 User = get_user_model()
+
+
+def _ends_by_name(roles, ends):
+    return {role.name: ends[str(role.pk)] for role in roles if str(role.pk) in ends}
 
 
 class UserViewSet(AtomicModelViewSet):
@@ -39,14 +43,18 @@ class UserViewSet(AtomicModelViewSet):
                 raise forbidden('PERMISSION_DENIED', f"You cannot give or take the role '{role.name}': it reaches "
                                                    f"further than your own rights ({area}).")
 
-    def _save_valid_until(self, user, roles, until):
+    def _save_valid_until(self, user, until):
         if until is None:
-            return
-        keep = {str(role.pk) for role in roles}
-        profile = get_profile(user)
-        profile.role_valid_until = {key: value.isoformat() for key, value in until.items()
-                                    if key in keep and value is not None}
+            return {}
+        profile, actor = get_profile(user), self.request.user
+        limited = list(profile.roles.filter(is_admin=False))
+        before = _ends_by_name(limited, profile.role_valid_until or {})
+        profile.role_valid_until = {str(role.pk): until[str(role.pk)].isoformat() for role in limited if until.get(str(role.pk))}
+        after = _ends_by_name(limited, profile.role_valid_until)
+        if after != before and user.pk == actor.pk and not is_admin(actor):
+            raise forbidden('PERMISSION_DENIED', 'Only administrators may change their own roles.')
         profile.save(update_fields=['role_valid_until'])
+        return {} if after == before else {'valid_until': {'before': before, 'after': after}}
 
     def perform_create(self, serializer):
         roles = serializer.validated_data.pop('roles', [])
@@ -62,15 +70,15 @@ class UserViewSet(AtomicModelViewSet):
         profile.external_id = external_id
         profile.save(update_fields=['must_change_password', 'external_id'])
         profile.roles.set(roles)
-        self._save_valid_until(user, roles, until)
+        ends = self._save_valid_until(user, until)
         self._initial_password = password
         self._created_user = user
-        log_action(self.request, 'user_created', target=user, details={'roles': sorted(role.name for role in roles)})
+        log_action(self.request, 'user_created', target=user, details={'roles': sorted(role.name for role in roles), **ends})
 
     def create(self, request, *args, **kwargs):
         response = super().create(request, *args, **kwargs)
         response.data['initial_password'] = self._initial_password
-        if _truthy(request.data.get('notify')):
+        if is_yes(request.data.get('notify')):
             entry = notify(self._created_user, 'account_created', {'is_subject': False}, request=request)
             response.data['mail'] = entry_summary(entry)
         return response
@@ -102,7 +110,7 @@ class UserViewSet(AtomicModelViewSet):
             profile.save(update_fields=['external_id'])
         if roles is not None:
             get_profile(user).roles.set(roles)
-        self._save_valid_until(user, roles if roles is not None else get_profile(user).roles.all(), until)
+        details.update(self._save_valid_until(user, until))
         after_roles = sorted(role.name for role in get_profile(user).roles.all())
         if after_roles != before_roles:
             details['roles'] = {'before': before_roles, 'after': after_roles}
@@ -113,7 +121,7 @@ class UserViewSet(AtomicModelViewSet):
 
     @action(detail=True, methods=['get'])
     def rights(self, request, pk=None):
-        target = User.objects.select_related('profile').get(pk=self.get_object().pk)
+        target = self.get_object()
         profile = get_profile(target)
         active = {role.pk for role in active_roles(profile)}
         until = profile.role_valid_until or {}
@@ -123,7 +131,7 @@ class UserViewSet(AtomicModelViewSet):
             'roles': [{'id': role.pk, 'name': role.name, 'valid_until': until.get(str(role.pk)),
                        'active': role.pk in active} for role in profile.roles.all()],
             'levels': perms['levels'], 'own': perms.get('own', []),
-            'study_grants': _grants_payload(target),
+            'study_grants': grants_payload(target),
         })
 
     @action(detail=True, methods=['post'], url_path='reset-password')

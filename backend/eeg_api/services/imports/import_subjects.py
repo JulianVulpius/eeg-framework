@@ -4,16 +4,17 @@ from django.utils import timezone
 
 from eeg_api.models import Event, EventGroup, EventSubjectAssignment, SubjectProfile
 from eeg_api.permissions import can_in_scope, own_row_allowed, user_can
-from eeg_api.services.imports import import_csv as ic
+from eeg_api.query_params import record_by_id
+from eeg_api.same_text import fold
+from eeg_api.services.imports.import_csv import ImportFileError, find_columns, parse_date, parse_gender, strip_prefix
 from eeg_api.services.imports.import_columns import describe
 from eeg_api.services.imports.import_result import (
-    ImportOptionError, ImportResult, chosen_mode, chosen_study, fold, issue, record_by_id, same_name,
+    ImportOptionError, ImportResult, chosen_mode, chosen_study, issue, same_name,
 )
 from eeg_api.services.imports.import_table import TableImport
-from eeg_api.services.imports.import_undo import field_values
+from eeg_api.services.imports.import_undo import UNDO_FIELDS, field_values
 
 PERSONAL_FIELDS = ('firstname', 'lastname', 'birthday')
-UNDO_FIELDS = ('gender', 'birthday', 'firstname', 'lastname')
 MAX_IDENTIFIER = 100
 MAX_NAME = 150
 
@@ -57,10 +58,10 @@ def import_subjects(request, table, filename, options, dry_run=True):
 class _SubjectImport(TableImport):
 
     def __init__(self, request, table, filename, options, dry_run):
-        columns = ic.find_columns(table.header)
+        columns = find_columns(table.header)
         if 'subject' not in columns:
-            raise ic.ImportFileError('need_subject_column',
-                                     "A column 'identifier' (or subject, pseudonym, Kennung) is needed.")
+            raise ImportFileError('need_subject_column',
+                                  "A column 'identifier' (or subject, pseudonym, Kennung) is needed.")
         super().__init__(request, table, columns, ImportResult('subjects', table, filename, chosen_mode(options), dry_run))
         self.user = request.user
         self.may_edit_personal = user_can(self.user, 'personal_data', 'edit')
@@ -97,7 +98,7 @@ class _SubjectImport(TableImport):
 
     def _identifier(self, row):
         identifier = row.get('subject')
-        return identifier if fold(identifier) in self.by_folded_identifier else ic.strip_prefix(identifier, 'sub-')
+        return identifier if fold(identifier) in self.by_folded_identifier else strip_prefix(identifier, 'sub-')
 
     def _check_identifier(self, row, identifier):
         if len(identifier) > MAX_IDENTIFIER:
@@ -183,7 +184,7 @@ def _chosen_study_and_group(options):
 
 def _gender(row):
     try:
-        return ic.parse_gender(row.get('gender'))
+        return parse_gender(row.get('gender'))
     except ValueError as exc:
         row.errors.append(issue('gender_invalid', f'gender: {exc}', value=row.get('gender')))
         return None
@@ -191,7 +192,7 @@ def _gender(row):
 
 def _birthday(row):
     try:
-        birthday = ic.parse_date(row.get('birthday'))
+        birthday = parse_date(row.get('birthday'))
         if birthday and birthday > timezone.localdate():
             raise ValueError('lies in the future')
         return birthday
@@ -210,7 +211,8 @@ def _name(row, field):
 def _needs_assignment(subject, study, group):
     if study is None:
         return False
-    return subject is None or not EventSubjectAssignment.objects.filter(event=study, subject=subject, group=group).exists()
+    wanted = {} if group is None else {'group': group}
+    return subject is None or not EventSubjectAssignment.objects.filter(event=study, subject=subject, **wanted).exists()
 
 
 def _create(plan, record):
@@ -232,6 +234,12 @@ def _update(plan, record):
 
 
 def _assign(plan, subject, record):
+    without_group = EventSubjectAssignment.objects.filter(event=plan.study, subject=subject, group=None).first()
+    if without_group is not None:
+        without_group.group = plan.group
+        without_group.save(update_fields=['group'])
+        record.moved.append([without_group.pk, plan.group.pk])
+        return
     assignment, created = EventSubjectAssignment.objects.get_or_create(event=plan.study, subject=subject, group=plan.group)
     if created:
         record.assignments.append(assignment.pk)

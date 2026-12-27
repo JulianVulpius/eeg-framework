@@ -1,13 +1,8 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { sendWSTrigger } from '@/services/engineApi'
+import { triggerStatus } from '@/utils/sessions/presentation'
 import { rightNow } from './useRunLog'
-
-const statusOf = (result) => {
-  if (result.ok) return 'confirmed'
-  if (!result.sent) return 'not_sent'
-  return result.acked ? 'udp_failed' : 'unconfirmed'
-}
 
 export function useMarkerSender ({ log, session, runId, isRunning, markChanged }) {
   const { t } = useI18n()
@@ -32,7 +27,7 @@ export function useMarkerSender ({ log, session, runId, isRunning, markChanged }
       isLogErrorKnown = true
       log.add(`Engine: ${result.logError}`, true)
     }
-    entry.status = statusOf(result)
+    entry.status = triggerStatus(result)
     if (!result.ok) {
       entry.isWarning = true
       if (isRunning.value) problems.value++

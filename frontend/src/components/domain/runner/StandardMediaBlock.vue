@@ -4,7 +4,7 @@
 
     <img
       v-else-if="media.media_type === 'IMAGE'"
-      :src="absolute(media.url)"
+      :src="getAbsoluteUrl(media.url)"
       :alt="media.alt_text || parameters.caption || media.name"
       class="media-image"
     />
@@ -12,26 +12,24 @@
     <audio
       v-else-if="media.media_type === 'AUDIO'"
       ref="player"
-      :src="absolute(media.url)"
+      :src="getAbsoluteUrl(media.url)"
       controls
+      :controlslist="mustFinish ? 'noplaybackrate' : null"
       preload="metadata"
       class="media-audio"
-      @play="holdAwake(awakeKey)"
-      @pause="releaseAwake(awakeKey)"
-      @ended="onEnded"
+      v-on="playing"
     ></audio>
 
     <video
       v-else-if="media.media_type === 'VIDEO'"
       ref="player"
-      :src="absolute(media.url)"
+      :src="getAbsoluteUrl(media.url)"
       controls
+      :controlslist="mustFinish ? 'noplaybackrate' : null"
       playsinline
       preload="metadata"
       class="media-video"
-      @play="holdAwake(awakeKey)"
-      @pause="releaseAwake(awakeKey)"
-      @ended="onEnded"
+      v-on="playing"
     ></video>
 
     <figcaption v-if="parameters.caption" class="media-caption">{{ parameters.caption }}</figcaption>
@@ -56,7 +54,6 @@ const props = defineProps({
 
 const { t } = useI18n()
 const { getAbsoluteUrl } = useFormatters()
-const absolute = (url) => getAbsoluteUrl(url)
 
 const player = ref(null)
 const ended = ref(false)
@@ -78,6 +75,17 @@ const onEnded = () => {
   releaseAwake(awakeKey)
   ended.value = true
   errorText.value = ''
+}
+
+const SEEK_TOLERANCE_S = 0.5
+let furthest = 0
+const onProgress = ({ target: element }) => { if (!element.seeking) furthest = Math.max(furthest, element.currentTime) }
+const onSeek = ({ target: element }) => {
+  const isAhead = element.currentTime > furthest + SEEK_TOLERANCE_S
+  if (isAhead && mustFinish.value && !ended.value) element.currentTime = furthest
+}
+const playing = {
+  play: () => holdAwake(awakeKey), pause: () => releaseAwake(awakeKey), ended: onEnded, timeupdate: onProgress, seeking: onSeek
 }
 
 const submit = async () => {

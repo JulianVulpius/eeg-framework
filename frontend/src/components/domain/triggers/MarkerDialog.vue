@@ -55,6 +55,7 @@ import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import api, { apiErrorMessage } from '@/services/api'
+import { forgetErrorsOnEdit } from '@/composables/useCrud'
 import { freeCodes } from '@/utils/signals/markerCodes'
 
 const props = defineProps({
@@ -76,6 +77,7 @@ const form = reactive({
   end: props.pair?.end_trigger ?? null
 })
 const errors = reactive({ name: '', code: '', endCode: '', start: '', end: '', general: '' })
+forgetErrorsOnEdit(errors, form)
 const saving = ref(false)
 const made = {}
 

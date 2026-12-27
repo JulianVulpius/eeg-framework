@@ -11,7 +11,7 @@
       <div data-tour="launcher-subject" class="subject-field" :class="{ 'disabled-card': !study }">
         <BaseSearchSelect
           v-model="subjectId" input-id="start-subject" :options="subjectOptions" :label="$t('views.history.subject')"
-          :placeholder="$t('views.launcher.search_subject')" :disabled="!study"
+          :placeholder="$t('views.launcher.search_subject')" :disabled="!study" typing-clears
         />
         <button type="button" class="btn-secondary new-subject" :disabled="!study" :title="$t('views.launcher.create_subject')"
                 @click="newSubjectOpen = true">
@@ -103,8 +103,10 @@ import InvitationDialog from '@/components/domain/runner/InvitationDialog.vue'
 import LauncherSubjectModal from '@/components/domain/runner/LauncherSubjectModal.vue'
 import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
+import { useKept } from '@/composables/useKept'
 import { useToast } from '@/composables/useToast'
 import { phonesReachThis } from '@/utils/participants/invitation'
+import { nameWithIdentifier } from '@/utils/participants/subjects'
 import { mailStatusText, mailToastType } from '@/utils/system/mail'
 import { nextAppointment } from '@/utils/sessions/sessionPlan'
 
@@ -149,9 +151,7 @@ const subject = computed(() => props.subjects.find(entry => entry.id === subject
 const subjectHasEmail = computed(() => !!subject.value?.account?.has_email)
 const subjectOptions = computed(() => {
   const ids = new Set(inStudy.value.map(entry => entry.subject))
-  return props.subjects
-    .filter((entry) => ids.has(entry.id))
-    .map((entry) => ({ id: entry.id, name: `${entry.identifier} ${entry.firstname ? `(${entry.firstname} ${entry.lastname || ''})` : ''}`.trim() }))
+  return props.subjects.filter(entry => ids.has(entry.id)).map(entry => ({ id: entry.id, name: nameWithIdentifier(entry) }))
 })
 const groupChoices = computed(() => inStudy.value
   .filter(entry => entry.subject === subjectId.value && entry.group !== null)
@@ -171,6 +171,7 @@ const ready = computed(() => props.study && subjectId.value && groupId.value && 
 const usualScope = (chosen) => (chosen === 'locked' ? 'SUBJECT' : 'ALL')
 watch(mode, (now, before) => { if (scope.value === usualScope(before)) scope.value = usualScope(now) })
 watch(modes, (list) => { if (!list.includes(mode.value)) mode.value = 'here' })
+useKept(() => mode.value, (kept) => { if (modes.value.includes(kept)) mode.value = kept }, 'start')
 watch(() => props.study, () => {
   subjectId.value = null
   locationId.value = props.events.find(study => study.id === props.study)?.location ?? null
@@ -187,8 +188,7 @@ const open = async (sessionId) => {
     return
   }
   try {
-    await auth.startKiosk(sessionId, () => {
-      try { sessionStorage.setItem('kiosk-scope', scope.value) } catch {}
+    await auth.startKiosk(sessionId, scope.value, () => {
       document.documentElement.requestFullscreen?.().catch(() => {})
       return router.push({ path: '/sessions/runner', query: { ...query, kiosk: '1' } })
     })
@@ -258,7 +258,8 @@ defineExpose({ open, startRow, hasSubject: () => !!subjectId.value })
 .subject-field { display: flex; align-items: flex-end; gap: var(--space-2); }
 .subject-field > :first-child { flex: 1; min-width: 0; }
 .new-subject { white-space: nowrap; }
-.start-button { white-space: nowrap; }
+.start-button { justify-content: center; white-space: nowrap; }
+@media (min-width: 1200px) { .start-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr) auto; } }
 .group-line { margin-top: var(--space-3); font-size: var(--fs-sm); color: var(--text-muted); display: flex; flex-wrap: wrap; align-items: center;
   gap: var(--space-3); }
 .group-line strong { color: var(--text); }
@@ -280,5 +281,4 @@ defineExpose({ open, startRow, hasSubject: () => !!subjectId.value })
 .more-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 320px)); gap: var(--space-3); line-height: normal; }
 .exists-text { line-height: 1.5; }
 .btn-danger-soft { background: var(--danger-subtle); color: var(--danger-text); border-color: var(--danger); }
-.start-button { justify-content: center; }
 </style>

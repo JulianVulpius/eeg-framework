@@ -12,7 +12,7 @@ from eeg_api.models import (
 )
 from eeg_api.tests.api_routes import send
 from eeg_api.tests.fixture_studies import SECRET_BIRTHDAY, SECRET_FIRSTNAME, SECRET_LASTNAME, DemoDataCase, first_id
-from eeg_api.tests.fixtures import logged_in_client, login, make_user
+from eeg_api.tests.fixtures import PortableAlias, logged_in_client, login, make_user
 
 MAX_LISTED = 40
 NONSENSE_VALUES = ('undefined', '-1', '1.5', '99999999999999999999')
@@ -37,7 +37,7 @@ SKIPPED_WRITES = {'/api/auth/logout/'}
 def address_parameters():
     names = set()
     for folder in ('views', 'services'):
-        for file in sorted((APP / folder).glob('*.py')):
+        for file in sorted((APP / folder).rglob('*.py')):
             source = file.read_text(encoding='utf-8')
             for pattern in PARAMETER_PATTERNS:
                 names.update(pattern.findall(source))
@@ -81,7 +81,7 @@ def body_text(response):
     return content.decode('utf-8', errors='replace')
 
 
-class DemoDataSmokeTests(DemoDataCase):
+class DemoDataSmokeTests(PortableAlias, DemoDataCase):
 
     def test_no_address_answers_with_a_server_error(self):
         client = logged_in_client()
@@ -210,11 +210,11 @@ class DemoDataSmokeTests(DemoDataCase):
         return f'HTTP {response.status_code}' if response.status_code >= 500 else None
 
     def test_nonsense_in_write_requests_never_crashes_the_server(self):
-        client = logged_in_client()
-        first = self.first_ids(client)
+        first = self.first_ids(logged_in_client())
         sensible = self.sensible_body_values()
         problems, checked = [], 0
         for route in self.routes:
+            client = logged_in_client()
             fields = body_fields(route.cls)
             if not fields or route.path in SKIPPED_WRITES or (route.detail and first.get(route.basename) is None):
                 continue

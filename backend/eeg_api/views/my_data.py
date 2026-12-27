@@ -9,7 +9,7 @@ from eeg_api.services.sessions.session_blueprint import generate_blueprint
 from eeg_api.services.sessions.session_progress import entry_done
 from eeg_api.services.sessions.session_report import ordered_answers
 from eeg_api.services.sessions.session_service import ensure_snapshot
-from eeg_api.services.sessions.snapshots import places, snapshot_form_components
+from eeg_api.services.sessions.snapshots import is_for_team, places, snapshot_form_components
 
 
 class SubjectView(APIView):
@@ -92,7 +92,7 @@ class MyAnswersView(SubjectView):
         entries = snapshot_form_components(snapshot)
         for page, comp, repeat in places(snapshot):
             entry, inst = entries.get((comp.get('id'), repeat)), instances.get((comp.get('id'), repeat))
-            if (page.get('scope') or 'ALL') == 'ADMIN' or entry is None or inst is None:
+            if is_for_team(page) or entry is None or inst is None:
                 continue
             forms.append({'name': entry['label'] or comp.get('name') or '', 'answers': ordered_answers(inst, entry['form'])})
         return Response({'session': _session_row(session), 'forms': forms})

@@ -29,7 +29,7 @@
             <td>{{ role.staff_count ?? 0 }}</td>
             <td class="actions-cell">
               <TableActionButtons v-if="canEdit" area="studies.roles" :itemLabel="role.name" :scope="{ event: eventId }" @edit="openModal(role)"
-                                  @delete="removeRole(role)" />
+                                  @delete="confirmAndDelete(role.id)" />
             </td>
           </tr>
           <ListEnd :list="list" />
@@ -69,7 +69,8 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import api, { apiErrorMessage } from '@/services/api'
 import { useI18n } from 'vue-i18n'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import { forgetErrorsOnEdit } from '@/composables/useCrud'
+import { useDelete } from '@/composables/useDelete'
 import { LEVELS, STUDY_AREAS, TAB_AREAS, areaKey, completeLevels, compactLevels } from '@/utils/accounts/permissions'
 import RightsMatrix from '@/components/domain/admin/RightsMatrix.vue'
 import { useAuth } from '@/composables/useAuth'
@@ -86,13 +87,12 @@ const props = defineProps({
 })
 
 const { t } = useI18n()
-const { requireConfirmation } = useGlobalModal()
 
 const roles = ref([])
 const isModalOpen = ref(false)
 const editingId = ref(null)
 const auth = useAuth()
-const emptyPermissions = () => completeLevels({})
+const rightsOf = (role) => (role?.permissions && !Array.isArray(role.permissions) ? role.permissions : {})
 const matrixGroups = computed(() => [{ key: 'study', title: t('study_roles.rights_title'), areas: ['studies', 'sessions'] }])
 const ownLimit = computed(() => {
   if (auth.isAdmin.value) return null
@@ -102,13 +102,14 @@ const ownLimit = computed(() => {
   }
   return limit
 })
-const form = reactive({ name: '', description: '', permissions: emptyPermissions() })
+const form = reactive({ name: '', description: '', permissions: completeLevels({}) })
 const errors = reactive({ name: '', permissions: '' })
+forgetErrorsOnEdit(errors, form)
 
 const permissionItems = (role) => {
-  const perms = role.permissions && !Array.isArray(role.permissions) ? role.permissions : {}
-  return STUDY_AREAS.filter(area => perms[area] && (perms[area] !== 'none' || TAB_AREAS.includes(area)))
-    .map(area => ({ area, level: perms[area] }))
+  const rights = rightsOf(role)
+  return STUDY_AREAS.filter(area => rights[area] && (rights[area] !== 'none' || TAB_AREAS.includes(area)))
+    .map(area => ({ area, level: rights[area] }))
 }
 
 const list = useList(roles, { key: `study-${props.eventId}-roles`, columns: { name: role => role.name, description: role => role.description } })
@@ -123,10 +124,9 @@ const loadRoles = async () => {
 
 const openModal = (role = null) => {
   editingId.value = role ? role.id : null
-  form.name = role ? role.name : ''
-  form.description = role ? (role.description || '') : ''
-  form.permissions = role ? completeLevels(role.permissions && !Array.isArray(role.permissions) ? role.permissions : {})
-    : emptyPermissions()
+  form.name = role?.name || ''
+  form.description = role?.description || ''
+  form.permissions = completeLevels(rightsOf(role))
   errors.name = ''
   errors.permissions = ''
   isModalOpen.value = true
@@ -152,17 +152,7 @@ const saveRole = async () => {
   }
 }
 
-const removeRole = (role) => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`event-management/roles/${role.id}/`)
-    } catch (error) {
-      console.error(error)
-    } finally {
-      loadRoles()
-    }
-  }, { previewUrl: `event-management/roles/${role.id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('event-management/roles', loadRoles)
 
 onMounted(loadRoles)
 </script>

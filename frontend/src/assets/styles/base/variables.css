@@ -41,11 +41,7 @@
   --danger-subtle: #fef2f2;
   --danger-border: #fecaca;
 
-  --violet: #7c3aed;
-  --violet-text: #6d28d9;
-
   --terminal-bg: #0f172a;
-  --terminal-header: #020617;
   --terminal-line: #1e293b;
   --terminal-text: #e2e8f0;
   --terminal-muted: #8492a6;
@@ -152,13 +148,9 @@
   --danger-subtle: rgba(239, 68, 68, 0.13);
   --danger-border: rgba(239, 68, 68, 0.38);
 
-  --violet: #7445d3;
-  --violet-text: #b79cf5;
-
   --stage-edge: var(--border);
 
   --terminal-bg: #070b11;
-  --terminal-header: #03060a;
   --terminal-line: #161e2a;
 
   --focus-ring: 0 0 0 3px rgba(96, 150, 255, 0.4);

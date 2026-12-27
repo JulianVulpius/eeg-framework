@@ -1,8 +1,9 @@
 from datetime import timedelta, timezone
 
+from django.db import transaction
 from django.db.models import Avg, Count, Max, Min
 
-from eeg_api.models import BiosignalSample, TriggerEvent
+from eeg_api.models import BiosignalSample, BiosignalStream, TriggerEvent
 
 DEFAULT_MAX_POINTS = 2000
 MARKER_MARGIN = timedelta(seconds=5)
@@ -97,8 +98,10 @@ def stream_data(stream, max_points=DEFAULT_MAX_POINTS):
     }
 
 
+@transaction.atomic
 def add_samples(stream, validated_samples):
     if validated_samples:
+        BiosignalStream.objects.select_for_update().get(pk=stream.pk)
         moments = [sample['timestamp'].astimezone(timezone.utc) for sample in validated_samples]
         known = set(BiosignalSample.objects.filter(stream=stream, timestamp__range=(min(moments), max(moments)))
                     .values_list('timestamp', 'value'))

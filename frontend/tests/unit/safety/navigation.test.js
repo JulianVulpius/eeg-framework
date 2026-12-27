@@ -53,7 +53,7 @@ describe('pages and menu', () => {
 describe('rights areas', () => {
   it('frontend and backend know the same areas and levels', () => {
     const problems = []
-    for (const name of ['AREAS', 'LEVELS', 'STUDY_TABS', 'OWN_AREAS', 'ADMIN_AREAS']) {
+    for (const name of ['AREAS', 'LEVELS', 'STUDY_TABS', 'OWN_AREAS']) {
       const python = serverValue('permissions.py', name)
       if (JSON.stringify(python) !== JSON.stringify(permissions[name])) {
         problems.push(`${name}: Backend ${JSON.stringify(python)} - Frontend ${JSON.stringify(permissions[name])}`)

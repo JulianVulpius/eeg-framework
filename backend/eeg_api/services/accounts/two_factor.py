@@ -15,6 +15,7 @@ PERIOD = 30
 DIGITS = 6
 WINDOW = 1
 RECOVERY_COUNT = 8
+RECOVERY_HALF = 5
 RECOVERY_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'
 
 
@@ -61,7 +62,7 @@ def _hashed(code, profile):
 
 def new_recovery_codes():
     def part():
-        return ''.join(secrets.choice(RECOVERY_ALPHABET) for _ in range(5))
+        return ''.join(secrets.choice(RECOVERY_ALPHABET) for _ in range(RECOVERY_HALF))
     return [f'{part()}-{part()}' for _ in range(RECOVERY_COUNT)]
 
 
@@ -110,7 +111,7 @@ def use_code(profile, code, now=None):
             profile.totp_last_step = step
             return 'code'
         return None
-    if len(_plain(code)) != 10:
+    if len(_plain(code)) != 2 * RECOVERY_HALF:
         return None
     wanted = _hashed(code, profile)
     with transaction.atomic():

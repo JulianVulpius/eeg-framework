@@ -1,8 +1,9 @@
 # Third-party notices
 
 The EEG Framework is licensed under the GNU Affero General Public License v3.0 or later (see `LICENSE`). It uses the
-free software listed below. Each component keeps its own license; the full license texts come with the packages
-themselves (`site-packages/*.dist-info`, `node_modules/*/LICENSE`). All of them are compatible with the AGPL.
+free software listed below. Each component keeps its own license. The full license texts come with the Python packages
+(`site-packages/*.dist-info`), those of the web app are in `frontend/dist/licenses.md`, which every build writes. All of them are
+compatible with the AGPL.
 
 The versions are those pinned in `backend/requirements.txt`, `engine/requirements.txt` and `frontend/package-lock.json`.
 
@@ -197,7 +198,7 @@ PSF or MPL-2.0 licenses.
 | Inno Setup | Inno Setup License | builds the setup files; the setup and uninstall program it puts into them is covered by its license (https://jrsoftware.org/files/is/license.txt) |
 | Inter (font) | OFL-1.1 | via `@fontsource-variable/inter` |
 
-## Symbols
+## Icons
 
-The symbols of the app (`frontend/src/utils/ui/icons.js`) and the desktop icons (`tools/symbole`) were made for this
+The icons of the app (`frontend/src/utils/ui/icons.js`) and the desktop icons (`tools/symbole`) were made for this
 project and fall under its license.

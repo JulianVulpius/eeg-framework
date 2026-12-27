@@ -4,7 +4,7 @@
       <div class="summary-chips">
         <span class="chip">{{ $t('analysis.planned', progress.totals.planned || 0) }}</span>
         <span v-for="entry in PROGRESS_STATES" :key="entry" class="chip" :class="`state-${entry}`">
-          <AppIcon :name="stateIcon(entry).name" :tone="stateIcon(entry).tone" :size="14" />
+          <AppIcon v-bind="stateIcon(entry)" :size="14" />
           {{ $t(`analysis.state_${entry}`) }}: {{ progress.totals[entry] || 0 }}
         </span>
       </div>
@@ -33,9 +33,8 @@
               <th v-for="phase in group.phases" :key="phase.id">
                 {{ phase.order }}. {{ phase.name }}
                 <small class="d-block text-muted">
-                  <span v-for="c in phaseCounts(phase.counts)" :key="c.state"
-                        class="count"><AppIcon :name="stateIcon(c.state).name" :tone="stateIcon(c.state).tone"
-                                            :label="$t(`analysis.state_${c.state}`)" :size="14" /> {{ c.count }}</span>
+                  <span v-for="{ state, count } in phaseCounts(phase.counts)" :key="state" class="count">
+                    <AppIcon v-bind="stateIcon(state)" :label="$t(`analysis.state_${state}`)" :size="14" /> {{ count }}</span>
                 </small>
               </th>
             </tr>
@@ -45,7 +44,7 @@
               <th scope="row">{{ row.identifier }}</th>
               <td v-for="cell in row.cells" :key="cell.phase_id" :class="`state-${cell.state}`">
                 <button v-if="cell.session_id" type="button" class="cell-link" :title="cellTitle(cell)" @click="$emit('open', cell, row)">
-                  <AppIcon :name="stateIcon(cell.state).name" :tone="stateIcon(cell.state).tone" :size="14" />
+                  <AppIcon v-bind="stateIcon(cell.state)" :size="14" />
                   {{ $t(`analysis.state_${cell.state}`) }}
                   <small class="d-block">
                     {{ formatDay(cell.date) }}<span v-if="cell.pages_total"> · {{ cell.pages_complete }}/{{ cell.pages_total }}</span>

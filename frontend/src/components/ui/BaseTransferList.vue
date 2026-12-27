@@ -67,11 +67,11 @@
         </div>
       </div>
       <div v-if="enableOrdering" class="order-controls" data-testid="order-controls">
-        <button type="button" class="btn-order" @click="moveUp" :disabled="!selectedRight.length" :aria-label="$t('actions.move_up')"
+        <button type="button" class="btn-order" @click="moveSelected(-1)" :disabled="!selectedRight.length" :aria-label="$t('actions.move_up')"
                 :title="$t('actions.move_up')">
           <AppIcon name="arrowUp" /> {{ $t('actions.move_up') }}
         </button>
-        <button type="button" class="btn-order" @click="moveDown" :disabled="!selectedRight.length" :aria-label="$t('actions.move_down')"
+        <button type="button" class="btn-order" @click="moveSelected(1)" :disabled="!selectedRight.length" :aria-label="$t('actions.move_down')"
                 :title="$t('actions.move_down')">
           <AppIcon name="arrowDown" /> {{ $t('actions.move_down') }}
         </button>
@@ -85,6 +85,7 @@ import { ref, computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 import { withName } from '@/utils/names'
+import { withSwapped } from '@/utils/values'
 
 const props = defineProps({
   modelValue: { type: Array, required: true },
@@ -139,24 +140,14 @@ const moveAllLeft = () => {
   selectedRight.value = []
 }
 
-const moveUp = () => {
-  const arr = [...props.modelValue]
-  const selected = [...selectedRight.value].sort((a, b) => arr.indexOf(a) - arr.indexOf(b))
-  selected.forEach(id => {
-    const index = arr.indexOf(id)
-    if (index > 0) { const temp = arr[index - 1]; arr[index - 1] = id; arr[index] = temp }
-  })
-  emit('update:modelValue', arr)
-}
-
-const moveDown = () => {
-  const arr = [...props.modelValue]
-  const selected = [...selectedRight.value].sort((a, b) => arr.indexOf(b) - arr.indexOf(a))
-  selected.forEach(id => {
-    const index = arr.indexOf(id)
-    if (index < arr.length - 1 && index !== -1) { const temp = arr[index + 1]; arr[index + 1] = id; arr[index] = temp }
-  })
-  emit('update:modelValue', arr)
+const moveSelected = (step) => {
+  const placeOf = (id) => props.modelValue.indexOf(id)
+  const inTurn = [...selectedRight.value].sort((a, b) => (placeOf(b) - placeOf(a)) * step)
+  const isSelected = (id) => selectedRight.value.includes(id)
+  emit('update:modelValue', inTurn.reduce((list, id) => {
+    const place = list.indexOf(id)
+    return isSelected(list[place + step]) ? list : withSwapped(list, place, step)
+  }, props.modelValue))
 }
 </script>
 

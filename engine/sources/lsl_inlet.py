@@ -12,7 +12,7 @@ class LslInletSource(BiomarkerSource):
     publishes_lsl = False
     needs_lsl = True
     config_fields = [
-        {"key": "stream", "label": "LSL-Stream", "type": "stream", "default": ""},
+        {"key": "stream", "label": "LSL stream", "type": "stream", "default": ""},
     ]
 
     def __init__(self, config=None):

@@ -1,5 +1,7 @@
 import re
 
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import validate_email
 from rest_framework.exceptions import ValidationError
 
 _ID = re.compile(r'[0-9]{1,18}')
@@ -10,6 +12,11 @@ def parse_id(value):
         return None
     text = str(value).strip()
     return int(text) if _ID.fullmatch(text) else None
+
+
+def record_by_id(model, value):
+    number = parse_id(value)
+    return model.objects.filter(pk=number).first() if number is not None else None
 
 
 def bad_parameter(name, value, expected='the number of a record'):
@@ -59,6 +66,19 @@ def body_text(data, name, default=''):
     if isinstance(value, (list, dict)):
         raise bad_parameter(name, value, expected='a text')
     return str(value)
+
+
+def is_yes(value):
+    return str(value).strip().lower() in ('1', 'true', 'yes', 'ja', 'on')
+
+
+def checked_email(address, field='email'):
+    if address:
+        try:
+            validate_email(address)
+        except DjangoValidationError:
+            raise ValidationError({field: ['Enter a valid e-mail address.']})
+    return address
 
 
 def filter_by_ids(queryset, params, allowed):

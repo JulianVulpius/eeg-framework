@@ -21,8 +21,8 @@ def tools_dir():
     return Path(settings.BASE_DIR).parent / 'tools'
 
 
-def help_package_module(folder=None):
-    folder = Path(folder) if folder else tools_dir()
+def _help_package_tool():
+    folder = tools_dir()
     if not (folder / 'hilfepaket.py').is_file():
         raise SupportError('NO_TOOL', 'tools/hilfepaket.py is missing in this copy.')
     if str(folder) not in sys.path:
@@ -31,10 +31,9 @@ def help_package_module(folder=None):
     return hilfepaket
 
 
-def build_help_package(target=None, module=None):
-    module = module or help_package_module()
+def build_help_package(target=None):
     folder = Path(target) if target else Path(tempfile.mkdtemp(prefix='eeg-hilfepaket-'))
-    return module.build(target=folder, out=lambda text: None)
+    return _help_package_tool().build(target=folder, out=lambda text: None)
 
 
 def demo_state():

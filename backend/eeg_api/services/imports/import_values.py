@@ -1,19 +1,20 @@
 import json
 from collections import Counter, defaultdict
 
+from eeg_api.same_text import fold
 from eeg_api.server_messages import translate
 from eeg_api.services.forms.answer_values import frozen_definition, normalize_metadata_value
 from eeg_api.services.forms.form_columns import OPTION_TYPES
-from eeg_api.services.imports import import_csv as ic
+from eeg_api.services.imports.import_csv import multi_from_flags, ranking_from_ranks, ranking_part
 from eeg_api.services.imports.import_columns import friendly
-from eeg_api.services.imports.import_result import MAX_SHOWN, fold, issue
+from eeg_api.services.imports.import_result import MAX_SHOWN, issue
 
 
 def find_question(lookup, entries, text):
     found = lookup.get(fold(text))
     if found is not None:
         return found
-    question_and_option = ic.ranking_part(text)
+    question_and_option = ranking_part(text)
     if question_and_option is None:
         return None
     question, option = question_and_option
@@ -43,7 +44,7 @@ def answers_in(row, matched_columns, entries):
 
 def _combined(row, entry, cells):
     is_ranking = entry['expected_data_type'] == 'RANKING'
-    combine = ic.ranking_from_ranks if is_ranking else ic.multi_from_flags
+    combine = ranking_from_ranks if is_ranking else multi_from_flags
     try:
         return combine(cells, entry.get('choices') or [])
     except ValueError as exc:

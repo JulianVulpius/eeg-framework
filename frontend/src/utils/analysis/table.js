@@ -45,6 +45,10 @@ export function groupsOf (rows, by) {
   return groups
 }
 
+export const knownColumn = (key, type) => ({ key, label: key, labelKey: `builder.columns.${key}`, type })
+
+export const columnLabel = (column, t, te) => (column.labelKey && te(column.labelKey) ? t(column.labelKey) : column.label)
+
 export const plainStatColumn = (name) => ({ key: name, label: name, labelKey: `builder.stats.${name}`, type: 'number' })
 
 export const statColumn = (name) => ({ ...plainStatColumn(name), ...NUMBER_LOOK[name] })

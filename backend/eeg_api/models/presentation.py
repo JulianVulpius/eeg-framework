@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils import timezone
 
 from .base import AuditBaseModel
 
@@ -39,6 +40,15 @@ class PresentationRun(AuditBaseModel):
     def __str__(self):
         target = f"Session {self.session_id}" if self.session_id else "test run"
         return f"Run {self.id} ({self.playlist_name or '-'}, {target})"
+
+    def keep_events(self, events):
+        for event in events:
+            TriggerEvent.objects.update_or_create(run=self, sequence=event['sequence'], defaults=event)
+
+    def end(self, status):
+        if self.status == self.Status.RUNNING:
+            self.status, self.ended_at = status, timezone.now()
+            self.save(update_fields=['status', 'ended_at', 'changed_at'])
 
 
 class TriggerEvent(models.Model):

@@ -4,7 +4,7 @@
       <thead>
         <tr>
           <th>{{ $t('data_import.line') }}</th>
-          <th>{{ $t('data_import.status') }}</th>
+          <th>{{ $t('common.status') }}</th>
           <th>{{ $t('data_import.target') }}</th>
           <th class="num">{{ $t('data_import.change_count') }}</th>
           <th>{{ $t('data_import.issues') }}</th>

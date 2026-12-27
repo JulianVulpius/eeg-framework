@@ -138,12 +138,12 @@
 
       <div class="modal-actions">
         <button v-if="step > 1" type="button" class="btn-secondary" @click="step -= 1">
-          <AppIcon name="arrowLeft" /> {{ $t('builder.assistant.back') }}
+          <AppIcon name="arrowLeft" /> {{ $t('actions.back') }}
         </button>
         <span class="spacer"></span>
         <button type="button" class="btn-secondary" @click="$emit('close')">{{ $t('actions.cancel') }}</button>
         <button v-if="step < 4" type="button" class="btn-primary" :disabled="!canNext" data-testid="assistant-next" @click="goNext">
-          {{ $t('builder.assistant.next') }} <AppIcon name="arrowRight" />
+          {{ $t('actions.next') }} <AppIcon name="arrowRight" />
         </button>
         <button v-else type="button" class="btn-primary" :disabled="saving || !check?.ok" data-testid="assistant-save" @click="save">
           {{ $t('builder.assistant.save') }}
@@ -173,7 +173,8 @@ import { RECORDING_COLUMNS, runRecordings } from '@/utils/addons/recordingRun'
 import { encodeRecording, fittingSettings, rareMarkersFirst, sampleEntry } from '@/utils/addons/sampleRecording'
 import { SAMPLE_MAX, SAMPLE_TABLE, problemForAi, wishReady, wishText } from '@/utils/addons/addonAssistant'
 import { readAddonResult } from '@/utils/addons/addonResults'
-import { MAX_SOURCE_ROWS, addonSettings, checkAnalysisAddon } from '@/utils/addons/analysisAddons'
+import { analysisAddonText } from '@/utils/addons/addons'
+import { MAX_SOURCE_ROWS, addonSettings, checkAnalysisAddon, settingsMissing } from '@/utils/addons/analysisAddons'
 import { runAnalysisAddon } from '@/utils/addons/analysisRun'
 import { copyText } from '@/utils/files/clipboard'
 
@@ -221,12 +222,8 @@ const canNext = computed(() => {
   return step.value !== 3 || Boolean(check.value?.ok)
 })
 
-const checkText = (code, params = {}) => {
-  const key = [`builder.addon_check.${code}`, `addons.error.${code}`, `addons.note.${code}`].find(k => te(k))
-  return key ? t(key, params) : code
-}
-const checkProblem = computed(() => (check.value && !check.value.ok ? checkText(check.value.error.code, check.value.error.params) : ''))
-const checkNotes = computed(() => (check.value?.notes || []).map(item => checkText(item.code, item.params)))
+const checkProblem = computed(() => (check.value && !check.value.ok ? analysisAddonText(check.value.error, t, te) : ''))
+const checkNotes = computed(() => (check.value?.notes || []).map(note => analysisAddonText(note, t, te)))
 const trialProblem = computed(() => {
   const error = trial.value?.error
   if (!error) return ''
@@ -274,17 +271,28 @@ const comparison = computed(() => ({
   expected: `${compared.value.expected} ${compared.value.unit}`,
   found: `${formatCell(compared.value.found, 'number')} ${compared.value.unit}`
 }))
-const tryRecording = async () => {
-  const { settings: clean, missing } = addonSettings(check.value.manifest, settings.value, null)
-  if (missing.length) {
-    trial.value = { error: { code: 'addon_choose', params: { names: missing.join(', ') } } }
-    return
-  }
+const attempt = async (work) => {
   running.value = true
   trial.value = null
   status.value = ''
-  const fixed = new Set(RECORDING_COLUMNS.map(([key]) => key))
   try {
+    trial.value = await work()
+  } finally {
+    running.value = false
+  }
+}
+
+const withoutFixedColumns = ({ columns, rows }) => {
+  const fixed = new Set(RECORDING_COLUMNS.map(([key]) => key))
+  return { columns: columns.filter(column => !fixed.has(column.key)), rows }
+}
+const tryRecording = () => {
+  const { settings: clean, missing } = addonSettings(check.value.manifest, settings.value, null)
+  if (missing.length) {
+    trial.value = settingsMissing(missing)
+    return
+  }
+  return attempt(async () => {
     const answer = await runRecordings({
       addon: { code: check.value.code, manifest: check.value.manifest },
       settings: clean,
@@ -294,29 +302,19 @@ const tryRecording = async () => {
       t,
       onStatus
     })
-    const table = answer.tables?.[0]
-    trial.value = answer.error ? answer : { ...answer, table: { columns: table.columns.filter(column => !fixed.has(column.key)), rows: table.rows } }
-  } finally {
-    running.value = false
-  }
+    return answer.error ? answer : { ...answer, table: withoutFixedColumns(answer.tables[0]) }
+  })
 }
 
-const run = async (input, maxRows) => {
-  running.value = true
-  trial.value = null
-  status.value = ''
-  try {
-    const result = await runAnalysisAddon(check.value.code, { ...input, language: locale.value }, { onStatus })
-    trial.value = result.error ? { error: result.error } : readAddonResult(result.result, maxRows)
-  } finally {
-    running.value = false
-  }
-}
+const run = (input, maxRows) => attempt(async () => {
+  const result = await runAnalysisAddon(check.value.code, { ...input, language: locale.value }, { onStatus })
+  return result.error ? { error: result.error } : readAddonResult(result.result, maxRows)
+})
 const tryOut = () => {
   if (!check.value?.ok || check.value.manifest.kind !== 'step') return
   const { settings: clean, missing } = addonSettings(check.value.manifest, settings.value, SAMPLE_TABLE)
   if (missing.length) {
-    trial.value = { error: { code: 'addon_choose', params: { names: missing.join(', ') } } }
+    trial.value = settingsMissing(missing)
     return
   }
   run({ table: SAMPLE_TABLE, settings: clean, files: [] })

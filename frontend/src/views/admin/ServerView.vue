@@ -25,7 +25,7 @@
           <AppIcon name="check" tone="ok" :size="16" />
           <strong>{{ onServer ? $t('server.mode_server', { host: state.connection.host }) : $t('server.mode_local') }}</strong>
         </p>
-        <p class="hint">{{ $t('server.content', state.content) }}</p>
+        <p class="hint">{{ contentText(state.content) }}</p>
         <p v-if="onServer" class="hint">{{ $t('server.media_root', { path: state.connection.media_root || '-' }) }}</p>
         <template v-if="onServer">
           <h3 class="sub-title">{{ $t('server.computers') }}</h3>
@@ -142,7 +142,7 @@
               </div>
             </template>
             <template v-else>
-              <p class="hint">{{ $t('server.content', found.content) }}</p>
+              <p class="hint">{{ contentText(found.content) }}</p>
               <p class="hint">{{ $t('server.filled_text') }}</p>
               <button type="button" class="btn-primary" :disabled="!!busy" data-testid="server-only-connect" @click="asking = 'connect'">
                 {{ $t('server.connect') }}
@@ -202,6 +202,8 @@ const prepared = ref(false)
 const adminPassword = ref('')
 const withData = ref(true)
 const asking = ref('')
+
+const contentText = (counts) => ['studies', 'subjects', 'sessions'].map(name => t(`server.${name}`, counts[name])).join(', ')
 
 const onServer = computed(() => state.value?.mode === 'server')
 const changeable = computed(() => !!state.value?.this_computer && !state.value.fixed)

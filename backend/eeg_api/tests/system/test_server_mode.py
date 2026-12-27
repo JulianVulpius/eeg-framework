@@ -23,7 +23,7 @@ from eeg_api.models import (
     AuditLogEntry, BiosignalSample, BiosignalStream, Event, Modality, Role, SubjectProfile, SystemSettings,
 )
 from eeg_api.services.system import portable, server_link
-from eeg_api.tests.fixtures import StudyFixtureMixin, logged_in_client, login, make_user
+from eeg_api.tests.fixtures import PortableAlias, StudyFixtureMixin, logged_in_client, login, make_user
 
 SERVER = server_mode.connection_of({'host': '192.168.1.10', 'password': 'geheim', 'media_root': '/srv/eeg/media'})
 on_server = unittest.skipUnless(connection.vendor == 'postgresql', 'needs a PostgreSQL server (EEG_DB_HOST)')
@@ -183,15 +183,6 @@ class ServerPageTests(TestCase):
             except OperationalError:
                 self.assertEqual(server_errors.handler500(RequestFactory().get('/api/')).status_code, 503)
         self.assertFalse(server_errors.server_lost(OperationalError('locked')), 'one computer: an error of its own')
-
-
-class PortableAlias:
-
-    def setUp(self):
-        super().setUp()
-        kind, allowed = type(self), type(self).databases
-        kind.databases = frozenset({*allowed, 'portable'})
-        self.addCleanup(setattr, kind, 'databases', allowed)
 
 
 class PortableTests(PortableAlias, StudyFixtureMixin, TestCase):

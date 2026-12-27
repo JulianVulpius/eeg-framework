@@ -5,11 +5,13 @@ from rest_framework.exceptions import NotAuthenticated
 from eeg_api.audit import set_current_user
 from eeg_api.models import DeviceInstance, EventGroupPageGroupDevice, MetaDataGroupInstance, Session
 from eeg_api.permissions import (
-    MODEL_AREAS, STUDY_AREAS, TAB_AREAS, apply_invitation, apply_view_as, can_in_scope, forbidden, grant_matches,
-    grants_for, is_admin, is_subject_only, must_set_up, own_row_allowed, scope_from_data, scope_of, signed_in_by_sso,
-    subject_profile_of, target_area_of, user_can,
+    MODEL_AREAS, STUDY_AREAS, TAB_AREAS, apply_invitation, apply_view_as, forbidden, forced_scope, grant_matches, grants_for,
+    is_admin, is_subject_only, kiosk_active, kiosk_session_id, require_form_right, require_own_row, scope_from_data, scope_of,
+    signed_in_by_sso, subject_profile_of, target_area_of, user_can,
 )
 from eeg_api.query_params import parse_id
+from eeg_api.services.accounts import two_factor
+from eeg_api.services.sessions.snapshots import places_in, snapshot_form_components
 
 BASENAME_AREAS = {
     'generic-category': {'area': 'categories'},
@@ -24,7 +26,7 @@ BASENAME_AREAS = {
     'sessions': {'area': 'sessions'},
     'recordings': {'area': 'sessions'},
     'presentation-runs': {'area': 'sessions'},
-    'biosignal-streams': {'area': 'biosignals', 'also_edit': ['sessions']},
+    'biosignal-streams': {'area': 'biosignals', 'also_edit': ['sessions'], 'in_study': True},
     'trigger-definitions': {'area': 'triggers'},
     'trigger-groups': {'area': 'triggers'},
     'trigger-pairs': {'area': 'triggers'},
@@ -58,22 +60,24 @@ BASENAME_AREAS = {
 }
 
 READ_ACTIONS = {'bulk_check', 'search', 'required_status'}
+EDIT_ACTIONS = {'invitation'}
 
 KIOSK_READ_BASENAMES = {
     'sessions', 'metadata-groups', 'metadata-instances', 'generic-category', 'device-instances',
     'event-device-pool', 'phase-device-configs', 'device-models', 'content-types', 'recordings',
 }
 KIOSK_WRITE_BASENAMES = {'sessions', 'device-instances', 'recordings'}
-KIOSK_SESSION_READS = {'retrieve', 'blueprint', 'saved_metadata', 'presentation'}
+KIOSK_SESSION_READS = {'blueprint', 'saved_metadata'}
 KIOSK_SESSION_WRITES = {'save_metadata', 'confirm_document', 'addon_events', 'finish'}
 
 SUBJECT_SESSION_ACTIONS = {'blueprint', 'saved_metadata', 'save_metadata', 'confirm_document', 'finish'}
-SUBJECT_READ_BASENAMES = {'metadata-groups', 'content-types'}
 OF_ONE_SESSION = {'sessions', 'device-instances', 'recordings', 'metadata-instances'}
 
 
 def required_level(request, view):
     action = getattr(view, 'action', None)
+    if action in EDIT_ACTIONS:
+        return 'edit'
     if request.method in permissions.SAFE_METHODS or action in READ_ACTIONS:
         return 'view'
     return getattr(view, 'delete_level', 'delete') if request.method == 'DELETE' else 'edit'
@@ -92,12 +96,12 @@ class AreaPermission(permissions.BasePermission):
         user._eeg_grants = None
         apply_view_as(request)
 
-        profile, kiosk_session = getattr(user, 'profile', None), _kiosk_session(request)
+        profile, kiosk_session = getattr(user, 'profile', None), kiosk_session_id(request)
         if profile is not None and profile.technical:
             return self._invited_allowed(request, view)
         if getattr(view, 'auth_endpoint', False):
             if kiosk_session and not getattr(view, 'kiosk_endpoint', False):
-                raise forbidden('KIOSK_ACTIVE', 'Subject mode is active: only the runner of this session is available.')
+                raise kiosk_active()
             return True
         self._require_finished_account(request, profile)
         if kiosk_session:
@@ -116,23 +120,23 @@ class AreaPermission(permissions.BasePermission):
     def _require_finished_account(request, profile):
         if profile is not None and profile.must_change_password and not signed_in_by_sso(request):
             raise forbidden('PASSWORD_CHANGE_REQUIRED', 'Please change your start password first.')
-        if must_set_up(profile, getattr(request, 'session', None)):
+        if two_factor.must_set_up(profile, getattr(request, 'session', None)):
             raise forbidden('TWO_FACTOR_SETUP_REQUIRED', 'Please set up the second factor first.')
 
     def has_object_permission(self, request, view, obj):
         user, basename, level = request.user, getattr(view, 'basename', None), required_level(request, view)
-        kiosk_session = _kiosk_session(request)
+        kiosk_session = kiosk_session_id(request)
         if kiosk_session and basename in OF_ONE_SESSION and _session_id_of(obj, basename, kiosk_session) != kiosk_session:
             raise forbidden('KIOSK_ACTIVE', 'Subject mode: only the current session is available.')
+        if kiosk_session and basename == 'metadata-instances' and _is_on_closed_page(obj, forced_scope(request)):
+            raise kiosk_active()
         areas, needed = getattr(request, '_study_check', None) or ((), level)
         if areas and not any(grant_matches(grants_for(user, area, needed), scope_of(obj)) for area in areas):
             raise forbidden('PERMISSION_DENIED', f'Missing right: {areas[0]} ({needed}) in this study.'
                             if len(areas) == 1 else 'Missing right to change this study.')
-        if not own_row_allowed(user, obj, level):
-            raise forbidden('PERMISSION_DENIED', 'Only your own entries.')
-        if basename == 'metadata-instances' and level != 'view' \
-                and not can_in_scope(user, target_area_of(obj), level, scope_of(obj)):
-            raise forbidden('PERMISSION_DENIED', 'You may not change forms of this table.')
+        require_own_row(user, obj, level)
+        if basename == 'metadata-instances' and level != 'view':
+            require_form_right(user, obj, level)
         return True
 
     def _team_allowed(self, request, view):
@@ -186,8 +190,13 @@ class AreaPermission(permissions.BasePermission):
 
     @staticmethod
     def _other_area_allowed(request, view, area, level, rule):
-        user = request.user
-        return any(user_can(user, other, level) or grants_for(user, other, level) for other in rule.get('also_edit', []))
+        others = rule.get('also_edit', [])
+        if any(user_can(request.user, other, level) for other in others):
+            return True
+        granted = [other for other in others if grants_for(request.user, other, level)]
+        if granted and rule.get('in_study'):
+            request._study_check = request._granted = (granted, level)
+        return bool(granted)
 
     @staticmethod
     def _part_allowed(request, view, area, level, rule):
@@ -221,26 +230,25 @@ class AreaPermission(permissions.BasePermission):
         invitation = apply_invitation(request)
         if invitation is None:
             raise forbidden('INVITATION_ENDED',
-                            'This invitation has ended. Please ask the study team for a new one.')
+                            'This invitation has expired. Please ask the study team for a new one.')
         basename = getattr(view, 'basename', None)
         if getattr(view, 'invited_endpoint', False):
             allowed = request.method in getattr(view, 'invited_methods', ('GET', 'POST'))
-        elif basename in SUBJECT_READ_BASENAMES:
-            allowed = required_level(request, view) == 'view'
         else:
             is_own = basename == 'sessions' and _pk(view) == str(invitation.session_id)
-            allowed = is_own and view.action in SUBJECT_SESSION_ACTIONS
+            allowed = is_own and view.action in SUBJECT_SESSION_ACTIONS or _is_form_of_own_page(view, [invitation.session])
         if not allowed:
             raise forbidden('SUBJECT_ACCOUNT', 'An invitation only opens the questionnaire it belongs to.')
         return True
 
     @staticmethod
     def _subject_allowed(request, view):
-        basename = getattr(view, 'basename', None)
-        if basename in SUBJECT_READ_BASENAMES and required_level(request, view) == 'view':
+        basename, session_id = getattr(view, 'basename', None), parse_id(_pk(view))
+        own = Session.objects.filter(subject__user=request.user, subject_entry=True)
+        if basename == 'sessions' and view.action in SUBJECT_SESSION_ACTIONS and session_id is not None \
+                and own.filter(pk=session_id).exists():
             return True
-        if basename == 'sessions' and view.action in SUBJECT_SESSION_ACTIONS and view.kwargs.get('pk') is not None \
-                and Session.objects.filter(pk=view.kwargs['pk'], subject__user=request.user, subject_entry=True).exists():
+        if _is_form_of_own_page(view, own):
             return True
         raise forbidden('SUBJECT_ACCOUNT', 'Subject accounts may only use "My data".')
 
@@ -251,7 +259,7 @@ class AreaPermission(permissions.BasePermission):
             return True
         if level == 'edit' and basename in KIOSK_WRITE_BASENAMES and self._kiosk_write_allowed(request, view, session_id):
             return True
-        raise forbidden('KIOSK_ACTIVE', 'Subject mode is active: only the runner of this session is available.')
+        raise kiosk_active()
 
     @staticmethod
     def _require_kiosk_read(request, view, session_id):
@@ -274,11 +282,6 @@ class AreaPermission(permissions.BasePermission):
         if 'session' in request.data:
             return str(request.data['session']) == str(session_id)
         return view.action != 'create'
-
-
-def _kiosk_session(request):
-    session_id = request.session.get('kiosk_session') if hasattr(request, 'session') else None
-    return int(session_id) if session_id else None
 
 
 def _pk(view):
@@ -320,3 +323,17 @@ def _form_of_session(form, session_id):
         return EventGroupPageGroupDevice.objects.filter(
             pk=form.object_id, phase__in=Session.objects.filter(pk=session_id).values('phase')).exists()
     return False
+
+
+def _is_form_of_own_page(view, sessions):
+    if getattr(view, 'basename', None) != 'metadata-groups' or view.action != 'retrieve':
+        return False
+    wanted = parse_id(_pk(view))
+    return any(entry['form'].get('group_id') == wanted and place in places_in(session.snapshot, 'SUBJECT')
+               for session in sessions for place, entry in snapshot_form_components(session.snapshot).items())
+
+
+def _is_on_closed_page(form, scope):
+    if scope is None or form.content_type.model != 'session':
+        return False
+    return (form.component_id, form.repeat) not in places_in(form.parent_entity.snapshot, scope)

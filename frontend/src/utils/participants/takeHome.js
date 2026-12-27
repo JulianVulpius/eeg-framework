@@ -128,17 +128,18 @@ export function mailTemplate ({ study, n, reply, deadline, kind = 'first', way =
     '',
     t('take_home.mail_code')
   ]
-  const lines = [t('take_home.mail_hello'), '', ...{
+  const text = {
     first: [t('take_home.mail_intro', { study }), '', ...steps],
     reminder: [
       t('take_home.mail_remind', { study }), '', t(`take_home.mail_remind_${way}`), ...(way === 'file' ? ['', ...steps] : []),
       '', t('take_home.mail_remind_lost')
     ],
     link: [t('take_home.mail_link', { study }), '', t('take_home.mail_link_place'), '', t('take_home.mail_link_how')]
-  }[kind]]
-  if (deadline) lines.push(t('take_home.mail_until', { date: deadline }))
-  lines.push('', t('take_home.mail_thanks'))
-  return { subject: t(kind === 'reminder' ? 'take_home.mail_subject_remind' : 'take_home.mail_subject_text', { study, n }), body: lines.join('\n') }
+  }[kind]
+  const until = deadline ? [t('take_home.mail_until', { date: deadline })] : []
+  const lines = [t('take_home.mail_hello'), '', ...text, ...until, '', t('take_home.mail_thanks')]
+  const subject = t(kind === 'reminder' ? 'take_home.mail_subject_remind' : 'take_home.mail_subject_text', { study, n })
+  return { subject, body: lines.join('\n') }
 }
 
 export const mailLink = (subject, body) =>

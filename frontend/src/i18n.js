@@ -30,4 +30,10 @@ export async function loadLocaleMessages(locale, remember = true) {
   }
 }
 
+export function askInLanguage(config) {
+  const { locale } = i18n.global
+  if (locale.value && config.headers) config.headers['Accept-Language'] = locale.value
+  return config
+}
+
 export default i18n

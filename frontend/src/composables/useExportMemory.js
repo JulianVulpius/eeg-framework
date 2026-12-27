@@ -1,10 +1,9 @@
 import { useAuth } from '@/composables/useAuth'
+import { readStored, writeStored } from '@/utils/storage'
 
 const KEY = 'eeg-export'
 
-const read = () => {
-  try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} }
-}
+const read = () => readStored(KEY) || {}
 
 export function useExportMemory () {
   const auth = useAuth()
@@ -13,7 +12,7 @@ export function useExportMemory () {
   const rememberExport = (study, settings, sessions) => {
     const all = read()
     all[place(study)] = { at: new Date().toISOString(), sessions, settings }
-    try { localStorage.setItem(KEY, JSON.stringify(all)) } catch {}
+    writeStored(KEY, all)
   }
 
   const recallExport = (study) => {

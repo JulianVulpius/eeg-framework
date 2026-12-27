@@ -10,15 +10,16 @@ from rest_framework.response import Response
 
 from eeg_api.models import (
     DocumentConfirmation, Invitation, Location, MetaDataDefinition, MetaDataGroup, MetaDataGroupInstance, MetaDataValue,
-    PresentationRun, Session, TriggerEvent,
+    PresentationRun, Session,
 )
 from eeg_api.permissions import (
-    check_written, invited_session, is_subject_only, practice_filter, require_visible_session, visible_sessions,
+    check_written, forced_scope, invited_session, is_subject_only, kiosk_session_id, practice_filter, require_own_row,
+    visible_sessions,
 )
 from eeg_api.query_params import body_id, filter_by_ids, id_param, parse_id
 from eeg_api.serializers.presentation import TriggerEventSerializer
 from eeg_api.serializers.session import SessionLaunchSerializer, SessionSerializer
-from eeg_api.services.accounts.audit_log import log_action
+from eeg_api.services.accounts.audit_log import log_action, log_changed_answers
 from eeg_api.services.accounts.notifications import entry_summary, notify
 from eeg_api.services.forms.answer_values import upsert_metadata_values
 from eeg_api.services.forms.conditions import shown_questions
@@ -29,17 +30,13 @@ from eeg_api.services.sessions.session_progress import BEFORE_RESET, counted_run
 from eeg_api.services.sessions.session_report import generate_report
 from eeg_api.services.sessions.session_service import ensure_snapshot, form_instance
 from eeg_api.services.sessions.snapshots import (
-    build_session_snapshot, places, snapshot_component, snapshot_document_components, snapshot_form_components,
+    build_session_snapshot, places_in, snapshot_component, snapshot_document_components, snapshot_form_components,
 )
 from eeg_api.views.base import AtomicModelViewSet
 
 
 def _is_blank(value):
     return value is None or value == [] or str(value).strip() == ''
-
-
-def _subject_places(snapshot):
-    return {(comp.get('id'), repeat) for page, comp, repeat in places(snapshot) if (page.get('scope') or 'ALL') != 'ADMIN'}
 
 
 def _place(data):
@@ -49,13 +46,18 @@ def _place(data):
         raise ValidationError({"component_id": "Expected a component id."})
 
 
-def _questions_of_form(session, group, place, user):
+def _require_open_place(request, snapshot, place, message="This form is filled in by the study team."):
+    scope = forced_scope(request)
+    if scope and place not in places_in(snapshot, scope):
+        raise ValidationError({"component_id": message})
+
+
+def _questions_of_form(request, session, group_id, place):
     snapshot = ensure_snapshot(session)
     entry = snapshot_form_components(snapshot).get(place)
-    if entry is None or entry['form'].get('group_id') != group.id:
+    if entry is None or entry['form'].get('group_id') != group_id:
         raise ValidationError({"component_id": "This form component is not part of the session."})
-    if is_subject_only(user) and place not in _subject_places(snapshot):
-        raise ValidationError({"component_id": "This form is filled in by the study team."})
+    _require_open_place(request, snapshot, place)
     return entry['form'].get('definitions', [])
 
 
@@ -112,7 +114,7 @@ class SessionViewSet(AtomicModelViewSet):
         launch = SessionLaunchSerializer(data=request.data)
         launch.is_valid(raise_exception=True)
         data = launch.validated_data
-        require_visible_session(request.user, data['subject'], 'view')
+        require_own_row(request.user, data['subject'], 'view')
 
         with transaction.atomic():
             session, created = Session.objects.get_or_create(
@@ -129,7 +131,7 @@ class SessionViewSet(AtomicModelViewSet):
                 session.save(update_fields=['snapshot'])
                 check_written(request, session)
             else:
-                require_visible_session(request.user, session, 'view')
+                require_own_row(request.user, session, 'view')
 
         serializer = self.get_serializer(session)
         return Response(
@@ -174,10 +176,7 @@ class SessionViewSet(AtomicModelViewSet):
             if deleted:
                 log_action(request, 'invitation_deleted', target=session)
         elif request.method == 'POST':
-            days = parse_id(request.data.get('days', invitations.DEFAULT_DAYS))
-            low, high = invitations.DAYS
-            if days is None or not low <= days <= high:
-                raise ValidationError({'days': [f'Allowed: {low}-{high}.']})
+            days = invitations.checked_days(request.data)
             try:
                 invitations.issue(session, request.user, days)
             except invitations.InvitationError as exc:
@@ -188,21 +187,17 @@ class SessionViewSet(AtomicModelViewSet):
     @action(detail=True, methods=['get'])
     def blueprint(self, request: Request, pk: int | None = None) -> Response:
         session = self.get_object()
-        scope = request.query_params.get('scope', 'ALL').upper()
+        blueprint = generate_blueprint(session, forced_scope(request) or request.query_params.get('scope', 'ALL').upper())
         if is_subject_only(request.user):
-            blueprint = generate_blueprint(session, 'SUBJECT')
             blueprint['event_group_name'] = None
+            if invited_session(request.user):
+                blueprint['subject_identifier'] = None
             blueprint['subject_mode'] = True
-            return Response(blueprint)
-        return Response(generate_blueprint(session, scope))
+        return Response(blueprint)
 
     @action(detail=True, methods=['get'])
     def presentation(self, request: Request, pk: int | None = None) -> Response:
         return Response(session_presentation(self.get_object()))
-
-    @staticmethod
-    def _form_instance(session, group, component_id, repeat=0, create=False):
-        return form_instance(session, group, component_id, repeat, create=create)
 
     @action(detail=True, methods=['post', 'put'])
     def save_metadata(self, request: Request, pk: int | None = None) -> Response:
@@ -211,19 +206,21 @@ class SessionViewSet(AtomicModelViewSet):
         values, place, frozen = request.data.get('values', []), (None, 0), None
         if request.data.get('component_id') not in (None, ''):
             place = _place(request.data)
-            questions, values = _without_deleted(_questions_of_form(session, group, place, request.user), values)
+            questions, values = _without_deleted(_questions_of_form(request, session, group.id, place), values)
             frozen = {question['id']: question for question in questions}
-            instance = self._form_instance(session, group, *place)
+            instance = form_instance(session, group, *place)
             stored = {str(entry.definition_id): entry.value for entry in instance.values.all()} if instance else {}
             values = _complete_answers(questions, values, stored)
-        elif is_subject_only(request.user):
-            raise ValidationError({"component_id": "This form is filled in by the study team."})
+        else:
+            _require_open_place(request, ensure_snapshot(session), place)
 
         with transaction.atomic():
             Session.objects.select_for_update().filter(pk=session.pk).first()
-            existed = self._form_instance(session, group, *place) is not None
-            instance = self._form_instance(session, group, *place, create=True)
-            upsert_metadata_values(instance, values, definition_key='definition_id', frozen=frozen)
+            existed = form_instance(session, group, *place) is not None
+            instance = form_instance(session, group, *place, create=True)
+            changed = upsert_metadata_values(instance, values, definition_key='definition_id', frozen=frozen)
+            if session.finished_at or instance.created_by_id != request.user.pk:
+                log_changed_answers(request, instance, changed)
 
         return Response({"status": "success", "updated": existed})
 
@@ -243,11 +240,9 @@ class SessionViewSet(AtomicModelViewSet):
         entry = snapshot_document_components(snapshot).get(place)
         if entry is None:
             raise ValidationError({"component_id": "This document is not part of the session."})
-        if is_subject_only(request.user) and place not in _subject_places(snapshot):
-            raise ValidationError({"component_id": "This document is confirmed by the study team."})
-        kiosk = request.session.get('kiosk_session') if hasattr(request, 'session') else None
-        by_subject = bool(session.subject.user_id and session.subject.user_id == request.user.id) \
-            or (kiosk is not None and str(kiosk) == str(session.id)) or invited_session(request.user) == session.id
+        _require_open_place(request, snapshot, place, "This document is confirmed by the study team.")
+        own_account = session.subject.user_id is not None and session.subject.user_id == request.user.id
+        by_subject = own_account or session.id in (kiosk_session_id(request), invited_session(request.user))
         confirmation, created = DocumentConfirmation.objects.get_or_create(
             session=session, component_id=place[0], repeat=place[1],
             defaults={
@@ -265,6 +260,7 @@ class SessionViewSet(AtomicModelViewSet):
         session = self.get_object()
         component_id, repeat = _place(request.data)
         snapshot = ensure_snapshot(session)
+        _require_open_place(request, snapshot, (component_id, repeat))
         component = snapshot_component(snapshot, component_id, repeat)
         if component is None or component.get('type') != 'ADDON':
             raise ValidationError({"component_id": "This add-on is not part of the session."})
@@ -287,13 +283,9 @@ class SessionViewSet(AtomicModelViewSet):
                     settings={'addon': {'component_id': component_id, 'name': component.get('name') or '',
                                         'checksum': params.get('checksum') or ''}},
                     started_at=timezone.now(), status=PresentationRun.Status.RUNNING)
-            for data in serializer.validated_data:
-                sequence = data.pop('sequence')
-                TriggerEvent.objects.update_or_create(run=run, sequence=sequence, defaults=data)
-            if finish and run.status == PresentationRun.Status.RUNNING:
-                run.status = finish
-                run.ended_at = timezone.now()
-                run.save(update_fields=['status', 'ended_at', 'changed_at'])
+            run.keep_events(serializer.validated_data)
+            if finish:
+                run.end(finish)
         return Response({'run_id': run.pk, 'saved': len(serializer.validated_data), 'status': run.status})
 
     @action(detail=True, methods=['get'])
@@ -303,13 +295,12 @@ class SessionViewSet(AtomicModelViewSet):
         group_id = id_param(request.query_params, 'group')
         component_id = id_param(request.query_params, 'component')
         repeat = parse_id(request.query_params.get('repeat')) or 0
-        own_places = _subject_places(ensure_snapshot(session)) if is_subject_only(request.user) else None
-        if own_places is not None and (component_id, repeat) not in own_places:
-            raise ValidationError({"component_id": "This form is filled in by the study team."})
+        if forced_scope(request):
+            _questions_of_form(request, session, group_id, (component_id, repeat))
 
         if group_id and component_id:
             group = get_object_or_404(MetaDataGroup, id=group_id)
-            instance = self._form_instance(session, group, component_id, repeat)
+            instance = form_instance(session, group, component_id, repeat)
             instances = [instance] if instance else []
         else:
             instances = MetaDataGroupInstance.objects.filter(content_type=session_ct, object_id=session.id)
@@ -335,6 +326,7 @@ class SessionViewSet(AtomicModelViewSet):
             location = get_object_or_404(Location, id=location_id) if location_id else None
 
         with transaction.atomic():
+            session = Session.objects.select_for_update().get(pk=session.pk)
             forms = MetaDataGroupInstance.objects.filter(
                 content_type=session_ct,
                 object_id=session.id,

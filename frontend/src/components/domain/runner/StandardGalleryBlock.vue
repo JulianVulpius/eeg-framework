@@ -7,13 +7,13 @@
       <ul class="gallery-grid">
         <li v-for="(image, i) in images" :key="image.id">
           <button type="button" class="thumb" :aria-label="$t('views.runner.gallery_enlarge', { n: i + 1, name: label(image) })" @click="open(i)">
-            <img :src="absolute(image.url)" :alt="label(image)" loading="lazy" />
+            <img :src="getAbsoluteUrl(image.url)" :alt="label(image)" loading="lazy" />
           </button>
         </li>
       </ul>
       <div v-if="enlarged !== null" class="lightbox" role="dialog" aria-modal="true" :aria-label="label(images[enlarged])"
            tabindex="-1" ref="lightbox" @click.self="enlarged = null" @keydown="onLightboxKey">
-        <img :src="absolute(images[enlarged].url)" :alt="label(images[enlarged])" class="lightbox-image" />
+        <img :src="getAbsoluteUrl(images[enlarged].url)" :alt="label(images[enlarged])" class="lightbox-image" />
         <div class="lightbox-bar">
           <button type="button" class="btn-secondary btn-sm" :disabled="enlarged === 0" @click="open(enlarged - 1)">
             <AppIcon name="arrowLeft" /> {{ $t('actions.back') }}
@@ -29,7 +29,7 @@
 
     <template v-else>
       <figure class="slide">
-        <img :src="absolute(images[index].url)" :alt="label(images[index])" class="slide-image" />
+        <img :src="getAbsoluteUrl(images[index].url)" :alt="label(images[index])" class="slide-image" />
         <figcaption v-if="images[index].alt_text" class="slide-text">{{ images[index].alt_text }}</figcaption>
       </figure>
       <div class="slide-bar">
@@ -65,7 +65,6 @@ const props = defineProps({
 
 const { t } = useI18n()
 const { getAbsoluteUrl } = useFormatters()
-const absolute = (url) => getAbsoluteUrl(url)
 const label = (image) => image?.alt_text || image?.name || ''
 
 const images = computed(() => (props.gallery || []).filter(image => image && image.url))

@@ -1,4 +1,5 @@
 from django.contrib.contenttypes.models import ContentType
+from django.db import transaction
 
 from eeg_api.models import (
     Component, Event, EventDeviceModel, EventGallery, EventGroup, EventGroupPageGroup, EventGroupPageGroupDevice,
@@ -9,9 +10,9 @@ from eeg_api.services.forms.answer_values import clone_metadata_group_instance
 COPY_WORD = 'Kopie'
 
 
-def copy_name(model, name, field='name', **scope):
-    max_length = model._meta.get_field(field).max_length or 150
-    taken = set(model.objects.filter(**scope).values_list(field, flat=True))
+def copy_name(model, name):
+    max_length = model._meta.get_field('name').max_length
+    taken = set(model.objects.values_list('name', flat=True))
     number = 1
     while True:
         suffix = f' ({COPY_WORD})' if number == 1 else f' ({COPY_WORD} {number})'
@@ -21,6 +22,7 @@ def copy_name(model, name, field='name', **scope):
         number += 1
 
 
+@transaction.atomic
 def copy_component(component, serializer_class, context=None):
     serializer = serializer_class(data={
         'name': copy_name(Component, component.name),
@@ -33,6 +35,7 @@ def copy_component(component, serializer_class, context=None):
     return serializer.save()
 
 
+@transaction.atomic
 def copy_page(page):
     copy = Page.objects.create(name=copy_name(Page, page.name), category=page.category,
                                description=page.description, scope=page.scope)
@@ -43,6 +46,7 @@ def copy_page(page):
     return copy
 
 
+@transaction.atomic
 def copy_page_group(page_group):
     copy = PageGroup.objects.create(name=copy_name(PageGroup, page_group.name), category=page_group.category,
                                     description=page_group.description)
@@ -68,6 +72,7 @@ def _copy_phase_devices(phase, new_phase, pool):
     return len(configs)
 
 
+@transaction.atomic
 def copy_event(event, name=None):
     name = str(name or '').strip()
     copy = Event.objects.create(

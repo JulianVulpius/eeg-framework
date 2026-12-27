@@ -91,7 +91,8 @@ class SubjectAccountTests(SubjectAccountFixture, TestCase):
         self.assertEqual(self.answer(subject, session_id, self.subject_comp).status_code, 200)
         self.assertEqual(self.answer(subject, session_id, self.team_comp).status_code, 400)
 
-        self.assertEqual(subject.get(f'/api/sessions/{other}/blueprint/').status_code, 403)
+        for number in (other, 'abc', '9' * 30):
+            self.assertEqual(subject.get(f'/api/sessions/{number}/blueprint/').status_code, 403)
         for url in ('/api/events/', '/api/subjects/', f'/api/sessions/{session_id}/'):
             denied = subject.get(url)
             self.assertEqual(denied.status_code, 403, url)

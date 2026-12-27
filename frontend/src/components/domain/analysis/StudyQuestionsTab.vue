@@ -48,7 +48,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(cell, i) in [...entry.cells, { ...entry.total, group: '', phase: $t('analysis.all') }]" :key="i"
+          <tr v-for="(cell, i) in [...entry.cells, { ...entry.total, group: '', phase: $t('common.all') }]" :key="i"
               :class="{ 'total-row': i === entry.cells.length }">
             <td>{{ questionCellLabel(cell, { noAnswer: $t('analysis.no_answer'), option: optionLabel }) }}</td>
             <td class="num mono">{{ cell.n }}</td>
@@ -59,17 +59,19 @@
               <td class="num mono">{{ $t('common.range', { from: formatNumber(cell.min), to: formatNumber(cell.max) }) }}</td>
             </template>
             <td v-else-if="entry.total.kind === 'categories'">
-              <div v-for="c in categoryRows(cell)" :key="c.option" class="bar-line">
-                <span class="bar-label">{{ optionLabel(c.option) }}</span>
-                <span class="bar" :style="{ width: `${Math.max(c.pct, 1)}%` }" aria-hidden="true"></span>
-                <span class="mono">{{ c.count }} ({{ c.pct }} %)</span>
+              <div v-for="choice in categoryRows(cell)" :key="choice.option" class="bar-line">
+                <span class="bar-label">{{ optionLabel(choice.option) }}</span>
+                <span class="bar" :style="{ width: `${Math.max(choice.pct, 1)}%` }" aria-hidden="true"></span>
+                <span class="mono">{{ choice.count }} ({{ choice.pct }} %)</span>
               </div>
             </td>
             <td v-else-if="entry.total.kind === 'dates'" class="mono">
               {{ dayRange(cell, entry.data_type === 'DATETIME') }}
             </td>
             <td v-else-if="entry.total.kind === 'ranking'">
-              <span v-for="r in rankRows(cell)" :key="r.option" class="rank-item">{{ r.option }}: {{ formatNumber(r.rank, 1) }}</span>
+              <span v-for="ranked in rankRows(cell)" :key="ranked.option" class="rank-item">
+                {{ ranked.option }}: {{ formatNumber(ranked.rank, 1) }}
+              </span>
             </td>
           </tr>
         </tbody>

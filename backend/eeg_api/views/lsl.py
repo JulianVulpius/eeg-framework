@@ -5,7 +5,7 @@ from rest_framework.views import APIView
 
 from eeg_api.models import DeviceInstance, Session
 from eeg_api.parsers import BodyParser
-from eeg_api.permissions import forbidden, require_visible_session, user_can
+from eeg_api.permissions import forbidden, require_own_row, user_can
 from eeg_api.query_params import body_id, parse_id
 from eeg_api.serializers.recordings import RecordingSerializer
 from eeg_api.services.signals.lsl_import import LslImportError, import_file, import_upload, incoming_dir, list_incoming
@@ -52,7 +52,7 @@ class LslImportView(APIView):
         session = Session.objects.select_related('subject').filter(pk=session_id).first() if session_id else None
         if session is None:
             return Response({'session': ['Choose a session.']}, status=status.HTTP_400_BAD_REQUEST)
-        require_visible_session(request.user, session, 'edit')
+        require_own_row(request.user, session, 'edit')
         device = None
         device_id = body_id(request.data, 'device_instance')
         if device_id is not None:

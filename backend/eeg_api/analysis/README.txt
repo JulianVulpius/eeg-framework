@@ -28,5 +28,6 @@ Other result folder:       python analysis\xdf_analysis.py --out D:\results
 
 The XDF files can also be opened directly with pyxdf (Python), MNELAB (graphical, free) or EEGLAB
 (MATLAB, plugin "xdfimport"). For MNE-BIDS / EEGLAB pipelines the app can also export the same recordings
-as a BIDS dataset (Export -> "BIDS (EEG-Standard)": BrainVision EEG, events.tsv, channels.tsv). The session report of the app shows a quick overview of the same numbers
-("Inhalt ansehen" next to an XDF file).
+as a BIDS dataset (Export -> "BIDS (EEG standard)": BrainVision EEG, events.tsv, channels.tsv). The
+session report of the app shows a quick overview of the same numbers ("View content" next to an XDF
+file).

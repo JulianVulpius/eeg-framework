@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useAuth } from '@/composables/useAuth'
+import api from '@/services/api'
 import { formOf, needsPreparation, payloadOf, problemText, versionsDiffer } from '@/utils/system/serverLink'
 import { markerTestText, pulseCheck } from '@/utils/signals/recordingPlan'
+import ServerView from '@/views/admin/ServerView.vue'
 import de from '@/locales/de.json'
+import { fakeBrowser, fakeServer, mountPage, pass, restore, textOf } from '../mountPage.js'
 
 const lookup = (key) => key.split('.').reduce((value, part) => value?.[part], de)
 const t = (key, params = {}) => String(lookup(key) ?? key).replace(/\{(\w+)\}/g, (_all, name) => params[name] ?? `{${name}}`)
@@ -27,6 +31,29 @@ describe('server and computers', () => {
     expect(versionsDiffer([{ version: '1.1.0' }, { version: '1.1.0' }])).toBe(false)
     expect(versionsDiffer([{ version: '1.1.0' }, { version: '1.2.0' }])).toBe(true)
     expect(versionsDiffer(undefined)).toBe(false)
+  })
+})
+
+describe('the page of the server', () => {
+  let page
+  beforeEach(() => {
+    vi.useFakeTimers()
+    fakeBrowser()
+    useAuth().user.value = { id: 1, is_admin: true, levels: {} }
+  })
+  afterEach(async () => {
+    await page.leave()
+    restore()
+  })
+
+  it.each([
+    [{ studies: 1, subjects: 1, sessions: 1 }, '1 Studie, 1 Proband, 1 Sitzung'],
+    [{ studies: 0, subjects: 2, sessions: 30 }, '0 Studien, 2 Probanden, 30 Sitzungen']
+  ])('counts one thing and many things with the right word', async (content, text) => {
+    fakeServer(api, () => ({ mode: 'local', connection: {}, content, this_computer: true, driver: true }))
+    page = await mountPage(ServerView)
+    await pass(10)
+    expect(textOf(page.node('server-state'))).toContain(text)
   })
 })
 

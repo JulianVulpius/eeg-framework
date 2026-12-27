@@ -19,6 +19,8 @@ export function failureMessage (error) {
   return { key: `errors.${kind}`, params: kind === 'server_error' ? { status: Number(error.response.status) } : {} }
 }
 
+export const isConnectionLost = (error) => Boolean(error?.isAxiosError) && ['server_unreachable', 'timeout'].includes(failureKind(error))
+
 export function serverDetail (error) {
   const data = error?.response?.data
   if (!data || typeof data !== 'object') return ''

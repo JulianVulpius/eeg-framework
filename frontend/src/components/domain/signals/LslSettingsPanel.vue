@@ -3,9 +3,9 @@
     <form @submit.prevent="saveSettings">
       <fieldset class="mode-choice">
         <legend>{{ $t('lsl.status.mode') }}</legend>
-        <label v-for="m in ['local', 'lab']" :key="m" class="radio-row">
-          <input v-model="form.mode" type="radio" :value="m" :disabled="!canChange" />
-          <span><strong>{{ $t(`lsl.modes.${m}`) }}</strong><small class="d-block text-muted">{{ $t(`lsl.mode_desc.${m}`) }}</small></span>
+        <label v-for="mode in ['local', 'lab']" :key="mode" class="radio-row">
+          <input v-model="form.mode" type="radio" :value="mode" :disabled="!canChange" />
+          <span><strong>{{ $t(`lsl.modes.${mode}`) }}</strong><small class="d-block text-muted">{{ $t(`lsl.mode_desc.${mode}`) }}</small></span>
         </label>
       </fieldset>
       <div v-if="form.mode === 'lab'" class="form-group">

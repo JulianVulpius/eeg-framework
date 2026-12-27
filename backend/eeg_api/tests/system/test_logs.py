@@ -1,10 +1,17 @@
+import json
+import re
+from pathlib import Path
+
 from django.core.cache import cache
 from django.test import TestCase
 from rest_framework.test import APIClient
 
 from eeg_api.models import AuditLogEntry, EventGroup
+from eeg_api.services.accounts.audit_log import ACTIONS
 from eeg_api.tests.fixtures import StudyFixtureMixin, login, make_user
 from eeg_api.views.client_errors import REPORT_LIMIT
+
+APP = Path(__file__).resolve().parents[2]
 
 
 class AuditLogTests(StudyFixtureMixin, TestCase):
@@ -24,6 +31,14 @@ class AuditLogTests(StudyFixtureMixin, TestCase):
         self.assertEqual(listing['count'], 1)
         self.assertIn('export', listing['actions'])
         self.assertEqual(login(make_user('xia', ['experimenter'])).get('/api/audit-log/').status_code, 403)
+
+
+    def test_every_logged_action_can_be_chosen_and_has_a_name(self):
+        code = '\n'.join(path.read_text(encoding='utf-8') for part in ('views', 'services') for path in (APP / part).rglob('*.py'))
+        used = set(re.findall(r"log_action\((?:self\.)?request, '(\w+)'", code))
+        texts = json.loads((APP.parents[1] / 'frontend' / 'src' / 'locales' / 'de.json').read_text(encoding='utf-8'))
+        self.assertIn('login', used)
+        self.assertEqual((used - set(ACTIONS), set(ACTIONS) - set(texts['audit']['actions'])), (set(), set()))
 
 
 class ClientErrorTests(TestCase):

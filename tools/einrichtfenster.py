@@ -1,6 +1,5 @@
 import json
 import os
-import re
 import secrets
 import subprocess
 import sys
@@ -30,9 +29,9 @@ BREAKAWAY = 0x01000000
 class SetupRun:
 
     def __init__(self, make_setup=None):
-        self.make_setup = make_setup or (lambda **hooks: einrichten.Setup(**hooks))
+        self.make_setup = make_setup or einrichten.Setup
         self.lock = threading.Lock()
-        self.steps, self.lines, self.dropped = [], [], 0
+        self.steps, self.output = [], lokalseite.KeptLines(MAX_LINES)
         self.state, self.code, self.started, self.finished = 'wartet', None, None, None
         self.question, self.answer, self.answered = None, False, threading.Event()
         self.asked = 0
@@ -41,10 +40,7 @@ class SetupRun:
 
     def add_line(self, text=''):
         with self.lock:
-            self.lines.append(str(text))
-            if len(self.lines) > MAX_LINES:
-                self.dropped += len(self.lines) - MAX_LINES
-                del self.lines[:len(self.lines) - MAX_LINES]
+            self.output.add(str(text))
 
     def update_steps(self, steps):
         with self.lock:
@@ -104,11 +100,9 @@ class SetupRun:
 
     def snapshot(self, since=0):
         with self.lock:
-            first = max(0, since - self.dropped)
             return {'state': self.state, 'code': self.code, 'steps': json.loads(json.dumps(self.steps)),
                     'question': dict(self.question) if self.question else None,
-                    'lines': self.lines[first:], 'next': self.dropped + len(self.lines),
-                    'started': self.started, 'finished': self.finished}
+                    **self.output.since(since), 'started': self.started, 'finished': self.finished}
 
 
 def start_app(root=None, popen=subprocess.Popen):
@@ -121,9 +115,10 @@ def start_app(root=None, popen=subprocess.Popen):
     command = [str(pythonw), str(root / 'tools' / 'fenster.py')]
     options = {'cwd': str(root), 'stdin': subprocess.DEVNULL, 'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL,
                'close_fds': True}
-    for flags in ((BREAKAWAY,) if rt.WINDOWS else ()) + (0,):
+    ways = [{'creationflags': BREAKAWAY}, {'creationflags': 0}] if rt.WINDOWS else [{'start_new_session': True}]
+    for way in ways:
         try:
-            popen(command, creationflags=flags, **options) if rt.WINDOWS else popen(command, start_new_session=True, **options)
+            popen(command, **way, **options)
             return True
         except OSError:
             continue
@@ -134,14 +129,11 @@ class Handler(lokalseite.Handler):
     server_version = 'EEGEinrichtfenster'
     app_name = APP_NAME
     json_ascii = False
-
-    def icon(self):
-        return ICON
+    icon = ICON
 
     def get(self, path):
         if path == '/api/state':
-            since = re.search(r'[?&]since=(\d+)', self.path)
-            return self.send_json(200, self.app.run.snapshot(int(since.group(1)) if since else 0))
+            return self.send_json(200, self.app.run.snapshot(self.asked_since()))
         return self.refuse(404, lokalseite.UNKNOWN)
 
     def post(self, path, data):

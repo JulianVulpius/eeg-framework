@@ -18,8 +18,8 @@ import {
   PointElement, ScatterController, Tooltip
 } from 'chart.js'
 import { useChartColours } from '@/composables/useChartColours'
-import { canvasCopy, copyToPng, imageFileName, registerPicture } from '@/utils/files/chartImage'
-import { chartColours, themed, withLightTheme } from '@/utils/ui/chartTheme'
+import { canvasCopy, canvasToPng, imageFileName, registerPicture } from '@/utils/files/chartImage'
+import { chartColours, seriesColour, themed, withLightTheme } from '@/utils/ui/chartTheme'
 import { downloadBlob } from '@/utils/files/files'
 
 ChartJS.register(BarController, BarElement, CategoryScale, Colors, Legend, LinearScale, LineController, LineElement, PointElement,
@@ -39,9 +39,8 @@ const box = ref(null)
 const drawn = ref(null)
 const colours = useChartColours()
 
-const COLOURS = ['#3b82f6', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#14b8a6', '#ec4899', '#84cc16']
 const scatterSets = () => props.chart.datasets.flatMap((set, index) => {
-  const colour = COLOURS[index % COLOURS.length]
+  const colour = seriesColour(index)
   const fit = props.chart.fits?.[index]
   const points = { label: set.label || props.yTitle, data: set.data, backgroundColor: `${colour}99`, borderColor: colour, pointRadius: 4 }
   if (!fit || fit.r === null || fit.from === fit.to) return [points]
@@ -82,7 +81,7 @@ const picture = () => {
   const copy = canvasCopy(chart.canvas)
   chart.options = options.value
   chart.update('none')
-  return copyToPng(copy)
+  return canvasToPng(copy)
 }
 const save = async () => {
   const blob = await picture()

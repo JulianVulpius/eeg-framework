@@ -1,4 +1,4 @@
-import { isGiven, listOf } from '@/utils/values'
+import { finiteOrNull, isGiven, listOf } from '@/utils/values'
 
 export const BANDS = [
   { key: 'delta', low: 1, high: 4 },
@@ -41,12 +41,12 @@ export function bandValue(part, channel, bandKey, relative, bands = BANDS) {
   const list = (relative ? part?.relative : part?.absolute)?.[channel]
   if (!Array.isArray(list)) return null
   const value = list[bandIndex(bandKey, bands)]
-  return value === undefined || value === null || !Number.isFinite(Number(value)) ? null : Number(value)
+  return finiteOrNull(value)
 }
 
 export function formatPower(value) {
-  if (value === null || value === undefined || !Number.isFinite(Number(value))) return '-'
-  const number = Number(value)
+  const number = finiteOrNull(value)
+  if (number === null) return '-'
   const size = Math.abs(number)
   if (size >= 100) return number.toFixed(0)
   if (size >= 10) return number.toFixed(1)
@@ -56,8 +56,9 @@ export function formatPower(value) {
 }
 
 export function formatBand(value, relative) {
-  if (value === null || value === undefined || !Number.isFinite(Number(value))) return '-'
-  return relative ? `${(Number(value) * 100).toFixed(1)} %` : formatPower(value)
+  const number = finiteOrNull(value)
+  if (number === null) return '-'
+  return relative ? `${(number * 100).toFixed(1)} %` : formatPower(number)
 }
 
 export function measureParams(measure, relative, bands = BANDS) {

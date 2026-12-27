@@ -168,12 +168,12 @@ watch(() => filters.event, (id) => { if (id && !tour.active.value) rememberStudy
 onMounted(async () => {
   signals.lab.loadBands()
   try {
-    const [evRes, grpRes, pgRes] = await Promise.all([
+    const [studies, allGroups, allPageGroups] = await Promise.all([
       api.get('events/'), api.get('event-management/groups/'), api.get('page-groups/')
     ])
-    events.value = [...evRes.data].sort((a, b) => Number(Boolean(a.is_practice)) - Number(Boolean(b.is_practice)))
-    groups.value = grpRes.data
-    pageGroups.value = pgRes.data
+    events.value = [...studies.data].sort((a, b) => Number(Boolean(a.is_practice)) - Number(Boolean(b.is_practice)))
+    groups.value = allGroups.data
+    pageGroups.value = allPageGroups.data
   } catch (error) {
     reportApiError(error)
   }
@@ -187,6 +187,5 @@ onMounted(async () => {
 
 <style scoped>
 .filter-card { margin-bottom: var(--space-3); }
-.flex-2 { flex: 2; }
 .analysis-tabs { margin: var(--space-3) 0 var(--space-4); }
 </style>

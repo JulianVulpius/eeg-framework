@@ -1,17 +1,15 @@
-from django.core.exceptions import ValidationError as DjangoValidationError
-from django.core.validators import validate_email
 from django.db.models import Q
 from django.http import HttpResponse
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
-from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from eeg_api.file_names import name_download
 from eeg_api.models import MailLogEntry
-from eeg_api.query_params import body_text
+from eeg_api.pagination import LogPagination
+from eeg_api.query_params import body_text, checked_email
 from eeg_api.services.accounts.accounts import display_name
 from eeg_api.services.accounts.notifications import TEMPLATES, as_eml, entry_summary, mail_status, notify
 
@@ -30,11 +28,7 @@ class MailTestView(APIView):
         address = (body_text(request.data, 'to') or request.user.email or '').strip()
         if not address:
             raise ValidationError({'to': ['Enter an address or add one to your account first.']})
-        try:
-            validate_email(address)
-        except DjangoValidationError:
-            raise ValidationError({'to': ['Enter a valid e-mail address.']})
-        entry = notify(None, 'test', request=request, address=address)
+        entry = notify(None, 'test', request=request, address=checked_email(address, 'to'))
         return Response({'mail': entry_summary(entry)})
 
 
@@ -54,15 +48,9 @@ class MailLogSerializer(serializers.ModelSerializer):
         return display_name(obj.triggered_by)
 
 
-class MailLogPagination(PageNumberPagination):
-    page_size = 50
-    page_size_query_param = 'page_size'
-    max_page_size = 500
-
-
 class MailLogViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = MailLogSerializer
-    pagination_class = MailLogPagination
+    pagination_class = LogPagination
 
     def get_queryset(self):
         qs = MailLogEntry.objects.select_related('recipient', 'triggered_by')

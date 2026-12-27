@@ -1,10 +1,12 @@
 import ipaddress
+import urllib.request
 
 from django.conf import settings
 
 from eeg_api.models import SystemSettings
 
 COMPUTER, LAB, ELSEWHERE, ENTRANCE = 'computer', 'lab', 'elsewhere', 'entrance'
+WITHOUT_PROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 PRIVATE = [ipaddress.ip_network(text) for text in
            ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16', 'fc00::/7', 'fe80::/10')]
 
@@ -30,7 +32,7 @@ def is_inside(address, networks):
 
 
 def proxy_networks():
-    return [network for network in (parse_network(text) for text in getattr(settings, 'EEG_PROXY_ADDRESSES', [])) if network]
+    return [network for network in (parse_network(text) for text in settings.EEG_PROXY_ADDRESSES) if network]
 
 
 def from_proxy(request):
@@ -38,7 +40,7 @@ def from_proxy(request):
     if not networks or not is_inside(parse_address(request.META.get('REMOTE_ADDR')), networks):
         return False
     host = str(request.META.get('HTTP_X_FORWARDED_HOST') or request.META.get('HTTP_HOST') or '').split(':')[0].lower()
-    return bool(request.META.get('HTTP_X_FORWARDED_FOR')) or host == getattr(settings, 'EEG_PUBLIC_HOST', '')
+    return bool(request.META.get('HTTP_X_FORWARDED_FOR')) or host == settings.EEG_PUBLIC_HOST
 
 
 def client_address(request):
@@ -76,14 +78,14 @@ def place_of(request):
     address = client_address(request)
     if address is None:
         return ELSEWHERE
-    if address.is_loopback or str(address) in getattr(settings, 'EEG_LAN_ADDRESSES', []):
+    if address.is_loopback or str(address) in settings.EEG_LAN_ADDRESSES:
         return COMPUTER
     return LAB if is_inside(address, lab_networks()) else ELSEWHERE
 
 
 def suggested_networks():
     found = []
-    for text in getattr(settings, 'EEG_LAN_ADDRESSES', []):
+    for text in settings.EEG_LAN_ADDRESSES:
         address = parse_address(text)
         if address is not None and address.version == 4:
             network = str(ipaddress.ip_network(f'{address}/24', strict=False))

@@ -1,17 +1,16 @@
+import { isUnder, pathOnly } from '@/utils/paths'
 import { isSame } from '@/utils/values'
 
 export const LEVELS = ['none', 'view', 'edit', 'delete']
 export const LEVEL_RANK = { none: 0, view: 1, edit: 2, delete: 3 }
 
-export const AREAS = [
+export const CONTENT_AREAS = [
   'studies', 'sessions', 'reports', 'export', 'subjects', 'personal_data', 'stimuli', 'triggers',
   'metadata', 'masterdata', 'categories', 'guides', 'analyses', 'recording_addons', 'addons',
-  'biosignals', 'import',
-  'users', 'roles', 'settings', 'areas', 'backups', 'server', 'audit', 'test_centre'
+  'biosignals', 'import'
 ]
-
-export const CONTENT_AREAS = AREAS.slice(0, 17)
-export const ADMIN_AREAS = AREAS.slice(17)
+export const ADMIN_AREAS = ['users', 'roles', 'settings', 'areas', 'backups', 'server', 'audit', 'test_centre']
+export const AREAS = [...CONTENT_AREAS, ...ADMIN_AREAS]
 
 export const STUDY_TABS = ['general', 'media', 'gallery', 'flow', 'devices', 'groups', 'phases', 'subjects', 'staff', 'roles']
 export const TAB_AREAS = STUDY_TABS.map(tab => `studies.${tab}`)
@@ -27,8 +26,9 @@ export const areaKey = (area) => String(area).replace('.', '_')
 
 export function roleLevel(levels, area) {
   const own = levels?.[area]
-  if ((own == null || own === 'inherit') && FOLLOWS[area]) return LEVELS.includes(levels?.[FOLLOWS[area]]) ? levels[FOLLOWS[area]] : 'none'
-  return LEVELS.includes(own) ? own : 'none'
+  const isInherited = (own == null || own === 'inherit') && FOLLOWS[area]
+  const level = isInherited ? levels?.[FOLLOWS[area]] : own
+  return LEVELS.includes(level) ? level : 'none'
 }
 
 const SUBJECT_PATHS = ['/my-data', '/account', '/change-password']
@@ -72,14 +72,14 @@ const PATH_ANY_AREAS = [
 ]
 
 export function anyAreasForPath(path) {
-  const clean = (path || '').split('?')[0]
-  const hit = PATH_ANY_AREAS.find(([prefix]) => clean === prefix || clean.startsWith(`${prefix}/`))
+  const page = pathOnly(path)
+  const hit = PATH_ANY_AREAS.find(([start]) => isUnder(page, start))
   return hit ? { areas: hit[1], level: hit[2] } : null
 }
 
 export function areaForPath(path) {
-  const clean = (path || '').split('?')[0]
-  const hit = PATH_AREAS.find(([prefix]) => clean === prefix || clean.startsWith(`${prefix}/`))
+  const page = pathOnly(path)
+  const hit = PATH_AREAS.find(([start]) => isUnder(page, start))
   return hit ? hit[1] : null
 }
 
@@ -93,8 +93,8 @@ export function grantAllows(grants, area, level, scope) {
 }
 
 export function isSubjectPath(path) {
-  const clean = (path || '').split('?')[0]
-  return SUBJECT_PATHS.some(prefix => clean === prefix || clean.startsWith(`${prefix}/`))
+  const page = pathOnly(path)
+  return SUBJECT_PATHS.some(start => isUnder(page, start))
 }
 
 export function completeLevels(levels) {

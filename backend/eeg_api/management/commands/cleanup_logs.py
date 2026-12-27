@@ -23,7 +23,7 @@ class Command(BaseCommand):
             if forgotten:
                 self.stdout.write(f"cleanup_logs: removed {forgotten} registrations that nobody had accepted.")
         if not system.audit_retention_days and not system.mail_retention_days:
-            self.stdout.write("cleanup_logs: no retention set (Administration -> Einstellungen), nothing removed.")
+            self.stdout.write("cleanup_logs: no retention set (Administration -> Settings), nothing removed.")
             return
         info = retention.preview(system)
         if options['dry_run']:

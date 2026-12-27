@@ -15,6 +15,8 @@
 .page-title { margin: 0 0 var(--space-5); font-size: var(--fs-2xl); font-weight: var(--fw-semibold); line-height: var(--control-height); color: var(--text); }
 .page-header .page-title, .crud-header .page-title { margin: 0; }
 .page-lead { max-width: 78ch; margin: calc(-1 * var(--space-3)) 0 var(--space-5); color: var(--text-2); font-size: var(--fs-base); line-height: 1.5; }
+.back-link { display: inline-flex; align-items: center; gap: 6px; color: var(--accent-text); text-decoration: none; font-size: var(--fs-sm); }
+.back-link:hover { text-decoration: underline; }
 
 .header-metadata-actions { display: flex; align-items: center; gap: var(--space-3); }
 .active-filter-badge {

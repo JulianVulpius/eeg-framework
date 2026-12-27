@@ -32,7 +32,7 @@ FORMS = {
         'questions': [
             q('Alter (Jahre)', 'Age (years)', 'INTEGER', True, min_value=16, max_value=110),
             q('Geschlecht', 'Gender', 'CHOICE', True, **choices(['weiblich', 'männlich', 'divers', 'keine Angabe'],
-                                                                 ['female', 'male', 'diverse', 'prefer not to say'])),
+                                                                 ['female', 'male', 'other', 'prefer not to say'])),
             q('Händigkeit', 'Handedness', 'CHOICE', True, **choices(['rechts', 'links', 'beidhändig'],
                                                                    ['right', 'left', 'ambidextrous'])),
             q('Höchster Bildungsabschluss', 'Highest level of education', 'CHOICE', False, **choices(
@@ -105,7 +105,7 @@ FORMS.update({
             q('Haare heute gewaschen und ohne Haarprodukte (Gel, Spray, Öl)',
               'Hair washed today and without hair products (gel, spray, oil)',
               'BOOLEAN'),
-            q('Metall am Kopf (z. B. Implantat, Piercing, Haarschmuck)', 'Metal at the head (e.g. implant, piercing, hair clips)',
+            q('Metall am Kopf (z. B. Implantat, Piercing, Haarschmuck)', 'Metal on the head (e.g. implant, piercing, hair clips)',
               'BOOLEAN'),
             q('Alkohol in den letzten 24 Stunden', 'Alcohol in the last 24 hours', 'BOOLEAN'),
             q('Nikotin in den letzten 2 Stunden', 'Nicotine in the last 2 hours', 'BOOLEAN'),
@@ -151,7 +151,7 @@ CONSENT = {
                'Ansprechpartner: [Name, E-Mail].</p>'),
         'en': ('<h2>Informed consent</h2>'
                '<p><em>This is a sample. Please replace it with the text of your ethics committee.</em></p>'
-               '<p>I was informed about the aim, the course and the duration of the study <strong>[name of the '
+               '<p>I was informed about the aim, procedure and duration of the study <strong>[name of the '
                'study]</strong>. Taking part is voluntary; I can stop at any time without giving reasons and without '
                'any disadvantage.</p>'
                '<p>My data is stored under a pseudonym and only analysed for the study. Contact: [name, e-mail].</p>'),
@@ -274,11 +274,11 @@ def _pick(value, lang):
 def _component_type(identifier):
     found = ComponentType.objects.filter(identifier=identifier).first()
     if found is None:
-        raise TemplateError('COMPONENT_TYPE_MISSING', f"The component type {identifier} is missing (migration 0031).")
+        raise TemplateError('COMPONENT_TYPE_MISSING', f"The component type {identifier} is missing (migration 0002).")
     return found
 
 
-def _form(spec, lang, user):
+def _form(spec, lang):
     category = MetaDataCategory.objects.get_or_create(name='Probandenangabe' if lang == 'de' else 'Subject input')[0]
     form = MetaDataGroup.objects.create(
         name=_pick(spec['name'], lang), description=_pick(spec.get('description', {'de': ''}), lang),
@@ -299,9 +299,9 @@ def _form(spec, lang, user):
     return form
 
 
-def _add_consent(lang, user):
+def _add_consent(lang):
     question = q(CONSENT['question']['de'], CONSENT['question']['en'], 'BOOLEAN', True)
-    form = _form({'name': CONSENT['name'], 'questions': [question]}, lang, user)
+    form = _form({'name': CONSENT['name'], 'questions': [question]}, lang)
     name = _pick(CONSENT['name'], lang)
     text = Component.objects.create(name=name, component_type=_component_type('TEXT_BLOCK'),
                                     parameter={'text': _pick(CONSENT['text'], lang)})
@@ -338,7 +338,7 @@ def _add_markers(pack, lang):
     return [group.name]
 
 
-def add_pack(pack_id, lang='de', user=None):
+def add_pack(pack_id, lang='de'):
     if pack_id not in PACKS:
         raise TemplateError('UNKNOWN_TEMPLATE', f"Unknown template '{pack_id}'.")
     if is_added(pack_id):
@@ -346,9 +346,9 @@ def add_pack(pack_id, lang='de', user=None):
     lang = lang if lang in ('de', 'en') else 'de'
     with transaction.atomic():
         if pack_id in FORMS:
-            return [_form(FORMS[pack_id], lang, user).name]
+            return [_form(FORMS[pack_id], lang).name]
         if pack_id == 'consent':
-            return _add_consent(lang, user)
+            return _add_consent(lang)
         if pack_id == 'texts':
             return _add_texts(lang)
         return _add_markers(MARKER_PACKS[pack_id], lang)
@@ -434,7 +434,7 @@ def _task_component(name, html, settings, lang):
     try:
         cleaned = clean_addon_parameters({'html': html, 'settings': settings, 'media_asset_ids': [], 'require_complete': True})
     except AddonError as exc:
-        raise TemplateError('TASK_INVALID', f"The task '{name}' is no valid add-on: {exc}")
+        raise TemplateError('TASK_INVALID', f"The task '{name}' is not a valid add-on: {exc}")
     cleaned = sync_output_form(name, cleaned)
     return Component.objects.create(name=name[:150], component_type=addon_type, description=MADE_BY[lang],
                                     parameter=cleaned), True
@@ -453,7 +453,7 @@ def _page_component(kind, name, parameter, lang):
                                     description=MADE_BY[lang])
 
 
-def add_experiment(experiment_id, tasks, lang='de', user=None):
+def add_experiment(experiment_id, tasks, lang='de'):
     if experiment_id not in EXPERIMENTS:
         raise TemplateError('UNKNOWN_TEMPLATE', f"Unknown experiment '{experiment_id}'.")
     if experiment_added(experiment_id):
@@ -466,7 +466,7 @@ def add_experiment(experiment_id, tasks, lang='de', user=None):
     with transaction.atomic():
         forms = {}
         for pack_id in spec['forms']:
-            created += add_pack(pack_id, lang, user)
+            created += add_pack(pack_id, lang)
             forms[pack_id] = MetaDataGroup.objects.filter(name__in=list(FORMS[pack_id]['name'].values())).order_by('id').first()
         page_group = PageGroup.objects.create(name=title, description=_pick(spec['description'], lang))
         for order, (key, scope, (kind, *part)) in enumerate(spec['pages'], start=1):

@@ -14,19 +14,19 @@ def ensure_snapshot(session: Session) -> dict[str, Any]:
 
 
 def form_instance(session: Session, group, component_id, repeat=0, create=False):
-    session_ct = ContentType.objects.get_for_model(Session)
-    base = MetaDataGroupInstance.objects.filter(content_type=session_ct, object_id=session.id, group=group, repeat=repeat)
-    instance = base.filter(component_id=component_id).first()
+    source = MetaDataGroupInstance.CreationSource.COMPONENT
+    without_place = {'component': None, 'creation_source': source}
+    place = without_place if component_id is None else {'component_id': component_id}
+    form = {'content_type': ContentType.objects.get_for_model(Session), 'object_id': session.id, 'group': group, 'repeat': repeat}
+    forms = MetaDataGroupInstance.objects.filter(**form)
+    instance = forms.filter(**place).first()
     if instance is None and component_id is not None and not repeat:
-        instance = base.filter(component__isnull=True).first()
+        instance = forms.filter(**without_place).first()
         if instance is not None and create:
             instance.component_id = component_id
             instance.save(update_fields=['component', 'changed_at'])
     if instance is None and create:
-        instance = MetaDataGroupInstance.objects.create(
-            group=group, content_type=session_ct, object_id=session.id, component_id=component_id, repeat=repeat,
-            creation_source=MetaDataGroupInstance.CreationSource.COMPONENT,
-        )
+        instance, _created = MetaDataGroupInstance.objects.get_or_create(**form, **place, defaults={'creation_source': source})
     return instance
 
 

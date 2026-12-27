@@ -1,6 +1,7 @@
 import os
 import socket
 import sys
+import threading
 from pathlib import Path
 
 
@@ -37,6 +38,10 @@ def port_free(host, port):
     return True
 
 
+def open_entrance(serve, application, **options):
+    threading.Thread(target=serve, args=(application,), kwargs={**options, 'threads': 4}, name='entrance', daemon=True).start()
+
+
 def main():
     os.chdir(Path(__file__).resolve().parent)
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -64,21 +69,22 @@ def main():
     print(f'EEG Framework: http://localhost:{port}')
     for address in settings.EEG_LAN_ADDRESSES if lan else []:
         print(f'               http://{address}:{port}   (other computers and tablets in the network)')
-    listen = [f'{host}:{port}']
+    application = get_wsgi_application()
+    options = {'ident': 'EEG Framework', 'channel_timeout': 300,
+               'clear_untrusted_proxy_headers': not settings.EEG_PROXY_ADDRESSES}
     if lan and participant_entrance():
         entrance = settings.EEG_PARTICIPANT_PORT
         if port_free(host, entrance):
             settings.EEG_PARTICIPANT_OPEN = True
             note_entrance(settings, entrance)
-            listen.append(f'{host}:{entrance}')
+            open_entrance(serve, application, listen=f'{host}:{entrance}',
+                          max_request_body_size=settings.DATA_UPLOAD_MAX_MEMORY_SIZE, **options)
             for address in settings.EEG_LAN_ADDRESSES:
                 print(f'               http://{address}:{entrance}   (entrance for participants)')
         else:
             print(f'The entrance for participants stays closed: port {entrance} is in use by another program.')
     print('Errors are written here and to backend/logs/backend.log. Close this window to stop the server.')
-    serve(get_wsgi_application(), listen=' '.join(listen), threads=12, ident='EEG Framework',
-          channel_timeout=300, max_request_body_size=2 * 1024 ** 3,
-          clear_untrusted_proxy_headers=not settings.EEG_PROXY_ADDRESSES)
+    serve(application, listen=f'{host}:{port}', threads=12, max_request_body_size=2 * 1024 ** 3, **options)
 
 
 if __name__ == '__main__':

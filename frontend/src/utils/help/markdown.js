@@ -20,6 +20,9 @@ export function plainText(markdown) {
 
 export const EXPLICIT_ID = /[ \t]*\{#([a-z0-9-]+)\}[ \t]*$/
 
+const ANCHOR_BEFORE_HEADING = /^<a id="([a-z0-9-]+)"><\/a>\n+(#{1,6}[ \t].*)$/gm
+export const namedHeadings = (source) => String(source ?? '').replace(/\r\n?/g, '\n').replace(ANCHOR_BEFORE_HEADING, '$2 {#$1}')
+
 export function slugify(text) {
   const slug = String(text || '').toLowerCase().replace(/ß/g, 'ss')
     .normalize('NFKD').replace(/[̀-ͯ]/g, '')
@@ -211,7 +214,7 @@ function renderBlocks(lines, context) {
 }
 
 export function renderMarkdown(source, options = {}) {
-  const lines = String(source ?? '').replace(/\r\n?/g, '\n').split('\n')
+  const lines = namedHeadings(source).split('\n')
   const sections = []
   let current = { id: 'start', title: '', lines: [] }
   for (const line of lines) {

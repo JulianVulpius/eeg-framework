@@ -100,10 +100,8 @@ const forGuests = (to, auth) => {
   return { name: 'login', query: to.fullPath !== '/' ? { next: to.fullPath } : {} }
 }
 
-const forKiosk = (to, session) => {
-  if (to.path === '/sessions/runner' && isSame(to.query.sessionId, session)) return true
-  let scope = 'ALL'
-  try { scope = sessionStorage.getItem('kiosk-scope') || 'ALL' } catch {}
+const forKiosk = (to, { kiosk_session: session, kiosk_scope: scope }) => {
+  if (to.path === '/sessions/runner' && isSame(to.query.sessionId, session) && to.query.scope === scope) return true
   return { path: '/sessions/runner', query: { sessionId: session, scope, kiosk: '1' } }
 }
 
@@ -112,7 +110,7 @@ const duty = (to, auth) => {
   if (user.invited) return invitedMayOpen(to, user.invitation) ? true : { name: 'join' }
   if (user.must_change_password) return only(to, 'change-password')
   if (user.two_factor?.must_set_up) return only(to, 'two-factor')
-  return user.kiosk_session && !auth.switchingKiosk.value ? forKiosk(to, user.kiosk_session) : null
+  return user.kiosk_session && !auth.switchingKiosk.value ? forKiosk(to, user) : null
 }
 
 const byRights = (to, auth) => {

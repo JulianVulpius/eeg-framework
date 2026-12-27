@@ -1,5 +1,4 @@
-import json
-import os
+import zipfile
 from datetime import datetime, timezone as dt_timezone
 from pathlib import Path
 
@@ -7,9 +6,10 @@ from django.conf import settings
 from django.db.utils import OperationalError, ProgrammingError
 from django.utils import timezone
 
+from core.server_mode import read_json, write_json
 from eeg_api.management.commands.backup_data import (
-    AUTO_PREFIX, PART_SUFFIX, RESTORE_PREFIX, SERVER_PREFIX, UPDATE_PREFIX, WRITE_ERRORS, backup_folder,
-    database_source, estimated_size, free_space, list_backups, space_problem, write_backup,
+    AUTO_PREFIX, MANUAL_PREFIX, PART_SUFFIX, RESTORE_PREFIX, SERVER_PREFIX, UPDATE_PREFIX, WRITE_ERRORS, backup_folder,
+    database_source, estimated_size, free_space, list_backups, recordings_folder, space_problem, write_backup,
 )
 from eeg_api.models import SystemSettings
 from eeg_api.services.coded_error import CodedError
@@ -17,11 +17,6 @@ from eeg_api.services.file_kinds import ZIP_PROBLEMS
 
 PENDING = 'restore_pending.json'
 LAST = 'restore_last.json'
-MANUAL_PREFIX = 'eeg_backup_'
-
-
-def database_path():
-    return database_source()
 
 
 class BackupError(CodedError):
@@ -44,14 +39,6 @@ def _iso(mtime):
     return datetime.fromtimestamp(mtime, tz=dt_timezone.utc).isoformat()
 
 
-def _read_json(path):
-    try:
-        data = json.loads(Path(path).read_text(encoding='utf-8'))
-    except (OSError, ValueError):
-        return None
-    return data if isinstance(data, dict) else None
-
-
 def find(name, folder=None):
     folder = Path(folder or backup_folder())
     if not isinstance(name, str) or not name or Path(name).name != name:
@@ -62,7 +49,6 @@ def find(name, folder=None):
 
 
 def contains_media(path):
-    import zipfile
     try:
         with zipfile.ZipFile(path) as archive:
             return any(name.startswith(('media/', 'lsl_recordings/')) and not name.endswith('/')
@@ -80,11 +66,11 @@ def overview():
         'total_size': sum(entry['size'] for entry in entries),
         'backups': [{'name': entry['name'], 'size': entry['size'], 'created_at': _iso(entry['mtime']),
                      'kind': kind_of(entry['name'])} for entry in entries],
-        'pending': _read_json(folder / PENDING),
-        'last_restore': _read_json(folder / LAST),
-        'media_size': estimated_size(database_path(), Path(settings.MEDIA_ROOT)),
+        'pending': read_json(folder / PENDING),
+        'last_restore': read_json(folder / LAST),
+        'media_size': estimated_size(database_source(), Path(settings.MEDIA_ROOT)),
         'reminder_days': reminder_days(),
-        'shared': database_path() is None,
+        'shared': database_source() is None,
     }
 
 
@@ -99,11 +85,10 @@ def reminder_days():
 
 
 def create(user_name, with_media):
-    db_path = database_path()
+    db_path = database_source()
     folder = backup_folder()
-    lsl_setting = getattr(settings, 'EEG_LSL_INCOMING_DIR', '')
     media_root = Path(settings.MEDIA_ROOT) if with_media else None
-    lsl_root = Path(lsl_setting) if with_media and lsl_setting else None
+    lsl_root = recordings_folder() if with_media else None
     needed = estimated_size(db_path, media_root, lsl_root)
     if space_problem(folder, needed):
         raise BackupError('no_space', 'Not enough free disk space for the backup.', needed=needed,
@@ -127,9 +112,9 @@ def delete(name):
     path = find(name)
     if kind_of(name) != 'manual':
         raise BackupError('not_manual', 'Only backups made by hand can be deleted here.')
-    pending = _read_json(path.parent / PENDING)
+    pending = read_json(path.parent / PENDING)
     if pending and pending.get('name') == name:
-        raise BackupError('pending', 'This backup is ordered for restore. Cancel the order first.')
+        raise BackupError('pending', 'This backup is scheduled to be restored. Cancel the restore first.')
     path.unlink()
 
 
@@ -137,10 +122,7 @@ def order_restore(name, user_name):
     path = find(name)
     order = {'name': name, 'requested_by': user_name, 'requested_at': timezone.now().isoformat(),
              'with_media': contains_media(path), 'size': path.stat().st_size}
-    target = path.parent / PENDING
-    temporary = target.with_suffix('.tmp')
-    temporary.write_text(json.dumps(order, ensure_ascii=False, indent=2), encoding='utf-8')
-    os.replace(temporary, target)
+    write_json(path.parent / PENDING, order)
     return order
 
 
@@ -156,7 +138,7 @@ def carry_out_pending(log=print):
     from eeg_api.management.commands.restore_backup import restore
 
     folder = backup_folder()
-    order = _read_json(folder / PENDING)
+    order = read_json(folder / PENDING)
     if order is None:
         if (folder / PENDING).exists():
             (folder / PENDING).unlink()
@@ -166,14 +148,13 @@ def carry_out_pending(log=print):
     result = {**order, 'restored_at': timezone.now().isoformat(), 'ok': False}
     try:
         path = find(name, folder)
-        lsl_root = getattr(settings, 'EEG_LSL_INCOMING_DIR', '') or None
-        done = restore(path, database_path(), settings.MEDIA_ROOT, lsl_root, log=log)
+        done = restore(path, database_source(), settings.MEDIA_ROOT, settings.EEG_LSL_INCOMING_DIR, log=log)
         result.update(ok=True, previous_database=Path(done['db_backup']).name if done['db_backup'] else '',
                       previous_media=Path(done['media_backup']).name if done['media_backup'] else '',
                       media_files=done['media_files'], xdf_files=done['xdf_files'])
         log(f'Restored on request of {order.get("requested_by") or "?"}: {name}')
     except Exception as exc:
         result['error'] = str(exc)[:500]
-        log(f'The ordered restore of {name} did not work: {exc}')
-    (folder / LAST).write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
+        log(f'The scheduled restore of {name} did not work: {exc}')
+    write_json(folder / LAST, result)
     return result

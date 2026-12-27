@@ -9,10 +9,12 @@ from pathlib import Path, PurePosixPath
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
 
 from eeg_api.services.file_kinds import RECORDING_SUFFIXES, ZIP_PROBLEMS
 from eeg_api.services.system import portable, server_link
 from eeg_api.services.system.backups import PENDING, carry_out_pending
+from eeg_api.management.commands import backup_data
 
 DB_ENTRY = 'backend/db.sqlite3'
 
@@ -23,13 +25,6 @@ def server_running(port=8000):
             return True
     except OSError:
         return False
-
-
-def backups(folder):
-    try:
-        return sorted(Path(folder).glob('eeg_backup_*.zip'), key=lambda path: path.stat().st_mtime, reverse=True)
-    except OSError:
-        return []
 
 
 def find_archive(name, folder):
@@ -50,11 +45,10 @@ def safe_member(name: str, prefix: str):
 
 
 def keep_server_state(stamp, log):
-    from eeg_api.management.commands.backup_data import RESTORE_PREFIX, backup_folder, write_backup
-    folder = backup_folder()
+    folder = backup_data.backup_folder()
     folder.mkdir(parents=True, exist_ok=True)
-    keep = folder / f'{RESTORE_PREFIX}{stamp}.zip'
-    write_backup(keep, None)
+    keep = folder / f'{backup_data.RESTORE_PREFIX}{stamp}.zip'
+    backup_data.write_backup(keep, None)
     log(f'Current database of the server kept as {keep.name}')
     return keep
 
@@ -66,12 +60,11 @@ def extract(archive, name, target):
 
 
 def check_space(archive, members, folder, extra=0):
-    from eeg_api.management.commands.backup_data import format_size, free_space
     needed = sum(archive.getinfo(name).file_size for name, _rel in members) + extra
-    free = free_space(folder)
+    free = backup_data.free_space(folder)
     if free is not None and free < needed:
-        raise CommandError(f'Not enough free disk space for the restore: {format_size(needed)} are needed, '
-                           f'{format_size(free)} are free. Nothing was changed.')
+        raise CommandError(f'Not enough free disk space for the restore: {backup_data.format_size(needed)} are needed, '
+                           f'{backup_data.format_size(free)} are free. Nothing was changed.')
 
 
 def unpack_database(archive, target):
@@ -92,12 +85,7 @@ def keep_database_file(db_path, stamp, log):
     if not db_path.exists():
         return None
     keep = db_path.with_name(f'db_before_restore_{stamp}.sqlite3')
-    source, target = sqlite3.connect(db_path), sqlite3.connect(keep)
-    try:
-        source.backup(target)
-    finally:
-        target.close()
-        source.close()
+    portable.copy_sqlite(db_path, keep)
     log(f'Current database kept as {keep.name}')
     return str(keep)
 
@@ -109,7 +97,7 @@ def swap_database_file(unpacked, db_path, log):
     log(f'Database restored: {db_path}')
 
 
-def restore_server_database(archive, stamp, log, forced=False):
+def restore_server_database(archive, stamp, log, forced=False, before_commit=lambda: None):
     others = [] if forced else server_link.others_active()
     if others:
         raise CommandError('Other computers still work with the server: '
@@ -119,7 +107,9 @@ def restore_server_database(archive, stamp, log, forced=False):
         unpack_database(archive, extracted)
         kept = str(keep_server_state(stamp, log)) if server_link.has_content() else None
         try:
-            counts = portable.import_sqlite(extracted, log=log)
+            with transaction.atomic():
+                counts = portable.import_sqlite(extracted, log=log)
+                before_commit()
         except portable.PortableError as exc:
             raise CommandError(f'The backup could not be brought to the server; nothing was changed there. {exc}')
     log(f'Database restored on the server: {sum(counts.values())} rows in {len(counts)} tables, counted and complete')
@@ -151,6 +141,14 @@ def _swap_data(archive, media, db_path, media_root, stamp, log, forced):
     new_db = db_path.with_name(f'db_restore_{stamp}.teil') if db_path is not None else None
     new_media = media_root.with_name(f'{media_root.name}_restore_{stamp}')
     kept_media = media_root.with_name(f'{media_root.name}_before_restore_{stamp}')
+
+    def swap_media():
+        if media and media_root.exists():
+            media_root.rename(kept_media)
+            log(f'Current media folder kept as {kept_media.name}')
+        if media:
+            new_media.rename(media_root)
+
     try:
         if new_db is not None:
             check_space(archive, [(DB_ENTRY, None)], db_path.parent, db_path.stat().st_size if db_path.exists() else 0)
@@ -160,19 +158,14 @@ def _swap_data(archive, media, db_path, media_root, stamp, log, forced):
             extract(archive, name, new_media / place)
 
         if new_db is None:
-            db_backup = restore_server_database(archive, stamp, log, forced=forced)
+            db_backup = restore_server_database(archive, stamp, log, forced=forced, before_commit=swap_media)
         else:
             db_backup = keep_database_file(db_path, stamp, log)
-        if media:
-            if media_root.exists():
-                media_root.rename(kept_media)
-                log(f'Current media folder kept as {kept_media.name}')
-            new_media.rename(media_root)
-        if new_db is not None:
+            swap_media()
             swap_database_file(new_db, db_path, log)
         return db_backup, str(kept_media) if kept_media.exists() else None
     except BaseException:
-        if kept_media.exists() and (db_path is not None or not media_root.exists()):
+        if kept_media.exists():
             if media_root.exists():
                 media_root.rename(new_media)
             kept_media.rename(media_root)
@@ -206,7 +199,7 @@ class Command(BaseCommand):
         parser.add_argument('--yes', action='store_true', help='Do not ask before restoring.')
         parser.add_argument('--force', action='store_true', help='Restore even if the backend seems to run.')
         parser.add_argument('--pending', action='store_true',
-                            help='Carry out a restore ordered in the app (start of the app; nothing without an order).')
+                            help='Carry out a restore scheduled in the app (the start of the app does this by itself).')
 
     def handle(self, *args, **options):
         folder = Path(settings.EEG_BACKUP_DIR)
@@ -221,36 +214,34 @@ class Command(BaseCommand):
         if not (folder / PENDING).exists():
             return
         if server_running() and not forced:
-            self.stdout.write('A restore is ordered, but the backend still runs (port 8000). It waits for the '
-                              'next start.')
+            self.stdout.write('A restore is scheduled, but the backend still runs (port 8000). It waits for the next start.')
             return
-        self.stdout.write('A restore was ordered in the app. It is carried out now ...')
+        self.stdout.write('A restore was scheduled in the app. It is carried out now ...')
         result = carry_out_pending(log=self.stdout.write)
         if result and result.get('ok'):
             self.stdout.write(self.style.SUCCESS('Backup restored. The app starts with it.'))
         elif result:
             self.stderr.write('The restore did not work; the app starts with the database it had. '
-                              'Details: Verwaltung -> Sicherungen.')
+                              'Details: Administration -> Backups.')
 
     def _list(self, folder):
-        found = backups(folder)
+        found = backup_data.list_backups(folder)
         self.stdout.write(f'Backups in {folder}:')
-        for path in found:
-            self.stdout.write(f'  {path.name}   ({path.stat().st_size / 1e6:.1f} MB)')
+        for entry in found:
+            self.stdout.write(f"  {entry['name']}   ({entry['size'] / 1e6:.1f} MB)")
         if not found:
             self.stdout.write('  (none yet, backup.bat makes one)')
         self.stdout.write('\nRestore one of them:  restore.bat <name of the backup>')
 
     def _restore(self, archive, forced, ask):
-        from eeg_api.management.commands.backup_data import database_source
         self._check(archive, forced)
         if ask:
             answer = input(f'Restore {archive.name}? The current state is kept as a copy. [y/N] ')
             if answer.strip().lower() not in ('y', 'yes', 'j', 'ja'):
                 self.stdout.write('Nothing changed.')
                 return
-        lsl_root = getattr(settings, 'EEG_LSL_INCOMING_DIR', '') or None
-        result = restore(archive, database_source(), settings.MEDIA_ROOT, lsl_root, log=self.stdout.write, forced=forced)
+        result = restore(archive, backup_data.database_source(), settings.MEDIA_ROOT, settings.EEG_LSL_INCOMING_DIR,
+                         log=self.stdout.write, forced=forced)
         self.stdout.write(self.style.SUCCESS(
             'Backup restored. Next: python manage.py migrate (if the backup is older than the program), then start.'))
         kept = [Path(path).name for path in (result['db_backup'], result['media_backup']) if path]

@@ -208,8 +208,14 @@ const saveDraft = async () => {
   emit('updated')
 }
 
+const changedAnswers = (entry) => {
+  const before = answersOf(entry.questions, storedOf(entry))
+  return answersOf(entry.questions, edited.value[entry.id])
+    .filter(({ value }, index) => JSON.stringify(value) !== JSON.stringify(before[index].value))
+}
+
 const saveEntry = async (entry) => {
-  if (!await changeForm(entry.id, answersOf(entry.questions, edited.value[entry.id]))) return
+  if (!await changeForm(entry.id, changedAnswers(entry))) return
   const others = { ...edited.value }
   delete others[entry.id]
   await load(others)

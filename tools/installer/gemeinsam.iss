@@ -27,7 +27,7 @@ en.Extras=Extras:
 de.Preparing=Die Installation wird abgeschlossen ...
 en.Preparing=Finishing the installation ...
 de.DataStays=Das Programm wurde entfernt.%n%nIhre Daten (Datenbank, Medien, Sicherungen) wurden NICHT gelöscht. Sie liegen weiter in:%n%n%1%n%nWenn Sie die Daten nicht mehr brauchen, können Sie diesen Ordner von Hand löschen.
-en.DataStays=The program was removed.%n%nYour data (database, media, backups) was NOT deleted. It is still in:%n%n%1%n%nIf you no longer need the data you can delete this folder by hand.
+en.DataStays=The program was removed.%n%nYour data (database, media, backups) was NOT deleted. It is still in:%n%n%1%n%nIf you no longer need the data, you can delete this folder by hand.
 
 #ifndef Probe
 [Dirs]
@@ -71,3 +71,4 @@ Type: filesandordirs; Name: "{app}"
 Type: filesandordirs; Name: "{localappdata}\eeg-framework-app"
 #endif
 
+#include "ordner.iss"

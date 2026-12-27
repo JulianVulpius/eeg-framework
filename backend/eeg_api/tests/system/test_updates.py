@@ -62,11 +62,11 @@ class DataFolderTests(SimpleTestCase):
             self.assertEqual(Path(places['db']).name, 'db.sqlite3')
             self.assertGreaterEqual(places['key'], 40)
             self.assertTrue((Path(folder) / '.secret_key').is_file())
-            (Path(folder) / '.env').write_text('EEG_EMAIL_MODE=console\n', encoding='utf-8')
+            (Path(folder) / '.env').write_text('EEG_EMAIL_MODE=console\nEEG_DEFAULT_LANGUAGE=en\n', encoding='utf-8')
             again = subprocess.run([sys.executable, '-c', 'import django; from django.conf import settings; '
-                                    'django.setup(); print(settings.EEG_EMAIL_MODE)'], cwd=BACKEND, env=env,
+                                    'django.setup(); print(settings.EEG_EMAIL_MODE, settings.EEG_DEFAULT_LANGUAGE)'], cwd=BACKEND, env=env,
                                    capture_output=True, text=True, timeout=120)
-            self.assertEqual(again.stdout.strip().splitlines()[-1], 'console', again.stderr[-400:])
+            self.assertEqual(again.stdout.strip().splitlines()[-1], 'console en', again.stderr[-400:])
 
 
 class RestoreFromTheDataFolderTests(SimpleTestCase):
@@ -80,8 +80,9 @@ class RestoreFromTheDataFolderTests(SimpleTestCase):
                 path.write_bytes(b'zip')
                 os.utime(path, (1_790_000_000 + age, 1_790_000_000 + age))
             (backups / 'notiz.txt').write_text('keine Sicherung', encoding='utf-8')
-            self.assertEqual(restore_backup.backups(backups), [new, old], 'die neueste Sicherung steht oben')
-            self.assertEqual(restore_backup.backups(Path(folder) / 'fehlt'), [])
+            self.assertEqual([entry['name'] for entry in backup_data.list_backups(backups)], [new.name, old.name],
+                             'die neueste Sicherung steht oben')
+            self.assertEqual(backup_data.list_backups(Path(folder) / 'fehlt'), [])
             self.assertEqual(restore_backup.find_archive(new.name, backups), new, 'der Name aus der Liste genügt')
             self.assertEqual(restore_backup.find_archive(str(old), backups), old)
             self.assertEqual(restore_backup.find_archive('unterordner/' + new.name, backups), Path('unterordner') / new.name)

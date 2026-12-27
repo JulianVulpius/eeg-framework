@@ -5,6 +5,7 @@ import sqlite3
 import tempfile
 import time
 import zipfile
+from contextlib import closing
 from pathlib import Path
 from unittest import mock
 
@@ -84,6 +85,23 @@ class BackupAndRestoreTests(SimpleTestCase):
         self.assertFalse((live / 'evil.txt').exists())
         self.assertEqual((live / 'lsl' / 'old.xdf').read_bytes(), b'original')
         self.assertEqual((result['media_files'], result['xdf_files']), (1, 1))
+
+    def test_a_backup_holds_no_key_of_a_running_sign_in(self):
+        source, target, key = self.folder / 'db.sqlite3', self.folder / 'backup.zip', 'schluessel-der-anmeldung'
+        with closing(sqlite3.connect(source)) as live, live:
+            live.execute('PRAGMA journal_mode = WAL')
+            live.execute('CREATE TABLE django_session (session_key text, session_data text)')
+            live.execute('CREATE TABLE t (v text)')
+            live.executemany('INSERT INTO django_session VALUES (?, ?)', [(key, 'x' * 100)] * 50)
+            live.execute("INSERT INTO t VALUES ('bleibt')")
+        write_backup(target, source)
+        with zipfile.ZipFile(target) as archive:
+            self.assertNotIn(key.encode(), archive.read('backend/db.sqlite3'))
+            archive.extract('backend/db.sqlite3', self.folder)
+        for path, rows in ((self.folder / 'backend' / 'db.sqlite3', 0), (source, 50)):
+            with closing(sqlite3.connect(path)) as database:
+                found = [database.execute(f'SELECT count(*) FROM {table}').fetchone()[0] for table in ('django_session', 't')]
+            self.assertEqual(found, [rows, 1], path)
 
     def test_zip_without_database_is_refused(self):
         archive = self.folder / 'other.zip'

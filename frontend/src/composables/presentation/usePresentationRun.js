@@ -60,13 +60,17 @@ export function usePresentationRun(logs) {
     return id ? send(id, () => entriesOf(id).filter(entry => entry.status !== 'pending')) : flushing
   }
 
-  const startRun = async (payload) => {
+  const resetRun = async () => {
     await finishPromise
     clearInterval(flushTimer)
     runId.value = null
     accepting = false
     sequence = 0
     syncError.value = null
+  }
+
+  const startRun = async (payload) => {
+    await resetRun()
     try {
       const response = await api.post('presentation-runs/', payload, QUIET)
       runId.value = response.data.id
@@ -115,15 +119,6 @@ export function usePresentationRun(logs) {
       finishing.value = false
     })()
     return finishPromise
-  }
-
-  const resetRun = async () => {
-    await finishPromise
-    clearInterval(flushTimer)
-    runId.value = null
-    accepting = false
-    sequence = 0
-    syncError.value = null
   }
 
   return {

@@ -36,7 +36,7 @@ Am Router ändern Sie nichts: keine Portfreigabe, kein Fernzugriff.
 
 1. Öffnen Sie im Explorer `\\EEG-SERVER\eeg-medien`, melden Sie sich mit dem Konto `eeg-labor` an und kreuzen Sie *Anmeldedaten speichern* an.
 2. Tragen Sie unter *Verwaltung → Server & Rechner* die Adresse `EEG-SERVER`, den Benutzer `eeg` mit seinem Passwort und den Ordner `\\EEG-SERVER\eeg-medien` ein. Klicken Sie auf **Verbindung prüfen**.
-3. Wählen Sie **Daten dieses Rechners umziehen**. Schließen Sie das EEG Framework und starten Sie es wieder.
+3. Wählen Sie **Daten dieses Rechners umziehen** und bestätigen Sie mit **Beim nächsten Start ausführen**. Schließen Sie das EEG Framework und starten Sie es wieder.
 
 Beim Start sichert das Programm zuerst alles. Dann kopiert es Datenbank und Dateien und zählt jede Tabelle nach. Stimmt etwas nicht, bleibt alles beim Alten, und die Seite nennt den Grund.
 

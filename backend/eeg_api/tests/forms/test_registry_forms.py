@@ -3,7 +3,7 @@ import json
 from django.test import TestCase
 
 from eeg_api.models import (
-    Component, ComponentType, Location, MetaDataDefinition, MetaDataGroup, MetaDataGroupDefinition,
+    AuditLogEntry, Component, ComponentType, Location, MetaDataDefinition, MetaDataGroup, MetaDataGroupDefinition,
     MetaDataGroupInstance, MetaDataValue, Page, PageComponent, PageGroupPage, Role, Session, Stimulus,
 )
 from eeg_api.services.sessions.session_progress import session_status
@@ -68,6 +68,8 @@ class TableFormTests(RegistryFixture, TestCase):
         self.assertEqual(lines[0], 'id;name;Bildmerkmale - Valenz;Bildmerkmale - Merkmale [Gesicht];'
                                    'Bildmerkmale - Merkmale [Tier];Bildmerkmale - Merkmale [Farbe]')
         self.assertIn(f'{self.face.id};Bild A;positiv;1;0;1', lines)
+        logged = AuditLogEntry.objects.get(action='export')
+        self.assertEqual(logged.details, {'file': 'forms_stimulus_stimulus.csv', 'rows': len(lines) - 1})
         template = self.client.get('/api/import/table-forms/template/', {'model': 'stimulus', 'group_id': self.form.id})
         self.assertIn('id;name;Valenz;Merkmale [Gesicht]', template.content.decode('utf-8-sig'))
 

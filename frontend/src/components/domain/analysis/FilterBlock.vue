@@ -7,7 +7,7 @@
         <option v-for="entry in FILTER_OPS" :key="entry" :value="entry">{{ $t(`builder.filter.ops.${entry}`) }}</option>
       </select>
     </div>
-    <div v-if="!WITHOUT_VALUE.includes(step.op)" class="form-group">
+    <div v-if="!FILTERS_WITHOUT_VALUE.includes(step.op)" class="form-group">
       <label :for="`f-val-${step.id}`">{{ $t('builder.filter.value') }}</label>
       <input :id="`f-val-${step.id}`" v-model="step.value" class="form-control" :list="`f-vals-${step.id}`" />
       <datalist :id="`f-vals-${step.id}`">
@@ -20,9 +20,8 @@
 
 <script setup>
 import { useBlock } from '@/composables/analysis/context'
-import { FILTER_OPS } from '@/utils/analysis'
+import { FILTERS_WITHOUT_VALUE, FILTER_OPS } from '@/utils/analysis'
 import ColumnSelect from './ColumnSelect.vue'
 
-const WITHOUT_VALUE = ['empty', 'filled', 'inlier']
 const { step, columns, valuesOf } = useBlock()
 </script>

@@ -7,7 +7,7 @@
       </template>
       <template v-else-if="list.waiting.value">{{ $t('common.loading') }}</template>
       <template v-else-if="list.narrowed.value">{{ $t('list.nothing_found') }}</template>
-      <template v-else-if="record && mayAdd">{{ $t('list.empty_add', { button: $t(`records.${record}.new`) }) }}</template>
+      <template v-else-if="addButton">{{ $t('list.empty_add', { button: addButton }) }}</template>
       <template v-else>{{ $t('common.no_entries') }}</template>
     </td>
   </tr>
@@ -22,15 +22,20 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 import { areaForPath } from '@/utils/accounts/permissions'
 import { recordOfPage } from '@/utils/ui/recordNames'
 
-defineProps({ list: { type: Object, required: true } })
+const props = defineProps({
+  list: { type: Object, required: true },
+  add: { type: String, default: '' }
+})
 
 const path = useRoute()?.path || ''
+const { t } = useI18n()
 const auth = useAuth()
 const record = recordOfPage(path)
-const mayAdd = computed(() => auth.can(areaForPath(path), 'edit'))
+const addButton = computed(() => props.add || (record && auth.can(areaForPath(path), 'edit') ? t(`records.${record}.new`) : ''))
 </script>

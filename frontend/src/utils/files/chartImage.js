@@ -1,11 +1,11 @@
-export const PICTURE_BACKGROUND = '#ffffff'
+const PICTURE_BACKGROUND = '#ffffff'
 
 export function imageFileName (title, extension = 'png') {
   const name = String(title || '').replace(/[\\/:*?"<>|]+/g, ' - ').replace(/\s+/g, ' ').replace(/^[\s-]+|[\s-]+$/g, '').slice(0, 80)
   return `${name || 'Diagramm'}.${extension}`
 }
 
-const toBlob = (canvas) =>
+export const canvasToPng = (canvas) =>
   new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('no picture'))), 'image/png'))
 
 export function canvasCopy (canvas, background = PICTURE_BACKGROUND) {
@@ -18,8 +18,6 @@ export function canvasCopy (canvas, background = PICTURE_BACKGROUND) {
   context.drawImage(canvas, 0, 0)
   return copy
 }
-
-export const copyToPng = (copy) => toBlob(copy)
 
 const SVG_STYLES = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'color', 'font-family', 'font-size',
   'font-weight', 'text-anchor', 'dominant-baseline']
@@ -57,7 +55,7 @@ export function svgCopyToPng (copy, background = PICTURE_BACKGROUND, scale = 2) 
       context.fillStyle = background
       context.fillRect(0, 0, canvas.width, canvas.height)
       context.drawImage(image, 0, 0, canvas.width, canvas.height)
-      toBlob(canvas).then(resolve, reject)
+      canvasToPng(canvas).then(resolve, reject)
     }
     image.onerror = () => reject(new Error('no picture'))
     image.src = source

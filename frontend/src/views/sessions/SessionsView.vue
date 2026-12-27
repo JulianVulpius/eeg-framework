@@ -61,6 +61,7 @@ import { useManualMetadata } from '@/composables/useManualMetadata'
 import { useStudyMemory } from '@/composables/useStudyMemory'
 import { useTour } from '@/composables/help/useTour'
 import { phonesReachThis } from '@/utils/participants/invitation'
+import { nameWithIdentifier } from '@/utils/participants/subjects'
 import { DEFAULT_SESSION_FILTERS, activeFilterCount, exportQuery } from '@/utils/sessions/sessionFilters'
 import { localDay } from '@/utils/dates'
 import { plannedRows, sections } from '@/utils/sessions/sessionPlan'
@@ -127,6 +128,7 @@ const loadData = async (then) => {
     if (loading.value && !tour.active.value) {
       preselected = route.query.q && !route.query.study ? null : recallStudy(events.value, route.query.study)
       study.value = preselected
+      if (preselected && route.query.study) rememberStudy(preselected)
     }
     statuses.value = (await api.get('sessions/status/', { timeout: 0 })).data
   } catch (error) {
@@ -147,8 +149,7 @@ const lookups = computed(() => ({
 }))
 const personName = (id) => {
   const person = lookups.value.subjects.get(id)
-  if (!person) return `#${id}`
-  return person.firstname ? `${person.identifier} (${person.firstname} ${person.lastname || ''})` : person.identifier
+  return person ? nameWithIdentifier(person) : `#${id}`
 }
 const nameOf = (list, id, fallback = `#${id}`) => lookups.value[list].get(id)?.name || fallback
 const withNames = (row) => ({

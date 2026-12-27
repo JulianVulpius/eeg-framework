@@ -102,4 +102,4 @@ def _question(entry):
 
 
 def _bad_questions(details):
-    return FormFileError('bad_questions', f'Questions that cannot be taken over: {details}')
+    return FormFileError('bad_questions', f'Questions that cannot be imported: {details}')

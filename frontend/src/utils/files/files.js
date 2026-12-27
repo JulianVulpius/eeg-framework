@@ -10,6 +10,9 @@ export function formatBytes(bytes) {
   return `${(n / 1024 ** 3).toFixed(2)} GB`
 }
 
+const MAX_STEM_CHARS = 60
+export const fileStem = (name) => name.replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, MAX_STEM_CHARS)
+
 export function downloadBlob(blob, fileName) {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(blob)

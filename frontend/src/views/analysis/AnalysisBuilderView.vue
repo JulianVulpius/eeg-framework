@@ -5,7 +5,7 @@
     <template v-else>
       <div class="page-header">
         <div class="builder-head">
-          <router-link to="/sessions/analysis/builder" class="back-link"><AppIcon name="arrowLeft" /> {{ $t('builder.back') }}</router-link>
+          <router-link to="/sessions/analysis/builder" class="back-link"><AppIcon name="arrowLeft" :size="14" /> {{ $t('builder.back') }}</router-link>
           <input v-model="name" class="form-control builder-name" maxlength="200" :aria-label="$t('builder.name_label')"
                  data-testid="builder-title" />
         </div>
@@ -70,7 +70,7 @@ import api, { reportApiError } from '@/services/api'
 import { readAddonChart } from '@/utils/addons/addonResults'
 import { MAX_STEPS, lastTable, newStep, runSteps, withIds } from '@/utils/analysis'
 import { tableToCsv } from '@/utils/files/csv'
-import { downloadText } from '@/utils/files/files'
+import { downloadText, fileStem } from '@/utils/files/files'
 import { listOf, withSwapped } from '@/utils/values'
 
 const { t } = useI18n()
@@ -130,7 +130,7 @@ const removeStep = (index) => { if (index > 0) steps.value.splice(index, 1) }
 
 const downloadCsv = () => {
   if (!finalTable.value) return
-  const stem = (name.value || t('builder.csv_name')).replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 60) || 'analysis'
+  const stem = fileStem(name.value || t('builder.csv_name')) || 'analysis'
   downloadText(tableToCsv(finalTable.value, texts.columnLabel), `${stem}.csv`, 'text/csv')
 }
 
@@ -175,7 +175,6 @@ onMounted(() => load(route.params.id))
 
 <style scoped>
 .builder-head { display: flex; flex-direction: column; gap: var(--space-1); flex: 1 1 20rem; min-width: 0; }
-.back-link { font-size: var(--fs-sm); }
 .builder-name { font-size: var(--fs-xl); font-weight: var(--fw-semibold); max-width: 36rem; }
 .header-actions { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
 .save-state { font-size: var(--fs-sm); color: var(--text-muted); }

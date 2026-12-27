@@ -1,6 +1,7 @@
 import { readAddonResult } from '@/utils/addons/addonResults'
 import { MAX_RECORDING_ROWS, addonScripts, pythonCode } from '@/utils/addons/analysisAddons'
 import { AddonRunner, RECORDING_TIMEOUT_MS, pythonRunner } from '@/utils/addons/addonRunner'
+import { fail } from '@/utils/analysis/table'
 
 export const RECORDING_COLUMNS = [
   ['subject', 'text'], ['group', 'text'], ['phase_order', 'number'], ['phase', 'text'], ['session_id', 'number'], ['file', 'text']
@@ -93,7 +94,7 @@ export class ResultCollector {
     const tables = [...this.tables].map(([name, table]) => ({ name, columns: [...fixed, ...table.columns], rows: table.rows }))
     const rows = Math.max(0, ...tables.map(table => table.rows.length))
     if (rows > MAX_RECORDING_ROWS || JSON.stringify(tables).length > MAX_RESULT_CHARS) {
-      return { error: { code: 'addon_result_too_large', params: { n: rows, max: MAX_RECORDING_ROWS } } }
+      return fail('addon_result_too_large', { n: rows, max: MAX_RECORDING_ROWS })
     }
     return { tables, pictures: this.pictures, warnings: [...this.warnings,
       ...(this.leftOut ? [{ code: 'addon_pictures_dropped', params: { n: this.leftOut } }] : [])], failed: this.failed, count: this.count }
@@ -111,7 +112,7 @@ function recordingRunner (addon, onStatus) {
   }
 }
 
-const stopped = () => ({ error: { code: 'addon_stopped', params: {} } })
+const stopped = () => fail('addon_stopped')
 const ENDS_ALL = ['python_missing', 'python_files', 'addon_frame']
 
 async function readOne (entry, number, { current, load, settings, language, signal }) {
@@ -123,7 +124,7 @@ async function readOne (entry, number, { current, load, settings, language, sign
       { recording: { ...recording, number }, settings, language }, { timeoutMs: RECORDING_TIMEOUT_MS, transfer: [buffer] })
     return answer.error ? answer : readAddonResult(answer.result, MAX_RECORDING_ROWS)
   } catch (error) {
-    return { error: { code: 'recording_unreadable', params: { message: error?.message || String(error) } } }
+    return fail('recording_unreadable', { message: error?.message || String(error) })
   }
 }
 
@@ -156,7 +157,7 @@ export async function runRecordings ({ addon, settings, language, entries, load,
   try {
     const problem = await collectAll(entries, collector, { current, load, settings, language, signal, onProgress })
     if (problem) return problem
-    if (!collector.count) return { error: collector.failed[0]?.error || { code: 'no_recordings', params: {} } }
+    if (!collector.count) return collector.failed.length ? { error: collector.failed[0].error } : fail('no_recordings')
     return collector.finish(t)
   } finally {
     signal?.removeEventListener('abort', stop)

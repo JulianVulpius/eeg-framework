@@ -33,7 +33,7 @@
         </p>
         <footer class="tour-actions">
           <button type="button" class="btn-secondary btn-sm" :disabled="tour.state.index === 0" @click="tour.back()">
-            <AppIcon name="arrowLeft" /> {{ $t('tour.back') }}
+            <AppIcon name="arrowLeft" /> {{ $t('actions.back') }}
           </button>
           <button v-if="waiting" type="button" class="btn-link btn-sm" @click="tour.next()">{{ $t('tour.skip_step') }}</button>
           <template v-else-if="isLast && nextTour">
@@ -43,7 +43,7 @@
             </button>
           </template>
           <button v-else type="button" class="btn-primary btn-sm" :disabled="tour.state.status !== 'showing'" @click="tour.next()">
-            {{ isLast ? $t('tour.finish') : $t('tour.next') }} <AppIcon name="arrowRight" />
+            {{ isLast ? $t('tour.finish') : $t('actions.next') }} <AppIcon name="arrowRight" />
           </button>
         </footer>
       </section>

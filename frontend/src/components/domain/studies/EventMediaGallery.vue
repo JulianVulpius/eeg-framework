@@ -80,8 +80,8 @@
           </div>
 
           <template v-else>
-            <img v-if="item.media_asset_details?.media_type === 'IMAGE'" :src="getAbsoluteUrl(item.media_asset_details.file)" alt="Media"
-                 :title="$t('views.events.open_image')" />
+            <img v-if="item.media_asset_details?.media_type === 'IMAGE'" :src="getAbsoluteUrl(item.media_asset_details.file)"
+                 :alt="item.media_asset_details.original_filename" :title="$t('views.events.open_image')" />
             <div v-else-if="item.media_asset_details?.media_type === 'VIDEO'" class="media-icon" :title="$t('views.events.open_video')">
               <AppIcon name="film" :size="40" />
             </div>
@@ -128,7 +128,7 @@
               ><AppIcon name="chevronRight" /></button>
             </template>
             <button
-              v-if="canDelete" type="button" class="delete-btn" @click="deleteItem(item.media_asset_details?.id)"
+              v-if="canDelete" type="button" class="delete-btn" @click="confirmAndDelete(item.media_asset_details.id)"
               :title="$t('actions.delete')"
               :aria-label="`${$t('actions.delete')}: ${item.media_asset_details?.original_filename || ''}`"
             ><AppIcon name="trash" /></button>
@@ -149,10 +149,12 @@ import { ref, computed, onMounted } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
+import { useDelete } from '@/composables/useDelete'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import { useFormatters } from '@/composables/useFormatters'
 import { downloadBlob } from '@/utils/files/files'
+import { mediaTypeOf } from '@/utils/files/media'
 import { isGiven, wait, withSwapped } from '@/utils/values'
 
 const props = defineProps({
@@ -163,7 +165,7 @@ const props = defineProps({
 })
 
 const { t } = useI18n()
-const { showWarning, requireConfirmation } = useGlobalModal()
+const { showWarning } = useGlobalModal()
 const { getAbsoluteUrl } = useFormatters()
 
 const fileInput = ref(null)
@@ -203,13 +205,6 @@ const loadGalleryAndCategories = async () => {
   }
 }
 
-const getMediaType = (fileType) => {
-  if (fileType.startsWith('image/')) return 'IMAGE'
-  if (fileType.startsWith('video/')) return 'VIDEO'
-  if (fileType.startsWith('audio/')) return 'AUDIO'
-  return 'DOCUMENT'
-}
-
 const updateCategory = async (assetId, categoryId) => {
   if (!assetId) return
   const category = categoryId ? parseInt(categoryId) : null
@@ -222,15 +217,15 @@ const updateCategory = async (assetId, categoryId) => {
   }
 }
 
-const onFileSelected = async (e) => {
-  const file = e.target.files[0]
+const onFileSelected = async (event) => {
+  const file = event.target.files[0]
   if (!file) return
 
   isUploading.value = true
   try {
     const formData = new FormData()
     formData.append('file', file)
-    formData.append('media_type', getMediaType(file.type))
+    formData.append('media_type', mediaTypeOf(file) || 'DOCUMENT')
     formData.append('original_filename', file.name)
     formData.append('event_name', props.eventName)
 
@@ -248,17 +243,7 @@ const onFileSelected = async (e) => {
   }
 }
 
-const deleteItem = (mediaAssetId) => {
-  if (!mediaAssetId) return
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`media/assets/${mediaAssetId}/`)
-      await loadGalleryAndCategories()
-    } catch (error) {
-      reportApiError(error)
-    }
-  }, { previewUrl: `media/assets/${mediaAssetId}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('media/assets', loadGalleryAndCategories)
 
 const move = async (index, step) => {
   const previous = galleryItems.value

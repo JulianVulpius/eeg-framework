@@ -60,7 +60,7 @@ def _seconds(value, name):
         number = float(value)
     except (TypeError, ValueError):
         raise XdfError(f"invalid {name} '{value}'")
-    if number != number or number in (float("inf"), float("-inf")):
+    if not math.isfinite(number):
         raise XdfError(f"invalid {name} '{value}'")
     return number
 
@@ -252,8 +252,8 @@ def for_display(result: dict) -> dict:
     return shown
 
 
-def segments_csv(overview: dict, delimiter: str = ";") -> str:
+def segments_csv(overview: dict) -> str:
     fields = ["marker", "label", "start_s", "end_s", "samples"]
     header = ["segment", *fields, *(f"mean_{series['label']}" for series in overview["series"])]
     rows = ([segment["index"], *(segment[field] for field in fields), *segment["mean"]] for segment in overview["segments"])
-    return csv_text(header, rows, delimiter)
+    return csv_text(header, rows)

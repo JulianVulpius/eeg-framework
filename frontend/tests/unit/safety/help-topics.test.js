@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { namedHeadings } from '@/utils/help/markdown'
 import { ROOT, SRC, read, rel, report } from '../support.js'
 
 const MANUAL = path.join(ROOT, 'docs', 'HANDBUCH.md')
@@ -12,13 +13,13 @@ const slugify = (text) => String(text).toLowerCase().replace(/ß/g, 'ss').normal
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 const NAMED = /[ \t]*\{#([a-z0-9-]+)\}[ \t]*$/
 const anchorOf = (heading) => (NAMED.exec(heading) || [])[1] || slugify(heading)
-const headings = (file) => read(file).split(/\r?\n/).filter(line => /^##[ \t]/.test(line)).map(line => line.replace(/^##[ \t]+/, ''))
+const headings = (file) => namedHeadings(read(file)).split('\n').filter(line => /^##[ \t]/.test(line)).map(line => line.replace(/^##[ \t]+/, ''))
 const chapters = (file = MANUAL) => new Set(headings(file).map(anchorOf))
 const shape = (file) => {
   const parts = new Map()
   let current = null
   let blank = true
-  for (const line of read(file).split(/\r?\n/)) {
+  for (const line of namedHeadings(read(file)).split('\n')) {
     if (/^##[ \t]/.test(line)) {
       current = { rows: 0, points: 0, paragraphs: 0 }
       parts.set(anchorOf(line.replace(/^##[ \t]+/, '')), current)
@@ -78,14 +79,14 @@ describe('help for a page leads to a chapter of the manual', () => {
     const german = headings(MANUAL).map(anchorOf)
     const titles = headings(ENGLISH)
     const unnamed = titles.filter(title => !NAMED.test(title))
-      .map(title => `docs/MANUAL.md: "## ${title}" nennt keinen Anker - am Ende der Überschrift {#anker-des-deutschen-kapitels} ergänzen`)
+      .map(title => `docs/MANUAL.md: "## ${title}" nennt keinen Anker - in der Zeile davor <a id="anker-des-deutschen-kapitels"></a> ergänzen`)
     const english = titles.map(anchorOf)
     const problems = [...unnamed]
     german.filter(anchor => !english.includes(anchor)).forEach(anchor => problems.push(`docs/MANUAL.md: das Kapitel "#${anchor}" aus docs/HANDBUCH.md fehlt`))
     english.filter(anchor => !german.includes(anchor)).forEach(anchor => problems.push(`docs/MANUAL.md: das Kapitel "#${anchor}" gibt es in docs/HANDBUCH.md nicht`))
     if (!problems.length && german.join(' ') !== english.join(' ')) problems.push('docs/MANUAL.md: die Kapitel stehen in anderer Reihenfolge als in docs/HANDBUCH.md')
     expect(problems, report(problems, 'helpTopic - das englische Handbuch passt nicht zum deutschen:',
-      'F1 und der Wegweiser benutzen für beide Sprachen dieselben Anker. Jede Überschrift "## ..." in docs/MANUAL.md trägt deshalb den Anker des deutschen Kapitels: "## 1. First steps {#1-erste-schritte}".'))
+      'F1 und der Wegweiser benutzen für beide Sprachen dieselben Anker. Jede Überschrift "## ..." in docs/MANUAL.md trägt deshalb davor den Anker des deutschen Kapitels: <a id="1-erste-schritte"></a>.'))
       .toEqual([])
   })
 

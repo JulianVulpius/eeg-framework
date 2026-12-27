@@ -1,3 +1,5 @@
+import { finiteOrNull } from '@/utils/values'
+
 export const LIVE_WINDOW_S = 10
 
 export function streamLabel(stream, irregularText = 'irregular') {
@@ -88,8 +90,8 @@ export function qualityCounts(quality) {
 }
 
 export function batteryLevel(percent) {
-  const value = Number(percent)
-  if (percent === null || percent === undefined || !Number.isFinite(value)) return null
+  const value = finiteOrNull(percent)
+  if (value === null) return null
   if (value >= 30) return 'ok'
   return value >= 15 ? 'low' : 'critical'
 }

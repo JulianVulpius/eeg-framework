@@ -1,3 +1,5 @@
+import { isUnder, pathOnly } from '@/utils/paths'
+
 const practiceStudy = (ctx) => ({
   study: ctx.practice?.event?.name || '',
   subject: ctx.practice?.subjects?.[0]?.identifier || ''
@@ -447,12 +449,11 @@ export function wayWords (id, total) {
 }
 
 export function pageTour (tours, path) {
-  const route = String(path || '/').split(/[?#]/)[0].replace(/\/+$/, '') || '/'
+  const route = pathOnly(path)
   let best = null
   for (const tour of tours) {
     for (const start of tour.pages || []) {
-      const fits = start === '/' ? route === '/' : (route === start || route.startsWith(`${start}/`))
-      if (fits && (!best || start.length > best.start.length)) best = { tour, start }
+      if (isUnder(route, start) && (!best || start.length > best.start.length)) best = { tour, start }
     }
   }
   return best ? best.tour : null

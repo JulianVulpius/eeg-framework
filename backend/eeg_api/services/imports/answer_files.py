@@ -150,7 +150,10 @@ def _sources(name, raw, budget, packed=False):
             name, 'outlook_msg', 'The app cannot read Outlook files (.msg). Save the attachment of the e-mail and choose it here.'
         )
     if _is_mail(name, raw):
-        return _from_mail(name, raw, budget, packed)
+        try:
+            return _from_mail(name, raw, budget, packed)
+        except RecursionError:
+            return _wrong(name, 'mail_empty', 'There is no answer file and no answer code in this e-mail.')
     return [(name, raw)]
 
 

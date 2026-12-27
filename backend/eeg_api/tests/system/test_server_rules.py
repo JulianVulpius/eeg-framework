@@ -212,7 +212,10 @@ class ParticipantTests(TempMediaMixin, PlanMixin, TestCase):
         self.team, self.asked = self.form('Team', self.note), self.form('Befinden', self.mood)
         self.team_block = self.component('METADATA_FORM', 'Team', {'metadata_group_id': self.team.id})
         self.own_block = self.component('METADATA_FORM', 'Befinden', {'metadata_group_id': self.asked.id})
-        self.page('Für das Team', self.team_block, scope='ADMIN')
+        self.sheet = MediaAsset.objects.create(file=ContentFile(b'%PDF-1.4', name='ablauf.pdf'), original_filename='ablauf.pdf',
+                                               media_type='DOCUMENT')
+        self.team_sheet = self.component('DOCUMENT', 'Ablauf', {'media_asset_id': self.sheet.id})
+        self.page('Für das Team', self.team_block, self.team_sheet, scope='ADMIN')
         self.page('Für Probanden', self.own_block, scope='SUBJECT')
         self.session_id = self.launch(self.group_a, self.intro).data['id']
         self.url = f'/api/sessions/{self.session_id}/'
@@ -235,13 +238,42 @@ class ParticipantTests(TempMediaMixin, PlanMixin, TestCase):
         self.assertEqual(self.save(guest, self.asked, self.mood, 3, component_id=self.own_block.id).status_code, 200)
         own = guest.get(f'{self.url}saved_metadata/', {'group': self.asked.id, 'component': self.own_block.id})
         self.assertEqual(own.data, {self.mood.id: '3'})
+        remark = self.question('Eindruck', 'STRING')
+        extra = MetaDataGroupInstance.objects.create(group=self.extra_form(remark), content_type=ContentType.objects.get_for_model(Session),
+                                                     object_id=session.id)
+        extra.values.create(definition=remark, value='wirkt nervös')
+        for asked in ({'group': extra.group_id}, {}):
+            notes = guest.get(f'{self.url}saved_metadata/', {**asked, 'component': self.own_block.id})
+            self.assertEqual(notes.status_code, 400, notes.data)
+        self.assertEqual(self.forms_open_to(guest), [403, 403, 200, 403])
+
+    def forms_open_to(self, client):
+        return [client.get(f'/api/{url}').status_code for url in (
+            'metadata/groups/', f'metadata/groups/{self.team.id}/', f'metadata/groups/{self.asked.id}/', 'content-types/')]
+
+    def test_a_subject_account_reads_only_the_forms_of_the_own_pages(self):
+        user = make_user('proband')
+        SubjectProfile.objects.filter(pk=Session.objects.get(pk=self.session_id).subject_id).update(user=user)
+        self.assertEqual(self.forms_open_to(login(user)), [403] * 4)
+        Session.objects.filter(pk=self.session_id).update(subject_entry=True)
+        self.assertEqual(self.forms_open_to(login(user)), [403, 403, 200, 403])
+
+    def test_answers_of_a_page_leave_an_extra_form_of_the_same_kind_alone(self):
+        extra = MetaDataGroupInstance.objects.create(group=self.asked, content_type=ContentType.objects.get_for_model(Session),
+                                                     object_id=self.session_id)
+        extra.values.create(definition=self.mood, value='1')
+        shown = self.client.get(f'{self.url}saved_metadata/', {'group': self.asked.id, 'component': self.own_block.id})
+        self.assertEqual(shown.data, {})
+        self.assertEqual(self.save(self.client, self.asked, self.mood, 5, component_id=self.own_block.id).status_code, 200)
+        self.assertEqual(set(MetaDataValue.objects.filter(definition=self.mood).values_list('instance__component', 'value')),
+                         {(None, '1'), (self.own_block.id, '5')})
 
     def test_subject_mode_opens_only_the_running_session(self):
         other = self.make_session(phase=self.phase_b_intro)
         client = login(make_user('nina', ['experimenter']))
         client.post('/api/auth/kiosk/start/', {'session': self.session_id}, format='json')
         for url in ('/api/metadata-instances/', '/api/device-instances/', f'/api/device-instances/?session={other.id}',
-                    f'{self.url}report/'):
+                    f'{self.url}report/', self.url, f'{self.url}presentation/'):
             self.assertEqual(client.get(url).status_code, 403, url)
         self.assertEqual(client.get(f'/api/device-instances/?session={self.session_id}').status_code, 200)
         self.assertEqual(client.get('/api/event-management/phase-device-configs/').status_code, 200)
@@ -249,6 +281,38 @@ class ParticipantTests(TempMediaMixin, PlanMixin, TestCase):
             self.assertEqual(method(path, {'notes': 'x', 'first_name': 'x'}, format='json').status_code, 403, path)
         self.assertEqual(client.patch('/api/auth/me/', {'language': 'en'}, format='json').status_code, 200)
         self.assertEqual(self.save(client, self.asked, self.mood, 4, component_id=self.own_block.id).status_code, 200)
+
+    def open_in_subject_mode(self, **start):
+        client = login(make_user(f'nina{User.objects.count()}', ['experimenter']))
+        client.post('/api/auth/kiosk/start/', {'session': self.session_id, **start}, format='json')
+        shown = [page['name'] for page in client.get(f'{self.url}blueprint/', {'scope': 'ALL'}).data['pages']]
+        team_form = MetaDataGroupInstance.objects.get(group=self.team, component=self.team_block)
+        return shown, [
+            client.get(f'{self.url}saved_metadata/', {'group': self.team.id, 'component': self.team_block.id}).status_code,
+            client.get(f'{self.url}saved_metadata/').status_code,
+            client.get(f'/api/metadata-instances/{team_form.id}/').status_code,
+            client.get(self.sheet.file.url).status_code,
+            self.save(client, self.team, self.note, 'x', component_id=self.team_block.id).status_code,
+            self.save(client, self.team, self.note, 'x').status_code,
+            client.post(f'{self.url}confirm-document/', {'component_id': self.team_sheet.id}, format='json').status_code]
+
+    def test_subject_mode_opens_only_the_pages_it_was_started_with(self):
+        for start in ({}, {'scope': 'SUBJECT'}, {'scope': 'EVERYTHING'}, {'scope': ['ALL']}):
+            self.assertEqual(self.open_in_subject_mode(**start), (['Für Probanden'], [400, 400, 403, 403, 400, 400, 400]), start)
+        self.assertEqual(MetaDataValue.objects.get(definition=self.note).value, 'VERDACHT')
+
+    def test_subject_mode_opens_the_pages_of_the_team_when_the_team_chose_them(self):
+        self.assertEqual(self.open_in_subject_mode(scope='ALL'), (['Für das Team', 'Für Probanden'], [200, 200, 200, 200, 200, 200, 201]))
+        self.assertEqual(self.open_in_subject_mode(scope='ADMIN')[0], ['Für das Team'])
+
+    def test_every_tab_learns_which_pages_subject_mode_opens(self):
+        client = login(make_user('nina', ['experimenter']))
+        for wanted, opened in ((None, 'SUBJECT'), ('EVERYTHING', 'SUBJECT'), ('ALL', 'ALL'), ('ADMIN', 'ADMIN')):
+            started = client.post('/api/auth/kiosk/start/', {'session': self.session_id, 'scope': wanted}, format='json')
+            other_tab = client.get('/api/auth/state/').data['user']
+            self.assertEqual((started.data['kiosk_scope'], other_tab['kiosk_scope']), (opened, opened), wanted)
+            left = client.post('/api/auth/kiosk/exit/', {'secret': PASSWORD}, format='json')
+            self.assertIsNone(left.data['kiosk_scope'])
 
     def test_guessing_the_pin_locks_like_guessing_the_password(self):
         user = make_user('nina', ['experimenter'])
@@ -345,11 +409,11 @@ class FormRightsTests(PlanMixin, TestCase):
     def test_who_may_add_a_form_may_also_correct_it(self):
         question = self.question('Notiz', 'STRING')
         form = self.extra_form(question)
-        session = self.make_session()
-        body = {'group': form.id, 'content_type': ContentType.objects.get_for_model(Session).id, 'object_id': session.id,
+        body = {'group': form.id, 'content_type': ContentType.objects.get_for_model(Session).id,
                 'values': [{'definition': question.id, 'value': 'eins'}]}
-        for client in (login(make_user('nina', ['experimenter'])),
-                       login(helper('studie', {}, event=self.event, levels={'sessions': 'delete'}))):
+        for client, phase in ((login(make_user('nina', ['experimenter'])), self.phase_a_intro),
+                              (login(helper('studie', {}, event=self.event, levels={'sessions': 'delete'})), self.phase_a_rec)):
+            body['object_id'] = self.make_session(phase).id
             made = client.post('/api/metadata-instances/save-manual-instance/', body, format='json')
             self.assertEqual(made.status_code, 201, made.data)
             changed = client.put(f"/api/metadata-instances/{made.data['id']}/update-manual-instance/",
@@ -373,6 +437,16 @@ class MediaTests(TempMediaMixin, PlanMixin, TestCase):
         with self.captureOnCommitCallbacks(execute=True):
             self.assertEqual(self.client.delete(f'/api/media/assets/{asset.id}/').status_code, 204)
         self.assertEqual(trash_usage()[0], 1)
+
+
+class BrowserCacheTests(StudyFixtureMixin, TestCase):
+
+    def test_the_browser_keeps_no_answer_with_data_on_the_disk(self):
+        asked = [(self.client, '/api/subjects/'), (self.client, '/api/export/sessions/'), (self.client, '/api/unbekannt/'),
+                 (logged_out(), '/api/auth/state/'), (logged_out(), '/api/subjects/')]
+        answers = [client.get(url) for client, url in asked]
+        self.assertEqual([(answer.status_code, answer.get('Cache-Control')) for answer in answers],
+                         [(code, 'no-store') for code in (200, 200, 404, 200, 401)])
 
 
 class FileAccessTests(TempMediaMixin, PlanMixin, TestCase):
@@ -472,7 +546,10 @@ class BackupFileTests(SimpleTestCase):
                 raise OSError('gesperrt')
             return rename(source, target)
 
-        with mock.patch.object(restore_backup, 'restore_server_database', return_value=None), \
+        def bring_to_the_server(*_args, before_commit, **_options):
+            before_commit()
+
+        with mock.patch.object(restore_backup, 'restore_server_database', bring_to_the_server), \
                 mock.patch.object(Path, 'rename', refuse_new), self.assertRaises(OSError):
             restore(path, None, self.media, None, stamp='T', log=lambda text: None)
         self.assertEqual([entry.name for entry in self.media.iterdir()], ['jetzt.txt'])

@@ -26,6 +26,9 @@ class SystemSettings(models.Model):
     participant_entrance = models.BooleanField(default=False)
     entrance_address = models.CharField(max_length=200, blank=True, default='')
     invitation_address = models.CharField(max_length=200, blank=True, default='')
+    display_defaults = models.JSONField(default=dict, blank=True)
+    bands_from_masterdata = models.BooleanField(default=False)
+    hidden_modules = models.JSONField(default=list, blank=True)
     changed_at = models.DateTimeField(auto_now=True)
     changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name='+')
@@ -42,10 +45,6 @@ class SystemSettings(models.Model):
         if obj is None:
             obj, _created = cls.objects.get_or_create(pk=1)
         return obj
-
-    display_defaults = models.JSONField(default=dict, blank=True)
-    bands_from_masterdata = models.BooleanField(default=False)
-    hidden_modules = models.JSONField(default=list, blank=True)
 
     def public(self):
         return {'categories_required': self.categories_required, 'idle_logout_minutes': self.idle_logout_minutes,

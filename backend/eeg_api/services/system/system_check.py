@@ -3,20 +3,22 @@ import os
 import sys
 import tempfile
 import time
-import urllib.request
+from collections import defaultdict
 from pathlib import Path
 
 from django.conf import settings
-from django.db import connection
+from django.db import DatabaseError, connection
 from django.db.migrations.executor import MigrationExecutor
 
 from eeg_api.management.commands.backup_data import backup_folder, free_space, list_backups
+from eeg_api.models import MediaAsset, Recording, Stimulus
+from eeg_api.network import WITHOUT_PROXY
 from eeg_api.services.system.backups import reminder_days
 
 GB = 1024 ** 3
 FREE_WARN = 1 * GB
 FREE_ERROR = 100 * 1024 ** 2
-_LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+MAX_NAMES = 3
 
 
 def _item(key, state, **params):
@@ -47,6 +49,10 @@ def check_database():
         with connection.cursor() as cursor:
             cursor.execute('PRAGMA quick_check')
             answer = cursor.fetchone()[0]
+            cursor.execute('PRAGMA foreign_key_check')
+            lost = cursor.fetchone()
+            if answer == 'ok' and lost:
+                answer = f'{lost[0]} #{lost[1]} -> {lost[2]}'
     except Exception as error:
         return _item('database', 'error', size_mb=size_mb, detail=str(error)[:200])
     return _item('database', 'ok' if answer == 'ok' else 'error', size_mb=size_mb,
@@ -59,8 +65,35 @@ def check_migrations():
     return _item('migrations', 'ok' if not plan else 'warn', open=len(plan))
 
 
+def _file_problem(name, size):
+    try:
+        found = (Path(settings.MEDIA_ROOT) / name).stat().st_size
+    except OSError:
+        return 'missing'
+    return 'changed' if size is not None and found != size else None
+
+
+def _stored_files():
+    yield from Recording.objects.exclude(file='').values_list('file', 'metadata__file_size')
+    for model in (Stimulus, MediaAsset):
+        yield from ((name, None) for name in model.objects.values_list('file', flat=True) if name)
+
+
+def check_files():
+    problems, count = defaultdict(list), 0
+    try:
+        for name, size in _stored_files():
+            count += 1
+            problems[_file_problem(name, size)].append(name)
+    except DatabaseError:
+        return _item('files', 'note')
+    lost = [*problems['missing'], *problems['changed']]
+    return _item('files', 'error' if lost else 'ok', count=count, missing=len(problems['missing']),
+                 changed=len(problems['changed']), names=', '.join(lost[:MAX_NAMES]))
+
+
 def data_folder():
-    return Path(settings.DATA_DIR) if getattr(settings, 'DATA_DIR', None) else Path(settings.BASE_DIR).parent
+    return Path(settings.DATA_DIR or Path(settings.BASE_DIR).parent)
 
 
 def check_data_folder(folder=None):
@@ -98,9 +131,9 @@ def check_backups(folder=None, now=None):
 
 
 def engine_health(port=None, opener=None):
-    port = port or getattr(settings, 'EEG_ENGINE_PORT', 8001)
+    port = port or settings.EEG_ENGINE_PORT
     try:
-        with (opener or _LOCAL).open(f'http://127.0.0.1:{port}/health', timeout=1.5) as response:
+        with (opener or WITHOUT_PROXY).open(f'http://127.0.0.1:{port}/health', timeout=1.5) as response:
             return json.loads(response.read().decode('utf-8'))
     except (OSError, ValueError):
         return None
@@ -108,8 +141,8 @@ def engine_health(port=None, opener=None):
 
 def check_engine(health):
     if not health or health.get('status') != 'ok':
-        return _item('engine', 'error', port=getattr(settings, 'EEG_ENGINE_PORT', 8001))
-    return _item('engine', 'ok', port=getattr(settings, 'EEG_ENGINE_PORT', 8001))
+        return _item('engine', 'error', port=settings.EEG_ENGINE_PORT)
+    return _item('engine', 'ok', port=settings.EEG_ENGINE_PORT)
 
 
 def check_lsl(health, hidden=False):
@@ -136,8 +169,8 @@ def check_labrecorder(hidden=False, base=None):
 def run(hidden_modules=()):
     hidden = 'biosignals' in (hidden_modules or ())
     health = engine_health()
-    checks = [check_program(), check_database(), check_migrations(), check_data_folder(), check_free_space(), check_backups(),
-              check_engine(health), check_lsl(health, hidden), check_labrecorder(hidden)]
+    checks = [check_program(), check_database(), check_migrations(), check_files(), check_data_folder(), check_free_space(),
+              check_backups(), check_engine(health), check_lsl(health, hidden), check_labrecorder(hidden)]
     states = {item['state'] for item in checks}
     worst = next((state for state in ('error', 'warn') if state in states), 'ok')
     return {'checks': checks, 'result': worst}

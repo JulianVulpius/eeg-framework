@@ -17,29 +17,19 @@
           <span v-if="group.id && subjectCounts" class="count">
             {{ $t('study.subjects', subjectCounts[group.id] || 0) }}
           </span>
-          <RowMenu v-if="group.id && can('groups', 'edit', group)" :label="`${$t('list.more_actions')}: ${group.name}`" :actions="[
-            { key: 'edit-group', icon: 'pencil', label: $t('views.events.edit_group'), run: () => editGroup(group) },
-            can('groups', 'delete', group)
-            && { key: 'delete-group', icon: 'trash', danger: true, label: $t('study.delete_group'), run: () => removeGroup(group) }
-          ].filter(Boolean)" />
+          <RowMenu v-if="group.id && can('groups', 'edit', group)" :label="`${$t('list.more_actions')}: ${group.name}`"
+                   :actions="groupActions(group)" />
         </header>
         <p v-if="group.description" class="group-text">{{ group.description }}</p>
 
         <ol class="steps">
-          <li v-for="(id, i) in group.page_groups" :key="id" class="step" :data-appointment="nameOf(id)">
+          <li v-for="(id, index) in group.page_groups" :key="id" class="step" :data-appointment="nameOf(id)">
             <div class="step-head">
-              <span class="step-no" aria-hidden="true">{{ i + 1 }}</span>
+              <span class="step-no" aria-hidden="true">{{ index + 1 }}</span>
               <router-link :to="builderLink(id)" class="step-name">{{ nameOf(id) }}</router-link>
               <span class="step-tools">
                 <template v-if="can('phases', 'edit', group)">
-                  <button type="button" class="btn-icon" :disabled="i === 0" :title="$t('flow.up')" :aria-label="`${$t('flow.up')}: ${nameOf(id)}`"
-                          @click="move(group, id, -1)">
-                    <AppIcon name="chevronUp" />
-                  </button>
-                  <button type="button" class="btn-icon" :disabled="i === group.page_groups.length - 1" :title="$t('flow.down')"
-                          :aria-label="`${$t('flow.down')}: ${nameOf(id)}`" @click="move(group, id, 1)">
-                    <AppIcon name="chevronDown" />
-                  </button>
+                  <MoveButtons :name="nameOf(id)" :index="index" :count="group.page_groups.length" @move="move(group, id, $event)" />
                 </template>
                 <RowMenu :label="`${$t('list.more_actions')}: ${nameOf(id)}`" :actions="stepActions(group, id)" />
               </span>
@@ -99,7 +89,8 @@
       <form v-if="groupForm" data-testid="group-dialog" @submit.prevent="saveGroup">
         <div class="form-group">
           <label for="group-name">{{ $t('views.events.group_name') }} *</label>
-          <input id="group-name" v-model="groupForm.name" type="text" class="form-control" :class="{ 'input-invalid': groupError }" />
+          <input id="group-name" v-model="groupForm.name" type="text" class="form-control" :class="{ 'input-invalid': groupError }"
+                 @input="groupError = ''" />
           <BaseInputError :message="groupError" />
         </div>
         <div class="form-group">
@@ -128,11 +119,13 @@ import PhaseDeviceDialog from '@/components/domain/studies/PhaseDeviceDialog.vue
 import RunnerPreview from '@/components/domain/runner/RunnerPreview.vue'
 import RowMenu from '@/components/table/RowMenu.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import MoveButtons from '@/components/ui/MoveButtons.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import api, { apiErrorMessage, reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
+import { useDelete } from '@/composables/useDelete'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useSaveQueue } from '@/composables/useSaveQueue'
 import { withSwapped } from '@/utils/values'
@@ -192,6 +185,11 @@ const deviceActions = (group, id) => {
   const offered = props.devices.filter(device => !used.includes(device.id) && isOffered(device))
   return offered.map(entry => ({ key: `device-${entry.id}`, icon: 'plug', label: entry.name, run: () => addDevice(group, id, entry) }))
 }
+const groupActions = (group) => [
+  { key: 'edit-group', icon: 'pencil', label: t('views.events.edit_group'), run: () => editGroup(group) },
+  can('groups', 'delete', group) &&
+    { key: 'delete-group', icon: 'trash', danger: true, label: t('study.delete_group'), run: () => confirmAndDelete(group.id) }
+].filter(Boolean)
 const stepActions = (group, id) => [
   { key: 'build', icon: 'blocks', label: t('flow.action'), run: () => router.push(builderLink(id)) },
   { key: 'preview', icon: 'eye', label: t('preview.action'), run: () => { preview.value = { kind: 'page_group', id, name: nameOf(id) } } },
@@ -306,14 +304,7 @@ const saveGroup = async () => {
     groupError.value = apiErrorMessage(error, t('errors.save_failed'))
   }
 }
-const removeGroup = (group) => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`event-management/groups/${group.id}/`)
-      await refresh()
-    } catch (error) { reportApiError(error) }
-  }, { previewUrl: `event-management/groups/${group.id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('event-management/groups', refresh)
 
 onMounted(loadCounts)
 watch(() => props.groups.map(group => group.id).join(), loadConfigs, { immediate: true })

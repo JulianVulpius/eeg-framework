@@ -4,6 +4,7 @@ import sqlite3
 import tempfile
 import time
 import zipfile
+from contextlib import closing, suppress
 from datetime import datetime
 from pathlib import Path
 from typing import NamedTuple
@@ -17,24 +18,33 @@ from eeg_api.services.file_kinds import RECORDING_SUFFIXES
 from eeg_api.services.system import portable
 
 
+MANUAL_PREFIX = 'eeg_backup_'
+AUTO_PREFIX = 'eeg_backup_auto_'
+UPDATE_PREFIX = 'eeg_backup_vor_update_'
+RESTORE_PREFIX = 'eeg_backup_vor_einspielen_'
+SERVER_PREFIX = 'eeg_backup_serverwechsel_'
+PART_SUFFIX = '.teil'
+KEEP_PARTS_SECONDS = 6 * 3600
+RESERVE_BYTES = 500 * 1024 ** 2
+WRITE_ERRORS = (OSError, sqlite3.Error, DatabaseError, portable.PortableError)
+
+
 def database_source():
     return None if portable.is_server() else Path(settings.DATABASES['default']['NAME'])
 
 
-def open_database(db_path):
-    name = str(db_path)
-    return sqlite3.connect(':memory:') if name.startswith('file:') else sqlite3.connect(name)
-
-
-PART_SUFFIX = '.teil'
+def leave_out_sign_ins(db_copy):
+    with suppress(sqlite3.DatabaseError), closing(sqlite3.connect(db_copy)) as database, database:
+        database.execute('PRAGMA secure_delete = ON')
+        database.execute('DELETE FROM django_session')
 
 
 def write_backup(target, db_path, media_root=None, lsl_root=None):
     target = Path(target)
     part = target.with_name(target.name + PART_SUFFIX)
-    for left_over in target.parent.glob(f'eeg_backup_*{PART_SUFFIX}'):
+    for left_over in target.parent.glob(f'{MANUAL_PREFIX}*{PART_SUFFIX}'):
         try:
-            if left_over.stat().st_mtime < time.time() - 6 * 3600:
+            if left_over.stat().st_mtime < time.time() - KEEP_PARTS_SECONDS:
                 left_over.unlink()
         except OSError:
             pass
@@ -43,14 +53,9 @@ def write_backup(target, db_path, media_root=None, lsl_root=None):
         if db_path is None:
             portable.export_sqlite(db_copy)
         else:
-            source = open_database(db_path)
-            destination = sqlite3.connect(db_copy)
-            try:
-                source.backup(destination)
-            finally:
-                destination.close()
-                source.close()
-
+            is_in_memory = str(db_path).startswith('file:')
+            portable.copy_sqlite(':memory:' if is_in_memory else db_path, db_copy)
+        leave_out_sign_ins(db_copy)
         try:
             file_count, lsl_count = _fill(part, db_copy, media_root, lsl_root)
             os.replace(part, target)
@@ -79,19 +84,9 @@ def _fill(part, db_copy, media_root, lsl_root):
     return file_count, lsl_count
 
 
-AUTO_PREFIX = 'eeg_backup_auto_'
-UPDATE_PREFIX = 'eeg_backup_vor_update_'
-RESTORE_PREFIX = 'eeg_backup_vor_einspielen_'
-SERVER_PREFIX = 'eeg_backup_serverwechsel_'
-WRITE_ERRORS = (OSError, sqlite3.Error, DatabaseError, portable.PortableError)
-
-
 def update_prefix(version):
     safe = ''.join(char for char in str(version) if char.isalnum() or char in '.-')[:20] or 'unbekannt'
     return f'{UPDATE_PREFIX}von_{safe}_'
-
-
-RESERVE_BYTES = 500 * 1024 ** 2
 
 
 def format_size(size):
@@ -155,12 +150,16 @@ def space_problem(folder, needed, reserve=RESERVE_BYTES):
         return None
     return (f"Not enough free disk space for the backup: about {format_size(needed)} are needed plus "
             f"{format_size(reserve)} reserve, but only {format_size(free)} are free on the drive of {folder}. "
-            f"Delete old backups there, switch off 'Medien und Aufnahmen mitsichern' "
-            f"(Administration -> Einstellungen) or choose another folder (backup.bat --output <folder>).")
+            f"Delete old backups there, switch off 'Include media and recordings' "
+            f"(Administration -> Backups) or choose another folder (backup.bat --output <folder>).")
 
 
 def backup_folder():
-    return Path(getattr(settings, 'EEG_BACKUP_DIR', '') or Path(settings.BASE_DIR).parent / 'backups')
+    return Path(settings.EEG_BACKUP_DIR)
+
+
+def recordings_folder():
+    return Path(settings.EEG_LSL_INCOMING_DIR) if settings.EEG_LSL_INCOMING_DIR else None
 
 
 def list_backups(folder=None):
@@ -168,7 +167,7 @@ def list_backups(folder=None):
     if not folder.is_dir():
         return []
     entries = []
-    for path in folder.glob('eeg_backup_*.zip'):
+    for path in folder.glob(f'{MANUAL_PREFIX}*.zip'):
         try:
             stat = path.stat()
         except OSError:
@@ -204,9 +203,8 @@ class _Plan(NamedTuple):
 
     @classmethod
     def of(cls, prefix, with_media, keep=None):
-        lsl_folder = getattr(settings, 'EEG_LSL_INCOMING_DIR', '')
         return cls(prefix, Path(settings.MEDIA_ROOT) if with_media else None,
-                   Path(lsl_folder) if with_media and lsl_folder else None, keep)
+                   recordings_folder() if with_media else None, keep)
 
 
 class Command(BaseCommand):
@@ -261,7 +259,7 @@ class Command(BaseCommand):
             return _Plan.of(update_prefix(options['before_update']), with_media=False)
         if options['auto']:
             return self._automatic_plan(folder)
-        return _Plan.of('eeg_backup_', with_media=not options['no_media'])
+        return _Plan.of(MANUAL_PREFIX, with_media=not options['no_media'])
 
     def _automatic_plan(self, folder):
         try:
@@ -270,7 +268,7 @@ class Command(BaseCommand):
             self.stdout.write("Automatic backup skipped: the database is not migrated yet.")
             return None
         if not system.auto_backup:
-            self.stdout.write("Automatic backup is switched off (Administration -> Einstellungen).")
+            self.stdout.write("Automatic backup is switched off (Administration -> Backups).")
             return None
         if not auto_backup_due(folder, system.auto_backup_days):
             self.stdout.write(f"Automatic backup: the last one is younger than {system.auto_backup_days} days.")

@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import SessionStartCard from '@/components/domain/sessions/SessionStartCard.vue'
+import api from '@/services/api'
 import {
   activeFilterCount, DEFAULT_SESSION_FILTERS, exportQuery, sessionMatches, stateBadge
 } from '@/utils/sessions/sessionFilters'
 import { matchesText, nextAppointment, plannedRows, sections } from '@/utils/sessions/sessionPlan'
+import { fakeBrowser, fakeServer, mountPage, pass, restore } from '../mountPage.js'
 
 describe('Session list filters', () => {
   const session = {
@@ -103,3 +106,24 @@ describe('the list of sessions', () => {
   })
 })
 
+describe('starting the locked window', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    fakeBrowser()
+  })
+  afterEach(restore)
+
+  it('tells the server which pages the team opens for the subject', async () => {
+    const server = fakeServer(api)
+    const lists = Object.fromEntries(['events', 'subjects', 'pageGroups', 'locations', 'groups', 'assignments', 'sessions'].map(name => [name, []]))
+    const card = await mountPage(SessionStartCard, lists)
+    const choices = card.parts('SessionStartCard')[0].setupState
+    choices.mode = 'locked'
+    await pass()
+    await card.use.open(8)
+    choices.scope = 'ALL'
+    await card.use.open(8)
+    expect(server.of('auth/kiosk/start/').map(call => call.data)).toEqual([{ session: 8, scope: 'SUBJECT' }, { session: 8, scope: 'ALL' }])
+    await card.leave()
+  })
+})

@@ -3,10 +3,11 @@ from django.db.models import Q
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied
 
-from eeg_api import models as m
-from eeg_api.models import DeviceInstance, EventStaffAssignment, MetaDataGroupInstance, Role, Session, SubjectProfile
+from eeg_api.models import (
+    DeviceInstance, Event, EventGroup, EventGroupPageGroup, EventGroupPageGroupDevice, EventRole, EventStaffAssignment,
+    MetaDataGroupInstance, Role, Session, SubjectProfile,
+)
 from eeg_api.query_params import parse_id
-from eeg_api.services.accounts import two_factor
 from eeg_api.services.accounts.accounts import get_profile
 from eeg_api.services.participants.invitations import valid
 
@@ -64,7 +65,7 @@ IMPLIED_READ = {
     **{tab: ['studies', *_STUDY_READ] for tab in TAB_AREAS},
 }
 
-ADMIN_AREAS = ['users', 'roles', 'settings', 'areas', 'backups', 'server', 'audit', 'test_centre']
+ONLY_THE_RUNNER = 'Subject mode is active: only the runner of this session is available.'
 
 
 def role_level(perms, area):
@@ -79,7 +80,7 @@ def role_is_own(perms, area):
     return bool(isinstance(perms, dict) and area in OWN_AREAS and perms.get(f'{area}.own'))
 
 
-PRIVATE_FORM_TABLES = {'subjectprofile': 'subjects'}
+PRIVATE_FORM_TABLES = {'subjectprofile': 'subjects', 'session': 'sessions', 'deviceinstance': 'sessions'}
 
 MODEL_AREAS = {
     'location': 'masterdata', 'session': 'sessions', 'event': 'studies', 'playlist': 'stimuli',
@@ -93,10 +94,6 @@ MODEL_AREAS = {
 
 def signed_in_by_sso(request):
     return bool(hasattr(request, 'session') and request.session.get('sso'))
-
-
-def must_set_up(profile, session):
-    return two_factor.must_set_up(profile, session)
 
 
 def real_is_admin(user):
@@ -131,26 +128,17 @@ def apply_view_as(request):
         user._eeg_grants = None
 
 
+def highest(levels):
+    return max(levels, key=LEVEL_RANK.get, default='none')
+
+
 def merge_levels(role_permissions):
-    result = dict.fromkeys(ALL_AREAS, 'none')
-    for perms in role_permissions:
-        for area in ALL_AREAS:
-            level = role_level(perms, area)
-            if LEVEL_RANK[level] > LEVEL_RANK[result[area]]:
-                result[area] = level
-    return result
+    return {area: highest(role_level(perms, area) for perms in role_permissions) for area in ALL_AREAS}
 
 
 def merge_full_levels(role_permissions):
-    result = dict.fromkeys(OWN_AREAS, 'none')
-    for perms in role_permissions:
-        for area in OWN_AREAS:
-            if role_is_own(perms, area):
-                continue
-            level = role_level(perms, area)
-            if LEVEL_RANK[level] > LEVEL_RANK[result[area]]:
-                result[area] = level
-    return result
+    return {area: highest(role_level(perms, area) for perms in role_permissions if not role_is_own(perms, area))
+            for area in OWN_AREAS}
 
 
 def clean_study_levels(perms):
@@ -252,6 +240,15 @@ def invited_session(user):
     return getattr(user, '_invited_session', None)
 
 
+def kiosk_session_id(request):
+    session_id = request.session.get('kiosk_session') if hasattr(request, 'session') else None
+    return int(session_id) if session_id else None
+
+
+def kiosk_scope(request):
+    return request.session.get('kiosk_scope', 'SUBJECT') if kiosk_session_id(request) else None
+
+
 def is_subject_only(user):
     if invited_session(user):
         return True
@@ -259,6 +256,13 @@ def is_subject_only(user):
     if perms['is_admin'] or any(level != 'none' for level in perms['levels'].values()):
         return False
     return subject_profile_of(user) is not None
+
+
+def forced_scope(request):
+    if is_subject_only(request.user):
+        return 'SUBJECT'
+    scope = kiosk_scope(request)
+    return None if scope == 'ALL' else scope
 
 
 def user_can(user, area, level):
@@ -281,7 +285,7 @@ def _cached_permissions(user):
     return cached
 
 
-def _session_scope(session):
+def session_scope(session):
     group = session.phase.event_group
     return group.event_id, group.pk
 
@@ -303,21 +307,21 @@ def scope_of(obj):
     if name == 'EventGroupPageGroupDevice':
         return obj.phase.event_group.event_id, obj.phase.event_group_id
     if name == 'Session':
-        return _session_scope(obj)
+        return session_scope(obj)
     if name == 'MetaDataGroupInstance':
         content_type = obj.content_type
         if content_type is not None and content_type.model == 'session':
             session = Session.objects.filter(pk=obj.object_id).select_related('phase__event_group').first()
-            return _session_scope(session) if session else None
+            return session_scope(session) if session else None
         if content_type is not None and content_type.model == 'event':
             return obj.object_id, None
         if content_type is not None and content_type.model == 'eventgrouppagegroupdevice':
-            device = m.EventGroupPageGroupDevice.objects.filter(pk=obj.object_id).select_related('phase__event_group').first()
+            device = EventGroupPageGroupDevice.objects.filter(pk=obj.object_id).select_related('phase__event_group').first()
             return scope_of(device) if device else None
         return None
     session = getattr(obj, 'session', None)
     if session is not None and session.__class__.__name__ == 'Session':
-        return _session_scope(session)
+        return session_scope(session)
     return None
 
 
@@ -329,29 +333,29 @@ def scope_from_data(data):
         number = parse_id(data.get(key))
         return model.objects.filter(pk=number).first() if number is not None else None
 
-    session = pick('session', m.Session)
+    session = pick('session', Session)
     if session is not None:
-        return _session_scope(session)
+        return session_scope(session)
     if data.get('content_type') and data.get('object_id'):
         ct_id = parse_id(data.get('content_type'))
         content_type = ContentType.objects.filter(pk=ct_id).first() if ct_id is not None else None
         model = content_type.model if content_type else None
         if model == 'session':
-            session = pick('object_id', m.Session)
-            return _session_scope(session) if session else None
+            session = pick('object_id', Session)
+            return session_scope(session) if session else None
         if model == 'event':
-            event = pick('object_id', m.Event)
+            event = pick('object_id', Event)
             return (event.pk, None) if event else None
-    phase = pick('phase', m.EventGroupPageGroup)
+    phase = pick('phase', EventGroupPageGroup)
     if phase is not None:
         return phase.event_group.event_id, phase.event_group_id
-    group = pick('event_group', m.EventGroup) or pick('event_group_id', m.EventGroup) or pick('group', m.EventGroup)
+    group = pick('event_group', EventGroup) or pick('event_group_id', EventGroup) or pick('group', EventGroup)
     if group is not None:
         return group.event_id, group.pk
-    role = pick('role', m.EventRole)
+    role = pick('role', EventRole)
     if role is not None:
         return role.event_id, None
-    event = pick('event', m.Event)
+    event = pick('event', Event)
     if event is not None:
         return event.pk, None
     return None
@@ -372,14 +376,11 @@ def level_in_scope(user, area, scope, everybody=False):
     perms = _cached_permissions(user)
     if perms['is_admin']:
         return 'delete'
-    best = perms['full_levels' if everybody and area in OWN_AREAS else 'levels'].get(area, 'none')
-    if area in STUDY_AREAS and scope is not None:
-        for grant in study_grants(user):
-            if grant_matches([grant], scope):
-                level = grant_level(grant, area)
-                if LEVEL_RANK[level] > LEVEL_RANK[best]:
-                    best = level
-    return best
+    own_levels = perms['full_levels' if everybody and area in OWN_AREAS else 'levels']
+    levels = [own_levels.get(area, 'none')]
+    if area in STUDY_AREAS:
+        levels += [grant_level(grant, area) for grant in study_grants(user) if grant_matches([grant], scope)]
+    return highest(levels)
 
 
 def can_in_scope(user, area, level, scope):
@@ -500,9 +501,18 @@ def visible_forms(queryset, user, level='view'):
     return queryset
 
 
-def require_visible_session(user, session, level):
-    if not own_row_allowed(user, session, level):
+def require_own_row(user, row, level):
+    if not own_row_allowed(user, row, level):
         raise forbidden('PERMISSION_DENIED', 'Only your own entries.')
+
+
+def require_form_right(user, form, level):
+    if not can_in_scope(user, target_area_of(form), level, scope_of(form)):
+        raise forbidden('PERMISSION_DENIED', 'You may not change forms of this table.')
+
+
+def may_edit_session(user, session):
+    return can_in_scope(user, 'sessions', 'edit', session_scope(session)) and own_row_allowed(user, session, 'edit')
 
 
 def check_written(request, instance):
@@ -514,11 +524,9 @@ def check_written(request, instance):
         scope = scope_of(instance)
         if not any(grant_matches(grants_for(user, area, level), scope) for area in areas):
             raise forbidden('PERMISSION_DENIED', f'Missing right: {areas[0]} ({level}) in this study.')
-    if instance.__class__.__name__ == 'MetaDataGroupInstance' \
-            and not can_in_scope(user, target_area_of(instance), level, scope_of(instance)):
-        raise forbidden('PERMISSION_DENIED', 'You may not change forms of this table.')
-    if not own_row_allowed(user, instance, level):
-        raise forbidden('PERMISSION_DENIED', 'Only your own entries.')
+    if isinstance(instance, MetaDataGroupInstance):
+        require_form_right(user, instance, level)
+    require_own_row(user, instance, level)
 
 
 def own_row_allowed(user, obj, level):
@@ -537,7 +545,7 @@ def own_row_allowed(user, obj, level):
         return True
     if not own_only(user, 'sessions', level) or session.created_by_id == getattr(user, 'id', None):
         return True
-    return grant_matches(grants_for(user, 'sessions', level), _session_scope(session))
+    return grant_matches(grants_for(user, 'sessions', level), session_scope(session))
 
 
 def _field_changed(instance, field, value):
@@ -563,6 +571,10 @@ def forbidden(code, message):
     exc = PermissionDenied(message)
     exc.error_code = code
     return exc
+
+
+def kiosk_active():
+    return forbidden('KIOSK_ACTIVE', ONLY_THE_RUNNER)
 
 
 def hidden_form_tables(user):

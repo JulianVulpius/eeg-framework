@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test'
 import { api, QUIET_TUTORIAL } from './helpers.mjs'
 
 const OLD_TEXT = '<p>Bitte beachten:</p><ul><li>Punkt eins</li><li class="ql-indent-1">Punkt zwei</li></ul>' +
-  '<ol><li>Schritt 1</li><li>Schritt 2</li></ol>'
+  '<ol><li>Schritt 1</li><li>Schritt 2</li></ol>' +
+  '<p><a href="https://example.org/" rel="noopener noreferrer" target="_blank">Mehr dazu</a></p>'
 const ITEMS = ['Punkt eins', 'Punkt zwei', 'Schritt 1', 'Schritt 2']
 
 test.beforeEach(async ({ page }) => {
@@ -24,6 +25,8 @@ test('an old text block keeps its lists in the editor and when it is saved', asy
     await expect(editor.locator('li[data-list="bullet"]'), 'Aufzählung im Editor').toHaveCount(2)
     await expect(editor.locator('li[data-list="ordered"]'), 'Nummerierung im Editor').toHaveCount(2)
     await expect(editor.locator('li.ql-indent-1')).toContainText('Punkt zwei')
+    const shown = page.getByRole('dialog').locator('.text-block-card').getByText('Mehr dazu')
+    await expect(shown, 'ein Link öffnet sich neben der Sitzung').toHaveAttribute('target', '_blank')
 
     const saved = page.waitForResponse(response => response.request().method() === 'PUT' &&
       response.url().includes(`/api/components/${created.id}/`))

@@ -10,19 +10,19 @@
 
 1. Laden Sie die Setup-Datei herunter. Warnt der Browser, wählen Sie in Edge in der Downloadliste **…** → **Beibehalten** → **Mehr anzeigen** → **Trotzdem beibehalten**, in Chrome **Behalten**.
 2. Doppelklicken Sie im Ordner *Downloads* auf die Setup-Datei.
-3. Zeigt Windows „Der Computer wurde durch Windows geschützt“, klicken Sie auf **Weitere Informationen** und dann auf **Trotzdem ausführen**. Beide Meldungen erscheinen, weil die Datei keine digitale Signatur hat. Eine solche Signatur kostet Geld.
+3. Zeigt Windows „Der Computer wurde durch Windows geschützt“, klicken Sie auf **Weitere Informationen** und dann auf **Trotzdem ausführen**. Beide Meldungen erscheinen, weil die Datei keine kostenpflichtige digitale Signatur hat.
 4. **Wählen Sie die Sprache** (Deutsch oder English).
 5. Klicken Sie auf **Weiter**, bis der Knopf **Installieren** erscheint, und dann darauf. Das dauert etwa eine Minute. Mit **Fertigstellen** startet das Programm.
 
-Später starten Sie das Programm im Startmenü mit **EEG Framework**. Das Setup installiert auch LabRecorder für Aufnahmen über LSL. Der Haken dafür ist schon gesetzt.
+Später starten Sie das Programm im Startmenü mit **EEG Framework**. Das Setup installiert auch LabRecorder für Aufnahmen über LSL, der Haken dafür ist schon gesetzt.
 
 ## Erster Start
 
 1. Das Programm richtet sich ein (ein paar Sekunden).
 2. **„Ersten Administrator anlegen“:** Geben Sie Name und Passwort ein (mindestens 8 Zeichen, nicht nur Ziffern) und klicken Sie auf **Administrator anlegen**. Dieses Konto darf alles.
-3. Das **Willkommensfenster** bietet den **Lernpfad** an. Darin bauen Sie Schritt für Schritt eine kleine Studie auf und führen die erste Sitzung durch. Das dauert etwa 40 Minuten, und Sie können jederzeit unterbrechen. Mit *Später* überspringen Sie den Lernpfad. Weitermachen können Sie über das **?** oben rechts.
+3. Das **Willkommensfenster** bietet den **Lernpfad** an. Darin bauen Sie Schritt für Schritt eine kleine Studie auf und führen die erste Sitzung durch. Das dauert etwa 40 Minuten, und Sie können jederzeit unterbrechen. Mit *Später* überspringen Sie ihn. Weitermachen können Sie über das **?** oben rechts.
 
-Hilfe gibt es über das **?** oben rechts oder mit **F1**. Wenn Sie das Fenster schließen, endet das Programm. Ihre Daten bleiben gespeichert.
+Hilfe öffnet das **?** oben rechts oder die Taste **F1**. Wenn Sie das Fenster schließen, endet das Programm. Ihre Daten bleiben gespeichert.
 
 ## Ganz von vorne anfangen (zum Testen)
 
@@ -31,7 +31,7 @@ Das brauchen Sie nur, wenn das Programm schon einmal installiert war und Sie den
 1. **Schließen Sie das EEG Framework.**
 2. **Entfernen Sie das Programm:** Drücken Sie die Windows-Taste, tippen Sie `EEG Framework entfernen`, drücken Sie Enter und bestätigen Sie mit **Ja**. Kreuzen Sie bei der Frage nach den Daten nichts an, klicken Sie auf *Weiter* und dann auf **OK**. Es geht auch über *Einstellungen → Apps → Installierte Apps → EEG Framework → … → Deinstallieren*.
 3. **Benennen Sie den Datenordner um:** Drücken Sie Windows-Taste + **R**, geben Sie `%LOCALAPPDATA%\EEG Framework` ein und drücken Sie Enter. Klicken Sie den Ordner **Daten** an, drücken Sie **F2** und nennen Sie ihn `Daten_alt`.
-4. **Installieren** Sie wie oben. Der erste Start legt einen leeren Datenordner an. Danach kommen Administrator, Willkommensfenster und Rundgänge wie beim allerersten Mal. Die Version steht ganz unten im Menü **?** oben rechts.
+4. **Installieren** Sie wie oben. Der erste Start legt einen leeren Datenordner an. Danach kommen Administrator, Willkommensfenster und Rundgänge wie beim allerersten Mal. Die Version steht unten im Menü **?** oben rechts.
 
 **Zurück zum alten Stand:** Schließen Sie das Programm, löschen Sie den neuen Ordner `Daten` und benennen Sie `Daten_alt` wieder in `Daten` um.
 
@@ -45,4 +45,4 @@ Das brauchen Sie nur, wenn das Programm schon einmal installiert war und Sie den
 | Das Programm erscheint in der falschen Sprache | Klicken Sie oben rechts auf *Deutsch* oder *English*. |
 | Es klappt immer noch nicht | Startmenü → **Hilfepaket erstellen**. Schicken Sie die Datei, die auf dem Desktop entsteht, an die Person, die das Programm betreut. Sie enthält keine Antworten und keine Passwörter, kann aber Kennungen von Probanden nennen. |
 
-Ausführlich steht alles in der Installationsanleitung auf der Seite des Projekts: [https://github.com/JulianVulpius/eeg-framework/blob/main/docs/INSTALLATION.md](https://github.com/JulianVulpius/eeg-framework/blob/main/docs/INSTALLATION.md)
+Ausführlich: [https://github.com/JulianVulpius/eeg-framework/blob/main/docs/INSTALLATION.md](https://github.com/JulianVulpius/eeg-framework/blob/main/docs/INSTALLATION.md)

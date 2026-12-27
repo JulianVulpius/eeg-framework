@@ -3,7 +3,8 @@ from django.test import TestCase
 from django.utils import timezone
 
 from eeg_api.models import (
-    AnalysisAddon, Component, EntityMetaDataRegistry, Event, EventStaffAssignment, LabGuide, Location,
+    AnalysisAddon, Component, EntityMetaDataRegistry, Event, EventGroup, EventGroupPageGroup, EventStaffAssignment,
+    LabGuide, Location,
     MetaDataDefinition, MetaDataGroup, MetaDataGroupCategory, MetaDataGroupInstance, MetaDataValue, PageGroup,
     Playlist, PlaylistStimulus, PresentationRun, Role, Session, Stimulus, SubjectProfile,
 )
@@ -126,6 +127,17 @@ class LearningPathTests(TestCase):
         self.assertTrue(MetaDataDefinition.objects.filter(name='Lernpfad: Müdigkeit', created_by=self.bert).exists())
         self.assertTrue(SubjectProfile.objects.filter(identifier='LP-bert').exists())
         self.assertFalse(SubjectProfile.objects.filter(identifier='LP-anna').exists())
+
+    def test_a_session_of_somebody_else_stays_with_its_subject(self):
+        client = self.make(self.anna, 'Lernpfad')
+        subject, visits = SubjectProfile.objects.get(identifier='LP-anna'), PageGroup.objects.create(name='Termin')
+        group = EventGroup.objects.create(event=Event.objects.create(name='Echte Studie'), name='A')
+        phase = EventGroupPageGroup.objects.create(event_group=group, page_group=visits, order=1)
+        session = Session.objects.create(subject=subject, phase=phase, start_datetime=timezone.now(), created_by=self.bert)
+        self.assertEqual(client.get('/api/tutorial/learning/').data['counts']['sessions'], 0)
+        kept = client.delete('/api/tutorial/learning/').data['kept']
+        self.assertEqual((len(kept), Session.objects.filter(pk=session.pk).exists()), (1, True))
+        self.assertIn('LP-anna', kept[0])
 
     def test_english_names_count_as_well_and_roles_go_for_administrators(self):
         admin = make_user('chefin', role_keys=['admin'])

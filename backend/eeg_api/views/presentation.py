@@ -52,9 +52,7 @@ class PresentationRunViewSet(AtomicModelViewSet):
         serializer.is_valid(raise_exception=True)
 
         with transaction.atomic():
-            for data in serializer.validated_data:
-                sequence = data.pop('sequence')
-                TriggerEvent.objects.update_or_create(run=run, sequence=sequence, defaults=data)
+            run.keep_events(serializer.validated_data)
 
         return Response({'saved': len(serializer.validated_data)}, status=status.HTTP_200_OK)
 
@@ -64,9 +62,7 @@ class PresentationRunViewSet(AtomicModelViewSet):
         new_status = request.data.get('status', PresentationRun.Status.COMPLETED)
         if new_status not in (PresentationRun.Status.COMPLETED, PresentationRun.Status.STOPPED):
             raise ValidationError({'status': "Use 'COMPLETED' or 'STOPPED'."})
-        run.status = new_status
-        run.ended_at = timezone.now()
-        run.save(update_fields=['status', 'ended_at', 'changed_at'])
+        run.end(new_status)
         return Response(self.get_serializer(self.get_queryset().get(pk=run.pk)).data)
 
     @action(detail=True, methods=['get'])

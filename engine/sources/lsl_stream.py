@@ -14,8 +14,7 @@ class AnyStreamSource(LslInletSource):
     kind = "lsl"
     label = "LSL"
     several = True
-    description = ("Zeigt einen sichtbaren LSL-Stream in der Live-Ansicht. "
-                   "Aufgezeichnet wird dieser Stream direkt von LabRecorder.")
+    description = "Shows a visible LSL stream in the live view. LabRecorder records this stream directly."
 
     def _helper(self):
         return next((cls for cls in REGISTRY.values()

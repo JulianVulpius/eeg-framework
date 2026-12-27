@@ -28,15 +28,15 @@ OFFERED = [
 ENGLISH_GROUPS = {'Empfohlen': 'Recommended', 'Einzelne Bereiche': 'Single parts', 'Besondere Prüfungen': 'Special checks'}
 ENGLISH_SUITES = {
     'schnell': ('Quick test', 'about 1-2 min', 'The most important after every small change'),
-    'alles': ('All', 'about 15-20 min', 'All parts together, before an update in the lab'),
+    'alles': ('Everything', 'about 15-20 min', 'All parts together, before an update in the lab'),
     'backend': ('Backend', 'about 3-5 min', 'All server tests: data, rights, export, backup ...'),
     'frontend': ('Frontend', 'about 2-3 min', 'Web app: logic, texts, components, build'),
     'engine': ('Engine', 'about 1 min', 'Markers, LSL, smartwatch sources (simulated)'),
     'klick': ('Click tests', 'about 5-10 min', 'A real browser clicks through the app (all pages, all roles)'),
     'selbsttest': ('Self-test', 'about 40 min', 'Checks the tests: errors built in on purpose have to be found'),
     'einrichtung': ('Check the setup', 'about 10 s', 'Is everything set up? Python, Node.js, packages, database, '
-                    'test browser, symbol (changes nothing)'),
-    'startprobe': ('Start probe', 'about 1 min', 'Starts the EEG Framework like the desktop symbol, in the console '
+                    'test browser, icon (changes nothing)'),
+    'startprobe': ('Start probe', 'about 1 min', 'Starts the EEG Framework like the icon on the desktop, in the console '
                    'window and in its own window, checks every answer and stops it again'),
     'abdeckung': ('Coverage', 'about 5 min', 'How much program code the tests run (report in the browser)'),
 }
@@ -77,7 +77,7 @@ class TestRuns:
         self.command, self.cwd, self.echo = command, cwd or rt.ROOT, echo
         self.lock = threading.Lock()
         self.running, self.cancelled, self.current, self.process, self.thread = False, False, None, None, None
-        self.queue, self.results, self.lines, self.dropped = [], [], [], 0
+        self.queue, self.results, self.output = [], [], lokalseite.KeptLines(MAX_LINES)
         self.started, self.finished = None, None
 
     def start(self, keys):
@@ -85,7 +85,7 @@ class TestRuns:
             if self.running:
                 return False
             self.running, self.cancelled, self.current = True, False, None
-            self.queue, self.results, self.lines, self.dropped = list(keys), [], [], 0
+            self.queue, self.results, self.output = list(keys), [], lokalseite.KeptLines(MAX_LINES)
             self.started, self.finished = time.time(), None
         self.thread = threading.Thread(target=self.work, daemon=True)
         self.thread.start()
@@ -102,10 +102,7 @@ class TestRuns:
 
     def add_line(self, text):
         with self.lock:
-            self.lines.append(text)
-            if len(self.lines) > MAX_LINES:
-                self.dropped += len(self.lines) - MAX_LINES
-                del self.lines[:len(self.lines) - MAX_LINES]
+            self.output.add(text)
 
     def read_line(self, result, line):
         self.add_line(line)
@@ -182,27 +179,22 @@ class TestRuns:
 
     def state(self, since=0):
         with self.lock:
-            first = max(0, since - self.dropped)
             return {
                 'running': self.running, 'cancelled': self.cancelled, 'current': self.current,
                 'queue': list(self.queue), 'results': json.loads(json.dumps(self.results)),
-                'lines': self.lines[first:], 'next': self.dropped + len(self.lines),
-                'started': self.started, 'finished': self.finished,
+                **self.output.since(since), 'started': self.started, 'finished': self.finished,
             }
 
 
 class Handler(lokalseite.Handler):
     server_version = 'EEGTestfenster'
     app_name = APP_NAME
-
-    def icon(self):
-        return ICON
+    icon = ICON
 
     def get(self, path):
         if path == '/api/state':
-            since = re.search(r'[?&]since=(\d+)', self.path)
             self.app.seen()
-            return self.send_json(200, self.app.runs.state(int(since.group(1)) if since else 0))
+            return self.send_json(200, self.app.runs.state(self.asked_since()))
         return self.refuse(404, lokalseite.UNKNOWN)
 
     def post(self, path, data):

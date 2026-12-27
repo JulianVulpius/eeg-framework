@@ -12,6 +12,7 @@ import { initTheme } from './composables/useTheme'
 import api, { setAuthHandlers } from './services/api'
 import { useAuth } from './composables/useAuth'
 import { useGlobalModal } from './composables/useGlobalModal'
+import { followOtherTabs } from './composables/useOtherTabs'
 import { watchLabels } from './utils/ui/a11yLabels'
 import { createReporter, watchErrors } from './utils/system/errorReport'
 
@@ -20,12 +21,13 @@ initTheme()
 const app = createApp(App)
 
 const auth = useAuth()
+const toLogin = () => {
+  auth.forget()
+  const current = router.currentRoute.value
+  if (current.name !== 'login') router.push({ name: 'login', query: { next: current.fullPath, expired: '1' } })
+}
 setAuthHandlers({
-  onUnauthenticated: () => {
-    auth.forget()
-    const current = router.currentRoute.value
-    if (current.name !== 'login') router.push({ name: 'login', query: { next: current.fullPath, expired: '1' } })
-  },
+  onUnauthenticated: toLogin,
   onSecondFactor: () => auth.refresh().then(() => router.push({ name: 'two-factor' })),
   onInvitationEnded: () => auth.refresh().then(() => router.push({ name: 'join' })),
   onPasswordChange: () => auth.refresh().then(() => router.push({ name: 'change-password' })),
@@ -39,6 +41,8 @@ setAuthHandlers({
     }
   }
 })
+
+followOtherTabs(auth, { toLogin, toStart: () => router.push('/') })
 
 const reportClientError = createReporter((report) =>
   api.post('client-errors/', report, { hideToast: true, silentErrors: true }))

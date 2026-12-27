@@ -17,13 +17,12 @@
       </div>
       <p class="hint-text">{{ $t('test_centre.check.intro') }}</p>
       <p v-if="check" class="check-verdict" :class="`verdict-${check.result}`" role="status" data-testid="system-check-result">
-        <AppIcon :name="CHECK_ICONS[check.result].name" :tone="CHECK_ICONS[check.result].tone" />
+        <AppIcon v-bind="STATE_ICONS[check.result]" />
         {{ $t(`test_centre.check.result.${check.result}`) }}
       </p>
       <ul v-if="check" class="check-list">
         <li v-for="item in check.checks" :key="item.key" :data-check="item.key" :data-state="item.state">
-          <AppIcon :name="CHECK_ICONS[item.state]?.name || 'info'" :tone="CHECK_ICONS[item.state]?.tone || 'muted'" :size="18"
-                   :label="$t(`test_centre.check.states.${item.state}`)" />
+          <AppIcon v-bind="STATE_ICONS[item.state] || STATE_ICONS.note" :size="18" :label="$t(`test_centre.check.states.${item.state}`)" />
           <span>
             <strong>{{ $t(`test_centre.check.items.${item.key}.title`) }}</strong>
             <small class="check-text"><IconText :text="checkText(item)" /></small>
@@ -83,7 +82,7 @@
                     <summary>{{ $t('test_centre.steps', { ok: run.steps.filter(s => s.state === 'ok').length, n: run.steps.length }) }}</summary>
                     <ul class="step-list">
                       <li v-for="step in run.steps" :key="step.title">
-                        <AppIcon :name="stepMark(step.state).name" :tone="stepMark(step.state).tone" :size="14" />
+                        <AppIcon v-bind="STATE_ICONS[step.state] || STATE_ICONS.skipped" :size="14" />
                         {{ step.title }} ({{ step.seconds }} s)
                       </li>
                     </ul>
@@ -127,15 +126,16 @@ const ownWindow = ref(false)
 const pageUrl = ref('')
 const check = ref(null)
 const checking = ref(false)
-const CHECK_ICONS = {
-  ok: { name: 'check', tone: 'ok' }, warn: { name: 'alert', tone: 'warn' }, error: { name: 'x', tone: 'error' },
+const STATE_ICONS = {
+  ok: { name: 'check', tone: 'ok' }, warn: { name: 'alert', tone: 'warn' },
+  error: { name: 'x', tone: 'error' }, failed: { name: 'x', tone: 'error' },
   note: { name: 'info', tone: 'muted' }, skipped: { name: 'minus', tone: 'muted' }
 }
 const runCheck = async () => {
   if (checking.value) return
   checking.value = true
   try {
-    check.value = (await api.get('admin/test-centre/check/')).data
+    check.value = (await api.get('admin/test-centre/check/', { timeout: 0 })).data
   } catch (error) {
     reportApiError(error)
   } finally {
@@ -181,8 +181,6 @@ const open = async () => {
 }
 
 const suiteName = (key) => (te(`test_centre.suites.${key}`) ? t(`test_centre.suites.${key}`) : key)
-const stepMark = (stepState) => ({ ok: { name: 'check', tone: 'ok' }, failed: { name: 'x', tone: 'error' }, note: { name: 'info', tone: 'muted' },
-  skipped: { name: 'minus', tone: 'muted' } }[stepState] || { name: 'minus', tone: 'muted' })
 const { formatDate: formatWhen } = useFormatters()
 
 onMounted(() => {

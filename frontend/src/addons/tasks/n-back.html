@@ -81,7 +81,7 @@ var english = eeg.language === 'en';
 var back = Math.min(3, Math.max(1, Math.round(Number(eeg.settings.n) || 2)));
 var TEXT = english ? {
   title: back + '-back',
-  intro: 'Letters appear one after the other. Press the space bar (or the button) whenever the letter is the SAME as the one {n} step(s) before. Otherwise do not press.',
+  intro: 'Letters appear one after the other. Press the space bar (or the button) whenever the letter is the SAME as the one {n} back. Otherwise do not press.',
   practice: 'First some letters to practise.', between: 'Practice is over. Now it counts, without feedback.', goOn: 'Continue',
   press: 'Same', right: 'Right', missed: 'Missed', wrong: 'Not the same', thanks: 'Thank you!', done: 'Finished. Go on with the button at the bottom right.',
   target: 'Target letter', other: 'Other letter', response: 'Response'

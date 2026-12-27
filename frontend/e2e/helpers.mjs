@@ -1,8 +1,11 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { expect } from '@playwright/test'
 
 export const ADMIN = { username: 'e2e-admin', password: 'E2e-Test-Passwort-2026', first_name: 'Test', last_name: 'Admin' }
+
+export const DEMO = 'Emotionsstudie 2026'
 
 export const VERSION = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'VERSION'), 'utf8').trim()
 export const QUIET_TUTORIAL = Object.freeze({ welcome_seen: true, help_hint_seen: true })
@@ -14,6 +17,7 @@ export const tourCard = (page) => page.locator('.tour-card')
 export async function startTour (page, title) {
   await page.goto('/guides?tab=tours')
   await page.getByTestId('tour-list').locator('.tour-item').filter({ hasText: title }).first().click()
+  await expect(tourCard(page)).toBeVisible()
 }
 
 export async function startPageTour (page, route) {
@@ -60,7 +64,7 @@ function flatKeys (object, prefix = '', out = new Set()) {
   }
   return out
 }
-export const TEXT_KEYS = flatKeys(JSON.parse(fs.readFileSync(path.join(SRC, 'locales', 'de.json'), 'utf8')))
+const TEXT_KEYS = flatKeys(JSON.parse(fs.readFileSync(path.join(SRC, 'locales', 'de.json'), 'utf8')))
 
 export function routerPages (skip = []) {
   const source = fs.readFileSync(path.join(SRC, 'router', 'index.js'), 'utf8')
@@ -74,7 +78,7 @@ const EXPECTED_NOISE = /:8001|ERR_CONNECTION_REFUSED|WebSocket|Failed to load re
 
 export const PAGE_TIMEOUT = 15_000
 
-export function watchPage (page) {
+function watchPage (page) {
   const problems = []
   const notes = []
   const state = { crashed: false }
@@ -248,7 +252,7 @@ export function contrastProblems (page) {
 
 const LAYOUT_MAX = 5
 
-export function layoutProblems (page) {
+function layoutProblems (page) {
   return page.evaluate(() => {
     const problems = []
     const root = document.documentElement
@@ -297,6 +301,11 @@ export function layoutProblems (page) {
   })
 }
 
+function firstOf (found, max, topic, things) {
+  const lines = found.slice(0, max).map(problem => `${topic}: ${problem}`)
+  return found.length > max ? [...lines, `${topic}: ... und ${found.length - max} weitere ${things}`] : lines
+}
+
 export async function checkPage (page, url, { allowForbidden = false, timeout = PAGE_TIMEOUT } = {}) {
   const watch = watchPage(page)
   try {
@@ -323,14 +332,11 @@ export async function checkPage (page, url, { allowForbidden = false, timeout = 
     const raw = [...new Set(text.match(/[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+/g) || [])].filter(t => TEXT_KEYS.has(t))
     if (raw.length) watch.problems.push(`rohe Textschlüssel statt Text: ${raw.slice(0, 8).join(', ')}`)
     const a11y = await accessibilityProblems(page).catch(() => [])
-    for (const problem of a11y.slice(0, A11Y_MAX)) watch.problems.push(`Barrierefreiheit: ${problem}`)
-    if (a11y.length > A11Y_MAX) watch.problems.push(`Barrierefreiheit: ... und ${a11y.length - A11Y_MAX} weitere Stellen`)
+    watch.problems.push(...firstOf(a11y, A11Y_MAX, 'Barrierefreiheit', 'Stellen'))
     const faint = await contrastProblems(page).catch(() => [])
-    for (const problem of faint.slice(0, CONTRAST_MAX)) watch.problems.push(`Lesbarkeit: ${problem}`)
-    if (faint.length > CONTRAST_MAX) watch.problems.push(`Lesbarkeit: ... und ${faint.length - CONTRAST_MAX} weitere Farbpaare`)
+    watch.problems.push(...firstOf(faint, CONTRAST_MAX, 'Lesbarkeit', 'Farbpaare'))
     const layout = await layoutProblems(page).catch(() => [])
-    for (const problem of layout.slice(0, LAYOUT_MAX)) watch.problems.push(`Platz: ${problem}`)
-    if (layout.length > LAYOUT_MAX) watch.problems.push(`Platz: ... und ${layout.length - LAYOUT_MAX} weitere Stellen`)
+    watch.problems.push(...firstOf(layout, LAYOUT_MAX, 'Platz', 'Stellen'))
   } catch (error) {
     watch.problems.push(`lässt sich nicht öffnen: ${String(error?.message || error).split('\n')[0]}`)
     watch.unreachable = true
@@ -387,7 +393,7 @@ export async function loginAs (page, username, password) {
 
 export async function demoIds (page) {
   const events = await api(page, 'GET', '/api/events/')
-  const event = events.find(e => e.name === 'Emotionsstudie 2026')
+  const event = events.find(study => study.name === DEMO)
   if (!event) return { event: null, session: null, subject: null, pageGroup: null }
   const sessions = await api(page, 'GET', `/api/sessions/?event=${event.id}`)
   const first = (Array.isArray(sessions) ? sessions : sessions.results || [])[0]

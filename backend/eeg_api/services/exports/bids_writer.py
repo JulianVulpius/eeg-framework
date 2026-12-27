@@ -7,7 +7,7 @@ import math
 import re
 import struct
 
-from eeg_api.services.signals.xdf import XdfError, common_time, sample_places, varlen
+from eeg_api.services.signals.xdf import FOLLOWS, STAMPED, XdfError, common_time, sample_places, varlen
 from eeg_api.services.signals.xdf_samples import FORMAT_CODES, find_gaps, missing_samples, np, sample_blocks
 
 BIDS_VERSION = "1.10.0"
@@ -92,7 +92,7 @@ def tsv(header: list[str], rows) -> bytes:
         if value is None or value == "":
             return NA
         if isinstance(value, float):
-            return NA if value != value else repr(round(value, 6))
+            return NA if math.isnan(value) else repr(round(value, 6))
         return str(value).replace("\t", " ").replace("\n", " ")
     lines = ["\t".join(header)] + ["\t".join(cell(v) for v in row) for row in rows]
     return ("\n".join(lines) + "\n").encode("utf-8")
@@ -131,10 +131,10 @@ def _text_samples(content: bytes, channels: int):
         for _ in range(count):
             flag, moment = content[at], None
             at += 1
-            if flag == 8:
+            if flag == STAMPED:
                 moment = struct.unpack_from("<d", content, at)[0]
                 at += 8
-            elif flag != 0:
+            elif flag != FOLLOWS:
                 raise XdfError(f"invalid timestamp field ({flag})")
             values = []
             for _channel in range(channels):
@@ -341,7 +341,7 @@ def resample(times: list[float], values: list[list[float]], start: float, end: f
 
 
 def write_physio(open_entry, prefix: str, path: str, stream: dict, origin, reference_rel: float | None,
-                 recording_label: str, units: list[str] | None = None, description: str = "", originals: bool = True) -> dict:
+                 recording_label: str, units: list[str] | None = None, originals: bool = True) -> dict:
     relative, report = _relative(stream, origin), {}
     times, rows = [], []
     for moments, block in float_blocks(path, stream, report):
@@ -360,8 +360,7 @@ def write_physio(open_entry, prefix: str, path: str, stream: dict, origin, refer
         "SamplingFrequency": rate,
         "StartTime": round(start - (reference_rel if reference_rel is not None else start), 6),
         "Columns": columns,
-        "Description": (description or f"LSL stream {stream.get('name')} ({stream.get('type')})")
-        + _resampling_note(irregular, originals),
+        "Description": f"LSL stream {stream.get('name')} ({stream.get('type')})" + _resampling_note(irregular, originals),
     }
     sidecar.update({column: {"Units": unit} for column, unit in zip(columns, units or []) if unit})
     name = f"{prefix}_recording-{recording_label}_physio"
@@ -394,14 +393,14 @@ def _digits(value: float) -> float:
 
 
 def _zipped_table(rows: list[list[float]]) -> bytes:
-    lines = ("\t".join(NA if value != value else repr(_digits(value)) for value in row) + "\n" for row in rows)
+    lines = ("\t".join(NA if math.isnan(value) else repr(_digits(value)) for value in row) + "\n" for row in rows)
     return gzip.compress("".join(lines).encode("utf-8"), mtime=0)
 
 
-def dataset_description(name: str, generated_by: str = "EEG Framework") -> bytes:
+def dataset_description(name: str) -> bytes:
     return json_bytes({
         "Name": name,
         "BIDSVersion": BIDS_VERSION,
         "DatasetType": "raw",
-        "GeneratedBy": [{"Name": generated_by, "Description": "BIDS export of LSL recordings (XDF)"}],
+        "GeneratedBy": [{"Name": "EEG Framework", "Description": "BIDS export of LSL recordings (XDF)"}],
     })

@@ -2,19 +2,19 @@
   <div class="image-box-container">
     <div v-if="assetDetails" class="preview-content-wrapper">
 
-      <div class="category-wrapper" v-if="mediaCategories && mediaCategories.length > 0">
+      <div class="category-wrapper" v-if="mediaCategories.length">
         <BaseSearchSelect
           v-model="selectedCategory"
           :options="mediaCategories"
-          :placeholder="$t('views.events.select_media_category') || 'Kategorie'"
+          :placeholder="$t('views.events.select_media_category')"
           :nullLabel="$t('master_data.none')" :disabled="!canEdit"
           @update:modelValue="updateCategory"
         />
       </div>
 
       <div class="preview-container" v-if="assetDetails.file_exists">
-        <img :src="assetUrl" alt="Preview" class="preview-img" />
-        <button v-if="canDelete" type="button" class="delete-overlay-btn" @click="handleDelete" :title="$t('actions.delete_image')"><AppIcon name="trash" /></button>
+        <img :src="assetUrl" :alt="assetDetails.original_filename" class="preview-img" />
+        <button v-if="canDelete" type="button" class="delete-overlay-btn" @click="confirmAndDelete(assetId)" :title="$t('actions.delete_image')"><AppIcon name="trash" /></button>
       </div>
 
       <div class="preview-container error-state" v-else>
@@ -22,7 +22,7 @@
           <span class="error-icon"><AppIcon name="alert" tone="error" :size="32" /></span>
           <span class="error-text">{{ $t('common.file_not_found') }}</span>
         </div>
-        <button v-if="canDelete" type="button" class="delete-overlay-btn" @click="handleDelete" :title="$t('actions.delete_image')"><AppIcon name="trash" /></button>
+        <button v-if="canDelete" type="button" class="delete-overlay-btn" @click="confirmAndDelete(assetId)" :title="$t('actions.delete_image')"><AppIcon name="trash" /></button>
       </div>
 
     </div>
@@ -37,7 +37,8 @@
 import { ref, watch, onMounted } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import api, { reportApiError } from '@/services/api'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useDelete } from '@/composables/useDelete'
+import { useFormatters } from '@/composables/useFormatters'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 
 const props = defineProps({
@@ -47,8 +48,7 @@ const props = defineProps({
   canDelete: { type: Boolean, default: true }
 })
 const emit = defineEmits(['deleted'])
-
-const { requireConfirmation } = useGlobalModal()
+const { getAbsoluteUrl } = useFormatters()
 
 const assetDetails = ref(null)
 const assetUrl = ref(null)
@@ -61,12 +61,7 @@ const loadAsset = async (id) => {
     assetDetails.value = response.data
     selectedCategory.value = response.data.category
 
-    let url = response.data.file
-    if (url && url.startsWith('/')) {
-       const baseUrl = (import.meta.env.VITE_API_URL)
-       url = baseUrl + url
-    }
-    assetUrl.value = url
+    assetUrl.value = getAbsoluteUrl(response.data.file)
   } catch (error) {
     reportApiError(error)
   }
@@ -80,18 +75,11 @@ const updateCategory = async (value) => {
   }
 }
 
-const handleDelete = () => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`media/assets/${props.assetId}/`)
-      emit('deleted')
-      assetDetails.value = null
-      assetUrl.value = null
-    } catch (error) {
-      reportApiError(error)
-    }
-  }, { previewUrl: `media/assets/${props.assetId}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('media/assets', () => {
+  emit('deleted')
+  assetDetails.value = null
+  assetUrl.value = null
+})
 
 onMounted(() => loadAsset(props.assetId))
 watch(() => props.assetId, (newId) => loadAsset(newId))

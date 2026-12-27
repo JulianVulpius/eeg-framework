@@ -1,6 +1,8 @@
 import importlib.util
 import io
+import json
 import shutil
+import struct
 import tempfile
 import zipfile
 from contextlib import redirect_stdout
@@ -14,7 +16,7 @@ from eeg_api.models import PresentationRun, Recording, TriggerEvent
 from eeg_api.services.exports.session_export import ANALYSIS_DIR
 from eeg_api.services.signals.xdf import XdfError, read_xdf, summary_text
 from eeg_api.services.signals.xdf_data import stream_overview
-from eeg_api.services.signals.xdf_writer import XdfWriter, demo_recording
+from eeg_api.services.signals.xdf_writer import XdfWriter, chunk, demo_recording
 from eeg_api.tests.fixture_files import upload_xdf, write
 from eeg_api.tests.fixtures import StudyFixtureMixin, TempMediaMixin
 
@@ -60,6 +62,35 @@ class XdfReaderTests(SimpleTestCase):
         self.assertTrue(meta['truncated'])
         self.assertGreater(meta['streams'][0]['sample_count'], 0)
         self.assertTrue(any('incomplete' in w for w in meta['warnings']))
+
+    def written(self, header, samples=b'', footer=''):
+        parts = [(2, f'<info><name>Cap</name><type>EEG</type><channel_format>int8</channel_format>{header}</info>'.encode()),
+                 (3, samples), *([(6, f'<info>{footer}</info>'.encode())] if footer else [])]
+        path = write(self.folder, 'd.xdf', b'XDF:' + b''.join(chunk(tag, struct.pack('<I', 1) + part) for tag, part in parts))
+        meta = read_xdf(path)
+        json.dumps(meta, allow_nan=False)
+        return path, meta, meta['streams'][0]
+
+    def test_a_header_that_lies_neither_hangs_nor_fills_the_memory(self):
+        endless = struct.pack('<BQ', 8, 10 ** 7) + bytes(50)
+        for channels in (-1, 10 ** 12):
+            path, meta, stream = self.written(f'<channel_count>{channels}</channel_count><nominal_srate>1e12</nominal_srate>', endless)
+            self.assertEqual((stream['channel_count'], stream['nominal_srate']), (0, 0.0))
+            with self.assertRaises(XdfError):
+                stream_overview(path, meta, 1)
+
+    def test_numbers_that_are_none_are_damage(self):
+        header, nan = '<channel_count>1</channel_count>', struct.pack('<BBBdB', 1, 1, 8, float('nan'), 5)
+        _path, meta, stream = self.written(header, nan)
+        self.assertEqual((stream['first_timestamp'], meta['warnings'][0]), (None, 'Cap: damaged samples (invalid timestamp field (nan))'))
+        path, meta, stream = self.written(header, nan, '<first_timestamp>nan</first_timestamp><last_timestamp>inf</last_timestamp>')
+        self.assertEqual((stream['first_timestamp'], stream['last_timestamp']), (None, None))
+        self.assertEqual(set(stream_overview(path, meta, 1)['series'][0]['mean']), {None})
+
+    def test_a_header_with_entities_is_not_read(self):
+        root = '<!DOCTYPE info [<!ENTITY a "aaa">]><info><name>&a;</name></info>'
+        path = write(self.folder, 'e.xdf', b'XDF:' + chunk(2, struct.pack('<I', 1) + root.encode()))
+        self.assertEqual(read_xdf(path)['streams'][0]['name'], '')
 
     def test_not_an_xdf_file(self):
         with self.assertRaises(XdfError):

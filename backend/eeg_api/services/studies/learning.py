@@ -31,30 +31,24 @@ def _named(field='name'):
 def entries(user):
     studies = Event.objects.filter(_named(), created_by=user, is_practice=False)
     subjects = SubjectProfile.objects.filter(created_by=user, identifier__istartswith=SUBJECT_PREFIX)
-    found = {
-        'sessions': Session.objects.filter(Q(phase__event_group__event__in=studies) | Q(subject__in=subjects)).distinct(),
-        'studies': studies,
-        'appointments': PageGroup.objects.filter(_named(), created_by=user),
-        'pages': Page.objects.filter(_named(), created_by=user),
-        'components': Component.objects.filter(_named(), created_by=user),
-        'forms': MetaDataGroup.objects.filter(_named(), created_by=user),
-        'questions': MetaDataDefinition.objects.filter(_named(), created_by=user),
-        'subjects': subjects,
-        'roles': (Role.objects.filter(_named(), is_admin=False, profiles__isnull=True)
-                  if is_admin(user) else Role.objects.none()),
-    }
     playlists = Playlist.objects.filter(_named(), created_by=user)
     subject_type = ContentType.objects.get_for_model(SubjectProfile)
     form_categories = (MetaDataGroupCategory.objects.filter(_named()) if user_can(user, 'categories', 'edit')
                        else MetaDataGroupCategory.objects.none())
-    found = {
-        'sessions': found['sessions'],
+    return {
+        'sessions': Session.objects.filter(Q(phase__event_group__event__in=studies) | Q(subject__in=subjects),
+                                           created_by=user).distinct(),
         'runs': PresentationRun.objects.filter(created_by=user, playlist__in=playlists, session__isnull=True),
         'additional': MetaDataGroupInstance.objects.filter(created_by=user, content_type=subject_type,
                                                            object_id__in=subjects.values_list('id', flat=True)),
-        **{key: found[key] for key in ('studies', 'appointments', 'pages', 'components')},
+        'studies': studies,
+        'appointments': PageGroup.objects.filter(_named(), created_by=user),
+        'pages': Page.objects.filter(_named(), created_by=user),
+        'components': Component.objects.filter(_named(), created_by=user),
         'registry': EntityMetaDataRegistry.objects.filter(created_by=user, allowed_category__in=form_categories),
-        **{key: found[key] for key in ('forms', 'questions', 'subjects')},
+        'forms': MetaDataGroup.objects.filter(_named(), created_by=user),
+        'questions': MetaDataDefinition.objects.filter(_named(), created_by=user),
+        'subjects': subjects,
         'playlists': playlists,
         'stimuli': Stimulus.objects.filter(_named(), created_by=user),
         'form_categories': form_categories,
@@ -62,9 +56,9 @@ def entries(user):
                       if user_can(user, 'masterdata', 'edit') else Location.objects.none()),
         'analyses': AnalysisRecipe.objects.filter(_named(), created_by=user),
         'addons': AnalysisAddon.objects.filter(_named(), created_by=user),
-        'roles': found['roles'],
+        'roles': (Role.objects.filter(_named(), is_admin=False, profiles__isnull=True)
+                  if is_admin(user) else Role.objects.none()),
     }
-    return found
 
 
 def _kept_back(kind, obj, found):

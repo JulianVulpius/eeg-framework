@@ -70,7 +70,7 @@ const RULES_EN = `## 2. Rules: please follow ALL of them
 3. Forbidden, because the protected frame blocks them: fetch, XMLHttpRequest, WebSocket, localStorage, sessionStorage, cookies, alert, confirm, prompt. No endless loops.
 4. The <head> contains exactly one block <script type="application/json" id="eeg-analysis"> with valid JSON (double quotes, no comments, no comma after the last entry):
    - "name": name of the add-on. "description": one sentence.
-   - "kind": "source" if the add-on reads FILES (e.g. recordings of another program), then also "accept": ".txt" (or ".csv" …); otherwise "step": it gets the table of the block above and returns a new table.
+   - "kind": "source" if the add-on reads FILES (e.g. measurement files of another program), then also "accept": ".txt" (or ".csv" …); otherwise "step": it gets the table of the block above and returns a new table.
    - "settings": values set in the app. "type" is "integer", "number", "text", "boolean", "choice" (with "options": [...]) or "column" (the person chooses a column of the table; "numbers": true = only columns with numbers, "optional": true = may stay empty). Except for "column" always with "default".
 5. The app provides the object eeg (do NOT create it). Call eeg.analysis(function (input) { ... }) exactly once. The function gets input and returns the result table (a Promise is allowed too):
    - input.table = { columns: [{ key, label, type }], rows: [ { key: value, ... } ] }: the table above (for "step")

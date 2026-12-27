@@ -1,12 +1,15 @@
 import datetime
 from pathlib import Path
 
+from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.test import TestCase
+from django.utils import timezone
 
 from eeg_api.models import (
-    AuditLogEntry, DeviceModel, Event, EventDeviceModel, EventGroupPageGroupDevice, EventRole, EventStaffAssignment,
-    MetaDataGroup, MetaDataGroupInstance, Role, SystemSettings,
+    AuditLogEntry, BiosignalStream, DeviceModel, Event, EventDeviceModel, EventGroup, EventGroupPageGroup,
+    EventGroupPageGroupDevice, EventRole, EventStaffAssignment, MetaDataGroup, MetaDataGroupInstance, Modality, Role,
+    SystemSettings,
 )
 from eeg_api.models.system_settings import OPTIONAL_MODULES
 from eeg_api.permissions import clean_role_permissions, effective_permissions, role_within
@@ -48,6 +51,25 @@ class StudyRoleTests(StudyFixtureMixin, TestCase):
             for url, data in ((f'/api/metadata-instances/{settings.id}/', body),
                               (f'/api/event-management/phase-device-configs/{planned.id}/', {'expected_channels': []})):
                 self.assertEqual(self.client_tom.patch(url, data, format='json').status_code, expected, (level, url))
+
+    def test_a_study_role_reaches_only_the_pulse_values_of_its_own_study(self):
+        self.lead_role.permissions = {'sessions': 'delete'}
+        self.lead_role.save()
+        client = login(make_user('ina'))
+        EventStaffAssignment.objects.create(user=get_user_model().objects.get(username='ina'), role=self.lead_role)
+        elsewhere = EventGroupPageGroup.objects.create(
+            event_group=EventGroup.objects.create(event=self.other_event, name='Dort'), page_group=self.intro)
+        kind, codes = Modality.objects.first(), {}
+        for place, phase in (('here', self.phase_a_intro), ('there', elsewhere)):
+            session = self.make_session(phase=phase)
+            stream = BiosignalStream.objects.create(session=session, modality=kind, started_at=timezone.now())
+            url = f'/api/biosignal-streams/{stream.id}/'
+            codes[place] = [answer.status_code for answer in (
+                client.post('/api/biosignal-streams/', {'session': session.id, 'modality': kind.id}, format='json'),
+                client.post(f'{url}samples/', [], format='json'), client.patch(url, {'notes': 'x'}, format='json'),
+                client.post(f'{url}stop/'), client.delete(url))]
+        self.assertEqual(codes, {'here': [201, 201, 200, 200, 204], 'there': [403] * 5})
+        self.assertEqual(BiosignalStream.objects.filter(session__phase=elsewhere).count(), 1)
 
     def test_the_same_task_twice_is_refused_in_plain_words(self):
         body = {'user': make_user('ina').id, 'role': self.lead_role.id, 'event_group': self.group_a.id}
@@ -157,6 +179,42 @@ class ValidityTests(StudyFixtureMixin, TestCase):
         self.assertEqual(login(user).get('/api/stimuli/').status_code, 403)
         client.patch(f'/api/users/{user.pk}/', {'roles': [stimuli.pk], 'role_valid_until': {str(stimuli.pk): None}}, format='json')
         self.assertEqual(login(user).get('/api/stimuli/').status_code, 200)
+
+    def test_nobody_extends_the_end_of_their_own_role(self):
+        accounts, stimuli = role('Konten', users='edit'), role('Stimuli', stimuli='edit')
+        kim, chief = make_user('kim', roles=[accounts, stimuli]), login(make_user('yara', ['admin']))
+        url, end = f'/api/users/{kim.pk}/', {str(stimuli.pk): '2030-01-31'}
+        body = {'roles': [accounts.pk, stimuli.pk], 'role_valid_until': end}
+        self.assertEqual(chief.patch(url, body, format='json').status_code, 200)
+        manager = login(kim)
+        self.assertEqual(manager.patch(url, {**body, 'last_name': 'Neu'}, format='json').status_code, 200)
+        for ends in ({}, {str(stimuli.pk): '2031-01-31'}):
+            self.assertEqual(manager.patch(url, {**body, 'role_valid_until': ends}, format='json').status_code, 403, ends)
+        self.assertEqual(get_profile(kim).role_valid_until, end)
+
+    def test_the_administrator_role_takes_no_end_that_would_not_count(self):
+        chief, boss = login(make_user('yara', ['admin'])), make_user('chef', ['admin'])
+        ends = {str(Role.objects.get(is_admin=True).pk): '2020-01-31'}
+        self.assertEqual(chief.patch(f'/api/users/{boss.pk}/', {'role_valid_until': ends}, format='json').data['role_valid_until'], {})
+
+    def test_the_audit_log_names_who_got_which_rights_until_when(self):
+        stimuli, person, chief = role('Stimuli', stimuli='edit'), make_user('gast'), login(make_user('yara', ['admin']))
+        chief.patch(f'/api/users/{person.pk}/', {'roles': [stimuli.pk]}, format='json')
+        chief.patch(f'/api/users/{person.pk}/', {'role_valid_until': {str(stimuli.pk): '2030-01-31'}}, format='json')
+        made = chief.post('/api/event-management/roles/', {'event': self.event.id, 'name': 'Hilfe', 'permissions': {'sessions': 'view'}},
+                          format='json').data
+        chief.patch(f"/api/event-management/roles/{made['id']}/", {'permissions': {'sessions': 'edit'}}, format='json')
+        given = chief.post('/api/event-management/staff-assignments/', {
+            'user': person.pk, 'role': made['id'], 'event_group': self.group_a.id, 'valid_until': '2030-02-28'}, format='json').data
+        chief.patch(f"/api/event-management/staff-assignments/{given['id']}/", {'event_group': None, 'valid_until': None}, format='json')
+        rights = AuditLogEntry.objects.filter(action__in=('user_changed', 'role_created', 'role_changed')).order_by('id')
+        self.assertEqual([(entry.action, entry.target_label, entry.details) for entry in rights], [
+            ('user_changed', 'gast', {'roles': {'before': [], 'after': ['Stimuli']}}),
+            ('user_changed', 'gast', {'valid_until': {'before': {}, 'after': {'Stimuli': '2030-01-31'}}}),
+            ('role_created', 'Hilfe (Test Study)', {'permissions': {'sessions': 'view'}}),
+            ('role_changed', 'Hilfe (Test Study)', {'before': {'sessions': 'view'}, 'after': {'sessions': 'edit'}}),
+            ('user_changed', 'gast', {'study': 'Test Study', 'roles': ['Hilfe'], 'group': 'Placebo', 'valid_until': '2030-02-28'}),
+            ('user_changed', 'gast', {'study': 'Test Study', 'roles': ['Hilfe']})])
 
     def test_an_ended_role_gives_nothing(self):
         stimuli = role('Stimuli', stimuli='edit')

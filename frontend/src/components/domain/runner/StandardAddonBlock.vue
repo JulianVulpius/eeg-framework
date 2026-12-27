@@ -62,10 +62,8 @@ import api, { apiErrorMessage } from '@/services/api'
 import { connectEngineWS, disconnectEngineWS, engineConnection, sendWSTrigger } from '@/services/engineApi'
 import AddonFrame from '@/components/domain/addons/AddonFrame.vue'
 import { useAddonMedia } from '@/composables/useAddonMedia'
-import {
-  COMPLETED_KEY, DURATION_KEY, localTimestamp, outputPayload, triggerStatus
-} from '@/utils/addons/addons'
-import { toTriggerEventPayload } from '@/utils/sessions/presentation'
+import { COMPLETED_KEY, DURATION_KEY, localTimestamp, outputPayload } from '@/utils/addons/addons'
+import { toTriggerEventPayload, triggerStatus } from '@/utils/sessions/presentation'
 import { isRefused } from '@/utils/apiErrors'
 import { plainName } from '@/utils/names'
 import { holdAwake, releaseAwake } from '@/composables/useIdleLogout'

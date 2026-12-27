@@ -7,8 +7,10 @@ import re
 import socket
 import threading
 import time
+from collections import Counter
 from pathlib import Path
 
+import access
 from udp_markers import env_host, env_port, udp_markers
 
 ENGINE_DIR = Path(__file__).resolve().parent
@@ -160,7 +162,7 @@ def recording_dir(settings: dict | None = None) -> Path:
 
 def build_cfg(mode: str, peers: list[str]) -> str:
     lines = [
-        f'{CFG_MARKER} (page "Geraete & Aufnahme"). Changes made here are overwritten.',
+        f'{CFG_MARKER} (page "Devices & recording"). Changes made here are overwritten.',
         f"; mode: {mode}",
         "",
         "[multicast]",
@@ -246,29 +248,6 @@ def hostname() -> str:
     return socket.gethostname()
 
 
-def lan_addresses() -> list[str]:
-    found: list[str] = []
-    try:
-        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
-            address = info[4][0]
-            if not address.startswith("127.") and address not in found:
-                found.append(address)
-    except OSError:
-        pass
-    try:
-        probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        try:
-            probe.connect(("10.255.255.255", 1))
-            address = probe.getsockname()[0]
-            if not address.startswith("127.") and address not in found:
-                found.insert(0, address)
-        finally:
-            probe.close()
-    except OSError:
-        pass
-    return found
-
-
 FORMAT_NAMES = {1: "float32", 2: "double64", 3: "string", 4: "int32", 5: "int16", 6: "int8", 7: "int64"}
 
 
@@ -284,22 +263,19 @@ def channel_labels(info) -> list[str]:
     return labels
 
 
-def describe(info, with_labels: bool = False) -> dict:
-    fmt = info.channel_format()
-    item = {
+def describe(info) -> dict:
+    sample_format = info.channel_format()
+    return {
         "name": info.name(),
         "type": info.type(),
         "source_id": info.source_id(),
         "hostname": info.hostname(),
         "channel_count": info.channel_count(),
         "nominal_srate": info.nominal_srate(),
-        "channel_format": FORMAT_NAMES.get(fmt, str(fmt)),
+        "channel_format": FORMAT_NAMES.get(sample_format, str(sample_format)),
         "uid": info.uid(),
         "created_at": info.created_at(),
     }
-    if with_labels:
-        item["channels"] = channel_labels(info)
-    return item
 
 
 def resolve_streams(wait: float = 1.0) -> list[dict]:
@@ -308,11 +284,9 @@ def resolve_streams(wait: float = 1.0) -> list[dict]:
     wait = max(0.2, min(float(wait), 5.0))
     infos = pylsl.resolve_streams(wait)
     items = [describe(info) for info in infos]
-    names = {}
+    seen = Counter((item["name"], item["type"]) for item in items)
     for item in items:
-        names.setdefault((item["name"], item["type"]), []).append(item)
-    for item in items:
-        item["duplicate"] = len(names[(item["name"], item["type"])]) > 1
+        item["duplicate"] = seen[(item["name"], item["type"])] > 1
     items.sort(key=lambda item: (item["type"] != "Markers", item["name"].lower(), item["hostname"]))
     return items
 
@@ -414,7 +388,7 @@ def status() -> dict:
         "settings": settings,
         "recording_dir": str(recording_dir(settings)),
         "hostname": hostname(),
-        "lan_addresses": lan_addresses(),
+        "lan_addresses": access.lan_addresses(),
         "markers": markers.status(),
         "udp": udp_markers.status(),
         "local_clock": local_clock(),

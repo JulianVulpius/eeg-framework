@@ -158,6 +158,5 @@ summary.step-line:hover { background: var(--surface-2); }
 .step-links { margin: var(--space-2) 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4);
   font-size: var(--fs-sm); }
 .step-help { margin-left: auto; }
-.no-underline { text-decoration: none; }
 @media (max-width: 600px) { .step-help { margin-left: 0; } }
 </style>

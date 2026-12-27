@@ -3,13 +3,12 @@ import re
 import subprocess
 import sys
 import time
-import urllib.request
 from datetime import datetime
 from pathlib import Path
 
 from django.conf import settings
 
-from eeg_api.network import is_this_computer
+from eeg_api.network import WITHOUT_PROXY, is_this_computer
 
 PORTS = range(8020, 8030)
 APP_NAME = 'eeg-testfenster'
@@ -17,7 +16,7 @@ RUN_NAME = re.compile(r'^(\d{4}-\d{2}-\d{2})_(\d{2})-(\d{2})-(\d{2})_([a-z][a-z-
 STEP_LINE = re.compile(r'^ (OK|FEHLER|HINWEIS|übersprungen)\s{2,}(.+?)\s+(\d+) s$')
 PROBES = re.compile(r'(\d+) von (\d+) eingebauten Fehlern')
 STEP_STATES = {'OK': 'ok', 'FEHLER': 'failed', 'HINWEIS': 'note', 'übersprungen': 'skipped'}
-_LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+BREAKAWAY = 0x01000000
 
 
 def root():
@@ -74,15 +73,12 @@ def recent_runs(limit=15, base=None):
 def page_url():
     for port in PORTS:
         try:
-            with _LOCAL.open(f'http://127.0.0.1:{port}/api/ping', timeout=0.4) as response:
+            with WITHOUT_PROXY.open(f'http://127.0.0.1:{port}/api/ping', timeout=0.4) as response:
                 if json.loads(response.read().decode('utf-8')).get('app') == APP_NAME:
                     return f'http://127.0.0.1:{port}/'
         except (OSError, ValueError):
             continue
     return None
-
-
-BREAKAWAY = 0x01000000
 
 
 def window_python(executable=None):
@@ -92,6 +88,16 @@ def window_python(executable=None):
     return candidate if candidate.is_file() else None
 
 
+def _open_window(command, popen, options):
+    for flags in (BREAKAWAY, 0):
+        try:
+            popen(command, creationflags=flags, **options)
+            return True
+        except OSError:
+            continue
+    return False
+
+
 def open_page(wait=25.0, popen=subprocess.Popen):
     base = root()
     script = str(base / 'tools' / 'testfenster.py')
@@ -99,13 +105,7 @@ def open_page(wait=25.0, popen=subprocess.Popen):
     pythonw = window_python()
     url = page_url()
     if pythonw is not None:
-        for flags in (BREAKAWAY, 0):
-            try:
-                popen([str(pythonw), script], creationflags=flags, **options)
-                break
-            except OSError:
-                continue
-        else:
+        if not _open_window([str(pythonw), script], popen, options):
             return None, False
     elif url:
         return url, False

@@ -4,7 +4,8 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from eeg_api.permissions import is_subject_only, user_can
+from eeg_api.permissions import forbidden, is_subject_only, user_can
+from eeg_api.query_params import is_yes
 from eeg_api.services.accounts.accounts import get_profile
 from eeg_api.services.accounts.audit_log import log_action
 from eeg_api.services.studies import learning
@@ -24,7 +25,7 @@ class TutorialView(APIView):
         profile = get_profile(request.user)
         state = dict(profile.tutorial or {})
         data = request.data if hasattr(request.data, 'get') else {}
-        done = [] if str(data.get('reset', '')).lower() in ('1', 'true') else list(state.get('done') or [])
+        done = [] if is_yes(data.get('reset')) else list(state.get('done') or [])
         new = data.get('done', [])
         if not isinstance(new, list) or any(not isinstance(tour, str) or not TOUR_ID.match(tour) for tour in new):
             return Response({'done': ['Expected a list of tour ids.']}, status=status.HTTP_400_BAD_REQUEST)
@@ -34,7 +35,7 @@ class TutorialView(APIView):
         state['done'] = done[-learning.MAX_DONE:]
         for key in ('dismissed', 'welcome_seen', 'help_hint_seen'):
             if key in data:
-                state[key] = str(data.get(key)).lower() in ('1', 'true')
+                state[key] = is_yes(data.get(key))
         profile.tutorial = state
         profile.save(update_fields=['tutorial'])
         return Response({'tutorial': learning.tutorial_state(profile), 'practice': practice_info(profile)})
@@ -43,19 +44,11 @@ class TutorialView(APIView):
 class PracticeView(APIView):
     tutorial_endpoint = True
 
-    def _check(self, request):
-        if is_subject_only(request.user):
-            return Response({'error_code': 'SUBJECT_ACCOUNT', 'detail': 'Subject accounts have no practice study.'},
-                            status=status.HTTP_403_FORBIDDEN)
-        if not user_can(request.user, 'studies', 'view'):
-            return Response({'error_code': 'PERMISSION_DENIED', 'detail': 'Missing right: studies (view).'},
-                            status=status.HTTP_403_FORBIDDEN)
-        return None
-
     def post(self, request):
-        refused = self._check(request)
-        if refused:
-            return refused
+        if is_subject_only(request.user):
+            raise forbidden('SUBJECT_ACCOUNT', 'Subject accounts have no practice study.')
+        if not user_can(request.user, 'studies', 'view'):
+            raise forbidden('PERMISSION_DENIED', 'The right "studies: view" is missing.')
         profile = get_profile(request.user)
         existed = practice_info(profile) is not None
         try:
@@ -72,7 +65,7 @@ class PracticeView(APIView):
         info = practice_info(profile)
         kept = delete_practice(profile)
         if info is not None:
-            log_action(request, 'delete', label=info['event']['name'], target_type='Practice study')
+            log_action(request, 'deleted', label=info['event']['name'], target_type='Practice study')
         return Response({'tutorial': learning.tutorial_state(profile), 'practice': None, 'kept': kept})
 
 
@@ -86,6 +79,6 @@ class LearningView(APIView):
         before = learning.preview(request.user)
         deleted, kept = learning.remove(request.user)
         if deleted:
-            log_action(request, 'delete', label='Lernpfad', target_type='Learning path',
+            log_action(request, 'deleted', label='Lernpfad', target_type='Learning path',
                        details={'counts': before['counts'], 'kept': kept[:20]})
         return Response({'deleted': deleted, 'kept': kept, **learning.preview(request.user)})

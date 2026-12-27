@@ -41,6 +41,15 @@ class TempMediaMixin:
         self.addCleanup(media_override.disable)
 
 
+class PortableAlias:
+
+    def setUp(self):
+        super().setUp()
+        kind, allowed = type(self), type(self).databases
+        kind.databases = frozenset({*allowed, 'portable'})
+        self.addCleanup(setattr, kind, 'databases', allowed)
+
+
 class StudyFixtureMixin:
 
     def setUp(self):

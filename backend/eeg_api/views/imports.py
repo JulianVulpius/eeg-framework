@@ -1,11 +1,12 @@
 from rest_framework import status
+from rest_framework.exceptions import NotFound
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from eeg_api.permissions import MODEL_AREAS, forbidden, user_can
 from eeg_api.services.exports.csv_output import csv_response, csv_text
-from eeg_api.services.imports import import_csv as ic
+from eeg_api.services.imports.import_csv import MAX_BYTES, ImportFileError
 from eeg_api.services.imports.import_result import ImportOptionError
 from eeg_api.services.imports.import_run import KINDS, run_import
 from eeg_api.services.imports.import_templates import template
@@ -35,24 +36,32 @@ class _ImportBase(APIView):
         return AREAS.get(kind, 'sessions')
 
 
+def _require_known(kind):
+    if kind not in KINDS:
+        raise NotFound('Unknown import.')
+
+
+def _require_import(user, kind):
+    _require_known(kind)
+    if not user_can(user, 'import', 'edit'):
+        raise forbidden('PERMISSION_DENIED', 'Missing right: import (edit).')
+
+
 class ImportView(_ImportBase):
     parser_classes = [MultiPartParser, FormParser]
 
     def post(self, request, kind):
-        if kind not in KINDS:
-            return Response({'detail': 'Unknown import.'}, status=status.HTTP_404_NOT_FOUND)
-        if not user_can(request.user, 'import', 'edit'):
-            raise forbidden('PERMISSION_DENIED', 'Missing right: import (edit).')
+        _require_import(request.user, kind)
         upload = request.FILES.get('file')
         if upload is None:
             return Response({'error_code': 'IMPORT_FILE', 'code': 'file_missing', 'params': {},
-                             'detail': 'Choose a CSV file.'}, status=status.HTTP_400_BAD_REQUEST)
+                             'detail': 'Choose a CSV or Excel file.'}, status=status.HTTP_400_BAD_REQUEST)
         options = {key: request.data.get(key) for key in OPTIONS}
         dry_run = str(request.data.get('dry_run', '1')).strip().lower() not in ('0', 'false', 'no')
         try:
-            result = run_import(kind, request, upload.read(ic.MAX_BYTES + 1), upload.name, options,
+            result = run_import(kind, request, upload.read(MAX_BYTES + 1), upload.name, options,
                                 dry_run=dry_run or bool(options['failed_rows']))
-        except ic.ImportFileError as exc:
+        except ImportFileError as exc:
             return _problem('IMPORT_FILE', exc)
         except ImportOptionError as exc:
             return _problem('IMPORT_OPTIONS', exc)
@@ -62,10 +71,7 @@ class ImportView(_ImportBase):
 class ImportUndoView(_ImportBase):
 
     def post(self, request, kind):
-        if kind not in KINDS:
-            return Response({'detail': 'Unknown import.'}, status=status.HTTP_404_NOT_FOUND)
-        if not user_can(request.user, 'import', 'edit'):
-            raise forbidden('PERMISSION_DENIED', 'Missing right: import (edit).')
+        _require_import(request.user, kind)
         try:
             return Response(undo_import(request, kind, request.data.get('undo')))
         except UndoError as exc:
@@ -74,8 +80,7 @@ class ImportUndoView(_ImportBase):
 
 class ImportTemplateView(_ImportBase):
     def get(self, request, kind):
-        if kind not in KINDS:
-            return Response({'detail': 'Unknown import.'}, status=status.HTTP_404_NOT_FOUND)
+        _require_known(kind)
         try:
             name, header, rows = template(kind, request.query_params, request.user)
         except ImportOptionError as exc:

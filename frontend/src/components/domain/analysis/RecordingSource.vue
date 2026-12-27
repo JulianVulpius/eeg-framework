@@ -58,7 +58,7 @@
         <summary>{{ $t('builder.recording.found', offer.recordings.length) }}</summary>
         <ul>
           <li v-for="entry in offer.recordings.slice(0, 100)" :key="entry.key">
-            {{ entryLabel(entry) }} · {{ entry.file }} · {{ length(entry.duration_s) }}
+            {{ entryLabel(entry) }} · {{ entry.file }} · {{ lengthText(entry.duration_s) }}
           </li>
         </ul>
         <p v-if="offer.truncated" class="hint-text m-0">{{ $t('builder.recording.truncated', { n: offer.recordings.length }) }}</p>
@@ -113,12 +113,13 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import AddonSettingsForm from '@/components/domain/addons/AddonSettingsForm.vue'
 import PythonPackCard from '@/components/domain/addons/PythonPackCard.vue'
 import api, { apiErrorMessage } from '@/services/api'
-import { addonSettings } from '@/utils/addons/analysisAddons'
+import { addonSettings, settingsMissing } from '@/utils/addons/analysisAddons'
 import { entryLabel, provenanceOf, runRecordings } from '@/utils/addons/recordingRun'
 import { encodeRecording, fittingSettings, rareMarkersFirst, sampleEntry } from '@/utils/addons/sampleRecording'
-import { isSame } from '@/utils/values'
+import { isSame, twoDigits } from '@/utils/values'
 
 const SAMPLE = 'sample'
+const MAX_FAILED_SHOWN = 50
 
 const props = defineProps({
   step: { type: Object, required: true },
@@ -164,9 +165,9 @@ const search = async () => {
       ...(step.page_group ? { page_group: step.page_group } : {})
     }
     const { data } = await api.get('analysis/recordings/', { params, timeout: 0, hideToast: true })
-    if (key === wanted.value)
-      Object.assign(offer, { recordings: data.recordings, markers: data.markers, channels: data.channels, truncated: data.truncated })
-    if (key === wanted.value) fit(false)
+    if (key !== wanted.value) return
+    Object.assign(offer, { recordings: data.recordings, markers: data.markers, channels: data.channels, truncated: data.truncated })
+    fit(false)
   } catch (problem) {
     if (key === wanted.value) offer.error = t('builder.errors.source_failed', { message: apiErrorMessage(problem, t('common.error')) })
   } finally {
@@ -215,10 +216,27 @@ const load = async (entry) => {
     throw new Error(refusal(problem), { cause: problem })
   }
 }
+const takeAnswer = async (answer, from) => {
+  step.data = { tables: answer.tables }
+  step.table = answer.tables.some(table => table.name === step.table) ? step.table : answer.tables[0].name
+  step.warnings = answer.warnings
+  step.run = {
+    from,
+    at: new Date().toISOString(),
+    addon: addon.value.name,
+    version: addon.value.manifest?.version || '',
+    checksum: addon.value.checksum || '',
+    count: answer.count,
+    failed: answer.failed.slice(0, MAX_FAILED_SHOWN),
+    libraries: await provenanceOf(addon.value.manifest)
+  }
+  step.read_at = step.run.at
+  emit('result', answer.pictures)
+}
 const run = async () => {
   const { settings, missing } = addonSettings(addon.value.manifest, step.settings, null)
   if (missing.length) {
-    error.value = { code: 'addon_choose', params: { names: missing.join(', ') } }
+    error.value = settingsMissing(missing).error
     return
   }
   busy.value = true
@@ -238,25 +256,8 @@ const run = async () => {
       onProgress: (state) => Object.assign(progress, state),
       onStatus: ({ step: now, done = 0, total = 0 }) => Object.assign(progress, { step: now, done, bytes: total || progress.bytes })
     })
-    if (answer.error) {
-      if (answer.error.code !== 'addon_stopped') error.value = answer.error
-      return
-    }
-    step.data = { tables: answer.tables }
-    step.table = answer.tables.some(table => table.name === step.table) ? step.table : answer.tables[0].name
-    step.warnings = answer.warnings
-    step.run = {
-      from,
-      at: new Date().toISOString(),
-      addon: addon.value.name,
-      version: addon.value.manifest?.version || '',
-      checksum: addon.value.checksum || '',
-      count: answer.count,
-      failed: answer.failed.slice(0, 50),
-      libraries: await provenanceOf(addon.value.manifest)
-    }
-    step.read_at = step.run.at
-    emit('result', answer.pictures)
+    if (!answer.error) await takeAnswer(answer, from)
+    else if (answer.error.code !== 'addon_stopped') error.value = answer.error
   } finally {
     busy.value = false
     abort = null
@@ -273,9 +274,9 @@ const provenance = computed(() => {
   ]
   return parts.join(' · ')
 })
-const length = (seconds) => {
-  const all = Math.round(Number(seconds) || 0)
-  return `${Math.floor(all / 60)}:${String(all % 60).padStart(2, '0')} min`
+const lengthText = (seconds) => {
+  const total = Math.round(Number(seconds) || 0)
+  return `${Math.floor(total / 60)}:${twoDigits(total % 60)} min`
 }
 </script>
 
@@ -288,5 +289,4 @@ const length = (seconds) => {
 .found ul { margin: var(--space-2) 0 0; padding-left: var(--space-5); font-size: var(--fs-sm); max-height: 14rem; overflow: auto; }
 .table-choice { max-width: 24rem; margin: 0; }
 .warning-text { color: var(--warning-text); }
-.error-text { color: var(--danger-text); }
 </style>

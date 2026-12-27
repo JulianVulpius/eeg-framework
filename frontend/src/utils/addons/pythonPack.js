@@ -1,3 +1,5 @@
+import { fail } from '@/utils/analysis/table'
+
 const buffers = new Map()
 let lockText = null
 let version = null
@@ -10,9 +12,9 @@ export async function loadPythonFiles (libraries, onProgress = null) {
   try {
     needs = (await api.get('analysis/python/needs/', { params: { libraries: libraries.join(',') }, hideToast: true })).data
   } catch (error) {
-    return { error: { code: 'python_files', params: { message: error?.response?.data?.detail || String(error?.message || error) } } }
+    return fail('python_files', { message: error?.response?.data?.detail || String(error?.message || error) })
   }
-  if (!needs.installed) return { error: { code: 'python_missing', params: { names: libraries.join(', ') } } }
+  if (!needs.installed) return fail('python_missing', { names: libraries.join(', ') })
   if (version !== needs.number) {
     buffers.clear()
     lockText = null
@@ -35,6 +37,6 @@ export async function loadPythonFiles (libraries, onProgress = null) {
     }
     return { files, lock: lockText }
   } catch (error) {
-    return { error: { code: 'python_files', params: { message: String(error?.message || error) } } }
+    return fail('python_files', { message: String(error?.message || error) })
   }
 }

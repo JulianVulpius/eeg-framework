@@ -70,6 +70,7 @@ const tabs = computed(() => (props.subject ? [
 
 const EMPTY = { identifier: '', firstname: '', lastname: '', birthday: '', gender: null }
 const form = ref({ ...EMPTY })
+crud.clearErrorsOnEdit(form)
 let suggested = ''
 const suggestIdentifier = (mark = true) => {
   suggested = nextIdentifier(props.identifiers)

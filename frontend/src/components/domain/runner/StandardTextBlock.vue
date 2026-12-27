@@ -7,8 +7,8 @@
 
 <script setup>
 import { computed } from 'vue'
-import DOMPurify from 'dompurify'
 import { toQuill2Html } from '@/utils/ui/editorHtml'
+import { safeHtml } from '@/utils/ui/safeHtml'
 
 const props = defineProps({
   parameters: { type: Object, default: () => ({}) }
@@ -16,7 +16,7 @@ const props = defineProps({
 
 const sanitizedContent = computed(() => {
   const rawText = props.parameters.text || props.parameters.content || '...'
-  return DOMPurify.sanitize(toQuill2Html(rawText))
+  return safeHtml(toQuill2Html(rawText))
 })
 
 const submit = async () => {
@@ -28,9 +28,7 @@ defineExpose({ submit })
 
 <style scoped>
 .text-block-card { background: var(--surface); padding: 30px; border-radius: var(--radius-lg); box-shadow: var(--shadow-md); }
-.content { font-size: var(--fs-lg); line-height: 1.6; color: var(--text); }
-
-.content { counter-reset: list-0 list-1 list-2 list-3; }
+.content { font-size: var(--fs-lg); line-height: 1.6; color: var(--text); counter-reset: list-0 list-1 list-2 list-3; }
 .content :deep(p), .content :deep(h1), .content :deep(h2), .content :deep(h3) { counter-set: list-0 list-1 list-2 list-3; }
 .content :deep(li[data-list]) { list-style-type: none; counter-set: list-1 list-2 list-3; }
 .content :deep(li[data-list].ql-indent-1) { counter-set: list-2 list-3; }

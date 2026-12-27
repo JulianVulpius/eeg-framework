@@ -84,7 +84,8 @@ describe('the connection breaks while a study is prepared', () => {
 
 describe('the forms of a record', () => {
   const question = { id: 2, name: 'Notiz', expected_data_type: 'STRING' }
-  const form = (id) => ({ id, name: `Formular ${id}`, full_definitions: [question], definitions: [2] })
+  const second = { id: 3, name: 'Raum', expected_data_type: 'STRING' }
+  const form = (id) => ({ id, name: `Formular ${id}`, full_definitions: [question, second], definitions: [2, 3] })
   const open = async (initialMode) => {
     server = fakeServer(api, ({ method, url }) => {
       if (method !== 'get') return {}
@@ -106,6 +107,13 @@ describe('the forms of a record', () => {
     await saved
     await pass(50)
     expect([modal.edited[11][2], modal.edited[12][2]]).toEqual(['alt', 'beim Speichern getippt'])
+  })
+
+  it('saving sends only the answers somebody changed', async () => {
+    const modal = await open('edit')
+    modal.edited[11][3] = 'Labor 2'
+    await modal.saveEntry(modal.entries.find(entry => entry.id === 11))
+    expect(server.of('put').map(call => call.data.values)).toEqual([[{ definition: 3, value: 'Labor 2' }]])
   })
 
   it('who may only read gets no way to change them', async () => {

@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { useToast } from '@/composables/useToast'
 import { useGlobalModal } from '@/composables/useGlobalModal'
-import i18n from '@/i18n'
+import i18n, { askInLanguage } from '@/i18n'
 import { failureMessage, serverDetail } from '@/utils/apiErrors'
 import { recordOfUrl } from '@/utils/ui/recordNames'
 
@@ -50,9 +50,7 @@ api.interceptors.request.use((config) => {
   } else if (config.method === 'post') {
     sendOnce(config)
   }
-  const locale = i18n.global.locale?.value ?? i18n.global.locale
-  if (locale && config.headers) config.headers['Accept-Language'] = locale
-  return config
+  return askInLanguage(config)
 })
 
 const DONE = { post: 'created', put: 'updated', patch: 'updated', delete: 'deleted' }

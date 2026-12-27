@@ -148,6 +148,7 @@ const timeError = (study, side) => {
 const { crud, form, openNew, save } = useRecordForm({
   endpoint: 'events',
   empty: () => ({ name: '', category: null, description: '', location: null, start_date: '', start_time: '', end_date: '', end_time: '' }),
+  errorNames: { start_date: 'event_start', start_time: 'event_start', end_date: 'event_end', end_time: 'event_end' },
   check: (study, errors) => {
     for (const side of SIDES) if (timeError(study, side)) errors[`event_${side}`] = timeError(study, side)
   },

@@ -7,23 +7,16 @@
       <div class="flow-structure">
         <p v-if="!pages.length" class="note note-info" data-testid="flow-empty">{{ $t(canEdit ? 'flow.empty' : 'preview.no_pages') }}</p>
 
-        <section v-for="(page, pi) in pages" :key="page.id" class="flow-page" :class="{ active: groupId && pi === index }" :data-page="page.name">
+        <section v-for="(page, pageIndex) in pages" :key="page.id" class="flow-page" :class="{ active: groupId && pageIndex === index }"
+                 :data-page="page.name">
           <header v-if="groupId" class="flow-page-head">
-            <span class="flow-no" aria-hidden="true">{{ pi + 1 }}</span>
-            <button type="button" class="flow-page-name" :aria-pressed="pi === index ? 'true' : 'false'" @click="index = pi">{{ page.name }}</button>
+            <span class="flow-no" aria-hidden="true">{{ pageIndex + 1 }}</span>
+            <button type="button" class="flow-page-name" :aria-pressed="pageIndex === index ? 'true' : 'false'" @click="index = pageIndex">
+              {{ page.name }}
+            </button>
             <span v-if="canEdit" class="flow-tools">
-              <button type="button" class="btn-icon" :disabled="pi === 0" :title="$t('flow.up')" :aria-label="`${$t('flow.up')}: ${page.name}`"
-                      @click="movePage(page, -1)">
-                <AppIcon name="chevronUp" />
-              </button>
-              <button type="button" class="btn-icon" :disabled="pi === pages.length - 1" :title="$t('flow.down')"
-                      :aria-label="`${$t('flow.down')}: ${page.name}`" @click="movePage(page, 1)">
-                <AppIcon name="chevronDown" />
-              </button>
-              <RowMenu :label="`${$t('list.more_actions')}: ${page.name}`" :actions="[
-                { key: 'edit-page', icon: 'pencil', label: $t('records.page.edit'), run: () => editPage(page) },
-                { key: 'remove-page', icon: 'x', label: $t('flow.remove_page'), run: () => removePage(page) }
-              ]" />
+              <MoveButtons :name="page.name" :index="pageIndex" :count="pages.length" @move="movePage(page, $event)" />
+              <RowMenu :label="`${$t('list.more_actions')}: ${page.name}`" :actions="pageActions(page)" />
             </span>
           </header>
           <p v-if="groupId && (page.scope !== 'ALL' || pageUses(page.id) > 1)" class="flow-badges">
@@ -34,28 +27,22 @@
           </p>
 
           <ul class="flow-components">
-            <li v-for="(comp, ci) in page.components" :key="comp.id" :data-component="comp.name">
-              <AppIcon :name="kindIcon(comp.type)" :size="16" />
+            <li v-for="(component, componentIndex) in page.components" :key="component.id" :data-component="component.name">
+              <AppIcon :name="kindIcon(component.type)" :size="16" />
               <button v-if="canEdit" type="button" class="flow-comp-name" :title="$t('flow.edit_component')" data-testid="flow-edit-component"
-                      @click="editComponent(comp)">
-                {{ comp.name }}
+                      @click="editComponent(component)">
+                {{ component.name }}
               </button>
-              <span v-else class="flow-comp-name">{{ comp.name }}</span>
-              <button v-if="canEdit && opensQuestions(comp) && !comp.form.definitions?.length" type="button" class="btn-link flow-type"
-                      data-testid="flow-add-questions" @click="openQuestions(comp)">
+              <span v-else class="flow-comp-name">{{ component.name }}</span>
+              <button v-if="canEdit && opensQuestions(component) && !component.form.definitions?.length" type="button" class="btn-link flow-type"
+                      data-testid="flow-add-questions" @click="openQuestions(component)">
                 {{ $t('flow.add_questions') }}
               </button>
-              <span v-else class="flow-type">{{ typeName(comp.type) }}</span>
+              <span v-else class="flow-type">{{ typeName(component.type) }}</span>
               <span v-if="canEdit" class="flow-tools">
-                <button type="button" class="btn-icon" :disabled="ci === 0" :title="$t('flow.up')" :aria-label="`${$t('flow.up')}: ${comp.name}`"
-                        @click="moveComponent(page, comp, -1)">
-                  <AppIcon name="chevronUp" />
-                </button>
-                <button type="button" class="btn-icon" :disabled="ci === page.components.length - 1" :title="$t('flow.down')"
-                        :aria-label="`${$t('flow.down')}: ${comp.name}`" @click="moveComponent(page, comp, 1)">
-                  <AppIcon name="chevronDown" />
-                </button>
-                <RowMenu :label="`${$t('list.more_actions')}: ${comp.name}`" :actions="actionsOf(page, comp)" />
+                <MoveButtons :name="component.name" :index="componentIndex" :count="page.components.length"
+                             @move="moveComponent(page, component, $event)" />
+                <RowMenu :label="`${$t('list.more_actions')}: ${component.name}`" :actions="componentActions(page, component)" />
               </span>
             </li>
             <li v-if="!page.components.length" class="flow-none">{{ $t('preview.no_components') }}</li>
@@ -102,6 +89,7 @@ import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import MoveButtons from '@/components/ui/MoveButtons.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import PageDialog from '@/components/domain/studies/PageDialog.vue'
 import PreviewPage from '@/components/domain/runner/PreviewPage.vue'
@@ -164,7 +152,11 @@ const kindActions = (page) => kindsToAdd.value.map(kind => ({
 }))
 const opensQuestions = (component) => component.type === 'METADATA_FORM' && component.form && auth.canOpen('/metadata/groups')
 const openQuestions = (component) => router.push({ path: `/metadata/groups/${component.form.group_id}`, query: { from: route.fullPath } })
-const actionsOf = (page, component) => [
+const pageActions = (page) => [
+  { key: 'edit-page', icon: 'pencil', label: t('records.page.edit'), run: () => editPage(page) },
+  { key: 'remove-page', icon: 'x', label: t('flow.remove_page'), run: () => removePage(page) }
+]
+const componentActions = (page, component) => [
   { key: 'edit-component', icon: 'pencil', label: t('flow.edit_component'), run: () => editComponent(component) },
   ...(opensQuestions(component) ? [{ key: 'edit-questions', icon: 'form', label: t('flow.edit_questions'), run: () => openQuestions(component) }] : []),
   { key: 'remove-component', icon: 'x', label: t('flow.remove_component'), run: () => removeComponent(page, component) }

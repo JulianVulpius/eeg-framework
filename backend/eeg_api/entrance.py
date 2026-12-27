@@ -3,7 +3,7 @@ from django.http import JsonResponse
 
 from eeg_api import network
 from eeg_api.models import Role
-from eeg_api.permissions import active_roles, is_subject_only
+from eeg_api.permissions import ONLY_THE_RUNNER, active_roles, is_subject_only
 from eeg_api.server_messages import translate
 from eeg_api.services.accounts import two_factor
 
@@ -12,8 +12,9 @@ OPEN = ('/api/auth/state/', '/api/auth/login/', '/api/auth/login/code/', '/api/a
         '/api/auth/enrol/', '/api/auth/enrol/status/', '/api/auth/sso/')
 MESSAGES = {
     'PARTICIPANTS_ONLY': 'This address is only for participants. The study team uses the other address.',
-    'PLACE_NOT_ALLOWED': 'Your role may only sign in from the lab.',
+    'PLACE_NOT_ALLOWED': 'Your role may only log in from the lab.',
     'TWO_FACTOR_SETUP_REQUIRED': 'Please set up the second factor first.',
+    'KIOSK_ACTIVE': ONLY_THE_RUNNER,
 }
 
 
@@ -55,6 +56,18 @@ class SecureCookieMiddleware:
         return response
 
 
+class NoStoreMiddleware:
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if request.path.startswith('/api/'):
+            response.setdefault('Cache-Control', 'no-store')
+        return response
+
+
 class AccessMiddleware:
 
     def __init__(self, get_response):
@@ -82,6 +95,8 @@ class AccessMiddleware:
             return None
         code = place_problem(request, user)
         if code is None and django_admin:
+            if request.session.get('kiosk_session'):
+                return 'KIOSK_ACTIVE'
             if two_factor.must_set_up(_profile(user), request.session):
                 return 'TWO_FACTOR_SETUP_REQUIRED'
         return code

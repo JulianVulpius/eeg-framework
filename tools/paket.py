@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import sys
@@ -145,6 +146,14 @@ def read_config(path):
         return {}
     pairs = (line.split('=', 1) for line in text.splitlines() if '=' in line)
     return {key.strip().lower(): value.strip() for key, value in pairs}
+
+
+def sha256_of(path):
+    digest = hashlib.sha256()
+    with open(path, 'rb') as file:
+        for block in iter(lambda: file.read(1 << 20), b''):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def same_folder(one, other):

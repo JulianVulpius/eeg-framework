@@ -1,4 +1,5 @@
 import { text } from '@/utils/addons/addons'
+import { fail } from '@/utils/analysis/table'
 
 const MAX_STEP_ROWS = 50000
 export const MAX_CHART_POINTS = 2000
@@ -20,8 +21,6 @@ const cell = (value) => {
     return String(value).slice(0, 1000)
   }
 }
-
-const problem = (code, params = {}) => ({ error: { code, params } })
 
 function columnsIn (result, rows) {
   if (Array.isArray(result.columns) && result.columns.length) return result.columns
@@ -47,11 +46,11 @@ function typeOfColumn (key, rows) {
 }
 
 function readTable (result, maxRows, known) {
-  if (!result || typeof result !== 'object' || !Array.isArray(result.rows)) return problem('addon_no_table')
-  if (result.rows.length > maxRows) return problem('addon_too_many_rows', { n: result.rows.length, max: maxRows })
+  if (!result || typeof result !== 'object' || !Array.isArray(result.rows)) return fail('addon_no_table')
+  if (result.rows.length > maxRows) return fail('addon_too_many_rows', { n: result.rows.length, max: maxRows })
   const given = result.rows.filter(row => row && typeof row === 'object' && !Array.isArray(row))
   const columns = cleanColumns(columnsIn(result, given), known)
-  if (!columns.length) return problem('addon_no_table')
+  if (!columns.length) return fail('addon_no_table')
   const cellsOf = (row) => Object.fromEntries(columns.map(({ key }) => [key, cell(row[key])]))
   const rows = given.map(cellsOf)
   const typed = columns.map(column => ({ ...column, type: column.type || typeOfColumn(column.key, rows) }))

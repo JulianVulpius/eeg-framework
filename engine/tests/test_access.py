@@ -24,8 +24,8 @@ def single_laptop():
                                ALLOWED_ORIGINS=access.configured_origins(), ALLOW_REMOTE=False)
 
 
-def connection(origin, host):
-    headers = {"origin": origin} if origin is not None else {}
+def connection(origin, host, asked_for="localhost:8001"):
+    headers = {"host": asked_for, **({"origin": origin} if origin is not None else {})}
     return SimpleNamespace(headers=headers, client=SimpleNamespace(host=host) if host else None)
 
 
@@ -53,6 +53,20 @@ class AccessRuleTests(unittest.TestCase):
             self.assertFalse(access.may_control("http://localhost:5173", TABLET))
             self.assertFalse(access.may_view(APP, TABLET))
             self.assertIn("this computer only", access.describe())
+
+    def test_a_website_cannot_borrow_the_address_of_this_computer(self):
+        with single_laptop(), mock.patch("socket.gethostname", return_value="LAB-PC"):
+            for host in ("localhost:8001", "127.0.0.1:8001", "[::1]:8001", f"{LAB_PC}:8001", "lab-pc:8001", "LAB-PC.local:8001", None):
+                self.assertTrue(access.may_control(None, "127.0.0.1", host), host)
+            for host in ("evil.example:8001", "evil.example", "localhost.evil.example:8001", "[kaputt"):
+                self.assertFalse(access.may_view(None, "127.0.0.1", host), host)
+
+    def test_websites_are_told_apart_from_the_app_and_from_devices(self):
+        devices = (None, "file://", "capacitor://localhost", "https://localhost", f"http://{LAB_PC}:8001", "http://lab-pc.local:8001")
+        with lan_mode(), mock.patch("socket.gethostname", return_value="LAB-PC"):
+            self.assertEqual([origin for origin in (*devices, APP, "http://localhost:5173") if access.is_foreign_page(origin)], [])
+            for origin in ("https://evil.example", "http://evil.example:8001", "http://8.8.8.8", "http://[kaputt", "null"):
+                self.assertTrue(access.is_foreign_page(origin), origin)
 
     def test_tablet_in_the_lab_network_may_look_but_not_trigger(self):
         with lan_mode():
@@ -105,8 +119,7 @@ class StatusEndpointTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         import lsl_api
-        import stimuli_player_sync
-        cls.api, cls.sync = lsl_api, stimuli_player_sync
+        cls.api = lsl_api
 
     def run_async(self, coroutine):
         return asyncio.run(coroutine)
@@ -126,15 +139,15 @@ class StatusEndpointTests(unittest.TestCase):
             with self.assertRaises(HTTPException) as refused:
                 self.api.require_control(connection(APP, TABLET))
             self.assertEqual(refused.exception.status_code, 403)
-            self.assertFalse(self.sync._is_allowed(connection(APP, TABLET)))
-            self.assertTrue(self.sync._may_view(connection(APP, TABLET)))
+            self.assertFalse(access.connection_may_control(connection(APP, TABLET)))
+            self.assertTrue(access.connection_may_view(connection(APP, TABLET)))
 
     def test_foreign_pages_get_nothing(self):
         from fastapi import HTTPException
         with lan_mode():
-            for origin, host in (("https://evil.example", TABLET), (APP, "8.8.8.8"), (None, TABLET)):
+            for origin, host in (("https://evil.example", TABLET), (APP, "8.8.8.8"), (None, TABLET), (None, "127.0.0.1")):
                 with self.assertRaises(HTTPException) as refused:
-                    self.run_async(self.api.lsl_status(connection(origin, host)))
+                    self.run_async(self.api.lsl_status(connection(origin, host, "evil.example:8001")))
                 self.assertEqual(refused.exception.status_code, 403, (origin, host))
 
     def test_pairing_code_stays_on_the_lab_pc(self):

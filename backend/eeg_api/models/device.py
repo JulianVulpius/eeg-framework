@@ -93,6 +93,6 @@ class DeviceInstance(AuditBaseModel):
         db_table = 'DeviceInstance'
 
     def __str__(self):
-        name = self.device_snapshot.get('device_model',
-                                        {}).get('name') or (self.device_model.name if self.device_model_id else '?')
+        kept_name = self.device_snapshot.get('device_model', {}).get('name')
+        name = kept_name or (self.device_model.name if self.device_model_id else '?')
         return f"Device setup #{self.id} for session {self.session_id} ({name})"

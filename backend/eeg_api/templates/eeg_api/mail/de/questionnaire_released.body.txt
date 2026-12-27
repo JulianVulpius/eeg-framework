@@ -6,7 +6,7 @@ So geht es:
 1. {{ my_data_url }} öffnen und mit Ihrem Benutzernamen „{{ username }}“ anmelden.
 2. Unter „Meine Daten“ bei dem Termin auf „Ausfüllen“ klicken.
 
-Sie können jederzeit unterbrechen. Ihre Antworten bleiben gespeichert.
+Sie können jederzeit unterbrechen. Ihre Antworten werden nach jeder Seite gespeichert.
 
 Viele Grüße
 Ihr Studienteam

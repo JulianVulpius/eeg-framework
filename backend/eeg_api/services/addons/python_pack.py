@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
 import os
@@ -151,7 +152,7 @@ def _download():
     except PythonPackError as exc:
         result = {'state': 'idle' if exc.code == 'cancelled' else 'failed', 'error': '' if exc.code == 'cancelled' else exc.code}
     except OSError as exc:
-        result = {'state': 'failed', 'error': 'disk_full' if getattr(exc, 'errno', None) == 28 else 'no_connection'}
+        result = {'state': 'failed', 'error': 'disk_full' if exc.errno == errno.ENOSPC else 'no_connection'}
     except Exception:
         result = {'state': 'failed', 'error': 'no_connection'}
     with _guard:

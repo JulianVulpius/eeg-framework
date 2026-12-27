@@ -12,7 +12,7 @@
         </small>
         <span v-if="stream.id !== activeId">
           <button v-if="!stream.ended_at" type="button" class="btn-link" @click="closeStream(stream)">{{ $t('views.biosignal.close_open') }}</button>
-          <button type="button" class="btn-link btn-link-danger" @click="deleteStream(stream)">{{ $t('actions.delete') }}</button>
+          <button type="button" class="btn-link btn-link-danger" @click="confirmAndDelete(stream.id)">{{ $t('actions.delete') }}</button>
         </span>
       </li>
       <li v-for="file in files" :key="`file-${file.id}`" data-testid="session-file">
@@ -34,7 +34,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useDelete } from '@/composables/useDelete'
 import { modalityName } from '@/utils/signals/modalities'
 
 const props = defineProps({
@@ -44,7 +44,6 @@ const props = defineProps({
 const { t } = useI18n()
 const auth = useAuth()
 const { formatDate } = useFormatters()
-const { requireConfirmation } = useGlobalModal()
 const streams = ref([])
 const files = ref([])
 const summaryText = ({ summary, unit }) => {
@@ -72,14 +71,7 @@ const closeStream = async (stream) => {
   } catch (error) { reportApiError(error) }
 }
 
-const deleteStream = (stream) => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`biosignal-streams/${stream.id}/`)
-      load()
-    } catch (error) { reportApiError(error) }
-  }, { previewUrl: `biosignal-streams/${stream.id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('biosignal-streams', load)
 
 watch(() => [props.sessionId, props.activeId], load, { immediate: true })
 </script>

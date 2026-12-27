@@ -12,7 +12,7 @@
           </div>
         </div>
         <div><label>{{ $t('views.report.subject') }}</label><div class="val">{{ report.subject_identifier }}</div></div>
-        <div><label>{{ $t('views.report.date') }}</label><div class="val">{{ formatDate(report.start_time) }}</div></div>
+        <div><label>{{ $t('common.date') }}</label><div class="val">{{ formatDate(report.start_time) }}</div></div>
         <div v-if="report.location_name"><label>{{ $t('views.report.location') }}</label><div class="val">{{ report.location_name }}</div></div>
         <div v-if="report.performed_by"><label>{{ $t('views.history.performed_by') }}</label><div class="val">{{ report.performed_by }}</div></div>
         <div v-if="report.subject_entry">
@@ -25,9 +25,7 @@
         </div>
         <div v-if="report.take_home">
           <label>{{ $t('views.report.take_home') }}</label>
-          <div class="val"><AppIcon name="mail" /> {{ report.take_home.imported_at
-            ? $t('views.report.take_home_answered', { date: formatDate(report.take_home.answered_at || report.take_home.imported_at) })
-            : $t('views.report.take_home_waiting', { date: formatDate(report.take_home.created_at) }) }}</div>
+          <div class="val"><AppIcon name="mail" /> {{ takeHomeText(report.take_home) }}</div>
         </div>
         <div v-if="report.snapshot_captured_at">
           <label>{{ $t('views.report.content_version') }}</label>
@@ -44,7 +42,7 @@
        {{ $t('views.report.no_data') }}
     </div>
 
-    <div v-if="report.documents && report.documents.length > 0" class="card group-card">
+    <div v-if="report.documents?.length" class="card group-card">
       <h3><AppIcon name="file" /> {{ $t('views.report.documents_title') }}</h3>
       <div class="table-scroll">
         <table class="report-table">
@@ -79,7 +77,7 @@
       </div>
     </div>
 
-    <div v-if="report.devices && report.devices.length > 0" class="card group-card">
+    <div v-if="report.devices?.length" class="card group-card">
       <h3><AppIcon name="plug" /> {{ $t('views.report.devices_title') }}</h3>
       <div class="table-scroll">
         <table class="report-table">
@@ -119,7 +117,7 @@
       </div>
     </div>
 
-    <div v-if="report.uploaded_files && report.uploaded_files.length > 0" class="card group-card">
+    <div v-if="report.uploaded_files?.length" class="card group-card">
       <h3><AppIcon name="folder" /> {{ $t('views.report.files_title') }}</h3>
       <div class="table-scroll">
         <table class="report-table">
@@ -129,7 +127,7 @@
               <th class="col-15">{{ $t('views.report.file_type') }}</th>
               <th class="col-20">{{ $t('views.report.file_name') }}</th>
               <th class="col-15">{{ $t('views.report.device') }}</th>
-              <th class="col-20">{{ $t('views.report.file_desc') }}</th>
+              <th class="col-20">{{ $t('common.description') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -178,7 +176,7 @@
       </div>
     </div>
 
-    <div v-if="report.presentation_runs && report.presentation_runs.length > 0" class="card group-card">
+    <div v-if="report.presentation_runs?.length" class="card group-card">
       <h3>{{ $t('views.report.runs_title') }}</h3>
       <div class="table-scroll">
         <table class="report-table">
@@ -186,7 +184,7 @@
             <tr>
               <th class="col-25">{{ $t('views.report.run_playlist') }}</th>
               <th class="col-25">{{ $t('views.report.run_time') }}</th>
-              <th class="col-15">{{ $t('views.report.run_status') }}</th>
+              <th class="col-15">{{ $t('common.status') }}</th>
               <th class="col-20">{{ $t('views.report.run_triggers') }}</th>
               <th class="col-15">{{ $t('views.report.file_link') }}</th>
             </tr>
@@ -219,7 +217,7 @@
       </div>
     </div>
 
-    <div v-if="report.biosignals && report.biosignals.length > 0" class="card group-card">
+    <div v-if="report.biosignals?.length" class="card group-card">
       <h3><AppIcon name="heart" /> {{ $t('views.biosignal.report_title') }}</h3>
       <section v-for="stream in report.biosignals" :key="stream.id" class="biosignal-stream">
         <div class="stream-head">
@@ -314,6 +312,9 @@ const PARTS = ['metadata_groups', 'uploaded_files', 'presentation_runs', 'device
 const isEmpty = computed(() => !PARTS.some(part => props.report[part]?.length))
 const { t, te, locale } = useI18n()
 
+const takeHomeText = ({ created_at: created, imported_at: imported, answered_at: answered }) => (imported
+  ? t('views.report.take_home_answered', { date: formatDate(answered || imported) })
+  : t('views.report.take_home_waiting', { date: formatDate(created) }))
 const changeText = (change) => t(`presentation_flow.change_${change.name}`, {
   state: t(change.used === true ? 'presentation_flow.on' : 'presentation_flow.off'), planned: change.planned, used: change.used
 })

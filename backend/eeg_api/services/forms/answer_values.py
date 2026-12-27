@@ -6,13 +6,14 @@ from types import SimpleNamespace
 from django.contrib.contenttypes.models import ContentType
 from rest_framework.exceptions import ValidationError
 
-from eeg_api.models import MetaDataDefinition, MetaDataGroupInstance, MetaDataValue
+from eeg_api.models import MetaDataDefinition, MetaDataGroupDefinition, MetaDataGroupInstance, MetaDataValue
 from eeg_api.query_params import parse_id
 from eeg_api.services.dates import format_datetime_value, parse_date_value, parse_datetime_value
 
 DataType = MetaDataDefinition.DataType
 _TRUE_WORDS = {'true', '1', 'yes', 'ja', 'on', 'wahr'}
 _FALSE_WORDS = {'false', '0', 'no', 'nein', 'off', 'falsch'}
+_THOUSANDS = re.compile(r'^\s*[+-]?\d{1,3}([.,]\d{3})+\s*$')
 _OPTION_SEPARATORS = re.compile(r'\s*[;|\n]\s*')
 
 
@@ -27,14 +28,23 @@ def normalize_metadata_value(definition, raw_value):
     return value
 
 
-_THOUSANDS = re.compile(r'^\s*[+-]?\d{1,3}([.,]\d{3})+\s*$')
-
-
 def _as_float(given):
+    if '_' in str(given):
+        return None
     try:
         return float(str(given).replace(',', '.'))
     except ValueError:
         return None
+
+
+def _as_whole(text):
+    if '_' in text or _THOUSANDS.match(text):
+        return None
+    try:
+        return int(text)
+    except ValueError:
+        number = _as_float(text)
+        return int(number) if number is not None and number.is_integer() else None
 
 
 def _boolean(definition, given):
@@ -47,14 +57,10 @@ def _boolean(definition, given):
 
 
 def _whole_number(definition, given):
-    if not isinstance(given, bool) and not _THOUSANDS.match(str(given)):
-        try:
-            return str(int(str(given)))
-        except ValueError:
-            number = _as_float(given)
-            if number is not None and number.is_integer():
-                return str(int(number))
-    raise ValueError(f"'{definition.name}' expects a whole number, got '{given}'.")
+    number = None if isinstance(given, bool) else _as_whole(str(given))
+    if number is None:
+        raise ValueError(f"'{definition.name}' expects a whole number, got '{given}'.")
+    return str(number)
 
 
 def _number(definition, given):
@@ -199,6 +205,27 @@ def frozen_definition(entry):
 
 
 def upsert_metadata_values(instance, values, definition_key='definition', frozen=None):
+    definition_ids = _question_ids(values, definition_key)
+    stored = dict(MetaDataValue.objects.filter(instance=instance).values_list('definition_id', 'value'))
+    checked = _checked_values(values, definition_ids, frozen, _questions_of(instance, frozen).union(stored))
+    changed = [(definition, value) for definition, value in checked if value != stored.get(definition.pk, '')]
+    for definition, value in changed:
+        if value == '':
+            MetaDataValue.objects.filter(instance=instance, definition=definition).delete()
+        else:
+            MetaDataValue.objects.update_or_create(instance=instance, definition=definition, defaults={'value': value})
+    if changed and stored:
+        instance.save(update_fields=['changed_at'])
+    return [definition.name for definition, _value in changed if definition.pk in stored]
+
+
+def _questions_of(instance, frozen):
+    if frozen is not None:
+        return set(frozen)
+    return set(MetaDataGroupDefinition.objects.filter(group=instance.group_id).values_list('definition_id', flat=True))
+
+
+def _question_ids(values, definition_key):
     if not isinstance(values, list):
         raise ValidationError({"values": "Expected a list of values."})
 
@@ -209,34 +236,30 @@ def upsert_metadata_values(instance, values, definition_key='definition', frozen
         if number is None:
             raise ValidationError({"values": f"Every value needs a numeric '{definition_key}'."})
         definition_ids.append(number)
+    return definition_ids
 
+
+def _checked_values(values, definition_ids, frozen, allowed):
     definitions = MetaDataDefinition.objects.in_bulk(definition_ids)
-    errors = {}
-    normalized = []
+    errors, checked = {}, {}
 
     for item, def_id in zip(values, definition_ids):
         definition = definitions.get(def_id)
         if definition is None:
-            errors[str(def_id)] = "Unknown metadata definition."
+            errors[str(def_id)] = "This question no longer exists."
+            continue
+        if def_id not in allowed and item.get('value') not in (None, '', []):
+            errors[str(def_id)] = "This question is not part of the form."
             continue
         try:
             rules = frozen_definition(frozen[def_id]) if def_id in (frozen or {}) else definition
-            normalized.append((definition, normalize_metadata_value(rules, item.get('value'))))
+            checked[def_id] = definition, normalize_metadata_value(rules, item.get('value'))
         except ValueError as exc:
             errors[str(definition.id)] = str(exc)
 
     if errors:
         raise ValidationError({"values": errors})
-
-    for definition, value in normalized:
-        if value == '':
-            MetaDataValue.objects.filter(instance=instance, definition=definition).delete()
-            continue
-        MetaDataValue.objects.update_or_create(
-            instance=instance,
-            definition=definition,
-            defaults={'value': value},
-        )
+    return list(checked.values())
 
 
 def clone_metadata_group_instance(source_instance, target_object, creation_source=None):

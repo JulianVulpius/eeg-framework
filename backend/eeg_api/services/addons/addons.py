@@ -34,7 +34,7 @@ _EXTERNAL = re.compile(r'''(?:\b(?:src|href)\s*=\s*["']?\s*|url\(\s*["']?|@impor
                        re.I)
 STORAGE = re.compile(r'\b(?:localStorage|sessionStorage|indexedDB)\b|document\.cookie')
 DIALOG = re.compile(r'(?<![\w.$])(?:window\.)?(?:alert|confirm|prompt)\s*\(')
-NETWORK = re.compile(r'\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|navigator\.sendBeacon')
+NETWORK = re.compile(r'\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|\bRTCPeerConnection\b|navigator\.sendBeacon')
 _COMPLETE = re.compile(r'\beeg\.complete\s*\(')
 _REDEFINE = re.compile(r'\b(?:const|let|var|function)\s+eeg\b|\bwindow\.eeg\s*=(?!=)')
 ENDLESS_LOOP = re.compile(r'\bwhile\s*\(\s*(?:true|1|!0)\s*\)|\bfor\s*\(\s*;\s*;\s*\)')

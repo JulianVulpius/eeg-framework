@@ -1,3 +1,4 @@
+import math
 import os
 import re
 from collections import defaultdict
@@ -148,7 +149,7 @@ class _Conversion:
         self.markers = []
 
     def _open_streams(self):
-        signals = [channel for channel in self.header.channels if channel.is_signal and self.header.seconds > 0]
+        signals = [channel for channel in self.header.channels if channel.is_signal and 0 < self.header.seconds < math.inf]
         if not signals:
             raise XdfError('the file has no values')
         if all(channel.kind != 'EEG' for channel in signals):

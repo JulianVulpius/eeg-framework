@@ -8,6 +8,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+import access
+
 DEFAULT_PORT = 22345
 SPACE_WARN_BYTES = 1024 ** 3
 SPACE_ERROR_BYTES = 100 * 1024 ** 2
@@ -166,23 +168,23 @@ class RecordingController:
         return self.state is not None
 
     def start(self, client: LabRecorderClient, root: Path, participant="", session_id=None, task="",
-              select: str = "all", file_timeout: float = 4.0) -> dict:
+              file_timeout: float = 4.0) -> dict:
         with self._lock:
-            return self._start(client, root, participant, session_id, task, select, file_timeout)
+            return self._start(client, root, participant, session_id, task, file_timeout)
 
-    def _start(self, client, root, participant, session_id, task, select, file_timeout) -> dict:
+    def _start(self, client, root, participant, session_id, task, file_timeout) -> dict:
         if self.state is not None:
             raise LabRecorderError(f"a recording is already running: {self.state['filename']}")
         root = Path(root)
         root.mkdir(parents=True, exist_ok=True)
         filename = make_filename(participant, session_id, task)
-        commands = ["update", "select all" if select == "all" else "select none",
+        commands = ["update", "select all",
                     client.filename_command(str(root), filename, participant,
                                             "" if session_id is None else str(session_id), task),
                     "start"]
         replies = client.send(commands)
         path = root / filename
-        local = client.host in ("127.0.0.1", "localhost", "::1")
+        local = client.host in access.LOOPBACK_HOSTS
         seen = wait_for_file(path, timeout=file_timeout) if local else None
         self.state = {
             "filename": filename, "path": str(path), "root": str(root),

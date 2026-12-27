@@ -3,6 +3,7 @@ import time
 from datetime import timedelta
 from unittest import mock
 
+from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import RequestFactory, TestCase, override_settings
 from django.utils import timezone
@@ -169,6 +170,17 @@ class TwoFactorTests(TestCase):
         self.assertIn('/login', urls.app_login(RequestFactory().get('/')).url)
         self.assertEqual(APIClient().get('/django-admin/login/').status_code, 302)
 
+    def test_the_subject_mode_also_closes_the_django_admin(self):
+        get_user_model().objects.create_superuser('besitz', password=PASSWORD)
+        tablet = APIClient()
+        tablet.login(username='besitz', password=PASSWORD)
+        self.assertEqual(tablet.get('/django-admin/auth/user/').status_code, 200)
+        session = tablet.session
+        session['kiosk_session'] = 1
+        session.save()
+        closed = tablet.get('/django-admin/auth/user/')
+        self.assertEqual((closed.status_code, closed.json()['error_code']), (403, 'KIOSK_ACTIVE'))
+
 
 class PlaceTests(TestCase):
 
@@ -326,8 +338,9 @@ class InvitationTests(SubjectAccountFixture, TestCase):
         self.assertEqual(me.status_code, 200, me.data)
         self.assertEqual((me.data['subject_only'], me.data['invitation']['session'], me.data['invitation']['done']),
                          (True, self.session_id, False))
-        pages = phone.get(f'/api/sessions/{self.session_id}/blueprint/?scope=ALL', SERVER_PORT='8002').data['pages']
-        self.assertEqual([page['name'] for page in pages], ['For the subject'])
+        shown = phone.get(f'/api/sessions/{self.session_id}/blueprint/?scope=ALL', SERVER_PORT='8002').data
+        self.assertEqual([page['name'] for page in shown['pages']], ['For the subject'])
+        self.assertEqual((shown['subject_identifier'], shown['event_group_name']), (None, None))
         for url in (f'/api/sessions/{other}/blueprint/', f'/api/sessions/{self.session_id}/', '/api/sessions/', '/api/subjects/',
                     '/api/events/', '/api/my/data/', '/api/users/', f'/api/sessions/{self.session_id}/report/',
                     f'/api/sessions/{self.session_id}/invitation/', '/api/auth/directory/', '/api/tutorial/'):
@@ -393,9 +406,10 @@ class InvitationTests(SubjectAccountFixture, TestCase):
     def test_who_may_invite(self):
         self.invite()
         url = f'/api/sessions/{self.session_id}/invitation/'
-        self.assertEqual(login(make_user('ina', ['analyst'])).post(url, {}, format='json').status_code, 403)
+        reader = login(make_user('ina', ['analyst']))
+        self.assertEqual((reader.get(url).status_code, reader.post(url, {}, format='json').status_code), (403, 403))
         helper = login(make_user('ben', ['experimenter']))
-        self.assertEqual(helper.post(url, {}, format='json').status_code, 200)
+        self.assertEqual((helper.get(url).status_code, helper.post(url, {}, format='json').status_code), (200, 200))
         self.assertEqual(helper.post(url, {'withdraw': True}, format='json').status_code, 200)
 
     def test_appointment_without_questions_gives_no_code(self):

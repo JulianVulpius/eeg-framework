@@ -59,6 +59,20 @@ class ForeignFormTests(FormFixture, TestCase):
             form = MetaDataGroupInstance.objects.get(pk=self.forms[model].pk)
             self.assertEqual((form.content_type.model_class(), form.values.get().value), (model, 'vorher'))
 
+    def test_answers_of_sessions_are_shown_only_to_those_who_may_see_sessions(self):
+        kinds = {model: ContentType.objects.get_for_model(model).id for model in self.forms}
+        shown = {}
+        for name in ('stimuli', 'studies', 'subjects', 'sessions', 'reports'):
+            client = login(make_user(name, roles=[Role.objects.create(name=f'Nur {name}', permissions={name: 'view'})]))
+            rows = client.get('/api/metadata-instances/').data
+            shown[name] = {model for model, kind in kinds.items() if any(row['content_type'] == kind for row in rows)}
+            opened = client.get(f'/api/metadata-instances/{self.forms[Session].id}/').status_code
+            used = client.get('/api/metadata-instances/used-ids/', {'content_type': kinds[Session]}).data['definition_ids']
+            self.assertEqual((opened, used), (200, [self.note.id]) if Session in shown[name] else (404, []), name)
+        both = {Session, SubjectProfile, Location}
+        self.assertEqual(shown, {'stimuli': {Location}, 'studies': both - {Session}, 'subjects': both - {Session},
+                                 'sessions': both, 'reports': both})
+
     def test_the_right_for_the_table_decides(self):
         only_forms = login(make_user('ina', roles=[Role.objects.create(name='Formulare', permissions={'metadata': 'delete'})]))
         tables = login(make_user('tom', roles=[Role.objects.create(name='Stammdaten', permissions={'masterdata': 'delete'})]))
@@ -68,6 +82,21 @@ class ForeignFormTests(FormFixture, TestCase):
         self.assertEqual((changed.status_code, self.forms[Location].values.get().value), (200, 'nachher'))
         self.assertEqual(tables.delete(url).status_code, 204)
         self.assertEqual(MetaDataValue.objects.count(), 2)
+
+
+class LastChangeTests(FormFixture, TestCase):
+
+    def test_an_answer_names_who_changed_it_last(self):
+        form, ina = self.forms[Session], make_user('ina', ['experimenter'])
+        self.assertIsNone(form.changed_by)
+        body = {'group_id': self.notes.id, 'values': [{'definition_id': self.note.id, 'value': 'nachher'}]}
+        form.component = self.component('METADATA_FORM', 'Zusatz', {'metadata_group_id': self.notes.id})
+        form.save()
+        self.page('Seite', form.component)
+        saved = login(ina).post(f'/api/sessions/{self.session.id}/save_metadata/', {**body, 'component_id': form.component_id}, format='json')
+        self.assertEqual(saved.status_code, 200, saved.data)
+        changed = MetaDataGroupInstance.objects.get(pk=form.pk)
+        self.assertEqual((changed.values.get().value, changed.changed_by), ('nachher', ina))
 
 
 class StudyRoleFormTests(FormFixture, TestCase):
@@ -148,7 +177,7 @@ class MovedFormTests(FormFixture, TestCase):
                 'content_type': kinds[type(owner)].id, 'object_id': owner.pk}, format='json')
             form = MetaDataGroupInstance.objects.get(pk=number)
             with self.subTest(type(owner).__name__):
-                self.assertEqual((answer.status_code, form.content_type), (403, kinds[Location]))
+                self.assertEqual((answer.status_code, answer.data['error_code'], form.content_type), (403, 'ENTRY_STAYS', kinds[Location]))
 
 
 class LinkedAccountTests(TempMediaMixin, PlanMixin, TestCase):

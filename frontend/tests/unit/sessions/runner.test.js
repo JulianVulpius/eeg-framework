@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import api from '@/services/api'
+import { useGlobalModal } from '@/composables/useGlobalModal'
 import { createSlideshow, isInlineDocument } from '@/utils/sessions/runnerMedia'
 import SessionRunnerView from '@/views/sessions/SessionRunnerView.vue'
 import { fakeBrowser, fakeServer, mountPage, offline, pass, refused, restore, t } from '../mountPage.js'
@@ -91,9 +92,50 @@ describe('the end of the session', () => {
     expect(done()).toBe(true)
   })
 
+  it('says which button to tap again once the server is back', async () => {
+    await finish(offline)
+    expect(useGlobalModal().warningMessage.value).toContain(t('views.runner.answers_kept', { button: t('views.runner.finish') }))
+  })
+
   it('goes on when the server refuses, because trying again would not help', async () => {
     await finish(() => refused(403, { error_code: 'PERMISSION_DENIED' }))
     expect(done()).toBe(true)
+  })
+})
+
+describe('a questionnaire while the server is out of reach', () => {
+  const form = { group_id: 5, group_name: 'Befinden', group_description: '', definitions: [{ id: 7, name: 'Alter', expected_data_type: 'INTEGER' }] }
+  const onePage = (id) => ({ id, name: `Seite ${id}`, complete: false, components: [{ id, type: 'METADATA_FORM', name: 'x', parameters: {}, form, repeat: 0 }] })
+  const answers = () => page.parts('StandardMetadataForm')[0].setupState.formValues
+
+  it('keeps the answers, says so, and saves them with the next tap', async () => {
+    await page.leave()
+    let isOffline = true
+    server = fakeServer(api, ({ url }) => {
+      if (url.includes('/blueprint/')) return { pages: [onePage(1), onePage(2)], resume_page_index: 0 }
+      if (url.endsWith('/save_metadata/') && isOffline) throw offline()
+      return {}
+    })
+    page = await mountPage(SessionRunnerView, {}, { path: '/sessions/runner?sessionId=1' })
+    await pass(10)
+    answers()[7] = 42
+    await page.click(more())
+    expect([now(), answers()[7]]).toEqual([1, 42])
+    expect(useGlobalModal().warningMessage.value)
+      .toBe(`${t('errors.server_unreachable')} ${t('views.runner.answers_kept', { button: t('actions.continue') })}`)
+    isOffline = false
+    await page.click(more())
+    expect([now(), server.of('/save_metadata/').at(-1).data.values]).toEqual([2, [{ definition_id: 7, value: 42 }]])
+  })
+
+  it('says nothing about the connection when an answer is missing', async () => {
+    useGlobalModal().warningMessage.value = ''
+    await page.leave()
+    server = fakeServer(api, ({ url }) => (url.includes('/blueprint/') ? { pages: [onePage(1)], resume_page_index: 0 } : {}))
+    page = await mountPage(SessionRunnerView, {}, { path: '/sessions/runner?sessionId=1' })
+    await pass(10)
+    await page.click(more())
+    expect([now(), useGlobalModal().warningMessage.value]).toEqual([1, ''])
   })
 })
 

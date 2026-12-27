@@ -1,8 +1,10 @@
 import { formatElapsed } from '@/utils/signals/biosignal'
+import { finiteOrNull } from '@/utils/values'
 
 export function formatFileTime(seconds) {
-  if (seconds === null || seconds === undefined || !Number.isFinite(Number(seconds))) return '-'
-  const totalMs = Math.max(0, Math.round(Number(seconds) * 1000))
+  const given = finiteOrNull(seconds)
+  if (given === null) return '-'
+  const totalMs = Math.max(0, Math.round(given * 1000))
   return `${formatElapsed(Math.floor(totalMs / 1000))}.${String(totalMs % 1000).padStart(3, '0')}`
 }
 

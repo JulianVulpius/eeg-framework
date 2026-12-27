@@ -121,6 +121,11 @@ class SignalFileTests(TempMediaMixin, StudyFixtureMixin, TestCase):
                 self.assertAlmostEqual(max(series['max']), 20, delta=0.1 if width == 3 or series['channel'] == 0 else 35)
             self.assertGreater(self.bands(recording)['segments'][1]['relative'][0][2], 0.9)
 
+    def test_a_record_without_end_is_a_damaged_file(self):
+        content = bytearray(bdf(seconds=2))
+        content[244:252] = b'inf     '
+        self.assertEqual(self.upload('u.bdf', bytes(content)).metadata['error'], 'the file has no values')
+
     def test_a_file_whose_clock_does_not_begin_at_zero(self):
         eeg, markers = self.upload('u.edf', bdf(width=2, begin=100)).metadata['streams']
         self.assertEqual(([marker['rel'] for marker in markers['markers']], eeg['sample_count']), ([5.0, 8.5], 5000))

@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from eeg_api.models import Page, PageGroup
 from eeg_api.serializers.page import PageGroupSerializer, PageSerializer
 from eeg_api.services.studies.copies import copy_page, copy_page_group
+from eeg_api.services.studies.phase_order import close_gaps
 from eeg_api.views.base import AtomicModelViewSet
 
 
@@ -21,6 +22,11 @@ class PageViewSet(AtomicModelViewSet):
 class PageGroupViewSet(AtomicModelViewSet):
     queryset = PageGroup.objects.select_related('created_by').order_by('id')
     serializer_class = PageGroupSerializer
+
+    def perform_destroy(self, instance):
+        shortened = list(instance.eventgrouppagegroup_set.values_list('event_group', flat=True))
+        super().perform_destroy(instance)
+        close_gaps(shortened)
 
     @action(detail=True, methods=['post'])
     def copy(self, request, pk=None):

@@ -39,6 +39,7 @@ import { useI18n } from 'vue-i18n'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
+import { copyText } from '@/utils/files/clipboard'
 import { qrSvg } from '@/utils/files/qrcode'
 import { labNetworkLinks, labNetworkOn } from '@/utils/system/support'
 
@@ -54,12 +55,8 @@ const links = computed(() => labNetworkLinks(auth.user.value))
 const participants = computed(() => auth.user.value?.lab_network?.participants || [])
 
 const copy = async (link) => {
-  try {
-    await navigator.clipboard.writeText(link)
-    showToast(t('lab_network.copied'), 'success')
-  } catch {
-    showToast(link, 'info')
-  }
+  if (await copyText(link)) showToast(t('lab_network.copied'), 'success')
+  else showToast(link, 'info')
 }
 </script>
 

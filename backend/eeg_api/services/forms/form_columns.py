@@ -1,10 +1,8 @@
 import json
 
+from eeg_api.same_text import fold
+
 OPTION_TYPES = ('RANKING', 'MULTI_CHOICE')
-
-
-def key(text):
-    return str(text or '').strip().casefold()
 
 
 def as_entry(definition):
@@ -22,9 +20,9 @@ class QuestionNames:
         if definition_id not in self.names:
             base = self.current.get(definition_id) or name
             unique, n = base, 2
-            while key(unique) in self.taken:
+            while fold(unique) in self.taken:
                 unique, n = f'{base} ({n})', n + 1
-            self.taken.add(key(unique))
+            self.taken.add(fold(unique))
             self.names[definition_id] = unique
         return self.names[definition_id]
 
@@ -47,7 +45,7 @@ def column_lookup(definitions, prefixes=('',), current=None):
     found = {}
     for prefix in prefixes:
         for name, definition_id, choice in plain:
-            found.setdefault(key(prefix + name), (definition_id, choice))
+            found.setdefault(fold(prefix + name), (definition_id, choice))
     return found
 
 

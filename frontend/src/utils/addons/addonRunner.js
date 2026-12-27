@@ -3,6 +3,7 @@ import pythonHost from '@/addons/worker/python-host.js?raw'
 import pythonBridge from '@/addons/worker/bridge.py?raw'
 import { neededLibraries } from '@/utils/addons/pythonLibraries'
 import { loadPythonFiles } from '@/utils/addons/pythonPack'
+import { fail } from '@/utils/analysis/table'
 
 const JS_TIMEOUT_MS = 30000
 const PYTHON_TIMEOUT_MS = 180000
@@ -11,7 +12,6 @@ const OPEN_TIMEOUT_MS = 20000
 const BOOT_TIMEOUT_MS = 180000
 const MAX_PYTHON = 2
 
-const problem = (code, params = {}) => ({ error: { code, params } })
 const scriptText = (value) => JSON.stringify(value).replace(/</g, '\\u003c')
 
 export function hiddenFrame () {
@@ -59,7 +59,7 @@ export class AddonRunner {
         this.stop()
         return python
       }
-      if (this.stopped) return problem('addon_stopped')
+      if (this.stopped) return fail('addon_stopped')
     }
     const opened = await this.openFrame(python)
     if (opened.error) this.stop()
@@ -70,7 +70,7 @@ export class AddonRunner {
     return new Promise((resolve) => {
       const frame = hiddenFrame()
       this.frame = frame
-      let timer = setTimeout(() => resolve(problem('addon_frame')), OPEN_TIMEOUT_MS)
+      let timer = setTimeout(() => resolve(fail('addon_frame')), OPEN_TIMEOUT_MS)
       this.settle = (answer) => { clearTimeout(timer); resolve(answer) }
       const post = (message) => frame.contentWindow?.postMessage({ source: 'eeg-host', ...message }, '*', message.transfer || [])
       this.post = post
@@ -81,7 +81,7 @@ export class AddonRunner {
           post({ action: 'start', worker: python ? pythonHost : `${jsBridge}\nself.__load(${scriptText(this.scripts)})` })
         } else if (action === 'started' && python) {
           clearTimeout(timer)
-          timer = setTimeout(() => resolve(problem('addon_timeout', { s: BOOT_TIMEOUT_MS / 1000 })), BOOT_TIMEOUT_MS)
+          timer = setTimeout(() => resolve(fail('addon_timeout', { s: BOOT_TIMEOUT_MS / 1000 })), BOOT_TIMEOUT_MS)
           this.say('start')
           const files = Object.fromEntries(python.files.map(({ name, buffer }) => [name, buffer.slice(0)]))
           const transfer = Object.values(files)
@@ -106,7 +106,7 @@ export class AddonRunner {
     else if (action === 'ready') this.settle({ ok: true })
     else if (action === 'result' && this.waiting) this.waiting({ result: payload })
     else if (action === 'error') {
-      const answer = problem('addon_failed', { message: String(payload.message || '?').slice(0, 1500) })
+      const answer = fail('addon_failed', { message: String(payload.message || '?').slice(0, 1500) })
       if (this.waiting) this.waiting(answer)
       else this.settle(answer)
     }
@@ -115,14 +115,14 @@ export class AddonRunner {
   async run (input, { timeoutMs, transfer = [] } = {}) {
     const started = await this.start()
     if (started.error) return started
-    if (this.stopped) return problem('addon_stopped')
+    if (this.stopped) return fail('addon_stopped')
     this.say('run')
     const limit = timeoutMs || (this.language === 'python' ? PYTHON_TIMEOUT_MS : JS_TIMEOUT_MS)
     return new Promise((resolve) => {
       const timer = setTimeout(() => {
         this.waiting = null
         this.stop()
-        resolve(problem('addon_timeout', { s: Math.round(limit / 1000) }))
+        resolve(fail('addon_timeout', { s: Math.round(limit / 1000) }))
       }, limit)
       this.waiting = (answer) => {
         clearTimeout(timer)
@@ -138,8 +138,8 @@ export class AddonRunner {
     this.stopped = true
     window.removeEventListener('message', this.onMessage)
     this.frame?.remove()
-    this.settle?.(problem('addon_stopped'))
-    this.waiting?.(problem('addon_stopped'))
+    this.settle?.(fail('addon_stopped'))
+    this.waiting?.(fail('addon_stopped'))
   }
 }
 

@@ -5,8 +5,10 @@ from datetime import datetime, timedelta
 from importlib import import_module
 from types import SimpleNamespace
 
+from django.apps import apps as current_apps
 from django.contrib.auth.hashers import make_password
 from django.contrib.contenttypes.models import ContentType
+from django.core.management.color import no_style
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TestCase, TransactionTestCase
@@ -44,6 +46,9 @@ class UpgradeCase(TempMediaMixin, TransactionTestCase):
     def setUp(self):
         super().setUp()
         self.addCleanup(migrate_to_newest)
+        for sql in connection.ops.sequence_reset_sql(no_style(), current_apps.get_app_config(APP).get_models(include_auto_created=True)):
+            with connection.cursor() as cursor:
+                cursor.execute(sql)
         self.apps = migrate_to([(APP, self.start)])
         self.fill()
         self.before = content_of(self.apps)
@@ -174,6 +179,43 @@ class FromVersion10Tests(UpgradeCase):
         again = client.post(f'{url}save_metadata/', {'group_id': self.form.pk, 'component_id': self.asked.pk, 'values': [
             {'definition_id': self.hours.pk, 'value': 8}, {'definition_id': self.drinks.pk, 'value': ['Kaffee']}]}, format='json')
         self.assertEqual((again.status_code, MetaDataGroupInstance.objects.count()), (200, 1), again.data)
+
+
+class DoubledAnswersTests(UpgradeCase):
+    start = '0009_kept_component_numbers'
+
+    def fill(self):
+        kind = self.apps.get_model('contenttypes', 'ContentType').objects.get_or_create(app_label=APP, model='session')[0]
+        form = self.add('MetaDataGroup', name='Befinden')
+        self.questions = [self.add('MetaDataDefinition', name=name) for name in ('Alter', 'Raucher', 'Stimmung')]
+
+        def answers(*values, component=5, repeat=0, source='COMPONENT'):
+            instance = self.add('MetaDataGroupInstance', group=form, content_type=kind, object_id=1, component_id=component,
+                                repeat=repeat, creation_source=source)
+            for question, value in zip(self.questions, values):
+                if value:
+                    self.add('MetaDataValue', instance=instance, definition=question, value=value)
+            return instance.pk
+        self.first, self.second = answers('20'), answers('20', 'ja')
+        self.third, self.later = answers('99', '', 'gut'), answers('20', repeat=1)
+        self.placeless = [answers('1', component=None), answers('2', component=None)]
+        self.taken_over = answers('30', component=6, source='MANUAL')
+
+    def answers_of(self, pk):
+        names = {question.pk: question.name for question in self.questions}
+        return {names[row['definition_id']]: row['value'] for row in self.after['MetaDataValue'].values() if row['instance_id'] == pk}
+
+    def test_doubled_answers_are_merged_and_a_contradiction_stays_readable(self):
+        self.assertEqual(set(self.after['MetaDataGroupInstance']), {self.first, self.third, self.later, *self.placeless, self.taken_over})
+        self.assertEqual(self.answers_of(self.first), {'Alter': '20', 'Raucher': 'ja', 'Stimmung': 'gut'})
+        self.assertEqual(self.answers_of(self.third), {'Alter': '99'})
+        left = self.after['MetaDataGroupInstance'][self.third]
+        self.assertEqual((left['component_id'], left['creation_source']), (None, 'MANUAL'))
+        self.assertEqual([self.answers_of(pk) for pk in (self.later, *self.placeless)], [{'Alter': '20'}, {'Alter': '1'}, {'Alter': '2'}])
+
+    def test_a_form_the_runner_had_taken_over_counts_as_its_questionnaire(self):
+        form = self.after['MetaDataGroupInstance'][self.taken_over]
+        self.assertEqual((form['creation_source'], self.answers_of(self.taken_over)), ('COMPONENT', {'Alter': '30'}))
 
 
 class TooOldTests(TestCase):

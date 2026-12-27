@@ -1,5 +1,5 @@
 from eeg_api.services.forms.table_forms import NAME_FIELDS, entries_of, session_form, table_form, table_of
-from eeg_api.services.imports import import_csv as ic
+from eeg_api.services.imports.import_csv import ImportFileError, plain
 from eeg_api.services.imports.import_answers import import_answers
 from eeg_api.services.imports.import_columns import ERROR_COLUMNS, Table, describe
 from eeg_api.services.imports.import_forms import import_session_forms, import_table_forms
@@ -15,7 +15,7 @@ def run_import(kind, request, raw, filename, options, dry_run=True):
     table = Table(raw, options)
     try:
         result = IMPORTERS[kind](request, table, filename, options, dry_run=dry_run)
-    except ic.ImportFileError as exc:
+    except ImportFileError as exc:
         if exc.code != 'per_subject_table':
             exc.columns = _columns_of_problem(kind, request.user, table, options)
         raise
@@ -23,7 +23,7 @@ def run_import(kind, request, raw, filename, options, dry_run=True):
 
 
 def _failed_rows(table, result):
-    header = [column for column in table.original if column and ic.plain(column) not in ERROR_COLUMNS]
+    header = [column for column in table.original if column and plain(column) not in ERROR_COLUMNS]
     return {'header': header, 'rows': [
         {'cells': [table.records[line].get(column, '') for column in header], 'errors': errors}
         for line, errors in result.failed]}

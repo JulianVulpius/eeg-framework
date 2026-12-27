@@ -1,9 +1,10 @@
 import argparse
-import hashlib
 import json
 import sys
 import urllib.request
 from pathlib import Path
+
+from paket import sha256_of
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGET = ROOT / 'backend' / 'eeg_api' / 'resources' / 'python_pack.json'
@@ -21,14 +22,6 @@ CDN = 'https://cdn.jsdelivr.net/pyodide/v{version}/full/'
 
 def normal(name):
     return name.lower().replace('_', '-')
-
-
-def sha256(path):
-    digest = hashlib.sha256()
-    with open(path, 'rb') as handle:
-        for block in iter(lambda: handle.read(1 << 20), b''):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def from_pypi(name, version):
@@ -65,7 +58,7 @@ def build(folder, number):
     for name in CORE + tuple(packages[key]['file_name'] for key in needed):
         if name not in files:
             files[name] = {'name': name, 'url': cdn + name, 'size': (folder / name).stat().st_size,
-                           'sha256': sha256(folder / name)}
+                           'sha256': sha256_of(folder / name)}
             expected = next((packages[key]['sha256'] for key in needed if packages[key]['file_name'] == name), None)
             if expected and expected != files[name]['sha256']:
                 raise SystemExit(f'{name}: the checksum differs from the lock file')

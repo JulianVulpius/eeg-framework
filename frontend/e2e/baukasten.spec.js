@@ -1,7 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { api, QUIET_TUTORIAL, tourCard } from './helpers.mjs'
-
-const DEMO = 'Emotionsstudie 2026'
+import { api, DEMO, QUIET_TUTORIAL, startTour, tourCard } from './helpers.mjs'
 
 test.beforeEach(async ({ page }) => {
   await api(page, 'PATCH', '/api/tutorial/', QUIET_TUTORIAL)
@@ -38,9 +36,7 @@ async function walk (page, actions = {}) {
 }
 
 test('Eigene Analyse bauen - from the template to the chart, saved by itself', async ({ page }) => {
-  await page.goto('/guides?tab=tours')
-  await page.getByTestId('tour-list').locator('.tour-item').filter({ hasText: 'Eigene Analyse bauen' }).first().click()
-  await expect(tourCard(page)).toBeVisible()
+  await startTour(page, 'Eigene Analyse bauen')
   await walk(page, {
     'Neue Analyse': () => page.getByTestId('builder-new').click(),
     'Eine Vorlage wählen': async () => {
@@ -180,8 +176,8 @@ test('the test centre shows the last runs and the door to the test page (nothing
   await expect(page.getByTestId('tests-open')).toBeEnabled()
   await expect(page.getByTestId('tests-runs').or(page.getByTestId('tests-no-runs'))).toBeVisible()
   const check = page.getByTestId('system-check')
-  await expect(check.locator('[data-check]')).toHaveCount(9)
-  await expect(check.locator('[data-check="database"]')).toHaveAttribute('data-state', 'ok')
+  await expect(check.locator('[data-check]')).toHaveCount(10)
+  for (const part of ['database', 'files']) await expect(check.locator(`[data-check="${part}"]`)).toHaveAttribute('data-state', 'ok')
   await expect(check.locator('[data-check="program"]')).toContainText('Version')
   await expect(page.getByTestId('system-check-result')).toBeVisible()
 })

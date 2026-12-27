@@ -146,25 +146,17 @@ export function scriptJson (value) {
     .replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')
 }
 
-export function insertHead (code, head) {
-  const source = String(code || '')
-  for (const pattern of [/<head\b[^>]*>/i, /<html\b[^>]*>/i, /<!doctype[^>]*>/i]) {
-    const match = pattern.exec(source)
-    if (match) {
-      const at = match.index + match[0].length
-      return source.slice(0, at) + head + source.slice(at)
-    }
-  }
-  return head + source
+const WITHOUT_PEERS = 'delete window.RTCPeerConnection; delete window.webkitRTCPeerConnection; '
+
+export function sealedPage (code, script) {
+  return `<meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}"><script>${WITHOUT_PEERS}${script}</script>${code || ''}`
 }
 
 export function buildSrcdoc (code, config = {}) {
-  const head = `<meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}">` +
-    `<script>${BRIDGE.replace('__CONFIG__', () => scriptJson({
-      settings: config.settings || {}, media: config.media || [], language: config.language || 'de', mode: config.mode || 'run',
-      session: Number(config.session) || 0
-    }))}</script>`
-  return insertHead(code, head)
+  return sealedPage(code, BRIDGE.replace('__CONFIG__', () => scriptJson({
+    settings: config.settings || {}, media: config.media || [], language: config.language || 'de', mode: config.mode || 'run',
+    session: Number(config.session) || 0
+  })))
 }
 
 const asObject = (value) => (value && typeof value === 'object' ? value : {})

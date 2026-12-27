@@ -13,14 +13,14 @@ from .base import BiomarkerSource, StreamSpec
 class TestSignalSource(BiomarkerSource):
     __test__ = False
     kind = "test_signal"
-    label = "Testsignal (ohne Gerät)"
+    label = "Test signal (no device)"
     modality = "EEG"
-    description = ("Künstliches Signal: 10-Hz-Sinus (Alpha), 1-Hz-Sinus und Rauschen. Zum Ausprobieren "
-                   "von Live-Ansicht, LabRecorder und XDF-Import ohne Gerät.")
+    description = ("Artificial signal: a 10 Hz sine (alpha), a 1 Hz sine and noise. To try out the live view, "
+                   "LabRecorder and the XDF import without a device.")
     needs_lsl = False
     config_fields = [
-        {"key": "rate", "label": "Abtastrate (Hz)", "type": "number", "default": 250, "min": 1, "max": 1000},
-        {"key": "channels", "label": "Kanäle", "type": "number", "default": 4, "min": 1, "max": 32},
+        {"key": "rate", "label": "Sampling rate (Hz)", "type": "number", "default": 250, "min": 1, "max": 1000},
+        {"key": "channels", "label": "Channels", "type": "number", "default": 4, "min": 1, "max": 32},
     ]
 
     def stream_spec(self) -> StreamSpec:

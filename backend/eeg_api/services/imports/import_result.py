@@ -1,7 +1,8 @@
 from collections import Counter
 
 from eeg_api.models import Event
-from eeg_api.query_params import parse_id
+from eeg_api.query_params import record_by_id
+from eeg_api.same_text import fold
 from eeg_api.services.accounts.audit_log import log_action
 from eeg_api.services.coded_error import TextParamsError, as_texts
 
@@ -26,10 +27,6 @@ def issue(code, text, **params):
     return {'code': code, 'params': as_texts(params), 'text': text}
 
 
-def fold(text):
-    return str(text or '').strip().casefold()
-
-
 def same_name(first, second):
     return fold(first) == fold(second)
 
@@ -39,11 +36,6 @@ def chosen_mode(options):
     if mode not in MODES:
         raise ImportOptionError('mode_invalid', f"mode must be one of: {', '.join(MODES)}")
     return mode
-
-
-def record_by_id(model, value):
-    pk = parse_id(value)
-    return model.objects.filter(pk=pk).first() if pk is not None else None
 
 
 def chosen_study(options):

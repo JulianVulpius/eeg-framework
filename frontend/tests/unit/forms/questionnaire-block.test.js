@@ -100,6 +100,19 @@ describe('the building block of a presentation', () => {
     expect(page.text).not.toContain(t('views.runner.presentation_missing'))
   })
 
+  it('tells the subject who starts it, but neither playlist nor markers', async () => {
+    await open({ mayOpen: false })
+    expect(page.text).toContain(t('views.runner.presentation_missing_subject'))
+    expect(page.text).not.toMatch(/Bilder|Marker/)
+    expect(page.button(t('views.runner.presentation_open'))).toBe(null)
+    await page.leave()
+    await open({ mayOpen: false, shown: true })
+    expect(page.text).toBe(t('views.runner.presentation_shown'))
+    await page.leave()
+    await open()
+    expect(page.text).toContain('Bilder')
+  })
+
   it('goes on without a question when shown, voluntary, only a preview, or without a playlist', async () => {
     for (const props of [{ shown: true }, { required: false }, { preview: true }, { presentation: null }]) {
       await open(props)

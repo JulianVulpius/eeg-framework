@@ -25,6 +25,7 @@ from eeg_api.services.imports import xlsx_reader
 from eeg_api.services.imports.answer_files import answer_sources
 from eeg_api.services.imports.import_csv import ranking_from_ranks
 from eeg_api.services.participants.take_home import TakeHomeError
+from eeg_api.services.participants.take_home_answers import parse_answer
 from eeg_api.services.signals.recording_match import day_of
 from eeg_api.tests.fixture_studies import ImportFixture
 from eeg_api.tests.fixtures import PlanMixin, StudyFixtureMixin, TempMediaMixin
@@ -106,6 +107,15 @@ class DamagedArchiveTests(SimpleTestCase):
                 (name, problem), = answer_sources([upload])
                 self.assertIsInstance(problem, TakeHomeError)
                 self.assertEqual((name, problem.code), ('antworten.zip: a.json', 'zip_damaged'))
+
+    def test_an_answer_with_thousands_of_levels_stops_only_itself(self):
+        mail = '\r\n'.join(['MIME-Version: 1.0', *(line for level in range(3000) for line in (
+            f'Content-Type: multipart/mixed; boundary="{level}"', '', f'--{level}'))])
+        (name, problem), = answer_sources([SimpleUploadedFile('a.eml', mail.encode())])
+        self.assertEqual((name, problem.code), ('a.eml', 'mail_empty'))
+        with self.assertRaises(TakeHomeError) as caught:
+            parse_answer(b'[' * 200_000)
+        self.assertEqual(caught.exception.code, 'not_answer')
 
     def test_a_damaged_workbook_is_named_whatever_packed_it(self):
         for method in self.METHODS:

@@ -3,7 +3,7 @@
     <div class="source-head">
       <div>
         <strong>{{ source.label }}</strong>
-        <span class="badge" :class="stateClass">{{ stateText }}</span>
+        <span class="badge" :class="STATE_BADGES[state]">{{ $t(`lsl.sources.state_${state}`) }}</span>
         <small class="d-block text-muted">{{ source.description }}</small>
       </div>
     </div>
@@ -135,7 +135,6 @@ import { computed, reactive, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { bridgeUrl, engineError, lslApi } from '@/services/engineApi'
 import { deviceLabel, streamLabel } from '@/utils/signals/lsl'
-import { useI18n } from 'vue-i18n'
 
 const props = defineProps({
   source: { type: Object, required: true },
@@ -143,7 +142,6 @@ const props = defineProps({
   controls: { type: Boolean, default: true }
 })
 const emit = defineEmits(['changed'])
-const { t } = useI18n()
 
 const fields = props.source.config_fields || []
 const config = reactive(Object.fromEntries(fields.map(field => [field.key, field.default ?? ''])))
@@ -156,19 +154,15 @@ const status = computed(() => props.source.status || {})
 const connections = computed(() => status.value.info?.connections || [])
 const pairing = computed(() => status.value.info?.pairing || { required: false, code: null })
 const ble = computed(() => status.value.info?.ble || null)
-const stateText = computed(() => {
-  if (!props.source.running) return t('lsl.sources.state_off')
-  return status.value.state === 'error' ? t('lsl.sources.state_error') : t('lsl.sources.state_running')
+const STATE_BADGES = { off: 'badge-neutral', error: 'badge-danger', running: 'badge-success' }
+const state = computed(() => {
+  if (!props.source.running) return 'off'
+  return status.value.state === 'error' ? 'error' : 'running'
 })
 const wayOut = computed(() => {
   if (!props.source.publishes_lsl) return 'device_stream'
   return status.value.lsl_outlet ? 'published' : 'live_only'
 })
-const stateClass = computed(() => {
-  if (!props.source.running) return 'badge-neutral'
-  return status.value.state === 'error' ? 'badge-danger' : 'badge-success'
-})
-
 const discover = async () => {
   discovering.value = true
   error.value = ''
@@ -184,11 +178,11 @@ const hasDeviceField = fields.some(field => field.type === 'device')
 const canDiscover = fields.some(field => ['stream', 'device'].includes(field.type))
 if (props.controls && canDiscover && props.source.available && !props.source.running) discover()
 
-const start = async () => {
+const tellEngine = async (request) => {
   busy.value = true
   error.value = ''
   try {
-    await lslApi.startSource(props.source.kind, { ...config })
+    await request()
     emit('changed')
   } catch (problem) {
     error.value = engineError(problem)
@@ -197,31 +191,9 @@ const start = async () => {
   }
 }
 
-const newCode = async () => {
-  busy.value = true
-  error.value = ''
-  try {
-    await lslApi.newPairingCode()
-    emit('changed')
-  } catch (problem) {
-    error.value = engineError(problem)
-  } finally {
-    busy.value = false
-  }
-}
-
-const stop = async () => {
-  busy.value = true
-  error.value = ''
-  try {
-    await lslApi.stopSource(props.source.kind)
-    emit('changed')
-  } catch (problem) {
-    error.value = engineError(problem)
-  } finally {
-    busy.value = false
-  }
-}
+const start = () => tellEngine(() => lslApi.startSource(props.source.kind, { ...config }))
+const newCode = () => tellEngine(() => lslApi.newPairingCode())
+const stop = () => tellEngine(() => lslApi.stopSource(props.source.kind))
 </script>
 
 <style scoped>

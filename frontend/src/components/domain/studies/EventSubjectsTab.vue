@@ -75,7 +75,7 @@
               ]" @delete="removeSubjects([row.subject])" />
             </td>
           </tr>
-          <ListEnd v-if="people.length || !list.waiting.value" :list="list" />
+          <ListEnd v-if="people.length || !list.waiting.value" :list="list" :add="canAdd ? $t('add_subjects.title') : ''" />
         </tbody>
       </table>
     </div>
@@ -117,6 +117,7 @@ import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useList } from '@/composables/useList'
+import { fullName } from '@/utils/participants/subjects'
 import { sessionWarningLines } from '@/utils/studies/assignments'
 
 const props = defineProps({
@@ -159,7 +160,7 @@ const people = computed(() => {
   return [...map].map(([subject, groups]) => {
     const person = personById.value.get(subject)
     return {
-      subject, groups, identifier: subjectLabel(subject), name: [person?.firstname, person?.lastname].filter(Boolean).join(' '),
+      subject, groups, identifier: subjectLabel(subject), name: fullName(person),
       expected: groups.reduce((sum, id) => sum + (props.eventGroups.find(group => group.id === id)?.page_groups.length || 0), 0),
       done: progress.value?.get(subject) || 0
     }

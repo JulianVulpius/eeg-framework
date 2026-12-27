@@ -3,6 +3,7 @@ from rest_framework import serializers
 
 from eeg_api.models.subject import SubjectProfile, SubjectProfileInfo
 from eeg_api.permissions import user_can
+from eeg_api.same_text import fold, is_taken
 
 PERSONAL_FIELDS = ('firstname', 'lastname', 'birthday')
 
@@ -42,9 +43,15 @@ class SubjectProfileSerializer(serializers.ModelSerializer):
                 data[field] = None
         return data
 
+    def validate_identifier(self, value):
+        is_new = self.instance is None or fold(value) != fold(self.instance.identifier)
+        if is_new and is_taken(SubjectProfile, 'identifier', value):
+            raise serializers.ValidationError("This identifier is already taken.")
+        return value
+
     def validate_birthday(self, value):
         if value is not None and value > timezone.localdate():
-            raise serializers.ValidationError("The birthday lies in the future.")
+            raise serializers.ValidationError("The date of birth lies in the future.")
         return value
 
     def validate(self, attrs):

@@ -1,15 +1,24 @@
 import json
+import re
 from urllib.parse import unquote
 
 from django.conf import settings
 
 from eeg_api.models import Recording, Session
 from eeg_api.permissions import (
-    apply_invitation, apply_view_as, effective_permissions, is_subject_only, must_set_up, own_row_allowed,
-    signed_in_by_sso, user_can,
+    apply_invitation, apply_view_as, effective_permissions, forced_scope, is_subject_only, kiosk_session_id, own_only,
+    own_row_allowed, signed_in_by_sso, user_can,
 )
+from eeg_api.services.accounts import two_factor
 from eeg_api.services.sessions.session_blueprint import generate_blueprint
 from eeg_api.trash import TRASH_DIR_NAME
+
+_PLAIN_FOLDER = re.compile(r'[\w-]+(?:\.[\w-]+)*', re.ASCII)
+
+
+def _is_plain(path):
+    folders = path.split('/')
+    return '\\' not in path and not {'', '.', '..'}.intersection(folders) and bool(_PLAIN_FOLDER.fullmatch(folders[0]))
 
 
 def _sessions(request):
@@ -26,17 +35,20 @@ def _shown_in(sessions, path, scope):
 
 
 def _team_may_see(user, path):
-    folder = path.split('/', 1)[0]
+    folder = path.split('/', 1)[0].lower()
     if folder == TRASH_DIR_NAME:
         return False
     if folder == 'recordings':
         recording = Recording.objects.filter(file=path).select_related('session__phase__event_group').first()
-        return user_can(user, 'sessions', 'view') and (recording is None or own_row_allowed(user, recording, 'view'))
+        is_visible = not own_only(user, 'sessions') if recording is None else own_row_allowed(user, recording, 'view')
+        return user_can(user, 'sessions', 'view') and is_visible
     perms = effective_permissions(user)
     return perms['is_admin'] or bool(perms['readable'])
 
 
 def may_open(request, path):
+    if not _is_plain(path):
+        return False
     user = request.user
     apply_view_as(request)
     profile = getattr(user, 'profile', None)
@@ -44,11 +56,11 @@ def may_open(request, path):
         return _shown_in(_sessions(request), path, 'SUBJECT')
     if profile is not None and profile.must_change_password and not signed_in_by_sso(request):
         return False
-    if must_set_up(profile, request.session):
+    if two_factor.must_set_up(profile, request.session):
         return False
-    kiosk = request.session.get('kiosk_session')
+    kiosk = kiosk_session_id(request)
     if kiosk:
-        return _shown_in(Session.objects.filter(pk=kiosk), path, 'ALL')
+        return _shown_in(Session.objects.filter(pk=kiosk), path, forced_scope(request) or 'ALL')
     if is_subject_only(user):
         return _shown_in(_sessions(request), path, 'SUBJECT')
     return _team_may_see(user, path)

@@ -1,6 +1,9 @@
 import { numberIn, shownNumber } from '@/utils/forms/numbers'
 import { isGiven } from '@/utils/values'
 
+const MAX_SCALE_POINTS = 21
+const JSON_INLINE_CHARS = 120
+
 const isEmpty = (value) => !isGiven(value) || Number.isNaN(value)
 const wholeOr = (value, fallback) => (isGiven(value) && Number.isFinite(Number(value)) ? Math.round(Number(value)) : fallback)
 
@@ -11,7 +14,7 @@ export function scaleRange(question) {
 export function scalePoints(question) {
   const { min, max } = scaleRange(question)
   const points = []
-  for (let p = min; p <= max && points.length < 21; p++) points.push(p)
+  for (let point = min; point <= max && points.length < MAX_SCALE_POINTS; point++) points.push(point)
   return points
 }
 
@@ -185,8 +188,6 @@ export function formatAnswer(type, raw, t, question = null, locale = 'de') {
   if (!isGiven(raw)) return '-'
   return FORMATS[type]?.(raw, { t, def: question, locale }) ?? String(raw)
 }
-
-const JSON_INLINE_CHARS = 120
 
 export function groupScaleBlocks(definitions, matrix = true) {
   const blocks = []

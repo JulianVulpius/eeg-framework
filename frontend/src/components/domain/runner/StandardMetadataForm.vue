@@ -61,6 +61,7 @@ import ScaleMatrix from '@/components/domain/runner/ScaleMatrix.vue'
 import { groupScaleBlocks, toApiValue, toFormValue, validateValue } from '@/utils/forms/metadataValues'
 import { shownQuestions } from '@/utils/forms/conditions'
 import { plainName } from '@/utils/names'
+import { isGiven } from '@/utils/values'
 
 const props = defineProps({
   parameters: { type: Object, required: true },
@@ -106,11 +107,10 @@ const hasRequired = computed(() => shown.value.some(question => isRequired(quest
 
 const limitText = (question) => {
   if (['SCALE', 'CHOICE', 'MULTI_CHOICE', 'RANKING', 'BOOLEAN', 'DATE', 'DATETIME'].includes(question.expected_data_type)) return ''
-  const hasMin = question.min_value !== null && question.min_value !== undefined
-  const hasMax = question.max_value !== null && question.max_value !== undefined
-  if (hasMin && hasMax) return t('views.runner.limit_between', { min: question.min_value, max: question.max_value })
-  if (hasMin) return t('views.runner.limit_min', { min: question.min_value })
-  if (hasMax) return t('views.runner.limit_max', { max: question.max_value })
+  const { min_value: min, max_value: max } = question
+  if (isGiven(min) && isGiven(max)) return t('views.runner.limit_between', { min, max })
+  if (isGiven(min)) return t('views.runner.limit_min', { min })
+  if (isGiven(max)) return t('views.runner.limit_max', { max })
   if (question.max_length) return t('views.runner.limit_length', { max: question.max_length })
   return ''
 }
@@ -221,7 +221,6 @@ onBeforeUnmount(() => small?.removeEventListener?.('change', onSize))
 @media (max-width: 560px) { .metadata-form-card { padding: var(--space-4); } }
 .required-mark { color: var(--danger-text); }
 .def-desc { font-size: var(--fs-sm); color: var(--text-muted); margin: 2px 0 6px; }
-.checkbox-label { display: flex; align-items: center; gap: 10px; font-weight: normal; cursor: pointer; }
 .load-failed { text-align: center; padding: 20px; }
 .loading { text-align: center; color: var(--text-muted); padding: 20px; }
 </style>

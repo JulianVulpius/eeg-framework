@@ -52,7 +52,7 @@
     <template v-if="canLog">
     <h2 class="section-title">{{ $t('mail.log_title') }}</h2>
     <div class="filters">
-      <select v-model="filters.status" class="form-control" :aria-label="$t('admin.status')" @change="load(1)">
+      <select v-model="filters.status" class="form-control" :aria-label="$t('common.status')" @change="load(1)">
         <option value="">{{ $t('mail.all_statuses') }}</option>
         <option v-for="entry in MAIL_STATUSES" :key="entry" :value="entry">{{ $t(`mail.status.${entry}`) }}</option>
       </select>
@@ -69,7 +69,7 @@
             <th class="col-20">{{ $t('mail.recipient') }}</th>
             <th class="col-15">{{ $t('mail.template') }}</th>
             <th>{{ $t('mail.subject') }}</th>
-            <th class="col-15">{{ $t('admin.status') }}</th>
+            <th class="col-15">{{ $t('common.status') }}</th>
             <th class="actions-column">{{ $t('actions.actions') }}</th>
           </tr>
         </thead>
@@ -100,15 +100,7 @@
         </tbody>
       </table>
     </div>
-    <div v-if="count > pageSize" class="pager">
-      <button type="button" class="btn-secondary btn-sm" :disabled="page <= 1" @click="load(page - 1)">
-        <AppIcon name="arrowLeft" /> {{ $t('audit.newer') }}
-      </button>
-      <span>{{ $t('audit.page_of', { page, pages }) }}</span>
-      <button type="button" class="btn-secondary btn-sm" :disabled="page >= pages" @click="load(page + 1)">
-        {{ $t('audit.older') }} <AppIcon name="arrowRight" />
-      </button>
-    </div>
+    <LogPager :page="page" :pages="pages" @open="load" />
     </template>
 
     <BaseModal :isOpen="!!shown" :title="shown?.subject || ''" @close="shown = null">
@@ -129,11 +121,12 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 import api, { apiErrorMessage, reportApiError } from '@/services/api'
+import LogPager from '@/components/domain/admin/LogPager.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
-import { latestOnly } from '@/utils/latest'
+import { useLogPages } from '@/composables/useLogPages'
 import { MAIL_STATUSES, mailStatusText } from '@/utils/system/mail'
 
 const { t } = useI18n()
@@ -145,11 +138,6 @@ const canLog = computed(() => auth.can('audit', 'view'))
 
 const status = ref(null)
 const templates = ref([])
-const entries = ref([])
-const count = ref(0)
-const page = ref(1)
-const pageSize = 50
-const loading = ref(true)
 const filters = reactive({ status: '', template: '' })
 const shown = ref(null)
 const testTo = ref(auth.user.value?.email || '')
@@ -157,7 +145,9 @@ const testing = ref(false)
 const testError = ref('')
 const testResult = ref('')
 
-const pages = computed(() => Math.max(1, Math.ceil(count.value / pageSize)))
+const { entries, page, pages, loading, load } = useLogPages('mail-log/', filters, (data) => {
+  if (!canSee.value) templates.value = [...new Set([...templates.value, ...data.results.map(entry => entry.template)])].sort()
+})
 const modeClass = computed(
   () => ({ off: 'badge-neutral', file: 'badge-accent', console: 'badge-warning', smtp: 'badge-success' })[status.value?.mode] || 'badge-neutral'
 )
@@ -173,28 +163,6 @@ const loadStatus = async () => {
     status.value = response.data
     templates.value = response.data.templates || []
   } catch (error) { reportApiError(error) }
-}
-
-const ask = latestOnly()
-const load = async (target = 1) => {
-  const isLatest = ask()
-  loading.value = true
-  try {
-    const params = { page: target, page_size: pageSize }
-    if (filters.status) params.status = filters.status
-    if (filters.template) params.template = filters.template
-    const response = await api.get('mail-log/', { params })
-    if (!isLatest()) return
-    entries.value = response.data.results
-    count.value = response.data.count
-    if (!canSee.value) templates.value = [...new Set([...templates.value, ...entries.value.map(entry => entry.template)])].sort()
-    page.value = target
-  } catch (error) {
-    if (error.response?.status === 404 && target > 1) return load(1)
-    reportApiError(error)
-  } finally {
-    if (isLatest()) loading.value = false
-  }
 }
 
 const sendTest = async () => {
@@ -229,12 +197,10 @@ onMounted(() => {
 .facts dd { margin: 0; word-break: break-word; }
 .hint { font-size: var(--fs-xs); color: var(--text-muted); margin: var(--space-3) 0 0; }
 .result { font-size: var(--fs-sm); color: var(--text-2); }
-.error-text { color: var(--danger-text); }
 .filters { display: flex; gap: var(--space-3); margin-bottom: var(--space-3); flex-wrap: wrap; }
 .filters .form-control { max-width: 240px; }
 .nowrap { white-space: nowrap; }
 .row-actions { display: flex; gap: 2px; justify-content: flex-end; }
-.pager { display: flex; justify-content: center; align-items: center; gap: var(--space-4); margin-top: var(--space-4); font-size: var(--fs-sm); }
 .mail-body { white-space: pre-wrap; font-family: inherit; background: var(--surface-2); padding: var(--space-3); border-radius: var(--radius);
   font-size: var(--fs-sm); max-height: 50vh; overflow: auto; }
 </style>

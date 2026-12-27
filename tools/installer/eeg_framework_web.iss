@@ -58,7 +58,7 @@ en.Downloading=Downloading the EEG Framework
 de.DownloadingDesc=Version {#AppVersion}, {#PackageMegabytes} MB. Die Datei wird vor der Installation geprüft.
 en.DownloadingDesc=Version {#AppVersion}, {#PackageMegabytes} MB. The file is checked before it is installed.
 de.DownloadFailed=Das Herunterladen hat nicht geklappt:%n%n%1%n%nOhne Internet hilft die Offline-Setup-Datei (EEG-Framework-Offline-Installer.exe) von der Seite des Projekts:%n%n{#OfflineUrl}
-en.DownloadFailed=The download did not work:%n%n%1%n%nWithout internet the offline setup file (EEG-Framework-Offline-Installer.exe) from the page of the project helps:%n%n{#OfflineUrl}
+en.DownloadFailed=The download did not work:%n%n%1%n%nWithout internet, use the offline setup file (EEG-Framework-Offline-Installer.exe) from the page of the project:%n%n{#OfflineUrl}
 de.Unpacking=Das Programm wird entpackt ...
 en.Unpacking=Unpacking the program ...
 de.UnpackFailed=Das Programm ließ sich nicht entpacken (Code %1). Bitte die Setup-Datei noch einmal starten oder die Offline-Setup-Datei verwenden. Ihre Daten sind davon nicht betroffen.
@@ -128,7 +128,7 @@ begin
 #else
   Params := Params + ' -WithoutLabRecorder';
 #endif
-  if not Exec('powershell.exe', Params, '', SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then
+  if not Exec(ExpandConstant('{#PowerShell}'), Params, '', SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then
   begin
     SuppressibleMsgBox(FmtMessage(CustomMessage('UnpackFailed'), [IntToStr(Code)]), mbCriticalError, MB_OK, IDOK);
     Exit;

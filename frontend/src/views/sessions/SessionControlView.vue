@@ -9,7 +9,7 @@
         <div class="desk-pick">
           <BaseSearchSelect v-model="session" input-id="control-session" :options="lists.sessionOptions.value" :disabled="locked"
                             :label="$t('views.session_control.linked_session')" :nullLabel="$t('views.session_control.no_session')"
-                            :placeholder="$t('views.session_control.placeholder_session')" />
+                            :placeholder="$t('views.session_control.placeholder_session')" typing-clears />
         </div>
         <div class="desk-pick">
           <BaseSearchSelect v-model="playlist" input-id="control-playlist" :options="lists.playlistOptions.value" :disabled="locked"
@@ -209,7 +209,7 @@ const schedule = computed(() => buildPlaylistSchedule(
   items.value,
   { autoTransition: flow.value.autoTransition, blackscreen: flow.value.blackscreen, transitionTime: flow.value.transitionTimeS },
   formatDuration,
-  { dependsOnClick: text('depends_on_click'), manual: text('manual') }
+  { dependsOnClick: text('depends_on_click'), afterClick: (seconds) => text('after_click', { seconds }), manual: text('manual') }
 ))
 const totalTime = computed(() => {
   if (!items.value.length) return ''

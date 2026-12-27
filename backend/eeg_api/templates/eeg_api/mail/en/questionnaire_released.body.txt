@@ -6,7 +6,7 @@ How it works:
 1. Open {{ my_data_url }} and log in with your user name "{{ username }}".
 2. Under "My data", click "Fill in" next to the appointment.
 
-You can pause at any time. Your answers are saved.
+You can pause at any time. Your answers are saved after each page.
 
 Best regards
 Your study team

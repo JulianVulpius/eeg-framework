@@ -18,25 +18,11 @@ Der Baukasten **beschreibt** die Daten (Anzahl, Mittelwert, Streuung), zeichnet 
 
 Jede Änderung wird von selbst gespeichert.
 
-Zum Üben gibt es den Rundgang **Eigene Analyse bauen** (**?** oben rechts → *Rundgänge*). Ohne eigene Messung helfen drei Übungsvorlagen unter **Neue Analyse**, die mit erfundenen Daten rechnen: *Übung: Fragebogen und Messung verbinden*, *Übung: Alpha bei geschlossenen Augen* und *Übung: Reize vergleichen*. Im letzten Baustein *Test* wählen Sie die Spalten selbst.
+Zum Üben gibt es den Rundgang **Eigene Analyse bauen** (**?** oben rechts → *Rundgänge*). Ohne eigene Messung nehmen Sie die drei Übungsvorlagen mit erfundenen Daten unter **Neue Analyse**: *Übung: Fragebogen und Messung verbinden*, *Übung: Alpha bei geschlossenen Augen* und *Übung: Reize vergleichen*. Im letzten Baustein *Test* wählen Sie die Spalten selbst.
 
 ## Die Bausteine
 
-| Baustein | Was er tut |
-| --- | --- |
-| **Daten** | Bestimmt, woher die Zahlen kommen: Fragebogen, Herzfrequenz, EEG-Bandleistung (ein Band oder alle), Aufnahmen für ein Add-on, eine Datei für ein Add-on oder erfundene Übungsdaten |
-| **Zeilen filtern** | Behält nur Zeilen, die eine Bedingung erfüllen, z. B. nur eine Gruppe oder *ohne Ausreißer* |
-| **Spalten auswählen** | Behält nur die Spalten, die Sie brauchen, und benennt sie auf Wunsch um |
-| **Neue Spalte berechnen** | Berechnet Mittelwert oder Summe mehrerer Spalten (z. B. einen Skalenwert), Differenz, Verhältnis, z-Wert, Rang oder Bezug zur Ruhe, polt Skalen um, bildet Klassen, kodiert Werte um oder markiert Ausreißer |
-| **Umformen** | *Breit*: eine Zeile pro Person, eine Spalte je Bedingung. *Lang*: mehrere Spalten untereinander. *Liste aufklappen*: die Einzelwerte eines Add-ons als Zeilen |
-| **Zusammenfassen** | Rechnet pro Gruppe Anzahl, Mittelwert, Standardabweichung, Median, Minimum und Maximum oder den Zusammenhang zweier Spalten |
-| **Verbinden** | Holt die Spalten einer zweiten Tabelle dazu, z. B. zu jeder Messung die Antworten des Fragebogens. Auch das Ergebnis einer anderen Analyse geht |
-| **Sortieren** | Ordnet die Zeilen nach einer Spalte |
-| **Diagramm** | Zeichnet Balken, Linie, Boxplot, Mittelwerte mit Fehlerbalken, Histogramm oder Punktwolke (mit Korrelation). Darunter steht **Als Bild speichern** |
-| **Test** | Prüft, ob sich Gruppen unterscheiden, ob sich etwas verändert hat oder ob zwei Merkmale zusammenhängen (siehe „Welcher Test passt?“) |
-| **Add-on** | Ein zusätzlicher Baustein aus einer Datei, z. B. von einer KI geschrieben |
-
-**+ Baustein hinzufügen** fügt einen Baustein an, ↑ und ↓ ändern die Reihenfolge, das Kreuz entfernt ihn.
+**+ Baustein hinzufügen** zeigt alle Bausteine mit einem Satz, was sie tun. ↑ und ↓ ändern die Reihenfolge, das Kreuz entfernt einen Baustein. Einzelheiten zu jedem Baustein: Handbuch, Kapitel 7a.
 
 ## Häufige Aufgaben
 
@@ -77,6 +63,6 @@ Jeder Test braucht **eine Zeile pro Person**. Mehrere Tests in einer Analyse erh
 | „Die Spalte … gibt es hier nicht mehr“ | Ein Baustein darüber hat sie entfernt oder umbenannt. Wählen Sie die Spalte neu oder ändern Sie den Baustein darüber. |
 | Die Tabelle ist leer | Hat die Studie schon Sitzungen? Filtert ein Baustein zu streng? |
 | „Die zweite Tabelle hat … mehrere Zeilen“ beim Verbinden | Wählen Sie für die zweite Tabelle einen Termin. Oder tauschen Sie die Tabellen: die Messung als *Daten*, der Fragebogen kommt dazu. |
-| Sie wollen die Analyse einer anderen Person ändern | Das kann nur, wer sie angelegt hat. Mit **Als eigene Kopie speichern** bekommen Sie eine eigene. |
+| Sie wollen die Analyse einer anderen Person ändern | Das kann nur, wer sie angelegt hat oder die Stufe *Löschen* hat. Mit **Als eigene Kopie speichern** bekommen Sie eine eigene. |
 
 Ausführlich: Handbuch, Kapitel 7a (Taste **F1** im Analysebaukasten).

@@ -152,5 +152,4 @@ onMounted(() => tour.loadState())
 .tour-done { color: var(--success-text); }
 .tour-page-hint { display: flex; align-items: center; gap: var(--space-2); margin: 0; }
 .tour-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-2); }
-.m-0 { margin: 0; }
 </style>

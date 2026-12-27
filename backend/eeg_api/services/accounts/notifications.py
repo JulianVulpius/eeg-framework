@@ -35,8 +35,8 @@ def mail_status():
         'smtp_user': settings.EMAIL_HOST_USER if mode == 'smtp' else '',
         'app_url': app_url(),
         'app_url_is_local': 'localhost' in app_url() or '127.0.0.1' in app_url(),
-        'lan': bool(getattr(settings, 'EEG_LAN', False)),
-        'lan_addresses': list(getattr(settings, 'EEG_LAN_ADDRESSES', [])),
+        'lan': settings.EEG_LAN,
+        'lan_addresses': list(settings.EEG_LAN_ADDRESSES),
     }
 
 

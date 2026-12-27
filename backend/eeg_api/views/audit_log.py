@@ -5,9 +5,9 @@ from django.db.models import Q
 from django.utils import timezone
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
-from rest_framework.pagination import PageNumberPagination
 
 from eeg_api.models import AuditLogEntry
+from eeg_api.pagination import LogPagination
 from eeg_api.query_params import filter_by_ids
 from eeg_api.services.accounts.audit_log import ACTIONS, log_action
 from eeg_api.services.exports.csv_output import csv_response, csv_text
@@ -23,15 +23,9 @@ class AuditLogSerializer(serializers.ModelSerializer):
                   'target_label', 'details', 'ip_address']
 
 
-class AuditLogPagination(PageNumberPagination):
-    page_size = 50
-    page_size_query_param = 'page_size'
-    max_page_size = 500
-
-
 class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = AuditLogSerializer
-    pagination_class = AuditLogPagination
+    pagination_class = LogPagination
 
     def get_queryset(self):
         qs = AuditLogEntry.objects.all()

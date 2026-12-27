@@ -1,6 +1,7 @@
 import hmac
 import json
 import os
+import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -12,10 +13,30 @@ ONLY_JSON = 'Nur JSON.'
 BAD_JSON = 'Kein gültiges JSON.'
 UNKNOWN = 'Unbekannte Adresse.'
 MAX_BODY = 10000
+NO_STORE = {'Cache-Control': 'no-store'}
+PAGE_HEADERS = {**NO_STORE, 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY',
+                'Content-Security-Policy': "default-src 'self' 'unsafe-inline'; frame-ancestors 'none'"}
+
+
+class KeptLines:
+
+    def __init__(self, limit):
+        self.limit, self.lines, self.dropped = limit, [], 0
+
+    def add(self, line):
+        self.lines.append(line)
+        too_many = len(self.lines) - self.limit
+        if too_many > 0:
+            self.dropped += too_many
+            del self.lines[:too_many]
+
+    def since(self, number):
+        return {'lines': self.lines[max(0, number - self.dropped):], 'next': self.dropped + len(self.lines)}
 
 
 class Handler(BaseHTTPRequestHandler):
     app_name = ''
+    icon = None
     json_ascii = True
 
     def log_message(self, *args):
@@ -25,23 +46,28 @@ class Handler(BaseHTTPRequestHandler):
     def app(self):
         return self.server.app
 
-    def icon(self):
-        return None
-
     def get(self, path):
         return self.refuse(404, UNKNOWN)
 
     def post(self, path, data):
         return self.refuse(404, UNKNOWN)
 
-    def send_json(self, status, data):
-        body = json.dumps(data, ensure_ascii=self.json_ascii).encode('utf-8')
+    def asked_since(self):
+        found = re.search(r'[?&]since=(\d+)', self.path)
+        return int(found.group(1)) if found else 0
+
+    def send(self, status, kind, body, headers):
         self.send_response(status)
-        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Type', kind)
         self.send_header('Content-Length', str(len(body)))
-        self.send_header('Cache-Control', 'no-store')
+        for name, value in headers.items():
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)
+
+    def send_json(self, status, data):
+        body = json.dumps(data, ensure_ascii=self.json_ascii).encode('utf-8')
+        self.send(status, 'application/json; charset=utf-8', body, NO_STORE)
 
     def refuse(self, status, why):
         self.send_json(status, {'error': why})
@@ -62,28 +88,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.refuse(403, LOCAL_ONLY)
         path = self.path.split('?', 1)[0]
         if path == '/':
-            body = self.app.page().encode('utf-8')
-            self.send_response(200)
-            self.send_header('Content-Type', 'text/html; charset=utf-8')
-            self.send_header('Content-Length', str(len(body)))
-            self.send_header('Cache-Control', 'no-store')
-            self.send_header('X-Content-Type-Options', 'nosniff')
-            self.send_header('X-Frame-Options', 'DENY')
-            self.send_header('Content-Security-Policy', "default-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
-            self.end_headers()
-            self.wfile.write(body)
-            return None
+            return self.send(200, 'text/html; charset=utf-8', self.app.page().encode('utf-8'), PAGE_HEADERS)
         if path == '/api/ping':
             return self.send_json(200, {'app': self.app_name})
-        icon = self.icon()
-        if path == '/favicon.ico' and icon is not None and icon.is_file():
-            body = icon.read_bytes()
-            self.send_response(200)
-            self.send_header('Content-Type', 'image/x-icon')
-            self.send_header('Content-Length', str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-            return None
+        if path == '/favicon.ico' and self.icon is not None and self.icon.is_file():
+            return self.send(200, 'image/x-icon', self.icon.read_bytes(), {})
         if not self.key_ok():
             return self.refuse(403, NO_KEY)
         return self.get(path)

@@ -9,8 +9,8 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from eeg_api.models import (
-    BiosignalSample, BiosignalStream, DeviceInstance, DeviceModel, EntityMetaDataRegistry, EventDeviceModel,
-    EventGroupPageGroupDevice, EventStaffAssignment, EventSubjectAssignment, Invitation, MetaDataGroupCategory,
+    BiosignalSample, BiosignalStream, DeviceInstance, DeviceModel, EntityMetaDataRegistry, Event, EventDeviceModel,
+    EventGroupPageGroupDevice, EventRole, EventStaffAssignment, EventSubjectAssignment, Invitation, MetaDataGroupCategory,
     MetaDataGroupInstance, Modality, PresentationRun, Recording, Role, Session, SubjectProfile, SubjectProfileInfo,
     TriggerEvent,
 )
@@ -108,6 +108,31 @@ class TwoPeopleFixture(TempMediaMixin, PlanMixin):
                 for method in route.methods:
                     own, foreign = (route.url(pk=person[ROWS[route.basename]].pk) for person in (self.own, self.foreign))
                     yield method, own, foreign
+
+
+class RecordingFileTests(TwoPeopleFixture, TestCase):
+
+    def setUp(self):
+        super().setUp()
+        self.file = self.foreign['recording'].file.name
+        self.addresses = [f'/media/{prefix}{self.file}' for prefix in ('', '/', './', 'x/../', 'assets/../', 'assets/%2e%2e/')]
+        self.addresses += [f'/media/{self.file}'.replace('recordings/', other) for other in (
+            'recordings//', 'recordings/./', 'Recordings/', 'recordings./', 'recordings%20/', 'RECORD~1/', 'recordings%5C')]
+
+    def codes(self, *people):
+        return {(person.username, address): login(person).get(address).status_code for person in people for address in self.addresses}
+
+    def test_no_spelling_of_the_address_opens_a_recording_without_the_right(self):
+        pictures = make_user('ina', roles=[Role.objects.create(name='Stimuli', permissions={'stimuli': 'view'})])
+        self.assertEqual(set(self.codes(pictures, self.eva).values()), {403})
+        allowed = login(self.eva).get(self.own['recording'].file.url), login(self.otto).get(self.addresses[0])
+        self.assertEqual([answer.status_code for answer in allowed], [200, 200])
+        self.assertTrue(all(b''.join(answer.streaming_content) for answer in allowed))
+
+    def test_nobody_opens_the_trash_or_a_folder_above(self):
+        self.addresses = ['/media/_trash/x.csv', '/media/_TRASH/x.csv', '/media/x/../_trash/x.csv', '/media/../db.sqlite3']
+        chief = make_user('chef', ['admin'])
+        self.assertEqual(set(self.codes(chief, self.otto).values()), {403})
 
 
 class OwnEntriesTests(TwoPeopleFixture, TestCase):
@@ -322,7 +347,21 @@ class ForeignRowsForLimitedPeopleTests(TwoPeopleFixture, TestCase):
         answers = [self.limited.post('/api/sessions/', pair, format='json'),
                    self.limited.post('/api/take-home/files/', {'items': [pair]}, format='json')]
         self.assertEqual([answer.status_code for answer in answers], [403, 403])
+        table = csv_file(f'subject;page_group;{self.note.name}\nfremd-neu;{self.intro.name};x\n')
+        row = self.limited.post('/api/import/answers/', {
+            'file': table, 'event': self.event.id, 'create_sessions': '1', 'dry_run': '0'}, format='multipart').data['rows'][0]
+        self.assertEqual((row['status'], [error['code'] for error in row['errors']]), ('error', ['no_right_row']))
         self.assertFalse(Session.objects.filter(subject=subject).exists())
+
+    def test_a_foreign_subject_is_not_pulled_into_a_study_of_ones_own(self):
+        study, url = Event.objects.create(name='Eigene Studie'), '/api/event-management/subject-assignments/'
+        role = EventRole.objects.create(event=study, name='Leitung', permissions={'studies': 'delete', 'sessions': 'delete'})
+        EventStaffAssignment.objects.create(user=self.eva, role=role)
+        own, foreign = ({'event': study.id, 'subject': person['subject'].id} for person in (self.own, self.foreign))
+        added = [self.limited.post(url, pair, format='json') for pair in (own, foreign)]
+        self.assertEqual([answer.status_code for answer in added], [201, 403])
+        self.assertEqual(self.limited.patch(f"{url}{added[0].data['id']}/", foreign, format='json').status_code, 403)
+        self.assertEqual([row['identifier'] for row in self.limited.get('/api/subjects/').data], ['eigen-kennung'])
 
     def test_a_study_role_of_ones_own_does_not_lift_the_limit(self):
         rights = {**OWN, 'studies': 'edit'}

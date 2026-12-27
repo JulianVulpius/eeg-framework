@@ -45,7 +45,7 @@ class SubjectModeRowsTests(TwoPeopleFixture, TestCase):
     def test_answers_open_one_by_one_and_only_those_of_this_session(self):
         codes = {name: [self.tablet.get(f'/api/metadata-instances/{form.id}/').status_code for form in person['forms']]
                  for name, person in (('own', self.own), ('foreign', self.foreign))}
-        self.assertEqual(codes, {'own': [200, 200, 403], 'foreign': [403, 403, 403]})
+        self.assertEqual(codes, {'own': [200, 403, 403], 'foreign': [403, 403, 403]})
         self.assertEqual(self.tablet.get(f'/api/metadata-instances/{self.settings.id}/').status_code, 200)
 
     def test_new_files_and_device_setups_go_only_into_this_session(self):

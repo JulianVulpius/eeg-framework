@@ -1,10 +1,11 @@
 import { useI18n } from 'vue-i18n'
+import { columnLabel as labelOfColumn } from '@/utils/analysis'
 import { practiceTable } from '@/utils/analysis/analysisExamples'
 
 export function useBuilderTexts () {
   const { t, te } = useI18n()
 
-  const columnLabel = (column) => (column.labelKey && te(column.labelKey) ? t(column.labelKey) : column.label)
+  const columnLabel = (column) => labelOfColumn(column, t, te)
 
   const errorText = ({ code, params = {} }) => {
     if (!te(`builder.errors.${code}`)) return code
@@ -17,7 +18,7 @@ export function useBuilderTexts () {
     return te(`builder.warnings.${warning.code}`) ? t(`builder.warnings.${warning.code}`, warning.params || {}) : warning.code
   }
 
-  const practice = (name) => practiceTable(name, {
+  const practiceWords = () => ({
     groups: [t('builder.practice.groups.a'), t('builder.practice.groups.b')],
     eyes: [t('builder.practice.eyes.open'), t('builder.practice.eyes.closed')],
     rest: t('builder.practice.rest'),
@@ -27,6 +28,7 @@ export function useBuilderTexts () {
     sexes: [t('builder.practice.sexes.w'), t('builder.practice.sexes.m')],
     yesNo: [t('builder.practice.yes'), t('builder.practice.no')]
   })
+  const practice = (name) => practiceTable(name, practiceWords())
 
-  return { columnLabel, errorText, warningText, practice }
+  return { columnLabel, errorText, warningText, practice, practiceWords }
 }

@@ -53,25 +53,17 @@
             <td>{{ entry.username || '-' }}<small v-if="entry.ip_address" class="text-muted d-block">{{ entry.ip_address }}</small></td>
             <td><span class="badge" :class="actionClass(entry.action)">{{ actionLabel(entry.action) }}</span></td>
             <td>
-              <span v-if="entry.target_type" class="text-muted">{{ entry.target_type }}{{ entry.target_id ? ` #${entry.target_id}` : '' }}:</span>
+              <span v-if="entry.target_type" class="text-muted">{{ kindOf(entry.target_type) }}{{ entry.target_id ? ` #${entry.target_id}` : '' }}:</span>
               {{ entryLabel(entry.target_label) }}
             </td>
-            <td class="details">{{ detailText(entry.details) }}</td>
+            <td class="details">{{ detailText(entry) }}</td>
           </tr>
           </template>
         </tbody>
       </table>
     </div>
 
-    <div v-if="count > pageSize" class="pager">
-      <button type="button" class="btn-secondary btn-sm" :disabled="page <= 1" @click="search(page - 1)">
-        <AppIcon name="arrowLeft" /> {{ $t('audit.newer') }}
-      </button>
-      <span>{{ $t('audit.page_of', { page, pages }) }}</span>
-      <button type="button" class="btn-secondary btn-sm" :disabled="page >= pages" @click="search(page + 1)">
-        {{ $t('audit.older') }} <AppIcon name="arrowRight" />
-      </button>
-    </div>
+    <LogPager :page="page" :pages="pages" @open="search" />
     </template>
     <RetentionCard v-if="auth.can('settings', 'view')" @cleaned="mayRead && search(1)" />
   </div>
@@ -81,71 +73,58 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import DateInput from '@/components/ui/DateInput.vue'
+import LogPager from '@/components/domain/admin/LogPager.vue'
 import RetentionCard from '@/components/domain/admin/RetentionCard.vue'
 import { useI18n } from 'vue-i18n'
-import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
 import { useDownload } from '@/composables/useDownload'
-import { latestOnly } from '@/utils/latest'
+import { useLogPages } from '@/composables/useLogPages'
 
 const { t, te } = useI18n()
 const { formatDate } = useFormatters()
 
 const auth = useAuth()
 const mayRead = computed(() => auth.can('audit', 'view'))
-const pageSize = 50
-const entries = ref([])
 const actions = ref([])
-const count = ref(0)
-const page = ref(1)
-const loading = ref(true)
 const filters = reactive({ action: '', q: '', date_from: '', date_to: '' })
 
-const pages = computed(() => Math.max(1, Math.ceil(count.value / pageSize)))
+const { entries, page, pages, loading, chosenFilters, load: search } = useLogPages('audit-log/', filters, (data) => {
+  actions.value = data.actions || actions.value
+})
 
 const actionLabel = (action) => (te(`audit.actions.${action}`) ? t(`audit.actions.${action}`) : action)
 const actionClass = (action) => {
   if (['login_failed', 'account_locked', 'deleted'].includes(action)) return 'badge-danger'
-  if (['password_reset', 'user_changed', 'role_changed', 'view_as_started', 'export'].includes(action)) return 'badge-warning'
+  if (['password_reset', 'user_changed', 'role_changed', 'changed', 'view_as_started', 'export'].includes(action)) return 'badge-warning'
   return 'badge-neutral'
 }
 
+const kindOf = (type) => {
+  const name = type.toLowerCase().replace(/ |^.+(?=category$)/g, '')
+  const key = [`audit.targets.${name}`, `delete_preview.models.${name}`].find(known => te(known))
+  return key ? t(key, 1) : type
+}
 const entryLabel = (label) =>
   String(label || '-').replace(/\(([\w-]+)\)/, (all, word) => (te(`audit.values.${word}`) ? `(${t(`audit.values.${word}`)})` : all))
-const labelOf = (key) => (te(`audit.keys.${key}`) ? t(`audit.keys.${key}`) : key)
+const labelOf = (key) => {
+  const known = [`audit.keys.${key}`, `settings.${key}`].find(name => te(name))
+  return known ? t(known) : key
+}
 const linesOf = (details, separator) => Object.entries(details).map(([key, value]) => `${labelOf(key)}: ${valueText(value)}`).join(separator)
 const valueText = (value) => {
-  if (Array.isArray(value)) return value.join(', ') || '-'
+  if (Array.isArray(value)) return value.map(valueText).join(', ') || '-'
   if (value && typeof value === 'object') return linesOf(value, '; ')
   if (typeof value === 'boolean') return t(value ? 'common.yes' : 'common.no')
   return te(`audit.values.${value}`) ? t(`audit.values.${value}`) : String(value)
 }
-const detailText = (details) => linesOf(details || {}, ' · ')
-
-const ask = latestOnly()
-const search = async (target = 1) => {
-  const isLatest = ask()
-  loading.value = true
-  try {
-    const params = { page: target, page_size: pageSize }
-    for (const [key, value] of Object.entries(filters)) if (value) params[key] = value
-    const response = await api.get('audit-log/', { params })
-    if (!isLatest()) return
-    entries.value = response.data.results
-    count.value = response.data.count
-    actions.value = response.data.actions || actions.value
-    page.value = target
-  } catch (error) {
-    if (error.response?.status === 404 && target > 1) return search(1)
-    reportApiError(error)
-  } finally {
-    if (isLatest()) loading.value = false
-  }
-}
+const changedSetting = ([key, [before, after]]) =>
+  t('audit.from_to', { name: labelOf(key), before: valueText(before) || '-', after: valueText(after) || '-' })
+const detailText = ({ action, details }) =>
+  action === 'settings_changed' ? Object.entries(details).map(changedSetting).join(' · ') : linesOf(details || {}, ' · ')
 
 const { busy: exporting, download } = useDownload()
-const exportCsv = () => download('audit-log/export/', 'audit_log.csv', Object.fromEntries(Object.entries(filters).filter(([, value]) => value)))
+const exportCsv = () => download('audit-log/export/', 'audit_log.csv', chosenFilters())
 
 const resetFilters = () => {
   Object.assign(filters, { action: '', q: '', date_from: '', date_to: '' })
@@ -161,5 +140,4 @@ onMounted(() => { if (mayRead.value) search(1) })
 .filter-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .nowrap { white-space: nowrap; }
 .details { font-size: var(--fs-xs); color: var(--text-2); word-break: break-word; }
-.pager { display: flex; justify-content: center; align-items: center; gap: var(--space-4); margin-top: var(--space-4); font-size: var(--fs-sm); }
 </style>

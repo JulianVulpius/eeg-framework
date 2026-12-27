@@ -1,7 +1,7 @@
 <template>
   <div class="builder-head">
     <div class="head-line">
-      <router-link :to="back" class="back" data-testid="builder-back"><AppIcon name="arrowLeft" :size="14" /> {{ backLabel }}</router-link>
+      <router-link :to="back" class="back-link" data-testid="builder-back"><AppIcon name="arrowLeft" :size="14" /> {{ backLabel }}</router-link>
       <span class="state" role="status" data-testid="builder-state">
         <template v-if="state">
           <AppIcon :name="state === 'saved' ? 'check' : 'refresh'" :tone="state === 'saved' ? 'ok' : 'muted'" :size="14" />
@@ -70,6 +70,7 @@ const pick = (record) => ({
   ...('scope' in record ? { scope: record.scope || 'ALL' } : {})
 })
 const form = reactive(pick(props.record))
+crud.clearErrorsOnEdit(form)
 const dirty = computed(() => JSON.stringify(form) !== JSON.stringify(pick(props.record)))
 const state = computed(() => {
   if (crud.sending.value || props.working) return 'saving'
@@ -96,8 +97,6 @@ useUnsaved(() => props.canEdit && dirty.value, { save })
 <style scoped>
 .builder-head { margin-bottom: var(--space-4); }
 .head-line { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; min-height: 40px; }
-.back { display: inline-flex; align-items: center; gap: 6px; color: var(--accent-text); text-decoration: none; font-size: var(--fs-sm); }
-.back:hover { text-decoration: underline; }
 .state { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: var(--fs-sm); }
 .head-line .header-actions { margin-left: auto; }
 .title-input {

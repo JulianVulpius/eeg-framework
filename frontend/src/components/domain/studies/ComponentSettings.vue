@@ -243,6 +243,9 @@ const EDITOR_LABELS = {
   bold: 'bold', italic: 'italic', underline: 'underline', link: 'link', 'list:ordered': 'list_ordered',
   'list:bullet': 'list_bullet', clean: 'clean', header: 'heading'
 }
+const nameElement = (element, name) => {
+  for (const attribute of ['aria-label', 'title']) if (!element.getAttribute(attribute)) element.setAttribute(attribute, name)
+}
 const labelEditorToolbar = (quill) => {
   const toolbar = quill?.getModule?.('toolbar')?.container
   if (!toolbar) return
@@ -250,14 +253,9 @@ const labelEditorToolbar = (quill) => {
     const format = [...button.classList].find(name => name.startsWith('ql-'))?.slice(3)
     const key = EDITOR_LABELS[button.value ? `${format}:${button.value}` : format] || EDITOR_LABELS[format]
     if (!key) return
-    const name = t(`views.components.editor.${key}`)
-    if (!button.getAttribute('aria-label')) button.setAttribute('aria-label', name)
-    if (!button.getAttribute('title')) button.setAttribute('title', name)
+    nameElement(button, t(`views.components.editor.${key}`))
   })
-  toolbar.querySelectorAll('.ql-picker-label').forEach((label) => {
-    if (!label.getAttribute('aria-label')) label.setAttribute('aria-label', t('views.components.editor.heading'))
-    if (!label.getAttribute('title')) label.setAttribute('title', t('views.components.editor.heading'))
-  })
+  toolbar.querySelectorAll('.ql-picker-label').forEach(label => nameElement(label, t('views.components.editor.heading')))
 }
 </script>
 

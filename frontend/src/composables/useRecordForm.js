@@ -2,9 +2,12 @@ import { ref } from 'vue'
 import api from '@/services/api'
 import { useCrud } from '@/composables/useCrud'
 
-export function useRecordForm ({ endpoint, empty, fromItem, required = ['name'], check = () => {}, toPayload = form => form, onSaved }) {
+export function useRecordForm ({
+  endpoint, empty, fromItem, required = ['name'], errorNames = {}, check = () => {}, toPayload = form => form, onSaved
+}) {
   const crud = useCrud()
   const form = ref(empty())
+  crud.clearErrorsOnEdit(form, errorNames)
 
   const openNew = () => crud.openAddDialog(() => { form.value = empty() })
   const openItem = (item) => crud.openEditDialog(item.id, () => { form.value = fromItem(item) })

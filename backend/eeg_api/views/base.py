@@ -8,7 +8,8 @@ from rest_framework.response import Response
 
 from eeg_api.models import SystemSettings
 from eeg_api.permissions import check_written
-from eeg_api.services.accounts.audit_log import log_action, target_label
+from eeg_api.query_params import parse_id
+from eeg_api.services.accounts.audit_log import log_action, log_changed_fields, research_values, target_label
 from eeg_api.services.studies.deletion import build_delete_preview
 
 
@@ -55,9 +56,15 @@ class AtomicWriteMixin:
 
     def update(self, request, *args, **kwargs):
         with transaction.atomic():
+            before = self._locked_values()
             response = super().update(request, *args, **kwargs)
             check_written(request, self._writing.instance)
+            log_changed_fields(request, self._writing.instance, before)
             return response
+
+    def _locked_values(self):
+        rows = self.get_serializer_class().Meta.model.objects.select_for_update()
+        return research_values(rows.filter(pk=parse_id(self.kwargs.get('pk'))).first())
 
     def destroy(self, request, *args, **kwargs):
         with transaction.atomic():

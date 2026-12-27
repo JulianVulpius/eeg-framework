@@ -1,9 +1,8 @@
 import fs from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { expect, test } from '@playwright/test'
-import { api, QUIET_TUTORIAL } from './helpers.mjs'
+import { api, DEMO, QUIET_TUTORIAL } from './helpers.mjs'
 
-const DEMO = 'Emotionsstudie 2026'
 const QUESTIONS = ['Schlaf letzte Nacht (Stunden)', 'Heute schon Koffein getrunken?', 'Aktuelle Stimmung (1 bis 10)', 'Bemerkungen']
 
 test.beforeEach(async ({ page }) => {

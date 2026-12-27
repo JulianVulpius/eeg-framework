@@ -1,7 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { api, menuChoice, QUIET_TUTORIAL, tourCard } from './helpers.mjs'
-
-const DEMO = 'Emotionsstudie 2026'
+import { api, DEMO, menuChoice, QUIET_TUTORIAL, tourCard } from './helpers.mjs'
 
 test.beforeEach(async ({ page }) => {
   await api(page, 'PATCH', '/api/tutorial/', QUIET_TUTORIAL)
@@ -25,6 +23,10 @@ test('the start page shows the signpost only; the menu has its groups in the ord
   await expect(menu.locator('.nav-caption')).toHaveText(['Durchführen', 'Vorbereiten', 'Auswerten', 'Verwaltung'])
   await expect(menu.locator('.nav-link')).toHaveText(['Startseite', 'Sitzungen', 'Probanden', 'Präsentation', 'Geräte & Aufnahme', 'Fragebogen für zu Hause',
     'Studien', 'Termine', 'Fragebögen', 'Stimuli', 'Marker', 'Studienauswertung', 'Analysebaukasten', 'Daten importieren', 'Export'])
+
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.getByTestId('menu-toggle-admin').click()
+  await expect(menu.locator('.nav-link').last(), 'was aufgeht, ist auch zu sehen').toBeInViewport()
 
   await expect(page.locator('.top-bar .theme-switcher')).toHaveCount(0)
   await page.locator('.user-button').click()

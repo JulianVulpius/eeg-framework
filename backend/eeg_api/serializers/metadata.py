@@ -8,7 +8,9 @@ from eeg_api.models.metadata import (
     MetaDataGroupInstance, MetaDataValue,
 )
 from eeg_api.query_params import parse_id
-from eeg_api.serializers.fields import CreatorField
+from eeg_api.same_text import is_taken
+from eeg_api.serializers.fields import CreatorField, FixedFieldsMixin, given_or_saved
+from eeg_api.services.accounts.audit_log import log_changed_answers
 from eeg_api.services.forms.answer_values import upsert_metadata_values
 from eeg_api.services.forms.conditions import ConditionError, check_circles, clean_condition, follow_renamed_options
 
@@ -47,7 +49,7 @@ class MetaDataDefinitionSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         types = MetaDataDefinition.DataType
-        data_type = attrs.get('expected_data_type', getattr(self.instance, 'expected_data_type', types.STRING))
+        data_type = given_or_saved(self, attrs, 'expected_data_type', types.STRING)
         self._empty_what_the_type_has_not(attrs, data_type)
         self._check_limits(attrs)
         if data_type == types.SCALE:
@@ -65,9 +67,6 @@ class MetaDataDefinitionSerializer(serializers.ModelSerializer):
         follow_renamed_options(definition, before)
         return definition
 
-    def _current(self, attrs, name):
-        return attrs.get(name, getattr(self.instance, name, None))
-
     @staticmethod
     def _empty_what_the_type_has_not(attrs, data_type):
         types = MetaDataDefinition.DataType
@@ -83,7 +82,7 @@ class MetaDataDefinitionSerializer(serializers.ModelSerializer):
             attrs.update(scale_min_label='', scale_max_label='')
 
     def _check_limits(self, attrs):
-        low, high = self._current(attrs, 'min_value'), self._current(attrs, 'max_value')
+        low, high = given_or_saved(self, attrs, 'min_value'), given_or_saved(self, attrs, 'max_value')
         for name, limit in (('min_value', low), ('max_value', high)):
             if limit is not None and not math.isfinite(limit):
                 raise serializers.ValidationError({name: "Value must be a finite number."})
@@ -91,7 +90,7 @@ class MetaDataDefinitionSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"max_value": "The maximum must not be smaller than the minimum."})
 
     def _check_scale(self, attrs):
-        low, high = self._current(attrs, 'min_value'), self._current(attrs, 'max_value')
+        low, high = given_or_saved(self, attrs, 'min_value'), given_or_saved(self, attrs, 'max_value')
         low, high = 1 if low is None else low, 5 if high is None else high
         if not _is_whole(low) or not _is_whole(high):
             raise serializers.ValidationError({"min_value": "A scale needs whole numbers as ends."})
@@ -111,7 +110,7 @@ class MetaDataDefinitionSerializer(serializers.ModelSerializer):
 
     def _check_number_of_choices(self, attrs):
         for name in ('min_value', 'max_value'):
-            limit = self._current(attrs, name)
+            limit = given_or_saved(self, attrs, name)
             if limit is None:
                 continue
             if not _is_whole(limit) or limit < 0:
@@ -163,19 +162,16 @@ class MetaDataGroupSerializer(serializers.ModelSerializer):
     full_definitions = serializers.SerializerMethodField(read_only=True)
     creator = CreatorField()
 
-    def validate_name(self, value):
-        query = MetaDataGroup.objects.filter(name__iexact=value.strip())
-        if self.instance:
-            query = query.exclude(pk=self.instance.pk)
-        if query.exists():
-            raise serializers.ValidationError("A form with this name already exists.")
-        return value.strip()
-
     class Meta:
         model = MetaDataGroup
         fields = ['id', 'category', 'name', 'description', 'definitions', 'optional_definitions', 'conditions',
                   'assigned_definitions', 'full_definitions', 'creator']
         validators = []
+
+    def validate_name(self, value):
+        if is_taken(MetaDataGroup, 'name', value, apart_from=getattr(self.instance, 'pk', None)):
+            raise serializers.ValidationError("A form with this name already exists.")
+        return value.strip()
 
     def validate_definitions(self, value):
         if len(value) != len(set(value)):
@@ -269,7 +265,9 @@ class MetaDataValueSerializer(serializers.ModelSerializer):
         read_only_fields = ['id']
 
 
-class MetaDataGroupInstanceSerializer(serializers.ModelSerializer):
+class MetaDataGroupInstanceSerializer(FixedFieldsMixin, serializers.ModelSerializer):
+    fixed_fields = ('group', 'content_type', 'object_id', 'creation_source')
+
     values = MetaDataValueSerializer(many=True, required=False)
 
     class Meta:
@@ -278,14 +276,14 @@ class MetaDataGroupInstanceSerializer(serializers.ModelSerializer):
         read_only_fields = ['created_at']
 
     def validate(self, attrs):
-        def current(name, default=None):
-            return attrs.get(name, getattr(self.instance, name, default))
-        content_type, group = current('content_type'), current('group')
+        attrs = super().validate(attrs)
+
+        content_type, group = given_or_saved(self, attrs, 'content_type'), given_or_saved(self, attrs, 'group')
         if content_type is None:
             return attrs
-        self._check_target(content_type, current('object_id'))
+        self._check_target(content_type, given_or_saved(self, attrs, 'object_id'))
         manual = MetaDataGroupInstance.CreationSource.MANUAL
-        if group is not None and current('creation_source', manual) == manual:
+        if group is not None and given_or_saved(self, attrs, 'creation_source', manual) == manual:
             self._check_allowed(content_type, group)
         return attrs
 
@@ -320,5 +318,6 @@ class MetaDataGroupInstanceSerializer(serializers.ModelSerializer):
         instance = super().update(instance, validated_data)
 
         if values_data is not None:
-            upsert_metadata_values(instance, [dict(v) for v in values_data])
+            changed = upsert_metadata_values(instance, [dict(v) for v in values_data])
+            log_changed_answers(self.context.get('request'), instance, changed)
         return instance

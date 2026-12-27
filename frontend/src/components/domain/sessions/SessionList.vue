@@ -13,7 +13,7 @@
       </thead>
       <tbody v-for="block in blocks" :key="block.key" :data-testid="`sessions-${block.key}`">
         <tr class="section-row">
-          <th :colspan="columns" scope="rowgroup">
+          <th :colspan="columnCount" scope="rowgroup">
             {{ $t(`views.sessions.section_${block.key}`) }} <span class="count">{{ block.rows.length }}</span>
           </th>
         </tr>
@@ -71,7 +71,7 @@
           </td>
         </tr>
         <tr v-if="block.shown.length < block.rows.length" class="more-row">
-          <td :colspan="columns">
+          <td :colspan="columnCount">
             <button type="button" class="btn-link" data-testid="sessions-more" @click="more(block)">
               {{ $t('views.sessions.show_more', { n: block.rows.length - block.shown.length }) }}
             </button>
@@ -80,7 +80,7 @@
       </tbody>
       <tbody v-if="!blocks.length">
         <tr>
-          <td :colspan="columns" class="empty-cell">
+          <td :colspan="columnCount" class="empty-cell">
             {{ loading ? $t('common.loading') : $t(filtered ? 'views.sessions.nothing_found' : 'views.sessions.none_yet') }}
           </td>
         </tr>
@@ -96,7 +96,8 @@ import TableActionButtons from '@/components/table/TableActionButtons.vue'
 import SessionStatus from '@/components/domain/sessions/SessionStatus.vue'
 import { useAuth } from '@/composables/useAuth'
 
-const STEP = { open: 50, planned: 5, complete: 25 }
+const FIRST_ROWS = { open: 50, planned: 5, complete: 25 }
+const MORE_ROWS = 50
 
 const props = defineProps({
   groups: { type: Object, required: true },
@@ -117,16 +118,16 @@ defineEmits([
 ])
 
 const auth = useAuth()
-const columns = computed(() => (props.showStudy ? 6 : 5))
-const limits = reactive({ ...STEP })
-watch(() => props.view, () => Object.assign(limits, STEP))
+const columnCount = computed(() => (props.showStudy ? 6 : 5))
+const limits = reactive({ ...FIRST_ROWS })
+watch(() => props.view, () => Object.assign(limits, FIRST_ROWS))
 const blocks = computed(() => ['open', 'planned', 'complete']
   .filter(key => (props.view === 'all' || props.view === key) && props.groups[key]?.length)
   .map(key => {
     const rows = props.groups[key]
-    return { key, rows, shown: rows.slice(0, props.view === key ? Math.max(limits[key], 50) : limits[key]) }
+    return { key, rows, shown: rows.slice(0, props.view === key ? Math.max(limits[key], MORE_ROWS) : limits[key]) }
   }))
-const more = (block) => { limits[block.key] = block.shown.length + 50 }
+const more = (block) => { limits[block.key] = block.shown.length + MORE_ROWS }
 const canEdit = (row) => auth.can('sessions', 'edit', { event: row.eventId, group: row.eventGroupId })
 const hasSessions = (row) => props.peopleWithSessions.has(`${row.eventId}_${row.subjectId}`)
 </script>
@@ -139,12 +140,11 @@ const hasSessions = (row) => props.peopleWithSessions.has(`${row.eventId}_${row.
 .link-cell:hover { text-decoration: underline; }
 .link-cell.strong { font-weight: var(--fw-semibold); }
 .muted { color: var(--text-muted); }
-.date-cell { white-space: nowrap; }
+.date-cell { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .date-cell small { display: block; white-space: normal; }
 .row-actions { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
 .more-row td, .empty-cell { text-align: center; color: var(--text-muted); }
 .empty-cell { padding: var(--space-6); }
-.date-cell { font-variant-numeric: tabular-nums; }
 @media (max-width: 1140px) {
   .row-actions { flex-wrap: wrap; min-width: 190px; }
   .actions-cell { white-space: normal; }

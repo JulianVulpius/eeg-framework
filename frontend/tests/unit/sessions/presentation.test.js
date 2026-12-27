@@ -11,7 +11,7 @@ import { choosePlanned, emptyFlow, flowOf, flowSummary, isSameFlow, mixedOrder }
 import { COMPONENT_KINDS, parameterOf, parameterReady } from '@/utils/studies/componentKinds'
 
 const { formatDuration } = useFormatters()
-const labels = { dependsOnClick: 'click', manual: 'manual' }
+const labels = { dependsOnClick: 'click', afterClick: (seconds) => `after ${seconds}s`, manual: 'manual' }
 const t = (key) => key
 
 describe('buildPlaylistSchedule', () => {
@@ -45,6 +45,7 @@ describe('buildPlaylistSchedule', () => {
     const withManual = [items[0], { name: 'Task', duration: null }, items[1]]
     const { items: s, totalExpected } = buildPlaylistSchedule(withManual, { autoTransition: false, blackscreen: false, transitionTime: 0 }, formatDuration, labels)
     expect(s[1].isUntimed).toBe(true)
+    expect([s[1].transStartStr, s[1].endStr]).toEqual(['after 0s', 'after 0s'])
     expect(s[2].startStr).toBe('click')
     expect(totalExpected).toBe('00:00:14+ (manual)')
   })

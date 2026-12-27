@@ -4,7 +4,7 @@ from django.db.models import Count
 from eeg_api.models import DeviceInstance, DeviceModel
 from eeg_api.models.metadata import MetaDataGroupInstance
 from eeg_api.permissions import visible_sessions
-from eeg_api.query_params import filter_by_ids
+from eeg_api.query_params import filter_by_ids, is_yes
 from eeg_api.serializers.device import DeviceInstanceSerializer, DeviceModelSerializer
 from eeg_api.services.forms.answer_values import clone_metadata_group_instance, upsert_metadata_values
 from eeg_api.services.sessions.snapshots import build_device_snapshot
@@ -18,7 +18,7 @@ class DeviceModelViewSet(AtomicModelViewSet):
         queryset = DeviceModel.objects.annotate(in_use=Count('instances', distinct=True)).order_by('name')
         active = self.request.query_params.get('active')
         if active is not None:
-            queryset = queryset.filter(is_active=str(active).lower() in ('1', 'true', 'yes'))
+            queryset = queryset.filter(is_active=is_yes(active))
         return queryset
 
 

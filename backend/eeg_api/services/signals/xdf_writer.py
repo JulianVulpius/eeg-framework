@@ -5,10 +5,14 @@ import struct
 import uuid
 from xml.sax.saxutils import escape
 
+from eeg_api.services.signals.xdf import (
+    BOUNDARY, CLOCK_OFFSET, FILE_HEADER, FOLLOWS, OWN_MARKERS, SAMPLES, STAMPED, STREAM_FOOTER, STREAM_HEADER,
+)
+
 FORMAT_CODES = {"float32": "<f", "double64": "<d", "int8": "<b", "int16": "<h", "int32": "<i", "int64": "<q"}
 
 
-def _varlen(n: int) -> bytes:
+def length_field(n: int) -> bytes:
     if n < 256:
         return b"\x01" + bytes([n])
     if n < 2 ** 32:
@@ -16,13 +20,13 @@ def _varlen(n: int) -> bytes:
     return b"\x08" + struct.pack("<Q", n)
 
 
-def _chunk(tag: int, content: bytes) -> bytes:
-    return _varlen(len(content) + 2) + struct.pack("<H", tag) + content
+def chunk(tag: int, content: bytes) -> bytes:
+    return length_field(len(content) + 2) + struct.pack("<H", tag) + content
 
 
 class XdfWriter:
     def __init__(self, recorded_at: str = "2026-11-15T10:30:00+0100"):
-        self.parts = [b"XDF:", _chunk(1, (
+        self.parts = [b"XDF:", chunk(FILE_HEADER, (
             '<?xml version="1.0"?><info><version>1.0</version>'
             f"<datetime>{escape(recorded_at)}</datetime></info>").encode())]
         self.streams: dict[int, dict] = {}
@@ -37,17 +41,17 @@ class XdfWriter:
                f"<channel_count>{len(channels)}</channel_count><nominal_srate>{srate}</nominal_srate>"
                f"<channel_format>{fmt}</channel_format><source_id>{escape(source_id)}</source_id>"
                f"<hostname>{escape(hostname)}</hostname><desc><channels>{labels}</channels></desc></info>")
-        self.parts.append(_chunk(2, struct.pack("<I", stream_id) + xml.encode()))
+        self.parts.append(chunk(STREAM_HEADER, struct.pack("<I", stream_id) + xml.encode()))
 
     def samples(self, stream_id: int, rows: list, timestamps: list) -> None:
         info = self.streams[stream_id]
-        body = [struct.pack("<I", stream_id), _varlen(len(rows))]
+        body = [struct.pack("<I", stream_id), length_field(len(rows))]
         for row, ts in zip(rows, timestamps):
-            body.append(b"\x00" if ts is None else b"\x08" + struct.pack("<d", ts))
+            body.append(bytes([FOLLOWS]) if ts is None else struct.pack("<Bd", STAMPED, ts))
             if info["fmt"] == "string":
                 for value in row:
                     raw = str(value).encode("utf-8")
-                    body.append(_varlen(len(raw)) + raw)
+                    body.append(length_field(len(raw)) + raw)
             else:
                 code = FORMAT_CODES[info["fmt"]]
                 body.append(b"".join(struct.pack(code, v) for v in row))
@@ -57,20 +61,20 @@ class XdfWriter:
                 info["first"] = ts if info["first"] is None else info["first"]
                 info["last"] = ts
             info["n"] += 1
-        self.parts.append(_chunk(3, b"".join(body)))
+        self.parts.append(chunk(SAMPLES, b"".join(body)))
 
     def clock_offset(self, stream_id: int, collected: float, offset: float) -> None:
-        self.parts.append(_chunk(4, struct.pack("<Idd", stream_id, collected, offset)))
+        self.parts.append(chunk(CLOCK_OFFSET, struct.pack("<Idd", stream_id, collected, offset)))
 
     def boundary(self) -> None:
-        self.parts.append(_chunk(5, uuid.uuid4().bytes))
+        self.parts.append(chunk(BOUNDARY, uuid.uuid4().bytes))
 
     def footer(self, stream_id: int) -> None:
         info = self.streams[stream_id]
         xml = ('<?xml version="1.0"?><info>'
                f"<first_timestamp>{info['first']}</first_timestamp><last_timestamp>{info['last']}</last_timestamp>"
                f"<sample_count>{info['n']}</sample_count><clock_offsets></clock_offsets></info>")
-        self.parts.append(_chunk(6, struct.pack("<I", stream_id) + xml.encode()))
+        self.parts.append(chunk(STREAM_FOOTER, struct.pack("<I", stream_id) + xml.encode()))
 
     def bytes(self) -> bytes:
         return b"".join(self.parts)
@@ -78,7 +82,7 @@ class XdfWriter:
 
 def demo_recording(seconds: float = 60.0, rate: float = 250.0, start: float = 1000.0,
                    markers: list[tuple[float, str]] | None = None, with_footers: bool = True,
-                   marker_source: str = "eegframework-markers-labpc") -> bytes:
+                   marker_source: str = f"{OWN_MARKERS}-labpc") -> bytes:
     writer = XdfWriter()
     eeg = ["Fz", "C3", "Cz", "C4", "Pz", "PO7", "Oz", "PO8"]
     writer.stream(1, "UN-2021.05.36", "EEG", eeg, rate, "float32", "unicorn-test")

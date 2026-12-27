@@ -1,7 +1,6 @@
 import { useI18n } from 'vue-i18n'
-import { GROUP_TESTS, alphaWord, effectSize, effectWord, formatCell, testTables } from '@/utils/analysis'
+import { GROUP_TESTS, RANK_TESTS, SIGNIFICANT, alphaWord, effectSize, effectWord, formatCell, testTables } from '@/utils/analysis'
 
-const SIGNIFICANT = 0.05
 const GOOD_ALPHA = 0.7
 const digits = (value, places = 2) => formatCell(value, 'number', { digits: places })
 const pText = (p) => (p < 0.001 ? 'p < 0.001' : `p = ${formatCell(p, 'number', { format: 'p' })}`)
@@ -44,7 +43,7 @@ export function useTestTexts () {
       return t(`builder.test.verdict.anova_${found}`, { size: t(`builder.test.size_eta.${effectWord('eta2', test.eta2)}`) })
     }
     if (test.kind === 'chi2') return t(`builder.test.verdict.chi2_${found}`, { size: sizeOfR(test.v) })
-    if (['mannwhitney', 'wilcoxon'].includes(test.kind)) return t(`builder.test.verdict.${found}`, { size: sizeOfR(test.rb) })
+    if (RANK_TESTS.includes(test.kind)) return t(`builder.test.verdict.${found}`, { size: sizeOfR(test.rb) })
     const size = t(`builder.test.size.${effectSize(test.d)}`)
     if (test.kind === 'onesample') return t(`builder.test.verdict.one_${found}`, { mu: digits(test.mu), size })
     return t(`builder.test.verdict.${found}`, { size })

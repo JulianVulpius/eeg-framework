@@ -79,7 +79,7 @@ Sagen Sie auch, was mit leeren Feldern passieren soll und was man einstellen kan
 | Das Add-on rechnet nicht, was Sie wollten | Schreiben Sie der KI, was falsch ist, am besten mit einem Zahlenbeispiel. Oder beschreiben Sie es in Schritt 1 genauer. |
 | Die KI antwortet mit Erklärungen statt Code | Schreiben Sie: „Antworte nur mit der vollständigen HTML-Datei.“ |
 | Das Kopieren klappt nicht | Klicken Sie im Assistenten auf **Auftrag ansehen**, markieren Sie den Text (Strg+A) und kopieren Sie ihn (Strg+C). |
-| Sie möchten das Add-on wieder entfernen | Klicken Sie in der Liste der Add-ons auf **Löschen**. Das geht nur bei eigenen Add-ons. |
+| Sie möchten das Add-on wieder entfernen | Klicken Sie in der Liste der Add-ons auf **Löschen**. Add-ons anderer Personen löscht nur, wer beim Recht *Analysebaukasten* die Stufe *Löschen* hat. |
 
 **Ist das sicher?** Ein Add-on läuft abgeschottet im Browser. Es hat kein Internet und sieht nur die Tabelle oder Datei, die Sie ihm geben. Außerdem prüft die App jede Datei, bevor sie gespeichert wird.
 

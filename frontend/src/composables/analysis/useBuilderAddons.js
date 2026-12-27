@@ -5,13 +5,13 @@ import { useAuth } from '@/composables/useAuth'
 import api, { reportApiError } from '@/services/api'
 import { fingerprint } from '@/utils/addons/addonRunner'
 import { chosenTable, readAddonResult } from '@/utils/addons/addonResults'
-import { MAX_SOURCE_ROWS, addonSettings, checkAnalysisAddon } from '@/utils/addons/analysisAddons'
+import { MAX_SOURCE_ROWS, addonSettings, checkAnalysisAddon, settingsMissing } from '@/utils/addons/analysisAddons'
 import { runAnalysisAddon } from '@/utils/addons/analysisRun'
+import { fail } from '@/utils/analysis'
 import { isSame } from '@/utils/values'
 
 const MAX_KEPT_RESULTS = 60
 const FROM_ADDONS = ['addon', 'recording']
-const fail = (code, params = {}) => ({ error: { code, params } })
 
 const exampleOf = (key) => ANALYSIS_ADDON_EXAMPLES.find(example => example.key === key) || null
 const exampleName = (key) => checkAnalysisAddon(exampleOf(key)?.code || '').manifest?.name || key
@@ -30,7 +30,7 @@ export function useBuilderAddons (source, keepPictures) {
     const addon = addonOf(step)
     if (!addon) return fail('addon_missing')
     const { settings, missing } = addonSettings(addon.manifest, step.settings, table)
-    if (missing.length) return fail('addon_choose', { names: missing.join(', ') })
+    if (missing.length) return settingsMissing(missing)
     const key = `${addon.id}:${addon.checksum}:${fingerprint(settings)}:${fingerprint(table)}`
     const known = results.get(key)
     if (known?.error) return known

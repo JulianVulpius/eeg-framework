@@ -11,8 +11,8 @@ ROOT = Path(__file__).resolve().parent.parent
 COPY_IGNORE = shutil.ignore_patterns(
     'node_modules', 'venv', '.venv', '__pycache__', '.git', 'dist', 'test-results', 'media', 'backups', 'outbox',
     'lsl_recordings', 'cache', 'python-paket', 'logs', 'report', 'results', '.data', '.auth', 'coverage', 'htmlcov',
-    'Claude outputs',
-    'LabRecorder', 'build', '*.sqlite3', '*.sqlite3-*', '.secret_key', '.env', 'media_before_restore_*', '*.zip', '*.xdf')
+    'Claude outputs', 'LabRecorder', 'build', '*.sqlite3', '*.sqlite3-*', '.secret_key', '.env',
+    'media_before_restore*', '*.zip', '*.xdf', '*.exe')
 
 
 def replace(path, old, new):
@@ -241,15 +241,7 @@ def remove_copy(copy):
 def make_copy(target):
     if target.exists():
         remove_copy(target)
-    target.mkdir(parents=True)
-    for entry in ROOT.iterdir():
-        if entry.name in ('test-results', 'node_modules', '.git', 'media', 'backups', 'outbox', 'lsl_recordings',
-                          'python-paket', 'Claude outputs', 'cache', 'build') or entry.name.startswith('media_before_restore'):
-            continue
-        if entry.is_dir():
-            shutil.copytree(entry, target / entry.name, ignore=COPY_IGNORE)
-        elif entry.is_file() and not entry.name.endswith(('.zip', '.sqlite3', '.exe')):
-            shutil.copy2(entry, target / entry.name)
+    shutil.copytree(ROOT, target, ignore=COPY_IGNORE)
 
 
 def restore(copy, files):
@@ -346,7 +338,7 @@ def try_probe(number, probe, copy, runner, log):
     return f'{probe.status} ({probe.seconds:.0f} s)'
 
 
-def run(run_dir, interactive=False, runner=None):
+def run(run_dir, runner):
     log = run_dir / 'selbsttest.log'
     copy = run_dir / 'selbsttest-kopie'
     print('\nSelbsttest: In eine KOPIE des Projekts werden nacheinander typische Fehler eingebaut. Nach jedem Fehler')
@@ -372,10 +364,10 @@ def run(run_dir, interactive=False, runner=None):
         restore(copy, probe.files)
 
     remove_copy(copy)
-    return report(run_dir, baseline)
+    return report(run_dir, baseline, runner)
 
 
-def report(run_dir, baseline):
+def report(run_dir, baseline, runner):
     width = 78
     caught = [probe for probe in PROBES if probe.status == 'erkannt']
     blind = [probe for probe in PROBES if probe.status == 'NICHT erkannt']
@@ -396,13 +388,7 @@ def report(run_dir, baseline):
             out.append(f' Ausgangslage {layer}: {state}')
     out.append(f' Protokoll: {run_dir / "selbsttest.log"}')
     out.append('=' * width)
-    text = '\n'.join(out)
-    print(text)
-    (run_dir / 'zusammenfassung.txt').write_text(text + '\n', encoding='utf-8')
-    try:
-        (run_dir.parent / 'letzter-lauf.txt').write_text(text + '\n', encoding='utf-8')
-    except OSError:
-        pass
+    runner.show_and_keep(run_dir, out)
     if blind:
         return 1
     return 0 if len(caught) == len(PROBES) else 2

@@ -11,6 +11,7 @@ from django.utils import timezone
 from core import server_mode
 from eeg_api.services.coded_error import CodedError
 from eeg_api.services.system.portable import manage
+from eeg_api.management.commands import backup_data
 
 VERSION_TABLE = 'eeg_framework_server'
 CONTENT_MODELS = {'sessions': 'Session', 'subjects': 'SubjectProfile', 'studies': 'Event', 'forms': 'MetaDataGroup',
@@ -346,16 +347,19 @@ def switch_off():
     server_mode.write_json(settings.EEG_SERVER_FILE, {**stored, 'enabled': False})
 
 
+def _new_archive():
+    folder = backup_data.backup_folder()
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder / f'{backup_data.SERVER_PREFIX}{datetime.now():%Y-%m-%d_%H-%M-%S}.zip'
+
+
 def _transfer(connection, log):
-    from eeg_api.management.commands.backup_data import SERVER_PREFIX, backup_folder, write_backup
     if test(connection)['state'] != 'empty':
         raise ServerError('not_empty', 'The server already holds data.')
-    folder = backup_folder()
-    folder.mkdir(parents=True, exist_ok=True)
-    archive = folder / f'{SERVER_PREFIX}{datetime.now():%Y-%m-%d_%H-%M-%S}.zip'
+    archive = _new_archive()
     if Path(settings.EEG_LOCAL_DATABASE).is_file():
         log('Data of this computer is being packed ...')
-        write_backup(archive, settings.EEG_LOCAL_DATABASE, media_root=settings.EEG_LOCAL_MEDIA_ROOT)
+        backup_data.write_backup(archive, settings.EEG_LOCAL_DATABASE, media_root=settings.EEG_LOCAL_MEDIA_ROOT)
     environment = _environment(connection)
     log('Tables are being created on the server ...')
     manage(['migrate', '--no-input'], environment)
@@ -367,14 +371,11 @@ def _transfer(connection, log):
 
 
 def _back_to_local(with_data, log):
-    from eeg_api.management.commands.backup_data import SERVER_PREFIX, backup_folder, write_backup
     name = ''
     if with_data:
-        folder = backup_folder()
-        folder.mkdir(parents=True, exist_ok=True)
-        archive = folder / f'{SERVER_PREFIX}{datetime.now():%Y-%m-%d_%H-%M-%S}.zip'
+        archive = _new_archive()
         log('Data of the server is being packed ...')
-        write_backup(archive, None, media_root=settings.MEDIA_ROOT)
+        backup_data.write_backup(archive, None, media_root=settings.MEDIA_ROOT)
         log('Data is being restored on this computer ...')
         manage(['restore_backup', str(archive), '--yes', '--force'],
                {'EEG_DB_PATH': str(settings.EEG_LOCAL_DATABASE), 'EEG_DB_HOST': '',

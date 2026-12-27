@@ -4,14 +4,13 @@ import api, { apiErrorMessage } from '@/services/api'
 import { readAddonResult } from '@/utils/addons/addonResults'
 import { MAX_SOURCE_ROWS } from '@/utils/addons/analysisAddons'
 import {
-  answersTable, biosignalTable, joinTables, lastTable, newStep, runSteps, sourceParams, sourceUrl, withIds
+  fail, joinTables, lastTable, newStep, runSteps, sourceParams, sourceUrl, tableFrom, withIds
 } from '@/utils/analysis'
 import { storedTable } from '@/utils/addons/recordingRun'
 import { isSame, listOf } from '@/utils/values'
 
 const MAX_KEPT_TABLES = 12
 const FROM_SERVER = ['answers', 'heartrate', 'eeg']
-const fail = (code, params = {}) => ({ error: { code, params } })
 const filledStep = (step) => ({ ...newStep(step.type), ...step })
 
 export function useSecondTables ({ recipe, source, runAddon, texts }) {
@@ -32,7 +31,7 @@ export function useSecondTables ({ recipe, source, runAddon, texts }) {
     try {
       const { data } = await api.get(sourceUrl(spec), { params: sourceParams(spec), timeout: 0 })
       if (tables.size > MAX_KEPT_TABLES) tables.delete(tables.keys().next().value)
-      tables.set(key, { table: spec.kind === 'answers' ? answersTable(data) : biosignalTable(data) })
+      tables.set(key, { table: tableFrom(spec, data) })
     } catch (error) {
       tables.set(key, failed(error))
     } finally {

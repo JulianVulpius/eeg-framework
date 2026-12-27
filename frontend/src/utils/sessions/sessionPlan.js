@@ -13,18 +13,20 @@ export function nextAppointment (group, sessions, subjectId, eventId) {
 export function plannedRows ({ assignments, groups, sessions, statuses, events, study, today }) {
   const groupOf = new Map(groups.map(group => [group.id, group]))
   const eventOf = new Map(events.map(entry => [entry.id, entry]))
-  const busy = new Set(sessions.filter(session => isOpen(statuses?.[session.id]?.state)).map(session => `${session.event}_${session.subject}`))
-  const rows = []
-  for (const a of assignments) {
-    if (a.group == null || (study ? a.event !== study : ended(eventOf.get(a.event), today))) continue
-    if (!eventOf.has(a.event) || busy.has(`${a.event}_${a.subject}`)) continue
-    const next = nextAppointment(groupOf.get(a.group), sessions, a.subject, a.event)
-    if (next) rows.push({
-      key: `p-${a.event}-${a.subject}-${a.group}`, eventId: a.event, subjectId: a.subject, eventGroupId: a.group,
+  const placeOf = ({ event, subject }) => `${event}_${subject}`
+  const busy = new Set(sessions.filter(session => isOpen(statuses?.[session.id]?.state)).map(placeOf))
+  const isWanted = ({ event }) => (study ? event === study : !ended(eventOf.get(event), today))
+  const isDue = (assignment) => (
+    assignment.group != null && eventOf.has(assignment.event) && isWanted(assignment) && !busy.has(placeOf(assignment)))
+
+  return assignments.filter(isDue).flatMap(({ event, subject, group }) => {
+    const next = nextAppointment(groupOf.get(group), sessions, subject, event)
+    if (!next) return []
+    return [{
+      key: `p-${event}-${subject}-${group}`, eventId: event, subjectId: subject, eventGroupId: group,
       pageGroupId: next.pageGroupId, phaseOrder: next.order
-    })
-  }
-  return rows
+    }]
+  })
 }
 
 function ended (event, today) {

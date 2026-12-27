@@ -8,9 +8,10 @@ from eeg_api.models import (
     Session,
 )
 from eeg_api.permissions import LEVEL_RANK, LEVELS, STUDY_AREAS, clean_study_levels, level_in_scope
-from eeg_api.serializers.fields import CreatorField
+from eeg_api.serializers.fields import CreatorField, given_or_saved
 from eeg_api.serializers.media import MediaAssetSerializer
 from eeg_api.services.accounts.accounts import display_name
+from eeg_api.services.studies.phase_order import close_gaps
 
 
 class EventSerializer(serializers.ModelSerializer):
@@ -38,7 +39,7 @@ class EventSerializer(serializers.ModelSerializer):
         read_only_fields = ['is_practice']
 
     def validate(self, attrs):
-        start, end = (attrs.get(field, getattr(self.instance, field, None)) for field in ('event_start', 'event_end'))
+        start, end = (given_or_saved(self, attrs, field) for field in ('event_start', 'event_end'))
         if start and end and timezone.localdate(end) < timezone.localdate(start) and {'event_start', 'event_end'} & set(attrs):
             raise serializers.ValidationError({'event_end': "The study ends before it begins."})
         return attrs
@@ -75,7 +76,10 @@ class EventSerializer(serializers.ModelSerializer):
         links = EventPageGroup.objects.filter(event=event)
         present, wanted = set(links.values_list('page_group_id', flat=True)), {entry.pk: entry for entry in page_groups}
         gone = present - wanted.keys()
-        EventGroupPageGroup.objects.filter(event_group__event=event, page_group_id__in=gone).delete()
+        phases = EventGroupPageGroup.objects.filter(event_group__event=event, page_group_id__in=gone)
+        shortened = set(phases.values_list('event_group', flat=True))
+        phases.delete()
+        close_gaps(shortened)
         links.filter(page_group_id__in=gone).delete()
         for number, page_group in wanted.items():
             if number not in present:
@@ -144,7 +148,7 @@ class EventRoleSerializer(FixedStudyMixin, serializers.ModelSerializer):
         return clean
 
     def validate(self, attrs):
-        event = attrs.get('event') or getattr(self.instance, 'event', None)
+        event = given_or_saved(self, attrs, 'event')
         if event is not None and 'permissions' in attrs:
             _check_not_above_own(self.context.get('request'), attrs['permissions'], (event.id, None))
         return attrs
@@ -174,7 +178,7 @@ class EventGroupSerializer(FixedStudyMixin, serializers.ModelSerializer):
         return data
 
     def validate(self, attrs):
-        event = attrs.get('event', getattr(self.instance, 'event', None))
+        event = given_or_saved(self, attrs, 'event')
         page_groups = attrs.get('page_groups')
         if page_groups is not None:
             ids = [page_group.id for page_group in page_groups]
@@ -245,9 +249,9 @@ class EventStaffAssignmentSerializer(serializers.ModelSerializer):
         return display_name(obj.user)
 
     def validate(self, attrs):
-        role = attrs.get('role') or getattr(self.instance, 'role', None)
-        group = attrs.get('event_group', getattr(self.instance, 'event_group', None))
-        user = attrs.get('user') or getattr(self.instance, 'user', None)
+        role = given_or_saved(self, attrs, 'role')
+        group = given_or_saved(self, attrs, 'event_group')
+        user = given_or_saved(self, attrs, 'user')
         if role is not None and group is not None and group.event_id != role.event_id:
             raise ValidationError({'event_group': ['The group belongs to a different study.']})
         if user is not None and not user.is_active:
@@ -313,8 +317,8 @@ class EventGroupPageGroupDeviceSerializer(serializers.ModelSerializer):
                 event_id=group.event_id, device_model_id=device_model_id).first()
             if attrs['device_from_pool'] is None:
                 raise ValidationError({"master_device_id": "This device is not among the devices of the study."})
-        phase = attrs.get('phase', getattr(self.instance, 'phase', None))
-        device = attrs.get('device_from_pool', getattr(self.instance, 'device_from_pool', None))
+        phase = given_or_saved(self, attrs, 'phase')
+        device = given_or_saved(self, attrs, 'device_from_pool')
         self._check_pair(phase, device)
         return attrs
 

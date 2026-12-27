@@ -65,6 +65,7 @@ defineExpose({ clear })
 .file-field { display: inline-flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; min-width: 0;
   padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2); border: 1px dashed var(--border); border-radius: var(--radius); }
 .file-field.is-over { border-color: var(--accent); background: var(--accent-subtle); }
+.file-field .file-field-button { display: inline-flex; margin-bottom: 0; }
 .file-field-button:focus-within { border-color: var(--accent); box-shadow: var(--focus-ring); }
 .file-field-button.is-disabled { opacity: 0.5; cursor: not-allowed; }
 .file-field-names { color: var(--text); font-size: var(--fs-base); overflow-wrap: anywhere; }

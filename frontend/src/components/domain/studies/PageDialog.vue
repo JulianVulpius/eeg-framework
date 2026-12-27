@@ -53,6 +53,7 @@ const categories = useCategories('page')
 const form = reactive({
   name: props.page?.name || '', scope: props.page?.scope || 'ALL', category: props.page?.category ?? null, description: props.page?.description || ''
 })
+crud.clearErrorsOnEdit(form)
 
 const save = async () => {
   crud.clearErrors()

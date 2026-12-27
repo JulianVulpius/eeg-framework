@@ -21,7 +21,7 @@
             {{ recipe.event_name || $t('builder.study_none') }} ·
             {{ $t('builder.blocks_count', blocksIn(recipe)) }} ·
             {{ $t('builder.by', { name: recipe.created_by_name || '-' }) }} ·
-            {{ $t('builder.changed', { date: formatDate(recipe.changed_at) }) }}
+            {{ $t('builder.changed', { date: formatDay(recipe.changed_at) }) }}
           </p>
           <p v-if="recipe.description" class="builder-card-desc">{{ recipe.description }}</p>
         </div>
@@ -31,7 +31,7 @@
           </router-link>
           <button v-if="canBuild" type="button" class="btn-secondary btn-sm" @click="copy(recipe)">{{ $t('builder.copy') }}</button>
           <button v-if="recipe.mine" type="button" class="btn-icon" :title="$t('actions.delete')"
-                  :aria-label="`${$t('actions.delete')}: ${recipe.name}`" @click="remove(recipe)">
+                  :aria-label="`${$t('actions.delete')}: ${recipe.name}`" @click="confirmAndDelete(recipe.id)">
             <AppIcon name="trash" />
           </button>
         </div>
@@ -82,7 +82,7 @@
             <span class="kind-badge" :class="{ 'reads-recordings': addon.kind === 'recording' }">{{ $t(`builder.addons.kinds.${addon.kind}`) }}</span>
             <span v-if="addon.manifest?.language === 'python'" class="kind-badge">Python</span>
             <p class="builder-card-meta">
-              {{ $t('builder.by', { name: addon.created_by_name || '-' }) }} · {{ $t('builder.changed', { date: formatDate(addon.changed_at) }) }}
+              {{ $t('builder.by', { name: addon.created_by_name || '-' }) }} · {{ $t('builder.changed', { date: formatDay(addon.changed_at) }) }}
             </p>
             <p v-if="addon.description" class="builder-card-desc">{{ addon.description }}</p>
           </div>
@@ -143,20 +143,24 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import PythonPackCard from '@/components/domain/addons/PythonPackCard.vue'
 import AddonAiAssistant from '@/components/domain/addons/AddonAiAssistant.vue'
 import { useAuth } from '@/composables/useAuth'
+import { useDelete } from '@/composables/useDelete'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useToast } from '@/composables/useToast'
 import { useStudyMemory } from '@/composables/useStudyMemory'
 import { withIds } from '@/utils/analysis'
 import { DEMO_LABELS, TEMPLATE_GROUPS, TEMPLATES, templateSteps } from '@/utils/analysis/analysisExamples'
+import { analysisAddonText } from '@/utils/addons/addons'
 import { checkAnalysisAddon } from '@/utils/addons/analysisAddons'
 import { ANALYSIS_ADDON_EXAMPLES } from '@/addons/analysis/index.js'
 import { buildAnalysisTemplate } from '@/addons/analysisTemplate'
 import { copyText } from '@/utils/files/clipboard'
-import { downloadText } from '@/utils/files/files'
+import { downloadText, fileStem } from '@/utils/files/files'
+import { useBuilderTexts } from '@/composables/analysis/useBuilderTexts'
 import { useFormatters } from '@/composables/useFormatters'
 import { listOf } from '@/utils/values'
 
 const { t, te, locale } = useI18n()
+const { practiceWords } = useBuilderTexts()
 const router = useRouter()
 const auth = useAuth()
 const canBuild = computed(() => auth.can('analyses', 'edit'))
@@ -194,22 +198,18 @@ const withState = (example) => {
   return { ...example, name, installed: Boolean(found), outdated, icon: outdated ? 'refresh' : icon, id: found?.id }
 }
 const examples = computed(() => ANALYSIS_ADDON_EXAMPLES.filter(example => !example.recording || canRecordings.value).map(withState))
-const checkText = (code, params = {}) => {
-  const key = [`builder.addon_check.${code}`, `addons.error.${code}`].find(candidate => te(candidate))
-  return key ? t(key, params) : code
-}
 const send = async (html) => {
   uploadError.value = ''
   uploadNotes.value = []
   const checked = checkAnalysisAddon(html)
   if (!checked.ok) {
-    uploadError.value = checkText(checked.error.code, checked.error.params)
+    uploadError.value = analysisAddonText(checked.error, t, te)
     return
   }
   try {
     const response = await api.post('analysis/addons/', { html: checked.code }, { hideToast: true })
     addons.value = [...addons.value, response.data].sort((a, b) => a.name.localeCompare(b.name))
-    uploadNotes.value = (response.data.notes || []).map(item => checkText(item.code, item.params))
+    uploadNotes.value = (response.data.notes || []).map(note => analysisAddonText(note, t, te))
     showToast(t('builder.addons.added', { name: response.data.name }), 'success')
   } catch (error) {
     reportApiError(error)
@@ -235,8 +235,7 @@ const copyTemplate = async () => {
   showToast(t('builder.addons.template_copied'), 'success')
 }
 const downloadAddon = (addon) => {
-  const stem = addon.name.replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 60) || 'addon'
-  downloadText(addon.html, `${stem}.html`, 'text/html')
+  downloadText(addon.html, `${fileStem(addon.name) || 'addon'}.html`, 'text/html')
 }
 const removeAddon = (addon) => {
   requireConfirmation(async () => {
@@ -252,9 +251,9 @@ const removeAddon = (addon) => {
 const load = async () => {
   loading.value = true
   try {
-    const [recipeRes, addonRes] = await Promise.all([api.get('analysis/recipes/'), api.get('analysis/addons/')])
-    recipes.value = listOf(recipeRes.data)
-    addons.value = listOf(addonRes.data)
+    const [allRecipes, allAddons] = await Promise.all([api.get('analysis/recipes/'), api.get('analysis/addons/')])
+    recipes.value = listOf(allRecipes.data)
+    addons.value = listOf(allAddons.data)
   } catch (error) {
     reportApiError(error)
   } finally {
@@ -262,7 +261,7 @@ const load = async () => {
   }
 }
 
-const { formatDay: formatDate } = useFormatters()
+const { formatDay } = useFormatters()
 
 const templateName = computed(() => t(`builder.templates.${chosen.value}.title`))
 const openTemplates = () => {
@@ -287,12 +286,12 @@ const create = async () => {
     const study = await knownStudy()
     const withStudy = (step) =>
       study && ['source', 'join'].includes(step.type) && step.kind === 'answers' && !step.event ? { ...step, event: String(study) } : step
-    const names = { eyes: [t('builder.practice.eyes.open'), t('builder.practice.eyes.closed')], eyesWord: t('builder.practice.eyes.word'),
-      rest: t('builder.practice.rest'), delta: t('builder.practice.delta'),
-      demoGroups: ['a', 'b', 'c'].map(key => t(`builder.practice.demo_groups.${key}`)),
-      conditions: ['rest', 'task', 'recovery'].map(key => t(`builder.practice.conditions.${key}`)),
-      yesNo: [t('builder.practice.yes'), t('builder.practice.no')],
-      demoLabels: Object.fromEntries(DEMO_LABELS.map(key => [key, t(`builder.demo_labels.${key}`)])) }
+    const names = {
+      ...practiceWords(),
+      eyesWord: t('builder.practice.eyes.word'),
+      delta: t('builder.practice.delta'),
+      demoLabels: Object.fromEntries(DEMO_LABELS.map(key => [key, t(`builder.demo_labels.${key}`)]))
+    }
     const response = await api.post('analysis/recipes/', {
       name: (name.value.trim() || templateName.value).slice(0, 200),
       steps: templateSteps(chosen.value, names).map(withStudy)
@@ -320,16 +319,7 @@ const copy = async (listed) => {
   }
 }
 
-const remove = (recipe) => {
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`analysis/recipes/${recipe.id}/`)
-      await load()
-    } catch (error) {
-      reportApiError(error)
-    }
-  }, { previewUrl: `analysis/recipes/${recipe.id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('analysis/recipes', load)
 
 onMounted(load)
 </script>
@@ -366,5 +356,4 @@ onMounted(load)
 .kind-badge { margin-left: var(--space-2); font-size: var(--fs-xs); padding: 0.1rem 0.5rem; border-radius: var(--radius-full);
   background: var(--surface-3); color: var(--text-2); }
 .kind-badge.reads-recordings { background: var(--accent-subtle); color: var(--accent-text); }
-.error-text { color: var(--danger-text); }
 </style>

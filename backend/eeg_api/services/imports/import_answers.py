@@ -1,20 +1,20 @@
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from types import SimpleNamespace
 
 from eeg_api.models import MetaDataDefinition, MetaDataGroup, PageGroup, Session
+from eeg_api.query_params import is_yes, record_by_id
 from eeg_api.services.forms.answer_values import upsert_metadata_values
 from eeg_api.services.forms.form_columns import column_lookup
-from eeg_api.services.imports import import_csv as ic
+from eeg_api.services.imports.import_csv import ImportFileError, find_columns, split_answer_column
 from eeg_api.services.imports.import_columns import EXPORT_COLUMNS, describe
 from eeg_api.services.imports.import_result import (
-    MAX_SHOWN, ImportOptionError, ImportResult, RowProblem, chosen_mode, chosen_study, issue, record_by_id,
+    MAX_SHOWN, ImportOptionError, ImportResult, RowProblem, chosen_mode, chosen_study, issue,
 )
 from eeg_api.services.imports.import_sessions import SessionMatcher, SessionTarget
 from eeg_api.services.imports.import_table import TableImport
 from eeg_api.services.imports.import_values import ValuePlan, answers_in, find_question
 from eeg_api.services.sessions.session_service import ensure_snapshot, form_instance
-from eeg_api.services.sessions.snapshots import build_session_snapshot, form_labels
+from eeg_api.services.sessions.snapshots import build_session_snapshot, form_labels, phase_snapshot
 
 
 class _Form:
@@ -38,10 +38,6 @@ class _Plan:
         return sum(len(to_save) for _form, to_save in self.forms) + (1 if self.notes is not None else 0)
 
 
-def is_ticked(value):
-    return str(value).strip().lower() in ('1', 'true', 'yes', 'ja', 'on')
-
-
 def chosen_appointment(options):
     value = options.get('page_group')
     if value in (None, ''):
@@ -59,19 +55,19 @@ def import_answers(request, table, filename, options, dry_run=True):
 class _AnswerImport(TableImport):
 
     def __init__(self, request, table, filename, options, dry_run):
-        columns = ic.find_columns(table.header)
+        columns = find_columns(table.header)
         names_a_session = bool({'session_id', 'page_group'} & set(columns))
         if 'age_at_first_session' in table.header and not names_a_session:
-            raise ic.ImportFileError('per_subject_table',
-                                     'This is the table per subject. Only the table per session (wide) can be read in.')
+            raise ImportFileError('per_subject_table',
+                                  'This is the table per subject. Only the table per session (wide) can be read in.')
         super().__init__(request, table, columns, ImportResult('answers', table, filename, chosen_mode(options), dry_run))
         if 'session_id' not in columns and 'subject' not in columns:
-            raise ic.ImportFileError('need_session_column',
-                                     "A column 'session_id' or 'subject' (with 'page_group') is needed.")
+            raise ImportFileError('need_session_column',
+                                  "A column 'session_id' or 'subject' (with 'page_group') is needed.")
         self.options = options
         self.study = chosen_study(options)
         self.matcher = SessionMatcher(request.user, self.study, chosen_appointment(options))
-        self.may_create = is_ticked(options.get('create_sessions', ''))
+        self.may_create = is_yes(options.get('create_sessions'))
         known = set(columns.values()) | EXPORT_COLUMNS
         self.answer_columns = [name for name in table.header if name and name not in known]
         self.used_columns = set()
@@ -113,10 +109,7 @@ class _AnswerImport(TableImport):
         self._report(row, plan, details)
 
     def _forms(self, target):
-        if target.is_new:
-            snapshot = build_session_snapshot(SimpleNamespace(phase=target.phase, location_id=None, location=None))
-        else:
-            snapshot = ensure_snapshot(target.session)
+        snapshot = phase_snapshot(target.phase) if target.is_new else ensure_snapshot(target.session)
         forms = {}
         for place, (label, _name, form) in form_labels(snapshot).items():
             if label not in forms:
@@ -126,7 +119,7 @@ class _AnswerImport(TableImport):
     def _matched_columns(self, forms):
         matched = defaultdict(dict)
         for column in self.answer_columns:
-            label_and_question = ic.split_answer_column(column, forms.keys())
+            label_and_question = split_answer_column(column, forms.keys())
             if label_and_question is None:
                 continue
             label, question = label_and_question
@@ -163,7 +156,7 @@ class _AnswerImport(TableImport):
                                   unused=result.ignored_columns)
         nothing_matched = self.answer_columns and not self.used_columns and 'notes' not in self.columns
         if nothing_matched and result.summary['rows'] > result.summary['error']:
-            raise ic.ImportFileError('no_answer_column', 'No column matches a question of these appointments.')
+            raise ImportFileError('no_answer_column', 'No column matches a question of these appointments.')
 
     def save_plan(self, plan, record):
         session = _create_session(plan.target, record) if plan.target.is_new else plan.target.session

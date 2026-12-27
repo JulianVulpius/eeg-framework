@@ -1,6 +1,6 @@
 <template>
   <BaseModal :isOpen="tour.welcomeOpen.value" :title="$t('tour.welcome_title', { name: displayName })" customClass="welcome-modal"
-             :confirmDiscard="false" @close="tour.dismissWelcome(false)">
+             :confirmDiscard="false" @close="tour.dismissWelcome()">
     <div class="welcome-hero">
       <span class="hero-mark" aria-hidden="true">
         <AppIcon name="pulse" :size="26" />
@@ -23,8 +23,7 @@
     <p class="hint-text welcome-hint">{{ $t('tour.welcome_hint') }}</p>
 
     <template #actions>
-      <button type="button" class="btn-link" @click="tour.dismissWelcome(true)">{{ $t('tour.welcome_never') }}</button>
-      <button type="button" class="btn-secondary" @click="tour.dismissWelcome(false)">{{ $t('tour.welcome_later') }}</button>
+      <button type="button" class="btn-secondary" @click="tour.dismissWelcome()">{{ $t('tour.welcome_later') }}</button>
     </template>
   </BaseModal>
 </template>
@@ -61,7 +60,7 @@ const ways = computed(() => {
 })
 
 const startOne = (id) => {
-  tour.dismissWelcome(false)
+  tour.dismissWelcome()
   tour.start(id)
 }
 </script>
@@ -92,7 +91,6 @@ const startOne = (id) => {
 .way-path .way-icon { background: var(--accent); color: var(--on-accent); }
 .way-path { border-color: var(--accent-border); background: var(--accent-subtle); }
 .welcome-hint { margin-top: var(--space-3); }
-.btn-link { background: none; border: none; color: var(--accent-text); text-decoration: underline; cursor: pointer; margin-right: auto; }
 </style>
 <style>
 .welcome-modal { width: min(680px, calc(100vw - 32px)); max-width: none; }

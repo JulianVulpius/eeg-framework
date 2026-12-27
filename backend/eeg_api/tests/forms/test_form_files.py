@@ -66,7 +66,7 @@ class FormFileTests(TestCase):
 
     def test_files_that_are_no_form_are_refused_with_a_reason(self):
         client = login(self.admin)
-        for content, code in (('kein json', 'not_a_form'), ({'format': 'other'}, 'not_a_form'),
+        for content, code in (('kein json', 'not_a_form'), ('[' * 200_000, 'not_a_form'), ({'format': 'other'}, 'not_a_form'),
                               ({'format': 'eeg-framework-form', 'version': 99}, 'too_new'),
                               ({'format': 'eeg-framework-form', 'version': 1, 'form': {'name': 'X'}, 'questions': []},
                                'no_questions')):

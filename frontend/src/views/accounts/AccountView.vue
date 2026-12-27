@@ -125,6 +125,7 @@ import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
 import { useDraft } from '@/composables/useUnsaved'
 import { AREAS, areaKey } from '@/utils/accounts/permissions'
+import { serverDetail } from '@/utils/apiErrors'
 import { useFormatters } from '@/composables/useFormatters'
 
 const { t } = useI18n()
@@ -176,7 +177,7 @@ const sendPin = async (value) => {
     showToast(t(value ? 'auth.pin_saved' : 'auth.pin_removed'), 'success')
   } catch (error) {
     const data = error.response?.data || {}
-    pinError.value = [].concat(data.pin || data.password || t('errors.save_failed')).join(' ')
+    pinError.value = [].concat(data.pin || data.password || serverDetail(error) || t('errors.save_failed')).join(' ')
   }
 }
 const savePin = () => sendPin(pin.value.trim())

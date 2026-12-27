@@ -1,5 +1,6 @@
 import i18n from '@/i18n'
 import { formatDay as dayOf, formatDayTime, formatDayClock } from '@/utils/dates'
+import { twoDigits } from '@/utils/values'
 
 const language = () => i18n.global.locale?.value ?? i18n.global.locale
 
@@ -18,11 +19,11 @@ export function useFormatters() {
   const formatDuration = (seconds) => {
     if (!seconds && seconds !== 0) return '00:00:00'
     const totalMs = Math.round(Number(seconds) * 1000)
-    const h = Math.floor(totalMs / 3600000).toString().padStart(2, '0')
-    const m = Math.floor((totalMs % 3600000) / 60000).toString().padStart(2, '0')
-    const s = Math.floor((totalMs % 60000) / 1000).toString().padStart(2, '0')
-    const ms = totalMs % 1000
-    return ms ? `${h}:${m}:${s}.${ms.toString().padStart(3, '0')}` : `${h}:${m}:${s}`
+    const totalSeconds = Math.floor(totalMs / 1000)
+    const parts = [Math.floor(totalSeconds / 3600), Math.floor((totalSeconds % 3600) / 60), totalSeconds % 60]
+    const clock = parts.map(twoDigits).join(':')
+    const rest = totalMs % 1000
+    return rest ? `${clock}.${String(rest).padStart(3, '0')}` : clock
   }
 
   const parseDuration = (text) => {
@@ -33,7 +34,7 @@ export function useFormatters() {
     const numbers = parts.map(part => (part === '' ? 0 : Number(part)))
     if (numbers.some(number => Number.isNaN(number))) return null
     let total = 0
-    for (const n of numbers) total = total * 60 + n
+    for (const number of numbers) total = total * 60 + number
     return Math.round(total * 1000) / 1000
   }
 

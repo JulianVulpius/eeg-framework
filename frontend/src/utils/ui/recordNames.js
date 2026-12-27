@@ -1,3 +1,5 @@
+import { pathOnly } from '@/utils/paths'
+
 const RECORD_OF_PAGE = {
   '/events': 'study',
   '/events/page-groups': 'appointment',
@@ -57,9 +59,13 @@ export function recordOfUrl (url) {
 }
 
 export function recordOfPage (path) {
-  const clean = String(path || '').split(/[?#]/)[0].replace(/\/+$/, '') || '/'
-  if (clean.startsWith('/categories/')) return 'category'
-  return RECORD_OF_PAGE[clean] || ''
+  const page = pathOnly(path)
+  return page.startsWith('/categories/') ? 'category' : RECORD_OF_PAGE[page] || ''
+}
+
+export function tableName (model, t, te) {
+  const key = `views.registry.tables.${model}`
+  return te(key) ? t(key) : model
 }
 
 export const nameById = (list, id, fallback = '-') => list.find(entry => entry.id === id)?.name || fallback

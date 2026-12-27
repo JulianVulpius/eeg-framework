@@ -12,10 +12,10 @@
         <table v-if="data.sessions.length" class="data-table">
           <thead>
             <tr>
-              <th>{{ $t('my_data.date') }}</th>
+              <th>{{ $t('common.date') }}</th>
               <th>{{ $t('my_data.study') }}</th>
               <th>{{ $t('my_data.appointment') }}</th>
-              <th>{{ $t('admin.status') }}</th>
+              <th>{{ $t('common.status') }}</th>
               <th class="actions-column">{{ $t('actions.actions') }}</th>
             </tr>
           </thead>
@@ -114,6 +114,7 @@ import api, { reportApiError } from '@/services/api'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import { useFormatters } from '@/composables/useFormatters'
 import { formatAnswer } from '@/utils/forms/metadataValues'
+import { GENDERS } from '@/utils/participants/subjects'
 
 const { t, locale } = useI18n()
 const { formatDate, formatDay } = useFormatters()
@@ -128,9 +129,7 @@ const statusClass = (status) => ({
   open: 'badge-warning', done: 'badge-success', team: 'badge-neutral', nothing: 'badge-neutral'
 }[status] || 'badge-neutral')
 
-const genderLabel = (code) => ({
-  M: t('master_data.gender_male'), F: t('master_data.gender_female'), O: t('master_data.gender_other')
-}[code] || '-')
+const genderLabel = (code) => (GENDERS[code] ? t(GENDERS[code]) : '-')
 
 const load = async () => {
   try {

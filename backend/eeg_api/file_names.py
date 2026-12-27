@@ -14,9 +14,9 @@ def safe_name(text, fallback='file', limit=60):
     return f'{head}_{dot}{rest}' if _RESERVED.fullmatch(head) else name
 
 
-def safe_file(name, fallback='file'):
+def safe_file(name):
     stem, ending = os.path.splitext(os.path.basename(str(name or '').replace('\\', '/')))
-    return safe_name(stem, fallback, limit=120) + re.sub(r'[^\w.]', '', ending)[:12]
+    return safe_name(stem, 'file', limit=120) + re.sub(r'[^\w.]', '', ending)[:12]
 
 
 def name_download(response, name):

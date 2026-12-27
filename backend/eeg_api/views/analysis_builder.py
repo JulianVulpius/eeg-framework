@@ -3,14 +3,13 @@ import re
 
 from django.http import FileResponse, HttpResponse, JsonResponse
 from rest_framework import serializers, status
-from rest_framework.exceptions import PermissionDenied
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from eeg_api.models import AnalysisAddon, AnalysisRecipe, Session
 from eeg_api.parsers import BodyParser
-from eeg_api.permissions import user_can, visible_sessions
+from eeg_api.permissions import forbidden, user_can, visible_sessions
 from eeg_api.services.accounts.accounts import display_name
 from eeg_api.services.addons import python_pack
 from eeg_api.services.addons.addons import AddonError
@@ -20,7 +19,7 @@ from eeg_api.services.analysis.analysis_recordings import (
 )
 from eeg_api.services.analysis.analysis_table import answers_table
 from eeg_api.services.sessions.session_selection import filter_sessions
-from eeg_api.views.analysis import _event, _missing_event
+from eeg_api.views.analysis import chosen_event, missing_event
 from eeg_api.views.base import AtomicModelViewSet
 
 RECORDING_AREA = 'recording_addons'
@@ -62,7 +61,7 @@ class AnalysisRecipeSerializer(OwnWorkSerializer):
 
     def validate_pictures(self, value):
         if not isinstance(value, dict) or not all(isinstance(entries, list) for entries in value.values()):
-            raise serializers.ValidationError('The pictures must be lists per building block.')
+            raise serializers.ValidationError('The pictures must be lists per block.')
         entries = [entry for group in value.values() for entry in group]
         if len(entries) > MAX_PICTURES or len(json.dumps(value)) > MAX_PICTURE_BYTES:
             raise serializers.ValidationError('Too many or too large pictures.')
@@ -84,12 +83,12 @@ class AnalysisRecipeSerializer(OwnWorkSerializer):
         if not isinstance(value, list):
             raise serializers.ValidationError('The steps must be a list.')
         if len(value) > MAX_STEPS:
-            raise serializers.ValidationError(f'At most {MAX_STEPS} building blocks.')
+            raise serializers.ValidationError(f'At most {MAX_STEPS} blocks.')
         if len(json.dumps(value)) > MAX_JSON:
             raise serializers.ValidationError('The analysis is too large.')
         for index, step in enumerate(value):
             if not isinstance(step, dict) or step.get('type') not in STEP_TYPES:
-                raise serializers.ValidationError(f'Building block {index + 1}: unknown type.')
+                raise serializers.ValidationError(f'Block {index + 1}: unknown type.')
             if (step['type'] == 'source') != (index == 0):
                 raise serializers.ValidationError('The data source comes first, and only once.')
         return value
@@ -102,9 +101,7 @@ class OwnWorkMixin:
     def _check_author(self, entry):
         user = self.request.user
         if entry.created_by_id != user.id and not user_can(user, self.permission_area, 'delete'):
-            exc = PermissionDenied('Only the author can change or delete this. Make a copy instead.')
-            exc.error_code = 'OWN_RECIPES_ONLY'
-            raise exc
+            raise forbidden('OWN_RECIPES_ONLY', 'Only the author can change or delete this. Make a copy instead.')
 
     def perform_update(self, serializer):
         self._check_author(serializer.instance)
@@ -143,9 +140,7 @@ class AnalysisAddonSerializer(OwnWorkSerializer):
             raise serializers.ValidationError(str(exc), code=exc.code)
         kinds = {self._checked['manifest']['kind'], getattr(self.instance, 'kind', '')}
         if 'recording' in kinds and not user_can(self.context['request'].user, RECORDING_AREA, 'edit'):
-            exc = PermissionDenied('Your role may not add add-ons with access to recordings.')
-            exc.error_code = 'RECORDING_ADDONS_RIGHT'
-            raise exc
+            raise forbidden('RECORDING_ADDONS_RIGHT', 'Your role may not add add-ons with access to recordings.')
         return self._checked['code']
 
     def _fill(self, validated_data):
@@ -178,8 +173,8 @@ class AnalysisTableView(APIView):
     permission_area = 'reports'
 
     def get(self, request):
-        if _event(request.query_params) is None:
-            return _missing_event()
+        if chosen_event(request.query_params) is None:
+            return missing_event()
         data = answers_table(filter_sessions(request.query_params))
         return Response(data, status=status.HTTP_200_OK)
 
@@ -188,8 +183,8 @@ class AnalysisRecordingsView(APIView):
     permission_area = RECORDING_AREA
 
     def get(self, request):
-        if _event(request.query_params) is None:
-            return _missing_event()
+        if chosen_event(request.query_params) is None:
+            return missing_event()
         ids = [session.id for session in filter_sessions(request.query_params)]
         sessions = (Session.objects.filter(id__in=ids).order_by('start_datetime', 'id')
                     .select_related('subject', 'phase__event_group', 'phase__page_group')

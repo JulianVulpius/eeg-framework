@@ -7,11 +7,11 @@ from eeg_api.models import (
     DeviceInstance, DocumentConfirmation, EventGroupPageGroupDevice, MetaDataDefinition, MetaDataGroupInstance,
     MetaDataValue, PresentationRun, Recording, Session,
 )
+from eeg_api.services.batches import batches
 from eeg_api.services.forms.conditions import shown_questions
 from eeg_api.services.sessions.session_service import ensure_snapshot
 from eeg_api.services.sessions.snapshots import places
 
-SESSIONS_PER_QUERY = 500
 BEFORE_RESET = 'before_reset'
 
 
@@ -48,7 +48,7 @@ def load_progress_data(sessions) -> dict[int, SessionProgress]:
     planned = _planned_devices({session.phase_id for session in sessions})
     existing = set(MetaDataDefinition.objects.values_list('id', flat=True)) if sessions else set()
     progress_of = {session.id: SessionProgress(planned[session.phase_id], existing) for session in sessions}
-    for ids in _chunks(progress_of):
+    for ids in batches(progress_of):
         _load_answers(ids, progress_of)
         _load_runs(ids, progress_of)
         for session_id, *place in Recording.objects.filter(session_id__in=ids, component__isnull=False).values_list(
@@ -63,15 +63,9 @@ def load_progress_data(sessions) -> dict[int, SessionProgress]:
     return progress_of
 
 
-def _chunks(values):
-    values = list(values)
-    for start in range(0, len(values), SESSIONS_PER_QUERY):
-        yield values[start:start + SESSIONS_PER_QUERY]
-
-
 def _planned_devices(phase_ids):
     planned = defaultdict(set)
-    for ids in _chunks(phase_ids):
+    for ids in batches(phase_ids):
         for phase_id, device_id in EventGroupPageGroupDevice.objects.filter(phase_id__in=ids).values_list('phase_id', 'id'):
             planned[phase_id].add(device_id)
     return planned

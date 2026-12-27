@@ -9,7 +9,7 @@ from eeg_api.models import Event, EventGroup, EventRole, Role, SystemSettings, U
 from eeg_api.password_policy import current_rules, username_problems
 from eeg_api.permissions import (
     apply_invitation, apply_view_as, clean_role_permissions, effective_permissions, is_admin, is_subject_only,
-    real_is_admin, signed_in_by_sso, study_grants, subject_profile_of,
+    kiosk_scope, kiosk_session_id, real_is_admin, signed_in_by_sso, study_grants, subject_profile_of,
 )
 from eeg_api.services.accounts import two_factor
 from eeg_api.services.accounts.accounts import get_profile, lock_remaining_seconds
@@ -19,7 +19,7 @@ from eeg_api.services.studies.learning import tutorial_state
 User = get_user_model()
 
 
-def _grants_payload(user):
+def grants_payload(user):
     grants = study_grants(user)
     events = dict(Event.objects.filter(pk__in={grant['event'] for grant in grants}).values_list('pk', 'name'))
     groups = dict(
@@ -32,17 +32,13 @@ def _grants_payload(user):
 
 
 def lab_network():
-    if not getattr(settings, 'EEG_LAN', False):
+    if not settings.EEG_LAN:
         return {'on': False, 'addresses': [], 'participants': []}
-    port = getattr(settings, 'EEG_APP_PORT', 8000)
-    addresses = getattr(settings, 'EEG_LAN_ADDRESSES', [])
+    port = settings.EEG_APP_PORT
+    addresses = settings.EEG_LAN_ADDRESSES
     entrance = settings.EEG_PARTICIPANT_PORT if settings.EEG_PARTICIPANT_OPEN else None
     return {'on': True, 'addresses': [f'http://{address}:{port}' for address in addresses],
             'participants': [f'http://{address}:{entrance}' for address in addresses] if entrance else []}
-
-
-def invitation_bases():
-    return bases()
 
 
 def _invitation(request):
@@ -62,7 +58,6 @@ def me_payload(user, request=None):
     by_sso = signed_in_by_sso(request) if request is not None else False
     user._eeg_permissions = None
     perms = effective_permissions(user)
-    kiosk = request.session.get('kiosk_session') if request is not None and hasattr(request, 'session') else None
     subject = subject_profile_of(user)
     view_as = getattr(user, '_view_as_role', None)
     lab = preferences.lab_standard()
@@ -86,15 +81,16 @@ def me_payload(user, request=None):
         'own': perms.get('own', []),
         'role_valid_until': dict(profile.role_valid_until or {}),
         'readable': perms['readable'],
-        'kiosk_session': kiosk,
-        'study_grants': _grants_payload(user),
+        'kiosk_session': kiosk_session_id(request),
+        'kiosk_scope': kiosk_scope(request),
+        'study_grants': grants_payload(user),
         'subject': {'id': subject.id, 'identifier': subject.identifier} if subject else None,
         'subject_only': is_subject_only(user),
         'view_as': {'id': view_as.id, 'name': view_as.name} if view_as is not None else None,
         'real_is_admin': real_is_admin(user),
         'app_url': settings.EEG_APP_URL,
         'lab_network': lab_network(),
-        'phones_reach': bool(invitation_bases()) if not profile.technical else False,
+        'phones_reach': bool(bases()) if not profile.technical else False,
         'app_settings': SystemSettings.public_or_defaults(),
         'tutorial': _tutorial_state(profile),
         'preferences': preferences.merged(profile.preferences, lab),
@@ -216,8 +212,6 @@ class PasswordChangeSerializer(serializers.Serializer):
 
     def validate(self, attrs):
         user = self.context['request'].user
-        if not user.check_password(attrs['old_password']):
-            raise serializers.ValidationError({'old_password': ['The current password is wrong.']})
         if attrs['old_password'] == attrs['new_password']:
             raise serializers.ValidationError({'new_password': ['The new password must differ from the old one.']})
         try:

@@ -8,11 +8,14 @@ const MAX_BINS = 50
 const DATA = { scatter: scatterData, box: boxData, means: meansData, hist: histogramData }
 
 export function runChart (table, step) {
-  const number = { number: true }
-  const keys = step.kind === 'hist' ? [step.y] : [step.x, step.y]
-  const problem = needColumn(table, keys[0], step.kind === 'hist' || step.kind === 'scatter' ? number : {}) ||
-    needColumn(table, step.y, number) || (step.kind !== 'hist' && needColumns(table, step.series ? [step.series] : []))
-  return problem || { table, chart: (DATA[step.kind] || chartData)(table, step) }
+  return missingColumn(table, step) || { table, chart: (DATA[step.kind] || chartData)(table, step) }
+}
+
+function missingColumn (table, step) {
+  const missingY = needColumn(table, step.y, { number: true })
+  if (step.kind === 'hist') return missingY
+  const missingX = needColumn(table, step.x, { number: step.kind === 'scatter' })
+  return missingX || missingY || needColumns(table, step.series ? [step.series] : [])
 }
 
 const nameOf = (value) => (isEmpty(value) ? '-' : String(value))

@@ -1,6 +1,7 @@
 from django.db import models
 from rest_framework import serializers
 
+from eeg_api.permissions import forbidden
 from eeg_api.services.accounts.accounts import display_name
 
 
@@ -13,6 +14,20 @@ class CreatorField(serializers.Field):
 
     def to_representation(self, value):
         return display_name(value) or None
+
+
+def given_or_saved(serializer, attrs, name, default=None):
+    return attrs.get(name, getattr(serializer.instance, name, default))
+
+
+class FixedFieldsMixin:
+    fixed_fields = ()
+
+    def validate(self, attrs):
+        if self.instance is not None and any(attrs[name] != getattr(self.instance, name)
+                                             for name in self.fixed_fields if name in attrs):
+            raise forbidden('ENTRY_STAYS', 'An entry stays where it was recorded.')
+        return super().validate(attrs)
 
 
 AUDIT_FIELDS = ['created_by', 'changed_by', 'created_at', 'changed_at']

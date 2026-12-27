@@ -1,13 +1,13 @@
 import { formatDay } from '@/utils/dates'
+import { twoDigits } from '@/utils/values'
 
-const pad = (n) => String(n).padStart(2, '0')
 const isGerman = (locale) => String(locale || 'de').startsWith('de')
 
 function dayOf (y, m, d) {
   const date = new Date(Date.UTC(2000, 0, 1))
   date.setUTCFullYear(y, m - 1, d)
   return y >= 1 && date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d
-    ? `${String(y).padStart(4, '0')}-${pad(m)}-${pad(d)}`
+    ? `${String(y).padStart(4, '0')}-${twoDigits(m)}-${twoDigits(d)}`
     : null
 }
 
@@ -30,7 +30,7 @@ function parseClock (text) {
   if (!hit) return null
   const h = Number(hit[1])
   const m = Number(hit[2] || 0)
-  return h < 24 && m < 60 ? `${pad(h)}:${pad(m)}` : null
+  return h < 24 && m < 60 ? `${twoDigits(h)}:${twoDigits(m)}` : null
 }
 
 export function parseDateText (raw, kind = 'date', locale = 'de', thisYear = new Date().getFullYear()) {

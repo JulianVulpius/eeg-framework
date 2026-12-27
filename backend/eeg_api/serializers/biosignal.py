@@ -1,6 +1,9 @@
+import math
+
 from rest_framework import serializers
 
 from eeg_api.models import BiosignalSample, BiosignalStream, Modality
+from eeg_api.serializers.fields import FixedFieldsMixin, given_or_saved
 from eeg_api.services.sessions.session_service import device_label
 from eeg_api.services.signals.biosignal import stream_summary
 
@@ -18,7 +21,9 @@ class ModalitySerializer(serializers.ModelSerializer):
         return value.strip().upper()
 
 
-class BiosignalStreamSerializer(serializers.ModelSerializer):
+class BiosignalStreamSerializer(FixedFieldsMixin, serializers.ModelSerializer):
+    fixed_fields = ('session', 'modality')
+
     modality_name = serializers.CharField(source='modality.name', read_only=True)
     modality_identifier = serializers.CharField(source='modality.identifier', read_only=True)
     device_name = serializers.SerializerMethodField()
@@ -44,8 +49,9 @@ class BiosignalStreamSerializer(serializers.ModelSerializer):
         return stream_summary(obj)
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
         device = attrs.get('device_instance')
-        session = attrs.get('session') or getattr(self.instance, 'session', None)
+        session = given_or_saved(self, attrs, 'session')
         if device is not None and session is not None and device.session_id not in (None, session.id):
             raise serializers.ValidationError({'device_instance': 'This device setup belongs to another session.'})
         return attrs
@@ -63,6 +69,6 @@ class BiosignalSampleSerializer(serializers.ModelSerializer):
         extra_kwargs = {'device_timestamp': {'required': False}}
 
     def validate_value(self, value):
-        if value != value or value in (float('inf'), float('-inf')):
+        if not math.isfinite(value):
             raise serializers.ValidationError('Value must be a finite number.')
         return value

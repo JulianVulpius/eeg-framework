@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { connectEngineWS, disconnectEngineWS, engineConnection, sendWSTrigger } from '@/services/engineApi'
+import engineApi, { connectEngineWS, disconnectEngineWS, engineConnection, engineError, lslApi, sendWSTrigger } from '@/services/engineApi'
+import i18n from '@/i18n'
 import { fakeEngine, pass, restore } from '../mountPage.js'
 
 let engine
@@ -12,6 +13,22 @@ beforeEach(async () => {
 afterEach(() => {
   for (let i = 0; i < 3; i++) disconnectEngineWS()
   restore()
+})
+
+it('the engine is asked in the language of the app', async () => {
+  const asked = []
+  const before = [engineApi.defaults.adapter, i18n.global.locale.value]
+  engineApi.defaults.adapter = async (config) => {
+    asked.push(config.headers['Accept-Language'])
+    throw new Error('off')
+  }
+  for (const language of ['de', 'en']) {
+    i18n.global.locale.value = language
+    const problem = await lslApi.sources().catch(error => error)
+    expect(engineError(problem)).toBe(i18n.global.t('lsl.card.engine_unreachable'))
+  }
+  ;[engineApi.defaults.adapter, i18n.global.locale.value] = before
+  expect(asked).toEqual(['de', 'en'])
 })
 
 describe('the connection to the engine is shared', () => {

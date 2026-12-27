@@ -19,6 +19,7 @@ WINDOWS = os.name == 'nt'
 KEEP_RUNS = 20
 E2E_PORT = 8010
 E2E_EMPTY_PORT = 8011
+NO_WINDOW = 0x08000000
 
 OK, FAILED, SKIPPED, NOTE = 'OK', 'FEHLER', 'ÜBERSPRUNGEN', 'HINWEIS'
 
@@ -59,6 +60,10 @@ def data_env(folder):
             'LSL_RECORDING_DIR': str(folder / 'lsl_recordings')}
 
 
+def without_window():
+    return {'creationflags': NO_WINDOW} if WINDOWS else {}
+
+
 def child_env(**extra):
     env = dict(os.environ)
     env.update(PYTHONIOENCODING='utf-8', PYTHONUTF8='1', FORCE_COLOR='0', NO_COLOR='1')
@@ -77,12 +82,20 @@ def pip_command(requirements):
     return (BACKEND, [str(BACKEND_PY), '-m', 'pip', 'install', '-r', requirements])
 
 
+def node_program(name, *args, windows=WINDOWS):
+    return [os.environ.get('COMSPEC', 'cmd.exe'), '/c', name, *args] if windows else [name, *args]
+
+
 def npx(*args):
-    return [os.environ.get('COMSPEC', 'cmd.exe'), '/c', 'npx', *args] if WINDOWS else ['npx', *args]
+    return node_program('npx', *args)
 
 
 def npm(*args):
-    return [os.environ.get('COMSPEC', 'cmd.exe'), '/c', 'npm', *args] if WINDOWS else ['npm', *args]
+    return node_program('npm', *args)
+
+
+def last_lines(lines, count=12):
+    return [line for line in lines if line.strip()][-count:]
 
 
 def need_backend():
@@ -155,7 +168,6 @@ def need_coverage():
 
 def vitest_version():
     try:
-        import json
         return json.loads((NODE_MODULES / 'vitest' / 'package.json').read_text(encoding='utf-8'))['version']
     except (OSError, ValueError, KeyError):
         return None
@@ -463,6 +475,16 @@ def run_steps(steps, run_dir, interactive):
     return steps
 
 
+def show_and_keep(run_dir, lines):
+    text = '\n'.join(lines)
+    print(text)
+    (run_dir / 'zusammenfassung.txt').write_text(text + '\n', encoding='utf-8')
+    try:
+        (run_dir.parent / 'letzter-lauf.txt').write_text(text + '\n', encoding='utf-8')
+    except OSError:
+        pass
+
+
 def summary(title, steps, run_dir, extra=''):
     width = 78
     out = ['', '=' * width, f' Ergebnis: {title}   ({datetime.now():%d.%m.%Y %H:%M})', '=' * width]
@@ -489,13 +511,7 @@ def summary(title, steps, run_dir, extra=''):
         out.append(extra)
     out.append(f' Protokolle: {run_dir}')
     out.append('=' * width)
-    text = '\n'.join(out)
-    print(text)
-    (run_dir / 'zusammenfassung.txt').write_text(text + '\n', encoding='utf-8')
-    try:
-        (RESULTS / 'letzter-lauf.txt').write_text(text + '\n', encoding='utf-8')
-    except OSError:
-        pass
+    show_and_keep(run_dir, out)
     if failed:
         return 1
     return 2 if skipped else 0
@@ -524,7 +540,7 @@ def run_suite(key, labels=(), interactive=False):
             return 0
     if key == 'selbsttest':
         import sabotage
-        return sabotage.run(run_dir, interactive=interactive, runner=sys.modules[__name__])
+        return sabotage.run(run_dir, runner=sys.modules[__name__])
     steps = run_steps(factory(run_dir, labels), run_dir, interactive)
     extra = ''
     if key == 'abdeckung':

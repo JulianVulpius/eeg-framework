@@ -1,11 +1,10 @@
 import { useAuth } from '@/composables/useAuth'
+import { readStored, writeStored } from '@/utils/storage'
 import { onlyStudy } from '@/utils/studies/studies'
 
 const KEY = 'eeg-study'
 
-const read = () => {
-  try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} }
-}
+const read = () => readStored(KEY) || {}
 
 export function useStudyMemory () {
   const auth = useAuth()
@@ -15,7 +14,7 @@ export function useStudyMemory () {
     const all = read()
     if (id) all[me()] = Number(id)
     else delete all[me()]
-    try { localStorage.setItem(KEY, JSON.stringify(all)) } catch {}
+    writeStored(KEY, all)
   }
 
   const recallStudy = (studies, wanted = null) => {

@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 
 from django.conf import settings
@@ -16,10 +17,17 @@ DIRECT_METADATA_LINKS = (
     (EventGroupPageGroupDevice, 'metadata_instance'), (DeviceInstance, 'metadata_overwrite_instance'),
 )
 MANAGED_FOLDERS = ('recordings', 'stimuli', 'assets')
+SET_ASIDE = re.compile(r'(.+)\.replaced-[0-9a-f]{8}')
 
 
 def _real_path(path):
     return os.path.normcase(os.path.realpath(str(path)))
+
+
+def _former_place(path, referenced):
+    name = SET_ASIDE.fullmatch(path.name)
+    place = path.with_name(name.group(1)) if name else None
+    return place if place and _real_path(place) in referenced and not place.exists() else None
 
 
 class Command(BaseCommand):
@@ -97,6 +105,14 @@ class Command(BaseCommand):
                       for name in model_class.objects.exclude(file='').values_list('file', flat=True) if name}
         orphans = [path for folder in folders for path in folder.rglob('*')
                    if path.is_file() and _real_path(path) not in referenced]
+        for path in list(orphans):
+            place = _former_place(path, referenced)
+            if place is None:
+                continue
+            orphans.remove(path)
+            self.stdout.write(f"  {path.relative_to(media_root)}  (belongs to a recording, --delete puts it back)")
+            if delete:
+                path.rename(place)
         for path in orphans:
             self.stdout.write(f"  {path.relative_to(media_root)}  ({path.stat().st_size / 1_000_000:.1f} MB)")
         if not orphans:

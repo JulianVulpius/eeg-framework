@@ -34,7 +34,7 @@ afterEach(async () => {
 describe('two people change the design of a study at once', () => {
   it('an appointment added by somebody else stays when another one moves', async () => {
     group.page_groups = [1, 2, 3, 4]
-    await page.click(page.node(node => node.props['aria-label'] === `${t('flow.down')}: Termin 1`))
+    await page.click(page.node(node => node.props['aria-label'] === `${t('actions.move_down')}: Termin 1`))
     await pass(10)
     expect(group.page_groups).toEqual([2, 1, 3, 4])
     expect(server.of('patch').map(call => call.data)).toEqual([{ page_groups: [2, 1, 3, 4] }])

@@ -28,6 +28,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { batteryLevel, LIVE_WINDOW_S, qualityCounts, qualityDetail } from '@/utils/signals/lsl'
 import { drawSignals } from '@/utils/signals/signalDrawing'
+import { cssValue } from '@/utils/ui/chartTheme'
 
 const props = defineProps({
   stream: { type: Object, required: true },
@@ -49,15 +50,10 @@ let observer = null
 let lastData = Date.now()
 
 const laneHeight = () => {
-  const n = Math.max(1, props.stream.channels.length)
-  if (props.fill && box.value) return Math.max(18, Math.floor(box.value.clientHeight / n))
-  if (n === 1) return 110
-  return n > 6 ? 26 : 48
-}
-
-const color = (name, fallback) => {
-  const value = getComputedStyle(canvas.value).getPropertyValue(name).trim()
-  return value || fallback
+  const count = Math.max(1, props.stream.channels.length)
+  if (props.fill && box.value) return Math.max(18, Math.floor(box.value.clientHeight / count))
+  if (count === 1) return 110
+  return count > 6 ? 26 : 48
 }
 
 const fitCanvas = (element, width, height, ratio) => {
@@ -84,7 +80,10 @@ const draw = () => {
   drawSignals(ctx, {
     width, laneHeight: laneHeight(), channels, unit: unit && unit !== 'microvolts' ? ` ${unit}` : '',
     buffer: props.buffer, windowS: LIVE_WINDOW_S, isReduced: Boolean(reduced),
-    colours: { line: color('--accent', '#2563eb'), grid: color('--border', '#d0d7de'), text: color('--text-2', '#57606a') }
+    colours: {
+      line: cssValue('--accent', '#2563eb', element), grid: cssValue('--border', '#d0d7de', element),
+      text: cssValue('--text-2', '#57606a', element)
+    }
   })
 }
 

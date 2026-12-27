@@ -1,10 +1,10 @@
-import DOMPurify from 'dompurify'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
 import { renderMarkdown } from '@/utils/help/markdown'
 import { docImage } from '@/utils/help/docImages'
 import { GUIDES, buildGuideHtml, guideFile, guideKey, guideTitle, isLabGuide, labGuideEntry, labGuideNumber, labGuideSource } from '@/utils/help/guides'
+import { safeHtml } from '@/utils/ui/safeHtml'
 import { listOf } from '@/utils/values'
 
 const FILES = import.meta.glob('../../../../docs/anleitungen/*.md', { query: '?raw', import: 'default', eager: true })
@@ -35,7 +35,7 @@ export function useGuides () {
   }
 
   const renderSource = (source) => renderMarkdown(source, { fileTitle: (file) => t('handbook.file_hint', { file }), image: docImage })
-    .map(section => ({ ...section, html: DOMPurify.sanitize(section.html, { ADD_ATTR: ['target'] }) }))
+    .map(section => ({ ...section, html: safeHtml(section.html) }))
   const render = (id) => renderSource(sourceOf(id))
 
   const guides = computed(() => [

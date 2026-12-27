@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { useFormatters } from '@/composables/useFormatters'
 import api from '@/services/api'
+import { sessionLabel } from '@/utils/files/recordingMatch'
 
 const SOURCES = {
   playlists: 'playlists/', groups: 'triggers/groups/', definitions: 'triggers/definitions/', hotkeys: 'triggers/hotkeys/',
@@ -24,8 +25,7 @@ export function useDeskLists () {
   const sessionOptions = computed(() => lists.sessions.value.map(session => ({
     id: session.id,
     event: session.event,
-    name: [session.subject_identifier, session.event_name, session.event_group_name, session.page_group_name, formatDate(session.start_datetime)]
-      .filter(Boolean).join(' · ')
+    name: sessionLabel(session, formatDate)
   })))
 
   const find = (name, id) => lists[name].value.find(entry => entry.id === id)

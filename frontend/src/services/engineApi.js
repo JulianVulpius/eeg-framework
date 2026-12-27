@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { ref } from 'vue'
+import i18n, { askInLanguage } from '@/i18n'
 import { engineBaseUrl } from '@/utils/system/network'
 
 const baseURL = engineBaseUrl(import.meta.env.VITE_ENGINE_URL,
@@ -18,6 +19,8 @@ const engineApi = axios.create({
     'Content-Type': 'application/json',
   }
 })
+
+engineApi.interceptors.request.use(askInLanguage)
 
 export const engineConnection = ref('disconnected')
 export const engineInfo = ref({ udpTarget: null, udp: null, lastRoundTripMs: null, lslMarkers: false })
@@ -157,7 +160,7 @@ export const engineError = (error, fallback = '') => {
   const detail = error?.response?.data?.detail
   if (typeof detail === 'string') return detail
   if (detail?.errors) return Object.values(detail.errors).join(' · ')
-  if (!error?.response) return fallback || 'engine not reachable'
+  if (!error?.response) return fallback || i18n.global.t('lsl.card.engine_unreachable')
   return fallback || error.message
 }
 

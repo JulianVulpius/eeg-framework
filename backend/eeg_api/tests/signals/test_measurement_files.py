@@ -96,7 +96,7 @@ class ReadingTests(FileCase):
         writer = XdfWriter()
         writer.stream(1, 'Cap', 'EEG', ['Cz', 'Pz'], 250.0)
         head = writer.parts[-1].replace(b'<label>Cz</label>', b'<label>Cz</label><unit>volts</unit>')
-        writer.parts[-1] = signal_writer._chunk(2, head[head.index(b'<?xml') - 4:])
+        writer.parts[-1] = signal_writer.chunk(2, head[head.index(b'<?xml') - 4:])
         writer.samples(1, [[50e-6, 3.0]] * 500, [0.0] + [None] * 499)
         writer.footer(1)
         path = self.path_of(writer)

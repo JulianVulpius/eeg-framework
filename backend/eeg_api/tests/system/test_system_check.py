@@ -4,13 +4,16 @@ import time
 from pathlib import Path
 from unittest import mock
 
+from django.core.files.base import ContentFile
+from django.db import DatabaseError, connection
 from django.test import TestCase
 
-from eeg_api.models import Role, SystemSettings
+from eeg_api.models import Recording, Role, Stimulus, SystemSettings
 from eeg_api.services.system import system_check
-from eeg_api.tests.fixtures import login, make_user
+from eeg_api.tests.fixture_files import upload_xdf
+from eeg_api.tests.fixtures import StudyFixtureMixin, TempMediaMixin, login, make_user
 
-KEYS = ['program', 'database', 'migrations', 'data_folder', 'free_space', 'backups', 'engine', 'lsl', 'labrecorder']
+KEYS = ['program', 'database', 'migrations', 'files', 'data_folder', 'free_space', 'backups', 'engine', 'lsl', 'labrecorder']
 
 
 class SystemCheckViewTests(TestCase):
@@ -73,6 +76,16 @@ class SystemCheckPartsTests(TestCase):
         self.assertEqual(system_check.check_database()['state'], 'ok')
         self.assertEqual(system_check.check_migrations(), {'key': 'migrations', 'state': 'ok', 'params': {'open': 0}})
 
+    def test_a_row_without_its_parent_is_an_error_of_the_database(self):
+        if connection.vendor != 'sqlite':
+            self.skipTest('The server refuses such rows by itself.')
+        with connection.cursor() as cursor:
+            cursor.execute('INSERT INTO "PageGroup_Page" ("order", page_id, page_group_id) VALUES (1, 999, 999)')
+            answer = system_check.check_database()
+            cursor.execute('DELETE FROM "PageGroup_Page"')
+        self.assertEqual(answer['state'], 'error')
+        self.assertIn('PageGroup_Page', answer['params']['detail'])
+
     def test_engine_and_lsl_from_the_answer_of_the_engine(self):
         self.assertEqual(system_check.check_engine(None)['state'], 'error')
         self.assertEqual(system_check.check_engine({'status': 'ok'})['state'], 'ok')
@@ -89,3 +102,28 @@ class SystemCheckPartsTests(TestCase):
             found = system_check.check_labrecorder(base=base)
             self.assertEqual(found['state'], 'ok')
             self.assertEqual(found['params']['path'], str(exe))
+
+
+class StoredFileTests(TempMediaMixin, StudyFixtureMixin, TestCase):
+
+    def setUp(self):
+        super().setUp()
+        self.recording = Recording.objects.get(pk=upload_xdf(self.client, self.make_session(), seconds=2))
+        self.stimulus = Stimulus.objects.create(name='Ton')
+        self.stimulus.file.save('ton.mp3', ContentFile(b'laut'))
+
+    def test_every_file_is_there(self):
+        self.assertEqual(system_check.check_files(), {
+            'key': 'files', 'state': 'ok', 'params': {'count': 2, 'missing': 0, 'changed': 0, 'names': ''}})
+
+    def test_missing_and_changed_files_are_named(self):
+        os.remove(self.stimulus.file.path)
+        with open(self.recording.file.path, 'ab') as handle:
+            handle.write(b'x')
+        answer = system_check.check_files()
+        self.assertEqual((answer['state'], answer['params']['missing'], answer['params']['changed']), ('error', 1, 1))
+        self.assertEqual(answer['params']['names'], f'{self.stimulus.file.name}, {self.recording.file.name}')
+
+    def test_a_broken_database_does_not_stop_the_other_checks(self):
+        with mock.patch.object(system_check, '_stored_files', side_effect=DatabaseError):
+            self.assertEqual(system_check.check_files()['state'], 'note')

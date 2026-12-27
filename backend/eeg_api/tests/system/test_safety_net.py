@@ -30,6 +30,7 @@ from eeg_api.tests.fixtures import login, make_user
 BACKEND = Path(settings.BASE_DIR)
 GOLDEN = Path(__file__).resolve().parents[1] / 'golden'
 MAX_LISTED = 40
+ADMIN_AREAS = {'users', 'roles', 'settings', 'areas', 'backups', 'server', 'audit', 'test_centre'}
 PUBLIC_VIEWS = {'StateView': {'get'}, 'SetupView': {'post'}, 'LoginView': {'post'}, 'LoginCodeView': {'post', 'delete'},
                 'SsoView': {'get'}, 'JoinView': {'post'}, 'EnrolView': {'post'}, 'EnrolStatusView': {'post'}}
 DEFAULT_ROLES = {
@@ -196,8 +197,7 @@ class AccessRuleTests(TestCase):
         self.assertEqual(stale, [], f'BASENAME_AREAS nennt Adressen, die es nicht (mehr) gibt: {stale} '
                                     '(umbenannt? Dann auch in eeg_api/permission_check.py umbenennen).')
         for name, values in (('KIOSK_READ_BASENAMES', check.KIOSK_READ_BASENAMES),
-                             ('KIOSK_WRITE_BASENAMES', check.KIOSK_WRITE_BASENAMES),
-                             ('SUBJECT_READ_BASENAMES', check.SUBJECT_READ_BASENAMES)):
+                             ('KIOSK_WRITE_BASENAMES', check.KIOSK_WRITE_BASENAMES)):
             self.assertEqual(sorted(set(values) - registered), [],
                              f'{name} nennt unbekannte Adressen - Probandenmodus/Probandenkonten wären kaputt.')
 
@@ -231,7 +231,7 @@ class AccessRuleTests(TestCase):
         self.assertEqual(found, [], 'Die Rolle "Versuchsleitung" darf hier löschen (erwartet: 403):\n' + listing(found))
 
     def test_administration_only_for_administrators(self):
-        admin_routes = [route for route in self.routes if static_area(route) in perm.ADMIN_AREAS]
+        admin_routes = [route for route in self.routes if static_area(route) in ADMIN_AREAS]
         self.assertGreaterEqual(len(admin_routes), 6)
         for key in ('study_lead', 'experimenter', 'analyst'):
             client = login(make_user(f'safety-{key}', [key]))
@@ -244,8 +244,7 @@ class AccessRuleTests(TestCase):
         client = login(user)
 
         def own(route, method):
-            return (own_account_or_public(route, method) or route.flag('subject_endpoint')
-                    or (method == 'get' and route.basename in check.SUBJECT_READ_BASENAMES))
+            return own_account_or_public(route, method) or route.flag('subject_endpoint')
         found = violations(client, self.routes, lambda r: r.status_code == 403, skip=own)
         self.assertEqual(found, [], 'Ein Probandenkonto erreicht diese Adressen (erwartet: 403):\n' + listing(found))
 

@@ -1,19 +1,17 @@
 from collections import defaultdict
-from types import SimpleNamespace
 
 from django.utils import timezone
 
 from eeg_api.models import EventGroupPageGroup, EventSubjectAssignment, Session
 from eeg_api.permissions import can_in_scope, visible_subjects
-from eeg_api.query_params import parse_id
+from eeg_api.query_params import is_yes, parse_id
 from eeg_api.services.exports.bids_writer import bids_label
 from eeg_api.services.forms.form_columns import named_columns
 from eeg_api.services.forms.table_forms import NAME_FIELDS, column_names, session_form, table_form, table_of, table_rows
-from eeg_api.services.imports.import_answers import is_ticked
 from eeg_api.services.imports.import_forms import SESSION_COLUMNS
 from eeg_api.services.imports.import_result import ImportOptionError, chosen_study
 from eeg_api.services.sessions.session_selection import visible_rows
-from eeg_api.services.sessions.snapshots import build_session_snapshot, form_labels
+from eeg_api.services.sessions.snapshots import form_labels, phase_snapshot
 
 SUBJECT_COLUMNS = ['identifier', 'gender', 'birthday', 'firstname', 'lastname', 'study', 'group']
 
@@ -30,7 +28,7 @@ def answers_template(options, user):
     sessions = visible_rows(Session.objects.filter(phase__in=phases)).select_related(
         'subject', 'phase__event_group__event', 'phase__page_group').order_by('subject__identifier', 'phase__order')
     head = list(SESSION_COLUMNS)
-    if is_ticked(options.get('create_sessions', '')):
+    if is_yes(options.get('create_sessions')):
         head.append('start')
         keys = _sorted_by_subject([_key(session) for session in sessions] + _planned_keys(study, phases, sessions, user), phases)
     else:
@@ -89,8 +87,7 @@ def _number(value, code, text):
 def _question_columns(phases):
     columns = {}
     for phase in phases:
-        snapshot = build_session_snapshot(SimpleNamespace(phase=phase, location_id=None, location=None))
-        for label, _name, form in form_labels(snapshot).values():
+        for label, _name, form in form_labels(phase_snapshot(phase)).values():
             for name, _definition_id, _option in named_columns(form.get('definitions', [])):
                 columns[f'{label} - {name}'] = True
     return list(columns)

@@ -1,5 +1,6 @@
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -22,9 +23,9 @@ class InstallerTests(unittest.TestCase):
         'backend/manage.py', 'backend/serve.py', 'backend/core/settings.py', 'backend/eeg_api/views/session.py',
         'backend/eeg_api/resources/fragebogen.html', 'backend/eeg_api/migrations/0001_initial.py',
         'backend/requirements.txt', 'engine/main.py', 'engine/sources/unicorn.py', 'frontend/dist/index.html',
-        'frontend/dist/assets/app.js', 'tools/starten.py', 'tools/starten.bat', 'tools/fenster.py', 'tools/fenster.bat',
+        'frontend/dist/assets/app.js', 'frontend/dist/licenses.md', 'tools/starten.py', 'tools/starten.bat', 'tools/fenster.py', 'tools/fenster.bat',
         'tools/startseite.html', 'tools/run_tests.py', 'tools/paket.py', 'tools/symbole/app.ico', 'docs/HANDBUCH.md',
-        'docs/INSTALLATION.md', 'backup.bat', 'restore.bat', 'demo_data.bat', 'VERSION',
+        'docs/INSTALLATION.md', 'backup.bat', 'restore.bat', 'demo_data.bat', 'VERSION', 'LICENSE', 'THIRD-PARTY-NOTICES.md',
         'backend/venv/pyvenv.cfg', 'backend/venv/Scripts/python.exe', 'backend/venv/Scripts/pythonw.exe',
         'backend/venv/Lib/site-packages/django/__init__.py', 'backend/venv/Lib/site-packages/django/core/cache/__init__.py',
         'backend/venv/Lib/site-packages/Django-6.0.3.dist-info/METADATA', 'engine/venv/pyvenv.cfg',
@@ -68,6 +69,16 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(installer_bauen.data_in_package(target),
                              ['backend/.secret_key', 'backend/db.sqlite3', 'engine/lsl_settings.json', 'media'],
                              'im Paket liegen Daten dieses Rechners - das muss der Bau melden')
+
+    def test_every_tool_of_the_package_brings_what_it_imports(self):
+        with tempfile.TemporaryDirectory() as folder:
+            build = installer_bauen.Build(out=lambda line: None, root=ROOT)
+            build.copy_tree(ROOT / 'tools', Path(folder), installer_bauen.wanted, prefix='tools/')
+            for name in installer_bauen.TOOLS:
+                if name.endswith('.py'):
+                    done = subprocess.run([sys.executable, '-E', '-s', '-c', f'import {Path(name).stem}'], cwd=folder,
+                                          capture_output=True, text=True, timeout=60)
+                    self.assertEqual(done.returncode, 0, f'{name} startet in der installierten Fassung nicht:\n{done.stderr}')
 
     def test_the_own_python_has_what_runs_the_framework_and_not_more(self):
         keep = ['python.exe', 'pythonw.exe', 'python313.dll', 'python3.dll', 'vcruntime140.dll', 'vcruntime140_1.dll',
@@ -461,6 +472,17 @@ class ReleaseTests(unittest.TestCase):
                         'RemoveNext', 'RemoveSure', 'DataGone', 'DataLeft'):
             for language in ('de', 'en'):
                 self.assertIn(f'{language}.{message}=', text)
+
+    def test_no_setup_takes_a_folder_with_other_files(self):
+        self.assertTrue((ROOT / 'tools' / 'installer' / 'ordner.iss').read_bytes().startswith(b'\xef\xbb\xbf'))
+        for name, own_file in ((installer_bauen.SCRIPT, 'sprache.ini'), (installer_bauen.WEB_SCRIPT, 'sprache.ini'),
+                               (installer_bauen.DEV_SCRIPT, '.git')):
+            script = installer_bauen.script_text(name)
+            self.assertEqual(script[script.index('#define OwnFile'):].split('"')[1], own_file, name.name)
+            for event in ('NextButtonClick', 'PrepareToInstall'):
+                self.assertIn(f"<event('{event}')>", script, 'ohne Fenster und bei übersprungener Seite prüft nur PrepareToInstall')
+            self.assertEqual(script.count('function FolderUsable'), 1)
+            self.assertNotIn("Exec('powershell.exe'", script, 'eine Datei dieses Namens im Downloadordner käme zuerst dran')
 
     def test_the_developer_setup_installs_the_free_tools_and_runs_the_setup_of_the_project(self):
         dev = installer_bauen.script_text(installer_bauen.DEV_SCRIPT)

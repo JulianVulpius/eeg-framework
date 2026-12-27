@@ -8,10 +8,10 @@ UNICORN_EXTRA = ["AccX", "AccY", "AccZ", "GyrX", "GyrY", "GyrZ", "Battery", "Cou
 
 class UnicornSource(LslInletSource):
     kind = "unicorn"
-    label = "g.tec Unicorn EEG (über Unicorn LSL)"
+    label = "g.tec Unicorn EEG (through Unicorn LSL)"
     modality = "EEG"
-    description = ("Liest den LSL-Stream der App „Unicorn LSL“ (Unicorn Suite) für die Live-Ansicht. "
-                   "Aufgezeichnet wird dieser Stream direkt von LabRecorder.")
+    description = ("Reads the LSL stream of the app “Unicorn LSL” (Unicorn Suite) for the live view. "
+                   "LabRecorder records this stream directly.")
 
     @classmethod
     def match(cls, stream: dict) -> bool:

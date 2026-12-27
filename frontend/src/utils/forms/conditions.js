@@ -7,6 +7,9 @@ const SOURCE_TYPES = ['CHOICE', 'MULTI_CHOICE', 'BOOLEAN', ...NUMBERS]
 export const isNumeric = (question) => NUMBERS.includes(question?.expected_data_type)
 export const optionsOf = (question) => (question?.expected_data_type === 'BOOLEAN' ? ['true', 'false'] : choicesOf(question).map(String))
 
+export const optionText = (option, question, t) =>
+  (question.expected_data_type === 'BOOLEAN' ? t(option === 'true' ? 'common.yes' : 'common.no') : option)
+
 export function isUsable (condition, source) {
   if (!condition || !source || !SOURCE_TYPES.includes(source.expected_data_type)) return false
   if (isNumeric(source)) return numberOrNull(condition.min) !== null || numberOrNull(condition.max) !== null
@@ -77,7 +80,6 @@ export function conditionText (question, definitions, t) {
     const [min, max] = [numberOrNull(condition.min), numberOrNull(condition.max)]
     return t(`conditions.text_${rangeKind(min, max)}`, { name: source.name, min, max })
   }
-  const answers = optionsOf(source).filter(option => condition.values.map(String).includes(option))
-    .map(option => (source.expected_data_type === 'BOOLEAN' ? t(option === 'true' ? 'common.yes' : 'common.no') : option))
+  const answers = optionsOf(source).filter(option => condition.values.map(String).includes(option)).map(option => optionText(option, source, t))
   return t('conditions.text_values', { name: source.name, answers: answers.join(', ') })
 }

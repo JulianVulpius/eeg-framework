@@ -18,7 +18,7 @@
       autocomplete="off"
       @focus="onFocus"
       @click="onClick"
-      @input="onInput"
+      @input="onType"
       @keydown="onKeydown"
       :placeholder="displayPlaceholder"
     />
@@ -31,6 +31,9 @@
       >
         <template v-if="opt?.isNew"><AppIcon name="plus" :size="14" /> {{ $t('common.create_named', { name: opt.name }) }}</template>
         <template v-else>{{ opt ? opt.name : (nullLabel || $t('master_data.none')) }}</template>
+      </li>
+      <li v-if="!entries.some(Boolean)" class="is-empty" role="presentation" @mousedown.prevent>
+        {{ searchQuery.trim() ? $t('search.no_results', { q: searchQuery.trim() }) : $t('common.no_entries') }}
       </li>
     </ul>
 
@@ -59,7 +62,8 @@ const props = defineProps({
   disabled: { type: Boolean, default: false },
   required: { type: Boolean, default: false },
   category: { type: [Boolean, String], default: false },
-  creator: { type: Function, default: null }
+  creator: { type: Function, default: null },
+  typingClears: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -95,6 +99,11 @@ const {
   },
   choose: option => (option?.isNew ? create(option.name) : emit('update:modelValue', option ? option.id : null))
 })
+
+const onType = (event) => {
+  onInput(event)
+  if (props.typingClears && props.modelValue !== null) emit('update:modelValue', undefined)
+}
 
 const displayPlaceholder = computed(() => (isOpen.value && chosen.value?.name) || props.placeholder || t('common.search'))
 </script>

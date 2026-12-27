@@ -22,7 +22,8 @@ MAIL = {'subject': 'Fragebogen „Schlaf“\r\nBcc: x@example.org', 'body': 'Gut
 
 
 def coded(raw):
-    return take_home_answers.CODE_START + base64.urlsafe_b64encode(raw).decode() + take_home_answers.CODE_END
+    code = base64.urlsafe_b64encode(raw).decode()
+    return '\n'.join([take_home_answers.CODE_START, *(code[at:at + 60] for at in range(0, len(code), 60)), take_home_answers.CODE_END])
 
 
 def packed(files):
@@ -101,8 +102,8 @@ class AnswerPackTests(TakeHomeFixture, TestCase):
         session, data = self.made()
         raw = json.dumps(self.answer(data)).encode()
         code = coded(raw)
-        quoted = 'Am 12.03. schrieb Lea:\n' + '\n'.join(f'> {line}' for line in (code[at:at + 60] for at in range(0, len(code), 60)))
-        page = '<html><head><style>p{}</style></head><body><p>' + '<br>'.join(code[at:at + 60] for at in range(0, len(code), 60)) + '</p></body></html>'
+        quoted = 'Am 12.03. schrieb Lea:\n' + '\n'.join(f'> {line}' for line in code.splitlines())
+        page = '<html><head><style>p{}</style></head><body><p>' + '<br>'.join(code.splitlines()) + '</p></body></html>'
         ways = {
             'attachment': [('Antwort.eml', mail(attachments=[('Logo.png', b'\x89PNG'), ('Antwort_S001.json', raw)]))],
             'code in the text': [('Antwort.eml', mail(quoted))],

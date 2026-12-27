@@ -1,6 +1,4 @@
 from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError as DjangoValidationError
-from django.core.validators import validate_email
 from django.db import transaction
 from django.db.models import ProtectedError
 from django.shortcuts import get_object_or_404
@@ -11,7 +9,7 @@ from rest_framework.response import Response
 from eeg_api.models.subject import SubjectProfile, SubjectProfileInfo
 from eeg_api.password_policy import username_problems
 from eeg_api.permissions import forbidden, is_admin, require_reach, user_can, visible_subjects
-from eeg_api.query_params import body_id, body_text, filter_by_ids
+from eeg_api.query_params import body_id, body_text, checked_email, filter_by_ids, is_yes
 from eeg_api.serializers.subject import SubjectProfileInfoSerializer, SubjectProfileSerializer
 from eeg_api.services.accounts.accounts import generate_password, get_profile
 from eeg_api.services.accounts.audit_log import log_action
@@ -24,9 +22,10 @@ User = get_user_model()
 class SubjectProfileViewSet(AtomicModelViewSet):
     queryset = SubjectProfile.objects.all().select_related('user').order_by('id')
 
+    serializer_class = SubjectProfileSerializer
+
     def get_queryset(self):
         return visible_subjects(super().get_queryset(), self.request.user)
-    serializer_class = SubjectProfileSerializer
 
     @staticmethod
     def _own_account(subject):
@@ -53,16 +52,6 @@ class SubjectProfileViewSet(AtomicModelViewSet):
     def _require_user_management(self):
         if not user_can(self.request.user, 'users', 'edit'):
             raise forbidden('PERMISSION_DENIED', 'Linking login accounts needs the right "users: edit".')
-
-    @staticmethod
-    def _email_of(data):
-        email = body_text(data, 'email').strip()
-        if email:
-            try:
-                validate_email(email)
-            except DjangoValidationError:
-                raise ValidationError({'email': ['Enter a valid e-mail address.']})
-        return email
 
     @staticmethod
     def _account_to_link(request):
@@ -95,7 +84,7 @@ class SubjectProfileViewSet(AtomicModelViewSet):
         if subject.user_id:
             raise ValidationError({'detail': 'This subject already has an account.'})
         mode = request.data.get('mode') or 'new'
-        email = self._email_of(request.data)
+        email = checked_email(body_text(request.data, 'email').strip())
         if mode not in ('new', 'link'):
             raise ValidationError({'mode': ["Expected 'new' or 'link'."]})
         password = generate_password() if mode == 'new' else None
@@ -114,7 +103,7 @@ class SubjectProfileViewSet(AtomicModelViewSet):
         data = {'subject': self.get_serializer(subject).data}
         if password:
             data['initial_password'] = password
-        if str(request.data.get('notify', '')).lower() in ('1', 'true', 'yes'):
+        if is_yes(request.data.get('notify')):
             data['mail'] = entry_summary(notify(user, 'account_created', {'is_subject': True}, request=request))
         return Response(data)
 
@@ -126,7 +115,7 @@ class SubjectProfileViewSet(AtomicModelViewSet):
         if user is None:
             raise ValidationError({'detail': 'This subject has no account.'})
         require_reach(request.user, user)
-        deactivate = str(request.data.get('deactivate', '')).lower() in ('1', 'true', 'yes')
+        deactivate = is_yes(request.data.get('deactivate'))
         with transaction.atomic():
             subject.user = None
             subject.save(update_fields=['user', 'changed_by', 'changed_at'])

@@ -49,11 +49,11 @@ const retentionText = (days) => (Number(days) > 0
   ? t('settings.keep_days', { days })
   : t('settings.keep_forever', { min: RETENTION_MIN, max: RETENTION_MAX }))
 const previewText = computed(() => {
-  const r = retention.value
-  if (!r) return ''
-  if (!r.audit_retention_days && !r.mail_retention_days) return t('settings.preview_off')
+  if (!retention.value) return ''
+  const { audit_retention_days: auditDays, mail_retention_days: mailDays, ...counts } = retention.value
+  if (!auditDays && !mailDays) return t('settings.preview_off')
   return t('settings.preview', {
-    audit: r.audit_entries, audit_total: r.audit_total, mail: r.mail_entries, mail_total: r.mail_total, eml: r.eml_files
+    audit: counts.audit_entries, audit_total: counts.audit_total, mail: counts.mail_entries, mail_total: counts.mail_total, eml: counts.eml_files
   })
 })
 

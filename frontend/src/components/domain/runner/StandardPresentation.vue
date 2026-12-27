@@ -2,14 +2,16 @@
   <div class="card presentation-block" data-testid="runner-presentation">
     <AppIcon name="film" :size="24" />
     <div class="presentation-text">
-      <strong>{{ presentation?.playlist?.name || $t('views.runner.presentation_gone') }}</strong>
-      <span v-if="presentation?.trigger_group" class="muted">
-        {{ $t('views.runner.presentation_markers', { name: presentation.trigger_group.name }) }}
-      </span>
+      <template v-if="!forSubject">
+        <strong>{{ presentation?.playlist?.name || $t('views.runner.presentation_gone') }}</strong>
+        <span v-if="presentation?.trigger_group" class="muted">
+          {{ $t('views.runner.presentation_markers', { name: presentation.trigger_group.name }) }}
+        </span>
+      </template>
       <span v-if="shown" class="state is-done" data-testid="presentation-shown">
         <AppIcon name="check" tone="ok" :size="14" /> {{ $t('views.runner.presentation_shown') }}
       </span>
-      <span v-else class="state">{{ $t(openHint) }}</span>
+      <span v-else :class="{ state: !forSubject }">{{ $t(openHint) }}</span>
     </div>
     <button v-if="!preview && mayOpen && presentation?.playlist" type="button" :class="shown ? 'btn-secondary' : 'btn-primary'"
             data-testid="presentation-open" @click="$emit('open')">
@@ -37,8 +39,10 @@ const props = defineProps({
 })
 defineEmits(['open'])
 
+const forSubject = computed(() => !props.preview && !props.mayOpen)
 const openHint = computed(() => {
   if (props.preview) return 'preview.presentation'
+  if (forSubject.value) return 'views.runner.presentation_missing_subject'
   return props.presentation?.trigger_group ? 'views.runner.presentation_open_hint' : 'views.runner.presentation_open_hint_group'
 })
 

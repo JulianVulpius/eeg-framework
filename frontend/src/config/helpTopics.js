@@ -1,3 +1,5 @@
+import { isUnder } from '@/utils/paths'
+
 export const helpTopics = [
   ['/', 'einstieg-der-weg-zur-ersten-studie'],
   ['/account', '1-erste-schritte'],
@@ -28,10 +30,10 @@ export const helpTopics = [
 
 export function helpAnchorFor (path) {
   const route = String(path || '/')
-  if (route === '/help' || route.startsWith('/help/')) return null
+  if (isUnder(route, '/help')) return null
   let best = null
   for (const [start, anchor] of helpTopics) {
-    const fits = start === '/' ? true : (route === start || route.startsWith(`${start}/`))
+    const fits = start === '/' || isUnder(route, start)
     if (fits && (!best || start.length > best[0].length)) best = [start, anchor]
   }
   return best ? best[1] : null

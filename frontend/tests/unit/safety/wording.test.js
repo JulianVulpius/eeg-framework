@@ -129,7 +129,7 @@ describe('the colours keep every text readable', () => {
   })
 
   it('every text colour reaches 4.5 : 1 on the surfaces texts stand on - light and dark', () => {
-    const colours = ['text', 'text-2', 'text-muted', 'text-faint', 'accent-text', 'success-text', 'warning-text', 'danger-text', 'violet-text']
+    const colours = ['text', 'text-2', 'text-muted', 'text-faint', 'accent-text', 'success-text', 'warning-text', 'danger-text']
     const pairs = colours.flatMap(text => ['surface', 'surface-2', 'bg'].map(back => [text, back]))
     const banners = ['accent', 'success', 'warning', 'danger'].flatMap(name => [[`${name}-text`, `${name}-subtle`], ['text-muted', `${name}-subtle`]])
     const found = [...weak('light', pairs), ...weak('dark', pairs), ...weak('light', banners)]
@@ -137,7 +137,7 @@ describe('the colours keep every text readable', () => {
   })
 
   it('white text on a filled button stays readable, hovered too', () => {
-    const fills = ['accent', 'success', 'warning', 'danger', 'violet'].flatMap(name => [['on-accent', name], ['on-accent', `${name}-hover`]])
+    const fills = ['accent', 'success', 'warning', 'danger'].flatMap(name => [['on-accent', name], ['on-accent', `${name}-hover`]])
     const found = [...weak('light', fills), ...weak('dark', fills)]
     expect(found, report(found, 'Füllfarben, auf denen der weiße Text zu schwach ist:', HELP)).toEqual([])
   })
@@ -152,10 +152,10 @@ describe('the colours keep every text readable', () => {
     const found = []
     for (const file of walk(SRC, ['.vue', '.css'])) {
       read(file).split('\n').forEach((line, index) => {
-        if (/(^|[\s;{])color:\s*var\(--(success|warning|danger|violet)\s*[,)]/.test(line)) found.push(`${rel(file)}:${index + 1}`)
+        if (/(^|[\s;{])color:\s*var\(--(success|warning|danger)\s*[,)]/.test(line)) found.push(`${rel(file)}:${index + 1}`)
       })
     }
-    expect(found, report(found, 'color: var(--success | --warning | --danger | --violet) als Textfarbe:', 'Für Text --success-text usw. verwenden.')).toEqual([])
+    expect(found, report(found, 'color: var(--success | --warning | --danger) als Textfarbe:', 'Für Text --success-text usw. verwenden.')).toEqual([])
     expect(fs.existsSync(path.join(SRC, 'views', 'analysis', 'StudyAnalysisView.vue'))).toBe(true)
   })
 })

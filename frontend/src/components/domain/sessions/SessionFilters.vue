@@ -27,14 +27,14 @@
       <div class="form-group">
         <label for="hist-phase">{{ $t('views.history.phase') }}</label>
         <select id="hist-phase" v-model="filters.pageGroup" class="form-control">
-          <option value="">{{ $t('views.history.all') }}</option>
+          <option value="">{{ $t('common.all') }}</option>
           <option v-for="entry in pageGroups" :key="entry.id" :value="String(entry.id)">{{ entry.name }}</option>
         </select>
       </div>
       <div class="form-group">
         <label for="hist-location">{{ $t('views.history.location') }}</label>
         <select id="hist-location" v-model="filters.location" class="form-control">
-          <option value="">{{ $t('views.history.all') }}</option>
+          <option value="">{{ $t('common.all') }}</option>
           <option value="none">{{ $t('views.history.no_location') }}</option>
           <option v-for="entry in locations" :key="entry.id" :value="String(entry.id)">{{ entry.name }}</option>
         </select>
@@ -42,7 +42,7 @@
       <div class="form-group">
         <label for="hist-data">{{ $t('views.history.data') }}</label>
         <select id="hist-data" v-model="filters.data" class="form-control">
-          <option value="">{{ $t('views.history.all') }}</option>
+          <option value="">{{ $t('common.all') }}</option>
           <option v-for="option in DATA_OPTIONS" :key="option" :value="option">{{ $t(`views.history.data_${option}`) }}</option>
         </select>
       </div>

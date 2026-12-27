@@ -1,7 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { api, QUIET_TUTORIAL, tourCard } from './helpers.mjs'
-
-const DEMO = 'Emotionsstudie 2026'
+import { api, DEMO, QUIET_TUTORIAL, startTour, tourCard } from './helpers.mjs'
 
 test.beforeEach(async ({ page }) => {
   await api(page, 'PATCH', '/api/tutorial/', QUIET_TUTORIAL)
@@ -13,12 +11,6 @@ test.afterAll(async ({ browser }) => {
   await api(page, 'DELETE', '/api/tutorial/learning/')
   await page.close()
 })
-
-async function startTour (page, title) {
-  await page.goto('/guides?tab=tours')
-  await page.getByTestId('tour-list').locator('.tour-item').filter({ hasText: title }).first().click()
-  await expect(tourCard(page)).toBeVisible()
-}
 
 async function walk (page, actions = {}) {
   const card = tourCard(page)

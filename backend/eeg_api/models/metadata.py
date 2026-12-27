@@ -139,6 +139,13 @@ class MetaDataGroupInstance(AuditBaseModel):
 
     class Meta:
         db_table = 'MetaDataGroupInstance'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['content_type', 'object_id', 'component', 'repeat', 'group'],
+                condition=models.Q(component__isnull=False),
+                name='unique_answers_per_place',
+            ),
+        ]
 
     def __str__(self):
         return f"Instance of {self.group.name} ({self.creation_source}) for {self.content_type.model} ID {self.object_id}"

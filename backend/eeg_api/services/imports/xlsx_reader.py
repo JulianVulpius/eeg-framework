@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import math
 import posixpath
 import re
 import xml.etree.ElementTree as ET
@@ -9,6 +10,7 @@ from datetime import datetime, timedelta
 
 from eeg_api.services.coded_error import TextParamsError
 from eeg_api.services.file_kinds import ZIP_PROBLEMS
+from eeg_api.services.plain_xml import parse_plain_xml
 
 MAIN = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
 REL = '{http://schemas.openxmlformats.org/officeDocument/2006/relationships}'
@@ -47,10 +49,8 @@ def _xml(archive: zipfile.ZipFile, name: str):
         raise XlsxError('xlsx_invalid', f'part {name} cannot be unpacked: {exc}', message=exc)
     if len(data) > MAX_XML_BYTES:
         raise XlsxError('xlsx_too_large', 'the worksheet is too large', mb=MAX_XML_BYTES // (1024 * 1024))
-    if re.search(rb'<!DOCTYPE', data[:4096], re.I):
-        raise XlsxError('xlsx_invalid', 'unexpected DOCTYPE', message='DOCTYPE')
     try:
-        return ET.fromstring(data)
+        return parse_plain_xml(data)
     except ET.ParseError as exc:
         raise XlsxError('xlsx_invalid', f'{name}: {exc}', message=exc)
 
@@ -147,7 +147,7 @@ def number_text(text: str) -> str:
         number = float(text)
     except (TypeError, ValueError):
         return str(text or '')
-    if number != number or number in (float('inf'), float('-inf')):
+    if not math.isfinite(number):
         return str(text)
     if number.is_integer() and abs(number) < 1e15:
         return str(int(number))

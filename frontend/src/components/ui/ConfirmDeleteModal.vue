@@ -13,7 +13,7 @@
           <p class="m-0">{{ $t('delete_preview.blocked', { name: preview.object.label }) }}</p>
           <ul class="preview-list">
             <li v-for="entry in preview.blocked_by" :key="'b' + entry.model">
-              <strong>{{ entry.count }} × {{ modelName(entry) }}</strong>
+              <strong>{{ entry.count }} {{ modelName(entry) }}</strong>
               <ul v-if="entry.examples.length" class="preview-links">
                 <li v-for="(example, index) in entry.examples" :key="index">
                   <router-link v-if="mayFollow(entry.links?.[index])" :to="entry.links[index]" @click="$emit('cancel')">{{ example }}</router-link>
@@ -40,7 +40,7 @@
           <h4>{{ $t('delete_preview.will_delete') }}</h4>
           <ul class="preview-list">
             <li v-for="entry in preview.will_delete" :key="'d' + entry.model">
-              <strong>{{ entry.count }} × {{ modelName(entry) }}</strong>
+              <strong>{{ entry.count }} {{ modelName(entry) }}</strong>
               <span v-if="entry.examples.length" class="preview-examples">{{ exampleText(entry) }}</span>
             </li>
           </ul>
@@ -50,7 +50,7 @@
           <h4>{{ $t('delete_preview.will_unlink') }}</h4>
           <ul class="preview-list">
             <li v-for="entry in preview.will_unlink" :key="'u' + entry.model">
-              {{ entry.count }} × {{ modelName(entry) }}
+              {{ entry.count }} {{ modelName(entry) }}
             </li>
           </ul>
           <p class="preview-hint">{{ $t('delete_preview.unlink_hint') }}</p>
@@ -109,7 +109,7 @@ const props = defineProps({
 const emit = defineEmits(['cancel', 'confirm'])
 const { t, te } = useI18n()
 const auth = useAuth()
-const mayFollow = (path) => !!path && auth.canOpen(path.split('?')[0])
+const mayFollow = (path) => !!path && auth.canOpen(path)
 
 const preview = ref(null)
 const isLoading = ref(false)
@@ -145,7 +145,7 @@ const canConfirm = computed(() => {
 
 const modelName = (entry) => {
   const key = `delete_preview.models.${entry.model}`
-  return te(key) ? t(key) : entry.model_label
+  return te(key) ? t(key, entry.count) : entry.model_label
 }
 
 const exampleText = (entry) => {

@@ -11,11 +11,9 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 import access
 import lsl_support
-from access import ALLOW_REMOTE as ALLOW_REMOTE_TRIGGERS, ALLOWED_ORIGINS, LOOPBACK_HOSTS  # noqa: F401
 from udp_markers import udp_markers
 
 router = APIRouter()
-
 
 LOG_DIR = Path(os.environ.get("TRIGGER_LOG_DIR", Path(__file__).resolve().parent / "logs"))
 TRIGGER_LSL = os.environ.get("TRIGGER_LSL", "1") != "0"
@@ -79,21 +77,9 @@ def open_marker_outlet() -> bool:
     return ok
 
 
-def _client_host(connection):
-    return connection.client.host if connection.client else None
-
-
-def _is_allowed(connection) -> bool:
-    return access.may_control(connection.headers.get("origin"), _client_host(connection))
-
-
-def _may_view(connection) -> bool:
-    return access.may_view(connection.headers.get("origin"), _client_host(connection))
-
-
 @router.websocket("/ws")
 async def trigger_socket(websocket: WebSocket):
-    if not _is_allowed(websocket):
+    if not access.connection_may_control(websocket):
         await websocket.close(code=1008)
         print(f"[TRIGGER] Rejected connection from {websocket.client} origin={websocket.headers.get('origin')}")
         return

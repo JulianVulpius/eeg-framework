@@ -91,6 +91,7 @@ const form = reactive({
   category: props.component?.category ?? null,
   description: props.component?.description || ''
 })
+crud.clearErrorsOnEdit(form)
 const suggested = ref('')
 const categories = useCategories('component')
 const moreOpen = computed(

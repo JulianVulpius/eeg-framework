@@ -41,7 +41,6 @@ const submit = async () => {
   try {
     await auth.exitKiosk(secret.value, () => {
       if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {})
-      try { sessionStorage.removeItem('kiosk-scope') } catch {}
       return router.push('/sessions/list')
     })
   } catch (failure) {

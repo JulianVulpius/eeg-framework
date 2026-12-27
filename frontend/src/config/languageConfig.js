@@ -1,9 +1,9 @@
 export const supportedLanguages = [
   { code: 'en', name: 'English' },
   { code: 'de', name: 'Deutsch' },
-];
+]
 
-export const defaultLanguage = 'en';
+export const defaultLanguage = 'en'
 
 export function languageOfBrowser (wanted) {
   for (const entry of wanted || []) {

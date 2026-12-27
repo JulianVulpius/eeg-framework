@@ -50,7 +50,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 import { niceTicks } from '@/utils/analysis'
 import { imageFileName, registerPicture, standaloneSvg, svgCopyToPng } from '@/utils/files/chartImage'
-import { withLightTheme } from '@/utils/ui/chartTheme'
+import { seriesColour, withLightTheme } from '@/utils/ui/chartTheme'
 import { downloadBlob } from '@/utils/files/files'
 
 const props = defineProps({
@@ -79,7 +79,6 @@ const LEFT = 62
 const RIGHT = 12
 const TOP = 12
 const BOTTOM = 44
-const COLORS = ['#3b82f6', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#14b8a6', '#ec4899', '#84cc16']
 
 const means = computed(() => props.chart.kind === 'means')
 const ticks = computed(() => {
@@ -93,8 +92,7 @@ const y = (value) => {
 }
 const band = computed(() => (WIDTH - LEFT - RIGHT) / Math.max(1, props.chart.labels.length))
 const bandStart = (index) => LEFT + index * band.value
-const colorOf = (index) => COLORS[index % COLORS.length]
-const legend = computed(() => props.chart.series.map((name, index) => ({ name: name || props.yTitle, color: colorOf(index) })))
+const legend = computed(() => props.chart.series.map((name, index) => ({ name: name || props.yTitle, color: seriesColour(index) })))
 
 const drawn = computed(() => {
   const count = Math.max(1, props.chart.series.length)
@@ -103,7 +101,7 @@ const drawn = computed(() => {
   return props.chart.boxes.map(box => {
     const place = props.chart.labels.indexOf(box.x)
     const series = props.chart.series.indexOf(box.series)
-    return { ...box, w: width, cx: bandStart(place) + band.value * 0.1 + slot * (series + 0.5), color: colorOf(series) }
+    return { ...box, w: width, cx: bandStart(place) + band.value * 0.1 + slot * (series + 0.5), color: seriesColour(series) }
   })
 })
 

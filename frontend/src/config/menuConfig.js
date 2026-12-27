@@ -1,3 +1,5 @@
+import { isUnder } from '@/utils/paths'
+
 export const categoryPages = [
   { labelKey: 'nav.event_categories', route: '/categories/event' },
   { labelKey: 'nav.page_group_categories', route: '/categories/page-group' },
@@ -53,7 +55,7 @@ export const menuStructure = [
         labelKey: 'nav.page_groups', route: '/events/page-groups', icon: 'steps',
         pages: [
           { labelKey: 'nav.page_groups', route: '/events/page-groups',
-            also: 'Seitengruppen Seiten-Gruppen Page Groups Phasen Phases fertige Experimente ready experiments Experiment' },
+            also: 'Seitengruppen Seiten-Gruppen Page Groups Phasen Phases fertige Experimente ready-made experiments Experiment' },
           { labelKey: 'nav.pages', route: '/events/pages' },
           { labelKey: 'nav.components', route: '/events/components', also: 'Komponenten' }
         ]
@@ -149,8 +151,6 @@ export function menuFor (offers) {
     .filter(section => section.items.length)
 }
 
-const underRoute = (path, start) => path === start || String(path).startsWith(`${start}/`)
-
 const startsOf = (item) => (item.pages ? item.pages.flatMap(startsOf).concat(item.match || []) : [item.match || item.route])
 
 export function placeInMenu (menu, path) {
@@ -158,7 +158,7 @@ export function placeInMenu (menu, path) {
   for (const section of menu) {
     for (const item of section.items) {
       for (const start of startsOf(item)) {
-        if (underRoute(path, start) && (!found || start.length > found.start.length)) found = { section, item, start }
+        if (isUnder(path, start) && (!found || start.length > found.start.length)) found = { section, item, start }
       }
     }
   }
@@ -167,6 +167,6 @@ export function placeInMenu (menu, path) {
 
 export const siblingPages = (item, path) => {
   const pages = item?.pages || []
-  const isHere = (page) => (page.match ? underRoute(path, page.match) : page.route === path)
+  const isHere = (page) => (page.match ? isUnder(path, page.match) : page.route === path)
   return pages.length > 1 && pages.some(isHere) ? pages.map(page => ({ ...page, active: isHere(page) })) : []
 }

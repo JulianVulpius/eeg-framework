@@ -118,6 +118,7 @@ const markerCount = (item) => (item.triggers || []).length
 const crud = useCrud()
 const empty = () => ({ name: '', category: null, description: '', triggers: [], hotkeys: {}, default_roles: {} })
 const form = ref(empty())
+crud.clearErrorsOnEdit(form)
 const openNew = () => crud.openAddDialog(() => { form.value = empty() })
 const hotkeysOf = (group) => hotkeys.value.filter(hotkey => hotkey.group === group)
 const openItem = (item) => crud.openEditDialog(item.id, () => {

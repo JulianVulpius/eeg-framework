@@ -168,7 +168,7 @@ class WindowTests(unittest.TestCase):
     def test_a_browser_that_starts_itself_again_is_followed_by_its_profile(self):
         part = self.web_server('backend', 'Backend (Daten)')
         launcher = self.launcher([part])
-        lock = fenster.profile_locks(self.dir / 'profil')[0]
+        lock = fenster.profile_lock(self.dir / 'profil')
         with mock.patch.dict(os.environ, {'EEG_FAKE_BROWSER': 'neustart', 'EEG_FAKE_LOCK': lock.name}), \
                 mock.patch.object(fenster, 'EARLY_EXIT', 4.0):
             thread, result = self.start(launcher)
@@ -282,8 +282,8 @@ class WindowTests(unittest.TestCase):
     def test_every_step_has_an_english_name(self):
         for mode in ('lokal', 'netz'):
             titles = [title for title, *_ in starten.preparation(mode)] + [part.title for part in starten.services(mode)]
-            missing = [title for title in titles if title not in fenster.ENGLISH]
-            self.assertEqual(missing, [], 'Schritte ohne englischen Namen (fenster.ENGLISH) - die Startseite zeigte sie deutsch')
+            missing = [title for title in titles if title not in starten.ENGLISH]
+            self.assertEqual(missing, [], 'Schritte ohne englischen Namen (starten.ENGLISH) - die Startseite zeigte sie deutsch')
 
     def test_the_browser_is_found_like_kiosk_bat_finds_it(self):
         env = {'ProgramFiles(x86)': str(self.dir / 'pf86'), 'ProgramFiles': str(self.dir / 'pf'),
@@ -310,8 +310,8 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(later[:3], [edge, '--app=http://127.0.0.1:8030/', f'--user-data-dir={profile}'])
         self.assertNotIn('--start-maximized', later, 'später merkt sich der Browser, wo das Fenster lag')
         self.assertIn('--edge-skip-compat-layer-relaunch', later, 'Edge soll sich nicht selbst ein zweites Mal starten')
-        self.assertEqual([path.name for path in fenster.profile_locks(profile, windows=True)], ['lockfile'])
-        self.assertEqual([path.name for path in fenster.profile_locks(profile, windows=False)], ['SingletonLock'])
+        self.assertEqual(fenster.profile_lock(profile, windows=True).name, 'lockfile')
+        self.assertEqual(fenster.profile_lock(profile, windows=False).name, 'SingletonLock')
         self.assertIn('--remote-debugging-port=9333', fenster.browser_command(edge, 'x', profile, debug_port=9333))
 
     def test_the_symbol_starts_without_console_windows_and_children_end_with_it(self):

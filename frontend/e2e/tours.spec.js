@@ -106,7 +106,7 @@ test('welcome dialog is offered once', async ({ page }) => {
   await expect.poll(async () => (await api(page, 'GET', '/api/tutorial/')).tutorial.welcome_seen).toBe(true)
   await page.reload()
   await page.waitForTimeout(1500)
-  await expect(page.getByRole('dialog').filter({ hasText: 'Möchten Sie einen kurzen Rundgang' })).toHaveCount(0)
+  await expect(dialog).toHaveCount(0)
 })
 
 for (const [title, desc, route] of [

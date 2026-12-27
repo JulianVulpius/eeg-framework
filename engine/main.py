@@ -7,9 +7,10 @@ from fastapi.middleware.cors import CORSMiddleware
 
 import access
 import lsl_api
-import lsl_support  # noqa: F401
-from poc_heartrate import router as heartrate_router
-from stimuli_player_sync import ALLOWED_ORIGINS, router as trigger_router
+from heartrate_relay import router as heartrate_router
+from stimuli_player_sync import router as trigger_router
+
+MAX_MESSAGE_BYTES = 1_000_000
 
 
 @asynccontextmanager
@@ -23,7 +24,7 @@ app = FastAPI(title="EEG Framework Engine & Hub", lifespan=lifespan, docs_url=No
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=sorted(ALLOWED_ORIGINS),
+    allow_origins=sorted(access.ALLOWED_ORIGINS),
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -32,10 +33,15 @@ app.include_router(trigger_router)
 app.include_router(heartrate_router)
 app.include_router(lsl_api.router)
 
-if __name__ == "__main__":
+
+def main() -> None:
     host = os.environ.get("ENGINE_HOST", "0.0.0.0")
     port = int(os.environ.get("ENGINE_PORT", "8001"))
     reload = os.environ.get("ENGINE_RELOAD", "0") == "1"
     print(f"Starting engine hub on {host}:{port} (auto-reload {'on' if reload else 'off'}) ...")
     print(f"Access: {access.describe()}")
-    uvicorn.run("main:app", host=host, port=port, reload=reload)
+    uvicorn.run("main:app", host=host, port=port, reload=reload, ws_max_size=MAX_MESSAGE_BYTES)
+
+
+if __name__ == "__main__":
+    main()

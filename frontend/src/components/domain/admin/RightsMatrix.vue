@@ -89,11 +89,11 @@ const emit = defineEmits(['update:modelValue'])
 const { t } = useI18n()
 
 const explained = ref(false)
-const tabsOpen = ref(TAB_AREAS.some(tab => props.modelValue[tab] && props.modelValue[tab] !== 'inherit'))
-const customTabs = computed(() => TAB_AREAS.filter(tab => props.modelValue[tab] && props.modelValue[tab] !== 'inherit').length)
+const hasOwnLevel = (tab) => Boolean(props.modelValue[tab]) && props.modelValue[tab] !== 'inherit'
+const tabsOpen = ref(TAB_AREAS.some(hasOwnLevel))
+const customTabs = computed(() => TAB_AREAS.filter(hasOwnLevel).length)
 
-const effective = (tab) => (props.modelValue[tab] && props.modelValue[tab] !== 'inherit'
-  ? props.modelValue[tab] : roleLevel(props.modelValue, 'studies'))
+const effective = (tab) => (hasOwnLevel(tab) ? props.modelValue[tab] : roleLevel(props.modelValue, 'studies'))
 
 const beyond = (area, level) => !!props.limit && LEVEL_RANK[level] > LEVEL_RANK[roleLevel(props.limit, area)]
 const ownForced = (area) => props.limitOwn.includes(area)

@@ -4,6 +4,7 @@ import asyncio
 import collections
 import hmac
 import itertools
+import math
 import secrets
 import socket
 import time
@@ -14,8 +15,11 @@ from .base import BiomarkerSource, SourceError, StreamSpec
 
 PING_INTERVAL_S = 5.0
 MAX_AGE_S = 120.0
+MAX_ROUND_TRIP_MS = 10000
+SECONDS_BELOW = 1e11
 MAX_WRONG_CODES = 5
 CLOCK_JUMP_MS = 20.0
+PULSE = "HR"
 PAIRING_TEXT = 'pairing required: send {"type": "hello", "code": ...} with the code shown on the recording laptop'
 
 STARTED_AT = time.time() - time.perf_counter()
@@ -32,9 +36,9 @@ def to_ms(raw) -> float | None:
         number = float(raw)
     except (TypeError, ValueError):
         return None
-    if number != number or number <= 0:
+    if math.isnan(number) or number <= 0:
         return None
-    return number if number > 1e11 else number * 1000.0
+    return number if number > SECONDS_BELOW else number * 1000.0
 
 
 def _problem(text: str, code: str = "") -> dict:
@@ -48,7 +52,7 @@ class ClockSync:
 
     def add(self, t0: float, t1: float, t2: float) -> bool:
         rtt = t2 - t0
-        if rtt < 0 or rtt > 10000:
+        if not 0 <= rtt <= MAX_ROUND_TRIP_MS:
             return False
         offset = t1 - (t0 + t2) / 2.0
         if self._clock_jumped(rtt, offset):
@@ -149,7 +153,7 @@ class WatchBridge:
 
     def __init__(self):
         self.connections: dict[int, WatchConnection] = {}
-        self.source: "SmartwatchSource | None" = None
+        self.source: SmartwatchSource | None = None
         self.legacy_connection: WatchConnection | None = None
         self.pairing_code: str | None = None
         self.wrong_codes: dict[str, int] = {}
@@ -172,13 +176,12 @@ class WatchBridge:
 
     def _check_code(self, conn: WatchConnection, code: str) -> dict | None:
         if self.wrong_codes.get(conn.address, 0) >= MAX_WRONG_CODES:
-            return {"type": "error", "code": "TOO_MANY_ATTEMPTS",
-                    "error": "too many wrong pairing codes from this address; generate a new code"}
+            return _problem("too many wrong pairing codes from this address; generate a new code", "TOO_MANY_ATTEMPTS")
         if hmac.compare_digest(code, self.pairing_code or ""):
             conn.paired = True
             return None
         self.wrong_codes[conn.address] = self.wrong_codes.get(conn.address, 0) + 1
-        return {"type": "error", "code": "WRONG_CODE", "error": "wrong pairing code"}
+        return _problem("wrong pairing code", "WRONG_CODE")
 
     def connect(self, address: str = "") -> WatchConnection:
         conn = WatchConnection(address)
@@ -242,8 +245,12 @@ class WatchBridge:
         if self.legacy_connection is None or self.legacy_connection.id not in self.connections:
             self.legacy_connection = WatchConnection(address, legacy=True)
             self.connections[self.legacy_connection.id] = self.legacy_connection
-        msg = {k: v for k, v in msg.items() if k != "type"}
-        _replies, accepted = self.handle(self.legacy_connection, msg)
+        if self.source is not None and not self.source.takes(msg):
+            self.legacy_connection.last_seen = time.time()
+            self.legacy_connection.rejected += 1
+            return []
+        without_type = {key: value for key, value in msg.items() if key != "type"}
+        _replies, accepted = self.handle(self.legacy_connection, without_type)
         return accepted
 
     def status(self) -> list[dict]:
@@ -259,20 +266,20 @@ bridge = WatchBridge()
 
 class SmartwatchSource(BiomarkerSource):
     kind = "smartwatch"
-    label = "Smartwatch (über die Engine)"
+    label = "Smartwatch (through the engine)"
     modality = "HR"
-    description = ("Eine Uhr oder Handy-App sendet Werte per WebSocket an die Engine (/ws/biomarker oder "
-                   "/ws/heartrate). Die Engine macht daraus einen LSL-Stream, den LabRecorder mit aufzeichnet.")
+    description = ("A watch or phone app sends values to the engine over WebSocket (/ws/biomarker or /ws/heartrate). "
+                   "The engine turns them into an LSL stream that LabRecorder records too.")
     needs_lsl = False
     config_fields = [
-        {"key": "stream_name", "label": "Streamname", "type": "text", "default": "Smartwatch-HR"},
-        {"key": "channels", "label": "Kanäle (durch Komma getrennt)", "type": "text", "default": "heart_rate"},
-        {"key": "unit", "label": "Einheit", "type": "text", "default": "bpm"},
-        {"key": "lsl_type", "label": "LSL-Typ", "type": "select", "default": "HeartRate",
+        {"key": "stream_name", "label": "Stream name", "type": "text", "default": "Smartwatch-HR"},
+        {"key": "channels", "label": "Channels (separated by commas)", "type": "text", "default": "heart_rate"},
+        {"key": "unit", "label": "Unit", "type": "text", "default": "bpm"},
+        {"key": "lsl_type", "label": "LSL type", "type": "select", "default": "HeartRate",
          "options": [{"value": v, "label": v} for v in ("HeartRate", "PPG", "EDA", "ECG", "Other")]},
-        {"key": "pairing", "label": "Kopplungscode verlangen", "type": "select", "default": "off",
-         "options": [{"value": "off", "label": "Nein, jedes Gerät im Netz darf senden"},
-                     {"value": "code", "label": "Ja, das Gerät muss den sechsstelligen Code senden"}]},
+        {"key": "pairing", "label": "Require a pairing code", "type": "select", "default": "off",
+         "options": [{"value": "off", "label": "No, every device in the network may send"},
+                     {"value": "code", "label": "Yes, the device has to send the six-digit code"}]},
     ]
 
     def __init__(self, config=None):
@@ -295,6 +302,16 @@ class SmartwatchSource(BiomarkerSource):
     @classmethod
     def discover(cls) -> list[dict]:
         return bridge.status()
+
+    @property
+    def signal(self) -> str:
+        return PULSE if self.config["lsl_type"] == "HeartRate" else self.config["lsl_type"].upper()
+
+    def takes(self, msg: dict) -> bool:
+        named = str(msg.get("kind") or msg.get("modality") or msg.get("signal") or "").strip().upper()
+        if not named or msg.get("bpm") is not None or self.signal == "OTHER":
+            return True
+        return named in (self.signal, self.config["lsl_type"].upper())
 
     def stream_spec(self) -> StreamSpec:
         labels = self.config["channels"].split(",")

@@ -165,6 +165,7 @@ const form = ref({
   scale_min_label: start.scale_min_label || '',
   scale_max_label: start.scale_max_label || ''
 })
+crud.clearErrorsOnEdit(form, { choicesText: 'choices', exclusive: 'exclusive_choices' })
 
 const isNumericType = computed(() => ['INTEGER', 'FLOAT'].includes(form.value.expected_data_type))
 const choicesHint = computed(() => ({

@@ -102,3 +102,20 @@ test('a form as a file: save it, take it over again with a preview, nothing doub
   })
   await expect(page.getByTestId('toasts')).toContainText('keine Formulardatei')
 })
+
+test('a dialog goes to the field that is missing and takes the message away while it is filled in', async ({ page }) => {
+  await page.goto('/masterdata/locations')
+  await page.locator('[data-tour="crud-add"]').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Speichern' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('Bitte ausfüllen')
+  await expect(dialog.getByLabel('Name')).toBeFocused()
+  await page.keyboard.type('Labor')
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
+})
+
+test('a dialog with tiles starts at the tile that is chosen', async ({ page }) => {
+  await page.goto('/sessions/analysis/builder')
+  await page.getByRole('button', { name: 'Neue Analyse' }).first().click()
+  await expect(page.getByRole('dialog').locator('input[type="radio"]:checked')).toBeFocused()
+})

@@ -3,7 +3,7 @@ from __future__ import annotations
 import bisect
 import re
 
-from eeg_api.services.signals.xdf import XdfError
+from eeg_api.services.signals.xdf import OWN_MARKERS, XdfError
 
 LABEL_TOLERANCE_S = 0.001
 MAX_EXCLUDE_BUFFER_S = 30.0
@@ -49,11 +49,14 @@ def marker_streams(meta: dict) -> list[dict]:
     return [stream for stream in meta.get("streams") or [] if stream.get("channel_format") == "string"]
 
 
+def is_foreign(stream: dict) -> bool:
+    return not str(stream.get("source_id", "")).startswith(OWN_MARKERS)
+
+
 def marker_stream(meta: dict, marker_stream_id) -> dict | None:
     candidates = marker_streams(meta)
     if marker_stream_id in (None, ""):
-        own = [candidate for candidate in candidates if str(candidate.get("source_id", "")).startswith("eegframework-markers")]
-        return next(iter(own or candidates), None)
+        return min(candidates, key=is_foreign, default=None)
     try:
         wanted = int(marker_stream_id)
     except (TypeError, ValueError):

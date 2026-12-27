@@ -61,12 +61,15 @@ export function useTour () {
   const ctx = () => ({ practice: state.practice })
 
   const setRouter = (value) => { router = value }
+  const noteTutorial = (changes) => {
+    if (auth.user.value) auth.user.value.tutorial = { ...auth.user.value.tutorial, ...changes }
+  }
 
   const saveState = (payload) => {
     saveChain = saveChain.then(async () => {
       try {
         const response = await api.patch('tutorial/', payload, { hideToast: true })
-        if (auth.user.value) auth.user.value.tutorial = { ...auth.user.value.tutorial, ...response.data.tutorial }
+        noteTutorial(response.data.tutorial)
         state.practice = response.data.practice
         state.practiceLoaded = true
       } catch {
@@ -93,7 +96,7 @@ export function useTour () {
       const response = await api.post('tutorial/practice/')
       state.practice = response.data.practice
       state.practiceLoaded = true
-      if (auth.user.value) auth.user.value.tutorial = { ...auth.user.value.tutorial, has_practice: true }
+      noteTutorial({ has_practice: true })
       return state.practice
     } finally {
       state.busy = false
@@ -106,7 +109,7 @@ export function useTour () {
       const response = await api.delete('tutorial/practice/')
       state.practice = null
       state.practiceLoaded = true
-      if (auth.user.value) auth.user.value.tutorial = { ...auth.user.value.tutorial, has_practice: false }
+      noteTutorial({ has_practice: false })
       return response.data.kept || []
     } finally {
       state.busy = false
@@ -136,20 +139,22 @@ export function useTour () {
     state.missing = Boolean(current.target && !element)
     if (element) element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' })
     state.status = 'showing'
-    if (current.waitFor) {
-      const check = () => waitDone(current.waitFor, document, router ? router.currentRoute.value.path : '')
-      state.satisfied = check()
-      watcher = setInterval(() => {
-        if (id !== runId) return stopWatching()
-        const now = check()
-        if (shouldAdvance(state.satisfied, now)) {
-          stopWatching()
-          next()
-          return
-        }
-        state.satisfied = now
-      }, POLL_MS)
-    }
+    if (current.waitFor) goOnWhenDone(current.waitFor, id)
+  }
+
+  const goOnWhenDone = (waitFor, id) => {
+    const check = () => waitDone(waitFor, document, router ? router.currentRoute.value.path : '')
+    state.satisfied = check()
+    watcher = setInterval(() => {
+      if (id !== runId) return stopWatching()
+      const now = check()
+      if (shouldAdvance(state.satisfied, now)) {
+        stopWatching()
+        next()
+        return
+      }
+      state.satisfied = now
+    }, POLL_MS)
   }
 
   const start = async (tourId, path = '') => {
@@ -201,11 +206,11 @@ export function useTour () {
     showStep()
   }
 
-  const dismissWelcome = (forever = false) => {
+  const dismissWelcome = () => {
     welcomeOpen.value = false
     hintNow.value = true
-    if (auth.user.value) auth.user.value.tutorial = { ...auth.user.value.tutorial, welcome_seen: true }
-    saveState({ welcome_seen: true, ...(forever ? { dismissed: true } : {}) })
+    noteTutorial({ welcome_seen: true })
+    saveState({ welcome_seen: true })
   }
 
   const nextAfter = (id) => nextInPath(tours.value, done.value, id)
@@ -226,7 +231,7 @@ export function useTour () {
   })
   const helpHintSeen = () => {
     if (auth.user.value?.tutorial?.help_hint_seen) return
-    if (auth.user.value) auth.user.value.tutorial = { ...auth.user.value.tutorial, help_hint_seen: true }
+    noteTutorial({ help_hint_seen: true })
     saveState({ help_hint_seen: true })
   }
 

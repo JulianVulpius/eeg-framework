@@ -91,7 +91,7 @@ class FreshInstallationTests(TestCase):
         self.assertGreaterEqual(len(known), 5, 'Schreibweise in componentKinds.js geändert?')
         missing = sorted(known - set(ComponentType.objects.values_list('identifier', flat=True)))
         self.assertEqual(missing, [], 'Bausteintypen, die die Seite "Bausteine" kennt, die eine neue Datenbank aber nicht hat '
-                                      '(eine Migration wie 0031_standard_component_types ergänzen)')
+                                      '(eine Migration wie 0002_standard_data ergänzen)')
 
     def test_the_practice_study_uses_the_types_that_are_there(self):
         before = ComponentType.objects.count()

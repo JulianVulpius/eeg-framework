@@ -47,6 +47,7 @@ const created = ref(null)
 const groupId = ref(null)
 const newSubject = () => ({ identifier: nextIdentifier(props.identifiers), firstname: '', lastname: '', birthday: null, gender: null })
 const form = ref(newSubject())
+crud.clearErrorsOnEdit(form)
 const safeEventName = computed(() => escapeHtml(props.eventName))
 
 watch(() => props.isOpen, async (open) => {

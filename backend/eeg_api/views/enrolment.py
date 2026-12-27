@@ -1,13 +1,13 @@
 from django.utils import timezone
 from rest_framework import status
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import ValidationError
 from rest_framework.generics import get_object_or_404
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from eeg_api.models import Enrolment, Event, EventGroup, Registration, SubjectProfile
-from eeg_api.permissions import can_in_scope, practice_filter, user_can, visible_subjects
-from eeg_api.query_params import body_id, body_ids, body_text, id_param, parse_id
+from eeg_api.permissions import can_in_scope, forbidden, practice_filter, user_can, visible_subjects
+from eeg_api.query_params import body_id, body_ids, body_text, id_param
 from eeg_api.services.accounts.audit_log import log_action
 from eeg_api.services.participants import enrolment, invitations
 
@@ -16,9 +16,7 @@ MAX_AT_ONCE = 100
 
 def _require(request, area, event, group):
     if not can_in_scope(request.user, area, 'edit', (event.pk, group.pk if group else None)):
-        exc = PermissionDenied('Missing right for this study.')
-        exc.error_code = 'PERMISSION_DENIED'
-        raise exc
+        raise forbidden('PERMISSION_DENIED', 'Missing right for this study.')
 
 
 def _group(event, number):
@@ -73,10 +71,7 @@ class EnrolmentView(APIView):
         event = self._event(request, body_id(request.data, 'event', required=True))
         group = _group(event, body_id(request.data, 'group'))
         _require(request, self.permission_area, event, group)
-        days = parse_id(request.data.get('days', invitations.DEFAULT_DAYS))
-        low, high = invitations.DAYS
-        if days is None or not low <= days <= high:
-            raise ValidationError({'days': [f'Allowed: {low}-{high}.']})
+        days = invitations.checked_days(request.data)
         text = body_text(request.data, 'consent_text').strip()
         if not text or len(text) > enrolment.MAX_TEXT:
             raise ValidationError({'consent_text': ['Please enter the text people agree to.']})

@@ -7,7 +7,6 @@ from django.contrib.auth import authenticate, get_user_model, login, logout, upd
 from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.core.validators import validate_email
 from django.db import transaction
 from django.http import HttpResponseRedirect
 from django.utils import timezone
@@ -20,13 +19,13 @@ from rest_framework.views import APIView
 
 from eeg_api import network, preferences
 from eeg_api.entrance import MESSAGES as PLACE_MESSAGES, is_participant, place_problem
-from eeg_api.models import Role, Session, SubjectProfile, UserProfile
+from eeg_api.models import Page, Role, Session, SubjectProfile, UserProfile
 from eeg_api.password_policy import current_rules, username_problems
 from eeg_api.permissions import (
-    AREAS, IMPLIED_READ, LEVELS, OWN_AREAS, STUDY_AREAS, STUDY_TABS, forbidden, real_is_admin,
-    require_visible_session, signed_in_by_sso,
+    AREAS, IMPLIED_READ, LEVELS, OWN_AREAS, STUDY_AREAS, STUDY_TABS, forbidden, kiosk_active, kiosk_session_id,
+    real_is_admin, require_own_row, signed_in_by_sso,
 )
-from eeg_api.query_params import body_text, parse_id
+from eeg_api.query_params import body_text, checked_email, parse_id
 from eeg_api.serializers.auth import PasswordChangeSerializer, me_payload
 from eeg_api.services.accounts import two_factor
 from eeg_api.services.accounts.accounts import (
@@ -38,10 +37,6 @@ from eeg_api.services.studies.starter import add_starter_devices
 
 User = get_user_model()
 PENDING_SECONDS = 5 * 60
-
-
-def _truthy(value):
-    return str(value).strip().lower() in ('1', 'true', 'yes', 'on')
 
 
 @method_decorator(csrf_protect, name='dispatch')
@@ -73,7 +68,7 @@ class StateView(APIView):
             'default_language': settings.EEG_DEFAULT_LANGUAGE,
             'password_rules': current_rules(),
             'lab_preferences': preferences.lab_standard(),
-            'lab_network': bool(getattr(settings, 'EEG_LAN', False)),
+            'lab_network': settings.EEG_LAN,
         })
 
 
@@ -146,6 +141,19 @@ def _locked(profile):
         raise forbidden('ACCOUNT_LOCKED', f'Too many failed attempts. Try again in {remaining} s.')
 
 
+def _count_failure(request, profile):
+    if register_failed_login(profile):
+        log_action(request, 'account_locked', target=request.user)
+
+
+def _confirm_password(request, field='password', message='The password is wrong.'):
+    profile = get_profile(request.user)
+    _locked(profile)
+    if not request.user.check_password(body_text(request.data, field)):
+        _count_failure(request, profile)
+        raise ValidationError({field: [message]})
+
+
 class LoginView(PublicAuthView):
     def post(self, request):
         username = body_text(request.data, 'username').strip()
@@ -183,7 +191,7 @@ class LoginCodeView(PublicAuthView):
     def post(self, request):
         waiting = _pending(request)
         if waiting is None:
-            raise forbidden('CODE_EXPIRED', 'Please sign in again with user name and password.')
+            raise forbidden('CODE_EXPIRED', 'Please log in again with user name and password.')
         user = waiting['user']
         _check_place(request, user)
         profile = get_profile(user)
@@ -291,17 +299,14 @@ class EnrolStatusView(PublicAuthView):
 class TwoFactorView(AuthView):
 
     def _password(self, request):
-        if signed_in_by_sso(request):
-            return
-        if not request.user.check_password(body_text(request.data, 'password')):
-            raise ValidationError({'password': ['The password is wrong.']})
+        if not signed_in_by_sso(request):
+            _confirm_password(request)
 
     def _code(self, request, profile):
         _locked(profile)
         used = two_factor.use_code(profile, body_text(request.data, 'code'))
         if used is None:
-            if register_failed_login(profile):
-                log_action(request, 'account_locked', target=request.user)
+            _count_failure(request, profile)
             raise ValidationError({'code': ['The code is wrong or has been used already.']})
         return used
 
@@ -374,20 +379,14 @@ class MeView(AuthView):
 
     def patch(self, request):
         user = request.user
-        if request.session.get('kiosk_session') and set(request.data) - {'language'}:
-            raise forbidden('KIOSK_ACTIVE', 'Subject mode is active: only the runner of this session is available.')
+        if kiosk_session_id(request) and set(request.data) - {'language'}:
+            raise kiosk_active()
         profile = get_profile(user)
         for field in ('first_name', 'last_name'):
             if field in request.data:
                 setattr(user, field, body_text(request.data, field).strip()[:150])
         if 'email' in request.data:
-            email = body_text(request.data, 'email').strip()
-            if email:
-                try:
-                    validate_email(email)
-                except DjangoValidationError:
-                    raise ValidationError({'email': ['Enter a valid e-mail address.']})
-            user.email = email[:254]
+            user.email = checked_email(body_text(request.data, 'email').strip())[:254]
         language = request.data.get('language')
         if language is not None:
             if language not in UserProfile.Language.values:
@@ -406,6 +405,7 @@ class MeView(AuthView):
 
 class ChangePasswordView(AuthView):
     def post(self, request):
+        _confirm_password(request, 'old_password', 'The current password is wrong.')
         serializer = PasswordChangeSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         user = request.user
@@ -421,8 +421,7 @@ class ChangePasswordView(AuthView):
 
 class PinView(AuthView):
     def post(self, request):
-        if not request.user.check_password(body_text(request.data, 'password')):
-            raise ValidationError({'password': ['The password is wrong.']})
+        _confirm_password(request)
         pin = str(request.data.get('pin') or '').strip()
         if pin and not (pin.isdigit() and 4 <= len(pin) <= 8):
             raise ValidationError({'pin': ['The PIN must have 4 to 8 digits.']})
@@ -447,8 +446,10 @@ class KioskStartView(APIView):
         session = Session.objects.filter(pk=session_id).first() if session_id is not None else None
         if session is None:
             raise ValidationError({'session': ['Unknown session.']})
-        require_visible_session(request.user, session, 'edit')
+        require_own_row(request.user, session, 'edit')
+        scope = request.data.get('scope')
         request.session['kiosk_session'] = session.pk
+        request.session['kiosk_scope'] = scope if scope in Page.Scope.values else Page.Scope.SUBJECT.value
         log_action(request, 'kiosk_started', target=session)
         return Response(me_payload(request.user, request))
 
@@ -465,11 +466,11 @@ class KioskExitView(AuthView):
             or request.user.check_password(secret)
         )
         if not ok:
-            if register_failed_login(profile):
-                log_action(request, 'account_locked', target=request.user)
+            _count_failure(request, profile)
             raise forbidden('WRONG_SECRET', 'PIN or password is wrong.')
         register_successful_login(profile)
         session_id = request.session.pop('kiosk_session', None)
+        request.session.pop('kiosk_scope', None)
         log_action(request, 'kiosk_ended', target_type='Session', target_id=session_id or '',
                    label=f'Session {session_id}' if session_id else '')
         return Response(me_payload(request.user, request))

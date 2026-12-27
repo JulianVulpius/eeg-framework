@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 
 from eeg_api.file_names import name_download
 from eeg_api.models import MetaDataGroup
+from eeg_api.query_params import is_yes
 from eeg_api.serializers.form_file import FormFileError, export_form, read_file
 from eeg_api.services.accounts.accounts import get_profile
 from eeg_api.services.accounts.audit_log import log_action
@@ -45,14 +46,14 @@ class FormImportView(APIView):
                                 status=status.HTTP_400_BAD_REQUEST)
             try:
                 content = json.loads(content)
-            except ValueError:
+            except (ValueError, RecursionError):
                 return Response({'code': 'not_a_form', 'detail': 'This is not a form file of the EEG Framework.'},
                                 status=status.HTTP_400_BAD_REQUEST)
         try:
             spec = read_file(content)
         except FormFileError as exc:
             return Response({'code': exc.code, 'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-        if str(data.get('dry_run', '')).lower() in ('1', 'true'):
+        if is_yes(data.get('dry_run')):
             return Response({'dry_run': True, **plan(spec)})
         group, steps = import_form(spec, get_profile(request.user).language)
         reused = sum(1 for question in steps['questions'] if question['action'] == 'reuse')

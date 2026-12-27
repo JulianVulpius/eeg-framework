@@ -71,7 +71,7 @@ class UpdateTests(unittest.TestCase):
             self.assertIn('installieren', text)
             self.assertEqual(seen[-1][:2], (starten.VERSION_STEP, 'fehler'), 'die Startseite zeigt den Grund')
             for title in (starten.VERSION_STEP, starten.UPDATE_BACKUP_STEP):
-                self.assertNotEqual(fenster.ENGLISH.get(title, title), title, 'die Startseite braucht den Schritt auf Englisch')
+                self.assertNotEqual(starten.ENGLISH.get(title, title), title, 'die Startseite braucht den Schritt auf Englisch')
             status = fenster.Status(['Sicherung (wenn eine fällig ist)', 'Datenbank auf Stand bringen', 'Backend'])
             status.step(starten.UPDATE_BACKUP_STEP, 'laeuft')
             self.assertEqual([step['title'] for step in status.steps][0], starten.UPDATE_BACKUP_STEP)
@@ -179,6 +179,23 @@ class UpdateTests(unittest.TestCase):
         for name in ('db.sqlite3', '.env', '.env.local', '.secret_key', 'x.sqlite3-wal', 'aufnahme.xdf', 'mail.eml', 'a.zip'):
             self.assertFalse(hilfepaket.allowed(name), name)
         self.assertTrue(hilfepaket.allowed('backend.log'))
+
+    def test_the_help_package_hides_passwords_and_rows_however_a_log_writes_them(self):
+        hidden = {
+            "{'password': 'Geheim 1!'}": "{'password': <...>}",
+            '"password": "Geheim 1!"': '"password": <...>',
+            'EEG_DB_PASSWORD=Geheim1!': 'EEG_DB_PASSWORD=<...>',
+            'SECRET_KEY = "Geheim1!"': 'SECRET_KEY = <...>',
+            'Authorization: Bearer Geheim.1': 'Authorization: <...>',
+            'postgresql://eeg:Geheim1!@192.168.1.5:5432/eeg': 'postgresql://eeg:<...>@192.168.1.5:5432/eeg',
+            'DETAIL:  Failing row contains (7, P-007, Anna,\nBecker, 1.5).\n\nThe above': 'DETAIL: <...>\n\nThe above',
+            'DETAIL:  Key (identifier)=(P-007) already exists.': 'DETAIL: <...>',
+        }
+        for text, wanted in hidden.items():
+            self.assertEqual(hilfepaket.clean(text), wanted)
+        for harmless in ('FATAL:  password authentication failed for user "eeg"', 'PasswordChangeRequired: Please change it',
+                         'http://127.0.0.1:8000/api/sessions/4/'):
+            self.assertEqual(hilfepaket.clean(harmless), harmless)
 
     def test_the_installed_copy_offers_lab_network_and_help_package_in_the_start_menu(self):
         script = installer_bauen.script_text()

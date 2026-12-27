@@ -2,9 +2,8 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
-import { api, checkPage, contrastProblems, QUIET_TUTORIAL } from './helpers.mjs'
+import { api, checkPage, contrastProblems, DEMO, QUIET_TUTORIAL } from './helpers.mjs'
 
-const DEMO = 'Emotionsstudie 2026'
 const PACK = process.env.EEG_PYTHON_PAKET || ''
 const source = (name) => fs.readFileSync(path.join('src', 'addons', 'analysis', name), 'utf8')
 const LOOP = `<!DOCTYPE html><html><head><script type="application/json" id="eeg-analysis">{"name": "Endlos", "kind": "recording", "signal": "eeg"}</script></head>

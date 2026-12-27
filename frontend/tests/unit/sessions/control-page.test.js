@@ -126,6 +126,26 @@ describe('before the start', () => {
     expect(engine.markers[0].description).toBe(`Start: ${saved.run.settings.stimuli[0].name}`)
   })
 
+  it('typing another session drops the old one, and the start waits for a choice', async () => {
+    await open()
+    expect(startButton().props.disabled).toBe(false)
+    const field = page.node(node => node.props.id === 'control-session')
+    await fire(field, 'click')
+    field.value = 'P02'
+    await fire(field, 'input', { data: 'P02' })
+    await pass(20)
+    expect(startButton().props.disabled).toBe(true)
+    expect(labelOf('session')).toBe(t('views.session_control.preflight_session_todo'))
+    const choose = (id) => page.parts('BaseSearchSelect').find(part => part.props.inputId === 'control-session').emit('update:modelValue', id)
+    choose(null)
+    await pass(20)
+    expect(startButton().props.disabled).toBe(false)
+    choose(2)
+    await pass(20)
+    await start()
+    expect(saved.run).toMatchObject({ session: 2 })
+  })
+
   it('a film that cannot be loaded is named and keeps the start locked', async () => {
     browser.broken.add('/media/film.mp4')
     plan.playlist = 11

@@ -346,13 +346,13 @@ const applyQueryFilters = async () => {
 
 onMounted(async () => {
   try {
-    const [evRes, grpRes, pgRes, subRes] = await Promise.all([
+    const [studies, allGroups, allPageGroups, allSubjects] = await Promise.all([
       api.get('events/'), api.get('event-management/groups/'), api.get('page-groups/'), api.get('subjects/')
     ])
-    events.value = evRes.data.filter(entry => !entry.is_practice || String(entry.id) === route.query.event)
-    groups.value = grpRes.data
-    pageGroups.value = pgRes.data
-    subjects.value = subRes.data
+    events.value = studies.data.filter(entry => !entry.is_practice || String(entry.id) === route.query.event)
+    groups.value = allGroups.data
+    pageGroups.value = allPageGroups.data
+    subjects.value = allSubjects.data
     await applyQueryFilters()
   } catch (error) {
     reportApiError(error)
@@ -387,5 +387,4 @@ onMounted(async () => {
 .codebook-link { margin-top: var(--space-2); }
 .export-check { display: flex; align-items: center; gap: var(--space-2); font-weight: normal; margin: 0 0 var(--space-4); }
 .export-check.mt-15 { margin-bottom: 0; }
-.mt-15 { margin-top: 15px; }
 </style>

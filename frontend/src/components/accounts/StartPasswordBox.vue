@@ -22,6 +22,7 @@ import { computed, ref, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '@/composables/useAuth'
+import { copyText } from '@/utils/files/clipboard'
 import { isLocalUrl, loginUrl, printAccessSheet } from '@/utils/files/accessSheet'
 import { mailStatusText } from '@/utils/system/mail'
 import { useFormatters } from '@/composables/useFormatters'
@@ -46,10 +47,7 @@ const appUrl = computed(() => auth.user.value?.app_url || window.location.origin
 const localOnly = computed(() => isLocalUrl(appUrl.value))
 
 const copyPassword = async () => {
-  try {
-    await navigator.clipboard.writeText(props.password)
-    copied.value = true
-  } catch {}
+  copied.value = await copyText(props.password)
 }
 
 const printSheet = () => {

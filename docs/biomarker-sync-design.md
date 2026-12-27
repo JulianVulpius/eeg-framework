@@ -1,8 +1,7 @@
 # How devices share one time
 
 Every device stamps its values with its own clock. Without a common reference, an EEG file, the export of a watch and the log of
-the markers have to be aligned by hand, which takes long and goes wrong easily. This note explains how the EEG Framework solves
-that and what is still open. How to connect a device: [biomarker-adapter.md](biomarker-adapter.md) (German).
+the markers have to be aligned by hand. How to connect a device: [biomarker-adapter.md](biomarker-adapter.md) (German).
 
 ## Two ways
 
@@ -11,10 +10,9 @@ that and what is still open. How to connect a device: [biomarker-adapter.md](bio
 | Without LSL | the clock of the laptop | as good as the transmission, some tens of milliseconds with Bluetooth | slow signals beside the EEG, e.g. pulse |
 | With LSL | the LSL clock, one XDF file for everything | milliseconds | several devices, fast signals, ERPs |
 
-[LSL](https://labstreaminglayer.org) (Lab Streaming Layer) is the common standard for this in research labs. Devices publish
-their data as streams in the local network. LSL measures the offset between the clocks all the time, and LabRecorder writes all
-streams with aligned times into one XDF file. The Unicorn, many EEG, fNIRS and eye-tracking systems and apps for wearables offer
-LSL.
+With [LSL](https://labstreaminglayer.org) (Lab Streaming Layer) devices publish their data as streams in the local network. LSL
+measures the offset between the clocks all the time, and LabRecorder writes all streams into one XDF file. The Unicorn, many EEG,
+fNIRS and eye-tracking systems and apps for wearables offer it.
 
 ## How it is built
 
@@ -34,7 +32,8 @@ LSL.
 
 * The presentation can show a photodiode square. Recorded as an additional channel, it measures the real delay between the picture
   on the screen and the marker in your setup.
-* The engine logs the time to the engine and back for every marker. LSL adds the measured clock offset per stream.
+* The log of a presentation stores the time to the engine and back for every marker (`TriggerEvent.roundtrip_ms`). LSL adds the
+  measured clock offset per stream.
 
 ## Still open
 

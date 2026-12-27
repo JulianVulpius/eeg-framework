@@ -10,7 +10,7 @@
       tabindex="-1"
       @keydown="onKeydown"
       @click.capture="ignoreDoubleClick"
-      @submit="sent = true"
+      @submit="onSubmit"
       @input="onEdit"
       @change="onEdit"
     >
@@ -50,6 +50,7 @@
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { holdUnsaved } from '@/composables/useUnsaved'
+import { focusFirstInvalid } from '@/utils/ui/firstInvalid'
 import { openDialogs } from '@/utils/ui/openDialogs'
 
 const props = defineProps({
@@ -70,6 +71,10 @@ const onEdit = (event) => {
   if (!props.confirmDiscard || !event.target?.closest?.('form')) return
   dirty.value = true
   sent.value = false
+}
+const onSubmit = () => {
+  sent.value = true
+  focusFirstInvalid(dialog.value)
 }
 const ignoreDoubleClick = (event) => {
   if (!event.target?.closest?.('.modal-actions .btn-primary, .modal-actions .btn-danger, button[type="submit"]')) return
@@ -107,6 +112,12 @@ let release = null
 const focusables = () => Array.from(dialog.value?.querySelectorAll(FOCUSABLE) || [])
   .filter(element => element.offsetParent !== null || element === document.activeElement)
 
+const firstField = () => {
+  const field = dialog.value.querySelector('.modal-body input:not([disabled]):not([type="hidden"]), .modal-body select, .modal-body textarea')
+  const chosen = field?.type === 'radio' && [...dialog.value.querySelectorAll('input[type="radio"]:checked')].find(radio => radio.name === field.name)
+  return chosen || field || dialog.value
+}
+
 const onStrayKey = (event) => { if (!props.confirmDiscard && event.target === document.body) onKeydown(event) }
 
 const onOpen = async () => {
@@ -119,9 +130,7 @@ const onOpen = async () => {
   document.documentElement.classList.add('has-modal')
   release = holdUnsaved({ isDirty: () => dirty.value && !sent.value, discard })
   await nextTick()
-  if (!dialog.value) return
-  const field = dialog.value.querySelector('.modal-body input:not([disabled]):not([type="hidden"]), .modal-body select, .modal-body textarea')
-  ;(field || dialog.value).focus()
+  if (dialog.value) firstField().focus()
 }
 
 const onClose = () => {

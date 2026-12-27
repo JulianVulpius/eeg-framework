@@ -52,7 +52,8 @@
         <div class="guide-actions row">
           <button type="submit" class="btn-primary" :disabled="saving" data-testid="lab-guide-save">{{ $t('actions.save') }}</button>
           <button type="button" class="btn-secondary" @click="closeForm">{{ $t('actions.cancel') }}</button>
-          <button v-if="form.id && canDelete" type="button" class="btn-danger lab-delete" data-testid="lab-guide-delete" @click="removeGuide">
+          <button v-if="form.id && canDelete" type="button" class="btn-danger lab-delete" data-testid="lab-guide-delete"
+                  @click="confirmAndDelete(form.id)">
             {{ $t('actions.delete') }}
           </button>
         </div>
@@ -187,7 +188,7 @@ import TourList from '@/components/help/TourList.vue'
 import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
-import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useDelete } from '@/composables/useDelete'
 import { useGuides } from '@/composables/help/useGuides'
 import { useHelpDrawer } from '@/composables/help/useHelpDrawer'
 import { askBeforeLeaving, useUnsaved } from '@/composables/useUnsaved'
@@ -205,7 +206,6 @@ const router = useRouter()
 const auth = useAuth()
 const { t, locale } = useI18n()
 const { formatDay } = useFormatters()
-const { requireConfirmation } = useGlobalModal()
 const { guides, render, renderSource, fileOf, labState, loadLab, labRow } = useGuides()
 
 const { openHelp } = useHelpDrawer()
@@ -280,20 +280,11 @@ const saveForm = async () => {
     saving.value = false
   }
 }
-const removeGuide = () => {
-  const id = form.value?.id
-  if (!id) return
-  requireConfirmation(async () => {
-    try {
-      await api.delete(`lab-guides/${id}/`)
-      form.value = null
-      await loadLab()
-      router.push('/guides')
-    } catch (error) {
-      reportApiError(error)
-    }
-  }, { previewUrl: `lab-guides/${id}/delete-preview/` })
-}
+const { confirmAndDelete } = useDelete('lab-guides', async () => {
+  form.value = null
+  await loadLab()
+  router.push('/guides')
+})
 watch(() => [route.params.id, canWrite.value], ([id, allowed]) => {
   if (id === LAB_GUIDE_NEW && allowed) { if (!form.value) openForm(null) } else if (form.value && !form.value.id) form.value = null
 }, { immediate: true })
@@ -345,7 +336,6 @@ onBeforeUnmount(dropFrame)
 .guide-actions { display: flex; flex-direction: column; gap: var(--space-2); }
 .guide-actions.row { flex-direction: row; flex-wrap: wrap; }
 .guide-reader { padding: var(--space-5); max-width: 980px; }
-.m-0 { margin: 0; }
 
 .lab-section { max-width: 980px; margin-bottom: var(--space-4); }
 .lab-head { align-items: center; }

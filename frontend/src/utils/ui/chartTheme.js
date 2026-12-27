@@ -1,12 +1,18 @@
 const FALLBACK = { text: '#64748b', strong: '#0f172a', grid: '#e2e8f0', surface: '#ffffff' }
 
-export function chartColours (element = null) {
-  if (typeof document === 'undefined') return { ...FALLBACK }
-  const style = getComputedStyle(element || document.documentElement)
-  const token = (name, fallback) => style.getPropertyValue(name).trim() || fallback
-  return { text: token('--text-muted', FALLBACK.text), strong: token('--text', FALLBACK.strong), grid: token('--border', FALLBACK.grid),
-    surface: token('--surface', FALLBACK.surface) }
+const SERIES_COLOURS = ['#3b82f6', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#14b8a6', '#ec4899', '#84cc16']
+
+export const seriesColour = (index) => SERIES_COLOURS[index % SERIES_COLOURS.length]
+
+export function cssValue (name, fallback, element = null) {
+  if (typeof document === 'undefined') return fallback
+  return getComputedStyle(element || document.documentElement).getPropertyValue(name).trim() || fallback
 }
+
+export const chartColours = (element = null) => ({
+  text: cssValue('--text-muted', FALLBACK.text, element), strong: cssValue('--text', FALLBACK.strong, element),
+  grid: cssValue('--border', FALLBACK.grid, element), surface: cssValue('--surface', FALLBACK.surface, element)
+})
 
 export function themed (options, colours) {
   const scales = Object.fromEntries(Object.entries(options?.scales || {}).map(([name, scale]) => [name, {

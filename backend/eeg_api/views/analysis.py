@@ -21,7 +21,7 @@ from eeg_api.services.signals.signal_statistics import biosignal_header, biosign
 from eeg_api.services.signals.xdf import XdfError
 
 
-def _event(params):
+def chosen_event(params):
     pk = parse_id(params.get('event'))
     return Event.objects.filter(pk=pk).first() if pk is not None else None
 
@@ -40,7 +40,7 @@ def _question_condition(request):
     if source not in CONDITION_SOURCES:
         raise bad_parameter('condition_from', source, expected='"subject" or "session"')
     if source == 'subject' and 'subjectprofile' in hidden_form_tables(request.user):
-        raise PermissionDenied('Conditions from the forms of subjects need the right to read them ("subjects").')
+        raise PermissionDenied('Conditions from the forms of subjects need the right "subjects: view".')
     return question, source
 
 
@@ -48,7 +48,7 @@ def _problem(code, detail):
     return Response({'error_code': code, 'detail': detail}, status=status.HTTP_400_BAD_REQUEST)
 
 
-def _missing_event():
+def missing_event():
     return _problem('EVENT_REQUIRED', 'Choose a study.')
 
 
@@ -57,9 +57,9 @@ class StudyAnalysisView(APIView):
 
     def get(self, request):
         params = request.query_params
-        event = _event(params)
+        event = chosen_event(params)
         if event is None:
-            return _missing_event()
+            return missing_event()
         stem = safe_name(event.name, 'study')
         download = params.get('download')
         if download == 'progress':
@@ -85,9 +85,9 @@ class BiosignalAnalysisView(APIView):
 
     def get(self, request):
         params = request.query_params
-        event = _event(params)
+        event = chosen_event(params)
         if event is None:
-            return _missing_event()
+            return missing_event()
         try:
             channel = max(0, int(params.get('channel') or 0))
         except ValueError:

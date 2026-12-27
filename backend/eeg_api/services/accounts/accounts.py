@@ -9,6 +9,7 @@ from django.utils import timezone
 from eeg_api.models import Role, SystemSettings, UserProfile
 from eeg_api.password_policy import current_rules, is_special, password_problems
 
+START_PASSWORD_LENGTH = 12
 MAX_FAILED_LOGINS = 5
 LOCK_MINUTES = 5
 PASSWORD_ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -16,7 +17,7 @@ PASSWORD_SPECIALS = '!?#%+-='
 
 
 def default_language():
-    wanted = getattr(settings, 'EEG_DEFAULT_LANGUAGE', '')
+    wanted = settings.EEG_DEFAULT_LANGUAGE
     return wanted if wanted in UserProfile.Language.values else UserProfile.Language.DE
 
 
@@ -25,9 +26,9 @@ def get_profile(user):
     return profile
 
 
-def generate_password(length=None, rules=None):
-    rules = rules or current_rules()
-    length = max(length or 12, rules['min_length'])
+def generate_password():
+    rules = current_rules()
+    length = max(START_PASSWORD_LENGTH, rules['min_length'])
     alphabet = PASSWORD_ALPHABET + (PASSWORD_SPECIALS if rules['require_special'] else '')
     while True:
         password = ''.join(secrets.choice(alphabet) for _ in range(length))

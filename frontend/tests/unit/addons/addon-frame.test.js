@@ -1,22 +1,39 @@
 import { describe, expect, it } from 'vitest'
 import { ADDON_EXAMPLES } from '@/addons/examples/index.js'
 import {
-  buildSrcdoc, FIRST_BEAT_MS, FRAME_CSP, frameDelayMs, isStalled, readFrameMessage, scriptJson, STALL_MS
+  buildSrcdoc, FIRST_BEAT_MS, FRAME_CSP, frameDelayMs, isStalled, readFrameMessage, scriptJson, sealedPage, STALL_MS
 } from '@/utils/addons/addonFrame'
-import { checkAddon, COMPLETED_KEY, DURATION_KEY, localTimestamp, outputPayload, triggerStatus } from '@/utils/addons/addons'
+import { checkAddon, COMPLETED_KEY, DURATION_KEY, localTimestamp, outputPayload } from '@/utils/addons/addons'
+import { triggerStatus } from '@/utils/sessions/presentation'
 
 describe('Add-on frame', () => {
-  it('puts the security policy and the bridge into the head without shifting line numbers', () => {
+  it('puts the security policy and the bridge before the file without shifting line numbers', () => {
     const code = ADDON_EXAMPLES[0].code
     const doc = buildSrcdoc(code, { settings: { question: 'Wie <b>gut</b>?</script><script>alert(1)</script>' } })
     expect(doc.split('\n').length).toBe(code.split('\n').length)
-    expect(doc.startsWith('<!DOCTYPE html>')).toBe(true)
-    expect(doc).toContain(`content="${FRAME_CSP}"`)
-    expect(doc).toContain("connect-src 'none'")
-    expect(doc.indexOf('Content-Security-Policy')).toBeLessThan(doc.indexOf('id="eeg-addon"'))
+    expect(doc.endsWith(`</script>${code}`)).toBe(true)
+    expect(FRAME_CSP).toContain("connect-src 'none'")
     expect(doc).not.toContain('</script><script>alert(1)')
     expect(buildSrcdoc('<p>ohne Kopf</p>').endsWith('<p>ohne Kopf</p>')).toBe(true)
     expect(scriptJson({ a: '</script>' })).toBe('{"a":"\\u003c/script\\u003e"}')
+  })
+
+  it('lets nothing in the file come before the policy or swallow it', () => {
+    const files = ['<!-- <head> --><p>x</p>', '<script>start()</script><!doctype html><html><head></head></html>', '<p title="<head>">x</p>']
+    for (const code of files) {
+      for (const doc of [buildSrcdoc(code), sealedPage(code, 'bridge()')]) {
+        expect(doc.startsWith(`<meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}">`), code).toBe(true)
+      }
+    }
+  })
+
+  it('takes away the peer connections, which no policy can forbid', () => {
+    const [, script] = /<script>(.*?)<\/script>/.exec(sealedPage('', ''))
+    const window = { RTCPeerConnection: class {}, webkitRTCPeerConnection: class {}, performance: {} }
+    new Function('window', script)(window)
+    expect(Object.keys(window)).toEqual(['performance'])
+    expect(checkAddon(ADDON_EXAMPLES[0].code.replace('</body>', '<script>new RTCPeerConnection()</script></body>')).notes.map(note => note.code))
+      .toEqual(['network_used'])
   })
 
   it('accepts only the known messages of the frame', () => {

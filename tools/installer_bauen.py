@@ -1,4 +1,3 @@
-import hashlib
 import json
 import os
 import re
@@ -59,12 +58,12 @@ LABRECORDER = {
 LABRECORDER_EXE = 'LabRecorder.exe'
 
 
-TOOLS = ('starten.py', 'starten.bat', 'fenster.py', 'fenster.bat', 'startseite.html', 'run_tests.py', 'paket.py',
-         'hilfepaket.py', 'hilfepaket.bat')
-ROOT_FILES = ('backup.bat', 'restore.bat', 'demo_data.bat', 'VERSION')
+TOOLS = ('starten.py', 'starten.bat', 'fenster.py', 'fenster.bat', 'startseite.html', 'lokalseite.py', 'run_tests.py',
+         'paket.py', 'hilfepaket.py', 'hilfepaket.bat')
+ROOT_FILES = ('backup.bat', 'restore.bat', 'demo_data.bat', 'VERSION', 'LICENSE', 'THIRD-PARTY-NOTICES.md')
 DOCS = ('docs/HANDBUCH.md', 'docs/MANUAL.md', 'docs/INSTALLATION.md', 'docs/INSTALLATION.en.md')
-NEEDED_FILES = ('backend/manage.py', 'backend/serve.py', 'engine/main.py', 'frontend/dist/index.html', 'tools/fenster.py',
-                'tools/symbole/app.ico', 'backend/venv/pyvenv.cfg', 'engine/venv/pyvenv.cfg')
+NEEDED_FILES = ('backend/manage.py', 'backend/serve.py', 'engine/main.py', 'tools/fenster.py', 'tools/symbole/app.ico',
+                'frontend/dist/index.html', 'frontend/dist/licenses.md', 'backend/venv/pyvenv.cfg', 'engine/venv/pyvenv.cfg')
 DATA_NAMES = {'db.sqlite3', '.secret_key', '.env', '.coverage', 'lsl_settings.json', 'lsl_api.cfg', 'version.json', 'server.json',
               'server_pending.json', 'server_last.json'}
 SKIP_DIRS = {'__pycache__', '.git', 'node_modules', 'logs', 'media', 'backups', 'outbox', 'lsl_recordings', 'cache',
@@ -291,7 +290,7 @@ class Build:
     def run(self, command, cwd=None, env=None, timeout=1800, log=None):
         try:
             done = subprocess.run([str(part) for part in command], cwd=cwd, env=env, capture_output=True, timeout=timeout,
-                                  stdin=subprocess.DEVNULL, **({'creationflags': 0x08000000} if rt.WINDOWS else {}))
+                                  stdin=subprocess.DEVNULL, **rt.without_window())
             raw = done.stdout + done.stderr
             try:
                 text = raw.decode('utf-8')
@@ -306,7 +305,7 @@ class Build:
         return code, text
 
     def tail(self, text, count=15):
-        for line in [line for line in text.splitlines() if line.strip()][-count:]:
+        for line in rt.last_lines(text.splitlines(), count):
             self.out(f'            {line}')
 
     def build_web_app(self):
@@ -392,7 +391,7 @@ class Build:
         self.say('OK', f'LabRecorder aus {recorder}: {size / 1e6:.0f} MB (im Setup ein Haken, angehakt)')
 
     def package_is_whole(self):
-        missing = [name for name in (*NEEDED_FILES, *DOCS) if not (PACKAGE / name).is_file()]
+        missing = [name for name in (*NEEDED_FILES, *DOCS, *ROOT_FILES) if not (PACKAGE / name).is_file()]
         if missing:
             return self.say('FEHLER', 'Im Paket fehlt: ' + ', '.join(missing))
         leaked = data_in_package(PACKAGE)
@@ -518,9 +517,9 @@ class Build:
         self.say('OK', f'{label}: Daten einer älteren Version: erst die Sicherung der Datenbank ({backups[-1].name}), '
                        'dann der Start; die neue Version ist gemerkt')
         paket.write_data_version(data, '99.0.0')
-        before = hashlib.sha256((data / 'db.sqlite3').read_bytes()).hexdigest()
+        before = paket.sha256_of(data / 'db.sqlite3')
         code, text = self.run(start, folder, env, 300, log='startprobe_aelteres_programm.log')
-        after = hashlib.sha256((data / 'db.sqlite3').read_bytes()).hexdigest()
+        after = paket.sha256_of(data / 'db.sqlite3')
         if code == 0 or '99.0.0' not in text or before != after or paket.data_version(data) != '99.0.0':
             self.say('FEHLER', f'{label}: ein älteres Programm startet auf Daten einer neueren Version'
                                + (' und hat die Datenbank verändert' if before != after else ''))
@@ -537,29 +536,36 @@ class Build:
                 places += [Path(base) / f'Inno Setup {n}' / 'ISCC.exe' for n in (7, 6)]
         return next((Path(place) for place in places if place and Path(place).is_file()), None)
 
+    def download(self, wanted):
+        TOOLBOX.mkdir(parents=True, exist_ok=True)
+        target = TOOLBOX / wanted['file']
+        self.out(f'            Lade {wanted["file"]} von {wanted["url"]} ...')
+        try:
+            request = urllib.request.Request(wanted['url'], headers={'User-Agent': 'eeg-framework-installer-build'})
+            with urllib.request.urlopen(request, timeout=120) as response, open(target, 'wb') as file:
+                shutil.copyfileobj(response, file)
+        except (OSError, ValueError) as exc:
+            self.say('FEHLER', f'Download nicht möglich: {exc}')
+            return None
+        size, digest = target.stat().st_size / 1e6, paket.sha256_of(target)
+        low, high = wanted['megabytes']
+        if digest != wanted['sha256'] or not low <= size <= high:
+            target.unlink(missing_ok=True)
+            self.say('FEHLER', f'Die geladene Datei ist nicht die erwartete (Prüfsumme {digest[:16]}…, {size:.1f} MB). '
+                               'Sie wurde gelöscht und nicht benutzt')
+            return None
+        self.say('OK', f'{wanted["file"]} geladen: {size:.1f} MB, Prüfsumme stimmt')
+        return target
+
     def fetch_tool(self):
         if self.compiler():
             return self.say('OK', f'Inno Setup ist schon da: {self.compiler()}')
         if not rt.WINDOWS:
             return self.say('FEHLER', 'Inno Setup gibt es nur für Windows')
-        TOOLBOX.mkdir(parents=True, exist_ok=True)
         REPORT_DIR.mkdir(parents=True, exist_ok=True)
-        target = TOOLBOX / INNO['file']
-        self.out(f'            Lade {INNO["file"]} von {INNO["url"]} ...')
-        try:
-            request = urllib.request.Request(INNO['url'], headers={'User-Agent': 'eeg-framework-installer-build'})
-            with urllib.request.urlopen(request, timeout=120) as response, open(target, 'wb') as file:
-                shutil.copyfileobj(response, file)
-        except (OSError, ValueError) as exc:
-            return self.say('FEHLER', f'Download nicht möglich: {exc}')
-        size = target.stat().st_size / 1e6
-        digest = hashlib.sha256(target.read_bytes()).hexdigest()
-        low, high = INNO['megabytes']
-        if digest != INNO['sha256'] or not low <= size <= high:
-            target.unlink(missing_ok=True)
-            return self.say('FEHLER', f'Die geladene Datei ist nicht die erwartete (Prüfsumme {digest[:16]}…, {size:.1f} MB). '
-                                      'Sie wurde gelöscht und nicht ausgeführt')
-        self.say('OK', f'{INNO["file"]} geladen: {size:.1f} MB, Prüfsumme stimmt')
+        target = self.download(INNO)
+        if target is None:
+            return False
         code, text = self.run(['powershell', '-NoProfile', '-NonInteractive', '-Command',
                                "$s = Get-AuthenticodeSignature -LiteralPath $env:EEG_SIGNED_FILE; "
                                "Write-Output ($s.Status.ToString() + '|' + $s.SignerCertificate.Subject)"],
@@ -588,23 +594,9 @@ class Build:
         found = labrecorder_folder(self.root)
         if found:
             return self.say('OK', f'LabRecorder ist schon da: {found}')
-        TOOLBOX.mkdir(parents=True, exist_ok=True)
-        target = TOOLBOX / LABRECORDER['file']
-        self.out(f'            Lade {LABRECORDER["file"]} von {LABRECORDER["url"]} ...')
-        try:
-            request = urllib.request.Request(LABRECORDER['url'], headers={'User-Agent': 'eeg-framework-installer-build'})
-            with urllib.request.urlopen(request, timeout=120) as response, open(target, 'wb') as file:
-                shutil.copyfileobj(response, file)
-        except (OSError, ValueError) as exc:
-            return self.say('FEHLER', f'Download nicht möglich: {exc}')
-        size = target.stat().st_size / 1e6
-        digest = hashlib.sha256(target.read_bytes()).hexdigest()
-        low, high = LABRECORDER['megabytes']
-        if digest != LABRECORDER['sha256'] or not low <= size <= high:
-            target.unlink(missing_ok=True)
-            return self.say('FEHLER', f'Die geladene Datei ist nicht die erwartete (Prüfsumme {digest[:16]}…, {size:.1f} MB). '
-                                      'Sie wurde gelöscht')
-        self.say('OK', f'{LABRECORDER["file"]} geladen: {size:.1f} MB, Prüfsumme stimmt')
+        target = self.download(LABRECORDER)
+        if target is None:
+            return False
         goal = TOOLBOX / f"LabRecorder-{LABRECORDER['version']}"
         shutil.rmtree(goal, ignore_errors=True)
         try:
@@ -684,11 +676,7 @@ class Build:
         with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
             for path in files:
                 archive.write(path, path.relative_to(PACKAGE).as_posix())
-        sha = hashlib.sha256()
-        with open(target, 'rb') as file:
-            for block in iter(lambda: file.read(1 << 20), b''):
-                sha.update(block)
-        return sha.hexdigest(), target.stat().st_size
+        return paket.sha256_of(target), target.stat().st_size
 
     def release(self, setup):
         version = read_version(self.root)
@@ -715,7 +703,7 @@ class Build:
         lines = []
         for path in sorted(RELEASE_DIR.iterdir()):
             if path.is_file() and path.name != SUMS and not path.name.endswith('.sha256'):
-                lines.append(f'{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}')
+                lines.append(f'{paket.sha256_of(path)}  {path.name}')
         (RELEASE_DIR / SUMS).write_text('\n'.join(lines) + '\n', encoding='utf-8')
         return self.say('OK', f'Release {version} liegt in {RELEASE_DIR}: hochladen unter dem Tag v{version} '
                               f'({page}/releases). Die Setup-Datei, die herunterlädt, holt sich genau dieses Zip')
@@ -756,8 +744,19 @@ class Build:
         good = self.language_probe() and good
         good = self.update_probe(setup) and good
         good = self.uninstall_probe() and good
+        good = self.foreign_folder_probe(setup) and good
         shutil.rmtree(PROBE_DIR, ignore_errors=True)
         return good
+
+    def foreign_folder_probe(self, setup):
+        own_file = PROBE_DIR / 'docs' / 'Abschlussarbeit.txt'
+        own_file.parent.mkdir(parents=True, exist_ok=True)
+        own_file.write_text('gehört nicht zum EEG Framework', encoding='utf-8')
+        code, _text = self.run([setup, '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', '/NOICONS',
+                                f'/DIR={PROBE_DIR}'], timeout=900)
+        if code == 0 or not own_file.is_file():
+            return self.say('FEHLER', f'Das Setup hat einen Ordner mit fremden Dateien angenommen (Code {code})')
+        return self.say('OK', 'Ein Ordner mit fremden Dateien wird abgelehnt und bleibt, wie er ist')
 
     def uninstall_probe(self):
         code, _text = self.run([PROBE_DIR / 'unins000.exe', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'], timeout=900)
@@ -793,8 +792,7 @@ class Build:
         holder = subprocess.Popen(
             [sys.executable, '-c', 'import sys, time; sys.path.insert(0, sys.argv[1]); import paket; '
                                    'paket.hold_running_mark(); print("haelt", flush=True); time.sleep(600)',
-             str(ROOT / 'tools')], stdout=subprocess.PIPE, stdin=subprocess.DEVNULL,
-            **({'creationflags': 0x08000000} if rt.WINDOWS else {}))
+             str(ROOT / 'tools')], stdout=subprocess.PIPE, stdin=subprocess.DEVNULL, **rt.without_window())
         try:
             holder.stdout.readline()
             code, text = self.run([*command, f'/LOG={REPORT_DIR / "update_abgelehnt.log"}'], timeout=300)

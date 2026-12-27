@@ -151,6 +151,29 @@ STAFF_NOTE_HTML = (
 )
 
 
+class _RunLog:
+
+    def __init__(self, run, rng):
+        self.run, self.rng, self.events = run, rng, []
+
+    def frame(self):
+        return self.rng.uniform(0.0, 0.016)
+
+    def add(self, elapsed, message, **values):
+        self.events.append(TriggerEvent(
+            run=self.run, sequence=len(self.events) + 1, message=message, run_elapsed_s=round(elapsed, 4),
+            client_time=self._moment(elapsed), **{'kind': TriggerEvent.Kind.EVENT, **values}))
+
+    def trigger(self, elapsed, code, text):
+        roundtrip = round(self.rng.uniform(0.8, 1.4), 2)
+        sent_ns = int(self._moment(elapsed).timestamp() * 1_000_000) * 1000
+        self.add(elapsed, f"[Trigger {code}] {text}", kind=TriggerEvent.Kind.TRIGGER, trigger_value=code, status='confirmed',
+                 roundtrip_ms=roundtrip, engine_wall_ns=str(sent_ns + int(roundtrip * 500_000)))
+
+    def _moment(self, elapsed):
+        return self.run.started_at + timedelta(seconds=elapsed)
+
+
 class Command(BaseCommand):
     help = "Legt die Demostudie 'Emotionsstudie 2026' mit Probanden, Terminen und Beispieldaten an."
 
@@ -589,82 +612,50 @@ class Command(BaseCommand):
         self._remember_file(eeg)
         self._backdate(eeg, run_end + timedelta(minutes=2))
 
-    def _create_run(self, session, playlist_name, run_start):
-        playlist = self.playlists[playlist_name]
-        items = [link.stimulus for link in PlaylistStimulus.objects.filter(playlist=playlist)
-                 .select_related('stimulus').order_by('order')]
-        start_char = self.triggers['start'].trigger_character
-        end_char = self.triggers['end'].trigger_character
-        trans_start_char = self.triggers['transitionStart'].trigger_character
-        trans_end_char = self.triggers['transitionEnd'].trigger_character
-
-        run_settings = {
+    def _run_settings(self, items):
+        return {
             "autoTransition": True,
             "transitionTimeS": TRANSITION_S,
             "blackscreen": False,
             "photodiode": True,
             "pauseEnabled": True,
             "hotkeysEnabled": True,
-            "roles": {
-                "start": start_char,
-                "end": end_char,
-                "transitionStart": trans_start_char,
-                "transitionEnd": trans_end_char,
-                "pauseStart": self.triggers['pauseStart'].trigger_character,
-                "pauseEnd": self.triggers['pauseEnd'].trigger_character,
-            },
+            "roles": {key: self.triggers[key].trigger_character for key in ROLES.values()},
             "stimuli": [{"id": item.id, "name": item.name, "type": item.type, "duration": item.duration,
                          "trigger_code": item.trigger_code} for item in items],
         }
+
+    def _play(self, log, items):
+        start, before_end, after_start, end = (
+            self.triggers[key].trigger_character for key in ('start', 'transitionStart', 'transitionEnd', 'end'))
+        elapsed = 0.0
+        for index, stimulus in enumerate(items):
+            is_last = index == len(items) - 1
+            started_at = elapsed + self.rng.uniform(0.016, 0.034)
+            transition = min(TRANSITION_S, stimulus.duration / 2)
+            log.trigger(started_at, stimulus.trigger_code or start, f"Start: {stimulus.name}")
+            if transition > 0:
+                log.trigger(started_at + transition + log.frame(), after_start, f"Trans End: {stimulus.name}")
+            if transition > 0 and not is_last:
+                log.trigger(started_at + stimulus.duration - transition + log.frame(), before_end, "Trans Start Next")
+            elapsed = started_at + stimulus.duration + log.frame()
+            log.trigger(elapsed, end, f"End: {stimulus.name}{' (Playlist End)' if is_last else ''}")
+        return elapsed
+
+    def _create_run(self, session, playlist_name, run_start):
+        playlist = self.playlists[playlist_name]
+        items = [link.stimulus for link in PlaylistStimulus.objects.filter(playlist=playlist)
+                 .select_related('stimulus').order_by('order')]
         run = PresentationRun.objects.create(
             session=session, playlist=playlist, trigger_group=self.trigger_group,
-            playlist_name=playlist.name, settings=run_settings, udp_target=UDP_TARGET,
+            playlist_name=playlist.name, settings=self._run_settings(items), udp_target=UDP_TARGET,
             status=PresentationRun.Status.RUNNING, started_at=run_start)
 
-        events = []
-
-        def log(elapsed, message, code=None):
-            client_time = run_start + timedelta(seconds=elapsed)
-            entry = TriggerEvent(
-                run=run, sequence=len(events) + 1, message=message, client_time=client_time,
-                run_elapsed_s=round(elapsed, 4))
-            if code is not None:
-                roundtrip = round(self.rng.uniform(0.8, 1.4), 2)
-                entry.kind = TriggerEvent.Kind.TRIGGER
-                entry.trigger_value = code
-                entry.status = 'confirmed'
-                entry.roundtrip_ms = roundtrip
-                entry.engine_wall_ns = str(int(client_time.timestamp() * 1_000_000) * 1000
-                                           + int(roundtrip * 500_000))
-            else:
-                entry.kind = TriggerEvent.Kind.EVENT
-            events.append(entry)
-
-        def frame():
-            return self.rng.uniform(0.0, 0.016)
-
-        elapsed = 0.0
-        log(elapsed, f"Durchlauf gestartet: {playlist.name}")
-        last = len(items) - 1
-        for index, stimulus in enumerate(items):
-            elapsed += self.rng.uniform(0.016, 0.034)
-            started_at = elapsed
-            code = stimulus.trigger_code or start_char
-            log(started_at, f"[Trigger {code}] Start: {stimulus.name}", code)
-            duration = stimulus.duration
-            transition = min(TRANSITION_S, duration / 2)
-            if transition > 0:
-                log(started_at + transition + frame(),
-                    f"[Trigger {trans_end_char}] Trans End: {stimulus.name}", trans_end_char)
-                if index < last:
-                    log(started_at + duration - transition + frame(),
-                        f"[Trigger {trans_start_char}] Trans Start Next", trans_start_char)
-            elapsed = started_at + duration + frame()
-            suffix = " (Playlist End)" if index == last else ""
-            log(elapsed, f"[Trigger {end_char}] End: {stimulus.name}{suffix}", end_char)
-        elapsed += 0.002
-        log(elapsed, "Durchlauf erfolgreich abgeschlossen")
-        TriggerEvent.objects.bulk_create(events)
+        log = _RunLog(run, self.rng)
+        log.add(0.0, f"Durchlauf gestartet: {playlist.name}")
+        elapsed = self._play(log, items) + 0.002
+        log.add(elapsed, "Durchlauf erfolgreich abgeschlossen")
+        TriggerEvent.objects.bulk_create(log.events)
 
         run_end = run_start + timedelta(seconds=elapsed + 1.2)
         run.status = PresentationRun.Status.COMPLETED
@@ -743,8 +734,9 @@ def _face_png(mood, variant, width=640, height=480):
         x_outer, x_inner = cx + side * (eye_dx + 30), cx + side * (eye_dx - 28)
         x_mid, half = (x_outer + x_inner) / 2, abs(x_inner - x_outer) / 2
 
-        def brow(x, xo=x_outer, xm=x_mid, h=half, by=brow_y):
-            return by + tilt * (abs(x - xo) / (2 * h)) - arch * (1 - ((x - xm) / h) ** 2)
+        def brow(x):
+            return brow_y + tilt * (abs(x - x_outer) / (2 * half)) - arch * (1 - ((x - x_mid) / half) ** 2)
+
         curve(min(x_outer, x_inner), max(x_outer, x_inner), brow, 6, ink)
 
     curve(cx - 3, cx + 3, lambda x: cy + 20, 50, 170)

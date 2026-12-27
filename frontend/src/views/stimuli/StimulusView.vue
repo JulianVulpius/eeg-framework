@@ -181,6 +181,7 @@ const hasTimedMedia = computed(() => canEdit.value && items.value.some(item => i
 const crud = useCrud()
 const empty = () => ({ name: '', type: '', category: null, file: null, duration: null, description: '', trigger_code: '' })
 const form = ref(empty())
+crud.clearErrorsOnEdit(form)
 const typedDuration = ref('')
 const fileInput = ref(null)
 const newFile = ref(null)

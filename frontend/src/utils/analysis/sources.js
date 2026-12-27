@@ -1,5 +1,6 @@
 import { ALL_BANDS, BANDS, MAX_EXCLUDE_BUFFER } from './blocks'
 import { toNumber } from './numbers'
+import { knownColumn } from './table'
 import { isGiven } from '@/utils/values'
 
 const BIOSIGNAL_COLUMNS = {
@@ -7,8 +8,6 @@ const BIOSIGNAL_COLUMNS = {
   segment: 'number', start_s: 'number', end_s: 'number', session_id: 'number', file: 'text'
 }
 const BAND_KEY = /^[a-z0-9_]{1,40}$/
-
-const knownColumn = (key, type) => ({ key, label: key, labelKey: `builder.columns.${key}`, type })
 
 export function answersTable (data) {
   const columns = (data?.columns || []).map(({ key, label, type, base, form }) => (base ? knownColumn(key, type) : { key, label, type, form }))
@@ -30,6 +29,8 @@ function bandColumn (key, data) {
   const band = (data.bands || []).find(entry => `band_${entry.key}` === key)
   return { key, label: band ? `${band.name || band.key} (${band.low}-${band.high} Hz)` : name, type: 'number' }
 }
+
+export const tableFrom = (step, data) => (step.kind === 'answers' ? answersTable(data) : biosignalTable(data))
 
 export const sourceUrl = (step) => (step.kind === 'answers' ? 'analysis/table/' : 'analysis/biosignals/')
 

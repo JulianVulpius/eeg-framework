@@ -1,5 +1,4 @@
 from django.conf import settings
-from django.db import transaction
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -8,6 +7,7 @@ from eeg_api.models import Recording
 from eeg_api.permissions import check_written, visible_sessions
 from eeg_api.query_params import filter_by_ids
 from eeg_api.serializers.recordings import RecordingSerializer
+from eeg_api.services.accounts.audit_log import log_action
 from eeg_api.services.analysis.trigger_analysis import TriggerAnalysisError, analyze_recording, rows_csv
 from eeg_api.services.exports.csv_output import csv_response
 from eeg_api.services.signals.eeg_bands import BandPowerError, bands_csv, cached_band_power
@@ -52,17 +52,20 @@ class RecordingViewSet(BaseModelViewSet):
         return queryset
 
     def perform_create(self, serializer):
-        with transaction.atomic():
-            super().perform_create(serializer)
-            check_written(self.request, serializer.instance)
+        check_written(self.request, Recording(**serializer.validated_data))
+        super().perform_create(serializer)
+        self._log_replaced(serializer.instance)
         self._read_xdf(serializer.instance)
 
     def perform_update(self, serializer):
-        with transaction.atomic():
-            super().perform_update(serializer)
-            check_written(self.request, serializer.instance)
+        super().perform_update(serializer)
+        self._log_replaced(serializer.instance)
         if 'file' in serializer.validated_data:
             self._read_xdf(serializer.instance)
+
+    def _log_replaced(self, recording):
+        for name in recording.replaced:
+            log_action(self.request, 'changed', target=recording, details={'replaced': name})
 
     @staticmethod
     def _read_xdf(recording):
@@ -104,7 +107,7 @@ class RecordingViewSet(BaseModelViewSet):
         meta, wanted = current_metadata(recording), _wanted_streams(request, recording)
         try:
             in_use = bands_in_use()
-            result = cached_band_power(getattr(settings, 'ANALYSIS_CACHE_DIR', None), signal_path(recording), meta,
+            result = cached_band_power(settings.ANALYSIS_CACHE_DIR, signal_path(recording), meta,
                                        params.get('stream'), window_s=params.get('window'),
                                        bands=in_use['bands'] if in_use['custom'] else None, **wanted)
         except BandPowerError as exc:

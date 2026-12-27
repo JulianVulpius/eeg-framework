@@ -16,9 +16,9 @@
       </a>
     </template>
 
-    <div v-if="parameters.require_confirm" class="confirm-box" :class="{ confirmed: !!confirmedAt }">
-      <p v-if="confirmedAt" class="m-0" role="status">
-        <AppIcon name="check" /> {{ $t('views.runner.document_confirmed', { date: formatDate(confirmedAt) }) }}
+    <div v-if="parameters.require_confirm" class="confirm-box" :class="{ confirmed: !!confirmationDate }">
+      <p v-if="confirmationDate" class="m-0" role="status">
+        <AppIcon name="check" /> {{ $t('views.runner.document_confirmed', { date: formatDate(confirmationDate) }) }}
       </p>
       <label v-else class="checkbox-option" :for="`doc-confirm-${componentId}-${repeat}`">
         <input :id="`doc-confirm-${componentId}-${repeat}`" v-model="ticked" type="checkbox" @change="errorText = ''" />
@@ -54,12 +54,12 @@ const { formatDate, getAbsoluteUrl } = useFormatters()
 const ticked = ref(false)
 const errorText = ref('')
 const savedAt = ref(null)
-const confirmedAt = computed(() => savedAt.value || props.confirmedAt)
+const confirmationDate = computed(() => savedAt.value || props.confirmedAt)
 const url = computed(() => getAbsoluteUrl(props.media?.url))
 const inline = computed(() => isInlineDocument(props.media))
 
 const submit = async () => {
-  if (!props.parameters.require_confirm || confirmedAt.value) return
+  if (!props.parameters.require_confirm || confirmationDate.value) return
   if (!ticked.value) {
     errorText.value = t('views.runner.document_confirm_required')
     throw new Error('document not confirmed')

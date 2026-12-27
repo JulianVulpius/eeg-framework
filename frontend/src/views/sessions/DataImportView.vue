@@ -181,6 +181,7 @@ import ImportRows from '@/components/domain/sessions/ImportRows.vue'
 import {
   FORM_TABLES, IMPORT_KINDS, canApply, draftOf, importAllowed, importFormData, issueText, keepMapping, keptMapping, problemText, sameMapping
 } from '@/utils/files/dataImport'
+import { tableName } from '@/utils/ui/recordNames'
 import { isSame } from '@/utils/values'
 
 const { t, te } = useI18n()
@@ -190,7 +191,7 @@ const { requireConfirmation } = useGlobalModal()
 const { recallStudy } = useStudyMemory()
 const { download } = useDownload()
 
-const allowed = (k) => auth.can('import', 'edit') && importAllowed(k, auth.canSomewhere)
+const allowed = (entry) => auth.can('import', 'edit') && importAllowed(entry, auth.canSomewhere)
 const kind = ref((IMPORT_KINDS.find(allowed) || IMPORT_KINDS[1]).key)
 const options = reactive({ event: '', group: '', mode: 'fill', create_sessions: false, group_id: '', model: '' })
 const events = ref([])
@@ -218,7 +219,7 @@ const onlyReplaced = ref(false)
 
 const formTables = computed(() => contentTypes.value
   .filter(type => FORM_TABLES[type.model] && auth.canSomewhere(FORM_TABLES[type.model], 'edit')))
-const tableLabel = (model) => (te(`views.registry.tables.${model}`) ? t(`views.registry.tables.${model}`) : model)
+const tableLabel = (model) => tableName(model, t, te)
 const groupOptions = computed(() => groups.value.filter(group => isSame(group.event, options.event)))
 const needsForm = computed(() => ['session-forms', 'table-forms'].includes(kind.value))
 const templateReady = computed(() => {
@@ -416,9 +417,9 @@ const chooseFromRoute = () => {
 
 onMounted(async () => {
   try {
-    const [evRes, grpRes] = await Promise.all([api.get('events/'), api.get('event-management/groups/')])
-    events.value = evRes.data
-    groups.value = grpRes.data
+    const [studies, allGroups] = await Promise.all([api.get('events/'), api.get('event-management/groups/')])
+    events.value = studies.data
+    groups.value = allGroups.data
     chooseFromRoute()
   } catch (error) {
     reportApiError(error)
@@ -429,8 +430,8 @@ onMounted(async () => {
     reportApiError(error)
   }
   if (auth.canSomewhere('sessions', 'edit')) {
-    const sessionCt = contentTypes.value.find(type => type.model === 'session')
-    if (sessionCt) sessionForms.value = await formsForTable(sessionCt.id)
+    const sessionTable = contentTypes.value.find(type => type.model === 'session')
+    if (sessionTable) sessionForms.value = await formsForTable(sessionTable.id)
   }
   formsLoaded.value = true
 })

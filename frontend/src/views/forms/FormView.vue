@@ -14,8 +14,8 @@
         <div class="structure">
           <p v-if="!questions.length" class="note note-info">{{ $t(canEdit ? 'form_builder.empty' : 'preview.no_components') }}</p>
           <ol v-else class="questions">
-            <li v-for="(question, i) in questions" :key="question.id" :data-question="question.name">
-              <span class="number" aria-hidden="true">{{ i + 1 }}</span>
+            <li v-for="(question, index) in questions" :key="question.id" :data-question="question.name">
+              <span class="number" aria-hidden="true">{{ index + 1 }}</span>
               <div class="body">
                 <button v-if="canEdit" type="button" class="name" :title="$t('records.question.edit')" data-testid="question-edit"
                         @click="target = { question }">
@@ -42,21 +42,8 @@
                        @change="toggle(question, $event.target)" /> {{ $t('form_builder.required') }}
               </label>
               <span v-if="canEdit" class="tools">
-                <button type="button" class="btn-icon" :disabled="i === 0" :title="$t('flow.up')" :aria-label="`${$t('flow.up')}: ${question.name}`"
-                        @click="move(question, -1)">
-                  <AppIcon name="chevronUp" />
-                </button>
-                <button type="button" class="btn-icon" :disabled="i === questions.length - 1" :title="$t('flow.down')"
-                        :aria-label="`${$t('flow.down')}: ${question.name}`" @click="move(question, 1)">
-                  <AppIcon name="chevronDown" />
-                </button>
-                <RowMenu :label="`${$t('list.more_actions')}: ${question.name}`" :actions="[
-                  { key: 'edit-question', icon: 'pencil', label: $t('records.question.edit'), run: () => { target = { question } } },
-                  ...(possibleSources(questions, question).length
-                  ? [{ key: 'condition-question', icon: 'filter', label: $t('conditions.action'), run: () => { conditioned = question } }] : []),
-                  { key: 'copy-question', icon: 'copy', label: $t('form_builder.copy'), run: () => copy(question) },
-                  { key: 'remove-question', icon: 'x', label: $t('form_builder.remove'), run: () => remove(question) }
-                ]" />
+                <MoveButtons :name="question.name" :index="index" :count="questions.length" @move="move(question, $event)" />
+                <RowMenu :label="`${$t('list.more_actions')}: ${question.name}`" :actions="questionActions(question)" />
               </span>
             </li>
           </ol>
@@ -91,6 +78,7 @@ import QuestionDialog from '@/components/domain/forms/QuestionDialog.vue'
 import StandardMetadataForm from '@/components/domain/runner/StandardMetadataForm.vue'
 import RowMenu from '@/components/table/RowMenu.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import MoveButtons from '@/components/ui/MoveButtons.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import api, { apiErrorMessage } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
@@ -136,6 +124,14 @@ const newActions = computed(() =>
     }
   }))
 )
+
+const questionActions = (question) => [
+  { key: 'edit-question', icon: 'pencil', label: t('records.question.edit'), run: () => { target.value = { question } } },
+  possibleSources(questions.value, question).length > 0 &&
+    { key: 'condition-question', icon: 'filter', label: t('conditions.action'), run: () => { conditioned.value = question } },
+  { key: 'copy-question', icon: 'copy', label: t('form_builder.copy'), run: () => copy(question) },
+  { key: 'remove-question', icon: 'x', label: t('form_builder.remove'), run: () => remove(question) }
+].filter(Boolean)
 
 const take = (data) => {
   record.value = data

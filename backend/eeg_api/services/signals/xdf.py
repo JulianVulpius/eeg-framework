@@ -7,15 +7,20 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone as dt_timezone
 from functools import cached_property
 
+from eeg_api.services.plain_xml import parse_plain_xml
+
 PARSER_VERSION = 2
 MAX_MARKERS = 20_000
 MIN_DRIFT_S = 0.0005
 MAX_CHANNEL_LABELS = 128
 MAX_COUNT_BYTES = 2 * 1024 ** 3
+MAX_STREAM_CHANNELS = 10_000
+MAX_RATE_HZ = 1_000_000
 
 VALUE_SIZES = {"float32": 4, "double64": 8, "int8": 1, "int16": 2, "int32": 4, "int64": 8}
-FILE_HEADER, STREAM_HEADER, SAMPLES, CLOCK_OFFSET, STREAM_FOOTER = 1, 2, 3, 4, 6
+FILE_HEADER, STREAM_HEADER, SAMPLES, CLOCK_OFFSET, BOUNDARY, STREAM_FOOTER = 1, 2, 3, 4, 5, 6
 STAMPED, FOLLOWS = 8, 0
+OWN_MARKERS = "eegframework-markers"
 
 
 class XdfError(Exception):
@@ -47,7 +52,7 @@ def _read_varlen(handle) -> int | None:
 
 def _xml(raw: bytes) -> ET.Element | None:
     try:
-        return ET.fromstring(raw.decode("utf-8", errors="replace"))
+        return parse_plain_xml(raw.decode("utf-8", errors="replace"))
     except ET.ParseError:
         return None
 
@@ -61,9 +66,14 @@ def _text(node: ET.Element | None, path: str, default: str = "") -> str:
 
 def _float(value, default=None):
     try:
-        return float(value)
+        number = float(value)
     except (TypeError, ValueError):
         return default
+    return number if math.isfinite(number) else default
+
+
+def _within(number, limit):
+    return number if 0 < number <= limit else 0
 
 
 def _line(points):
@@ -102,8 +112,8 @@ class _Stream:
             "id": stream_id,
             "name": _text(root, "name"),
             "type": _text(root, "type"),
-            "channel_count": _whole(_text(root, "channel_count")),
-            "nominal_srate": _float(_text(root, "nominal_srate"), 0.0) or 0.0,
+            "channel_count": _within(_whole(_text(root, "channel_count")), MAX_STREAM_CHANNELS),
+            "nominal_srate": float(_within(_float(_text(root, "nominal_srate"), 0.0), MAX_RATE_HZ)),
             "channel_format": _text(root, "channel_format") or "float32",
             "source_id": _text(root, "source_id"),
             "hostname": _text(root, "hostname"),
@@ -123,8 +133,9 @@ class _Stream:
         return self.info["channel_format"] == "string"
 
     def add_offset(self, collected: float, offset: float) -> None:
-        self.info["clock_offsets"] += 1
-        self.offsets.append((collected, offset))
+        if math.isfinite(collected) and math.isfinite(offset):
+            self.info["clock_offsets"] += 1
+            self.offsets.append((collected, offset))
 
     def add_footer(self, root: ET.Element) -> None:
         self.info.update(footer=True, first_timestamp=_float(_text(root, "first_timestamp")),
@@ -143,6 +154,8 @@ class _Stream:
             pos += 1
             if flag == STAMPED:
                 timestamp = struct.unpack_from("<d", content, pos)[0]
+                if not math.isfinite(timestamp):
+                    raise XdfError(f"invalid timestamp field ({timestamp})")
                 pos += 8
             elif flag == FOLLOWS:
                 timestamp = None if last is None else last + step
@@ -166,7 +179,7 @@ class _Stream:
         values = []
         for _ in range(self.info["channel_count"]):
             length, pos = varlen(content, pos)
-            values.append(content[pos:pos + length].decode("utf-8", errors="replace"))
+            values.append(content[pos:pos + length].decode("utf-8", errors="replace").replace("\x00", ""))
             pos += length
         if len(self.markers) < MAX_MARKERS:
             self.markers.append((timestamp, " | ".join(values)))
@@ -198,8 +211,7 @@ def _channel_texts(root: ET.Element | None, field: str) -> list[str]:
 
 
 def _whole(text: str) -> int:
-    number = _float(text, 0) or 0
-    return int(number) if math.isfinite(number) else 0
+    return int(_float(text, 0))
 
 
 class _Reader:

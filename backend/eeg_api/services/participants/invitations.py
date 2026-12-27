@@ -7,13 +7,15 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
+from rest_framework.exceptions import ValidationError
 
 from eeg_api.models import Invitation, SystemSettings, UserProfile
+from eeg_api.query_params import parse_id
 from eeg_api.services.coded_error import CodedError
 from eeg_api.services.sessions.session_blueprint import generate_blueprint
 from eeg_api.services.sessions.session_progress import entry_done, page_progress
 from eeg_api.services.sessions.session_service import ensure_snapshot
-from eeg_api.services.sessions.snapshots import places
+from eeg_api.services.sessions.snapshots import is_for_team, placed_pages
 
 ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 LENGTH = 10
@@ -60,6 +62,14 @@ def has_questions(session):
     return bool(generate_blueprint(session, 'SUBJECT')['pages'])
 
 
+def checked_days(data):
+    days = parse_id(data.get('days', DEFAULT_DAYS))
+    low, high = DAYS
+    if days is None or not low <= days <= high:
+        raise ValidationError({'days': [f'Allowed: {low}-{high}.']})
+    return days
+
+
 def links_of(sessions, data):
     links = {}
     invitations = {row.session_id: row for row in Invitation.objects.filter(session__in=sessions)}
@@ -75,11 +85,8 @@ def links_of(sessions, data):
 
 
 def subject_pages(session):
-    pages = {}
-    for page, comp, repeat in places(ensure_snapshot(session)):
-        if (page.get('scope') or 'ALL') != 'ADMIN':
-            pages.setdefault(id(page), {**page, 'components': []})['components'].append({**comp, 'repeat': repeat})
-    return list(pages.values())
+    return [{**page, 'components': [{**comp, 'repeat': repeat} for comp, repeat in placed]}
+            for page, placed in placed_pages(ensure_snapshot(session)) if placed and not is_for_team(page)]
 
 
 def keep_or_issue(session, user, days=DEFAULT_DAYS):
@@ -118,7 +125,7 @@ def redeem(code):
     if invitation is None:
         raise InvitationError('INVITATION_UNKNOWN', 'This code is not known. Please check it.')
     if invitation.valid_until <= timezone.now():
-        raise InvitationError('INVITATION_ENDED', 'This invitation has ended. Please ask the study team for a new one.')
+        raise InvitationError('INVITATION_ENDED', 'This invitation has expired. Please ask the study team for a new one.')
     if is_done(invitation.session):
         raise InvitationError('INVITATION_DONE', 'This questionnaire has already been completed. Thank you!')
     if invitation.first_used_at is None:

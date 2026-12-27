@@ -12,7 +12,7 @@
         <select v-if="setting.type === 'column'" :id="`${idPrefix}-${setting.key}`" class="form-control" :value="value(setting)"
                 :data-setting="setting.key" @change="set(setting, $event.target.value)">
           <option value="">{{ setting.optional ? $t('builder.chart.none') : $t('actions.select') }}</option>
-          <option v-for="column in columnsFor(setting)" :key="column.key" :value="column.key">{{ label(column) }}</option>
+          <option v-for="column in columnsFor(setting)" :key="column.key" :value="column.key">{{ columnLabel(column, t, te) }}</option>
         </select>
         <template v-else-if="setting.type === 'marker' || setting.type === 'channel'">
           <select v-if="offered(setting).length" :id="`${idPrefix}-${setting.key}`" class="form-control" :value="value(setting)"
@@ -41,6 +41,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { columnLabel } from '@/utils/analysis'
 
 const props = defineProps({
   manifest: { type: Object, default: null },
@@ -64,7 +65,6 @@ const offered = (setting) => {
   const chosen = value(setting)
   return names.length && chosen && !names.includes(chosen) ? [chosen, ...names] : names
 }
-const label = (column) => (column.labelKey && te(column.labelKey) ? t(column.labelKey) : column.label)
 const set = (setting, raw) => {
   let next = raw
   if (setting.type === 'integer' || setting.type === 'number') next = raw === '' ? '' : Number(String(raw).replace(',', '.'))

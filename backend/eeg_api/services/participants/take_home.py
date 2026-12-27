@@ -2,7 +2,7 @@ import hashlib
 import json
 import re
 import secrets
-from collections import Counter, defaultdict
+from collections import defaultdict
 from pathlib import Path
 
 from django.utils import timezone
@@ -15,7 +15,9 @@ from eeg_api.services.participants.invitations import links_of, only_in_lab_netw
 from eeg_api.services.participants.rich_text import text_nodes
 from eeg_api.services.sessions.session_progress import entry_done, load_progress_data, page_progress, session_status
 from eeg_api.services.sessions.session_service import ensure_snapshot
-from eeg_api.services.sessions.snapshots import build_session_snapshot, place_key, snapshot_form_components
+from eeg_api.services.sessions.snapshots import (
+    is_for_team, phase_snapshot, place_key, placed_pages, snapshot_form_components,
+)
 from eeg_api.services.studies.templates import plain_name
 
 FILE_FORMAT = 'eeg-framework-fragebogen'
@@ -51,13 +53,9 @@ def _question(definition):
 def home_content(snapshot):
     labels = snapshot_form_components(snapshot)
     pages, forms, left_out = [], [], []
-    team_pages, seen = 0, Counter()
-    for page in (snapshot or {}).get('pages', []):
-        placed = []
-        for component in page.get('components', []):
-            placed.append((component, seen[component.get('id')]))
-            seen[component.get('id')] += 1
-        if (page.get('scope') or 'ALL') == 'ADMIN':
+    team_pages = 0
+    for page, placed in placed_pages(snapshot):
+        if is_for_team(page):
             team_pages += 1
             continue
         page_name, shown = page.get('name') or '', []
@@ -103,7 +101,11 @@ def content_summary(content):
 
 
 def phase_content(phase):
-    return content_summary(home_content(build_session_snapshot(Session(phase=phase))))
+    return content_summary(home_content(phase_snapshot(phase)))
+
+
+def locked_state(session):
+    return dict(Session.objects.select_for_update().values_list('take_home', flat=True).get(pk=session.pk) or {})
 
 
 def public_state(session):
@@ -139,7 +141,7 @@ def build_file(session, user, reply_to='', note=''):
     if not content['usable']:
         raise TakeHomeError('no_questions', 'This appointment has no questionnaire a subject can fill in at home.',
                             subject=session.subject.identifier)
-    state = dict(session.take_home or {})
+    state = locked_state(session)
     if not state.get('key'):
         state = {'key': secrets.token_hex(16)}
     now = timezone.now().isoformat()

@@ -1,8 +1,8 @@
-import { PRACTICE_TABLES } from '@/utils/analysis'
+import {
+  ALL_BANDS, ERROR_BARS, FILTERS_WITHOUT_VALUE, GROUPED, JOIN_HOW, PRACTICE_TABLES, RESHAPE_KINDS
+} from '@/utils/analysis'
 import { isGiven } from '@/utils/values'
 
-const WITHOUT_VALUE = ['empty', 'filled', 'inlier']
-const GROUPED = ['zscore', 'rank', 'baseline', 'outlier']
 const isSignal = (kind) => kind === 'heartrate' || kind === 'eeg'
 const oneOf = (value, allowed) => (allowed.includes(value) ? value : allowed[0])
 
@@ -21,7 +21,7 @@ function wordsOf (say) {
 const studyLines = (source, eventId, { say, line, t }) => {
   const { kind } = source
   const exclude = String(source.exclude || '').trim()
-  const band = source.band === '__all' ? t('builder.source.all_bands') : say.band(source.band) || source.band
+  const band = source.band === ALL_BANDS ? t('builder.source.all_bands') : say.band(source.band) || source.band
   return [
     line('analysis.study', say.study(eventId) || '-'),
     source.group && line('builder.columns.group', say.group(source.group) || source.group),
@@ -102,9 +102,10 @@ const chartColumns = (step, { pair, column }) => {
 
 const BLOCKS = {
   source: (step, words) => sourceLines(step, step.event, words),
-  filter: (step, { t, column }) => [
-    `${column(step.column)} ${t(`builder.filter.ops.${step.op}`)}${WITHOUT_VALUE.includes(step.op) ? '' : ` ${step.value}`}`
-  ],
+  filter (step, { t, column }) {
+    const value = FILTERS_WITHOUT_VALUE.includes(step.op) ? '' : ` ${step.value}`
+    return [`${column(step.column)} ${t(`builder.filter.ops.${step.op}`)}${value}`]
+  },
   columns: (step, { say, t, line, column, columns }) => [
     line('builder.columns.keep', columns(step.keep)),
     ...Object.entries(step.rename || {})
@@ -119,7 +120,7 @@ const BLOCKS = {
     GROUPED.includes(step.kind) && step.by?.length && words.line('builder.report.by', words.columns(step.by))
   ],
   reshape (step, words) {
-    const kind = oneOf(step.kind, ['wide', 'long', 'unpack'])
+    const kind = oneOf(step.kind, RESHAPE_KINDS)
     return [words.line('builder.reshape.kind', words.t(`builder.reshape.kinds.${kind}`)), ...RESHAPE[kind](step, words)]
   },
   summarize: (step, { t, line, column, columns }) => [
@@ -133,14 +134,14 @@ const BLOCKS = {
     return [
       ...sourceLines(step, step.event || say.sourceEvent, words),
       pairs.length && line('builder.join.on', pairs.join(', ')),
-      line('builder.join.how', t(`builder.join.hows.${oneOf(step.how, ['left', 'inner'])}`))
+      line('builder.join.how', t(`builder.join.hows.${oneOf(step.how, JOIN_HOW)}`))
     ]
   },
   sort: (step, { t, column }) => [`${column(step.column)}, ${t(`builder.sort.${oneOf(step.direction, ['asc', 'desc'])}`)}`],
   chart: (step, words) => [
     words.line('builder.chart.kind', words.t(`builder.chart.kinds.${step.kind}`)),
     chartColumns(step, words),
-    step.kind === 'means' && words.line('builder.chart.error', words.t(`builder.chart.errors.${oneOf(step.error, ['se', 'ci'])}`))
+    step.kind === 'means' && words.line('builder.chart.error', words.t(`builder.chart.errors.${oneOf(step.error, ERROR_BARS)}`))
   ],
   test: (step, words) => [
     words.line('builder.test.kind', words.t(`builder.test.kinds.${step.kind}`)), (TESTS[step.kind] || comparedGroups)(step, words)

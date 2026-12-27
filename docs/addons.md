@@ -8,9 +8,9 @@ KI kann sie für Sie schreiben, programmieren müssen Sie nicht. Es gibt zwei So
 | **Aufgabe** | als Baustein auf einer Seite der Sitzung | Reaktionstest, Ruhe-EEG, Reize bewerten und ordnen |
 | **Auswertung** | als Baustein im Analysebaukasten | LabChart-Datei einlesen, Prozent vom Maximum, Reaktion auf Marker |
 
-Die kurzen Anleitungen reichen für den Alltag: [Add-ons mit KI erstellen](anleitungen/addons-mit-ki.de.md) und
-[Add-ons für Aufnahmen](anleitungen/aufnahmen-auswerten.de.md). Diese Seite beschreibt alles genauer, auch für Leute, die in
-den Code schauen.
+Auswertungen erklären zwei kurze Anleitungen Schritt für Schritt: [Add-ons mit KI
+erstellen](anleitungen/addons-mit-ki.de.md) und [Add-ons für Aufnahmen](anleitungen/aufnahmen-auswerten.de.md). Diese Seite
+beschreibt Aufgaben für die Sitzung und das Format beider Sorten.
 
 ## Eine Aufgabe für die Sitzung erstellen
 
@@ -24,9 +24,8 @@ entsteht so:
    > drückt R, G, B oder Y für die Farbe der Schrift. Speichere die mittlere Reaktionszeit für passende und für nicht
    > passende Durchgänge und die Zahl der Fehler. Marker 30 beim Wort, 31 beim Tastendruck.
 3. Klicken Sie auf **KI-Vorlage kopieren** und fügen Sie die Vorlage in eine KI ein. Ihre Beschreibung steht schon darin.
-   Geeignet sind ChatGPT, Gemini, Copilot, Claude, die KI Ihrer Hochschule oder ein Modell auf dem eigenen Rechner. Auch
-   kostenlose Modelle reichen meist. Im Labornetz lässt der Browser das Kopieren nicht zu. Dann erscheint der Text zum
-   Markieren, oder Sie nehmen **Vorlage herunterladen**.
+   Geeignet sind z. B. ChatGPT, Gemini, Copilot, Claude oder die KI Ihrer Hochschule. Im Labornetz lässt der Browser das
+   Kopieren nicht zu. Dann erscheint der Text zum Markieren, oder Sie nehmen **Vorlage herunterladen**.
 4. Fügen Sie die Antwort der KI bei **Code des Add-ons** ein. Text vor und nach dem Code entfernt die App selbst. Eine
    gespeicherte Datei öffnen Sie mit **HTML-Datei laden**.
 5. Die App prüft sofort. Grün heißt: erkannt. Rot heißt: So lässt sich das Add-on nicht verwenden. Gelb heißt: Es läuft, aber
@@ -40,9 +39,9 @@ entsteht so:
    zusätzlich den Weg zur Engine und zurück.
 8. Speichern Sie den Baustein und setzen Sie ihn wie jeden anderen auf eine Seite.
 
-Zum Ausprobieren und als Vorbild gibt es **Beispiel laden …**: ein Reaktionstest mit Markern und alle fertigen Aufgaben.
-Das Beispiel liegt in `frontend/src/addons/examples/`, die Aufgaben in `frontend/src/addons/tasks/`. Für einen Schieberegler
-brauchen Sie kein Add-on: Jede Skalenfrage ab 12 Punkten erscheint als Regler, z. B. von 0 bis 100.
+Zum Ausprobieren und als Vorbild gibt es **Beispiel laden …**: ein Reaktionstest mit Markern (`frontend/src/addons/examples/`)
+und alle fertigen Aufgaben (`frontend/src/addons/tasks/`). Für einen Schieberegler brauchen Sie kein Add-on: Jede Skalenfrage
+ab 12 Punkten erscheint als Regler, z. B. von 0 bis 100.
 
 ## Was in der Sitzung passiert
 
@@ -127,30 +126,30 @@ Im Code stellt die App das Objekt `eeg` bereit:
 ## Datenschutz
 
 Die KI-Vorlage enthält nur Regeln und Beispielcode, keine Daten der Studie. Schreiben Sie auch in die Beschreibung keine Namen
-oder andere personenbezogene Angaben. Das Add-on sieht keine Daten der App, auch keine Kennung, und kann nichts ins Internet
-senden. Es bekommt nur seine Einstellungen und die zugeordneten Bilder und Töne.
+oder andere personenbezogene Angaben. Add-ons laufen ohne Internet. Was sie sehen:
+
+* **Aufgabe:** ihre Einstellungen, die zugeordneten Bilder und Töne, die Sprache und die laufende Nummer der Sitzung, aber
+  keine Kennung.
+* **Auswertung:** die Tabelle oder die Dateien, die Sie ihr geben, auch mit Kennungen darin.
+* **Auswertung von Aufnahmen:** Messwerte, Zeiten, Kanäle und Marker, aber nicht, von wem sie stammen.
+
+Verwenden Sie trotzdem nur Add-ons, deren Herkunft Sie kennen. Eine Verbindungsart (WebRTC) können Chrome und Edge nicht
+vollständig sperren. Ein absichtlich schädliches Add-on könnte sie nutzen. Die Prüfung zeigt einen gelben Hinweis, wenn eine Datei
+sie nennt.
 
 ## Add-ons für den Analysebaukasten
 
-Im *Analysebaukasten* (*Auswerten → Analysebaukasten*) rechnen Add-ons, statt etwas zu zeigen. Es gibt drei Arten:
+Im *Analysebaukasten* (*Auswerten → Analysebaukasten*) rechnen Add-ons, statt etwas zu zeigen. Wie man sie hinzufügt und mit
+einer KI erstellt, steht in den beiden Anleitungen oben. Es gibt drei Arten:
 
-* **Liest Dateien ein** (`"kind": "source"`): Der erste Baustein einer Analyse. Ein Beispiel ist *LabChart-Text einlesen* für die
-  Textexporte von LabChart Lightning aus dem EMG-Praktikum (dort *File → Export → Export Recording* als .txt). Es rechnet je
-  Datei, Abschnitt und Kanal Mittelwert, RMS, Maximum und Minimum, auch für mehrere Dateien auf einmal.
+* **Liest Dateien ein** (`"kind": "source"`): Der erste Baustein einer Analyse. Die App speichert die Tabelle mit der Analyse
+  (höchstens 5000 Zeilen), die Datei selbst nicht. Ändern Sie die Einstellungen, lesen Sie die Dateien noch einmal ein. Ein
+  Beispiel ist *LabChart-Text einlesen* für die Textexporte von LabChart Lightning (dort *File → Export → Export Recording* als
+  .txt). Es rechnet je Datei, Abschnitt und Kanal Mittelwert, RMS, Maximum und Minimum.
 * **Baustein** (`"kind": "step"`): Er bekommt die Tabelle des Bausteins darüber und gibt eine neue zurück. Ein Beispiel ist
   *Prozent vom Maximum* (% MVC, auf Wunsch je Proband oder je Datei).
 * **Liest Aufnahmen** (`"kind": "recording"`): Er bekommt die Messwerte jeder Aufnahme, eine nach der anderen. Ein Beispiel ist
   *Reaktion auf Marker*. Mehr dazu steht unten.
-
-So fügen Sie eins hinzu:
-
-1. Gehen Sie auf der Seite *Analysebaukasten* nach unten zu **Add-ons**. Klicken Sie auf ein Beispiel, laden Sie eine Datei mit
-   **Add-on-Datei hochladen** oder erstellen Sie ein eigenes mit **Add-on mit KI erstellen**. Der Assistent führt Sie durch vier
-   Schritte: beschreiben, KI fragen, Antwort einfügen, ausprobieren und speichern.
-2. Liest das Add-on Dateien ein, wählen Sie in der Analyse bei *Daten* die Art *Datei mit einem Add-on einlesen*, dann das
-   Add-on und **Dateien wählen und einlesen**. Die Tabelle wird mit der Analyse gespeichert (höchstens 5000 Zeilen), die Datei
-   selbst nicht. Ändern Sie die Einstellungen, lesen Sie die Dateien noch einmal ein.
-3. Bausteine finden Sie bei **+ Baustein hinzufügen** unter den eingebauten.
 
 **Aufbau:** Im `<head>` steht ein Block `<script type="application/json" id="eeg-analysis">` mit `name`, `description`, `kind`,
 bei Dateien `accept` (z. B. `".txt"`) und `settings`. Für die Einstellungen gibt es dieselben Typen wie bei Aufgaben und dazu
@@ -171,13 +170,7 @@ Zurück kommt `{ columns: [{ key, label, type }], rows: [...], warnings: [...] }
 2000 Punkte und 8 Reihen. Die App zeichnet es über der Tabelle, das Add-on zeichnet nie selbst. Passt das Diagramm nicht,
 erscheint ein Hinweis, und die Tabelle bleibt.
 
-**Neue Fassung:** Gibt es für ein Beispiel, das Sie schon hinzugefügt haben, eine neuere Fassung, erscheint bei den Add-ons
-ein Hinweis. Ein Klick aktualisiert das Beispiel.
-
 ## Add-ons für Aufnahmen
-
-Schritt für Schritt steht das in der Anleitung [Add-ons für Aufnahmen](anleitungen/aufnahmen-auswerten.de.md). Hier stehen
-die Einzelheiten.
 
 Im Block `eeg-analysis` steht `"kind": "recording"` und `"signal": "eeg"`, `"pulse"` oder `"any"`. Zu den Typen der
 Einstellungen kommen `"marker"` (ein Marker, der in den Aufnahmen vorkommt) und `"channel"` (ein Kanal).
@@ -226,5 +219,5 @@ def analyse(recording, settings):
   `warnings`. `pictures` nimmt Matplotlib-Figuren.
 * Für Bausteine heißt die Funktion `analyse(table, settings)` (`table` = DataFrame), für Dateien `analyse(files, settings)`.
 
-Das Python kommt von [Pyodide](https://pyodide.org) und läuft im Browser. Welche Dateien zum Paket gehören, steht mit
-Adresse und Prüfsumme in `backend/eeg_api/resources/python_pack.json`. `tools/python_paket.py` schreibt diese Liste neu.
+Das Python kommt von [Pyodide](https://pyodide.org) und läuft im Browser. Seine Dateien stehen mit Adresse und Prüfsumme in
+`backend/eeg_api/resources/python_pack.json`. `tools/python_paket.py` schreibt diese Liste neu.

@@ -1,7 +1,7 @@
 # Tests des EEG Frameworks
 
-Diese Anleitung erklärt die automatischen Tests: welche es gibt, was sie prüfen und was Sie tun, wenn einer rot
-wird. Sie ist für alle, die etwas am Programm ändern. Programmieren müssen Sie dafür nicht können.
+Welche automatischen Tests es gibt, was sie prüfen und was Sie tun, wenn einer rot wird. Für alle, die etwas am Programm ändern.
+Programmieren müssen Sie dafür nicht können.
 
 ---
 
@@ -9,17 +9,8 @@ wird. Sie ist für alle, die etwas am Programm ändern. Programmieren müssen Si
 
 1. Öffnen Sie in der App *Verwaltung → Testzentrum* und klicken Sie auf **Testseite öffnen**. Läuft die App nicht,
    starten Sie `tools\testen.bat`.
-2. Kreuzen Sie die Tests an und klicken Sie auf *Ausgewählte Tests starten*. Jeder Schritt wird grün oder rot.
-
-Die Testseite hat ein eigenes Fenster und bleibt offen, wenn Sie die App schließen. `test.bat` startet dieselben
-Tests in der Kommandozeile. Testseite und Einrichtung erscheinen in der Sprache von Windows, die Protokolle der Tests
-sind immer auf Deutsch.
-
-| Wann | Welche Tests | Dauer |
-|---|---|---|
-| nach jeder Änderung an Text, Einstellung, Batchdatei oder Code | **Schnelltest** | 1 bis 2 Min. |
-| vor einer Weitergabe und vor einer neuen Studie | **Alles** | 15 bis 20 Min. |
-| ab und zu, etwa einmal im Monat | **Selbsttest** (prüft, ob die Tests selbst noch funktionieren) | etwa 40 Min. |
+2. Kreuzen Sie die Tests an und klicken Sie auf *Ausgewählte Tests starten*. Nach jeder Änderung reicht der **Schnelltest**, vor einer
+   Weitergabe und vor einer neuen Studie nehmen Sie **Alles**.
 
 * **Grün** heißt, dass Sie weiterarbeiten können.
 * **Rot** heißt, dass etwas nicht mehr stimmt. Was Sie dann tun, steht unter
@@ -27,40 +18,42 @@ sind immer auf Deutsch.
 * **Übersprungen** heißt, dass eine Voraussetzung fehlt, z. B. der Testbrowser. Die Meldung nennt den Befehl, der
   sie installiert.
 
+Die Testseite hat ein eigenes Fenster und bleibt offen, wenn Sie die App schließen. `test.bat` startet dieselben Tests in der
+Kommandozeile. Die Protokolle sind immer auf Deutsch.
+
 Die Tests verändern **nie** die echten Daten. Sie arbeiten mit einer eigenen Datenbank, eigenen Ordnern und beim
-Selbsttest mit einer Kopie des Projekts. Alle Werkzeuge sind kostenlos (Django, Vitest, Playwright, coverage.py).
+Selbsttest mit einer Kopie des Projekts.
 
 ---
 
 ## Warum so genau getestet wird
 
 * **Forschungsdaten lassen sich nicht wiederholen.** Ein Fehler, der Antworten nicht speichert oder eine Sicherung
-  unbrauchbar macht, kostet echte Messungen.
+  unbrauchbar macht, kostet echte Messungen, und niemand überwacht den Laborrechner.
 * **Datenschutz ist Pflicht.** Eine vergessene Rechteprüfung genügt, und im Labornetz kann jeder Namen oder Antworten
   lesen. Deshalb fragen die Tests jede Adresse des Servers mit jeder Rolle ab.
 * **Die häufigsten Fehler sind winzig.** Ein fehlendes Komma in `de.json` oder eine Batchdatei mit falschen
-  Zeilenenden sieht man nicht, aber die App startet nicht mehr. Die Tests nennen Datei, Zeile und was zu tun ist.
+  Zeilenenden sieht man nicht, aber die App startet nicht mehr.
 * **Auswertungen hängen an Spaltennamen.** Eine umbenannte Exportspalte erzeugt keine Fehlermeldung, nur falsche
   Ergebnisse. Deshalb stehen die Spaltennamen in einer [Golden-Datei](#golden-dateien).
-* **Niemand überwacht den Laborrechner.** Die Tests finden Fehler vor der Studie und nicht mittendrin.
 
 ---
 
 ## Die Tests in Zahlen
 
-`tools/testzahlen.py` zählt die Testfunktionen im Code und trägt die Zahlen hier ein. Die Projektprüfungen melden,
-wenn eine Zahl veraltet ist. Ein Test, der für jede Seite, Rolle oder Sprache läuft, zählt nur einmal. Die
-Testläufe selbst melden deshalb größere Zahlen.
+`python tools\testzahlen.py --schreiben` zählt die Testfunktionen im Code und trägt die Zahlen hier ein. Die Projektprüfungen
+melden, wenn eine Zahl veraltet ist. Ein Test, der für jede Seite, Rolle oder Sprache läuft, zählt nur einmal. Die Testläufe
+selbst melden deshalb größere Zahlen.
 
 | Teil | Dateien | Tests |
 |---|---|---|
-| Projektprüfungen und Werkzeugtests | <!--n:projekt_dateien-->11<!--/n--> | <!--n:projekt_tests-->132<!--/n--> |
-| Backend | <!--n:backend_dateien-->88<!--/n--> | <!--n:backend_tests-->990<!--/n--> |
-| Frontend: Logik | <!--n:logik_dateien-->93<!--/n--> | <!--n:logik_tests-->672<!--/n--> |
-| Frontend: Sicherheitsnetz | <!--n:sicherheit_dateien-->20<!--/n--> | <!--n:sicherheit_tests-->136<!--/n--> |
-| Klicktests | <!--n:klick_dateien-->42<!--/n--> | <!--n:klick_tests-->184<!--/n--> |
-| Engine | <!--n:engine_dateien-->15<!--/n--> | <!--n:engine_tests-->95<!--/n--> |
-| Selbsttest | 1 | <!--n:proben-->357<!--/n--> Proben |
+| Projektprüfungen und Werkzeugtests | <!--n:projekt_dateien-->11<!--/n--> | <!--n:projekt_tests-->135<!--/n--> |
+| Backend | <!--n:backend_dateien-->89<!--/n--> | <!--n:backend_tests-->1057<!--/n--> |
+| Frontend: Logik | <!--n:logik_dateien-->104<!--/n--> | <!--n:logik_tests-->711<!--/n--> |
+| Frontend: Sicherheitsnetz | <!--n:sicherheit_dateien-->20<!--/n--> | <!--n:sicherheit_tests-->138<!--/n--> |
+| Klicktests | <!--n:klick_dateien-->42<!--/n--> | <!--n:klick_tests-->186<!--/n--> |
+| Engine | <!--n:engine_dateien-->16<!--/n--> | <!--n:engine_tests-->105<!--/n--> |
+| Selbsttest | 1 | <!--n:proben-->379<!--/n--> Proben |
 
 ---
 
@@ -76,7 +69,7 @@ Testläufe selbst melden deshalb größere Zahlen.
 | 4 | **Klicktests** (`klick`) | 5 bis 10 Min. | ein echter Browser: jede Seite in beiden Sprachen, dunkel und auf dem Tablet, jede Rolle, ganze Abläufe | nach größeren Änderungen |
 | 5 | **Engine** (`engine`) | 1 Min. | Marker, LSL, simulierte Geräte, Pakete | nach Änderungen an der Engine |
 | 6 | **Alles** (`alles`) | 15 bis 20 Min. | 1 bis 5 zusammen | vor einer Weitergabe |
-| 7 | **Selbsttest** (`selbsttest`) | etwa 40 Min. | <!--n:proben-->357<!--/n--> eingebaute Fehler müssen auffallen | nach Änderungen an Tests |
+| 7 | **Selbsttest** (`selbsttest`) | etwa 40 Min. | eingebaute Fehler müssen auffallen | nach Änderungen an Tests |
 | 8 | **Abdeckung** (`abdeckung`) | 5 Min. | welchen Code die Tests ausführen (Bericht im Browser) | vor neuen Tests |
 | 9 | **Golden-Dateien aktualisieren** (`golden`) | Sekunden | schreibt die aktuellen Exportspalten in die Golden-Datei | nur nach einer gewollten Änderung |
 
@@ -137,12 +130,9 @@ python tools\project_checks.py           :: Projektprüfungen
 
 ## Was die Tests prüfen
 
-Die Tests bilden Schichten: viele schnelle Prüfungen ohne Server und wenige langsame, die wie ein Mensch durch die App
-klicken. Jede Schicht findet andere Fehler.
+### 1. Projektprüfungen: `tools/project_checks.py`
 
-### 1. Projektprüfungen: `tools/project_checks.py` (<!--n:projekt_tests-->132<!--/n--> Tests, etwa 30 s)
-
-Sie prüfen Dateien, die von Hand bearbeitet werden, und brauchen keine Pakete:
+Sie prüfen Dateien, die von Hand bearbeitet werden, dauern etwa 30 Sekunden und brauchen keine Pakete:
 
 | Prüfung | Findet z. B. |
 |---|---|
@@ -154,6 +144,8 @@ Sie prüfen Dateien, die von Hand bearbeitet werden, und brauchen keine Pakete:
 | Anforderungsdateien sind gültig und passen zusammen | `waitress=3.0.2` mit nur einem `=` |
 | Deutsch und Englisch haben dieselben Texte | einen Text in nur einer Sprache |
 | Links und Befehle in den Anleitungen stimmen, und kein Befehl ruft die `pip.exe` des venv direkt auf | eine umbenannte Anleitung |
+| Die Lizenzliste `THIRD-PARTY-NOTICES.md` nennt jedes Paket mit seiner Version | eine neue Version ohne Eintrag |
+| Kein Commit nimmt mit, was ein Testlauf, ein Bau oder die App erzeugt hat | eine Setup-Datei im Projekt |
 | `.gitignore` schützt Datenbank, Medien, Sicherungen und Passwörter | Studiendaten im nächsten Commit |
 | Kein Teil greift nach oben: ein Dienst nicht auf eine Ansicht, ein Helfer nicht auf eine Komponente | einen Umbau, nach dem niemand mehr weiß, was woran hängt |
 | Zeilen und Funktionen in Python bleiben kurz (130 Zeichen, 90 Zeilen, 20 Verzweigungen) | eine Funktion, die alles auf einmal macht |
@@ -163,10 +155,9 @@ Dazu gehören die **Werkzeugtests** in `tools/werkzeugtests/` für Einrichten, S
 Setup-Programm, Updateschutz, Hilfepaket, Sprache und die Server der Klicktests. Sie installieren nichts und fassen
 das echte Projekt nicht an. Einzeln starten Sie sie z. B. mit `python tools\werkzeugtests installer fenster`.
 
-### 2. Sicherheitsnetz des Backends: `system/test_safety_net.py` (<!--n:sicherheitsnetz_tests-->26<!--/n--> Tests)
+### 2. Sicherheitsnetz des Backends: `system/test_safety_net.py`
 
-Es gilt für das ganze Backend und liest alle Adressen selbst aus. Eine neue Adresse wird also von Anfang an
-mitgeprüft.
+Es liest alle Adressen des Servers selbst aus. Eine neue Adresse wird also von Anfang an mitgeprüft.
 
 * **Code:** Jedes Modul lässt sich laden, kein Modell ist ohne Migration, Migrationen haben keine Konflikte.
 * **Anmeldung:** Ohne Anmeldung antwortet jede Adresse mit 401, außer den wenigen, die als öffentlich eingetragen
@@ -179,7 +170,7 @@ mitgeprüft.
 * **Weiteres:** Pakete passen zu `requirements.txt`, Exportspalten sind unverändert, alle Mailvorlagen sind
   vollständig, und eine Sicherung lässt sich zurückspielen.
 
-### 3. Rauchtest mit Demodaten: `system/test_smoke_api.py` (<!--n:rauchtest_tests-->5<!--/n--> Tests)
+### 3. Rauchtest mit Demodaten: `system/test_smoke_api.py`
 
 Der Test legt die Demostudie an und öffnet jede lesbare Adresse:
 
@@ -210,7 +201,7 @@ Drei Gruppen halten die Regeln fest, an denen Forschungsdaten hängen:
 * **Hin und zurück:** `test_export_rows` und `test_import_rules` prüfen Werte statt Spaltennamen. Ein eigener Export
   darf beim Einlesen nichts ändern.
 
-### 5. Sicherheitsnetz des Frontends: `tests/unit/safety/` (<!--n:sicherheit_dateien-->20<!--/n--> Dateien, <!--n:sicherheit_tests-->136<!--/n--> Tests)
+### 5. Sicherheitsnetz des Frontends: `tests/unit/safety/`
 
 Diese Tests lesen die Dateien direkt. Sie prüfen Regeln, die für alle Seiten gelten, und Stellen, die zusammenpassen
 müssen:
@@ -237,7 +228,7 @@ müssen:
 | `take-home-file` | Der Fragebogen für zu Hause hält seine Regeln ein |
 | `analysis-builder`, `analysis-statistics` | Die Vorlagen des Analysebaukastens nutzen jeden Baustein und jeden Test, die Statistik stimmt mit SciPy überein |
 
-### 6. Logik und Seiten des Frontends: `tests/unit/` (<!--n:logik_dateien-->93<!--/n--> Dateien, <!--n:logik_tests-->672<!--/n--> Tests)
+### 6. Logik und Seiten des Frontends: `tests/unit/`
 
 Sie liegen nach denselben Themen in Ordnern wie die Backend-Tests und laufen ohne Browser, in Sekunden. Es gibt zwei
 Arten:
@@ -255,18 +246,16 @@ Fragebogen für zu Hause rechnen dieselben Fälle und müssen dasselbe Ergebnis 
 ### 7. Build und Code-Stil
 
 Der Build ist derselbe wie bei `start.bat lan` und landet in einem Testordner. ESLint liest die App, die Tests und
-die Skripte und muss ohne Meldung durchlaufen. Meist steckt hinter einer Meldung eine
-unbenutzte Variable oder ein Tippfehler im Template. In `src/` gelten außerdem Grenzen, damit der Code lesbar bleibt:
-150 Zeichen je Zeile, 550 Zeilen je Datei, 20 Verzweigungen je Funktion und keine Auswahl in einer Auswahl
-(`frontend/eslint.config.js`, Abschnitt `app/readable`).
+die Skripte und muss ohne Meldung durchlaufen. Meist steckt hinter einer Meldung eine unbenutzte Variable oder ein Tippfehler im
+Template. In `src/` gelten außerdem die Grenzen für kurzen Code (`frontend/eslint.config.js`, Abschnitt `app/readable`).
 
-### 8. Engine: `engine/tests/` (<!--n:engine_dateien-->15<!--/n--> Dateien, <!--n:engine_tests-->95<!--/n--> Tests)
+### 8. Engine: `engine/tests/`
 
 Sie prüfen Live-Ansicht, Signalqualität, simulierte Quellen (Testsignal, Uhr, Unicorn, Brustgurt), Marker über LSL,
 die Steuerung von LabRecorder, das Markerprotokoll und **wer was darf**: Ein Tablet im Labornetz sieht den Stand,
 kann aber keine Marker senden und nichts steuern.
 
-### 9. Klicktests: `frontend/e2e/` (<!--n:klick_dateien-->42<!--/n--> Dateien, <!--n:klick_tests-->184<!--/n--> Tests)
+### 9. Klicktests: `frontend/e2e/`
 
 Ein echter Browser (Chromium) klickt durch die App. Dafür laufen zwei Testserver: einer mit der Demostudie und
 einer mit einer Datenbank wie nach einer neuen Installation.
@@ -278,7 +267,9 @@ einer mit einer Datenbank wie nach einer neuen Installation.
 | `erststart` | eine neue Installation nur durch Klicken: erstes Konto, Fragebogen, Studie, Proband, Sitzung, Bericht |
 | `aufbau`, `sitzungen`, `workflow` | Termine und Studien aufbauen, Sitzungen starten, unterbrechen und fortsetzen, Berichte, Export |
 | `regie`, `aufnahme`, `ablauf`, `marker` | Präsentation, Probandenfenster, Geräte und Aufnahme, Verlassen und Fortsetzen, jeder Marker vom Stimulus bis zum Bericht |
-| `fragebogen` | der ganze Weg des Fragebogens für zu Hause |
+| `planung` | geplante Präsentationen, derselbe Fragebogen vorher und nachher, Folgefragen, Medien |
+| `fragebogen`, `viele-auf-einmal` | der ganze Weg des Fragebogens für zu Hause, Entwürfe und Links für viele, Aufnahmen mehrerer Sitzungen |
+| `export`, `import-hilfen`, `zusatzangaben` | Export und BIDS, Import mit Zuordnung und Rücknahme, Zusatzangaben |
 | `baukasten`, `baukasten-verbinden`, `baukasten-statistik`, `aufnahmen-addons` | Analysebaukasten, fertige Aufgaben und Experimente, Add-ons, Anleitungen des Labors |
 | `tours`, `einsteiger`, `notizen`, `wegweiser`, `hilfe`, `anleitungen` | Rundgänge, Lernpfad, Wegweiser, Hilfe neben der Seite, Anleitungen |
 | `sicherungen`, `server`, `labornetz` | Sicherungen in der App, *Server & Rechner*, Labornetz, Hilfepaket |
@@ -295,10 +286,10 @@ Auf jeder geöffneten Seite prüfen die Klicktests außerdem:
 Jede Seite muss innerhalb von 15 Sekunden erscheinen. Sonst meldet der Test sie und prüft die nächste. Bei Fehlern gibt es
 Bildschirmfotos und eine Aufzeichnung: `npm run test:e2e:report` im Ordner `frontend`.
 
-### 10. Selbsttest: `tools/sabotage.py` (<!--n:proben-->357<!--/n--> Proben)
+### 10. Selbsttest: `tools/sabotage.py`
 
 Ein Test, der nie fehlschlägt, ist wertlos. Deshalb baut der Selbsttest nacheinander typische Fehler in eine Kopie
-des Projekts ein und prüft, dass der passende Test jeden davon meldet.
+des Projekts ein, und der passende Test muss jeden davon melden.
 
 | Bereich | Beispiele für eingebaute Fehler |
 |---|---|
@@ -325,9 +316,8 @@ Der Bericht zeigt, welche Zeilen die Tests ausführen. Rote Stellen zeigen, wo n
 
 ## Nachgerechnet mit anderen Programmen
 
-Am 26.12.2026 haben wir die Berechnungen mit Zufallsdaten gegen fremde Bibliotheken verglichen (SciPy, pingouin, pandas,
-neurokit2, MNE, pyxdf, pyedflib und die BIDS-Prüfer). Dieser Vergleich läuft nicht mit den Tests, weil er große Pakete
-braucht. Wiederholen Sie ihn, wenn Sie eine Formel ändern.
+Die Berechnungen stimmen mit fremden Bibliotheken überein (Zufallsdaten, Stand 26.12.2026). Dieser Vergleich läuft nicht mit den
+Tests, weil er große Pakete braucht. Wiederholen Sie ihn, wenn Sie eine Formel ändern.
 
 | Berechnung | Fälle | größte Abweichung | verglichen mit |
 |---|---|---|---|
@@ -342,22 +332,21 @@ braucht. Wiederholen Sie ihn, wenn Sie eine Formel ändern.
 | Puls und RMSSD pro Abschnitt | 200 | 0 | neurokit2 |
 | BIDS-Export | 7 Aufnahmen | 1e-10 | MNE, BIDS-Validator |
 
-Der Vergleich hat sieben Fehler gezeigt, zum Beispiel ein p-Wert bei lauter gleichen Kommazahlen. Sie sind behoben, und
-jeder hat einen eigenen Test. Eine Abweichung bleibt: Springt die Uhr eines Geräts bei einzelnen Messungen grob, weicht
-die Zeitachse bis zu 34 ms von pyxdf ab. Von der wahren Zeit war die App dann höchstens 102 ms entfernt, pyxdf 115 ms.
+Eine Abweichung ist bekannt: Springt die Uhr eines Geräts bei einzelnen Messungen grob, weicht die Zeitachse bis zu 34 ms von
+pyxdf ab. Von der wahren Zeit ist die App dann höchstens 102 ms entfernt, pyxdf 115 ms.
 
-### Was sonst noch von Hand geprüft wurde
+### Weitere Prüfungen von Hand
 
-Auch diese Prüfungen vom 26.12.2026 gehören nicht zu den Testläufen. Sie lohnen sich vor einer größeren Studie oder einem
-neuen Release.
+Auch sie gehören nicht zu den Testläufen (zuletzt gemacht am 26.12.2026). Sie lohnen sich vor einer größeren Studie oder einem neuen
+Release.
 
-| Prüfung | So geht sie | Was sie gezeigt hat |
+| Prüfung | So geht sie | Worauf Sie achten |
 |---|---|---|
-| Andere Tage | Tests mit verstellter Uhr: 29. Februar, Zeitumstellung, Silvester, 2031, dazu andere Zeitzonen | in der Nacht der Zeitumstellung wurde der Puls doppelt gespeichert (behoben) |
-| Kleine Fehler im Code | ein Programm vertauscht Rechenzeichen und Vergleiche, und die Tests müssen es merken | mehrere Lücken in den Tests und einen Fehler im BIDS-Export (behoben) |
-| Dauerlauf der Engine | drei Stunden EEG, Uhr und Marker, dazu Verbindungen, die abreißen | kein verlorener EEG-Wert, der Speicher bleibt bei etwa 80 MB. Eine nachgestellte Rechneruhr hätte Pulswerte bis zu 40 Sekunden lang falsch gestempelt (behoben) |
-| Wackliges Netz | Antworten verzögern, Fehler einstreuen, Verbindung trennen, Zufallsklicks | der gesperrte Probandenmodus konnte sich beim Start wieder öffnen (behoben) |
-| Bedienung ohne Maus und mit Bildschirmleser | jede Seite mit axe-core | nur Kleinigkeiten bei der Reihenfolge der Überschriften |
+| Andere Tage | Tests mit verstellter Uhr: 29. Februar, Zeitumstellung, Silvester, 2031, dazu andere Zeitzonen | kein Wert doppelt oder verloren, wenn die Uhr eine Stunde zurückspringt |
+| Kleine Fehler im Code | ein Programm vertauscht Rechenzeichen und Vergleiche, und die Tests müssen es merken | jede unbemerkte Änderung ist eine Lücke in den Tests |
+| Dauerlauf der Engine | drei Stunden EEG, Uhr und Marker, dazu Verbindungen, die abreißen, und eine nachgestellte Rechneruhr | kein verlorener EEG-Wert, der Speicher bleibt bei etwa 80 MB |
+| Wackliges Netz | Antworten verzögern, Fehler einstreuen, Verbindung trennen, Zufallsklicks | der Probandenmodus bleibt gesperrt |
+| Bedienung ohne Maus und mit Bildschirmleser | jede Seite mit axe-core | nichts außer Kleinigkeiten bei der Reihenfolge der Überschriften |
 | Update | Daten von Version 1.0.0 mit dem neuen Programm öffnen und wiederherstellen | gleiche Exporte bis auf gewollte Änderungen |
 
 ---
@@ -386,7 +375,7 @@ test.bat hook-aus      :: ausschalten
 git commit --no-verify :: nur dieses eine Mal ohne Prüfung
 ```
 
-Er dauert nur wenige Sekunden. Die übrigen Tests gehören nicht dazu, weil sie jeden Commit lange aufhalten würden.
+Er dauert etwa 30 Sekunden. Die übrigen Tests gehören nicht dazu, weil sie jeden Commit lange aufhalten würden.
 
 ---
 
@@ -447,7 +436,7 @@ Sie eine Spalte **absichtlich** geändert:
   Datei liegt im Ordner ihres Themas und heißt nach dem, was sie prüft. Hilfen im Backend sind `fixtures.py` (Konten,
   Studie), `fixture_files.py` (Dateien) und `api_routes.py`, im Frontend `support.js` und für ganze Seiten
   `mountPage.js`. Prüfen Sie, was eine Seite tut, und nicht, wie ihr Quelltext aussieht. Schreiben Sie danach die
-  Zahlen dieser Anleitung neu: `python tools\testzahlen.py --schreiben`. Sonst sind die Projektprüfungen rot.
+  [Zahlen](#die-tests-in-zahlen) neu.
 * **Neue Adresse im Backend:** Setzen Sie den Bereich in `BASENAME_AREAS` oder `permission_area`. Öffentliche
   Adressen brauchen einen Eintrag in `PUBLIC_VIEWS` und eine Begründung in [datenschutz.md](datenschutz.md).
 * **Neue Seite:** Sie braucht Texte in beiden Sprachen und einen Menüeintrag mit Rechtebereich. Die Klicktests
@@ -481,5 +470,3 @@ an einem Thema ändert, startet dessen Ordner und die Klicktests daneben.
 | `ui` (nur Frontend) | Dialoge, Listen, Menü, Datum, Meldungen, Adressen der App | pages, einheitlich, aufgeraeumt |
 
 Einrichten, Starten, eigenes Fenster und Setup-Programme prüfen die Werkzeugtests.
-
-Siehe auch: [DEVELOPER.md](DEVELOPER.md), [HANDBUCH.md](HANDBUCH.md) und [datenschutz.md](datenschutz.md).

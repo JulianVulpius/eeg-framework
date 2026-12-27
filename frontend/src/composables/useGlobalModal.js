@@ -25,19 +25,15 @@ export function useGlobalModal() {
     isConfirmOpen.value = true
   }
 
-  const confirm = async (context = {}) => {
-    if (confirmActionCallback) {
-      await confirmActionCallback(context)
-    }
+  const cancelConfirm = () => {
     isConfirmOpen.value = false
     confirmActionCallback = null
     confirmOptions.value = {}
   }
 
-  const cancelConfirm = () => {
-    isConfirmOpen.value = false
-    confirmActionCallback = null
-    confirmOptions.value = {}
+  const confirm = async (context = {}) => {
+    await confirmActionCallback?.(context)
+    cancelConfirm()
   }
 
   return {

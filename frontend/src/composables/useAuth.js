@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue'
 import api from '@/services/api'
+import { tellOtherTabs } from '@/composables/useOtherTabs'
 import { languageOfInstallation } from '@/config/languageConfig'
 import { chosenLanguage, loadLocaleMessages } from '@/i18n'
 import { LEVEL_RANK, anyAreasForPath, areaForPath, grantAllows, roleLevel } from '@/utils/accounts/permissions'
@@ -9,6 +10,7 @@ import { routeHidden } from '@/utils/accounts/modules'
 const user = ref(null)
 const needsSetup = ref(false)
 const version = ref('')
+const QUIET = { authRequest: true, hideToast: true }
 const DEFAULT_APP_SETTINGS = Object.freeze({ categories_required: false, idle_logout_minutes: 30, hidden_modules: [] })
 const loaded = ref(false)
 let loading = null
@@ -25,6 +27,10 @@ const setUser = async (data) => {
   if (data) codeNeeded.value = false
   if (data?.language && !data.invited) await loadLocaleMessages(data.language)
   return data
+}
+const signedIn = (response) => {
+  tellOtherTabs()
+  return setUser(response.data)
 }
 
 export function useAuth() {
@@ -89,47 +95,48 @@ export function useAuth() {
 
   const login = async (username, password) => {
     await api.get('auth/state/', { authRequest: true })
-    const response = await api.post('auth/login/', { username, password }, { authRequest: true, hideToast: true })
+    const response = await api.post('auth/login/', { username, password }, QUIET)
     if (response.data.code_needed) {
       codeNeeded.value = true
       return null
     }
-    return setUser(response.data)
+    return signedIn(response)
   }
 
   const sendCode = async (code) => {
-    const response = await api.post('auth/login/code/', { code }, { authRequest: true, hideToast: true })
-    return setUser(response.data)
+    const response = await api.post('auth/login/code/', { code }, QUIET)
+    return signedIn(response)
   }
 
   const cancelCode = async () => {
     codeNeeded.value = false
-    await api.delete('auth/login/code/', { authRequest: true, hideToast: true }).catch(() => {})
+    await api.delete('auth/login/code/', QUIET).catch(() => {})
   }
 
   const join = async (code) => {
     await api.get('auth/state/', { authRequest: true })
-    const response = await api.post('auth/join/', { code }, { authRequest: true, hideToast: true })
+    const response = await api.post('auth/join/', { code }, QUIET)
     if (response.data.enrolment) return response.data
-    return setUser(response.data)
+    return signedIn(response)
   }
 
   const twoFactor = async (action, payload = {}) => {
-    const response = await api.post('auth/two-factor/', { action, ...payload }, { authRequest: true, hideToast: true })
+    const response = await api.post('auth/two-factor/', { action, ...payload }, QUIET)
     if (response.data.user) user.value = response.data.user
     return response.data
   }
 
   const setup = async (payload) => {
     await api.get('auth/state/', { authRequest: true })
-    const response = await api.post('auth/setup/', payload, { authRequest: true, hideToast: true })
+    const response = await api.post('auth/setup/', payload, QUIET)
     needsSetup.value = false
     return setUser(response.data)
   }
 
   const logout = async () => {
     try {
-      await api.post('auth/logout/', null, { authRequest: true, hideToast: true })
+      await api.post('auth/logout/', null, QUIET)
+      tellOtherTabs()
     } catch {}
     user.value = null
   }
@@ -137,26 +144,26 @@ export function useAuth() {
   const forget = () => { user.value = null }
 
   const changePassword = async (oldPassword, newPassword) => {
-    const response = await api.post('auth/change-password/', { old_password: oldPassword, new_password: newPassword },
-      { authRequest: true, hideToast: true })
+    const response = await api.post('auth/change-password/', { old_password: oldPassword, new_password: newPassword }, QUIET)
     return setUser(response.data)
   }
 
   const updateMe = async (payload) => {
-    const response = await api.patch('auth/me/', payload, { authRequest: true, hideToast: true })
+    const response = await api.patch('auth/me/', payload, QUIET)
     return setUser(response.data)
   }
 
   const savePreferences = (changes) => updateMe({ preferences: changes })
 
   const setPin = async (password, pin) => {
-    const response = await api.post('auth/pin/', { password, pin }, { authRequest: true, hideToast: true })
+    const response = await api.post('auth/pin/', { password, pin }, QUIET)
     user.value = response.data
     return response.data
   }
 
   const switchKiosk = async (request, move) => {
     const response = await request
+    tellOtherTabs()
     switchingKiosk.value = true
     try {
       await move?.()
@@ -166,8 +173,8 @@ export function useAuth() {
     }
     return response.data
   }
-  const startKiosk = (sessionId, move) => switchKiosk(api.post('auth/kiosk/start/', { session: sessionId }, { hideToast: true }), move)
-  const exitKiosk = (secret, move) => switchKiosk(api.post('auth/kiosk/exit/', { secret }, { authRequest: true, hideToast: true }), move)
+  const startKiosk = (sessionId, scope, move) => switchKiosk(api.post('auth/kiosk/start/', { session: sessionId, scope }, { hideToast: true }), move)
+  const exitKiosk = (secret, move) => switchKiosk(api.post('auth/kiosk/exit/', { secret }, QUIET), move)
 
   const setViewAs = async (roleId) => {
     const response = await api.post('auth/view-as/', { role: roleId ?? null }, { authRequest: true })

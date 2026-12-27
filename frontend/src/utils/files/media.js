@@ -1,3 +1,7 @@
+const MEDIA_TYPES = { image: 'IMAGE', audio: 'AUDIO', video: 'VIDEO' }
+
+export const mediaTypeOf = (file) => MEDIA_TYPES[file.type.split('/')[0]] || ''
+
 export function readMediaDuration(source, type = 'AUDIO', timeoutMs = 15000) {
   return new Promise(resolve => {
     const isFile = typeof File !== 'undefined' && source instanceof File

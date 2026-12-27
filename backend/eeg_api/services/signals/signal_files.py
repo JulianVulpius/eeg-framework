@@ -32,8 +32,16 @@ def suffix(name):
     return os.path.splitext(str(name or ''))[1].lower()
 
 
+def recording_path(recording):
+    try:
+        path = recording.file.path
+    except (ValueError, NotImplementedError):
+        return None
+    return path if os.path.isfile(path) else None
+
+
 def _folder():
-    chosen = getattr(settings, 'ANALYSIS_CACHE_DIR', None)
+    chosen = settings.ANALYSIS_CACHE_DIR
     return Path(chosen or os.path.join(tempfile.gettempdir(), 'eeg_framework_signals')) / 'signals'
 
 

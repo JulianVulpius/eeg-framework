@@ -189,6 +189,8 @@ class EmptyValueTests(StudyFixtureMixin, TestCase):
         rate = MetaDataDefinition.objects.create(name='Rate', expected_data_type='INTEGER')
         gain = MetaDataDefinition.objects.create(name='Gain', expected_data_type='INTEGER')
         form = MetaDataGroup.objects.create(name='Settings')
+        for order, question in enumerate((rate, gain), start=1):
+            form.metadatagroupdefinition_set.create(definition=question, order=order)
         instance = MetaDataGroupInstance.objects.create(
             group=form, content_type=ContentType.objects.get_for_model(DeviceModel), object_id=1)
         upsert_metadata_values(instance, [{'definition': rate.id, 'value': 250}, {'definition': gain.id, 'value': ''}])

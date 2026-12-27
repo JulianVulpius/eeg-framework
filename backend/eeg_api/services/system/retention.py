@@ -19,10 +19,10 @@ def _cutoff(days):
     return timezone.now() - timedelta(days=days) if days else None
 
 
-def _eml_path(file_name):
-    if not file_name or os.path.basename(file_name) != file_name:
-        return None
-    return Path(settings.EMAIL_FILE_PATH) / file_name
+def _eml_files(mails):
+    names = mails.exclude(file_name='').values_list('file_name', flat=True)
+    paths = [Path(settings.EMAIL_FILE_PATH) / name for name in names if os.path.basename(name) == name]
+    return [path for path in paths if path.is_file()]
 
 
 def preview(system=None) -> dict:
@@ -30,12 +30,6 @@ def preview(system=None) -> dict:
     audit_cutoff = _cutoff(system.audit_retention_days)
     mail_cutoff = _cutoff(system.mail_retention_days)
     mail_qs = MailLogEntry.objects.filter(created_at__lt=mail_cutoff) if mail_cutoff else MailLogEntry.objects.none()
-    eml_files = 0
-    if mail_cutoff:
-        for name in mail_qs.exclude(file_name='').values_list('file_name', flat=True):
-            path = _eml_path(name)
-            if path is not None and path.is_file():
-                eml_files += 1
     return {
         'audit_retention_days': system.audit_retention_days,
         'mail_retention_days': system.mail_retention_days,
@@ -43,7 +37,7 @@ def preview(system=None) -> dict:
         'mail_cutoff': mail_cutoff.isoformat() if mail_cutoff else None,
         'audit_entries': AuditLogEntry.objects.filter(created_at__lt=audit_cutoff).count() if audit_cutoff else 0,
         'mail_entries': mail_qs.count(),
-        'eml_files': eml_files,
+        'eml_files': len(_eml_files(mail_qs)),
         'audit_total': AuditLogEntry.objects.count(),
         'mail_total': MailLogEntry.objects.count(),
         'last_cleanup_at': system.last_cleanup_at.isoformat() if system.last_cleanup_at else None,
@@ -56,10 +50,7 @@ def apply(request=None, system=None, source='manual') -> dict:
     mail_cutoff = _cutoff(system.mail_retention_days)
     if mail_cutoff:
         old_mail = MailLogEntry.objects.filter(created_at__lt=mail_cutoff)
-        for name in old_mail.exclude(file_name='').values_list('file_name', flat=True):
-            path = _eml_path(name)
-            if path is None or not path.is_file():
-                continue
+        for path in _eml_files(old_mail):
             try:
                 path.unlink()
                 result['eml_files'] += 1

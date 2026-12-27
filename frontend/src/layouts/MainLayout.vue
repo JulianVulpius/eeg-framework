@@ -38,7 +38,7 @@
         </div>
         <div v-for="section in visibleMenu" :key="section.id" class="nav-section" :data-tour="`menu-${section.id}`" :data-section="section.id">
           <button v-if="section.folds" type="button" class="nav-caption section-toggle" :aria-expanded="adminOpen ? 'true' : 'false'"
-                  :data-testid="`menu-toggle-${section.id}`" @click="adminOpen = !adminOpen">
+                  :data-testid="`menu-toggle-${section.id}`" @click="toggleAdmin">
             <span>{{ $t(section.titleKey) }}</span>
             <AppIcon name="chevronRight" class="chevron" :class="{ 'is-open': adminOpen }" :size="14" />
           </button>
@@ -170,11 +170,16 @@ watch(fills, (now) => {
 
 const adminOpen = ref(false)
 watch(() => here.value?.section.folds, (inside) => { if (inside) adminOpen.value = true }, { immediate: true })
-watch(
-  () => here.value?.item.labelKey,
-  () => nextTick(() => document.querySelector('.sidebar .active-nav-link')?.scrollIntoView({ block: 'nearest' })),
-  { flush: 'post' }
-)
+const showInMenu = async (selector) => {
+  await nextTick()
+  document.querySelector(`.sidebar ${selector}`)?.scrollIntoView({ block: 'nearest' })
+}
+const showActiveLink = () => showInMenu('.active-nav-link')
+const toggleAdmin = () => {
+  adminOpen.value = !adminOpen.value
+  if (adminOpen.value) showInMenu('[data-section="admin"]')
+}
+watch(() => here.value?.item.labelKey, showActiveLink, { flush: 'post' })
 
 const toggleSidebar = () => { isSidebarOpen.value = !isSidebarOpen.value }
 watch(narrow, (now) => { if (now || !fills.value) isSidebarOpen.value = !now })
@@ -191,6 +196,7 @@ const onShortcutKey = (event) => {
 }
 
 onMounted(() => {
+  showActiveLink()
   setTimeout(() => {
     tour.maybeWelcome()
   }, 800)

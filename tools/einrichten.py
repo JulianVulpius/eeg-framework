@@ -8,8 +8,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-import paket
 import run_tests as rt
+from paket import tr
 
 MIN_PYTHON = (3, 12)
 STAMP = '.eeg-setup-stamp'
@@ -45,10 +45,6 @@ TARGETS_SCRIPT = (
     "if (Test-Path $path) { $link = $shell.CreateShortcut($path); "
     "Write-Output ($name + '|' + $link.TargetPath + '|' + $link.Arguments + '|' + $link.IconLocation) } }"
 )
-
-
-def tr(de, en):
-    return paket.tr(de, en)
 
 
 def word(status):
@@ -107,6 +103,7 @@ class Setup:
         self.with_shortcuts, self.with_test_browser = shortcuts, test_browser
         self.log = self.root / 'test-results' / 'einrichtung.log'
         self.restart_needed = False
+        self._shortcut_name = None
         self.echo, self.notify = echo, notify or (lambda steps: None)
 
     def run(self, command, cwd, env=None):
@@ -144,10 +141,10 @@ class Setup:
         stamp.write_text(digest(*paths) + '\n', encoding='utf-8')
 
     def npm(self, *args):
-        return ([os.environ.get('COMSPEC', 'cmd.exe'), '/c', 'npm', *args] if self.windows else ['npm', *args])
+        return rt.node_program('npm', *args, windows=self.windows)
 
     def npx(self, *args):
-        return ([os.environ.get('COMSPEC', 'cmd.exe'), '/c', 'npx', *args] if self.windows else ['npx', *args])
+        return rt.node_program('npx', *args, windows=self.windows)
 
     def node_version(self):
         return self.capture(['node', '--version']) if self.which('node') else None
@@ -201,17 +198,17 @@ class Setup:
         return next((candidate for candidate in candidates if candidate.is_file()), None)
 
     def shortcut_name(self):
-        if getattr(self, '_shortcut_name', None) is None:
+        if self._shortcut_name is None:
             found = self.shortcut_targets([SHORTCUT_NAME]).get(SHORTCUT_NAME)
             other_program = found and os.path.normcase(str(self.root)) not in os.path.normcase(' '.join(found))
-            self._shortcut_name = (paket.tr('EEG Framework (Projektordner)', 'EEG Framework (project folder)')
+            self._shortcut_name = (tr('EEG Framework (Projektordner)', 'EEG Framework (project folder)')
                                    if other_program else SHORTCUT_NAME)
         return self._shortcut_name
 
     def shortcut_list(self):
         name = self.shortcut_name()
-        text = paket.tr('Öffnet das EEG Framework aus diesem Projektordner; richtet vorher ein, was fehlt',
-                        'Opens the EEG Framework from this project folder; sets up what is missing first')
+        text = tr('Öffnet das EEG Framework aus diesem Projektordner; richtet vorher ein, was fehlt',
+                  'Opens the EEG Framework from this project folder; sets up what is missing first')
         pythonw = self.windowless_python()
         if pythonw is not None:
             return [(name, str(pythonw), (APP_WINDOW,), APP_ICON, text)]
@@ -229,10 +226,10 @@ class Setup:
     def database_note(self):
         if not self.database_in_use():
             return ''
-        return paket.tr('Neue Version: Die Datenbank wird beim nächsten Start automatisch auf Stand gebracht '
-                        '(oder jetzt mit setup.bat).',
-                        'New version: the database is brought up to date at the next start by itself '
-                        '(or now with setup.bat).')
+        return tr('Neue Version: Die Datenbank wird beim nächsten Start automatisch auf Stand gebracht '
+                  '(oder jetzt mit setup.bat).',
+                  'New version: the database is brought up to date at the next start by itself '
+                  '(or now with setup.bat).')
 
     def shortcut_targets(self, names=None):
         names = '|'.join(names if names is not None else [name for name, *_ in self.shortcut_list()])
@@ -324,10 +321,10 @@ class Setup:
                               hint=tr('Nur für die Klicktests nötig; die App läuft auch ohne.',
                                       'Only needed for the click tests; the app runs without it.')))
         if self.with_shortcuts and self.windows:
-            steps.append(Step('shortcuts', tr('Symbol auf dem Desktop', 'Symbol on the desktop'), self.shortcuts_done,
+            steps.append(Step('shortcuts', tr('Symbol auf dem Desktop', 'Icon on the desktop'), self.shortcuts_done,
                               self.create_shortcuts, required=False,
                               hint=tr('Ohne Symbol: start.bat im Projektordner doppelklicken.',
-                                      'Without the symbol: double-click start.bat in the project folder.')))
+                                      'Without the icon: double-click start.bat in the project folder.')))
         return steps
 
     def execute(self, check_only=False):
@@ -344,7 +341,7 @@ class Setup:
             self.out(f' [{number}/{len(steps)}] {step.title}')
             blocked = [by_key[key].title for key in step.needs if key in by_key and by_key[key].status != OK]
             if blocked:
-                step.status, step.detail = WAITING, tr(f'wartet auf: {blocked[0]}', f'waits for: {blocked[0]}')
+                step.status, step.detail = WAITING, tr(f'wartet auf: {blocked[0]}', f'waiting for: {blocked[0]}')
             elif step.done():
                 step.status = OK
             elif check_only or step.action is None:
@@ -383,13 +380,13 @@ class Setup:
                          ' Please close this window and double-click setup.bat again.'])
             code = 3
         elif bad:
-            lines.append(tr(f' Es fehlt noch ({len(bad)}):', f' {len(bad)} item(s) are still missing:') if check_only
-                         else tr(f' Nicht geklappt hat ({len(bad)}):', f' {len(bad)} item(s) did not work:'))
+            lines.append(tr(f' Es fehlt noch ({len(bad)}):', f' Still missing ({len(bad)}):') if check_only
+                         else tr(f' Nicht geklappt hat ({len(bad)}):', f' Did not work ({len(bad)}):'))
             lines += [f'  - {step.title}' + (f'\n    {step.detail}' if step.detail else '') for step in bad]
             lines.append(tr(' Abhilfe: setup.bat doppelklicken (richtet alles Fehlende ein).',
-                            ' Remedy: double-click setup.bat (sets up everything missing).') if check_only else
+                            ' To fix this, double-click setup.bat (it sets up everything missing).') if check_only else
                          tr(' Die Meldung dazu steht weiter oben. Hilfe: docs\\DEVELOPER.md, Abschnitt 9.',
-                            ' The message stands further up. Help: docs\\DEVELOPER.md, section 9.'))
+                            ' The message is further up. Help: docs\\DEVELOPER.md, section 9.'))
             code = 1
         else:
             lines.append(tr(' Alles Nötige ist eingerichtet.', ' Everything needed is set up.'))
@@ -398,7 +395,7 @@ class Setup:
             if not check_only:
                 name = self.shortcut_list()[0][0]
                 lines.append(tr(f' Starten: Symbol "{name}" auf dem Desktop (oder start.bat).',
-                                f' Start: symbol "{name}" on the desktop (or start.bat).')
+                                f' Start: icon "{name}" on the desktop (or start.bat).')
                              if self.windows and self.with_shortcuts else
                              tr(' Starten: start.bat doppelklicken.', ' Start: double-click start.bat.'))
             code = 0

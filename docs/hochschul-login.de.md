@@ -1,6 +1,6 @@
 # Anmeldung mit dem Hochschulkonto (Shibboleth)
 
-Diese Anleitung ist für die IT oder die Person, die den Server betreut. Danach meldet sich jeder im Labor mit dem eigenen Hochschulkonto an, auf Wunsch auch mit dem zweiten Faktor der Hochschule. Konten mit Benutzername und Passwort bleiben daneben bestehen.
+Diese Anleitung ist für die IT oder die Person, die den Server betreut. Danach kann sich das Labor mit dem Hochschulkonto anmelden, auch mit dem zweiten Faktor der Hochschule. Die Anmeldung mit Benutzername und Passwort bleibt daneben bestehen.
 
 ## So funktioniert es
 
@@ -39,11 +39,11 @@ Mit SAML selbst hat das EEG Framework nichts zu tun. Deshalb funktioniert dersel
 </VirtualHost>
 ```
 
-Die erste `RequestHeader`-Zeile ist wichtig: Sie löscht einen Header, den jemand im Browser selbst mitschickt.
+Die erste `RequestHeader`-Zeile ist wichtig: Sie löscht einen Header, den jemand selbst mitschickt. Sie gehört in **jeden** `VirtualHost`, der an das EEG Framework weiterleitet. Fehlt sie in einem, kann sich dort jeder als eine andere Person ausgeben.
 
 ## 2. EEG Framework einstellen
 
-Tragen Sie Folgendes in die Datei `.env` im Datenordner ein:
+Tragen Sie Folgendes in die Datei `.env` im Datenordner ein (in einem Projektordner: `backend/.env`):
 
 ```
 EEG_PUBLIC_URL=https://eeg.hochschule.de
@@ -55,7 +55,7 @@ EEG_SSO_LABEL=Mit Hochschulkonto anmelden
 | Einstellung | Bedeutung |
 | --- | --- |
 | `EEG_PUBLIC_URL` | die Adresse, unter der Browser das EEG Framework öffnen |
-| `EEG_PROXY_ADDRESSES` | Adressen des Webservers. Nur von dort gilt der Header. Mehrere trennen Sie mit Komma |
+| `EEG_PROXY_ADDRESSES` | Adressen des Webservers. Nur von dort gilt der Header, und ohne diese Zeile ist die Hochschulanmeldung aus. Mehrere trennen Sie mit Komma |
 | `EEG_SSO_HEADER` | Name des Headers mit der Kennung. Ohne diese Zeile ist die Hochschulanmeldung aus |
 | `EEG_SSO_LABEL` | Beschriftung des Knopfs auf der Anmeldeseite |
 | `EEG_SSO_SECOND_FACTOR=1` | nur setzen, wenn die Hochschule selbst einen zweiten Faktor verlangt. Dann fragt das EEG Framework nicht noch einmal |
@@ -74,8 +74,9 @@ Bearbeiten Sie unter *Verwaltung → Konten & Rollen* das Konto. Tragen Sie bei 
 
 ## Sicherheit
 
-- Von außen darf nur der Webserver erreichbar sein, nicht Port 8000.
-- Sollen Teilnehmer von außen einen Fragebogen öffnen, das Team aber nicht, legen Sie dafür einen zweiten Servernamen an und leiten ihn auf Port 8002 weiter (*Eigener Zugang für Probanden*). Tragen Sie bei `EEG_PUBLIC_URL` dann diesen Namen ein, weil die Einladungen ihn verwenden.
+- Von außen darf nur der Webserver erreichbar sein, nicht Port 8000 oder 8002.
+- Auf dem Server selbst darf nur arbeiten, wer dort verantwortlich ist. Ein Programm auf demselben Rechner kann den Header selbst setzen.
+- Sollen Probanden von außen einen Fragebogen öffnen, das Team aber nicht, legen Sie dafür einen zweiten Servernamen an und leiten ihn auf Port 8002 weiter. Dieser Port ist nur offen, wenn *Eigener Zugang für Probanden* eingeschaltet und das EEG Framework im Labornetz gestartet ist. Tragen Sie bei `EEG_PUBLIC_URL` dann diesen Namen ein, weil die Einladungen ihn verwenden, und den Namen für das Team zusätzlich in `DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,eeg.hochschule.de`. Sonst weist das EEG Framework das Team ab.
 - Die Regeln der Rollen gelten weiter: *nur aus dem Labornetz* sperrt auch die Hochschulanmeldung von zu Hause.
 
 Geprüft ist dieser Aufbau mit Apache 2.4.58 und einer einfachen Passwortanmeldung anstelle von `mod_shib`. Mit einem echten Identity Provider ist er noch nicht erprobt.

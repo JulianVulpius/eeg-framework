@@ -45,7 +45,7 @@ async function studyWith (page, name, pages) {
 async function fakeEngine (page, streams = []) {
   const engine = { started: [], stopped: [], live: null }
   const udp = { enabled: true, host: '127.0.0.1', port: 1000, target: '127.0.0.1:1000', error: null }
-  const CORS = { 'Access-Control-Allow-Origin': new URL(page.url() === 'about:blank' ? 'http://127.0.0.1:8010' : page.url()).origin, 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*', 'Access-Control-Allow-Credentials': 'true' }
+  const CORS = { 'Access-Control-Allow-Origin': test.info().project.use.baseURL, 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*', 'Access-Control-Allow-Credentials': 'true' }
   const listed = () => engine.started.map(uid => ({
     kind: `lsl:${uid}`, label: 'OpenBCI', running: true, available: true, publishes_lsl: false, needs_lsl: true, config_fields: [], description: '',
     status: { state: 'running', samples: 5, rejected: 0, rate: 250, last_values: null, stream: { name: 'OpenBCI', type: 'EEG', channel_count: 4, nominal_srate: 250, channel_format: 'float32', source_id: 'bci' }, info: {} }
@@ -317,7 +317,7 @@ test('a file of the Unicorn Recorder can be looked at right in the report', asyn
   await page.goto(`/sessions/reports/single?sessionId=${session.id}`)
   const row = page.locator('.lsl-row')
   await expect(row).toContainText('EEG')
-  await expect(row).toContainText('Die Datei enthält 2 Marker, aber keine dieser Sitzung.')
+  await expect(row).toContainText('Die Datei enthält 2 Marker, aber keinen aus dieser Sitzung.')
   await row.locator('button').click()
   await expect(page.getByRole('dialog').locator('canvas').first()).toBeVisible()
 })

@@ -4,8 +4,8 @@ import unittest
 from types import SimpleNamespace
 
 import engine_test_env  # noqa: F401
+import heartrate_relay
 import lsl_api
-import poc_heartrate
 from sources.smartwatch import bridge
 from test_access import APP, TABLET, lan_mode
 from test_udp_markers import FakeSocket
@@ -28,9 +28,10 @@ class Device(FakeSocket):
 class HeartratePageTests(unittest.IsolatedAsyncioTestCase):
 
     async def asyncSetUp(self):
+        bridge.connections.clear()
         self.page = Device(host="127.0.0.1")
-        await poc_heartrate.manager.connect(self.page)
-        self.addCleanup(poc_heartrate.manager.disconnect, self.page)
+        await heartrate_relay.manager.connect(self.page)
+        self.addCleanup(heartrate_relay.manager.disconnect, self.page)
         self.addAsyncCleanup(lsl_api.manager.stop_all)
 
     async def bridge(self, **config):
@@ -49,7 +50,7 @@ class HeartratePageTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(stranger.errors(), ["PAIRING_REQUIRED"] * 3)
         guesser = await self.watch({"type": "hello", "code": "wrong"}, {"type": "sample", "value": 190})
         self.assertEqual(guesser.errors(), ["WRONG_CODE", "PAIRING_REQUIRED"])
-        await poc_heartrate.websocket_endpoint(Device({"bpm": 199}))
+        await heartrate_relay.websocket_endpoint(Device({"bpm": 199}))
         self.assertEqual(self.page.sent, [])
         self.assertEqual(lsl_api.manager.running["smartwatch"].samples, 0)
 
@@ -65,7 +66,7 @@ class HeartratePageTests(unittest.IsolatedAsyncioTestCase):
     async def test_without_a_code_every_device_of_the_lab_reaches_the_page(self):
         await self.bridge()
         await self.watch({"type": "sample", "value": 70})
-        await poc_heartrate.websocket_endpoint(Device({"bpm": 71}))
+        await heartrate_relay.websocket_endpoint(Device({"bpm": 71}))
         self.assertEqual(self.page.sent, [{"bpm": 70, "source": "bridge"}, {"bpm": 71}])
 
     async def test_only_a_heart_rate_is_called_bpm(self):
@@ -73,13 +74,32 @@ class HeartratePageTests(unittest.IsolatedAsyncioTestCase):
         await self.watch({"type": "sample", "value": 0.42})
         self.assertEqual(self.page.sent, [{"kind": "EDA", "value": 0.42, "source": "bridge"}])
 
+    async def test_another_signal_reaches_the_page_but_never_the_pulse_stream(self):
+        await self.bridge()
+        await heartrate_relay.websocket_endpoint(Device({"kind": "EDA", "value": 3.21}, {"signal": "temp", "value": 36.5}))
+        self.assertEqual([message.get("value") for message in self.page.sent], [3.21, 36.5])
+        self.assertEqual(lsl_api.manager.running["smartwatch"].samples, 0)
+        self.assertEqual(bridge.status()[0]["rejected"], 2)
+        await heartrate_relay.websocket_endpoint(Device({"value": 70}, {"kind": "hr", "value": 71}, {"kind": "EDA", "bpm": 72}))
+        self.assertEqual(lsl_api.manager.running["smartwatch"].samples, 3)
+
+    async def test_the_stream_of_another_signal_takes_only_its_own_kind(self):
+        await self.bridge(lsl_type="EDA", unit="uS", channels="eda")
+        await heartrate_relay.websocket_endpoint(Device({"kind": "EDA", "value": 3.21}, {"value": 3.3}, {"kind": "HR", "value": 70}))
+        self.assertEqual(lsl_api.manager.running["smartwatch"].samples, 2)
+
+    async def test_the_stream_other_takes_every_kind(self):
+        await self.bridge(lsl_type="Other", unit="C", channels="temperature")
+        await heartrate_relay.websocket_endpoint(Device({"kind": "TEMP", "value": 36.5}, {"kind": "RESP", "value": 14}))
+        self.assertEqual(lsl_api.manager.running["smartwatch"].samples, 2)
+
     async def test_a_foreign_page_cannot_read_the_pulse(self):
         with lan_mode():
             tablet, visitor, script = (Device(host=TABLET, origin=origin) for origin in (APP, "https://evil.example", None))
             for reader in (tablet, visitor, script):
-                await poc_heartrate.manager.connect(reader)
-                self.addCleanup(poc_heartrate.manager.disconnect, reader)
-            await poc_heartrate.manager.broadcast('{"bpm": 64}')
+                await heartrate_relay.manager.connect(reader)
+                self.addCleanup(heartrate_relay.manager.disconnect, reader)
+            await heartrate_relay.manager.broadcast('{"bpm": 64}')
         self.assertEqual([len(reader.sent) for reader in (tablet, visitor, script)], [1, 0, 0])
 
 

@@ -18,7 +18,7 @@ LOGS = (rt.data_dir() / 'logs') if rt.data_dir() else ROOT / 'logs'
 WINDOWS = rt.WINDOWS
 START_TIMEOUT = 120
 LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-NO_WINDOW = 0x08000000
+NO_WINDOW = rt.NO_WINDOW
 
 
 class Service:
@@ -43,7 +43,7 @@ def services(mode='lokal'):
 
 
 ENGLISH = {
-    'Vorgemerkte Wiederherstellung (falls es eine gibt)': 'Ordered restore (if one is ordered)',
+    'Vorgemerkte Wiederherstellung (falls es eine gibt)': 'Scheduled restore (if there is one)',
     'Sicherung (wenn eine fällig ist)': 'Backup (if one is due)',
     'Datenbank auf Stand bringen': 'Bring the database up to date',
     'Version prüfen': 'Check the version',
@@ -205,10 +205,9 @@ def kill_tree(process, wait=10):
 
 def tail(path, count=12):
     try:
-        lines = path.read_text(encoding='utf-8', errors='replace').splitlines()
+        return rt.last_lines(path.read_text(encoding='utf-8', errors='replace').splitlines(), count)
     except OSError:
         return []
-    return [line for line in lines if line.strip()][-count:]
 
 
 class Launcher:
@@ -267,7 +266,7 @@ class Launcher:
         code, lines = rt.run_command(command, rt.BACKEND, self.env, log, LONG_TIMEOUT, echo=False,
                                      popen=popen_kwargs(self.hidden))
         self.out(f' [{"OK" if code == 0 else "--"}]     {SERVER_ORDER_STEP}')
-        for line in [line for line in lines if line.strip()][-4:]:
+        for line in rt.last_lines(lines, 4):
             self.out(f'            {line}')
         self.note(SERVER_ORDER_STEP, 'ok' if code == 0 else 'uebersprungen')
 
@@ -293,7 +292,7 @@ class Launcher:
             self.note(title, 'uebersprungen')
             return True
         self.out(f' [FEHLER] {title}: hat nicht geklappt. Die letzten Zeilen:')
-        for line in [line for line in lines if line.strip()][-12:]:
+        for line in rt.last_lines(lines):
             self.out(f'            {line}')
         self.out(f'          Alles dazu steht in {log}')
         self.note(title, 'fehler', lines[-12:], log)

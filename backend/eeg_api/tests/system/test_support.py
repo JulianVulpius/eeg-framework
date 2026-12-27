@@ -30,6 +30,13 @@ class SupportInfoTests(TestCase):
         for secret in ('Geheimnis', 'Traeger', 'P-GEHEIM-007', settings.SECRET_KEY):
             self.assertNotIn(secret, text, 'das Hilfepaket nennt Zahlen, nie Inhalte')
 
+    def test_a_folder_that_cannot_be_reached_does_not_stop_the_report(self):
+        out = io.StringIO()
+        with override_settings(MEDIA_ROOT='x' * 300):
+            call_command('support_info', stdout=out)
+        self.assertIn('Medien: nicht vorhanden', out.getvalue())
+        self.assertIn('Migrationen:', out.getvalue())
+
 
 class LabNetworkTests(TestCase):
     def test_the_app_learns_the_addresses_for_tablets_only_in_the_lab_network(self):

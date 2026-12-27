@@ -1,4 +1,4 @@
-import { isGiven } from '@/utils/values'
+import { finiteOrNull, isGiven, twoDigits } from '@/utils/values'
 
 export const MAX_BATCH = 500
 const MAX_BUFFERED = 20000
@@ -55,18 +55,18 @@ export function sampleValue(payload) {
 }
 
 export function formatSample(value, kind) {
-  if (value === null || value === undefined || !Number.isFinite(Number(value))) return '--'
-  const number = Number(value)
+  const number = finiteOrNull(value)
+  if (number === null) return '--'
   if (kind === PULSE_KIND) return String(Math.round(number))
   return String(Math.round(number * 100) / 100)
 }
 
-export function formatElapsed(seconds) {
-  const total = Math.max(0, Math.round(Number(seconds) || 0))
-  const h = Math.floor(total / 3600)
-  const m = Math.floor((total % 3600) / 60)
-  const s = String(total % 60).padStart(2, '0')
-  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
+export function formatElapsed(elapsed) {
+  const total = Math.max(0, Math.round(Number(elapsed) || 0))
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const seconds = twoDigits(total % 60)
+  return hours > 0 ? `${hours}:${twoDigits(minutes)}:${seconds}` : `${minutes}:${seconds}`
 }
 
 export function markerLabel(marker) {

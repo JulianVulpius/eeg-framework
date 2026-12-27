@@ -11,9 +11,10 @@ from django.utils.csp import CSP
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.static import serve
 
+from eeg_api.byte_ranges import wanted_part
 from eeg_api.services.participants.participant_media import may_open
 
-ACTIVE_CONTENT = {'text/html', 'application/xhtml+xml', 'image/svg+xml', 'text/xml', 'application/xml'}
+ACTIVE_CONTENT = {'text/html', 'text/xml', 'application/xml'}
 MEDIA_SANDBOX = {'sandbox': True, 'default-src': [CSP.NONE], 'img-src': [CSP.SELF, 'data:'],
                  'style-src': [CSP.UNSAFE_INLINE]}
 ADDON_RUNNER = 'addon-runner.html'
@@ -29,9 +30,9 @@ def protected_media(request, path):
         return HttpResponseForbidden('Login required.')
     if not may_open(request, path):
         return HttpResponseForbidden('This file is not open to you here.')
-    response = serve(request, path, document_root=settings.MEDIA_ROOT)
+    response = wanted_part(request, serve(request, path, document_root=settings.MEDIA_ROOT))
     kind = response.get('Content-Type', '').split(';')[0].strip().lower()
-    response._csp_config = MEDIA_SANDBOX if kind in ACTIVE_CONTENT else {}
+    response._csp_config = MEDIA_SANDBOX if kind in ACTIVE_CONTENT or kind.endswith('+xml') else {}
     return response
 
 

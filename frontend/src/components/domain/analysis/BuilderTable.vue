@@ -6,8 +6,8 @@
         <thead>
           <tr>
             <th v-for="column in table.columns" :key="column.key" scope="col" :class="{ 'is-number': column.type === 'number' }"
-                :title="column.form ? `${column.form} · ${columnLabel(column)}` : columnLabel(column)">
-              {{ columnLabel(column) }}
+                :title="column.form ? `${column.form} · ${labelOf(column)}` : labelOf(column)">
+              {{ labelOf(column) }}
             </th>
           </tr>
         </thead>
@@ -28,7 +28,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { PREVIEW_ROWS, formatCell } from '@/utils/analysis'
+import { PREVIEW_ROWS, columnLabel, formatCell } from '@/utils/analysis'
 
 const props = defineProps({
   table: { type: Object, required: true },
@@ -37,7 +37,7 @@ const props = defineProps({
 })
 const { t, te } = useI18n()
 const shown = computed(() => props.table.rows.slice(0, props.rows))
-const columnLabel = (column) => (column.labelKey && te(column.labelKey) ? t(column.labelKey) : column.label)
+const labelOf = (column) => columnLabel(column, t, te)
 </script>
 
 <style scoped>

@@ -25,6 +25,9 @@ export default defineConfig({
       '/media': { target: 'http://localhost:8000', changeOrigin: false },
     },
   },
+  build: {
+    license: { fileName: 'licenses.md' },
+  },
   define: {
     __INTLIFY_JIT_COMPILATION__: true,
   },

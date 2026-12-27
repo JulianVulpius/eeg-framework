@@ -8,15 +8,15 @@ from typing import NamedTuple
 from django.utils import timezone
 
 from eeg_api.models import Recording
+from eeg_api.services.batches import batches
 from eeg_api.services.dates import age_on
 from eeg_api.services.exports import bids_writer as bw
 from eeg_api.services.signals.lsl_import import current_metadata, lsl_events
-from eeg_api.services.signals.signal_files import carry_labels, has_signal, signal_path
+from eeg_api.services.signals.signal_files import carry_labels, has_signal, recording_path, signal_path
 from eeg_api.services.signals.signal_markers import label_markers
 from eeg_api.services.signals.xdf import XdfError, common_time
 
 SEX = {'M': 'M', 'F': 'F', 'O': 'O'}
-SESSIONS_PER_QUERY = 500
 SPOOL_BYTES = 50 * 1024 * 1024
 PARTICIPANT_FIELDS = {
     'participant_id': {'Description': 'Pseudonym of the subject in the EEG Framework (letters and digits only).'},
@@ -49,7 +49,7 @@ class BidsExport:
             'xdf_sessions': len(self.items),
             'xdf_files': len(recordings),
             'subjects': len({session.subject_id for session, _recordings in self.items}),
-            'files_bytes': sum(os.path.getsize(_file_path(recording)) for recording in recordings),
+            'files_bytes': sum(os.path.getsize(recording_path(recording)) for recording in recordings),
         }
 
     def zip_file(self):
@@ -169,7 +169,7 @@ class _RecordingExport:
         self.path = None
 
     def write(self, events, originals):
-        file_path = _file_path(self.recording)
+        file_path = recording_path(self.recording)
         ending = os.path.splitext(file_path)[1].lower()
         problem = self._damage(file_path)
         if not problem:
@@ -282,21 +282,12 @@ class _RecordingExport:
 
 def _usable_recordings(sessions):
     found = defaultdict(list)
-    ids = [session.pk for session in sessions]
-    for start in range(0, len(ids), SESSIONS_PER_QUERY):
-        recordings = Recording.objects.filter(session_id__in=ids[start:start + SESSIONS_PER_QUERY])
+    for ids in batches(session.pk for session in sessions):
+        recordings = Recording.objects.filter(session_id__in=ids)
         for recording in recordings.select_related('device_instance').order_by('created_at', 'id'):
-            if _file_path(recording) and has_signal(recording):
+            if recording_path(recording) and has_signal(recording):
                 found[recording.session_id].append(recording)
     return found
-
-
-def _file_path(recording):
-    try:
-        path = recording.file.path
-    except (ValueError, NotImplementedError):
-        return None
-    return path if os.path.isfile(path) else None
 
 
 def _phase_name(session):

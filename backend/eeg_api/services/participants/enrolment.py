@@ -8,8 +8,9 @@ from django.db.models import F
 from django.utils import timezone
 
 from eeg_api.models import Enrolment, EventGroupPageGroup, EventSubjectAssignment, Registration, Session, SubjectProfile
+from eeg_api.same_text import is_taken
 from eeg_api.services.participants import invitations
-from eeg_api.services.sessions.snapshots import build_session_snapshot
+from eeg_api.services.sessions.snapshots import build_session_snapshot, is_for_team
 
 FIELDS = ('firstname', 'lastname', 'birthday', 'gender')
 MAX_WAITING = 200
@@ -44,7 +45,7 @@ def find(code):
     if enrolment is None:
         raise EnrolmentError('INVITATION_UNKNOWN', 'This code is not known. Please check it.')
     if enrolment.valid_until <= timezone.now():
-        raise EnrolmentError('INVITATION_ENDED', 'This invitation has ended. Please ask the study team for a new one.')
+        raise EnrolmentError('INVITATION_ENDED', 'This invitation has expired. Please ask the study team for a new one.')
     return enrolment
 
 
@@ -147,7 +148,7 @@ def _open_first_appointment(subject, group, user):
         return None
     session = Session(subject=subject, phase=phase, start_datetime=timezone.now())
     session.snapshot = build_session_snapshot(session)
-    if all((page.get('scope') or 'ALL') == 'ADMIN' for page in session.snapshot.get('pages', [])):
+    if all(is_for_team(page) for page in session.snapshot['pages']):
         return None
     session.save()
     invitations.issue(session, user)
@@ -170,7 +171,7 @@ def _accept(registration, group, user, identifier):
     waiting = Registration.objects.filter(pk=registration.pk, state=WAITING)
     if not waiting.update(state=ACCEPTED, accepted_at=timezone.now()):
         raise EnrolmentError('REGISTRATION_GONE', 'Someone from the team has already dealt with this registration.')
-    if SubjectProfile.objects.filter(identifier__iexact=identifier).exists():
+    if is_taken(SubjectProfile, 'identifier', identifier):
         raise EnrolmentError('FIELD', 'This identifier is already taken.', 'identifier')
     registration.refresh_from_db()
     details = {name: getattr(registration, name) or None for name in FIELDS}

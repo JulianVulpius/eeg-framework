@@ -6,11 +6,12 @@ from eeg_api.models import (
     EntityMetaDataRegistry, MetaDataGroup, MetaDataGroupDefinition, MetaDataGroupInstance, Session,
 )
 from eeg_api.models.metadata import MANUAL_METADATA_TABLES
+from eeg_api.query_params import record_by_id
 from eeg_api.services.exports.bids_writer import bids_label
 from eeg_api.services.exports.csv_output import number
 from eeg_api.services.exports.session_export import TYPED_IN_NUMBERS
 from eeg_api.services.forms.form_columns import OPTION_TYPES, QuestionNames, as_entry, named_columns, option_values
-from eeg_api.services.imports.import_result import ImportOptionError, record_by_id
+from eeg_api.services.imports.import_result import ImportOptionError
 from eeg_api.services.sessions.session_selection import visible_people
 
 MANUAL = MetaDataGroupInstance.CreationSource.MANUAL
@@ -35,7 +36,7 @@ def table_rows(content_type):
 def session_form(group_id):
     group = _chosen_form(group_id)
     if not _is_allowed(group, ContentType.objects.get_for_model(Session)):
-        raise ImportOptionError('form_not_allowed', 'This form is not allowed for sessions (Metadata -> Registry).')
+        raise ImportOptionError('form_not_allowed', 'This form is not allowed for sessions.')
     return group
 
 
@@ -43,7 +44,7 @@ def table_form(content_type, group_id):
     group = _chosen_form(group_id)
     if not _is_allowed(group, content_type):
         raise ImportOptionError('form_not_allowed_table',
-                                'This form is not allowed for this table (Metadata -> Registry).', table=content_type.model)
+                                'This form is not allowed for this table.', table=content_type.model)
     return group
 
 
@@ -70,6 +71,12 @@ def entries_of(group):
 
 def column_names(group):
     return [name for name, _definition_id, _option in named_columns(entries_of(group))]
+
+
+def locked_forms(content_type, group, object_id):
+    content_type.model_class().objects.select_for_update().filter(pk=object_id).first()
+    return MetaDataGroupInstance.objects.filter(
+        content_type=content_type, group=group, object_id=object_id, creation_source=MANUAL)
 
 
 def latest_forms(content_type, group):

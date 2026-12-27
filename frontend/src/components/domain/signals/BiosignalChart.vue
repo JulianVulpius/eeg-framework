@@ -19,7 +19,7 @@
               <th class="col-15">{{ $t('views.biosignal.marker_time') }}</th>
               <th class="col-25">{{ $t('views.report.run_playlist') }}</th>
               <th class="col-45">{{ $t('views.biosignal.marker') }}</th>
-              <th class="col-15">{{ $t('views.report.run_status') }}</th>
+              <th class="col-15">{{ $t('common.status') }}</th>
             </tr>
           </thead>
           <tbody>

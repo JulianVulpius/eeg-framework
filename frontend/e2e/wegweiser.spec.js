@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { api, QUIET_TUTORIAL } from './helpers.mjs'
+import { api, DEMO, QUIET_TUTORIAL } from './helpers.mjs'
 
-const DEMO = 'Emotionsstudie 2026'
 const helpButton = (page) => page.locator('[data-tour="help-button"] .help-button')
 
 test.beforeEach(async ({ page }) => {

@@ -85,7 +85,7 @@ const RULES = `## 2. Regeln: bitte ALLE einhalten
    - eeg.log("Text"): Hinweis, der im Testlauf der App angezeigt wird
 6. Zeiten mit performance.now() messen (Millisekunden). Zum Warten setTimeout oder requestAnimationFrame verwenden. NIE in einer Schleife warten und keine Endlosschleifen (kein while(true)), sonst friert die Seite ein. Tastatur über document.addEventListener("keydown", ...), für Tablets zusätzlich "pointerdown".
 7. Gestaltung: heller Hintergrund, große Schrift (mindestens 20px), Inhalt mittig, alles sichtbar ab 800 × 480 Pixeln. Texte auf Deutsch, in der Anrede der Beschreibung (du oder Sie).
-8. Ablauf: zuerst eine kurze Anleitung mit einem Knopf „Start“, dann die Aufgabe, am Ende ein Satz wie „Fertig. Bitte unten auf Weiter klicken.“ und eeg.complete(...).
+8. Ablauf: zuerst eine kurze Anleitung mit einem Knopf „Start“, dann die Aufgabe, am Ende ein Satz wie „Fertig. Weiter geht es mit dem Knopf unten rechts.“ und eeg.complete(...).
 9. Einfacher, gut lesbarer Code mit kurzen deutschen Kommentaren. Im Zweifel eng an das Beispiel unten halten.`
 
 export const AI_WISH_PLACEHOLDER_EN = '<<< DESCRIBE HERE IN PLAIN WORDS: What does the person see? What should they do? ' +

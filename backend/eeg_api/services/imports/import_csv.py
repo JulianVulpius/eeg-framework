@@ -136,7 +136,7 @@ def parse_gender(value):
     raise ValueError(f"unknown sex '{value}' (use M, F or O)")
 
 
-def parse_date(value, today=None, allow_future=False):
+def parse_date(value, allow_future=False):
     text = str(value or '').strip()
     if not text:
         return None
@@ -149,7 +149,7 @@ def parse_date(value, today=None, allow_future=False):
                 result = date(parts['y'], parts['m'], parts['d'])
             except ValueError:
                 raise ValueError(f"invalid date '{value}'")
-            if result.year < 1900 or (not allow_future and result > (today or date.today())):
+            if result.year < 1900 or (not allow_future and result > date.today()):
                 raise ValueError(f"implausible date '{value}'")
             return result
     raise ValueError(f"unknown date format '{value}' (use YYYY-MM-DD or DD.MM.YYYY)")

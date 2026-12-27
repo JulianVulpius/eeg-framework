@@ -1,8 +1,9 @@
 import re
 import struct
 
+from eeg_api.services.signals.xdf import SAMPLES, STAMPED
 from eeg_api.services.signals.xdf_samples import np
-from eeg_api.services.signals.xdf_writer import XdfWriter, _chunk, _varlen
+from eeg_api.services.signals.xdf_writer import XdfWriter, chunk, length_field
 
 CHUNK_SAMPLES = 5_000
 MARKER_STREAM = 99
@@ -50,8 +51,8 @@ class SignalWriter(XdfWriter):
             stamp = start + at / info['srate']
             packed = np.zeros(len(part) - 1, dtype=following)
             packed['values'] = part[1:]
-            self.parts.append(_chunk(3, b''.join((
-                struct.pack('<I', stream_id), _varlen(len(part)), b'\x08', struct.pack('<d', stamp), part[0].tobytes(),
+            self.parts.append(chunk(SAMPLES, b''.join((
+                struct.pack('<I', stream_id), length_field(len(part)), struct.pack('<Bd', STAMPED, stamp), part[0].tobytes(),
                 packed.tobytes()))))
             info['first'] = stamp if info['first'] is None else info['first']
             info['last'] = stamp + (len(part) - 1) / info['srate']

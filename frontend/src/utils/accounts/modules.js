@@ -1,3 +1,5 @@
+import { isUnder, pathOnly } from '@/utils/paths'
+
 export const MODULES = Object.freeze([
   { id: 'presentation', icon: 'film', routes: ['/sessions/control', '/stimuli'] },
   { id: 'markers', icon: 'flag', routes: ['/triggers'] },
@@ -11,12 +13,9 @@ export const MODULES = Object.freeze([
 
 export const MODULE_IDS = Object.freeze(MODULES.map(module => module.id))
 
-const pathOf = (route) => String(route || '').split(/[?#]/)[0].replace(/\/+$/, '') || '/'
-const under = (path, start) => path === start || path.startsWith(`${start}/`)
-
 const modulesOf = (route) => {
-  const path = pathOf(route)
-  return MODULES.filter(module => module.routes.some(start => under(path, start)))
+  const path = pathOnly(route)
+  return MODULES.filter(module => module.routes.some(start => isUnder(path, start)))
 }
 
 export const moduleOf = (route) => modulesOf(route)[0] || null

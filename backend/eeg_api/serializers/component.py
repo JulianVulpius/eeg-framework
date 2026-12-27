@@ -4,8 +4,8 @@ from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
 from eeg_api.models import Component, ComponentType, MediaAsset, Playlist, TriggerGroup
-from eeg_api.query_params import parse_id
-from eeg_api.serializers.fields import CreatorField
+from eeg_api.query_params import parse_id, record_by_id
+from eeg_api.serializers.fields import CreatorField, given_or_saved
 from eeg_api.services.addons.addons import AddonError, check_media, clean_addon_parameters, sync_output_form
 from eeg_api.services.sessions.presentation_flow import FLOW_SWITCHES
 
@@ -21,6 +21,11 @@ class ComponentTypeSerializer(serializers.ModelSerializer):
 
 
 class ComponentSerializer(serializers.ModelSerializer):
+    MEDIA_TYPES = ('IMAGE', 'AUDIO', 'VIDEO')
+    MAX_GALLERY_IMAGES = 50
+    MAX_ADVANCE_S = 120
+    MAX_TRANSITION_S = 3600
+
     creator = CreatorField()
 
     class Meta:
@@ -37,12 +42,9 @@ class ComponentSerializer(serializers.ModelSerializer):
             raise ValidationError("Invalid JSON format for parameters.")
         return value
 
-    MEDIA_TYPES = ('IMAGE', 'AUDIO', 'VIDEO')
-    MAX_GALLERY_IMAGES = 50
-
     def validate(self, attrs):
-        component_type = attrs.get('component_type', getattr(self.instance, 'component_type', None))
-        params = attrs.get('parameter', getattr(self.instance, 'parameter', None))
+        component_type = given_or_saved(self, attrs, 'component_type')
+        params = given_or_saved(self, attrs, 'parameter')
         identifier = component_type.identifier if component_type is not None else None
         if identifier == 'MEDIA':
             attrs['parameter'] = self._clean_media_parameters(params)
@@ -53,8 +55,6 @@ class ComponentSerializer(serializers.ModelSerializer):
         elif identifier == 'PRESENTATION':
             attrs['parameter'] = self._clean_presentation_parameters(params)
         return attrs
-
-    MAX_TRANSITION_S = 3600
 
     @classmethod
     def _clean_flow(cls, flow):
@@ -73,10 +73,10 @@ class ComponentSerializer(serializers.ModelSerializer):
     @classmethod
     def _clean_presentation_parameters(cls, params):
         params = dict(params or {})
-        playlist = Playlist.objects.filter(pk=parse_id(params.get('playlist')) or 0).first()
+        playlist = record_by_id(Playlist, params.get('playlist'))
         if playlist is None:
             raise ValidationError({"parameter": "Choose a playlist."})
-        group = TriggerGroup.objects.filter(pk=parse_id(params.get('trigger_group')) or 0).first()
+        group = record_by_id(TriggerGroup, params.get('trigger_group'))
         return {
             'playlist': playlist.pk,
             'trigger_group': group.pk if group else None,
@@ -113,16 +113,15 @@ class ComponentSerializer(serializers.ModelSerializer):
         return super().update(instance, validated_data)
 
     @staticmethod
-    def _int(value, name, low, high):
+    def _seconds(params, name):
         try:
-            number = int(value or 0)
+            return max(0, int(params.get(name) or 0))
         except (TypeError, ValueError):
             raise ValidationError({"parameter": f"{name} must be a whole number."})
-        return max(low, min(high, number))
 
     def _clean_document_parameters(self, params):
         params = dict(params or {})
-        asset = MediaAsset.objects.filter(pk=parse_id(params.get('media_asset_id')) or 0).first()
+        asset = record_by_id(MediaAsset, params.get('media_asset_id'))
         if asset is None or asset.media_type != 'DOCUMENT':
             raise ValidationError({"parameter": "Choose a document (e.g. a PDF) from the media library."})
         return {
@@ -151,14 +150,13 @@ class ComponentSerializer(serializers.ModelSerializer):
         images = set(MediaAsset.objects.filter(pk__in=ids, media_type='IMAGE').values_list('pk', flat=True))
         if images != set(ids):
             raise ValidationError({"parameter": "Several files at once can only be images of the media library."})
-        layout = params.get('layout') if params.get('layout') in ('grid', 'slideshow') else 'grid'
+        is_slideshow = params.get('layout') == 'slideshow'
         return {
             'media_asset_ids': ids,
             'caption': str(params.get('caption') or ''),
-            'layout': layout,
-            'auto_advance_seconds': self._int(params.get('auto_advance_seconds'), 'auto_advance_seconds', 0, 120)
-            if layout == 'slideshow' else 0,
-            'require_all_viewed': bool(params.get('require_all_viewed')) and layout == 'slideshow',
+            'layout': 'slideshow' if is_slideshow else 'grid',
+            'auto_advance_seconds': min(self.MAX_ADVANCE_S, self._seconds(params, 'auto_advance_seconds')) if is_slideshow else 0,
+            'require_all_viewed': bool(params.get('require_all_viewed')) and is_slideshow,
         }
 
     def _clean_media_parameters(self, params):
@@ -168,15 +166,12 @@ class ComponentSerializer(serializers.ModelSerializer):
             params['media_asset_id'] = several[0]
         elif several:
             return self._clean_gallery_parameters(params)
-        asset = MediaAsset.objects.filter(pk=parse_id(params.get('media_asset_id')) or 0).first()
+        asset = record_by_id(MediaAsset, params.get('media_asset_id'))
         if asset is None:
             raise ValidationError({"parameter": "Choose an image, audio or video file from the media library."})
         if asset.media_type not in self.MEDIA_TYPES:
-            raise ValidationError({"parameter": "Only images, audio and video can be shown in the runner."})
-        try:
-            min_seconds = max(0, int(params.get('min_seconds') or 0))
-        except (TypeError, ValueError):
-            raise ValidationError({"parameter": "min_seconds must be a whole number."})
+            raise ValidationError({"parameter": "Only images, audio and video can be shown in the session."})
+        min_seconds = self._seconds(params, 'min_seconds')
         return {
             'media_asset_id': asset.pk,
             'caption': str(params.get('caption') or ''),

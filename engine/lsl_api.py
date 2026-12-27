@@ -6,30 +6,32 @@ import json
 
 from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
 
+import access
 import labrecorder_app
 import lsl_support
+from german import TranslatedRoute
 from labrecorder import LabRecorderClient, LabRecorderError, recorder
 from live import hub
 from preflight import preflight
 from sources import LOAD_ERRORS, REGISTRY, SourceError
 from sources.manager import SourceManager
-from sources.smartwatch import PING_INTERVAL_S, bridge, now_ms, parse_items
-from stimuli_player_sync import TRIGGER_LSL, _is_allowed, _may_view, open_marker_outlet, open_udp_markers
+from sources.smartwatch import PING_INTERVAL_S, PULSE, bridge, now_ms, parse_items
+from stimuli_player_sync import TRIGGER_LSL, open_marker_outlet, open_udp_markers
 
-router = APIRouter()
+router = APIRouter(route_class=TranslatedRoute)
 manager = SourceManager(hub)
 
 
 def require_control(request: Request) -> None:
-    if not _is_allowed(request):
+    if not access.connection_may_control(request):
         raise HTTPException(status_code=403, detail="only the EEG framework frontend on this computer")
 
 
 def require_view(request: Request) -> bool:
-    if not _may_view(request):
+    if not access.connection_may_view(request):
         raise HTTPException(status_code=403, detail="only the EEG framework frontend on this computer "
                                                     "(status pages: also in the lab network, start.bat lan)")
-    return _is_allowed(request)
+    return access.connection_may_control(request)
 
 
 def without_secrets(items: list[dict]) -> list[dict]:
@@ -257,7 +259,7 @@ async def _live_loop() -> None:
 @router.websocket("/ws/live")
 async def live_socket(websocket: WebSocket):
     global _live_task
-    if not _may_view(websocket):
+    if not access.connection_may_view(websocket):
         await websocket.close(code=1008)
         return
     await websocket.accept()
@@ -281,14 +283,14 @@ async def _ping_loop(websocket: WebSocket) -> None:
 
 
 async def _relay_to_heartrate_page(msg: dict) -> None:
-    from poc_heartrate import manager as heartrate_hub
+    from heartrate_relay import manager as heartrate_hub
     if not heartrate_hub.active_connections:
         return
-    lsl_type = bridge.source.config["lsl_type"] if bridge.source is not None else "HeartRate"
+    signal = bridge.source.signal if bridge.source is not None else PULSE
     for values, device_ms in parse_items(msg):
         if len(values) != 1:
             continue
-        payload = {"bpm": values[0]} if lsl_type == "HeartRate" else {"kind": lsl_type.upper(), "value": values[0]}
+        payload = {"bpm": values[0]} if signal == PULSE else {"kind": signal, "value": values[0]}
         payload["source"] = "bridge"
         if device_ms is not None:
             payload["timestamp"] = device_ms / 1000.0
@@ -297,8 +299,11 @@ async def _relay_to_heartrate_page(msg: dict) -> None:
 
 @router.websocket("/ws/biomarker")
 async def biomarker_socket(websocket: WebSocket):
+    if access.is_foreign_page(websocket.headers.get("origin")):
+        await websocket.close(code=1008)
+        return
     await websocket.accept()
-    conn = bridge.connect(websocket.client.host if websocket.client else "")
+    conn = bridge.connect(access.client_host(websocket) or "")
     print(f"[BRIDGE] device connected from {conn.address}")
     await websocket.send_json({"type": "welcome", "bridge_active": bridge.active, "engine_ms": now_ms(),
                                "pairing_required": bridge.pairing_required, "paired": False})

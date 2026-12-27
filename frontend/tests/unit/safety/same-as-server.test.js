@@ -11,7 +11,7 @@ import { COMPONENT_KINDS } from '@/utils/studies/componentKinds'
 import { STANDARD_TYPE_NAMES } from '@/utils/studies/componentTypes'
 import { TEMPLATE_PLACES } from '@/utils/studies/templates'
 import { RANGES } from '@/utils/system/systemSettings'
-import { BACKEND, locale, read, serverValue } from '../support.js'
+import { BACKEND, locale, read, serverValue, walk } from '../support.js'
 
 const LANGUAGES = ['de', 'en']
 const sorted = (list) => [...list].sort()
@@ -85,6 +85,22 @@ describe('the web app and the server mean the same', () => {
     const codes = [...new Set([...sources.matchAll(/BackupError\(\s*'([a-z_]+)'/g)].map(match => match[1]))]
     expect(codes.length).toBeGreaterThanOrEqual(7)
     for (const language of LANGUAGES) expect(codes.filter(code => !locale(language).backups.problem[code]), language).toEqual([])
+  })
+
+  it('every entry of the audit log has a text for its action and its details', () => {
+    const files = walk(path.join(BACKEND, 'eeg_api'), ['.py']).filter(file => !/[\\/](tests|migrations)[\\/]/.test(file))
+    const sources = files.map(read).join('\n')
+    const unique = (list) => [...new Set(list)]
+    const actions = unique([...sources.matchAll(/log_action\((?:getattr\([^)]*\)|[^,()]+),\s*'(\w+)'/g)].map(match => match[1]))
+    const details = [...sources.matchAll(/details=(\{(?:[^{}]|\{[^{}]*\})*\})/g)].map(match => match[1]).join('\n')
+    const keys = unique([...details.matchAll(/'(\w+)':/g)].map(match => match[1]))
+    expect(actions.length).toBeGreaterThan(30)
+    expect(keys.length).toBeGreaterThan(30)
+    for (const language of LANGUAGES) {
+      const texts = locale(language).audit
+      expect(actions.filter(action => !texts.actions[action]), language).toEqual([])
+      expect(keys.filter(key => !texts.keys[key]), language).toEqual([])
+    }
   })
 })
 

@@ -10,7 +10,9 @@ from eeg_api.models import (
     Event, EventDeviceModel, EventGallery, EventGroup, EventGroupPageGroup, EventGroupPageGroupDevice, EventRole,
     EventStaffAssignment, EventSubjectAssignment, MetaDataGroupInstance, Session,
 )
-from eeg_api.permissions import can_in_scope, events_where, forbidden, practice_filter, require_field_rights, user_can
+from eeg_api.permissions import (
+    can_in_scope, events_where, forbidden, practice_filter, require_field_rights, require_own_row, user_can,
+)
 from eeg_api.query_params import body_id, body_text, filter_by_ids, parse_id
 from eeg_api.serializers.event import (
     EventDeviceModelSerializer, EventGallerySerializer, EventGroupPageGroupDeviceSerializer, EventGroupSerializer,
@@ -22,10 +24,6 @@ from eeg_api.services.studies import my_studies
 from eeg_api.services.studies.copies import copy_event
 from eeg_api.services.studies.roadmap import roadmap
 from eeg_api.views.base import AtomicModelViewSet
-
-
-def _filter_by_params(queryset, params, allowed):
-    return filter_by_ids(queryset, params, allowed)
 
 
 EVENT_FIELD_TABS = {
@@ -95,7 +93,7 @@ class EventGalleryViewSet(AtomicModelViewSet):
 
     def get_queryset(self):
         queryset = EventGallery.objects.all().order_by('display_order', 'id')
-        return _filter_by_params(queryset, self.request.query_params, {'event': 'event_id'})
+        return filter_by_ids(queryset, self.request.query_params, {'event': 'event_id'})
 
     def perform_create(self, serializer):
         if 'display_order' in self.request.data:
@@ -132,7 +130,19 @@ class EventRoleViewSet(AtomicModelViewSet):
 
     def get_queryset(self):
         queryset = _scoped(EventRole.objects.all().order_by('name'), self.request.user, 'studies.roles', 'event_id')
-        return _filter_by_params(queryset, self.request.query_params, {'event': 'event_id'})
+        return filter_by_ids(queryset, self.request.query_params, {'event': 'event_id'})
+
+    def perform_create(self, serializer):
+        super().perform_create(serializer)
+        role = serializer.instance
+        log_action(self.request, 'role_created', target=role, details={'permissions': role.permissions})
+
+    def perform_update(self, serializer):
+        before = serializer.instance.permissions
+        super().perform_update(serializer)
+        role = serializer.instance
+        if role.permissions != before:
+            log_action(self.request, 'role_changed', target=role, details={'before': before, 'after': role.permissions})
 
 
 class EventGroupViewSet(AtomicModelViewSet):
@@ -140,7 +150,7 @@ class EventGroupViewSet(AtomicModelViewSet):
 
     def get_queryset(self):
         queryset = EventGroup.objects.all().order_by('name')
-        return _filter_by_params(queryset, self.request.query_params, {'event': 'event_id'})
+        return filter_by_ids(queryset, self.request.query_params, {'event': 'event_id'})
 
     def _phase_ids(self, group):
         return list(EventGroupPageGroup.objects.filter(event_group=group).order_by('order', 'id')
@@ -199,12 +209,14 @@ class EventSubjectAssignmentViewSet(AtomicModelViewSet):
         queryset = EventSubjectAssignment.objects.annotate(
             session_count=Coalesce(Subquery(sessions_in_group, output_field=IntegerField()), Value(0))
         ).order_by('id')
-        return _filter_by_params(queryset, self.request.query_params, {
+        return filter_by_ids(queryset, self.request.query_params, {
             'event': 'event_id', 'subject': 'subject_id', 'group': 'group_id'
         })
 
     def _validate_and_normalize(self, serializer, instance=None):
         data = serializer.validated_data
+        if 'subject' in data:
+            require_own_row(self.request.user, data['subject'], 'view')
         event = data.get('event', instance.event if instance else None)
         subject = data.get('subject', instance.subject if instance else None)
         group = data.get('group', instance.group if instance else None)
@@ -239,7 +251,21 @@ class EventStaffAssignmentViewSet(AtomicModelViewSet):
     def get_queryset(self):
         queryset = _scoped(EventStaffAssignment.objects.select_related('user', 'role').order_by('id'),
                            self.request.user, 'studies.staff', 'role__event_id', 'event_group_id')
-        return _filter_by_params(queryset, self.request.query_params, {'event': 'role__event_id'})
+        return filter_by_ids(queryset, self.request.query_params, {'event': 'role__event_id'})
+
+    def perform_create(self, serializer):
+        super().perform_create(serializer)
+        self._log_rights(serializer.instance)
+
+    def perform_update(self, serializer):
+        super().perform_update(serializer)
+        self._log_rights(serializer.instance)
+
+    def _log_rights(self, assignment):
+        group, until = assignment.event_group, assignment.valid_until
+        log_action(self.request, 'user_changed', target=assignment.user, details={
+            'study': assignment.role.event.name, 'roles': [assignment.role.name], **({'group': group.name} if group else {}),
+            **({'valid_until': until.isoformat()} if until else {})})
 
 
 class EventDeviceModelViewSet(AtomicModelViewSet):
@@ -247,7 +273,7 @@ class EventDeviceModelViewSet(AtomicModelViewSet):
 
     def get_queryset(self):
         queryset = EventDeviceModel.objects.all()
-        return _filter_by_params(queryset, self.request.query_params, {'event': 'event_id'})
+        return filter_by_ids(queryset, self.request.query_params, {'event': 'event_id'})
 
 
 class EventGroupPageGroupDeviceViewSet(AtomicModelViewSet):
@@ -264,7 +290,7 @@ class EventGroupPageGroupDeviceViewSet(AtomicModelViewSet):
         queryset = EventGroupPageGroupDevice.objects.select_related(
             'phase', 'device_from_pool__device_model'
         ).annotate(in_use=Count('instances', distinct=True)).order_by('id')
-        return _filter_by_params(queryset, self.request.query_params, self.FILTERS)
+        return filter_by_ids(queryset, self.request.query_params, self.FILTERS)
 
     def perform_create(self, serializer):
         phase_device_config = serializer.save()

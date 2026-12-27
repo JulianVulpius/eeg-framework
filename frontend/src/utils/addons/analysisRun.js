@@ -1,7 +1,8 @@
-import { FRAME_CSP, insertHead } from '@/utils/addons/addonFrame'
+import { sealedPage } from '@/utils/addons/addonFrame'
 import { hiddenFrame, runInWorker } from '@/utils/addons/addonRunner'
 import { text } from '@/utils/addons/addons'
 import { addonScripts, checkAnalysisAddon, needsPage, pythonCode } from '@/utils/addons/analysisAddons'
+import { fail } from '@/utils/analysis/table'
 
 const RUN_TIMEOUT_MS = 30000
 
@@ -78,11 +79,6 @@ const BRIDGE = String.raw`(function () {
   });
 })();`.replace(/\n\s*/g, ' ')
 
-function buildAnalysisSrcdoc (code) {
-  const head = `<meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}"><script>${BRIDGE}</script>`
-  return insertHead(code, head)
-}
-
 function readAnalysisMessage (data) {
   if (!data || typeof data !== 'object' || data.source !== 'eeg-analysis') return null
   const payload = data.payload && typeof data.payload === 'object' ? data.payload : {}
@@ -122,12 +118,12 @@ function runInPage (code, input, { timeoutMs = RUN_TIMEOUT_MS } = {}) {
       } else if (message.action === 'result') {
         finish({ result: message.result })
       } else if (message.action === 'error') {
-        finish({ error: { code: 'addon_failed', params: { message: message.message || '?' } } })
+        finish(fail('addon_failed', { message: message.message || '?' }))
       }
     }
-    const timer = setTimeout(() => finish({ error: { code: 'addon_timeout', params: { s: Math.round(timeoutMs / 1000) } } }), timeoutMs)
+    const timer = setTimeout(() => finish(fail('addon_timeout', { s: Math.round(timeoutMs / 1000) })), timeoutMs)
     window.addEventListener('message', onMessage)
-    frame.srcdoc = buildAnalysisSrcdoc(code)
+    frame.srcdoc = sealedPage(code, BRIDGE)
     document.body.appendChild(frame)
   })
 }

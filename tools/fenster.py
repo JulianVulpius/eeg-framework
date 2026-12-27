@@ -17,6 +17,7 @@ import lokalseite
 import paket
 import run_tests as rt
 import starten
+from paket import tr
 
 ROOT = rt.ROOT
 WINDOWS = rt.WINDOWS
@@ -29,15 +30,9 @@ LOCK_WAIT = 12.0
 LOCK_GONE = 1.0
 PROFILE = 'eeg-framework-app'
 
-ENGLISH = starten.ENGLISH
 
-
-def german(env=None):
-    return paket.german(env)
-
-
-def tr(de, en):
-    return de if german() else en
+def named(title):
+    return {'title': title, 'title_en': starten.ENGLISH.get(title, title)}
 
 
 def message_box(text, kind='info', title=APP_NAME):
@@ -118,12 +113,12 @@ def browser_command(browser, url, profile, first_start=False, debug_port=None, e
     return command + [str(word) for word in extra]
 
 
-def profile_locks(profile, windows=WINDOWS):
-    return [Path(profile) / ('lockfile' if windows else 'SingletonLock')]
+def profile_lock(profile, windows=WINDOWS):
+    return Path(profile) / ('lockfile' if windows else 'SingletonLock')
 
 
 def profile_in_use(profile, windows=WINDOWS):
-    return any(os.path.lexists(path) for path in profile_locks(profile, windows))
+    return os.path.lexists(profile_lock(profile, windows))
 
 
 class Window:
@@ -254,21 +249,21 @@ class Status:
 
     def __init__(self, titles=()):
         self.lock = threading.Lock()
-        self.steps = [{'title': title, 'title_en': ENGLISH.get(title, title), 'state': 'wartet'} for title in titles]
+        self.steps = [{**named(title), 'state': 'wartet'} for title in titles]
         self.state, self.url, self.error = 'startet', '', None
 
     def step(self, title, state, lines=(), log=''):
         with self.lock:
             entry = next((step for step in self.steps if step['title'] == title), None)
             if entry is None:
-                entry = {'title': title, 'title_en': ENGLISH.get(title, title), 'state': state}
+                entry = {**named(title), 'state': state}
                 position = next((index for index, step in enumerate(self.steps) if step['state'] == 'wartet'),
                                 len(self.steps))
                 self.steps.insert(position, entry)
             entry['state'] = state
             if state == 'fehler':
                 self.state = 'fehler'
-                self.error = {'title': title, 'title_en': ENGLISH.get(title, title), 'lines': list(lines)[-12:], 'log': log}
+                self.error = {**named(title), 'lines': list(lines)[-12:], 'log': log}
 
     def ready(self, url):
         with self.lock:
@@ -362,7 +357,7 @@ def part_ended_text(part):
     return tr(f'Ein Teil des EEG Frameworks wurde beendet: {part.title}.\n\n'
               f'Zum Neustart schließen Sie das Fenster und starten Sie das EEG Framework erneut.\n'
               f'Einzelheiten: {part.log_path}',
-              f'A part of the EEG Framework has ended: {ENGLISH.get(part.title, part.title)}.\n\n'
+              f'A part of the EEG Framework has ended: {starten.ENGLISH.get(part.title, part.title)}.\n\n'
               f'To restart, close the window of the EEG Framework and start it again.\nDetails: {part.log_path}')
 
 

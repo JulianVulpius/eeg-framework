@@ -22,7 +22,7 @@ class BodyParser(JSONParser):
         try:
             data = readable(super().parse(stream, media_type, parser_context))
         except RecursionError:
-            raise ParseError('Too many levels.')
+            raise ParseError('The content is nested too deeply.')
         if data is None:
             return {}
         view = (parser_context or {}).get('view')

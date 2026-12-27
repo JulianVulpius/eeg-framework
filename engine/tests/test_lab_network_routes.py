@@ -22,16 +22,18 @@ def scope_of(kind, path, origin, host, **extra):
             "headers": headers, "client": (host, 50000), "server": ("127.0.0.1", 8001), "asgi": {"version": "3.0"}, **extra}
 
 
-def http(method, path, origin, host):
+def http(method, path, origin, host, language="en", body=None):
     sent = []
+    scope = scope_of("http", path, origin, host, method=method, http_version="1.1")
+    scope["headers"].append((b"accept-language", language.encode()))
 
     async def receive():
-        return {"type": "http.request", "body": b"{}", "more_body": False}
+        return {"type": "http.request", "body": json.dumps(body or {}).encode(), "more_body": False}
 
     async def send(message):
         sent.append(message)
 
-    asyncio.run(main.app(scope_of("http", path, origin, host, method=method, http_version="1.1"), receive, send))
+    asyncio.run(main.app(scope, receive, send))
     text = b"".join(message.get("body", b"") for message in sent)
     return sent[0]["status"], json.loads(text)
 
@@ -115,9 +117,23 @@ class LabNetworkRouteTests(unittest.TestCase):
         paths = {route.path for route in all_routes(main.app.routes) if isinstance(route, APIWebSocketRoute)}
         self.assertEqual(paths, {"/ws"} | OPEN_SOCKETS)
 
+    def test_one_message_cannot_hold_up_the_markers_for_seconds(self):
+        with mock.patch("uvicorn.run") as run, mock.patch("builtins.print"):
+            main.main()
+        self.assertEqual(run.call_args.kwargs["ws_max_size"], 1_000_000)
+
     def test_the_live_view_stays_in_the_lab_network(self):
         self.assertEqual(socket("/ws/live", APP, TABLET)[0]["type"], "websocket.accept")
         self.assertEqual(socket("/ws/live", *VISITOR), [{"type": "websocket.close", "code": 1008, "reason": ""}])
+
+
+class DeviceSocketTests(unittest.TestCase):
+
+    def test_a_website_does_not_send_pulse_values_but_every_device_does(self):
+        for path in ("/ws/biomarker", "/ws/heartrate"):
+            for origin, answer in ((None, "accept"), ("https://localhost", "accept"), ("https://evil.example", "close")):
+                with self.subTest(path=path, origin=origin):
+                    self.assertEqual(socket(path, origin, "127.0.0.1")[0]["type"], f"websocket.{answer}")
 
 
 if __name__ == "__main__":

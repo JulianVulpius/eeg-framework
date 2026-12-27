@@ -7,7 +7,7 @@
         <template v-if="mode === 'existing'">
           <p v-if="!free.length" class="note note-info">{{ $t(subjects.length ? 'add_subjects.all_in' : 'add_subjects.none_yet') }}</p>
           <template v-else>
-            <input v-model="text" type="text" class="form-control" :placeholder="$t('list.search')" :aria-label="$t('list.search')"
+            <input v-model="text" type="text" class="form-control" :placeholder="$t('common.search')" :aria-label="$t('common.search')"
                    data-testid="add-subjects-search" />
             <label class="row all">
               <input type="checkbox" :checked="allShown" data-testid="add-subjects-all" @change="toggleAll($event.target.checked)" />
@@ -16,8 +16,8 @@
             <ul class="people">
               <li v-for="person in shown" :key="person.id">
                 <label class="row">
-                  <input v-model="chosen" type="checkbox"
-                         :value="person.id" /> <strong>{{ person.identifier }}</strong> <span class="text-muted">{{ [person.firstname, person.lastname].filter(Boolean).join(' ') }}</span>
+                  <input v-model="chosen" type="checkbox" :value="person.id" />
+                  <strong>{{ person.identifier }}</strong> <span class="text-muted">{{ fullName(person) }}</span>
                 </label>
               </li>
             </ul>
@@ -84,6 +84,7 @@ import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
 import { allocateToGroups } from '@/utils/random'
 import { identifierSeries, nextIdentifier } from '@/utils/participants/subjectSeries'
+import { fullName } from '@/utils/participants/subjects'
 
 const props = defineProps({
   eventId: { type: [String, Number], required: true },
@@ -112,7 +113,7 @@ const chosen = ref([])
 const shown = computed(() => {
   const parts = text.value.toLowerCase().split(/\s+/).filter(Boolean)
   return free.value.filter(person => {
-    const line = `${person.identifier} ${person.firstname || ''} ${person.lastname || ''}`.toLowerCase()
+    const line = `${person.identifier} ${fullName(person)}`.toLowerCase()
     return parts.every(part => line.includes(part))
   })
 })

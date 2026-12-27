@@ -1,5 +1,8 @@
 <template>
-  <div class="media-picker">
+  <div ref="root" class="media-picker">
+    <button v-if="mayAdd" type="button" class="btn-secondary btn-sm upload" :disabled="busy" data-testid="media-upload" @click="file.click()">
+      <AppIcon name="upload" /> {{ busy ? $t('common.loading') : $t(multiple ? 'media_picker.upload_many' : 'media_picker.upload') }}
+    </button>
     <BaseSearchSelect v-if="!multiple" :modelValue="modelValue" :options="options" :inputId="inputId" :placeholder="$t('common.search')" required
                       @update:modelValue="$emit('update:modelValue', $event)" />
     <template v-else>
@@ -18,7 +21,7 @@
               <AppIcon name="arrowDown" />
             </button>
             <button type="button" class="btn-icon" :aria-label="$t('views.components.gallery_remove', { name: image.original_filename })"
-                    @click="$emit('update:modelValue', chosenIds.filter(id => id !== image.id))">
+                    @click="change(chosenIds.filter(id => id !== image.id))">
               <AppIcon name="x" />
             </button>
           </span>
@@ -27,9 +30,6 @@
       <BaseSearchSelect v-if="free.length || !chosen.length" :key="modelValue.length" :modelValue="null" :options="free" :inputId="inputId"
                         :placeholder="$t(chosen.length ? 'views.components.gallery_add' : 'common.search')" required @update:modelValue="pick" />
     </template>
-    <button v-if="mayAdd" type="button" class="btn-secondary btn-sm upload" :disabled="busy" data-testid="media-upload" @click="file.click()">
-      <AppIcon name="upload" /> {{ busy ? $t('common.loading') : $t(multiple ? 'media_picker.upload_many' : 'media_picker.upload') }}
-    </button>
     <input ref="file" type="file" class="sr-only" tabindex="-1" aria-hidden="true" :accept="kinds.map(kind => ACCEPT[kind]).join(',')" :multiple="multiple"
            data-testid="media-file" @change="upload" />
     <BaseInputError :message="problem" />
@@ -45,6 +45,7 @@ import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import api, { apiErrorMessage, reportApiError } from '@/services/api'
 import { useFormatters } from '@/composables/useFormatters'
 import { mediaTypeOf } from '@/utils/files/media'
+import { tellChange } from '@/utils/ui/tellChange'
 import { withSwapped } from '@/utils/values'
 
 const ACCEPT = { IMAGE: 'image/*', AUDIO: 'audio/*', VIDEO: 'video/*', DOCUMENT: '.pdf,.doc,.docx,.odt,.txt,application/pdf' }
@@ -81,7 +82,12 @@ const free = computed(() =>
 )
 
 const pick = (id) => { if (id) emit('update:modelValue', [...props.modelValue, id]) }
-const move = (at, step) => emit('update:modelValue', withSwapped(chosenIds.value, at, step))
+const root = ref(null)
+const change = (ids) => {
+  emit('update:modelValue', ids)
+  tellChange(root.value)
+}
+const move = (at, step) => change(withSwapped(chosenIds.value, at, step))
 
 const upload = async (event) => {
   const files = [...event.target.files]
@@ -129,7 +135,7 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.upload { margin-top: var(--space-2); }
+.upload { margin-bottom: var(--space-2); }
 .picked { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 260px;
   overflow-y: auto; }
 .picked li { display: flex; align-items: center; gap: var(--space-2); padding: 4px 6px; border: 1px solid var(--border); border-radius: var(--radius);

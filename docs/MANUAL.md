@@ -224,10 +224,13 @@ choose with ↑ ↓ and open the result with Enter. The search finds pages, stud
 * **Dialogs** save with their button. If you have already entered something and want to close the dialog (with Esc,
   the **cross** or a click beside it), the app asks first.
 
-If you leave a page with unsaved changes or answers, the app asks as well.
+If you leave a page with unsaved changes or answers, the app asks as well. When you close the window, it also asks as long
+as something is still on its way to the server. If you are no longer logged in when you save, the page stays with your
+input: log in in another window and save once more.
 
-**Error messages.** If something fails, the message names the reason: *The server cannot be reached* (close the
-window and start again, on a tablet check that it is in the same network), *did not answer in time*, *not found*,
+**Error messages.** If something fails, the message names the reason: *The server cannot be reached* (start the
+program once more, on a tablet check that it is in the same network. If the page still holds something unsaved, leave it
+open and save once more afterwards), *did not answer in time*, *not found*,
 *too large* or *The server reports an error* (details in the file `backend.log` in the folder `logs` of the data
 folder). If a page stops because of a program error, a note appears, and the error is in the log of the server
 (lines with “Browser error”).
@@ -668,7 +671,8 @@ presentation then no longer offers an LSL recording.
    a separator (`1000`). If the subject already has a session at this appointment, choose *Resume session* or *Delete
    answers & start over*. Starting over deletes the answers. Recordings, device setups, reading confirmations and the
    logs of earlier presentations are kept. If you started by mistake, choose *Discard empty session* (bin) in the
-   list. That works as long as nothing is saved and only needs the right *Sessions: Edit*.
+   list. That works as long as nothing is saved and only needs the right *Sessions: Edit*. If somebody is filling in the
+   first page at that moment, that input is lost.
 3. **Presentation:** If the appointment has a component *Presentation*, **Open presentation** opens it with session,
    playlist and markers, and *Back to the session* takes you to the same place. If it has not been shown completely
    yet, *Continue* asks. If something is missing at the end of the session, the last page names the pages that are
@@ -678,8 +682,8 @@ presentation then no longer offers an LSL recording.
    the session.
 5. **Device setup:** Record channel quality and changed settings in the session.
 6. **Notes:** Write down incidents and deviations right in the running session (*Experimenter → Note on the
-   session*), later under *Sessions* (pencil) or in the report. A subject in front of the same screen can read along.
-   If somebody else has changed the note meanwhile, the app shows both versions one below the other when you save.
+   session*), later under *Sessions* (*Edit notes*) or in the report. A subject in front of the same screen can read
+   along. If somebody else has changed the note meanwhile, the app shows both versions one below the other when you save.
 
 **The presentation.** The stage in the middle shows the stimuli. Below it is the playlist as a film strip: every
 picture shows its duration and marker value, and a red line shows where the run is. At the bottom are **Start** and
@@ -732,9 +736,10 @@ shows the chosen signal large, below it every signal has a tile, and at the bott
   right is the curve of the last two minutes. If nothing arrives for ten seconds, it says *no signal*, and the line
   gets a gap.
 * **Recording.** Tick on the right what to record: *Pulse into the session*, *All devices into one file (LSL)* or
-  both. For the pulse, a session has to be chosen at the top. You add details under *Device, source and notes*. If
-  no pulse arrives while another device is sending, the app says that this device is not recorded this way. Then
-  tick *All devices into one file (LSL)*.
+  both. For the pulse, a session has to be chosen at the top. You add details under *Device, source and notes*. While
+  the engine does not answer and no signal arrives, *Start recording* stays locked. If no pulse arrives while another
+  device is sending, the app says that this device is not recorded this way. Then tick *All devices into one file
+  (LSL)*.
 * **Devices.** Here you start the connection: a watch or chest strap over Bluetooth, a watch app over Wi-Fi, the
   Unicorn over LSL or a test signal without a device. *Visible streams* lists what LabRecorder would record.
   **Watch live** next to a stream shows it at once, no matter who made the device.
@@ -763,8 +768,9 @@ LabRecorder and network:
   takes over and ends it when it is done.
 * **Before every start** the app checks LabRecorder and the streams again. If an EEG was visible before and is gone
   now, it only starts at the second click. If the recording of another session is still running, stop that one first.
-* **During the recording** the app warns you when LabRecorder no longer answers or the file no longer grows. The
-  file always goes into the session it was recorded for.
+* **During the recording** the app warns you when LabRecorder no longer answers or the file no longer grows. If you
+  close the window before the file is in the session, it asks first. The file always goes into the session it was
+  recorded for, even if the program was restarted in between.
 * **Several computers:** In the mode *Local*, LabRecorder only records the streams of this computer. In the mode
   *Lab*, streams of other computers go into the file too. The check names them before the start.
 * **Free space:** The check shows the free space of the recording folder. Below 1 GB there is a warning with the
@@ -916,7 +922,8 @@ You need the right *Sessions: Edit*, also as a study role.
       in a list*. The study is already chosen there.
     * **Assign columns:** If columns have other names than expected, the app asks after the check what they contain. It
       proposes questions with the same wording itself. If the appointment is missing, you choose one for all rows. *Check
-      again* shows the new result. The browser remembers the assignment for the next file with the same columns.
+      again* shows the new result. The browser remembers the assignment for the next file with the same columns. Columns
+      the import does not take over are named there as well, for example a remark in the list of subjects.
     * **Before and after:** A click on the number in the column *Values* shows every change with the old and the new
       value. If existing values are replaced, a yellow note above the list says so.
     * **Rows with errors:** The import skips rows with errors. *Download rows with errors* gives them as a file of
@@ -1197,7 +1204,7 @@ check leaves out LSL and LabRecorder.
 The **test runs** below only exist in the project folder of developers, because they need Node.js, the test browser
 and the test files. An installed program only has the system check. In the project folder the page shows the last
 test runs with their result. **Open the test page** opens the test page in a new window with *Quick test* (1 to 2
-minutes), *Everything* (15 to 20 minutes) and *Self-test*.
+minutes), *Everything* (10 to 15 minutes) and *Self-test*.
 
 * The tests can only be started **at the computer the EEG Framework runs on**, not over the network.
 * The app has to be closed for the *start probe* and for building the setup program. First open the test page, then
@@ -1214,7 +1221,9 @@ download one or delete those made by hand.
 **Restoring.** Click *Restore …* at the backup, type its name and click *Restore at the next start*. Then close the
 app and start it again. Until then you can cancel the restore. What was entered after the backup is then no longer in
 the app, but the previous state is kept in the data folder. Everybody has to log in again, and the page reports whether it
-worked. You need the level *Delete* in the area *Backups*.
+worked. You need the level *Delete* in the area *Backups*. If the restore was interrupted, for example by a power cut, the
+next start tidies up, and the page asks you to restore the backup once more. The app does not accept a backup from a newer
+version. Update the program first.
 
 **Reminder.** If there is no backup yet, or the last one is older than seven days, everyone who may make backups sees
 the card *Time for a backup* on the start page. If the automatic backup runs less often than every three days, the
@@ -1235,8 +1244,8 @@ appears because the app has not been restarted for a long time or because the au
 * **Second place:** Copy backups regularly to another, encrypted drive.
 * **Disk space:** The page *Backups* shows the size of all backups and the free space of the drive and warns you when
   it runs short. If there is not enough space for a backup plus a reserve of 500 MB, the app leaves out the automatic
-  backup and starts all the same. Then move old backups to another drive, reduce *Number to keep* or switch off
-  *Include media and recordings*.
+  backup and starts all the same. While it starts, *Backup* then says “did not work”. Move old backups to another
+  drive, reduce *Number to keep* or switch off *Include media and recordings*.
 
 <a id="9a-nach-anderungen-die-tests"></a>
 
@@ -1308,8 +1317,9 @@ network is not encrypted, so only use a network you trust. In the project folder
 **Subjects on their own phone.** In the lab network, *Sessions* offers **With a phone** under *Who fills in?*. *Create
 invitation* shows a QR code and a code to type, also as a sheet to print. The invitation only opens the questionnaire
 of this session, without an account and without a name. It is valid for 14 days (adjustable) and ends as soon as all
-pages are filled in. *Withdraw* makes it invalid at once. In the list of sessions, *Subject fills in* opens it again.
-Invitations for many subjects at once: [chapter 5a](#5a-fragebogen-fur-zu-hause), *Links instead of files*.
+pages are filled in. *Withdraw* makes it invalid at once. If the subject is filling in a page at that moment, the answers
+stay on it, and the phone says how to go on with a new invitation. In the list of sessions, *Subject fills in* opens the
+invitation again. For many subjects at once: [chapter 5a](#5a-fragebogen-fur-zu-hause), *Links instead of files*.
 
 **Self-registration by QR code.** For many people at once, for example a whole seminar, you do not have to create
 anyone beforehand:

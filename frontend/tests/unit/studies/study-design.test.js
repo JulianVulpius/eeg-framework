@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import StudyDesign from '@/components/domain/studies/StudyDesign.vue'
 import { useAuth } from '@/composables/useAuth'
 import api from '@/services/api'
+import EventDetailView from '@/views/studies/EventDetailView.vue'
 import { fakeBrowser, fakeServer, mountPage, pass, restore, t } from '../mountPage.js'
 
 let page, server, group, other, study
@@ -51,4 +52,24 @@ describe('two people change the design of a study at once', () => {
     await pass(20)
     expect([group.page_groups, study.page_groups]).toEqual([[3], [1, 3]])
   })
+})
+
+it('the first role of a study can be given to somebody at once', async () => {
+  await page.leave()
+  const roles = []
+  fakeServer(api, ({ url, method, data }) => {
+    if (method === 'post') return roles.push({ id: 1, permissions: {}, ...data })
+    if (url === 'events/7/') return study
+    return url.startsWith('event-management/roles/') ? [...roles] : []
+  })
+  page = await mountPage(EventDetailView, {}, { path: '/events/7?tab=team', route: '/events/:id' })
+  await pass(10)
+  const isLocked = () => page.button(t('study_roles.add_staff')).props.disabled
+  expect(isLocked()).toBe(true)
+  const dialog = page.parts('EventRolesTab')[0].setupState
+  dialog.openModal()
+  dialog.form.name = 'Hilfskraft'
+  await dialog.saveRole()
+  await pass(10)
+  expect(isLocked()).toBe(false)
 })

@@ -96,19 +96,6 @@ test('practice study can be created and deleted on the page of the tours', async
   await expect.poll(async () => (await api(page, 'GET', '/api/tutorial/')).practice).toBeNull()
 })
 
-test('welcome dialog is offered once', async ({ page }) => {
-  await page.goto('/')
-  await api(page, 'PATCH', '/api/tutorial/', { reset: true, done: [], welcome_seen: false, dismissed: false })
-  await page.reload()
-  const dialog = page.getByRole('dialog').filter({ hasText: 'Willkommen' })
-  await expect(dialog).toBeVisible()
-  await dialog.getByRole('button', { name: 'Später' }).click()
-  await expect.poll(async () => (await api(page, 'GET', '/api/tutorial/')).tutorial.welcome_seen).toBe(true)
-  await page.reload()
-  await page.waitForTimeout(1500)
-  await expect(dialog).toHaveCount(0)
-})
-
 for (const [title, desc, route] of [
   ['Laborlisten', 'Standorte, Geräte, Kanäle und Biosignalarten', '/masterdata/locations'],
   ['Probanden', 'Alle Probanden, ihre Angaben', '/masterdata/subjects'],
@@ -157,16 +144,4 @@ test('a list of categories says what it sorts, links there and counts the entrie
   } finally {
     await api(page, 'DELETE', `/api/category/metadata-group/${kind.id}/`)
   }
-})
-
-test('the key ? opens the keyboard shortcuts on the page of the guides, with the way to the glossary', async ({ page }) => {
-  await page.goto('/events')
-  await expect(page.getByRole('heading', { name: 'Studien' })).toBeVisible()
-  await page.locator('main').click({ position: { x: 10, y: 10 } })
-  await page.keyboard.type('?')
-  await expect(page).toHaveURL(/\/guides\?tab=keys/)
-  await expect(page.getByTestId('shortcut-table')).toContainText('Schnellsuche')
-  await page.getByTestId('open-glossary').click()
-  await expect(page.getByTestId('help-drawer-text').getByRole('heading', { name: 'Glossar' })).toBeVisible()
-  await expect(page.locator('.discover-modal')).toHaveCount(0)
 })

@@ -42,11 +42,12 @@ describe('a questionnaire whose stored answers do not load', () => {
     down = false
     await page.click(t('views.runner.retry'))
     expect(page.node('form-load-failed')).toBeNull()
+    expect(server.of('saved_metadata').map(call => call.params.repeat)).toEqual([2, 2])
     await page.use.submit()
     expect(server.of('save_metadata')).toEqual([])
   })
 
-  it('sends only what somebody changed, and everything the first time', async () => {
+  it('sends only what somebody changed', async () => {
     let answers = {}
     const server = fakeServer(api, ({ url }) => (url.endsWith('/saved_metadata/') ? answers : {}))
     const sent = () => server.of('save_metadata/').filter(call => call.method === 'post').map(call => call.data.values)
@@ -55,7 +56,7 @@ describe('a questionnaire whose stored answers do not load', () => {
     await open()
     await fire(field(2), 'input', { target: { value: 'gut' } })
     await page.use.submit()
-    expect(sent()).toEqual([[{ definition_id: 1, value: '' }, { definition_id: 2, value: 'gut' }]])
+    expect(sent()).toEqual([[{ definition_id: 2, value: 'gut' }]])
     await page.use.submit()
     expect(sent()).toHaveLength(1)
     await fire(field(1), 'input', { target: { value: '8' } })
@@ -68,6 +69,23 @@ describe('a questionnaire whose stored answers do not load', () => {
     await fire(field(2), 'input', { target: { value: '' } })
     await page.use.submit()
     expect(sent()[2]).toEqual([{ definition_id: 2, value: '' }])
+  })
+
+  it('leaves alone what another window has stored since it was opened, and still counts as done', async () => {
+    const answers = {}
+    const server = fakeServer(api, ({ url, data }) => {
+      for (const { definition_id: id, value } of data?.values || []) answers[id] = value
+      return url.endsWith('/saved_metadata/') ? { ...answers } : {}
+    })
+    const mixed = { ...form, definitions: [...form.definitions, { id: 3, name: 'Rang', expected_data_type: 'RANKING', is_required: false, choices: ['a', 'b'] },
+      { id: 4, name: 'Mehrere', expected_data_type: 'MULTI_CHOICE', is_required: false, choices: ['a', 'b'] }] }
+    page = await mountPage(StandardMetadataForm, { parameters: {}, sessionId: 1, componentId: 9, form: mixed })
+    Object.assign(answers, { 1: '7', 2: 'gut', 3: ['b', 'a'], 4: ['a'] })
+    await page.use.submit()
+    expect(answers).toEqual({ 1: '7', 2: 'gut', 3: ['b', 'a'], 4: ['a'] })
+    expect(server.of('save_metadata/').filter(call => call.method === 'post').map(call => call.data.values)).toEqual([[]])
+    await page.use.submit()
+    expect(server.of('save_metadata/').filter(call => call.method === 'post')).toHaveLength(1)
   })
 
   it('stores nothing while they are still on their way', async () => {
@@ -120,5 +138,37 @@ describe('the building block of a presentation', () => {
       await page.leave()
     }
     page = null
+  })
+})
+
+describe('a scale that begins at 0', () => {
+  const form = (required) => ({
+    group_id: 4, group_name: 'Schmerz', group_description: '',
+    definitions: [{ id: 1, name: 'Schmerz', expected_data_type: 'SCALE', is_required: required, min_value: 0, max_value: 10 }]
+  })
+  const chosen = () => page.nodes(node => node.type === 'input' && node.props.checked).map(node => node.props.value)
+  const open = async (required, stored) => {
+    const server = fakeServer(api, ({ url }) => (url.endsWith('/saved_metadata/') ? stored : {}))
+    page = await mountPage(StandardMetadataForm, { parameters: {}, sessionId: 1, componentId: 9, repeat: 1, form: form(required) })
+    return server
+  }
+
+  it('shows no answer before there is one', async () => {
+    await open(true, {})
+    expect(page.nodes(node => node.type === 'input')).toHaveLength(11)
+    expect(chosen()).toEqual([])
+  })
+
+  it('shows and stores a 0 that somebody chose', async () => {
+    const server = await open(true, {})
+    fire(page.nodes(node => node.type === 'input')[0], 'change')
+    await pass()
+    expect(chosen()).toEqual([0])
+    await page.use.submit()
+    expect(server.of('save_metadata')[0].data.values).toEqual([{ definition_id: 1, value: 0 }])
+    await page.leave()
+
+    await open(true, { 1: '0' })
+    expect(chosen()).toEqual([0])
   })
 })

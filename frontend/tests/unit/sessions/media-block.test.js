@@ -1,6 +1,9 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import StandardDeviceSetup from '@/components/domain/runner/StandardDeviceSetup.vue'
+import StandardDocumentBlock from '@/components/domain/runner/StandardDocumentBlock.vue'
 import StandardMediaBlock from '@/components/domain/runner/StandardMediaBlock.vue'
-import { fakeBrowser, fire, mountPage, restore, t } from '../mountPage.js'
+import api from '@/services/api'
+import { fakeBrowser, fakeServer, fire, mountPage, offline, pass, restore, t } from '../mountPage.js'
 
 let page
 beforeEach(() => {
@@ -53,4 +56,29 @@ it('any other film can be wound to every place', async () => {
   const film = await open({})
   expect(film.props.controlslist).toBeFalsy()
   expect(await windTo(film, 30)).toBe(30)
+})
+
+describe('the page does not go on', () => {
+  it('while the confirmation of a document is not stored, which counts only for its own place', async () => {
+    let isDown = true
+    const server = fakeServer(api, () => {
+      if (isDown) throw offline()
+      return { confirmed_at: '2026-12-27T10:00:00Z' }
+    })
+    page = await mountPage(StandardDocumentBlock, { parameters: { require_confirm: true }, componentId: 3, repeat: 1, sessionId: 12 })
+    page.node(node => node.props.type === 'checkbox').props['onUpdate:modelValue'](true)
+    await expect(page.use.submit()).rejects.toThrow('Network Error')
+    isDown = false
+    await page.use.submit()
+    expect(server.calls.map(call => call.data)).toEqual([{ component_id: 3, repeat: 1 }, { component_id: 3, repeat: 1 }])
+  })
+
+  it('while a device has no setup', async () => {
+    fakeServer(api, ({ url }) => (url.includes('phase-device-configs') ? [{ id: 7, device_name: 'Kappe' }] : []))
+    page = await mountPage(StandardDeviceSetup, { parameters: { require_all_devices: true }, sessionId: 12, eventId: 5, pageGroupId: 10 })
+    await pass(10)
+    await expect(page.use.submit()).rejects.toThrow('device setup missing')
+    await pass()
+    expect(page.text).toContain(t('views.runner.device_setup_required', { devices: 'Kappe' }))
+  })
 })

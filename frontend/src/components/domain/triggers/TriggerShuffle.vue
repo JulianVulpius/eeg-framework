@@ -1,7 +1,7 @@
 <template>
-  <div class="shuffle-container">
+  <div ref="root" class="shuffle-container">
     <div class="transfer-box">
-      <div class="transfer-header">
+      <div class="transfer-header" @input.stop @change.stop>
         <div class="transfer-header-title is-row">
           {{ $t('views.triggers.available') }}
           <button type="button" class="btn-secondary btn-small" @click="isPairModalOpen = true">
@@ -26,7 +26,7 @@
     </div>
 
     <div class="transfer-box">
-      <div class="transfer-header">
+      <div class="transfer-header" @input.stop @change.stop>
         <div class="transfer-header-title">{{ $t('views.triggers.selected') }}</div>
         <input :aria-label="$t('common.search')"
           type="text"
@@ -93,6 +93,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import { ref, computed } from 'vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import { withName } from '@/utils/names'
+import { tellChange } from '@/utils/ui/tellChange'
 
 const props = defineProps({
   allOptions: { type: Array, required: true },
@@ -108,6 +109,7 @@ const selectedSearch = ref('')
 const pairSearch = ref('')
 const isPairModalOpen = ref(false)
 
+const root = ref(null)
 const isSelected = (id) => props.selectedIds.includes(id)
 
 const filteredAvailableOptions = computed(() => withName(props.allOptions.filter(option => !isSelected(option.id)), availableSearch.value))
@@ -121,6 +123,7 @@ const select = (ids) => {
   const added = ids.filter((id, index) => !isSelected(id) && ids.indexOf(id) === index)
   emit('update:selectedIds', [...props.selectedIds, ...added])
   emit('update:hotkeyMap', { ...props.hotkeyMap, ...Object.fromEntries(added.map(id => [id, ''])) })
+  tellChange(root.value)
 }
 const addTrigger = (id) => select([id])
 const addPair = (pair) => {
@@ -131,6 +134,7 @@ const addPair = (pair) => {
 const removeTrigger = (id) => {
   emit('update:selectedIds', props.selectedIds.filter(entry => entry !== id))
   emit('update:hotkeyMap', Object.fromEntries(Object.entries(props.hotkeyMap).filter(([key]) => key !== String(id))))
+  tellChange(root.value)
 }
 
 const updateHotkey = (id, value) => emit('update:hotkeyMap', { ...props.hotkeyMap, [id]: value })

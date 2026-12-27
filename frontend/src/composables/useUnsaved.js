@@ -1,14 +1,16 @@
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, effectScope, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 const holders = new Set()
 const question = ref(null)
 let answer = null
 
-const open = () => [...holders].filter(holder => holder.isDirty())
+const open = () => [...holders].filter(holder => !holder.onlyOnClose && holder.isDirty())
 export const hasUnsaved = () => open().length > 0
+export const wouldLoseData = () => [...holders].some(holder => holder.isDirty())
+export const keepsInput = () => [...holders].some(holder => !holder.isOnlySent && holder.isDirty())
 
 const warnOnClose = (event) => {
-  if (!hasUnsaved()) return
+  if (!wouldLoseData()) return
   event.preventDefault()
   event.returnValue = ''
 }
@@ -20,6 +22,17 @@ export function holdUnsaved (holder) {
     holders.delete(holder)
     if (!holders.size && typeof window !== 'undefined') window.removeEventListener('beforeunload', warnOnClose)
   }
+}
+
+export const holdWindow = (more = {}) => holdUnsaved({ isDirty: () => true, onlyOnClose: true, ...more })
+
+export function holdWindowWhile (isSaving) {
+  let release = null
+  const follow = (saving) => {
+    if (saving) release ??= holdWindow()
+    else release = release?.()
+  }
+  effectScope(true).run(() => watch(isSaving, follow, { flush: 'sync' }))
 }
 
 export function askBeforeLeaving () {

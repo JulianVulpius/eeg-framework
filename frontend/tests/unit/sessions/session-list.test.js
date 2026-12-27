@@ -70,7 +70,7 @@ const session = (id, subject, pageGroup, more = {}) => ({ id, event: 5, subject,
 
 describe('which appointment comes next', () => {
   it('takes the first appointment of the group without a session', () => {
-    expect(nextAppointment(group, [], 1, 5)).toEqual({ pageGroupId: 10, order: 1 })
+    expect(nextAppointment(group, [session(1, 1, 10, { event: 6 })], 1, 5)).toEqual({ pageGroupId: 10, order: 1 })
     expect(nextAppointment(group, [session(1, 1, 10), session(2, 2, 11)], 1, 5)).toEqual({ pageGroupId: 11, order: 2 })
     expect(nextAppointment(group, [session(1, 1, 10), session(2, 1, 11), session(3, 1, 12)], 1, 5)).toBe(null)
     expect(nextAppointment(undefined, [], 1, 5)).toBe(null)
@@ -126,6 +126,14 @@ describe('a session started by mistake', () => {
     return [action?.label ?? '', ...taken]
   }
 
+  it('the pencil changes answers, the sign of a note opens the note', async () => {
+    useAuth().user.value = { levels: { sessions: 'edit' }, study_grants: [] }
+    const list = await mountPage(SessionList, { groups: { open: [], planned: [], complete: [{ id: 4, eventId: 5, subjectName: 'P7', raw: {} }] }, statuses: { 4: empty } })
+    const { actions } = list.parts('TableActionButtons')[0].setupState
+    expect(actions.filter(({ key }) => ['edit', 'reopen'].includes(key)).map(({ key, icon }) => [key, icon])).toEqual([['edit', 'text'], ['reopen', 'pencil']])
+    await list.leave()
+  })
+
   it('can be discarded with the right to edit, as long as it is empty', async () => {
     expect(await shown({ sessions: 'edit' })).toEqual(['Leere Sitzung verwerfen', 'discard'])
     expect(await shown({ sessions: 'delete' })).toEqual(['Leere Sitzung verwerfen', 'discard'])
@@ -134,7 +142,8 @@ describe('a session started by mistake', () => {
 
   it('needs the right to delete as soon as something belongs to it', async () => {
     const cases = [
-      [{ ...empty, state: 'started' }], [{ ...empty, has_notes: true }], [{ ...empty, device_setups: 1 }], [empty, { subjectEntry: true }],
+      [{ ...empty, state: 'started' }], [{ ...empty, has_notes: true }], [{ ...empty, device_setups: 1 }], [{ ...empty, earlier_runs: true }],
+      [empty, { subjectEntry: true }],
       [empty, { takeHome: { created_at: '2026-12-01' } }], [empty, {}, { metadataPresence: { 4: true } }]
     ]
     for (const [status, more, props] of cases) {

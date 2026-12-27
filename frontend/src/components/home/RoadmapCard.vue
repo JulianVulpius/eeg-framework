@@ -28,8 +28,8 @@
           <router-link to="/events" class="btn-primary btn-sm no-underline" data-testid="roadmap-create">
             {{ $t('roadmap.no_study.create') }}
           </router-link>
-          <router-link v-if="auth.can('studies', 'edit')" to="/events/page-groups" class="btn-secondary btn-sm no-underline"
-                       data-testid="roadmap-experiments">
+          <router-link v-if="auth.can('studies', 'edit')" :to="{ path: '/events/page-groups', query: { templates: '1' } }"
+                       class="btn-secondary btn-sm no-underline" data-testid="roadmap-experiments">
             {{ $t('roadmap.no_study.experiments') }}
           </router-link>
           <router-link :to="{ path: '/help', hash: `#${START_HELP}` }" class="btn-link" data-testid="roadmap-start-help">

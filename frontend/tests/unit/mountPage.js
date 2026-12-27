@@ -31,11 +31,23 @@ class PageNode {
   removeEventListener (name) { delete this.listeners[name] }
   querySelector () { return null }
   querySelectorAll () { return [] }
-  closest () { return null }
+  closest (selector) {
+    const role = selector.match(/^\[role="(.+)"\]$/)?.[1]
+    return (role ? this.props.role === role : this.type === selector) ? this : this.parent?.closest(selector) ?? null
+  }
   getRootNode () { return this }
   contains () { return false }
   getAttribute (name) { return this.props[name] ?? null }
   setAttribute (name, value) { this.props[name] = value }
+  dispatchEvent ({ type }) {
+    let node = this
+    const stopPropagation = () => { node = null }
+    while (node) {
+      const current = node
+      fire(current, type, { target: this, stopPropagation })
+      node = node && current.parent
+    }
+  }
   focus () {}
   scrollTo () {}
   decode () { return Promise.resolve() }
@@ -128,7 +140,14 @@ export async function mountPage (component, props = {}, { path = '/', route = '/
 }
 
 export function fakeBrowser () {
-  const browser = { broken: new Set(), stored: new Map(), listeners: {} }
+  const browser = {
+    broken: new Set(), stored: new Map(), listeners: {},
+    asksOnClose: () => {
+      let asked = false
+      browser.listeners.beforeunload?.({ preventDefault: () => { asked = true } })
+      return asked
+    }
+  }
   class Loader {
     set src (url) { setTimeout(() => (browser.broken.has(url) ? this.onerror?.() : (this.onload || this.oncanplaythrough)?.()), 1) }
   }

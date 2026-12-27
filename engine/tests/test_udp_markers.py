@@ -11,7 +11,6 @@ import preflight
 import lsl_support
 import stimuli_player_sync
 import udp_markers
-from fastapi import WebSocketDisconnect
 
 
 class FakeClient:
@@ -39,14 +38,14 @@ class FakeSocket(FakeRequest):
     async def accept(self):
         pass
 
-    async def receive_text(self):
+    async def receive(self):
         if not self.messages:
-            raise WebSocketDisconnect()
+            return {"type": "websocket.disconnect", "code": 1000}
         message = self.messages.pop(0)
         if callable(message):
             await message()
-            return await self.receive_text()
-        return json.dumps(message)
+            return await self.receive()
+        return {"type": "websocket.receive", "text": json.dumps(message)}
 
     async def send_json(self, data):
         self.sent.append(data)

@@ -1,6 +1,7 @@
 import os
 
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import transaction
 from django.test import TestCase
 
 from eeg_api.models import (
@@ -115,6 +116,10 @@ class RecordingSlotTests(TempMediaMixin, StudyFixtureMixin, TestCase):
         self.upload('delete_me.csv')
         recording = Recording.objects.get()
         path = recording.file.path
+        with self.captureOnCommitCallbacks(execute=True), transaction.atomic():
+            Recording.objects.get().delete()
+            transaction.set_rollback(True)
+        self.assertTrue(os.path.exists(path), 'the row is still there')
         with self.captureOnCommitCallbacks(execute=True):
             response = self.client.delete(f'/api/recordings/{recording.id}/')
         self.assertEqual(response.status_code, 204)

@@ -1,7 +1,7 @@
 <template>
-  <div class="shuffle-container">
+  <div ref="root" class="shuffle-container">
     <div class="transfer-box" :style="{ height: boxHeight }">
-      <div class="transfer-header">
+      <div class="transfer-header" @input.stop @change.stop>
         <div class="header-title">
           <span>{{ $t('views.playlist.available_stimuli') }}</span>
           <span class="header-count">{{ filteredAvailable.length }}</span>
@@ -28,12 +28,12 @@
           </span>
           <span class="add-btn">+</span>
         </li>
-        <li v-if="filteredAvailable.length === 0" class="transfer-empty">-</li>
+        <li v-if="filteredAvailable.length === 0" class="transfer-empty">{{ availableItems.length ? '-' : $t('views.playlist.no_stimuli') }}</li>
       </ul>
     </div>
 
     <div class="transfer-box" :style="{ height: boxHeight }">
-      <div class="transfer-header">
+      <div class="transfer-header" @input.stop @change.stop>
         <div class="header-title">
           <span>{{ $t('views.playlist.selected_items') }}</span>
           <span class="header-count" :title="$t('views.playlist.total_duration_title')">
@@ -87,6 +87,7 @@ import { useI18n } from 'vue-i18n'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import { useFormatters } from '@/composables/useFormatters'
 import { withName } from '@/utils/names'
+import { tellChange } from '@/utils/ui/tellChange'
 import { isGiven } from '@/utils/values'
 
 const { t } = useI18n()
@@ -135,14 +136,20 @@ const totalDurationText = computed(() => {
   return untimed ? `${formatDuration(total)} + ${t('views.playlist.untimed_count', { count: untimed })}` : formatDuration(total)
 })
 
+const root = ref(null)
+const change = (list) => {
+  emit('update:modelValue', list)
+  tellChange(root.value)
+}
+
 const addStimulus = (id) => {
-  emit('update:modelValue', [...props.modelValue, id])
+  change([...props.modelValue, id])
 }
 
 const removeStimulus = (index) => {
   const newList = [...props.modelValue]
   newList.splice(index, 1)
-  emit('update:modelValue', newList)
+  change(newList)
 }
 
 const onDragStart = (event, index) => {
@@ -156,7 +163,7 @@ const onDrop = (event, targetIndex) => {
   const list = [...props.modelValue]
   const [movedItem] = list.splice(draggedItemIndex.value, 1)
   list.splice(targetIndex, 0, movedItem)
-  emit('update:modelValue', list)
+  change(list)
   draggedItemIndex.value = null
 }
 

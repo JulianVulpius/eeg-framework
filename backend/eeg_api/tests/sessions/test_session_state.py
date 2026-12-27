@@ -2,7 +2,9 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.utils import timezone
 
-from eeg_api.models import MediaAsset, MetaDataDefinition, PageGroupPage, Playlist, PresentationRun, Session, Stimulus
+from eeg_api.models import (
+    BiosignalStream, MediaAsset, MetaDataDefinition, Modality, PageGroupPage, Playlist, PresentationRun, Session, Stimulus,
+)
 from eeg_api.services.sessions.session_progress import session_status
 from eeg_api.tests.fixtures import PlanMixin, TempMediaMixin
 
@@ -121,6 +123,13 @@ class ResetTests(PlannedSessionFixture, TestCase):
         joined = phone.post('/api/auth/join/', {'code': code}, content_type='application/json')
         self.assertEqual((joined.status_code, joined.json()['invitation']['done']), (200, False))
 
+    def test_a_pulse_recording_is_something(self):
+        self.page('Vorher', self.block)
+        self.start()
+        self.assertEqual(self.state(), ('empty', 0))
+        BiosignalStream.objects.create(session=self.session(), modality=Modality.objects.first(), started_at=timezone.now())
+        self.assertEqual(self.state(), ('started', 0))
+
     def test_earlier_presentations_stay_in_the_report_but_no_longer_count(self):
         playlist = Playlist.objects.create(name='Gesichter')
         playlist.playliststimulus_set.create(stimulus=Stimulus.objects.create(name='Bild', duration=1), order=1)
@@ -132,6 +141,7 @@ class ResetTests(PlannedSessionFixture, TestCase):
         self.assertEqual((self.state(), self.shown()), (('complete', 1), [True]))
         self.post('reset')
         self.assertEqual((self.state(), self.shown()), (('empty', 0), [False]))
+        self.assertTrue(session_status(self.session())['earlier_runs'])
         planned.refresh_from_db()
         self.assertTrue(planned.settings['shuffle'])
         runs = self.client.get(f'{self.url}report/').data['presentation_runs']

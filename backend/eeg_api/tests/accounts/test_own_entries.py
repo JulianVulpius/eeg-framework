@@ -142,6 +142,7 @@ class OwnEntriesTests(TwoPeopleFixture, TestCase):
         self.limited = login(self.eva)
 
     def test_every_address_with_session_data_shows_only_the_own_rows(self):
+        self.assertEqual(self.limited.get('/api/auth/me/').data['own'], ['sessions', 'subjects'])
         for template in SESSION_DATA:
             url = template.format(event=self.event.id)
             with self.subTest(url):

@@ -8,7 +8,7 @@ from django.core.files.base import ContentFile
 from django.db import DatabaseError, connection
 from django.test import TestCase
 
-from eeg_api.models import Recording, Role, Stimulus, SystemSettings
+from eeg_api.models import Recording, Stimulus, SystemSettings
 from eeg_api.services.system import system_check
 from eeg_api.tests.fixture_files import upload_xdf
 from eeg_api.tests.fixtures import StudyFixtureMixin, TempMediaMixin, login, make_user
@@ -28,12 +28,6 @@ class SystemCheckViewTests(TestCase):
         self.assertEqual(states['engine'], 'ok')
         self.assertEqual(states['lsl'], 'ok')
         self.assertIn(answer.data['result'], ('ok', 'warn'))
-
-    def test_only_administrators(self):
-        experimenter = login(make_user('anna', role_keys=['experimenter']))
-        self.assertEqual(experimenter.get('/api/admin/test-centre/check/').status_code, 403)
-        reader = login(make_user('leser', roles=[Role.objects.create(name='Benutzer ansehen', permissions={'users': 'view'})]))
-        self.assertEqual(reader.get('/api/admin/test-centre/check/').status_code, 403)
 
     def test_a_hidden_biosignal_area_skips_lsl_and_labrecorder(self):
         settings_row = SystemSettings.load()

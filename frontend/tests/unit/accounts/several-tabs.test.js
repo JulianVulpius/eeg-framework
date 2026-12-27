@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
-import api from '@/services/api'
+import api, { setAuthHandlers } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { holdAwake, releaseAwake, useIdleLogout } from '@/composables/useIdleLogout'
 import { holdUnsaved } from '@/composables/useUnsaved'
 import { followOtherTabs, tellOtherTabs } from '@/composables/useOtherTabs'
-import { fakeBrowser, fakeServer, mountPage, offline, pass, restore } from '../mountPage.js'
+import { fakeBrowser, fakeServer, mountPage, offline, pass, refused, restore } from '../mountPage.js'
 
 const MINUTE = 60000
 let browser
@@ -109,6 +109,17 @@ describe('signing out in another tab', () => {
     auth.refresh.mockRejectedValue(new Error('offline'))
     await otherTabChanged()
     expect([ways.toLogin.mock.calls.length, ways.toStart.mock.calls.length]).toEqual([0, 0])
+  })
+
+  it('a tab that signs out after another one already did says nothing', async () => {
+    const onUnauthenticated = vi.fn()
+    setAuthHandlers({ onUnauthenticated })
+    fakeServer(api, () => { throw refused(401) })
+    useAuth().user.value = { id: 1 }
+    await useAuth().logout()
+    expect([onUnauthenticated.mock.calls.length, useAuth().user.value]).toEqual([0, null])
+    await api.get('sessions/').catch(() => {})
+    expect(onUnauthenticated).toHaveBeenCalledOnce()
   })
 
   it('is told only what the server has done', async () => {

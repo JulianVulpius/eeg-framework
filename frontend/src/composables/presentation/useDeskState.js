@@ -8,7 +8,7 @@ const warned = (text, title = '') => ({ tone: 'warn', icon: 'alert', text, title
 const busy = (text, title = '') => ({ tone: 'idle', icon: 'refresh', text, title })
 const fine = (text, title = '') => ({ tone: 'ok', icon: 'check', text, title })
 
-export function useDeskState ({ items, run, isRunning, isPaused, storing, logs, problems }) {
+export function useDeskState ({ items, run, session, isRunning, isPaused, storing, logs, problems }) {
   const { t } = useI18n()
   const say = (key, ...params) => t(`views.session_control.${key}`, ...params)
 
@@ -19,6 +19,7 @@ export function useDeskState ({ items, run, isRunning, isPaused, storing, logs, 
     if (run.isCompleted.value) return engineInfo.value.udpTarget ? say('say_stop_recorder') : ''
     const count = items.value.length
     if (!count) return say('say_choose')
+    if (run.wasStopped.value) return say(session.value && storing.runId.value ? 'say_stopped_in_report' : 'say_stopped')
     if (!isRunning.value) return say('say_ready', { n: count, name: items.value[0].name }, count)
     const next = items.value[shownIndex.value + 1]?.name
     if (run.isBlack.value) return say('say_hold', { next: next || '' })
@@ -40,8 +41,8 @@ export function useDeskState ({ items, run, isRunning, isPaused, storing, logs, 
   }
   const completedState = () => {
     if (!run.isCompleted.value) return null
-    if (storing.syncError.value) return failed(say('log_sync_error', { error: storing.syncError.value }))
     if (!storing.runId.value) return warned(say('state_not_saved'))
+    if (storing.syncError.value) return failed(say('log_sync_error', { error: storing.syncError.value }))
     return storing.saving.value || storing.unsyncedCount.value ? busy(say('state_saving')) : fine(say('state_saved'))
   }
   const engineState = () => {

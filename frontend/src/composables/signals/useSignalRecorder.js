@@ -1,6 +1,9 @@
 import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 import api from '@/services/api'
 import { holdAwake, releaseAwake } from '@/composables/useIdleLogout'
+import { holdWindowWhile } from '@/composables/useUnsaved'
+import { isRefused } from '@/utils/apiErrors'
+import { wait } from '@/utils/values'
 import { createSampleBuffer, deviceSeconds, MAX_BATCH } from '@/utils/signals/biosignal'
 
 const FLUSH_MS = 5000
@@ -14,8 +17,10 @@ export function useSignalRecorder(awakeKey = 'biosignal') {
   let flushTimer = null
   let tickTimer = null
   let flushing = null
+  let refused = false
 
   watch(isRecording, (on) => (on ? holdAwake(awakeKey) : releaseAwake(awakeKey)))
+  holdWindowWhile(isRecording)
 
   const startTimers = () => {
     flushTimer = setInterval(flush, FLUSH_MS)
@@ -37,7 +42,8 @@ export function useSignalRecorder(awakeKey = 'biosignal') {
           await api.post(`biosignal-streams/${streamId}/samples/`, batch, QUIET)
           recording.saved += batch.length
           recording.sendError = false
-        } catch {
+        } catch (error) {
+          refused = isRefused(error)
           buffer.putBack(batch)
           recording.sendError = true
           break
@@ -65,6 +71,7 @@ export function useSignalRecorder(awakeKey = 'biosignal') {
     try {
       const response = await api.post('biosignal-streams/', { ...payload, started_at: new Date().toISOString() })
       buffer = createSampleBuffer()
+      refused = false
       Object.assign(recording, {
         streamId: response.data.id, startedAt: Date.now(), elapsed: 0, saved: 0, pending: 0, dropped: 0, sendError: false
       })
@@ -75,7 +82,7 @@ export function useSignalRecorder(awakeKey = 'biosignal') {
     }
   }
 
-  const stop = async () => {
+  const stop = async (config = { hideToast: true }) => {
     busy.value = true
     stopTimers()
     try {
@@ -85,7 +92,7 @@ export function useSignalRecorder(awakeKey = 'biosignal') {
         return { stopped: false, saved: recording.saved }
       }
       try {
-        await api.post(`biosignal-streams/${recording.streamId}/stop/`, null, { hideToast: true })
+        await api.post(`biosignal-streams/${recording.streamId}/stop/`, null, config)
       } catch (error) {
         startTimers()
         throw error
@@ -98,13 +105,17 @@ export function useSignalRecorder(awakeKey = 'biosignal') {
     }
   }
 
+  const tryToStop = async () => {
+    await stop(QUIET).catch((error) => { refused = isRefused(error) })
+    if (refused) recording.streamId = null
+  }
   onUnmounted(async () => {
     releaseAwake(awakeKey)
+    while (isRecording.value) {
+      await tryToStop()
+      if (isRecording.value) await wait(FLUSH_MS)
+    }
     stopTimers()
-    if (!isRecording.value) return
-    const streamId = recording.streamId
-    await flush()
-    try { await api.post(`biosignal-streams/${streamId}/stop/`, null, QUIET) } catch {}
   })
 
   return { recording, isRecording, busy, add, start, stop, flush }

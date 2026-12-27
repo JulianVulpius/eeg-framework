@@ -127,7 +127,7 @@ describe('the assignment of the columns', () => {
     await page.click(t('data_import.mapping.check'))
     expect(page.text).toContain(t('data_import.file.column_twice', { column: 'subject' }))
     expect(page.parts('ColumnMapping')[0].props.modelValue).toEqual({ Nr: 'subject', Code2: 'gender' })
-    expect(textOf(page.node('column-mapping'))).toContain('Code2')
+    expect(textOf(page.node('column-mapping'))).toContain(`${t('data_import.mapping.title')}: Nr, Code2`)
   })
 })
 

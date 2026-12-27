@@ -3,6 +3,8 @@ import json
 import unittest
 from types import SimpleNamespace
 
+from fastapi import WebSocketDisconnect
+
 import engine_test_env  # noqa: F401
 import heartrate_relay
 import lsl_api
@@ -23,6 +25,14 @@ class Device(FakeSocket):
 
     def errors(self):
         return [message.get("code") for message in self.sent if message["type"] == "error"]
+
+
+class GoneDevice(Device):
+
+    async def send_json(self, data):
+        if data["type"] == "welcome" and self.sent:
+            raise WebSocketDisconnect(1006)
+        await super().send_json(data)
 
 
 class HeartratePageTests(unittest.IsolatedAsyncioTestCase):
@@ -53,6 +63,14 @@ class HeartratePageTests(unittest.IsolatedAsyncioTestCase):
         await heartrate_relay.websocket_endpoint(Device({"bpm": 199}))
         self.assertEqual(self.page.sent, [])
         self.assertEqual(lsl_api.manager.running["smartwatch"].samples, 0)
+
+    async def test_values_of_a_watch_that_hangs_up_at_once_are_kept(self):
+        await self.bridge()
+        await lsl_api.biomarker_socket(GoneDevice({"type": "hello", "device": "Watch"}, {"type": "sample", "value": 61},
+                                                  {"type": "samples", "items": [{"value": 62}, {"value": 63}]}))
+        self.assertEqual(lsl_api.manager.running["smartwatch"].samples, 3)
+        staying = await self.watch(lambda: asyncio.sleep(0))
+        self.assertEqual([message["type"] for message in staying.sent], ["welcome", "ping"], "the clocks are compared at once")
 
     async def test_the_paired_watch_reaches_the_page_and_the_source(self):
         await self.bridge(pairing="code")

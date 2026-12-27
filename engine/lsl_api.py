@@ -13,6 +13,7 @@ from german import TranslatedRoute
 from labrecorder import LabRecorderClient, LabRecorderError, recorder
 from live import hub
 from preflight import preflight
+from sockets import answer, next_text
 from sources import LOAD_ERRORS, REGISTRY, SourceError
 from sources.manager import SourceManager
 from sources.smartwatch import PING_INTERVAL_S, PULSE, bridge, now_ms, parse_items
@@ -58,6 +59,7 @@ def lab_client(settings: dict | None = None, timeout: float = 2.0) -> LabRecorde
 async def startup() -> None:
     open_marker_outlet()
     await asyncio.to_thread(open_udp_markers)
+    await asyncio.to_thread(recorder.forget_if_over, lab_client())
     if LOAD_ERRORS:
         print(f"[SOURCES] not loaded: {LOAD_ERRORS}")
     lsl_state = f"on ({lsl_support.STARTUP_MODE})" if lsl_support.LSL_AVAILABLE else f"off: {lsl_support.LSL_IMPORT_ERROR}"
@@ -278,8 +280,8 @@ async def live_socket(websocket: WebSocket):
 
 async def _ping_loop(websocket: WebSocket) -> None:
     while True:
+        await answer(websocket, {"type": "ping", "t0": now_ms()})
         await asyncio.sleep(PING_INTERVAL_S)
-        await websocket.send_json({"type": "ping", "t0": now_ms()})
 
 
 async def _relay_to_heartrate_page(msg: dict) -> None:
@@ -305,22 +307,22 @@ async def biomarker_socket(websocket: WebSocket):
     await websocket.accept()
     conn = bridge.connect(access.client_host(websocket) or "")
     print(f"[BRIDGE] device connected from {conn.address}")
-    await websocket.send_json({"type": "welcome", "bridge_active": bridge.active, "engine_ms": now_ms(),
-                               "pairing_required": bridge.pairing_required, "paired": False})
+    await answer(websocket, {"type": "welcome", "bridge_active": bridge.active, "engine_ms": now_ms(),
+                             "pairing_required": bridge.pairing_required, "paired": False})
     pinger = asyncio.create_task(_ping_loop(websocket))
     try:
         while True:
-            raw = await websocket.receive_text()
+            raw = await next_text(websocket)
             try:
                 msg = json.loads(raw)
             except ValueError:
                 msg = None
             if not isinstance(msg, dict):
-                await websocket.send_json({"type": "error", "error": "expected a JSON object"})
+                await answer(websocket, {"type": "error", "error": "expected a JSON object"})
                 continue
             replies, _accepted = bridge.handle(conn, msg)
             for reply in replies:
-                await websocket.send_json(reply)
+                await answer(websocket, reply)
             if msg.get("type") in ("sample", "samples", None) and (conn.paired or not bridge.pairing_required):
                 await _relay_to_heartrate_page(msg)
     except WebSocketDisconnect:

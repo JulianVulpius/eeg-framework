@@ -18,8 +18,8 @@ class StartTests(unittest.TestCase):
         return starten.Service(key, f'Teil {key}', [sys.executable, '-m', 'http.server', str(port), '--bind', '127.0.0.1'],
                                self.folder.name, port)
 
-    def launcher(self, parts, timeout=30):
-        launcher = starten.Launcher(parts=parts, prepare=[], out=self.said.append, open_browser=lambda url: None,
+    def launcher(self, parts, timeout=30, prepare=()):
+        launcher = starten.Launcher(parts=parts, prepare=list(prepare), out=self.said.append, open_browser=lambda url: None,
                                     logs=Path(self.folder.name) / 'logs', timeout=timeout)
         self.addCleanup(launcher.stop_all)
         return launcher
@@ -33,6 +33,12 @@ class StartTests(unittest.TestCase):
         source = (ROOT / 'tools' / 'starten.py').read_text(encoding='utf-8')
         self.assertLess(source.index('launcher.prepare_all()'), source.index('launcher.start_all()'),
                         'die Vorbereitung (migrate) muss vor dem Start der Server laufen')
+
+    def test_a_failed_backup_is_told_and_the_app_starts_anyway(self):
+        step = ('Sicherung (wenn eine fällig ist)', [sys.executable, '-c', 'raise SystemExit(1)'], self.folder.name, False)
+        self.assertTrue(self.launcher([], prepare=[step]).prepare_all())
+        self.assertIn('Sicherung (wenn eine fällig ist): nicht geklappt', self.said[-1])
+        self.assertIn('Backup (if one is due): did not work (details in', starten.in_english(self.said[-1]))
 
     def test_the_parts_and_addresses_of_both_modes(self):
         self.assertEqual([(part.key, part.port) for part in starten.services('lokal')],

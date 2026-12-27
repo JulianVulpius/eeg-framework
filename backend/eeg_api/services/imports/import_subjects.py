@@ -7,7 +7,7 @@ from eeg_api.permissions import can_in_scope, own_row_allowed, user_can
 from eeg_api.query_params import record_by_id
 from eeg_api.same_text import fold
 from eeg_api.services.imports.import_csv import ImportFileError, find_columns, parse_date, parse_gender, strip_prefix
-from eeg_api.services.imports.import_columns import describe
+from eeg_api.services.imports.import_columns import describe, used_columns
 from eeg_api.services.imports.import_result import (
     ImportOptionError, ImportResult, chosen_mode, chosen_study, issue, same_name,
 )
@@ -68,9 +68,9 @@ class _SubjectImport(TableImport):
         if not self.may_edit_personal and any(field in columns for field in PERSONAL_FIELDS):
             self.result.warnings.append('personal_data')
         self.default_study, self.default_group = _chosen_study_and_group(options)
-        known = set(columns.values())
+        known = used_columns('subjects', columns)
         self.result.ignored_columns = [name for name in table.header if name and name not in known]
-        self.result.columns = describe('subjects', self.user, table, options)
+        self.result.columns = describe('subjects', self.user, table, options, unused=self.result.ignored_columns)
         self.by_identifier, self.by_folded_identifier = {}, {}
         for subject in SubjectProfile.objects.all():
             self.by_identifier[subject.identifier] = subject

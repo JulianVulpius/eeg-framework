@@ -4,8 +4,8 @@ from typing import Any
 from django.contrib.contenttypes.models import ContentType
 
 from eeg_api.models import (
-    DeviceInstance, DocumentConfirmation, EventGroupPageGroupDevice, MetaDataDefinition, MetaDataGroupInstance,
-    MetaDataValue, PresentationRun, Recording, Session,
+    BiosignalStream, DeviceInstance, DocumentConfirmation, EventGroupPageGroupDevice, MetaDataDefinition,
+    MetaDataGroupInstance, MetaDataValue, PresentationRun, Recording, Session,
 )
 from eeg_api.services.batches import batches
 from eeg_api.services.forms.conditions import shown_questions
@@ -26,6 +26,8 @@ class SessionProgress:
         self.planned_devices = set(planned_devices)
         self.devices_set_up = set()
         self.any_run = False
+        self.any_stream = False
+        self.earlier_runs = False
         self.shown = set()
         self.shown_playlists = set()
         self.shown_names = set()
@@ -51,6 +53,7 @@ def load_progress_data(sessions) -> dict[int, SessionProgress]:
     for ids in batches(progress_of):
         _load_answers(ids, progress_of)
         _load_runs(ids, progress_of)
+        _load_streams_and_earlier_runs(ids, progress_of)
         for session_id, *place in Recording.objects.filter(session_id__in=ids, component__isnull=False).values_list(
                 'session_id', 'component_id', 'repeat'):
             progress_of[session_id].uploaded.add(tuple(place))
@@ -103,6 +106,14 @@ def _load_runs(ids, progress_of):
             progress.shown_playlists.add(run.playlist_id)
         else:
             progress.shown_names.add(run.playlist_name)
+
+
+def _load_streams_and_earlier_runs(ids, progress_of):
+    for session_id in BiosignalStream.objects.filter(session_id__in=ids).values_list('session_id', flat=True):
+        progress_of[session_id].any_stream = True
+    for session_id in PresentationRun.objects.filter(
+            session_id__in=ids, settings__has_key=BEFORE_RESET).values_list('session_id', flat=True):
+        progress_of[session_id].earlier_runs = True
 
 
 def counted_runs(**filters):
@@ -207,7 +218,8 @@ def session_status(session: Session, progress=None) -> dict[str, Any]:
     pages = page_progress(session, snapshot.get('pages') or [], progress)
     recordings = list(session.recordings.all())
     setups = list(session.device_instances.all())
-    has_data = any(page['has_data'] for page in pages) or bool(recordings) or progress.any_run or session.finished_at is not None
+    has_data = (any(page['has_data'] for page in pages) or bool(recordings) or progress.any_run or progress.any_stream
+                or session.finished_at is not None)
     return {
         'pages_total': len(pages),
         'pages_complete': sum(page['complete'] for page in pages),
@@ -218,6 +230,7 @@ def session_status(session: Session, progress=None) -> dict[str, Any]:
         'device_setups': len(setups),
         'channels_not_good': sum(state != 'GOOD' for setup in setups for state in (setup.final_channels or {}).values()),
         'documents_open': _open_documents(session, snapshot),
+        'earlier_runs': progress.earlier_runs,
         'has_notes': bool((session.notes or '').strip()),
     }
 

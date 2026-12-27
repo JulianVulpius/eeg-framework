@@ -66,7 +66,7 @@ def write_backup(target, db_path, media_root=None, lsl_root=None):
 
 def _fill(part, db_copy, media_root, lsl_root):
     file_count = lsl_count = 0
-    with zipfile.ZipFile(part, 'w', compression=zipfile.ZIP_DEFLATED, allowZip64=True) as archive:
+    with zipfile.ZipFile(part, 'w', compression=zipfile.ZIP_DEFLATED, strict_timestamps=False) as archive:
         archive.write(db_copy, 'backend/db.sqlite3')
         if media_root is not None and Path(media_root).is_dir():
             media_root = Path(media_root)
@@ -79,7 +79,8 @@ def _fill(part, db_copy, media_root, lsl_root):
             lsl_root = Path(lsl_root)
             for path in lsl_root.rglob('*'):
                 if path.is_file() and path.suffix.lower() in RECORDING_SUFFIXES:
-                    archive.write(path, Path('lsl_recordings') / path.relative_to(lsl_root))
+                    archive.write(path, Path('lsl_recordings') / path.relative_to(lsl_root),
+                                  compress_type=zipfile.ZIP_STORED)
                     lsl_count += 1
     return file_count, lsl_count
 
@@ -189,10 +190,9 @@ def prune_auto_backups(folder, keep):
 
 
 def auto_backup_due(folder, days, now=None):
-    autos = [backup for backup in list_backups(folder) if backup['auto']]
-    if not autos:
-        return True
-    return (now or time.time()) - autos[0]['mtime'] >= days * 86400 - 60
+    now = now or time.time()
+    ages = [now - backup['mtime'] for backup in list_backups(folder) if backup['auto'] and backup['mtime'] <= now]
+    return not ages or min(ages) >= days * 86400 - 60
 
 
 class _Plan(NamedTuple):
@@ -228,27 +228,20 @@ class Command(BaseCommand):
             return
         problem = space_problem(folder, estimated_size(db_path, plan.media_root, plan.lsl_root))
         if problem:
-            self._give_up(options, f"Automatic backup skipped. {problem}", problem)
-            return
+            raise CommandError(problem)
         folder.mkdir(parents=True, exist_ok=True)
         target = folder / f"{plan.prefix}{datetime.now():%Y-%m-%d_%H-%M-%S}.zip"
         try:
             file_count, lsl_count = write_backup(target, db_path, media_root=plan.media_root, lsl_root=plan.lsl_root)
         except WRITE_ERRORS as exc:
             target.unlink(missing_ok=True)
-            self._give_up(options, f"Automatic backup failed: {exc}", f"Backup failed: {exc}")
-            return
+            raise CommandError(f"Backup failed: {exc}")
         contents = f"{file_count} media files, {lsl_count} recordings" if plan.media_root else "without media"
         self.stdout.write(self.style.SUCCESS(
             f"Backup written: {target} ({format_size(os.path.getsize(target))}, database + {contents})"))
         removed = prune_auto_backups(folder, plan.keep) if plan.keep else 0
         if removed:
             self.stdout.write(f"{removed} older automatic backup(s) removed (the newest {plan.keep} are kept).")
-
-    def _give_up(self, options, automatic, message):
-        if not options['auto']:
-            raise CommandError(message)
-        self.stderr.write(automatic)
 
     def _plan(self, options, db_path, folder):
         if options.get('before_update'):

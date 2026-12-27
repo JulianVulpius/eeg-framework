@@ -3,6 +3,7 @@ import json
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 import access
+from sockets import next_text
 from sources.smartwatch import bridge
 
 router = APIRouter()
@@ -47,7 +48,7 @@ async def websocket_endpoint(websocket: WebSocket):
     await manager.connect(websocket)
     try:
         while True:
-            data = await websocket.receive_text()
+            data = await next_text(websocket)
             if not bridge.pairing_required:
                 await manager.broadcast(data, sender=websocket)
             try:

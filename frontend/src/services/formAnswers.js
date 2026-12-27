@@ -15,11 +15,18 @@ export async function loadAnsweredForm (id) {
   const { data: answered } = await api.get(`metadata-instances/${id}/`)
   const { data: form } = await api.get(`metadata/groups/${answered.group}/`)
   const definitions = form.full_definitions || []
-  return { id, group: answered.group, definitions, values: valuesOf(definitions, answered.values || []) }
+  const stored = () => valuesOf(definitions, answered.values || [])
+  return { id, definitions, stored: stored(), values: stored() }
 }
 
-export const saveAnsweredForm = ({ id, group, definitions, values }) =>
-  api.patch(`metadata-instances/${id}/`, { group, values: answersOf(definitions, values) })
+export const changedAnswers = (definitions, before, now) => {
+  const stored = answersOf(definitions, before)
+  return answersOf(definitions, now).filter(({ value }, index) => JSON.stringify(value) !== JSON.stringify(stored[index].value))
+}
+
+const putAnswers = (id, values) => api.put(`metadata-instances/${id}/update-manual-instance/`, { values })
+
+export const saveAnsweredForm = ({ id, definitions, stored, values }) => putAnswers(id, changedAnswers(definitions, stored, values))
 
 export const formsForTable = (contentType) => api
   .get('metadata/groups/available-for-table/', { params: { content_type: contentType } }).then(dataOf, reportedAs([]))
@@ -31,8 +38,7 @@ export const addForm = (contentType, record, group, values) => api
   .post('metadata-instances/save-manual-instance/', { content_type: contentType, object_id: record, group, values })
   .then(() => true, reportedAs(false))
 
-export const changeForm = (id, values) => api
-  .put(`metadata-instances/${id}/update-manual-instance/`, { values }).then(() => true, reportedAs(false))
+export const changeForm = (id, values) => putAnswers(id, values).then(() => true, reportedAs(false))
 
 export const removeForm = (id) => api.delete(`metadata-instances/${id}/`).then(() => true, reportedAs(false))
 

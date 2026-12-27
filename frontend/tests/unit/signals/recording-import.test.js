@@ -56,6 +56,12 @@ describe('recordings of many sessions', () => {
     expect(page.nodes('incoming-file').length).toBe(1)
   })
 
+  it('leaves the file alone that LabRecorder is still writing', async () => {
+    await open({ recordingFile: 'VP08_Musik.csv' })
+    expect(textOf(rowOf('VP08_Musik.csv'))).toContain(t('lsl.incoming.in_use'))
+    expect([page.node('incoming-all'), buttonIn(rowOf('VP08_Musik.csv'))]).toEqual([null, undefined])
+  })
+
   it('still puts a file without its own choice into the session chosen at the top', async () => {
     await open({ sessionId: 5 })
     await page.click(buttonIn(rowOf('Probe.csv')))
@@ -105,23 +111,32 @@ describe('recordings of many sessions', () => {
     expect(page.node('foreign-name')).toBe(null)
   })
 
-  it('shows the file that is already there, asks no needless question and sends no file twice', async () => {
-    const there = [{ id: 8, component: 3, repeat: 0, file_name: 'erste.xdf' }, { id: 9, component: 4, repeat: 0, file_name: 'andere.xdf' }]
+  it('shows the file that is already at this place, asks no needless question, stays when the upload fails and sends no file twice', async () => {
+    const there = [[3, 0, 'andere Stelle.xdf'], [3, 1, 'erste.xdf'], [4, 1, 'andere.xdf']]
+      .map(([component, repeat, name], id) => ({ id, component, repeat, file_name: name }))
+    let isFull = true
     server = fakeServer(api, ({ url, method }) => {
       if (url !== 'recordings/') return url === 'lsl/match/' ? { subject: 'VP09', files: [] } : []
-      return method === 'get' ? there : { id: 10, file_name: 'zweite.xdf' }
+      if (method === 'get') return there
+      if (isFull) throw refused(507)
+      return { id: 10, file_name: 'zweite.xdf' }
     })
     const sent = () => server.of('post recordings/').length
-    page = await mountPage(StandardRecordingUpload, { componentId: 3, sessionId: 12 })
+    page = await mountPage(StandardRecordingUpload, { componentId: 3, repeat: 1, sessionId: 12 })
     await pass(10)
     expect(textOf(page.node('upload-present'))).toBe(t('views.runner.upload_present', { name: 'erste.xdf' }))
     await page.use.submit()
     expect(sent()).toBe(0)
     await fire(page.node(node => node.props.type === 'file'), 'change', { target: { files: [new File(['x'], 'zweite.xdf')] } })
+    page.parts('StandardRecordingUpload')[0].setupState.ownName = 'Ruhe'
     await pass(10)
+    await expect(page.use.submit()).rejects.toThrow('507')
+    isFull = false
     await page.use.submit()
     await page.use.submit()
-    expect(sent()).toBe(1)
+    expect(sent()).toBe(2)
+    const { data } = server.of('post recordings/')[1]
+    expect([data.get('component'), data.get('repeat'), data.get('file').name]).toEqual(['3', '1', 'Ruhe.xdf'])
     expect(textOf(page.node('upload-present'))).toContain('zweite.xdf')
   })
 

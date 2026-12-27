@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import SubjectDialog from '@/components/domain/participants/SubjectDialog.vue'
 import api from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
-import { fakeBrowser, fakeServer, fire, mountPage, pass, restore } from '../mountPage.js'
+import { hasUnsaved } from '@/composables/useUnsaved'
+import { fakeBrowser, fakeServer, fire, mountPage, pass, restore, t } from '../mountPage.js'
 
 let page
 const select = vi.fn()
@@ -37,16 +38,46 @@ it('an identifier typed in the meantime stays', async () => {
   expect(field().value).toBe('VP-5')
 })
 
-it('an existing person: only the changed fields are sent', async () => {
+it('an existing person: only the changed fields are sent, also a cleared one', async () => {
   await page.leave()
   const server = fakeServer(api)
   const subject = { id: 4, identifier: 'P-004', firstname: 'Ada', lastname: 'L.', birthday: '1990-01-02', gender: null }
   page = await mountPage(SubjectDialog, { isOpen: true, identifiers: ['P-004'], subject })
   page.node(node => node.props.id === 'subject-lastname').props['onUpdate:modelValue']('Lovelace')
+  page.node(node => node.props.id === 'subject-firstname').props['onUpdate:modelValue']('')
   await pass()
   await fire(page.node(node => node.type === 'form'), 'submit')
   await pass()
-  expect(server.of('subjects/4/').filter(call => call.method !== 'get').map(call => [call.method, call.data])).toEqual([['patch', { lastname: 'Lovelace' }]])
+  const sent = server.of('subjects/4/').filter(call => call.method !== 'get').map(call => [call.method, call.data])
+  expect(sent).toEqual([['patch', { firstname: '', lastname: 'Lovelace' }]])
+})
+
+it('neither the details nor a note begun get lost by saving the other one', async () => {
+  await page.leave()
+  const server = fakeServer(api, ({ method, url }) => (method === 'get' && !url.includes('4/') ? [] : {}))
+  const closed = vi.fn()
+  page = await mountPage(SubjectDialog, { isOpen: true, identifiers: [], subject: { id: 4, identifier: 'P-004', firstname: 'Ada' }, onClose: closed })
+  const write = async (name, text) => {
+    const input = page.nodes(node => name === node.props.id || name === node.props['aria-label'])[0]
+    input.props['onUpdate:modelValue'](text)
+    const dialog = page.node(node => node.props.role === 'dialog')
+    await fire(dialog, 'input', { target: { closest: () => dialog } })
+  }
+  const saved = async (form) => { await fire(page.nodes(node => node.type === 'form')[form], 'submit'); await pass() }
+  const tab = async (name) => page.click(t(`subject_dialog.${name}`))
+
+  await write('subject-firstname', 'Eva')
+  await tab('notes')
+  await write(t('master_data.title'), 'Gel')
+  await saved(1)
+  expect(hasUnsaved()).toBe(true)
+  await write(t('master_data.title'), 'Haut')
+  await tab('details')
+  await saved(0)
+  expect(server.calls.filter(call => call.method !== 'get').map(call => call.data.firstname || call.data.title)).toEqual(['Gel', 'Eva'])
+  expect([closed.mock.calls.length, hasUnsaved()]).toEqual([0, true])
+  await saved(1)
+  expect(hasUnsaved()).toBe(false)
 })
 
 it('the cursor stays where somebody already types', async () => {

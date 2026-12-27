@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import socket
@@ -9,6 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 import access
+import lsl_support
 
 DEFAULT_PORT = 22345
 SPACE_WARN_BYTES = 1024 ** 3
@@ -158,10 +160,43 @@ def wait_until_complete(path: Path, timeout: float = 15.0, interval: float = 0.5
 
 class RecordingController:
 
-    def __init__(self):
-        self.state: dict | None = None
+    def __init__(self, note: Path | None = None):
+        self.note = note
+        self.state: dict | None = self._noted()
         self.last: dict | None = None
         self._lock = threading.Lock()
+
+    def _noted(self) -> dict | None:
+        if self.note is None:
+            return None
+        try:
+            state = json.loads(self.note.read_text(encoding="utf-8"))
+            running_s = (datetime.now() - datetime.fromisoformat(state["started_at"])).total_seconds()
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+        if not {"filename", "path", "local"} <= state.keys():
+            return None
+        return {**state, "started_mono": time.monotonic() - max(running_s, 0.0)}
+
+    def forget_if_over(self, client: LabRecorderClient) -> None:
+        if self.state is None or not self.state["local"]:
+            return
+        started_before_this_boot = self.state["started_mono"] < 0
+        if started_before_this_boot or not client.reachable()[0]:
+            print(f"[LABRECORDER] the recording {self.state['filename']} is over, its file stays in the folder")
+            self.forget()
+
+    def _set(self, state: dict | None) -> None:
+        self.state = state
+        if self.note is None:
+            return
+        try:
+            if state is None:
+                self.note.unlink(missing_ok=True)
+            else:
+                self.note.write_text(json.dumps(self.public(state)), encoding="utf-8")
+        except OSError as exc:
+            print(f"[LABRECORDER] note of the running recording not written: {exc}")
 
     @property
     def recording(self) -> bool:
@@ -186,12 +221,12 @@ class RecordingController:
         path = root / filename
         local = client.host in access.LOOPBACK_HOSTS
         seen = wait_for_file(path, timeout=file_timeout) if local else None
-        self.state = {
+        self._set({
             "filename": filename, "path": str(path), "root": str(root),
             "session_id": session_id, "participant": participant, "task": task,
             "started_at": datetime.now().isoformat(timespec="seconds"),
             "started_mono": time.monotonic(), "file_seen": seen, "local": local, "replies": replies,
-        }
+        })
         return self.public(self.state)
 
     def stop(self, client: LabRecorderClient, complete_timeout: float = 15.0) -> dict:
@@ -203,7 +238,7 @@ class RecordingController:
         replies = client.send(["stop"])
         if state is None:
             return {"stopped": True, "known": False, "replies": replies}
-        self.state = None
+        self._set(None)
         path = Path(state["path"])
         size = wait_until_complete(path, timeout=complete_timeout) if state["local"] else None
         result = {**self.public(state), "stopped": True, "known": True, "replies": replies,
@@ -215,7 +250,7 @@ class RecordingController:
     def forget(self) -> None:
         if self.state is not None:
             self.last = {**self.public(self.state), "stopped": False, "known": True, "forgotten": True}
-        self.state = None
+        self._set(None)
 
     @staticmethod
     def public(state: dict) -> dict:
@@ -232,4 +267,4 @@ class RecordingController:
         return {"recording": self.recording, "current": state, "last": self.last}
 
 
-recorder = RecordingController()
+recorder = RecordingController(lsl_support.SETTINGS_FILE.with_name("recording.json"))

@@ -41,7 +41,7 @@ test('the learning path goes on where it stopped: the card and the help menu nam
   await expect(page.locator('[data-tour-id="build_form"]')).toHaveClass(/is-next/)
 })
 
-test('the hint at "?" comes right after the welcome and goes when the help menu was opened', async ({ page }) => {
+test('the welcome comes only once; the hint at "?" follows it and goes when the help menu was opened', async ({ page }) => {
   await page.goto('/')
   await resetTutorial(page, { welcome_seen: false, help_hint_seen: false })
   await page.reload()
@@ -53,6 +53,7 @@ test('the hint at "?" comes right after the welcome and goes when the help menu 
   await expect.poll(async () => (await api(page, 'GET', '/api/tutorial/')).tutorial.help_hint_seen).toBe(true)
   await page.reload()
   await page.waitForTimeout(1200)
+  await expect(page.getByRole('dialog').filter({ hasText: 'Willkommen' })).toHaveCount(0)
   await expect(page.locator('.help-button')).not.toHaveClass(/is-hinted/)
   await expect(page.getByTestId('help-hint')).toHaveCount(0)
 })

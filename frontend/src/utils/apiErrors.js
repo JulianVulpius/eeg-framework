@@ -30,5 +30,6 @@ export function serverDetail (error) {
 
 export function isRefused (error) {
   const status = Number(error?.response?.status) || 0
-  return status >= 400 && status < 500 && ![401, 408, 409, 429].includes(status)
+  const isKiosk = error?.response?.data?.error_code === 'KIOSK_ACTIVE'
+  return status >= 400 && status < 500 && ![401, 408, 409, 429].includes(status) && !isKiosk
 }

@@ -1,6 +1,8 @@
 import { ref, computed } from 'vue'
 import api from '@/services/api'
-import { isRefused } from '@/utils/apiErrors'
+import { holdWindowWhile } from '@/composables/useUnsaved'
+import i18n from '@/i18n'
+import { failureMessage, isRefused } from '@/utils/apiErrors'
 import { toTriggerEventPayload } from '@/utils/sessions/presentation'
 import { wait } from '@/utils/values'
 
@@ -10,6 +12,11 @@ const FINAL_FLUSH_DELAY_MS = 1200
 const FINAL_RETRY_DELAY_MS = 2000
 const LATER_RETRY_DELAY_MS = 5000
 const BATCH_SIZE = 500
+
+const reasonOf = (error) => {
+  const { key, params } = failureMessage(error)
+  return i18n.global.t(key, params)
+}
 
 export function usePresentationRun(logs) {
   const runId = ref(null)
@@ -27,6 +34,7 @@ export function usePresentationRun(logs) {
 
   const unsyncedCount = computed(() => (runId.value ? openOf(entriesOf(runId.value)).length : 0))
   const saving = computed(() => finishing.value || late.value.length > 0)
+  holdWindowWhile(saving)
 
   const tagEntry = () => (runId.value && accepting
     ? { runId: runId.value, sequence: ++sequence, revision: 0, synced: false }
@@ -47,7 +55,7 @@ export function usePresentationRun(logs) {
           batch.forEach((entry, i) => { if (entry.revision === revisions[i]) entry.synced = true })
           syncError.value = null
         } catch (error) {
-          syncError.value = error?.message || 'save failed'
+          syncError.value = reasonOf(error)
           return isRefused(error)
         }
       }
@@ -78,7 +86,7 @@ export function usePresentationRun(logs) {
       flushTimer = setInterval(flush, FLUSH_INTERVAL_MS)
       return runId.value
     } catch (error) {
-      syncError.value = error?.message || 'run could not be created'
+      syncError.value = reasonOf(error)
       return null
     }
   }
@@ -90,6 +98,7 @@ export function usePresentationRun(logs) {
     accepting = false
     finishing.value = true
     const entries = entriesOf(id)
+    flush()
     const closeRun = async () => {
       if (await send(id, () => entries)) return true
       if (openOf(entries).length) return false
@@ -98,7 +107,7 @@ export function usePresentationRun(logs) {
         syncError.value = null
         return true
       } catch (error) {
-        syncError.value = error?.message || 'run could not be closed'
+        syncError.value = reasonOf(error)
         return isRefused(error)
       }
     }

@@ -121,7 +121,8 @@ const clearError = (id) => {
   if (fieldErrors.value[id]) fieldErrors.value[id] = ''
 }
 
-let stored = null
+let stored = {}
+let isStored = false
 const answersNow = () => Object.fromEntries(activeDefinitions.value.map(question => [
   question.id, shownIds.value.has(question.id) ? toApiValue(question, formValues.value[question.id]) : ''
 ]))
@@ -154,7 +155,8 @@ const loadFormDefinition = async () => {
       fieldErrors.value[question.id] = ''
       formValues.value[question.id] = toFormValue(question, savedData[question.id])
     })
-    stored = Object.keys(savedData).length ? answersNow() : null
+    stored = answersNow()
+    isStored = Object.keys(savedData).length > 0
   } catch (error) {
     console.error('loading the form failed', error)
     loadFailed.value = true
@@ -184,8 +186,8 @@ const submit = async () => {
   }
 
   const answers = answersNow()
-  const changed = activeDefinitions.value.filter(({ id }) => !stored || !sameAnswer(stored[id], answers[id]))
-  if (!changed.length) return
+  const changed = activeDefinitions.value.filter(({ id }) => !sameAnswer(stored[id], answers[id]))
+  if (isStored && !changed.length) return
   try {
     await api.post(`sessions/${props.sessionId}/save_metadata/`, {
       group_id: props.form?.group_id || props.parameters.metadata_group_id,
@@ -194,6 +196,7 @@ const submit = async () => {
       values: changed.map(({ id }) => ({ definition_id: id, value: answers[id] }))
     })
     stored = answers
+    isStored = true
   } catch (error) {
     reportApiError(error)
     throw error

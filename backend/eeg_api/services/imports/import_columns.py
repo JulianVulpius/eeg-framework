@@ -93,6 +93,10 @@ def _fields(kind, user, key=''):
     return [field for field in FIELDS[kind] if personal or field not in PERSONAL]
 
 
+def used_columns(kind, found):
+    return {found[field] for field in FIELDS[kind] if field in found}
+
+
 def _suggestion(column, targets, taken, kind):
     name = plain(column)
     wording = [target['value'] for target in targets if plain(target['label']) == name]

@@ -29,6 +29,14 @@ test('a new installation: first account, first study, first session, first repor
     for (const name of ['Präsentation', 'Sitzungen', 'Studien', 'Fragebögen']) {
       await expect(menu).toContainText(name, { ignoreCase: true })
     }
+    await signpost.getByTestId('roadmap-experiments').click()
+    await expect(page.getByTestId('experiment-grid')).toBeVisible()
+  })
+
+  await test.step('a playlist without stimuli says where they come from', async () => {
+    await page.goto('/stimuli/playlists')
+    await page.locator('[data-tour="crud-add"]').click()
+    await expect(page.getByRole('dialog')).toContainText('Noch keine Stimuli')
   })
 
   await test.step('the two devices the framework is built for are there', async () => {

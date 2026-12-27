@@ -1,9 +1,10 @@
 <template>
-  <div class="shuffle-container">
+  <div ref="root" class="shuffle-container">
     <div class="shuffle-box">
       <label>{{ leftTitle }}</label>
       <slot name="left-filters"></slot>
-      <input :aria-label="`${leftTitle}: ${searchText}`" type="text" v-model="searchLeft" :placeholder="searchText" class="shuffle-search" />
+      <input :aria-label="`${leftTitle}: ${searchText}`" type="text" v-model="searchLeft" :placeholder="searchText" class="shuffle-search"
+             @input.stop @change.stop />
 
       <div class="shuffle-list custom-list" role="listbox" aria-multiselectable="true" :aria-label="leftTitle">
         <div
@@ -47,7 +48,8 @@
     <div class="shuffle-box">
       <label>{{ rightTitle }}</label>
       <slot name="right-filters"></slot>
-      <input :aria-label="`${rightTitle}: ${searchText}`" type="text" v-model="searchRight" :placeholder="searchText" class="shuffle-search" />
+      <input :aria-label="`${rightTitle}: ${searchText}`" type="text" v-model="searchRight" :placeholder="searchText" class="shuffle-search"
+             @input.stop @change.stop />
       <div class="shuffle-list custom-list" role="listbox" aria-multiselectable="true" :aria-label="rightTitle">
         <div
           v-for="opt in rightOptions"
@@ -85,6 +87,7 @@ import { ref, computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 import { withName } from '@/utils/names'
+import { tellChange } from '@/utils/ui/tellChange'
 import { withSwapped } from '@/utils/values'
 
 const props = defineProps({
@@ -118,25 +121,31 @@ const toggleSelect = (id, side) => {
   }
 }
 
+const root = ref(null)
+const change = (list) => {
+  emit('update:modelValue', list)
+  tellChange(root.value)
+}
+
 const moveRight = () => {
-  emit('update:modelValue', [...props.modelValue, ...selectedLeft.value])
+  change([...props.modelValue, ...selectedLeft.value])
   selectedLeft.value = []
 }
 
 const moveAllRight = () => {
   const allLeftIds = leftOptions.value.map(option => option.id)
-  emit('update:modelValue', [...props.modelValue, ...allLeftIds])
+  change([...props.modelValue, ...allLeftIds])
   selectedLeft.value = []
 }
 
 const moveLeft = () => {
-  emit('update:modelValue', props.modelValue.filter(id => !selectedRight.value.includes(id)))
+  change(props.modelValue.filter(id => !selectedRight.value.includes(id)))
   selectedRight.value = []
 }
 
 const moveAllLeft = () => {
   const allRightIds = rightOptions.value.map(option => option.id)
-  emit('update:modelValue', props.modelValue.filter(id => !allRightIds.includes(id)))
+  change(props.modelValue.filter(id => !allRightIds.includes(id)))
   selectedRight.value = []
 }
 
@@ -144,7 +153,7 @@ const moveSelected = (step) => {
   const placeOf = (id) => props.modelValue.indexOf(id)
   const inTurn = [...selectedRight.value].sort((a, b) => (placeOf(b) - placeOf(a)) * step)
   const isSelected = (id) => selectedRight.value.includes(id)
-  emit('update:modelValue', inTurn.reduce((list, id) => {
+  change(inTurn.reduce((list, id) => {
     const place = list.indexOf(id)
     return isSelected(list[place + step]) ? list : withSwapped(list, place, step)
   }, props.modelValue))

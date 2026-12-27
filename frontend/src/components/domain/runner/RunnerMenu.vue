@@ -21,7 +21,7 @@
       </div>
       <template v-if="team">
         <button v-if="mayNote" type="button" class="menu-item" role="menuitem" data-testid="runner-note" @click="$emit('note'); open = false">
-          <AppIcon name="pencil" /> {{ $t('views.runner.note') }}
+          <AppIcon name="text" /> {{ $t('views.runner.note') }}
         </button>
         <router-link :to="{ path: '/sessions/control', query: { sessionId } }" target="_blank" class="menu-item presentation-link" role="menuitem"
                      @click="open = false">

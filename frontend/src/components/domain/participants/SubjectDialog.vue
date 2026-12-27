@@ -23,7 +23,8 @@
           <button type="submit" class="btn-primary" :disabled="crud.sending.value">{{ $t('actions.save') }}</button>
         </div>
       </form>
-      <SubjectNotes v-if="subject && tab === 'notes'" :subject="subject" :canEdit="canEdit" :canDelete="canDelete" @saved="modal?.settled()" />
+      <SubjectNotes v-if="subject && notesSeen" v-show="tab === 'notes'" ref="notes" :subject="subject" :canEdit="canEdit" :canDelete="canDelete"
+                    @saved="settle" />
       <SubjectAccountPanel v-if="subject && tab === 'account'" :subject="subject" @changed="onAccount" />
     </div>
   </BaseModal>
@@ -58,6 +59,9 @@ const errors = crud.fieldErrors
 
 const modal = ref(null)
 const tab = ref('details')
+const notes = ref(null)
+const notesSeen = ref(false)
+watch(tab, (now) => { if (now === 'notes') notesSeen.value = true })
 const canEdit = computed(() => auth.can('subjects', 'edit'))
 const canDelete = computed(() => auth.can('subjects', 'delete'))
 const showPersonal = computed(() => auth.can('personal_data', 'view'))
@@ -70,6 +74,7 @@ const tabs = computed(() => (props.subject ? [
 
 const EMPTY = { identifier: '', firstname: '', lastname: '', birthday: '', gender: null }
 const form = ref({ ...EMPTY })
+let stored = { ...EMPTY }
 crud.clearErrorsOnEdit(form)
 let suggested = ''
 const suggestIdentifier = (mark = true) => {
@@ -82,15 +87,21 @@ watch(() => props.isOpen, (open) => {
   if (!open) return
   crud.clearErrors()
   tab.value = props.subject ? props.start : 'details'
+  notesSeen.value = tab.value === 'notes'
   form.value = Object.fromEntries(Object.entries(EMPTY).map(([key, empty]) => [key, props.subject?.[key] || empty]))
+  stored = { ...form.value }
   if (!props.subject) suggestIdentifier()
 }, { immediate: true })
 watch(() => props.identifiers.length, () => {
   if (props.isOpen && !props.subject && form.value.identifier === suggested) suggestIdentifier(document.activeElement?.id === 'subject-identifier')
 })
 
+const settle = () => {
+  const isUnchanged = Object.keys(EMPTY).every(key => (form.value[key] || null) === (stored[key] || null))
+  modal.value?.settled(isUnchanged && !notes.value?.hasDraft())
+}
 const onAccount = (subject) => {
-  modal.value?.settled()
+  settle()
   emit('changed', subject)
 }
 
@@ -102,7 +113,10 @@ const save = async () => {
   const changed = Object.fromEntries(Object.entries(payload).filter(([key, value]) => (value || null) !== (props.subject?.[key] || null)))
   await crud.send(() => (props.subject ? api.patch(`subjects/${props.subject.id}/`, changed) : api.post('subjects/', payload)), () => {
     emit('saved')
-    emit('close')
+    if (notes.value?.hasDraft()) {
+      stored = { ...form.value }
+      tab.value = 'notes'
+    } else emit('close')
   })
 }
 </script>

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { api, QUIET_TUTORIAL, rowAction } from './helpers.mjs'
+import { api, demoIds, QUIET_TUTORIAL, rowAction } from './helpers.mjs'
 
 test.beforeEach(async ({ page }) => {
   await api(page, 'PATCH', '/api/tutorial/', QUIET_TUTORIAL)
@@ -65,6 +65,32 @@ test('a dialog asks before unsaved input is thrown away', async ({ page }) => {
   await page.getByTestId('discard-changes').click()
   await expect(dialog).toBeHidden()
   await expect(page.locator('tbody')).not.toContainText('Labor E2E')
+
+  await add.click()
+  await name.fill('Labor nach dem Abmelden')
+  const signedIn = await page.context().cookies()
+  await page.context().clearCookies({ name: signedIn.find(cookie => cookie.httpOnly).name })
+  await dialog.getByRole('button', { name: 'Speichern' }).click()
+  const warning = page.getByRole('dialog').filter({ hasText: 'Sie sind abgemeldet.' })
+  await warning.getByRole('button', { name: 'OK' }).click()
+  await expect(name).toHaveValue('Labor nach dem Abmelden')
+  await page.context().addCookies(signedIn)
+  await dialog.getByRole('button', { name: 'Speichern' }).click()
+  await expect(dialog).toBeHidden()
+  const { id } = (await api(page, 'GET', '/api/locations/')).find(location => location.name === 'Labor nach dem Abmelden')
+  await api(page, 'DELETE', `/api/locations/${id}/`)
+})
+
+test('after a lost login a page without open input leads to the login and claims nothing', async ({ page }) => {
+  const { pageGroup } = await demoIds(page)
+  await page.goto(`/events/page-groups/${pageGroup}`)
+  const down = page.getByRole('button', { name: /^Nach unten/ }).first()
+  await expect(down).toBeEnabled()
+  const session = (await page.context().cookies()).find(cookie => cookie.httpOnly)
+  await page.context().clearCookies({ name: session.name })
+  await down.click()
+  await expect(page).toHaveURL(/\/login/)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
 test('a building block is copied from its row', async ({ page }) => {

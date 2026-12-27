@@ -204,6 +204,8 @@ GERMAN = {
     "Provide 'phase' or 'event_group' and 'page_group'.": "Bitte einen Termin angeben (oder Gruppe und Termin).",
     "Provide 'phase' or both 'event_group_id' and 'target_page_group_id'.":
         "Bitte einen Termin angeben (oder Gruppe und Termin).",
+    "This entry was not found. It may have been deleted in the meantime.":
+        "Der Eintrag wurde nicht gefunden. Vielleicht wurde er inzwischen gelöscht.",
     "This add-on is not part of the session.": "Dieses Add-on gehört nicht zu dieser Sitzung.",
     "This component is not meant for uploading a recording.": "Dieser Baustein ist nicht für den Upload einer Aufnahme gedacht.",
     "This upload component is not part of the appointment of this session.":

@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAuth } from '@/composables/useAuth'
 
 vi.mock('vue-router', async (original) => {
@@ -19,6 +19,8 @@ beforeAll(async () => {
   router = (await import('@/router')).default
   for (const { components } of router.getRoutes()) for (const name in components) components[name] = { render: () => null }
 })
+
+beforeEach(() => { useAuth().user.value.kiosk_scope = 'SUBJECT' })
 
 const shown = async (address) => {
   await router.push(address)

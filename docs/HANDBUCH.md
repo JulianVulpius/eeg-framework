@@ -221,11 +221,14 @@ wählen Sie mit ↑ ↓ und öffnen Sie den Treffer mit Enter. Die Suche findet 
 * **Dialoge** speichern mit ihrem Knopf. Haben Sie schon etwas eingetragen und wollen den Dialog schließen (mit
   Esc, dem **Kreuz** oder einem Klick daneben), fragt die App nach.
 
-Wenn Sie eine Seite mit ungespeicherten Änderungen oder Antworten verlassen, fragt die App ebenfalls nach.
+Wenn Sie eine Seite mit ungespeicherten Änderungen oder Antworten verlassen, fragt die App ebenfalls nach. Schließen Sie
+das Fenster, fragt sie auch, solange noch etwas auf dem Weg zum Server ist. Sind Sie beim Speichern nicht mehr angemeldet,
+bleibt die Seite mit Ihren Eingaben stehen: Melden Sie sich in einem weiteren Fenster an und speichern Sie noch einmal.
 
-**Fehlermeldungen.** Schlägt etwas fehl, nennt die Meldung den Grund: *Der Server ist nicht erreichbar* (schließen
-Sie das Fenster und starten Sie neu, am Tablet prüfen Sie, ob es im selben Netz ist), *nicht rechtzeitig
-geantwortet*, *nicht gefunden*, *zu groß* oder *Der Server meldet einen Fehler* (Einzelheiten in der Datei
+**Fehlermeldungen.** Schlägt etwas fehl, nennt die Meldung den Grund: *Der Server ist nicht erreichbar* (starten
+Sie das Programm noch einmal, am Tablet prüfen Sie, ob es im selben Netz ist. Steht auf der Seite noch etwas
+Ungespeichertes, lassen Sie sie offen und speichern Sie danach noch einmal), *nicht rechtzeitig geantwortet*,
+*nicht gefunden*, *zu groß* oder *Der Server meldet einen Fehler* (Einzelheiten in der Datei
 `backend.log` im Ordner `logs` des Datenordners). Bleibt eine Seite wegen eines Programmfehlers stehen, erscheint
 ein Hinweis, und der Fehler steht danach im Protokoll des Servers (Zeilen mit „Browser error“).
 
@@ -683,7 +686,8 @@ ausblenden* aus. Die Präsentation bietet dann keine LSL-Aufnahme mehr an.
    Sitzung, wählen Sie *Fortsetzen* oder *Antworten löschen & neu beginnen*. Der Neustart löscht die Antworten.
    Aufnahmen, Geräte-Setups, Lesebestätigungen und die Protokolle früherer Präsentationen bleiben erhalten.
    Haben Sie aus Versehen gestartet, nehmen Sie in der Liste *Leere Sitzung verwerfen* (Papierkorb). Das geht, solange
-   nichts gespeichert ist, und braucht nur das Recht *Sitzungen: Bearbeiten*.
+   nichts gespeichert ist, und braucht nur das Recht *Sitzungen: Bearbeiten*. Füllt gerade jemand die erste Seite aus,
+   gehen diese Eingaben verloren.
 3. **Präsentation:** Hat der Termin einen Baustein *Präsentation*, öffnet **Präsentation öffnen** sie mit Sitzung,
    Playlist und Markern, und *Zurück zur Sitzung* führt an dieselbe Stelle. Wurde sie noch nicht ganz gezeigt, fragt
    *Weiter* nach. Fehlt am Ende der Sitzung noch etwas, nennt die letzte Seite, welche Seiten offen sind. Hat der
@@ -693,9 +697,9 @@ ausblenden* aus. Die Präsentation bietet dann keine LSL-Aufnahme mehr an.
    der Sitzung zu.
 5. **Geräte-Setup:** Halten Sie in der Sitzung Kanalqualität und geänderte Einstellungen fest.
 6. **Notizen:** Vorkommnisse und Abweichungen schreiben Sie gleich in der laufenden Sitzung auf (*Versuchsleitung →
-   Notiz zur Sitzung*), später unter *Sitzungen* (Stift) oder im Bericht. Sitzt der Proband vor demselben
-   Bildschirm, kann er mitlesen. Hat jemand anderes die Notiz inzwischen geändert, zeigt die App beim Speichern beide
-   Fassungen untereinander.
+   Notiz zur Sitzung*), später unter *Sitzungen* (*Notizen bearbeiten*) oder im Bericht. Sitzt der Proband vor
+   demselben Bildschirm, kann er mitlesen. Hat jemand anderes die Notiz inzwischen geändert, zeigt die App beim
+   Speichern beide Fassungen untereinander.
 
 **Die Präsentation.** In der Mitte steht die Bühne. Dort laufen die Stimuli. Darunter liegt die Playlist als
 Filmstreifen: Unter jedem Bild stehen Dauer und Markerwert, ein roter Strich zeigt, wo der Durchlauf gerade ist.
@@ -751,8 +755,9 @@ zeigt das gewählte Signal groß, darunter liegt jedes Signal als Kachel, ganz u
   eine Lücke.
 * **Aufnahme.** Haken Sie rechts an, was aufgenommen wird: *Puls in die Sitzung*, *Alle Geräte in eine Datei (LSL)*
   oder beides. Für den Puls muss oben eine Sitzung gewählt sein. Unter *Gerät, Quelle und Notizen* ergänzen Sie
-  Einzelheiten. Kommt kein Puls an, während ein anderes Gerät sendet, sagt die App, dass dieses Gerät so nicht
-  aufgenommen wird. Haken Sie dann *Alle Geräte in eine Datei (LSL)* an.
+  Einzelheiten. Antwortet die Engine nicht und kommt kein Signal an, bleibt *Aufnahme starten* gesperrt. Kommt kein
+  Puls an, während ein anderes Gerät sendet, sagt die App, dass dieses Gerät so nicht aufgenommen wird. Haken Sie dann
+  *Alle Geräte in eine Datei (LSL)* an.
 * **Geräte.** Hier starten Sie die Verbindung: Uhr oder Brustgurt über Bluetooth, eine Uhr-App über das WLAN,
   Unicorn über LSL oder ein Testsignal ohne Gerät. *Sichtbare Streams* nennt, was LabRecorder aufnehmen würde.
   **Live ansehen** daneben zeigt den Stream sofort, egal von welchem Hersteller das Gerät ist.
@@ -783,7 +788,8 @@ LabRecorder und Netzwerk:
   mehr, startet sie erst beim zweiten Klick. Läuft noch die Aufnahme einer anderen Sitzung, stoppen Sie diese
   zuerst.
 * **Während der Aufnahme** warnt die App, wenn LabRecorder nicht mehr antwortet oder die Datei nicht mehr wächst.
-  Die Datei kommt immer in die Sitzung, für die sie aufgenommen wurde.
+  Schließen Sie das Fenster, bevor die Datei in der Sitzung ist, fragt sie nach. Die Datei kommt immer in die Sitzung,
+  für die sie aufgenommen wurde, auch wenn das Programm zwischendurch neu gestartet wurde.
 * **Mehrere Rechner:** Im Modus *Lokal* nimmt LabRecorder nur die Streams dieses Rechners auf. Im Modus *Labor*
   kommen auch Streams anderer Rechner in die Datei. Die Prüfung nennt sie vor dem Start.
 * **Speicherplatz:** Die Prüfung zeigt den freien Speicherplatz des Aufnahmeordners. Unter 1 GB warnt die App und
@@ -935,7 +941,8 @@ eingelesen ist. Sie brauchen das Recht *Sitzungen: Bearbeiten*, auch als Studien
     * **Spalten zuordnen:** Heißen Spalten anders als erwartet, fragt die App nach dem Prüfen, was darin steht. Fragen
       mit demselben Wortlaut schlägt sie selbst vor. Fehlt der Termin, wählen Sie einen für alle Zeilen. *Noch einmal
       prüfen* zeigt das neue Ergebnis. Der Browser merkt sich die Zuordnung für die nächste Datei mit denselben
-      Spalten.
+      Spalten. Auch Spalten, die der Import nicht übernimmt, stehen dort mit Namen, zum Beispiel eine Bemerkung in
+      der Probandenliste.
     * **Alt und neu:** Ein Klick auf die Zahl in der Spalte *Werte* zeigt jede Änderung mit dem bisherigen und dem neuen
       Wert. Werden vorhandene Werte ersetzt, steht es gelb über der Liste.
     * **Fehlerzeilen:** Zeilen mit Fehlern überspringt der Import. *Fehlerzeilen herunterladen* gibt sie als eigene
@@ -1219,7 +1226,7 @@ Biosignale* ausgeblendet, prüft sie LSL und LabRecorder nicht.
 Die **Testläufe** darunter gibt es nur im Projektordner der Entwickler, denn sie brauchen Node.js, den Testbrowser
 und die Testdateien. Ein installiertes Programm bringt nur die Systemprüfung mit. Im Projektordner zeigt die Seite
 die letzten Testläufe mit ihrem Ergebnis. **Testseite öffnen** öffnet die Testseite in einem neuen Fenster mit
-*Schnelltest* (1 bis 2 Minuten), *Alles* (15 bis 20 Minuten) und *Selbsttest*.
+*Schnelltest* (1 bis 2 Minuten), *Alles* (10 bis 15 Minuten) und *Selbsttest*.
 
 * Starten lassen sich die Tests nur **an dem Rechner, auf dem das EEG Framework läuft**, nicht über das Netz.
 * Für die *Startprobe* und den Bau des Setup-Programms muss die App geschlossen sein. Öffnen Sie zuerst die
@@ -1235,7 +1242,9 @@ Medien), laden eine herunter oder löschen von Hand erstellte.
 *Beim nächsten Start zurückspielen*. Schließen Sie dann die App und starten Sie sie wieder. Bis dahin können Sie die
 Vormerkung aufheben. Was erst nach der Sicherung eingetragen wurde, ist danach nicht mehr in der App. Der bisherige
 Stand bleibt aber im Datenordner erhalten. Alle melden sich neu an, und die Seite meldet, ob es geklappt hat. Sie
-brauchen dafür die Stufe *Löschen* im Bereich *Sicherungen*.
+brauchen dafür die Stufe *Löschen* im Bereich *Sicherungen*. Wurde das Zurückspielen unterbrochen, zum Beispiel durch
+einen Stromausfall, räumt der nächste Start auf, und die Seite bittet Sie, die Sicherung noch einmal zurückzuspielen.
+Eine Sicherung aus einer neueren Version nimmt die App nicht an. Aktualisieren Sie dann zuerst das Programm.
 
 **Erinnerung.** Gibt es noch keine Sicherung oder ist die letzte älter als sieben Tage, sehen alle, die Sicherungen
 machen dürfen, auf der Startseite die Karte *Zeit für eine Sicherung*. Sichert die App seltener als alle drei Tage
@@ -1259,8 +1268,9 @@ ausgeschaltet ist.
 * **Zweiter Ort:** Kopieren Sie Sicherungen regelmäßig auf ein anderes, verschlüsseltes Laufwerk.
 * **Speicherplatz:** Die Seite *Sicherungen* zeigt die Größe aller Sicherungen und den freien Platz des Laufwerks
   und warnt, wenn er knapp wird. Reicht der Platz für eine Sicherung und 500 MB Reserve nicht, lässt die App die
-  automatische Sicherung aus und startet trotzdem. Verschieben Sie dann alte Sicherungen auf ein anderes Laufwerk,
-  verringern Sie *Aufbewahrte Sicherungen* oder schalten Sie *Medien und Aufnahmen mitsichern* aus.
+  automatische Sicherung aus und startet trotzdem. Beim Start steht dann hinter *Sicherung* „nicht geklappt“.
+  Verschieben Sie alte Sicherungen auf ein anderes Laufwerk, verringern Sie *Aufbewahrte Sicherungen* oder schalten
+  Sie *Medien und Aufnahmen mitsichern* aus.
 
 ## 9a. Nach Änderungen: die Tests
 
@@ -1327,8 +1337,9 @@ Labornetz ist nicht verschlüsselt, benutzen Sie also nur ein Netz, dem Sie vert
 **Probanden am eigenen Handy.** Unter *Sitzungen* gibt es im Labornetz bei *Wer füllt aus?* die Wahl **Mit dem
 Handy**. *Einladung erstellen* zeigt einen QR-Code und einen Code zum Eintippen, auch als Zettel zum Drucken. Die
 Einladung öffnet nur den Fragebogen dieser Sitzung, ohne Konto und ohne Namen. Sie gilt 14 Tage (einstellbar) und
-endet, sobald alle Seiten ausgefüllt sind. *Zurückziehen* macht sie sofort ungültig. In der Liste der Sitzungen öffnet
-*Proband füllt aus* sie noch einmal. Einladungen für viele Probanden auf einmal: [Kapitel
+endet, sobald alle Seiten ausgefüllt sind. *Zurückziehen* macht sie sofort ungültig. Füllt der Proband gerade eine Seite
+aus, bleiben seine Antworten dort stehen, und das Handy sagt, wie es mit einer neuen Einladung weitergeht. In der Liste
+der Sitzungen öffnet *Proband füllt aus* die Einladung noch einmal. Für viele Probanden auf einmal: [Kapitel
 5a](#5a-fragebogen-fur-zu-hause), *Links statt Dateien*.
 
 **Selbstanmeldung per QR-Code.** Für viele Personen auf einmal, zum Beispiel ein ganzes Seminar, müssen Sie

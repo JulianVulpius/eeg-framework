@@ -4,7 +4,7 @@
 .checkbox-option { display: flex !important; align-items: flex-start !important; gap: 8px !important; cursor: pointer !important; }
 .hidden { display: none !important; }
 .no-underline { text-decoration: none !important; }
-.pb-40 { padding-bottom: 40px !important; }
+@media screen { .pb-40 { padding-bottom: 40px !important; } }
 
 .m-0 { margin: 0 !important; }
 .mb-0 { margin-bottom: 0 !important; }

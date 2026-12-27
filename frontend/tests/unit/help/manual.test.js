@@ -60,7 +60,7 @@ describe('the manual inside the app', () => {
     const ids = sections.map(s => s.id)
     expect(new Set(ids).size).toBe(ids.length)
     for (const section of sections) {
-      expect(section.html, section.id).not.toMatch(/\*\*|\]\(|^#|<script/m)
+      expect(section.html, section.id).not.toMatch(/\*\*| \* |\]\(|^#|<script/m)
     }
     expect(sections.some(s => s.text.includes('übungsstudie'))).toBe(true)
   })
@@ -93,7 +93,7 @@ describe('a heading may name its anchor', () => {
     expect(english.map(section => section.id)).toEqual(german.map(section => section.id))
     expect(english.length).toBeGreaterThan(15)
     for (const section of english) {
-      expect(section.html, section.id).not.toMatch(/\*\*|\]\(|^#|<script|\{#/m)
+      expect(section.html, section.id).not.toMatch(/\*\*| \* |\]\(|^#|<script|\{#/m)
       expect(section.title, section.id).not.toContain('{#')
     }
     const byId = (list, id) => list.find(section => section.id === id)

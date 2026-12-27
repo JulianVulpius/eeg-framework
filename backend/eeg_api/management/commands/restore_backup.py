@@ -10,13 +10,23 @@ from pathlib import Path, PurePosixPath
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.db.migrations.loader import MigrationLoader
 
 from eeg_api.services.file_kinds import RECORDING_SUFFIXES, ZIP_PROBLEMS
 from eeg_api.services.system import portable, server_link
-from eeg_api.services.system.backups import PENDING, carry_out_pending
+from eeg_api.services.system.backups import PENDING, carry_out_pending, take_back_unfinished
 from eeg_api.management.commands import backup_data
 
 DB_ENTRY = 'backend/db.sqlite3'
+UNPACKED_PREFIX = 'db_unpacked_'
+ABANDONED_SUFFIX = '.abandoned'
+
+
+class RestoreRefused(CommandError):
+
+    def __init__(self, code, text):
+        super().__init__(text)
+        self.code = code
 
 
 def server_running(port=8000):
@@ -67,18 +77,32 @@ def check_space(archive, members, folder, extra=0):
                            f'{backup_data.format_size(free)} are free. Nothing was changed.')
 
 
+def from_newer_program(database):
+    if not database.execute("SELECT 1 FROM sqlite_master WHERE name = 'django_migrations'").fetchone():
+        return False
+    known = {name for app, name in MigrationLoader(None).disk_migrations if app == 'eeg_api'}
+    applied = {name for (name,) in database.execute("SELECT name FROM django_migrations WHERE app = 'eeg_api'")}
+    return not applied <= known
+
+
 def unpack_database(archive, target):
+    is_newer = False
     try:
         extract(archive, DB_ENTRY, target)
         connection = sqlite3.connect(target)
         try:
             state = connection.execute('PRAGMA quick_check(1)').fetchone()[0]
+            if state == 'ok':
+                is_newer = from_newer_program(connection)
         finally:
             connection.close()
     except (sqlite3.Error, *ZIP_PROBLEMS) as exc:
         raise CommandError(f'The database in this backup is damaged ({exc}). Nothing was changed.')
     if state != 'ok':
         raise CommandError(f'The database in this backup is damaged ({state}). Nothing was changed.')
+    if is_newer:
+        raise RestoreRefused('newer', 'This backup comes from a newer version of the program. Please update the program first. '
+                                      'Nothing was changed.')
 
 
 def keep_database_file(db_path, stamp, log):
@@ -123,13 +147,17 @@ def restore(archive_path, db_path, media_root, lsl_root, stamp=None, log=print, 
         if DB_ENTRY not in archive.namelist():
             raise CommandError('This zip is no backup of the app (backend/db.sqlite3 is missing).')
         media = _members(archive, 'media')
-        recordings = [(name, place) for name, place in _members(archive, 'lsl_recordings')
-                      if place.suffix.lower() in RECORDING_SUFFIXES]
-        db_backup, media_backup = _swap_data(archive, media, db_path, Path(media_root), stamp, log, forced)
+        recordings = _missing_recordings(archive, Path(lsl_root)) if lsl_root else []
+
+        def check_recordings():
+            if recordings:
+                check_space(archive, recordings, Path(lsl_root))
+        db_backup, media_backup = _swap_data(archive, media, db_path, Path(media_root), stamp, log, forced, check_recordings)
         if media:
             log(f'{len(media)} media files restored')
-        added = _add_recordings(archive, recordings, Path(lsl_root), log) if recordings and lsl_root else 0
-    return {'db_backup': db_backup, 'media_backup': media_backup, 'media_files': len(media), 'xdf_files': added}
+        if recordings:
+            _add_recordings(archive, recordings, Path(lsl_root), log)
+    return {'db_backup': db_backup, 'media_backup': media_backup, 'media_files': len(media), 'xdf_files': len(recordings)}
 
 
 def _members(archive, folder):
@@ -137,12 +165,44 @@ def _members(archive, folder):
     return [(name, place) for name, place in places if place is not None]
 
 
-def _swap_data(archive, media, db_path, media_root, stamp, log, forced):
-    new_db = db_path.with_name(f'db_restore_{stamp}.teil') if db_path is not None else None
-    new_media = media_root.with_name(f'{media_root.name}_restore_{stamp}')
-    kept_media = media_root.with_name(f'{media_root.name}_before_restore_{stamp}')
+def _missing_recordings(archive, folder):
+    return [(name, place) for name, place in _members(archive, 'lsl_recordings')
+            if place.suffix.lower() in RECORDING_SUFFIXES and not (folder / place).exists()]
+
+
+def _media_beside(media_root, stamp):
+    return (media_root.with_name(f'{media_root.name}_restore_{stamp}'),
+            media_root.with_name(f'{media_root.name}_before_restore_{stamp}'))
+
+
+def _put_media_back(media_root, stamp):
+    new_media, kept_media = _media_beside(media_root, stamp)
+    if kept_media.exists():
+        if media_root.exists():
+            media_root.rename(new_media)
+        kept_media.rename(media_root)
+
+
+def take_back(unpacked_db, media_root):
+    abandoned = unpacked_db.with_suffix(ABANDONED_SUFFIX)
+    try:
+        os.replace(unpacked_db, abandoned)
+    except PermissionError:
+        abandoned.touch()
+        raise
+    stamp = abandoned.stem.removeprefix(UNPACKED_PREFIX)
+    shutil.rmtree(_media_beside(media_root, stamp)[0], ignore_errors=True)
+    _put_media_back(media_root, stamp)
+    abandoned.unlink(missing_ok=True)
+
+
+def _swap_data(archive, media, db_path, media_root, stamp, log, forced, last_check):
+    new_db = db_path.with_name(f'{UNPACKED_PREFIX}{stamp}.sqlite3') if db_path is not None else None
+    abandoned = new_db and new_db.with_suffix(ABANDONED_SUFFIX)
+    new_media, kept_media = _media_beside(media_root, stamp)
 
     def swap_media():
+        last_check()
         if media and media_root.exists():
             media_root.rename(kept_media)
             log(f'Current media folder kept as {kept_media.name}')
@@ -159,34 +219,30 @@ def _swap_data(archive, media, db_path, media_root, stamp, log, forced):
 
         if new_db is None:
             db_backup = restore_server_database(archive, stamp, log, forced=forced, before_commit=swap_media)
+        elif abandoned.exists() or not new_db.exists():
+            raise RestoreRefused('interrupted', 'The app was started again meanwhile. Nothing was changed.')
         else:
             db_backup = keep_database_file(db_path, stamp, log)
             swap_media()
             swap_database_file(new_db, db_path, log)
         return db_backup, str(kept_media) if kept_media.exists() else None
     except BaseException:
-        if kept_media.exists():
-            if media_root.exists():
-                media_root.rename(new_media)
-            kept_media.rename(media_root)
+        _put_media_back(media_root, stamp)
         raise
     finally:
         if new_db is not None:
             new_db.unlink(missing_ok=True)
+            abandoned.unlink(missing_ok=True)
         shutil.rmtree(new_media, ignore_errors=True)
 
 
 def _add_recordings(archive, recordings, folder, log):
-    added = 0
     for name, place in recordings:
         target = folder / place
-        if not target.exists():
-            unfinished = target.with_name(f'{target.name}.teil')
-            extract(archive, name, unfinished)
-            os.replace(unfinished, target)
-            added += 1
-    log(f'{added} recordings added to the LSL folder')
-    return added
+        unfinished = target.with_name(f'{target.name}.teil')
+        extract(archive, name, unfinished)
+        os.replace(unfinished, target)
+    log(f'{len(recordings)} recordings added to the LSL folder')
 
 
 class Command(BaseCommand):
@@ -211,6 +267,7 @@ class Command(BaseCommand):
             self._list(folder)
 
     def _carry_out_order(self, folder, forced):
+        take_back_unfinished(log=self.stdout.write)
         if not (folder / PENDING).exists():
             return
         if server_running() and not forced:
@@ -221,8 +278,8 @@ class Command(BaseCommand):
         if result and result.get('ok'):
             self.stdout.write(self.style.SUCCESS('Backup restored. The app starts with it.'))
         elif result:
-            self.stderr.write('The restore did not work; the app starts with the database it had. '
-                              'Details: Administration -> Backups.')
+            raise CommandError('The restore did not work; the app starts with the database it had. '
+                               'Details: Administration -> Backups.')
 
     def _list(self, folder):
         found = backup_data.list_backups(folder)
@@ -240,6 +297,7 @@ class Command(BaseCommand):
             if answer.strip().lower() not in ('y', 'yes', 'j', 'ja'):
                 self.stdout.write('Nothing changed.')
                 return
+        take_back_unfinished(log=self.stdout.write)
         result = restore(archive, backup_data.database_source(), settings.MEDIA_ROOT, settings.EEG_LSL_INCOMING_DIR,
                          log=self.stdout.write, forced=forced)
         self.stdout.write(self.style.SUCCESS(

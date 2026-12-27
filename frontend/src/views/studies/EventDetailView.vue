@@ -17,8 +17,8 @@
                           :canEdit="can('subjects')" :canAdd="can('subjects') || auth.can('sessions', 'edit', { event: eventId })"
                           :canDelete="can('subjects', 'delete')" />
         <div v-else-if="active === 'team'" class="team">
-          <EventStaffTab v-if="can('staff', 'view')" :eventId="eventId" :eventGroups="groups" :canEdit="can('staff')" />
-          <EventRolesTab v-if="can('roles', 'view')" :eventId="eventId" :canEdit="can('roles')" />
+          <EventStaffTab v-if="can('staff', 'view')" :key="roleChanges" :eventId="eventId" :eventGroups="groups" :canEdit="can('staff')" />
+          <EventRolesTab v-if="can('roles', 'view')" :eventId="eventId" :canEdit="can('roles')" @changed="roleChanges++" />
         </div>
         <StudyDetails v-else-if="active === 'details'" :event="event" :locations="locations" :categories="categories" @event="loadEvent" />
       </div>
@@ -66,6 +66,7 @@ const appointments = ref([])
 const devices = ref([])
 const categories = ref([])
 const locations = ref([])
+const roleChanges = ref(0)
 
 const tabs = computed(() => Object.entries(PARTS)
   .filter(([, parts]) => !parts.length || parts.some(part => can(part, 'view')))

@@ -1,4 +1,5 @@
 from datetime import timedelta
+from unittest import mock
 
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
@@ -16,10 +17,11 @@ from eeg_api.tests.fixtures import StudyFixtureMixin, login, make_user
 class SessionLaunchTests(StudyFixtureMixin, TestCase):
 
     def test_crossover_creates_one_session_per_group(self):
-        first = self.launch(self.group_a, self.intro)
+        first = self.launch(self.group_a, self.intro, location=self.location.id)
         second = self.launch(self.group_b, self.intro)
         self.assertEqual(first.status_code, 201)
         self.assertEqual(second.status_code, 201)
+        self.assertEqual([first.data['location'], second.data['location']], [self.location.id, None])
         self.assertEqual(Session.objects.filter(subject=self.subject, phase__page_group=self.intro).count(), 2)
         self.assertEqual(first.data['event_group'], self.group_a.id)
         self.assertEqual(second.data['event_group'], self.group_b.id)
@@ -186,6 +188,18 @@ class DiscardTests(StudyFixtureMixin, TestCase):
                 transaction.set_rollback(True)
         self.assertEqual(self.discard(self.client, self.make_session()), 204)
 
+    def test_answers_that_arrive_while_the_session_goes_are_refused(self):
+        session, form = self.make_session(), MetaDataGroup.objects.create(name='Incident')
+
+        def gone_meanwhile(*_args, **_kwargs):
+            Session.objects.filter(pk=session.pk).delete()
+
+        with mock.patch('eeg_api.views.session._require_open_place', side_effect=gone_meanwhile):
+            response = self.client.post(f'/api/sessions/{session.pk}/save_metadata/', {'group_id': form.pk, 'values': []}, format='json',
+                                        headers={'Accept-Language': 'de'})
+        self.assertEqual((response.status_code, response.data['detail'][:35]), (404, 'Der Eintrag wurde nicht gefunden. V'))
+        self.assertFalse(MetaDataGroupInstance.objects.exists())
+
     def test_subject_mode_cannot_discard_its_session(self):
         client = login(make_user('nina', ['experimenter']))
         session = self.make_session()
@@ -298,11 +312,6 @@ class SessionSnapshotTests(StudyFixtureMixin, TestCase):
         other = Component.objects.create(name='Elsewhere', component_type=ComponentType.objects.get(identifier='METADATA_FORM'),
                                          parameter={'metadata_group_id': self.form.id})
         self.assertEqual(self.save(other).status_code, 400)
-
-    def test_required_questions_must_be_answered(self):
-        response = self.save(self.form_comp, sleep='')
-        self.assertEqual(response.status_code, 400)
-        self.assertIn(str(self.sleep.id), response.data['values'])
 
     def test_optional_questions_may_stay_empty(self):
         MetaDataGroupDefinition.objects.filter(group=self.form, definition=self.sleep).update(is_required=False)

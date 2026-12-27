@@ -35,6 +35,30 @@ test('the combined and the phase report show the demo sessions', async ({ page }
   await expect(page.locator('.report-content')).toBeVisible()
 })
 
+test('a printed report is complete, on white paper and without the menu, even with the help open', async ({ page }) => {
+  const sheet = { width: 718, height: 1047 }
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto(`/sessions/reports/page-groups?eventId=${demo.event}&pageGroupId=${demo.pageGroup}`)
+  await expect(page.locator('.report-content')).toBeVisible()
+  await page.keyboard.press('F1')
+  await expect(page.locator('.help-drawer')).toBeVisible()
+  const paper = await page.pdf({ format: 'A4', margin: { top: '10mm', right: '10mm', bottom: '10mm', left: '10mm' } })
+  const sheets = paper.toString('latin1').match(/\/Type\s*\/Page\b(?!s)/g).length
+
+  await page.setViewportSize(sheet)
+  await page.emulateMedia({ media: 'print', colorScheme: 'dark' })
+  const report = await page.evaluate(() => document.querySelector('#main-content').scrollHeight)
+  expect(report).toBeGreaterThan(sheet.height)
+  expect(sheets * sheet.height).toBeGreaterThanOrEqual(report)
+  expect((sheets - 1) * sheet.height, 'no empty sheet at the end').toBeLessThan(report)
+  await expect(page.locator('.sidebar')).toBeHidden()
+  await expect(page.locator('.help-drawer')).toBeHidden()
+  await expect(page.locator('h1')).toHaveCSS('color', 'rgb(15, 23, 42)')
+
+  await page.goto(`/sessions/analysis?event=${demo.event}`)
+  await expect(page.locator('.progress-table').first().locator('..')).toHaveCSS('max-height', 'none')
+})
+
 test('a report opened without its selection explains what is missing', async ({ page }) => {
   for (const url of ['/sessions/reports/single', '/sessions/reports/combined?eventId=undefined',
     '/sessions/reports/page-groups']) {

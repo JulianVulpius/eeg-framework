@@ -91,3 +91,6 @@ html .data-table:not(:has(.actions-cell :is(button, a))) .actions-column { font-
   .table-container { width: auto; min-width: 0; overflow-x: auto; }
   .table-container > .data-table .actions-column, .table-container > .data-table .actions-cell { right: 0; }
 }
+@media print {
+  .table-container, .table-scroll, .table-wrap { max-height: none !important; overflow: visible !important; }
+}

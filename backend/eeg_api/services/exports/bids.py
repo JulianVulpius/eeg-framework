@@ -54,7 +54,7 @@ class BidsExport:
 
     def zip_file(self):
         handle = tempfile.SpooledTemporaryFile(max_size=SPOOL_BYTES)
-        with zipfile.ZipFile(handle, 'w', zipfile.ZIP_DEFLATED) as archive:
+        with zipfile.ZipFile(handle, 'w', zipfile.ZIP_DEFLATED, strict_timestamps=False) as archive:
             self.write(archive)
         handle.seek(0)
         return handle

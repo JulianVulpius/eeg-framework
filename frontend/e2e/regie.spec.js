@@ -15,6 +15,10 @@ async function fakeEngine (page) {
   })
   await page.routeWebSocket(/:8001\/ws\/heartrate/, (socket) => { engine.watch = socket })
   await page.routeWebSocket(/:8001\/ws\/live/, (socket) => { engine.live = socket })
+  await page.route(/:8001\/lsl\/status/, route => route.fulfill({
+    headers: { 'Access-Control-Allow-Origin': test.info().project.use.baseURL, 'Access-Control-Allow-Credentials': 'true' },
+    json: { available: false, control: true, udp }
+  }))
   return engine
 }
 
@@ -156,7 +160,7 @@ test('one button records the pulse into the session, from a chest strap as well'
   await api(page, 'DELETE', `/api/biosignal-streams/${made[0].id}/`)
 })
 
-test('on a narrow screen the panels stand below the stage, nothing overlaps', async ({ page }) => {
+test('on a narrow screen the panels stand below the stage, on a low one the menu stays in place', async ({ page }) => {
   await fakeEngine(page)
   const playlist = await playlistOf(page, [{ duration: 1 }, { duration: 1 }])
   await page.setViewportSize({ width: 768, height: 1024 })
@@ -170,4 +174,7 @@ test('on a narrow screen the panels stand below the stage, nothing overlaps', as
     for (let i = 1; i < boxes.length; i++) expect(boxes[i].y, `${parts[i]} below ${parts[i - 1]}`).toBeGreaterThanOrEqual(boxes[i - 1].y + boxes[i - 1].height - 1)
   }
   expect(await page.evaluate(() => document.querySelector('main').scrollWidth <= document.querySelector('main').clientWidth)).toBe(true)
+  await page.setViewportSize({ width: 1366, height: 600 })
+  await expect(page.locator('.sidebar-rail')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(600)
 })

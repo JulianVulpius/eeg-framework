@@ -239,7 +239,8 @@ const loadBlueprint = async () => {
 const dirtyPages = ref([])
 const pageDirty = computed(() => dirtyPages.value.length > 0)
 const edits = {}
-const markDirty = () => {
+const markDirty = (event) => {
+  if (event?.target?.closest?.('[role="dialog"]')) return
   const index = currentPageIndex.value
   edits[index] = (edits[index] || 0) + 1
   if (!dirtyPages.value.includes(index)) dirtyPages.value.push(index)

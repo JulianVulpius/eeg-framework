@@ -2,6 +2,7 @@ import io
 import os
 import unicodedata
 import zipfile
+from pathlib import Path
 from threading import Thread
 from unittest import mock, skipUnless
 
@@ -73,6 +74,9 @@ class RefusedUploadTests(SlotFixture, TransactionTestCase):
         path = Recording.objects.get().file.path
         os.rename(path, f'{path}.replaced-0a1b2c3d')
         with open(os.devnull, 'w') as nowhere:
+            call_command('cleanup_orphans', '--delete', stdout=nowhere)
+            self.assertEqual(self.content(), b'wichtig.csv')
+            Path(f'{path}.replaced-0a1b2c3d').write_bytes(b'older')
             call_command('cleanup_orphans', '--delete', stdout=nowhere)
         self.assertEqual(self.content(), b'wichtig.csv')
 

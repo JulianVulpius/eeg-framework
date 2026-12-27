@@ -110,13 +110,13 @@ class SessionFormImportTests(ImportFixture, TestCase):
         self.category = category
 
     def test_needs_the_registry_and_reads_bids_labels(self):
-        text = 'participant_id;session_id;P300;other\nsub-S001;ses-Intro;4,5;x\n'
+        text = 'participant_id;session_id;P300;other;Bemerkung\nsub-S001;ses-Intro;4,5;x;y\n'
         refused = self.post('session-forms', text, group_id=self.results.id)
         self.assertEqual((refused.data['error_code'], refused.data['code']), ('IMPORT_OPTIONS', 'form_not_allowed'))
         EntityMetaDataRegistry.objects.create(target_table=ContentType.objects.get_for_model(Session),
                                               allowed_category=self.category, is_active=True)
         result = self.post('session-forms', text, dry_run=0, group_id=self.results.id).data
-        self.assertEqual((result['summary']['ok'], result['ignored_columns']), (1, ['other']))
+        self.assertEqual((result['summary']['ok'], result['ignored_columns']), (1, ['other', 'Bemerkung']))
         instance = MetaDataGroupInstance.objects.get(group=self.results, object_id=self.session.id)
         self.assertEqual(instance.creation_source, 'MANUAL')
         self.assertEqual(instance.values.get().value, '4.5')

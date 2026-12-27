@@ -21,3 +21,8 @@ export const lastRestoreState = (overview) => {
   if (!last) return ''
   return last.ok ? 'ok' : 'failed'
 }
+
+export function restoreProblem ({ name, code, error }, t, te) {
+  if (code === 'interrupted') return t('backups.restore_interrupted', { name })
+  return t('backups.restore_failed', { name, error: problemText({ code, detail: error || '?' }, t, te).replace(/\.$/, '') })
+}

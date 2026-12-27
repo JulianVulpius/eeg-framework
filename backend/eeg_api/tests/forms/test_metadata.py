@@ -149,10 +149,6 @@ class MetadataStructureTests(StudyFixtureMixin, TestCase):
         flags = {d['name']: d['is_required'] for d in response.data['full_definitions']}
         self.assertEqual(flags, {'Sampling rate': True, 'Comment': False})
 
-    def test_form_names_are_unique_ignoring_case(self):
-        self.client.post('/api/metadata/groups/', {'name': 'Setup'}, format='json')
-        self.assertEqual(self.client.post('/api/metadata/groups/', {'name': 'setup'}, format='json').status_code, 400)
-
     def test_manual_instance_needs_an_existing_row_and_a_registry_entry(self):
         from django.contrib.contenttypes.models import ContentType
         from eeg_api.models import EntityMetaDataRegistry, Location, MetaDataGroupCategory

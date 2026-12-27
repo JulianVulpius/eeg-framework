@@ -1,7 +1,8 @@
 from django.core.exceptions import RequestDataTooBig
 from django.db.models import ProtectedError, RestrictedError
+from django.http import Http404
 from rest_framework import status
-from rest_framework.exceptions import NotAuthenticated, PermissionDenied
+from rest_framework.exceptions import NotAuthenticated, NotFound, PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
@@ -15,6 +16,8 @@ def answer_for(exc, context):
         return Response({'detail': 'The request is too large.'}, status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE)
     if isinstance(exc, (ProtectedError, RestrictedError)):
         return _locked(exc)
+    if isinstance(exc, Http404):
+        exc = NotFound('This entry was not found. It may have been deleted in the meantime.')
     response = exception_handler(exc, context)
     if isinstance(exc, NotAuthenticated):
         return Response({'error_code': 'NOT_AUTHENTICATED', 'detail': str(exc.detail)}, status=status.HTTP_401_UNAUTHORIZED)

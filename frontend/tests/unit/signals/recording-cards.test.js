@@ -6,11 +6,11 @@ import LslRecordingCard from '@/components/domain/signals/LslRecordingCard.vue'
 import PulseRecordingRow from '@/components/domain/presentation/PulseRecordingRow.vue'
 import { fakeBrowser, fakeEngine, fakeServer, mountPage, offline, pass, refused, restore, t } from '../mountPage.js'
 
-let server, page
+let server, page, browser
 
 beforeEach(() => {
   vi.useFakeTimers()
-  fakeBrowser()
+  browser = fakeBrowser()
 })
 afterEach(async () => {
   if (page) await page.leave()
@@ -143,6 +143,19 @@ describe('the recording in a file by LabRecorder', () => {
     expect([await page.use.startChecked(), story]).toEqual([false, []])
   })
 
+  it('the window asks before it closes until the file is in the session', async () => {
+    const asks = () => { const event = { preventDefault: vi.fn() }; browser.listeners.beforeunload(event); return event.preventDefault.mock.calls.length > 0 }
+    await open()
+    expect(asks()).toBe(false)
+    await page.use.startChecked()
+    expect(asks()).toBe(true)
+    page.use.stopSoon()
+    await pass(500)
+    expect([page.use.phase, asks()]).toEqual(['stopping', true])
+    await pass(30000)
+    expect([page.use.phase, asks()]).toEqual(['idle', false])
+  })
+
   it('a file that no longer grows, or never appeared, is told', async () => {
     await open()
     await page.use.startChecked()
@@ -164,6 +177,15 @@ describe('the recording in a file by LabRecorder', () => {
     await page.use.startChecked()
     await pass(20)
     expect(problems.slice(1)).toEqual([say('file_not_seen')])
+    await page.leave()
+
+    Object.assign(lab, { running: null, seen: true, eeg: false, size: 812 })
+    await open()
+    await page.use.startChecked()
+    await pass(120000)
+    expect(page.node('lsl-problem'), 'pulse and markers alone reach the drive every two minutes').toBeNull()
+    await pass(90000)
+    expect(page.text).toContain(say('file_stuck'))
   })
 
   it('everything is checked again before each start', async () => {
@@ -265,6 +287,8 @@ describe('the recording of the pulse', () => {
     expect(await page.use.start()).toBe(true)
     await beat(61)
     page.use.stop()
+    await pass()
+    expect(streams[0].values, 'whoever closes the window now loses only the tail').toEqual([61])
     await beat(62)
     const next = page.use.start()
     await pass(200)

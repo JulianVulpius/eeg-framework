@@ -18,7 +18,7 @@
         </template>
       </p>
       <p v-else-if="lastState === 'failed'" class="note note-danger" role="alert" data-testid="restore-failed">
-        {{ $t('backups.restore_failed', { name: overview.last_restore.name, error: overview.last_restore.error || '?' }) }}
+        {{ restoreProblem(overview.last_restore, t, te) }}
       </p>
 
       <section v-if="overview.pending" class="card pending-card" role="status" data-testid="restore-pending">
@@ -74,6 +74,7 @@
                   <span class="badge" :class="backup.kind === 'manual' ? 'badge-accent' : 'badge-neutral'">
                     {{ $t(`backups.kind_${backup.kind}`) }}
                   </span>
+                  <small v-if="!backup.with_media" class="d-block text-muted">{{ $t('backups.database_only') }}</small>
                 </td>
                 <td class="num">{{ formatBytes(backup.size) }}</td>
                 <td class="actions-cell">
@@ -132,7 +133,7 @@ import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
 import { formatBytes } from '@/utils/files/files'
-import { canDelete, confirmMatches, downloadUrl, lastRestoreState, problemText, spaceLow } from '@/utils/system/backups'
+import { canDelete, confirmMatches, downloadUrl, lastRestoreState, problemText, restoreProblem, spaceLow } from '@/utils/system/backups'
 import { useFormatters } from '@/composables/useFormatters'
 
 const { t, te } = useI18n()
@@ -219,7 +220,8 @@ onMounted(load)
 .table-scroll { overflow-x: auto; margin-top: var(--space-3); }
 .mono { font-family: var(--font-mono, ui-monospace, monospace); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .num { text-align: right; white-space: nowrap; }
-.actions-cell { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+.actions-cell { text-align: left; white-space: normal; }
+.actions-cell > * { margin-right: var(--space-3); }
 .link-danger { color: var(--danger-text); }
 .restore-points { margin: var(--space-2) 0 var(--space-3); padding-left: 1.2em; }
 </style>

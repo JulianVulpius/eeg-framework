@@ -1,3 +1,4 @@
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFormatters } from '@/composables/useFormatters'
 import { engineInfo, nowEpochMs } from '@/services/engineApi'
@@ -10,6 +11,8 @@ export const rightNow = () => ({ epochMs: nowEpochMs(), perf: performance.now() 
 export function useRunLog ({ logs, clock, tagEntry, playlistName }) {
   const { t } = useI18n()
   const { formatDuration } = useFormatters()
+  const exported = ref(0)
+  const hasOnlyHere = computed(() => logs.value.length > exported.value)
 
   const add = (message, isWarning = false, extra = {}, { epochMs, perf } = rightNow()) => {
     logs.value.unshift({
@@ -24,16 +27,21 @@ export function useRunLog ({ logs, clock, tagEntry, playlistName }) {
     })
     return logs.value[0]
   }
-  const clear = () => { logs.value = [] }
+  const clear = () => {
+    logs.value = []
+    exported.value = 0
+  }
 
   const nameForFile = () => playlistName.value || t('common.unknown')
   const save = (text, ending, type) => {
-    if (logs.value.length) downloadText(text(), `EEG_Log_${fileStamp()}_${nameForFile().replace(/\s+/g, '_')}.${ending}`, type)
+    if (!logs.value.length) return
+    downloadText(text(), `EEG_Log_${fileStamp()}_${nameForFile().replace(/\s+/g, '_')}.${ending}`, type)
+    exported.value = logs.value.length
   }
   const exportTxt = () => save(() => buildLogTxt(logs.value, {
     playlistName: nameForFile(), udpTarget: engineInfo.value.udpTarget, statusText: entry => triggerStatusText(entry, t)
   }), 'txt', 'text/plain')
   const exportCsv = () => save(() => buildLogCsv(logs.value), 'csv', 'text/csv')
 
-  return { add, clear, exportTxt, exportCsv }
+  return { add, clear, exportTxt, exportCsv, hasOnlyHere }
 }

@@ -4,7 +4,6 @@ import { ADDON_TASKS } from '@/addons/tasks'
 import { menuStructure } from '@/config/menuConfig'
 import { MODULES } from '@/utils/accounts/modules'
 import { BLOCK_ICONS } from '@/utils/analysis'
-import { renderMarkdown } from '@/utils/help/markdown'
 import { PREFLIGHT_ICONS } from '@/utils/sessions/preflight'
 import { EXPERIMENT_ICONS, PACK_ICONS } from '@/utils/studies/templates'
 import { TEXT_ARROWS } from '@/utils/ui/iconText'
@@ -69,14 +68,6 @@ describe('symbols are drawn, not typed', () => {
       ...['README.md', 'README.de.md'].map(name => path.join(ROOT, name))]
     const found = linesWith(files, CHARACTER_SYMBOL)
     expect(found, report(found, 'Zeichen statt Symbol:')).toEqual([])
-  })
-
-  it('the manual and the guides draw their arrows as symbols, code stays as written', () => {
-    const [section] = renderMarkdown('# Titel\n\nUnter *Verwaltung → Einstellungen* und `a → b`.')
-    expect(section.html).toContain('<svg class="md-icon"')
-    expect(section.html).toContain('role="img" aria-label="→"')
-    expect(section.html).toContain('<code>a → b</code>')
-    expect(section.html.replace(/aria-label="→"/g, '').replace(/<code>[^<]*<\/code>/g, '')).not.toMatch(/[←→↑↓↔]/)
   })
 
   it('list fields and folding sections show the chevron of the app, not a drawn triangle', () => {

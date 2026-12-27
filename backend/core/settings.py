@@ -214,12 +214,13 @@ TEMPLATES = [
 WSGI_APPLICATION = 'core.wsgi.application'
 
 
+RUNS_TESTS = not EEG_SERVE and sys.argv[1:2] == ['test']
 EEG_LOCAL_DATABASE = Path(_env_text('EEG_DB_PATH') or _place('db.sqlite3', BASE_DIR))
 EEG_SERVER_FILE = _place(server_mode.FILE_NAME, BASE_DIR)
 EEG_SERVER = server_mode.active(os.environ, EEG_SERVER_FILE)
 
 if EEG_SERVER:
-    _database = server_mode.database(EEG_SERVER, EEG_VERSION, persistent=EEG_SERVE or sys.argv[1:2] == ['test'])
+    _database = server_mode.database(EEG_SERVER, EEG_VERSION, persistent=EEG_SERVE or RUNS_TESTS)
 else:
     _database = {
         'ENGINE': 'django.db.backends.sqlite3',
@@ -232,6 +233,8 @@ else:
     }
 DATABASES = {'default': _database}
 
+if RUNS_TESTS:
+    PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 
 AUTH_PASSWORD_VALIDATORS = [
     {

@@ -83,7 +83,8 @@
 
 <script setup>
 import IconText from '@/components/ui/IconText.vue'
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import { useAuth } from '@/composables/useAuth'
@@ -96,6 +97,7 @@ const props = defineProps({
 const emit = defineEmits(['added'])
 
 const auth = useAuth()
+const route = useRoute()
 const state = useTemplates()
 const open = ref(false)
 const chosen = ref([])
@@ -109,6 +111,7 @@ const openPicker = () => {
   if (TEMPLATE_PLACES[props.place].tasks) state.loadTasks()
   if (TEMPLATE_PLACES[props.place].experiments) state.loadExperiments()
 }
+onMounted(() => { if (route.query.templates && mayAdd.value) openPicker() })
 const addPacks = async () => {
   const made = await state.addPacks(chosen.value)
   chosen.value = []

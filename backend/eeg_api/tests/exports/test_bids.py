@@ -1,6 +1,7 @@
 import gzip
 import io
 import json
+import os
 import struct
 import zipfile
 
@@ -47,6 +48,7 @@ class BidsExportTests(TempMediaMixin, StudyFixtureMixin, TestCase):
         self.assertGreater(data['files_bytes'], 0)
 
     def test_dataset_is_bids(self):
+        os.utime(Recording.objects.get(pk=self.rec_first).file.path, (0, 0))
         response = self.get()
         self.assertEqual(response.status_code, 200)
         self.assertIn('attachment; filename="Test_Study_BIDS_', response['Content-Disposition'])

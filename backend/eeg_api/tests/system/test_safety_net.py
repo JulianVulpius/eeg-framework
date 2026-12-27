@@ -332,8 +332,9 @@ class SecuritySettingTests(SimpleTestCase):
         env = {k: v for k, v in os.environ.items() if not k.startswith(('DJANGO_', 'EEG_'))}
         env.update(environ, EEG_LAN='0', PYTHONIOENCODING='utf-8')
         code = ('import django, json; django.setup(); from django.conf import settings as s; '
-                'print(json.dumps({"debug": s.DEBUG, "hosts": s.ALLOWED_HOSTS, "serve": s.EEG_SERVE}))')
-        result = subprocess.run([sys.executable, '-c', code], cwd=BACKEND, env=env, capture_output=True,
+                'print(json.dumps({"debug": s.DEBUG, "hosts": s.ALLOWED_HOSTS, "serve": s.EEG_SERVE, '
+                '"passwords": s.PASSWORD_HASHERS[0]}))')
+        result = subprocess.run([sys.executable, '-c', code, 'test'], cwd=BACKEND, env=env, capture_output=True,
                                 text=True, timeout=180)
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
         values = json.loads(result.stdout.strip().splitlines()[-1])
@@ -341,6 +342,7 @@ class SecuritySettingTests(SimpleTestCase):
         self.assertFalse(values['debug'], 'Im Labornetzmodus (serve.py) sind die Debug-Seiten an: DEBUG in '
                                           'core/settings.py prüfen.')
         self.assertNotIn('*', values['hosts'])
+        self.assertIn('PBKDF2', values['passwords'], 'Das schnelle Passwortverfahren ist nur für Tests da (core/settings.py).')
 
 
 def frontend_pages():

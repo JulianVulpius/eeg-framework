@@ -13,7 +13,7 @@ from eeg_api.services.forms.table_forms import (
 )
 from eeg_api.services.imports.import_csv import ImportFileError, find_columns
 from eeg_api.services.imports.import_answers import chosen_appointment
-from eeg_api.services.imports.import_columns import EXPORT_COLUMNS, describe
+from eeg_api.services.imports.import_columns import EXPORT_COLUMNS, describe, used_columns
 from eeg_api.services.imports.import_result import ImportResult, RowProblem, chosen_mode, chosen_study, issue
 from eeg_api.services.imports.import_sessions import SessionMatcher
 from eeg_api.services.imports.import_table import TableImport
@@ -116,7 +116,7 @@ class _SessionFormImport(_FormImport):
             raise ImportFileError('need_session_column',
                                   "A column 'session_id' or 'subject' (with 'page_group') is needed.")
         self._match_columns(SESSION_COLUMNS)
-        known = {*self.columns.values(), *EXPORT_COLUMNS, *self.answer_columns}
+        known = {*used_columns('session-forms', self.columns), *EXPORT_COLUMNS, *self.answer_columns}
         result.ignored_columns = [column for column in table.header if column and column not in known]
         study = chosen_study(options)
         result.columns = describe('session-forms', request.user, table, options, study, self.entries.values(), group.name,

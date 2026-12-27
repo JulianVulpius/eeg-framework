@@ -11,6 +11,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 import access
 import lsl_support
+from sockets import answer, next_text
 from udp_markers import udp_markers
 
 router = APIRouter()
@@ -88,7 +89,7 @@ async def trigger_socket(websocket: WebSocket):
     if udp_markers.enabled and udp_markers.error:
         await asyncio.to_thread(open_udp_markers)
     print(f"[TRIGGER] Frontend connected. UDP target {udp_markers.target or 'off'}")
-    await websocket.send_json({
+    await answer(websocket, {
         "type": "hello",
         "udp_target": udp_markers.target,
         "udp": udp_markers.status(),
@@ -98,7 +99,7 @@ async def trigger_socket(websocket: WebSocket):
 
     try:
         while True:
-            await websocket.send_json(_answer(await websocket.receive_text()))
+            await answer(websocket, _answer(await next_text(websocket)))
     except WebSocketDisconnect:
         print("[TRIGGER] Frontend disconnected.")
 

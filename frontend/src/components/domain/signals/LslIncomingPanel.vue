@@ -72,7 +72,11 @@ import { shownNumber } from '@/utils/numberText'
 import { triggerCheckState } from '@/utils/signals/lsl'
 import { foreignName, RECORDING_KINDS, targetLabel } from '@/utils/files/recordingMatch'
 
-const props = defineProps({ sessionId: { type: Number, default: null }, sessions: { type: Array, default: () => [] } })
+const props = defineProps({
+  sessionId: { type: Number, default: null },
+  sessions: { type: Array, default: () => [] },
+  recordingFile: { type: String, default: '' }
+})
 const emit = defineEmits(['imported'])
 const { t } = useI18n()
 const auth = useAuth()
@@ -89,7 +93,10 @@ const running = ref(0)
 const amount = ref(0)
 const results = ref([])
 const canImport = computed(() => auth.canSomewhere('sessions', 'edit'))
-const files = computed(() => [...fromHere.value, ...inFolder.value])
+const files = computed(() => [
+  ...fromHere.value,
+  ...inFolder.value.map(file => ({ ...file, in_use: file.in_use || file.name === props.recordingFile }))
+])
 const known = computed(() => new Map(props.sessions.map(session => [session.id, session])))
 const options = computed(() => props.sessions.map(session => ({ id: session.id, name: targetLabel(session, formatDay) })))
 

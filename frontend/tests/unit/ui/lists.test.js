@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
 import { useList } from '@/composables/useList'
 import { useSaveQueue } from '@/composables/useSaveQueue'
-import { useDraft } from '@/composables/useUnsaved'
+import { keepsInput, useDraft, wouldLoseData } from '@/composables/useUnsaved'
 
 const user = ref({ id: 7 })
 const route = { path: '/events', query: {} }
@@ -65,9 +65,9 @@ describe('saving at once', () => {
     const slow = enqueue(async () => { await new Promise(resolve => setTimeout(resolve, 20)); order.push('first') })
     const broken = enqueue(async () => { throw new Error('no') })
     const last = enqueue(async () => { order.push('last') })
-    expect(busy.value).toBe(true)
+    expect([busy.value, wouldLoseData(), keepsInput()]).toEqual([true, true, false])
     expect(await Promise.all([slow, broken, last])).toEqual([true, false, true])
-    expect([order, failed, busy.value]).toEqual([['first', 'last'], ['no'], false])
+    expect([order, failed, busy.value, wouldLoseData()]).toEqual([['first', 'last'], ['no'], false, false])
   })
 
   it('a form knows whether it differs from what is stored and can go back', () => {

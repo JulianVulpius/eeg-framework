@@ -45,6 +45,8 @@ class BackupAndRestoreTests(SimpleTestCase):
                                  'eeg_backup_2026-01-01_08-00-00.zip'])
         self.assertTrue(backup_data.auto_backup_due(self.folder, 1))
         self.assertFalse(backup_data.auto_backup_due(self.folder, 2))
+        self.touch('eeg_backup_auto_2031-01-01_08-00-00.zip', age_days=-900)
+        self.assertTrue(backup_data.auto_backup_due(self.folder, 1), 'made while the clock of the computer was wrong')
 
     def test_restore_keeps_the_current_state(self):
         def database(path, value):
@@ -187,21 +189,12 @@ class BackupCommandSpaceTests(TempMediaMixin, TestCase):
         system.save()
 
     @mock.patch('eeg_api.management.commands.backup_data.write_backup', side_effect=fake_backup)
-    def test_automatic_backup_is_skipped_but_the_app_starts(self, write):
-        errors = io.StringIO()
-        with override_settings(EEG_BACKUP_DIR=str(self.folder), EEG_LSL_INCOMING_DIR=''), \
-                mock.patch.object(backup_data, 'free_space', return_value=10 * MB):
-            call_command('backup_data', '--auto', stdout=io.StringIO(), stderr=errors)
-        write.assert_not_called()
-        self.assertIn('Automatic backup skipped', errors.getvalue())
-        self.assertEqual(backup_data.list_backups(self.folder), [])
-
-    @mock.patch('eeg_api.management.commands.backup_data.write_backup', side_effect=fake_backup)
-    def test_backup_by_hand_stops_with_an_explanation(self, write):
+    def test_without_room_every_backup_ends_with_an_error(self, write):
         with override_settings(EEG_BACKUP_DIR=str(self.folder), EEG_LSL_INCOMING_DIR=''):
             with mock.patch.object(backup_data, 'free_space', return_value=10 * MB):
-                with self.assertRaisesMessage(CommandError, 'Not enough free disk space'):
-                    call_command('backup_data', '--no-media', stdout=io.StringIO())
+                for kind in ('--auto', '--no-media'):
+                    with self.subTest(kind), self.assertRaisesMessage(CommandError, 'Not enough free disk space'):
+                        call_command('backup_data', kind, stdout=io.StringIO())
             write.assert_not_called()
             call_command('backup_data', '--no-media', stdout=io.StringIO())
         self.assertEqual(len(backup_data.list_backups(self.folder)), 1)
@@ -235,13 +228,15 @@ class BackupAndLanguageTests(TestCase):
         (lsl / 'new.xdf').write_bytes(b'XDF:')
         (lsl / 'imported' / 'old.xdf').write_bytes(b'XDF:')
         (lsl / 'notes.txt').write_text('not a recording')
+        os.utime(media / 'assets' / 'a.png', (0, 0))
+        os.utime(lsl / 'new.xdf', (2 ** 32, 2 ** 32 + 10 ** 8))
 
         target = folder / 'backup.zip'
         self.assertEqual(write_backup(target, db, media_root=media, lsl_root=lsl), (1, 2))
         with zipfile.ZipFile(target) as archive:
-            names = set(archive.namelist())
-        self.assertEqual(names, {'backend/db.sqlite3', 'media/assets/a.png', 'lsl_recordings/new.xdf',
-                                 'lsl_recordings/imported/old.xdf'})
+            packed = {entry.filename: entry.compress_type != zipfile.ZIP_STORED for entry in archive.infolist()}
+        self.assertEqual(packed, {'backend/db.sqlite3': True, 'media/assets/a.png': False, 'lsl_recordings/new.xdf': False,
+                                  'lsl_recordings/imported/old.xdf': False}, 'packing recordings takes many times longer')
         self.assertEqual(write_backup(folder / 'db_only.zip', db), (0, 0))
 
     def test_django_messages_follow_the_app_language(self):

@@ -1,5 +1,6 @@
 import zipfile
 from datetime import datetime, timezone as dt_timezone
+from functools import lru_cache
 from pathlib import Path
 
 from django.conf import settings
@@ -57,6 +58,11 @@ def contains_media(path):
         return False
 
 
+@lru_cache(maxsize=256)
+def _holds_media(path, _size, _mtime):
+    return contains_media(path)
+
+
 def overview():
     folder = backup_folder()
     entries = list_backups(folder)
@@ -65,10 +71,11 @@ def overview():
         'free_space': free_space(folder),
         'total_size': sum(entry['size'] for entry in entries),
         'backups': [{'name': entry['name'], 'size': entry['size'], 'created_at': _iso(entry['mtime']),
-                     'kind': kind_of(entry['name'])} for entry in entries],
+                     'kind': kind_of(entry['name']),
+                     'with_media': _holds_media(folder / entry['name'], entry['size'], entry['mtime'])} for entry in entries],
         'pending': read_json(folder / PENDING),
         'last_restore': read_json(folder / LAST),
-        'media_size': estimated_size(database_source(), Path(settings.MEDIA_ROOT)),
+        'media_size': estimated_size(database_source(), Path(settings.MEDIA_ROOT), recordings_folder()),
         'reminder_days': reminder_days(),
         'shared': database_source() is None,
     }
@@ -134,6 +141,15 @@ def cancel_restore():
     return existed
 
 
+def take_back_unfinished(log=print):
+    from eeg_api.management.commands.restore_backup import UNPACKED_PREFIX, take_back
+
+    database = database_source()
+    for unpacked in sorted(database.parent.glob(f'{UNPACKED_PREFIX}*')) if database else ():
+        take_back(unpacked, Path(settings.MEDIA_ROOT))
+        log(f'An unfinished restore was taken back: {unpacked.name}')
+
+
 def carry_out_pending(log=print):
     from eeg_api.management.commands.restore_backup import restore
 
@@ -143,9 +159,10 @@ def carry_out_pending(log=print):
         if (folder / PENDING).exists():
             (folder / PENDING).unlink()
         return None
-    (folder / PENDING).unlink()
     name = str(order.get('name') or '')
     result = {**order, 'restored_at': timezone.now().isoformat(), 'ok': False}
+    write_json(folder / LAST, {**result, 'code': 'interrupted', 'error': 'The restore was interrupted.'})
+    (folder / PENDING).unlink()
     try:
         path = find(name, folder)
         done = restore(path, database_source(), settings.MEDIA_ROOT, settings.EEG_LSL_INCOMING_DIR, log=log)
@@ -154,7 +171,7 @@ def carry_out_pending(log=print):
                       media_files=done['media_files'], xdf_files=done['xdf_files'])
         log(f'Restored on request of {order.get("requested_by") or "?"}: {name}')
     except Exception as exc:
-        result['error'] = str(exc)[:500]
+        result.update(error=str(exc)[:500], code=getattr(exc, 'code', ''))
         log(f'The scheduled restore of {name} did not work: {exc}')
     write_json(folder / LAST, result)
     return result

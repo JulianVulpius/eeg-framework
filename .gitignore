@@ -27,6 +27,7 @@ lsl_recordings/
 cache/
 python-paket/
 engine/lsl_settings.json
+engine/recording.json
 engine/lsl_api.cfg
 tools/LabRecorder/
 
@@ -35,7 +36,9 @@ backend/.secret_key
 backend/logs/
 frontend/dist/
 backend/db_before_restore_*.sqlite3
+backend/db_unpacked_*
 media_before_restore_*/
+media_restore_*/
 frontend/e2e/.data/
 frontend/e2e/.auth/
 frontend/e2e/report/

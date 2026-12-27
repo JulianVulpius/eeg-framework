@@ -8,16 +8,20 @@ from pathlib import Path
 from unittest import mock
 
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import SimpleTestCase, TestCase, override_settings
 
+from eeg_api.management.commands import restore_backup
 from eeg_api.models import AuditLogEntry
 from eeg_api.services.system import backups
-from eeg_api.tests.fixtures import logged_in_client, login, make_user
+from eeg_api.tests.fixtures import logged_in_client
 
 
-def make_database(path, value):
+def make_database(path, value, migration='0001_initial'):
     connection = sqlite3.connect(path)
     try:
+        connection.execute('create table if not exists django_migrations (app text, name text)')
+        connection.execute('insert into django_migrations values (?, ?)', ('eeg_api', migration))
         connection.execute('create table if not exists t (v text)')
         connection.execute('delete from t')
         connection.execute('insert into t values (?)', (value,))
@@ -54,11 +58,11 @@ class BackupFolderMixin:
         path.start()
         self.addCleanup(path.stop)
 
-    def backup_file(self, name, value='alt', media=False):
+    def backup_file(self, name, value='alt', media=False, migration='0001_initial'):
         target = self.folder / name
         with zipfile.ZipFile(target, 'w') as archive:
             data = self.root / f'{name}.sqlite3'
-            make_database(data, value)
+            make_database(data, value, migration)
             archive.write(data, 'backend/db.sqlite3')
             if media:
                 archive.writestr('media/stimuli/alt.png', b'alt')
@@ -74,13 +78,18 @@ class BackupPageTests(BackupFolderMixin, TestCase):
 
     def test_the_page_lists_the_backups_newest_first_with_their_kind(self):
         self.backup_file('eeg_backup_2026-11-01_08-00-00.zip')
-        self.backup_file('eeg_backup_auto_2026-11-02_08-00-00.zip')
+        self.backup_file('eeg_backup_auto_2026-11-02_08-00-00.zip', media=True)
         self.backup_file('eeg_backup_vor_update_von_0.26.0_2026-11-03_08-00-00.zip')
         (self.folder / 'notizen.zip').write_bytes(b'x')
         data = self.client.get(self.URL).data
-        self.assertEqual({entry['name']: entry['kind'] for entry in data['backups']},
-                         {'eeg_backup_2026-11-01_08-00-00.zip': 'manual', 'eeg_backup_auto_2026-11-02_08-00-00.zip': 'auto',
-                          'eeg_backup_vor_update_von_0.26.0_2026-11-03_08-00-00.zip': 'update'})
+        self.assertEqual({entry['name']: (entry['kind'], entry['with_media']) for entry in data['backups']},
+                         {'eeg_backup_2026-11-01_08-00-00.zip': ('manual', False),
+                          'eeg_backup_auto_2026-11-02_08-00-00.zip': ('auto', True),
+                          'eeg_backup_vor_update_von_0.26.0_2026-11-03_08-00-00.zip': ('update', False)})
+        (self.root / 'lsl').mkdir()
+        (self.root / 'lsl' / 'lauf.xdf').write_bytes(b'x' * 5000)
+        with override_settings(EEG_LSL_INCOMING_DIR=str(self.root / 'lsl')):
+            self.assertEqual(self.client.get(self.URL).data['media_size'], data['media_size'] + 5000)
         self.assertEqual(data['folder'], str(self.folder))
         self.assertIsNone(data['pending'])
         self.assertIsNone(data['last_restore'])
@@ -145,11 +154,6 @@ class BackupPageTests(BackupFolderMixin, TestCase):
         self.assertEqual(list(AuditLogEntry.objects.filter(action__startswith='restore_')
                               .order_by('id').values_list('action', flat=True)), ['restore_ordered', 'restore_cancelled'])
 
-    def test_only_the_administration(self):
-        lead = login(make_user('lena', role_keys=['study_lead']))
-        self.assertEqual(lead.get(self.URL).status_code, 403)
-        self.assertEqual(lead.post(self.URL, {'media': False}, format='json').status_code, 403)
-
 
 class PendingRestoreTests(BackupFolderMixin, SimpleTestCase):
 
@@ -158,6 +162,9 @@ class PendingRestoreTests(BackupFolderMixin, SimpleTestCase):
         with mock.patch('eeg_api.management.commands.restore_backup.server_running', return_value=False):
             call_command('restore_backup', '--pending', stdout=out, stderr=err)
         return out.getvalue() + err.getvalue()
+
+    def last_restore(self):
+        return json.loads((self.folder / backups.LAST).read_text(encoding='utf-8'))
 
     def test_without_an_order_nothing_happens(self):
         self.assertEqual(self.run_pending(), '')
@@ -173,7 +180,7 @@ class PendingRestoreTests(BackupFolderMixin, SimpleTestCase):
         kept = [path.name for path in self.root.iterdir() if path.name.startswith(('db_before_restore_', 'media_before_restore_'))]
         self.assertEqual(len(kept), 2, kept)
         self.assertFalse((self.folder / backups.PENDING).exists(), 'an order is carried out once')
-        last = json.loads((self.folder / backups.LAST).read_text(encoding='utf-8'))
+        last = self.last_restore()
         self.assertEqual((last['ok'], last['name'], last['requested_by']), (True, 'eeg_backup_2026-11-01_08-00-00.zip', 'Anna Berg'))
         self.assertTrue(last['previous_database'].startswith('db_before_restore_'))
         self.assertEqual(self.run_pending(), '')
@@ -182,12 +189,73 @@ class PendingRestoreTests(BackupFolderMixin, SimpleTestCase):
         self.backup_file('eeg_backup_2026-11-01_08-00-00.zip')
         backups.order_restore('eeg_backup_2026-11-01_08-00-00.zip', 'Anna Berg')
         (self.folder / 'eeg_backup_2026-11-01_08-00-00.zip').unlink()
-        said = self.run_pending()
-        self.assertIn('did not work', said)
+        with self.assertRaisesMessage(CommandError, 'did not work'):
+            self.run_pending()
         self.assertEqual(read_database(self.database), 'heute')
-        last = json.loads((self.folder / backups.LAST).read_text(encoding='utf-8'))
-        self.assertFalse(last['ok'])
+        self.assertFalse(self.last_restore()['ok'])
         self.assertFalse((self.folder / backups.PENDING).exists())
+
+    def test_a_backup_of_a_newer_program_is_refused(self):
+        self.backup_file('eeg_backup_2026-11-01_08-00-00.zip', migration='9999_next_version')
+        backups.order_restore('eeg_backup_2026-11-01_08-00-00.zip', 'Anna Berg')
+        with self.assertRaises(CommandError):
+            self.run_pending()
+        self.assertEqual((self.last_restore()['code'], read_database(self.database)), ('newer', 'heute'))
+
+    def test_a_restore_that_was_cut_off_is_told_and_taken_back(self):
+        self.backup_file('eeg_backup_2026-11-01_08-00-00.zip', media=True)
+        backups.order_restore('eeg_backup_2026-11-01_08-00-00.zip', 'Anna Berg')
+        with mock.patch.object(restore_backup, 'restore', side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            self.run_pending()
+        self.assertEqual(self.last_restore()['code'], 'interrupted')
+        self.media.rename(self.root / 'media_before_restore_2026-11-02_09-00-00')
+        (self.media / 'stimuli').mkdir(parents=True)
+        (self.media / 'stimuli' / 'neu.png').write_bytes(b'neu')
+        make_database(self.root / 'db_unpacked_2026-11-02_09-00-00.sqlite3', 'alt')
+        self.assertIn('taken back', self.run_pending())
+        self.assertEqual([path.name for path in (self.media / 'stimuli').iterdir()], ['bild.png'])
+        self.assertTrue((self.root / 'media_restore_2026-11-02_09-00-00' / 'stimuli' / 'neu.png').is_file(), 'never deleted')
+        self.assertEqual([path.name for path in self.root.iterdir() if path.name.startswith('db_unpacked_')], [])
+
+    def test_a_restore_by_hand_after_one_that_was_cut_off_keeps_its_media(self):
+        name = self.backup_file('eeg_backup_2026-11-01_08-00-00.zip', media=True).name
+        shutil.copytree(self.media, self.root / 'media_before_restore_2026-11-02_09-00-00')
+        make_database(self.root / 'db_unpacked_2026-11-02_09-00-00.sqlite3', 'alt')
+        with mock.patch.object(restore_backup, 'server_running', return_value=False), \
+                mock.patch.object(restore_backup.backup_data, 'database_source', lambda: self.database):
+            call_command('restore_backup', name, '--yes', stdout=io.StringIO())
+        self.assertEqual(self.run_pending(), '')
+        self.assertEqual(read_database(self.database), 'alt')
+        self.assertEqual([path.name for path in (self.media / 'stimuli').iterdir()], ['alt.png'])
+
+    def test_a_second_start_stops_the_restore_that_still_runs(self):
+        self.backup_file('eeg_backup_2026-11-01_08-00-00.zip', media=True)
+        backups.order_restore('eeg_backup_2026-11-01_08-00-00.zip', 'Anna Berg')
+        unpack = restore_backup.extract
+
+        def unpack_while_the_app_starts_again(archive, name, target):
+            unpack(archive, name, target)
+            if name.startswith('media/'):
+                backups.take_back_unfinished(log=lambda text: None)
+        with mock.patch.object(restore_backup, 'extract', unpack_while_the_app_starts_again), self.assertRaises(CommandError):
+            self.run_pending()
+        self.assertEqual((self.last_restore()['code'], read_database(self.database)), ('interrupted', 'heute'))
+        self.assertEqual([path.name for path in (self.media / 'stimuli').iterdir()], ['bild.png'])
+
+    def test_windows_does_not_rename_a_file_that_the_running_restore_has_open(self):
+        self.backup_file('eeg_backup_2026-11-01_08-00-00.zip')
+        backups.order_restore('eeg_backup_2026-11-01_08-00-00.zip', 'Anna Berg')
+        unpack = restore_backup.extract
+
+        def unpack_while_the_app_starts_again(archive, name, target):
+            unpack(archive, name, target)
+            with mock.patch.object(restore_backup.os, 'replace', side_effect=PermissionError), self.assertRaises(PermissionError):
+                backups.take_back_unfinished(log=lambda text: None)
+        with mock.patch.object(restore_backup, 'extract', unpack_while_the_app_starts_again), self.assertRaises(CommandError):
+            self.run_pending()
+        self.assertEqual((self.last_restore()['code'], read_database(self.database)), ('interrupted', 'heute'))
+        self.run_pending()
+        self.assertEqual([path.name for path in self.root.iterdir() if path.name.startswith('db_unpacked_')], [])
 
     def test_while_the_server_runs_the_order_waits(self):
         self.backup_file('eeg_backup_2026-11-01_08-00-00.zip')

@@ -103,7 +103,7 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import IconText from '@/components/ui/IconText.vue'
 import api from '@/services/api'
-import { addForm, changeForm, formsForTable, formsOfRecord, removeForm, valuesOf } from '@/services/formAnswers'
+import { addForm, changedAnswers, changeForm, formsForTable, formsOfRecord, removeForm, valuesOf } from '@/services/formAnswers'
 import { answersOf } from '@/utils/forms/conditions'
 import { formatAnswer } from '@/utils/forms/metadataValues'
 import { latestOnly } from '@/utils/latest'
@@ -208,14 +208,8 @@ const saveDraft = async () => {
   emit('updated')
 }
 
-const changedAnswers = (entry) => {
-  const before = answersOf(entry.questions, storedOf(entry))
-  return answersOf(entry.questions, edited.value[entry.id])
-    .filter(({ value }, index) => JSON.stringify(value) !== JSON.stringify(before[index].value))
-}
-
 const saveEntry = async (entry) => {
-  if (!await changeForm(entry.id, changedAnswers(entry))) return
+  if (!await changeForm(entry.id, changedAnswers(entry.questions, storedOf(entry), edited.value[entry.id]))) return
   const others = { ...edited.value }
   delete others[entry.id]
   await load(others)

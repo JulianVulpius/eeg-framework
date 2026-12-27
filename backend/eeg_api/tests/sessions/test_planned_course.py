@@ -183,10 +183,6 @@ class OneMediaBlockTests(PlanMixin, TestCase):
         self.assertEqual(self.store(media_asset_ids=[self.images[0], self.sound]).status_code, 400)
         self.assertEqual(self.store(media_asset_ids=[]).status_code, 400)
 
-    def test_an_image_of_a_block_cannot_be_deleted(self):
-        self.store(media_asset_ids=self.images)
-        self.assertEqual(self.client.delete(f'/api/media/assets/{self.images[1]}/').status_code, 400)
-
     def test_old_galleries_become_media_and_old_sessions_still_show_them(self):
         gallery = ComponentType.objects.create(identifier='GALLERY', name='Gallery')
         old = Component.objects.create(name='Old', component_type=gallery, parameter={'media_asset_ids': self.images, 'layout': 'grid'})

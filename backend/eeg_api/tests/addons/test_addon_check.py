@@ -163,6 +163,11 @@ class AddonComponentTests(StudyFixtureMixin, TestCase):
         report = self.client.get(f'/api/sessions/{session_id}/report/').data
         self.assertEqual(report['presentation_runs'][0]['problem_count'], 1)
         self.assertEqual(self.client.post(url, {'component_id': 999999}, format='json').status_code, 400)
+        stopped = self.client.post(url, {'component_id': comp['id'], 'finish': 'STOPPED'}, format='json').data
+        self.assertEqual(PresentationRun.objects.get(pk=stopped['run_id']).status, 'STOPPED')
+        foreign = PresentationRun.objects.create(session=self.make_session(phase=self.phase_b_intro), started_at=timezone.now())
+        refused = self.client.post(url, {'component_id': comp['id'], 'run_id': foreign.pk}, format='json')
+        self.assertEqual(refused.status_code, 404)
         analyst = login(make_user('ana', ['analyst']))
         self.assertEqual(analyst.post(url, {'component_id': comp['id']}, format='json').status_code, 403)
 

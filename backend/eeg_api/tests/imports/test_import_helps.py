@@ -81,6 +81,11 @@ class MappingTests(ImportFixture, TestCase):
         text = f'session_id;subject;page_group;start;phase_order;Fragebogen - Alter\n{self.session.id};S001;Intro;x;1;31\n'
         self.assertEqual(self.post('answers', text, event=self.event.id).data['columns']['columns'], [])
 
+    def test_a_column_that_only_another_import_uses_is_named(self):
+        check = self.post('subjects', 'Kennung;Geschlecht;Bemerkung;Datum\nP1;w;hört schlecht;24.12.2026\n').data
+        self.assertEqual(check['ignored_columns'], ['Bemerkung', 'Datum'])
+        self.assertEqual([column['name'] for column in check['columns']['columns']], ['Bemerkung', 'Datum'])
+
     def test_names_are_only_offered_with_the_right_to_personal_data(self):
         role = Role.objects.create(name='Listen', permissions={'import': 'edit', 'subjects': 'edit'})
         client = login(make_user('lea', [], roles=[role]))
@@ -169,29 +174,36 @@ class UndoTests(ImportFixture, TestCase):
         self.assertEqual((self.answers(), Session.objects.get(pk=self.session.pk).notes), ({'Alter': '40'}, 'sehr laut'))
 
     def test_created_sessions_go_only_while_nothing_was_added(self):
-        text, sessions = 'subject;group;page_group;Fragebogen - Alter\n', []
-        for name in ('S101', 'S102'):
+        text, names = 'subject;group;page_group;Fragebogen - Alter\n', ('S101', 'S102', 'S103', 'S104')
+        for name in names:
             person = SubjectProfile.objects.create(identifier=name)
             EventSubjectAssignment.objects.create(event=self.event, subject=person, group=self.group_a)
             text += f'{name};Placebo;Intro;31\n'
-            sessions.append(person)
         done = self.post('answers', text, dry_run=0, create_sessions=1).data
-        used = Session.objects.get(subject=sessions[1])
-        Recording.objects.create(session=used, recording_type='EEG', file='x.csv')
+        created = Session.objects.filter(subject__identifier__in=names)
+        Recording.objects.create(session=created.get(subject__identifier='S102'), recording_type='EEG', file='x.csv')
+        created.filter(subject__identifier='S103').update(finished_at=timezone.now())
+        created.filter(subject__identifier='S104').update(take_home={'key': 'x'})
         result = self.undo('answers', done).data
-        self.assertEqual((result['sessions'], result['kept_names']), (1, ['S102 · Intro']))
-        self.assertEqual(list(Session.objects.filter(subject__in=sessions)), [used])
+        self.assertEqual((result['sessions'], result['kept_names']), (1, ['S102 · Intro', 'S103 · Intro', 'S104 · Intro']))
+        self.assertEqual(set(created.values_list('subject__identifier', flat=True)), {'S102', 'S103', 'S104'})
 
     def test_created_subjects_go_and_known_ones_get_their_old_values(self):
-        SubjectProfile.objects.create(identifier='P50', gender='M')
-        text = 'identifier;gender;birthday;study;group\nP50;f;;Test Study;Placebo\nP51;f;1.2.2000;Test Study;Placebo\nP52;f;;;\n'
+        for name, gender in (('P50', 'M'), ('P54', 'M'), ('P55', 'F')):
+            SubjectProfile.objects.create(identifier=name, gender=gender)
+        text = ('identifier;gender;birthday;study;group\nP50;f;;Test Study;Placebo\nP51;f;1.2.2000;Test Study;Placebo\nP52;f;;;\n'
+                'P53;f;;;\nP54;f;;;\nP55;f;;Test Study;Placebo\n')
         done = self.post('subjects', text, dry_run=0, mode='overwrite').data
-        SubjectProfile.objects.filter(identifier='P52').update(gender='O')
+        people = SubjectProfile.objects.filter(identifier__startswith='P5')
+        people.filter(identifier__in=('P52', 'P54')).update(gender='O')
+        people.filter(identifier='P53').update(user=make_user('p53', []))
+        self.make_session(subject=people.get(identifier='P55'))
         result = self.undo('subjects', done).data
-        self.assertEqual((result['subjects'], result['values'], result['assignments'], result['kept_names']), (1, 1, 1, ['P52']))
-        self.assertEqual(dict(SubjectProfile.objects.filter(identifier__startswith='P5').values_list('identifier', 'gender')),
-                         {'P50': 'M', 'P52': 'O'})
-        self.assertFalse(EventSubjectAssignment.objects.filter(subject__identifier='P50').exists())
+        self.assertEqual((result['subjects'], result['values'], result['assignments'], result['kept_names']),
+                         (1, 1, 1, ['P54', 'P55', 'P52', 'P53']))
+        self.assertEqual(dict(people.values_list('identifier', 'gender')),
+                         {'P50': 'M', 'P52': 'O', 'P53': 'F', 'P54': 'O', 'P55': 'F'})
+        self.assertEqual([entry.subject.identifier for entry in EventSubjectAssignment.objects.filter(subject__in=people)], ['P55'])
 
     def test_only_the_same_person_and_only_for_a_day(self):
         done = self.fill(31)

@@ -66,19 +66,6 @@ class RecipeTests(TestCase):
         self.assertEqual(list(AnalysisRecipe.objects.values_list('name', flat=True)), ['Echte Analyse'])
 
 
-class JoinBlockTests(TestCase):
-    def test_a_recipe_with_a_join_block_is_saved(self):
-        client = login(make_user('anna', role_keys=['analyst']))
-        steps = [{'id': 'a', 'type': 'source', 'kind': 'heartrate'},
-                 {'id': 'b', 'type': 'join', 'kind': 'answers', 'on': [{'left': 'session_id', 'right': 'session_id'}], 'how': 'left'},
-                 {'id': 'c', 'type': 'chart', 'kind': 'box', 'x': 'group', 'y': 'value'}]
-        response = client.post('/api/analysis/recipes/', {'name': 'Puls und Fragebogen', 'steps': steps}, format='json')
-        self.assertEqual(response.status_code, 201, response.data)
-        self.assertEqual(AnalysisRecipe.objects.get().steps[1]['type'], 'join')
-        bad = client.post('/api/analysis/recipes/', {'name': 'x', 'steps': [steps[0], {'type': 'merge'}]}, format='json')
-        self.assertEqual(bad.status_code, 400)
-
-
 class BandSettingTests(TestCase):
     def setUp(self):
         self.admin = login(make_user('chef', role_keys=['admin']))

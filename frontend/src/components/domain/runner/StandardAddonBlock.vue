@@ -64,7 +64,8 @@ import AddonFrame from '@/components/domain/addons/AddonFrame.vue'
 import { useAddonMedia } from '@/composables/useAddonMedia'
 import { COMPLETED_KEY, DURATION_KEY, localTimestamp, outputPayload } from '@/utils/addons/addons'
 import { toTriggerEventPayload, triggerStatus } from '@/utils/sessions/presentation'
-import { isRefused } from '@/utils/apiErrors'
+import { holdWindow } from '@/composables/useUnsaved'
+import { isConnectionLost, isRefused } from '@/utils/apiErrors'
 import { plainName } from '@/utils/names'
 import { holdAwake, releaseAwake } from '@/composables/useIdleLogout'
 
@@ -112,6 +113,7 @@ const stalled = ref(false)
 
 let pending = {}
 let saveTimer = null
+let release = null
 let saving = Promise.resolve()
 let connectedHere = false
 let run = null
@@ -125,6 +127,12 @@ const markCompleted = () => {
   logEvents([{ kind: 'event', msg: t('addons.runner.log_completed') }], 'COMPLETED')
 }
 
+const keep = (values) => {
+  pending = { ...pending, ...values }
+  release ??= holdWindow()
+}
+const letGo = () => { if (!Object.keys(pending).length) release = release?.() }
+
 const flushSave = () => {
   clearTimeout(saveTimer)
   saveTimer = null
@@ -133,16 +141,22 @@ const flushSave = () => {
     pending = {}
     const payload = outputPayload(values, manifest.value.outputs, outputsMap.value)
     if (payload.rejected.length) console.warn('[add-on] values not saved (unknown key or wrong type):', payload.rejected)
-    if (!payload.values.length || !groupId.value) return
+    if (!payload.values.length || !groupId.value) {
+      letGo()
+      return
+    }
     try {
       await api.post(`sessions/${props.sessionId}/save_metadata/`, {
         group_id: groupId.value, component_id: props.componentId, repeat: props.repeat, values: payload.values
       }, QUIET)
       saveError.value = ''
+      letGo()
       if (doneAt) markCompleted()
     } catch (error) {
       pending = { ...values, ...pending }
-      saveError.value = `${t('addons.runner.save_failed')} ${apiErrorMessage(error) || ''}`.trim()
+      const why = isConnectionLost(error) ? t('views.session_control.state_retrying') : apiErrorMessage(error)
+      saveError.value = `${t('addons.runner.save_failed')} ${why || ''}`.trim()
+      if (isRefused(error)) release = release?.()
       saveTimer = setTimeout(flushSave, RETRY_MS)
     }
   })
@@ -150,14 +164,14 @@ const flushSave = () => {
 }
 
 const onSave = ({ values }) => {
-  pending = { ...pending, ...values }
+  keep(values)
   clearTimeout(saveTimer)
   saveTimer = setTimeout(flushSave, SAVE_DELAY_MS)
 }
 
 const onComplete = async ({ values, duration_s: duration }) => {
   const stamp = localTimestamp()
-  pending = { ...pending, ...values, [COMPLETED_KEY]: stamp, ...(duration !== null ? { [DURATION_KEY]: duration } : {}) }
+  keep({ ...values, [COMPLETED_KEY]: stamp, ...(duration !== null ? { [DURATION_KEY]: duration } : {}) })
   doneAt = stamp
   await flushSave()
   if (doneAt && !saveError.value) markCompleted()

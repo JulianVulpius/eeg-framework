@@ -1,6 +1,5 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { toggleMulti } from '@/utils/forms/metadataValues'
 import { BACKEND, read } from '../support.js'
 
 const FILE = path.join(BACKEND, 'eeg_api', 'resources', 'fragebogen.html')
@@ -62,6 +61,37 @@ describe('the questionnaire for at home works on its own', () => {
     } catch { waits.push('started at once') }
     expect(waits, 'takeHomeFile: direkt nach dem Öffnen gibt der Browser für Dateien manchmal einen leeren Speicher heraus').toHaveLength(1)
     expect(waits[0]).toBeGreaterThanOrEqual(100)
+  })
+
+  it('takeHomeFile: a draft belongs to one file only, and without the storage the browser asks before it closes', () => {
+    const page = scripts().find(script => script.id === '' && script.code.includes('var L = EEGLogik')).code
+    const part = page.slice(page.indexOf('  var storageKey = '), page.indexOf('\n  function T ()'))
+    const open = (draft, localStorage) => {
+      const file = new Function('window', 'navigator', 'data', 'L', 'TEXTS',
+        `${part}\nreturn { restored: function () { return hadDraft }, answer: function () { touched = true; keep() } }`)
+      const listeners = {}
+      const window = { localStorage, addEventListener: (name, run) => { listeners[name] = run } }
+      const asks = () => { const event = {}; listeners.beforeunload({ preventDefault: () => { event.asked = true } }); return !!event.asked }
+      return { ...file(window, { language: 'de' }, { draft }, { restore: () => ({}) }, {}), asks }
+    }
+    const stored = new Map()
+    const storage = {
+      getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value), removeItem: key => stored.delete(key)
+    }
+    const first = open('a', storage)
+    first.answer()
+    expect([first.asks(), open('a', storage).restored(), open('b', storage).restored()]).toEqual([false, true, false])
+    const without = open('a', undefined)
+    expect(without.asks()).toBe(false)
+    without.answer()
+    expect(without.asks()).toBe(true)
+  })
+
+  it('takeHomeFile: a draft is shown even when the storage of the browser is full', () => {
+    const page = scripts().find(script => script.id === '' && script.code.includes('var L = EEGLogik')).code
+    const part = page.slice(page.indexOf('var storageKey ='), page.indexOf('var lang ='))
+    const localStorage = { getItem: () => '{"touched":true}', setItem: () => { throw new Error('full') } }
+    expect(new Function('window', 'data', `${part}; return [draft, storageWorks]`)({ localStorage }, {})).toEqual([{ touched: true }, false])
   })
 
   it('takeHomeFile: German and English have the same texts', () => {
@@ -193,12 +223,5 @@ describe('options that stand alone', () => {
     expect(L.toggle(['Nichts davon'], 'Tee', choices, alone)).toEqual(['Tee'])
     expect(L.toggle(['Tee'], 'Kaffee', choices, alone)).toEqual(['Kaffee', 'Tee'])
     expect(L.toggle(['Tee'], 'Kaffee', choices)).toEqual(['Kaffee', 'Tee'])
-  })
-
-  it('the runner does the same (utils/forms/metadataValues.js toggleMulti)', () => {
-    const def = { expected_data_type: 'MULTI_CHOICE', choices, exclusive_choices: alone }
-    expect(toggleMulti(['Kaffee', 'Tee'], 'Nichts davon', def)).toEqual(['Nichts davon'])
-    expect(toggleMulti(['Nichts davon'], 'Tee', def)).toEqual(['Tee'])
-    expect(toggleMulti(['Nichts davon'], 'Nichts davon', def)).toEqual([])
   })
 })

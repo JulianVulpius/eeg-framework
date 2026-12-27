@@ -3,8 +3,9 @@
     <template v-if="kind === 'TEXT_BLOCK'">
       <span class="config-title">{{ $t('views.components.text_content') }} *</span>
       <div class="editor">
-        <QuillEditor :content="startText" contentType="html" theme="snow" @update:content="set({ text: $event })" @ready="labelEditorToolbar" />
+        <QuillEditor :content="startText" contentType="html" theme="snow" @update:content="set({ text: $event })" @ready="onEditorReady" />
       </div>
+      <BaseInputError :message="error" />
       <small class="hint-text">{{ $t('views.components.text_auto_hint') }}</small>
       <details class="text-preview">
         <summary>{{ $t('views.components.text_preview') }}</summary>
@@ -115,7 +116,7 @@
                    @update:modelValue="set({ media_asset_id: $event })" />
       <BaseInputError :message="error" />
       <div class="form-group spaced">
-        <label for="component-caption">{{ $t('views.components.media_caption') }}</label>
+        <label for="component-caption">{{ $t('views.components.document_note') }}</label>
         <textarea id="component-caption" :value="modelValue.caption" rows="2" class="form-control"
                   @input="set({ caption: $event.target.value })"></textarea>
       </div>
@@ -144,7 +145,7 @@
     <p v-else-if="kind === 'RECORDING_UPLOAD'" class="hint-text m-0">{{ $t('views.components.upload_slot_hint') }}</p>
     <p v-else class="hint-text m-0">{{ $t(kind ? 'views.components.no_config_needed' : 'views.components.select_type_prompt') }}</p>
 
-    <BaseInputError v-if="!['METADATA_FORM', 'PRESENTATION', 'MEDIA', 'DOCUMENT'].includes(kind)" :message="error" />
+    <BaseInputError v-if="!['TEXT_BLOCK', 'METADATA_FORM', 'PRESENTATION', 'MEDIA', 'DOCUMENT'].includes(kind)" :message="error" />
   </div>
 </template>
 
@@ -164,6 +165,7 @@ import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { firstWords } from '@/utils/studies/componentKinds'
 import { toQuill2Html } from '@/utils/ui/editorHtml'
+import { tellChange } from '@/utils/ui/tellChange'
 import { flowSummary } from '@/utils/sessions/presentationFlow'
 
 const props = defineProps({
@@ -189,7 +191,7 @@ const flowButton = ref(null)
 const saveFlow = (flow) => {
   flowOpen.value = false
   set({ flow })
-  flowButton.value?.dispatchEvent(new Event('change', { bubbles: true }))
+  tellChange(flowButton.value)
 }
 
 const set = (part) => emit('update:modelValue', { ...props.modelValue, ...part })
@@ -245,6 +247,10 @@ const EDITOR_LABELS = {
 }
 const nameElement = (element, name) => {
   for (const attribute of ['aria-label', 'title']) if (!element.getAttribute(attribute)) element.setAttribute(attribute, name)
+}
+const onEditorReady = (quill) => {
+  labelEditorToolbar(quill)
+  if (!startText.value && !props.name) quill.focus()
 }
 const labelEditorToolbar = (quill) => {
   const toolbar = quill?.getModule?.('toolbar')?.container

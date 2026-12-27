@@ -85,6 +85,7 @@ const props = defineProps({
   eventId: { type: [String, Number], required: true },
   canEdit: { type: Boolean, default: false }
 })
+const emit = defineEmits(['changed'])
 
 const { t } = useI18n()
 
@@ -122,6 +123,11 @@ const loadRoles = async () => {
   }
 }
 
+const reload = () => {
+  emit('changed')
+  return loadRoles()
+}
+
 const openModal = (role = null) => {
   editingId.value = role ? role.id : null
   form.name = role?.name || ''
@@ -143,7 +149,7 @@ const saveRole = async () => {
     if (editingId.value) await api.put(`event-management/roles/${editingId.value}/`, payload, { hideToast: true })
     else await api.post('event-management/roles/', payload, { hideToast: true })
     isModalOpen.value = false
-    loadRoles()
+    reload()
   } catch (error) {
     const data = error.response?.data || {}
     if (data.name) errors.name = [].concat(data.name).join(' ')
@@ -152,7 +158,7 @@ const saveRole = async () => {
   }
 }
 
-const { confirmAndDelete } = useDelete('event-management/roles', loadRoles)
+const { confirmAndDelete } = useDelete('event-management/roles', reload)
 
 onMounted(loadRoles)
 </script>

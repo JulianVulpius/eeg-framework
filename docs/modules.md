@@ -290,8 +290,9 @@ The database is copied with SQLite's backup function, so the copy is consistent 
 the zip holds a SQLite file as well (services/system/portable.py), so every backup fits every setup.
 
 Before writing, the estimated size plus a reserve of 500 MB (database, logs, Windows) is compared with the free space. The file is
-called .teil until it is complete, so an interrupted backup is never taken for a finished one. When there is no room, the automatic
-backup only reports it and the app still starts; a backup by hand stops with an explanation.
+called .teil until it is complete, so an interrupted backup is never taken for a finished one. When there is no room or writing
+fails, the command ends with an error, --auto too; the start shows the step as not done and goes on. Media and recordings lie in the
+zip unpacked: packing an EEG saves about a tenth and takes more than ten times as long.
 
 The sign-ins of the moment (django_session) are left out: whoever may only make backups could otherwise take the key of an
 administrator from the file. After a restore everybody logs in again.
@@ -310,7 +311,8 @@ the retention says: these are names of people who never became subjects.
 ```text
 Finds what no row points to any more: metadata without its parent, files in MEDIA_ROOT (also "*.replaced-*"), empty folders, the
 trash, and device metadata whose direct link (e.g. DeviceModel.default_settings) and generic link (content_type/object_id)
-disagree (only reported, should never happen). A file set aside by an upload that was cut off goes back to its recording.
+disagree (only reported, should never happen). A file set aside by an upload that was cut off goes back to its recording. Files of
+the last hour (FRESH_SECONDS) are left out: an upload writes the file first and its row afterwards.
 
     python manage.py cleanup_orphans                # report only
     python manage.py cleanup_orphans --delete       # delete metadata, files and empty folders without an owner
@@ -367,8 +369,17 @@ checked, then both are swapped by renaming. A damaged file, a full drive or a lo
 is kept:
 * the database as db_before_restore_<time>.sqlite3 beside it, then the file and its write-ahead files (-wal, -shm) are replaced;
 * the media folder as media_before_restore_<time>, only if the zip contains media;
-* recordings of the zip are added to the LSL folder, files that exist there stay.
-Is the backup older than the program, run manage.py migrate before the next start.
+* recordings of the zip are added to the LSL folder, files that exist there stay. Whether they fit is checked right before the swap.
+Is the backup older than the program, run manage.py migrate before the next start. A backup with a migration of eeg_api this program
+does not know comes from a newer version and is refused (from_newer_program).
+
+The unpacked database (db_unpacked_<time>.sqlite3) is the token of a restore: as long as it exists, the restore has not happened. If
+the program was killed or the power failed, take_back puts the media folder back at the next start, or before the next restore by
+hand, and removes the rest. A media folder that was already in its new place is set aside as media_restore_<time>, never deleted:
+somebody may have worked with it. If a second start comes while the first one is still restoring in a closed window, it takes the
+token away; the first one then stops before it changes anything, so the database is never replaced under a running app. Windows does
+not rename a file that is open; then an empty db_unpacked_<time>.abandoned beside it says the same. With a PostgreSQL server there
+is no token.
 
 With a PostgreSQL server the database of the zip is brought up to date in a temporary copy, checked for values the
 server would refuse, and then copied in one transaction; before that the current state is written as
@@ -677,8 +688,8 @@ required_forms.py  which required forms are missing at the records of a table.
                      the questions whose stored answer changed, for the audit log
   dates.py           age on a day, reading and writing days and moments
   file_kinds.py      endings of recording files, and the errors a damaged ZIP can raise
-  api_errors.py      answer_for(exc): the exception handler of the API, turns a protected record, a request that is too large or a
-                     server that is away into JSON with a code
+  api_errors.py      answer_for(exc): the exception handler of the API, turns a protected record, a record that is gone, a
+                     request that is too large or a server that is away into JSON with a code or a readable reason
 ```
 
 ### `backend/eeg_api/services/forms/conditions.py`
@@ -746,7 +757,8 @@ option "columns" ({"name in the file": "field or question"}, "" = leave out) and
 describe() is part of every answer and of every refusal about a missing column: the columns nobody knows (with an example and
 a proposal), the fields and questions to choose from, and the appointments when the file names none (option "page_group" sets
 one for all rows). Proposals are never applied by the server. friendly() understands common ways of writing (Y/N, upper and
-lower case, several options in one cell) only when the meaning is certain; codes such as A4 stay a mistake.
+lower case, several options in one cell) only when the meaning is certain; codes such as A4 stay a mistake. A column counts as
+known only when this import uses its field (used_columns): a remark in a list of subjects is named, not swallowed.
 ```
 
 ### `backend/eeg_api/services/imports/import_csv.py`
@@ -912,7 +924,9 @@ What a session consists of and how far it is:
                         among those of its appointment (1, 2, 3 ...). Add-ons get it as eeg.session and rotate the order of
                         their stimuli with it. The id of the session would not do: appointments share the numbers
   session_progress.py   SessionProgress counts pages, forms, recordings and markers for many sessions with few queries. A question
-                        deleted since the snapshot is not asked for any more (existing_questions), or the page could never end
+                        deleted since the snapshot is not asked for any more (existing_questions), or the page could never end.
+                        earlier_runs: presentations from before a restart do not count as progress, but the session cannot be
+                        discarded any more, so the list has to offer "delete"
   session_report.py     the answers, documents, devices and runs for the report
 ```
 
@@ -1209,7 +1223,8 @@ study as usual. The code of the task comes from the page, because the tasks live
 Backups in the app (Verwaltung -> Sicherungen): list, make, download, delete one made by hand, schedule a restore. The zip is the one
 of manage.py backup_data. A database cannot be replaced while the server uses it, so the page only leaves restore_pending.json
 in the backup folder; the next start carries it out before anything else (manage.py restore_backup --pending) and leaves
-restore_last.json, which the page shows. A name always has to be one of the listed backups, never a path.
+restore_last.json, which the page shows. That file says "interrupted" from the beginning of a restore until its end, so one that was
+cut off is told as well. A name always has to be one of the listed backups, never a path.
 reminder_days(): the start page reminds after 7 days, or after twice the interval of the automatic backup if that is longer.
 ```
 
@@ -1631,7 +1646,10 @@ XDF file with a common time base. With "EnableRCS" ticked it listens on TCP port
     start | stop
 
 RCS has no status query, so the engine remembers what it started itself and checks that the file
-appears (start) and is complete (stop). Everything here is blocking; the API calls it in a thread.
+appears (start) and is complete (stop). The running recording is also written down in recording.json next to
+lsl_settings.json, so an engine that was restarted still knows it. When the engine starts, forget_if_over() drops a recording that
+cannot run any more: LabRecorder is not there, or the computer was off since. Otherwise the app would take it for running, and the
+next presentation would not be recorded at all. Everything here is blocking; the API calls it in a thread.
 
 space_check(): a full drive stops LabRecorder in the middle of a session. Below 1 GB the check before a recording warns, below
 100 MB it blocks the start.
@@ -1716,6 +1734,13 @@ Lab Streaming Layer (LSL) support of the engine.
 ```text
 The checks before a recording (POST /lsl/preflight): LSL and its mode, the engine's markers, folder and free space, LabRecorder,
 visible streams, EEG, sources. The card in the web app shows them in the order they run.
+```
+
+### `engine/sockets.py`
+
+```text
+Answers and messages of a WebSocket. A device that sends its values and hangs up at once is gone before the engine has answered.
+answer() accepts that, and next_text() goes on reading what has already arrived (receive_text() refuses after a failed answer).
 ```
 
 ### `engine/stimuli_player_sync.py`
@@ -1829,7 +1854,9 @@ and still reaches the page. A value without "kind" is always taken, and so is ev
 Time base: with ping/pong the device time of each value is converted to engine time (NTP-style offset, of the last eight measurements
 the one with the shortest round trip wins) and then to the LSL clock. The engine time never jumps when the laptop's clock is set
 (now_ms); a watch whose clock was set is noticed with the next pong (_clock_jumped). Without pong, without a device time, or with
-one more than 120 s old, the arrival time at the engine is used (minus half the round trip if known).
+one more than 120 s old, the arrival time at the engine is used (minus half the round trip if known). A device that connects again
+starts with the last comparison of its address and name (last_clocks, 10 minutes), so values it sends late keep their time. It is a
+copy: two watches of the same name behind one address never share a clock.
 
 A new pairing code unblocks addresses with too many wrong ones; devices that were paired stay paired.
 ```
@@ -2035,14 +2062,16 @@ answers, and saving only happens through submit(), which only the runner calls. 
 placeholder; an add-on starts through its try-out dialog.
 ```
 
-### `frontend/src/components/domain/runner/StandardMetadataForm.vue`, `frontend/src/components/domain/runner/StandardRecordingUpload.vue`
+### `frontend/src/components/domain/runner/StandardMetadataForm.vue`, `frontend/src/components/domain/runner/StandardRecordingUpload.vue`, `frontend/src/components/domain/runner/StandardDocumentBlock.vue`
 
 ```text
-Both are blocks of a session page; the runner calls submit() before the page changes and stays when it throws.
-StandardMetadataForm.vue     remembers what was stored when the page opened and sends only answers somebody changed, everything
-                             the first time, nothing when nothing changed. So an old open tab cannot overwrite newer answers
+Blocks of a session page; the runner calls submit() before the page changes and stays when it throws.
+StandardMetadataForm.vue     remembers what was stored when the page opened and sends only answers somebody changed. The first time
+                             it also sends an empty list, so that a page without required questions counts as done. An old open
+                             tab, also one that was opened before anybody answered, cannot overwrite newer answers
 StandardRecordingUpload.vue  names the file this place already has. Going back and on again neither uploads it twice nor asks
                              whether to go on without a file
+StandardDocumentBlock.vue    leaves 350 px of the window to header, note, link, tick and bar: the tick is in sight without scrolling
 ```
 
 ### `frontend/src/components/domain/runner/StandardPresentation.vue`
@@ -2097,7 +2126,9 @@ Create or change a component. The name may stay empty: ComponentSettings suggest
 words of a text, name of the form or playlist). Pictures and documents are uploaded in place (MediaPicker, with `mixed`
 for add-ons, which take several sounds; a gallery shows several pictures or one sound or film), a form
 or playlist that does not exist yet is created by typing its name. The save button waits until the content is
-complete (parameterReady in utils/studies/componentKinds.js). A component used on other pages says so.
+complete (parameterReady in utils/studies/componentKinds.js). A component used on other pages says so. A new text starts with the
+cursor in the editor, unless a name was typed while the editor was still loading. In MediaPicker the button to upload stands above
+the search field, whose list opens by itself; the hidden file field stays below, or the dialog would put the cursor into it.
 ```
 
 ### `frontend/src/components/domain/studies/PageBuilder.vue`
@@ -2169,7 +2200,8 @@ Together with SortHeader, RowName, RowMenu, ListEnd and composables/useList.js i
 The buttons of a row: up to two stay visible, with more the first one stays and everything else moves into the menu
 "⋯" (RowMenu). `extra` adds actions of one list. Additional data has one entry: it opens for editing, or only
 for reading when the rights end there. The rights decide which exist (own entries, area, level). deleteLevel and
-deleteTitle are for rows that may be removed with less: the list of sessions lets who may edit discard an empty session.
+deleteTitle are for rows that may be removed with less: the list of sessions lets who may edit discard an empty session. editIcon is
+for a list whose first button is not about the row itself: in the list of sessions it opens the note, and the pencil changes answers.
 ```
 
 ### `frontend/src/components/ui/AppIcon.vue`
@@ -2182,10 +2214,13 @@ read it. "tone" colours it only where the colour says something.
 ### `frontend/src/components/ui/BaseModal.vue`, `frontend/src/App.vue`
 
 ```text
-BaseModal.vue  every dialog. It asks before typed input is thrown away. It notices typing by the input and change events of a <form>, so
-               a dialog with input needs one. confirmDiscard=false is for dialogs where nothing can be lost; only there Escape also works
-               when the pressed button is gone and nothing has the focus. It opens at its first field (of tiles at the chosen one), and a
-               form that was refused goes to its first field with an error (utils/ui/firstInvalid.js).
+BaseModal.vue  every dialog. It asks before typed input is thrown away. It notices typing by the input and change events of a <form>,
+               so a dialog with input needs one, and a control that changes its value with a click sends such an event itself
+               (utils/ui/tellChange.js). Input in a dialog that was opened from this one belongs to that dialog alone. `sent` lets a
+               dialog go on to another page right after saving; for closing the window it does not count, because the server may have
+               refused or a required field may be empty. confirmDiscard=false is for dialogs where nothing can be lost; only there
+               Escape also works when the pressed button is gone and nothing has the focus. It opens at its first field (of tiles at
+               the chosen one), and a form that was refused goes to its first field with an error (utils/ui/firstInvalid.js).
 App.vue        the page first, then the messages and questions for all pages. In this order a message lies above an open dialog. The
                other way round it would stand behind it, and a refused change would look like a dead button.
 ```
@@ -2316,7 +2351,8 @@ A page that needs something else keeps its own code; nothing here has a switch f
 
 ```text
 Saves of a builder, strictly one after the other. Each step computes its request from the state after the step
-before. When one fails, the page reads the truth from the server and says what went wrong.
+before. When one fails, the page reads the truth from the server and says what went wrong. Until the queue is empty,
+closing the window asks (holdWindow).
 ```
 
 ### `frontend/src/composables/useStudyMemory.js`
@@ -2341,6 +2377,12 @@ One place that knows about unsaved input. A page or dialog registers itself (use
 the tabs of a study, logging out and the browser ask here before something is left. LeaveQuestion offers "save",
 "discard" and "stay"; "save" only when every open part can save. useDraft compares a form with the state it was
 loaded with (as JSON, so nested values count); SaveBar.vue appears with the first change.
+
+Closing the window is stricter than changing the page: what is still being saved goes on in the app, but dies with the
+window. onlyOnClose marks such a holder. holdWindow() holds the window until it is released, holdWindowWhile(ref) as long
+as the ref is true. Its watcher does not belong to the page (effectScope(true)): it would end with the page, and the window
+would ask forever. main.js asks keepsInput() before a lost login leads away from a page: a change that only waits in the save
+queue does not count there (isOnlySent), because the page does not have it any more once the server has refused it.
 
 An answer of the server never replaces what somebody typed in the meantime: sent() takes a copy before the request,
 receive(answer, copy) takes every field from the answer except those that differ from the copy. These stay and count
@@ -2379,7 +2421,7 @@ The presentation in parts. The view only connects them.
   usePlannedPresentation.js, usePresentationFlow.js   what the appointment planned: playlist, marker group, course
   useMediaPreload.js         loads every file before the start is free
   usePreflightChecks.js      one function per line of the check before the start
-  useDeskState.js            the sentence and the state in the bar
+  useDeskState.js            the sentence and the state in the bar. After "Stopp" it says so until the next start or another choice
   useParticipantStage.js, useFullscreen.js, useFreeKeys.js, useRunClock.js, useRunLog.js, useDeskLists.js   the rest of the desk
 Changes in useStimulusRun.js need tests/unit/sessions/control-page.test.js: it compares every marker of whole runs.
 ```
@@ -2388,9 +2430,10 @@ Changes in useStimulusRun.js need tests/unit/sessions/control-page.test.js: it c
 
 ```text
 Saves the log of a presentation: a batch every 3 seconds, every entry with a running number, so nothing is stored twice.
-finishRun(status) sends the rest and closes the run. If the server does not answer, it goes on trying every 5 seconds until
-everything is there, also after a new run has begun and after the log on the page was cleared; only a refusal (4xx) ends it.
-`saving` is true until then and keeps the question "leave the page?" alive.
+finishRun(status) sends what is known at once, waits for the last answers of the engine, sends the rest and closes the run.
+If the server does not answer, it goes on trying every 5 seconds until everything is there, also after a new run has begun
+and after the log on the page was cleared; only a refusal (4xx) ends it.
+`saving` is true until then and holds the window (useUnsaved.js).
 ```
 
 ### `frontend/src/composables/presentation/useStageWindow.js`
@@ -2437,7 +2480,7 @@ one. A watch that goes through the source "smartwatch" comes over both, so its s
 ```text
 Records values of a watch into a session: buffer, sending every 5 seconds, retry while the server does not answer. Shared
 by "Geräte & Aufnahme" and the presentation, so both behave the same. Leaving the page sends the rest and closes the
-recording.
+recording, and goes on trying until the server has it or refuses it. Until then the window is held (useUnsaved.js).
 ```
 
 ### `frontend/src/config/helpTopics.js`
@@ -2466,15 +2509,17 @@ many addresses (the fifteen lists of categories).
 Every request to the backend. After a success it shows a message (hideToast: true leaves it out), after an error a dialog.
 Exception: a 400 shows nothing, because it usually belongs to the fields of a form. The page has to show it, with
 reportApiError(error) or, in a form, with useCrud. silentErrors: true leaves out every dialog. The same POST sent twice
-while the first one is running goes out once, and both calls get its answer (sendOnce).
+while the first one is running goes out once, and both calls get its answer (sendOnce). A 401 leads to the login, except for logging
+out itself (isLogout): another tab may have been faster, and the page is about to go anyway.
 ```
 
 ### `frontend/src/services/formAnswers.js`, `frontend/src/composables/useCategories.js`, `frontend/src/components/domain/forms/AnswerFields.vue`
 
 ```text
 formAnswers.js    every request about filled-in forms: load a form with its answers, save it, add, change and remove a
-                  hand-added form, which records have forms or certain answers. saveAnsweredForm sends PATCH: the settings of a
-                  device in a study go through the same address, and a PUT without the other fields is refused.
+                  hand-added form, which records have forms or certain answers. Every change goes to update-manual-instance and holds
+                  only what somebody changed (changedAnswers), also for the settings of a device. That address takes the answers as
+                  they are; metadata-instances/<id>/ takes only text and refuses ticked options.
 useCategories.js  the categories of one kind, loaded once when the page opens.
 AnswerFields.vue  the questions of a form one below the other, with the mark of a required one and the message.
 ```
@@ -2492,7 +2537,8 @@ failureMessage(error) -> { key, params }   key of locales/*.json, params for {pl
   HTTP 404, 413           errors.not_found, errors.too_large
   HTTP 5xx                errors.server_error {status}
   anything else           errors.load_failed (GET), errors.delete_failed (DELETE), errors.save_failed (others)
-isRefused(error) says whether trying again is pointless (4xx apart from 401, 408, 409, 429).
+isRefused(error) says whether trying again is pointless (4xx apart from 401, 408, 409, 429, and apart from KIOSK_ACTIVE: the subject
+mode in another window ends some time).
 isConnectionLost(error) says whether no answer came at all; the session page then adds that the answers are still there.
 Downloads: services/api.js turns the error of a blob request into JSON first, so the reason is never lost. Pages report a
 failure with reportApiError(error), never with a text of their own.
@@ -2880,6 +2926,7 @@ useTemplates.js; backend services/studies/templates.py).
   Bausteine       welcome texts, consent, the ready tasks
   Markergruppen   the standard markers, with or without disturbances
   Termine         the two ready experiments, as cards with their own button: an experiment is one whole appointment, no pack
+With ?templates=1 in the address the dialog opens by itself: the start page of a new installation leads there.
 ```
 
 ### `frontend/src/utils/system/backupReminder.js`
@@ -3022,7 +3069,8 @@ utils/accounts/permissions.js); each half shows itself only with its own right a
 Everything that arrives gets a tile, the chosen one the stage. A message names its signal with "kind" (the code of a Modality;
 sampleKind in utils/signals/biosignal.js); without it, or with "bpm", it is the pulse. Connecting devices through add-ons is
 deliberately NOT a feature: docs/biomarker-adapter.md, section 0. As in the presentation, a session that is only typed counts as not
-chosen yet, and the start waits.
+chosen yet, and the start waits. Without an answer of the engine and without any signal nothing can be recorded, so the start stays
+locked. An error of the search for streams alone does not lock it as long as something arrives.
 ```
 
 ### `frontend/src/views/sessions/SessionControlView.vue`
@@ -3047,6 +3095,7 @@ A running session, page by page. "Weiter" calls submit() of every block (savePag
 sends sessions/<id>/finish/. Without an answer, with a 5xx or with 401, 408, 409 or 429 it stays on the last page. Any other
 refusal (4xx, isRefused in utils/apiErrors.js) does not hold it there, because trying again would not help: the session shows its end,
 and a 400 shows no message (services/api.js). A new reason to refuse the end has to be handled in nextPage.
+Input counts as unsaved when an event reaches the page (markDirty), except from a dialog on it: that one asks for itself.
 When no answer came at all, the message adds that the answers are still on the page and which button to press again (tellAnswersAreKept).
 The server does not know which pages were opened, only what was stored on them (complete and has_data of page_progress).
 ```
@@ -3296,7 +3345,9 @@ happens before the start to logs\start.log.
 
 With a server (paket.server_active: server.json or EEG_DB_HOST) the check of the connection comes first and stops the
 start when it fails. The note of the version in the data folder belongs to the database file and is left alone then;
-the server keeps its own. A scheduled change (server_pending.json) runs before everything else and may take hours.
+the server keeps its own. A scheduled change (server_pending.json) runs before everything else and may take hours,
+and so may a restore or a backup with many recordings (STEP_TIMEOUT). A step that is not required and fails is shown as "nicht
+geklappt", and the start goes on. A step that runs when the window is closed is not cut off, it ends by itself.
 ```
 
 ### `tools/testfenster.py`

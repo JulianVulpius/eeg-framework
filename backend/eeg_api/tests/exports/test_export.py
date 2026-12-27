@@ -1,5 +1,6 @@
 import csv
 import io
+import os
 import zipfile
 from datetime import date
 
@@ -76,6 +77,7 @@ class ExportTests(TempMediaMixin, StudyFixtureMixin, TestCase):
         self.assertEqual(self.get(age_min=18, age_max=40, preview=1).data['sessions'], 1)
 
     def test_zip_contains_csvs_and_files(self):
+        os.utime(Recording.objects.get().file.path, (0, 0))
         response = self.get(layout='zip')
         self.assertEqual(response.status_code, 200)
         archive = zipfile.ZipFile(io.BytesIO(b''.join(response.streaming_content)))

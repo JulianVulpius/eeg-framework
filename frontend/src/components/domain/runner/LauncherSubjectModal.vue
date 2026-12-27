@@ -20,6 +20,7 @@
 
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import SubjectFields from '@/components/domain/participants/SubjectFields.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
@@ -39,6 +40,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['close', 'saved'])
 
+const { t } = useI18n()
 const auth = useAuth()
 const crud = useCrud()
 const errors = crud.fieldErrors
@@ -60,8 +62,12 @@ watch(() => props.isOpen, async (open) => {
   document.getElementById('subject-identifier')?.select()
 })
 
+const sayWhatIsWrong = (error) => {
+  crud.handleFormError(error)
+  if (errors.value.identifier === t('errors.duplicate_entry')) errors.value.identifier = t('views.launcher.subject_exists')
+}
 const createSubject = () => api.post('subjects/', { ...form.value, birthday: form.value.birthday || null })
-  .then(({ data }) => { created.value = data }, crud.handleFormError)
+  .then(({ data }) => { created.value = data }, sayWhatIsWrong)
 
 const save = async () => {
   crud.clearErrors()

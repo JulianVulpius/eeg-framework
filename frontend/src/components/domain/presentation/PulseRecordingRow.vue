@@ -96,6 +96,7 @@ const start = async () => {
 }
 
 const finish = async () => {
+  recorder.flush()
   await wait(TAIL_MS)
   while (!closed && recorder.isRecording.value) {
     try {

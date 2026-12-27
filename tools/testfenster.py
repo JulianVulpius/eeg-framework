@@ -28,12 +28,12 @@ OFFERED = [
 ENGLISH_GROUPS = {'Empfohlen': 'Recommended', 'Einzelne Bereiche': 'Single parts', 'Besondere Prüfungen': 'Special checks'}
 ENGLISH_SUITES = {
     'schnell': ('Quick test', 'about 1-2 min', 'The most important after every small change'),
-    'alles': ('Everything', 'about 15-20 min', 'All parts together, before an update in the lab'),
-    'backend': ('Backend', 'about 3-5 min', 'All server tests: data, rights, export, backup ...'),
+    'alles': ('Everything', 'about 10-15 min', 'All parts together, before an update in the lab'),
+    'backend': ('Backend', 'about 1-2 min', 'All server tests: data, rights, export, backup ...'),
     'frontend': ('Frontend', 'about 2-3 min', 'Web app: logic, texts, components, build'),
     'engine': ('Engine', 'about 1 min', 'Markers, LSL, smartwatch sources (simulated)'),
     'klick': ('Click tests', 'about 5-10 min', 'A real browser clicks through the app (all pages, all roles)'),
-    'selbsttest': ('Self-test', 'about 40 min', 'Checks the tests: errors built in on purpose have to be found'),
+    'selbsttest': ('Self-test', 'about 30 min', 'Checks the tests: errors built in on purpose have to be found'),
     'einrichtung': ('Check the setup', 'about 10 s', 'Is everything set up? Python, Node.js, packages, database, '
                     'test browser, icon (changes nothing)'),
     'startprobe': ('Start probe', 'about 1 min', 'Starts the EEG Framework like the icon on the desktop, in the console '

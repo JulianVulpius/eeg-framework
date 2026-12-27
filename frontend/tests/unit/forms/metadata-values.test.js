@@ -36,8 +36,8 @@ describe('metadata values', () => {
   it('validates like the API', () => {
     expect(validateValue(scale, '', true, t)).toBe('errors.required_field')
     expect(validateValue(scale, '', false, t)).toBe('')
-    for (const def of [{ expected_data_type: 'BOOLEAN' }, ranking]) {
-      expect(validateValue(def, '', true, t)).toBe('errors.required_field')
+    for (const [def, missing] of [[{ expected_data_type: 'BOOLEAN' }, 'errors.required_field'], [ranking, 'views.runner.rank_missing']]) {
+      expect(validateValue(def, '', true, t)).toBe(missing)
       expect(validateValue(def, '', false, t)).toBe('')
     }
     expect(validateValue({ expected_data_type: 'BOOLEAN' }, false, true, t)).toBe('')

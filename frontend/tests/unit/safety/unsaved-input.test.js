@@ -11,26 +11,6 @@ const HELP_DRAWER = path.join(SRC, 'components', 'help', 'HelpDrawer.vue')
 const LAYOUT = path.join(SRC, 'layouts', 'MainLayout.vue')
 
 describe('unsaved input is protected', () => {
-  it('unsavedInput: the dialog notices input in a form and asks before it closes', () => {
-    const modal = read(BASE_MODAL)
-    const problems = []
-    if (!/if \(!props\.confirmDiscard \|\| !event\.target\?\.closest\?\.\('form'\)\) return\s+dirty\.value = true/.test(modal)) {
-      problems.push(`${rel(BASE_MODAL)}: Eingaben in einem Formular werden nicht mehr bemerkt (onEdit)`)
-    }
-    if (!/@input="onEdit"\s+@change="onEdit"/.test(modal)) {
-      problems.push(`${rel(BASE_MODAL)}: der Dialog hört nicht mehr auf @input und @change`)
-    }
-    if (!/const requestClose = async \(\) => \{\s+if \(!dirty\.value\) \{\s+emit\('close'\)/.test(modal)) {
-      problems.push(`${rel(BASE_MODAL)}: requestClose schließt nicht mehr nur ohne Eingaben sofort`)
-    }
-    for (const direct of ['@click.self="$emit(\'close\')"', '@click="$emit(\'close\')"']) {
-      if (modal.includes(direct)) problems.push(`${rel(BASE_MODAL)}: ${direct} schließt ohne Rückfrage`)
-    }
-    expect(problems, report(problems, 'unsavedInput - ein Dialog würde Eingaben ohne Rückfrage verwerfen:',
-      'ESC, ✕ und der Klick neben den Dialog müssen über requestClose() gehen (components/ui/BaseModal.vue).'))
-      .toEqual([])
-  })
-
   it('unsavedInput: every dialog with a form is a BaseModal', () => {
     const problems = walk(SRC, ['.vue'])
       .filter(file => file !== BASE_MODAL)

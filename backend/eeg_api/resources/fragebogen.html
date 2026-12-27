@@ -641,17 +641,22 @@ window.setTimeout(function () {
   }
 
   var storageKey = 'eeg-fragebogen-' + data.draft
-  var storageWorks = true
+  var storageWorks = tryStorage()
+  function tryStorage () {
+    try {
+      window.localStorage.setItem(storageKey + '-probe', '1')
+      window.localStorage.removeItem(storageKey + '-probe')
+      return true
+    } catch (error) {
+      return false
+    }
+  }
   function readDraft () {
     try {
-      var probe = storageKey + '-probe'
-      window.localStorage.setItem(probe, '1')
-      window.localStorage.removeItem(probe)
       var text = window.localStorage.getItem(storageKey)
       var draft = text ? JSON.parse(text) : null
       return draft && typeof draft === 'object' ? draft : null
     } catch (error) {
-      storageWorks = false
       return null
     }
   }

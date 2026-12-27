@@ -60,10 +60,10 @@
               <TableActionButtons
                 v-if="row.id" area="sessions" :scope="{ event: row.eventId, group: row.eventGroupId }" :item="row" :item-label="row.label"
                 :table-supports-metadata="tableSupportsMetadata" :has-metadata="!!metadataPresence[row.id]"
-                :edit-title="$t('views.history.edit_notes')" :delete-level="isUntouched(row) ? 'edit' : 'delete'"
+                :edit-title="$t('views.history.edit_notes')" edit-icon="text" :delete-level="isUntouched(row) ? 'edit' : 'delete'"
                 :delete-title="isUntouched(row) ? $t('views.sessions.discard') : ''"
                 :extra="[block.key === 'complete' && canEdit(row)
-                        && { key: 'reopen', icon: 'list', label: $t('views.sessions.reopen'), run: () => $emit('continue', row) }]"
+                        && { key: 'reopen', icon: 'pencil', label: $t('views.sessions.reopen'), run: () => $emit('continue', row) }]"
                 @edit="$emit('edit-notes', row)" @view-metadata="$emit('view-metadata', row)" @edit-metadata="$emit('edit-metadata', row)"
                 @delete="$emit(isUntouched(row) ? 'discard-session' : 'delete-session', row)"
               />
@@ -132,7 +132,7 @@ const placeOf = (row) => [row.locationName, row.performedBy].filter(Boolean)
 const canEdit = (row) => auth.can('sessions', 'edit', { event: row.eventId, group: row.eventGroupId })
 const isUntouched = (row) => {
   const status = props.statuses?.[row.id]
-  return status?.state === 'empty' && !status.has_notes && !status.device_setups && !props.metadataPresence[row.id]
+  return status?.state === 'empty' && !status.has_notes && !status.device_setups && !status.earlier_runs && !props.metadataPresence[row.id]
     && !row.subjectEntry && !row.takeHome
 }
 const hasSessions = (row) => props.peopleWithSessions.has(`${row.eventId}_${row.subjectId}`)

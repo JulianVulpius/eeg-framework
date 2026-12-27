@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import api from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
-import { askBeforeLeaving, hasUnsaved } from '@/composables/useUnsaved'
+import { askBeforeLeaving, hasUnsaved, useLeaveQuestion } from '@/composables/useUnsaved'
 import SessionControlView from '@/views/sessions/SessionControlView.vue'
-import { fakeBrowser, fakeEngine, fakeServer, fire, mountPage, offline, pass, restore, t } from '../mountPage.js'
+import { fakeBrowser, fakeEngine, fakeServer, fire, mountPage, offline, pass, restore, t, textOf } from '../mountPage.js'
 
 const recordings = vi.hoisted(() => ({ start: null, stop: null }))
 vi.mock('@/components/domain/presentation/RecordingPlanCard.vue', () => ({
@@ -254,6 +254,37 @@ describe('the markers of a run', () => {
     expect(markers()).toEqual(['1 Start: A'])
     expect(saved.finish).toEqual(['STOPPED'])
     expect(recordings.stop).toHaveBeenCalledTimes(1)
+    const sentence = () => textOf(page.node('control-say'))
+    expect(sentence()).toBe(t('views.session_control.say_stopped_in_report'))
+    page.parts('SessionControlView')[0].setupState.playlist = 11
+    await pass()
+    expect(sentence()).toBe(t('views.session_control.say_ready', { n: 2, name: 'Film' }, 2))
+  })
+
+  it('stay on the screen when the run could not be created, until somebody lets them go', async () => {
+    plan.flow = { ...FLOW, autoTransition: true }
+    await open()
+    const answer = server.answer
+    server.answer = (call) => {
+      if (call.url === 'presentation-runs/') throw offline()
+      return answer(call)
+    }
+    await start()
+    await pass(9000)
+    const entries = () => page.parts('SessionControlView')[0].setupState.logs.length
+    expect([page.text.includes(t('views.session_control.state_not_saved')), hasUnsaved()]).toEqual([true, true])
+    await page.click(t('views.session_control.btn_again'))
+    expect(entries()).toBeGreaterThan(0)
+    useLeaveQuestion().stay()
+    const { log } = page.parts('SessionControlView')[0].setupState
+    Object.assign(document, { body: { appendChild () {} }, createElement: () => ({ click () {}, remove () {} }) })
+    log.exportCsv()
+    expect(hasUnsaved(), 'saved by hand').toBe(false)
+    log.add('Marker')
+    await page.click(t('views.session_control.btn_again'))
+    useLeaveQuestion().discard()
+    await pass(10)
+    expect([entries(), hasUnsaved()]).toEqual([0, false])
   })
 
   it('go out before anything is written into the log', async () => {

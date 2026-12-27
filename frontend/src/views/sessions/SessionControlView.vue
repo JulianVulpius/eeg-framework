@@ -159,7 +159,7 @@ import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
 import { holdAwake, releaseAwake } from '@/composables/useIdleLogout'
 import { usePresentationRun } from '@/composables/presentation/usePresentationRun'
-import { useUnsaved } from '@/composables/useUnsaved'
+import { askBeforeLeaving, useUnsaved } from '@/composables/useUnsaved'
 import { connectEngineWS, disconnectEngineWS, engineConnection, engineInfo } from '@/services/engineApi'
 import { formatElapsed } from '@/utils/signals/biosignal'
 import { loadChoice, saveChoice } from '@/utils/sessions/desk'
@@ -270,7 +270,7 @@ const { checks, openCount, isReady } = usePreflightChecks({
   isAlone: computed(() => !isFullscreen.value && !hasParticipantWindow.value)
 })
 const canStart = computed(() => isReady.value && !isStarting.value && !storing.finishing.value)
-const desk = useDeskState({ items, run, isRunning, isPaused, storing, logs, problems: markers.problems })
+const desk = useDeskState({ items, run, session, isRunning, isPaused, storing, logs, problems: markers.problems })
 
 const settingsOfRun = () => ({
   ...flowOf(flow.value),
@@ -318,7 +318,9 @@ const stop = () => {
   finish('STOPPED', 'log_stopped')
 }
 
+const isUnstored = computed(() => log.hasOnlyHere.value && !isRunning.value && !storing.runId.value && !!storing.syncError.value)
 const again = async () => {
+  if (isUnstored.value && !(await askBeforeLeaving())) return
   await storing.resetRun()
   run.reset()
   log.clear()
@@ -361,6 +363,7 @@ const loadLists = async () => {
   }
 }
 watch(session, () => { if (areListsLoaded) planned.load() })
+watch([session, playlist], () => { run.wasStopped.value = false })
 
 watch(isRunning, (running) => (running ? holdAwake('presentation') : releaseAwake('presentation')))
 watch(engineConnection, (state, before) => {
@@ -369,6 +372,7 @@ watch(engineConnection, (state, before) => {
   else if (state === 'connected' && before !== 'connected') log.add(text('log_engine_back'))
 })
 useUnsaved(() => isRunning.value || (storing.saving.value && !!storing.syncError.value), { text: text('leave_confirm') })
+useUnsaved(() => isUnstored.value, { text: text('log_run_not_saved') })
 
 onMounted(() => {
   loadLists()

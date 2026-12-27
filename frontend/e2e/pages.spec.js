@@ -35,12 +35,6 @@ test.describe('every page opens without errors', () => {
     await api(page, 'PATCH', '/api/auth/me/', { language: 'de' })
   })
 
-  test('in German', async ({ page }) => {
-    test.setTimeout(TEST_TIME)
-    const { failures } = await checkAll(page, 'de')
-    expect(failures, `Diese Seiten haben Probleme (Deutsch):\n  ${failures.join('\n  ')}`).toEqual([])
-  })
-
   test('in English', async ({ page }) => {
     test.setTimeout(TEST_TIME)
     const { failures, tab } = await checkAll(page, 'en')

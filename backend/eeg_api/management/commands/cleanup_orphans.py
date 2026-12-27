@@ -1,5 +1,6 @@
 import os
 import re
+import time
 from pathlib import Path
 
 from django.conf import settings
@@ -17,6 +18,7 @@ DIRECT_METADATA_LINKS = (
     (EventGroupPageGroupDevice, 'metadata_instance'), (DeviceInstance, 'metadata_overwrite_instance'),
 )
 MANAGED_FOLDERS = ('recordings', 'stimuli', 'assets')
+FRESH_SECONDS = 3600
 SET_ASIDE = re.compile(r'(.+)\.replaced-[0-9a-f]{8}')
 
 
@@ -113,6 +115,7 @@ class Command(BaseCommand):
             self.stdout.write(f"  {path.relative_to(media_root)}  (belongs to a recording, --delete puts it back)")
             if delete:
                 path.rename(place)
+        orphans = [path for path in orphans if path.stat().st_mtime < time.time() - FRESH_SECONDS]
         for path in orphans:
             self.stdout.write(f"  {path.relative_to(media_root)}  ({path.stat().st_size / 1_000_000:.1f} MB)")
         if not orphans:

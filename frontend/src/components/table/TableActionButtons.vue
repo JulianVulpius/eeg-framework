@@ -30,6 +30,7 @@ const props = defineProps({
   scope: { type: Object, default: null },
   showEdit: { type: Boolean, default: true },
   editTitle: { type: String, default: '' },
+  editIcon: { type: String, default: 'pencil' },
   showDelete: { type: Boolean, default: true },
   deleteLevel: { type: String, default: 'delete' },
   deleteTitle: { type: String, default: '' },
@@ -60,7 +61,7 @@ const actions = computed(() => {
   const own = (key, icon, text, event = key) => ({ key, icon, label: text, aria: label(text), run: () => emit(event, props.item) })
   return [
     props.showBuild && own('build', 'blocks', t('flow.action')),
-    props.showEdit && canEdit.value && own('edit', 'pencil', props.editTitle || t('actions.edit')),
+    props.showEdit && canEdit.value && own('edit', props.editIcon, props.editTitle || t('actions.edit')),
     props.showPreview && own('preview', 'eye', t('preview.action')),
     props.showCopy && canEdit.value && own('copy', 'copy', t('copies.action')),
     ...props.extra.filter(Boolean).map(action => ({ ...action, aria: label(action.label) })),

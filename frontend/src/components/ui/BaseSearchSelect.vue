@@ -1,5 +1,5 @@
 <template>
-  <div class="form-group custom-select-wrapper mb-0" :class="{ 'is-required': isRequired }" @click.stop @focusout="onFocusout">
+  <div ref="root" class="form-group custom-select-wrapper mb-0" :class="{ 'is-required': isRequired }" @click.stop @focusout="onFocusout">
     <label v-if="label" :for="inputId || null">{{ label }}</label>
     <input
       type="text"
@@ -49,6 +49,7 @@ import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useSearchList } from '@/composables/useSearchList'
 import { useI18n } from 'vue-i18n'
+import { tellChange } from '@/utils/ui/tellChange'
 
 const { t } = useI18n()
 const props = defineProps({
@@ -75,12 +76,18 @@ const added = ref([])
 const all = computed(() => [...props.options, ...added.value.filter(entry => !props.options.some(option => option.id === entry.id))])
 const chosen = computed(() => all.value.find(option => option.id === props.modelValue))
 
+const root = ref(null)
+const change = (value) => {
+  emit('update:modelValue', value)
+  tellChange(root.value)
+}
+
 const create = async (name) => {
   try {
     const data = props.creator ? await props.creator(name) : (await api.post(`category/${props.category}/`, { name })).data
     if (!data) return
     added.value = [...added.value, data]
-    emit('update:modelValue', data.id)
+    change(data.id)
   } catch (error) { reportApiError(error) }
 }
 
@@ -97,7 +104,7 @@ const {
     const isKnown = all.value.some(option => option.name?.toLowerCase() === query.toLowerCase())
     return query && mayCreate.value && !isKnown ? [{ id: '__new__', name: query, isNew: true }] : []
   },
-  choose: option => (option?.isNew ? create(option.name) : emit('update:modelValue', option ? option.id : null))
+  choose: option => (option?.isNew ? create(option.name) : change(option ? option.id : null))
 })
 
 const onType = (event) => {

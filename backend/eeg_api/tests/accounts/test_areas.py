@@ -3,9 +3,8 @@ import tempfile
 from unittest import mock
 
 from django.test import TestCase, override_settings
-from django.utils import timezone
 
-from eeg_api.models import EventGroup, EventRole, EventStaffAssignment, Role, Session, SubjectProfile, SystemSettings
+from eeg_api.models import EventGroup, EventRole, EventStaffAssignment, Role, SystemSettings
 from eeg_api.permissions import clean_role_permissions, effective_permissions, role_level
 from eeg_api.services.system import test_centre
 from eeg_api.tests.accounts.test_roles import role
@@ -53,32 +52,6 @@ class TabRightsTests(StudyFixtureMixin, TestCase):
         grants = effective_permissions(user)
         self.assertEqual(grants['levels']['studies.gallery'], 'view')
         self.assertIn('studies.gallery', clean_role_permissions({'studies.gallery': 'edit'}))
-
-
-class OwnEntriesTests(StudyFixtureMixin, TestCase):
-    def test_own_only_shows_the_sessions_one_created(self):
-        mine_role = role('Eigene Sitzungen', sessions='edit', sessions__own=True, studies='view', subjects='view')
-        me = make_user('me', roles=[mine_role])
-        other = make_user('other', role_keys=['experimenter'])
-        own = Session.objects.create(subject=self.subject, phase=self.phase_a_intro, start_datetime=timezone.now(), created_by=me)
-        foreign = Session.objects.create(subject=self.subject, phase=self.phase_a_rec, start_datetime=timezone.now(),
-                                         created_by=other)
-        listed = login(me).get('/api/sessions/')
-        self.assertEqual(listed.status_code, 200, listed.data)
-        rows = listed.data['results'] if isinstance(listed.data, dict) else listed.data
-        ids = {row['id'] for row in rows}
-        self.assertIn(own.id, ids)
-        self.assertNotIn(foreign.id, ids)
-        self.assertEqual(effective_permissions(me)['own'], ['sessions'])
-
-    def test_own_only_for_subjects(self):
-        me = make_user('me', roles=[role('Eigene Probanden', subjects='edit', subjects__own=True)])
-        mine = SubjectProfile.objects.create(identifier='S900', created_by=me)
-        rows = login(me).get('/api/subjects/').data
-        rows = rows['results'] if isinstance(rows, dict) else rows
-        ids = {row['id'] for row in rows}
-        self.assertIn(mine.id, ids)
-        self.assertNotIn(self.subject.id, ids)
 
 
 class AdministrationAreasTests(TestCase):

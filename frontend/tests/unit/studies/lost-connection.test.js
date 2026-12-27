@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import MetaDataManagerModal from '@/components/domain/forms/MetaDataManagerModal.vue'
+import PhaseConfigMetadataModal from '@/components/domain/studies/PhaseConfigMetadataModal.vue'
 import PageBuilder from '@/components/domain/studies/PageBuilder.vue'
 import StudyDetails from '@/components/domain/studies/StudyDetails.vue'
 import { useAuth } from '@/composables/useAuth'
@@ -114,6 +115,19 @@ describe('the forms of a record', () => {
     modal.edited[11][3] = 'Labor 2'
     await modal.saveEntry(modal.entries.find(entry => entry.id === 11))
     expect(server.of('put').map(call => call.data.values)).toEqual([[{ definition: 3, value: 'Labor 2' }]])
+  })
+
+  it('those of a device go the same way, also with ticked options', async () => {
+    const questions = [{ id: 1, name: 'Hinweis', expected_data_type: 'STRING' }, { id: 2, name: 'Filter', expected_data_type: 'MULTI_CHOICE', choices: ['50 Hz', 'aus'] }]
+    server = fakeServer(api, ({ url }) => (url.includes('groups') ? { full_definitions: questions } : { group: 5, values: [{ definition: 1, value: 'alt' }] }))
+    page = await mountPage(PhaseConfigMetadataModal, { isOpen: false, instanceId: 9 })
+    page.props.isOpen = true
+    await pass(10)
+    const modal = stateOf('PhaseConfigMetadataModal')
+    modal.form.values[2] = ['aus']
+    await modal.save()
+    expect(server.calls.filter(call => call.method !== 'get').map(call => [call.url, call.data]))
+      .toEqual([['metadata-instances/9/update-manual-instance/', { values: [{ definition: 2, value: ['aus'] }] }]])
   })
 
   it('who may only read gets no way to change them', async () => {

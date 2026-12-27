@@ -27,6 +27,7 @@ Entwickler verteilen sie sich auf den Hauptordner und die Ordner `backend` und `
 | `lsl_recordings\` | XDF-Dateien von LabRecorder. Nach dem Import liegen die Originale in `imported\` |
 | `backups\` | Sicherungen mit Datenbank, Medien und Aufnahmen |
 | `db_before_restore_*`, `media_before_restore_*` | der Stand vor dem Zurückspielen einer Sicherung, bis Sie ihn von Hand löschen |
+| `recording.json` | nur während einer Aufnahme mit LabRecorder: Dateiname und Kennung des Probanden, damit ein Neustart sie wiederfindet |
 | `outbox\` | E-Mails als `.eml`-Dateien, wenn das Programm sie nicht selbst verschickt |
 | `logs\` | Fehlerprotokolle und Markerprotokolle: Zeitpunkte, Adressen und Markerwerte, keine Antworten und keine Namen |
 | `cache\` | Zwischenergebnisse der Auswertungen: berechnete Zahlen, die Texte der Marker und umgewandelte Kopien hochgeladener CSV-, BDF- und EDF-Dateien, keine Kennungen. Wird eine Aufnahme gelöscht, verschwindet ihre Kopie sofort. Was 90 Tage nicht gebraucht wurde, löscht das Programm |
@@ -94,7 +95,8 @@ Arbeiten mehrere Laborrechner zusammen, liegen Datenbank und Dateien auf einem S
   oder löschen Sie die betroffenen Sicherungen.
 * **Nach dem Zurückspielen** bleibt der Stand davor als `db_before_restore_*` und `media_before_restore_*` liegen, bei
   einem Server als `eeg_backup_vor_einspielen_*.zip` im Ordner `backups` und als Kopie neben dem gemeinsamen Ordner. Er
-  enthält alle Daten. Löschen Sie ihn, wenn Sie das Ergebnis geprüft haben.
+  enthält alle Daten. Löschen Sie ihn, wenn Sie das Ergebnis geprüft haben. Nach einem Stromausfall beim Zurückspielen kann
+  auch ein Ordner `media_restore_*` übrig bleiben.
 * **Übungsstudien** der Rundgänge enthalten nur erfundene Kennungen (`UEB-…`) und sind nur für das eigene Konto und für
   Administratoren sichtbar. *Übungsstudie löschen* entfernt sie vollständig. Echte Daten gehören nicht hinein.
 * **Außerhalb der App:** Löschen Sie die XDF-Originale in `lsl_recordings\imported\` und alte Markerprotokolle von Hand, wenn

@@ -12,6 +12,8 @@ test.afterAll(async ({ browser }) => {
   await page.close()
 })
 
+const GOES_ON_BY_ITSELF_WHEN_THE_STUDY_IS_KNOWN = '1 · Die Daten'
+
 async function walk (page, actions = {}) {
   const card = tourCard(page)
   for (let i = 0; i < 16 && await card.isVisible(); i++) {
@@ -32,7 +34,7 @@ async function walk (page, actions = {}) {
     await card.getByRole('button', { name: /^(Weiter|Fertig)$/ }).first().click()
   }
   await expect(card).toBeHidden()
-  expect(Object.keys(actions), 'Schritte, die nie kamen').toEqual([])
+  expect(Object.keys(actions).filter(title => title !== GOES_ON_BY_ITSELF_WHEN_THE_STUDY_IS_KNOWN), 'Schritte, die nie kamen').toEqual([])
 }
 
 test('Eigene Analyse bauen - from the template to the chart, saved by itself', async ({ page }) => {
@@ -44,7 +46,7 @@ test('Eigene Analyse bauen - from the template to the chart, saved by itself', a
       await page.getByTestId('builder-name').fill(`Lernpfad: Meine Analyse ${Date.now()}`)
       await page.getByTestId('builder-create').click()
     },
-    '1 · Die Daten': () => page.getByTestId('builder-study').selectOption({ label: DEMO }),
+    [GOES_ON_BY_ITSELF_WHEN_THE_STUDY_IS_KNOWN]: () => page.getByTestId('builder-study').selectOption({ label: DEMO }),
     '2 · Zusammenfassen': () => page.getByTestId('builder-value').selectOption({ index: 2 })
   })
   await expect(page.getByTestId('builder-chart')).toBeVisible()

@@ -33,10 +33,11 @@ class InstallerTests(unittest.TestCase):
     ]
     NEVER = [
         'backend/db.sqlite3', 'backend/db.sqlite3-wal', 'backend/.secret_key', 'backend/.env', 'backend/logs/backend.log',
-        'backend/db_before_restore_2026.sqlite3', 'backend/.coverage', 'backend/eeg_api/tests/test_auth.py',
+        'backend/db_before_restore_2026.sqlite3', 'backend/db_unpacked_2026.abandoned', 'backend/.coverage', 'backend/eeg_api/tests/test_auth.py',
         'backend/eeg_api/__pycache__/urls.cpython-313.pyc', 'media/stimuli/gesicht.png', 'media_before_restore_1/x.png',
         'backups/eeg_backup.zip', 'outbox/mail.eml', 'lsl_recordings/sub-P001.xdf', 'cache/analysis/a.json',
-        'engine/logs/triggers_2026-10-30.csv', 'engine/lsl_settings.json', 'engine/lsl_api.cfg', 'engine/tests/test_lsl.py',
+        'engine/logs/triggers_2026-10-30.csv', 'engine/lsl_settings.json', 'engine/lsl_api.cfg', 'engine/recording.json',
+        'engine/tests/test_lsl.py',
         'frontend/src/main.js', 'frontend/node_modules/vite/index.js', 'frontend/e2e/.data/e2e.sqlite3',
         'frontend/package.json', 'tools/sabotage.py', 'tools/sabotage_proben.json', 'tools/einrichten.py', 'tools/installer/eeg_framework.iss',
         'tools/LabRecorder/LabRecorder.exe', 'test-results/letzter-lauf.txt', 'docs/TESTS.md', 'README.md', 'test.bat',

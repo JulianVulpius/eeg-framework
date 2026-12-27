@@ -95,6 +95,7 @@ import { formatElapsed } from '@/utils/signals/biosignal'
 import { formatBytes } from '@/utils/files/files'
 import { streamLabel } from '@/utils/signals/lsl'
 import { holdAwake, releaseAwake } from '@/composables/useIdleLogout'
+import { useUnsaved } from '@/composables/useUnsaved'
 import LslTriggerCheck from './LslTriggerCheck.vue'
 import LabRecorderStart from './LabRecorderStart.vue'
 import { wait } from '@/utils/values'
@@ -109,6 +110,7 @@ const props = defineProps({
 const emit = defineEmits(['imported', 'problem'])
 const POLL_MS = 3000
 const GROW_MS = 15000
+const GROW_WITHOUT_EEG_MS = 180000
 const STOP_DELAY_MS = 2000
 const LOG_WAIT_MS = 500
 const LOG_TRIES = 30
@@ -158,12 +160,14 @@ const checkText = (check) => {
   return t(`lsl.check.${check.key}.${check.level}`, params)
 }
 
+const seesEeg = computed(() => checks.value.some(check => check.key === 'eeg' && check.level === 'ok'))
+
 watch(phase, (value) => (value === 'recording' ? holdAwake('lsl') : releaseAwake('lsl')))
 
 const watchSize = (recording) => {
   if (recording.local === false || recording.size === null || recording.size === undefined) return
   if (recording.size !== grown.size) grown = { size: recording.size, at: Date.now() }
-  stuck.value = Date.now() - grown.at > GROW_MS
+  stuck.value = Date.now() - grown.at > (seesEeg.value ? GROW_MS : GROW_WITHOUT_EEG_MS)
 }
 
 const loadStatus = async () => {
@@ -190,7 +194,7 @@ const runChecks = async () => {
     const result = await lslApi.preflight()
     checks.value = result.checks
     ready.value = result.ready
-    if (result.checks.some(check => check.key === 'eeg' && check.level === 'ok')) hadEeg = true
+    if (seesEeg.value) hadEeg = true
   } catch (failure) {
     checks.value = []
     ready.value = false
@@ -318,6 +322,8 @@ const stopSoon = () => {
 }
 
 watch(() => props.sessionId, () => { if (status.value?.available && phase.value === 'idle') runChecks() })
+
+useUnsaved(() => phase.value !== 'idle', { onlyOnClose: true })
 
 defineExpose({ startChecked, stopSoon, stopRecording, phase, ready, current })
 

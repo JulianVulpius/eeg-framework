@@ -80,7 +80,7 @@ function alignments(separator) {
 }
 
 const isBlank = (line) => !line || !line.trim()
-const startsBlock = (line) => HEADING.test(line) || RULE.test(line) || QUOTE.test(line) || /^[*+-][ \t]|^\d{1,9}[.)][ \t]/.test(line)
+const startsBlock = (line) => HEADING.test(line) || RULE.test(line) || QUOTE.test(line) || /^ {0,3}([*+-]|\d{1,9}[.)])[ \t]/.test(line)
 const indentOf = (line) => line.length - line.trimStart().length
 
 const isTableRow = (line) => line.trim().startsWith('|')

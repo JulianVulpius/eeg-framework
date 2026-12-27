@@ -259,7 +259,7 @@ watch(() => route.path, (path) => {
   background: var(--accent); color: var(--on-accent); }
 .brand-name { font-size: var(--fs-md); font-weight: var(--fw-bold); letter-spacing: -0.01em; }
 .app-brand-link:hover .brand-name { color: var(--accent-text); }
-.sidebar-nav { flex-grow: 1; padding: var(--space-3) 0 var(--space-5); overflow-y: auto; overflow-x: hidden; }
+.sidebar-nav { position: relative; flex-grow: 1; padding: var(--space-3) 0 var(--space-5); overflow-y: auto; overflow-x: hidden; }
 
 .nav-section { padding: 0 var(--space-2); }
 .nav-section + .nav-section { margin-top: var(--space-3); }
@@ -293,8 +293,9 @@ watch(() => route.path, (path) => {
 .header-actions { display: flex; gap: var(--space-3); align-items: center; }
 .kiosk-wrapper { flex: 1; min-width: 0; min-height: 100vh; background: var(--bg); padding: var(--space-5) var(--page-pad); overflow-y: auto; }
 
-.page-container { padding: var(--space-6) var(--page-pad); flex-grow: 1; min-height: 0; overflow-y: auto; }
+.page-container { position: relative; padding: var(--space-6) var(--page-pad); flex-grow: 1; min-height: 0; overflow-y: auto; }
 .page-container.is-fill, .page-container.is-calm { padding: 0; }
+.page-container.is-calm, .kiosk-wrapper.is-calm { scroll-padding-block: 64px 96px; }
 .kiosk-wrapper.is-calm { padding: 0; height: 100vh; }
 
 .sidebar-rail { width: 60px; }
@@ -311,5 +312,10 @@ watch(() => route.path, (path) => {
   .top-bar :deep(.lab-network-button .label), .top-bar :deep(.switcher-btn .lang-name), .top-bar :deep(.user-name),
   .top-bar :deep(.caret) { display: none; }
   .top-bar :deep(.user-button) { padding: 3px; border-radius: var(--radius-full); }
+}
+@media print {
+  .layout-wrapper, .main-content { display: block; height: auto; width: auto; overflow: visible; }
+  .page-container { overflow: visible; padding: 0; }
+  .layout-wrapper > :not(.main-content), .top-bar { display: none; }
 }
 </style>

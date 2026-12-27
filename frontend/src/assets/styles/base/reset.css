@@ -29,6 +29,11 @@ body {
   display: flex;
 }
 
+@media print {
+  html, body, #app { display: block; height: auto; width: auto; }
+  .toast-container, .tour-layer { display: none; }
+}
+
 h1, h2, h3, h4, h5 { color: var(--text); line-height: 1.25; font-weight: var(--fw-semibold); letter-spacing: -0.01em; }
 h1 { font-size: var(--fs-2xl); }
 h2 { font-size: var(--fs-xl); }

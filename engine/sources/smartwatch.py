@@ -15,6 +15,7 @@ from .base import BiomarkerSource, SourceError, StreamSpec
 
 PING_INTERVAL_S = 5.0
 MAX_AGE_S = 120.0
+KEEP_CLOCK_MS = 600_000.0
 MAX_ROUND_TRIP_MS = 10000
 SECONDS_BELOW = 1e11
 MAX_WRONG_CODES = 5
@@ -157,6 +158,7 @@ class WatchBridge:
         self.legacy_connection: WatchConnection | None = None
         self.pairing_code: str | None = None
         self.wrong_codes: dict[str, int] = {}
+        self.last_clocks: dict[tuple[str, str], tuple[float, tuple[float, float]]] = {}
 
     @property
     def active(self) -> bool:
@@ -191,18 +193,23 @@ class WatchBridge:
     def disconnect(self, conn: WatchConnection) -> None:
         self.connections.pop(conn.id, None)
 
-    def _hello(self, conn: WatchConnection, msg: dict) -> dict:
+    def _hello(self, conn: WatchConnection, msg: dict, arrival_ms: float) -> dict:
         conn.device = str(msg.get("device") or "")[:80]
+        self._start_with_last_clock(conn, arrival_ms)
         code = str(msg.get("code") or msg.get("pairing_code") or "").strip()
         problem = self._check_code(conn, code) if self.pairing_required and code and not conn.paired else None
         return problem or {"type": "welcome", "bridge_active": self.active, "engine_ms": now_ms(),
                            "pairing_required": self.pairing_required, "paired": conn.paired}
 
-    @staticmethod
-    def _pong(conn: WatchConnection, msg: dict, arrival_ms: float) -> None:
+    def _start_with_last_clock(self, conn: WatchConnection, arrival_ms: float) -> None:
+        measured_ms, measurement = self.last_clocks.get((conn.address, conn.device), (-math.inf, None))
+        if not conn.clock.synced and arrival_ms - measured_ms < KEEP_CLOCK_MS:
+            conn.clock.measurements.append(measurement)
+
+    def _pong(self, conn: WatchConnection, msg: dict, arrival_ms: float) -> None:
         sent, answered = msg.get("t0"), to_ms(msg.get("t1"))
-        if isinstance(sent, (int, float)) and answered is not None:
-            conn.clock.add(float(sent), answered, arrival_ms)
+        if isinstance(sent, (int, float)) and answered is not None and conn.clock.add(float(sent), answered, arrival_ms):
+            self.last_clocks[conn.address, conn.device] = arrival_ms, conn.clock.best()
 
     def _take(self, conn: WatchConnection, accepted: list[tuple[list, float]]) -> list[dict]:
         count = self.source.accept(accepted)
@@ -220,7 +227,7 @@ class WatchBridge:
         conn.last_seen = time.time()
         kind = msg.get("type")
         if kind == "hello":
-            return [self._hello(conn, msg)], []
+            return [self._hello(conn, msg, arrival_ms)], []
         if kind == "pong":
             self._pong(conn, msg, arrival_ms)
             return [], []

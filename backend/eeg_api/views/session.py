@@ -225,7 +225,7 @@ class SessionViewSet(AtomicModelViewSet):
             _require_open_place(request, ensure_snapshot(session), place)
 
         with transaction.atomic():
-            Session.objects.select_for_update().filter(pk=session.pk).first()
+            get_object_or_404(Session.objects.select_for_update(), pk=session.pk)
             existed = form_instance(session, group, *place) is not None
             instance = form_instance(session, group, *place, create=True)
             changed = upsert_metadata_values(instance, values, definition_key='definition_id', frozen=frozen)

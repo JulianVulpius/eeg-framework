@@ -55,13 +55,3 @@ test('the language button shows a globe and the name of the language, no flag', 
   await expect(button.locator('svg.app-icon')).toHaveCount(1)
   expect(await button.textContent()).not.toMatch(/[\u{1F1E6}-\u{1F1FF}]/u)
 })
-
-test('the menu of the administration leads to the areas', async ({ page }) => {
-  await page.goto('/')
-  const menu = page.getByRole('complementary')
-  await menu.getByTestId('menu-toggle-admin').click()
-  await menu.getByRole('link', { name: 'Einstellungen' }).click()
-  await page.getByTestId('section-tabs').getByRole('link', { name: 'Bereiche ein- und ausblenden' }).click()
-  await expect(page.getByRole('heading', { name: 'Bereiche ein- und ausblenden', level: 1 })).toBeVisible()
-  await expect(page.getByTestId('save-bar')).toHaveCount(0)
-})

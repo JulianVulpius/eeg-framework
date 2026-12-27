@@ -1,7 +1,7 @@
 <template>
   <details class="mapping" :open="open" data-testid="column-mapping">
     <summary>
-      {{ info.columns.length ? `${$t('data_import.mapping.title')} (${info.columns.length})` : $t('data_import.mapping.title_phase') }}
+      {{ title }}
     </summary>
     <p v-if="remembered" class="note note-info">{{ $t('data_import.mapping.remembered') }}</p>
     <p class="hint">
@@ -71,6 +71,13 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'update:phase', 'check'])
 const { t, te } = useI18n()
 
+const NAMES_SHOWN = 3
+const title = computed(() => {
+  const names = props.info.columns.map(column => column.name)
+  if (!names.length) return t('data_import.mapping.title_phase')
+  const more = names.length > NAMES_SHOWN ? ' …' : ''
+  return `${t('data_import.mapping.title')}: ${names.slice(0, NAMES_SHOWN).join(', ')}${more}`
+})
 const hint = computed(() => {
   if (props.info.missing) return 'hint_missing'
   return props.info.columns.length ? 'hint' : 'hint_phase'

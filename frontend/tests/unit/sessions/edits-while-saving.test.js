@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import api from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
-import { hasUnsaved, useDraft } from '@/composables/useUnsaved'
+import { askBeforeLeaving, hasUnsaved, useDraft, useLeaveQuestion, useUnsaved, wouldLoseData } from '@/composables/useUnsaved'
 import SessionNotesDialog from '@/components/domain/sessions/SessionNotesDialog.vue'
 import StudyDetails from '@/components/domain/studies/StudyDetails.vue'
 import AreasView from '@/views/admin/AreasView.vue'
@@ -128,6 +128,13 @@ describe('what somebody types while the page is saving', () => {
   })
 })
 
+it('saving on the way out does not lead away while something is still open', async () => {
+  page = await mountPage({ setup () { useUnsaved(() => true, { save: async () => {} }); return () => null } })
+  const leaves = askBeforeLeaving()
+  await useLeaveQuestion().save()
+  expect(await leaves).toBe(false)
+})
+
 describe('an analysis saves by itself', () => {
   const open = async (answer) => {
     server = fakeServer(api, ({ method, url }) => {
@@ -143,12 +150,14 @@ describe('an analysis saves by itself', () => {
   it('one after the other, so that the newest version is the last one', async () => {
     const state = await open(() => later(3000, {}))
     state.name = 'Neu'
+    await pass()
+    expect(wouldLoseData()).toBe(true)
     await pass(800)
     state.name = 'Neuer'
     await pass(800)
     expect([names(), state.saveState]).toEqual([['Neu'], 'unsaved'])
     await pass(6000)
-    expect([names(), state.saveState]).toEqual([['Neu', 'Neuer'], 'saved'])
+    expect([names(), state.saveState, wouldLoseData()]).toEqual([['Neu', 'Neuer'], 'saved', false])
   })
 
   it('and asks before leaving when that failed', async () => {

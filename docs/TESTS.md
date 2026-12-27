@@ -47,13 +47,13 @@ selbst melden deshalb größere Zahlen.
 
 | Teil | Dateien | Tests |
 |---|---|---|
-| Projektprüfungen und Werkzeugtests | <!--n:projekt_dateien-->11<!--/n--> | <!--n:projekt_tests-->135<!--/n--> |
-| Backend | <!--n:backend_dateien-->89<!--/n--> | <!--n:backend_tests-->1062<!--/n--> |
-| Frontend: Logik | <!--n:logik_dateien-->106<!--/n--> | <!--n:logik_tests-->729<!--/n--> |
-| Frontend: Sicherheitsnetz | <!--n:sicherheit_dateien-->20<!--/n--> | <!--n:sicherheit_tests-->139<!--/n--> |
-| Klicktests | <!--n:klick_dateien-->42<!--/n--> | <!--n:klick_tests-->189<!--/n--> |
-| Engine | <!--n:engine_dateien-->16<!--/n--> | <!--n:engine_tests-->105<!--/n--> |
-| Selbsttest | 1 | <!--n:proben-->394<!--/n--> Proben |
+| Projektprüfungen und Werkzeugtests | <!--n:projekt_dateien-->11<!--/n--> | <!--n:projekt_tests-->136<!--/n--> |
+| Backend | <!--n:backend_dateien-->89<!--/n--> | <!--n:backend_tests-->1058<!--/n--> |
+| Frontend: Logik | <!--n:logik_dateien-->107<!--/n--> | <!--n:logik_tests-->752<!--/n--> |
+| Frontend: Sicherheitsnetz | <!--n:sicherheit_dateien-->18<!--/n--> | <!--n:sicherheit_tests-->123<!--/n--> |
+| Klicktests | <!--n:klick_dateien-->42<!--/n--> | <!--n:klick_tests-->188<!--/n--> |
+| Engine | <!--n:engine_dateien-->16<!--/n--> | <!--n:engine_tests-->108<!--/n--> |
+| Selbsttest | 1 | <!--n:proben-->430<!--/n--> Proben |
 
 ---
 
@@ -64,12 +64,12 @@ selbst melden deshalb größere Zahlen.
 | Nr. | Name (`test.bat …`) | Dauer | Was wird geprüft | Wann |
 |---|---|---|---|---|
 | 1 | **Schnelltest** (`schnell`) | 1 bis 2 Min. | Projektprüfungen, Sicherheitsnetz des Backends, alle Logik- und Sicherheitstests des Frontends | nach jeder Änderung |
-| 2 | **Backend** (`backend`) | 3 bis 5 Min. | Projektprüfungen und alle Backend-Tests | nach Änderungen am Server |
+| 2 | **Backend** (`backend`) | 1 bis 2 Min. | Projektprüfungen und alle Backend-Tests | nach Änderungen am Server |
 | 3 | **Frontend** (`frontend`) | 2 bis 3 Min. | Projektprüfungen, alle Frontend-Tests, Build und Code-Stil (ESLint) | nach Änderungen an Oberfläche oder Texten |
 | 4 | **Klicktests** (`klick`) | 5 bis 10 Min. | ein echter Browser: jede Seite in beiden Sprachen, dunkel und auf dem Tablet, jede Rolle, ganze Abläufe | nach größeren Änderungen |
 | 5 | **Engine** (`engine`) | 1 Min. | Marker, LSL, simulierte Geräte, Pakete | nach Änderungen an der Engine |
-| 6 | **Alles** (`alles`) | 15 bis 20 Min. | 1 bis 5 zusammen | vor einer Weitergabe |
-| 7 | **Selbsttest** (`selbsttest`) | etwa 40 Min. | eingebaute Fehler müssen auffallen | nach Änderungen an Tests |
+| 6 | **Alles** (`alles`) | 10 bis 15 Min. | 1 bis 5 zusammen | vor einer Weitergabe |
+| 7 | **Selbsttest** (`selbsttest`) | etwa 30 Min. | eingebaute Fehler müssen auffallen | nach Änderungen an Tests |
 | 8 | **Abdeckung** (`abdeckung`) | 5 Min. | welchen Code die Tests ausführen (Bericht im Browser) | vor neuen Tests |
 | 9 | **Golden-Dateien aktualisieren** (`golden`) | Sekunden | schreibt die aktuellen Exportspalten in die Golden-Datei | nur nach einer gewollten Änderung |
 
@@ -226,15 +226,14 @@ müssen:
 | `appearance` | Alle Seiten sehen einheitlich aus: Datum, Seitenkopf, Listen |
 | `lists` | Listen und Dialoge nennen, was sie enthalten, die Spalte „Ersteller“ erscheint nur bei mehreren |
 | `take-home-file` | Der Fragebogen für zu Hause hält seine Regeln ein |
-| `analysis-builder`, `analysis-statistics` | Die Vorlagen des Analysebaukastens nutzen jeden Baustein und jeden Test, die Statistik stimmt mit SciPy überein |
 
 ### 6. Logik und Seiten des Frontends: `tests/unit/`
 
 Sie liegen nach denselben Themen in Ordnern wie die Backend-Tests und laufen ohne Browser, in Sekunden. Es gibt zwei
 Arten:
 
-* **Rechenlogik:** Zeitplan der Präsentation, Randomisierung, Fragebogenwerte, Signalqualität, Filter, Statistik,
-  Rundgänge, Schnellsuche und Fehlermeldungen.
+* **Rechenlogik:** Zeitplan der Präsentation, Randomisierung, Fragebogenwerte, Signalqualität, Filter, Statistik
+  (stimmt mit SciPy überein), Rundgänge, Schnellsuche und Fehlermeldungen.
 * **Ganze Seiten:** Der Test baut die Seite auf, tippt und klickt, zum Beispiel `sessions/control-page` (Präsentation),
   `signals/recording-cards` (Aufnahmen), `accounts/rights-on-pages` (welche Knöpfe ein Recht zeigt) und `ui/dialog`
   (Rückfrage vor verworfenen Eingaben). Das Hilfsmittel dafür ist `mountPage.js`. Nur Server, Engine und Browser sind

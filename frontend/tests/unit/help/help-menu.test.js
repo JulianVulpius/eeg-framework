@@ -3,6 +3,7 @@ import TourList from '@/components/help/TourList.vue'
 import TourMenu from '@/components/help/TourMenu.vue'
 import QuickSearch from '@/components/ui/QuickSearch.vue'
 import { useHelpDrawer } from '@/composables/help/useHelpDrawer'
+import { useTour } from '@/composables/help/useTour'
 import { useAuth } from '@/composables/useAuth'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import api from '@/services/api'
@@ -52,6 +53,7 @@ describe('F1', () => {
 })
 
 describe('the practice study on the page of the tours', () => {
+  beforeEach(() => { useTour().state.practiceLoaded = false })
   const answer = ({ url }) => (url === 'tutorial/' ? later(300, { tutorial: {}, practice: { event: { id: 1, name: 'Übung' }, subjects: [], groups: [] } }) : {})
 
   it('has its buttons only once the server answered', async () => {

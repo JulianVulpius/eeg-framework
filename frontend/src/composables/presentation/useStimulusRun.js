@@ -16,6 +16,7 @@ export function useStimulusRun ({ items, flow, roles, hasTransitions, isRunning,
 
   const index = ref(0)
   const isCompleted = ref(false)
+  const wasStopped = ref(false)
   const isBlack = ref(false)
   const isLeaving = ref(false)
   const needsClick = ref(false)
@@ -40,6 +41,7 @@ export function useStimulusRun ({ items, flow, roles, hasTransitions, isRunning,
     isRunning.value = true
     isPaused.value = false
     isCompleted.value = false
+    wasStopped.value = false
     isBlack.value = false
     index.value = 0
   }
@@ -235,6 +237,7 @@ export function useStimulusRun ({ items, flow, roles, hasTransitions, isRunning,
     isRunning.value = false
     isPaused.value = false
     isCompleted.value = false
+    wasStopped.value = true
     isBlack.value = false
     needsClick.value = false
     isLeaving.value = false
@@ -256,7 +259,7 @@ export function useStimulusRun ({ items, flow, roles, hasTransitions, isRunning,
   onUnmounted(() => { if (frame) screen.cancel(frame) })
 
   return {
-    item, index, isCompleted, isBlack, isLeaving, needsClick, showsPhotodiode, progress, mediaProblem,
+    item, index, isCompleted, wasStopped, isBlack, isLeaving, needsClick, showsPhotodiode, progress, mediaProblem,
     begin, show, goOn, togglePause, stop, reset, mediaPlaying, mediaFailed, mediaEnded
   }
 }

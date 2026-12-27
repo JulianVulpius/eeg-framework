@@ -83,7 +83,7 @@ const HANDLERS = {
 const QUIET_AT_LOGIN = ['INVITATION_ENDED', 'PLACE_NOT_ALLOWED', 'PARTICIPANTS_ONLY']
 
 const handlerFor = (error, code) => {
-  if (error.response?.status === 401) return 'onUnauthenticated'
+  if (error.response?.status === 401) return error.config?.isLogout ? undefined : 'onUnauthenticated'
   return error.config?.authRequest && QUIET_AT_LOGIN.includes(code) ? undefined : HANDLERS[code]
 }
 

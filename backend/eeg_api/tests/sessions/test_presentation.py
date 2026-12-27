@@ -53,6 +53,7 @@ class PresentationRunTests(StudyFixtureMixin, TestCase):
         lines = response.content.decode().strip().splitlines()
         self.assertTrue(lines[1].startswith('sequence;client_time'))
         self.assertEqual(len(lines), 3)
+        self.assertRegex(lines[2], r'^1;\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}[+-]')
 
     def test_report_lists_runs(self):
         run_id = self.start_run().data['id']

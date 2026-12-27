@@ -234,18 +234,38 @@ class SmartwatchBridgeTests(unittest.IsolatedAsyncioTestCase):
         conn = self.bridge.connect("x")
         base = 1_731_650_000_000.0
         conn.clock.add(base, base + 3010.0, base + 20.0)
-        arrival_ms, arrival_lsl = base + 520.0, 500.0
-        device_ms = base + 3000.0 + 120.0
-        _, accepted = self.bridge.handle(conn, {"type": "sample", "value": 75, "ts": device_ms},
-                                         arrival_ms=arrival_ms, arrival_lsl=arrival_lsl)
-        self.assertAlmostEqual(accepted[0][1], 500.0 - 0.4, places=6)
-        self.assertEqual(conn.timing, "device")
-        _, accepted = self.bridge.handle(conn, {"type": "sample", "value": 75, "ts": 1},
-                                         arrival_ms=arrival_ms, arrival_lsl=arrival_lsl)
-        self.assertAlmostEqual(accepted[0][1], 500.0 - 0.01, places=6)
-        self.assertEqual(conn.timing, "arrival")
+        watch = base + 3000.0
+        for name, sent, stored, timing in (
+                ("on its way", watch + 120.0, 499.6, "device"), ("a little ahead", watch + 620.0, 500.0, "device"),
+                ("far ahead", watch + 5520.0, 499.99, "arrival"), ("long ago", 1, 499.99, "arrival")):
+            with self.subTest(name):
+                _, accepted = self.bridge.handle(conn, {"type": "sample", "value": 75, "ts": sent},
+                                                 arrival_ms=base + 520.0, arrival_lsl=500.0)
+                self.assertAlmostEqual(accepted[0][1], stored, places=6)
+                self.assertEqual(conn.timing, timing)
         self.bridge.handle(conn, {"type": "pong", "t0": base + 9000.0, "t1": base + 12002.0}, arrival_ms=base + 9004.0)
         self.assertEqual(conn.clock.rtt_ms, 4.0)
+
+    async def test_values_sent_late_after_a_lost_connection_keep_their_time(self):
+        await self.manager.start("smartwatch")
+        await asyncio.sleep(0.01)
+        base = 1_731_650_000_000.0
+
+        def connect():
+            conn = self.bridge.connect("192.168.1.50")
+            self.bridge.handle(conn, {"type": "hello", "device": "Watch 6"}, arrival_ms=base + 10_000)
+            return conn
+
+        def seconds_off(conn, clock_ahead_ms):
+            _, accepted = self.bridge.handle(conn, {"type": "sample", "value": 75, "ts": base + 2000 + clock_ahead_ms},
+                                             arrival_ms=base + 10_000, arrival_lsl=500.0)
+            return round(accepted[0][1] - 492.0, 3)
+        lost = connect()
+        self.bridge.handle(lost, {"type": "pong", "t0": base, "t1": base + 60_010}, arrival_ms=base + 20)
+        again, twin = connect(), connect()
+        self.assertEqual(seconds_off(again, 60_000), 0)
+        self.bridge.handle(twin, {"type": "pong", "t0": base, "t1": base + 63_010}, arrival_ms=base + 20)
+        self.assertEqual((seconds_off(twin, 63_000), seconds_off(again, 60_000)), (0, 0), "a second watch of this name has its own clock")
 
     async def test_pairing_code(self):
         await self.manager.start("smartwatch", {"pairing": "code"})

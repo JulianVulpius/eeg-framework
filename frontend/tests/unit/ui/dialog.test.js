@@ -16,7 +16,7 @@ const open = async (props = {}) => {
 }
 const dialog = () => page.nodes(node => node.props.role === 'dialog')[0]
 const overlay = () => page.nodes(node => String(node.props.class).includes('modal-overlay'))[0]
-const type = () => fire(dialog(), 'input', { target: { closest: () => true } })
+const type = () => fire(dialog(), 'input', { target: { closest: () => dialog() } })
 const escape = async () => { await fire(dialog(), 'keydown', { key: 'Escape' }); await pass() }
 const asks = () => page.parts('BaseModal')[0].setupState.askDiscard
 
@@ -31,8 +31,9 @@ afterEach(async () => {
 })
 
 describe('a dialog', () => {
-  it('closes at once while nothing was typed', async () => {
+  it('closes at once while nothing was typed, a search field outside the form does not count', async () => {
     await open()
+    await fire(dialog(), 'input', { target: { closest: () => null } })
     await escape()
     expect([closed, asks()]).toEqual([1, false])
   })
@@ -63,6 +64,18 @@ describe('a dialog', () => {
     expect(document.listeners.keydown).toBeUndefined()
   })
 
+  it('what is typed into a dialog above it does not count for the one below, and a search there counts for none', async () => {
+    const both = (inner) => ({ render: () => h(BaseModal, { isOpen: true, title: 'below' }, () => h('form', [
+      h(BaseModal, { isOpen: true, title: 'above' }, () => h(inner, [h('input')]))])) })
+    for (const [inner, counts] of [['form', true], ['div', false]]) {
+      page = await mountPage(both(inner))
+      page.node(node => node.type === 'input').dispatchEvent({ type: 'input' })
+      expect(page.parts('BaseModal').map(part => part.setupState.dirty)).toEqual([false, counts])
+      await page.leave()
+    }
+    page = null
+  })
+
   it('a click beside it asks as well, a double click does nothing', async () => {
     await open()
     await type()
@@ -74,10 +87,11 @@ describe('a dialog', () => {
 
   it('warns before the tab is closed as long as something is not saved', async () => {
     await open()
-    const warned = () => { const event = { preventDefault: vi.fn() }; browser.listeners.beforeunload(event); return event.preventDefault.mock.calls.length }
-    expect(warned()).toBe(0)
+    expect(browser.asksOnClose()).toBe(false)
     await type()
-    expect(warned()).toBe(1)
+    expect(browser.asksOnClose()).toBe(true)
+    await fire(dialog(), 'submit')
+    expect([browser.asksOnClose(), hasUnsaved()]).toEqual([true, false])
   })
 
   it('without a question where nothing can be lost: viewers and the PIN', async () => {
@@ -88,6 +102,9 @@ describe('a dialog', () => {
       expect(page.parts('BaseModal')[0].props.confirmDiscard, viewer.__name).toBe(false)
       await page.leave()
     }
-    page = null
+    await open({ confirmDiscard: false })
+    await type()
+    await escape()
+    expect([closed, asks()]).toEqual([1, false])
   })
 })

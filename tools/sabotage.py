@@ -186,7 +186,7 @@ PROBES = [
     Probe('Das Hilfepaket bekommt jedes angemeldete Konto', 'backend', ('backend/eeg_api/views/support.py',),
           into_class('backend/eeg_api/views/support.py', 'HelpPackageView', '    auth_endpoint = True\n'),
           'test_a_role_without_the_administration_gets_no_package', ('eeg_api.tests.system.test_support.HelpPackageTests',)),
-    Probe('Die Karte eines Rundgangs darf wieder außerhalb des Fensters stehen', 'frontend',
+    Probe('Die Karte eines Rundgangs darf wieder außerhalb des Fensters stehen', 'seiten',
           ('frontend/src/utils/help/tours.js',),
           lambda root: (replace('frontend/src/utils/help/tours.js',
                                 '    bottom: box.bottom + gap + pop.height <= view.height - margin && box.bottom + gap >= '
@@ -196,7 +196,7 @@ PROBES = [
                                     '  const clampTop = (y) => Math.min(Math.max(margin, y), view.height - pop.height - '
                                     'margin)\n',
                                     '  const clampTop = (y) => y\n')(root)),
-          'the card of a tour stays inside the window'),
+          'the card stays where its buttons can be clicked', ('tests/unit/help/tours.test.js',)),
 ]
 LAYERS = ('projekt', 'frontend', 'backend', 'engine', 'seiten')
 

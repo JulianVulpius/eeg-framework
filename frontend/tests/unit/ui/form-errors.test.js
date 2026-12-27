@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, reactive, ref } from 'vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
+import LauncherSubjectModal from '@/components/domain/runner/LauncherSubjectModal.vue'
 import QuestionDialog from '@/components/domain/forms/QuestionDialog.vue'
 import EventRolesTab from '@/components/domain/studies/EventRolesTab.vue'
 import { useAuth } from '@/composables/useAuth'
@@ -77,6 +78,15 @@ describe('a form that was not saved', () => {
     study.form.end_date = '2026-05-03'
     await pass()
     expect(page.text).not.toContain(TOO_EARLY)
+  })
+
+  it('a new subject whose identifier exists: the message leads to the subject and does not ask for another name', async () => {
+    fakeServer(api, () => { throw refused(400, { identifier: ['subject with this identifier already exists.'] }) })
+    page = await mountPage(LauncherSubjectModal, { isOpen: true, eventId: 1 })
+    await type(field('subject-identifier'), 'P-009')
+    await fire(page.nodes(node => node.type === 'form')[0], 'submit')
+    await pass()
+    expect(page.text).toContain(t('views.launcher.subject_exists'))
   })
 
   it('a study role without a name: the message goes while the name is typed', async () => {

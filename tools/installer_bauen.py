@@ -64,8 +64,8 @@ ROOT_FILES = ('backup.bat', 'restore.bat', 'demo_data.bat', 'VERSION', 'LICENSE'
 DOCS = ('docs/HANDBUCH.md', 'docs/MANUAL.md', 'docs/INSTALLATION.md', 'docs/INSTALLATION.en.md')
 NEEDED_FILES = ('backend/manage.py', 'backend/serve.py', 'engine/main.py', 'tools/fenster.py', 'tools/symbole/app.ico',
                 'frontend/dist/index.html', 'frontend/dist/licenses.md', 'backend/venv/pyvenv.cfg', 'engine/venv/pyvenv.cfg')
-DATA_NAMES = {'db.sqlite3', '.secret_key', '.env', '.coverage', 'lsl_settings.json', 'lsl_api.cfg', 'version.json', 'server.json',
-              'server_pending.json', 'server_last.json'}
+DATA_NAMES = {'db.sqlite3', '.secret_key', '.env', '.coverage', 'lsl_settings.json', 'lsl_api.cfg', 'recording.json',
+              'version.json', 'server.json', 'server_pending.json', 'server_last.json'}
 SKIP_DIRS = {'__pycache__', '.git', 'node_modules', 'logs', 'media', 'backups', 'outbox', 'lsl_recordings', 'cache',
              'python-paket', 'test-results', '.pytest_cache'}
 DEV_PACKAGES = ('pip', 'setuptools', 'wheel', 'pkg_resources', '_distutils_hack', 'coverage')
@@ -87,8 +87,8 @@ def script_text(script=SCRIPT):
 
 def is_data(name):
     lower = name.lower()
-    return (lower in DATA_NAMES or lower.startswith(('db.sqlite3', 'db_before_restore_')) or lower.endswith('.pyc')
-            or lower.endswith(('.xdf', '.sqlite3', '.sqlite3-wal', '.sqlite3-shm')))
+    return (lower in DATA_NAMES or lower.startswith(('db.sqlite3', 'db_before_restore_', 'db_unpacked_'))
+            or lower.endswith(('.pyc', '.xdf', '.sqlite3', '.sqlite3-wal', '.sqlite3-shm')))
 
 
 def dev_package(name):

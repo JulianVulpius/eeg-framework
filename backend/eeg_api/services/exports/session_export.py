@@ -186,7 +186,7 @@ class SessionExport:
         delimiter = DELIMITERS.get(file_type, ';')
         ending = 'xlsx' if file_type == 'xlsx' else 'csv'
         handle = tempfile.SpooledTemporaryFile(max_size=SPOOL_BYTES)
-        with zipfile.ZipFile(handle, 'w', zipfile.ZIP_DEFLATED) as archive:
+        with zipfile.ZipFile(handle, 'w', zipfile.ZIP_DEFLATED, strict_timestamps=False) as archive:
             for name, file in FILES_IN_ZIP.items():
                 header, rows = self.table(name, typed=file_type == 'xlsx')
                 archive.writestr(f'{file}.{ending}', _content(_packed(header, rows, file_type, file)))

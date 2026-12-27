@@ -135,7 +135,7 @@ export function useAuth() {
 
   const logout = async () => {
     try {
-      await api.post('auth/logout/', null, QUIET)
+      await api.post('auth/logout/', null, { ...QUIET, isLogout: true })
       tellOtherTabs()
     } catch {}
     user.value = null

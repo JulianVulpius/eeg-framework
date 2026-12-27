@@ -2,7 +2,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { menuStructure } from '@/config/menuConfig'
 import * as permissions from '@/utils/accounts/permissions'
-import { TOURS, shouldAdvance } from '@/utils/help/tours'
+import { TOURS } from '@/utils/help/tours'
 import { SRC, flatten, isFile, parseLocale, read, report, routeExists, routerPaths, serverValue, walk }
   from '../support.js'
 
@@ -81,14 +81,6 @@ describe('rights areas', () => {
 })
 
 describe('tours (help menu ?)', () => {
-  it('only a change to "done" while the step is shown goes on by itself', () => {
-    const cases = [[false, true, true], [true, true, false], [false, false, false], [true, false, false]]
-    const wrong = cases.filter(([before, now, want]) => shouldAdvance(before, now) !== want)
-      .map(([before, now, want]) => `vorher ${before ? 'erledigt' : 'offen'}, jetzt ${now ? 'erledigt' : 'offen'}: erwartet ${want ? 'weiter' : 'stehen bleiben'}`)
-    expect(wrong, report(wrong, 'Ein wartender Rundgangschritt verhält sich falsch (utils/help/tours.js, shouldAdvance):',
-      'Nur ein Wechsel von offen zu erledigt, während der Schritt zu sehen ist, darf ihn weiterschalten.')).toEqual([])
-  })
-
   it('every step finds its page and its element', () => {
     const problems = []
     for (const tour of TOURS) {

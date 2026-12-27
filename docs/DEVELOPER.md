@@ -128,12 +128,12 @@ Double-click `test.bat` and choose a suite, or open the test page in the app: *V
 | Command | Checks | Takes |
 |---|---|---|
 | `test.bat schnell` | project checks, safety net of backend and web app | 1 to 2 min |
-| `test.bat backend` | all server tests | 3 to 5 min |
+| `test.bat backend` | all server tests | 1 to 2 min |
 | `test.bat frontend` | logic, texts, components, build, code style | 2 to 3 min |
 | `test.bat klick` | a real browser clicks through the app | 5 to 10 min |
 | `test.bat engine` | markers, LSL, sources (simulated) | 1 min |
-| `test.bat alles` | all of the above | 15 to 20 min |
-| `test.bat selbsttest` | builds typical errors into a copy and checks that the tests find them | 40 min |
+| `test.bat alles` | all of the above | 10 to 15 min |
+| `test.bat selbsttest` | builds typical errors into a copy and checks that the tests find them | 30 min |
 
 Run the quick test after every change and everything before a release. Red means: read the summary, it names
 file, line and what to do. Logs: `test-results\`. `test.bat hook` runs the project checks before every commit.

@@ -5,7 +5,6 @@
         <label for="session-notes">{{ $t('views.history.notes') }}</label>
         <textarea id="session-notes" v-model="text" rows="6" class="form-control" :placeholder="$t('views.history.notes_placeholder')"></textarea>
         <p v-if="hasBoth" class="hint-text" role="alert"><strong>{{ $t('views.history.notes_both') }}</strong></p>
-        <p v-else class="hint-text"><IconText :text="$t('views.history.notes_hint')" /></p>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn-secondary" @click="$emit('close')">{{ $t('actions.cancel') }}</button>
@@ -18,7 +17,6 @@
 <script setup>
 import { ref, watch } from 'vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
-import IconText from '@/components/ui/IconText.vue'
 import api, { reportApiError } from '@/services/api'
 
 const props = defineProps({ session: { type: Object, default: null } })

@@ -67,8 +67,9 @@ const sent = ref(false)
 const askDiscard = ref(false)
 const keepButton = ref(null)
 
+const isHere = (element) => !!element && element.closest('[role="dialog"]') === dialog.value
 const onEdit = (event) => {
-  if (!props.confirmDiscard || !event.target?.closest?.('form')) return
+  if (!props.confirmDiscard || !isHere(event.target) || !isHere(event.target.closest('form'))) return
   dirty.value = true
   sent.value = false
 }
@@ -107,7 +108,7 @@ const FOCUSABLE =
 const titleId = `modal-title-${Math.random().toString(36).slice(2, 9)}`
 const dialog = ref(null)
 let returnFocusTo = null
-let release = null
+let releases = []
 
 const focusables = () => Array.from(dialog.value?.querySelectorAll(FOCUSABLE) || [])
   .filter(element => element.offsetParent !== null || element === document.activeElement)
@@ -128,14 +129,17 @@ const onOpen = async () => {
   openDialogs.push(titleId)
   document.addEventListener('keydown', onStrayKey)
   document.documentElement.classList.add('has-modal')
-  release = holdUnsaved({ isDirty: () => dirty.value && !sent.value, discard })
+  releases = [
+    holdUnsaved({ isDirty: () => dirty.value && !sent.value, discard }),
+    holdUnsaved({ isDirty: () => dirty.value, onlyOnClose: true })
+  ]
   await nextTick()
   if (dialog.value) firstField().focus()
 }
 
 const onClose = () => {
-  release?.()
-  release = null
+  releases.forEach(release => release())
+  releases = []
   document.removeEventListener('keydown', onStrayKey)
   const index = openDialogs.lastIndexOf(titleId)
   if (index !== -1) openDialogs.splice(index, 1)

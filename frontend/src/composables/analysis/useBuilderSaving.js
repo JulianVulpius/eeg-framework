@@ -1,9 +1,9 @@
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { useSaveQueue } from '@/composables/useSaveQueue'
 import { useToast } from '@/composables/useToast'
-import { useUnsaved } from '@/composables/useUnsaved'
+import { holdWindowWhile, useUnsaved } from '@/composables/useUnsaved'
 import api, { reportApiError } from '@/services/api'
 
 const WAIT_MS = 700
@@ -60,6 +60,7 @@ export function useBuilderSaving ({ recipe, name, description, steps, pictures }
     timer = setTimeout(save, WAIT_MS)
   }, { deep: true })
 
+  holdWindowWhile(computed(() => ['unsaved', 'saving'].includes(saveState.value)))
   useUnsaved(() => saveState.value === 'failed', { save })
   onBeforeRouteLeave(async () => { if (['unsaved', 'failed'].includes(saveState.value)) await save() })
   onBeforeUnmount(() => { if (saveState.value === 'unsaved') save() })

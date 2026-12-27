@@ -271,6 +271,41 @@ test('a condition survives a new order, and the setup of a device and extra info
   await api(page, 'DELETE', `/api/metadata/registry/${rule.id}/`)
 })
 
+test('nothing a subject needs lies under the bar: the tick of a document, the field reached with Tab', async ({ page }) => {
+  const stamp = Date.now()
+  await page.setViewportSize({ width: 1366, height: 768 })
+  const token = (await page.context().cookies()).find(cookie => cookie.name === 'csrftoken').value
+  const uploaded = await page.request.post('/api/media/assets/', {
+    headers: { 'X-CSRFToken': token },
+    multipart: { file: { name: 'e.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') }, media_type: 'DOCUMENT', original_filename: 'e.pdf' }
+  })
+  const consent = await block(page, 'DOCUMENT', `E2E Einwilligung ${stamp}`, { media_asset_id: (await uploaded.json()).id, require_confirm: true, caption: 'Bitte lesen Sie in Ruhe.' })
+  const questions = []
+  for (let i = 1; i <= 24; i++) questions.push((await api(page, 'POST', '/api/metadata/definitions/', { name: `E2E ${stamp} Frage ${i}`, expected_data_type: 'STRING' })).id)
+  const long = await api(page, 'POST', '/api/metadata/groups/', { name: `E2E lang ${stamp}`, definitions: questions })
+  const { session } = await studyWith(page, `E2E-L${stamp}`, [[consent], [await block(page, 'METADATA_FORM', `E2E lang ${stamp}`, { metadata_group_id: long.id })]])
+
+  await page.goto(`/sessions/runner?sessionId=${session.id}&scope=ALL`)
+  const bar = page.locator('.unified-bottom-bar')
+  const box = async (part) => { const { y, height } = await part.boundingBox(); return { top: y, bottom: y + height } }
+  await expect(page.locator('.confirm-box')).toBeVisible()
+  expect((await box(page.locator('.confirm-box'))).bottom).toBeLessThanOrEqual((await box(bar)).top)
+
+  await page.locator('.confirm-box input').check()
+  await page.getByRole('button', { name: 'Weiter' }).click()
+  const fields = page.locator('.component-wrapper input[type="text"]')
+  await fields.first().click()
+  const limits = { top: (await box(page.locator('.runner-header'))).bottom, bottom: (await box(bar)).top }
+  for (const key of ['Tab', 'Shift+Tab']) {
+    for (let i = 1; i < questions.length; i++) {
+      await page.keyboard.press(key)
+      const field = await box(page.locator(':focus'))
+      expect(field.top, `${key} ${i}`).toBeGreaterThanOrEqual(limits.top)
+      expect(field.bottom, `${key} ${i}`).toBeLessThanOrEqual(limits.bottom)
+    }
+  }
+})
+
 test('one block takes one file or several pictures', async ({ page }) => {
   const stamp = Date.now()
   const place = await api(page, 'POST', '/api/pages/', { name: `Medien ${stamp}`, scope: 'ALL', components: [] })

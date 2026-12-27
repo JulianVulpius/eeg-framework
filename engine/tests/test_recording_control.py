@@ -1,10 +1,16 @@
+import asyncio
+import json
 import tempfile
 import threading
+import time
 import unittest
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
 import engine_test_env  # noqa: F401
+import labrecorder
+import lsl_api
 from labrecorder import LabRecorderClient, LabRecorderError, RecordingController, wait_until_complete
 
 
@@ -86,6 +92,46 @@ class RecordingControlTests(unittest.TestCase):
         with mock.patch("labrecorder.time.monotonic", return_value=161.26):
             stopped = self.controller.stop(lab, complete_timeout=0)
         self.assertEqual((stopped["duration_s"], stopped["size"], stopped["known"]), (61.3, 4, True))
+
+    def test_a_new_engine_still_knows_the_recording(self):
+        note, lab = Path(self.root) / "recording.json", LabRecorder(self.root)
+        started = RecordingController(note).start(lab, self.root, "S001", 7, file_timeout=0)
+        restarted = RecordingController(note)
+        with self.assertRaisesRegex(LabRecorderError, started["filename"]):
+            restarted.start(lab, self.root, "S002", 8, file_timeout=0)
+        stopped = restarted.stop(lab, complete_timeout=0)
+        self.assertEqual((stopped["known"], stopped["filename"], stopped["session_id"]), (True, started["filename"], 7))
+        self.assertFalse(RecordingController(note).recording)
+        for damaged in ("{", '{"started_at": "2026-12-27T10:00:00"}'):
+            note.write_text(damaged, encoding="utf-8")
+            self.assertFalse(RecordingController(note).recording, "a damaged note never keeps the engine from working")
+
+    def test_an_engine_that_starts_forgets_a_recording_that_cannot_run_any_more(self):
+        lab, now = LabRecorder(self.root), time.monotonic()
+        started = RecordingController(Path(self.root) / "recording.json").start(lab, self.root, "S001", 7, file_timeout=0)
+        long_ago = (datetime.now() - timedelta(hours=20)).isoformat(timespec="seconds")
+        for name, there, uptime, change, kept in (
+                ("only the engine was gone", True, now, {}, True), ("LabRecorder is closed", False, now, {}, False),
+                ("the computer was off", True, 60.0, {"started_at": long_ago}, False),
+                ("LabRecorder on another computer", False, 60.0, {"started_at": long_ago, "local": False}, True)):
+            with self.subTest(name), mock.patch.object(lab, "reachable", return_value=(there, None)):
+                note = Path(self.root) / "again.json"
+                note.write_text(json.dumps({**started, **change}), encoding="utf-8")
+                with mock.patch.object(labrecorder.time, "monotonic", return_value=uptime):
+                    again = RecordingController(note)
+                with mock.patch.object(lsl_api, "recorder", again), mock.patch.object(lsl_api, "lab_client", return_value=lab):
+                    asyncio.run(lsl_api.startup())
+                    asyncio.run(lsl_api.shutdown())
+                self.assertEqual((again.recording, note.exists()), (kept, kept))
+        self.assertTrue(Path(started["path"]).is_file(), "the file of the recording stays")
+
+    def test_a_recording_that_could_not_be_stopped_stays_known(self):
+        lab = LabRecorder(self.root)
+        started = self.controller.start(lab, self.root, "S001", 7, file_timeout=0)
+        with mock.patch.object(lab, "send", side_effect=LabRecorderError("away")), self.assertRaises(LabRecorderError):
+            self.controller.stop(lab, complete_timeout=0)
+        self.assertEqual(self.controller.status()["current"]["filename"], started["filename"])
+        self.assertIs(self.controller.stop(lab, complete_timeout=0)["known"], True)
 
     def test_two_starts_at_the_same_time_make_one_recording(self):
         lab = LabRecorder(self.root, meet=2)

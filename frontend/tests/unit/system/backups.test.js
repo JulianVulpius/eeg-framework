@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { backupState, REMIND_DAYS } from '@/utils/system/backupReminder'
-import { canDelete, confirmMatches, downloadUrl, lastRestoreState, problemText, spaceLow } from '@/utils/system/backups'
+import { canDelete, confirmMatches, downloadUrl, lastRestoreState, problemText, restoreProblem, spaceLow } from '@/utils/system/backups'
 
 const MB = 1024 ** 2
 
@@ -53,6 +53,14 @@ describe('backups on the page', () => {
     expect(lastRestoreState({ last_restore: { ok: false, error: 'x' } })).toBe('failed')
     expect(lastRestoreState({ last_restore: null })).toBe('')
     expect(lastRestoreState(undefined)).toBe('')
+  })
+
+  it('a restore that failed says why, one that was cut off has to be repeated', () => {
+    const t = (key, params) => `${key} ${Object.values(params).join(', ')}`.trim()
+    const problem = (last) => restoreProblem({ name: 'a.zip', ...last }, t, (key) => key === 'backups.problem.newer')
+    expect(problem({ code: 'interrupted', error: 'The restore was interrupted.' })).toBe('backups.restore_interrupted a.zip')
+    expect(problem({ code: 'newer', error: 'This backup comes from ...' })).toBe('backups.restore_failed a.zip, backups.problem.newer')
+    expect(problem({ code: '', error: 'Disk full.' })).toBe('backups.restore_failed a.zip, Disk full')
   })
 })
 

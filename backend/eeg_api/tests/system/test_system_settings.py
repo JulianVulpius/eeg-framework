@@ -113,6 +113,7 @@ class RetentionTests(TestCase):
         self.assertIn('no retention', out.getvalue())
 
         make_old(AuditLogEntry, 400, action='login')
+        make_old(MailLogEntry, 400, template='test_mail', status='saved')
         SystemSettings.load()
         SystemSettings.objects.update(audit_retention_days=365)
         out = StringIO()
@@ -125,6 +126,7 @@ class RetentionTests(TestCase):
         self.assertIn('removed 1 audit log entries', out.getvalue())
         self.assertFalse(AuditLogEntry.objects.filter(action='login').exists())
         self.assertEqual(AuditLogEntry.objects.get(action='logs_cleaned').details['source'], 'command')
+        self.assertEqual(MailLogEntry.objects.count(), 1, 'the outbox has no time limit')
 
     def test_audit_log_export(self):
         AuditLogEntry.objects.create(action='login', username='zoe', target_label='Zoë', details={'n': 1})

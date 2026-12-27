@@ -39,6 +39,13 @@ afterEach(async () => {
 })
 
 describe('choosing files', () => {
+  it('the button to upload stands above the list that opens by itself', async () => {
+    chosen.ids = []
+    await open({ kinds: ['IMAGE'] })
+    const order = page.nodes(node => node.props['data-testid'] === 'media-upload' || node.props.role === 'combobox')
+    expect(order.map(node => node.type)).toEqual(['button', 'input'])
+  })
+
   it('a gallery takes several pictures, sounds only alone', async () => {
     await open({ kinds: ['IMAGE', 'AUDIO', 'VIDEO'] })
     expect(offered()).toEqual([])

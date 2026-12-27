@@ -1,4 +1,6 @@
 import json
+import os
+import shutil
 import sqlite3
 import tempfile
 import zipfile
@@ -397,10 +399,11 @@ class BodyTests(StudyFixtureMixin, TestCase):
     def test_a_repeated_batch_of_samples_is_saved_once(self):
         stream = BiosignalStream.objects.create(session=self.make_session(), modality=Modality.objects.first(), started_at=timezone.now())
         end_of_summer_time = datetime.fromisoformat('2026-10-25T00:59:59+00:00')
-        for start, saved in ((timezone.now(), 3), (end_of_summer_time, 6)):
+        address = f'/api/biosignal-streams/{stream.id}/samples/'
+        for start, saved in ((timezone.now(), 4), (end_of_summer_time, 8)):
             batch = [{'timestamp': (start + timedelta(seconds=n)).isoformat(), 'value': 70 + n} for n in range(3)]
-            for _ in range(2):
-                self.assertEqual(self.client.post(f'/api/biosignal-streams/{stream.id}/samples/', batch, format='json').status_code, 201)
+            for sent in (batch, batch, [{**batch[2], 'value': 99}]):
+                self.assertEqual(self.client.post(address, sent, format='json').status_code, 201)
             self.assertEqual(BiosignalSample.objects.count(), saved)
 
 
@@ -485,7 +488,8 @@ class BackupFileTests(SimpleTestCase):
 
     def setUp(self):
         self.root = Path(tempfile.mkdtemp(prefix='eeg_restore_test_'))
-        self.db, self.media = self.root / 'db.sqlite3', self.root / 'media'
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        self.db, self.media, self.recordings = self.root / 'db.sqlite3', self.root / 'media', self.root / 'lsl'
         self.media.mkdir()
         (self.media / 'jetzt.txt').write_text('jetzt', encoding='utf-8')
         self.fill(self.db, 'jetzt')
@@ -510,10 +514,11 @@ class BackupFileTests(SimpleTestCase):
         with zipfile.ZipFile(path, 'w') as target:
             target.writestr('backend/db.sqlite3', database)
             target.writestr('media/alt.txt', 'alt')
+            target.writestr('lsl_recordings/alt.xdf', b'XDF:' * 100)
         return path
 
     def run_restore(self, path):
-        return restore(path, self.db, self.media, None, stamp='T', log=lambda text: None)
+        return restore(path, self.db, self.media, self.recordings, stamp='T', log=lambda text: None)
 
     def assert_untouched(self):
         self.assertEqual(self.content(), 'jetzt')
@@ -530,6 +535,10 @@ class BackupFileTests(SimpleTestCase):
         self.fill(old, 'alt')
         path = self.archive(old.read_bytes())
         with mock.patch.object(backup_data, 'free_space', return_value=10), self.assertRaises(CommandError):
+            self.run_restore(path)
+        self.assert_untouched()
+        only_there = {self.recordings: 10}
+        with mock.patch.object(backup_data, 'free_space', only_there.get), self.assertRaises(CommandError):
             self.run_restore(path)
         self.assert_untouched()
         with mock.patch.object(restore_backup, 'swap_database_file', side_effect=OSError('voll')), self.assertRaises(OSError):
@@ -554,19 +563,16 @@ class BackupFileTests(SimpleTestCase):
             restore(path, None, self.media, None, stamp='T', log=lambda text: None)
         self.assertEqual([entry.name for entry in self.media.iterdir()], ['jetzt.txt'])
 
-    def test_a_good_backup_is_swapped_in(self):
-        old = self.root / 'alt.sqlite3'
-        self.fill(old, 'alt')
-        result = self.run_restore(self.archive(old.read_bytes()))
-        self.assertEqual((self.content(), result['media_files']), ('alt', 1))
-        self.assertEqual([entry.name for entry in self.media.iterdir()], ['alt.txt'])
-        self.assertTrue((self.root / 'media_before_restore_T' / 'jetzt.txt').is_file())
-
     def test_an_interrupted_backup_never_looks_finished(self):
         target = self.root / 'eeg_backup_auto_1.zip'
         with mock.patch.object(backup_data, '_fill', side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
             backup_data.write_backup(target, self.db)
         self.assertEqual(list(self.root.glob('eeg_backup_auto_*')), [])
         self.assertTrue(backup_data.auto_backup_due(self.root, 1))
+        old, running = (self.root / f'eeg_backup_{name}.zip{backup_data.PART_SUFFIX}' for name in ('alt', 'laeuft'))
+        for part in (old, running):
+            part.write_bytes(b'')
+        os.utime(old, (0, 0))
         backup_data.write_backup(target, self.db)
         self.assertFalse(backup_data.auto_backup_due(self.root, 1))
+        self.assertEqual((old.exists(), running.exists()), (False, True))

@@ -80,6 +80,14 @@ describe('the web app and the server mean the same', () => {
     }
   })
 
+  it('every kind of record a delete preview explains has a name', () => {
+    const source = read('backend/eeg_api/services/studies/deletion.py')
+    const listed = source.slice(source.indexOf('RESEARCH_DATA_MODELS = {'), source.indexOf('}', source.indexOf('RESEARCH_DATA_MODELS = {')))
+    const kinds = [...source.matchAll(/^ {4}'([a-z]+)': /gm), ...listed.matchAll(/'([a-z]+)'/g)].map(match => match[1])
+    expect(kinds.length).toBeGreaterThan(20)
+    for (const language of LANGUAGES) expect(kinds.filter(kind => !locale(language).delete_preview.models[kind]), language).toEqual([])
+  })
+
   it('every problem of a backup has its text', () => {
     const sources = ['services/system/backups.py', 'views/backups.py'].map(file => read(`backend/eeg_api/${file}`)).join('\n')
     const codes = [...new Set([...sources.matchAll(/BackupError\(\s*'([a-z_]+)'/g)].map(match => match[1]))]

@@ -1,5 +1,5 @@
 <template>
-  <div class="metadata-value-input">
+  <div ref="root" class="metadata-value-input">
     <input
       v-if="type === 'STRING'"
       :id="inputId"
@@ -84,13 +84,13 @@
       :style="{ '--points': points.length, '--half': Math.ceil(points.length / 2), '--rest': Math.ceil(points.length / 2) + 1 }"
     >
       <span v-if="def.scale_min_label" class="scale-end">{{ def.scale_min_label }}</span>
-      <label v-for="point in points" :key="point" class="scale-point" :class="{ 'is-selected': Number(modelValue) === point }">
+      <label v-for="point in points" :key="point" class="scale-point" :class="{ 'is-selected': isChosen(point) }">
         <input
           type="radio"
           class="tile-input"
           :name="groupName"
           :value="point"
-          :checked="Number(modelValue) === point"
+          :checked="isChosen(point)"
           @change="update(point)"
         />
         <span>{{ point }}</span>
@@ -196,6 +196,7 @@ import { useI18n } from 'vue-i18n'
 import { choicesOf, isExclusiveChoice, isSliderScale, scalePoints, scaleRange, sliderStart, toggleMulti } from '@/utils/forms/metadataValues'
 import { numberIn } from '@/utils/forms/numbers'
 import { shownNumber } from '@/utils/numberText'
+import { tellChange } from '@/utils/ui/tellChange'
 import { isGiven, withSwapped } from '@/utils/values'
 
 const props = defineProps({
@@ -214,6 +215,7 @@ const points = computed(() => scalePoints(props.def))
 const slider = computed(() => isSliderScale(props.def))
 const range = computed(() => scaleRange(props.def))
 const answered = computed(() => isGiven(props.modelValue))
+const isChosen = (point) => answered.value && Number(props.modelValue) === point
 const choices = computed(() => choicesOf(props.def))
 const rankingValue = computed(() => (Array.isArray(props.modelValue) ? props.modelValue : choices.value))
 const groupName = computed(() => `q-${props.inputId || props.def.id}-${Math.random().toString(36).slice(2, 7)}`)
@@ -230,9 +232,11 @@ const multiHint = computed(() => {
   return ''
 })
 
+const root = ref(null)
 const update = (value) => {
   emit('update:modelValue', value)
   emit('input')
+  tellChange(root.value)
 }
 const clearAgain = (option) => { if (!props.required && props.modelValue === option) update('') }
 
@@ -264,6 +268,7 @@ const showAsUnderstood = () => { typed.value = shownNumber(props.modelValue, loc
   font-weight: var(--fw-semibold);
   }
 .yes-no.is-invalid .yes-no-option, .ranking.is-invalid .ranking-item { border-color: var(--danger-text); }
+.ranking .btn-icon { min-width: var(--answer-height, 30px); height: var(--answer-height, 30px); }
 .ranking.is-empty .ranking-pos { color: var(--text-muted); }
 .ranking-hint { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; font-size: var(--fs-sm);
   color: var(--text-muted); }

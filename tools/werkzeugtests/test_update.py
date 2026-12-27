@@ -95,6 +95,7 @@ class UpdateTests(unittest.TestCase):
             ran, answers = [], {}
 
             def fake_run(command, cwd, env, log, timeout, echo=False, popen=None):
+                self.assertGreaterEqual(timeout, 5 * 3600, 'große Daten brauchen Stunden')
                 ran.append([str(part) for part in command])
                 return answers.get(len(ran), (0, []))
             steps = [('Datenbank auf Stand bringen', ['python', 'manage.py', 'migrate'], folder, True)]

@@ -3,7 +3,7 @@ import api from '@/services/api'
 import engineApi from '@/services/engineApi'
 import { useAuth } from '@/composables/useAuth'
 import DevicesView from '@/views/sessions/DevicesView.vue'
-import { fakeBrowser, fakeEngine, fakeServer, fire, mountPage, pass, restore, t } from '../mountPage.js'
+import { fakeBrowser, fakeEngine, fakeServer, fire, mountPage, offline, pass, restore, t } from '../mountPage.js'
 
 const recorder = vi.hoisted(() => ({ startChecked: null }))
 vi.mock('@/components/domain/signals/LslRecordingCard.vue', () => ({
@@ -54,6 +54,14 @@ it('a session that is only typed starts no recording: it would belong to nobody'
   await choose(2)
   await page.click(startButton())
   expect(recorder.startChecked).toHaveBeenCalledOnce()
+})
+
+it('nothing can be recorded while the engine does not answer and nothing arrives', async () => {
+  engine.answer = () => { throw offline() }
+  await pass(20000)
+  expect(page.text).toContain(t('lsl.card.engine_unreachable'))
+  expect(page.text).not.toContain(t('signals.empty_text'))
+  expect(startButton().props.disabled).toBe(true)
 })
 
 it('asks the engine again after the language was changed: names of devices come from there', async () => {

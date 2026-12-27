@@ -42,7 +42,7 @@ test('an appointment is built from top to bottom: page, component, order, previe
   const second = flow.locator('.flow-page').nth(1)
   await menuChoice(second.getByTestId('flow-new-component'), 'kind-TEXT_BLOCK')
   const dialog = page.getByTestId('component-dialog')
-  await dialog.locator('.ql-editor').click()
+  await expect(dialog.locator('.ql-editor')).toBeFocused()
   await page.keyboard.type('Vielen Dank!')
   await page.keyboard.press('Enter')
   await page.keyboard.type('Bis zum nächsten Mal.')

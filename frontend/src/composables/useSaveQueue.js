@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import { holdWindow } from '@/composables/useUnsaved'
 
 export function useSaveQueue (onError) {
   const waiting = ref(0)
@@ -6,6 +7,7 @@ export function useSaveQueue (onError) {
 
   const enqueue = (work) => {
     waiting.value++
+    const release = holdWindow({ isOnlySent: true })
     const result = last.then(async () => {
       try {
         await work()
@@ -15,6 +17,7 @@ export function useSaveQueue (onError) {
         return false
       } finally {
         waiting.value--
+        release()
       }
     })
     last = result

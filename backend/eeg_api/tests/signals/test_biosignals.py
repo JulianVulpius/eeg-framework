@@ -75,15 +75,16 @@ class BiosignalTests(StudyFixtureMixin, TestCase):
         run = PresentationRun.objects.create(session=self.session, playlist_name='Music', started_at=self.start)
         TriggerEvent.objects.create(run=run, sequence=1, kind='trigger', trigger_value='10', message='Stimulus A',
                                     client_time=self.start + timedelta(seconds=10), status='confirmed')
-        TriggerEvent.objects.create(run=run, sequence=2, kind='event', message='Later',
-                                    client_time=self.start + timedelta(hours=2))
+        for sequence, message, seconds in ((2, 'End', 52), (3, 'Later', 7200)):
+            TriggerEvent.objects.create(run=run, sequence=sequence, kind='event', message=message,
+                                        client_time=self.start + timedelta(seconds=seconds))
 
         data = self.client.get(f'/api/biosignal-streams/{stream_id}/data/', {'max_points': 10}).data
         self.assertEqual(data['total_samples'], 50)
         self.assertTrue(data['downsampled'])
         self.assertLessEqual(len(data['points']), 10)
-        self.assertEqual(len(data['markers']), 1)
-        self.assertEqual(data['markers'][0]['message'], 'Stimulus A')
+        self.assertGreater(data['points'][-1]['s'], 45, 'the curve goes on to the end')
+        self.assertEqual([marker['message'] for marker in data['markers']], ['Stimulus A', 'End'])
         self.assertAlmostEqual(data['markers'][0]['s'], 10.0, places=2)
 
     def test_used_modality_cannot_be_deleted(self):

@@ -84,11 +84,14 @@ class CleanupOrphansTests(FileCase):
         for model, name in ((Stimulus, 'ton.mp3'), (MediaAsset, 'bild.png')):
             entry = model(name='Ton') if model is Stimulus else model()
             entry.file.save(name, ContentFile(b'used'), save=True)
+            os.utime(entry.file.path, (0, 0))
         for name in ('recordings/übrig.csv', 'recordings/eeg/Test_Study/Größe.csv', 'stimuli/alt/leer/rest.mp3', 'assets/rest.png',
                      'notizen/bleibt.txt'):
             path = Path(self.media_root, name)
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b'nobody')
+            os.utime(path, (0, 0))
+        Path(self.media_root, 'recordings', 'gerade.csv').write_bytes(b'arriving')
         form = MetaDataGroup.objects.create(name='Fragen')
         kind = ContentType.objects.get_for_model(Session)
         self.used = MetaDataGroupInstance.objects.create(group=form, content_type=kind, object_id=self.session.pk)
@@ -115,7 +118,7 @@ class CleanupOrphansTests(FileCase):
     def test_only_what_nobody_uses_is_deleted(self):
         self.run_command('--delete')
         left = self.media()
-        self.assertEqual(sorted(left.values()), [b'deleted earlier', b'nobody', b'used', b'used', b'used'])
+        self.assertEqual(sorted(left.values()), [b'arriving', b'deleted earlier', b'nobody', b'used', b'used', b'used'])
         self.assertEqual({name.rsplit('/', 1)[-1] for name, content in left.items() if content == b'used'},
                          {'Prüfung_Müller.csv', 'ton.mp3', 'bild.png'})
         self.assertEqual(left['notizen/bleibt.txt'], b'nobody')
@@ -127,4 +130,4 @@ class CleanupOrphansTests(FileCase):
     def test_the_trash_is_only_emptied_when_asked(self):
         self.run_command('--empty-trash')
         self.assertEqual(files_in(trash_root()), {})
-        self.assertEqual(len(self.media()), 8)
+        self.assertEqual(len(self.media()), 9)

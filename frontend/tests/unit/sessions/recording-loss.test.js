@@ -3,11 +3,13 @@ import { ref } from 'vue'
 import api from '@/services/api'
 import { usePresentationRun } from '@/composables/presentation/usePresentationRun'
 import { useSignalRecorder } from '@/composables/signals/useSignalRecorder'
-import { fakeServer, mountPage, offline, pass, refused, restore } from '../mountPage.js'
+import { isHeldAwake } from '@/composables/useIdleLogout'
+import { fakeBrowser, fakeServer, mountPage, offline, pass, refused, restore, t } from '../mountPage.js'
 
-let server
+let browser, server
 beforeEach(() => {
   vi.useFakeTimers()
+  browser = fakeBrowser()
   server = fakeServer(api)
 })
 afterEach(restore)
@@ -50,7 +52,7 @@ describe('the marker log of a presentation while the server stumbles', () => {
     for (const number of numbers(1, 1200)) add(`entry ${number}`)
     await pass(3000)
     expect(stored).toHaveLength(500)
-    expect([run.unsyncedCount.value, run.syncError.value]).toEqual([700, 'Network Error'])
+    expect([run.unsyncedCount.value, run.syncError.value]).toEqual([700, t('errors.server_unreachable')])
     await pass(3000)
     expect([run.unsyncedCount.value, run.syncError.value]).toEqual([0, null])
     const sorted = [...stored].sort((a, b) => a.sequence - b.sequence)
@@ -85,11 +87,11 @@ describe('the marker log of a presentation while the server stumbles', () => {
     run.finishRun('STOPPED')
     await pass(3000)
     expect(server.of('finish')).toEqual([])
-    expect(run.finishing.value).toBe(true)
+    expect([run.finishing.value, browser.asksOnClose()]).toEqual([true, true])
     down = false
     await pass(3000)
     expect(story(7)).toEqual(['Start: A', 'End: A', 'STOPPED'])
-    expect([run.saving.value, run.syncError.value]).toEqual([false, null])
+    expect([run.saving.value, run.syncError.value, browser.asksOnClose()]).toEqual([false, null, false])
   })
 
   it('the end of a run is tried every five seconds until it is stored, also while the next run goes on', async () => {
@@ -120,25 +122,30 @@ describe('the marker log of a presentation while the server stumbles', () => {
     expect(server.calls.length).toBe(all)
   })
 
-  it('a refusal of the server ends it, a lost login does not', async () => {
-    let status = 401
+  it('a refusal of the server ends it, a lost login or the subject mode in another window does not', async () => {
+    let refusal = refused(401)
     const answer = server.answer
     server.answer = (call) => {
-      if (call.url.endsWith('/events/')) throw refused(status)
+      if (call.url.endsWith('/events/')) throw refusal
       return answer(call)
     }
     await run.startRun({})
     add('Start: A')
     run.finishRun('COMPLETED')
+    await pass()
+    expect(server.of('events'), 'the markers go out at once, not only with the end of the run').toHaveLength(1)
     await pass(20000)
     expect(run.saving.value).toBe(true)
-    status = 404
+    refusal = refused(403, { error_code: 'KIOSK_ACTIVE' })
+    await pass(20000)
+    expect(run.saving.value).toBe(true)
+    refusal = refused(404)
     await pass(6000)
     expect(run.saving.value).toBe(false)
     const calls = server.calls.length
     await pass(60000)
     expect(server.calls.length).toBe(calls)
-    expect(run.syncError.value).toContain('404')
+    expect(run.syncError.value).toBe(t('errors.not_found'))
   })
 })
 
@@ -191,9 +198,22 @@ describe('the pulse recording while the server stumbles', () => {
     expect(sent).toEqual([[70], [71], 'stop'])
   })
 
-  it('stores the open values and the end when the page is left', async () => {
-    beat(80, 81)
+  it('nobody is signed out meanwhile, and leaving the page stores the open values with the time of the watch', async () => {
+    beat(80)
+    recorder.add({ bpm: 81, timestamp: 1767225600500 }, 81)
+    expect(isHeldAwake()).toBe(true)
     await page.leave()
-    expect(sent).toEqual([[80, 81], 'stop'])
+    expect([sent, isHeldAwake()]).toEqual([[[80, 81], 'stop'], false])
+    expect(server.of('samples')[0].data.map(sample => sample.device_timestamp)).toEqual([undefined, 1767225600.5])
+  })
+
+  it('stores the open values and the end when the page is left, also once the server is back', async () => {
+    beat(80, 81)
+    down = true
+    await page.leave()
+    expect([sent, browser.asksOnClose()]).toEqual([[], true])
+    down = false
+    await pass(5000)
+    expect([sent, browser.asksOnClose()]).toEqual([[[80, 81], 'stop'], false])
   })
 })

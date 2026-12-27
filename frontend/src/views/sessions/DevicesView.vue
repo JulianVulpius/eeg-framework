@@ -21,8 +21,8 @@
         <div v-else class="stage-empty" data-testid="devices-empty">
           <AppIcon name="pulse" :size="44" />
           <h2>{{ $t('signals.empty_title') }}</h2>
-          <p>{{ $t('signals.empty_text') }}</p>
-          <button v-if="lslOffered" type="button" class="stage-btn" @click="dock?.show('devices')">
+          <p v-if="!isCutOff">{{ $t('signals.empty_text') }}</p>
+          <button v-if="lslOffered && !isCutOff" type="button" class="stage-btn" @click="dock?.show('devices')">
             <AppIcon name="plug" /> {{ $t('signals.connect_device') }}
           </button>
         </div>
@@ -129,7 +129,8 @@
         <SessionRecordings :key="`${recordingsKey}-${importsKey}`" :session-id="sessionId" :active-id="recording.streamId" />
         <template v-if="lslOffered">
           <h3 class="files-title">{{ $t('lsl.incoming.title') }}</h3>
-          <LslIncomingPanel :key="recordingsKey" :session-id="sessionId" :sessions="sessions" @imported="importsKey++" />
+          <LslIncomingPanel :key="recordingsKey" :session-id="sessionId" :sessions="sessions"
+                            :recording-file="status?.recording?.current?.filename" @imported="importsKey++" />
         </template>
       </template>
 
@@ -314,8 +315,10 @@ const leftOut = computed(() => {
   return (isPulseWithoutSignal && otherStreams.value[0]?.name) || ''
 })
 const isDecided = computed(() => sessionId.value !== undefined)
+const isCutOff = computed(() => Boolean(engineDown.value) && !signals.value.length)
 const canStart = computed(
   () =>
+    !isCutOff.value &&
     isDecided.value &&
     !leftOut.value &&
     (wantsPulse.value || wantsFile.value) &&
@@ -427,15 +430,9 @@ watch(demoSignal, (on) => {
   }, 1000)
 })
 
-const beforeUnload = (event) => {
-  if (!isRecording.value) return
-  event.preventDefault()
-  event.returnValue = ''
-}
 onBeforeRouteLeave(() => !isRecording.value || window.confirm(t('views.biosignal.leave_confirm')))
 
 onMounted(async () => {
-  window.addEventListener('beforeunload', beforeUnload)
   loadModalities()
   api.get('sessions/').then((response) => {
     sessions.value = [...response.data].sort((a, b) => String(b.start_datetime).localeCompare(String(a.start_datetime)))
@@ -447,7 +444,6 @@ onMounted(async () => {
   if (!engineDown.value) refreshAll()
 })
 onBeforeUnmount(() => {
-  window.removeEventListener('beforeunload', beforeUnload)
   clearInterval(statusTimer)
   clearInterval(sourcesTimer)
   clearInterval(demoTimer)

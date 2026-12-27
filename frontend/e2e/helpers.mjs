@@ -257,6 +257,8 @@ function layoutProblems (page) {
     const problems = []
     const root = document.documentElement
     if (root.scrollWidth - root.clientWidth > 2) problems.push(`die Seite ist ${root.scrollWidth - root.clientWidth} px breiter als das Fenster`)
+    const tooHigh = document.querySelector('.layout-wrapper') ? root.scrollHeight - root.clientHeight : 0
+    if (tooHigh > 2) problems.push(`Kopfzeile und Menü rutschen beim Rollen ${tooHigh} px aus dem Fenster`)
     const describe = (el) => `<${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${[...el.classList].slice(0, 2).map(name => `.${name}`).join('')}>`
     const seen = new Set()
     const note = (el, text) => {

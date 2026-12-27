@@ -182,6 +182,8 @@ const submitInfo = async () => {
   }
 }
 
+defineExpose({ hasDraft: () => Boolean(formData.value.title || formData.value.description) })
+
 const executeDelete = async (infoId) => {
   try {
     await api.delete(`subject-profile-infos/${infoId}/`)

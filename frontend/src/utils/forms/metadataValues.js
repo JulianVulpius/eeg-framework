@@ -133,7 +133,7 @@ const CHECKS = {
 
 export function validateValue(question, value, required, t) {
   const type = question?.expected_data_type || 'STRING'
-  const missing = required ? t('errors.required_field') : ''
+  const missing = required ? t(type === 'RANKING' ? 'views.runner.rank_missing' : 'errors.required_field') : ''
   if (type === 'MULTI_CHOICE') {
     const ticked = Array.isArray(value) ? value.length : 0
     const side = ticked ? outside(question, ticked) : ''

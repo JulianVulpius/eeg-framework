@@ -259,10 +259,13 @@ or the field, never the value, so the old value is only in a backup.
 | Files sorted by topic, with the same names in backend, web app and tests | about 200 services and helpers in two folders could only be found by searching | a file can fit two topics; then the one that uses it most decides |
 | File names stay unique among the services, the components and the composables (`imports/import_subjects.py`, not `imports/subjects.py`) | search, tabs and error messages show which file is meant | the topic stands twice in some paths |
 | The server stays one Django app | several apps would need new migrations for every database and old backups could not be restored | the models of all topics are in one package |
+| The server tests store passwords with MD5 instead of the slow method of the app; only `manage.py test` switches to it (`RUNS_TESTS` in `core/settings.py`) | almost every test signs an account in, and PBKDF2 is slow on purpose: all server tests together went from 354 to 83 seconds of computing time | the tests use another method than the app, so one test starts the app without `test` and checks that it still uses PBKDF2 |
 | Tests open the page and use it instead of reading its source | they stay green when code is only moved or renamed | source is still read where a rule holds for all files (`tests/unit/safety/`) |
 | One way for every list page (`useRecords`, `useRecordForm`, `RecordTable`, `RecordDialog`) and one place for every request about filled-in forms (`services/formAnswers.js`) | the pages do not differ in small things nobody wanted; a bug is fixed once | a page with special wishes keeps its own code instead of a switch in the shared one |
 | Many sessions at once: what repeats (study, group, appointment, questionnaire) comes with `prefetch_related`, only what is different per session with `select_related`; answers are read as plain values | otherwise the study exists 2400 times in memory with 2400 sessions; this way export preview and evaluation take a third less time | up to four more small queries per page |
 | A page sends only the answers somebody changed, and lists (appointments of a group, pages, questions) are read again right before they are changed | two people, or two open tabs, do not overwrite each other with an old state | one more short request per change |
+| Closing the window asks as long as something is on its way to the server, going to another page of the app does not | in the app saving goes on in the background; sending while the window closes was measured and does not help when the server is away, which is the case that matters | whoever closes the window in the first second after a presentation is asked |
+| Whoever changes a value with a click says so like an input field does (`utils/ui/tellChange.js`) | one place per control instead of one per dialog, and a dialog made later is protected as well | a new control without a native event has to call it |
 | `1.000` and `1,000` are no whole number, neither in the app nor in the file for at home nor on import | the same text means one thousand in one language and one in the other; a guess would be stored without a trace | whoever types a separator is asked to correct it |
 | The audit log names the question or the field that changed, never the value; correcting one's own answers before the session ends is no entry | the log has other readers and another retention than the research data, and an add-on saves every few seconds | what stood there before is only in a backup |
 | Two notes on the same session are put together for the reader instead of the last one winning | two computers in the lab, one session | one more click when it happens |
@@ -270,8 +273,12 @@ or the field, never the value, so the old value is only in a backup.
 | Who may edit sessions may also discard one that is still empty | the same right already allows starting a session over, with all its answers; a session started by mistake would otherwise wait for somebody with more rights | "edit" can take a row away, so the server checks under a lock that nothing at all belongs to it |
 | The last page of a session offers the next subject with the same appointment, by identifier only | the most frequent way after a session; a participant may still sit in front of the screen and must not read a name | the page loads the lists of the study once more |
 | Whoever changes an appointment, a page or a form is told how many sessions keep the old state | otherwise it looks as if the change had not worked | one line more on these pages |
+| A page is printed with the browser (Ctrl+P): the frame of the app leaves menu, help and notices off the paper and prints in light colours | every page prints whole, nobody has to look for a second way | charts in the dark theme keep their pale axes: they are pictures |
 | Decimals on the screen follow the language of the app; files and the marker log keep one fixed form | the report said 7,5 and the evaluation 7.50; programs that read the files must not depend on the language of whoever saved them | a number copied from the German page has a comma |
 | The questionnaire for at home waits 100 ms before it reads or writes the storage of the browser | for a page opened as a file, Chromium sometimes hands out an empty storage in the first milliseconds and drops everything written to it: about 3 of 100 drafts were lost, none in 1300 tries with the wait | files made before 27 December 2026 still have the error and have to be made again |
+| The engine writes down which recording is running instead of sending "stop" before every start, and forgets it when it starts without LabRecorder or after the computer was off | after a crash the file still goes into its session; a "stop" could end the recording of somebody else, and versions of LabRecorder treat it differently | a recording started by hand in LabRecorder stays unknown to the app; after a power failure the file has to be taken over by hand |
+| Recordings lie unpacked in a backup | packing an EEG saves a tenth to a fifth and takes more than ten times as long, and it happens while the app starts | larger backups |
+| A restore is never cut off by closing the window; one that did not get to its end is taken back at the next start | stopping it between two renames would leave old media beside a new database | the restore has to be ordered once more |
 | Closing the window logs out only if the lab switches it on | on a computer of one person it would only be one more login a day; on a shared one it matters | in an ordinary browser it works only when all its windows are closed |
 | Python cleans up its memory as often as it wants to | cleaning up less often was measured: a third faster with 2400 sessions, but 400 to 500 MB more memory | large studies wait a little longer |
 | The same few lines may stand in backend, engine and tools (free disk space, comparing versions) | they are installed and updated separately and must not import each other | a change there has to be made in two or three places |
@@ -389,6 +396,10 @@ All colours, font sizes, spacing, radii and shadows are defined once as CSS vari
   `safety/appearance.test.js` keeps it that way.
 - Hints and notes look the same everywhere (`components/notes.css`): `view-hint` for a notice inside a page, `hint`
   for small help text, `note note-info|success|warning|danger` for boxed messages.
+- What scrolls has a position of its own (`.page-container`, `.sidebar-nav`): hidden labels (`sr-only`) are placed absolutely and would
+  otherwise make the document higher than the window, and the whole app slides away.
+- Colours of the dark theme are only for the screen (`@media screen` in `variables.css`). A frame that scrolls by itself loses its
+  limit on paper (`components/tables.css`), otherwise rows are missing without a word.
 - One filled button per area shows the main action (`btn-primary`); buttons in rows of a list are
   `btn-secondary btn-sm`. There is no second fill colour for buttons.
 - A list wider than the window grows its frame (`table-container`) and the page scrolls sideways; the column with
@@ -446,6 +457,8 @@ go: [datamodel.md](datamodel.md#the-three-kinds-of-data).
   and additional data. They do not apply when answers are imported from a table.
 * **Sessions made with the first release (1.0.0)** with the same questionnaire on two pages hold only one answer, the last one that was saved. It is
   shown at the first place, and the second place counts as open.
+* **Scales with a 0** showed the 0 as chosen before anybody had answered, until 27 December 2026, and a click on it was not stored. In
+  sessions from before, an empty answer to such a question can mean 0. On a phone this also concerned tables of scales.
 * **Documents**: PDFs are shown inside the runner by the browser's own viewer; other formats (Word ...) only as
   download. A reading confirmation cannot be withdrawn in the app (it documents that the information was shown).
 * **Add-ons** run in a sandboxed frame without network (no libraries from the internet, no browser storage, no
@@ -483,7 +496,8 @@ go: [datamodel.md](datamodel.md#the-three-kinds-of-data).
 * **Several lab computers**: no work without the server (nothing is kept on the lab computer meanwhile, except the
   markers and pulse values of a running presentation). JSON fields come back from PostgreSQL with their keys in
   another order; nothing in the app depends on it. The connection is only encrypted when the server has a
-  certificate.
+  certificate. A restore to the server that still runs is not noticed by a second start on the same computer: what is
+  entered meanwhile is replaced.
 * **Stable server**: plain HTTP like the development servers; one server process (waitress, 12 threads, 4 more for the
   entrance of participants) is plenty for a lab, but not meant for the internet. From outside only behind a web server
   with https ([hochschul-login.en.md](hochschul-login.en.md)).

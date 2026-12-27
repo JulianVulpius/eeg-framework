@@ -360,7 +360,8 @@ class ConfigurationTests(unittest.TestCase):
             self.skipTest('kein .gitignore (Projekt ohne git)')
         entries = {line.strip() for line in path.read_text(encoding='utf-8').splitlines()}
         needed = ['db.sqlite3', 'media/', 'backups/', '.env', 'backend/.secret_key', 'outbox/', 'lsl_recordings/',
-                  'python-paket/',
+                  'python-paket/', 'engine/recording.json',
+                  'backend/db_unpacked_*', 'media_before_restore_*/', 'media_restore_*/',
                   'test-results/', 'frontend/e2e/.data/', 'frontend/e2e/.auth/', 'frontend/e2e/report/',
                   'frontend/e2e/results/', 'frontend/coverage/', '/build/', '/logs/', 'backend/logs/', 'engine/logs/',
                   '/EEG-Framework-Offline-Installer.exe', '/EEG-Framework-Installer.exe',

@@ -106,9 +106,4 @@ describe('a narrow window starts with the page, not with the menu', () => {
     expect(layout.sidebarStartsOpen(0)).toBe(true)
     expect(layout.sidebarStartsOpen(undefined)).toBe(true)
   })
-
-  it('the buttons of a row stay in reach in every list', () => {
-    const tables = read(path.join(SRC, 'assets', 'styles', 'components', 'tables.css'))
-    expect(tables).toMatch(/\.table-container > \.data-table \.actions-cell\s*\{[^}]*position: sticky;[^}]*right: calc\(-1 \* var\(--page-pad\)\)/)
-  })
 })

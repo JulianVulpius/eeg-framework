@@ -259,7 +259,7 @@ class ConvertedFileTests(TempMediaMixin, StudyFixtureMixin, TestCase):
         self.assertIn('35 of 60', recording.metadata['warnings'][-1])
         self.assertFalse(self.upload('ganz.edf', bdf(['EEG Cz', 'EEG Pz'], 25, 25)).metadata['warnings'])
 
-    def test_metadata_of_an_older_version_is_read_again_and_markers_stay_out_of_the_answer(self):
+    def test_metadata_of_an_older_version_is_read_again_while_the_file_exists(self):
         recording = self.upload('unicorn.csv', self.table(250, 4, {250: '7'}))
         old = {**recording.metadata, 'parser': 1, 'streams': [{**recording.metadata['streams'][0], 'channels': ['alt']}]}
         Recording.objects.filter(pk=recording.pk).update(metadata=old)
@@ -268,6 +268,9 @@ class ConvertedFileTests(TempMediaMixin, StudyFixtureMixin, TestCase):
         shown = self.client.get(f'/api/recordings/{recording.id}/').data['metadata']['streams']
         self.assertFalse([stream for stream in shown if 'markers' in stream])
         self.assertTrue(Recording.objects.get(pk=recording.pk).metadata['streams'][-1]['markers'])
+        Recording.objects.filter(pk=recording.pk).update(metadata=old)
+        os.remove(recording.file.path)
+        self.assertEqual(current_metadata(Recording.objects.get(pk=recording.pk))['streams'][0]['channels'], ['alt'])
 
     def test_bids_counts_events_in_samples_and_names_the_gap(self):
         writer = XdfWriter()

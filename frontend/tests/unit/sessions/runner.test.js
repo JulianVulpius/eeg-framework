@@ -3,9 +3,10 @@ import RunnerFinished from '@/components/domain/runner/RunnerFinished.vue'
 import { useAuth } from '@/composables/useAuth'
 import api from '@/services/api'
 import { useGlobalModal } from '@/composables/useGlobalModal'
+import { hasUnsaved, useLeaveQuestion } from '@/composables/useUnsaved'
 import { createSlideshow, isInlineDocument } from '@/utils/sessions/runnerMedia'
 import SessionRunnerView from '@/views/sessions/SessionRunnerView.vue'
-import { fakeBrowser, fakeServer, mountPage, offline, pass, refused, restore, t, textOf } from '../mountPage.js'
+import { fakeBrowser, fakeServer, fire, mountPage, offline, pass, refused, restore, t, textOf } from '../mountPage.js'
 
 const { block } = vi.hoisted(() => ({
   block: (name, slow) => ({
@@ -58,6 +59,14 @@ describe('going on in the session', () => {
 
   it('an add-on gets the turn of the session within its appointment', () => {
     expect(page.parts('StandardAddonBlock')[0].attrs.turn).toBe(3)
+  })
+
+  it('counts what is entered on the page as unsaved, but not what belongs to a dialog on it', async () => {
+    const content = page.nodes(node => node.props['data-tour'] === 'runner-page')[0]
+    await fire(content, 'change', { target: { closest: (part) => part.includes('dialog') } })
+    expect(hasUnsaved()).toBe(false)
+    await fire(content, 'change')
+    expect(hasUnsaved()).toBe(true)
   })
 
   it('the last page ends the session once', async () => {
@@ -177,12 +186,35 @@ describe('the next session', () => {
   })
 })
 
-describe('a questionnaire while the server is out of reach', () => {
+describe('the answers of a questionnaire', () => {
   const form = { group_id: 5, group_name: 'Befinden', group_description: '', definitions: [{ id: 7, name: 'Alter', expected_data_type: 'INTEGER' }] }
   const onePage = (id) => ({ id, name: `Seite ${id}`, complete: false, components: [{ id, type: 'METADATA_FORM', name: 'x', parameters: {}, form, repeat: 0 }] })
-  const answers = () => page.parts('StandardMetadataForm')[0].setupState.formValues
+  const answers = (index = 0) => page.parts('StandardMetadataForm')[index].setupState.formValues
 
-  it('keeps the answers, says so, and saves them with the next tap', async () => {
+  it('are stored before the menu or a presentation leads away from the page', async () => {
+    await page.leave()
+    server = fakeServer(api, ({ url }) => (url.includes('/blueprint/') ? { pages: [onePage(1), onePage(2)], resume_page_index: 0 } : {}))
+    page = await mountPage(SessionRunnerView, {}, { path: '/sessions/runner?sessionId=1' })
+    await pass(10)
+    const stored = () => server.of('/save_metadata/').map(call => call.data.values[0].value)
+    const answer = async (index, value) => {
+      answers(index)[7] = value
+      await fire(page.node(node => node.props['data-tour'] === 'runner-page'), 'input')
+    }
+    await answer(0, 42)
+    await page.click(page.node('runner-menu'))
+    await page.click(page.nodes('runner-page')[1])
+    expect([now(), stored()]).toEqual([1, []])
+    await useLeaveQuestion().save()
+    await pass()
+    expect([now(), stored()]).toEqual([2, [42]])
+    await answer(1, 43)
+    page.parts('RunnerBlock')[1].emit('open')
+    await pass(10)
+    expect([stored(), page.router.currentRoute.value.path]).toEqual([[42, 43], '/sessions/control'])
+  })
+
+  it('stay while the server is out of reach, the page says so, and the next tap stores them', async () => {
     await page.leave()
     let isOffline = true
     server = fakeServer(api, ({ url }) => {

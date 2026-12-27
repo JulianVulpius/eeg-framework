@@ -18,11 +18,11 @@ vi.mock('@/components/domain/addons/AddonFrame.vue', () => ({
   }
 }))
 
-let server, engine, page, down, stored, events, blocks
+let browser, server, engine, page, down, stored, events, blocks
 
 beforeEach(() => {
   vi.useFakeTimers()
-  fakeBrowser()
+  browser = fakeBrowser()
   engine = fakeEngine()
   results.length = 0
   down = false
@@ -125,8 +125,10 @@ describe('tasks in the session', () => {
     await pass(20)
     expect(page.text).toContain(t('addons.runner.save_failed'))
     expect(await problemOf('Oddball')).toBe('add-on results not saved')
+    expect(browser.asksOnClose()).toBe(true)
     down = false
     expect(await problemOf('Oddball')).toBe('')
+    expect(browser.asksOnClose()).toBe(false)
     expect(stored).toMatchObject({ '1:1': '7', '1:98': '3' })
     expect(stored['1:99']).toMatch(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/)
     expect(page.text).toContain(t('addons.runner.completed'))

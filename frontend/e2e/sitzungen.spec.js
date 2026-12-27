@@ -2,6 +2,10 @@ import { expect, test } from '@playwright/test'
 import { api, checkPage, chooseOption, DEMO, QUIET_TUTORIAL, rowAction } from './helpers.mjs'
 
 const row = (page, part, person) => page.getByTestId(`sessions-${part}`).locator('tr').filter({ hasText: person })
+const removeSessionsOf = async (page, person) => {
+  const all = await api(page, 'GET', '/api/sessions/')
+  for (const { id } of all.filter(entry => entry.subject_identifier === person)) await api(page, 'DELETE', `/api/sessions/${id}/?confirm=${person}`)
+}
 const rows = (part) => part.locator('tr:not(.section-row):not(.more-row)')
 
 let demo = null
@@ -13,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('a session goes from "up next" to "in progress", is interrupted and continued where it stopped', async ({ page }) => {
-  for (const session of (await api(page, 'GET', '/api/sessions/')).filter(entry => entry.subject_identifier === 'P-005')) await api(page, 'DELETE', `/api/sessions/${session.id}/?confirm=P-005`)
+  await removeSessionsOf(page, 'P-005')
   await page.goto(`/sessions/launcher?study=${demo.id}`)
   await expect(page, 'die alte Adresse führt auf die neue Seite').toHaveURL(new RegExp(`/sessions/list\\?study=${demo.id}$`))
   await row(page, 'planned', 'P-005').getByTestId('session-start').click()
@@ -46,6 +50,54 @@ test('a session goes from "up next" to "in progress", is interrupted and continu
   await expect(open).toContainText('angefangen')
   await open.getByTestId('session-continue').click()
   await expect(page.getByRole('progressbar'), 'weiter auf der Seite, auf der unterbrochen wurde').toHaveAttribute('aria-valuenow', '100')
+})
+
+test('started by mistake: an empty session is discarded, one with a note has to be deleted', async ({ page }) => {
+  await removeSessionsOf(page, 'P-005')
+  await page.goto(`/sessions/list?study=${demo.id}`)
+  const start = async () => {
+    await row(page, 'planned', 'P-005').getByTestId('session-start').click()
+    await expect(page).toHaveURL(/\/sessions\/runner/)
+    await page.getByTestId('runner-menu').click()
+  }
+  const dialog = page.getByRole('dialog')
+  await start()
+  await page.getByTestId('runner-pause').click()
+  await expect(row(page, 'open', 'P-005')).toContainText('noch leer')
+  await rowAction(row(page, 'open', 'P-005'), 'delete')
+  await expect(dialog).toContainText('Es ist noch nichts gespeichert.')
+  await dialog.getByRole('button', { name: 'Verwerfen', exact: true }).click()
+  await expect(row(page, 'planned', 'P-005')).toHaveCount(1)
+
+  await start()
+  await page.getByTestId('runner-note').click()
+  await dialog.getByLabel('Notizen').fill('Elektrode Cz nachgegelt')
+  await dialog.getByRole('button', { name: 'Speichern' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page, 'die Sitzung läuft weiter').toHaveURL(/\/sessions\/runner/)
+  await page.getByTestId('runner-menu').click()
+  await page.getByTestId('runner-pause').click()
+  await expect(row(page, 'open', 'P-005').getByTitle('Elektrode Cz nachgegelt')).toBeVisible()
+  await rowAction(row(page, 'open', 'P-005'), 'delete')
+  await expect(dialog).toContainText('P-005')
+  await expect(dialog.getByRole('textbox'), 'zum Löschen gehört die Kennung').toBeVisible()
+})
+
+test('the last page starts the next subject with the same appointment', async ({ page }) => {
+  await removeSessionsOf(page, 'P-005')
+  const done = (await api(page, 'GET', `/api/sessions/?event=${demo.id}`)).find(entry => entry.subject_identifier === 'P-001' && entry.phase_order === 1)
+  await page.goto(`/sessions/runner?sessionId=${done.id}`)
+  await page.getByTestId('runner-menu').click()
+  await page.getByTestId('runner-page').last().click()
+  await page.locator('[data-tour="runner-next"]').click()
+  const next = page.getByTestId('runner-next-session')
+  await expect(next).toHaveText('Nächste Sitzung: P-005')
+  await expect(page.getByRole('main'), 'der Proband sitzt vielleicht noch da').not.toContainText('Jonas')
+  await next.click()
+  await expect(page).not.toHaveURL(new RegExp(`sessionId=${done.id}(&|$)`))
+  await page.getByTestId('runner-menu').click()
+  await expect(page.getByRole('menu')).toContainText('P-005')
+  await removeSessionsOf(page, 'P-005')
 })
 
 test('the list: parts, search, filter and the study of the start card belong together', async ({ page }) => {
@@ -117,6 +169,11 @@ test('small screens: nothing sticks out, the buttons of long dialogs stay in rea
     expect((await page.locator('.top-bar').boundingBox()).height, url).toBeLessThan(64)
     expect((await page.locator('.user-button').boundingBox()).x + (await page.locator('.user-button').boundingBox()).width, url).toBeLessThanOrEqual(390)
   }
+  await page.setViewportSize({ width: 820, height: 1180 })
+  await page.goto('/sessions/list')
+  const first = rows(page.getByTestId('sessions-complete')).first()
+  await expect(first.locator('.date-cell'), 'auf dem Tablet steht das Datum unter dem Termin').toBeHidden()
+  await expect(first.locator('.date-below')).toHaveText(/^\d\d\.\d\d\.\d{4}, \d\d:\d\d/)
   await page.setViewportSize({ width: 1100, height: 600 })
   await page.goto('/stimuli/playlists')
   await page.locator('.actions-cell button').first().click()

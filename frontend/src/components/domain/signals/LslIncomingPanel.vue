@@ -68,6 +68,7 @@ import { useFormatters } from '@/composables/useFormatters'
 import { formatElapsed } from '@/utils/signals/biosignal'
 import { localDay } from '@/utils/dates'
 import { formatBytes } from '@/utils/files/files'
+import { shownNumber } from '@/utils/numberText'
 import { triggerCheckState } from '@/utils/signals/lsl'
 import { foreignName, RECORDING_KINDS, targetLabel } from '@/utils/files/recordingMatch'
 
@@ -146,7 +147,7 @@ const importedText = (file, place) => {
   return t('lsl.incoming.imported_into', { file: file.name, session })
 }
 const syncText = (state, check) => {
-  if (state === 'ok') return t('lsl.sync.ok', { n: check.matched, ms: check.max_deviation_ms ?? 0 })
+  if (state === 'ok') return t('lsl.sync.ok', { n: check.matched, ms: shownNumber(check.max_deviation_ms ?? 0) })
   return state === 'warn' ? t('lsl.sync.warn', { matched: check.matched, total: check.triggers_in_file_window }) : ''
 }
 

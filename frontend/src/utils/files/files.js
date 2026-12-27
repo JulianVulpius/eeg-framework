@@ -1,3 +1,4 @@
+import { fixedNumber } from '@/utils/numberText'
 import { isGiven } from '@/utils/values'
 
 export function formatBytes(bytes) {
@@ -6,8 +7,8 @@ export function formatBytes(bytes) {
   if (!Number.isFinite(n) || n < 0) return '-'
   if (n < 1024) return `${n} B`
   if (n < 1024 ** 2) return `${Math.round(n / 1024)} KB`
-  if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`
-  return `${(n / 1024 ** 3).toFixed(2)} GB`
+  if (n < 1024 ** 3) return `${fixedNumber(n / 1024 ** 2, 1)} MB`
+  return `${fixedNumber(n / 1024 ** 3, 2)} GB`
 }
 
 const MAX_STEM_CHARS = 60

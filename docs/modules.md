@@ -892,8 +892,8 @@ from that tree.
 
 resources/fragebogen.html: the object TEXTS holds German and English. A key may appear only once per language: a second one with
 the same name silently replaces the first. The file has two scripts: "logik" (EEGLogik) holds the rules without a page, the second
-one draws. What the second one uses as L.<name> has to be listed in the return at the end of EEGLogik; only a click test notices
-when it is missing there.
+one draws. It starts after BROWSER_STORAGE_READY_MS, because the storage of a page opened as a file is not reliable before that
+(ENTWICKLUNG.md, section 6). What the second one uses as L.<name> has to be listed in the return at the end of EEGLogik.
 ```
 
 ### `backend/eeg_api/services/sessions/presentation_flow.py`
@@ -1115,6 +1115,7 @@ Name of a copy: "<name> (Kopie)", "<name> (Kopie 2)" ..., the first that is free
 Delete preview: GET /<resource>/<id>/delete-preview/ says what goes with the row, which links are only cut, what blocks the delete
 (PROTECT / RESTRICT, or an extra rule of the view), how many files are affected, whether research data is (`severity: high`), and for
 sessions the phrase to type. Django's own deletion Collector computes the cascade, so the preview always matches a real delete.
+is_untouched(session): nothing hangs on the session and nobody wrote or released anything, so discarding it loses nothing.
 ```
 
 ### `backend/eeg_api/services/studies/learning.py`
@@ -1493,6 +1494,8 @@ sessions/<id>/addon-events/          {component_id, repeat, run_id?, events, fin
                                      run. An event with the same sequence replaces itself, so sending twice does no harm
 sessions/<id>/presentation/          what the appointment planned and what to preset
 sessions/<id>/finish/, reset/        docs/datamodel.md, "Study design and sessions"
+sessions/<id>/discard/               DELETE with the right to edit: takes back a session started by mistake, 400 as soon as
+                                     anything belongs to it (deletion.py: is_untouched)
 sessions/<id>/invitation/            GET, POST {days} or {withdraw: true}
 sessions/<id>/notify-subject/        e-mail to the subject account
 sessions/<id>/report/                everything for the report of one session
@@ -2004,14 +2007,23 @@ stimulus runs.
 Parts of views/sessions/SessionRunnerView.vue. RunnerBlock.vue shows one component of a page: its table BLOCKS says which
 file belongs to which type, and submit() asks that file to save. A new type of component needs one line there and
 one in PreviewPage.vue, which shows a placeholder for what needs a session.
-RunnerFinished.vue is the last page of a session: what is still open, back, next session, leave.
+RunnerFinished.vue is the last page of a session: what is still open, back, leave, and for the team the next session.
+```
+
+### `frontend/src/components/domain/runner/NextSessionButton.vue`, `frontend/src/composables/useNextSession.js`
+
+```text
+Who is next: the following identifier with the same appointment (sessionPlan.js: nextInLine). The button names only the
+identifier, never the name, because a participant may still sit in front of the screen. It keeps the location of the session
+that has just ended. If somebody else has started the next one meanwhile, it leads to the list instead. When the lists cannot
+be loaded, there is simply no button.
 ```
 
 ### `frontend/src/components/domain/runner/RunnerMenu.vue`
 
 ```text
 The only menu of a running session. For everybody: pages, full screen, language, pause; for the team also identifier and group,
-presentation, devices. The group is not shown on the page itself, because in a blind study the participant must not read it.
+note, presentation, devices. The group is not shown on the page itself, because in a blind study the participant must not read it.
 ```
 
 ### `frontend/src/components/domain/runner/RunnerPreview.vue`
@@ -2156,7 +2168,8 @@ Together with SortHeader, RowName, RowMenu, ListEnd and composables/useList.js i
 ```text
 The buttons of a row: up to two stay visible, with more the first one stays and everything else moves into the menu
 "⋯" (RowMenu). `extra` adds actions of one list. Additional data has one entry: it opens for editing, or only
-for reading when the rights end there. The rights decide which exist (own entries, area, level).
+for reading when the rights end there. The rights decide which exist (own entries, area, level). deleteLevel and
+deleteTitle are for rows that may be removed with less: the list of sessions lets who may edit discard an empty session.
 ```
 
 ### `frontend/src/components/ui/AppIcon.vue`
@@ -2497,6 +2510,15 @@ composables/useFormatters.js binds them to the language of the app. formatPeriod
 yesterday at half past midnight.
 ```
 
+### `frontend/src/utils/numberText.js`
+
+```text
+How a number stands on the screen: with a comma in German, with a point in English, asked from Intl, so another language gets
+its own mark. fixedNumber(number, digits) instead of toFixed(), shownNumber(value) instead of String(value) or a number in a
+template. No separators for thousands: "1.234" would be read as a decimal number by half of the readers. Files (utils/files/
+csv.js, exports of the server) and the marker log keep their own fixed form, because programs read them.
+```
+
 ### `frontend/src/utils/latest.js`
 
 ```text
@@ -2669,7 +2691,7 @@ calculated; nothing is downloaded.
 One place for how the answer to a question looks in the UI, how it is sent to the API and how it is shown in reports, for every
 question type (stored forms: docs/datamodel.md).
 
-Numbers are typed as text (utils/forms/numbers.js: numberIn, shownNumber): a comma and a point are both a decimal sign, a
+Numbers are typed as text (utils/forms/numbers.js: numberIn): a comma and a point are both a decimal sign, a
 whole number has no separators. The browser field type="number" drops "7,5" without a word in some languages.
 BOOLEAN and RANKING start without an answer, so an untouched question is not stored as "no" or as the order of its options.
 ```
@@ -2798,7 +2820,8 @@ The states of a check before a presentation. "todo" is not "err": a fresh page s
 
 ```text
 What comes next: nextAppointment() is the first appointment of a group without a session, plannedRows() lists everybody
-who may start (in a group, no begun session, study not over unless it is chosen), sections() sorts the list of sessions.
+who may start (in a group, no begun session, study not over unless it is chosen), nextInLine() names who follows after a
+session, sections() sorts the list of sessions. launchRequest() turns a row into what POST sessions/ needs.
 Works on data the page has loaded anyway, so there is no extra request.
 ```
 
@@ -2890,7 +2913,8 @@ field, and groups with several fields (date + time, checkbox lists) are left alo
 chart.js draws on a canvas and knows nothing of the colour tokens of the app: its labels stay dark grey and its grid lines black, hard to
 read on a dark page. Here the colours are read from the tokens, so every chart follows the theme (useChartColours.js draws it again when
 somebody switches). withLightTheme draws a part of the page with the LIGHT tokens for a moment, for saved pictures and the report.
-seriesColour gives the colours of several rows of values in one chart.
+seriesColour gives the colours of several rows of values in one chart. themed() also hands the language of the app to
+chart.js, which would otherwise write the numbers at the axes in the language of the browser.
 No import of chart.js: this file is small and may be loaded by pages without a chart.
 ```
 

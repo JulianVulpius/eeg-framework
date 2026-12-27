@@ -6,7 +6,7 @@ from django.contrib.sessions.backends.base import UpdateError
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from eeg_api.models import Role, Stimulus, SubjectProfile
+from eeg_api.models import Role, Stimulus, SubjectProfile, SystemSettings
 from eeg_api.permissions import effective_permissions, merge_levels
 from eeg_api.services.accounts.accounts import get_profile
 from eeg_api.tests.fixtures import PASSWORD, StudyFixtureMixin, logged_in_client, login, make_user
@@ -57,6 +57,22 @@ class FirstStartAndLoginTests(TestCase):
         self.assertEqual(client.patch('/api/auth/me/', {'language': 'en'}, format='json').data['language'], 'en')
         self.assertEqual(client.post('/api/auth/logout/').status_code, 204)
         self.assertEqual(client.get('/api/stimuli/').status_code, 401)
+
+
+    def test_closing_the_window_signs_out_only_where_the_lab_wants_it(self):
+        make_user('carla', ['analyst'])
+
+        def lifetime(client):
+            signed_in = client.post('/api/auth/login/', {'username': 'carla', 'password': PASSWORD}, format='json')
+            return signed_in.cookies[settings.SESSION_COOKIE_NAME]['max-age']
+
+        client = APIClient()
+        self.assertEqual(lifetime(client), settings.SESSION_COOKIE_AGE)
+        SystemSettings.objects.update(logout_on_close=True)
+        self.assertEqual(lifetime(client), '')
+        self.assertEqual(client.get('/api/auth/me/').cookies[settings.SESSION_COOKIE_NAME]['max-age'], '')
+        SystemSettings.objects.update(logout_on_close=False)
+        self.assertEqual(lifetime(client), settings.SESSION_COOKIE_AGE)
 
 
 class AccountManagementTests(TestCase):

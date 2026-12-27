@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { api, rowAction } from './helpers.mjs'
+import { ADMIN, api, loginAs, rowAction } from './helpers.mjs'
 
 test('"Nichts davon" stands alone - in the editor of a question and in its preview', async ({ page }) => {
   await page.goto('/metadata/definitions')
@@ -39,6 +39,30 @@ test('the lab standard moves the messages of an account that chose nothing', asy
   } finally {
     const settings = await api(page, 'GET', '/api/admin/settings/')
     await api(page, 'PUT', '/api/admin/settings/', { ...settings, display_defaults: {} })
+  }
+})
+
+test('closing the window logs out where the lab switched it on', async ({ page, browser }) => {
+  const person = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+  const reopened = async () => {
+    const tab = await person.newPage()
+    await loginAs(tab, ADMIN.username, ADMIN.password)
+    const kept = (await person.cookies()).filter(cookie => cookie.expires !== -1)
+    await person.clearCookies()
+    await person.addCookies(kept)
+    await tab.goto('/account')
+    return tab
+  }
+  await expect(await reopened(), 'ohne die Einstellung bleibt es, wie es war').toHaveURL(/\/account$/)
+  await page.goto('/admin/settings')
+  try {
+    await page.getByLabel('Beim Schließen des Fensters abmelden').check()
+    await page.getByTestId('save-bar-save').click()
+    await expect(page.getByTestId('save-bar-save')).toBeHidden()
+    await expect(await reopened()).toHaveURL(/\/login/)
+  } finally {
+    await api(page, 'PATCH', '/api/admin/settings/', { logout_on_close: false })
+    await person.close()
   }
 })
 

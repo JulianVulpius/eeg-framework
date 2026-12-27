@@ -1,3 +1,4 @@
+import { fixedNumber, inLanguage, shownNumber } from '@/utils/numberText'
 import { finiteOrNull, isGiven, listOf } from '@/utils/values'
 
 export const BANDS = [
@@ -34,7 +35,7 @@ export function bandIndex(key, bands = BANDS) {
 }
 
 export function bandRange(band, t) {
-  return band ? `${t('common.range', { from: band.low, to: band.high })} Hz` : ''
+  return band ? `${t('common.range', { from: shownNumber(band.low), to: shownNumber(band.high) })} Hz` : ''
 }
 
 export function bandValue(part, channel, bandKey, relative, bands = BANDS) {
@@ -49,16 +50,16 @@ export function formatPower(value) {
   if (number === null) return '-'
   const size = Math.abs(number)
   if (size >= 100) return number.toFixed(0)
-  if (size >= 10) return number.toFixed(1)
-  if (size >= 1) return number.toFixed(2)
+  if (size >= 10) return fixedNumber(number, 1)
+  if (size >= 1) return fixedNumber(number, 2)
   if (size === 0) return '0'
-  return number.toPrecision(3)
+  return inLanguage(number.toPrecision(3))
 }
 
 export function formatBand(value, relative) {
   const number = finiteOrNull(value)
   if (number === null) return '-'
-  return relative ? `${(number * 100).toFixed(1)} %` : formatPower(number)
+  return relative ? `${fixedNumber(number * 100, 1)} %` : formatPower(number)
 }
 
 export function measureParams(measure, relative, bands = BANDS) {

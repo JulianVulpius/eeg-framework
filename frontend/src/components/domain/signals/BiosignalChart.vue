@@ -44,6 +44,7 @@ import { Scatter } from 'vue-chartjs'
 import { Chart as ChartJS, LinearScale, PointElement, LineElement, LineController, ScatterController, Tooltip, Legend } from 'chart.js'
 import api from '@/services/api'
 import { useChartColours } from '@/composables/useChartColours'
+import { shownNumber } from '@/utils/numberText'
 import { buildChartData, formatElapsed, markerLabel } from '@/utils/signals/biosignal'
 import { themed } from '@/utils/ui/chartTheme'
 import { latestOnly } from '@/utils/latest'
@@ -100,7 +101,7 @@ const chartOptions = computed(() => themed({
         title: (items) => (items.length ? formatElapsed(items[0].parsed.x) : ''),
         label: (item) => (item.raw && item.raw.label
           ? item.raw.label
-          : `${item.parsed.y} ${props.stream.unit || ''}`.trim())
+          : `${shownNumber(item.parsed.y)} ${props.stream.unit || ''}`.trim())
       }
     }
   }

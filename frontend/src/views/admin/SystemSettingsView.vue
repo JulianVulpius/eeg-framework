@@ -10,6 +10,13 @@
         <h2 id="settings-login" class="block-title">{{ $t('settings.login_title') }}</h2>
         <SettingNumber v-for="field in LOGIN_FIELDS" :key="field" v-model="form[field]" :field="field" :range="RANGES[field]" :hint="hintOf(field)"
                        :error="errors[field]" :disabled="!canEdit" />
+        <label class="checkbox-option" for="settings-logout_on_close">
+          <input id="settings-logout_on_close" v-model="form.logout_on_close" type="checkbox" :disabled="!canEdit" />
+          <span>
+            {{ $t('settings.logout_on_close') }}
+            <small class="hint-text">{{ $t('settings.logout_on_close_hint') }}</small>
+          </span>
+        </label>
       </section>
 
       <section class="card block" aria-labelledby="settings-security" data-testid="settings-security" data-tour="settings-security">
@@ -112,7 +119,7 @@ const RULE_SWITCHES = ['password_require_digit', 'password_require_mixed_case', 
 const { t } = useI18n()
 const { formatDate } = useFormatters()
 const { data, form, errors, canEdit, loading, saving, dirty, save, reset } = useSystemSettings([
-  ...LOGIN_FIELDS, ...RULE_NUMBERS, ...RULE_SWITCHES, 'display_defaults', 'lab_networks', 'participant_entrance', 'invitation_address'
+  ...LOGIN_FIELDS, 'logout_on_close', ...RULE_NUMBERS, ...RULE_SWITCHES, 'display_defaults', 'lab_networks', 'participant_entrance', 'invitation_address'
 ])
 
 const hintOf = (field) => t(`settings.${field}_hint`, { min: RANGES[field][0], max: RANGES[field][1] })

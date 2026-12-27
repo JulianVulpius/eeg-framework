@@ -23,13 +23,14 @@
             <AppIcon name="lock" /> {{ $t('kiosk.exit_button') }}
           </button>
           <RunnerMenu
-            v-else :session-id="sessionId" :team="!selfMode" :info="teamInfo" :pages="selfMode ? [] : blueprint?.pages || []"
-            :current="isFinished ? -1 : currentPageIndex" @pause="pause" @go="goTo" @open="refreshPages"
+            v-else :session-id="sessionId" :team="!selfMode" :info="teamInfo" :pages="selfMode ? [] : blueprint?.pages || []" :mayNote="mayNote"
+            :current="isFinished ? -1 : currentPageIndex" @pause="pause" @go="goTo" @open="refreshPages" @note="openNote"
           />
         </div>
       </div>
     </header>
     <KioskExitModal :isOpen="exitOpen" @close="exitOpen = false" />
+    <SessionNotesDialog :session="noted" @close="noted = null" />
 
     <div class="runner-content">
       <div v-if="isLoading" class="loading-state">
@@ -47,8 +48,8 @@
           </div>
         </div>
 
-        <RunnerFinished v-else-if="isFinished" :sessionId="sessionId" :openPages="openPages" :kiosk="kiosk" :selfMode="selfMode" :invited="invited"
-                        @back="isFinished = false" @go="goTo" @leave="leave" />
+        <RunnerFinished v-else-if="isFinished" :sessionId="sessionId" :scope="scope" :openPages="openPages" :kiosk="kiosk" :selfMode="selfMode"
+                        :invited="invited" @back="isFinished = false" @go="goTo" @leave="leave" />
 
         <div v-else-if="showPoster" class="poster-start card">
           <img
@@ -120,6 +121,7 @@ import KioskExitModal from '@/components/accounts/KioskExitModal.vue'
 import RunnerBlock from '@/components/domain/runner/RunnerBlock.vue'
 import RunnerFinished from '@/components/domain/runner/RunnerFinished.vue'
 import RunnerMenu from '@/components/domain/runner/RunnerMenu.vue'
+import SessionNotesDialog from '@/components/domain/sessions/SessionNotesDialog.vue'
 import { useAuth } from '@/composables/useAuth'
 import { setQuietToasts } from '@/composables/useToast'
 import { askBeforeLeaving, useUnsaved } from '@/composables/useUnsaved'
@@ -179,6 +181,13 @@ const isLastPage = computed(() => currentPageIndex.value === blueprint.value.pag
 const continueLabel = computed(() => t(isLastPage.value ? 'views.runner.finish' : 'actions.continue'))
 
 const teamInfo = computed(() => [blueprint.value?.subject_identifier, blueprint.value?.event_group_name].filter(Boolean).join(' · '))
+const mayNote = computed(() => !!blueprint.value && !selfMode.value
+  && auth.can('sessions', 'edit', { event: blueprint.value.event_id, group: blueprint.value.event_group_id }))
+const noted = ref(null)
+const openNote = () => {
+  const { subject_identifier: person, page_group_name: appointment } = blueprint.value
+  noted.value = { id: sessionId, label: `${person} · ${plainName(appointment)}`, notes: '' }
+}
 const showFirstError = async () => {
   await nextTick()
   const visible = [...document.querySelectorAll('.runner-content .inline-error-message')].find(element => element.offsetParent)

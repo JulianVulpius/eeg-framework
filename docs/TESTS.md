@@ -48,12 +48,12 @@ selbst melden deshalb größere Zahlen.
 | Teil | Dateien | Tests |
 |---|---|---|
 | Projektprüfungen und Werkzeugtests | <!--n:projekt_dateien-->11<!--/n--> | <!--n:projekt_tests-->135<!--/n--> |
-| Backend | <!--n:backend_dateien-->89<!--/n--> | <!--n:backend_tests-->1057<!--/n--> |
-| Frontend: Logik | <!--n:logik_dateien-->104<!--/n--> | <!--n:logik_tests-->711<!--/n--> |
-| Frontend: Sicherheitsnetz | <!--n:sicherheit_dateien-->20<!--/n--> | <!--n:sicherheit_tests-->138<!--/n--> |
-| Klicktests | <!--n:klick_dateien-->42<!--/n--> | <!--n:klick_tests-->186<!--/n--> |
+| Backend | <!--n:backend_dateien-->89<!--/n--> | <!--n:backend_tests-->1062<!--/n--> |
+| Frontend: Logik | <!--n:logik_dateien-->106<!--/n--> | <!--n:logik_tests-->729<!--/n--> |
+| Frontend: Sicherheitsnetz | <!--n:sicherheit_dateien-->20<!--/n--> | <!--n:sicherheit_tests-->139<!--/n--> |
+| Klicktests | <!--n:klick_dateien-->42<!--/n--> | <!--n:klick_tests-->189<!--/n--> |
 | Engine | <!--n:engine_dateien-->16<!--/n--> | <!--n:engine_tests-->105<!--/n--> |
-| Selbsttest | 1 | <!--n:proben-->379<!--/n--> Proben |
+| Selbsttest | 1 | <!--n:proben-->394<!--/n--> Proben |
 
 ---
 

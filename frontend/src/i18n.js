@@ -8,6 +8,8 @@ const i18n = createI18n({
   messages: {}
 })
 
+export const currentLanguage = () => i18n.global.locale.value
+
 const STORED = 'user-locale'
 
 export function chosenLanguage() {
@@ -31,8 +33,7 @@ export async function loadLocaleMessages(locale, remember = true) {
 }
 
 export function askInLanguage(config) {
-  const { locale } = i18n.global
-  if (locale.value && config.headers) config.headers['Accept-Language'] = locale.value
+  if (currentLanguage() && config.headers) config.headers['Accept-Language'] = currentLanguage()
   return config
 }
 

@@ -395,7 +395,8 @@ gewählte Seite so, wie sie in der Sitzung erscheint.
   *Seiten* und *Bausteine* bleiben sie erhalten.
 
 Jede Änderung ist sofort gespeichert. Gehört eine Seite auch zu anderen Terminen, steht das dabei. Änderungen an
-ihren Bausteinen gelten dann auch dort.
+ihren Bausteinen gelten dann auch dort. Gibt es zu dem Termin schon Sitzungen, steht oben, wie viele es sind. Sie
+behalten ihren Stand, Ihre Änderungen gelten erst für neue Sitzungen. Auch das Formular zeigt diesen Hinweis.
 
 **Vorher und nachher dasselbe fragen.** Setzen Sie denselben Fragebogen einfach auf zwei Seiten des Termins. Jede
 Seite speichert ihre eigenen Antworten. Bericht und Export nennen dazu den Namen der Seite, z. B. *Stimmung ·
@@ -672,13 +673,17 @@ ausblenden* aus. Die Präsentation bietet dann keine LSL-Aufnahme mehr an.
    Seiten für die Versuchsleitung bleiben also weg. Noch schneller geht es über die Liste darunter: Unter *Als
    Nächstes* steht, wer mit welchem Termin dran ist, mit einem Knopf *Starten*.
 2. **Durchführen:** Die Sitzung zeigt eine Seite nach der anderen und oben einen Balken für den Fortschritt. Was nur
-   die Versuchsleitung braucht, steht oben rechts unter *Versuchsleitung*: Proband und Gruppe, *Stimuluspräsentation*,
-   *Geräte & Aufnahme* und *Unterbrechen*. Die App speichert die Antworten bei jedem Seitenwechsel. Eine unterbrochene
-   Sitzung steht unter *Sitzungen* ganz oben bei *Angefangen*. **Fortsetzen** öffnet sie an derselben Stelle.
+   die Versuchsleitung braucht, steht oben rechts unter *Versuchsleitung*: Proband und Gruppe, *Notiz zur Sitzung*,
+   *Stimuluspräsentation*, *Geräte & Aufnahme* und *Unterbrechen*. Die App speichert die Antworten bei jedem
+   Seitenwechsel. Eine unterbrochene Sitzung steht unter *Sitzungen* ganz oben bei *Angefangen*. **Fortsetzen** öffnet
+   sie an derselben Stelle. Auf der letzten Seite steht ein Knopf für die nächste Sitzung. Er nennt die Kennung des
+   nächsten Probanden, der denselben Termin noch vor sich hat, und startet ihn mit einem Klick.
    Ungültige Eingaben und fehlende Pflichtfragen zeigt die App sofort. Zahlen mit Nachkommastellen gehen mit Komma und
    mit Punkt (`7,5` oder `7.5`), Tausender ohne Trennzeichen (`1000`). Hat der Proband bei diesem Termin schon eine
    Sitzung, wählen Sie *Fortsetzen* oder *Antworten löschen & neu beginnen*. Der Neustart löscht die Antworten.
    Aufnahmen, Geräte-Setups, Lesebestätigungen und die Protokolle früherer Präsentationen bleiben erhalten.
+   Haben Sie aus Versehen gestartet, nehmen Sie in der Liste *Leere Sitzung verwerfen* (Papierkorb). Das geht, solange
+   nichts gespeichert ist, und braucht nur das Recht *Sitzungen: Bearbeiten*.
 3. **Präsentation:** Hat der Termin einen Baustein *Präsentation*, öffnet **Präsentation öffnen** sie mit Sitzung,
    Playlist und Markern, und *Zurück zur Sitzung* führt an dieselbe Stelle. Wurde sie noch nicht ganz gezeigt, fragt
    *Weiter* nach. Fehlt am Ende der Sitzung noch etwas, nennt die letzte Seite, welche Seiten offen sind. Hat der
@@ -687,8 +692,10 @@ ausblenden* aus. Die Präsentation bietet dann keine LSL-Aufnahme mehr an.
 4. **Alle Geräte in eine Datei (LSL)** (freiwillig): Die App startet und stoppt LabRecorder und ordnet die XDF-Datei
    der Sitzung zu.
 5. **Geräte-Setup:** Halten Sie in der Sitzung Kanalqualität und geänderte Einstellungen fest.
-6. **Notizen:** Vorkommnisse und Abweichungen schreiben Sie unter *Sitzungen* (Stift) oder im Bericht auf. Hat jemand
-   anderes die Notiz inzwischen geändert, zeigt die App beim Speichern beide Fassungen untereinander.
+6. **Notizen:** Vorkommnisse und Abweichungen schreiben Sie gleich in der laufenden Sitzung auf (*Versuchsleitung →
+   Notiz zur Sitzung*), später unter *Sitzungen* (Stift) oder im Bericht. Sitzt der Proband vor demselben
+   Bildschirm, kann er mitlesen. Hat jemand anderes die Notiz inzwischen geändert, zeigt die App beim Speichern beide
+   Fassungen untereinander.
 
 **Die Präsentation.** In der Mitte steht die Bühne. Dort laufen die Stimuli. Darunter liegt die Playlist als
 Filmstreifen: Unter jedem Bild stehen Dauer und Markerwert, ein roter Strich zeigt, wo der Durchlauf gerade ist.
@@ -984,7 +991,8 @@ Wählen Sie unter *Auswerten → Studienauswertung* eine Studie. Die Seite hat d
     * Eine CSV-Datei braucht EEG-Spalten (z. B. *EEG 1* oder *Fz*) und eine Angabe zur Zeit: eine Zeitspalte oder
       den Zähler des Unicorn Recorders. Die hochgeladene Datei bleibt, wie sie ist.
 
-Jede Tabelle gibt es als CSV für R, SPSS, JASP oder Python. Diese Seite beschreibt die Daten nur. Tests rechnen Sie
+Zahlen stehen in der Sprache der App: auf Deutsch mit Komma, auf Englisch mit Punkt. Auf die Dateien hat das keinen
+Einfluss. Jede Tabelle gibt es als CSV für R, SPSS, JASP oder Python. Diese Seite beschreibt die Daten nur. Tests rechnen Sie
 im [Analysebaukasten](#7a-analysebaukasten) oder mit diesen Programmen.
 
 ## 7a. Analysebaukasten
@@ -1160,9 +1168,11 @@ Schritt für Schritt steht es in der Anleitung **Add-ons für Aufnahmen**.
 * **Rollen** (*Verwaltung → Konten & Rollen → Rollen*): Rechte je Bereich ([Kapitel 2](#2-rollen-im-uberblick)). *Als
   diese Rolle ansehen* zeigt die App mit den Rechten einer Rolle. Studienrollen legen Sie in der Studie an, im Reiter
   *Team*.
-* **Einstellungen:** automatische Abmeldung, Sperre nach Fehlversuchen, Zugang und Darstellung für alle. Was nur
-  eine Seite betrifft, steht auf dieser Seite: die automatische Sicherung unter *Sicherungen*, die Aufbewahrung
-  unter *Protokoll & E-Mails*, *Kategorien sind Pflicht* bei den Kategorien.
+* **Einstellungen:** automatische Abmeldung, Sperre nach Fehlversuchen, Zugang und Darstellung für alle. Sonst bleibt
+  eine Anmeldung bis zu zwölf Stunden gültig, auch wenn das Fenster zu ist. *Beim Schließen des Fensters abmelden*
+  ändert das für Rechner, an denen mehrere Personen arbeiten. Was nur eine Seite betrifft, steht auf dieser Seite: die
+  automatische Sicherung unter *Sicherungen*, die Aufbewahrung unter *Protokoll & E-Mails*, *Kategorien sind Pflicht*
+  bei den Kategorien.
 * **Sicherheit** (*Verwaltung → Einstellungen*): Mindestlänge der Passwörter (6 bis 64 Zeichen, voreingestellt 8,
   empfohlen 10 oder mehr), auf Wunsch mit Ziffer, Groß- und Kleinbuchstaben und Sonderzeichen, dazu die
   Mindestlänge der Benutzernamen (1 bis 30 Zeichen, voreingestellt 3). Die Regeln gelten nur für neue Passwörter

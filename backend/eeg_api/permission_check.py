@@ -60,7 +60,7 @@ BASENAME_AREAS = {
 }
 
 READ_ACTIONS = {'bulk_check', 'search', 'required_status'}
-EDIT_ACTIONS = {'invitation'}
+EDIT_ACTIONS = {'invitation', 'discard'}
 
 KIOSK_READ_BASENAMES = {
     'sessions', 'metadata-groups', 'metadata-instances', 'generic-category', 'device-instances',

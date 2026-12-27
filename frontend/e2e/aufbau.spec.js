@@ -119,7 +119,7 @@ test('the live page shows and names every signal that arrives, the presentation 
   await expect(page.getByTestId('hr-live-value')).toContainText('72')
   await chips.locator('[data-kind="E2ESIG"]').click()
   await expect(page.getByTestId('hr-live-label')).toContainText('E2ESIG')
-  await expect(page.getByTestId('hr-live-value')).toContainText('3.14')
+  await expect(page.getByTestId('hr-live-value')).toContainText('3,14')
   await expect(page.getByTestId('hr-unknown-kind')).toContainText('E2ESIG')
   await chips.locator('[data-kind="HR"]').click()
   await expect(page.getByTestId('hr-unknown-kind')).toHaveCount(0)

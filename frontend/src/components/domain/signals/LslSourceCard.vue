@@ -47,14 +47,14 @@
           </small>
         </dd>
         <dt>{{ $t('lsl.sources.samples') }}</dt>
-        <dd>{{ status.samples }}<span v-if="status.rate != null"> · {{ status.rate }} /s</span>
+        <dd>{{ status.samples }}<span v-if="status.rate != null"> · {{ shownNumber(status.rate) }} /s</span>
           <span v-if="status.rejected" class="warning-text"> · {{ $t('lsl.sources.rejected', { n: status.rejected }) }}</span>
         </dd>
         <template v-if="status.last_values && status.last_values.length <= 4">
           <dt>{{ $t('lsl.sources.last_value') }}</dt>
-          <dd>{{ status.last_values.map(v => (v === null ? '-' : Number(v).toFixed(1))).join(' · ') }}
+          <dd>{{ status.last_values.map(v => (v === null ? '-' : fixedNumber(Number(v), 1))).join(' · ') }}
             <small v-if="status.seconds_since_last != null" class="text-muted">
-              ({{ $t('lsl.sources.ago', { s: status.seconds_since_last }) }})
+              ({{ $t('lsl.sources.ago', { s: shownNumber(status.seconds_since_last) }) }})
             </small>
           </dd>
         </template>
@@ -89,7 +89,7 @@
                 </small>
               </td>
               <td>{{ connection.samples }}<span v-if="connection.rejected" class="warning-text"> (−{{ connection.rejected }})</span></td>
-              <td>{{ connection.timing === 'device' ? $t('lsl.sources.timing_device', { rtt: connection.rtt_ms }) : $t('lsl.sources.timing_arrival') }}</td>
+              <td>{{ connection.timing === 'device' ? $t('lsl.sources.timing_device', { rtt: shownNumber(connection.rtt_ms) }) : $t('lsl.sources.timing_arrival') }}</td>
             </tr>
           </tbody>
         </table>
@@ -134,6 +134,7 @@
 import { computed, reactive, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { bridgeUrl, engineError, lslApi } from '@/services/engineApi'
+import { fixedNumber, shownNumber } from '@/utils/numberText'
 import { deviceLabel, streamLabel } from '@/utils/signals/lsl'
 
 const props = defineProps({

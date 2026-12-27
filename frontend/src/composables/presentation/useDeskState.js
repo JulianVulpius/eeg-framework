@@ -1,6 +1,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { engineConnection, engineInfo } from '@/services/engineApi'
+import { fixedNumber } from '@/utils/numberText'
 
 const failed = (text, title = '') => ({ tone: 'error', icon: 'alert', text, title })
 const warned = (text, title = '') => ({ tone: 'warn', icon: 'alert', text, title })
@@ -27,7 +28,7 @@ export function useDeskState ({ items, run, isRunning, isPaused, storing, logs, 
 
   const roundTrip = () => {
     const ms = engineInfo.value.lastRoundTripMs
-    return engineConnection.value === 'connected' && ms != null ? say('round_trip', { ms: ms.toFixed(1) }) : ''
+    return engineConnection.value === 'connected' && ms != null ? say('round_trip', { ms: fixedNumber(ms, 1) }) : ''
   }
   const engineText = () => say(`engine_${engineConnection.value}`)
 

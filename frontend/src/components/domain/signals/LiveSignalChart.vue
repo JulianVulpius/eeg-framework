@@ -4,7 +4,7 @@
       <strong>{{ stream.name }}</strong>
       <small class="text-muted">
         {{ stream.channels.length }} {{ $t('lsl.live.channels') }} ·
-        {{ stream.nominal_srate > 0 ? `${stream.nominal_srate} Hz` : $t('lsl.irregular') }}
+        {{ stream.nominal_srate > 0 ? `${shownNumber(stream.nominal_srate)} Hz` : $t('lsl.irregular') }}
         <span v-if="stream.reduced"> · {{ $t('lsl.live.reduced') }}</span>
       </small>
       <span v-if="stale" class="badge badge-warning">{{ $t('lsl.live.no_data') }}</span>
@@ -26,6 +26,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { shownNumber } from '@/utils/numberText'
 import { batteryLevel, LIVE_WINDOW_S, qualityCounts, qualityDetail } from '@/utils/signals/lsl'
 import { drawSignals } from '@/utils/signals/signalDrawing'
 import { cssValue } from '@/utils/ui/chartTheme'

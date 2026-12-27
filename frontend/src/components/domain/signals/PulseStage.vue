@@ -20,7 +20,7 @@
           <path :d="paths.area" class="pulse-area" />
           <path :d="paths.line" class="pulse-line" vector-effect="non-scaling-stroke" />
         </svg>
-        <span v-for="tick in axis.ticks" :key="tick" class="pulse-tick" :style="{ top: `${lineY(tick) / 4}%` }">{{ tick }}</span>
+        <span v-for="tick in axis.ticks" :key="tick" class="pulse-tick" :style="{ top: `${lineY(tick) / 4}%` }">{{ shownNumber(tick) }}</span>
       </div>
       <div class="pulse-times"><span>{{ ago(span) }}</span><span>{{ ago(span / 2) }}</span><span>{{ $t('signals.just_now') }}</span></div>
     </div>
@@ -31,6 +31,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import { shownNumber } from '@/utils/numberText'
 import { formatSample, PULSE_KIND } from '@/utils/signals/biosignal'
 import { pulsePaths, pulseSpan, pulseStats, recentPoints, valueAxis } from '@/utils/signals/pulse'
 

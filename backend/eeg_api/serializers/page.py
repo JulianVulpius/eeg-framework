@@ -20,8 +20,9 @@ class PageGroupSerializer(OrderedPartsMixin, serializers.ModelSerializer):
     parts_field, link_model, owner_name, part_name = 'pages', PageGroupPage, 'page_group', 'page'
 
     pages = serializers.PrimaryKeyRelatedField(queryset=Page.objects.all(), many=True, required=False)
+    session_count = serializers.IntegerField(read_only=True, default=0)
     creator = CreatorField()
 
     class Meta:
         model = PageGroup
-        fields = ['id', 'name', 'category', 'description', 'pages', 'creator']
+        fields = ['id', 'name', 'category', 'description', 'pages', 'session_count', 'creator']

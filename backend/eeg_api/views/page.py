@@ -1,3 +1,4 @@
+from django.db.models import Count
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -20,7 +21,8 @@ class PageViewSet(AtomicModelViewSet):
 
 
 class PageGroupViewSet(AtomicModelViewSet):
-    queryset = PageGroup.objects.select_related('created_by').order_by('id')
+    queryset = PageGroup.objects.select_related('created_by').annotate(
+        session_count=Count('eventgrouppagegroup__sessions')).order_by('id')
     serializer_class = PageGroupSerializer
 
     def perform_destroy(self, instance):

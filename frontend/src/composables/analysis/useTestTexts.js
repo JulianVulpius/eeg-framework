@@ -3,7 +3,7 @@ import { GROUP_TESTS, RANK_TESTS, SIGNIFICANT, alphaWord, effectSize, effectWord
 
 const GOOD_ALPHA = 0.7
 const digits = (value, places = 2) => formatCell(value, 'number', { digits: places })
-const pText = (p) => (p < 0.001 ? 'p < 0.001' : `p = ${formatCell(p, 'number', { format: 'p' })}`)
+const pText = (p) => `p ${p < 0.001 ? '' : '= '}${formatCell(p, 'number', { format: 'p' })}`
 
 export function useTestTexts () {
   const { t } = useI18n()

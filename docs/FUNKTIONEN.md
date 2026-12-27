@@ -38,7 +38,8 @@ erscheint.
 
 Sie wählen Studie und Proband, der nächste Termin ist schon eingetragen. Das Programm führt dann Seite für Seite durch
 die Sitzung, ohne Menü und mit einem Fortschrittsbalken. Es speichert die Antworten bei jedem Seitenwechsel. Eine
-unterbrochene Sitzung geht mit *Fortsetzen* an derselben Stelle weiter. Im Probandenmodus lässt sich das Fenster nur mit
+unterbrochene Sitzung geht mit *Fortsetzen* an derselben Stelle weiter. Notizen schreiben Sie, ohne die Seite zu
+verlassen, und am Ende führt ein Knopf zum nächsten Probanden. Im Probandenmodus lässt sich das Fenster nur mit
 PIN oder Passwort verlassen.
 
 ![Die Seite Sitzungen](bilder/de/sitzung-starten.png)

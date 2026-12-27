@@ -224,10 +224,12 @@ class AccessRuleTests(TestCase):
         self.assertEqual(found, [], 'Die Rolle "Nur Auswertung" darf hier etwas ändern (erwartet: 403):\n'
                          + listing(found) + '\nBereich der Adresse in eeg_api/permission_check.py prüfen.')
 
-    def test_experimenter_deletes_nothing(self):
+    def test_experimenter_deletes_nothing_except_an_empty_session(self):
         client = login(make_user('safety-experimenter', ['experimenter']))
-        found = violations(client, self.routes, lambda r: r.status_code == 403,
-                           skip=lambda route, method: method != 'delete' or own_account_or_public(route, method))
+
+        def allowed(route, method):
+            return method != 'delete' or route.action(method) == 'discard' or own_account_or_public(route, method)
+        found = violations(client, self.routes, lambda r: r.status_code == 403, skip=allowed)
         self.assertEqual(found, [], 'Die Rolle "Versuchsleitung" darf hier löschen (erwartet: 403):\n' + listing(found))
 
     def test_administration_only_for_administrators(self):

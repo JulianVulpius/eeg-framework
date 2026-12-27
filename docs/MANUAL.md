@@ -393,7 +393,8 @@ as it appears in the session.
   *Pages* and *Components*.
 
 Every change is saved at once. If a page also belongs to other appointments, the app says so. Changes to its
-components then apply there as well.
+components then apply there as well. If there already are sessions of the appointment, a note at the top says how many.
+They stay as they are, your changes only apply to new sessions. The form shows this note as well.
 
 **Asking the same before and after.** Simply put the same questionnaire on two pages of the appointment. Every page
 stores its own answers. Report and export add the name of the page, e.g. *Mood · Before* and *Mood · After*. So
@@ -658,13 +659,16 @@ presentation then no longer offers an LSL recording.
    details*. With *locked*, *Subject only* is chosen there, so pages for the experimenter are left out. The list below
    is even quicker: *Up next* shows who is due with which appointment, with a button *Start*.
 2. **Run:** The session shows one page after the other and a bar for the progress at the top. What only the
-   experimenter needs is at the top right under *Experimenter*: subject and group, *Stimulus presentation*, *Devices &
-   recording* and *Pause*. The app saves the answers at every change of page. An interrupted session is at the very
-   top of *Sessions* under *In progress*. **Resume** opens it at the same place. The app shows invalid input and
+   experimenter needs is at the top right under *Experimenter*: subject and group, *Note on the session*, *Stimulus
+   presentation*, *Devices & recording* and *Pause*. The app saves the answers at every change of page. An interrupted
+   session is at the very top of *Sessions* under *In progress*. **Resume** opens it at the same place. The last page
+   has a button for the next session. It names the identifier of the next subject who still has the same appointment
+   ahead and starts it with one click. The app shows invalid input and
    missing required questions at once. Decimals work with a point and with a comma (`7.5` or `7,5`), thousands without
    a separator (`1000`). If the subject already has a session at this appointment, choose *Resume session* or *Delete
    answers & start over*. Starting over deletes the answers. Recordings, device setups, reading confirmations and the
-   logs of earlier presentations are kept.
+   logs of earlier presentations are kept. If you started by mistake, choose *Discard empty session* (bin) in the
+   list. That works as long as nothing is saved and only needs the right *Sessions: Edit*.
 3. **Presentation:** If the appointment has a component *Presentation*, **Open presentation** opens it with session,
    playlist and markers, and *Back to the session* takes you to the same place. If it has not been shown completely
    yet, *Continue* asks. If something is missing at the end of the session, the last page names the pages that are
@@ -673,8 +677,9 @@ presentation then no longer offers an LSL recording.
 4. **All devices into one file (LSL)** (optional): The app starts and stops LabRecorder and assigns the XDF file to
    the session.
 5. **Device setup:** Record channel quality and changed settings in the session.
-6. **Notes:** Write down incidents and deviations under *Sessions* (pencil) or in the report. If somebody else has
-   changed the note meanwhile, the app shows both versions one below the other when you save.
+6. **Notes:** Write down incidents and deviations right in the running session (*Experimenter → Note on the
+   session*), later under *Sessions* (pencil) or in the report. A subject in front of the same screen can read along.
+   If somebody else has changed the note meanwhile, the app shows both versions one below the other when you save.
 
 **The presentation.** The stage in the middle shows the stimuli. Below it is the playlist as a film strip: every
 picture shows its duration and marker value, and a red line shows where the run is. At the bottom are **Start** and
@@ -969,8 +974,9 @@ Choose a study under *Evaluate → Study evaluation*. The page has three tabs:
     * A CSV file needs EEG columns (e.g. *EEG 1* or *Fz*) and an indication of time: a time column or the counter of
       the Unicorn Recorder. The uploaded file stays as it is.
 
-Every table is available as CSV for R, SPSS, JASP or Python. This page only describes the data. You calculate tests
-in the [analysis builder](#7a-analysebaukasten) or with these programs.
+Numbers follow the language of the app: a point in English, a comma in German. That does not change the files. Every
+table is available as CSV for R, SPSS, JASP or Python. This page only describes the data. You calculate tests in the
+[analysis builder](#7a-analysebaukasten) or with these programs.
 
 <a id="7a-analysebaukasten"></a>
 
@@ -1143,9 +1149,10 @@ The guide **Add-ons for recordings** shows it step by step.
   with a QR code, deactivate accounts.
 * **Roles** (*Administration → Accounts & roles → Roles*): rights per area ([chapter 2](#2-rollen-im-uberblick)).
   *View as this role* shows the app with the rights of a role. You create study roles in the study, in the tab *Team*.
-* **Settings:** automatic logout, lock after failed attempts, access and appearance for everybody. What only concerns one
-  page is on that page: the automatic backup under *Backups*, the retention under *Log & e-mails*, *Categories are
-  required* at the categories.
+* **Settings:** automatic logout, lock after failed attempts, access and appearance for everybody. Otherwise a login
+  stays valid for up to twelve hours, even if the window is closed. *Log out when the window is closed* changes that
+  for computers several people work at. What only concerns one page is on that page: the automatic backup under
+  *Backups*, the retention under *Log & e-mails*, *Categories are required* at the categories.
 * **Security** (*Administration → Settings*): minimum length of passwords (6 to 64 characters, default 8, recommended
   10 or more), if you like with a digit, upper and lower case letters and a special character, plus the minimum length
   of user names (1 to 30 characters, default 3). The rules only apply to new passwords and user names, also for

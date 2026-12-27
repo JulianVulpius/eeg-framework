@@ -196,6 +196,8 @@ GERMAN = {
 
     "Choose a session.": "Bitte eine Sitzung wählen.",
     "Unknown session.": "Unbekannte Sitzung.",
+    "Something is already stored for this session. It can only be deleted.":
+        "Zu dieser Sitzung ist schon etwas gespeichert. Sie lässt sich nur noch löschen.",
     "Type the subject identifier to confirm deleting this session.":
         "Geben Sie die Kennung des Probanden ein, um das Löschen dieser Sitzung zu bestätigen.",
     "Use 'COMPLETED' or 'STOPPED'.": "Erlaubt sind „COMPLETED“ (abgeschlossen) oder „STOPPED“ (abgebrochen).",

@@ -1,3 +1,5 @@
+import { currentLanguage } from '@/i18n'
+
 const FALLBACK = { text: '#64748b', strong: '#0f172a', grid: '#e2e8f0', surface: '#ffffff' }
 
 const SERIES_COLOURS = ['#3b82f6', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#14b8a6', '#ec4899', '#84cc16']
@@ -25,6 +27,7 @@ export function themed (options, colours) {
   const plugins = options?.plugins || {}
   return {
     ...options,
+    locale: currentLanguage(),
     color: colours.text,
     borderColor: colours.grid,
     scales,

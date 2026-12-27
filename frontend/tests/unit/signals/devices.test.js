@@ -52,7 +52,7 @@ describe('live signal quality and Bluetooth devices', () => {
   })
 
   it('describes a channel and a device', () => {
-    expect(qualityDetail({ rms: 7.456, line: 0.031 })).toBe('RMS 7.5 µV · 50 Hz 3 %')
+    expect(qualityDetail({ rms: 7.456, line: 0.031 })).toBe('RMS 7,5 µV · 50 Hz 3 %')
     expect(qualityDetail({ rms: null })).toBe('')
     expect(deviceLabel({ name: 'Forerunner', uid: 'C4:00', rssi: -61 })).toBe('Forerunner · C4:00 · -61 dBm')
     expect(deviceLabel({ name: '', uid: 'AA:01', rssi: null })).toBe('? · AA:01')

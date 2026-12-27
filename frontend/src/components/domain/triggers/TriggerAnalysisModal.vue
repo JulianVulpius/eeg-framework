@@ -15,7 +15,7 @@
       <button type="submit" class="btn-secondary" :disabled="isLoading">{{ $t('views.trigger_analysis.recalculate') }}</button>
     </form>
     <p v-if="summary && summary.estimated_rate && Math.abs(summary.estimated_rate - summary.sampling_rate) > 2" class="hint warn">
-      {{ $t('views.trigger_analysis.rate_hint', { rate: summary.estimated_rate }) }}
+      {{ $t('views.trigger_analysis.rate_hint', { rate: shownNumber(summary.estimated_rate) }) }}
     </p>
 
     <div v-if="isLoading" class="text-muted state">{{ $t('views.trigger_analysis.loading') }}</div>
@@ -39,7 +39,7 @@
         <div>
           <dt>{{ $t('views.trigger_analysis.deviation') }}</dt><dd>{{ ms(summary.deviation_mean_ms) }} / {{ ms(summary.deviation_max_ms) }}</dd>
         </div>
-        <div><dt>{{ $t('views.trigger_analysis.drift') }}</dt><dd>{{ summary.drift_ppm ?? '-' }} ppm</dd></div>
+        <div><dt>{{ $t('views.trigger_analysis.drift') }}</dt><dd>{{ shownNumber(summary.drift_ppm) || '-' }} ppm</dd></div>
         <div><dt>{{ $t('views.trigger_analysis.file_start') }}</dt><dd>{{ summary.file_start ? formatDate(summary.file_start) : '-' }}</dd></div>
         <div>
           <dt>
@@ -48,7 +48,7 @@
         </div>
       </dl>
       <p v-if="summary.unclear" class="hint warn">{{ $t('views.trigger_analysis.unclear', summary.unclear) }}</p>
-      <p class="hint">{{ $t('views.trigger_analysis.resolution_hint', { ms: summary.sample_ms }) }}</p>
+      <p class="hint">{{ $t('views.trigger_analysis.resolution_hint', { ms: shownNumber(summary.sample_ms) }) }}</p>
 
       <div class="table-tools">
         <label class="checkbox-label only-problems">
@@ -102,6 +102,7 @@ import { useFormatters } from '@/composables/useFormatters'
 import { formatFileTime, verdict, visibleRows } from '@/utils/analysis/triggerAnalysis'
 import { useDownload } from '@/composables/useDownload'
 import { latestOnly } from '@/utils/latest'
+import { shownNumber } from '@/utils/numberText'
 import { isGiven } from '@/utils/values'
 
 const props = defineProps({
@@ -126,10 +127,10 @@ const state = computed(() => verdict(summary.value))
 const rows = computed(() => visibleRows(result.value?.rows, onlyProblems.value))
 
 const params = () => ({ sampling_rate: samplingRate.value || undefined, tolerance_ms: toleranceMs.value || undefined })
-const ms = (value) => (value === null || value === undefined ? '-' : `${value} ms`)
+const ms = (value) => (value === null || value === undefined ? '-' : `${shownNumber(value)} ms`)
 const deviationText = (milliseconds) => {
   if (!isGiven(milliseconds)) return '-'
-  return `${milliseconds > 0 ? '+' : ''}${milliseconds} ms`
+  return `${milliseconds > 0 ? '+' : ''}${shownNumber(milliseconds)} ms`
 }
 const badgeClass = (result) => ({ ok: 'badge-success', missing: 'badge-danger', extra: 'badge-warning' }[result] || '')
 

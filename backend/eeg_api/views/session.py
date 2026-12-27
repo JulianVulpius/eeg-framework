@@ -32,6 +32,7 @@ from eeg_api.services.sessions.session_service import ensure_snapshot, form_inst
 from eeg_api.services.sessions.snapshots import (
     build_session_snapshot, places_in, snapshot_component, snapshot_document_components, snapshot_form_components,
 )
+from eeg_api.services.studies.deletion import is_untouched
 from eeg_api.views.base import AtomicModelViewSet
 
 
@@ -144,6 +145,15 @@ class SessionViewSet(AtomicModelViewSet):
         if request.query_params.get('confirm', '').strip() != session.subject.identifier:
             raise ValidationError({"confirm": "Type the subject identifier to confirm deleting this session."})
         return super().destroy(request, *args, **kwargs)
+
+    @action(detail=True, methods=['delete'])
+    def discard(self, request, pk=None):
+        with transaction.atomic():
+            session = Session.objects.select_for_update().get(pk=self.get_object().pk)
+            if not is_untouched(session):
+                raise ValidationError({'detail': 'Something is already stored for this session. It can only be deleted.'})
+            self.perform_destroy(session)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(detail=False, methods=['get'], url_path='status')
     def states(self, request: Request) -> Response:

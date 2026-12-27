@@ -1,3 +1,4 @@
+import { fixedNumber } from '@/utils/numberText'
 import { channelRange } from '@/utils/signals/lsl'
 
 const LABEL_WIDTH = 64
@@ -19,7 +20,7 @@ function drawTexts (ctx, lane, { text }, name, last, unit) {
   ctx.fillStyle = text
   ctx.fillText(name.slice(0, 10), 4, middle)
   if (last === null) return
-  const value = Math.abs(last) >= 100 ? Math.round(last) : last.toFixed(1)
+  const value = Math.abs(last) >= 100 ? Math.round(last) : fixedNumber(last, 1)
   ctx.fillText(`${value}${unit}`, lane.left + lane.width + 8, middle)
 }
 

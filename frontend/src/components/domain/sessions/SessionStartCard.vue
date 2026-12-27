@@ -108,7 +108,7 @@ import { useToast } from '@/composables/useToast'
 import { phonesReachThis } from '@/utils/participants/invitation'
 import { nameWithIdentifier } from '@/utils/participants/subjects'
 import { mailStatusText, mailToastType } from '@/utils/system/mail'
-import { nextAppointment } from '@/utils/sessions/sessionPlan'
+import { launchRequest, nextAppointment } from '@/utils/sessions/sessionPlan'
 
 const SCOPES = ['ALL', 'SUBJECT', 'ADMIN']
 
@@ -207,14 +207,11 @@ const handToAccount = async (session) => {
   emit('reload')
 }
 
-const start = async ({ event, subject: person, eventGroup, pageGroup, location = null }) => {
+const start = async (row) => {
   if (busy.value) return
   busy.value = true
   try {
-    const response = await api.post('sessions/', {
-      event, subject: person, event_group: eventGroup, page_group: pageGroup, location,
-      subject_entry: mode.value === 'account'
-    }, { hideToast: true })
+    const response = await api.post('sessions/', { ...launchRequest(row), subject_entry: mode.value === 'account' }, { hideToast: true })
     if (mode.value === 'phone') invitedSessionId.value = response.data.id
     else if (mode.value === 'account') await handToAccount(response.data)
     else if (response.status === 200) existingSessionId.value = response.data.id
@@ -223,11 +220,11 @@ const start = async ({ event, subject: person, eventGroup, pageGroup, location =
     busy.value = false
   }
 }
-const startChosen = () =>
-  start({ event: props.study, subject: subjectId.value, eventGroup: groupId.value, pageGroup: pageGroupId.value, location: locationId.value })
+const startChosen = () => start({
+  eventId: props.study, subjectId: subjectId.value, eventGroupId: groupId.value, pageGroupId: pageGroupId.value, location: locationId.value
+})
 const startRow = (row) => start({
-  event: row.eventId, subject: row.subjectId, eventGroup: row.eventGroupId, pageGroup: row.pageGroupId,
-  location: row.eventId === props.study ? locationId.value : props.events.find(study => study.id === row.eventId)?.location ?? null
+  ...row, location: row.eventId === props.study ? locationId.value : props.events.find(study => study.id === row.eventId)?.location ?? null
 })
 
 const resumeSession = () => {

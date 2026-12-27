@@ -62,8 +62,18 @@ test('a questionnaire goes home as a file and comes back as answers of the sessi
   home.on('pageerror', error => problems.push(error.message))
   home.on('console', message => { if (message.type() === 'error') problems.push(message.text()) })
   home.on('request', request => { if (!/^(file|blob|data):/.test(request.url())) requests.push(request.url()) })
+  await home.addInitScript(() => {
+    const read = Storage.prototype.getItem
+    const write = Storage.prototype.setItem
+    const note = () => { window.firstStorageUse ??= performance.now() }
+    window.openedAt = performance.now()
+    Storage.prototype.getItem = function (key) { note(); return read.call(this, key) }
+    Storage.prototype.setItem = function (key, value) { note(); return write.call(this, key, value) }
+  })
   await home.goto(pathToFileURL(questionnaire).href)
   await expect(home.locator('#study')).toHaveText(DEMO)
+  expect(await home.evaluate(() => window.firstStorageUse - window.openedAt),
+    'Direkt nach dem Öffnen gibt der Browser für Dateien manchmal einen leeren Speicher heraus').toBeGreaterThan(50)
   await expect(home.locator('#meta')).toHaveText('Kennung P-006 · Termin 1')
   await expect(home.locator('.note-box')).toContainText('Bitte bis Freitag ausfüllen.')
   await home.locator('#start').click()

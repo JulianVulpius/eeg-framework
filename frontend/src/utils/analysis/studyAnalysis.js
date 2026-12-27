@@ -1,3 +1,4 @@
+import { fixedNumber } from '@/utils/numberText'
 import { isGiven } from '@/utils/values'
 
 export const PROGRESS_STATES = ['complete', 'started', 'empty', 'missing']
@@ -36,7 +37,7 @@ export function questionCellLabel(cell, { noAnswer = '-', option = (value) => va
 export function formatNumber(value, digits = 2) {
   if (!isGiven(value) || !Number.isFinite(Number(value))) return '-'
   const number = Number(value)
-  return Number.isInteger(number) && digits > 0 && Math.abs(number) >= 1000 ? String(number) : number.toFixed(digits)
+  return Number.isInteger(number) && digits > 0 && Math.abs(number) >= 1000 ? String(number) : fixedNumber(number, digits)
 }
 
 export function percent(count, total) {

@@ -452,6 +452,7 @@
       "unknown_component": "Unknown component type",
       "empty_page": "This page has no content yet.",
       "view_report": "View recorded data",
+      "next_session": "Next session: {name}",
       "empty_blueprint": "This appointment has no pages for the chosen view.",
       "upload_title": "Upload measurements",
       "upload_type": "Kind of measurement",
@@ -552,6 +553,7 @@
       "progress": "Progress",
       "page_of": "Page {page} of {total}",
       "team": "Experimenter",
+      "note": "Note on the session",
       "menu": "Menu",
       "pause": "Pause",
       "pause_hint": "The pages before this one are saved. Continue under “{where}”.",
@@ -1120,6 +1122,9 @@
       "nothing_found": "No session matches the search and filters.",
       "none_yet": "No sessions yet. Choose study and subject above and start the first one.",
       "start_row": "Start",
+      "discard": "Discard empty session",
+      "discard_text": "Discard “{name}”? Nothing has been saved yet. The appointment is then back under “Up next”.",
+      "discard_confirm": "Discard",
       "reopen": "View or change answers",
       "continue": "Resume"
     }
@@ -2095,6 +2100,8 @@
     "max_failed_logins_hint": "After this many failed attempts the account is locked ({min} to {max}).",
     "lock_minutes": "Lock duration (minutes)",
     "lock_minutes_hint": "How long an account stays locked ({min} to {max}). An administrator can unlock it earlier with “Reset password”.",
+    "logout_on_close": "Log out when the window is closed",
+    "logout_on_close_hint": "Whoever opens the EEG Framework afterwards has to log in again. In a browser, all browser windows have to be closed for that. Applies from the next login on.",
     "categories_required": "Categories are required",
     "categories_required_hint": "New entries (studies, pages, components, questionnaires, stimuli, devices …) then need a category. Old entries need one only when somebody edits them. Recordings and media files are exempt.",
     "retention_title": "Retention (data protection)",
@@ -2706,7 +2713,7 @@
         },
         "progress": {
           "title": "The session, page by page",
-          "body": "At the top you see how far you are. Under “Experimenter” you find the stimulus presentation, the devices and “Pause”."
+          "body": "At the top you see how far you are. Under “Experimenter” you find the note on the session, the stimulus presentation, the devices and “Pause”."
         },
         "page": {
           "title": "Fill in the page",
@@ -5603,6 +5610,7 @@
     "preview_of": "Preview: {name}",
     "preview_empty": "Choose a page.",
     "shared_one": "also in one other appointment",
+    "sessions_exist": "There is already {n} session with it. It stays as it is, changes only apply to new sessions. | There are already {n} sessions with it. They stay as they are, changes only apply to new sessions.",
     "edit_questions": "Edit questions",
     "state_saving": "Saving …",
     "state_saved": "Everything saved",
@@ -6198,7 +6206,7 @@
   "form_builder": {
     "create": "Create and add questions",
     "used_elsewhere": "This question is also in {n} other form. The change applies there too. | This question is also in {n} other form. The change applies there too. | This question is also in {n} other forms. The change applies there too.",
-    "used_in": "This form belongs to several appointments: {names}. Changes apply everywhere no session exists yet.",
+    "used_in": "This form belongs to several appointments: {names}. Changes apply in all of them.",
     "empty": "This form has no questions yet. Add the first one below.",
     "shared": "also in another form | also in another form | also in {n} other forms",
     "shared_hint": "This question also belongs to other forms. Changes apply there too.",

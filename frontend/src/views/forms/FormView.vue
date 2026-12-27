@@ -8,7 +8,10 @@
       <BuilderHead :key="record.id" :record="record" endpoint="metadata/groups" category="metadata-group" list="/metadata/groups"
                    :listLabel="$t('nav.metadata_groups')" :canEdit="canEdit" :working="busy" :failed="!!error" @saved="take" />
       <p v-if="error" class="note note-danger" role="alert" data-testid="form-error">{{ error }}</p>
-      <p v-if="places.length > 1" class="note note-info">{{ $t('form_builder.used_in', { names: places.join(', ') }) }}</p>
+      <p v-if="places.length > 1 || sessionCount" class="note note-info" data-testid="form-places">
+        <template v-if="places.length > 1">{{ $t('form_builder.used_in', { names: places.map(place => place.name).join(', ') }) }}</template>
+        {{ sessionCount ? $t('flow.sessions_exist', { n: sessionCount }, sessionCount) : '' }}
+      </p>
 
       <div class="columns" data-testid="form-builder">
         <div class="structure">
@@ -86,6 +89,7 @@ import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useSaveQueue } from '@/composables/useSaveQueue'
 import { conditionText, isBelow, keptCondition, possibleSources } from '@/utils/forms/conditions'
 import { NEW_QUESTION_TYPES, questionType, questionTypeName } from '@/utils/forms/questionTypes'
+import { sessionsOf } from '@/utils/studies/pages'
 import { withSwapped } from '@/utils/values'
 
 const { t } = useI18n()
@@ -104,6 +108,7 @@ const places = ref([])
 const target = ref(null)
 const conditioned = ref(null)
 
+const sessionCount = computed(() => (canEdit.value ? sessionsOf(places.value) : 0))
 const questions = computed(() => record.value?.full_definitions || [])
 const free = computed(() => library.value.filter(entry => !questions.value.some(question => question.id === entry.id))
   .map(entry => ({ id: entry.id, name: `${entry.name} (${questionTypeName(entry.expected_data_type, t)})` })))
@@ -148,7 +153,7 @@ const loadPlaces = async () => {
   const [components, pages, groups] = await Promise.all([api.get('components/'), api.get('pages/'), api.get('page-groups/')])
   const withForm = components.data.filter(component => component.parameter?.metadata_group_id === id).map(component => component.id)
   const pageIds = pages.data.filter(page => page.components?.some(component => withForm.includes(component))).map(page => page.id)
-  places.value = groups.data.filter(group => group.pages?.some(page => pageIds.includes(page))).map(group => group.name)
+  places.value = groups.data.filter(group => group.pages?.some(page => pageIds.includes(page)))
 }
 
 const reload = async () => {

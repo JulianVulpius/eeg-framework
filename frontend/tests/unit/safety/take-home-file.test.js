@@ -53,6 +53,17 @@ describe('the questionnaire for at home works on its own', () => {
     expect([...page.matchAll(/\bL\.(\w+)/g)].map(found => found[1]).filter(name => !(name in logic()))).toEqual([])
   })
 
+  it('takeHomeFile: the page waits a moment before it touches the storage of the browser', () => {
+    const page = scripts().find(script => script.id === '' && script.code.includes('var L = EEGLogik')).code
+    const waits = []
+    const browser = { setTimeout: (start, wait) => waits.push(wait) }
+    try {
+      new Function('window', 'document', page)(browser, { getElementById: () => null })
+    } catch { waits.push('started at once') }
+    expect(waits, 'takeHomeFile: direkt nach dem Öffnen gibt der Browser für Dateien manchmal einen leeren Speicher heraus').toHaveLength(1)
+    expect(waits[0]).toBeGreaterThanOrEqual(100)
+  })
+
   it('takeHomeFile: German and English have the same texts', () => {
     const all = texts()
     const keys = (object, prefix = '') => Object.entries(object).flatMap(([name, value]) =>

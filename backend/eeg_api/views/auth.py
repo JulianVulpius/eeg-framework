@@ -19,7 +19,7 @@ from rest_framework.views import APIView
 
 from eeg_api import network, preferences
 from eeg_api.entrance import MESSAGES as PLACE_MESSAGES, is_participant, place_problem
-from eeg_api.models import Page, Role, Session, SubjectProfile, UserProfile
+from eeg_api.models import Page, Role, Session, SubjectProfile, SystemSettings, UserProfile
 from eeg_api.password_policy import current_rules, username_problems
 from eeg_api.permissions import (
     AREAS, IMPLIED_READ, LEVELS, OWN_AREAS, STUDY_AREAS, STUDY_TABS, forbidden, kiosk_active, kiosk_session_id,
@@ -124,6 +124,7 @@ def _sign_in(request, user, by_sso=False, details=None):
     request.session.pop('two_factor', None)
     register_successful_login(get_profile(user))
     login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+    request.session.set_expiry(0 if SystemSettings.load().logout_on_close else None)
     if by_sso:
         request.session['sso'] = True
         request.session['sso_second_factor'] = bool(settings.EEG_SSO_SECOND_FACTOR)

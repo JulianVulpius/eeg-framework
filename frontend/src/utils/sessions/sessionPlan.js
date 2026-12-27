@@ -29,6 +29,15 @@ export function plannedRows ({ assignments, groups, sessions, statuses, events, 
   })
 }
 
+export function nextInLine (rows, { subject_identifier: identifier, phase_order: order }) {
+  const waiting = rows.filter(row => row.phaseOrder === order).sort((a, b) => byName(a.identifier, b.identifier))
+  return waiting.find(row => byName(row.identifier, identifier) > 0) || waiting[0] || null
+}
+
+export const launchRequest = ({ eventId, subjectId, eventGroupId, pageGroupId, location = null }) => ({
+  event: eventId, subject: subjectId, event_group: eventGroupId, page_group: pageGroupId, location
+})
+
 function ended (event, today) {
   return !event || Boolean(event.event_end && today && String(event.event_end).slice(0, 10) < today)
 }

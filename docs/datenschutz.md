@@ -104,8 +104,9 @@ Arbeiten mehrere Laborrechner zusammen, liegen Datenbank und Dateien auf einem S
 
 * **Anmeldung:** Jede Seite und jede Datei verlangt eine Anmeldung. Nach mehreren falschen Passwörtern, auch im
   angemeldeten Konto, wird das Konto vorübergehend gesperrt, bei Inaktivität meldet das Programm ab (*Verwaltung →
-  Einstellungen*). Das Abmelden gilt für alle
-  offenen Fenster dieses Browsers. Startpasswörter müssen beim ersten Anmelden geändert werden.
+  Einstellungen*). Das Abmelden gilt für alle offenen Fenster dieses Browsers. Wer das Fenster ohne Abmelden schließt, bleibt
+  bis zu zwölf Stunden angemeldet. An gemeinsam genutzten Rechnern schalten Sie dort *Beim Schließen des Fensters abmelden* ein.
+  Startpasswörter müssen beim ersten Anmelden geändert werden.
 * **Rechte:** Jede Rolle hat je Bereich eine Stufe: keine, ansehen, bearbeiten oder löschen. Studienrollen gelten nur für eine
   Studie. Geprüft wird auf dem Server, nicht nur im Browser.
 * **Zweiter Faktor:** Ein Code aus einer Authenticator-App ist für jedes Konto möglich und lässt sich je Rolle verlangen. Der

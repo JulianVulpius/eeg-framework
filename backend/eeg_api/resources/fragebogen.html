@@ -521,7 +521,8 @@ var EEGLogik = (function () {
 })()
 </script>
 <script>
-(function () {
+var BROWSER_STORAGE_READY_MS = 100
+window.setTimeout(function () {
   'use strict'
   var L = EEGLogik
   var TEXTS = {
@@ -1274,7 +1275,7 @@ var EEGLogik = (function () {
   })
   byId('app').hidden = false
   go('intro', true)
-})()
+}, BROWSER_STORAGE_READY_MS)
 </script>
 </body>
 </html>

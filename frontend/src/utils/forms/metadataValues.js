@@ -1,4 +1,5 @@
-import { numberIn, shownNumber } from '@/utils/forms/numbers'
+import { numberIn } from '@/utils/forms/numbers'
+import { shownNumber } from '@/utils/numberText'
 import { isGiven } from '@/utils/values'
 
 const MAX_SCALE_POINTS = 21

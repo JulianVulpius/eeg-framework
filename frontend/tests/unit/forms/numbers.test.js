@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import MetadataValueInput from '@/components/ui/MetadataValueInput.vue'
-import { numberIn, shownNumber } from '@/utils/forms/numbers'
+import { numberIn } from '@/utils/forms/numbers'
 import { formatAnswer, validateValue } from '@/utils/forms/metadataValues'
 import { fakeBrowser, fire, mountPage, pass, restore } from '../mountPage.js'
 
@@ -29,8 +29,6 @@ describe('numbers as people type them', () => {
   })
 
   it('shows numbers in the language of the page', () => {
-    expect([shownNumber(7.5, 'de'), shownNumber(7.5, 'en'), shownNumber('', 'de'), shownNumber(0, 'de'), shownNumber('7,5 h', 'de')])
-      .toEqual(['7,5', '7.5', '', '0', '7,5 h'])
     expect(['de', 'en'].map(language => formatAnswer('FLOAT', '7.5', t, null, language))).toEqual(['7,5', '7.5'])
     expect(['0.0', '12.0', '1e-07'].map(stored => formatAnswer('FLOAT', stored, t))).toEqual(['0', '12', '1e-07'])
   })

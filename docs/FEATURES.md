@@ -37,8 +37,8 @@ answers separately. A question can be set to appear only after a certain answer 
 
 You choose the study and the subject, the next appointment is already filled in. The program then leads through the
 session page by page, without a menu and with a progress bar. It saves the answers at every change of page. An
-interrupted session continues at the same place with *Resume*. In subject mode, the window can only be left with the
-PIN or the password.
+interrupted session continues at the same place with *Resume*. You write notes without leaving the page, and at the end a
+button leads to the next subject. In subject mode, the window can only be left with the PIN or the password.
 
 ![The page Sessions](bilder/en/sitzung-starten.png)
 

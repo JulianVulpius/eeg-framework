@@ -31,7 +31,8 @@
       @single-report="row => report('single', { sessionId: row.id, eventId: row.eventId, subjectId: row.subjectId })"
       @combined-report="row => report('combined', { eventId: row.eventId, subjectId: row.subjectId })"
       @pagegroup-report="row => report('page-groups', { eventId: row.eventId, pageGroupId: row.pageGroupId })"
-      @invitation="row => { invited = { id: row.id, study: row.eventName } }" @delete-session="deleteSession" @edit-notes="row => { noted = row }"
+      @invitation="row => { invited = { id: row.id, study: row.eventName } }" @edit-notes="row => { noted = row }"
+      @delete-session="deleteSession" @discard-session="discardSession"
       @view-metadata="row => meta.openView(row, row.label)" @edit-metadata="row => meta.openEdit(row, row.label)"
     />
 
@@ -44,6 +45,7 @@
 
 <script setup>
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import InvitationDialog from '@/components/domain/runner/InvitationDialog.vue'
@@ -68,6 +70,7 @@ import { plannedRows, sections } from '@/utils/sessions/sessionPlan'
 
 const VIEWS = ['all', 'open', 'planned', 'complete']
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const auth = useAuth()
@@ -207,14 +210,17 @@ const exportShown = () => router.push({
 const report = (kind, query) => router.push({ path: `/sessions/reports/${kind}`, query })
 const continueSession = (row) => startCard.value?.open(row.id)
 
-const deleteSession = (sessionId) => {
-  requireConfirmation(async ({ confirmText } = {}) => {
-    try {
-      await api.delete(`sessions/${sessionId}/`, { params: { confirm: confirmText || '' } })
-      loadData()
-    } catch (error) { reportApiError(error) }
-  }, { previewUrl: `sessions/${sessionId}/delete-preview/` })
-}
+const askAndRemove = (remove, question) => requireConfirmation(async (answer = {}) => {
+  try {
+    await remove(answer)
+    loadData()
+  } catch (error) { reportApiError(error) }
+}, question)
+const deleteSession = ({ id }) => askAndRemove(
+  ({ confirmText = '' }) => api.delete(`sessions/${id}/`, { params: { confirm: confirmText } }), { previewUrl: `sessions/${id}/delete-preview/` })
+const discardSession = ({ id, label }) => askAndRemove(() => api.delete(`sessions/${id}/discard/`), {
+  title: t('views.sessions.discard'), message: t('views.sessions.discard_text', { name: label }), confirmLabel: t('views.sessions.discard_confirm')
+})
 
 onMounted(() => { loadData(); meta.init() })
 </script>

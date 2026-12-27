@@ -1,6 +1,6 @@
 <template>
   <p class="sync-check" :class="`sync-${state}`">
-    <template v-if="state === 'ok'"><AppIcon name="check" /> {{ $t('lsl.sync.ok', { n: check.matched, ms: check.max_deviation_ms ?? 0 }) }}</template>
+    <template v-if="state === 'ok'"><AppIcon name="check" /> {{ $t('lsl.sync.ok', { n: check.matched, ms: shownNumber(check.max_deviation_ms ?? 0) }) }}</template>
     <template v-else-if="state === 'warn'">
       <AppIcon name="alert" /> {{ $t('lsl.sync.warn', { matched: check.matched, total: check.triggers_in_file_window }) }}
     </template>
@@ -19,6 +19,7 @@
 <script setup>
 import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import { shownNumber } from '@/utils/numberText'
 import { triggerCheckState } from '@/utils/signals/lsl'
 
 const props = defineProps({

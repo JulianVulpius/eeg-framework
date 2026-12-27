@@ -20,6 +20,9 @@
         </button>
       </div>
       <template v-if="team">
+        <button v-if="mayNote" type="button" class="menu-item" role="menuitem" data-testid="runner-note" @click="$emit('note'); open = false">
+          <AppIcon name="pencil" /> {{ $t('views.runner.note') }}
+        </button>
         <router-link :to="{ path: '/sessions/control', query: { sessionId } }" target="_blank" class="menu-item presentation-link" role="menuitem"
                      @click="open = false">
           <AppIcon name="film" /> {{ $t('views.runner.open_presentation') }}
@@ -54,11 +57,12 @@ import { useDropdown } from '@/composables/useDropdown'
 defineProps({
   sessionId: { type: [String, Number], default: null },
   team: { type: Boolean, default: false },
+  mayNote: { type: Boolean, default: false },
   info: { type: String, default: '' },
   pages: { type: Array, default: () => [] },
   current: { type: Number, default: -1 }
 })
-const emit = defineEmits(['pause', 'go', 'open'])
+const emit = defineEmits(['pause', 'go', 'open', 'note'])
 
 const auth = useAuth()
 const { open, root } = useDropdown()

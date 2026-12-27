@@ -194,7 +194,8 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import DateInput from '@/components/ui/DateInput.vue'
 import { useI18n } from 'vue-i18n'
 import { choicesOf, isExclusiveChoice, isSliderScale, scalePoints, scaleRange, sliderStart, toggleMulti } from '@/utils/forms/metadataValues'
-import { numberIn, shownNumber } from '@/utils/forms/numbers'
+import { numberIn } from '@/utils/forms/numbers'
+import { shownNumber } from '@/utils/numberText'
 import { isGiven, withSwapped } from '@/utils/values'
 
 const props = defineProps({

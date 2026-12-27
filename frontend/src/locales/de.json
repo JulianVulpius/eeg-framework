@@ -452,6 +452,7 @@
       "unknown_component": "Unbekannte Bausteinart",
       "empty_page": "Diese Seite hat noch keinen Inhalt.",
       "view_report": "Erfasste Daten ansehen",
+      "next_session": "Nächste Sitzung: {name}",
       "empty_blueprint": "Für die gewählte Ansicht hat dieser Termin keine Seiten.",
       "upload_title": "Messdaten hochladen",
       "upload_type": "Art der Messung",
@@ -552,6 +553,7 @@
       "progress": "Fortschritt",
       "page_of": "Seite {page} von {total}",
       "team": "Versuchsleitung",
+      "note": "Notiz zur Sitzung",
       "menu": "Menü",
       "pause": "Unterbrechen",
       "pause_hint": "Die Seiten vor dieser sind gespeichert. Weiter geht es unter „{where}“.",
@@ -1120,6 +1122,9 @@
       "nothing_found": "Keine Sitzung passt zu Suche und Filter.",
       "none_yet": "Noch keine Sitzungen. Oben wählen Sie Studie und Proband und starten die erste.",
       "start_row": "Starten",
+      "discard": "Leere Sitzung verwerfen",
+      "discard_text": "„{name}“ verwerfen? Es ist noch nichts gespeichert. Der Termin steht danach wieder unter „Als Nächstes“.",
+      "discard_confirm": "Verwerfen",
       "reopen": "Antworten ansehen oder ändern",
       "continue": "Fortsetzen"
     }
@@ -2095,6 +2100,8 @@
     "max_failed_logins_hint": "Nach so vielen Fehlversuchen wird das Konto gesperrt ({min} bis {max}).",
     "lock_minutes": "Sperrdauer (Minuten)",
     "lock_minutes_hint": "So lange bleibt ein Konto gesperrt ({min} bis {max}). Mit „Passwort zurücksetzen“ kann ein Administrator es früher freigeben.",
+    "logout_on_close": "Beim Schließen des Fensters abmelden",
+    "logout_on_close_hint": "Wer das EEG Framework danach öffnet, muss sich neu anmelden. In einem Browser müssen dafür alle Browserfenster zu sein. Gilt ab der nächsten Anmeldung.",
     "categories_required": "Kategorien sind Pflicht",
     "categories_required_hint": "Neue Einträge (Studien, Seiten, Bausteine, Fragebögen, Stimuli, Geräte …) brauchen dann eine Kategorie. Alte Einträge brauchen sie erst, wenn jemand sie bearbeitet. Für Aufnahmen und Mediendateien gilt das nicht.",
     "retention_title": "Aufbewahrung (Datenschutz)",
@@ -2706,7 +2713,7 @@
         },
         "progress": {
           "title": "Die Sitzung, Seite für Seite",
-          "body": "Oben sehen Sie, wie weit Sie sind. Unter „Versuchsleitung“ stehen die Stimuluspräsentation, die Geräte und „Unterbrechen“."
+          "body": "Oben sehen Sie, wie weit Sie sind. Unter „Versuchsleitung“ stehen die Notiz zur Sitzung, die Stimuluspräsentation, die Geräte und „Unterbrechen“."
         },
         "page": {
           "title": "Seite ausfüllen",
@@ -4673,7 +4680,7 @@
       "none": "keine",
       "note": "Mehrere Zeilen mit derselben Kategorie werden gemittelt. Das Bild speichern Sie mit „Als Bild speichern“ unter dem Diagramm.",
       "note_box": "Der Kasten zeigt die mittlere Hälfte der Werte, der dicke Strich den Median. Die Fühler reichen bis zum letzten Wert innerhalb von 1,5 Kastenlängen, Kreise sind Ausreißer. Der Boxplot braucht die einzelnen Zeilen (z. B. eine pro Person). Setzen Sie ihn vor dem Zusammenfassen ein.",
-      "box_title": "{name}: n = {n}, Median {median}, mittlere Hälfte {q1} bis {q3}, kleinster Wert {min}, größter {max}",
+      "box_title": "{name}: n = {n}; Median {median}; mittlere Hälfte {q1} bis {q3}; kleinster Wert {min}; größter {max}",
       "box_numbers": "Die Zahlen der Kästen",
       "x_scatter": "Wert (x-Achse)",
       "note_scatter": "Jeder Punkt ist eine Zeile (z. B. eine Person). Die gestrichelte Linie zeigt den linearen Zusammenhang. r liegt zwischen −1 und 1, bei 0 gibt es keinen linearen Zusammenhang. ρ (Spearman) und τ (Kendall) rechnen mit den Rängen und eignen sich für Ranglisten, kurze Skalen und gekrümmte Zusammenhänge. Ein Zusammenhang sagt nicht, was die Ursache ist.",
@@ -4691,8 +4698,8 @@
       "note_means": "Der Punkt ist der Mittelwert der Zeilen einer Kategorie, der Balken der Standardfehler oder das 95-%-Konfidenzintervall. Das Diagramm braucht die einzelnen Zeilen (z. B. eine pro Person). Setzen Sie es vor dem Zusammenfassen ein. Schreiben Sie in Ihrer Arbeit immer dazu, was die Balken zeigen.",
       "note_hist": "Das Histogramm zeigt, wie oft Werte in gleich breiten Klassen vorkommen. So sehen Sie schnell, ob die Werte ungefähr glockenförmig oder schief verteilt sind.",
       "means_title": {
-        "se": "{name}: n = {n}, Mittelwert {mean}, ± 1 Standardfehler: {low} bis {high}",
-        "ci": "{name}: n = {n}, Mittelwert {mean}, 95-%-Konfidenzintervall {low} bis {high}"
+        "se": "{name}: n = {n}; Mittelwert {mean}; ± 1 Standardfehler: {low} bis {high}",
+        "ci": "{name}: n = {n}; Mittelwert {mean}; 95-%-Konfidenzintervall {low} bis {high}"
       },
       "means_numbers": {
         "se": "Die Zahlen (Balken = ± 1 Standardfehler)",
@@ -5028,13 +5035,13 @@
         "cronbach": "Alpha sagt, wie einheitlich die Fragen einer Skala beantwortet werden (0 bis 1). Gerechnet wird mit den Zeilen, in denen alle Fragen beantwortet sind. Die Trennschärfe ist der Zusammenhang einer Frage mit der Summe der übrigen. „α ohne diese Frage“ zeigt, ob die Skala ohne sie einheitlicher wäre. Polen Sie umgekehrt gestellte Fragen vorher mit „Neue Spalte berechnen“ um."
       },
       "sentence": {
-        "welch": "{value}: {a} im Mittel {ma} (n = {na}), {b} im Mittel {mb} (n = {nb}). Differenz {diff}, 95-%-Konfidenzintervall {low} bis {high}, t({df}) = {t}, {p}, d = {d}.",
-        "paired": "{a} im Mittel {ma}, {b} im Mittel {mb} (n = {n} Paare). Mittlere Differenz {diff}, 95-%-Konfidenzintervall {low} bis {high}, t({df}) = {t}, {p}, d_z = {d}.",
-        "mannwhitney": "{value}: {a} Median {mda} (n = {na}), {b} Median {mdb} (n = {nb}). U = {u}, {p}, r = {rb}.",
-        "wilcoxon": "{a} Median {mda}, {b} Median {mdb} (n = {n} Paare, davon {used} mit Unterschied). W = {w}, {p}, r = {rb}.",
-        "anova": "{value} in {groups} Gruppen: F({df1}, {df2}) = {f}, {p}, η² = {eta2}.",
-        "onesample": "{a}: Mittelwert {ma} (n = {n}), verglichen mit {mu}. Differenz {diff}, 95-%-Konfidenzintervall {low} bis {high}, t({df}) = {t}, {p}, d = {d}.",
-        "chi2": "{a} und {b} (n = {n}): χ²({df}) = {chi2}, {p}, V = {v}.",
+        "welch": "{value}: {a} im Mittel {ma} (n = {na}), {b} im Mittel {mb} (n = {nb}). Differenz {diff}; 95-%-Konfidenzintervall {low} bis {high}; t({df}) = {t}; {p}; d = {d}.",
+        "paired": "{a} im Mittel {ma} und {b} im Mittel {mb} (n = {n} Paare). Mittlere Differenz {diff}; 95-%-Konfidenzintervall {low} bis {high}; t({df}) = {t}; {p}; d_z = {d}.",
+        "mannwhitney": "{value}: {a} Median {mda} (n = {na}), {b} Median {mdb} (n = {nb}). U = {u}; {p}; r = {rb}.",
+        "wilcoxon": "{a} Median {mda} und {b} Median {mdb} (n = {n} Paare, davon {used} mit Unterschied). W = {w}; {p}; r = {rb}.",
+        "anova": "{value} in {groups} Gruppen: F({df1}; {df2}) = {f}; {p}; η² = {eta2}.",
+        "onesample": "{a}: Mittelwert {ma} (n = {n}), verglichen mit {mu}. Differenz {diff}; 95-%-Konfidenzintervall {low} bis {high}; t({df}) = {t}; {p}; d = {d}.",
+        "chi2": "{a} und {b} (n = {n}): χ²({df}) = {chi2}; {p}; V = {v}.",
         "cronbach": "Cronbachs α = {alpha} ({items} Fragen, n = {n} vollständige Zeilen)."
       },
       "verdict": {
@@ -5603,6 +5610,7 @@
     "preview_of": "Vorschau: {name}",
     "preview_empty": "Wählen Sie eine Seite.",
     "shared_one": "auch in einem anderen Termin",
+    "sessions_exist": "Es gibt schon {n} Sitzung damit. Sie behält ihren Stand, Änderungen gelten erst für neue Sitzungen. | Es gibt schon {n} Sitzungen damit. Sie behalten ihren Stand, Änderungen gelten erst für neue Sitzungen.",
     "edit_questions": "Fragen bearbeiten",
     "state_saving": "Wird gespeichert …",
     "state_saved": "Alles gespeichert",
@@ -6198,7 +6206,7 @@
   "form_builder": {
     "create": "Anlegen und Fragen hinzufügen",
     "used_elsewhere": "Diese Frage steht auch in {n} anderen Formular. Die Änderung gilt dort ebenfalls. | Diese Frage steht auch in {n} anderen Formular. Die Änderung gilt dort ebenfalls. | Diese Frage steht auch in {n} anderen Formularen. Die Änderung gilt dort ebenfalls.",
-    "used_in": "Dieses Formular gehört zu mehreren Terminen: {names}. Änderungen gelten überall, wo noch keine Sitzung angelegt ist.",
+    "used_in": "Dieses Formular gehört zu mehreren Terminen: {names}. Änderungen gelten in allen.",
     "empty": "Dieses Formular hat noch keine Fragen. Legen Sie unten die erste an.",
     "shared": "auch in einem anderen Formular | auch in einem anderen Formular | auch in {n} anderen Formularen",
     "shared_hint": "Diese Frage gehört auch zu anderen Formularen. Änderungen gelten dort ebenfalls.",

@@ -10,6 +10,7 @@ class SystemSettings(models.Model):
     idle_logout_minutes = models.PositiveIntegerField(default=30)
     max_failed_logins = models.PositiveIntegerField(default=5)
     lock_minutes = models.PositiveIntegerField(default=5)
+    logout_on_close = models.BooleanField(default=False)
     audit_retention_days = models.PositiveIntegerField(default=0)
     mail_retention_days = models.PositiveIntegerField(default=0)
     last_cleanup_at = models.DateTimeField(null=True, blank=True)

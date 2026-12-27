@@ -1,3 +1,4 @@
+import { fixedNumber } from '@/utils/numberText'
 import { finiteOrNull, twoDigits } from '@/utils/values'
 
 export const MAX_CHANNELS = 8
@@ -130,7 +131,7 @@ export function formatValue(value) {
   if (number === null) return '-'
   if (number === 0) return '0'
   const digits = Math.abs(number) >= 1000 ? 0 : Math.max(0, 3 - Math.floor(Math.log10(Math.abs(number))))
-  return number.toFixed(Math.min(digits, 4))
+  return fixedNumber(number, Math.min(digits, 4))
 }
 
 export function segmentDuration(segment) {

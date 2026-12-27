@@ -31,6 +31,7 @@
         <router-link to="/sessions/list" class="btn-secondary no-underline">{{ $t('views.runner.back_home') }}</router-link>
       </template>
     </div>
+    <NextSessionButton v-if="!kiosk && !selfMode" :sessionId="sessionId" :scope="scope" class="next-session" />
   </div>
 </template>
 
@@ -38,9 +39,11 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import NextSessionButton from '@/components/domain/runner/NextSessionButton.vue'
 
 const props = defineProps({
   sessionId: { type: [String, Number], required: true },
+  scope: { type: String, default: 'ALL' },
   openPages: { type: Array, required: true },
   kiosk: { type: Boolean, default: false },
   selfMode: { type: Boolean, default: false },
@@ -57,7 +60,8 @@ const title = computed(() => {
 
 <style scoped>
 .finished-state { max-width: 760px; margin-inline: auto; padding: 60px 20px; text-align: center; }
-.finished-actions { display: flex; justify-content: center; align-items: center; gap: 15px; margin-top: 30px; }
+.finished-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 15px; margin-top: 30px; }
 .finished-actions .back { margin-right: auto; }
+.next-session { margin-top: var(--space-4); }
 .open-pages { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: var(--space-3); }
 </style>

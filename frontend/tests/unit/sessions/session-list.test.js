@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import SessionList from '@/components/domain/sessions/SessionList.vue'
 import SessionStartCard from '@/components/domain/sessions/SessionStartCard.vue'
+import { useAuth } from '@/composables/useAuth'
 import api from '@/services/api'
 import {
   activeFilterCount, DEFAULT_SESSION_FILTERS, exportQuery, sessionMatches, stateBadge
 } from '@/utils/sessions/sessionFilters'
-import { matchesText, nextAppointment, plannedRows, sections } from '@/utils/sessions/sessionPlan'
+import { matchesText, nextAppointment, nextInLine, plannedRows, sections } from '@/utils/sessions/sessionPlan'
 import { fakeBrowser, fakeServer, mountPage, pass, restore } from '../mountPage.js'
 
 describe('Session list filters', () => {
@@ -82,6 +84,63 @@ describe('which appointment comes next', () => {
     }
     expect(plannedRows(base).map(row => [row.subjectId, row.pageGroupId, row.phaseOrder])).toEqual([[1, 11, 2]])
     expect(plannedRows({ ...base, study: 6 }).map(row => row.subjectId)).toEqual([4])
+  })
+})
+
+describe('who is next after a session', () => {
+  const waiting = (...rows) => rows.map(([identifier, phaseOrder]) => ({ identifier, phaseOrder }))
+  const after = (identifier, order, rows) => nextInLine(rows, { subject_identifier: identifier, phase_order: order })?.identifier
+
+  it('is the following identifier with the same appointment, counted as people count', () => {
+    const rows = waiting(['P10', 1], ['P9', 1], ['P8', 2], ['P2', 1])
+    expect(after('P7', 1, rows)).toBe('P9')
+    expect(after('P9', 1, rows)).toBe('P10')
+    expect(after('P7', 2, rows)).toBe('P8')
+  })
+
+  it('starts again with those left behind and names nobody when all are through', () => {
+    const rows = waiting(['P2', 1], ['P3', 1])
+    expect(after('P7', 1, rows)).toBe('P2')
+    expect(after('P7', 2, rows)).toBeUndefined()
+    expect(after('P7', 1, [])).toBeUndefined()
+  })
+})
+
+describe('a session started by mistake', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    fakeBrowser()
+  })
+  afterEach(restore)
+  const empty = { state: 'empty', has_notes: false, device_setups: 0 }
+  const shown = async (levels, status = empty, more = {}, props = {}) => {
+    useAuth().user.value = { levels, study_grants: [] }
+    const taken = []
+    const list = await mountPage(SessionList, {
+      groups: { open: [{ id: 4, eventId: 5, subjectName: 'P7', raw: {}, ...more }], planned: [], complete: [] }, statuses: { 4: status },
+      onDiscardSession: () => taken.push('discard'), onDeleteSession: () => taken.push('delete'), ...props
+    })
+    const action = list.parts('TableActionButtons')[0].setupState.actions.find(entry => entry.key === 'delete')
+    action?.run()
+    await list.leave()
+    return [action?.label ?? '', ...taken]
+  }
+
+  it('can be discarded with the right to edit, as long as it is empty', async () => {
+    expect(await shown({ sessions: 'edit' })).toEqual(['Leere Sitzung verwerfen', 'discard'])
+    expect(await shown({ sessions: 'delete' })).toEqual(['Leere Sitzung verwerfen', 'discard'])
+    expect(await shown({ sessions: 'view' })).toEqual([''])
+  })
+
+  it('needs the right to delete as soon as something belongs to it', async () => {
+    const cases = [
+      [{ ...empty, state: 'started' }], [{ ...empty, has_notes: true }], [{ ...empty, device_setups: 1 }], [empty, { subjectEntry: true }],
+      [empty, { takeHome: { created_at: '2026-12-01' } }], [empty, {}, { metadataPresence: { 4: true } }]
+    ]
+    for (const [status, more, props] of cases) {
+      expect(await shown({ sessions: 'edit' }, status, more, props), JSON.stringify([status, more, props])).toEqual([''])
+      expect(await shown({ sessions: 'delete' }, status, more, props)).toEqual(['Löschen', 'delete'])
+    }
   })
 })
 

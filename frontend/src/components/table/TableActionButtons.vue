@@ -31,6 +31,8 @@ const props = defineProps({
   showEdit: { type: Boolean, default: true },
   editTitle: { type: String, default: '' },
   showDelete: { type: Boolean, default: true },
+  deleteLevel: { type: String, default: 'delete' },
+  deleteTitle: { type: String, default: '' },
   showCopy: { type: Boolean, default: false },
   showPreview: { type: Boolean, default: false },
   showBuild: { type: Boolean, default: false },
@@ -47,7 +49,7 @@ const route = useRoute()
 const auth = useAuth()
 const pageArea = computed(() => props.area || areaForPath(route.path))
 const canEdit = computed(() => auth.can(pageArea.value, 'edit', props.scope))
-const canDelete = computed(() => auth.can(pageArea.value, 'delete', props.scope))
+const canDelete = computed(() => auth.can(pageArea.value, props.deleteLevel, props.scope))
 
 const label = (action) => {
   const name = props.itemLabel || props.item?.name || props.item?.identifier || ''
@@ -65,7 +67,7 @@ const actions = computed(() => {
     canEdit.value
       ? (props.tableSupportsMetadata || props.hasMetadata) && own('edit-metadata', 'tag', t('metadata_tool.action'))
       : props.hasMetadata && own('view-metadata', 'tag', t('metadata_tool.action')),
-    props.showDelete && canDelete.value && { ...own('delete', 'trash', t('actions.delete')), danger: true }
+    props.showDelete && canDelete.value && { ...own('delete', 'trash', props.deleteTitle || t('actions.delete')), danger: true }
   ].filter(Boolean)
 })
 const icons = computed(() => (actions.value.length <= 2 ? actions.value : actions.value.slice(0, 1)))

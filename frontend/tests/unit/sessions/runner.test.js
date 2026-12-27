@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import RunnerFinished from '@/components/domain/runner/RunnerFinished.vue'
+import { useAuth } from '@/composables/useAuth'
 import api from '@/services/api'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import { createSlideshow, isInlineDocument } from '@/utils/sessions/runnerMedia'
 import SessionRunnerView from '@/views/sessions/SessionRunnerView.vue'
-import { fakeBrowser, fakeServer, mountPage, offline, pass, refused, restore, t } from '../mountPage.js'
+import { fakeBrowser, fakeServer, mountPage, offline, pass, refused, restore, t, textOf } from '../mountPage.js'
 
 const { block } = vi.hoisted(() => ({
   block: (name, slow) => ({
@@ -100,6 +102,78 @@ describe('the end of the session', () => {
   it('goes on when the server refuses, because trying again would not help', async () => {
     await finish(() => refused(403, { error_code: 'PERMISSION_DENIED' }))
     expect(done()).toBe(true)
+  })
+})
+
+describe('the menu of the team', () => {
+  it('writes a note on the session without leaving the page', async () => {
+    useAuth().user.value = { levels: { sessions: 'edit' }, study_grants: [] }
+    const usual = server.answer
+    server.answer = (call) => (call.url === 'sessions/1/' ? { id: 1, notes: 'Kappe 56' } : usual(call))
+    await page.click(page.node('runner-menu'))
+    await page.click(page.node('runner-note'))
+    await pass(10)
+    const dialog = page.parts('SessionNotesDialog')[0].setupState
+    expect(dialog.text).toBe('Kappe 56')
+    dialog.text = 'Kappe 56, müde'
+    await dialog.save()
+    expect(server.of('patch sessions/1/').map(call => call.data)).toEqual([{ notes: 'Kappe 56, müde' }])
+    expect([now(), page.node('runner-menu') !== null]).toEqual([1, true])
+  })
+
+  it('offers the note only to those who may edit sessions', async () => {
+    useAuth().user.value = { levels: { sessions: 'view' }, study_grants: [] }
+    await page.click(page.node('runner-menu'))
+    expect(page.node('runner-note')).toBe(null)
+  })
+})
+
+describe('the next session', () => {
+  const lists = {
+    'sessions/1/': { event: 5, subject_identifier: 'P7', phase_order: 1, location: 3 },
+    'sessions/': [{ id: 1, event: 5, subject: 1, page_group: 10 }],
+    'sessions/status/': { 1: { state: 'complete' } },
+    'event-management/groups/': [{ id: 2, page_groups: [10, 11] }],
+    'event-management/subject-assignments/': [{ event: 5, subject: 1, group: 2 }, { event: 5, subject: 8, group: 2 }],
+    'subjects/': [{ id: 1, identifier: 'P7' }, { id: 8, identifier: 'P8', first_name: 'Anna' }]
+  }
+  const finished = async (levels) => {
+    useAuth().user.value = { levels, study_grants: [] }
+    server.answer = ({ method, url }) => (method === 'post' ? { id: 77 } : lists[url])
+    await page.leave()
+    page = await mountPage(RunnerFinished, { sessionId: 1, scope: 'ALL', openPages: [] })
+    await pass(10)
+    return page.node('runner-next-session')
+  }
+
+  it('starts from the last page, at the same place, and shows only the identifier', async () => {
+    const button = await finished({ sessions: 'edit' })
+    expect(textOf(button)).toBe('Nächste Sitzung: P8')
+    server.status = 201
+    await page.click(button)
+    await pass(10)
+    expect(server.of('post sessions/').map(call => call.data)).toEqual([{ event: 5, subject: 8, event_group: 2, page_group: 10, location: 3 }])
+    expect(page.router.currentRoute.value.fullPath).toBe('/sessions/runner?sessionId=77&scope=ALL')
+  })
+
+  it('leads to the list when somebody else has started it already', async () => {
+    await page.click(await finished({ sessions: 'edit' }))
+    await pass(10)
+    expect(page.router.currentRoute.value.fullPath).toBe('/sessions/list?study=5&q=P8')
+  })
+
+  it('is not offered without the right to start sessions', async () => {
+    expect(await finished({ sessions: 'view' })).toBe(null)
+  })
+
+  it('stays away from the subject', async () => {
+    await finished({ sessions: 'edit' })
+    for (const mode of ['kiosk', 'selfMode']) {
+      await page.leave()
+      page = await mountPage(RunnerFinished, { sessionId: 1, openPages: [], [mode]: true })
+      await pass(10)
+      expect(page.node('runner-next-session'), mode).toBe(null)
+    }
   })
 })
 

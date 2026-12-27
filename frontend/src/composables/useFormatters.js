@@ -1,12 +1,10 @@
-import i18n from '@/i18n'
+import i18n, { currentLanguage } from '@/i18n'
 import { formatDay as dayOf, formatDayTime, formatDayClock } from '@/utils/dates'
 import { twoDigits } from '@/utils/values'
 
-const language = () => i18n.global.locale?.value ?? i18n.global.locale
-
 export function useFormatters() {
-  const formatDate = (value) => formatDayTime(value, language()) || '-'
-  const formatDay = (value) => dayOf(value, language()) || '-'
+  const formatDate = (value) => formatDayTime(value, currentLanguage()) || '-'
+  const formatDay = (value) => dayOf(value, currentLanguage()) || '-'
   const formatTime = (value, seconds = true) => formatDayClock(value, seconds) || '-'
 
   const formatPeriod = (from, to) => {

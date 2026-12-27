@@ -419,6 +419,7 @@ erDiagram
         int idle_logout_minutes "5-480"
         int max_failed_logins "3-20"
         int lock_minutes "1-1440"
+        bool logout_on_close "off: a login lasts 12 hours"
         int audit_retention_days "0 or 30-3650"
         int mail_retention_days "0 or 30-3650"
         datetime last_cleanup_at

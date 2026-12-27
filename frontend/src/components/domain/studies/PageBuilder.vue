@@ -3,7 +3,10 @@
     <p v-if="error" class="note note-danger" role="alert" data-testid="flow-error">{{ error }}</p>
     <p v-if="loading" class="text-muted">{{ $t('common.loading') }}</p>
 
-    <div v-else class="flow-columns">
+    <p v-if="canEdit && sessionCount" class="note note-info" data-testid="sessions-note">
+      {{ $t('flow.sessions_exist', { n: sessionCount }, sessionCount) }}
+    </p>
+    <div v-if="!loading" class="flow-columns">
       <div class="flow-structure">
         <p v-if="!pages.length" class="note note-info" data-testid="flow-empty">{{ $t(canEdit ? 'flow.empty' : 'preview.no_pages') }}</p>
 
@@ -99,6 +102,7 @@ import { useAuth } from '@/composables/useAuth'
 import { useSaveQueue } from '@/composables/useSaveQueue'
 import { COMPONENT_KINDS, kindIcon, mayBuild } from '@/utils/studies/componentKinds'
 import { componentTypeName } from '@/utils/studies/componentTypes'
+import { sessionsOf } from '@/utils/studies/pages'
 import { withSwapped } from '@/utils/values'
 
 const ComponentDialog = defineAsyncComponent(() => import('@/components/domain/studies/ComponentDialog.vue'))
@@ -133,6 +137,8 @@ const current = computed(() => pages.value[index.value] || null)
 const typeOf = (identifier) => types.value.find(type => type.identifier === identifier) || { name: identifier, identifier }
 const typeName = (identifier) => componentTypeName(typeOf(identifier), t)
 const pageUses = (id) => groups.value.filter(item => (item.pages || []).includes(id)).length
+const sessionCount = computed(() => sessionsOf(groups.value.filter(({ id, pages: used }) => (
+  props.groupId ? id === props.groupId : used?.includes(props.pageId)))))
 const componentUses = (id) => libraryPages.value.filter(page => (page.components || []).includes(id)).length
 const placesOf = (id) => groups.value.filter(item => (item.pages || []).includes(id)).map(item => item.name).join(', ')
 const pageOptions = computed(() => {

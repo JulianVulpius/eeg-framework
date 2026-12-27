@@ -6,7 +6,7 @@
           <th>{{ $t('views.history.subject') }}</th>
           <th v-if="showStudy">{{ $t('views.history.study_event') }}</th>
           <th>{{ $t('views.history.page_group') }}</th>
-          <th>{{ $t('common.date') }}</th>
+          <th class="col-extra">{{ $t('common.date') }}</th>
           <th>{{ $t('views.history.state') }}</th>
           <th class="actions-column">{{ $t('actions.actions') }}</th>
         </tr>
@@ -17,7 +17,7 @@
             {{ $t(`views.sessions.section_${block.key}`) }} <span class="count">{{ block.rows.length }}</span>
           </th>
         </tr>
-        <tr v-for="row in block.shown" :key="row.key" :class="{ 'is-planned': !row.id }">
+        <tr v-for="row in block.shown" :key="row.key">
           <td>
             <button v-if="reports && hasSessions(row)" type="button" class="link-cell strong" data-tour="history-report"
                     :title="$t('views.sessions.person_report')" @click="$emit('combined-report', row)">
@@ -33,12 +33,11 @@
             </button>
             <span v-else>{{ row.phaseOrder }}. {{ row.pageGroupName }}</span>
             <small v-if="row.eventGroupName" class="muted"> · {{ row.eventGroupName }}</small>
+            <small v-if="row.id" class="date-below muted">{{ [row.displayDate, ...placeOf(row)].join(' · ') }}</small>
           </td>
-          <td class="date-cell">
+          <td class="date-cell col-extra">
             {{ row.displayDate || '-' }}
-            <small v-if="row.locationName || row.performedBy" class="muted">
-              {{ [row.locationName, row.performedBy].filter(Boolean).join(' · ') }}
-            </small>
+            <small v-if="placeOf(row).length" class="muted">{{ placeOf(row).join(' · ') }}</small>
           </td>
           <td>
             <span v-if="!row.id" class="badge badge-neutral">{{ $t('views.sessions.not_started') }}</span>
@@ -61,11 +60,12 @@
               <TableActionButtons
                 v-if="row.id" area="sessions" :scope="{ event: row.eventId, group: row.eventGroupId }" :item="row" :item-label="row.label"
                 :table-supports-metadata="tableSupportsMetadata" :has-metadata="!!metadataPresence[row.id]"
-                :edit-title="$t('views.history.edit_notes')"
+                :edit-title="$t('views.history.edit_notes')" :delete-level="isUntouched(row) ? 'edit' : 'delete'"
+                :delete-title="isUntouched(row) ? $t('views.sessions.discard') : ''"
                 :extra="[block.key === 'complete' && canEdit(row)
                         && { key: 'reopen', icon: 'list', label: $t('views.sessions.reopen'), run: () => $emit('continue', row) }]"
                 @edit="$emit('edit-notes', row)" @view-metadata="$emit('view-metadata', row)" @edit-metadata="$emit('edit-metadata', row)"
-                @delete="$emit('delete-session', row.id)"
+                @delete="$emit(isUntouched(row) ? 'discard-session' : 'delete-session', row)"
               />
             </div>
           </td>
@@ -114,7 +114,7 @@ const props = defineProps({
 })
 defineEmits([
   'start', 'continue', 'single-report', 'combined-report', 'pagegroup-report', 'invitation', 'edit-notes', 'view-metadata',
-  'edit-metadata', 'delete-session'
+  'edit-metadata', 'delete-session', 'discard-session'
 ])
 
 const auth = useAuth()
@@ -128,7 +128,13 @@ const blocks = computed(() => ['open', 'planned', 'complete']
     return { key, rows, shown: rows.slice(0, props.view === key ? Math.max(limits[key], MORE_ROWS) : limits[key]) }
   }))
 const more = (block) => { limits[block.key] = block.shown.length + MORE_ROWS }
+const placeOf = (row) => [row.locationName, row.performedBy].filter(Boolean)
 const canEdit = (row) => auth.can('sessions', 'edit', { event: row.eventId, group: row.eventGroupId })
+const isUntouched = (row) => {
+  const status = props.statuses?.[row.id]
+  return status?.state === 'empty' && !status.has_notes && !status.device_setups && !props.metadataPresence[row.id]
+    && !row.subjectEntry && !row.takeHome
+}
 const hasSessions = (row) => props.peopleWithSessions.has(`${row.eventId}_${row.subjectId}`)
 </script>
 
@@ -142,6 +148,7 @@ const hasSessions = (row) => props.peopleWithSessions.has(`${row.eventId}_${row.
 .muted { color: var(--text-muted); }
 .date-cell { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .date-cell small { display: block; white-space: normal; }
+.date-below { display: none; font-variant-numeric: tabular-nums; }
 .row-actions { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
 .more-row td, .empty-cell { text-align: center; color: var(--text-muted); }
 .empty-cell { padding: var(--space-6); }
@@ -149,6 +156,7 @@ const hasSessions = (row) => props.peopleWithSessions.has(`${row.eventId}_${row.
   .row-actions { flex-wrap: wrap; min-width: 190px; }
   .actions-cell { white-space: normal; }
 }
+@media (max-width: 1100px) { .date-below { display: block; } }
 @media (max-width: 760px) {
   .session-list, .session-list tbody { display: block; }
   .session-list thead { display: none; }
@@ -156,9 +164,9 @@ const hasSessions = (row) => props.peopleWithSessions.has(`${row.eventId}_${row.
     border-bottom: 1px solid var(--border); }
   .session-list tbody:last-child tr:last-child { border-bottom: 0; }
   .session-list td, .session-list th { display: block; padding: 0 !important; border: 0; }
+  .session-list .col-extra { display: none; }
   .session-list .section-row { padding: var(--space-2) var(--space-3); background: var(--surface-2); }
   .session-list td.actions-cell { flex-basis: 100%; position: static !important; }
-  .is-planned .date-cell { display: none; }
   .row-actions { justify-content: flex-start; min-width: 0; margin-top: var(--space-1); }
 }
 </style>

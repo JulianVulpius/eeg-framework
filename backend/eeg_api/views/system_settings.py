@@ -32,11 +32,11 @@ class SystemSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = SystemSettings
         fields = ['categories_required', 'idle_logout_minutes', 'max_failed_logins', 'lock_minutes',
-                  'audit_retention_days', 'mail_retention_days', 'auto_backup', 'auto_backup_days', 'auto_backup_keep',
-                  'auto_backup_media', 'password_min_length', 'password_require_digit', 'password_require_mixed_case',
-                  'password_require_special', 'username_min_length', 'display_defaults', 'bands_from_masterdata',
-                  'hidden_modules', 'lab_networks', 'participant_entrance', 'invitation_address', 'last_cleanup_at',
-                  'changed_at', 'changed_by_name']
+                  'logout_on_close', 'audit_retention_days', 'mail_retention_days', 'auto_backup', 'auto_backup_days',
+                  'auto_backup_keep', 'auto_backup_media', 'password_min_length', 'password_require_digit',
+                  'password_require_mixed_case', 'password_require_special', 'username_min_length',
+                  'display_defaults', 'bands_from_masterdata', 'hidden_modules', 'lab_networks',
+                  'participant_entrance', 'invitation_address', 'last_cleanup_at', 'changed_at', 'changed_by_name']
         read_only_fields = ['last_cleanup_at', 'changed_at', 'changed_by_name']
 
     def get_changed_by_name(self, obj):

@@ -35,6 +35,7 @@ import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
 import { useDelete } from '@/composables/useDelete'
+import { shownNumber } from '@/utils/numberText'
 import { modalityName } from '@/utils/signals/modalities'
 
 const props = defineProps({
@@ -48,7 +49,7 @@ const streams = ref([])
 const files = ref([])
 const summaryText = ({ summary, unit }) => {
   const count = t('views.biosignal.samples_count', { count: summary.count })
-  return summary.mean === null ? count : `${count} · Ø ${summary.mean} ${unit}`
+  return summary.mean === null ? count : `${count} · Ø ${shownNumber(summary.mean)} ${unit}`
 }
 
 const load = async () => {

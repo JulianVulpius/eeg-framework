@@ -1,3 +1,4 @@
+import { shownNumber } from '@/utils/numberText'
 import { finiteOrNull, isGiven, twoDigits } from '@/utils/values'
 
 export const MAX_BATCH = 500
@@ -58,7 +59,7 @@ export function formatSample(value, kind) {
   const number = finiteOrNull(value)
   if (number === null) return '--'
   if (kind === PULSE_KIND) return String(Math.round(number))
-  return String(Math.round(number * 100) / 100)
+  return shownNumber(Math.round(number * 100) / 100)
 }
 
 export function formatElapsed(elapsed) {

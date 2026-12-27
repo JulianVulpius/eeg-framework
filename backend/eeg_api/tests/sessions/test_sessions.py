@@ -1,14 +1,16 @@
 from datetime import timedelta
 
 from django.contrib.contenttypes.models import ContentType
+from django.db import transaction
 from django.test import TestCase
 from django.utils import timezone
 
 from eeg_api.models import (
-    Component, ComponentType, EventGroup, EventGroupPageGroup, EventSubjectAssignment, MetaDataDefinition, MetaDataGroup,
-    MetaDataGroupDefinition, MetaDataGroupInstance, Page, PageComponent, PageGroupPage, Session, SubjectProfile,
+    AuditLogEntry, Component, ComponentType, DeviceInstance, DeviceModel, DocumentConfirmation, Event, EventGroup, EventGroupPageGroup,
+    EventSubjectAssignment, Invitation, MetaDataDefinition, MetaDataGroup, MetaDataGroupDefinition, MetaDataGroupInstance,
+    Page, PageComponent, PageGroupPage, PresentationRun, Recording, Session, SubjectProfile,
 )
-from eeg_api.tests.fixtures import StudyFixtureMixin
+from eeg_api.tests.fixtures import StudyFixtureMixin, login, make_user
 
 
 class SessionLaunchTests(StudyFixtureMixin, TestCase):
@@ -120,6 +122,76 @@ class SessionLaunchTests(StudyFixtureMixin, TestCase):
         ids = [s['id'] for s in self.client.get('/api/sessions/', {'event_group': self.group_a.id}).data]
         self.assertEqual(ids, [a])
         self.assertEqual(len(self.client.get('/api/sessions/', {'page_group': self.intro.id, 'event': self.event.id}).data), 2)
+
+
+    def test_an_appointment_counts_its_sessions_in_every_study(self):
+        twice = EventGroup.objects.create(event=Event.objects.create(name='Pilot'), name='Everybody')
+        phase = EventGroupPageGroup.objects.create(event_group=twice, page_group=self.intro)
+        for launched in (self.phase_a_intro, self.phase_b_intro, phase):
+            self.make_session(phase=launched)
+        counted = {entry['name']: entry['session_count'] for entry in self.client.get('/api/page-groups/').data}
+        self.assertEqual(counted, {'Intro': 3, 'Recording A': 0, 'Recording B': 0})
+        changed = self.client.patch(f'/api/page-groups/{self.intro.pk}/', {'description': 'x', 'session_count': 9}, format='json')
+        self.assertEqual(changed.data['session_count'], 3)
+        self.assertEqual(self.client.post('/api/page-groups/', {'name': 'New'}, format='json').data['session_count'], 0)
+
+
+class DiscardTests(StudyFixtureMixin, TestCase):
+
+    def discard(self, client, session):
+        return client.delete(f'/api/sessions/{session.pk}/discard/').status_code
+
+    def test_who_may_edit_sessions_discards_one_that_is_still_empty(self):
+        team = login(make_user('nina', ['experimenter']))
+        session_id = self.launch(self.group_a, self.intro).data['id']
+        self.assertEqual(team.delete(f'/api/sessions/{session_id}/?confirm=S001').status_code, 403)
+        self.assertEqual(login(make_user('otto', ['analyst'])).delete(f'/api/sessions/{session_id}/discard/').status_code, 403)
+        self.assertEqual(team.delete(f'/api/sessions/{session_id}/discard/').status_code, 204)
+        self.assertFalse(Session.objects.filter(pk=session_id).exists())
+        entry = AuditLogEntry.objects.get(action='deleted')
+        self.assertEqual((entry.user.username, entry.target_type, entry.target_id), ('nina', 'Session', str(session_id)))
+        self.assertEqual(self.launch(self.group_a, self.intro).status_code, 201)
+
+    def test_nothing_that_was_stored_can_be_discarded(self):
+        def attach(model, **values):
+            return lambda session: model.objects.create(session=session, **values)
+
+        def change(**values):
+            return lambda session: Session.objects.filter(pk=session.pk).update(**values)
+
+        def extra_form(session):
+            MetaDataGroupInstance.objects.create(
+                group=MetaDataGroup.objects.create(name='Incident'), content_type=ContentType.objects.get_for_model(Session),
+                object_id=session.pk, creation_source=MetaDataGroupInstance.CreationSource.MANUAL)
+
+        stored = {
+            'notes': change(notes='Electrode Cz re-gelled'),
+            'finished': change(finished_at=timezone.now()),
+            'at home': change(take_home={'key': 'x'}),
+            'own account': change(subject_entry=True),
+            'form': extra_form,
+            'device': attach(DeviceInstance, device_model=DeviceModel.objects.first()),
+            'recording': attach(Recording, file='recordings/x.csv'),
+            'run': attach(PresentationRun, playlist_name='Faces', started_at=timezone.now()),
+            'document': attach(DocumentConfirmation, component_id=1, component_name='Consent'),
+            'invitation': attach(Invitation, code='ABCDEFGHJK', valid_until=timezone.now()),
+        }
+        for name, store in stored.items():
+            with self.subTest(name), transaction.atomic():
+                session = self.make_session()
+                store(session)
+                response = self.client.delete(f'/api/sessions/{session.pk}/discard/', headers={'Accept-Language': 'de'})
+                self.assertEqual(response.status_code, 400, response.data)
+                self.assertIn('schon etwas gespeichert', str(response.data))
+                transaction.set_rollback(True)
+        self.assertEqual(self.discard(self.client, self.make_session()), 204)
+
+    def test_subject_mode_cannot_discard_its_session(self):
+        client = login(make_user('nina', ['experimenter']))
+        session = self.make_session()
+        client.post('/api/auth/kiosk/start/', {'session': session.pk}, format='json')
+        self.assertEqual(self.discard(client, session), 403)
+        self.assertTrue(Session.objects.filter(pk=session.pk).exists())
 
 
 class SessionSnapshotTests(StudyFixtureMixin, TestCase):

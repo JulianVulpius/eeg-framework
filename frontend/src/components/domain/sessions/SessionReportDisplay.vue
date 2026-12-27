@@ -232,11 +232,12 @@
             {{ $t('views.biosignal.stat_duration') }}: <strong>{{ formatElapsed(stream.summary.duration_s) }}</strong>
           </span>
           <span v-if="stream.summary.mean !== null">
-            {{ $t('views.biosignal.stat_mean') }}: <strong>{{ stream.summary.mean }} {{ stream.unit }}</strong>
+            {{ $t('views.biosignal.stat_mean') }}: <strong>{{ shownNumber(stream.summary.mean) }} {{ stream.unit }}</strong>
           </span>
           <span v-if="stream.summary.min !== null">
             {{ $t('views.biosignal.stat_range') }}:
-            <strong>{{ $t('common.range', { from: stream.summary.min, to: stream.summary.max }) }} {{ stream.unit }}</strong>
+            <strong>{{ $t('common.range', { from: shownNumber(stream.summary.min), to: shownNumber(stream.summary.max) }) }}
+              {{ stream.unit }}</strong>
           </span>
         </div>
         <p v-if="stream.notes" class="stream-notes">{{ stream.notes }}</p>
@@ -285,6 +286,7 @@ import { useI18n } from 'vue-i18n'
 import { modalityName } from '@/utils/signals/modalities'
 import { useFormatters } from '@/composables/useFormatters'
 import { formatAnswer as formatAnswerValue } from '@/utils/forms/metadataValues'
+import { shownNumber } from '@/utils/numberText'
 import { formatElapsed } from '@/utils/signals/biosignal'
 import BiosignalChart from '@/components/domain/signals/BiosignalChart.vue'
 import TriggerAnalysisModal from '@/components/domain/triggers/TriggerAnalysisModal.vue'

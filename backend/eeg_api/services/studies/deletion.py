@@ -201,6 +201,12 @@ def build_delete_preview(obj, extra_blockers=(), also_deleted=()):
     }
 
 
+def is_untouched(session):
+    if session.notes.strip() or session.finished_at or session.take_home or session.subject_entry:
+        return False
+    return not build_delete_preview(session)['will_delete']
+
+
 def _add_each(buckets, objects):
     for entry in objects:
         buckets[type(entry)].add([entry])

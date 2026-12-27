@@ -1,10 +1,11 @@
+import { fixedNumber, shownNumber } from '@/utils/numberText'
 import { finiteOrNull } from '@/utils/values'
 
 export const LIVE_WINDOW_S = 10
 
 export function streamLabel(stream, irregularText = 'irregular') {
   if (!stream) return ''
-  const rate = Number(stream.nominal_srate) > 0 ? `${Number(stream.nominal_srate)} Hz` : irregularText
+  const rate = Number(stream.nominal_srate) > 0 ? `${shownNumber(Number(stream.nominal_srate))} Hz` : irregularText
   return [stream.name, stream.type, `${stream.channel_count} ch`, rate].filter(Boolean).join(' · ')
 }
 
@@ -99,7 +100,7 @@ export function batteryLevel(percent) {
 export function qualityDetail(channel, lineHz = 50) {
   if (!channel || channel.rms === null || channel.rms === undefined) return ''
   const share = Math.round((Number(channel.line) || 0) * 100)
-  return `RMS ${Number(channel.rms).toFixed(1)} µV · ${lineHz} Hz ${share} %`
+  return `RMS ${fixedNumber(Number(channel.rms), 1)} µV · ${lineHz} Hz ${share} %`
 }
 
 export function deviceLabel(device) {

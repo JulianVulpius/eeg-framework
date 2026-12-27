@@ -1,6 +1,7 @@
 import { ALL_BANDS, BANDS, MAX_EXCLUDE_BUFFER } from './blocks'
 import { toNumber } from './numbers'
 import { knownColumn } from './table'
+import { fixedNumber, shownNumber } from '@/utils/numberText'
 import { isGiven } from '@/utils/values'
 
 const BIOSIGNAL_COLUMNS = {
@@ -27,7 +28,7 @@ function bandColumn (key, data) {
   const name = key.replace(/^band_/, '')
   if (!data.custom_bands && BANDS.includes(name)) return { key, label: name, labelKey: `builder.bands.${name}`, type: 'number' }
   const band = (data.bands || []).find(entry => `band_${entry.key}` === key)
-  return { key, label: band ? `${band.name || band.key} (${band.low}-${band.high} Hz)` : name, type: 'number' }
+  return { key, label: band ? `${band.name || band.key} (${shownNumber(band.low)}-${shownNumber(band.high)} Hz)` : name, type: 'number' }
 }
 
 export const tableFrom = (step, data) => (step.kind === 'answers' ? answersTable(data) : biosignalTable(data))
@@ -65,7 +66,7 @@ function bandParams (step) {
 export function formatCell (value, type, column = null) {
   if (!isGiven(value)) return '-'
   if (type !== 'number' || typeof value !== 'number') return String(value)
-  if (column?.format === 'p') return value < 0.001 ? '< 0.001' : value.toFixed(3)
+  if (column?.format === 'p') return value < 0.001 ? `< ${shownNumber(0.001)}` : fixedNumber(value, 3)
   if (Number.isInteger(value)) return String(value)
-  return value.toFixed(column?.digits ?? (Math.abs(value) >= 100 ? 1 : 2))
+  return fixedNumber(value, column?.digits ?? (Math.abs(value) >= 100 ? 1 : 2))
 }

@@ -267,6 +267,12 @@ or the field, never the value, so the old value is only in a backup.
 | The audit log names the question or the field that changed, never the value; correcting one's own answers before the session ends is no entry | the log has other readers and another retention than the research data, and an add-on saves every few seconds | what stood there before is only in a backup |
 | Two notes on the same session are put together for the reader instead of the last one winning | two computers in the lab, one session | one more click when it happens |
 | A session counts as finished only when the server has stored it. If the server refuses for good, the last page still says "finished", because trying again would not help | the last page must not say "finished" while the network is gone | one more click after a lost connection |
+| Who may edit sessions may also discard one that is still empty | the same right already allows starting a session over, with all its answers; a session started by mistake would otherwise wait for somebody with more rights | "edit" can take a row away, so the server checks under a lock that nothing at all belongs to it |
+| The last page of a session offers the next subject with the same appointment, by identifier only | the most frequent way after a session; a participant may still sit in front of the screen and must not read a name | the page loads the lists of the study once more |
+| Whoever changes an appointment, a page or a form is told how many sessions keep the old state | otherwise it looks as if the change had not worked | one line more on these pages |
+| Decimals on the screen follow the language of the app; files and the marker log keep one fixed form | the report said 7,5 and the evaluation 7.50; programs that read the files must not depend on the language of whoever saved them | a number copied from the German page has a comma |
+| The questionnaire for at home waits 100 ms before it reads or writes the storage of the browser | for a page opened as a file, Chromium sometimes hands out an empty storage in the first milliseconds and drops everything written to it: about 3 of 100 drafts were lost, none in 1300 tries with the wait | files made before 27 December 2026 still have the error and have to be made again |
+| Closing the window logs out only if the lab switches it on | on a computer of one person it would only be one more login a day; on a shared one it matters | in an ordinary browser it works only when all its windows are closed |
 | Python cleans up its memory as often as it wants to | cleaning up less often was measured: a third faster with 2400 sessions, but 400 to 500 MB more memory | large studies wait a little longer |
 | The same few lines may stand in backend, engine and tools (free disk space, comparing versions) | they are installed and updated separately and must not import each other | a change there has to be made in two or three places |
 | Long descriptions of modules and tables in files of their own (`modules.md`, `datamodel.md`) | the design notes stay short, the details can be looked up | two more files to keep up to date |
@@ -389,7 +395,8 @@ All colours, font sizes, spacing, radii and shadows are defined once as CSS vari
   the row buttons stays at the right edge (`position: sticky`), so edit and delete are always in reach. The frame
   cannot scroll by itself: the filters of the column heads open below the table and would be cut off.
 - Dates are written by `useFormatters()` (`formatDate`, `formatDay`, `formatTime`, from `utils/dates.js`) in the
-  language of the app, never by `toLocaleString()` of the browser.
+  language of the app, never by `toLocaleString()` of the browser. The same goes for decimals: `fixedNumber()` and
+  `shownNumber()` from `utils/numberText.js`, never `toFixed()` on the screen.
 - A file is chosen with `components/ui/FileField.vue`, for the same reason as the dates.
 - The button of a list and the title of its dialog name the record ("New study", "Edit study"); the names come from
   `utils/ui/recordNames.js`, not from the view.

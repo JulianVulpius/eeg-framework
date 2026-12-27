@@ -1,6 +1,7 @@
 import { MAX_KENDALL, kendall, pearson, spearman } from './correlation'
 import { tCritical } from './distributions'
 import { boxStats, describe, isEmpty, meanOf, niceTicks, numbersOf, toNumber } from './numbers'
+import { shownNumber } from '@/utils/numberText'
 import { needColumn, needColumns, plainStatColumn, statColumn } from './table'
 
 const MIN_BINS = 2
@@ -75,7 +76,7 @@ export function histogramData (table, step) {
   const edges = low === high ? [low, low + 1] : niceTicks(low, high, binsFor(step, numbers.length))
   const counts = new Array(edges.length - 1).fill(0)
   for (const number of numbers) counts[Math.max(0, edges.slice(1, -1).filter(edge => number >= edge).length)] += 1
-  const tidy = (value) => String(Number(value.toPrecision(6)))
+  const tidy = (value) => shownNumber(Number(value.toPrecision(6)))
   const labels = counts.map((count, index) => `${tidy(edges[index])} … ${tidy(edges[index + 1])}`)
   return { kind: 'hist', labels, datasets: [{ label: '', data: counts }], edges, n: numbers.length }
 }

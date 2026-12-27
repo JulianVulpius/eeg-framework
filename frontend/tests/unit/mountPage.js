@@ -160,13 +160,13 @@ export const refused = (status, data = {}) => new Refusal(status, data)
 export const offline = () => new Refusal(0)
 
 export function fakeServer (client, answer = () => ({})) {
-  const server = { answer, calls: [], of: (part) => server.calls.filter(call => `${call.method} ${call.url}`.includes(part)) }
+  const server = { answer, status: 200, calls: [], of: (part) => server.calls.filter(call => `${call.method} ${call.url}`.includes(part)) }
   client.defaults.adapter = async (config) => {
     const data = typeof config.data === 'string' ? JSON.parse(config.data) : config.data
     const call = { method: config.method, url: config.url, data, params: config.params, timeout: config.timeout }
     server.calls.push(call)
     try {
-      return { data: await server.answer(call), status: 200, headers: {}, config }
+      return { data: await server.answer(call), status: server.status, headers: {}, config }
     } catch (why) {
       if (!(why instanceof Refusal)) throw why
       const response = why.status ? { status: why.status, data: why.data, headers: {}, config } : undefined

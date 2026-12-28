@@ -12,6 +12,7 @@ from eeg_api.services.signals.xdf_samples import np
 BLOCK_ROWS = 20_000
 PROBE_ROWS = 200
 PIECE_S = 2.0
+SHARE_INSIDE_BUNDLES = 0.01
 EMPTY = ('nan', 'null', 'n/a', 'na')
 TIME_UNITS = ((0.05, 1.0), (50.0, 1e-3), (5e4, 1e-6), (float('inf'), 1e-9))
 
@@ -233,13 +234,22 @@ def _is_number(text):
 
 def _measured_steps(moments):
     steps = np.diff(moments)
-    steps = steps[np.isfinite(steps) & (steps >= 0)]
-    if not (steps > 0).any():
+    steps = steps[np.isfinite(steps)]
+    forward = steps[steps > 0]
+    if not len(forward):
         return None
-    typical = float(np.median(steps[steps > 0]))
-    step = float(steps[steps <= 3 * typical].mean())
+    usual = _steps_without_pauses(steps, np.percentile(forward, 90))
+    if usual.sum() < SHARE_INSIDE_BUNDLES * steps.sum():
+        usual = _steps_without_pauses(steps, np.percentile(forward, 99))
+    step = float(usual.mean())
+    if step <= 0:
+        return None
     unit = next(unit for limit, unit in TIME_UNITS if step < limit)
-    return unit, 1.0 / (step * unit), typical * unit
+    return unit, 1.0 / (step * unit), float(np.median(forward)) * unit
+
+
+def _steps_without_pauses(steps, longest_usual):
+    return steps[np.abs(steps) <= 3 * longest_usual]
 
 
 def _rate_of_gaps(gaps_ms):

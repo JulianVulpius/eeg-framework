@@ -1,6 +1,6 @@
 {
   "not_found": {
-    "text": "Die Seite \"{path}\" existiert nicht.",
+    "text": "Die Seite „{path}“ existiert nicht.",
     "back_home": "Zur Startseite"
   },
   "nav": {
@@ -72,7 +72,7 @@
     "log_mail": "Protokoll & E-Mails"
   },
   "breadcrumb": {
-    "history_single_report": "Einzelbericht",
+    "history_single_report": "Sitzungsbericht",
     "history_combined_report": "Gesamtbericht",
     "history_page_group_report": "Terminbericht"
   },
@@ -107,7 +107,7 @@
     "table_not_configured": "Für diese Einträge ist noch kein Zusatzformular freigegeben (Vorbereiten → Fragebögen → Zusatzformulare).",
     "save": "Zusatzangaben speichern",
     "export_csv": "CSV",
-    "export_hint": "Speichert alle Zusatzformulare dieser Tabelle als CSV-Datei. Sie lässt sich unter „Daten importieren“ mit der Art „Formulare einer Tabelle“ wieder einlesen.",
+    "export_hint": "Speichert alle Zusatzformulare dieser Tabelle als CSV-Datei. Sie lässt sich unter „Daten importieren“ mit der Art „Formulare einer Tabelle“ wieder einlesen. Öffnen Sie sie in Excel, macht Excel aus „1-2“ ein Datum.",
     "missing": "Pflichtformular fehlt: {names}",
     "only_incomplete": "Nur unvollständige ({n})",
     "required_hint": "Pflicht für diese Tabelle: {names}"
@@ -160,8 +160,8 @@
     "all": "Alle",
     "no_entries": "Noch keine Einträge vorhanden.",
     "remove": "Entfernen",
-    "active": "Aktiv",
-    "inactive": "Inaktiv",
+    "active": "aktiv",
+    "inactive": "inaktiv",
     "status": "Status",
     "are_you_sure": "Sind Sie sicher?",
     "unknown": "Unbekannt",
@@ -468,6 +468,11 @@
       "upload_generic_category_placeholder": "Kategorie suchen oder auswählen …",
       "upload_error_no_category": "Bitte wählen Sie eine Kategorie für die Datei.",
       "finish": "Abschließen",
+      "reassigned_title": "Die Sitzung gehört jetzt {name}",
+      "reassigned_call": "Bitte holen Sie die Versuchsleitung.",
+      "reassigned": "Diese Sitzung wurde inzwischen {name} zugeordnet. Die letzten Eingaben sind noch nicht gespeichert. Füllt hier wirklich {name} aus?",
+      "reassigned_hint": "Nach „Ja“ speichern Sie noch einmal. Wenn hier jemand anderes ausfüllt, brechen Sie ab und öffnen die richtige Sitzung.",
+      "reassigned_yes": "Ja, weiter mit {name}",
       "answers_kept": "Ihre Antworten stehen noch auf dieser Seite. Bitte tippen Sie gleich noch einmal auf „{button}“.",
       "upload_skip_title": "Keine Datei ausgewählt",
       "upload_skip_message": "Sie haben keine neue Datei ausgewählt. Ohne Upload weitermachen? Eine schon hochgeladene Datei bleibt erhalten.",
@@ -994,9 +999,10 @@
       "format_subject_desc": "Eine Zeile je Proband, die Antworten aller Termine nebeneinander. Für den Vergleich derselben Personen in SPSS und JASP.",
       "file_type": "Dateiart",
       "file_xlsx": "Excel-Datei (.xlsx)",
-      "file_semicolon": "CSV mit Semikolon (deutsches Excel)",
-      "file_comma": "CSV mit Komma (international, R, Python)",
+      "file_semicolon": "CSV mit Semikolon und Dezimalkomma",
+      "file_comma": "CSV mit Komma und Dezimalpunkt",
       "file_xlsx_hint": "Die Erklärung der Spalten liegt als zweites Blatt in der Datei.",
+      "file_csv_hint": "Richtig für R, Python und SPSS. Öffnen Sie eine CSV-Datei in Excel, macht Excel aus „1-2“ ein Datum.",
       "file_xlsx_zip": "Biosignale und Marker bleiben CSV-Dateien, weil sie für Excel zu lang werden können.",
       "forms": "Fragebögen",
       "only_complete": "Nur abgeschlossene Sitzungen",
@@ -1020,6 +1026,7 @@
       "demo_signal": "Testsignal (nur Entwicklung)",
       "no_live_data": "Es kommen keine Werte vom Gerät an",
       "send_error": "Server nicht erreichbar. Die Werte werden zwischengespeichert und später gesendet.",
+      "refused": "Der Server hat den letzten Wert abgelehnt: Die Aufnahme ist dort schon beendet oder gelöscht, oder das Recht fehlt. Er ist nicht gespeichert. | Der Server hat die letzten {count} Werte abgelehnt: Die Aufnahme ist dort schon beendet oder gelöscht, oder das Recht fehlt. Sie sind nicht gespeichert.",
       "dropped": "{count} Wert verworfen (Zwischenspeicher voll) | {count} Werte verworfen (Zwischenspeicher voll)",
       "previous": "Aufnahmen dieser Sitzung",
       "open": "nicht beendet",
@@ -1134,6 +1141,24 @@
       "discard": "Leere Sitzung verwerfen",
       "discard_text": "„{name}“ verwerfen? Es ist noch nichts gespeichert. Füllt sie gerade jemand aus, gehen diese Eingaben verloren. Der Termin steht danach wieder unter „Als Nächstes“.",
       "discard_confirm": "Verwerfen",
+      "reassign": {
+        "action": "Anderem Probanden zuordnen",
+        "title": "Anderem Probanden zuordnen: {name}",
+        "who": "Wem gehört diese Sitzung wirklich?",
+        "will_move": "Danach gehört diese Sitzung {to}. Bei {from} ist „{appointment}“ wieder offen.",
+        "will_swap": "{to} hat „{appointment}“ schon, gestartet am {date}. Die beiden Sitzungen werden getauscht: Diese gehört danach {to}, die andere {from}.",
+        "other_group": "{to} ist in der Gruppe „{group}“, dort ist es der {order}. Termin.",
+        "what_moves": "Alles aus der Sitzung geht mit: Antworten, Zusatzangaben, Aufnahmen, Messwerte, Marker, Geräte und Notizen. Name, Angaben zur Person, Gruppe und andere Termine bleiben, wie sie sind.",
+        "links_end": "Einladungen und Dateien für zu Hause, die es für die Sitzung schon gibt, gelten danach nicht mehr.",
+        "problem_same": "Diese Sitzung gehört {to} schon. Bitte laden Sie die Liste neu.",
+        "problem_no_group": "Das geht noch nicht: {to} ist in dieser Studie in keiner Gruppe. Wählen Sie zuerst in der Studie unter „Probanden“ eine Gruppe für {to}.",
+        "problem_no_appointment": "Das geht nicht: {to} gehört zur Gruppe „{group}“, und dort gibt es „{appointment}“ nicht.",
+        "problem_no_right": "Das geht nicht: Ihr Konto darf die Sitzungen von {to} nicht bearbeiten. Bitten Sie jemanden, der das darf.",
+        "move": "Zuordnen",
+        "swap": "Sitzungen tauschen",
+        "done": "Die Sitzung gehört jetzt {to}.",
+        "list_outdated": "Diese Sitzung gehört nicht mehr {from}, sondern {to}. Die Liste ist jetzt neu geladen."
+      },
       "reopen": "Antworten ansehen oder ändern",
       "continue": "Fortsetzen"
     }
@@ -1154,7 +1179,7 @@
     "will_delete": "Wird mitgelöscht",
     "will_unlink": "Verliert nur die Verknüpfung",
     "unlink_hint": "Diese Einträge bleiben erhalten. Sitzungen und Geräte-Setups behalten ihre gespeicherte Kopie.",
-    "files": "Dateien: {count} ({size}). Aufnahmen kommen in den Papierkorb (media/_trash), andere Dateien werden gelöscht.",
+    "files": "Dateien: {count} ({size}). Aufnahmen kommen in den Papierkorb (media/_trash), den die App nach einer Frist leert. Andere Dateien werden gelöscht.",
     "type_to_confirm": "Zum Bestätigen „{phrase}“ eintippen:",
     "nothing_else": "Es werden keine weiteren Daten mitgelöscht.",
     "models": {
@@ -1387,6 +1412,7 @@
     "group_content": "Arbeit im Labor",
     "group_admin": "Verwaltung",
     "only_own": "nur eigene",
+    "only_own_studies": "nur in Studien mit Studienrolle",
     "tabs_one_by_one": "Teile der Studie einzeln einstellen ({count} eigene)",
     "like_studies": "wie „Studien“",
     "not_above_own": "Stufen über Ihren eigenen Rechten sind gesperrt. Niemand kann mehr vergeben, als er selbst hat.",
@@ -1474,7 +1500,7 @@
     "subject_badge_hint": "Probandenkonto: sieht „Meine Daten“"
   },
   "study_roles": {
-    "hint": "Eine Studienrolle gibt Rechte nur in dieser Studie oder in einer ihrer Gruppen. Sie kommt zu den Rollen des Kontos dazu. Ansehen kann das Konto auch alle anderen Studien.",
+    "hint": "Eine Studienrolle gibt Rechte nur in dieser Studie oder in einer ihrer Gruppen. Hat ein Konto sonst keine Rolle, die Studien oder Sitzungen zeigt, sieht es nur die Studien, in denen es eine Studienrolle hat. Bausteine, Fragebögen, Stimuli und andere Vorlagen sehen alle.",
     "staff_count": "Konten",
     "no_rights": "keine zusätzlichen Rechte",
     "rights_title": "Rechte in dieser Studie",
@@ -1538,10 +1564,12 @@
       "kiosk_ended": "Probandenmodus beendet",
       "view_as_started": "Ansicht als Rolle gestartet",
       "view_as_ended": "Ansicht als Rolle beendet",
+      "session_reassigned": "Sitzung anderem Probanden zugeordnet",
       "deleted": "Gelöscht",
       "export": "Export",
       "settings_changed": "Einstellungen geändert",
       "logs_cleaned": "Protokolle bereinigt",
+      "trash_emptied": "Papierkorb geleert",
       "import": "Import",
       "study_copied": "Studie kopiert",
       "changed": "Forschungsdaten geändert",
@@ -1582,6 +1610,7 @@
       "size": "Größe",
       "mode": "Art",
       "group": "Gruppe",
+      "to": "Zu",
       "from": "Von",
       "filters": "Auswahl",
       "file": "Datei",
@@ -1656,7 +1685,8 @@
       "eml_files": ".eml-Dateien",
       "eml_errors": "Nicht löschbare .eml-Dateien",
       "audit_retention_days": "Protokoll aufbewahren (Tage)",
-      "mail_retention_days": "Postausgang aufbewahren (Tage)"
+      "mail_retention_days": "Postausgang aufbewahren (Tage)",
+      "trash_retention_days": "Papierkorb leeren nach (Tagen)"
     },
     "targets": {
       "analysisaddon": "Add-on",
@@ -1670,7 +1700,8 @@
       "sessionexport": "Export von Sitzungen",
       "tableforms": "Zusatzangaben",
       "takehome": "Fragebogen für zu Hause",
-      "templates": "Vorlagen"
+      "templates": "Vorlagen",
+      "trash": "Papierkorb"
     },
     "values": {
       "semicolon": "Semikolon",
@@ -1958,6 +1989,7 @@
       "file_stuck": "Die Datei wächst nicht mehr. Bitte sehen Sie in LabRecorder nach, ob die Aufnahme noch läuft.",
       "markers_unheard": "LabRecorder zeichnet den Markerstream gerade nicht auf, in der Datei fehlen dann die Marker. Bleibt dieser Hinweis stehen, stoppen Sie die Aufnahme und starten Sie sie neu.",
       "other_session": "Es läuft noch eine Aufnahme einer anderen Sitzung. Stoppen Sie diese zuerst.",
+      "ended_elsewhere": "Die Aufnahme wurde an anderer Stelle beendet, zum Beispiel in einem zweiten Fenster. Seitdem wird hier nichts mehr aufgezeichnet.",
       "eeg_gone": "Das EEG ist nicht mehr zu sehen. Bitte prüfen Sie die Haube. Ein zweiter Klick auf Start beginnt ohne EEG."
     },
     "check": {
@@ -2008,6 +2040,9 @@
       },
       "smartwatch_data": {
         "warn": "Smartwatch-Brücke läuft, aber noch keine Werte empfangen"
+      },
+      "smartwatch_off": {
+        "warn": "Eine Uhr sendet, aber die Quelle Smartwatch läuft nicht. So kommen ihre Werte nicht in die Datei. Starten Sie die Quelle unter Geräte & Aufnahme."
       },
       "duplicates": {
         "warn": "Doppelte Streamnamen: {names}"
@@ -2122,22 +2157,25 @@
     "categories_required": "Kategorien sind Pflicht",
     "categories_required_hint": "Neue Einträge (Studien, Seiten, Bausteine, Fragebögen, Stimuli, Geräte …) brauchen dann eine Kategorie. Alte Einträge brauchen sie erst, wenn jemand sie bearbeitet. Für Aufnahmen und Mediendateien gilt das nicht.",
     "retention_title": "Aufbewahrung (Datenschutz)",
-    "retention_hint": "Protokoll und Postausgang enthalten personenbezogene Daten (Benutzernamen, IP-Adressen, E-Mail-Adressen). Zu alte Einträge löscht die App beim Start oder mit dem Knopf unten. Forschungsdaten löscht sie nie von selbst.",
+    "retention_hint": "Protokoll und Postausgang enthalten personenbezogene Daten (Benutzernamen, IP-Adressen, E-Mail-Adressen), der Papierkorb gelöschte und ersetzte Aufnahmen und Medien. Was zu alt ist, löscht die App beim Start oder mit dem Knopf unten. Forschungsdaten, die niemand gelöscht hat, bleiben immer erhalten.",
     "audit_retention_days": "Protokoll aufbewahren (Tage)",
     "mail_retention_days": "Postausgang aufbewahren (Tage)",
+    "trash_retention_days": "Papierkorb für gelöschte Aufnahmen und Medien leeren nach (Tagen)",
     "keep_days": "Einträge älter als {days} Tage werden gelöscht.",
+    "keep_trash_days": "Was länger als {days} Tage im Papierkorb (media/_trash) liegt, ist danach endgültig weg. Es zählt der Tag des Löschens.",
     "keep_forever": "0 heißt: unbegrenzt aufbewahren. Sonst {min} bis {max} Tage.",
     "preview_off": "Keine Frist gesetzt, es wird nichts gelöscht.",
-    "preview": "Jetzt würden {audit} von {audit_total} Protokolleinträgen und {mail} von {mail_total} E-Mails im Postausgang ({eml} .eml-Dateien) gelöscht.",
+    "preview": "Jetzt würden {audit} von {audit_total} Protokolleinträgen, {mail} von {mail_total} E-Mails im Postausgang ({eml} .eml-Dateien) und {trash} von {trash_total} Dateien im Papierkorb gelöscht.",
     "last_cleanup": "Zuletzt bereinigt: {date}",
     "never_cleaned": "Noch nie bereinigt",
     "cleanup_auto": "Bei jedem Start der App wird automatisch bereinigt.",
     "cleanup_now": "Jetzt bereinigen",
     "changed": "Zuletzt geändert am {date} von {name}",
-    "cleaned": "Gelöscht: {audit} Protokolleinträge, {mail} E-Mails im Postausgang, {eml} .eml-Dateien.",
+    "cleaned": "Gelöscht: {audit} Protokolleinträge, {mail} E-Mails im Postausgang, {eml} .eml-Dateien, {trash} Dateien im Papierkorb.",
     "eml_errors": "{n} .eml-Dateien ließen sich nicht löschen, vielleicht sind sie noch geöffnet. Die Einträge sind trotzdem entfernt.",
-    "cleanup_confirm_title": "Protokolle bereinigen?",
-    "cleanup_confirm_hint": "Gelöschte Einträge lassen sich nicht wiederherstellen. Die Bereinigung selbst wird im Protokoll vermerkt.",
+    "trash_left": "{n} Dateien im Papierkorb ließen sich nicht löschen, vielleicht sind sie noch geöffnet. Die App versucht es beim nächsten Start wieder. | {n} Datei im Papierkorb ließ sich nicht löschen, vielleicht ist sie noch geöffnet. Die App versucht es beim nächsten Start wieder. | {n} Dateien im Papierkorb ließen sich nicht löschen, vielleicht sind sie noch geöffnet. Die App versucht es beim nächsten Start wieder.",
+    "cleanup_confirm_title": "Protokolle und Papierkorb bereinigen?",
+    "cleanup_confirm_hint": "Gelöschte Einträge und Dateien lassen sich nicht wiederherstellen. Die Bereinigung selbst wird im Protokoll vermerkt.",
     "error_range": "Erlaubt: {min} bis {max}.",
     "error_retention": "0 (unbegrenzt) oder {min} bis {max} Tage.",
     "backup_title": "Automatische Sicherung",
@@ -3390,11 +3428,11 @@
       "steps": {
         "intro": {
           "title": "Antworten als Tabelle",
-          "body": "Hier speichern Sie die Antworten vieler Sitzungen als eine Datei. Wählen Sie oben bei „Studie“ Ihre „Lernpfadstudie“. Als Format passt für den Anfang „Tabelle je Sitzung (breit)“. Bei „Dateiart“ können Sie eine Excel-Datei wählen."
+          "body": "Hier speichern Sie die Antworten vieler Sitzungen als eine Datei. Wählen Sie oben bei „Studie“ Ihre „Lernpfadstudie“. Als Format passt für den Anfang „Tabelle je Sitzung (breit)“. Bei „Dateiart“ ist die Excel-Datei schon eingestellt."
         },
         "download": {
           "title": "Herunterladen",
-          "body": "Rechts sehen Sie, wie viele Sitzungen in der Datei landen. Klicken Sie auf „Herunterladen“."
+          "body": "Über dem Knopf sehen Sie, wie viele Sitzungen in der Datei landen. Klicken Sie auf „Herunterladen“."
         },
         "done": {
           "title": "Wo ist die Datei?",
@@ -3472,7 +3510,7 @@
         },
         "done": {
           "title": "Geschafft",
-          "body": "In der Liste steht jetzt „Standardmarker“: Werte für Start und Ende eines Stimulus, eines Übergangs und einer Pause."
+          "body": "In der Liste steht jetzt „Vorlage: Standardmarker“: Werte für Start und Ende eines Stimulus, eines Übergangs und einer Pause."
         },
         "open": {
           "title": "Aus Vorlage",
@@ -3490,7 +3528,7 @@
         },
         "choose": {
           "title": "Playlist und Marker wählen",
-          "body": "Wählen Sie oben bei „Playlist“ den Eintrag „Lernpfad: Playlist“ und bei „Markergruppe“ den Eintrag „Standardmarker“. Sobald „Start“ blau wird, geht es weiter. Bleibt der Knopf grau, steht in der Mitte, was noch fehlt. Heißt es dort „Engine nicht verbunden“, schließen Sie das EEG Framework und starten es neu."
+          "body": "Wählen Sie oben bei „Playlist“ den Eintrag „Lernpfad: Playlist“ und bei „Markergruppe“ den Eintrag „Vorlage: Standardmarker“. Sobald „Start“ blau wird, geht es weiter. Bleibt der Knopf grau, steht in der Mitte, was noch fehlt. Heißt es dort „Engine nicht verbunden“, schließen Sie das EEG Framework und starten es neu."
         },
         "start": {
           "title": "Start",
@@ -3836,7 +3874,7 @@
     },
     "evaluate": {
       "title": "Auswerten und exportieren",
-      "text": "Antworten und Messwerte ansehen, Gruppen vergleichen und alles als CSV-Dateien exportieren, die Excel, SPSS, JASP und R lesen. Danach die Daten sichern.",
+      "text": "Antworten und Messwerte ansehen, Gruppen vergleichen und alles für Excel, SPSS, JASP oder R exportieren. Danach die Daten sichern.",
       "detail": "Abgeschlossene Sitzungen: {complete}",
       "none": "Möglich ab der ersten abgeschlossenen Sitzung."
     },
@@ -3974,6 +4012,7 @@
       "version": "Diese Antwortdatei stammt von einer neueren Version des EEG Frameworks.",
       "session_missing": "Die Sitzung zu dieser Antwort gibt es nicht (mehr).",
       "key_void": "Die Sitzung wurde zurückgesetzt, nachdem der Fragebogen erstellt wurde. Bitte eine neue Datei erstellen und verschicken.",
+      "other_subject": "Der Termin gehört inzwischen einem anderen Probanden als dem, für den der Fragebogen erstellt wurde. Bitte bei Bedarf eine neue Datei erstellen.",
       "key_wrong": "Diese Antwort gehört zu keinem Fragebogen dieser Installation.",
       "answers_invalid": "Die Antwortdatei enthält ungültige Antworten (verändert oder beschädigt). Nichts daraus wird gespeichert.",
       "answers_missing": "In der Antwortdatei fehlen Pflichtantworten. Nichts daraus wird gespeichert.",
@@ -6311,6 +6350,7 @@
     "all": "Alle {n} auswählen | Diesen auswählen | Alle {n} auswählen",
     "all_in": "Alle Probanden sind schon in der Studie. Unter „Neue anlegen“ kommen weitere dazu.",
     "none_yet": "Es gibt noch keine Probanden. Unter „Neue anlegen“ legen Sie die ersten an.",
+    "own_study": "Hier stehen nur Probanden, die Sie selbst angelegt haben und die noch in keiner Studie sind. Probanden aus anderen Studien nimmt jemand auf, der alle Probanden sehen darf.",
     "first": "Erste Kennung",
     "count": "Anzahl",
     "series": "Legt an: {first} bis {last}",

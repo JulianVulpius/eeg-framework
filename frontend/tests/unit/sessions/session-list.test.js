@@ -1,13 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SessionList from '@/components/domain/sessions/SessionList.vue'
 import SessionStartCard from '@/components/domain/sessions/SessionStartCard.vue'
+import SessionSubjectDialog from '@/components/domain/sessions/SessionSubjectDialog.vue'
 import { useAuth } from '@/composables/useAuth'
+import { useGlobalModal } from '@/composables/useGlobalModal'
 import api from '@/services/api'
 import {
   activeFilterCount, DEFAULT_SESSION_FILTERS, exportQuery, sessionMatches, stateBadge
 } from '@/utils/sessions/sessionFilters'
 import { matchesText, nextAppointment, nextInLine, plannedRows, sections } from '@/utils/sessions/sessionPlan'
-import { fakeBrowser, fakeServer, mountPage, pass, restore } from '../mountPage.js'
+import SessionsView from '@/views/sessions/SessionsView.vue'
+import { fakeBrowser, fakeServer, mountPage, offline, pass, refused, restore, t, textOf } from '../mountPage.js'
 
 describe('Session list filters', () => {
   const session = {
@@ -171,6 +174,73 @@ describe('the list of sessions', () => {
     expect(matchesText(entry, 'anna cz')).toBe(true)
     expect(matchesText(entry, 'anna oz')).toBe(false)
     expect(matchesText(entry, '  ')).toBe(true)
+  })
+})
+
+describe('a session under the wrong identifier', () => {
+  const people = [{ id: 5, identifier: 'P05' }, { id: 11, identifier: 'P11', firstname: 'Anna' }, { id: 12, identifier: 'P12' }, { id: 13, identifier: 'P13' }]
+  const assignments = [5, 11, 12].map(subject => ({ event: 5, subject, group: 1 }))
+  const wrong = { id: 4, eventId: 5, subjectId: 5, label: 'P05 · T1', pageGroupName: 'T1', raw: { subject_identifier: 'P05' } }
+  let page, server
+  beforeEach(() => {
+    vi.useFakeTimers()
+    fakeBrowser()
+    useAuth().user.value = { levels: { sessions: 'edit' }, study_grants: [] }
+  })
+  afterEach(async () => {
+    await page.leave()
+    restore()
+  })
+
+  it('goes to the right subject, changes places with their session, or the dialog says why not', async () => {
+    const answers = {
+      11: { problem: null, group: null, order: 1, swap: { id: 9, start_datetime: '2026-12-03T10:00:00Z' }, links_end: true },
+      12: { problem: 'no_appointment', group: 'Kontrolle' }
+    }
+    let trouble = offline()
+    server = fakeServer(api, ({ method, params }) => {
+      if (method === 'post' && trouble) throw trouble
+      return answers[params?.to] ?? {}
+    })
+    const told = []
+    page = await mountPage(SessionSubjectDialog, { session: wrong, subjects: people, assignments, onSaved: () => told.push('saved'), onClose: () => told.push('close') })
+    const dialog = page.parts('SessionSubjectDialog')[0].setupState
+    const send = () => page.nodes(node => node.type === 'button' && node.props.type === 'submit')[0]
+    expect([dialog.options, send().props.disabled]).toEqual([[{ id: 11, name: 'P11 (Anna)' }, { id: 12, name: 'P12' }], true])
+    dialog.chosen = 12
+    await pass(10)
+    expect([page.text.includes('P12 gehört zur Gruppe „Kontrolle“, und dort gibt es „T1“ nicht.'), send().props.disabled]).toEqual([true, true])
+    dialog.chosen = 11
+    await pass(10)
+    expect(page.text).toMatch(/P11 hat „T1“ schon, gestartet am 03\.12\.2026.* Diese gehört danach P11, die andere P05.*gelten danach nicht mehr/)
+    expect(textOf(send())).toBe('Sitzungen tauschen')
+    await dialog.assign()
+    expect([told, dialog.busy], 'without the server the dialog stays').toEqual([[], false])
+    trouble = refused(409, { error_code: 'REASSIGNMENT_OUTDATED', detail: 'Inzwischen geändert.' })
+    await dialog.assign()
+    expect([told.splice(0), useGlobalModal().warningMessage.value]).toEqual([['close', 'saved'], 'Inzwischen geändert.'])
+    trouble = null
+    await dialog.assign()
+    expect([server.of('post sessions/4/reassign/').at(-1).data, told]).toEqual([{ to: 11, from: 5, swap: 9 }, ['close', 'saved']])
+  })
+
+  it('is not continued from a list that still names the former subject', async () => {
+    const lists = {
+      'sessions/': [{ id: 4, event: 5, subject: 5, page_group: 10, start_datetime: '2026-12-03T10:00:00Z' }], 'sessions/status/': { 4: { state: 'started' } },
+      'events/': [{ id: 5, name: 'S' }], 'subjects/': people, 'page-groups/': [{ id: 10, name: 'T1' }]
+    }
+    let now = 11
+    server = fakeServer(api, ({ url }) => (url === 'sessions/4/' ? { subject: now, subject_identifier: 'P11' } : lists[url] ?? []))
+    page = await mountPage(SessionsView, {}, { path: '/sessions/list' })
+    await pass(10)
+    await page.click(page.node('session-continue'))
+    await pass(10)
+    expect(useGlobalModal().warningMessage.value).toBe(t('views.sessions.reassign.list_outdated', { from: 'P05', to: 'P11' }))
+    expect([page.router.currentRoute.value.path, server.of('get sessions/status/').length]).toEqual(['/sessions/list', 2])
+    now = 5
+    await page.click(page.node('session-continue'))
+    await pass(10)
+    expect(page.router.currentRoute.value.fullPath).toBe('/sessions/runner?sessionId=4&scope=ALL')
   })
 })
 

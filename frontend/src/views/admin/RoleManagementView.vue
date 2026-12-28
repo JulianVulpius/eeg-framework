@@ -229,7 +229,7 @@ onMounted(() => load())
 .role-item small { color: var(--text-muted); }
 .role-item:hover { background: var(--surface-3); }
 .role-item.active { background: var(--accent-subtle); color: var(--accent-text); }
-.role-name { font-weight: var(--fw-semibold); }
+.role-name { font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
 .empty { padding: var(--space-3); }
 .role-editor { padding: var(--space-5); }
 .admin-box { margin-bottom: var(--space-4); }

@@ -50,7 +50,7 @@ ENGLISH = {
     'Wechsel zwischen diesem Rechner und dem Server': 'Change between this computer and the server',
     'Verbindung zum Server prüfen': 'Check the connection to the server',
     'Sicherung vor dem Update': 'Backup before the update',
-    'Alte Protokolle aufräumen': 'Tidy up old logs',
+    'Protokolle und Papierkorb aufräumen': 'Tidy up logs and trash',
     'Oberfläche bauen (nur nach Änderungen)': 'Build the interface (only after changes)',
     'Backend (Daten)': 'Backend (data)',
     'Engine (Marker und Geräte)': 'Engine (markers and devices)',
@@ -127,7 +127,7 @@ def preparation(mode='lokal'):
               rt.BACKEND, False),
              ('Sicherung (wenn eine fällig ist)', [python, 'manage.py', 'backup_data', '--auto'], rt.BACKEND, False),
              ('Datenbank auf Stand bringen', [python, 'manage.py', 'migrate', '--no-input'], rt.BACKEND, True),
-             ('Alte Protokolle aufräumen', [python, 'manage.py', 'cleanup_logs'], rt.BACKEND, False)]
+             ('Protokolle und Papierkorb aufräumen', [python, 'manage.py', 'cleanup_logs'], rt.BACKEND, False)]
     if mode == 'netz' and not rt.installation():
         steps.append(('Oberfläche bauen (nur nach Änderungen)', [rt.NODE or 'node', 'scripts/build-if-needed.mjs'],
                       rt.FRONTEND, True))

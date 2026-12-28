@@ -11,6 +11,7 @@ from sources.unicorn import UnicornSource
 from stimuli_player_sync import TRIGGER_LSL
 
 SEARCH_S = 1.5
+SENDING_S = 10.0
 
 
 async def preflight(running: dict) -> dict:
@@ -25,6 +26,7 @@ async def preflight(running: dict) -> dict:
     checks.eeg_in(streams)
     checks.other_computers_in(streams)
     checks.sources_in(streams, running)
+    checks.watch_without_source(running)
     checks.duplicates_in(streams)
     return {"ready": not any(entry["level"] == "error" for entry in checks.entries), "checks": checks.entries, "streams": streams}
 
@@ -113,10 +115,19 @@ class _Checks:
             if kind == "smartwatch" and not any(device["samples"] for device in bridge.status()):
                 self.add("smartwatch_data", "warn", "no values received yet")
 
+    def watch_without_source(self, running: dict) -> None:
+        if "smartwatch" not in running and any(_is_sending(device) for device in bridge.status()):
+            self.add("smartwatch_off", "warn", "a watch sends, but the source Smartwatch is not running")
+
     def duplicates_in(self, streams: list[dict]) -> None:
         twice = sorted({stream["name"] for stream in streams if stream.get("duplicate")})
         if twice:
             self.add("duplicates", "warn", names=", ".join(twice))
+
+
+def _is_sending(device: dict) -> bool:
+    silent_s = device["seconds_since_last"]
+    return silent_s is not None and silent_s < SENDING_S
 
 
 def _is_there(source_id: str, streams: list[dict]) -> bool:

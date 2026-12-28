@@ -14,6 +14,18 @@ export const EMPTY_URL = `http://127.0.0.1:${Number(process.env.EEG_E2E_EMPTY_PO
 
 export const tourCard = (page) => page.locator('.tour-card')
 
+export const box = async (locator) => {
+  const rect = await locator.boundingBox()
+  return { left: rect.x, top: rect.y, right: rect.x + rect.width, bottom: rect.y + rect.height }
+}
+
+export async function expectCardBeside (page, locator) {
+  await expect.poll(async () => {
+    const [card, other] = [await box(tourCard(page)), await box(locator)]
+    return card.right <= other.left || card.left >= other.right || card.bottom <= other.top || card.top >= other.bottom
+  }).toBe(true)
+}
+
 export async function startTour (page, title) {
   await page.goto('/guides?tab=tours')
   await page.getByTestId('tour-list').locator('.tour-item').filter({ hasText: title }).first().click()

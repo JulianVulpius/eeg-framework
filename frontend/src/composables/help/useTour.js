@@ -7,6 +7,7 @@ import {
   shouldAdvance, stepRoute, targetSelector,
   waitDone
 } from '@/utils/help/tours'
+import { scrollBlock } from '@/utils/ui/layout'
 import { wait } from '@/utils/values'
 
 let saveChain = Promise.resolve()
@@ -39,14 +40,19 @@ function stopWatching () {
   }
 }
 
+function visibleTarget (step) {
+  const selector = targetSelector(step?.target)
+  const element = selector ? document.querySelector(selector) : null
+  return element && element.getClientRects().length ? element : null
+}
+
 async function findTarget (step, id) {
-  const selector = targetSelector(step.target)
-  if (!selector) return null
+  if (!step.target) return null
   const until = Date.now() + FIND_TIMEOUT_MS
   while (Date.now() < until) {
     if (id !== runId) return null
-    const element = document.querySelector(selector)
-    if (element && element.getClientRects().length) return element
+    const element = visibleTarget(step)
+    if (element) return element
     await wait(POLL_MS)
   }
   return null
@@ -137,7 +143,7 @@ export function useTour () {
     }
     state.target = element
     state.missing = Boolean(current.target && !element)
-    if (element) element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' })
+    if (element) element.scrollIntoView({ block: scrollBlock(element.offsetHeight, window.innerHeight), inline: 'nearest', behavior: 'smooth' })
     state.status = 'showing'
     if (current.waitFor) goOnWhenDone(current.waitFor, id)
   }
@@ -155,6 +161,11 @@ export function useTour () {
       }
       state.satisfied = now
     }, POLL_MS)
+  }
+
+  const findTargetAgain = () => {
+    const element = visibleTarget(step.value)
+    if (element) state.target = element
   }
 
   const start = async (tourId, path = '') => {
@@ -246,7 +257,7 @@ export function useTour () {
 
   return {
     state, menuOpen, welcomeOpen, tours, done, step, active,
-    setRouter, start, next, back, finish, loadState, createPractice, deletePractice, dismissWelcome,
+    setRouter, start, next, back, finish, findTargetAgain, loadState, createPractice, deletePractice, dismissWelcome,
     maybeWelcome, resetProgress,
     suggested: computed(() => recommendedTour(tours.value, done.value)),
     suggestedAdmin: computed(() => recommendedTour(tours.value, done.value, ADMIN_PATH)),

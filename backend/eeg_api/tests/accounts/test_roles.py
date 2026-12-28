@@ -68,7 +68,7 @@ class StudyRoleTests(StudyFixtureMixin, TestCase):
                 client.post('/api/biosignal-streams/', {'session': session.id, 'modality': kind.id}, format='json'),
                 client.post(f'{url}samples/', [], format='json'), client.patch(url, {'notes': 'x'}, format='json'),
                 client.post(f'{url}stop/'), client.delete(url))]
-        self.assertEqual(codes, {'here': [201, 201, 200, 200, 204], 'there': [403] * 5})
+        self.assertEqual(codes, {'here': [201, 201, 200, 200, 204], 'there': [403, 404, 404, 404, 404]})
         self.assertEqual(BiosignalStream.objects.filter(session__phase=elsewhere).count(), 1)
         for part_of_the_page in ('sessions', 'event-management/groups', 'event-management/subject-assignments'):
             self.assertEqual(client.get(f'/api/{part_of_the_page}/').status_code, 200, part_of_the_page)

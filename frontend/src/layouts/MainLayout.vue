@@ -85,7 +85,7 @@
 
       <main id="main-content" class="page-container" :class="{ 'is-fill': fills, 'is-calm': calm }" tabindex="-1">
         <SectionTabs v-if="siblings.length" :pages="siblings" :labelKey="here.item.labelKey" />
-        <router-view :key="`${$route.meta.keep ? $route.path : $route.fullPath.split('#')[0]}|${tour.state.refresh}`" />
+        <router-view :key="`${pageOf($route)}|${tour.state.refresh}`" />
       </main>
     </div>
     <HelpDrawer v-if="help.open.value" />
@@ -109,7 +109,7 @@ import TourWelcome from '@/components/help/TourWelcome.vue'
 import FullscreenButton from '@/components/ui/FullscreenButton.vue'
 import LabNetworkButton from '@/components/ui/LabNetworkButton.vue'
 import { isShortcutKey } from '@/utils/help/shortcuts'
-import { sidebarStartsOpen } from '@/utils/ui/layout'
+import { pageOf, sidebarStartsOpen } from '@/utils/ui/layout'
 import { useAuth } from '@/composables/useAuth'
 import { useHelpDrawer } from '@/composables/help/useHelpDrawer'
 import { useIdleLogout } from '@/composables/useIdleLogout'

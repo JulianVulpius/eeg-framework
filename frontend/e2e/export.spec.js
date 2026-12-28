@@ -19,7 +19,7 @@ test('one row per subject as an Excel file, its explanation, and the same settin
   await page.goto(`/sessions/export?event=${demo.event}`)
   await expect(page.getByTestId('export-last')).toHaveCount(0)
   await page.getByText('Tabelle je Proband').click()
-  await page.getByLabel('Dateiart').selectOption('xlsx')
+  await expect(page.getByLabel('Dateiart')).toHaveValue('xlsx')
   await page.getByTestId('export-complete').check()
   const load = page.getByRole('button', { name: 'Herunterladen', exact: true })
   await expect(load).toBeEnabled()

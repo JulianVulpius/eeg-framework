@@ -118,7 +118,8 @@ api.interceptors.response.use(
   async (error) => {
     await readBlobError(error.response)
     settleOnce(error.config, 'reject', error)
-    if (!error.config?.silentErrors) react(error)
+    if (error.response?.data?.error_code === 'SESSION_REASSIGNED') authHandlers.onReassigned?.(error.response.data)
+    else if (!error.config?.silentErrors) react(error)
     return Promise.reject(error)
   }
 )

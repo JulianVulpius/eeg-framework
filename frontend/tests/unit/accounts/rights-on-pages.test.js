@@ -144,11 +144,12 @@ describe('copies', () => {
 })
 
 describe('the own account', () => {
-  it('says when a role ends and where only the own entries count', async () => {
-    signIn({ studies: 'edit' }, { own: ['studies'], roles: [{ id: 1, name: 'Hiwi' }], role_valid_until: { 1: '2027-03-01' } })
+  it('says when a role ends and where only the own entries or the own studies count', async () => {
+    signIn({ studies: 'edit', sessions: 'view' }, { own: ['studies'], own_studies: ['sessions', 'subjects'], roles: [{ id: 1, name: 'Hiwi' }], role_valid_until: { 1: '2027-03-01' } })
     await show(AccountView, { path: '/account' })
     await page.click(page.node('account-rights-toggle'))
     expect(page.node('account-role-until')).toBeTruthy()
     expect(page.text).toContain(t('admin.only_own'))
+    expect(page.text.split(t('admin.only_own_studies'))).toHaveLength(2)
   })
 })

@@ -10,6 +10,7 @@ from eeg_api.serializers.recordings import RecordingSerializer
 from eeg_api.services.accounts.audit_log import log_action
 from eeg_api.services.analysis.trigger_analysis import TriggerAnalysisError, analyze_recording, rows_csv
 from eeg_api.services.exports.csv_output import csv_response
+from eeg_api.services.sessions.reassignment import require_shown_subject
 from eeg_api.services.signals.eeg_bands import BandPowerError, bands_csv, cached_band_power
 from eeg_api.services.signals.frequency_bands import bands_in_use
 from eeg_api.services.signals.lsl_import import current_metadata, lsl_events, refresh_metadata
@@ -52,6 +53,7 @@ class RecordingViewSet(BaseModelViewSet):
         return queryset
 
     def perform_create(self, serializer):
+        require_shown_subject(self.request, serializer.validated_data['session'])
         check_written(self.request, Recording(**serializer.validated_data))
         super().perform_create(serializer)
         self._log_replaced(serializer.instance)

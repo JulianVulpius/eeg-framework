@@ -16,7 +16,7 @@ from eeg_api.services.exports.export_columns import (
 )
 from eeg_api.services.exports.export_rows import ExportRows
 from eeg_api.services.exports.export_samples import biosignal_rows, marker_rows, samples_of
-from eeg_api.services.exports.xlsx_output import MAX_COLUMNS, MAX_ROWS, xlsx_file
+from eeg_api.services.exports.xlsx_output import MAX_COLUMNS, MAX_ROWS, MAX_TEXT, xlsx_file
 from eeg_api.services.forms.form_columns import QuestionNames
 from eeg_api.services.signals.signal_files import recording_path
 
@@ -29,6 +29,7 @@ ANALYSIS_DIR = Path(__file__).resolve().parents[2] / 'analysis'
 ANALYSIS_FILES = ('xdf_analysis.py', 'README.txt')
 README_DIR = Path(__file__).resolve().parents[2] / 'resources'
 TYPED_IN_NUMBERS = ('FLOAT', 'INTEGER')
+EXACT_DIGITS_IN_EXCEL = 15
 MOMENTS = {'start', 'set_up_at', 'filled_at_home'}
 FILES_IN_ZIP = {'wide': 'sessions_wide', 'subject': 'subjects_wide', 'long': 'answers_long', 'devices': 'devices',
                 'files': 'files'}
@@ -162,7 +163,9 @@ class SessionExport:
         columns = len(self.rows.answer_columns)
         if layout in ('subject', 'zip'):
             columns = max(columns, len(self._subject_columns()))
-        return max(len(self.rows.long), len(self.rows.files)) >= MAX_ROWS or columns + len(WIDE_COLUMNS) > MAX_COLUMNS
+        rows = max(len(self.rows.long), len(self.rows.files))
+        longest = max((len(row['value']) for row in self.rows.long), default=0)
+        return rows >= MAX_ROWS or columns + len(WIDE_COLUMNS) > MAX_COLUMNS or longest > MAX_TEXT
 
     def summary(self):
         sizes = [os.path.getsize(path) for path in (recording_path(recording) for _row, recording in self.rows.files) if path]
@@ -246,6 +249,8 @@ def _typed(value, kind):
         except (TypeError, ValueError):
             return value
         return moment.date() if kind == 'DATE' else moment
+    if kind == 'INTEGER' and len(value.lstrip('-')) > EXACT_DIGITS_IN_EXCEL:
+        return value
     return number(value) if kind in (*TYPED_IN_NUMBERS, 'SCALE', 'DIGITS') else value
 
 

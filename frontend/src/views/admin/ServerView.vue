@@ -22,8 +22,7 @@
       <section class="card" data-testid="server-state">
         <h2 class="block-title">{{ $t('server.now') }}</h2>
         <p class="m-0">
-          <AppIcon name="check" tone="ok" :size="16" />
-          <strong>{{ onServer ? $t('server.mode_server', { host: state.connection.host }) : $t('server.mode_local') }}</strong>
+          <AppIcon name="check" tone="ok" :size="16" /> <strong>{{ modeText }}</strong>
         </p>
         <p class="hint">{{ contentText(state.content) }}</p>
         <p v-if="onServer" class="hint">{{ $t('server.media_root', { path: state.connection.media_root || '-' }) }}</p>
@@ -206,6 +205,7 @@ const asking = ref('')
 const contentText = (counts) => ['studies', 'subjects', 'sessions'].map(name => t(`server.${name}`, counts[name])).join(', ')
 
 const onServer = computed(() => state.value?.mode === 'server')
+const modeText = computed(() => (onServer.value ? t('server.mode_server', { host: state.value.connection.host }) : t('server.mode_local')))
 const changeable = computed(() => !!state.value?.this_computer && !state.value.fixed)
 const mayCheck = computed(() => changeable.value && auth.can('server', 'edit'))
 const mayOrder = computed(() => changeable.value && auth.can('server', 'delete'))

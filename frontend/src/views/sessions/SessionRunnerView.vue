@@ -123,6 +123,7 @@ import RunnerFinished from '@/components/domain/runner/RunnerFinished.vue'
 import RunnerMenu from '@/components/domain/runner/RunnerMenu.vue'
 import SessionNotesDialog from '@/components/domain/sessions/SessionNotesDialog.vue'
 import { useAuth } from '@/composables/useAuth'
+import { useSessionSubject } from '@/composables/useSessionSubject'
 import { setQuietToasts } from '@/composables/useToast'
 import { askBeforeLeaving, useUnsaved } from '@/composables/useUnsaved'
 import { holdAwake, releaseAwake } from '@/composables/useIdleLogout'
@@ -218,14 +219,20 @@ const openFirstPage = () => {
   showPoster.value = !!poster && resumeIndex === 0 && !pages[0]?.complete
 }
 
+const loadPages = async (config) => (await api.get(`sessions/${sessionId}/blueprint/?scope=${scope}`, config)).data
+const { showSubject } = useSessionSubject({
+  sessionId, inSubjectMode: () => kiosk.value,
+  reload: async () => { blueprint.value = { ...await loadPages(), pages: blueprint.value.pages } }
+})
+
 const loadBlueprint = async () => {
   if (!sessionId) {
     isLoading.value = false
     return
   }
   try {
-    const response = await api.get(`sessions/${sessionId}/blueprint/?scope=${scope}`)
-    blueprint.value = response.data
+    blueprint.value = await loadPages()
+    showSubject(blueprint.value.subject_id)
     logoError.value = false
     if (blueprint.value.pages.length === 0) isEmptyBlueprint.value = true
     else openFirstPage()
@@ -296,8 +303,8 @@ const openPages = computed(() =>
 const refreshPages = async () => {
   if (selfMode.value) return
   try {
-    const { data } = await api.get(`sessions/${sessionId}/blueprint/?scope=${scope}`, { silentErrors: true })
-    blueprint.value.pages.forEach((page, index) => { page.complete = data.pages[index]?.complete ?? page.complete })
+    const { pages } = await loadPages({ silentErrors: true })
+    blueprint.value.pages.forEach((page, index) => { page.complete = pages[index]?.complete ?? page.complete })
   } catch (error) { console.warn('The state of the pages is not up to date:', error) }
 }
 

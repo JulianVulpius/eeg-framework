@@ -6,7 +6,7 @@ from django.conf import settings
 
 from eeg_api.models import Recording, Session
 from eeg_api.permissions import (
-    apply_invitation, apply_view_as, effective_permissions, forced_scope, is_subject_only, kiosk_session_id, own_only,
+    apply_invitation, apply_view_as, effective_permissions, forced_scope, is_limited, is_subject_only, kiosk_session_id,
     own_row_allowed, signed_in_by_sso, user_can,
 )
 from eeg_api.services.accounts import two_factor
@@ -40,7 +40,7 @@ def _team_may_see(user, path):
         return False
     if folder == 'recordings':
         recording = Recording.objects.filter(file=path).select_related('session__phase__event_group').first()
-        is_visible = not own_only(user, 'sessions') if recording is None else own_row_allowed(user, recording, 'view')
+        is_visible = not is_limited(user, 'sessions') if recording is None else own_row_allowed(user, recording, 'view')
         return user_can(user, 'sessions', 'view') and is_visible
     perms = effective_permissions(user)
     return perms['is_admin'] or bool(perms['readable'])

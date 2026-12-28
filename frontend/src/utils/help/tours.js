@@ -15,7 +15,7 @@ export const TOURS = [
       { key: 'quick', target: 'menu-run', placement: 'right', optional: true },
       { key: 'search', target: '[data-testid="quick-search-open"]', placement: 'bottom', optional: true },
       { key: 'help', target: 'help-button', placement: 'bottom' },
-      { key: 'guides', route: '/guides', target: '[data-testid="guides-list"]', placement: 'top', optional: true },
+      { key: 'guides', route: '/guides', target: '.guides-view', placement: 'top', optional: true },
       { key: 'fullscreen', target: '[data-testid="fullscreen-toggle"]', placement: 'bottom', optional: true },
       { key: 'language', target: 'language-switch', placement: 'bottom' },
       { key: 'account', target: 'user-menu', placement: 'bottom' },
@@ -257,7 +257,7 @@ export const TOURS = [
     id: 'build_session', staff: true, edit: 'studies', needs: '/sessions/runner',
     steps: [
       { key: 'intro', route: '/sessions/list' },
-      { key: 'choose', target: 'launcher-event', placement: 'bottom', waitFor: '[data-tour="launcher-start"]:not([disabled])' },
+      { key: 'choose', target: '.start-grid', placement: 'bottom', waitFor: '[data-tour="launcher-start"]:not([disabled])' },
       { key: 'start', target: 'launcher-start', placement: 'top', waitFor: { route: '/sessions/runner' } },
       { key: 'fill', target: 'runner-page', placement: 'top', keepFocus: true, waitFor: '[data-tour="runner-finished"]' },
       { key: 'done', target: 'runner-finished' }
@@ -267,7 +267,7 @@ export const TOURS = [
     id: 'build_report', staff: true, edit: 'studies', needs: '/sessions/reports/single',
     steps: [
       { key: 'intro', route: '/sessions/list', target: '.table-container', placement: 'top' },
-      { key: 'open', target: 'history-report', placement: 'left', waitFor: { routeMatch: '^/sessions/reports/' } },
+      { key: 'open', target: '[data-testid="sessions-complete"] [data-tour="history-report"]', waitFor: { routeMatch: '^/sessions/reports/' } },
       { key: 'report', target: '.session-report', placement: 'top', optional: true },
       { key: 'done' }
     ]
@@ -276,7 +276,7 @@ export const TOURS = [
     id: 'build_export', staff: true, edit: 'studies', needs: '/sessions/export',
     steps: [
       { key: 'intro', route: '/sessions/export', target: '.export-card', placement: 'right' },
-      { key: 'download', target: '.download-btn', placement: 'top', waitFor: '[data-testid="export-done"]' },
+      { key: 'download', target: '.download-btn', placement: 'right', waitFor: '[data-testid="export-done"]' },
       { key: 'done' }
     ]
   },
@@ -315,7 +315,7 @@ export const TOURS = [
     id: 'build_presentation', staff: true, edit: 'studies', needs: '/sessions/control',
     steps: [
       { key: 'intro', route: '/sessions/control' },
-      { key: 'choose', target: 'control-setup', placement: 'bottom', keepFocus: true,
+      { key: 'choose', target: 'control-setup', placement: 'right', keepFocus: true,
         waitFor: '.control-buttons .btn-primary:not([disabled])' },
       { key: 'start', target: '.control-buttons', placement: 'top', waitFor: '.presentation-container.is-run' },
       { key: 'watch', target: '.presentation-container', placement: 'top', waitFor: '.complete-message', optional: true },

@@ -43,6 +43,7 @@ Puls und Marker bekommen ihre Zeit vom Laptop. Sie sind so genau wie die Übertr
 | Vorprüfung: „Engine nicht verbunden“ | Schließen Sie das Programm und starten Sie es neu. |
 | Marker stehen im Protokoll, aber nicht in der EEG-Datei | Ist der Markereingang (UDP) im Unicorn Recorder eingeschaltet, mit dem Port aus dem Fenster *Aufnahme*? Probieren Sie es mit **Testmarker senden** aus. |
 | „Noch kein Signal von der Uhr“ | Ist das Programm mit **EEG Framework im Labornetz (für Tablets)** gestartet? Sind Uhr und Laptop im selben Netz? Erlaubt die Windows-Firewall den Zugriff auf Port 8001? |
+| Sie haben unter der falschen Kennung gemessen | *Durchführen → Sitzungen* → Menü **⋯** der Zeile → *Anderem Probanden zuordnen*. Antworten, Puls, Marker und Aufnahme gehen mit. |
 | Sie messen etwas anderes als Puls | Kommen mehrere Signale an, wählen Sie das richtige unter *Puls von der Uhr in die Sitzung*. Alle Signale zeigt *Geräte & Aufnahme*. Name und Einheit legen Sie unter *Verwaltung → Laborlisten → Biosignalarten* fest. |
 
 Ausführlich: Handbuch, Kapitel 5, „Zwei Wege für die Aufnahme“ (**?** → *Handbuch öffnen*).

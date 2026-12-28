@@ -23,6 +23,7 @@ def generate_blueprint(session: Session, scope: str = 'ALL') -> dict[str, Any]:
         "event_name": snapshot.get('event', {}).get('name') or event.name,
         "event_group_id": session.event_group_id,
         "event_group_name": snapshot.get('event_group', {}).get('name') or session.event_group.name,
+        "subject_id": session.subject_id,
         "subject_identifier": session.subject.identifier,
         "page_group_id": session.page_group_id,
         "page_group_name": snapshot.get('phase', {}).get('page_group_name') or session.page_group.name,

@@ -280,6 +280,35 @@ describe('the answers of a questionnaire', () => {
     expect([now(), server.of('/save_metadata/').at(-1).data.values]).toEqual([2, [{ definition_id: 7, value: 42 }]])
   })
 
+  it('wait for a yes when the session went to another subject in the meantime', async () => {
+    useAuth().user.value = { levels: { sessions: 'edit' }, study_grants: [], kiosk_session: 1 }
+    await page.leave()
+    const owner = { subject_id: 5, subject_identifier: 'P05' }
+    const shown = (call) => call.headers.get('X-Session-Subject')
+    server = fakeServer(api, (call) => {
+      if (call.url.includes('/blueprint/')) return { ...owner, pages: [onePage(1), onePage(2)], resume_page_index: 0 }
+      if (call.method === 'post' && shown(call) !== `1:${owner.subject_id}`) throw refused(409, { error_code: 'SESSION_REASSIGNED', subject: owner.subject_id, identifier: owner.subject_identifier })
+      return {}
+    })
+    page = await mountPage(SessionRunnerView, {}, { path: '/sessions/runner?sessionId=1' })
+    await pass(10)
+    answers()[7] = 42
+    await fire(page.node(node => node.props['data-tour'] === 'runner-page'), 'input')
+    Object.assign(owner, { subject_id: 11, subject_identifier: 'P11' })
+    const { isConfirmOpen, confirmOptions, confirm, cancelConfirm } = useGlobalModal()
+    await page.click(more())
+    expect([now(), isConfirmOpen.value, confirmOptions.value.message]).toEqual(
+      [1, true, `${t('views.runner.reassigned_call')} ${t('views.runner.reassigned', { name: 'P11' })}`])
+    cancelConfirm()
+    await saveCompleteAnswers()
+    expect([now(), isConfirmOpen.value]).toEqual([1, true])
+    await confirm()
+    await page.click(more())
+    expect([now(), server.of('/save_metadata/').map(shown), answers()[7]]).toEqual([2, ['1:5', '1:5', '1:11'], 42])
+    await page.leave()
+    expect(api.defaults.headers.common).not.toHaveProperty('X-Session-Subject')
+  })
+
   it('says nothing about the connection when an answer is missing', async () => {
     useGlobalModal().warningMessage.value = ''
     await page.leave()

@@ -246,7 +246,7 @@ describe('a film that does not play', () => {
 })
 
 describe('the markers of a run', () => {
-  it('carry the value of their role, own codes first, and reach the log of the server in the same order', async () => {
+  it('carry the value of their role, own codes first, reach the log of the server in the same order, and the page names their session', async () => {
     plan.flow = { ...FLOW, autoTransition: true }
     await open()
     await start()
@@ -268,6 +268,9 @@ describe('the markers of a run', () => {
     expect(engine.markers.every(marker => marker.session_id === 1 && marker.run_id === 77)).toBe(true)
     expect(saved.finish).toEqual(['COMPLETED'])
     expect(recordings.stop).toHaveBeenCalledTimes(1)
+    page.parts('BaseSearchSelect').find(part => part.props.inputId === 'control-session').emit('update:modelValue', 2)
+    await pass(20)
+    expect(page.text).toContain(t('views.session_control.completed_session', { subject: 'P01' }))
   })
 
   it('stop when the run is broken off, and the run is not stored as shown', async () => {
@@ -341,6 +344,21 @@ describe('the markers of a run', () => {
     expect(progress()).toMatchObject({ index: 0 })
     expect(popup.setTimeout).toHaveBeenCalledTimes(1)
     expect(framesOfTheOtherWindow).not.toHaveBeenCalled()
+  })
+
+  it('of a stimulus lie as far apart as its duration, although the screen is a little fast and the code runs late', async () => {
+    const frameMs = 20
+    const codeRunsAfterMs = 2
+    let ahead = 0
+    vi.stubGlobal('requestAnimationFrame', (run) => setTimeout(() => {
+      ahead += 0.01
+      run(performance.now() - codeRunsAfterMs - ahead)
+    }, frameMs))
+    await open()
+    await start()
+    await pass(1200)
+    const [begun, ended] = engine.markers
+    expect([begun.description, ended.description, ended.client_ts - begun.client_ts]).toEqual(['Start: A', 'End: A', 1000])
   })
 
   it('go out before anything is written into the log', async () => {
@@ -418,5 +436,18 @@ describe('during a run', () => {
     await pass(3000)
     expect(saved.finish).toEqual(['STOPPED'])
     expect(hasUnsaved()).toBe(false)
+  })
+
+  it('leaving while the recordings still start is asked about as well, and no run goes on without the page', async () => {
+    let recordingsStarted
+    recordings.start = () => new Promise(resolve => { recordingsStarted = () => resolve({ ok: true }) })
+    await open()
+    await page.click(startButton())
+    expect(hasUnsaved()).toBe(true)
+    await page.leave()
+    page = null
+    recordingsStarted()
+    await pass(5000)
+    expect([saved.finish, markers()]).toEqual([['STOPPED'], []])
   })
 })

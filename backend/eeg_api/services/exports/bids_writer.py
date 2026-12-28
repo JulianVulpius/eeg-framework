@@ -238,9 +238,9 @@ def events_files(events: list[dict]) -> tuple[bytes, bytes]:
                                     "from 'Start: name' to 'End: name', other markers can lie in between."},
         "trial_type": {"Description": "Text of the presentation log for this marker (e.g. the stimulus), "
                                       "otherwise 'marker <value>'."},
-        "value": {"Description": "Marker value as sent to LSL (trigger code)."},
+        "value": {"Description": "Marker value in the recording (trigger code)."},
         "sample": {"Description": "Index of the nearest EEG sample (0 = first sample of the file)."},
-        "marker_stream": {"Description": "Name of the LSL marker stream the marker comes from."},
+        "marker_stream": {"Description": "Name of the marker stream or marker channel the marker comes from."},
     })
     return data, sidecar
 
@@ -306,7 +306,8 @@ def _eeg_sidecar(stream: dict, srate: float, samples: int, kinds: list[str], inf
     optional = {"Manufacturer": info.get("manufacturer"), "ManufacturersModelName": info.get("model"),
                 "DeviceSerialNumber": name if name.upper().startswith("UN-") else ""}
     sidecar.update({key: value for key, value in optional.items() if value})
-    sidecar["SoftwareVersions"] = "LSL / LabRecorder (XDF), converted by the EEG Framework"
+    recorded_as = f"{info['source'].upper()} file" if info.get("source") else "LSL / LabRecorder (XDF)"
+    sidecar["SoftwareVersions"] = f"{recorded_as}, converted by the EEG Framework"
     return sidecar
 
 
@@ -360,7 +361,7 @@ def write_physio(open_entry, prefix: str, path: str, stream: dict, origin, refer
         "SamplingFrequency": rate,
         "StartTime": round(start - (reference_rel if reference_rel is not None else start), 6),
         "Columns": columns,
-        "Description": f"LSL stream {stream.get('name')} ({stream.get('type')})" + _resampling_note(irregular, originals),
+        "Description": f"Stream {stream.get('name')} ({stream.get('type')})" + _resampling_note(irregular, originals),
     }
     sidecar.update({column: {"Units": unit} for column, unit in zip(columns, units or []) if unit})
     name = f"{prefix}_recording-{recording_label}_physio"
@@ -402,5 +403,5 @@ def dataset_description(name: str) -> bytes:
         "Name": name,
         "BIDSVersion": BIDS_VERSION,
         "DatasetType": "raw",
-        "GeneratedBy": [{"Name": "EEG Framework", "Description": "BIDS export of LSL recordings (XDF)"}],
+        "GeneratedBy": [{"Name": "EEG Framework", "Description": "BIDS export of recordings (XDF, CSV, BDF, EDF)"}],
     })

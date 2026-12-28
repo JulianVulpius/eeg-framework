@@ -97,7 +97,8 @@ class RetentionTests(TestCase):
         self.assertEqual((preview['audit_entries'], preview['mail_entries'], preview['eml_files']), (1, 2, 1))
 
         done = self.client.post('/api/admin/retention/').data
-        self.assertEqual(done['result'], {'audit_entries': 1, 'mail_entries': 2, 'eml_files': 1, 'eml_errors': 0})
+        self.assertEqual(done['result'], {'audit_entries': 1, 'mail_entries': 2, 'eml_files': 1, 'eml_errors': 0,
+                                          'trash_files': 0, 'trash_left': 0})
         self.assertFalse(AuditLogEntry.objects.filter(pk=old_audit.pk).exists())
         self.assertTrue(AuditLogEntry.objects.filter(pk=new_audit.pk).exists())
         self.assertEqual(list(MailLogEntry.objects.values_list('pk', flat=True)), [new_mail.pk])
@@ -108,13 +109,14 @@ class RetentionTests(TestCase):
         self.assertIsNotNone(done['retention']['last_cleanup_at'])
 
     def test_cleanup_command(self):
+        SystemSettings.load()
+        SystemSettings.objects.update(trash_retention_days=0)
         out = StringIO()
         call_command('cleanup_logs', stdout=out)
         self.assertIn('no retention', out.getvalue())
 
         make_old(AuditLogEntry, 400, action='login')
         make_old(MailLogEntry, 400, template='test_mail', status='saved')
-        SystemSettings.load()
         SystemSettings.objects.update(audit_retention_days=365)
         out = StringIO()
         call_command('cleanup_logs', '--dry-run', stdout=out)

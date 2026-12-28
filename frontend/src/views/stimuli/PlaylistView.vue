@@ -60,7 +60,6 @@ import { useFormatters } from '@/composables/useFormatters'
 import { useRecordForm } from '@/composables/useRecordForm'
 import { useRecords } from '@/composables/useRecords'
 import { nameById } from '@/utils/ui/recordNames'
-import { isGiven } from '@/utils/values'
 
 const { t } = useI18n()
 const { formatDuration } = useFormatters()
@@ -82,7 +81,7 @@ const { stimuli, stimulusCategories, categories, list, showCreator, loadData } =
 
 const categoryName = (item) => item.category && nameById(categories.value, item.category)
 
-const hasDuration = ({ duration }) => isGiven(duration)
+const hasDuration = ({ duration }) => Number(duration) > 0
 const durationOf = (playlist) => {
   const entries = (playlist.stimuli || []).map(id => stimuli.value.find(stimulus => stimulus.id === id)).filter(Boolean)
   const timed = entries.filter(hasDuration)

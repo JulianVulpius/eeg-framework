@@ -303,7 +303,7 @@ button.flow-comp-name:hover { color: var(--accent-text); text-decoration: underl
   min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-4); background: var(--surface-2); }
 .flow-preview-head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); color: var(--text-muted);
   font-size: var(--fs-sm); }
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
   .flow-columns { grid-template-columns: 1fr; }
   .flow-preview { position: static; max-height: none; }
 }

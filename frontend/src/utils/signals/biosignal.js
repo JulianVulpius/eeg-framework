@@ -88,11 +88,11 @@ export function buildChartData(data, { signalLabel, markerLabelText, color = '#d
     datasets: [
       {
         type: 'line', label: signalLabel, data: points, borderColor: color, backgroundColor: color,
-        borderWidth: 2, pointRadius: 0, tension: 0.2, parsing: false
+        showLine: true, borderWidth: 2, pointRadius: 0, tension: 0.2, parsing: false
       },
       {
         type: 'scatter', label: markerLabelText, data: markers, borderColor: markerColor,
-        backgroundColor: markerColor, pointStyle: 'triangle', pointRadius: 6, rotation: 180, parsing: false
+        backgroundColor: markerColor, showLine: false, pointStyle: 'triangle', pointRadius: 6, rotation: 180, parsing: false
       }
     ]
   }

@@ -41,6 +41,7 @@ The **signpost** on the start page shows for your study what is done and what co
 | --- | --- |
 | A session cannot be started | Does the subject have a group? Does the group have an appointment? The signpost on the start page shows what is missing. |
 | The browser was closed in the middle of a session | Open the session under *Sessions* with **Resume**. It continues at the same place, and everything up to the last click on *Continue* is saved. |
+| You started the session for the wrong subject | Under *Sessions* choose *Assign to another subject* in the menu **⋯** of the row. Everything in the session goes along. |
 | A message appears | Read all of it. It says what did not work and why. |
 | It is still unclear | Note the page, your last click and the message (a photo is enough) and pass that on to the person who looks after the program. |
 

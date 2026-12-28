@@ -6,7 +6,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from eeg_api.models import Enrolment, Event, EventGroup, Registration, SubjectProfile
-from eeg_api.permissions import can_in_scope, forbidden, practice_filter, user_can, visible_subjects
+from eeg_api.permissions import can_in_scope, forbidden, practice_filter, user_can, visible_studies, visible_subjects
 from eeg_api.query_params import body_id, body_ids, body_text, id_param
 from eeg_api.services.accounts.audit_log import log_action
 from eeg_api.services.participants import enrolment, invitations
@@ -47,10 +47,11 @@ def overview(event, user):
         **{name: getattr(row, name) if names else '' for name in ('firstname', 'lastname')},
     } for row in rows.filter(state=Registration.State.WAITING).order_by('pk')]
     seen = visible_subjects(SubjectProfile.objects.all(), user).values('pk')
-    done = rows.filter(state=Registration.State.ACCEPTED, subject__in=seen).select_related('subject')
+    done = rows.filter(state=Registration.State.ACCEPTED, subject__in=seen).select_related('subject', 'session')
     accepted = [{
         'id': row.pk, 'number': row.number, 'link': row.enrolment_id, 'consented_at': row.consented_at,
-        'accepted_at': row.accepted_at, 'identifier': row.subject.identifier, 'session': row.session_id,
+        'accepted_at': row.accepted_at, 'identifier': row.subject.identifier,
+        'session': row.own_session.pk if row.own_session else None,
     } for row in done.order_by('-accepted_at')]
     return {'study': event.name, 'links': [_link(row) for row in links], 'waiting': waiting, 'accepted': accepted,
             'names_hidden': not names, 'next_identifier': enrolment.next_identifier(event),
@@ -62,7 +63,7 @@ class EnrolmentView(APIView):
     study_scope_per_row = True
 
     def _event(self, request, number):
-        return get_object_or_404(practice_filter(Event.objects.all(), request.user), pk=number)
+        return get_object_or_404(practice_filter(visible_studies(Event.objects.all(), request.user), request.user), pk=number)
 
     def get(self, request):
         return Response(overview(self._event(request, id_param(request.query_params, 'event')), request.user))

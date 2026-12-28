@@ -1,7 +1,9 @@
+import io
 import json
 import math
 import os
 import tempfile
+import zipfile
 from pathlib import Path
 
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -66,13 +68,20 @@ class SignalFileTests(TempMediaMixin, StudyFixtureMixin, TestCase):
     def test_rounded_and_bundled_times_give_the_right_rate(self):
         rounded = [f'{round(i * 1000 / 256)}' for i in range(5120)]
         bundled = [f'{(i // 12 * 12 + 11) / 256:.4f}' for i in range(5120)]
-        for times in (rounded, bundled):
+        trembling = [f'{i / 256 + (i * 7 % 13 - 6) / 1000:.4f}' for i in range(5120)]
+        stamped_on_arrival = [f'{(i // 12 * 12 + 11) / 256 + i % 12 / 100000:.5f}' for i in range(5120)]
+        in_large_bundles = [f'{i // 40 * 40 / 256 + i % 40 / 100000:.5f}' for i in range(1, 5121)]
+        for times in (rounded, bundled, trembling, stamped_on_arrival, in_large_bundles):
             rows = ['time,Fz'] + [f'{moment},{20 * math.sin(2 * math.pi * 10 * i / 256):.3f}' for i, moment in enumerate(times)]
             recording = self.upload('t.csv', '\n'.join(rows).encode())
             eeg = recording.metadata['streams'][0]
             self.assertEqual((eeg['nominal_srate'], eeg['sample_count']), (256.0, 5120))
-            self.assertAlmostEqual(eeg['duration_s'], 20, delta=0.05)
+            self.assertAlmostEqual(eeg['duration_s'], 20, delta=0.1)
             self.assertGreater(self.bands(recording)['segments'][0]['relative'][0][2], 0.95)
+
+    def test_frequent_pauses_do_not_slow_the_rate_down(self):
+        rows = ['time,Fz'] + [f'{i / 250 + i // 75 * 2:.4f},{i % 9}' for i in range(6000)]
+        self.assertEqual(self.upload('t.csv', '\n'.join(rows).encode()).metadata['streams'][0]['nominal_srate'], 250.0)
 
     def test_a_clock_that_runs_a_little_off_stays_in_step(self):
         rows = ['time;Fz;TRIG'] + [f'{i / 249.2:.5f};{i % 9};{7 if i == 45000 else 0}'.replace('.', ',') for i in range(50000)]
@@ -172,8 +181,11 @@ class SignalFileTests(TempMediaMixin, StudyFixtureMixin, TestCase):
         self.upload('u.csv', unicorn_csv())
         answer = self.client.get('/api/export/sessions/', {'layout': 'bids'})
         body = b''.join(answer.streaming_content) if answer.streaming else answer.content
-        self.assertIn(b'_eeg.', body)
-        self.assertIn(b'sourcedata', body)
+        with zipfile.ZipFile(io.BytesIO(body)) as archive:
+            names = archive.namelist()
+            sidecar = json.loads(archive.read(next(name for name in names if name.endswith('_eeg.json'))))
+        self.assertTrue(any(name.startswith('sourcedata/') and name.endswith('.csv') for name in names), names)
+        self.assertEqual(sidecar['SoftwareVersions'], 'CSV file, converted by the EEG Framework')
 
     def test_the_original_file_is_untouched(self):
         content = unicorn_csv()

@@ -99,7 +99,7 @@ class WindowTests(unittest.TestCase):
     def test_the_window_shows_the_start_page_then_the_app_and_closing_it_stops_everything(self):
         parts = [self.web_server('backend', 'Backend (Daten)'), self.web_server('engine', 'Engine (Marker und Geräte)')]
         prepare = [('Datenbank auf Stand bringen', [sys.executable, '-c', 'pass'], str(self.dir), True),
-                   ('Alte Protokolle aufräumen', [sys.executable, '-c', 'raise SystemExit(1)'], str(self.dir), False)]
+                   ('Protokolle und Papierkorb aufräumen', [sys.executable, '-c', 'raise SystemExit(1)'], str(self.dir), False)]
         launcher = self.launcher(parts, prepare)
         thread, result = self.start(launcher, url='http://localhost:5173')
         self.assertTrue(wait_until(lambda: self.state()['state'] == 'bereit'), '\n'.join(self.said))
@@ -112,7 +112,7 @@ class WindowTests(unittest.TestCase):
         state = json.loads(urllib.request.urlopen(page + 'status', timeout=5).read())
         self.assertEqual((state['state'], state['url']), ('bereit', 'http://localhost:5173'))
         self.assertEqual([(step['title'], step['state']) for step in state['steps']],
-                         [('Datenbank auf Stand bringen', 'ok'), ('Alte Protokolle aufräumen', 'uebersprungen'),
+                         [('Datenbank auf Stand bringen', 'ok'), ('Protokolle und Papierkorb aufräumen', 'uebersprungen'),
                           ('Backend (Daten)', 'ok'), ('Engine (Marker und Geräte)', 'ok')])
         self.assertEqual(state['steps'][0]['title_en'], 'Bring the database up to date')
         self.assertTrue(thread.is_alive(), 'solange das Fenster offen ist, läuft das EEG Framework')

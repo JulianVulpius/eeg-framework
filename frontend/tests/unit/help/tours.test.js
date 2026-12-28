@@ -4,6 +4,7 @@ import {
   availableTours, LEARNING_PATH, pageStep, pageTour, placePopover, recommendedTour, routeMatches, shouldAdvance, stepKeys,
   stepRoute, targetSelector, TOURS, unionBox, waitDone
 } from '@/utils/help/tours'
+import { scrollBlock } from '@/utils/ui/layout'
 import { menuRoutes } from '../menuPages'
 
 describe('tours', () => {
@@ -64,6 +65,11 @@ describe('tours', () => {
     expect(flipped.side).toBe('top')
     expect(flipped.left).toBe(8)
     expect(placePopover(null, pop, view).side).toBe('center')
+  })
+
+  it('shows a target that is higher than the window from its beginning, any other in the middle', () => {
+    expect(scrollBlock(2122, 768)).toBe('start')
+    expect(scrollBlock(400, 768)).toBe('center')
   })
 })
 

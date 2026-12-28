@@ -95,7 +95,7 @@ The first start asks for the first administrator. Locked out: in `backend` run
 | `EEG_APP_URL` | address of this computer | address in e-mails and on access sheets |
 
 **Database:** one computer uses SQLite (`backend\db.sqlite3`), several computers share a PostgreSQL server. Users switch
-in the app (*Verwaltung → Server & Rechner*); the choice is stored in `server.json` next to the database file. The
+in the app (*Administration → Server & computers*); the choice is stored in `server.json` next to the database file. The
 variables above override it. `EEG_DB_PATH` always means SQLite. Why both exist:
 [ENTWICKLUNG.md, section 6](ENTWICKLUNG.md#6-decisions).
 
@@ -110,20 +110,20 @@ log line is lost.
 
 1. `pylsl` comes with the engine packages. Without it the engine runs with LSL switched off.
 2. LabRecorder: unzip the [release](https://github.com/labstreaminglayer/App-LabRecorder/releases) to `tools\LabRecorder\`. The
-   app starts it itself (*Geräte & Aufnahme* or the presentation page).
+   app starts it itself (*Devices & recording* or the presentation page).
 3. Unicorn LSL is part of the g.tec Unicorn Suite. Only one program can use the Unicorn at a time: Unicorn LSL or
    the Unicorn Recorder.
 4. Heart rate over Bluetooth needs `bleak`: in `engine` run `venv\Scripts\python.exe -m pip install bleak`.
 5. Devices on other computers: run `firewall_lsl.bat` as administrator on each one and set the network to
    *Private* in Windows.
 
-Without hardware: start the source *Testsignal* on the page *Geräte & Aufnahme*, or make a synthetic file with
+Without hardware: start the source *Testsignal* on the page *Devices & recording*, or make a synthetic file with
 `venv\Scripts\python.exe manage.py make_test_xdf` in `backend`. What a watch app has to send:
 [biomarker-adapter.md, section 5](biomarker-adapter.md#5-fall-b-was-eine-app-sendet) (German).
 
 ## 5. Tests
 
-Double-click `test.bat` and choose a suite, or open the test page in the app: *Verwaltung → Testzentrum*.
+Double-click `test.bat` and choose a suite, or open the test page in the app: *Administration → Test centre*.
 
 | Command | Checks | Takes |
 |---|---|---|
@@ -137,6 +137,8 @@ Double-click `test.bat` and choose a suite, or open the test page in the app: *V
 
 Run the quick test after every change and everything before a release. Red means: read the summary, it names
 file, line and what to do. Logs: `test-results\`. `test.bat hook` runs the project checks before every commit.
+On GitHub, `.github/workflows/tests.yml` runs everything on Windows and the server tests on PostgreSQL after every push to
+`main` or `dev` and for every pull request.
 What each suite checks: [TESTS.md](TESTS.md) (German).
 
 The tests use databases and folders of their own. Your data is not touched.

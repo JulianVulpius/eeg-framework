@@ -104,7 +104,7 @@ const finish = async () => {
       const result = await recorder.stop()
       if (result.stopped) {
         saved.value = result.saved
-        error.value = ''
+        error.value = result.refused ? t('views.biosignal.refused', result.refused) : ''
         return
       }
     } catch {

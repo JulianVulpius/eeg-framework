@@ -149,14 +149,22 @@ def restore(archive_path, db_path, media_root, lsl_root, stamp=None, log=print, 
         media = _members(archive, 'media')
         recordings = _missing_recordings(archive, Path(lsl_root)) if lsl_root else []
 
-        def check_recordings():
+        def unpack_recordings():
             if recordings:
                 check_space(archive, recordings, Path(lsl_root))
-        db_backup, media_backup = _swap_data(archive, media, db_path, Path(media_root), stamp, log, forced, check_recordings)
+                for name, place in recordings:
+                    extract(archive, name, _unfinished(Path(lsl_root) / place))
+        try:
+            db_backup, media_backup = _swap_data(archive, media, db_path, Path(media_root), stamp, log, forced,
+                                                 unpack_recordings)
+        except BaseException:
+            for _name, place in recordings:
+                _unfinished(Path(lsl_root) / place).unlink(missing_ok=True)
+            raise
         if media:
             log(f'{len(media)} media files restored')
         if recordings:
-            _add_recordings(archive, recordings, Path(lsl_root), log)
+            _add_recordings(recordings, Path(lsl_root), log)
     return {'db_backup': db_backup, 'media_backup': media_backup, 'media_files': len(media), 'xdf_files': len(recordings)}
 
 
@@ -236,12 +244,13 @@ def _swap_data(archive, media, db_path, media_root, stamp, log, forced, last_che
         shutil.rmtree(new_media, ignore_errors=True)
 
 
-def _add_recordings(archive, recordings, folder, log):
-    for name, place in recordings:
-        target = folder / place
-        unfinished = target.with_name(f'{target.name}.teil')
-        extract(archive, name, unfinished)
-        os.replace(unfinished, target)
+def _unfinished(target):
+    return target.with_name(f'{target.name}.teil')
+
+
+def _add_recordings(recordings, folder, log):
+    for _name, place in recordings:
+        os.replace(_unfinished(folder / place), folder / place)
     log(f'{len(recordings)} recordings added to the LSL folder')
 
 

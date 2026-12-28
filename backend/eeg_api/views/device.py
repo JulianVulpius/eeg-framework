@@ -7,6 +7,7 @@ from eeg_api.permissions import visible_sessions
 from eeg_api.query_params import filter_by_ids, is_yes
 from eeg_api.serializers.device import DeviceInstanceSerializer, DeviceModelSerializer
 from eeg_api.services.forms.answer_values import clone_metadata_group_instance, upsert_metadata_values
+from eeg_api.services.sessions.reassignment import require_shown_subject
 from eeg_api.services.sessions.snapshots import build_device_snapshot
 from eeg_api.views.base import AtomicModelViewSet
 
@@ -31,6 +32,7 @@ class DeviceInstanceViewSet(AtomicModelViewSet):
         return filter_by_ids(queryset, self.request.query_params, {'session': 'session_id'})
 
     def perform_create(self, serializer):
+        require_shown_subject(self.request, serializer.validated_data['session'])
         metadata_overwrite_values = self.request.data.get('metadata_overwrite_values', None)
         instance = serializer.save()
         instance.device_snapshot = build_device_snapshot(instance.device_model, instance.phase_config)

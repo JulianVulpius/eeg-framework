@@ -8,6 +8,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
+from django.utils import translation
 
 from eeg_api.audit import set_current_user
 from eeg_api.models import (
@@ -167,6 +168,10 @@ class TakeHomeExportTests(TakeHomeFixture, TestCase):
         explained = {(row[0], row[1]): ' '.join(row[2:]) for row in rows}
         self.assertIn('questionnaire for at home was filled in', explained['sessions_wide', 'filled_at_home'])
         self.assertIn('home = questionnaire for at home, read back and not changed since', explained['answers_long', 'source'])
+        self.assertTrue(explained['sessions_wide', 'gender'].startswith('Gender '), explained['sessions_wide', 'gender'])
+        with translation.override('de'):
+            german = {(row[0], row[1]): row[2] for row in export_service.SessionExport([]).codebook('zip')[1]}
+        self.assertEqual(german['sessions_wide', 'gender'], 'Geschlecht')
 
 
 class MoreFormTablesTests(StudyFixtureMixin, TestCase):

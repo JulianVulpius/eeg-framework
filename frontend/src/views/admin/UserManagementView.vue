@@ -136,7 +136,8 @@
               <tr v-for="area in AREAS.filter(a => rights.levels[a] && rights.levels[a] !== 'none')" :key="area" :data-area="area">
                 <th scope="row">{{ $t(`auth.areas.${areaKey(area)}`) }}</th>
                 <td>
-                  {{ $t(`auth.levels.${rights.levels[area]}`) }}<template v-if="rights.own.includes(area)"> · {{ $t('admin.only_own') }}</template>
+                  {{ $t(`auth.levels.${rights.levels[area]}`) }}<template v-if="rights.own.includes(area)"> · {{ $t('admin.only_own') }}</template
+                  ><template v-else-if="rights.own_studies.includes(area)"> · {{ $t('admin.only_own_studies') }}</template>
                 </td>
               </tr>
             </tbody>

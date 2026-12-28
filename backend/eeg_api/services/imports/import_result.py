@@ -5,6 +5,7 @@ from eeg_api.query_params import record_by_id
 from eeg_api.same_text import fold
 from eeg_api.services.accounts.audit_log import log_action
 from eeg_api.services.coded_error import TextParamsError, as_texts
+from eeg_api.services.sessions.session_selection import visible_events
 
 MODES = ('fill', 'overwrite')
 MAX_REPORTED_ROWS = 500
@@ -43,7 +44,7 @@ def chosen_study(options):
     if value in (None, ''):
         return None
     study = record_by_id(Event, value)
-    if study is None:
+    if study is None or not visible_events(Event.objects.filter(pk=study.pk)).exists():
         raise ImportOptionError('study_unknown', 'Unknown study.')
     return study
 

@@ -67,7 +67,7 @@ tours and short guides. You can also read everything here:
 
 - [Short guides](docs/anleitungen/), each one or two pages long
 - [Manual](docs/MANUAL.md)
-- [Data protection](docs/datenschutz.md) (German): which data the program stores, where it is and who sees it
+- [Data protection](docs/datenschutz.en.md): which data the program stores, where it is and who sees it
 
 If something does not work, the table in the
 [installation guide](docs/INSTALLATION.en.md#when-something-does-not-work) usually helps. Otherwise choose **Create a help

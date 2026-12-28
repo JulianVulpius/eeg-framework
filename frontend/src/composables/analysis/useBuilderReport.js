@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '@/composables/useAuth'
+import { useFormatters } from '@/composables/useFormatters'
 import { REPORT_RESULT_ROWS, buildReportHtml, reportTable } from '@/utils/analysis/analysisReport'
 import { stepSettings } from '@/utils/analysis/reportSettings'
 import { imageFileName, picturesIn } from '@/utils/files/chartImage'
@@ -17,6 +18,7 @@ const drawnPictures = async (index, alt) => {
 
 export function useBuilderReport (builder) {
   const { t, locale } = useI18n()
+  const { formatDate } = useFormatters()
   const auth = useAuth()
   const charts = useChartTexts()
   const tests = useTestTexts()
@@ -96,7 +98,7 @@ export function useBuilderReport (builder) {
       const blocks = []
       for (const [index, step] of steps.value.entries()) blocks.push(await blockOf(step, index))
       const title = name.value.trim() || t('builder.name_default')
-      const date = new Date().toLocaleString(locale.value, { dateStyle: 'long', timeStyle: 'short' })
+      const date = formatDate(new Date())
       downloadText(buildReportHtml({
         title, description: description.value, language: locale.value,
         meta: t('builder.report.meta', { date, blocks: blocks.length }, blocks.length),

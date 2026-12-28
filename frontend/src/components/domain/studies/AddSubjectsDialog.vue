@@ -5,8 +5,9 @@
 
       <div id="add-subjects-panel">
         <template v-if="mode === 'existing'">
-          <p v-if="!free.length" class="note note-info">{{ $t(subjects.length ? 'add_subjects.all_in' : 'add_subjects.none_yet') }}</p>
-          <template v-else>
+          <p v-if="limited" class="note note-info" data-testid="add-subjects-own-study">{{ $t('add_subjects.own_study') }}</p>
+          <p v-else-if="!free.length" class="note note-info">{{ $t(subjects.length ? 'add_subjects.all_in' : 'add_subjects.none_yet') }}</p>
+          <template v-if="free.length">
             <input v-model="text" type="text" class="form-control" :placeholder="$t('common.search')" :aria-label="$t('common.search')"
                    data-testid="add-subjects-search" />
             <label class="row all">
@@ -81,6 +82,7 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseTabs from '@/components/ui/BaseTabs.vue'
 import api, { apiErrorMessage } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
+import { useFreeIdentifier } from '@/composables/useFreeIdentifier'
 import { useToast } from '@/composables/useToast'
 import { allocateToGroups } from '@/utils/random'
 import { identifierSeries, nextIdentifier } from '@/utils/participants/subjectSeries'
@@ -100,8 +102,11 @@ const { t } = useI18n()
 const auth = useAuth()
 const { showToast } = useToast()
 
-const mayCreate = computed(() => auth.can('subjects', 'edit'))
-const mayImport = computed(() => mayCreate.value && auth.can('import', 'edit'))
+const here = { event: props.eventId }
+const limited = computed(() => auth.onlyOwnStudies('subjects'))
+const mayCreate = computed(() => auth.can('subjects', 'edit') || auth.can('sessions', 'edit', here) ||
+  (limited.value && auth.can('studies.subjects', 'edit', here)))
+const mayImport = computed(() => auth.can('subjects', 'edit') && auth.can('import', 'edit'))
 const inStudy = computed(() => new Set(props.assignments.map(entry => entry.subject)))
 const free = computed(() => props.subjects.filter(person => !inStudy.value.has(person.id))
   .sort((a, b) => a.identifier.localeCompare(b.identifier, undefined, { numeric: true })))
@@ -125,6 +130,8 @@ const toggleAll = (on) => {
 
 const identifiers = new Map(props.subjects.map(person => [person.id, person.identifier]))
 const first = ref(nextIdentifier([...identifiers.values()], props.assignments.map(entry => identifiers.get(entry.subject))))
+const suggested = first.value
+useFreeIdentifier()(suggested).then((free) => { if (first.value === suggested) first.value = free })
 const count = ref(10)
 const series = computed(() => identifierSeries(first.value, Math.min(MAX, count.value)))
 const taken = computed(() =>

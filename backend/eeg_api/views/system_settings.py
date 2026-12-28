@@ -32,8 +32,8 @@ class SystemSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = SystemSettings
         fields = ['categories_required', 'idle_logout_minutes', 'max_failed_logins', 'lock_minutes',
-                  'logout_on_close', 'audit_retention_days', 'mail_retention_days', 'auto_backup', 'auto_backup_days',
-                  'auto_backup_keep', 'auto_backup_media', 'password_min_length', 'password_require_digit',
+                  'logout_on_close', 'audit_retention_days', 'mail_retention_days', 'trash_retention_days', 'auto_backup',
+                  'auto_backup_days', 'auto_backup_keep', 'auto_backup_media', 'password_min_length', 'password_require_digit',
                   'password_require_mixed_case', 'password_require_special', 'username_min_length',
                   'display_defaults', 'bands_from_masterdata', 'hidden_modules', 'lab_networks',
                   'participant_entrance', 'invitation_address', 'last_cleanup_at', 'changed_at', 'changed_by_name']
@@ -94,8 +94,9 @@ def _display_defaults(value):
 
 
 CLEANERS = {
-    'audit_retention_days': _retention_days, 'mail_retention_days': _retention_days, 'hidden_modules': _hidden_modules,
-    'lab_networks': _lab_networks, 'invitation_address': _invitation_address, 'display_defaults': _display_defaults,
+    'audit_retention_days': _retention_days, 'mail_retention_days': _retention_days, 'trash_retention_days': _retention_days,
+    'hidden_modules': _hidden_modules, 'lab_networks': _lab_networks, 'invitation_address': _invitation_address,
+    'display_defaults': _display_defaults,
 }
 
 

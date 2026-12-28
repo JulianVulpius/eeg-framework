@@ -20,7 +20,7 @@ files/               die Aufnahmen, nach Proband und Termin.
 analysis/            nur bei LSL-Aufnahmen (XDF): Skript für Mittelwerte zwischen den Markern, siehe
                      analysis/README.txt.
 
-CSV-Dateien: Trennzeichen {delimiter}, Dezimalzeichen {decimal}, UTF-8.
+CSV-Dateien: Trennzeichen „{delimiter}“, Dezimalzeichen „{decimal}“, UTF-8.
 Beginnt ein Text in einer Tabelle wie eine Formel (=, +, -, @), steht in CSV-Dateien ein Apostroph davor.
 Namen und Geburtsdatum stehen nicht in den Tabellen. Aufnahmen und Notizen können Namen enthalten, prüfen Sie sie
 vor einer Weitergabe.

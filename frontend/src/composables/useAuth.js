@@ -60,6 +60,7 @@ export function useAuth() {
     can(area, level) || (user.value?.study_grants || []).some(grant => LEVEL_RANK[roleLevel(grant.levels, area)] >= LEVEL_RANK[level])
 
   const onlyOwn = (area) => !user.value?.is_admin && (user.value?.own || []).includes(area)
+  const onlyOwnStudies = (area) => !user.value?.is_admin && (user.value?.own_studies || []).includes(area)
 
   const canOpen = (path) => {
     const any = anyAreasForPath(path)
@@ -211,6 +212,7 @@ export function useAuth() {
     can,
     canSomewhere,
     onlyOwn,
+    onlyOwnStudies,
     canOpen,
     offers,
     isHidden,

@@ -3,8 +3,8 @@
     <h2 id="settings-retention" class="block-title">{{ $t('settings.retention_title') }}</h2>
     <p class="hint">{{ $t('settings.retention_hint') }}</p>
     <div class="fields">
-      <SettingNumber v-for="field in FIELDS" :key="field" v-model="form[field]" :field="field" :range="[0, RETENTION_MAX]"
-                     :hint="retentionText(form[field])" :error="errors[field]" :disabled="!canEdit" />
+      <SettingNumber v-for="field in RETENTION_FIELDS" :key="field" v-model="form[field]" :field="field" :range="[0, RETENTION_MAX]"
+                     :hint="retentionText(field, form[field])" :error="errors[field]" :disabled="!canEdit" />
     </div>
     <div v-if="retention" class="preview" role="status">
       <p class="m-0">{{ previewText }}</p>
@@ -31,29 +31,32 @@ import { useFormatters } from '@/composables/useFormatters'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useSystemSettings } from '@/composables/useSystemSettings'
 import { useToast } from '@/composables/useToast'
-import { RETENTION_MAX, RETENTION_MIN } from '@/utils/system/systemSettings'
+import { RETENTION_FIELDS, RETENTION_MAX, RETENTION_MIN } from '@/utils/system/systemSettings'
 
-const FIELDS = ['audit_retention_days', 'mail_retention_days']
 const emit = defineEmits(['cleaned'])
 
 const { t } = useI18n()
 const { formatDate } = useFormatters()
 const { requireConfirmation } = useGlobalModal()
 const { showToast } = useToast()
-const { data, form, errors, canEdit, saving, dirty, save, reset, load } = useSystemSettings(FIELDS)
+const { data, form, errors, canEdit, saving, dirty, save, reset, load } = useSystemSettings(RETENTION_FIELDS)
 
 const cleaning = ref(false)
 const retention = computed(() => data.value?.retention || null)
-const cleanupCount = computed(() => (retention.value ? retention.value.audit_entries + retention.value.mail_entries : 0))
-const retentionText = (days) => (Number(days) > 0
-  ? t('settings.keep_days', { days })
+const cleanupCount = computed(() => {
+  const { audit_entries: audit, mail_entries: mail, trash_files: trash } = retention.value || {}
+  return retention.value ? audit + mail + trash : 0
+})
+const retentionText = (field, days) => (Number(days) > 0
+  ? t(field === 'trash_retention_days' ? 'settings.keep_trash_days' : 'settings.keep_days', { days })
   : t('settings.keep_forever', { min: RETENTION_MIN, max: RETENTION_MAX }))
 const previewText = computed(() => {
   if (!retention.value) return ''
-  const { audit_retention_days: auditDays, mail_retention_days: mailDays, ...counts } = retention.value
-  if (!auditDays && !mailDays) return t('settings.preview_off')
+  const counts = retention.value
+  if (RETENTION_FIELDS.every(field => !counts[field])) return t('settings.preview_off')
   return t('settings.preview', {
-    audit: counts.audit_entries, audit_total: counts.audit_total, mail: counts.mail_entries, mail_total: counts.mail_total, eml: counts.eml_files
+    audit: counts.audit_entries, audit_total: counts.audit_total, mail: counts.mail_entries, mail_total: counts.mail_total, eml: counts.eml_files,
+    trash: counts.trash_files, trash_total: counts.trash_total
   })
 })
 
@@ -62,8 +65,11 @@ const askCleanup = () => {
     cleaning.value = true
     try {
       const { result } = (await api.post('admin/retention/', null, { hideToast: true })).data
-      showToast(t('settings.cleaned', { audit: result.audit_entries, mail: result.mail_entries, eml: result.eml_files }), 'success')
+      showToast(t('settings.cleaned', {
+        audit: result.audit_entries, mail: result.mail_entries, eml: result.eml_files, trash: result.trash_files
+      }), 'success')
       if (result.eml_errors) showToast(t('settings.eml_errors', { n: result.eml_errors }), 'warning')
+      if (result.trash_left) showToast(t('settings.trash_left', result.trash_left), 'warning')
       await load()
       emit('cleaned')
     } catch (error) {

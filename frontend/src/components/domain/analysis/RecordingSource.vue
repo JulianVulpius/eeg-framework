@@ -114,6 +114,7 @@ import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import AddonSettingsForm from '@/components/domain/addons/AddonSettingsForm.vue'
 import PythonPackCard from '@/components/domain/addons/PythonPackCard.vue'
+import { useFormatters } from '@/composables/useFormatters'
 import api, { apiErrorMessage } from '@/services/api'
 import { addonSettings, settingsMissing } from '@/utils/addons/analysisAddons'
 import { entryLabel, provenanceOf, runRecordings } from '@/utils/addons/recordingRun'
@@ -134,6 +135,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['install', 'result'])
 const { t, locale } = useI18n()
+const { formatDate } = useFormatters()
 
 const step = props.step
 const addon = computed(() => props.addons.find(entry => isSame(entry.id, step.addon)) || null)
@@ -270,7 +272,7 @@ onBeforeUnmount(stop)
 const provenance = computed(() => {
   const { at, addon: name, version, checksum, count, libraries = [] } = step.run
   const parts = [
-    t('builder.recording.done', { n: count, date: new Date(at).toLocaleString(locale.value, { dateStyle: 'medium', timeStyle: 'short' }) }, count),
+    t('builder.recording.done', { n: count, date: formatDate(at) }, count),
     `${name}${version ? `, ${t('builder.recording.version', { n: version })}` : ''}${checksum ? ` (${checksum})` : ''}`,
     ...libraries
   ]

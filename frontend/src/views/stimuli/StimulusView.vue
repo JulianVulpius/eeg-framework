@@ -230,8 +230,9 @@ const useSample = async () => {
 }
 
 const readDuration = async (source) => {
-  const seconds = await readMediaDuration(source, form.value.type)
-  if (seconds !== null) form.value.duration = seconds
+  const filled = form.value
+  const seconds = await readMediaDuration(source, filled.type)
+  if (seconds !== null) filled.duration = seconds
   return seconds
 }
 const takeTypedDuration = () => {

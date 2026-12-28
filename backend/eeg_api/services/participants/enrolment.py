@@ -105,7 +105,7 @@ def progress(token):
         return {'state': 'gone'}
     answer = {'state': row.state, 'number': row.number, 'study': row.enrolment.event.name}
     if row.state == ACCEPTED:
-        invitation = invitations.valid().filter(session=row.session).first() if row.session_id else None
+        invitation = invitations.valid().filter(session=row.own_session).first() if row.own_session else None
         answer.update(code=invitations.shown(invitation.code) if invitation else None, identifier=row.subject.identifier)
     return answer
 
@@ -118,11 +118,20 @@ def next_identifier(event):
         if match:
             prefix, width = match[1], len(match[2])
             break
+    return _next_free(prefix, width)
+
+
+def _next_free(prefix, width):
     numbers = [int(rest) for rest in (
         identifier[len(prefix):] for identifier in
         SubjectProfile.objects.filter(identifier__istartswith=prefix).values_list('identifier', flat=True))
         if re.fullmatch(r'\d{1,9}', rest)]
     return f'{prefix}{max(numbers, default=0) + 1:0{width}d}'
+
+
+def next_like(identifier):
+    match = re.fullmatch(r'(.*?)(\d{1,9})', identifier)
+    return _next_free(match[1], len(match[2])) if match else _next_free(*FIRST_IDENTIFIER)
 
 
 def following(identifier, count):

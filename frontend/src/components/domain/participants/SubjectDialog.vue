@@ -42,6 +42,7 @@ import SubjectNotes from '@/components/domain/participants/SubjectNotes.vue'
 import api from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useCrud } from '@/composables/useCrud'
+import { useFreeIdentifier } from '@/composables/useFreeIdentifier'
 import { nextIdentifier } from '@/utils/participants/subjectSeries'
 
 const props = defineProps({
@@ -55,6 +56,7 @@ const emit = defineEmits(['close', 'saved', 'changed'])
 const { t } = useI18n()
 const auth = useAuth()
 const crud = useCrud()
+const freeIdentifier = useFreeIdentifier()
 const errors = crud.fieldErrors
 
 const modal = ref(null)
@@ -77,8 +79,12 @@ const form = ref({ ...EMPTY })
 let stored = { ...EMPTY }
 crud.clearErrorsOnEdit(form)
 let suggested = ''
-const suggestIdentifier = (mark = true) => {
+const suggestIdentifier = async (mark = true) => {
   suggested = nextIdentifier(props.identifiers)
+  form.value.identifier = suggested
+  const free = await freeIdentifier(suggested)
+  if (form.value.identifier !== suggested) return
+  suggested = free
   form.value.identifier = suggested
   if (mark) nextTick(() => document.getElementById('subject-identifier')?.select())
 }

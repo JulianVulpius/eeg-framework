@@ -159,8 +159,11 @@ The backend decides every request; the web app only hides what a user may not us
 * **Dependent reading** (`IMPLIED_READ`): who uses an area may read what it needs (a session reads its study, its
   subject and its forms). Changing and deleting are never implied.
 * **Study roles** give rights for one study or one group (areas *studies*, *sessions* and the tabs), on top of the
-  global roles. Staff assignments and roles of an account can end on a date (`valid_until`, `role_valid_until`);
-  after it they give nothing.
+  global roles. What an account may read only through study roles, it sees only in these studies (`own_studies`:
+  *studies*, *sessions*, *subjects*, each on its own). An area that a global role opens, also as dependent reading, stays
+  open for all studies, so a study role never takes anything away. *Export* counts as reading all sessions. Staff
+  assignments and roles of an account can end on a date (`valid_until`, `role_valid_until`); after it they give
+  nothing.
 * **Nobody hands out more than they have** (`role_within`): a role, a study role or an assignment above the
   editor's own levels is refused, so the right to edit roles cannot be used to gain rights. For the same reason an
   account with more rights than one's own cannot be changed or linked to a subject (`require_reach`).
@@ -241,6 +244,7 @@ or the field, never the value, so the old value is only in a backup.
 | One search field per list, a click on the name opens, rare actions behind a menu | 20 lists work the same, rows stay readable | combining several exact filters needs the choice fields or a sorted column |
 | Tables with a semicolon carry decimal commas, tables with a comma decimal points | German Excel takes 7.5 for a date or a text | scripts read the first kind with `read.csv2` or `decimal=","` |
 | Excel files are written by a small module of our own, dates and numbers as such, text always as text | no further package to keep up to date, no cell can become a formula | only what the export needs: no colours, no formulas |
+| The export of sessions starts with an Excel file, CSV is one choice away. In the file every short text carries the format "Text" | Excel turns an identifier or an answer like 1-2 in a CSV file into a date, and also when somebody corrects such a cell without that format | an answer beyond 32,767 characters needs CSV; the address without `file_type` still gives CSV, so scripts go on working |
 | The table per subject names its columns by appointment, not by position | with counterbalanced groups the same condition stays in the same column | the position has to be read from the group |
 | The evaluation sorts appointments by the design of today, the export by the design on the day of the session | after a change of the order the same appointment would stand in two columns of the evaluation; the export documents what happened | the two can name a different number for the same session |
 | A heart rate of 0 is a missing value in the mean of a section | watches send 0 while they have no contact | the curve still shows the 0; other channels of the same stream keep their zeros |
@@ -256,6 +260,7 @@ or the field, never the value, so the old value is only in a backup.
 | Nobody changes an account with more rights than their own | otherwise managing accounts leads to every right | a lost password of an administrator needs another administrator or the command `create_admin` |
 | Reading the same rule from one place on both sides: pages, export, evaluation, files | a limit that holds in lists only is no limit | - |
 | Appointments, pages and forms are built on pages of their own, not in dialogs | room for the preview, an address to share, F1 and browser back work | one more page change |
+| The question about unsaved input follows the rebuilding of the page, not the path (`pageOf`) | an address with another query builds the page anew as well, so the own menu entry ended a running presentation without a question | a page that writes its choice into the address has to say so (`meta.keep`) |
 | The design of a study shows groups as columns | order and crossover are visible at a glance; one place instead of four tabs | with more than four groups the page scrolls sideways |
 | Settings stand where they act (backups, retention, frequency bands, categories) | whoever changes them is already there | no single page with everything |
 | No charts on the start page, no drag and drop as the only way, no wizard | nothing a lab asked for; every function stays reachable with the keyboard | - |
@@ -275,6 +280,9 @@ or the field, never the value, so the old value is only in a backup.
 | The audit log names the question or the field that changed, never the value; correcting one's own answers before the session ends is no entry | the log has other readers and another retention than the research data, and an add-on saves every few seconds | what stood there before is only in a backup |
 | Two notes on the same session are put together for the reader instead of the last one winning | two computers in the lab, one session | one more click when it happens |
 | A session counts as finished only when the server has stored it. If the server refuses for good, the last page still says "finished", because trying again would not help | the last page must not say "finished" while the network is gone | one more click after a lost connection |
+| A session that ran under the wrong identifier goes to the right subject from the menu of its row, or two subjects swap theirs. The session keeps its number and everything in it, only the subject changes | it happens in every lab. Renaming identifiers helped only subjects without other sessions; typing the answers in again lost pulse, markers and the condition of the stimuli without a word | file names and exports saved before keep the old identifier; whoever may edit sessions can do it, so the audit log names both subjects |
+| It goes to another group only when that group has the same appointment | otherwise answers would belong to an appointment the subject never has, and no table would show them | the group of the subject has to be put right first |
+| A window that still shows the former subject asks before it stores the next answer; a running presentation or recording does not ask | the next person could answer into the session of somebody else, while markers refused in the middle of a measurement would be lost | a page *Presentation* or *Devices & recording* that is already open names the old identifier until it is loaded again |
 | Who may edit sessions may also discard one that is still empty | the same right already allows starting a session over, with all its answers; a session started by mistake would otherwise wait for somebody with more rights | "edit" can take a row away, so the server checks under a lock that nothing at all belongs to it |
 | The last page of a session offers the next subject with the same appointment, by identifier only | the most frequent way after a session; a participant may still sit in front of the screen and must not read a name | the page loads the lists of the study once more |
 | What a running session still needs cannot be deleted: question, form, upload component, playlist, marker group. *Finish* lets go of everything except an upload component whose file is missing | the session showed the deleted question, took the answer and dropped it without a word; after *Finish* a missing file may still be handed in | tidying up waits until the open sessions are finished, deleted or started over; an answer added after *Finish* to a question deleted meanwhile is refused with a message, a form deleted meanwhile is no longer shown; the search takes a quarter to half a second with 2400 sessions |
@@ -287,6 +295,9 @@ or the field, never the value, so the old value is only in a backup.
 | Computer and screen are kept awake while a presentation, a recording, a film, a sound or an add-on runs, in subject mode alone they are not. The web app uses the wake lock of the browser, the engine asks Windows during a recording of LabRecorder | Windows switches off after a few minutes without input, and the markers of pictures nobody saw went on | a forgotten recording keeps a laptop awake; closing the lid, the power button and tablets over http stay out of reach |
 | The engine writes down which recording is running instead of sending "stop" before every start, and forgets it when it starts without LabRecorder, after the computer was off or when no program holds the file open any more | after a crash the file still goes into its session; a "stop" could end the recording of somebody else, and versions of LabRecorder treat it differently | a recording started by hand in LabRecorder stays unknown to the app; after a power failure the file has to be taken over by hand |
 | Deleted data is really gone from the database file (`secure_delete`) and from every new backup (`VACUUM` of the copy, no `media/_trash`) | names of refused sign-ups could be read in the file and in the next backup with a text editor | a deleted recording comes back only from the trash of this computer or from an older backup |
+| Studies are separate: who works in a study only through a study role sees nothing of the others, not even their names. A global role still opens all studies. Templates (appointments, pages, components, forms, stimuli, media) stay common | recordings and answers are health data, and a helper of study B is not in the team of study A; whoever got a global role was meant to see everything | such an account cannot take over a subject from another study; evaluating only one study needs a global role with *own only* |
+| The trash empties itself 90 days after the deletion (a setting: 30 to 3650 days, 0 = never) | a deleted EEG must be gone some day without a command line | a wrong deletion can be taken back for 90 days only |
+| The days in the trash count only while the clock is plausible: after 30 days without any use, or when the clock goes back, the period starts anew (`trash_counts_from`, also the day of the update) | with a wrong clock a file deleted today would look a year old | after a long break the trash stays longer than the period says |
 | Recordings lie unpacked in a backup | packing an EEG saves a tenth to a fifth and takes more than ten times as long, and it happens while the app starts | larger backups |
 | A restore is never cut off by closing the window; one that did not get to its end is taken back at the next start | stopping it between two renames would leave old media beside a new database | the restore has to be ordered once more |
 | Closing the window logs out only if the lab switches it on | on a computer of one person it would only be one more login a day; on a shared one it matters | in an ordinary browser it works only when all its windows are closed |
@@ -315,7 +326,7 @@ environment variable wins over both files. The default folders below lie in the 
 
 | Variable | Where | Default | Meaning |
 |---|---|---|---|
-| `TRIGGER_UDP_HOST` / `TRIGGER_UDP_PORT` | engine | `127.0.0.1` / `1000` | Where trigger values are sent via UDP as long as no target was saved in the app (presentation, *Ziel ändern*) |
+| `TRIGGER_UDP_HOST` / `TRIGGER_UDP_PORT` | engine | `127.0.0.1` / `1000` | Where trigger values are sent via UDP as long as no target was saved in the app (presentation, *Change target*) |
 | `TRIGGER_LOG_DIR` | engine | `engine/logs` | Folder for the trigger CSV logs |
 | `ENGINE_ALLOWED_ORIGINS` | engine | `http://localhost:5173`, `:8000` (also `127.0.0.1`) | Web pages allowed to talk to the engine; in lab network mode the addresses of this computer are added automatically (`engine/access.py`) |
 | `ENGINE_ALLOW_REMOTE_TRIGGERS` | engine | `0` | `1` = accept trigger connections from other computers (not needed for the status pages on tablets) |
@@ -323,7 +334,7 @@ environment variable wins over both files. The default folders below lie in the 
 | `TRIGGER_LSL` | engine | `1` | `0` = do not push triggers into the LSL marker stream |
 | `ENGINE_LSL` | engine | `1` | `0` = do not load pylsl at all (engine without LSL) |
 | `ENGINE_LSL_SETTINGS` / `ENGINE_LSL_CFG` | engine | `engine/lsl_settings.json` / `engine/lsl_api.cfg` | Files of the LSL settings |
-| `LSL_RECORDING_DIR` | engine | `lsl_recordings` | Default folder LabRecorder writes to (the page *Geräte & Aufnahme* can override it) |
+| `LSL_RECORDING_DIR` | engine | `lsl_recordings` | Default folder LabRecorder writes to (the page *Devices & recording* can override it) |
 | `EEG_LSL_INCOMING_DIR` | backend | `lsl_recordings` | Folder the import reads XDF files from (same folder as above) |
 | `LABRECORDER_EXE` | engine, `start.bat lsl` | `tools\LabRecorder\LabRecorder.exe` | Where LabRecorder is installed (`ENGINE_LABRECORDER` for the engine alone) |
 | `ENGINE_RELOAD` | engine | `0` | `1` = restart the engine when its code changes (development only: a restart cuts the trigger connection) |
@@ -345,9 +356,9 @@ environment variable wins over both files. The default folders below lie in the 
 | `EEG_DATA_DIR` | backend, tools | installed copy: `installation.json`; project folder: not set | One folder for database, media, backups, logs and settings instead of the single ones |
 | `EEG_DB_PATH` / `EEG_MEDIA_ROOT` | backend | `backend/db.sqlite3` / `media` | Other database / media folder (used by the click tests) |
 | `EEG_FRONTEND_DIST` | backend | `frontend/dist` | Built frontend served by `serve.py` |
-| `EEG_DB_HOST`, `EEG_DB_PORT`, `EEG_DB_NAME`, `EEG_DB_USER`, `EEG_DB_PASSWORD`, `EEG_DB_SSLMODE` | backend | - / `5432` / `eeg` / `eeg` / - / `prefer` | PostgreSQL server; wins over `server.json` (written by *Verwaltung → Server & Rechner*). `EEG_DB_PATH` wins over both |
+| `EEG_DB_HOST`, `EEG_DB_PORT`, `EEG_DB_NAME`, `EEG_DB_USER`, `EEG_DB_PASSWORD`, `EEG_DB_SSLMODE` | backend | - / `5432` / `eeg` / `eeg` / - / `prefer` | PostgreSQL server; wins over `server.json` (written by *Administration → Server & computers*). `EEG_DB_PATH` wins over both |
 | `EEG_SERVER_MEDIA_ROOT` | backend | - | Shared folder for uploaded files, used with `EEG_DB_HOST` |
-| `EEG_PARTICIPANT_PORT` | `serve.py` | `8002` | Port of the entrance for participants (switched on under *Verwaltung → Einstellungen*) |
+| `EEG_PARTICIPANT_PORT` | `serve.py` | `8002` | Port of the entrance for participants (switched on under *Administration → Settings*) |
 | `EEG_PUBLIC_URL` | backend | - | Address of a web server with https in front; used for invitations, e-mails, CSRF |
 | `EEG_PROXY_ADDRESSES` | backend | - | Addresses or networks of that web server; forwarded headers count only from there |
 | `EEG_SSO_HEADER`, `EEG_SSO_LABEL`, `EEG_SSO_SECOND_FACTOR` | backend | - / - / `0` | Sign-in with the university account, see [hochschul-login.en.md](hochschul-login.en.md) |
@@ -363,7 +374,7 @@ environment variable wins over both files. The default folders below lie in the 
   the marker must not wait for it.
 * The log goes to the server every 3 seconds. When the server is gone at the end, the page keeps trying until
   everything is stored (`usePresentationRun.js`).
-* A film or sound that does not start within 3 seconds is reported, gets no marker, and *Nächster Stimulus* goes
+* A film or sound that does not start within 3 seconds is reported, gets no marker, and *Next stimulus* goes
   on. Files that cannot be loaded lock the start: a run without its stimuli is worth less than a minute of delay.
 * A stimulus can have its own trigger code (field *Markerwert* of the stimulus, e.g. 11 = happy, 12 = sad). It is sent
   instead of the generic start value, so the EEG file itself shows which condition began; the pre-flight list warns
@@ -371,6 +382,10 @@ environment variable wins over both files. The default folders below lie in the 
 * Stimulus durations are stored with millisecond precision. Audio/video use the media element's own clock and end
   event; image/text start triggers are sent after the frame has been painted, together with the photodiode square
   (if enabled). Use the photodiode to measure the remaining display latency of your setup.
+* A picture or text ends on the frame nearest to its duration, counted from the frame its start marker belongs to
+  (`followTime`). The next one is drawn after the end marker, so it is on the screen two frames later. Measured with
+  100 pictures of 2 s (Chromium, 60 Hz, December 2026): from start marker to end marker 2000 ms (SD 1.4 ms), picture
+  on the screen 2033 ms. A run of 100 pictures therefore takes 3.3 s longer than the sum of its durations.
 * Everything that has to do with a frame goes through `useStageWindow` (`frame`, `later`, `cancel`), never through
   `requestAnimationFrame` directly: with the participant window the clock is that of the other window.
 * Nothing else is redrawn in the frame in which a stimulus appears. The film strip, the sentence in the bar and the
@@ -433,7 +448,7 @@ All colours, font sizes, spacing, radii and shadows are defined once as CSS vari
 - A column that says the same in every row is left out (`utils/studies/creators.js` for the creator).
 - Texts the app ships in the database are translated on display as long as nobody changed them
   (`utils/ui/standardTexts.js`, `utils/signals/modalities.js`).
-- Pages a participant sees (route `meta.calm`: the running session, *Meine Daten → ausfüllen*) carry no menu and no
+- Pages a participant sees (route `meta.calm`: the running session, *My data → Fill in*) carry no menu and no
   top bar. What only the team needs, group and identifier included, stands in `RunnerMenu.vue`.
 - A date or time is typed with `components/ui/DateInput.vue`, never with the date field of the browser: that one
   follows the language of Windows, so a German page can show mm/dd/yyyy. `safety/components.test.js` keeps it that way.
@@ -470,7 +485,7 @@ do not ask. What is protected and what may go: [datamodel.md](datamodel.md#the-t
   no artefact rejection, at most about 3 hours per stream at 250 Hz); real analyses (filtering, epochs, ERPs) are
   done outside the app with the exported script / BIDS dataset and pyxdf, MNE-Python or EEGLAB. The signal quality
   in the live view is a rough estimate, not an impedance measurement. The BIDS export sets the power line frequency
-  to 50 Hz and leaves the EEG reference `n/a`. Without *Kopplungscode* the smartwatch bridge accepts values from
+  to 50 Hz and leaves the EEG reference `n/a`. Without *Pairing code* the smartwatch bridge accepts values from
   any device in the network while it runs. A change of the LSL mode needs a restart of engine and LabRecorder
   (liblsl reads its configuration once).
 * **Files of other devices**: CSV, BDF and EDF have no LSL clock. Markers and pulse of the app therefore match them
@@ -493,7 +508,7 @@ do not ask. What is protected and what may go: [datamodel.md](datamodel.md#the-t
   waiting. Test new add-ons in the test run first, and reload the runner if it happens (the session resumes).
   Results are stored as answers of the add-on's own form; changing an output's type adds a new question (old
   answers stay).
-* **Add-ons of the analysis builder** run in a worker, so an endless loop does not freeze the page and *Abbrechen*
+* **Add-ons of the analysis builder** run in a worker, so an endless loop does not freeze the page and *Cancel*
   always works. Only an add-on that touches `document` still runs in a frame of its own on the main thread. Limits:
   40 million values per recording, 500 recordings, 5 minutes per recording, 30 s for a block (Python 3 minutes).
   Python in the browser has no threads and about 2 to 4 GB of memory at most. Results of an add-on are as good as
@@ -504,7 +519,7 @@ do not ask. What is protected and what may go: [datamodel.md](datamodel.md#the-t
   of the sessions is computed on every call of the session list, which takes a few seconds with thousands of
   sessions.
 * **Analysis builder**: the ANOVA has no post-hoc comparisons, Kendall's tau is worked out up to 2000 rows,
-  disturbances are left out in the data source of the builder only (not in a join, not on the page *Studienauswertung*). **Ready-made tasks**: their markers are made in the browser (screen and sound delay are not measured, which is
+  disturbances are left out in the data source of the builder only (not in a join, not on the page *Study evaluation*). **Ready-made tasks**: their markers are made in the browser (screen and sound delay are not measured, which is
   fine for sections but not for ERPs to the millisecond); the keys for disturbances work in the stimulus
   presentation, not while an add-on runs; "taking turns" is a rotation by the session number, not a Williams
   design; the settings of the tasks are labelled in German only.
@@ -514,7 +529,7 @@ do not ask. What is protected and what may go: [datamodel.md](datamodel.md#the-t
   see it, administrators do). The click tests start their own server; they need `npm install` and the test browser
   once.
 * **Hands-on tours** create real entries; they wait for "dialog open" and "saved", not for the content typed.
-  *Lernpfad aufräumen* removes only entries with the suggested prefix that the account created itself. LabRecorder
+  *Clean up the learning path* removes only entries with the suggested prefix that the account created itself. LabRecorder
   is started by the app only on this computer; on another computer it is started there.
 * **Several lab computers**: no work without the server (nothing is kept on the lab computer meanwhile, except the
   markers and pulse values of a running presentation). JSON fields come back from PostgreSQL with their keys in

@@ -182,7 +182,7 @@ class MetaDataGroupInstanceViewSet(AtomicModelViewSet):
             return _rows_missing()
         if self._hidden(content_type_id):
             return Response({'required': [], 'missing': {}})
-        return Response(required_form_status(content_type_id, object_ids))
+        return Response(required_form_status(content_type_id, object_ids, forms=self.get_queryset()))
 
     @action(detail=False, methods=['post'], url_path='search')
     def search(self, request):

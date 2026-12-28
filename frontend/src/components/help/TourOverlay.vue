@@ -92,7 +92,14 @@ const avoidBox = (target, rect) => {
   return unionBox(rect, open)
 }
 
+const dialogBeside = (target) => {
+  const dialog = document.querySelector('.modal-content')
+  if (!dialog || (target && (dialog.contains(target) || target.contains(dialog)))) return null
+  return dialog.getBoundingClientRect()
+}
+
 const measure = () => {
+  if (tour.state.target && !tour.state.target.isConnected) tour.findTargetAgain()
   const target = tour.state.target
   if (target && target.isConnected) {
     const rect = target.getBoundingClientRect()
@@ -106,7 +113,10 @@ const measure = () => {
   if (element) {
     const pop = { width: element.offsetWidth, height: element.offsetHeight }
     const view = { width: window.innerWidth, height: window.innerHeight }
-    cardPos.value = placePopover(avoidBox(target, box.value), pop, view, tour.step.value?.placement || 'bottom')
+    const dialog = dialogBeside(target)
+    cardPos.value = dialog
+      ? placePopover(dialog, pop, view, 'left')
+      : placePopover(avoidBox(target, box.value), pop, view, tour.step.value?.placement || 'bottom')
   }
   frame = requestAnimationFrame(measure)
 }

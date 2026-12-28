@@ -12,7 +12,7 @@ from rest_framework.views import APIView
 from eeg_api.file_names import name_download
 from eeg_api.models import Event, Session
 from eeg_api.parsers import BodyParser
-from eeg_api.permissions import can_in_scope, practice_filter, require_own_row
+from eeg_api.permissions import can_in_scope, practice_filter, require_own_row, visible_studies
 from eeg_api.query_params import parse_id
 from eeg_api.serializers.session import SessionLaunchSerializer
 from eeg_api.services.accounts.audit_log import log_action
@@ -88,7 +88,8 @@ class TakeHomeOverviewView(APIView):
 
     def get(self, request):
         event_id = parse_id(request.query_params.get('event'))
-        event = practice_filter(Event.objects.all(), request.user).filter(pk=event_id).first() if event_id else None
+        studies = practice_filter(visible_studies(Event.objects.all(), request.user), request.user)
+        event = studies.filter(pk=event_id).first() if event_id else None
         if event is None:
             return _problem('study_missing', 'Choose a study.')
         return Response(take_home.overview(event, request.user))

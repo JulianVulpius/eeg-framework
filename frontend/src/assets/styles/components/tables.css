@@ -50,7 +50,7 @@
 @media (max-width: 1100px) { .data-table .col-extra { display: none; } }
 
 .id-column { width: 64px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.actions-column { text-align: right !important; width: 120px; }
+.actions-column { text-align: right !important; width: 1%; }
 .actions-cell { text-align: right; white-space: nowrap; }
 html .data-table:not(:has(.actions-cell :is(button, a))) .actions-column { font-size: 0; }
 

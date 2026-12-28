@@ -66,7 +66,7 @@ Eine Seite finden Sie am schnellsten mit **Strg+K** und ein paar Buchstaben.
 | Ich möchte … | Wo in der App | Mehr dazu |
 |---|---|---|
 | die App starten oder beenden | Startmenü → **EEG Framework**. Zum Beenden das Fenster schließen | [Kapitel 1](#1-erste-schritte) |
-| gefahrlos üben | **?** → *Diese Seite erklären* oder *Als Nächstes* (Übungsstudie) | [Kapitel 1](#1-erste-schritte) |
+| gefahrlos üben | *Sitzungen*, *Studien* oder *Studienauswertung* öffnen → **?** → *Diese Seite erklären* (Übungsstudie) | [Kapitel 1](#1-erste-schritte) |
 | alles einmal selbst von null anlegen | **?** → *Rundgänge* → Lernpfad, danach dort *Lernpfad aufräumen* | [Kapitel 1](#1-erste-schritte) |
 | fertige Fragebögen, Texte oder Marker übernehmen | *Vorbereiten → Fragebögen*, *Termine → Bausteine* oder *Marker* → **Aus Vorlage …** | [Kapitel 3b](#3b-fertige-inhalte-fragebogen-texte-marker-aufgaben-und-experimente) |
 | Meldungen, Textgröße oder Abstände einstellen | Konto oben rechts → *Darstellung & Bedienung* | [Kapitel 1](#1-erste-schritte) |
@@ -84,7 +84,7 @@ Eine Seite finden Sie am schnellsten mit **Strg+K** und ein paar Buchstaben.
 | Gruppen bilden (z. B. Kontrolle und Intervention) | Studie öffnen → Reiter *Aufbau* → **Neue Gruppe** | [Kapitel 3](#3-eine-studie-aufbauen-studienleitung) |
 | Probanden anlegen und in die Studie aufnehmen (auch viele auf einmal) | Studie öffnen → Reiter *Probanden* → **Probanden hinzufügen** | [Kapitel 3](#3-eine-studie-aufbauen-studienleitung) |
 | Probanden sich selbst anmelden lassen (QR-Code) | Studie öffnen → Reiter *Probanden* → **Selbstanmeldung** | [Kapitel 10](#10-laborbetrieb-im-netzwerk) |
-| verstehen, wofür Laborlisten und Kategorien da sind | **?** → *Rundgänge* → *Laborlisten* und *Kategorien* | [Kapitel 3c](#3c-laborlisten-und-kategorien) |
+| verstehen, wofür Laborlisten und Kategorien da sind | *Verwaltung → Laborlisten* (für Kategorien den Reiter *Kategorien*) → **?** → *Diese Seite erklären* | [Kapitel 3c](#3c-laborlisten-und-kategorien) |
 | Bilder, Töne oder Videos zeigen | *Vorbereiten → Stimuli* → **Mehrere hinzufügen**, dabei gleich in eine Playlist legen | [Kapitel 3](#3-eine-studie-aufbauen-studienleitung) |
 | Marker ins EEG schreiben | *Vorbereiten → Marker*, gesendet werden sie in der *Präsentation* | [Kapitel 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
 | prüfen, ob EEG oder Smartwatch Daten liefern | *Durchführen → Geräte & Aufnahme* | [Kapitel 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
@@ -95,6 +95,7 @@ Eine Seite finden Sie am schnellsten mit **Strg+K** und ein paar Buchstaben.
 | sehen, welche Sitzungen noch fehlen | Startseite → Wegweiser, oder *Studienauswertung → Fortschritt* | [Kapitel 7](#7-auswertung) |
 | eine Sitzung nachlesen oder drucken | *Durchführen → Sitzungen* → Bericht | [Kapitel 6](#6-nach-der-sitzung-verlauf-berichte-export-import) |
 | eine falsche Antwort berichtigen | *Durchführen → Sitzungen* → Menü **⋯** → *Antworten ansehen oder ändern* | [Kapitel 12](#12-haufige-fragen) |
+| eine Sitzung dem richtigen Probanden zuordnen | *Durchführen → Sitzungen* → Menü **⋯** → *Anderem Probanden zuordnen* | [Kapitel 12](#12-haufige-fragen) |
 | Papierfragebögen nachtragen | *Auswerten → Daten importieren* | [Kapitel 6](#6-nach-der-sitzung-verlauf-berichte-export-import) |
 | Daten für Excel, SPSS, JASP oder R | *Auswerten → Export* oder die CSV-Knöpfe der Studienauswertung | [Kapitel 6](#6-nach-der-sitzung-verlauf-berichte-export-import) |
 | Gruppen oder Termine vergleichen | *Auswerten → Studienauswertung* | [Kapitel 7](#7-auswertung) |
@@ -251,8 +252,7 @@ klicken Sie auf *Weiter*. *Schritt überspringen* führt ohne die Aktion zum nä
 Esc-Taste beendet den Rundgang.
 
 Den ganzen Lernpfad zeigt **?** → *Rundgänge*: Erledigte Rundgänge tragen einen Haken, der nächste ist markiert.
-*Fortschritt zurücksetzen* entfernt die Haken. Dort steht auch zu jedem Bereich der App ein kurzer Rundgang zum
-Erklären.
+*Fortschritt zurücksetzen* entfernt die Haken.
 
 **Der Lernpfad.** 15 Rundgänge zum Mitmachen führen durch alles, was man im Labor selbst tun muss, vom ersten
 Fragebogen bis zur eigenen Analyse. Zusammen dauern sie etwa 40 Minuten, und Sie können sie in Etappen machen. Ein
@@ -311,6 +311,20 @@ Die ersten vier Rollen bringt die App mit. Alle außer *Administrator* können S
 Probandenkonto hat keine Rolle, es gehört zu einem Probanden. Rechte gibt es je Bereich in vier Stufen (kein Zugriff,
 ansehen, bearbeiten, löschen). Eine **Studienrolle** gibt Rechte nur für eine Studie oder eine Gruppe, z. B.
 „Versuchsleitung nur in Studie A“.
+
+**Studien sind getrennt.** Ein Konto, das nur Studienrollen hat, sieht nur seine Studien: ihren Aufbau, ihre
+Probanden, Sitzungen, Antworten und Aufnahmen. Gilt die Studienrolle nur für eine Gruppe, sind es die Probanden und
+Sitzungen dieser Gruppe. Gehört ein Proband zu mehreren Studien, stehen dort nur die Sitzungen der eigenen.
+
+* Eine Rolle des Kontos (*Verwaltung → Konten & Rollen*) gilt für alle Studien. Wer dort zum Beispiel *Sitzungen*,
+  *Berichte* oder *Export* ansehen darf, sieht die Sitzungen aller Studien. Eine Studienrolle kommt nur dazu, sie nimmt nichts weg.
+* Neue Probanden legt ein solches Konto in seiner Studie an, die App schlägt eine freie Kennung vor. Einen Probanden aus
+  einer anderen Studie nimmt jemand auf, der alle Probanden sehen darf.
+* Soll jemand nur die eigene Studie auswerten oder exportieren, geben Sie dem Konto zur Studienrolle eine Rolle mit
+  *Berichte* und *Export* und dazu *Sitzungen* und *Probanden* auf *Ansehen*, beide mit **nur eigene**. Die Namen der
+  anderen Studien sieht es dann, ihre Sitzungen und Probanden nicht.
+* Vorlagen sind für alle da: Termine, Seiten, Bausteine, Fragebögen, Stimuli, Playlisten, Marker, Geräte und die
+  Mediathek.
 
 **Feiner einstellen.** Der Rolleneditor zeigt eine Zeile je Bereich. *Erklärungen anzeigen* sagt zu jedem, was
 dazugehört.
@@ -590,7 +604,7 @@ Die App speichert sofort. In einem Termin erscheint das Formular über den Baust
 | Typ | Eingabe in der Sitzung | Gespeichert als | Grenzen |
 |---|---|---|---|
 | Text | Textfeld | Text | max. Länge |
-| Ganzzahl / Zahl | Zahlenfeld | Zahl | min / max |
+| Ganze Zahl / Kommazahl | Zahlenfeld | Zahl | min / max |
 | Ja/Nein | zwei Knöpfe *Ja* und *Nein*, ohne Klick bleibt die Frage unbeantwortet | true / false, sonst leer | - |
 | Skala (Likert) | Punkte, z. B. 1 bis 5, mit Beschriftung der Enden, ab 12 Punkten (z. B. 0 bis 100) ein Schieberegler | Zahl | Bereich (max. 101 Punkte) |
 | Einfachauswahl | eine Option | die Option | - |
@@ -696,7 +710,8 @@ ausblenden* aus. Die Präsentation bietet dann keine LSL-Aufnahme mehr an.
    Aufnahmen, Geräte-Setups, Lesebestätigungen und die Protokolle früherer Präsentationen bleiben erhalten.
    Haben Sie aus Versehen gestartet, nehmen Sie in der Liste *Leere Sitzung verwerfen* (Papierkorb). Das geht, solange
    nichts gespeichert ist, und braucht nur das Recht *Sitzungen: Bearbeiten*. Füllt gerade jemand die erste Seite aus,
-   gehen diese Eingaben verloren.
+   gehen diese Eingaben verloren. Lief eine Sitzung unter der falschen Kennung, wählen Sie im Menü **⋯** der Zeile
+   *Anderem Probanden zuordnen* ([Kapitel 12](#12-haufige-fragen)).
 3. **Präsentation:** Hat der Termin einen Baustein *Präsentation*, öffnet **Präsentation öffnen** sie mit Sitzung,
    Playlist und Markern, und *Zurück zur Sitzung* führt an dieselbe Stelle. Wurde sie noch nicht ganz gezeigt, fragt
    *Weiter* nach. Fehlt am Ende der Sitzung noch etwas, nennt die letzte Seite, welche Seiten offen sind. Hat der
@@ -906,9 +921,10 @@ Namens darin.
 | Der Proband schickt den Fragebogen selbst zurück statt der Antwortdatei. | Die App erkennt das und weist Sie darauf hin. Der Proband öffnet die Datei noch einmal und wählt am Ende *Antwortdatei speichern*. Seine Eingaben sind noch da. |
 | Der Anhang lässt sich am Handy nicht ausfüllen. | Die Datei ist für den Browser an einem Computer gemacht (Firefox, Chrome, Edge, Safari). |
 | Eine gespeicherte E-Mail endet auf `.msg`. | Dieses Format von Outlook liest die App nicht. Öffnen Sie die E-Mail, speichern Sie den Anhang und wählen Sie ihn aus. |
-| In der Sitzung steht schon eine andere Antwort. | Die vorhandene Antwort bleibt, und die Prüfung weist darauf hin. Überschrieben wird sie nur mit dem Haken *Antworten … durch die aus der Datei ersetzen*. |
+| In der Sitzung steht schon eine andere Antwort. | Die vorhandene Antwort bleibt, und die Prüfung weist darauf hin. Überschrieben wird sie nur mit dem Haken *Antworten … durch die aus der Datei ersetzen*. Eine leere Antwort in der Datei löscht nie eine vorhandene. |
 | „Die Sitzung wurde zurückgesetzt …“ | Beim Zurücksetzen einer Sitzung verfallen vorher erstellte Dateien. Erstellen und schicken Sie eine neue. |
-| Eine Datei ging an den falschen Probanden. | Die Antwort landet immer in der Sitzung, für die Sie die Datei erstellt haben. Welche das ist, zeigen die Kennung im Kopf des Fragebogens und die Prüfung. Setzen Sie im Zweifel die Sitzung zurück und erstellen Sie neue Dateien. |
+| Eine Datei ging an den falschen Probanden. | Die Antwort landet immer in der Sitzung, für die Sie die Datei erstellt haben. Welche das ist, zeigen die Kennung im Kopf des Fragebogens und die Prüfung. Setzen Sie im Zweifel die Sitzung zurück und erstellen Sie neue Dateien. Haben Sie die Antwort schon eingelesen, ordnen Sie die Sitzung dem richtigen Probanden zu ([Kapitel 12](#12-haufige-fragen)). |
+| „Der Termin gehört inzwischen einem anderen Probanden …“ | Sie haben die Sitzung nach dem Erstellen der Datei einem anderen Probanden zugeordnet. Die Datei gilt nur für den Probanden, für den Sie sie erstellt haben. Erstellen Sie bei Bedarf eine neue. |
 
 Ein Briefumschlag unter *Sitzungen* und im Bericht zeigt, ob eine Datei erstellt wurde und ob die Antwort schon
 eingelesen ist. Sie brauchen das Recht *Sitzungen: Bearbeiten*, auch als Studienrolle.
@@ -942,9 +958,15 @@ eingelesen ist. Sie brauchen das Recht *Sitzungen: Bearbeiten*, auch als Studien
 * **Was die Spalten bedeuten:** **Erklärung der Spalten herunterladen** gibt Ihnen eine Liste mit jeder Spalte, ihrer
   Frage und den möglichen Werten, bei Skalen mit der Richtung (z. B. „1 = gar nicht, 5 = sehr“). In einer Excel-Datei
   liegt sie als zweites Blatt bei, im ZIP als `codebook`.
-* **Dateiart:** eine Excel-Datei oder CSV. Mit Semikolon haben Dezimalzahlen ein Komma (`7,5`), mit Komma einen Punkt
+* **Dateiart:** Eingestellt ist die Excel-Datei. Öffnen Sie eine CSV-Datei in Excel, macht Excel aus einer Kennung oder
+  Antwort wie „1-2“ ein Datum und aus „007“ eine 7. In der Excel-Datei bleibt beides, wie es ist. CSV ist richtig, wenn
+  R, Python oder SPSS die Datei liest. Mit Semikolon haben Dezimalzahlen ein Komma (`7,5`), mit Komma einen Punkt
   (`7.5`). Beginnt eine Antwort wie eine Formel (z. B. mit `=`), steht in der CSV-Datei ein `'` davor, damit Excel sie
-  nicht ausführt. Beim Einlesen nimmt die App es wieder weg.
+  nicht ausführt. Beim Einlesen nimmt die App es wieder weg. In eine Zelle von Excel passen 32.767 Zeichen. Ist eine
+  Antwort länger, z. B. die Einzelwerte einer Aufgabe mit mehreren hundert Durchgängen, geht der Export nur als CSV.
+* **Andere CSV-Dateien der App in Excel:** Tabellen der Auswertung, Zusatzformulare und Vorlagen für den Import gibt es
+  nur als CSV. Kommen darin Werte wie „1-2“ vor, öffnen Sie die Datei nicht mit einem Doppelklick, sondern in Excel mit
+  *Daten → Aus Text/CSV*. Schalten Sie im Vorschaufenster die Erkennung der Datentypen aus.
 * **Beim nächsten Mal:** Der Dateiname nennt die Studie, den Inhalt und die Zeit. Über **Herunterladen** steht, wie Sie
   diese Studie in diesem Browser zuletzt exportiert haben. *Wieder so einstellen* übernimmt die Auswahl.
 * **Namen:** Die Tabellen enthalten weder Namen noch Geburtsdatum, nur das Alter bei der Sitzung. Notizen und Aufnahmen
@@ -954,7 +976,7 @@ eingelesen ist. Sie brauchen das Recht *Sitzungen: Bearbeiten*, auch als Studien
 
   | Programm | Dateiart | So geht es |
   | --- | --- | --- |
-  | Excel | Excel-Datei | Doppelklick. Eine CSV-Datei mit Semikolon öffnet das deutsche Excel genauso. |
+  | Excel | Excel-Datei | Doppelklick |
   | SPSS | Excel-Datei | *Datei → Daten importieren → Excel*, erstes Blatt, Variablennamen aus der ersten Zeile. Lange Spaltennamen kürzt SPSS, der ganze Name steht dann als Beschriftung dabei. |
   | JASP | Excel-Datei | *Öffnen → Computer*. Danach bei jeder Variablen prüfen, ob JASP sie als Skala oder als Gruppe liest. |
   | R | Excel-Datei oder CSV | `readxl::read_excel("Datei.xlsx")`. CSV mit Semikolon: `read.csv2("Datei.csv", check.names = FALSE, fileEncoding = "UTF-8-BOM")`, mit Komma `read.csv` statt `read.csv2`. |
@@ -1033,9 +1055,6 @@ Wählen Sie unter *Auswerten → Studienauswertung* eine Studie. Die Seite hat d
       der Datei, gilt ein Marker bis zum nächsten.
     * **Fehlende Werte:** Hat ein Proband eine Aufnahme, aber für eine Bedingung keinen Wert, steht seine Kennung beim
       Ergebnis.
-    * **Ältere Auswertungen:** Bis Dezember 2026 zählte nur das Stück vom Startmarker bis zum nächsten Marker, und
-      abgebrochene Durchläufe zählten mit. Rechnen Sie Auswertungen nach Bedingung von damals deshalb neu, wenn die
-      Präsentation Übergangsmarker, Pausen oder Tasten hatte oder wiederholt wurde.
     * **Wie die App rechnet:** Jeder Stimulus gibt einen Wert. Daraus wird das Mittel der Sitzung und aus den
       Sitzungen das Ergebnis.
     * **Welche Dateien die App liest:** XDF von LabRecorder, CSV und BDF des Unicorn Recorders und EDF anderer
@@ -1048,8 +1067,9 @@ Wählen Sie unter *Auswerten → Studienauswertung* eine Studie. Die Seite hat d
     * Ein Brustgurt sendet bei schnellem Puls mehr Werte. Damit schnelle Phasen nicht zu viel zählen, gilt jeder Wert
       so lange, bis der nächste kommt, höchstens 3 Sekunden.
     * Marker aus der Datei bekommen den Namen des Stimulus, wenn die Präsentation in derselben Sitzung lief.
-    * Eine CSV-Datei braucht EEG-Spalten (z. B. *EEG 1* oder *Fz*) und eine Angabe zur Zeit: eine Zeitspalte oder
-      den Zähler des Unicorn Recorders. Die hochgeladene Datei bleibt, wie sie ist.
+    * Eine CSV-Datei braucht EEG-Spalten (z. B. *EEG 1* oder *Fz*) und eine Angabe zur Zeit: eine Zeitspalte mit
+      Zahlen (Sekunden oder Millisekunden, keine Uhrzeit) oder den Zähler des Unicorn Recorders. Die hochgeladene
+      Datei bleibt, wie sie ist.
 
 Zahlen stehen in der Sprache der App: auf Deutsch mit Komma, auf Englisch mit Punkt. Auf die Dateien hat das keinen
 Einfluss. Jede Tabelle gibt es als CSV für R, SPSS, JASP oder Python. Bei den Biosignalen stehen Datenstrom, Kanal und
@@ -1271,10 +1291,16 @@ Schritt für Schritt steht es in der Anleitung **Add-ons für Aufnahmen**.
   Animationen und die ID-Spalte. Er gilt für die Anmeldeseite und für alles, was ein Konto unter *Darstellung &
   Bedienung* nicht selbst gewählt hat.
 * **Protokoll** (*Verwaltung → Protokoll & E-Mails*): Anmeldungen, Rechte, Löschungen, Exporte, Importe,
-  Einstellungen und Änderungen an Forschungsdaten, auch als CSV. *Forschungsdaten geändert* heißt: Jemand hat eine
-  Antwort nach dem Ende der Sitzung oder die Antwort einer anderen Person geändert, oder jemand hat Zusatzangaben, eine
-  Notiz, die Gruppe oder Angaben eines Probanden geändert oder eine Aufnahme ersetzt. Der Eintrag nennt die Frage oder
-  das Feld, nicht den Wert. Dort stellen Sie auch ein, wie lange die App Einträge aufbewahrt.
+  Einstellungen, neu zugeordnete Sitzungen und Änderungen an Forschungsdaten, auch als CSV. *Forschungsdaten
+  geändert* heißt: Jemand hat eine Antwort nach dem Ende der Sitzung oder die Antwort einer anderen Person geändert,
+  oder jemand hat Zusatzangaben, eine Notiz, die Gruppe oder Angaben eines Probanden geändert oder eine Aufnahme
+  ersetzt. Der Eintrag nennt die Frage oder das Feld, nicht den Wert. Dort stellen Sie auch ein, wie lange die App
+  Einträge aufbewahrt.
+* **Papierkorb** (*Verwaltung → Protokoll & E-Mails*): Gelöschte und ersetzte Aufnahmen und gelöschte Dateien der
+  Mediathek liegen im Ordner `media\_trash` des Datenordners, nach dem Tag des Löschens sortiert. Von dort holen Sie eine
+  Datei von Hand zurück und laden sie neu hoch. Beim Start leert die App, was länger als 90 Tage dort liegt. Die Frist
+  ändern Sie unter *Aufbewahrung*, 0 heißt nie. War das Programm 30 Tage oder länger nicht in Betrieb, beginnt die Frist
+  für alles im Papierkorb neu.
 * **E-Mails** (*Verwaltung → Protokoll & E-Mails*): Benachrichtigungen über ein neues Konto, einen freigegebenen
   Fragebogen oder ein zurückgesetztes Passwort. Voreingestellt entsteht je E-Mail eine Datei im Ordner `outbox` des
   Datenordners. Einen Mailserver tragen Sie in die Datei `.env` im Datenordner ein. Die Vorlage ist
@@ -1471,8 +1497,8 @@ genau einen Fragebogen aus.
 | Wo liegen meine Daten? | Im Datenordner: Startmenü → *Datenordner öffnen* ([Kapitel 1](#1-erste-schritte)). |
 | Ich habe das EEG Framework deinstalliert. Sind die Daten weg? | Nur wenn Sie beim Entfernen „Auch alle lokalen Daten löschen“ angekreuzt und die zweite Rückfrage bestätigt haben. Sonst liegt der Datenordner noch da, und eine neue Installation findet alles wieder. |
 | Der Proband hat sich vertippt. | Wählen Sie unter *Sitzungen* im Menü **⋯** der Zeile *Antworten ansehen oder ändern*. Viele Antworten auf einmal ändern Sie mit einem Import, bei dem Sie unter *Vorhandene Werte* das Überschreiben wählen. Sie brauchen das Recht *Sitzungen: Bearbeiten*. |
-| Sitzung für den falschen Probanden gestartet. | Haben beide Probanden sonst keine Sitzung und dieselbe Gruppe, tauschen Sie unter *Probanden* ihre Kennungen. Beispiel: Gestartet wurde `VP10`, vor Ihnen saß `VP11`. Nennen Sie `VP10` erst `VP10-alt`, dann `VP11` um in `VP10` und zuletzt `VP10-alt` in `VP11`. Tauschen Sie eingetragene Angaben wie Name und Geburtsdatum mit. Antworten, Puls, Marker und Aufnahme gehören dann zum richtigen Probanden, nur der Name der Aufnahmedatei bleibt. |
-| Sitzung für den falschen Probanden gestartet, und einer der beiden hat schon andere Sitzungen oder eine andere Gruppe. | Dann ziehen die Antworten und die Aufnahme einzeln um. 1. Unter *Auswerten → Export* die Studie und den falschen Probanden wählen, Format *Tabelle je Sitzung (breit)*. 2. In der Datei nur die Zeile dieser Sitzung behalten, das Feld `session_id` leeren, unter `subject` die richtige Kennung und unter `group` deren Gruppe eintragen. 3. Die Datei unter *Daten importieren* als *Fragebogenantworten* einlesen, mit Haken bei *Fehlende Sitzungen anlegen*. 4. Unter *Geräte & Aufnahme → Dateien* mit *Dateien wählen* die Aufnahme noch einmal holen, sie liegt im Aufnahmeordner unter `imported`. Im Feld *Sitzung* die neue Sitzung wählen, vorgeschlagen ist die falsche. 5. Den Bericht der neuen Sitzung ansehen und erst danach die falsche löschen. Der Puls in der Sitzung und das Protokoll der Präsentation ziehen nicht mit um. Lief eine Präsentation, bleibt die neue Sitzung *angefangen*, haken Sie im Export deshalb *Nur abgeschlossene Sitzungen* nicht an. |
+| Eine Sitzung lief unter der falschen Kennung. | Wählen Sie unter *Sitzungen* im Menü **⋯** der Zeile *Anderem Probanden zuordnen* und suchen Sie die Person, die wirklich da war. Hat sie diesen Termin noch nicht, wechselt die Sitzung zu ihr. Hat sie ihn schon, tauschen die beiden ihre Sitzungen, das passt für zwei verwechselte Probanden. Alles aus der Sitzung geht mit: Antworten, Zusatzangaben der Sitzung, Aufnahmen, Puls, Marker, Geräte, Notizen und Stand. Name, Angaben zur Person, Gruppe und andere Termine bleiben. Eine andere Gruppe geht nur, wenn es dort denselben Termin gibt, sonst sagt der Dialog, was fehlt. War es ein Irrtum, ordnen Sie auf demselben Weg zurück. Sie brauchen das Recht *Sitzungen: Bearbeiten*, und das Protokoll nennt, wer was wann zugeordnet hat. |
+| Was ändert sich beim Zuordnen nicht von selbst? | Der Name der Aufnahmedatei nennt weiter die alte Kennung. Bericht, Export und BIDS nennen die richtige. Schon gespeicherte Exporte und Ergebnisse des Analysebaukastens erstellen Sie neu. Liegt eine Aufnahme noch im Ordner von LabRecorder, wählen Sie ihre Sitzung beim Import selbst. Einladungen und Dateien für zu Hause von vorher gelten nicht mehr, erstellen Sie bei Bedarf neue. Ist die Sitzung gerade irgendwo offen, fragt die App dort vor der nächsten Antwort, ob die richtige Person ausfüllt. |
 | Die App hat die falsche Sprache. | Wechseln Sie sie oben rechts mit *Deutsch* oder *English*, auch auf der Anmeldeseite. Ihr Konto merkt sie sich. Die Anzeige beim Start und neue Konten beginnen in der Sprache, die bei der Installation gewählt wurde. Um sie zu ändern, führen Sie die Setup-Datei noch einmal aus. |
 
 ## Glossar
@@ -1492,7 +1518,7 @@ In der App öffnet **?** → *Kurze Anleitungen* → *Tastenkürzel* → *Begrif
 | Downloadordner | der Ordner, in den der Browser heruntergeladene Dateien legt, meist „Downloads“ |
 | EEG-Kanal | eine Elektrodenposition am Kopf, z. B. Cz. Ein Gerät misst mehrere Kanäle gleichzeitig |
 | Engine | kleines Hilfsprogramm am Laborrechner. Es startet mit der App, sendet Marker und stellt LSL bereit |
-| Export | Antworten vieler Sitzungen als eine Datei speichern (CSV oder ZIP), z. B. für Excel, SPSS oder R |
+| Export | Antworten vieler Sitzungen als eine Datei speichern (Excel, CSV oder ZIP), z. B. für Excel, SPSS oder R |
 | Formular | Liste von Fragen in fester Reihenfolge. Als Baustein „Fragebogen“ erscheint es in einer Sitzung |
 | Frage | eine einzelne Frage mit ihrem Typ: Text, Zahl, Skala, Auswahl, Datum … |
 | Fragebogen für zu Hause | Datei mit dem Fragebogen eines Termins, die Sie per E-Mail schicken. Der Proband füllt sie im Browser aus, ohne Konto und ohne Internet |

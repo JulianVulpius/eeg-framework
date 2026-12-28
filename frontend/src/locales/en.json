@@ -1,6 +1,6 @@
 {
   "not_found": {
-    "text": "The page \"{path}\" does not exist.",
+    "text": "The page “{path}” does not exist.",
     "back_home": "Back to the start page"
   },
   "nav": {
@@ -72,7 +72,7 @@
     "log_mail": "Log & e-mails"
   },
   "breadcrumb": {
-    "history_single_report": "Single report",
+    "history_single_report": "Session report",
     "history_combined_report": "Combined report",
     "history_page_group_report": "Appointment report"
   },
@@ -107,7 +107,7 @@
     "table_not_configured": "No additional form is allowed for these entries yet (Prepare → Questionnaires → Additional forms).",
     "save": "Save additional data",
     "export_csv": "CSV",
-    "export_hint": "Saves all additional forms of this table as a CSV file. You can read it back in under “Import data” with the kind “Forms of a table”.",
+    "export_hint": "Saves all additional forms of this table as a CSV file. You can read it back in under “Import data” with the kind “Forms of a table”. When you open it in Excel, Excel turns “1-2” into a date.",
     "missing": "Required form missing: {names}",
     "only_incomplete": "Only incomplete ({n})",
     "required_hint": "Required for this table: {names}"
@@ -468,6 +468,11 @@
       "upload_generic_category_placeholder": "Search or select a category …",
       "upload_error_no_category": "Please choose a category for the file.",
       "finish": "Finish",
+      "reassigned_title": "The session now belongs to {name}",
+      "reassigned_call": "Please ask the study team for help.",
+      "reassigned": "This session has been assigned to {name} in the meantime. The last entries are not saved yet. Is it really {name} who is filling it in here?",
+      "reassigned_hint": "After “Yes” save once more. If somebody else is filling it in, cancel and open the right session.",
+      "reassigned_yes": "Yes, go on with {name}",
       "answers_kept": "Your answers are still on this page. Please tap “{button}” again in a moment.",
       "upload_skip_title": "No file selected",
       "upload_skip_message": "You have not selected a new file. Continue without uploading? A file that was already uploaded is kept.",
@@ -994,9 +999,10 @@
       "format_subject_desc": "One row per subject, the answers of all appointments side by side. For comparing the same people in SPSS and JASP.",
       "file_type": "Kind of file",
       "file_xlsx": "Excel file (.xlsx)",
-      "file_semicolon": "CSV with semicolon (German Excel)",
-      "file_comma": "CSV with comma (international, R, Python)",
+      "file_semicolon": "CSV with semicolon and decimal comma",
+      "file_comma": "CSV with comma and decimal point",
       "file_xlsx_hint": "The explanation of the columns is the second sheet of the file.",
+      "file_csv_hint": "Right for R, Python and SPSS. If you open a CSV file in Excel, Excel turns “1-2” into a date.",
       "file_xlsx_zip": "Biosignals and markers stay CSV files because they can become too long for Excel.",
       "forms": "Questionnaires",
       "only_complete": "Completed sessions only",
@@ -1020,6 +1026,7 @@
       "demo_signal": "Test signal (development only)",
       "no_live_data": "No values arrive from the device",
       "send_error": "Server not reachable. The values are kept and sent later.",
+      "refused": "The server refused the last value: the recording is already stopped or deleted there, or the right is missing. It is not stored. | The server refused the last {count} values: the recording is already stopped or deleted there, or the right is missing. They are not stored.",
       "dropped": "{count} value dropped (buffer full) | {count} values dropped (buffer full)",
       "previous": "Recordings of this session",
       "open": "not finished",
@@ -1134,6 +1141,24 @@
       "discard": "Discard empty session",
       "discard_text": "Discard “{name}”? Nothing has been saved yet. If somebody is filling it in right now, that input is lost. The appointment is then back under “Up next”.",
       "discard_confirm": "Discard",
+      "reassign": {
+        "action": "Assign to another subject",
+        "title": "Assign to another subject: {name}",
+        "who": "Whose session is this really?",
+        "will_move": "After that this session belongs to {to}. For {from}, “{appointment}” is open again.",
+        "will_swap": "{to} already has “{appointment}”, started on {date}. The two sessions change places: This one then belongs to {to}, the other one to {from}.",
+        "other_group": "{to} is in the group “{group}”, where it is appointment {order}.",
+        "what_moves": "Everything in the session goes along: answers, additional data, recordings, measured values, markers, devices and notes. Name, details of the person, group and other appointments stay as they are.",
+        "links_end": "Invitations and files for at home that already exist for the session are no longer valid after that.",
+        "problem_same": "This session already belongs to {to}. Please load the list again.",
+        "problem_no_group": "Not possible yet: {to} is in no group of this study. First choose a group for {to} in the study under “Subjects”.",
+        "problem_no_appointment": "Not possible: {to} is in the group “{group}”, and “{appointment}” does not exist there.",
+        "problem_no_right": "Not possible: Your account may not edit the sessions of {to}. Ask somebody who may.",
+        "move": "Assign",
+        "swap": "Swap the sessions",
+        "done": "The session now belongs to {to}.",
+        "list_outdated": "This session no longer belongs to {from} but to {to}. The list has been loaded again."
+      },
       "reopen": "View or change answers",
       "continue": "Resume"
     }
@@ -1154,7 +1179,7 @@
     "will_delete": "Deleted as well",
     "will_unlink": "Only loses the link",
     "unlink_hint": "These entries are kept. Sessions and device setups keep their stored copy.",
-    "files": "Files: {count} ({size}). Recordings go to the trash (media/_trash), other files are deleted.",
+    "files": "Files: {count} ({size}). Recordings go to the trash (media/_trash), which the app empties after a set period. Other files are deleted.",
     "type_to_confirm": "Type “{phrase}” to confirm:",
     "nothing_else": "No other data is deleted.",
     "models": {
@@ -1387,6 +1412,7 @@
     "group_content": "Work in the lab",
     "group_admin": "Administration",
     "only_own": "own only",
+    "only_own_studies": "only in studies with a study role",
     "tabs_one_by_one": "Set the parts of a study one by one ({count} custom)",
     "like_studies": "like “Studies”",
     "not_above_own": "Levels above your own rights are locked. Nobody can hand out more than they have.",
@@ -1474,7 +1500,7 @@
     "subject_badge_hint": "Subject account: sees “My data”"
   },
   "study_roles": {
-    "hint": "A study role gives rights only in this study or in one of its groups. It is added to the roles of the account. The account can also view all other studies.",
+    "hint": "A study role gives rights only in this study or in one of its groups. If an account has no other role that shows studies or sessions, it sees only the studies in which it has a study role. Everybody sees components, questionnaires, stimuli and other templates.",
     "staff_count": "Accounts",
     "no_rights": "no additional rights",
     "rights_title": "Rights in this study",
@@ -1538,10 +1564,12 @@
       "kiosk_ended": "Subject mode ended",
       "view_as_started": "View as role started",
       "view_as_ended": "View as role ended",
+      "session_reassigned": "Session assigned to another subject",
       "deleted": "Deleted",
       "export": "Export",
       "settings_changed": "Settings changed",
       "logs_cleaned": "Logs cleaned up",
+      "trash_emptied": "Trash emptied",
       "import": "Import",
       "study_copied": "Study copied",
       "changed": "Research data changed",
@@ -1582,6 +1610,7 @@
       "size": "size",
       "mode": "kind",
       "group": "group",
+      "to": "to",
       "from": "from",
       "filters": "selection",
       "file": "file",
@@ -1656,7 +1685,8 @@
       "eml_files": ".eml files",
       "eml_errors": ".eml files that could not be deleted",
       "audit_retention_days": "keep the audit log (days)",
-      "mail_retention_days": "keep the outbox (days)"
+      "mail_retention_days": "keep the outbox (days)",
+      "trash_retention_days": "empty the trash after (days)"
     },
     "targets": {
       "analysisaddon": "Add-on",
@@ -1670,7 +1700,8 @@
       "sessionexport": "Export of sessions",
       "tableforms": "Additional data",
       "takehome": "Questionnaire for at home",
-      "templates": "Templates"
+      "templates": "Templates",
+      "trash": "Trash"
     },
     "values": {
       "semicolon": "semicolon",
@@ -1958,6 +1989,7 @@
       "file_stuck": "The file is no longer growing. Please check in LabRecorder whether the recording is still running.",
       "markers_unheard": "LabRecorder is not recording the marker stream right now, the markers will be missing from the file. If this notice stays, stop the recording and start it again.",
       "other_session": "A recording of another session is still running. Stop that one first.",
+      "ended_elsewhere": "The recording was ended somewhere else, for example in a second window. Since then nothing is recorded here.",
       "eeg_gone": "The EEG can no longer be seen. Please check the cap. A second click on Start begins without EEG."
     },
     "check": {
@@ -2008,6 +2040,9 @@
       },
       "smartwatch_data": {
         "warn": "Smartwatch bridge running, but no values received yet"
+      },
+      "smartwatch_off": {
+        "warn": "A watch is sending, but the source Smartwatch is not running. Its values will not be in the file. Start the source under Devices & recording."
       },
       "duplicates": {
         "warn": "Duplicate stream names: {names}"
@@ -2122,22 +2157,25 @@
     "categories_required": "Categories are required",
     "categories_required_hint": "New entries (studies, pages, components, questionnaires, stimuli, devices …) then need a category. Old entries need one only when somebody edits them. Recordings and media files are exempt.",
     "retention_title": "Retention (data protection)",
-    "retention_hint": "The audit log and the outbox contain personal data (user names, IP addresses, e-mail addresses). The app deletes older entries when it starts or when you click the button below. It never deletes research data by itself.",
+    "retention_hint": "The audit log and the outbox contain personal data (user names, IP addresses, e-mail addresses), the trash contains deleted and replaced recordings and media. The app deletes what is too old when it starts or when you click the button below. Research data that nobody deleted always stays.",
     "audit_retention_days": "Keep the audit log (days)",
     "mail_retention_days": "Keep the outbox (days)",
+    "trash_retention_days": "Empty the trash of deleted recordings and media after (days)",
     "keep_days": "Entries older than {days} days are deleted.",
+    "keep_trash_days": "What has been in the trash (media/_trash) for more than {days} days is gone for good. The day of the deletion counts.",
     "keep_forever": "0 means: keep forever. Otherwise {min} to {max} days.",
     "preview_off": "No period set, nothing is deleted.",
-    "preview": "A clean-up now would delete {audit} of {audit_total} audit log entries and {mail} of {mail_total} outbox entries ({eml} .eml files).",
+    "preview": "A clean-up now would delete {audit} of {audit_total} audit log entries, {mail} of {mail_total} outbox entries ({eml} .eml files) and {trash} of {trash_total} files in the trash.",
     "last_cleanup": "Last clean-up: {date}",
     "never_cleaned": "Never cleaned up",
     "cleanup_auto": "The app cleans up automatically at every start.",
     "cleanup_now": "Clean up now",
     "changed": "Last changed on {date} by {name}",
-    "cleaned": "Deleted: {audit} audit log entries, {mail} outbox entries, {eml} .eml files.",
+    "cleaned": "Deleted: {audit} audit log entries, {mail} outbox entries, {eml} .eml files, {trash} files in the trash.",
     "eml_errors": "{n} .eml files could not be deleted, perhaps they are still open. The entries were removed anyway.",
-    "cleanup_confirm_title": "Clean up the logs?",
-    "cleanup_confirm_hint": "Deleted entries cannot be restored. The clean-up itself is written to the audit log.",
+    "trash_left": "{n} files in the trash could not be deleted, perhaps they are still open. The app tries again at the next start. | {n} file in the trash could not be deleted, perhaps it is still open. The app tries again at the next start. | {n} files in the trash could not be deleted, perhaps they are still open. The app tries again at the next start.",
+    "cleanup_confirm_title": "Clean up the logs and the trash?",
+    "cleanup_confirm_hint": "Deleted entries and files cannot be restored. The clean-up itself is written to the audit log.",
     "error_range": "Allowed: {min} to {max}.",
     "error_retention": "0 (forever) or {min} to {max} days.",
     "backup_title": "Automatic backup",
@@ -3390,11 +3428,11 @@
       "steps": {
         "intro": {
           "title": "Answers as a table",
-          "body": "Here you save the answers of many sessions as one file. Choose your “Learning path study” under “Study” at the top. As a format “Table per session (wide)” is right to start with. Under “Kind of file” you can choose an Excel file."
+          "body": "Here you save the answers of many sessions as one file. Choose your “Learning path study” under “Study” at the top. As a format “Table per session (wide)” is right to start with. Under “Kind of file” the Excel file is already set."
         },
         "download": {
           "title": "Download",
-          "body": "On the right you see how many sessions go into the file. Click “Download”."
+          "body": "Above the button you see how many sessions go into the file. Click “Download”."
         },
         "done": {
           "title": "Where is the file?",
@@ -3472,7 +3510,7 @@
         },
         "done": {
           "title": "Done",
-          "body": "The list now shows “Standard markers”: values for start and end of a stimulus, a transition and a pause."
+          "body": "The list now shows “Template: Standard markers”: values for start and end of a stimulus, a transition and a pause."
         },
         "open": {
           "title": "From a template",
@@ -3490,7 +3528,7 @@
         },
         "choose": {
           "title": "Choose playlist and markers",
-          "body": "At the top, choose “Learning path: Playlist” under “Playlist” and “Standard markers” under “Marker group”. As soon as “Start” turns blue, the tour goes on. If the button stays grey, the middle shows what is still missing. If it says “Engine not connected”, close the EEG Framework and start it again."
+          "body": "At the top, choose “Learning path: Playlist” under “Playlist” and “Template: Standard markers” under “Marker group”. As soon as “Start” turns blue, the tour goes on. If the button stays grey, the middle shows what is still missing. If it says “Engine not connected”, close the EEG Framework and start it again."
         },
         "start": {
           "title": "Start",
@@ -3836,7 +3874,7 @@
     },
     "evaluate": {
       "title": "Evaluate and export",
-      "text": "Look at answers and measurements, compare groups and export everything as CSV files that Excel, SPSS, JASP and R read. Then back up the data.",
+      "text": "Look at answers and measurements, compare groups and export everything for Excel, SPSS, JASP or R. Then back up the data.",
       "detail": "Completed sessions: {complete}",
       "none": "Possible from the first finished session."
     },
@@ -3974,6 +4012,7 @@
       "version": "This answer file was made by a newer version of the EEG Framework.",
       "session_missing": "The session of this answer does not exist (any more).",
       "key_void": "The session was reset after the questionnaire was made. Please make and send a new file.",
+      "other_subject": "The appointment now belongs to another subject than the one the questionnaire was made for. Please make a new file if needed.",
       "key_wrong": "This answer does not belong to a questionnaire of this installation.",
       "answers_invalid": "The answer file holds answers that are not valid (changed or damaged). Nothing of it is saved.",
       "answers_missing": "Required answers are missing in the answer file. Nothing of it is saved.",
@@ -6311,6 +6350,7 @@
     "all": "Select all {n} | Select this one | Select all {n}",
     "all_in": "All subjects are already in the study. Add more under “Create new”.",
     "none_yet": "There are no subjects yet. Create the first ones under “Create new”.",
+    "own_study": "Only subjects you created yourself and who are not in any study yet are listed here. Somebody who may see all subjects adds subjects from other studies.",
     "first": "First identifier",
     "count": "How many",
     "series": "Creates: {first} to {last}",

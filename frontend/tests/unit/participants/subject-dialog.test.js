@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import SubjectDialog from '@/components/domain/participants/SubjectDialog.vue'
+import LauncherSubjectModal from '@/components/domain/runner/LauncherSubjectModal.vue'
+import AddSubjectsDialog from '@/components/domain/studies/AddSubjectsDialog.vue'
 import api from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { hasUnsaved } from '@/composables/useUnsaved'
@@ -28,6 +30,26 @@ it('the suggestion follows a list that arrives after the dialog was opened', asy
   page.props.identifiers = ['P-001', 'P-008']
   await pass()
   expect(field().value).toBe('P-009')
+})
+
+it('who sees only some subjects gets a free identifier from the server, not one that is taken elsewhere', async () => {
+  const grant = (levels) => ({ study_grants: [{ event: 1, group: null, levels }], levels: {}, own_studies: ['studies', 'sessions', 'subjects'] })
+  const added = { eventId: 1, eventGroups: [], subjects: [], assignments: [] }
+  for (const [dialog, props, id, account] of [
+    [SubjectDialog, { isOpen: true, identifiers: [] }, 'subject-identifier', { levels: { subjects: 'edit' }, own: ['subjects'] }],
+    [LauncherSubjectModal, { isOpen: false, eventId: 1 }, 'subject-identifier', grant({ sessions: 'edit' })],
+    [AddSubjectsDialog, added, 'series-first', grant({ sessions: 'edit' })],
+    [AddSubjectsDialog, added, 'series-first', grant({ 'studies.subjects': 'edit' })]
+  ]) {
+    await page.leave()
+    const server = fakeServer(api, ({ url }) => (url === 'subjects/next-identifier/' ? { identifier: 'P-061' } : []))
+    useAuth().user.value = { username: 'hiwi', ...account }
+    page = await mountPage(dialog, props)
+    page.props.isOpen = true
+    await pass()
+    expect(page.node(node => node.props.id === id).value).toBe('P-061')
+    expect(server.of('subjects/next-identifier/')[0].params).toEqual({ like: 'P-001' })
+  }
 })
 
 it('an identifier typed in the meantime stays', async () => {

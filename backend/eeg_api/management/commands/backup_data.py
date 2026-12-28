@@ -5,7 +5,7 @@ import tempfile
 import time
 import zipfile
 from contextlib import closing, suppress
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import NamedTuple
 
@@ -185,9 +185,10 @@ def list_backups(folder=None):
     return sorted(entries, key=lambda entry: entry['mtime'], reverse=True)
 
 
-def prune_auto_backups(folder, keep):
+def prune_auto_backups(folder, keep, just_written=None):
     removed = 0
-    for entry in [backup for backup in list_backups(folder) if backup['auto']][max(keep, 1):]:
+    earlier = [backup for backup in list_backups(folder) if backup['auto'] and backup['name'] != just_written]
+    for entry in earlier[max(keep, 1) - (1 if just_written else 0):]:
         try:
             (Path(folder) / entry['name']).unlink()
             removed += 1
@@ -198,8 +199,8 @@ def prune_auto_backups(folder, keep):
 
 def auto_backup_due(folder, days, now=None):
     now = now or time.time()
-    ages = [now - backup['mtime'] for backup in list_backups(folder) if backup['auto'] and backup['mtime'] <= now]
-    return not ages or min(ages) >= days * 86400 - 60
+    made = [backup['mtime'] for backup in list_backups(folder) if backup['auto'] and backup['mtime'] <= now]
+    return not made or (date.fromtimestamp(now) - date.fromtimestamp(max(made))).days >= days
 
 
 class _Plan(NamedTuple):
@@ -246,7 +247,7 @@ class Command(BaseCommand):
         contents = f"{file_count} media files, {lsl_count} recordings" if plan.media_root else "without media"
         self.stdout.write(self.style.SUCCESS(
             f"Backup written: {target} ({format_size(os.path.getsize(target))}, database + {contents})"))
-        removed = prune_auto_backups(folder, plan.keep) if plan.keep else 0
+        removed = prune_auto_backups(folder, plan.keep, target.name) if plan.keep else 0
         if removed:
             self.stdout.write(f"{removed} older automatic backup(s) removed (the newest {plan.keep} are kept).")
 

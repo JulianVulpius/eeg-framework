@@ -9,10 +9,7 @@ from eeg_api.models import (
 )
 from eeg_api.services.addons.addons import AddonError, clean_addon_parameters, sync_output_form
 from eeg_api.services.coded_error import CodedError
-from eeg_api.services.studies.practice import CAFFEINE
-
-CAFFEINE_EN = ['Coffee', 'Black tea', 'Green tea', 'Mate', 'Energy drink', 'Cola or other soft drink with caffeine',
-               'Chocolate or cocoa', 'Caffeine tablets', 'None of these']
+from eeg_api.services.studies.practice import CAFFEINE, CAFFEINE_EN
 
 
 def q(de, en, data_type, required=False, after_yes=False, **settings):

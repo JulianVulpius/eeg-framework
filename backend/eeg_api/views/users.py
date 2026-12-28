@@ -130,7 +130,7 @@ class UserViewSet(AtomicModelViewSet):
             'is_admin': perms['is_admin'],
             'roles': [{'id': role.pk, 'name': role.name, 'valid_until': until.get(str(role.pk)),
                        'active': role.pk in active} for role in profile.roles.all()],
-            'levels': perms['levels'], 'own': perms.get('own', []),
+            'levels': perms['levels'], 'own': perms['own'], 'own_studies': perms['own_studies'],
             'study_grants': grants_payload(target),
         })
 

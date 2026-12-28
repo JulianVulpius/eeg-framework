@@ -92,7 +92,8 @@
                 <span class="badge" :class="levelOf(area) === 'none' ? 'badge-neutral' : 'badge-accent'">
                   {{ $t(`auth.level_reach.${levelOf(area)}`) }}
                 </span>
-                <small v-if="(user?.own || []).includes(area)" class="own-note">{{ $t('admin.only_own') }}</small>
+                <small v-if="auth.onlyOwn(area)" class="own-note">{{ $t('admin.only_own') }}</small>
+                <small v-else-if="levelOf(area) !== 'none' && auth.onlyOwnStudies(area)" class="own-note">{{ $t('admin.only_own_studies') }}</small>
               </td>
             </tr>
           </tbody>

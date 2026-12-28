@@ -114,7 +114,7 @@ class BidsExport:
             '',
             '* `sub-*/ses-*/eeg/*_eeg.vhdr|.vmrk|.eeg` - EEG in the BrainVision format (32-bit float, as recorded).',
             '* `*_channels.tsv` - channels; `status` comes from the channel check of the device setup.',
-            '* `*_events.tsv` - markers of the LSL marker stream(s); `trial_type` = text of the presentation log.',
+            '* `*_events.tsv` - markers of the recording; `trial_type` = text of the presentation log.',
             '* `*_physio.tsv.gz` - other streams (e.g. smartwatch heart rate). Irregular streams are interpolated',
             '  linearly onto a 1 Hz grid; `StartTime` is relative to the first EEG sample.',
             '* `sourcedata/` - the original files as they were uploaded, renamed. Their headers can still contain names or '
@@ -222,7 +222,7 @@ class _RecordingExport:
 
     def _write_eeg(self, streams, markers):
         device, setup_names, final_channels = self._device()
-        info = {**device, 'task_name': self.session.phase.event_group.event.name,
+        info = {**device, 'source': self.meta.get('source'), 'task_name': self.session.phase.event_group.event.name,
                 'task_description': f'{self.session.phase.event_group.name} / {_phase_name(self.session)}'.strip(' /')}
         prefixes, reference, used = [], None, set()
         for stream in streams:

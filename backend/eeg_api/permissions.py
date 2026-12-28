@@ -5,7 +5,7 @@ from rest_framework.exceptions import PermissionDenied
 
 from eeg_api.models import (
     DeviceInstance, Event, EventGroup, EventGroupPageGroup, EventGroupPageGroupDevice, EventRole, EventStaffAssignment,
-    MetaDataGroupInstance, Role, Session, SubjectProfile,
+    EventSubjectAssignment, MetaDataGroupInstance, Role, Session, SubjectProfile,
 )
 from eeg_api.query_params import parse_id
 from eeg_api.services.accounts.accounts import get_profile
@@ -31,6 +31,7 @@ OWN_AREAS = ['sessions', 'subjects']
 OWN_FLAGS = [f'{area}.own' for area in OWN_AREAS]
 
 STUDY_AREAS = ['studies', 'sessions'] + TAB_AREAS
+SEPARATE_AREAS = ['studies', 'sessions', 'subjects']
 
 _STUDY_READ = ['masterdata', 'metadata', 'stimuli', 'triggers', 'categories', 'subjects']
 STUDY_PARTS_READ = [f'studies.{part}' for part in ('general', 'flow', 'devices', 'groups', 'phases', 'subjects')]
@@ -191,11 +192,30 @@ def subject_profile_of(user):
     return SubjectProfile.objects.filter(user=user).first()
 
 
+def _readable(levels, role_perms):
+    readable = {area for area, level in levels.items() if LEVEL_RANK[level] >= 1}
+    for area in list(readable):
+        readable.update(IMPLIED_READ.get(area, []))
+    if 'studies' in readable:
+        readable.update(part for part in STUDY_PARTS_READ
+                        if not role_perms or any(perms.get(part) != 'none' for perms in role_perms))
+    return readable
+
+
+def _open_through_roles(role_levels, role_perms):
+    exports_every_session = {'sessions'} if role_levels['export'] != 'none' else set()
+    return _readable(role_levels, role_perms) | exports_every_session
+
+
+def _granted_somewhere(user, area):
+    return any(not grant['practice'] and grant_level(grant, area) != 'none' for grant in study_grants(user))
+
+
 def effective_permissions(user):
     if is_admin(user):
         levels = dict.fromkeys(ALL_AREAS, 'delete')
         return {'levels': levels, 'role_levels': dict(levels), 'full_levels': dict.fromkeys(OWN_AREAS, 'delete'),
-                'own': [], 'readable': list(ALL_AREAS), 'is_admin': True}
+                'own': [], 'own_studies': [], 'readable': list(ALL_AREAS), 'is_admin': True}
     view_as = getattr(user, '_view_as_role', None)
     if view_as is not None:
         roles = [view_as]
@@ -203,24 +223,15 @@ def effective_permissions(user):
         profile = getattr(user, 'profile', None) if user and user.is_authenticated else None
         roles = active_roles(profile)
     role_perms = [role.permissions for role in roles]
-    levels = merge_levels(role_perms)
-    role_levels = dict(levels)
+    role_levels = merge_levels(role_perms)
     full = merge_full_levels(role_perms)
-    for grant in study_grants(user):
-        for area in STUDY_AREAS:
-            if grant['practice'] or grant_level(grant, area) == 'none' or role_levels[area] != 'none':
-                continue
-            levels[area] = 'view'
-            if area in OWN_AREAS:
-                full[area] = 'view'
-    readable = {area for area, level in levels.items() if LEVEL_RANK[level] >= 1}
-    for area in list(readable):
-        readable.update(IMPLIED_READ.get(area, []))
-    if 'studies' in readable:
-        readable.update(part for part in STUDY_PARTS_READ
-                        if not role_perms or any(perms.get(part) != 'none' for perms in role_perms))
-    own = [area for area in OWN_AREAS if LEVEL_RANK[levels[area]] > LEVEL_RANK[full[area]]]
-    return {'levels': levels, 'role_levels': role_levels, 'full_levels': full, 'own': own,
+    levels = {area: 'view' if level == 'none' and area in STUDY_AREAS and _granted_somewhere(user, area) else level
+              for area, level in role_levels.items()}
+    readable = _readable(levels, role_perms)
+    open_to_all = _open_through_roles(role_levels, role_perms)
+    return {'levels': levels, 'role_levels': role_levels, 'full_levels': full,
+            'own': [area for area in OWN_AREAS if LEVEL_RANK[role_levels[area]] > LEVEL_RANK[full[area]]],
+            'own_studies': [area for area in SEPARATE_AREAS if area in readable and area not in open_to_all],
             'readable': sorted(readable), 'is_admin': False}
 
 
@@ -299,7 +310,7 @@ def scope_of(obj):
         return obj.event_id, obj.pk
     if name == 'EventSubjectAssignment':
         return obj.event_id, obj.group_id
-    if name in ('EventRole', 'EventDeviceModel', 'EventGallery'):
+    if name in ('EventRole', 'EventDeviceModel', 'EventGallery', 'EventPageGroup'):
         return obj.event_id, None
     if name == 'EventStaffAssignment':
         return obj.role.event_id, obj.event_group_id
@@ -377,7 +388,7 @@ def level_in_scope(user, area, scope, everybody=False):
     perms = _cached_permissions(user)
     if perms['is_admin']:
         return 'delete'
-    own_levels = perms['full_levels' if everybody and area in OWN_AREAS else 'levels']
+    own_levels = perms['full_levels' if everybody and area in OWN_AREAS else 'role_levels']
     levels = [own_levels.get(area, 'none')]
     if area in STUDY_AREAS:
         levels += [grant_level(grant, area) for grant in study_grants(user) if grant_matches([grant], scope)]
@@ -435,7 +446,7 @@ def own_only(user, area, level='view'):
     perms = _cached_permissions(user)
     if perms['is_admin']:
         return False
-    top = LEVEL_RANK[perms['levels'].get(area, 'none')]
+    top = LEVEL_RANK[perms['role_levels'].get(area, 'none')]
     full = LEVEL_RANK[perms['full_levels'].get(area, 'none')]
     return top >= LEVEL_RANK[level] > full
 
@@ -471,35 +482,71 @@ def practice_filter(queryset, user, field='is_practice', owner='created_by'):
     return queryset.filter(Q(**{field: False}) | Q(**{owner: user}))
 
 
-def visible_sessions(queryset, user, level='view', prefix=''):
-    if not own_only(user, 'sessions', level):
+def only_own_studies(user, area):
+    return area in _cached_permissions(user)['own_studies']
+
+
+def is_limited(user, area, level='view'):
+    return only_own_studies(user, area) or own_only(user, area, level)
+
+
+def visible_studies(queryset, user, path='pk'):
+    if not only_own_studies(user, 'studies'):
         return queryset
-    query = Q(**{f'{prefix}created_by': user}) | _grant_q(
-        user, 'sessions', level, f'{prefix}phase__event_group__event_id', f'{prefix}phase__event_group_id')
-    return queryset.filter(query).distinct()
+    return queryset.filter(**{f'{path}__in': {grant['event'] for grant in study_grants(user)}})
+
+
+def visible_sessions(queryset, user, level='view', prefix=''):
+    if not is_limited(user, 'sessions', level):
+        return queryset
+    query = _grant_q(user, 'sessions', level, f'{prefix}phase__event_group__event_id', f'{prefix}phase__event_group_id')
+    if not only_own_studies(user, 'sessions'):
+        query |= Q(**{f'{prefix}created_by': user})
+    return queryset.filter(query)
+
+
+def _with_subjects_q(user, level, event_path, group_path):
+    return _grant_q(user, 'studies.subjects', level, event_path, group_path) | \
+        _grant_q(user, 'sessions', level, event_path, group_path)
+
+
+def visible_assignments(queryset, user, level='view'):
+    if not only_own_studies(user, 'subjects'):
+        return queryset
+    return queryset.filter(_with_subjects_q(user, level, 'event_id', 'group_id'))
 
 
 def visible_subjects(queryset, user, level='view', prefix=''):
-    if not own_only(user, 'subjects', level):
+    if not is_limited(user, 'subjects', level):
         return queryset
-    query = Q(**{f'{prefix}created_by': user})
-    for area in ('studies.subjects', 'sessions'):
-        query |= _grant_q(user, area, level, f'{prefix}event_assignments__event_id',
-                          f'{prefix}event_assignments__group_id')
-    return queryset.filter(query).distinct()
+    assigned = EventSubjectAssignment.objects.filter(_with_subjects_q(user, level, 'event_id', 'group_id'))
+    measured = Session.objects.filter(_with_subjects_q(user, level, 'phase__event_group__event_id', 'phase__event_group_id'))
+    created = Q(**{f'{prefix}created_by': user})
+    if only_own_studies(user, 'subjects'):
+        created &= ~Q(**{f'{prefix}pk__in': EventSubjectAssignment.objects.values('subject')})
+    return queryset.filter(created | Q(**{f'{prefix}pk__in': assigned.values('subject')})
+                           | Q(**{f'{prefix}pk__in': measured.values('subject')}))
 
 
 def visible_forms(queryset, user, level='view'):
-    sessions = visible_sessions(Session.objects.all(), user, level)
-    owners = [(area, model, rows) for area, model, rows in (
-        ('sessions', Session, sessions),
-        ('sessions', DeviceInstance, DeviceInstance.objects.filter(session__in=sessions)),
-        ('subjects', SubjectProfile, visible_subjects(SubjectProfile.objects.all(), user, level)),
-    ) if own_only(user, area, level)]
-    for _area, model, rows in owners:
-        kind = ContentType.objects.get_for_model(model)
-        queryset = queryset.exclude(Q(content_type=kind) & ~Q(object_id__in=rows.values('pk')))
+    in_sessions, in_studies = is_limited(user, 'sessions', level), only_own_studies(user, 'studies')
+    owners = (
+        (in_sessions, visible_sessions(Session.objects.all(), user, level)),
+        (in_sessions, visible_sessions(DeviceInstance.objects.all(), user, level, prefix='session__')),
+        (is_limited(user, 'subjects', level), visible_subjects(SubjectProfile.objects.all(), user, level)),
+        (in_studies, visible_studies(Event.objects.all(), user)),
+        (in_studies, visible_studies(EventGroupPageGroupDevice.objects.all(), user, 'phase__event_group__event')),
+    )
+    for limited, rows in owners:
+        if limited:
+            kind = ContentType.objects.get_for_model(rows.model)
+            queryset = queryset.exclude(Q(content_type=kind) & ~Q(object_id__in=rows.values('pk')))
     return queryset
+
+
+def in_visible_study(user, row):
+    scope = scope_of(row) if only_own_studies(user, 'studies') else None
+    return scope is None or any(grant['event'] == scope[0] for grant in study_grants(user))
 
 
 def require_own_row(user, row, level):
@@ -533,10 +580,8 @@ def check_written(request, instance):
 def own_row_allowed(user, obj, level):
     name = obj.__class__.__name__
     if name == 'SubjectProfile':
-        if not own_only(user, 'subjects', level) or obj.created_by_id == getattr(user, 'id', None):
-            return True
-        return any(grant_matches(grants_for(user, area, level), (assignment.event_id, assignment.group_id))
-                   for area in ('studies.subjects', 'sessions') for assignment in obj.event_assignments.all())
+        return not is_limited(user, 'subjects', level) or \
+            visible_subjects(SubjectProfile.objects.filter(pk=obj.pk), user, level).exists()
     if name == 'SubjectProfileInfo':
         return own_row_allowed(user, obj.subject, level)
     if name == 'MetaDataGroupInstance':
@@ -544,7 +589,9 @@ def own_row_allowed(user, obj, level):
     session = obj if name == 'Session' else getattr(obj, 'session', None)
     if session is None or session.__class__.__name__ != 'Session':
         return True
-    if not own_only(user, 'sessions', level) or session.created_by_id == getattr(user, 'id', None):
+    if not is_limited(user, 'sessions', level):
+        return True
+    if session.created_by_id == getattr(user, 'id', None) and not only_own_studies(user, 'sessions'):
         return True
     return grant_matches(grants_for(user, 'sessions', level), session_scope(session))
 

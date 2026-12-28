@@ -6,7 +6,8 @@ import zipfile
 from django.test import TestCase
 
 from eeg_api.models import (
-    AuditLogEntry, EventRole, EventStaffAssignment, EventSubjectAssignment, Session, SubjectProfile,
+    AuditLogEntry, EventRole, EventStaffAssignment, EventSubjectAssignment, MetaDataGroupDefinition, Session,
+    SubjectProfile,
 )
 from eeg_api.services.participants import take_home
 from eeg_api.services.participants.rich_text import text_nodes
@@ -264,6 +265,18 @@ class AnswerTests(TakeHomeFixture, TestCase):
         over = self.read(changed, dry_run=0, mode='overwrite').data
         self.assertEqual(over['rows'][0]['forms'][0]['questions'][0]['state'], 'overwrite')
         self.assertEqual(self.stored(session)['Alter'], '40')
+        before = self.stored(session)
+        self.read(self.answer(data, Alter='40', Sport=[]), dry_run=0, mode='overwrite')
+        self.assertEqual(self.stored(session), before)
+
+    def test_a_kept_answer_hides_the_follow_up_question_of_a_later_file(self):
+        MetaDataGroupDefinition.objects.filter(group=self.form, definition=self.note).update(
+            condition={'question': self.sport.id, 'values': ['Rad']})
+        session, data = self.made()
+        self.read(self.answer(data, Sport=['Laufen']), dry_run=0)
+        later = self.read(self.answer(data, Anmerkung='zwanzig Kilometer'), dry_run=0).data
+        self.assertEqual((later['summary']['save'], later['summary']['kept']), (0, 2))
+        self.assertEqual(self.stored(session), {'Alter': '31', 'Stimmung': '5', 'Sport': '["Laufen"]'})
 
     def test_an_answer_that_is_not_valid_is_refused_as_a_whole(self):
         session, data = self.made()

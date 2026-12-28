@@ -60,10 +60,10 @@ export function useStimulusRun ({ items, flow, roles, hasTransitions, isRunning,
     if (current.type === 'IMAGE') await decodeImage(current)
     if (!isStill(own)) return
     if (flow.value.photodiode) showsPhotodiode.value = true
-    await afterNextPaint()
+    const paintedAt = await afterNextPaint()
     if (!isStill(own)) return
     if (flow.value.photodiode) hidePhotodiodeSoon()
-    onScreen(current)
+    onScreen(current, paintedAt)
   }
 
   const decodeImage = async (current) => {
@@ -74,13 +74,13 @@ export function useStimulusRun ({ items, flow, roles, hasTransitions, isRunning,
   const afterNextPaint = () => new Promise(resolve => screen.frame(() => screen.frame(resolve)))
   const hidePhotodiodeSoon = () => screen.later(() => { showsPhotodiode.value = false }, PHOTODIODE_MS)
 
-  const onScreen = (current) => {
+  const onScreen = (current, since = performance.now()) => {
     send(roles.startCodeOf(current), `Start: ${current.name}`)
     if (isTimedMedia(current) && flow.value.photodiode) {
       showsPhotodiode.value = true
       hidePhotodiodeSoon()
     }
-    followTime(current)
+    followTime(current, since)
     const own = shown
     screen.later(() => {
       if (isStill(own)) progress.value = { index: index.value, key: own.number, seconds: Number(current.duration) || 0 }
@@ -122,10 +122,10 @@ export function useStimulusRun ({ items, flow, roles, hasTransitions, isRunning,
     return { duration, transition: needsClick.value ? transition : Math.min(transition, duration / 2), waitsForClick: needsClick.value }
   }
 
-  const followTime = (current) => {
+  const followTime = (current, since) => {
     const own = shown
     const times = timesOf(current)
-    lastFrameAt = startedAt = performance.now()
+    lastFrameAt = startedAt = since
 
     const tick = (now) => {
       if (!isStill(own)) return
@@ -134,7 +134,7 @@ export function useStimulusRun ({ items, flow, roles, hasTransitions, isRunning,
       if (isPaused.value || isBlack.value) {
         waitLonger(passed)
       } else {
-        const elapsed = elapsedOf(current, now)
+        const elapsed = elapsedOf(current, now) + halfFrameOf(current, passed)
         sendDueTransitions(current, times, elapsed)
         if (isOver(times, elapsed, now)) { end(); return }
       }
@@ -153,6 +153,7 @@ export function useStimulusRun ({ items, flow, roles, hasTransitions, isRunning,
     const media = isTimedMedia(current) ? stage.media() : null
     return media ? media.currentTime * 1000 : now - startedAt
   }
+  const halfFrameOf = (current, frameLength) => (isTimedMedia(current) ? 0 : Math.min(frameLength, LATE_FRAME_MS) / 2)
   const sendDueTransitions = (current, { duration, transition, waitsForClick }, elapsed) => {
     if (transition <= 0) return
     if (elapsed >= transition) enterFully(`Trans End: ${current.name}`)

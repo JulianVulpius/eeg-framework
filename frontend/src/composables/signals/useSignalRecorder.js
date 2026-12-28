@@ -89,32 +89,30 @@ export function useSignalRecorder(awakeKey = 'biosignal') {
     stopTimers()
     try {
       await flush()
-      if (buffer.size > 0) {
+      if (buffer.size > 0 && !refused) {
         startTimers()
         return { stopped: false, saved: recording.saved }
       }
       try {
         await api.post(`biosignal-streams/${recording.streamId}/stop/`, null, config)
       } catch (error) {
-        startTimers()
-        throw error
+        if (!isRefused(error)) {
+          startTimers()
+          throw error
+        }
       }
-      const saved = recording.saved
+      const result = { stopped: true, saved: recording.saved, ...(buffer.size > 0 && { refused: buffer.size }) }
       recording.streamId = null
-      return { stopped: true, saved }
+      return result
     } finally {
       busy.value = false
     }
   }
 
-  const tryToStop = async () => {
-    await stop(QUIET).catch((error) => { refused = isRefused(error) })
-    if (refused) recording.streamId = null
-  }
   onUnmounted(async () => {
     releaseAwake(awakeKey)
     while (isRecording.value) {
-      await tryToStop()
+      await stop(QUIET).catch(() => {})
       if (isRecording.value) await wait(FLUSH_MS)
     }
     stopTimers()

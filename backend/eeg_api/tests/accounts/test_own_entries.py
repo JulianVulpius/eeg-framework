@@ -67,16 +67,22 @@ class TwoPeopleFixture(TempMediaMixin, PlanMixin):
         self.block = self.component('METADATA_FORM', 'Bogen', {'metadata_group_id': self.form_group.id})
         self.page('Seite', self.block)
         self.device = DeviceModel.objects.create(name='Haube')
-        pool = EventDeviceModel.objects.create(event=self.event, device_model=self.device)
-        self.planned = EventGroupPageGroupDevice.objects.create(phase=self.phase_a_intro, device_from_pool=pool)
+        self.planned = self.plan_device(self.phase_a_intro)
         self.own = self.person('eigen', self.eva, 550055, 660066)
-        self.foreign = self.person('fremd', self.otto, 770077, 880088)
+        self.foreign = self.person('fremd', self.otto, 770077, 880088, self.foreign_phase())
 
-    def person(self, word, user, session_id, subject_id):
-        now = timezone.now()
+    def foreign_phase(self):
+        return self.phase_a_intro
+
+    def plan_device(self, phase):
+        pool = EventDeviceModel.objects.create(event=phase.event, device_model=self.device)
+        return EventGroupPageGroupDevice.objects.create(phase=phase, device_from_pool=pool)
+
+    def person(self, word, user, session_id, subject_id, phase=None):
+        now, phase = timezone.now(), phase or self.phase_a_intro
         subject = SubjectProfile.objects.create(id=subject_id, identifier=f'{word}-kennung', created_by=user)
-        EventSubjectAssignment.objects.create(event=self.event, subject=subject, group=self.group_a)
-        session = Session.objects.create(id=session_id, subject=subject, phase=self.phase_a_intro, start_datetime=now, created_by=user,
+        EventSubjectAssignment.objects.create(event=phase.event, subject=subject, group=phase.event_group)
+        session = Session.objects.create(id=session_id, subject=subject, phase=phase, start_datetime=now, created_by=user,
                                          notes=f'{word}-notiz')
         session.snapshot = build_session_snapshot(session)
         session.save()
@@ -89,7 +95,7 @@ class TwoPeopleFixture(TempMediaMixin, PlanMixin):
             upsert_metadata_values(extra, [{'definition': self.extra.definitions.get().id, 'value': f'{word}-zusatz'}])
             forms.append(extra)
         info = SubjectProfileInfo.objects.create(subject=subject, title=f'{word}-info', description='x')
-        device = DeviceInstance.objects.create(session=session, device_model=self.device, phase_config=self.planned,
+        device = DeviceInstance.objects.create(session=session, device_model=self.device, phase_config=phase.device_configs.get(),
                                                final_channels={f'{word}-kanal': 'BAD'})
         run = PresentationRun.objects.create(session=session, playlist_name=f'{word}-liste', started_at=now)
         TriggerEvent.objects.create(run=run, sequence=1, kind='trigger', trigger_value='1', message=f'{word}-marker', client_time=now)

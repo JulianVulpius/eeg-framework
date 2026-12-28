@@ -59,13 +59,14 @@ describe('chart helpers', () => {
     expect(markerLabel({ kind: 'event', trigger_value: '', message: '' })).toBe('event')
   })
 
-  it('puts markers on the top edge of the signal', () => {
+  it('puts markers on the top edge of the signal and draws the signal as a line', () => {
     const data = buildChartData(
       { points: [{ s: 0, v: 60 }, { s: 1, v: 80 }], markers: [{ s: 0.5, kind: 'event', message: 'Start' }] },
       { signalLabel: 'HR', markerLabelText: 'Markers' }
     )
     expect(data.datasets[0].data).toEqual([{ x: 0, y: 60 }, { x: 1, y: 80 }])
     expect(data.datasets[1].data).toEqual([{ x: 0.5, y: 80, label: 'Start' }])
+    expect(data.datasets.map(dataset => dataset.showLine)).toEqual([true, false])
   })
 })
 

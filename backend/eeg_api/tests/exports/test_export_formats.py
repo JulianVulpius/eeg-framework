@@ -1,5 +1,6 @@
 import csv
 import io
+import re
 import zipfile
 from datetime import date, datetime, timedelta
 
@@ -30,12 +31,14 @@ class ExcelFileTests(SimpleTestCase):
         self.assertEqual(self.read(['a', 'b', 'c', 'd', 'e', 'f'], [values])[1],
                          ['3', '72.125', '2026-03-04', '2026-03-05 10:00', '2026-07-06 14:30:15', '1890-01-02'])
 
-    def test_numbers_are_numbers_and_text_never_becomes_a_formula(self):
-        with zipfile.ZipFile(xlsx_file([('Daten', ['x'], [[5], ['=1+1'], ['5']])])) as archive:
-            sheet = archive.read('xl/worksheets/sheet1.xml').decode()
+    def test_numbers_are_numbers_and_text_stays_text_even_when_somebody_corrects_it(self):
+        with zipfile.ZipFile(xlsx_file([('Daten', ['x'], [[5], ['=1+1'], ['1-2'], ['a' * 256]])])) as archive:
+            sheet, styles = (archive.read(f'xl/{name}.xml').decode() for name in ('worksheets/sheet1', 'styles'))
         self.assertIn('<c r="A2"><v>5</v></c>', sheet)
         self.assertNotIn('<f>', sheet)
-        self.assertEqual(sheet.count('t="inlineStr"'), 3)
+        formats = re.findall(r'<xf numFmtId="(\d+)"', styles.split('<cellXfs')[1])
+        cells = re.findall(r'<c r="A[345]"(?: s="(\d)")? t="inlineStr">', sheet)
+        self.assertEqual([formats[int(style or 0)] for style in cells], ['49', '49', '0'])
 
     def test_control_characters_and_endless_texts_do_not_break_the_file(self):
         header, first, second = self.read(['x', 'y'], [['a\x00b\x1f\ufffe', 'ok'], ['z' * 40_000, None]])
@@ -136,9 +139,11 @@ class ExplanationTests(FormatCase):
         self.pair = self.question('Reihe', 'RANKING', choices=['Rot', 'Blau'])
         self.awake = self.question('Wach', 'BOOLEAN')
         self.hand = self.question('Hand', 'CHOICE', choices=['1', '2'])
-        self.stage = self.place('Fragen', self.calm, self.drinks, self.pair, self.awake, self.hand)
+        self.alpha, self.number = self.question('Alpha', 'FLOAT'), self.question('Nummer', 'INTEGER')
+        self.stage = self.place('Fragen', self.calm, self.drinks, self.pair, self.awake, self.hand, self.alpha, self.number)
         self.session = self.started(self.intro, local(2026, 3, 4, 10, 0))
-        self.answer(self.session, self.stage, (self.calm, '4'), (self.drinks, ['Tee']), (self.hand, '2'))
+        self.answer(self.session, self.stage, (self.calm, '4'), (self.drinks, ['Tee']), (self.hand, '2'),
+                    (self.alpha, '0.1234567890123456'), (self.number, '12345678901234567'))
 
     def explained(self, column='Spalte', **params):
         return {row[column]: row for row in self.table(codebook=1, **params)}
@@ -181,6 +186,7 @@ class ExplanationTests(FormatCase):
             self.assertIn('name="Erklärung der Spalten"', archive.read('xl/workbook.xml').decode())
         row, = self.table(file_type='xlsx')
         self.assertEqual((row['Fragen - Ruhig'], row['Fragen - Hand'], row['start']), ('4', '2', '2026-03-04 10:00'))
+        self.assertEqual(row['Fragen - Nummer'], '12345678901234567')
         (wide, sessions), (long, answers) = (SessionExport([self.session]).table(layout, typed=True) for layout in ('wide', 'long'))
         numbers = dict(zip(wide, next(sessions)))
         scales = [row[long.index('value')] for row in answers if row[long.index('data_type')] == 'SCALE']
@@ -300,10 +306,25 @@ class WithoutOriginalsTests(FormatCase):
 
 class TooMuchForExcelTests(FormatCase):
 
+    def setUp(self):
+        super().setUp()
+        self.trials = self.question('Einzelwerte', 'STRING')
+        self.task = self.place('Aufgabe', self.trials)
+        self.session = self.started(self.intro, local(2026, 3, 4, 10, 0) + timedelta(days=1))
+
+    def refused(self):
+        answer = self.client.get('/api/export/sessions/', {'file_type': 'xlsx'}, HTTP_ACCEPT_LANGUAGE='de')
+        return answer.status_code == 400 and answer.data['detail'] == 'Dieser Export passt nicht in eine Excel-Datei. Wählen Sie CSV.'
+
     def test_a_table_beyond_the_limits_of_excel_is_refused_with_a_way_out(self):
         from unittest import mock
-        self.started(self.intro, local(2026, 3, 4, 10, 0) + timedelta(days=1))
         with mock.patch('eeg_api.services.exports.session_export.MAX_COLUMNS', 5):
-            answer = self.client.get('/api/export/sessions/', {'file_type': 'xlsx'}, HTTP_ACCEPT_LANGUAGE='de')
-            self.assertEqual((answer.status_code, answer.data['detail']), (400, 'Dieser Export ist zu groß für eine Excel-Datei. Wählen Sie CSV.'))
+            self.assertTrue(self.refused())
             self.assertEqual(self.client.get('/api/export/sessions/').status_code, 200)
+
+    def test_an_answer_longer_than_a_cell_of_excel_is_never_cut_off(self):
+        self.answer(self.session, self.task, (self.trials, 'x' * 32_767))
+        self.assertFalse(self.refused())
+        self.answer(self.session, self.task, (self.trials, 'x' * 32_768))
+        self.assertTrue(self.refused())
+        self.assertEqual(self.table()[0]['Aufgabe - Einzelwerte'], 'x' * 32_768)

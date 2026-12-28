@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from eeg_api.audit import get_current_user
 from eeg_api.models import Session
-from eeg_api.permissions import practice_filter, visible_sessions, visible_subjects
+from eeg_api.permissions import practice_filter, visible_sessions, visible_studies, visible_subjects
 from eeg_api.query_params import parse_id
 from eeg_api.services.dates import age_on
 from eeg_api.services.sessions.session_progress import session_statuses
@@ -79,3 +79,8 @@ def visible_rows(sessions):
 def visible_people(subjects):
     user = _reader()
     return subjects if user is None else visible_subjects(subjects, user)
+
+
+def visible_events(studies):
+    user = _reader()
+    return studies if user is None else visible_studies(studies, user)

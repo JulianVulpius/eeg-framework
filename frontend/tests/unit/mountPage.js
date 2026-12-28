@@ -183,7 +183,7 @@ export function fakeServer (client, answer = () => ({})) {
   const server = { answer, status: 200, calls: [], of: (part) => server.calls.filter(call => `${call.method} ${call.url}`.includes(part)) }
   client.defaults.adapter = async (config) => {
     const data = typeof config.data === 'string' ? JSON.parse(config.data) : config.data
-    const call = { method: config.method, url: config.url, data, params: config.params, timeout: config.timeout }
+    const call = { method: config.method, url: config.url, data, params: config.params, timeout: config.timeout, headers: config.headers }
     server.calls.push(call)
     try {
       return { data: await server.answer(call), status: server.status, headers: {}, config }

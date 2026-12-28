@@ -6,8 +6,8 @@ from eeg_api.audit import set_current_user
 from eeg_api.models import DeviceInstance, EventGroupPageGroupDevice, MetaDataGroupInstance, Session
 from eeg_api.permissions import (
     MODEL_AREAS, STUDY_AREAS, TAB_AREAS, apply_invitation, apply_view_as, forbidden, forced_scope, grant_matches, grants_for,
-    is_admin, is_subject_only, kiosk_active, kiosk_session_id, require_form_right, require_own_row, scope_from_data, scope_of,
-    signed_in_by_sso, subject_profile_of, target_area_of, user_can,
+    is_admin, is_subject_only, kiosk_active, kiosk_session_id, only_own_studies, require_form_right, require_own_row,
+    scope_from_data, scope_of, signed_in_by_sso, subject_profile_of, target_area_of, user_can,
 )
 from eeg_api.query_params import parse_id
 from eeg_api.services.accounts import two_factor
@@ -38,7 +38,7 @@ BASENAME_AREAS = {
     'metadata-definitions': {'area': 'metadata'},
     'metadata-groups': {'area': 'metadata'},
     'metadata-instances': {'area': 'metadata', 'by_target': True},
-    'subjects': {'area': 'subjects', 'create_also': ['sessions']},
+    'subjects': {'area': 'subjects', 'create_also': ['sessions'], 'create_in_own_studies': ['studies.subjects']},
     'subject-profile-infos': {'area': 'subjects'},
     'media-assets': {'area': 'studies', 'also_edit': ['studies.media', 'studies.gallery', 'addons']},
     'components': {'area': 'studies'},
@@ -60,7 +60,7 @@ BASENAME_AREAS = {
 }
 
 READ_ACTIONS = {'bulk_check', 'search', 'required_status'}
-EDIT_ACTIONS = {'invitation', 'discard'}
+EDIT_ACTIONS = {'invitation', 'discard', 'reassign'}
 
 KIOSK_READ_BASENAMES = {
     'sessions', 'metadata-groups', 'metadata-instances', 'generic-category', 'device-instances',
@@ -223,7 +223,8 @@ class AreaPermission(permissions.BasePermission):
             if grant_matches(grants, scope_from_data(request.data)):
                 request._granted = ([other], 'edit')
                 return True
-        return False
+        return only_own_studies(request.user, area) and \
+            any(grants_for(request.user, part, 'edit') for part in rule.get('create_in_own_studies', []))
 
     @staticmethod
     def _invited_allowed(request, view):

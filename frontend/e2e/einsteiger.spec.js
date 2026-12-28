@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { api, DEMO, QUIET_TUTORIAL, startTour, tourCard } from './helpers.mjs'
+import { api, box, DEMO, expectCardBeside, QUIET_TUTORIAL, startTour, tourCard } from './helpers.mjs'
 
 test.beforeEach(async ({ page }) => {
   await api(page, 'PATCH', '/api/tutorial/', QUIET_TUTORIAL)
@@ -38,10 +38,15 @@ async function walk (page, actions = {}) {
 
 const modal = (page) => page.locator('.modal-content')
 
+
 test('Bericht öffnen - a click on the subject opens the report', async ({ page }) => {
   await startTour(page, 'Bericht öffnen')
+  const finished = page.getByTestId('sessions-complete').locator('[data-tour="history-report"]').first()
   await walk(page, {
-    'Bericht öffnen': () => page.locator('[data-tour="history-report"]').first().click()
+    'Bericht öffnen': async () => {
+      await expect.poll(async () => (await box(finished)).top - (await box(page.locator('.tour-spotlight'))).top).toBeCloseTo(6, 0)
+      await finished.click()
+    }
   })
   await expect(page).toHaveURL(/\/sessions\/reports\/combined/)
 })
@@ -64,6 +69,10 @@ test('Stimulus und Playlist anlegen - a stimulus without a file, then a playlist
   await walk(page, {
     'Neuer Stimulus': () => page.locator('[data-tour="crud-add"]').click(),
     Ausfüllen: async () => {
+      await page.keyboard.press('Escape')
+      await expect(modal(page)).toBeHidden()
+      await page.locator('[data-tour="crud-add"]').click()
+      await expectCardBeside(page, modal(page))
       await modal(page).locator('input.form-control').first().fill(name)
       await modal(page).locator('select:has(option[value="CUSTOM"])').selectOption('CUSTOM')
       await modal(page).getByPlaceholder('00:00:00').fill('5')

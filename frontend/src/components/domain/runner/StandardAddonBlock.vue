@@ -118,6 +118,7 @@ let saving = Promise.resolve()
 let connectedHere = false
 let run = null
 let doneAt = ''
+let isChecked = false
 
 const markCompleted = () => {
   state.value = 'completed'
@@ -294,7 +295,7 @@ const awakeKey = `addon-${props.componentId}-${props.repeat}`
 watch(() => showFrame.value && state.value === 'running', (running) => (running ? holdAwake(awakeKey) : releaseAwake(awakeKey)))
 
 watch(() => props.active, (active) => {
-  if (active && state.value !== 'completed') start()
+  if (active && isChecked && state.value !== 'completed') start()
   else if (!active && (showFrame.value || connectedHere)) stop()
 })
 
@@ -320,6 +321,7 @@ onMounted(async () => {
       }
     } catch {}
   }
+  isChecked = true
   if (props.active && state.value !== 'completed') start()
 })
 

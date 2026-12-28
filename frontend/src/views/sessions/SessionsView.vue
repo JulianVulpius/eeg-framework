@@ -27,17 +27,19 @@
       :filtered="filtered || !!text"
       :invitable="canInvite" :table-supports-metadata="meta.tableSupportsMetadata.value" :metadata-presence="meta.presence.value"
       :people-with-sessions="peopleWithSessions"
-      @start="row => startCard?.startRow(row)" @continue="continueSession"
+      @start="row => startCard?.startRow(row)" @continue="row => ifStillTheirs(row, () => startCard?.open(row.id))"
+      @reassign="row => { misplaced = row }"
       @single-report="row => report('single', { sessionId: row.id, eventId: row.eventId, subjectId: row.subjectId })"
       @combined-report="row => report('combined', { eventId: row.eventId, subjectId: row.subjectId })"
       @pagegroup-report="row => report('page-groups', { eventId: row.eventId, pageGroupId: row.pageGroupId })"
-      @invitation="row => { invited = { id: row.id, study: row.eventName } }" @edit-notes="row => { noted = row }"
+      @invitation="row => ifStillTheirs(row, () => { invited = { id: row.id, study: row.eventName } })" @edit-notes="row => { noted = row }"
       @delete-session="deleteSession" @discard-session="discardSession"
       @view-metadata="row => meta.openView(row, row.label)" @edit-metadata="row => meta.openEdit(row, row.label)"
     />
 
     <InvitationDialog :session-id="invited?.id ?? null" :study="invited?.study || ''" @close="invited = null" />
 
+    <SessionSubjectDialog :session="misplaced" :subjects="subjects" :assignments="assignments" @close="misplaced = null" @saved="loadData" />
     <SessionNotesDialog :session="noted" @close="noted = null" @saved="loadData" />
     <MetadataModals :meta="meta" />
   </div>
@@ -54,6 +56,7 @@ import SessionFilters from '@/components/domain/sessions/SessionFilters.vue'
 import SessionList from '@/components/domain/sessions/SessionList.vue'
 import SessionNotesDialog from '@/components/domain/sessions/SessionNotesDialog.vue'
 import SessionStartCard from '@/components/domain/sessions/SessionStartCard.vue'
+import SessionSubjectDialog from '@/components/domain/sessions/SessionSubjectDialog.vue'
 import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
@@ -75,7 +78,7 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuth()
 const tour = useTour()
-const { requireConfirmation } = useGlobalModal()
+const { requireConfirmation, showWarning } = useGlobalModal()
 const { formatDate } = useFormatters()
 
 const canStart = computed(() => auth.canSomewhere('sessions', 'edit'))
@@ -107,6 +110,7 @@ if (!route.query.q && !route.query.view) {
 const startCard = ref(null)
 const invited = ref(null)
 const noted = ref(null)
+const misplaced = ref(null)
 
 let preselected = null
 const { recallStudy, rememberStudy } = useStudyMemory()
@@ -208,7 +212,17 @@ const exportShown = () => router.push({
   path: '/sessions/export', query: exportQuery(filters.value, shownSessions.value.map(row => row.raw), sessions.value)
 })
 const report = (kind, query) => router.push({ path: `/sessions/reports/${kind}`, query })
-const continueSession = (row) => startCard.value?.open(row.id)
+const ifStillTheirs = async (row, then) => {
+  try {
+    const { data } = await api.get(`sessions/${row.id}/`)
+    if (data.subject === row.subjectId) {
+      then()
+      return
+    }
+    showWarning(t('views.sessions.reassign.list_outdated', { from: row.subjectName, to: data.subject_identifier }))
+    loadData()
+  } catch (error) { reportApiError(error) }
+}
 
 const askAndRemove = (remove, question) => requireConfirmation(async (answer = {}) => {
   try {

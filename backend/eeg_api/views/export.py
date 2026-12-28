@@ -40,7 +40,7 @@ class SessionExportView(APIView):
         if params.get('preview'):
             return Response(export.summary())
         if file_type == 'xlsx' and export.too_large_for_excel(layout):
-            return Response({'detail': 'This export is too large for an Excel file. Choose CSV.'}, status=400)
+            return Response({'detail': 'This export does not fit into an Excel file. Choose CSV.'}, status=400)
         ending = 'xlsx' if file_type == 'xlsx' else 'csv'
         if params.get('codebook'):
             return _download(export.codebook_file(layout, file_type), file_name(sessions, layout, ending, explained=True))

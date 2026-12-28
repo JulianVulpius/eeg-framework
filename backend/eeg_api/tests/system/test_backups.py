@@ -6,6 +6,7 @@ import tempfile
 import time
 import zipfile
 from contextlib import closing
+from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
@@ -19,6 +20,14 @@ from eeg_api.management.commands.backup_data import write_backup
 from eeg_api.models import Event, SystemSettings
 from eeg_api.services.system.backups import reminder_days
 from eeg_api.tests.fixtures import TempMediaMixin, logged_in_client, login, make_user
+
+
+def database(path, value):
+    connection = sqlite3.connect(path)
+    connection.execute('create table t (v text)')
+    connection.execute('insert into t values (?)', (value,))
+    connection.commit()
+    connection.close()
 
 
 class BackupAndRestoreTests(SimpleTestCase):
@@ -47,15 +56,13 @@ class BackupAndRestoreTests(SimpleTestCase):
         self.assertFalse(backup_data.auto_backup_due(self.folder, 2))
         self.touch('eeg_backup_auto_2031-01-01_08-00-00.zip', age_days=-900)
         self.assertTrue(backup_data.auto_backup_due(self.folder, 1), 'made while the clock of the computer was wrong')
+        made, next_morning = datetime(2020, 3, 10, 9, 30).timestamp(), datetime(2020, 3, 11, 8, 15).timestamp()
+        os.utime(self.touch('eeg_backup_auto_2020-03-10_09-30-00.zip'), (made, made))
+        self.assertFalse(backup_data.auto_backup_due(self.folder, 1, now=made + 3600))
+        self.assertTrue(backup_data.auto_backup_due(self.folder, 1, now=next_morning), 'a new day, started earlier than the last')
+        self.assertFalse(backup_data.auto_backup_due(self.folder, 2, now=next_morning))
 
     def test_restore_keeps_the_current_state(self):
-        def database(path, value):
-            connection = sqlite3.connect(path)
-            connection.execute('create table t (v text)')
-            connection.execute('insert into t values (?)', (value,))
-            connection.commit()
-            connection.close()
-
         source = self.folder / 'source.sqlite3'
         database(source, 'from backup')
         archive = self.folder / 'eeg_backup_test.zip'
@@ -87,6 +94,28 @@ class BackupAndRestoreTests(SimpleTestCase):
         self.assertFalse((live / 'evil.txt').exists())
         self.assertEqual((live / 'lsl' / 'old.xdf').read_bytes(), b'original')
         self.assertEqual((result['media_files'], result['xdf_files']), (1, 1))
+
+    def test_a_damaged_recording_stops_the_restore_before_anything_is_replaced(self):
+        source = self.folder / 'source.sqlite3'
+        database(source, 'from backup')
+        archive = self.folder / 'eeg_backup_test.zip'
+        with zipfile.ZipFile(archive, 'w') as z:
+            z.write(source, 'backend/db.sqlite3')
+            z.writestr('media/stimuli/a.png', b'png')
+            z.writestr('lsl_recordings/new.xdf', b'recording')
+        archive.write_bytes(archive.read_bytes().replace(b'recording', b'recordinG', 1))
+        live = self.folder / 'live'
+        (live / 'media').mkdir(parents=True)
+        (live / 'lsl').mkdir()
+        database(live / 'db.sqlite3', 'current')
+
+        with self.assertRaises(zipfile.BadZipFile):
+            restore_backup.restore(archive, live / 'db.sqlite3', live / 'media', live / 'lsl', stamp='T', log=lambda *_: None)
+        connection = sqlite3.connect(live / 'db.sqlite3')
+        self.assertEqual(connection.execute('select v from t').fetchone()[0], 'current')
+        connection.close()
+        self.assertEqual([path.name for path in (live / 'media').iterdir()], [])
+        self.assertEqual([path.name for path in (live / 'lsl').iterdir()], [])
 
     def test_a_backup_holds_no_key_of_a_running_sign_in_and_nothing_deleted(self):
         source, target, key = self.folder / 'db.sqlite3', self.folder / 'backup.zip', 'schluessel-der-anmeldung'
@@ -140,6 +169,15 @@ class AutoBackupCommandTests(TempMediaMixin, TestCase):
             self.assertEqual(len(backup_data.list_backups(folder)), 1)
             shown = logged_in_client().get('/api/admin/backups/').data['backups']
             self.assertEqual([entry['kind'] for entry in shown], ['auto'])
+            from_before = folder / 'eeg_backup_auto_2031-01-01_08-00-00.zip'
+            (folder / shown[0]['name']).rename(from_before)
+            os.utime(from_before, (time.time() + 86400, time.time() + 86400))
+            system.auto_backup_keep = 1
+            system.save()
+            call_command('backup_data', '--auto', stdout=io.StringIO())
+            kept = [entry['name'] for entry in backup_data.list_backups(folder)]
+            self.assertEqual(len(kept), 1)
+            self.assertNotEqual(kept, [from_before.name], 'the clock was set back: the backup just written stays')
         refused = logged_in_client().put('/api/admin/settings/', {'auto_backup_days': 0}, format='json')
         self.assertEqual(refused.status_code, 400)
 

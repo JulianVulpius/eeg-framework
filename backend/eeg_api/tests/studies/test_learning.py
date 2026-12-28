@@ -6,7 +6,7 @@ from eeg_api.models import (
     AnalysisAddon, Component, EntityMetaDataRegistry, Event, EventGroup, EventGroupPageGroup, EventStaffAssignment,
     LabGuide, Location,
     MetaDataDefinition, MetaDataGroup, MetaDataGroupCategory, MetaDataGroupInstance, MetaDataValue, PageGroup,
-    Playlist, PlaylistStimulus, PresentationRun, Role, Session, Stimulus, SubjectProfile,
+    Playlist, PlaylistStimulus, PresentationRun, Role, Session, Stimulus, SubjectProfile, UserProfile,
 )
 from eeg_api.services.studies import learning, templates
 from eeg_api.tests.fixture_files import MINIMAL
@@ -162,15 +162,21 @@ class LearningPathTests(TestCase):
 
 
 class PracticeCaffeineTests(TestCase):
-    def test_the_practice_study_asks_for_caffeine_as_a_multiple_choice(self):
-        user = make_user('anna', role_keys=['experimenter'])
-        answer = login(user).post('/api/tutorial/practice/', {}, format='json')
-        self.assertEqual(answer.status_code, 201, answer.data)
-        question = MetaDataDefinition.objects.get(name__startswith='Übung: Koffein heute')
-        self.assertEqual(question.expected_data_type, 'MULTI_CHOICE')
-        self.assertIn('Grüner Tee', question.choices)
-        stored = MetaDataValue.objects.get(definition=question)
-        self.assertIn('Kaffee', stored.value)
+    def test_the_practice_study_asks_for_caffeine_as_a_multiple_choice_in_the_language_of_the_account(self):
+        for language, name, study, tea, coffee in (('de', 'Übung: Koffein heute', 'Übung: Studie (anna-de)', 'Grüner Tee', 'Kaffee'),
+                                                   ('en', 'Practice: Caffeine today', 'Practice: Study (anna-en)', 'Green tea', 'Coffee')):
+            with self.subTest(language=language):
+                user = make_user(f'anna-{language}', role_keys=['experimenter'])
+                UserProfile.objects.filter(user=user).update(language=language)
+                client = login(user)
+                answer = client.post('/api/tutorial/practice/', {}, format='json')
+                self.assertEqual((answer.status_code, answer.data['practice']['event']['name']), (201, study))
+                question = MetaDataDefinition.objects.get(name__startswith=name)
+                self.assertEqual(question.expected_data_type, 'MULTI_CHOICE')
+                self.assertIn(tea, question.choices)
+                self.assertIn(coffee, MetaDataValue.objects.get(definition=question).value)
+                self.assertEqual(client.delete('/api/tutorial/practice/').data['kept'], [])
+                self.assertFalse(MetaDataDefinition.objects.filter(pk=question.pk).exists())
 
 
 class LearningPathMoreTests(TestCase):

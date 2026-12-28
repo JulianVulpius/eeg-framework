@@ -44,9 +44,12 @@ afterEach(async () => {
 })
 
 describe('what the export asks for', () => {
-  it('starts as it always did: one row per session, CSV with semicolon, everything in it', async () => {
+  it('starts with one row per session as an Excel file, everything in it, and says when CSV is right', async () => {
     await open()
-    expect(asked()).toEqual({ layout: 'wide', file_type: 'semicolon', event: 7, preview: 1 })
+    expect(asked()).toEqual({ layout: 'wide', file_type: 'xlsx', event: 7, preview: 1 })
+    expect(textOf(page.node('export-file-hint'))).toBe(t('views.export.file_xlsx_hint'))
+    await setType('comma')
+    expect(textOf(page.node('export-file-hint'))).toBe(t('views.export.file_csv_hint'))
   })
 
   it('counts the columns of the table per subject and offers its own format', async () => {
@@ -105,7 +108,7 @@ describe('the explanation of the columns', () => {
     await choose('long')
     await page.click(page.node('export-codebook'))
     await pass(10)
-    expect(asked()).toEqual({ layout: 'long', file_type: 'semicolon', event: 7, codebook: 1 })
+    expect(asked()).toEqual({ layout: 'long', file_type: 'xlsx', event: 7, codebook: 1 })
     expect(browser.stored.has('eeg-export')).toBe(false)
     for (const layout of ['zip', 'bids']) {
       await choose(layout)
@@ -118,7 +121,7 @@ describe('the last export', () => {
   it('is offered next time for the same study and only a click brings it back', async () => {
     await open()
     await choose('subject')
-    await setType('xlsx')
+    await setType('semicolon')
     await tick('export-complete')
     await load()
     expect(page.node('export-done')).toBeTruthy()
@@ -126,12 +129,12 @@ describe('the last export', () => {
     await page.leave()
 
     await open()
-    expect(asked()).toEqual({ layout: 'wide', file_type: 'semicolon', event: 7, preview: 1 })
+    expect(asked()).toEqual({ layout: 'wide', file_type: 'xlsx', event: 7, preview: 1 })
     const line = textOf(page.node('export-last'))
-    for (const part of ['17.12.2026', 'Tabelle je Proband', 'Nur abgeschlossene Sitzungen', '18 Sitzungen']) expect(line).toContain(part)
+    for (const part of ['17.12.2026', 'Tabelle je Proband', 'CSV mit Semikolon', 'Nur abgeschlossene Sitzungen', '18 Sitzungen']) expect(line).toContain(part)
     await page.click(t('views.export.last_again'))
     await pass(1000)
-    expect(asked()).toEqual({ layout: 'subject', file_type: 'xlsx', event: 7, complete: 1, preview: 1 })
+    expect(asked()).toEqual({ layout: 'subject', file_type: 'semicolon', event: 7, complete: 1, preview: 1 })
     expect(page.node('export-last')).toBe(null)
   })
 

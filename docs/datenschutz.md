@@ -1,8 +1,9 @@
 # Datenschutz: welche Daten das Programm speichert
 
 Diese Seite beschreibt, welche personenbezogenen Daten das EEG Framework speichert, wo sie liegen, wer sie sieht und wie
-sie gelöscht werden. Sie hilft beim Verzeichnis der Verarbeitungstätigkeiten und beim Gespräch mit der oder dem
-Datenschutzbeauftragten Ihrer Einrichtung. Sie ist eine technische Beschreibung, **keine Rechtsberatung**.
+sie gelöscht werden. Sie hilft beim Verzeichnis der Verarbeitungstätigkeiten (Art. 30 DSGVO) und beim Gespräch mit der
+oder dem Datenschutzbeauftragten Ihrer Einrichtung. Sie ist eine technische Beschreibung, **keine Rechtsberatung**. Es
+gilt das Recht Ihres Landes. English version: [`datenschutz.en.md`](datenschutz.en.md).
 
 ## Das Wichtigste
 
@@ -62,12 +63,12 @@ Arbeiten mehrere Laborrechner zusammen, liegen Datenbank und Dateien auf einem S
 
 | Daten | Wo oder was genau | Wer sie sieht |
 |---|---|---|
-| Kennung des Probanden (z. B. P-001) | Proband, Sitzungen, Export | wer das Recht *Probanden* oder *Sitzungen* hat |
+| Kennung des Probanden (z. B. P-001) | Proband, Sitzungen, Export | wer das Recht *Probanden* oder *Sitzungen* hat, mit einer Studienrolle nur in der eigenen Studie |
 | Vorname, Nachname, Geburtsdatum | Proband | nur mit dem Recht *Personenbezogene Daten: Ansehen*. Alle anderen bekommen leere Felder |
 | Geschlecht, Alter bei der Sitzung | Proband, Export | wer exportieren darf. Das Alter wird berechnet, das Geburtsdatum wird nicht exportiert |
-| Antworten aus Fragebögen, Notizen | Sitzungen | wer das Recht *Sitzungen* oder *Berichte* hat, auch wenn es nur für eine Studie gilt |
-| Zusatzformulare (z. B. Händigkeit, Sehhilfe, Medikamente) | Proband | nur mit dem Recht *Probanden*. Die Person selbst sieht sie unter *Meine Daten* |
-| Biosignale (EEG, Herzfrequenz) | Aufnahmen | wer das Recht *Sitzungen* oder *Berichte* hat |
+| Antworten aus Fragebögen, Notizen | Sitzungen | wer das Recht *Sitzungen*, *Berichte* oder *Export* hat, mit einer Studienrolle nur in der eigenen Studie |
+| Zusatzformulare (z. B. Händigkeit, Sehhilfe, Medikamente) | Proband | wer die Kennung sieht oder das Recht *Studien*, *Berichte* oder *Export* hat. Die Person selbst sieht sie unter *Meine Daten* |
+| Biosignale (EEG, Herzfrequenz) | Aufnahmen | wie die Antworten |
 | Lesebestätigungen von Dokumenten | Sitzung (Zeitpunkt und Konto) | wie die Sitzung |
 | Benutzerkonten | Benutzername, E-Mail-Adresse, Rollen, Sprache, auf Wunsch der zweite Faktor und die Kennung der Hochschule | wer Konten verwalten darf. Den Schlüssel des zweiten Faktors zeigt das Programm nur beim Einrichten |
 | Probandenkonten (freiwillig) | Konto, verknüpft mit dem Probanden | wer Konten verwalten darf. Die Person selbst sieht nur ihre eigenen Daten |
@@ -83,9 +84,14 @@ Arbeiten mehrere Laborrechner zusammen, liegen Datenbank und Dateien auf einem S
   Protokoll als CSV speichern. Auch die Bereinigung steht danach im Protokoll.
 * **Forschungsdaten** (Sitzungen, Antworten, Aufnahmen, Lesebestätigungen) löscht das Programm **nie von selbst**. Von
   Hand löschen Sie sie einzeln. Der Dialog zeigt vorher, was alles mitgelöscht wird, und verlangt bei einer Sitzung die
-  Kennung des Probanden. Dateien gelöschter Aufnahmen und der Mediathek liegen zunächst in `media\_trash\`. Endgültig
-  entfernt sie `manage.py cleanup_orphans --empty-trash`. Gelöschte und geleerte Angaben überschreibt das Programm in seiner
+  Kennung des Probanden. Gelöschte und geleerte Angaben überschreibt das Programm in seiner
   Datenbankdatei sofort. Bei PostgreSQL verschwinden sie, sobald der Datenbankserver den Platz neu benutzt.
+* **Papierkorb:** Gelöschte und ersetzte Aufnahmen und gelöschte Dateien der Mediathek liegen zunächst in `media\_trash\`.
+  Beim Start leert das Programm, was länger als 90 Tage dort liegt. Es zählt der Tag des Löschens. Die Frist stellen Sie
+  neben der des Protokolls ein, 0 heißt nie. Das Protokoll nennt danach die Zahl der Dateien. Was schon dort
+  lag, als das Programm diese Frist bekam, bleibt noch einmal die ganze Frist. Dasselbe gilt, wenn das Programm 30 Tage
+  oder länger nicht in Betrieb war oder die Uhr des Rechners falsch ging. Sofort endgültig entfernt die Dateien
+  `manage.py cleanup_orphans --empty-trash`. Nennen Sie bei Löschanfragen auch diese Frist.
 * **Probanden** lassen sich nur löschen, wenn sie keine Sitzungen mehr haben. Das schützt die Forschungsdaten. Sollen
   Name und Geburtsdatum verschwinden, leeren Sie stattdessen diese beiden Felder. Die Kennung bleibt.
 * **Konten** werden deaktiviert statt gelöscht. So bleibt lesbar, wer etwas angelegt hat.
@@ -102,7 +108,8 @@ Arbeiten mehrere Laborrechner zusammen, liegen Datenbank und Dateien auf einem S
 * **Übungsstudien** der Rundgänge enthalten nur erfundene Kennungen (`UEB-…`) und sind nur für das eigene Konto und für
   Administratoren sichtbar. *Übungsstudie löschen* entfernt sie vollständig. Echte Daten gehören nicht hinein.
 * **Außerhalb der App:** Löschen Sie die XDF-Originale in `lsl_recordings\imported\` und alte Markerprotokolle von Hand, wenn
-  Sie sie nicht mehr brauchen.
+  Sie sie nicht mehr brauchen. Beim Fragebogen für zu Hause bleiben die Eingaben im Browser des Probanden, bis er *Neu beginnen*
+  wählt, und die Antwortdatei bleibt bei seinen Downloads.
 
 ## 4. Schutz vor fremdem Zugriff
 
@@ -112,7 +119,9 @@ Arbeiten mehrere Laborrechner zusammen, liegen Datenbank und Dateien auf einem S
   bis zu zwölf Stunden angemeldet. An gemeinsam genutzten Rechnern schalten Sie dort *Beim Schließen des Fensters abmelden* ein.
   Startpasswörter müssen beim ersten Anmelden geändert werden.
 * **Rechte:** Jede Rolle hat je Bereich eine Stufe: keine, ansehen, bearbeiten oder löschen. Studienrollen gelten nur für eine
-  Studie. Geprüft wird auf dem Server, nicht nur im Browser.
+  Studie. Ein Konto, das nur Studienrollen hat, sieht auch nur diese Studien mit ihren Probanden, Sitzungen und Aufnahmen.
+  Eine Rolle des Kontos gilt für alle Studien. Vorlagen wie Fragebögen, Stimuli und Dateien der Mediathek sehen alle, die
+  mit Studien arbeiten. Geprüft wird auf dem Server, nicht nur im Browser.
 * **Zweiter Faktor:** Ein Code aus einer Authenticator-App ist für jedes Konto möglich und lässt sich je Rolle verlangen. Der
   Schlüssel liegt lesbar in der Datenbank und damit in jeder Sicherung. Wiederherstellungscodes liegen dort nur als Prüfwert.
 * **Ort der Anmeldung:** Rollen lassen sich auf das Labornetz oder den Rechner selbst beschränken. Das Programm prüft das bei
@@ -141,7 +150,8 @@ Arbeiten mehrere Laborrechner zusammen, liegen Datenbank und Dateien auf einem S
   angelegt und wer sie zuletzt geändert hat.
 
 **Was ohne Anmeldung erreichbar ist:** die Anmeldeseite mit dem zweiten Schritt und der Hochschulanmeldung, die Eingabe eines
-Einladungscodes, das Absenden einer Selbstanmeldung und der Stand der eigenen Anmeldung.
+Einladungscodes, das Absenden einer Selbstanmeldung und der Stand der eigenen Anmeldung. Solange es noch kein Konto gibt,
+lässt sich ohne Anmeldung auch der erste Administrator anlegen.
 
 **Grenzen:**
 

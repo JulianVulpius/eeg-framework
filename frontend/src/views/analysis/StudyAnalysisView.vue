@@ -148,6 +148,11 @@ const onEventChange = () => {
   reload()
 }
 
+watch(() => String(route.query.event || ''), (wanted) => {
+  if (wanted === filters.event || !events.value.some(study => isSame(study.id, wanted))) return
+  filters.event = wanted
+  onEventChange()
+})
 const openTab = (name) => {
   tab.value = name
   if (name === 'biosignals' && !signals.state.available.length) signals.loadStreams()

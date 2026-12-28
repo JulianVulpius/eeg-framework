@@ -1,7 +1,7 @@
 # EEG Framework manual
 
 This manual explains every page of the app, ordered by the tasks in a lab. Installation:
-[`INSTALLATION.en.md`](INSTALLATION.en.md). Data protection (German): [`datenschutz.md`](datenschutz.md). Your own
+[`INSTALLATION.en.md`](INSTALLATION.en.md). Data protection: [`datenschutz.en.md`](datenschutz.en.md). Your own
 components (German): [`addons.md`](addons.md). For developers: [`DEVELOPER.md`](DEVELOPER.md). Deutsch:
 [`HANDBUCH.md`](HANDBUCH.md).
 
@@ -70,7 +70,7 @@ The quickest way to a page is **Ctrl+K** and a few letters.
 | I want to … | Where in the app | More |
 |---|---|---|
 | start or end the app | Start menu → **EEG Framework**. Close the window to end it | [Chapter 1](#1-erste-schritte) |
-| practise without risk | **?** → *Explain this page* or *Next up* (practice study) | [Chapter 1](#1-erste-schritte) |
+| practise without risk | open *Sessions*, *Studies* or *Study evaluation* → **?** → *Explain this page* (practice study) | [Chapter 1](#1-erste-schritte) |
 | build everything myself once, from scratch | **?** → *Tours* → learning path, afterwards *Clean up the learning path* there | [Chapter 1](#1-erste-schritte) |
 | use ready-made questionnaires, texts or markers | *Prepare → Questionnaires*, *Appointments → Components* or *Markers* → **From a template …** | [Chapter 3b](#3b-fertige-inhalte-fragebogen-texte-marker-aufgaben-und-experimente) |
 | set where messages appear, text size or density | account at the top right → *Appearance & handling* | [Chapter 1](#1-erste-schritte) |
@@ -88,7 +88,7 @@ The quickest way to a page is **Ctrl+K** and a few letters.
 | form groups (e.g. control and intervention) | Open the study → tab *Design* → **New group** | [Chapter 3](#3-eine-studie-aufbauen-studienleitung) |
 | create subjects and add them to the study (also many at once) | Open the study → tab *Subjects* → **Add subjects** | [Chapter 3](#3-eine-studie-aufbauen-studienleitung) |
 | let subjects register themselves (QR code) | Open the study → tab *Subjects* → **Self-registration** | [Chapter 10](#10-laborbetrieb-im-netzwerk) |
-| understand what lab lists and categories are for | **?** → *Tours* → *Lab lists* and *Categories* | [Chapter 3c](#3c-laborlisten-und-kategorien) |
+| understand what lab lists and categories are for | *Administration → Lab lists* (for categories the tab *Categories*) → **?** → *Explain this page* | [Chapter 3c](#3c-laborlisten-und-kategorien) |
 | show pictures, sounds or videos | *Prepare → Stimuli* → **Add several**, putting them into a playlist right away | [Chapter 3](#3-eine-studie-aufbauen-studienleitung) |
 | write markers into the EEG | *Prepare → Markers*, they are sent in the *Presentation* | [Chapter 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
 | check whether the EEG or the smartwatch sends data | *Run → Devices & recording* | [Chapter 5](#5-eine-sitzung-durchfuhren-versuchsleitung) |
@@ -99,6 +99,7 @@ The quickest way to a page is **Ctrl+K** and a few letters.
 | see which sessions are still missing | Start page → signpost, or *Study evaluation → Progress* | [Chapter 7](#7-auswertung) |
 | read or print a session | *Run → Sessions* → report | [Chapter 6](#6-nach-der-sitzung-verlauf-berichte-export-import) |
 | correct a wrong answer | *Run → Sessions* → menu **⋯** → *View or change answers* | [Chapter 12](#12-haufige-fragen) |
+| assign a session to the right subject | *Run → Sessions* → menu **⋯** → *Assign to another subject* | [Chapter 12](#12-haufige-fragen) |
 | enter paper questionnaires later | *Evaluate → Import data* | [Chapter 6](#6-nach-der-sitzung-verlauf-berichte-export-import) |
 | get data for Excel, SPSS, JASP or R | *Evaluate → Export* or the CSV buttons of the study evaluation | [Chapter 6](#6-nach-der-sitzung-verlauf-berichte-export-import) |
 | compare groups or appointments | *Evaluate → Study evaluation* | [Chapter 7](#7-auswertung) |
@@ -252,7 +253,7 @@ A tour highlights one element after the other and explains it. Steps with a puls
 without the action, the **cross** or the Esc key ends the tour.
 
 **?** → *Tours* shows the whole learning path: finished tours have a tick, the next one is marked. *Reset progress*
-removes the ticks. There you also find a short tour that explains each area of the app.
+removes the ticks.
 
 **The learning path.** 15 hands-on tours cover everything you have to do in the lab yourself, from the first
 questionnaire to your own analysis. Together they take about 40 minutes, and you can do them in stages. You do not
@@ -264,7 +265,7 @@ will remove. Entries with other names stay. The app only offers tours whose entr
 Administrators have four of their own: *Create a role*, *Create an account*, *Set up security* and *Make a backup*.
 
 **Practice study.** **?** → *Tours* → *Create practice study* (or automatically the first hands-on tour) creates a
-small study only for your account: “Übung: Studie (your name)” with one group, one appointment, two practice subjects
+small study only for your account: “Practice: Study (your name)” with one group, one appointment, two practice subjects
 (`UEB-…`) and one finished session. Other accounts do not see it, only administrators do. *Delete practice study*
 removes it with everything you did in it.
 
@@ -310,6 +311,20 @@ not write names or data of subjects into them.
 The first four roles come with the app, under their German names. You can change all of them except *Administrator*
 and add your own. A subject account has no role, it belongs to a subject. Every area has four levels (no access, view,
 edit, delete). A **study role** gives rights for one study or one group only, e.g. “experimenter only in study A”.
+
+**Studies are separate.** An account that has only study roles sees only its studies: their design, their subjects,
+sessions, answers and recordings. If the study role applies to one group only, it sees the subjects and sessions of that
+group. If a subject belongs to several studies, only the sessions of the own study are listed there.
+
+* A role of the account (*Administration → Accounts & roles*) applies to all studies. Whoever may view for example
+  *Sessions*, *Reports* or *Export* there sees the sessions of all studies. A study role only adds rights, it takes nothing away.
+* Such an account creates new subjects in its study, and the app suggests a free identifier. Somebody who may see all
+  subjects adds a subject from another study.
+* If somebody should evaluate or export only their own study, give the account, besides the study role, a role with
+  *Reports* and *Export* and with *Sessions* and *Subjects* on *View*, both with **own only**. It then sees the names of
+  the other studies, but not their sessions and subjects.
+* Templates are there for everybody: appointments, pages, components, questionnaires, stimuli, playlists, markers,
+  devices and the media library.
 
 **Finer settings.** The role editor shows one row per area. *Show explanations* says what belongs to each.
 
@@ -578,7 +593,7 @@ The app saves at once. In an appointment the form appears through the component 
 | Type | Input in the session | Stored as | Limits |
 |---|---|---|---|
 | Text | text field | text | max. length |
-| Whole number / number | number field | number | min / max |
+| Whole number / Decimal number | number field | number | min / max |
 | Yes/No | two buttons *Yes* and *No*, without a click the question stays unanswered | true / false, otherwise empty | - |
 | Scale (Likert) | points, e.g. 1 to 5, with labels at the ends, from 12 points (e.g. 0 to 100) a slider | number | range (max. 101 points) |
 | Single choice | one option | the option | - |
@@ -679,7 +694,8 @@ presentation then no longer offers an LSL recording.
    answers & start over*. Starting over deletes the answers. Recordings, device setups, reading confirmations and the
    logs of earlier presentations are kept. If you started by mistake, choose *Discard empty session* (bin) in the
    list. That works as long as nothing is saved and only needs the right *Sessions: Edit*. If somebody is filling in the
-   first page at that moment, that input is lost.
+   first page at that moment, that input is lost. If a session ran under the wrong identifier, choose *Assign to another
+   subject* in the menu **⋯** of the row ([chapter 12](#12-haufige-fragen)).
 3. **Presentation:** If the appointment has a component *Presentation*, **Open presentation** opens it with session,
    playlist and markers, and *Back to the session* takes you to the same place. If it has not been shown completely
    yet, *Continue* asks. If something is missing at the end of the session, the last page names the pages that are
@@ -882,9 +898,10 @@ of the name.
 | The subject sends back the questionnaire itself instead of the answer file. | The app recognises that and says so. The subject opens the file once more and chooses *Save answer file* at the end. Their input is still there. |
 | The attachment cannot be filled in on a phone. | The file is made for the browser on a computer (Firefox, Chrome, Edge, Safari). |
 | A saved e-mail ends in `.msg`. | The app does not read this format of Outlook. Open the e-mail, save the attachment and choose it. |
-| The session already holds another answer. | The existing answer stays, and the check says so. It is only overwritten with the tick *Replace answers that are already in the session by those of the file*. |
+| The session already holds another answer. | The existing answer stays, and the check says so. It is only overwritten with the tick *Replace answers that are already in the session by those of the file*. An empty answer in the file never deletes an existing one. |
 | “The session was reset …” | When a session is reset, files made before are no longer valid. Make a new file and send it. |
-| A file went to the wrong subject. | The answer always goes into the session you made the file for. The identifier at the top of the questionnaire and the check show which one that is. If in doubt, reset the session and make new files. |
+| A file went to the wrong subject. | The answer always goes into the session you made the file for. The identifier at the top of the questionnaire and the check show which one that is. If in doubt, reset the session and make new files. If the answer has been read in already, assign the session to the right subject ([chapter 12](#12-haufige-fragen)). |
+| “The appointment now belongs to another subject …” | You assigned the session to another subject after making the file. The file only counts for the subject you made it for. Make a new one if needed. |
 
 An envelope under *Sessions* and in the report shows whether a file was made and whether the answer has been read in.
 You need the right *Sessions: Edit*, also as a study role.
@@ -921,9 +938,15 @@ You need the right *Sessions: Edit*, also as a study role.
 * **What the columns mean:** **Download the explanation of the columns** gives you a list of every column with its
   question and the possible values, for scales with the direction (e.g. “1 = not at all, 5 = very”). In an Excel file it
   is the second sheet, in the ZIP it is called `codebook`.
-* **Kind of file:** an Excel file or CSV. With a semicolon, decimal numbers have a comma (`7,5`), with a comma they
-  have a point (`7.5`). If an answer begins like a formula (e.g. with `=`), the CSV file has a `'` in front so that
-  Excel does not run it. The app removes it when the file is read in again.
+* **Kind of file:** The Excel file is preset. If you open a CSV file in Excel, Excel turns an identifier or an answer
+  such as “1-2” into a date and “007” into a 7. In the Excel file both stay as they are. CSV is right when R, Python or
+  SPSS reads the file. With a semicolon, decimal numbers have a comma (`7,5`), with a comma they have a point (`7.5`).
+  If an answer begins like a formula (e.g. with `=`), the CSV file has a `'` in front so that Excel does not run it.
+  The app removes it when the file is read in again. A cell in Excel holds 32,767 characters. If an answer is longer,
+  e.g. the single values of a task with several hundred trials, the export only works as CSV.
+* **Other CSV files of the app in Excel:** Tables of the evaluation, additional forms and templates for the import are
+  available as CSV only. If they contain values such as “1-2”, do not open the file with a double click but in Excel
+  with *Data → From Text/CSV*. Switch off the detection of data types in the preview window.
 * **Next time:** The file name contains the study, the content and the time. Above **Download** you see how you last
   exported this study in this browser. *Use these settings again* restores that choice.
 * **Names:** The tables contain neither names nor dates of birth, only the age at the session. Notes and recordings
@@ -933,7 +956,7 @@ You need the right *Sessions: Edit*, also as a study role.
 
   | Program | Kind of file | How to do it |
   | --- | --- | --- |
-  | Excel | Excel file | Double click. German Excel opens a CSV file with semicolon the same way. |
+  | Excel | Excel file | Double click |
   | SPSS | Excel file | *File → Import Data → Excel*, first sheet, variable names from the first row. SPSS shortens long column names and keeps the whole name as a label. |
   | JASP | Excel file | *Open → Computer*. Then check for each variable whether JASP reads it as a scale or as a group. |
   | R | Excel file or CSV | `readxl::read_excel("file.xlsx")`. CSV with semicolon: `read.csv2("file.csv", check.names = FALSE, fileEncoding = "UTF-8-BOM")`, with comma `read.csv` instead of `read.csv2`. |
@@ -1010,9 +1033,6 @@ Choose a study under *Evaluate → Study evaluation*. The page has three tabs:
       to the chosen question. It recognises end, transition and pause by the marker group of the component. If its
       end marker is not in the file, a marker counts up to the next one.
     * **Missing values:** If a subject has a recording but no value for a condition, the result names the identifier.
-    * **Older evaluations:** Until December 2026 only the piece from the start marker to the next marker counted, and
-      stopped runs counted too. So calculate evaluations by condition from that time again if the presentation had
-      transition markers, pauses or key presses or was repeated.
     * **How the app calculates:** Every stimulus gives one value. They become the mean of the session, and the
       sessions become the result.
     * **Which files the app reads:** XDF from LabRecorder, CSV and BDF from the Unicorn Recorder and EDF from other
@@ -1025,8 +1045,9 @@ Choose a study under *Evaluate → Study evaluation*. The page has three tabs:
     * A chest strap sends more values when the pulse is fast. So that fast phases do not count too much, every value
       holds until the next one arrives, for at most 3 seconds.
     * Markers from the file get the name of the stimulus if the presentation ran in the same session.
-    * A CSV file needs EEG columns (e.g. *EEG 1* or *Fz*) and an indication of time: a time column or the counter of
-      the Unicorn Recorder. The uploaded file stays as it is.
+    * A CSV file needs EEG columns (e.g. *EEG 1* or *Fz*) and an indication of time: a time column with numbers
+      (seconds or milliseconds, no time of day) or the counter of the Unicorn Recorder. The uploaded file stays as it
+      is.
 
 Numbers follow the language of the app: a point in English, a comma in German. That does not change the files. Every
 table is available as CSV for R, SPSS, JASP or Python. For the biosignals, data stream, channel and measure stand above
@@ -1241,11 +1262,16 @@ The guide **Add-ons for recordings** shows it step by step.
 * **Appearance for everybody** (*Administration → Settings*): the standard of the lab for messages, text size,
   density, animations and the ID column. It applies to the login page and to everything an account has not chosen
   itself under *Appearance & handling*.
-* **Audit log** (*Administration → Log & e-mails*): logins, rights, deletions, exports, imports, settings and changes
-  to research data, also as CSV. *Research data changed* means: somebody changed an answer after the end of the
-  session or the answer of another person, or somebody changed additional data, a note, the group or details of a
-  subject, or replaced a recording. The entry names the question or the field, not the value. There you also set how
-  long the app keeps entries.
+* **Audit log** (*Administration → Log & e-mails*): logins, rights, deletions, exports, imports, settings, sessions
+  assigned to another subject and changes to research data, also as CSV. *Research data changed* means: somebody
+  changed an answer after the end of the session or the answer of another person, or somebody changed additional
+  data, a note, the group or details of a subject, or replaced a recording. The entry names the question or the
+  field, not the value. There you also set how long the app keeps entries.
+* **Trash** (*Administration → Log & e-mails*): deleted and replaced recordings and deleted files of the media library lie
+  in the folder `media\_trash` of the data folder, sorted by the day of the deletion. From there you fetch a file back by
+  hand and upload it again. When it starts, the app empties what has been there for more than 90 days. You change the
+  period under *Retention*, 0 means never. If the program was not in use for 30 days or more, the period starts anew for
+  everything in the trash.
 * **E-mails** (*Administration → Log & e-mails*): notifications about a new account, a released questionnaire or a
   password reset. By default every e-mail becomes a file in the folder `outbox` of the data folder. You enter a mail
   server in the file `.env` in the data folder. The template is `backend\.env.example` in the program folder.
@@ -1443,8 +1469,8 @@ in exactly one questionnaire.
 | Where is my data? | In the data folder: Start menu → *Open the data folder* ([chapter 1](#1-erste-schritte)). |
 | I uninstalled the EEG Framework. Is the data gone? | Only if you ticked “Also delete all local data” while removing and confirmed the second question. Otherwise the data folder is still there, and a new installation finds everything again. |
 | The subject made a typing mistake. | Under *Sessions* choose *View or change answers* in the menu **⋯** of the row. You change many answers at once with an import in which you choose overwriting under *Existing values*. You need the right *Sessions: Edit*. |
-| Session started for the wrong subject. | If both subjects have no other session and the same group, swap their identifiers under *Subjects*. Example: `VP10` was started, `VP11` sat in front of you. First rename `VP10` to `VP10-old`, then `VP11` to `VP10` and finally `VP10-old` to `VP11`. Swap details like name and date of birth as well if they are filled in. Answers, pulse, markers and recording then belong to the right subject, only the name of the recording file stays. |
-| Session started for the wrong subject, and one of the two already has other sessions or another group. | Then the answers and the recording move one by one. 1. Under *Evaluate → Export* choose the study and the wrong subject, format *Table per session (wide)*. 2. In the file keep only the row of this session, empty the field `session_id`, enter the right identifier under `subject` and its group under `group`. 3. Read the file under *Import data* as *Questionnaire answers*, with a tick at *Create missing sessions*. 4. Under *Devices & recording → Files* get the recording again with *Choose files*, it lies in the recording folder under `imported`. Choose the new session in the field *Session*, the wrong one is suggested. 5. Look at the report of the new session and only then delete the wrong one. The pulse in the session and the log of the presentation do not move along. If there was a presentation, the new session stays *started*, so do not tick *Completed sessions only* in the export. |
+| A session ran under the wrong identifier. | Under *Sessions* choose *Assign to another subject* in the menu **⋯** of the row and look for the person who was really there. If they do not have this appointment yet, the session moves to them. If they do, the two swap their sessions, which fits two subjects who were mixed up. Everything in the session goes along: answers, additional data of the session, recordings, pulse, markers, devices, notes and state. Name, details of the person, group and other appointments stay. Another group only works if it has the same appointment, otherwise the dialog says what is missing. If it was a mistake, assign it back the same way. You need the right *Sessions: Edit*, and the log says who assigned what and when. |
+| What does not change by itself when a session is assigned? | The name of the recording file still holds the old identifier. Report, export and BIDS name the right one. Make exports and results of the analysis builder that you saved before again. If a recording is still in the folder of LabRecorder, choose its session yourself when importing. Invitations and files for at home from before are no longer valid, make new ones if needed. If the session is open somewhere right now, the app asks there before the next answer whether the right person is filling it in. |
 | The app is in the wrong language. | Change it at the top right with *Deutsch* or *English*, also on the login page. Your account remembers it. The start window and new accounts begin in the language chosen during the installation. To change it, run the setup file once more. |
 
 <a id="glossar"></a>
@@ -1471,7 +1497,7 @@ In the app, **?** → *Short guides* → *Keyboard shortcuts* → *Terms explain
 | Download folder | the folder in which the browser puts downloaded files, usually “Downloads” |
 | EEG channel | one electrode position on the head, e.g. Cz. A device measures several channels at once |
 | Engine | small helper program on the lab computer. It starts with the app, sends markers and provides LSL |
-| Export | save the answers of many sessions as one file (CSV or ZIP), e.g. for Excel, SPSS or R |
+| Export | save the answers of many sessions as one file (Excel, CSV or ZIP), e.g. for Excel, SPSS or R |
 | Form | list of questions in a fixed order. As the component “questionnaire” it appears in a session |
 | Frequency band | range of brain waves, e.g. alpha with 8 to 13 Hz |
 | Group | subjects with the same appointments in a fixed order, e.g. “control” and “intervention” |

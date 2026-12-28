@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
 from django.db.utils import OperationalError, ProgrammingError
+from django.utils import timezone
 
 OPTIONAL_MODULES = ('presentation', 'markers', 'biosignals', 'heartrate', 'take_home', 'analysis_builder', 'data_import')
 
@@ -13,6 +14,8 @@ class SystemSettings(models.Model):
     logout_on_close = models.BooleanField(default=False)
     audit_retention_days = models.PositiveIntegerField(default=0)
     mail_retention_days = models.PositiveIntegerField(default=0)
+    trash_retention_days = models.PositiveIntegerField(default=90)
+    trash_counts_from = models.DateField(default=timezone.localdate)
     last_cleanup_at = models.DateTimeField(null=True, blank=True)
     auto_backup = models.BooleanField(default=True)
     auto_backup_days = models.PositiveIntegerField(default=1)

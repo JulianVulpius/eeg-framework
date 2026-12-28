@@ -62,8 +62,7 @@
                 :table-supports-metadata="tableSupportsMetadata" :has-metadata="!!metadataPresence[row.id]"
                 :edit-title="$t('views.history.edit_notes')" edit-icon="text" :delete-level="isUntouched(row) ? 'edit' : 'delete'"
                 :delete-title="isUntouched(row) ? $t('views.sessions.discard') : ''"
-                :extra="[block.key === 'complete' && canEdit(row)
-                        && { key: 'reopen', icon: 'pencil', label: $t('views.sessions.reopen'), run: () => $emit('continue', row) }]"
+                :extra="canEdit(row) ? extraActions(row, block.key) : []"
                 @edit="$emit('edit-notes', row)" @view-metadata="$emit('view-metadata', row)" @edit-metadata="$emit('edit-metadata', row)"
                 @delete="$emit(isUntouched(row) ? 'discard-session' : 'delete-session', row)"
               />
@@ -91,6 +90,7 @@
 
 <script setup>
 import { computed, reactive, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import TableActionButtons from '@/components/table/TableActionButtons.vue'
 import SessionStatus from '@/components/domain/sessions/SessionStatus.vue'
@@ -112,11 +112,12 @@ const props = defineProps({
   metadataPresence: { type: Object, default: () => ({}) },
   peopleWithSessions: { type: Set, default: () => new Set() }
 })
-defineEmits([
-  'start', 'continue', 'single-report', 'combined-report', 'pagegroup-report', 'invitation', 'edit-notes', 'view-metadata',
+const emit = defineEmits([
+  'start', 'continue', 'reassign', 'single-report', 'combined-report', 'pagegroup-report', 'invitation', 'edit-notes', 'view-metadata',
   'edit-metadata', 'delete-session', 'discard-session'
 ])
 
+const { t } = useI18n()
 const auth = useAuth()
 const columnCount = computed(() => (props.showStudy ? 6 : 5))
 const limits = reactive({ ...FIRST_ROWS })
@@ -135,6 +136,10 @@ const isUntouched = (row) => {
   return status?.state === 'empty' && !status.has_notes && !status.device_setups && !status.earlier_runs && !props.metadataPresence[row.id]
     && !row.subjectEntry && !row.takeHome
 }
+const extraActions = (row, part) => [
+  part === 'complete' && { key: 'reopen', icon: 'pencil', label: t('views.sessions.reopen'), run: () => emit('continue', row) },
+  { key: 'reassign', icon: 'arrowLeftRight', label: t('views.sessions.reassign.action'), run: () => emit('reassign', row) }
+]
 const hasSessions = (row) => props.peopleWithSessions.has(`${row.eventId}_${row.subjectId}`)
 </script>
 

@@ -50,7 +50,7 @@
         <template v-if="isCompleted">
           <div class="stage-center complete-message">
             <h2>{{ $t('views.session_control.session_completed') }}</h2>
-            <p>{{ subject ? $t('views.session_control.completed_session', { subject }) : $t('views.session_control.completed_test') }}</p>
+            <p>{{ shownTo ? $t('views.session_control.completed_session', { subject: shownTo }) : $t('views.session_control.completed_test') }}</p>
             <button v-if="cameFromRunner" type="button" class="btn-primary" :disabled="storing.saving.value" @click="backToSession">
               {{ $t('views.session_control.back_to_session') }} <AppIcon name="arrowRight" />
             </button>
@@ -186,6 +186,7 @@ const locked = computed(() => isRunning.value || isStarting.value)
 
 const lists = useDeskLists()
 const subject = computed(() => lists.find('sessions', session.value)?.subject_identifier || '')
+const shownTo = ref('')
 const playlistName = computed(() => lists.nameOf('playlists', playlist.value))
 
 const firstPlace = { component: Number(route.query.component) || null, repeat: Number(route.query.repeat) || 0 }
@@ -291,6 +292,7 @@ const storeRun = () => storing.startRun({
   udp_target: engineInfo.value.udpTarget || ''
 })
 
+let hasLeft = false
 const start = async () => {
   if (isStarting.value) return
   isStarting.value = true
@@ -303,7 +305,12 @@ const start = async () => {
   }
   const runId = await storeRun()
   isStarting.value = false
+  if (hasLeft) {
+    stop()
+    return
+  }
 
+  shownTo.value = subject.value
   saveChoice('marker-groups', playlist.value, group.value)
   markerRoles.remember()
   run.begin()
@@ -373,7 +380,7 @@ watch(engineConnection, (state, before) => {
   if (state === 'disconnected' && before === 'connected') warn('log_engine_lost')
   else if (state === 'connected' && before !== 'connected') log.add(text('log_engine_back'))
 })
-useUnsaved(() => isRunning.value || (storing.saving.value && !!storing.syncError.value), { text: text('leave_confirm') })
+useUnsaved(() => locked.value || (storing.saving.value && !!storing.syncError.value), { text: text('leave_confirm') })
 useUnsaved(() => isUnstored.value, { text: text('log_run_not_saved') })
 
 onMounted(() => {
@@ -382,6 +389,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => { if (isRunning.value) stop() })
 onUnmounted(() => {
+  hasLeft = true
   releaseAwake('presentation')
   disconnectEngineWS()
 })

@@ -43,6 +43,7 @@ Pulse and markers get their time from the laptop. They are as exact as the trans
 | Pre-check: “Engine not connected” | Close the program and start it again. |
 | Markers are in the log but not in the EEG file | Is the marker input (UDP) switched on in the Unicorn Recorder, with the port from the panel *Recording*? Try it with **Send test marker**. |
 | “No signal from the watch yet” | Is the program started with **EEG Framework in the lab network (for tablets)**? Are watch and laptop in the same network? Does the Windows firewall allow access to port 8001? |
+| You measured under the wrong identifier | *Run → Sessions* → menu **⋯** of the row → *Assign to another subject*. Answers, pulse, markers and recording go along. |
 | You measure something other than pulse | If several signals arrive, choose the right one under *Pulse from the watch into the session*. *Devices & recording* shows all signals. You set name and unit under *Administration → Lab lists → Biosignal types*. |
 
 In detail: manual, chapter 5, “Two ways to record” (**?** → *Open the manual*).

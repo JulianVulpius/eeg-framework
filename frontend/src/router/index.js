@@ -5,6 +5,7 @@ import { useAuth } from '@/composables/useAuth'
 import { askBeforeLeaving, hasUnsaved } from '@/composables/useUnsaved'
 import { isSubjectPath } from '@/utils/accounts/permissions'
 import { invitedMayOpen } from '@/utils/participants/invitation'
+import { pageOf } from '@/utils/ui/layout'
 import { isSame } from '@/utils/values'
 
 const router = createRouter({
@@ -60,7 +61,7 @@ const router = createRouter({
         { path: 'sessions/export', component: () => import('@/views/sessions/SessionExportView.vue') },
         { path: 'sessions/import', component: () => import('@/views/sessions/DataImportView.vue') },
         { path: 'sessions/take-home', component: () => import('@/views/sessions/TakeHomeView.vue') },
-        { path: 'sessions/analysis', component: () => import('@/views/analysis/StudyAnalysisView.vue') },
+        { path: 'sessions/analysis', meta: { keep: true }, component: () => import('@/views/analysis/StudyAnalysisView.vue') },
         { path: 'sessions/analysis/builder', component: () => import('@/views/analysis/AnalysisBuilderListView.vue') },
         { path: 'sessions/analysis/builder/:id(\\d+)', component: () => import('@/views/analysis/AnalysisBuilderView.vue') },
         { path: 'sessions/reports/single', component: () => import('@/views/sessions/SingleSessionReportView.vue') },
@@ -123,7 +124,7 @@ const byRights = (to, auth) => {
 
 router.beforeEach(async (to, from) => {
   const auth = useAuth()
-  if (to.path !== from.path && auth.isLoggedIn.value && hasUnsaved() && !(await askBeforeLeaving())) return false
+  if (pageOf(to) !== pageOf(from) && auth.isLoggedIn.value && hasUnsaved() && !(await askBeforeLeaving())) return false
   await auth.ensureLoaded()
 
   if (!auth.isLoggedIn.value) return forGuests(to, auth)

@@ -12,6 +12,7 @@ from eeg_api.models import (
 )
 from eeg_api.permissions import (
     can_in_scope, events_where, forbidden, practice_filter, require_field_rights, require_own_row, user_can,
+    visible_assignments, visible_studies,
 )
 from eeg_api.query_params import body_id, body_text, filter_by_ids, parse_id
 from eeg_api.serializers.event import (
@@ -48,7 +49,7 @@ class EventViewSet(AtomicModelViewSet):
     serializer_class = EventSerializer
 
     def get_queryset(self):
-        return practice_filter(super().get_queryset(), self.request.user)
+        return practice_filter(visible_studies(super().get_queryset(), self.request.user), self.request.user)
 
     def perform_update(self, serializer):
         event = serializer.instance
@@ -92,7 +93,7 @@ class EventGalleryViewSet(AtomicModelViewSet):
     serializer_class = EventGallerySerializer
 
     def get_queryset(self):
-        queryset = EventGallery.objects.all().order_by('display_order', 'id')
+        queryset = visible_studies(EventGallery.objects.order_by('display_order', 'id'), self.request.user, 'event')
         return filter_by_ids(queryset, self.request.query_params, {'event': 'event_id'})
 
     def perform_create(self, serializer):
@@ -149,7 +150,7 @@ class EventGroupViewSet(AtomicModelViewSet):
     serializer_class = EventGroupSerializer
 
     def get_queryset(self):
-        queryset = EventGroup.objects.all().order_by('name')
+        queryset = visible_studies(EventGroup.objects.order_by('name'), self.request.user, 'event')
         return filter_by_ids(queryset, self.request.query_params, {'event': 'event_id'})
 
     def _phase_ids(self, group):
@@ -206,9 +207,9 @@ class EventSubjectAssignmentViewSet(AtomicModelViewSet):
             Session.objects.filter(subject=OuterRef('subject'), phase__event_group=OuterRef('group'))
             .order_by().values('subject').annotate(n=Count('id')).values('n')
         )
-        queryset = EventSubjectAssignment.objects.annotate(
+        queryset = visible_assignments(EventSubjectAssignment.objects.annotate(
             session_count=Coalesce(Subquery(sessions_in_group, output_field=IntegerField()), Value(0))
-        ).order_by('id')
+        ).order_by('id'), self.request.user)
         return filter_by_ids(queryset, self.request.query_params, {
             'event': 'event_id', 'subject': 'subject_id', 'group': 'group_id'
         })
@@ -272,7 +273,7 @@ class EventDeviceModelViewSet(AtomicModelViewSet):
     serializer_class = EventDeviceModelSerializer
 
     def get_queryset(self):
-        queryset = EventDeviceModel.objects.all()
+        queryset = visible_studies(EventDeviceModel.objects.all(), self.request.user, 'event')
         return filter_by_ids(queryset, self.request.query_params, {'event': 'event_id'})
 
 
@@ -287,9 +288,9 @@ class EventGroupPageGroupDeviceViewSet(AtomicModelViewSet):
     }
 
     def get_queryset(self):
-        queryset = EventGroupPageGroupDevice.objects.select_related(
+        queryset = visible_studies(EventGroupPageGroupDevice.objects.select_related(
             'phase', 'device_from_pool__device_model'
-        ).annotate(in_use=Count('instances', distinct=True)).order_by('id')
+        ).annotate(in_use=Count('instances', distinct=True)).order_by('id'), self.request.user, 'phase__event_group__event')
         return filter_by_ids(queryset, self.request.query_params, self.FILTERS)
 
     def perform_create(self, serializer):

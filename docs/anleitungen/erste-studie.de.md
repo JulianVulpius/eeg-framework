@@ -41,6 +41,7 @@ Der **Wegweiser** auf der Startseite zeigt für Ihre Studie, was erledigt ist un
 | --- | --- |
 | Eine Sitzung lässt sich nicht starten | Hat der Proband eine Gruppe? Hat die Gruppe einen Termin? Der Wegweiser auf der Startseite zeigt, was fehlt. |
 | Der Browser wurde mitten in der Sitzung geschlossen | Öffnen Sie die Sitzung unter *Sitzungen* mit **Fortsetzen**. Sie geht an derselben Stelle weiter, gespeichert ist alles bis zum letzten Klick auf *Weiter*. |
+| Sie haben die Sitzung für den falschen Probanden gestartet | Wählen Sie unter *Sitzungen* im Menü **⋯** der Zeile *Anderem Probanden zuordnen*. Alles aus der Sitzung geht mit. |
 | Eine Meldung erscheint | Lesen Sie sie ganz. Sie sagt, was nicht ging und warum. |
 | Es bleibt unklar | Notieren Sie Seite, Klick und Meldung (ein Foto genügt) und geben Sie das an die Person weiter, die das Programm betreut. |
 

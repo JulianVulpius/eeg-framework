@@ -8,7 +8,7 @@ from pathlib import Path
 from django.utils import timezone
 
 from eeg_api.models import EventGroupPageGroup, EventSubjectAssignment, Session
-from eeg_api.permissions import can_in_scope, visible_sessions, visible_subjects
+from eeg_api.permissions import can_in_scope, visible_assignments, visible_sessions, visible_subjects
 from eeg_api.services.accounts.accounts import display_name
 from eeg_api.services.coded_error import CodedError
 from eeg_api.services.participants.invitations import links_of, only_in_lab_network, subject_pages
@@ -108,9 +108,22 @@ def locked_state(session):
     return dict(Session.objects.select_for_update().values_list('take_home', flat=True).get(pk=session.pk) or {})
 
 
+def kept_for(state, subject):
+    return {'made_for': subject.pk, **state} if state.get('key') else state
+
+
+def is_for_another(state, session):
+    return state.get('made_for', session.subject_id) != session.subject_id
+
+
+def is_waiting(session):
+    state = public_state(session)
+    return state is not None and not state['imported_at']
+
+
 def public_state(session):
     state = session.take_home or {}
-    if not state.get('key'):
+    if not state.get('key') or is_for_another(state, session) and not state.get('imported_at'):
         return None
     return {name: state.get(name) for name in ('created_at', 'last_made_at', 'created_by', 'files', 'answered_at', 'imported_at',
                                                'imported_by')}
@@ -142,8 +155,8 @@ def build_file(session, user, reply_to='', note=''):
         raise TakeHomeError('no_questions', 'This appointment has no questionnaire a subject can fill in at home.',
                             subject=session.subject.identifier)
     state = locked_state(session)
-    if not state.get('key'):
-        state = {'key': secrets.token_hex(16)}
+    if not state.get('key') or is_for_another(state, session):
+        state = {**state, 'key': secrets.token_hex(16), 'made_for': session.subject_id, 'created_at': None, 'files': 0}
     now = timezone.now().isoformat()
     state.update(created_at=state.get('created_at') or now, last_made_at=now, created_by=display_name(user),
                  files=int(state.get('files') or 0) + 1)
@@ -196,8 +209,8 @@ def _appointment_rows(event, phases, user):
     links = links_of(sessions, progress)
     session_of = {(session.subject_id, session.phase_id): session for session in sessions}
     allowed = {group_id: can_in_scope(user, 'sessions', 'edit', (event.pk, group_id)) for group_id in phases_of}
-    assignments = visible_subjects(EventSubjectAssignment.objects.filter(event=event, group__isnull=False), user,
-                                   prefix='subject__')
+    assignments = visible_assignments(EventSubjectAssignment.objects.filter(event=event, group__isnull=False), user)
+    assignments = visible_subjects(assignments, user, prefix='subject__')
     rows = []
     for assignment in assignments.select_related('subject').order_by('subject__identifier', 'group_id'):
         for phase in phases_of.get(assignment.group_id, []):

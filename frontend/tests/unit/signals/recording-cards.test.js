@@ -32,9 +32,10 @@ describe('the recording in a file by LabRecorder', () => {
     fakeServer(engineApi, ({ url, data }) => {
       if (url === 'lsl/status') {
         if (lab.running && lab.grows) lab.size += 1000
-        const current = lab.running && { ...lab.running, size: lab.size, elapsed_s: 5, local: true }
+        const current = lab.running && { ...lab.running, size: lab.folderGone ? null : lab.size, elapsed_s: 5, local: true }
         const markers = { active: true, heard: !!lab.running && lab.heard }
-        return { available: true, markers, labrecorder: { reachable: lab.reachable }, recording: { recording: !!lab.running, current } }
+        const answer = { available: true, markers, labrecorder: { reachable: lab.reachable }, recording: { recording: !!lab.running, current, last: lab.last } }
+        return lab.slowStatus ? new Promise(resolve => setTimeout(() => resolve(answer), lab.slowStatus)) : answer
       }
       if (url === 'lsl/preflight') {
         story.push('check')
@@ -124,6 +125,43 @@ describe('the recording in a file by LabRecorder', () => {
     expect(story).toEqual(['forget', 'check', 'start P02_2.xdf'])
   })
 
+  it('a recording ended in another window is told at once, and the next start begins anew', async () => {
+    await open()
+    await page.use.startChecked()
+    await pass(6000)
+    lab.running = null
+    await pass(3000)
+    expect(page.text).toContain(say('ended_elsewhere'))
+    expect(problems).toEqual([say('ended_elsewhere')])
+    story.length = 0
+    const next = page.use.startChecked()
+    await pass(1000)
+    expect([await next, story]).toEqual([true, ['check', 'start P02_2.xdf']])
+    expect(page.text).not.toContain(say('ended_elsewhere'))
+  })
+
+  it('a window that only watches says nothing when the recording ends, and an answer from before the start does not end the new one', async () => {
+    lab.running = { filename: 'P02_7.xdf', session_id: 2, file_seen: true }
+    await open()
+    lab.running = null
+    await pass(3000)
+    expect([page.use.phase, problems, page.text.includes(say('ended_elsewhere'))]).toEqual(['idle', [], false])
+    lab.slowStatus = 500
+    await pass(3010)
+    const next = page.use.startChecked()
+    await pass(600)
+    expect([await next, page.use.phase, problems]).toEqual([true, 'recording', []])
+  })
+
+  it('a recording that the engine gave up after its restart is not called ended in another window', async () => {
+    await open()
+    await page.use.startChecked()
+    lab.running = null
+    lab.last = { forgotten: true }
+    await pass(3000)
+    expect(problems).toEqual([say('recorder_lost')])
+  })
+
   it('a LabRecorder that crashed during the run and is started again records the next run', async () => {
     await open()
     await page.use.startChecked()
@@ -174,13 +212,16 @@ describe('the recording in a file by LabRecorder', () => {
     lab.grows = true
     await pass(3000)
     expect(page.node('lsl-problem')).toBeNull()
+    lab.folderGone = true
+    await pass(18000)
+    expect(page.text).toContain(say('file_stuck'))
     await page.leave()
 
-    Object.assign(lab, { running: null, seen: false, grows: false, size: null })
+    Object.assign(lab, { running: null, seen: false, grows: false, size: null, folderGone: false })
     await open()
     await page.use.startChecked()
     await pass(20)
-    expect(problems.slice(1)).toEqual([say('file_not_seen')])
+    expect(problems.slice(2)).toEqual([say('file_not_seen')])
     await page.leave()
 
     Object.assign(lab, { running: null, seen: true, eeg: false, size: 812 })

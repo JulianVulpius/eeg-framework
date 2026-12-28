@@ -8,6 +8,7 @@ from eeg_api.services.forms.form_columns import OPTION_TYPES
 from eeg_api.services.imports.import_csv import multi_from_flags, ranking_from_ranks, ranking_part
 from eeg_api.services.imports.import_columns import friendly
 from eeg_api.services.imports.import_result import MAX_SHOWN, issue
+from eeg_api.services.imports.xlsx_reader import number_text
 
 
 def find_question(lookup, entries, text):
@@ -84,12 +85,22 @@ class ValuePlan:
         if definition is None:
             self.row.errors.append(issue('question_gone', f'{column}: question no longer exists', column=column))
             return ''
+        asked = frozen_definition(frozen_entry) if frozen_entry else definition
         try:
-            return normalize_metadata_value(frozen_definition(frozen_entry) if frozen_entry else definition, raw)
+            value = normalize_metadata_value(asked, raw)
         except ValueError as exc:
             self.row.errors.append(issue('value_invalid', f'{column}: {exc}', column=column, value=raw,
                                          message=translate(str(exc))))
             return ''
+        saved = self.existing.get(definition_id, '')
+        return saved if asked.expected_data_type == 'FLOAT' and _is_same_in_excel(saved, value) else value
+
+
+def _is_same_in_excel(saved, value):
+    try:
+        return float(number_text(saved)) == float(value)
+    except ValueError:
+        return False
 
 
 def _fate(current, value, mode):

@@ -15,7 +15,7 @@ _WHO = {
     'subject': ('Identifier of the subject', '', ''),
     'study': ('Study', '', ''),
     'group': ('Group of the study', '', ''),
-    'gender': ('Sex', 'F = female, M = male, O = other', 'Not entered'),
+    'gender': ('Gender', 'F = female, M = male, O = other', 'Not entered'),
 }
 _SESSION = {
     **_WHO,

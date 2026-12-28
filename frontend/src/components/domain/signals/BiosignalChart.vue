@@ -85,7 +85,6 @@ const chartOptions = computed(() => themed({
   responsive: true,
   maintainAspectRatio: false,
   animation: false,
-  showLine: false,
   scales: {
     x: {
       type: 'linear',

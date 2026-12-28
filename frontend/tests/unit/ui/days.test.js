@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fileStamp, formatDay, formatDayTime, localClock, localDay } from '@/utils/dates'
 import { noSuchDay, parseDateText } from '@/utils/ui/dateInput'
 import { buildLogTxt } from '@/utils/sessions/presentation'
+import { read, rel, sourceFiles } from '../support'
 
 describe('today shortly after midnight in Berlin', () => {
   const zone = process.env.TZ
@@ -44,5 +45,12 @@ describe('a day that is written well but does not exist', () => {
     }
     for (const text of ['', 'gestern', '12', '5.3.', 'am 31.02.2026', null]) expect(noSuchDay(text), String(text)).toBe(false)
     expect(parseDateText('29.02.2028')).toBe('2028-02-29')
+  })
+})
+
+describe('date and time on every page', () => {
+  it('come from the helpers of the app, never in the form of the browser', () => {
+    const own = sourceFiles().filter(file => /toLocale(Date|Time)String|dateStyle|timeStyle/.test(read(file))).map(rel)
+    expect(own).toEqual([])
   })
 })

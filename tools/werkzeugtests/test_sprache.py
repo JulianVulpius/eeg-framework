@@ -119,7 +119,7 @@ class LanguageTests(unittest.TestCase):
             good = starten.Service('a', 'Server mit App und Daten', [sys.executable, '-m', 'http.server', str(port), '--bind', '127.0.0.1'], folder, port)
             broken = starten.Service('kaputt', 'Engine (Marker und Geräte)', [sys.executable, '-c', "print('boom'); raise SystemExit(3)"], folder, free_port())
             steps = [('Datenbank auf Stand bringen', [sys.executable, '-c', 'print(1)'], folder, True),
-                     ('Alte Protokolle aufräumen', [sys.executable, '-c', 'raise SystemExit(2)'], folder, False)]
+                     ('Protokolle und Papierkorb aufräumen', [sys.executable, '-c', 'raise SystemExit(2)'], folder, False)]
             launcher = starten.Launcher(parts=[good], prepare=steps, out=out, logs=Path(folder) / 'logs', open_browser=lambda url: None)
             self.addCleanup(launcher.stop_all)
             self.assertTrue(launcher.prepare_all(), '\n'.join(said))
@@ -144,7 +144,7 @@ class LanguageTests(unittest.TestCase):
             text = '\n'.join(said)
             left = sorted({word for word in GERMAN_WORDS if word in text})
             self.assertEqual(left, [], f'deutsche Wörter in der englischen Konsole (starten.CONSOLE_ENGLISH ergänzen):\n{text}')
-            for expected in ('Bring the database up to date', 'Tidy up old logs', 'Server with app and data', 'is running (port',
+            for expected in ('Bring the database up to date', 'Tidy up logs and trash', 'Server with app and data', 'is running (port',
                              'Engine (markers and devices) has ended (code 3)', 'Start probe passed.', '[ERROR]'):
                 self.assertIn(expected, text)
         for mode in ('lokal', 'netz', 'paket'):

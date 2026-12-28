@@ -16,7 +16,9 @@ from eeg_api.services.accounts.accounts import display_name
 from eeg_api.services.accounts.audit_log import log_action
 from eeg_api.services.forms.answer_values import frozen_definition, normalize_metadata_value, upsert_metadata_values
 from eeg_api.services.forms.conditions import shown_questions
-from eeg_api.services.participants.take_home import FILE_FORMAT, VERSION, TakeHomeError, home_content, locked_state
+from eeg_api.services.participants.take_home import (
+    FILE_FORMAT, VERSION, TakeHomeError, home_content, is_for_another, locked_state,
+)
 from eeg_api.services.sessions.session_service import ensure_snapshot, form_instance
 
 ANSWER_FORMAT = 'eeg-framework-antwort'
@@ -91,6 +93,8 @@ def _session_of(user, data):
         raise TakeHomeError('key_void', 'The appointment was reset after this questionnaire was made.')
     if not hmac.compare_digest(str(data.get('key') or '').encode(), key.encode()):
         raise TakeHomeError('key_wrong', 'This answer does not belong to a questionnaire of this installation.')
+    if is_for_another(session.take_home, session):
+        raise TakeHomeError('other_subject', 'The appointment belongs to another subject since this questionnaire was made.')
     return session
 
 
@@ -141,6 +145,15 @@ class _FormPlan:
         instance = form_instance(session, group, *form['place']) if group is not None else None
         self.stored = {value.definition_id: value.value for value in instance.values.all()} if instance else {}
         self.questions = [self._question(frozen) for frozen in form['definitions']]
+        self._leave_out_what_kept_answers_hide()
+
+    def _leave_out_what_kept_answers_hide(self):
+        after = {str(question['id']): question['old' if question['state'] == 'kept' else 'value']
+                 for question in self.questions}
+        shown = shown_questions(self.form['definitions'], after)
+        for question in self.questions:
+            if question['state'] == 'new' and question['id'] not in shown:
+                question['state'] = 'kept'
 
     @property
     def has_unknown(self):

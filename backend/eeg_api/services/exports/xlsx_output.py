@@ -11,6 +11,7 @@ from eeg_api.services.exports.csv_output import guarded_again
 MAX_ROWS = 1_048_576
 MAX_COLUMNS = 16_384
 MAX_TEXT = 32_767
+MAX_AS_TEXT = 255
 CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 _MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
@@ -21,7 +22,7 @@ _FORBIDDEN = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]')
 _BAD_TITLE = re.compile(r"[\[\]:*?/\\']")
 _FIRST_DAY = datetime(1899, 12, 30)
 _FIRST_SAFE_DAY = date(1900, 3, 1)
-_HEADER, _DAY, _MOMENT, _SECOND = 1, 2, 3, 4
+_HEADER, _DAY, _MOMENT, _SECOND, _AS_TEXT = 1, 2, 3, 4, 5
 _PART_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml'
 
 _STYLES = (
@@ -32,11 +33,11 @@ _STYLES = (
     '<font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
     '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
     '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
-    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5">'
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6">'
     '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
     '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
     + ''.join(f'<xf numFmtId="{number}" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
-              for number in (164, 165, 166))
+              for number in (164, 165, 166, 49))
     + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>')
 
 
@@ -65,6 +66,10 @@ def _serial(value):
     return passed.days + passed.seconds / 86400, _SECOND if value.second else _MOMENT
 
 
+def _mark(style):
+    return f' s="{style}"' if style else ''
+
+
 def _cell(reference, value, style=0):
     if isinstance(value, bool):
         value = 'true' if value else 'false'
@@ -74,13 +79,13 @@ def _cell(reference, value, style=0):
             value, style = _serial(value)
         else:
             value = value.isoformat()
-    mark = f' s="{style}"' if style else ''
     if isinstance(value, (int, float, Decimal)) and math.isfinite(value):
         number = repr(value) if isinstance(value, float) else value
-        return f'<c r="{reference}"{mark}><v>{number}</v></c>'
+        return f'<c r="{reference}"{_mark(style)}><v>{number}</v></c>'
     text = _text('' if value is None else value)
     if not text:
         return ''
+    mark = _mark(style or (_AS_TEXT if len(text) <= MAX_AS_TEXT else 0))
     return f'<c r="{reference}"{mark} t="inlineStr"><is><t xml:space="preserve">{escape(text)}</t></is></c>'
 
 

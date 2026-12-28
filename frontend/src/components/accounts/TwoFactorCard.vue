@@ -98,7 +98,7 @@ const emit = defineEmits(['done'])
 
 const { t, locale } = useI18n()
 const auth = useAuth()
-const { formatDate } = useFormatters()
+const { formatDate, formatTime } = useFormatters()
 const { showToast } = useToast()
 const user = auth.user
 const state = computed(() => user.value?.two_factor || {})
@@ -134,7 +134,7 @@ const attempt = async (work) => {
   } catch (error) {
     const data = error.response?.data || {}
     problem.value = [].concat(data.password || data.code || []).join(' ') || apiErrorMessage(error, t('errors.save_failed'))
-    if (data.server_time) serverTime.value = new Date([].concat(data.server_time)[0]).toLocaleTimeString(locale.value)
+    if (data.server_time) serverTime.value = formatTime([].concat(data.server_time)[0])
   } finally {
     busy.value = false
   }

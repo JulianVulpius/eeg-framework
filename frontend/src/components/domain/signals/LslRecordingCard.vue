@@ -137,6 +137,7 @@ let hadEeg = false
 let eegConfirmed = false
 let grown = { size: -1, at: 0 }
 let wasUnheard = false
+let isNeededHere = false
 const lost = ref(false)
 const stuck = ref(false)
 const unheard = ref(false)
@@ -168,15 +169,23 @@ const seesEeg = computed(() => checks.value.some(check => check.key === 'eeg' &&
 watch(phase, (value) => (value === 'recording' ? holdAwake('lsl') : releaseAwake('lsl')))
 
 const watchSize = (recording) => {
-  if (recording.local === false || recording.size === null || recording.size === undefined) return
-  if (recording.size !== grown.size) grown = { size: recording.size, at: Date.now() }
+  const size = recording.size ?? null
+  const wasNeverSeen = size === null && grown.size < 0
+  if (recording.local === false || wasNeverSeen) return
+  if (size !== null && size !== grown.size) grown = { size, at: Date.now() }
   stuck.value = Date.now() - grown.at > (seesEeg.value ? GROW_MS : GROW_WITHOUT_EEG_MS)
 }
 
+const tellEndedElsewhere = (last) => {
+  error.value = t(last?.forgotten ? 'lsl.card.recorder_lost' : 'lsl.card.ended_elsewhere')
+  emit('problem', error.value)
+}
 const loadStatus = async () => {
+  const phaseAsked = phase.value
   try {
     status.value = await lslApi.status()
     statusError.value = ''
+    if (phase.value !== phaseAsked) return
     const { recording, markers } = status.value
     if (recording?.recording) {
       current.value = recording.current
@@ -188,6 +197,8 @@ const loadStatus = async () => {
       if (phase.value === 'idle') phase.value = 'recording'
     } else if (phase.value === 'recording') {
       phase.value = 'idle'
+      if (isNeededHere) tellEndedElsewhere(recording?.last)
+      isNeededHere = false
     }
   } catch (failure) {
     statusError.value = engineError(failure)
@@ -264,6 +275,7 @@ const importFile = async (name) => {
 }
 
 const stopRecording = async () => {
+  isNeededHere = false
   error.value = ''
   phase.value = 'stopping'
   stopPolling()
@@ -303,6 +315,11 @@ const refuse = (key) => {
   return false
 }
 const startChecked = async () => {
+  const isRecording = await isRecordingAfterChecks()
+  if (isRecording) isNeededHere = true
+  return isRecording
+}
+const isRecordingAfterChecks = async () => {
   if (stopping) await stopping
   if (phase.value === 'recording') {
     await loadStatus()

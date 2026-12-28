@@ -5,6 +5,7 @@ import TriggerAnalysisModal from '@/components/domain/triggers/TriggerAnalysisMo
 import XdfViewerModal from '@/components/domain/signals/XdfViewerModal.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import api from '@/services/api'
+import { useDropdown } from '@/composables/useDropdown'
 import { hasUnsaved } from '@/composables/useUnsaved'
 import { fakeBrowser, fakeServer, fire, mountPage, pass, restore } from '../mountPage.js'
 
@@ -107,5 +108,16 @@ describe('a dialog', () => {
     await type()
     await escape()
     expect([closed, asks()]).toEqual([1, false])
+  })
+})
+
+describe('a dropdown menu', () => {
+  it('closes with Escape while the focus is still on its button, other keys leave it open', async () => {
+    let menu
+    page = await mountPage({ setup () { menu = useDropdown(); menu.open.value = true; return () => h('div', { ref: menu.root }) } })
+    await fire(document, 'keydown', { key: 'ArrowDown' })
+    expect(menu.open.value).toBe(true)
+    await fire(document, 'keydown', { key: 'Escape' })
+    expect(menu.open.value).toBe(false)
   })
 })

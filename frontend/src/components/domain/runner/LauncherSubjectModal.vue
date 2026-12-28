@@ -33,6 +33,7 @@ import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useCrud } from '@/composables/useCrud'
+import { useFreeIdentifier } from '@/composables/useFreeIdentifier'
 import { escapeHtml } from '@/utils/help/markdown'
 import { nameWithIdentifier, personWith } from '@/utils/participants/subjects'
 import { nextIdentifier } from '@/utils/participants/subjectSeries'
@@ -50,6 +51,7 @@ const emit = defineEmits(['close', 'saved'])
 const { t } = useI18n()
 const auth = useAuth()
 const crud = useCrud()
+const freeIdentifier = useFreeIdentifier()
 const errors = crud.fieldErrors
 const saving = ref(false)
 const created = ref(null)
@@ -75,6 +77,10 @@ watch(() => props.isOpen, async (open) => {
   joinedMeanwhile.value = []
   form.value = newSubject()
   groupId.value = props.eventGroups.length === 1 ? props.eventGroups[0].id : null
+  const suggested = form.value.identifier
+  const free = await freeIdentifier(suggested)
+  if (form.value.identifier !== suggested) return
+  form.value.identifier = free
   await nextTick()
   document.getElementById('subject-identifier')?.select()
 })

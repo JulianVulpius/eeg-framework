@@ -48,12 +48,12 @@ selbst melden deshalb größere Zahlen.
 | Teil | Dateien | Tests |
 |---|---|---|
 | Projektprüfungen und Werkzeugtests | <!--n:projekt_dateien-->11<!--/n--> | <!--n:projekt_tests-->138<!--/n--> |
-| Backend | <!--n:backend_dateien-->90<!--/n--> | <!--n:backend_tests-->1098<!--/n--> |
-| Frontend: Logik | <!--n:logik_dateien-->110<!--/n--> | <!--n:logik_tests-->789<!--/n--> |
-| Frontend: Sicherheitsnetz | <!--n:sicherheit_dateien-->18<!--/n--> | <!--n:sicherheit_tests-->123<!--/n--> |
-| Klicktests | <!--n:klick_dateien-->42<!--/n--> | <!--n:klick_tests-->192<!--/n--> |
-| Engine | <!--n:engine_dateien-->16<!--/n--> | <!--n:engine_tests-->140<!--/n--> |
-| Selbsttest | 1 | <!--n:proben-->502<!--/n--> Proben |
+| Backend | <!--n:backend_dateien-->93<!--/n--> | <!--n:backend_tests-->1135<!--/n--> |
+| Frontend: Logik | <!--n:logik_dateien-->111<!--/n--> | <!--n:logik_tests-->806<!--/n--> |
+| Frontend: Sicherheitsnetz | <!--n:sicherheit_dateien-->18<!--/n--> | <!--n:sicherheit_tests-->124<!--/n--> |
+| Klicktests | <!--n:klick_dateien-->42<!--/n--> | <!--n:klick_tests-->194<!--/n--> |
+| Engine | <!--n:engine_dateien-->16<!--/n--> | <!--n:engine_tests-->142<!--/n--> |
+| Selbsttest | 1 | <!--n:proben-->538<!--/n--> Proben |
 
 ---
 
@@ -195,7 +195,8 @@ Drei Gruppen halten die Regeln fest, an denen Forschungsdaten hängen:
 
 * **Nur eigene Einträge:** `test_own_entries`, `test_subject_mode` und `test_foreign_accounts_and_forms` legen
   zwei Personen mit eigenen Daten an und rufen jede Adresse als eine der beiden auf. Nirgends dürfen Daten der anderen
-  auftauchen.
+  auftauchen. `test_own_studies` macht dasselbe mit zwei Studien und einem Konto, das nur in einer davon eine
+  Studienrolle hat.
 * **Zeit:** `test_time_axis` vergleicht Aufnahmen mit einer von Hand gerechneten Zeitachse, auch bei zwei Uhren,
   Lücken und Drift.
 * **Hin und zurück:** `test_export_rows` und `test_import_rules` prüfen Werte statt Spaltennamen. Ein eigener Export
@@ -375,6 +376,15 @@ git commit --no-verify :: nur dieses eine Mal ohne Prüfung
 ```
 
 Er dauert etwa 30 Sekunden. Die übrigen Tests gehören nicht dazu, weil sie jeden Commit lange aufhalten würden.
+
+---
+
+## Tests auf GitHub
+
+`.github/workflows/tests.yml` startet bei jedem Push auf `main` oder `dev` und bei jedem Pull Request zwei Läufe:
+`test.bat alles` auf einem frischen Windows und die Servertests auf PostgreSQL. Das Ergebnis steht auf GitHub unter „Actions“
+und als Haken oder Kreuz neben dem Commit. Ist ein Lauf rot, liegen die Protokolle und der Bericht der Klicktests dort 14 Tage
+als „logs-windows“ zum Herunterladen.
 
 ---
 

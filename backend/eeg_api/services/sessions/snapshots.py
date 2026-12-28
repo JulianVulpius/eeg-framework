@@ -127,6 +127,17 @@ def phase_snapshot(phase):
     return build_session_snapshot(Session(phase=phase))
 
 
+def snapshot_in_phase(snapshot, phase):
+    if not snapshot:
+        return snapshot
+    group, plan = phase.event_group, {entry["id"]: entry["plan_id"] for entry in _planned_devices(phase)}
+    moved = {**snapshot, "event_group": {"id": group.pk, "name": group.name},
+             "phase": {**snapshot.get("phase", {}), "id": phase.pk, "order": phase.order}}
+    if "devices" in snapshot:
+        moved["devices"] = [{**device, "plan_id": plan.get(device["id"], device["plan_id"])} for device in snapshot["devices"]]
+    return moved
+
+
 def build_device_snapshot(device_model, phase_config=None):
     if device_model is None:
         return {"schema_version": DEVICE_SNAPSHOT_VERSION, "device_model": None, "channels": [],

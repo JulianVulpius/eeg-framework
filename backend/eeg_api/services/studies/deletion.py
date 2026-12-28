@@ -9,7 +9,8 @@ from django.db.models.deletion import Collector
 
 from eeg_api.audit import get_current_user
 from eeg_api.models import MetaDataGroupInstance, MetaDataValue, Session
-from eeg_api.permissions import hidden_form_tables, own_row_allowed
+from eeg_api.permissions import hidden_form_tables, in_visible_study, own_row_allowed
+from eeg_api.services.participants.take_home import public_state
 
 MAX_EXAMPLES = 5
 
@@ -101,7 +102,8 @@ def _hidden(obj):
         return False
     owner = {'metadatavalue': 'instance', 'eventsubjectassignment': 'subject'}.get(obj._meta.model_name)
     row = getattr(obj, owner) if owner else obj
-    return _private_table(row) in hidden_form_tables(user) or not own_row_allowed(user, row, 'view')
+    return _private_table(row) in hidden_form_tables(user) or not own_row_allowed(user, row, 'view') or \
+        not in_visible_study(user, obj)
 
 
 def _private_table(row):
@@ -210,7 +212,7 @@ def build_delete_preview(obj, extra_blockers=(), also_deleted=()):
 
 
 def is_untouched(session):
-    if session.notes.strip() or session.finished_at or session.take_home or session.subject_entry:
+    if session.notes.strip() or session.finished_at or public_state(session) or session.subject_entry:
         return False
     return not build_delete_preview(session)['will_delete']
 

@@ -63,6 +63,9 @@ erDiagram
 * A **session** is one subject going through one phase: `unique(subject, phase)`. Event, group and page group are derived from the
   phase (properties), so they can never contradict each other. The same content twice needs a copy of the page group as a
   second phase, because a page group can be in a group only once.
+* A session can go to another subject of the study, or two subjects swap theirs, when both have the same page group
+  (`services/sessions/reassignment.py`). Everything that hangs on the session goes along. Nothing in a session names the subject
+  except `Session.subject` and `take_home.made_for`.
 * *Reset* deletes the answers given in the runner, the key of the questionnaire for at home and `finished_at`, and takes the snapshot
   again. Notes, additional forms, recordings, device setups and reading confirmations stay; earlier presentation runs stay but no
   longer count for the progress.
@@ -337,7 +340,7 @@ erDiagram
 ## Questionnaire for at home
 
 `Session.take_home` (JSON; empty = never used) is the only stored state:
-`{key, created_at, last_made_at, created_by, files, answered_at, imported_at, imported_by, home_answers}`.
+`{key, created_at, last_made_at, created_by, files, answered_at, imported_at, imported_by, home_answers, made_for}`.
 
 * `key`: 32 random hex characters, made with the first file of a session and written into every file for it. An answer file or answer
   code must carry the key of the session it names. Kept in the database and not derived from `SECRET_KEY`: a restored backup still
@@ -347,6 +350,8 @@ erDiagram
 * `answered_at`: when the subject saved the answer (the clock of their computer); `imported_*`: when and by whom it was read.
 * `home_answers`: a 16-character SHA-256 fingerprint per answer. In the export an answer counts as from home (`source` = `home`) while
   it still has that fingerprint.
+* `made_for`: number of the subject the files were made for (older rows get it when the session goes to another subject). While it is
+  not the subject of the session, an answer from these files is refused, and the next file gets a new key.
 * *Reset* empties the field: answers of files made before would belong to content that was replaced.
 
 The answers are stored exactly like answers of the runner. Nothing else is stored, no copy of the file and none of the answer file.
@@ -432,6 +437,8 @@ erDiagram
         bool logout_on_close "off: a login lasts 12 hours"
         int audit_retention_days "0 or 30-3650"
         int mail_retention_days "0 or 30-3650"
+        int trash_retention_days "0 or 30-3650"
+        date trash_counts_from "no file in the trash counts as older"
         datetime last_cleanup_at
         bool auto_backup
         int auto_backup_days "1-30"

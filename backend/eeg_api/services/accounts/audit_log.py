@@ -10,12 +10,12 @@ ACTIONS = [
     'user_created', 'user_changed', 'role_created', 'role_changed',
     'subject_account_created', 'subject_account_linked', 'subject_account_unlinked',
     'kiosk_started', 'kiosk_ended', 'view_as_started', 'view_as_ended',
-    'deleted', 'export', 'import', 'study_copied', 'settings_changed', 'logs_cleaned',
+    'deleted', 'export', 'import', 'study_copied', 'settings_changed', 'logs_cleaned', 'trash_emptied',
     'create', 'changed', 'backup_created', 'backup_deleted', 'backup_downloaded', 'restore_ordered', 'restore_cancelled',
     'server_ordered', 'server_order_cancelled', 'server_prepared',
     'help_package_downloaded', 'demo_data',
     'two_factor_on', 'two_factor_off', 'two_factor_reset', 'recovery_code_used', 'recovery_codes_renewed',
-    'invitation_created', 'invitation_deleted', 'invitation_used',
+    'invitation_created', 'invitation_deleted', 'invitation_used', 'session_reassigned',
     'enrolment_created', 'enrolment_ended', 'registration_received', 'registration_accepted', 'registration_declined',
 ]
 

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { api, chooseOption, startPageTour, startTour, tourCard, QUIET_TUTORIAL } from './helpers.mjs'
+import { api, chooseOption, expectCardBeside, startPageTour, startTour, tourCard, QUIET_TUTORIAL } from './helpers.mjs'
 
 test.beforeEach(async ({ page }) => {
   await api(page, 'PATCH', '/api/tutorial/', QUIET_TUTORIAL)
@@ -38,6 +38,13 @@ test('basics tour shows every step and is marked done', async ({ page }) => {
   }
   await expect(card).toBeHidden()
   await expect.poll(async () => (await api(page, 'GET', '/api/tutorial/')).tutorial.done).toContain('basics')
+})
+
+test('a dialog opened during a tour is not covered by the card', async ({ page }) => {
+  await startPageTour(page, '/masterdata/subjects')
+  await expect(tourCard(page)).toContainText('Alle Probanden')
+  await page.locator('[data-tour="crud-add"]').click()
+  await expectCardBeside(page, page.locator('.modal-content'))
 })
 
 test('session tour waits for the real clicks in the practice study', async ({ page }) => {

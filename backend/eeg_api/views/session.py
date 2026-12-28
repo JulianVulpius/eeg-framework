@@ -5,12 +5,13 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import SAFE_METHODS
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from eeg_api.models import (
     DocumentConfirmation, Invitation, Location, MetaDataDefinition, MetaDataGroup, MetaDataGroupInstance, MetaDataValue,
-    PresentationRun, Session,
+    PresentationRun, Session, SubjectProfile,
 )
 from eeg_api.permissions import (
     check_written, forced_scope, invited_session, is_subject_only, kiosk_session_id, practice_filter, require_own_row,
@@ -25,6 +26,7 @@ from eeg_api.services.forms.answer_values import upsert_metadata_values
 from eeg_api.services.forms.conditions import shown_questions
 from eeg_api.services.forms.required_forms import required_form_status
 from eeg_api.services.participants import invitations
+from eeg_api.services.sessions.reassignment import describe_reassignment, reassign_session, require_shown_subject
 from eeg_api.services.sessions.session_blueprint import generate_blueprint, session_presentation
 from eeg_api.services.sessions.session_progress import BEFORE_RESET, counted_runs, session_status, session_statuses
 from eeg_api.services.sessions.session_report import generate_report
@@ -113,6 +115,12 @@ class SessionViewSet(AtomicModelViewSet):
         return practice_filter(queryset, self.request.user, field='phase__event_group__event__is_practice',
                                owner='phase__event_group__event__created_by')
 
+    def get_object(self):
+        session = super().get_object()
+        if self.request.method not in SAFE_METHODS:
+            require_shown_subject(self.request, session)
+        return session
+
     def create(self, request: Request, *args, **kwargs) -> Response:
         launch = SessionLaunchSerializer(data=request.data)
         launch.is_valid(raise_exception=True)
@@ -156,6 +164,18 @@ class SessionViewSet(AtomicModelViewSet):
                 raise ValidationError({'detail': 'Something is already stored for this session. It can only be deleted.'})
             self.perform_destroy(session)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=True, methods=['get', 'post'])
+    def reassign(self, request, pk=None):
+        session, is_asking = self.get_object(), request.method == 'GET'
+        chosen = body_id(request.query_params if is_asking else request.data, 'to', required=True)
+        subject = get_object_or_404(SubjectProfile, pk=chosen)
+        require_own_row(request.user, subject, 'view')
+        if is_asking:
+            return Response(describe_reassignment(request.user, session, subject))
+        shown = body_id(request.data, 'from', required=True), body_id(request.data, 'swap')
+        moved = reassign_session(request, session, subject, *shown)
+        return Response(self.get_serializer(moved).data)
 
     @action(detail=False, methods=['get'], url_path='status')
     def states(self, request: Request) -> Response:
@@ -203,7 +223,7 @@ class SessionViewSet(AtomicModelViewSet):
         if is_subject_only(request.user):
             blueprint['event_group_name'] = None
             if invited_session(request.user):
-                blueprint['subject_identifier'] = None
+                blueprint['subject_identifier'] = blueprint['subject_id'] = None
             blueprint['subject_mode'] = True
         return Response(blueprint)
 

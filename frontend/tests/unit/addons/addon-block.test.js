@@ -102,6 +102,19 @@ describe('tasks in the session', () => {
     expect(events.slice(5)).toEqual(['2 event 3 ', '2 STOPPED'])
   })
 
+  it('a finished task does not start again when its page opens before the server has said that it is finished', async () => {
+    const answer = server.answer
+    server.answer = async (call) => {
+      if (!call.url.endsWith('/saved_metadata/')) return answer(call)
+      await new Promise(resolve => setTimeout(resolve, 300))
+      return { 99: '2026-12-28 10:00:00' }
+    }
+    await open(['Oddball', 'Go'])
+    page.props.now = 1
+    await pass(500)
+    expect([task('Go'), page.text.includes(t('addons.runner.run_again'))]).toEqual([undefined, true])
+  })
+
   it('a task left and opened again while its results are being saved still sends its markers', async () => {
     await open(['Oddball', 'Go'])
     const answer = server.answer

@@ -140,7 +140,10 @@ which area takes the level of another one as long as a role says nothing of its 
 
 * The Django flag is_superuser counts like the administrator role.
 * A user who still has to change the start password may only use the auth endpoints, unless the university signed them in.
-* A study role gives view on its areas everywhere: whoever works in one study may read the others.
+* What an account may read only through study roles it sees only in these studies: only_own_studies(area) for "studies", "sessions"
+  and "subjects", worked out in effective_permissions(). A role of the account that opens the area (also through IMPLIED_READ or
+  "export") opens it for all studies. visible_studies(), visible_sessions(), visible_subjects(), visible_assignments() and
+  visible_forms() cut the lists, own_row_allowed() and in_visible_study() answer for one row. New lists of study data go through them.
 * A practice study belongs to the account that made it: practice_filter() keeps it out of the lists, exports and
   assignments of everybody else. Administrators see all.
 * Filled-in forms of subjects need "subjects: view", answers and device setups of sessions "sessions: view" (PRIVATE_FORM_TABLES),
@@ -251,8 +254,11 @@ afterwards, and the browser would be free again. So a request that changed nothi
 
 ```text
 Files of deleted or replaced recordings and media move to MEDIA_ROOT/_trash/<date>/<original path>. After a wrong delete or a
-wrong upload the file can be fetched back by hand and uploaded again. The trash is not part of a backup. Emptied only on purpose:
-python manage.py cleanup_orphans --empty-trash. No model imports here: models and signals use this file.
+wrong upload the file can be fetched back by hand and uploaded again. The trash is not part of a backup. It empties itself after the
+retention (services/system/retention.py), at once with python manage.py cleanup_orphans --empty-trash. folders_deleted_before()
+takes only real folders named exactly like a day, never a link or a junction, and nothing if the trash itself is one. A file Windows
+still holds open stays, delete_folder() counts it and the next start tries again. No model imports here: models and signals use this
+file.
 ```
 
 ### `backend/eeg_api/analysis/xdf_analysis.py`
@@ -304,7 +310,7 @@ deleted rows in the file, and media/_trash is left out: what was deleted does no
 ### `backend/eeg_api/management/commands/cleanup_logs.py`
 
 ```text
-Removes entries of the audit log and the outbox that are older than the retention (services/system/retention.py). start.bat runs it
+Removes entries of the audit log and the outbox and folders of the trash older than the retention (services/system/retention.py). start.bat runs it
 at every start, --dry-run only shows the numbers. Self-registrations nobody accepted go 30 days after their link ended, whatever
 the retention says: these are names of people who never became subjects.
 ```
@@ -654,7 +660,8 @@ Export of many sessions at once (GET /api/export/sessions/):
              zip       the three tables, codebook, device setups, file list, all recording files, live values, markers and
                        a README; with XDF recordings also analysis/ with its script
              bids      services/exports/bids.py
-  file_type  xlsx, semicolon, comma
+  file_type  xlsx, semicolon, comma; without it semicolon. The page asks for xlsx unless somebody chooses CSV. An answer that
+             does not fit into a cell of Excel (32,767 characters) is refused with 400, never cut off
   complete=1 (completed sessions only), forms, sessions (ids), originals=0 (bids without sourcedata/), codebook=1 (explanation
   of the columns), preview=1 (only the numbers and the forms on offer), and the filters of session_selection.filter_sessions:
   event, group, page_group, subject, date_from, date_to, age_min, age_max
@@ -671,7 +678,10 @@ appointment or subject is chosen.
 
 ```text
 Writes .xlsx files without an extra package: inline strings, numbers as numbers, dates as dates, header bold and frozen. Text is always
-text, so no cell can become a formula. xlsx_file([(sheet title, header, rows), ...]) -> open file. The counterpart is xlsx_reader.py.
+text, so no cell can become a formula. Texts up to 255 characters have the cell format "Text" (@), so Excel leaves them alone even when
+somebody corrects them; for longer ones in that format Excel can show ####. Whole numbers with more than 15 digits are
+written as text (session_export._typed), Excel would round them. xlsx_file([(sheet title, header, rows), ...]) -> open file. The
+counterpart is xlsx_reader.py.
 ```
 
 ### `backend/eeg_api/services/forms/answer_search.py`, `backend/eeg_api/services/forms/required_forms.py`
@@ -781,7 +791,8 @@ The steps of an import, one file per question:
   import_table.py      TableImport: read every row, plan, save all plans in one transaction, keep the way back
   import_sessions.py   which session a row means (SessionMatcher), and creating a missing one. An identifier written exactly as in
                        the app wins; one that fits several subjects is an error, never a guess
-  import_values.py     which question a column means, and what storing the values would change (ValuePlan)
+  import_values.py     which question a column means, and what storing the values would change (ValuePlan). A decimal number that
+                       only lost its digits after the 15th in Excel counts as unchanged
   import_subjects.py   people with their study and group
   import_answers.py    questionnaires in the wide format
   import_forms.py      values of a hand-added form, per session or per record of another table
@@ -848,9 +859,11 @@ The phone keeps a random token and asks with POST (a token in the address would 
 only its hash. Accepting switches the state with an UPDATE ... WHERE state = waiting: if two people of the team press at the
 same moment, one of them gets a message and no second subject appears.
 
-After accepting, the phone uses an ordinary invitation. Only the FIRST appointment of the group is opened; if it has no page
-for the subject, no session is created and the team starts as usual. Opening a later appointment would show questions too
-early. The next identifier continues the newest identifier of the study (P-012 -> P-013), otherwise it starts with P-001.
+After accepting, the phone uses an ordinary invitation. own_session: the session only while it still belongs to this person,
+so a phone never gets the code of somebody else after a session was assigned to another subject. Only the FIRST appointment
+of the group is opened; if it has no page for the subject, no session is created and the team starts as usual. Opening a
+later appointment would show questions too early. The next identifier continues the newest identifier of the study (P-012 ->
+P-013), otherwise it starts with P-001.
 ```
 
 ### `backend/eeg_api/services/participants/invitations.py`
@@ -944,6 +957,34 @@ open_sessions_needing(template): the sessions that are neither complete nor fini
 playlist or marker group (needed_templates in snapshots.py). An upload component is needed until its file is there, even after the
 session was finished. views/base.py blocks the delete with it. Sessions of one appointment share
 their snapshot except for its time, so every version is read only once: about 0.3 s with 2400 sessions in SQLite, 0.5 s in PostgreSQL.
+```
+
+### `backend/eeg_api/services/sessions/reassignment.py`, `frontend/src/components/domain/sessions/SessionSubjectDialog.vue`
+
+```text
+A session that ran under the wrong identifier goes to the right subject. Only Session.subject changes (and the phase, see below):
+everything a session holds hangs on its number, and report, export, BIDS and evaluation read the identifier from the subject. Files
+keep their names. New code must never copy the identifier or the subject into a row of a session.
+
+_place_for      the appointment of the new subject with the same page group, and the session they already have there. With one the two
+                swap, without one the session moves. Otherwise NotPossible: same, no_group, no_appointment, no_right
+                (views.sessions.reassign.problem_* in the locale files)
+_give           moves one session. In another group also the phase, the group and order in the snapshot and the planned rows of the
+                devices (same device model, else none). Pages and answers stay what the subject saw. Invitations are deleted: the
+                code is on the phone of the former subject. A file for at home stays valid for whom it was made (made_for in
+                Session.take_home), so assigning back makes it valid again
+reassign_session  one transaction, both sessions locked in the order of their numbers. `from` and `swap` are what the dialog showed:
+                of two people who click at once the second gets a 409, and a swap is never taken back by a second click. For a
+                swap one session points to a subject that does not exist (minus its own number) until the other has moved, because
+                (subject, phase) is unique; the foreign keys are checked at the end of the transaction, in SQLite and PostgreSQL
+require_shown_subject  the runner sends whom it shows (X-Session-Subject: <session>:<subject>, composables/useSessionSubject.js) with
+                every request. If the session belongs to somebody else by now, answers, confirmations, notes, uploads, device setups and
+                the end of the session are refused (409 SESSION_REASSIGNED), and the page asks before it goes on. Answers stay on the
+                page. A running presentation or recording does not ask: it belongs to the person in the room and moves with the session
+
+The list reads a session again before it is continued or invited (ifStillTheirs in views/sessions/SessionsView.vue), because a list
+that is open since the morning may still show the former subject. `turn` of the blueprint counts the sessions of an appointment, so it
+can change for open sessions when one moves to another group, as it does when one is deleted.
 ```
 
 ### `backend/eeg_api/services/sessions/snapshots.py`
@@ -1078,9 +1119,10 @@ study evaluation, add-ons for recordings, BIDS) reads that copy. One translation
 * CSV: EEG columns are recognised by name (EEG 1, Fz, PO7 ...). Without any the file stays a plain file (NoSignalFile), so a list
   of subjects uploaded by mistake raises no alarm. Any delimiter but "," means decimal commas. A channel without any value and a last
   line that was cut off are left out.
-* Rate of a CSV: a time column (mean of its steps, so rounded and bundled times work; unit from their size), else counter or DT of
-  the Unicorn Recorder with 250 Hz. With a time column every piece of 2 s starts at its own measured time, so a clock that runs a
-  little off stays in step with the markers. Lost samples (a jump of the counter) become a gap in time, not a shorter recording.
+* Rate of a CSV: a time column (mean of its steps, steps back included, so rounded, bundled and trembling times work; unit from
+  their size), else counter or DT of the Unicorn Recorder with 250 Hz. With a time column every piece of 2 s starts at its own
+  measured time, so a clock that runs a little off stays in step with the markers. Lost samples (a jump of the counter) become a
+  gap in time, not a shorter recording.
 * BDF/EDF: 24 or 16 bit, EDF+/BDF+ annotations and gaps (+D), a STATUS or TRIG channel as markers, units into microvolts.
   Channels of different rates become different streams.
 * Movement goes into a stream of its own; battery, counter and validation are left in the original.
@@ -1206,6 +1248,8 @@ The practice study of the tours, one per account, so several people can practise
 Everything it creates carries the account name ("Übung: Fragebogen (anna)", identifiers "UEB-anna-1") and is remembered in
 UserProfile.tutorial['practice'], so "Übungsstudie löschen" removes exactly these rows again, with the sessions done while
 practising. Shared things it may create once (component types, the categories "Fragebogen" / "Probandenangabe") are kept.
+The texts come in the language of the account (TEXTS): an English account gets "Practice: Questionnaire (anna)" with English
+questions. Deleting knows both prefixes, so a practice study made before a change of language goes as well.
 
 One group with one appointment (welcome text + a short questionnaire), two subjects and one finished session, so the evaluation has
 something to show. The account gets a study role in it (studies + sessions up to delete), so also an experimenter whose rights
@@ -1290,8 +1334,10 @@ Copies the whole database between SQLite and PostgreSQL in either direction.
 ### `backend/eeg_api/services/system/retention.py`
 
 ```text
-How many days the audit log and the outbox are kept (0 = for ever, else 30 to 3650), set under Verwaltung -> Einstellungen. The saved
-.eml file of an outbox entry goes with it. cleanup_logs applies it at every start, or the button on the page. The clean-up
+How many days the audit log, the outbox and the trash are kept (0 = for ever, else 30 to 3650), set under Verwaltung -> Protokoll &
+E-Mails. In the trash the day of the deletion counts, but never a day before trash_counts_from: the day of the update, or the last
+time _clock_jumped() found a gap of 30 days or more between two days of use, or a clock that went back. A wrong clock therefore cannot
+empty what was deleted today. The saved .eml file of an outbox entry goes with it. cleanup_logs applies it at every start, or the button on the page. The clean-up
 itself is written to the audit log after the deletion, so that entry is kept.
 ```
 
@@ -1554,6 +1600,9 @@ sessions/<id>/presentation/          what the appointment planned and what to pr
 sessions/<id>/finish/, reset/        docs/datamodel.md, "Study design and sessions"
 sessions/<id>/discard/               DELETE with the right to edit: takes back a session started by mistake, 400 as soon as
                                      anything belongs to it (deletion.py: is_untouched)
+sessions/<id>/reassign/              with the right to edit. GET ?to=<subject> says what would happen: {problem, group, order, swap,
+                                     links_end}. POST {to, from, swap} does it, 409 when `from` or `swap` is no longer what the
+                                     dialog showed (services/sessions/reassignment.py)
 sessions/<id>/invitation/            GET, POST {days} or {withdraw: true}
 sessions/<id>/notify-subject/        e-mail to the subject account
 sessions/<id>/report/                everything for the report of one session
@@ -1676,6 +1725,8 @@ The relay behind /ws/heartrate: every message of one client is passed on to all 
 bridge, which records it as an LSL stream while it runs. With a pairing code nothing is passed on. New watch apps use
 /ws/biomarker. Every message gets the number of its connection as "sender", over both addresses, so that the page notices two
 devices with the same signal. A watch that connects again gets a new number. A field "sender" of the app itself is replaced.
+A value goes to the bridge first and to the pages afterwards, and a page that does not take a message within 0.25 s gets no more:
+a tablet that fell asleep held up the loop for 10 s, and every value in that time got the time of its late arrival.
 ```
 
 ### `engine/awake.py`
@@ -2185,7 +2236,9 @@ stroke that nobody measured.
 "Probanden hinzufügen": pick existing subjects or create a series. utils/participants/subjectSeries.js continues the most used
 pattern of the identifiers (S-040 -> S-041, S-042 ...) and refuses identifiers that exist. The group is fixed, drawn
 at random in equal parts, or left open. The subjects are created one after the other; when one fails, the dialog says
-how many are already in and continues with the rest at the next click.
+how many are already in and continues with the rest at the next click. Who sees only some subjects (study role, "own only") cannot know
+which identifiers are taken elsewhere: composables/useFreeIdentifier.js asks subjects/next-identifier/?like=P-001 for the next free
+number of the same pattern. The dialogs for one new subject do the same.
 ```
 
 ### `frontend/src/components/domain/studies/ComponentDialog.vue`
@@ -2582,6 +2635,9 @@ heard. A watch that lost its connection comes back with a new number, never with
 Records values of a watch into a session: buffer, sending every 5 seconds, retry while the server does not answer. Shared
 by "Geräte & Aufnahme" and the presentation, so both behave the same. Leaving the page sends the rest and closes the
 recording, and goes on trying until the server has it or refuses it. Until then the window is held (useUnsaved.js).
+A refusal (400, 403, 404: the recording was stopped or deleted elsewhere, or the right is gone) ends the recording here as well:
+stop() answers with refused, the number of values the server did not take, and both pages say so. Without that the stop never came
+to an end and the presentation could not start again until the page was loaded anew.
 Values and markers lie on one axis in the report, so all of them take nowEpochMs (engineApi.js), also the markers of add-ons: Date
 follows every correction of the Windows clock, performance.now() does not.
 ```
@@ -2615,7 +2671,8 @@ reportApiError(error) or, in a form, with useCrud. silentErrors: true leaves out
 is for requests that repeat themselves or whose error stands on the page. failureText(error) is the text the dialog would
 have had, for such a place. The same POST sent twice
 while the first one is running goes out once, and both calls get its answer (sendOnce). A 401 leads to the login, except for logging
-out itself (isLogout): another tab may have been faster, and the page is about to go anyway.
+out itself (isLogout): another tab may have been faster, and the page is about to go anyway. SESSION_REASSIGNED always asks, also with
+silentErrors: an add-on saves by itself, and nobody would learn why nothing is stored.
 ```
 
 ### `frontend/src/services/formAnswers.js`, `frontend/src/composables/useCategories.js`, `frontend/src/components/domain/forms/AnswerFields.vue`
@@ -3126,6 +3183,11 @@ sidebarStartsOpen(width): the menu starts closed in a window narrower than NARRO
 the window), open otherwise and when the width is unknown. Opened in a narrow window it lies over the page with a shade behind it and closes with the next page. It follows when a window
 crosses the limit. A tour opens the menu; in a narrow window only for the steps that point into it. The closed menu is also hidden
 from the keyboard and screen readers (visibility: hidden after the transition).
+
+pageOf(route) names what the main view shows: the address without the part after #, or only the path for a page that writes its own
+choice into the address (meta.keep in router/index.js: the tabs of a study, the study of the study analysis). MainLayout.vue builds the
+view anew when this name changes, and the router asks about unsaved input for the same reason. So the menu entry of the page that is
+open asks as well when the address carries more than the entry does (the presentation opened from a session).
 ```
 
 ### `frontend/src/utils/ui/recordNames.js`
@@ -3204,7 +3266,10 @@ report names the difference. The mixed order comes from session, component and r
 utils/sessions/presentationFlow.js), so it is the same after a reload and different for every session. choosePlanned finds the
 place when a playlist is shown twice.
 Typing in the field of the session drops the session chosen before, and the start waits until a session or "Keine Sitzung (Testlauf)"
-is chosen: a run and its markers cannot be moved to another session afterwards.
+is chosen: a run and its markers cannot be moved to another session afterwards. For the same reason the sentence after a run names the
+session of the run (shownTo), not the one chosen since.
+Leaving is asked about from the click on "Start" on, not only once the first stimulus is shown: the recordings may take seconds to
+start. A run that was created after the page was left is closed as stopped at once (hasLeft), or it would go on without a screen.
 ```
 
 ### `frontend/src/views/sessions/SessionRunnerView.vue`

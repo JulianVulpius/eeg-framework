@@ -93,7 +93,8 @@ one link per subject instead of the files.
 
 The list shows which sessions are in progress or completed and who is up next. For every session you see which pages
 are filled in, which recordings there are and whether there were problems. From here you open and print the report of
-a session, a subject or an appointment.
+a session, a subject or an appointment. If a session ran under the wrong identifier, you assign it with all its data to the
+right subject.
 
 ![The report of a session](bilder/en/bericht.png)
 

@@ -103,7 +103,7 @@ describe('the result of the biosignals', () => {
 })
 
 describe('the questions of a study split by an answer', () => {
-  it('go to the server for the page and for the file of the questions, and end with the study', async () => {
+  it('go to the server for the page and for the file of the questions, and end with the study, also when a link names another one', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const data = { progress: { rows: [], groups: [], totals: {} }, questions: { questions: [], condition_questions: [{ source: 'subject', id: 12, name: 'Hand' }] } }
     server = fakeServer(api, ({ url, params }) => {
@@ -123,6 +123,9 @@ describe('the questions of a study split by an answer', () => {
     await choose('analysis-event', '2')
     await pass(20)
     expect(server.of('analysis/study/').at(-1).params.condition_question).toBeUndefined()
+    await page.router.push('/analysis/study?event=1')
+    await pass(20)
+    expect([server.of('analysis/study/').at(-1).params.event, page.router.currentRoute.value.query.event]).toEqual(['1', '1'])
   })
 })
 

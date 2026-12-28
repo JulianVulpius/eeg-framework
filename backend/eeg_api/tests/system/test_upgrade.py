@@ -85,6 +85,7 @@ class FromVersion10Tests(UpgradeCase):
 
     def fill(self):
         self.day = timezone.make_aware(datetime(2025, 11, 20, 9, 30))
+        self.system = self.add('SystemSettings', audit_retention_days=365)
         user = self.add('User', 'auth', username='anna', password=make_password(PASSWORD))
         profile = self.apps.get_model(APP, 'UserProfile').objects.get_or_create(user=user)[0]
         profile.roles.add(self.apps.get_model(APP, 'Role').objects.get(key='study_lead'))
@@ -153,6 +154,8 @@ class FromVersion10Tests(UpgradeCase):
         self.assertEqual(self.after['Component'][self.gallery.pk]['component_type_id'], media)
         self.assertEqual(self.after['MetaDataDefinition'][self.hours.pk]['description'], '')
         self.assertIn('PRESENTATION', {row['identifier'] for row in self.after['ComponentType'].values()})
+        system = self.after['SystemSettings'][self.system.pk]
+        self.assertEqual((system['trash_retention_days'], system['trash_counts_from']), (90, timezone.localdate()))
 
         client = login(ContentType.objects.get(app_label='auth', model='user').model_class().objects.get(username='anna'))
         self.assertEqual(client.get('/api/auth/me/').data['levels']['studies'], 'delete')

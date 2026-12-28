@@ -15,7 +15,7 @@ The program shows the short guides and the manual itself: **?** at the top right
 | use several lab computers with shared data | [Several lab computers with one server](anleitungen/server-laptop.en.md) |
 | look up a page of the program | [MANUAL.md](MANUAL.md) |
 | sign in with the university account (for the IT) | [hochschul-login.en.md](hochschul-login.en.md) |
-| know what is stored where | [datenschutz.md](datenschutz.md) (German) |
+| know what is stored where | [datenschutz.en.md](datenschutz.en.md) |
 
 ## For developers
 

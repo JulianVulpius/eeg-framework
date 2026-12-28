@@ -107,6 +107,12 @@ describe('help for a page leads to a chapter of the manual', () => {
       .toEqual([])
   })
 
+  it('both data protection texts have the same chapters with as many table rows, points and paragraphs', () => {
+    const [german, english] = ['datenschutz.md', 'datenschutz.en.md'].map(name => [...shape(path.join(ROOT, 'docs', name)).values()])
+    expect(german.length).toBeGreaterThan(5)
+    expect(english, 'Was in docs/datenschutz.md ergänzt oder gestrichen wurde, in docs/datenschutz.en.md nachziehen (und umgekehrt).').toEqual(german)
+  })
+
   it('helpTopic: every link inside the English manual points to a chapter that exists', () => {
     const known = chapters(ENGLISH)
     const lines = read(ENGLISH).split(/\r?\n/)

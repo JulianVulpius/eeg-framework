@@ -44,5 +44,9 @@ class Registration(models.Model):
         db_table = 'Registration'
         constraints = [models.UniqueConstraint(fields=['enrolment', 'number'], name='registration_number_once')]
 
+    @property
+    def own_session(self):
+        return self.session if self.session_id and self.session.subject_id == self.subject_id else None
+
     def __str__(self):
         return f'Registration {self.number}'

@@ -95,7 +95,8 @@ Adresse auch eine Tabelle mit einem Link je Proband.
 
 Die Liste zeigt, welche Sitzungen angefangen oder abgeschlossen sind und wer als Nächstes dran ist. Zu jeder Sitzung
 sehen Sie, welche Seiten ausgefüllt sind, welche Aufnahmen es gibt und ob es Probleme gab. Von hier aus öffnen und
-drucken Sie den Bericht einer Sitzung, eines Probanden oder eines Termins.
+drucken Sie den Bericht einer Sitzung, eines Probanden oder eines Termins. Lief eine Sitzung unter der falschen Kennung,
+ordnen Sie sie mit allen Daten dem richtigen Probanden zu.
 
 ![Der Bericht einer Sitzung](bilder/de/bericht.png)
 

@@ -7,6 +7,7 @@ import { menuStructure } from '@/config/menuConfig'
 import { TOURS } from '@/utils/help/tours'
 import { RANGES, validateSettings } from '@/utils/system/systemSettings'
 import api from '@/services/api'
+import RetentionCard from '@/components/domain/admin/RetentionCard.vue'
 import AuditLogView from '@/views/admin/AuditLogView.vue'
 import TestCentreView from '@/views/admin/TestCentreView.vue'
 import { fakeBrowser, fakeServer, mountPage, pass, refused, restore } from '../mountPage.js'
@@ -14,15 +15,38 @@ import { fakeBrowser, fakeServer, mountPage, pass, refused, restore } from '../m
 const t = (key, params) => `${key}:${JSON.stringify(params)}`
 
 describe('system settings', () => {
-  const valid = { idle_logout_minutes: 30, max_failed_logins: 5, lock_minutes: 5, audit_retention_days: 0, mail_retention_days: 365 }
+  const valid = { idle_logout_minutes: 30, max_failed_logins: 5, lock_minutes: 5, audit_retention_days: 0, mail_retention_days: 365, trash_retention_days: 90 }
 
   it('accepts the defaults and checks the ranges like the backend', () => {
     expect(validateSettings(valid, t)).toEqual({})
     expect(RANGES.idle_logout_minutes).toEqual([5, 480])
-    const errors = validateSettings({ ...valid, idle_logout_minutes: 2, max_failed_logins: 2.5, audit_retention_days: 10, mail_retention_days: '' }, t)
-    expect(Object.keys(errors).sort()).toEqual(['audit_retention_days', 'idle_logout_minutes', 'mail_retention_days', 'max_failed_logins'])
+    const errors = validateSettings({ ...valid, idle_logout_minutes: 2, max_failed_logins: 2.5, audit_retention_days: 10, mail_retention_days: '', trash_retention_days: 29 }, t)
+    expect(Object.keys(errors).sort()).toEqual(['audit_retention_days', 'idle_logout_minutes', 'mail_retention_days', 'max_failed_logins', 'trash_retention_days'])
     expect(errors.idle_logout_minutes).toBe('settings.error_range:{"min":5,"max":480}')
     expect(errors.audit_retention_days).toBe('settings.error_retention:{"min":30,"max":3650}')
+  })
+})
+
+describe('the retention', () => {
+  afterEach(restore)
+
+  it('names the files in the trash and empties it when nothing else is due', async () => {
+    vi.useFakeTimers()
+    fakeBrowser()
+    useAuth().user.value = { username: 'admin', is_admin: true }
+    const days = { audit_retention_days: 0, mail_retention_days: 0, trash_retention_days: 90 }
+    const counts = { audit_entries: 0, audit_total: 5, mail_entries: 0, mail_total: 0, eml_files: 0, trash_files: 3, trash_total: 8 }
+    const result = { audit_entries: 0, mail_entries: 0, eml_files: 0, eml_errors: 0, trash_files: 2, trash_left: 1 }
+    fakeServer(api, ({ method }) => (method === 'post' ? { result } : { ...days, retention: { ...days, ...counts, last_cleanup_at: null } }))
+    const page = await mountPage(RetentionCard)
+    await pass(50)
+    expect(page.text).toContain('3 von 8 Dateien im Papierkorb')
+    expect(page.node(node => node.props.id === 'settings-trash_retention_days').value).toBe(90)
+    await page.click('Jetzt bereinigen')
+    await useGlobalModal().confirm()
+    await pass(50)
+    await page.leave()
+    expect(useToast().toasts.value.splice(0).map(toast => toast.message).join(' ')).toMatch(/2 Dateien im Papierkorb.*1 Datei im Papierkorb ließ sich nicht löschen/)
   })
 })
 

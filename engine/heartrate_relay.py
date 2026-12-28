@@ -1,3 +1,4 @@
+import asyncio
 import json
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
@@ -7,6 +8,7 @@ from sockets import next_text
 from sources.smartwatch import bridge, connection_numbers
 
 router = APIRouter()
+SLOW_PAGE_S = 0.25
 
 
 class ConnectionManager:
@@ -26,15 +28,17 @@ class ConnectionManager:
             print(f"[HEARTRATE] page or device disconnected, {len(self.active_connections)} left")
 
     async def broadcast(self, message: str, sender: WebSocket | None = None):
-        dead = []
         for connection in list(self.active_connections):
-            if connection != sender:
-                try:
-                    await connection.send_text(message)
-                except Exception:
-                    dead.append(connection)
-        for connection in dead:
-            self.disconnect(connection)
+            if connection != sender and not await _sent_in_time(connection, message):
+                self.disconnect(connection)
+
+
+async def _sent_in_time(connection: WebSocket, message: str) -> bool:
+    try:
+        await asyncio.wait_for(connection.send_text(message), SLOW_PAGE_S)
+    except Exception:
+        return False
+    return True
 
 
 manager = ConnectionManager()
@@ -62,11 +66,11 @@ async def websocket_endpoint(websocket: WebSocket):
         while True:
             data = await next_text(websocket)
             message = _parsed(data)
-            if not bridge.pairing_required:
-                await manager.broadcast(_with_sender(message, data, number), sender=websocket)
             try:
                 bridge.handle_legacy(access.client_host(websocket) or "", message)
             except (ValueError, TypeError, AttributeError):
                 pass
+            if not bridge.pairing_required:
+                await manager.broadcast(_with_sender(message, data, number), sender=websocket)
     except WebSocketDisconnect:
         manager.disconnect(websocket)

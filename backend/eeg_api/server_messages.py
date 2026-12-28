@@ -271,6 +271,11 @@ GERMAN = {
     "The file is still being written (is LabRecorder still recording?).":
         "Die Datei wird noch geschrieben (nimmt LabRecorder noch auf?).",
     "This recording has been stopped.": "Diese Aufnahme ist beendet.",
+    "This session now belongs to another subject. Your last entries are not saved yet.":
+        "Diese Sitzung gehört jetzt einem anderen Probanden. Ihre letzten Eingaben sind noch nicht gespeichert.",
+    "Something about these sessions has changed in the meantime. Nothing was assigned. Please look at the list again.":
+        "An diesen Sitzungen hat sich inzwischen etwas geändert. Es wurde nichts zugeordnet. "
+        "Bitte sehen Sie noch einmal in die Liste.",
     "Another file arrived here at the same moment and was kept. Look at it, then upload yours again if needed.":
         "Im selben Augenblick ist hier eine andere Datei angekommen, sie wurde behalten. Sehen Sie sie an und laden Sie Ihre "
         "bei Bedarf noch einmal hoch.",
@@ -358,7 +363,8 @@ GERMAN = {
         "numpy ist nicht installiert (im Ordner backend: venv\\Scripts\\python.exe -m pip install -r "
         "requirements.txt).",
     "the file does not say how many values there are per second":
-        "In der Datei steht nicht, wie viele Werte es pro Sekunde gibt. Eine Spalte mit der Zeit würde genügen.",
+        "In der Datei steht nicht, wie viele Werte es pro Sekunde gibt. Eine Spalte mit der Zeit als Zahl (Sekunden oder "
+        "Millisekunden) würde genügen.",
     "the file has no values": "Die Datei enthält keine Messwerte.",
     "the header of the file is damaged": "Der Kopf der Datei ist beschädigt.",
     "the file cannot be read: {0}": "Die Datei lässt sich nicht lesen: {0}",
@@ -530,7 +536,7 @@ GERMAN = {
     "Identifier of the subject": "Kennung des Probanden",
     "Study": "Studie",
     "Group of the study": "Gruppe der Studie",
-    "Sex": "Geschlecht",
+    "Gender": "Geschlecht",
     "F = female, M = male, O = other": "F = weiblich, M = männlich, O = divers",
     "Not entered": "Nicht eingetragen",
     "None": "Keine",
@@ -614,7 +620,7 @@ GERMAN = {
     "Subjects": "Probanden",
     "Answers": "Antworten",
     "Explanation of the columns": "Erklärung der Spalten",
-    "This export is too large for an Excel file. Choose CSV.": "Dieser Export ist zu groß für eine Excel-Datei. Wählen Sie CSV.",
+    "This export does not fit into an Excel file. Choose CSV.": "Dieser Export passt nicht in eine Excel-Datei. Wählen Sie CSV.",
 }
 
 NOT_TEXT = frozenset({'error_code', 'code', 'params', 'blocking_models', 'field', 'fields'})

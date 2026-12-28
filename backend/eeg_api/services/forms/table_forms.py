@@ -12,7 +12,7 @@ from eeg_api.services.exports.csv_output import number
 from eeg_api.services.exports.session_export import TYPED_IN_NUMBERS
 from eeg_api.services.forms.form_columns import OPTION_TYPES, QuestionNames, as_entry, named_columns, option_values
 from eeg_api.services.imports.import_result import ImportOptionError
-from eeg_api.services.sessions.session_selection import visible_people
+from eeg_api.services.sessions.session_selection import visible_events, visible_people
 
 MANUAL = MetaDataGroupInstance.CreationSource.MANUAL
 NAME_FIELDS = {
@@ -30,7 +30,8 @@ def table_of(model_name):
 
 def table_rows(content_type):
     rows = content_type.model_class().objects.order_by(NAME_FIELDS[content_type.model], 'pk')
-    return list(visible_people(rows) if content_type.model == 'subjectprofile' else rows)
+    visible = {'subjectprofile': visible_people, 'event': visible_events}.get(content_type.model, list)
+    return list(visible(rows))
 
 
 def session_form(group_id):

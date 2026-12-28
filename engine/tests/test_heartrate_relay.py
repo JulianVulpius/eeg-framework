@@ -2,12 +2,15 @@ import asyncio
 import json
 import unittest
 from types import SimpleNamespace
+from unittest import mock
 
 from fastapi import WebSocketDisconnect
 
 import engine_test_env  # noqa: F401
 import heartrate_relay
 import lsl_api
+import lsl_support
+import preflight
 from sources.smartwatch import bridge
 from test_access import APP, TABLET, lan_mode
 from test_udp_markers import FakeSocket
@@ -33,6 +36,18 @@ class GoneDevice(Device):
         if data["type"] == "welcome" and self.sent:
             raise WebSocketDisconnect(1006)
         await super().send_json(data)
+
+
+class StuckPage(Device):
+
+    async def send_text(self, text):
+        await asyncio.sleep(3600)
+
+
+class CountingPage(Device):
+
+    async def send_text(self, text):
+        self.sent.append(lsl_api.manager.running["smartwatch"].samples)
 
 
 def without_sender(messages):
@@ -67,6 +82,30 @@ class HeartratePageTests(unittest.IsolatedAsyncioTestCase):
         await heartrate_relay.websocket_endpoint(Device({"bpm": 199}))
         self.assertEqual(self.page.sent, [])
         self.assertEqual(lsl_api.manager.running["smartwatch"].samples, 0)
+
+    async def warnings(self):
+        with mock.patch.object(lsl_support, "resolve_streams", return_value=[]):
+            return [check["key"] for check in (await preflight.preflight(lsl_api.manager.running))["checks"] if check["level"] == "warn"]
+
+    async def test_a_watch_that_sends_while_its_source_is_off_is_named_before_the_recording(self):
+        watch = bridge.connect("192.168.1.77")
+        self.assertNotIn("smartwatch_off", await self.warnings())
+        bridge.handle(watch, {"type": "sample", "value": 61})
+        self.assertIn("smartwatch_off", await self.warnings())
+        await self.bridge()
+        self.assertNotIn("smartwatch_off", await self.warnings())
+
+    async def test_a_page_that_no_longer_reads_does_not_hold_up_the_values(self):
+        await self.bridge()
+        stuck, healthy = StuckPage(host="127.0.0.1"), CountingPage(host="127.0.0.1")
+        for page in (stuck, healthy):
+            await heartrate_relay.manager.connect(page)
+            self.addCleanup(heartrate_relay.manager.disconnect, page)
+        with mock.patch.object(heartrate_relay, "SLOW_PAGE_S", 0.01):
+            await asyncio.wait_for(heartrate_relay.websocket_endpoint(Device({"bpm": 70}, {"bpm": 71})), 1)
+            await asyncio.wait_for(self.watch({"type": "sample", "value": 72}), 1)
+        self.assertEqual(healthy.sent, [1, 2, 3], "a value is in the stream before a page hears of it")
+        self.assertNotIn(stuck, heartrate_relay.manager.active_connections)
 
     async def test_values_of_a_watch_that_hangs_up_at_once_are_kept(self):
         await self.bridge()

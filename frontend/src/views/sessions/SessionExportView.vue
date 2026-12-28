@@ -151,9 +151,7 @@
           <select id="export-file-type" v-model="fileType" class="form-control">
             <option v-for="type in FILE_TYPES" :key="type" :value="type">{{ $t(`views.export.file_${type}`) }}</option>
           </select>
-          <p v-if="fileType === 'xlsx'" class="hint-text">
-            {{ $t(format === 'zip' ? 'views.export.file_xlsx_zip' : 'views.export.file_xlsx_hint') }}
-          </p>
+          <p class="hint-text" data-testid="export-file-hint">{{ $t(fileHint) }}</p>
         </div>
         <template v-else>
           <label class="export-check mt-15">
@@ -204,7 +202,7 @@ const filters = ref({ ...NO_FILTERS })
 const formOptions = ref([])
 const listed = ref([])
 const format = ref('wide')
-const fileType = ref('semicolon')
+const fileType = ref('xlsx')
 const leaveOut = ref(false)
 const preview = ref(null)
 const answerColumns = computed(() => (format.value === 'subject' ? preview.value.subject_columns : preview.value.answer_columns))
@@ -221,6 +219,10 @@ const formatOptions = computed(() => [
   { value: 'bids', label: t('views.export.format_bids'), desc: t('views.export.format_bids_desc') }
 ])
 
+const fileHint = computed(() => {
+  if (fileType.value !== 'xlsx') return 'views.export.file_csv_hint'
+  return format.value === 'zip' ? 'views.export.file_xlsx_zip' : 'views.export.file_xlsx_hint'
+})
 const isTable = computed(() => ['wide', 'subject', 'long'].includes(format.value))
 const canDownload = computed(() => {
   if (isDownloading.value || !preview.value?.sessions) return false
@@ -298,6 +300,7 @@ const lastText = computed(() => {
   const isFiltered = ['subject', 'dateFrom', 'dateTo', 'ageMin', 'ageMax'].some(field => used[field])
   return [
     formatOptions.value.find((option) => option.value === used.format)?.label,
+    used.format !== 'bids' && FILE_TYPES.includes(used.fileType) && t(`views.export.file_${used.fileType}`),
     ...namesOf(groupOptions.value, used.groups),
     ...namesOf(pageGroupOptions.value, used.pageGroups),
     ...namesOf(formOptions.value, used.forms),
@@ -309,7 +312,7 @@ const lastText = computed(() => {
 const repeat = () => {
   const { format: layout, fileType: type, leaveOut: lean, ...chosen } = last.value.settings
   format.value = formatOptions.value.some(option => option.value === layout) ? layout : 'wide'
-  fileType.value = FILE_TYPES.includes(type) ? type : 'semicolon'
+  fileType.value = FILE_TYPES.includes(type) ? type : 'xlsx'
   leaveOut.value = Boolean(lean)
   filters.value = { ...NO_FILTERS, ...chosen, event: filters.value.event }
 }

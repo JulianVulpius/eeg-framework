@@ -371,6 +371,7 @@ const stop = async () => {
       const result = await recorder.stop()
       if (result.stopped) saved.value = result.saved
       else error.value = t('views.biosignal.send_error')
+      if (result.refused) error.value = t('views.biosignal.refused', result.refused)
     }
     await file
     if (!isRecording.value) startedAt.value = 0

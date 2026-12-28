@@ -60,6 +60,17 @@ describe('tours: the learning path (one path since the help was tidied up)', () 
     expect(appointment.filter(s => s.keepFocus).map(s => s.key)).toEqual(['fill', 'page', 'component', 'form', 'preview'])
   })
 
+  it('the frame lies on what the text names, and the card beside what the user has to see', () => {
+    const step = (id, key) => tour(id).steps.find(s => s.key === key)
+    expect(step('build_session', 'choose').target).toBe('.start-grid')
+    expect(step('basics', 'guides').target).toBe('.guides-view')
+    expect(step('build_report', 'open').target).toBe('[data-testid="sessions-complete"] [data-tour="history-report"]')
+    expect(step('build_export', 'download').placement).toBe('right')
+    expect(step('build_presentation', 'choose').placement).toBe('right')
+    expect(lookup(locale('de'), 'tour.build_presentation.steps.choose.body')).toContain('„Vorlage: Standardmarker“')
+    expect(lookup(locale('en'), 'tour.build_markers.steps.done.body')).toContain('“Template: Standard markers”')
+  })
+
   it('import comes before export in the tour of the data, as in the menu', () => {
     const keys = tour('data').steps.map(s => s.key)
     expect(keys.indexOf('import')).toBeLessThan(keys.indexOf('export'))

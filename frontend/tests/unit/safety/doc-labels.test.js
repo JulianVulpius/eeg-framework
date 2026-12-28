@@ -8,9 +8,9 @@ const de = JSON.parse(read(path.join(SRC, 'locales', 'de.json')))
 const en = JSON.parse(read(path.join(SRC, 'locales', 'en.json')))
 const guides = fs.readdirSync(path.join(root, 'docs', 'anleitungen'))
 const documents = {
-  de: ['README.de.md', 'docs/HANDBUCH.md', 'docs/INSTALLATION.md', 'docs/FUNKTIONEN.md',
+  de: ['README.de.md', 'docs/HANDBUCH.md', 'docs/INSTALLATION.md', 'docs/FUNKTIONEN.md', 'docs/datenschutz.md',
     ...guides.filter(name => name.endsWith('.de.md')).map(name => `docs/anleitungen/${name}`)],
-  en: ['README.md', 'docs/MANUAL.md', 'docs/INSTALLATION.en.md', 'docs/FEATURES.md',
+  en: ['README.md', 'docs/MANUAL.md', 'docs/INSTALLATION.en.md', 'docs/FEATURES.md', 'docs/datenschutz.en.md',
     ...guides.filter(name => name.endsWith('.en.md')).map(name => `docs/anleitungen/${name}`)],
 }
 

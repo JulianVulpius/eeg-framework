@@ -14,6 +14,7 @@ from eeg_api.serializers.subject import SubjectProfileInfoSerializer, SubjectPro
 from eeg_api.services.accounts.accounts import generate_password, get_profile
 from eeg_api.services.accounts.audit_log import log_action
 from eeg_api.services.accounts.notifications import entry_summary, notify
+from eeg_api.services.participants import enrolment
 from eeg_api.views.base import AtomicModelViewSet
 
 User = get_user_model()
@@ -26,6 +27,10 @@ class SubjectProfileViewSet(AtomicModelViewSet):
 
     def get_queryset(self):
         return visible_subjects(super().get_queryset(), self.request.user)
+
+    @action(detail=False, methods=['get'], url_path='next-identifier')
+    def next_identifier(self, request):
+        return Response({'identifier': enrolment.next_like(request.query_params.get('like') or '')})
 
     @staticmethod
     def _own_account(subject):

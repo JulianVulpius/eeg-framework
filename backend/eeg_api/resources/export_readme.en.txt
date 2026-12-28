@@ -20,7 +20,7 @@ files/               the recordings, by subject and appointment.
 analysis/            only with LSL recordings (XDF): script for means between the markers, see
                      analysis/README.txt.
 
-CSV files: delimiter {delimiter}, decimal {decimal}, UTF-8.
+CSV files: delimiter “{delimiter}”, decimal “{decimal}”, UTF-8.
 If a text in a table begins like a formula (=, +, -, @), CSV files have an apostrophe in front of it.
 Names and dates of birth are not in the tables. Recordings and notes can contain names, so check them before you pass
 them on.

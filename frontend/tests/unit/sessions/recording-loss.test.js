@@ -211,6 +211,21 @@ describe('the pulse recording while the server stumbles', () => {
     expect(sent).toEqual([[70], [71], 'stop'])
   })
 
+  it.each([[400, 'samples'], [404, 'samples'], [403, 'stop']])('a refusal (%i for %s) ends it and says how many values are not stored', async (status, what) => {
+    beat(70)
+    await pass(5000)
+    const answer = server.answer
+    server.answer = (call) => {
+      if (call.url.endsWith(`/${what}/`)) throw refused(status)
+      return answer(call)
+    }
+    beat(71, 72)
+    await pass(5000)
+    const lost = what === 'samples' ? { refused: 2 } : {}
+    expect(await recorder.stop()).toEqual({ stopped: true, saved: what === 'samples' ? 1 : 3, ...lost })
+    expect([recorder.isRecording.value, browser.asksOnClose()]).toEqual([false, false])
+  })
+
   it('nobody is signed out meanwhile, and leaving the page stores the open values with the time of the watch', async () => {
     beat(80)
     recorder.add({ bpm: 81, timestamp: 1767225600500 }, 81)

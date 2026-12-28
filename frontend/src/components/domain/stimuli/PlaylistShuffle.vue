@@ -88,7 +88,6 @@ import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import { useFormatters } from '@/composables/useFormatters'
 import { withName } from '@/utils/names'
 import { tellChange } from '@/utils/ui/tellChange'
-import { isGiven } from '@/utils/values'
 
 const { t } = useI18n()
 const { formatDuration } = useFormatters()
@@ -122,7 +121,7 @@ const mappedSelected = computed(() => {
   return withName(ofCategory(rows, filterCategorySelected.value), searchSelected.value)
 })
 
-const hasDuration = (item) => isGiven(item.duration)
+const hasDuration = (item) => Number(item.duration) > 0
 
 const itemMeta = (item) => {
   const length = hasDuration(item) ? formatDuration(item.duration) : t('views.playlist.untimed')

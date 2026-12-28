@@ -35,6 +35,10 @@ class GoneDevice(Device):
         await super().send_json(data)
 
 
+def without_sender(messages):
+    return [{key: value for key, value in message.items() if key != "sender"} for message in messages]
+
+
 class HeartratePageTests(unittest.IsolatedAsyncioTestCase):
 
     async def asyncSetUp(self):
@@ -77,20 +81,28 @@ class HeartratePageTests(unittest.IsolatedAsyncioTestCase):
         watch = await self.watch({"type": "hello", "code": bridge.pairing_code}, {"type": "sample", "value": 61, "ts": 1700000000500},
                                  {"type": "samples", "items": [{"value": 62}, {"value": 63}]})
         self.assertEqual(watch.errors(), [])
-        self.assertEqual(self.page.sent, [{"bpm": 61, "source": "bridge", "timestamp": 1700000000.5},
-                                          {"bpm": 62, "source": "bridge"}, {"bpm": 63, "source": "bridge"}])
+        self.assertEqual(without_sender(self.page.sent), [{"bpm": 61, "source": "bridge", "timestamp": 1700000000.5},
+                                                          {"bpm": 62, "source": "bridge"}, {"bpm": 63, "source": "bridge"}])
         self.assertEqual(lsl_api.manager.running["smartwatch"].samples, 3)
 
     async def test_without_a_code_every_device_of_the_lab_reaches_the_page(self):
         await self.bridge()
         await self.watch({"type": "sample", "value": 70})
         await heartrate_relay.websocket_endpoint(Device({"bpm": 71}))
-        self.assertEqual(self.page.sent, [{"bpm": 70, "source": "bridge"}, {"bpm": 71}])
+        self.assertEqual(without_sender(self.page.sent), [{"bpm": 70, "source": "bridge"}, {"bpm": 71}])
+
+    async def test_the_page_can_tell_two_devices_apart(self):
+        await self.watch({"type": "samples", "items": [{"value": 61}, {"value": 62}]})
+        await heartrate_relay.websocket_endpoint(Device({"bpm": 118}, "no json", {"bpm": 119}))
+        first, second, third, unreadable, fourth = self.page.sent
+        self.assertEqual((first["sender"], third["sender"]), (second["sender"], fourth["sender"]))
+        self.assertNotEqual(first["sender"], third["sender"])
+        self.assertEqual(unreadable, "no json")
 
     async def test_only_a_heart_rate_is_called_bpm(self):
         await self.bridge(lsl_type="EDA", unit="uS", channels="eda")
         await self.watch({"type": "sample", "value": 0.42})
-        self.assertEqual(self.page.sent, [{"kind": "EDA", "value": 0.42, "source": "bridge"}])
+        self.assertEqual(without_sender(self.page.sent), [{"kind": "EDA", "value": 0.42, "source": "bridge"}])
 
     async def test_another_signal_reaches_the_page_but_never_the_pulse_stream(self):
         await self.bridge()

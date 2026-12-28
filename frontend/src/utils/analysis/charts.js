@@ -2,14 +2,25 @@ import { MAX_KENDALL, kendall, pearson, spearman } from './correlation'
 import { tCritical } from './distributions'
 import { boxStats, describe, isEmpty, meanOf, niceTicks, numbersOf, toNumber } from './numbers'
 import { shownNumber } from '@/utils/numberText'
-import { needColumn, needColumns, plainStatColumn, statColumn } from './table'
+import { hasRepeatedPerson, needColumn, needColumns, peopleIn, plainStatColumn, statColumn, withWarnings } from './table'
 
 const MIN_BINS = 2
 const MAX_BINS = 50
 const DATA = { scatter: scatterData, box: boxData, means: meansData, hist: histogramData }
 
 export function runChart (table, step) {
-  return missingColumn(table, step) || { table, chart: (DATA[step.kind] || chartData)(table, step) }
+  const problem = missingColumn(table, step)
+  if (problem) return problem
+  const result = { table, chart: (DATA[step.kind] || chartData)(table, step) }
+  return withWarnings(result, step.kind === 'scatter' ? repeatedPeople(table, step) : [])
+}
+
+function repeatedPeople (table, step) {
+  const rows = table.rows.filter(row => pointOf(row, step))
+  if (!hasRepeatedPerson(peopleIn(table, rows))) return []
+  const colours = [...new Set(rows.map(row => seriesOf(row, step)))]
+  const isWithinOne = colours.some(colour => hasRepeatedPerson(peopleIn(table, rows.filter(row => seriesOf(row, step) === colour))))
+  return [{ code: isWithinOne ? 'scatter_repeated' : 'scatter_repeated_all', params: {} }]
 }
 
 function missingColumn (table, step) {
@@ -20,6 +31,7 @@ function missingColumn (table, step) {
 }
 
 const nameOf = (value) => (isEmpty(value) ? '-' : String(value))
+const seriesOf = (row, step) => (step.series ? nameOf(row[step.series]) : '')
 
 function placesOf (table, step) {
   const values = new Map()
@@ -29,7 +41,7 @@ function placesOf (table, step) {
     const y = toNumber(row[step.y])
     if (y === null) continue
     const x = nameOf(row[step.x])
-    const name = step.series ? nameOf(row[step.series]) : ''
+    const name = seriesOf(row, step)
     const place = JSON.stringify([x, name])
     labels.add(x)
     series.add(name)
@@ -87,15 +99,20 @@ function binsFor (step, count) {
   return Math.min(30, Math.max(5, Math.ceil(Math.log2(count)) + 1))
 }
 
+function pointOf (row, step) {
+  const x = toNumber(row[step.x])
+  const y = toNumber(row[step.y])
+  return x === null || y === null ? null : { x, y }
+}
+
 export function scatterData (table, step) {
   const groups = new Map()
   for (const row of table.rows) {
-    const x = toNumber(row[step.x])
-    const y = toNumber(row[step.y])
-    if (x === null || y === null) continue
-    const name = step.series ? nameOf(row[step.series]) : ''
+    const point = pointOf(row, step)
+    if (!point) continue
+    const name = seriesOf(row, step)
     if (!groups.has(name)) groups.set(name, [])
-    groups.get(name).push({ x, y })
+    groups.get(name).push(point)
   }
   const datasets = [...groups].map(([label, data]) => ({ label, data }))
   return {

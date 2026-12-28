@@ -13,19 +13,17 @@
       @input="update($event.target.value)"
     />
 
-    <input
+    <NumberInput
       v-else-if="type === 'INTEGER' || type === 'FLOAT'"
       :id="inputId"
-      type="text"
-      autocomplete="off"
+      keep-text
+      :whole="type === 'INTEGER'"
       :inputmode="inputMode"
-      :value="typed"
+      :modelValue="modelValue"
       :required="required"
-      class="form-control"
       :class="{ 'input-invalid': invalid }"
       :aria-invalid="invalid ? 'true' : null"
-      @input="updateNumber($event.target.value)"
-      @change="showAsUnderstood"
+      @update:modelValue="update"
     />
 
     <div
@@ -189,13 +187,12 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import DateInput from '@/components/ui/DateInput.vue'
+import NumberInput from '@/components/ui/NumberInput.vue'
 import { useI18n } from 'vue-i18n'
 import { choicesOf, isExclusiveChoice, isSliderScale, scalePoints, scaleRange, sliderStart, toggleMulti } from '@/utils/forms/metadataValues'
-import { numberIn } from '@/utils/forms/numbers'
-import { shownNumber } from '@/utils/numberText'
 import { tellChange } from '@/utils/ui/tellChange'
 import { isGiven, withSwapped } from '@/utils/values'
 
@@ -210,7 +207,6 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'input'])
 
 const type = computed(() => props.def.expected_data_type || 'STRING')
-const isNumber = computed(() => ['INTEGER', 'FLOAT'].includes(type.value))
 const points = computed(() => scalePoints(props.def))
 const slider = computed(() => isSliderScale(props.def))
 const range = computed(() => scaleRange(props.def))
@@ -222,7 +218,7 @@ const groupName = computed(() => `q-${props.inputId || props.def.id}-${Math.rand
 const toggle = toggleMulti
 const isExclusive = (choice) => isExclusiveChoice(props.def, choice)
 const multiValue = computed(() => (Array.isArray(props.modelValue) ? props.modelValue : []))
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const multiHint = computed(() => {
   const min = props.def.min_value
   const max = props.def.max_value
@@ -244,16 +240,6 @@ const inputMode = computed(() => {
   if (props.def.min_value < 0) return 'text'
   return type.value === 'INTEGER' ? 'numeric' : 'decimal'
 })
-const typed = ref('')
-watch(() => props.modelValue, (value) => {
-  if (isNumber.value && value !== typed.value && value !== numberIn(typed.value, type.value)) typed.value = shownNumber(value, locale.value)
-}, { immediate: true })
-const updateNumber = (raw) => {
-  typed.value = raw
-  const number = numberIn(raw, type.value)
-  update(Number.isNaN(number) ? raw.trim() : number)
-}
-const showAsUnderstood = () => { typed.value = shownNumber(props.modelValue, locale.value) }
 </script>
 
 <style scoped>

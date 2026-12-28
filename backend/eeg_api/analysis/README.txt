@@ -8,7 +8,10 @@ and smartwatch on one time axis) and writes three CSV files to analysis/results/
   markers.csv        every marker with its time (seconds from the start of the file) and - from the
                      presentation log markers.csv of this export - the text of the stimulus
   segment_means.csv  mean of every channel of every numeric stream between two markers
-                     (segment 0 = before the first marker), e.g. the mean heart rate per stimulus
+                     (segment 0 = before the first marker), e.g. the mean heart rate. A stimulus goes from
+                     "Start: name" to "End: name". With transition markers, pauses or key presses in between
+                     it has several segments. In a stream without a fixed rate (heart rate) every value counts
+                     for the time until the next one, at most 3 seconds
 
 The three files use ; between the columns and a decimal comma, so a German Excel opens them directly
 (pandas: read_csv(name, sep=";", decimal=",")).

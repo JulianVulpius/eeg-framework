@@ -107,10 +107,13 @@ let started = false
 const startWaiting = () => {
   if (started || !isTimed.value) return
   started = true
+  holdAwake(awakeKey)
   secondsLeft.value = props.parameters.min_seconds
   timer = setInterval(() => {
     secondsLeft.value = Math.max(0, secondsLeft.value - 1)
-    if (secondsLeft.value === 0) clearInterval(timer)
+    if (secondsLeft.value > 0) return
+    clearInterval(timer)
+    releaseAwake(awakeKey)
   }, 1000)
 }
 

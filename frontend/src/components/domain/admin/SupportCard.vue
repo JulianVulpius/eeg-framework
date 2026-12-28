@@ -39,7 +39,7 @@
 import { computed, onMounted, reactive } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
-import api, { apiErrorMessage } from '@/services/api'
+import api, { failureText } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 import { useHelpPackage } from '@/composables/help/useHelpPackage'
@@ -67,11 +67,11 @@ const load = async () => {
 const run = async (action) => {
   demo.busy = true
   try {
-    const { data } = await api.post('admin/demo-data/', { action }, { hideToast: true, timeout: 180000 })
+    const { data } = await api.post('admin/demo-data/', { action }, { hideToast: true, silentErrors: true, timeout: 180000 })
     Object.assign(demo, { exists: data.exists, name: data.name })
     showToast(t(`support.demo_done_${action}`, { name: data.name }), action === 'delete' ? 'deleted' : 'success')
   } catch (error) {
-    showToast(apiErrorMessage(error, t('support.demo_failed')), 'error')
+    showToast(failureText(error, t('support.demo_failed')), 'error')
     await load()
   } finally {
     demo.busy = false

@@ -13,6 +13,9 @@ function compile (file) {
   return { source, descriptor, errors }
 }
 
+const DECIMAL_FIELD_OF_THE_BROWSER = /<input\b(?=[^>]*\stype="number")(?=[^>]*step="[^"]*(any|\.\d))/
+const BOUND_TYPE_OTHER_THAN_TEXT_OR_NUMBER = /<input\b[^>]*\s:type="(?![^"]*\? '(text|password|number)' : '(text|password|number)'")/
+
 const where = (file, error) => {
   const line = error?.loc?.start?.line
   return `${rel(file)}${line ? `:${line}` : ''}`
@@ -121,6 +124,9 @@ describe('one way for the same thing', () => {
 
   it.each([
     ['a date is typed into DateInput, because the field of the browser follows Windows', /type="(date|time|datetime-local)"/, 'DateInput.vue'],
+    ['a bound type of a field names what it can be, and that is no date', BOUND_TYPE_OTHER_THAN_TEXT_OR_NUMBER, 'DateInput.vue'],
+    ['a number that may have a comma is typed into NumberInput, because the field of the browser follows its language', DECIMAL_FIELD_OF_THE_BROWSER,
+      'NumberInput.vue'],
     ['tabs are BaseTabs, with the keys and roles that belong to them', /<button[^>]*class="[^"]*\btab-btn\b/, 'BaseTabs.vue']
   ])('%s', (_name, pattern, allowed) => {
     expect(pagesWith(pattern, allowed)).toEqual([])

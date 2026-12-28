@@ -14,7 +14,7 @@ from eeg_api.services.signals.lsl_import import current_metadata, lsl_events
 from eeg_api.services.signals.signal_files import has_signal, signal_path
 from eeg_api.services.signals.signal_markers import marker_stream, placed_markers
 from eeg_api.services.signals.xdf import MAX_MARKERS, XdfError, common_time
-from eeg_api.services.signals.xdf_samples import missing_samples, np
+from eeg_api.services.signals.xdf_samples import in_time_order, missing_samples, np
 
 SIGNALS = ('eeg', 'pulse', 'any')
 MAX_RECORDINGS = 500
@@ -209,12 +209,9 @@ def _load_xdf(recording_id, stream_id, sessions):
     origin = meta.get('start_timestamp')
     if origin is None:
         origin = common_time(stream, float(times[0])) if len(times) else 0.0
-    times = common_time(stream, times) - origin
-    if len(times) > 1 and bool(np.any(np.diff(times) < 0)):
-        order = np.argsort(times, kind='stable')
-        times, values = times[order], values[order]
     signal = signal_of(stream.get('type'))
     srate = float(stream.get('nominal_srate') or 0.0)
+    times, values = in_time_order(common_time(stream, times) - origin, values, srate)
     return ({'signal': signal, 'type': stream.get('type') or '', 'srate': srate, 'unit': 'µV' if signal == 'eeg' else '',
              'channels': _labels(stream, picked), 'markers': _xdf_markers(meta, lsl_events(recording.session_id))},
             times, values)

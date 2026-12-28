@@ -82,7 +82,7 @@ export function useStimulusRun ({ items, flow, roles, hasTransitions, isRunning,
     }
     followTime(current)
     const own = shown
-    setTimeout(() => {
+    screen.later(() => {
       if (isStill(own)) progress.value = { index: index.value, key: own.number, seconds: Number(current.duration) || 0 }
     }, PROGRESS_DELAY_MS)
   }

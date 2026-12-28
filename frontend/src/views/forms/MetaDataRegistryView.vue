@@ -61,26 +61,9 @@
       <form @submit.prevent="saveRecord">
 
         <div class="form-group">
-          <label>{{ $t('views.registry.target_table') }} *</label>
-          <div ref="tablePicker" class="searchable-select">
-            <input
-              type="text"
-              v-model="tableSearchQuery"
-              class="form-control"
-              :class="{ 'input-invalid': fieldErrorTable }"
-              @focus="showTableDropdown = true"
-              :disabled="isEditing"
-              :placeholder="$t('views.registry.search_table')"
-            />
-            <ul v-if="showTableDropdown && !isEditing" class="dropdown-list">
-              <li v-for="type in filteredContentTypes" :key="type.id" role="option" tabindex="0" @keydown.enter.self.prevent="selectTargetTable(type)"
-                  @keydown.space.self.prevent="selectTargetTable(type)" @click="selectTargetTable(type)">
-                {{ tableLabel(type.model) }}
-              </li>
-              <li v-if="filteredContentTypes.length === 0" class="no-results">{{ $t('views.registry.no_tables_found') }}</li>
-            </ul>
-          </div>
-          <BaseInputError :message="fieldErrorTable" />
+          <label for="registry-table">{{ $t('views.registry.target_table') }}</label>
+          <BaseSearchSelect v-model="formData.target_table" inputId="registry-table" required :options="tableChoices" :disabled="isEditing"
+                            :placeholder="$t('views.registry.search_table')" />
         </div>
 
         <div class="form-group inline-flex">
@@ -120,11 +103,10 @@ import { ref, onMounted, computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
-import { useDropdown } from '@/composables/useDropdown'
 import { useGlobalModal } from '@/composables/useGlobalModal'
 
 import BaseModal from '@/components/ui/BaseModal.vue'
-import BaseInputError from '@/components/ui/BaseInputError.vue'
+import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import BaseTransferList from '@/components/ui/BaseTransferList.vue'
 
 import ListBar from '@/components/table/ListBar.vue'
@@ -146,10 +128,6 @@ const contentTypes = ref([])
 
 const isDialogOpen = ref(false)
 const isEditing = ref(false)
-const fieldErrorTable = ref('')
-
-const { open: showTableDropdown, root: tablePicker } = useDropdown()
-const tableSearchQuery = ref('')
 
 const emptyForm = () => ({ target_table: null, selected_categories: [], original_registry_items: [], is_active: true, required_categories: [] })
 const formData = ref(emptyForm())
@@ -190,20 +168,9 @@ const list = useList(groupedRegistry, {
   }
 })
 
-const usedTableIds = computed(() => groupedRegistry.value.map(group => group.target_table))
-
-const filteredContentTypes = computed(() => {
-  const free = contentTypes.value.filter(type => !usedTableIds.value.includes(type.id))
-  const query = tableSearchQuery.value.toLowerCase()
-  return free.filter(type => [type.model, tableLabel(type.model)].some(name => name.toLowerCase().includes(query)))
-})
-
-const selectTargetTable = (table) => {
-  formData.value.target_table = table.id
-  tableSearchQuery.value = tableLabel(table.model)
-  showTableDropdown.value = false
-  fieldErrorTable.value = ''
-}
+const isFree = (table) => !groupedRegistry.value.some(group => group.target_table === table.id)
+const tableChoices = computed(() => contentTypes.value.filter(table => isFree(table) || table.id === formData.value.target_table)
+  .map(table => ({ id: table.id, name: tableLabel(table.model), also: table.model })))
 
 const tableLabel = (model) => tableName(model, t, te)
 const getTableName = (id) => {
@@ -213,17 +180,13 @@ const getTableName = (id) => {
 const getCategoryName = (id) => nameById(categories.value, id, t('common.unknown'))
 
 const openAddDialog = () => {
-  fieldErrorTable.value = ''
   isEditing.value = false
-  tableSearchQuery.value = ''
   formData.value = emptyForm()
   isDialogOpen.value = true
 }
 
 const openEditDialog = (group) => {
-  fieldErrorTable.value = ''
   isEditing.value = true
-  tableSearchQuery.value = group.tableName
   formData.value = {
     target_table: group.target_table,
     selected_categories: [...group.categories],
@@ -266,8 +229,6 @@ const sendChanges = (form) => {
 }
 
 const saveRecord = async () => {
-  fieldErrorTable.value = ''
-  if (!formData.value.target_table) { fieldErrorTable.value = t('errors.required_field'); return }
   try {
     await sendChanges(formData.value)
     closeDialog()

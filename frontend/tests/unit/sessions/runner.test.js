@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import KioskExitModal from '@/components/accounts/KioskExitModal.vue'
 import RunnerFinished from '@/components/domain/runner/RunnerFinished.vue'
 import { useAuth } from '@/composables/useAuth'
 import api from '@/services/api'
 import { useGlobalModal } from '@/composables/useGlobalModal'
-import { hasUnsaved, useLeaveQuestion } from '@/composables/useUnsaved'
+import { hasUnsaved, saveCompleteAnswers, useLeaveQuestion } from '@/composables/useUnsaved'
 import { createSlideshow, isInlineDocument } from '@/utils/sessions/runnerMedia'
 import SessionRunnerView from '@/views/sessions/SessionRunnerView.vue'
 import { fakeBrowser, fakeServer, fire, mountPage, offline, pass, refused, restore, t, textOf } from '../mountPage.js'
@@ -80,6 +81,28 @@ describe('going on in the session', () => {
   })
 })
 
+it.each([
+  ['stores only the questionnaire somebody filled in completely', false, [1]],
+  ['leaves alone a page that was finished before: somebody may only be reading it', true, []]
+])('the automatic sign-out %s', async (_, complete, kept) => {
+  await page.leave()
+  const form = (id) => ({ group_id: id, group_name: `F${id}`, group_description: '', definitions: [{ id, name: 'Notiz', expected_data_type: 'STRING' }] })
+  const components = [1, 2, 3].map(id => ({ id, type: 'METADATA_FORM', name: 'x', parameters: {}, repeat: 0, form: form(id) }))
+  server.answer = ({ url }) => (url.includes('/blueprint/') ? { pages: [{ id: 1, name: 'Seite', complete, components }], resume_page_index: 0 } : {})
+  page = await mountPage(SessionRunnerView, {}, { path: '/sessions/runner?sessionId=1' })
+  await pass(10)
+  const write = async (id, value) => {
+    const field = page.node(node => node.props.id === `q-${id}-${id}`)
+    await fire(field, 'input', { target: { value } })
+    await fire(page.nodes(node => node.props['data-tour'] === 'runner-page')[0], 'input')
+  }
+  await write(1, 'gut')
+  await write(2, ' ')
+  await saveCompleteAnswers()
+  const stored = server.of('save_metadata/').filter(call => call.method === 'post').map(call => call.data.component_id)
+  expect([stored, page.text.includes(t('errors.required_field'))]).toEqual([kept, false])
+})
+
 describe('the end of the session', () => {
   const finish = async (answer) => {
     page.parts('StandardAddonBlock')[0].emit('next')
@@ -111,6 +134,29 @@ describe('the end of the session', () => {
   it('goes on when the server refuses, because trying again would not help', async () => {
     await finish(() => refused(403, { error_code: 'PERMISSION_DENIED' }))
     expect(done()).toBe(true)
+  })
+})
+
+describe('the end of subject mode', () => {
+  const leaveSubjectMode = async (pages) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    server.answer = ({ url }) => (url.includes('/blueprint/') ? pages() : { kiosk_session: null })
+    const dialog = await mountPage(KioskExitModal, { isOpen: true, sessionId: 1 })
+    dialog.parts('KioskExitModal')[0].setupState.secret = '1234'
+    await fire(dialog.nodes(node => node.type === 'form')[0], 'submit')
+    await pass(10)
+    const place = dialog.router.currentRoute.value.fullPath
+    await dialog.leave()
+    return place
+  }
+  const open = '/sessions/runner?sessionId=1&scope=ALL&page=2'
+
+  it.each([
+    ['the first open page of the same session, for the team', () => ({ pages: [{ complete: true }, { complete: false }] }), open],
+    ['the list when nothing is open', () => ({ pages: [{ complete: true }] }), '/sessions/list'],
+    ['the list when nobody knows', () => { throw offline() }, '/sessions/list']
+  ])('leads to %s', async (_, pages, place) => {
+    expect(await leaveSubjectMode(pages)).toBe(place)
   })
 })
 

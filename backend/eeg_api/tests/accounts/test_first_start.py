@@ -9,7 +9,6 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from rest_framework.test import APIClient
 
 from core.settings import language_of
-from eeg_api.management.commands import demo_data
 from eeg_api.models import AuditLogEntry, ComponentType, DeviceModel, DeviceModelEEGChannel, EEGChannel, Manufacturer
 from eeg_api.services.accounts.accounts import default_language, get_profile
 from eeg_api.services.studies import starter
@@ -163,10 +162,9 @@ class StarterDeviceTests(TestCase):
         self.assertEqual(list(DeviceModel.objects.values_list('name', flat=True)), ['Polar-Uhr'])
         self.assertEqual(starter.add_starter_devices(), [])
 
-    def test_the_demo_study_uses_the_unicorn_of_the_installation(self):
-        self.assertEqual((demo_data.UNICORN_NAME, demo_data.UNICORN_CHANNELS), (starter.UNICORN, list(starter.UNICORN_CHANNELS)))
-        first_administrator()
+    def test_the_demo_study_brings_the_same_devices_and_uses_those_that_exist(self):
         with tempfile.TemporaryDirectory(prefix='eeg_demo_media_') as folder, override_settings(MEDIA_ROOT=folder):
-            call_command('demo_data', verbosity=0)
-        self.assertEqual(DeviceModel.objects.filter(name=starter.UNICORN).count(), 1)
+            for _time in range(2):
+                call_command('demo_data', '--reset', verbosity=0)
+                self.assertEqual(sorted(DeviceModel.objects.values_list('name', flat=True)), [starter.SMARTWATCH, starter.UNICORN])
         self.assertEqual(DeviceModelEEGChannel.objects.filter(device_model__name=starter.UNICORN).count(), 8)

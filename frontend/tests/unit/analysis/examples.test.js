@@ -112,6 +112,7 @@ describe('the five examples', () => {
           const what = `${template.id} block ${index + 1} (${steps[index].type})`
           expect(result.error, what).toBeUndefined()
           expect(Boolean(result.table), what).toBe(true)
+          expect((result.warnings || []).map(({ code }) => code).filter(code => /same_people|repeated/.test(code)), what).toEqual([])
         })
       }
     })

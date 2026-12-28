@@ -1,6 +1,7 @@
 import ast
 import re
 import unittest
+from collections import defaultdict
 from pathlib import Path
 from unittest import mock
 
@@ -14,16 +15,35 @@ from test_lab_network_routes import LAPTOP, http
 ENGINE = Path(__file__).resolve().parent.parent
 SHOWN_ERRORS = {"HTTPException", "LabRecorderError", "RuntimeError", "SourceError", "ValueError"}
 NEVER_SHOWN = {"a command must be one line", "heart rate measurement too short", "one timestamp per sample", "{0}: {1}"}
+ONLY_READABLE_AS_F_STRING = "please write an f-string, so that this check can read the text:"
 SAME_IN_BOTH = {"LSL", "HeartRate", "PPG", "EDA", "ECG", "Other"}
 
 
-def texts_in(node):
+def is_filled_in_later(node):
+    uses_percent = isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mod)
+    return uses_percent or isinstance(node, ast.Call) and ast.unparse(node.func).endswith(".format")
+
+
+def given_to_names(tree):
+    given = defaultdict(list)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                given[ast.unparse(target)].append(node.value)
+    return given
+
+
+def texts_in(node, given):
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return [node.value]
+    if is_filled_in_later(node):
+        return [f"{ONLY_READABLE_AS_F_STRING} {ast.unparse(node)}"]
     if isinstance(node, ast.BinOp) and isinstance(node.left, ast.Constant):
         return [f"{node.left.value}{{0}}"]
     if isinstance(node, ast.IfExp):
-        return texts_in(node.body) + texts_in(node.orelse)
+        return texts_in(node.body, given) + texts_in(node.orelse, given)
+    if isinstance(node, ast.Name):
+        return [text for value in given.get(node.id, ()) for text in texts_in(value, {**given, node.id: []})]
     if isinstance(node, ast.JoinedStr):
         places = iter(range(9))
         return ["".join(part.value if isinstance(part, ast.Constant) else f"{{{next(places)}}}" for part in node.values)]
@@ -32,10 +52,12 @@ def texts_in(node):
 
 def raised_texts():
     for path in [*ENGINE.glob("*.py"), *(ENGINE / "sources").glob("[a-z]*.py")]:
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        given = given_to_names(tree)
+        for node in ast.walk(tree):
             if isinstance(node, ast.Call) and ast.unparse(node.func) in SHOWN_ERRORS:
                 for value in [*node.args, *(word.value for word in node.keywords if word.arg == "detail")]:
-                    yield from texts_in(value)
+                    yield from texts_in(value, given)
 
 
 def returned_texts():

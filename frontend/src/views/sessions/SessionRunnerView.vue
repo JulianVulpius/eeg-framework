@@ -29,7 +29,7 @@
         </div>
       </div>
     </header>
-    <KioskExitModal :isOpen="exitOpen" @close="exitOpen = false" />
+    <KioskExitModal :isOpen="exitOpen" :sessionId="sessionId" @close="exitOpen = false" />
     <SessionNotesDialog :session="noted" @close="noted = null" />
 
     <div class="runner-content">
@@ -140,7 +140,7 @@ const auth = useAuth()
 
 const kiosk = computed(() => !!auth.kioskSession.value)
 const exitOpen = ref(false)
-watch(kiosk, (on) => (on ? holdAwake('kiosk') : releaseAwake('kiosk')), { immediate: true })
+watch(kiosk, (on) => (on ? holdAwake('kiosk', { screen: false }) : releaseAwake('kiosk')), { immediate: true })
 onUnmounted(() => releaseAwake('kiosk'))
 const openExit = async () => { if (await askBeforeLeaving()) exitOpen.value = true }
 
@@ -315,9 +315,13 @@ const retryLoad = () => {
   loadBlueprint()
 }
 
+const blocksOf = (index) => blueprint.value.pages[index].components.map(component => componentRefs.value[placeOf(component)])
+
 useUnsaved(() => pageDirty.value && !isFinished.value, {
   text: t('unsaved.runner'),
   save: async () => { for (const index of [...dirtyPages.value]) if (!(await savePage(index))) throw new Error('page not complete') },
+  saveComplete: () => Promise.allSettled(
+    dirtyPages.value.filter(index => !blueprint.value.pages[index].complete).flatMap(blocksOf).map(block => block?.saveIfComplete())),
   discard: () => { dirtyPages.value = [] }
 })
 

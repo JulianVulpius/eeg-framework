@@ -13,11 +13,8 @@ if not defined PY goto :no_python
 
 :run
 if not "%~1"=="" goto :console
-set "PYW="
-for /f "delims=" %%P in ('%PY% tools\einrichtfenster.py pruefe-browser 2^>nul') do set "PYW=%%P"
-if not defined PYW goto :console
-start "" "%PYW%" tools\einrichtfenster.py
-exit /b 0
+%PY% tools\einrichtfenster.py fenster-starten >nul 2>nul
+if "%ERRORLEVEL%"=="0" exit /b 0
 
 :console
 %PY% tools\einrichten.py %*

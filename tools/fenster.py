@@ -589,6 +589,11 @@ def setup_missing():
     return bool(einrichten.quick_missing())
 
 
+def start_setup_window(pythonw, *words):
+    subprocess.Popen([str(pythonw), str(ROOT / 'tools' / 'einrichtfenster.py'), *words], cwd=str(ROOT),
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)
+
+
 def open_setup():
     base = Path(sys.base_prefix)
     candidates = [base / 'pythonw.exe', Path(sys.executable).with_name('pythonw.exe')] if WINDOWS else [Path(sys.executable)]
@@ -600,8 +605,7 @@ def open_setup():
                        'project folder.'), 'warnung')
         return 1
     try:
-        subprocess.Popen([str(pythonw), str(ROOT / 'tools' / 'einrichtfenster.py'), 'danach-starten'], cwd=str(ROOT),
-                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)
+        start_setup_window(pythonw, 'danach-starten')
     except OSError:
         message_box(tr('Die Einrichtung konnte nicht geöffnet werden.\n\nBitte im Projektordner setup.bat doppelklicken.',
                        'The setup could not be opened.\n\nPlease double-click setup.bat in the project folder.'),

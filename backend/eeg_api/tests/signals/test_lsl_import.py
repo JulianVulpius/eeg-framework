@@ -4,6 +4,7 @@ import os
 import shutil
 import tempfile
 import zipfile
+from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -13,6 +14,17 @@ from eeg_api.models import PresentationRun, Recording, TriggerEvent
 from eeg_api.services.signals.xdf_writer import demo_recording
 from eeg_api.tests.fixture_files import write
 from eeg_api.tests.fixtures import StudyFixtureMixin, TempMediaMixin, login, make_user
+
+
+class SharingViolation(PermissionError):
+    winerror = 32
+
+
+def held_open_in_windows(name):
+    def rename(source, _target):
+        if os.path.basename(source) == name:
+            raise SharingViolation
+    return mock.patch('os.rename', rename)
 
 
 class LslImportTests(TempMediaMixin, StudyFixtureMixin, TestCase):
@@ -35,16 +47,19 @@ class LslImportTests(TempMediaMixin, StudyFixtureMixin, TestCase):
     def test_incoming_list(self):
         write(self.incoming, 'S001_session1_20261115-103000.xdf', demo_recording(seconds=10))
         write(self.incoming, 'running.xdf', demo_recording(seconds=2), age_s=0)
+        write(self.incoming, 'held.xdf', demo_recording(seconds=2))
         write(self.incoming, 'notes.txt', b'x')
         os.mkdir(os.path.join(self.incoming, 'imported'))
-        response = self.client.get('/api/lsl/incoming/')
+        with held_open_in_windows('held.xdf'):
+            response = self.client.get('/api/lsl/incoming/')
         self.assertEqual(response.status_code, 200)
         files = {f['name']: f for f in response.data['files']}
-        self.assertEqual(set(files), {'S001_session1_20261115-103000.xdf', 'running.xdf'})
+        self.assertEqual(set(files), {'S001_session1_20261115-103000.xdf', 'running.xdf', 'held.xdf'})
         self.assertEqual([s['type'] for s in files['S001_session1_20261115-103000.xdf']['streams']],
                          ['EEG', 'Markers', 'HeartRate'])
-        self.assertTrue(files['running.xdf']['in_use'])
-        self.assertNotIn('streams', files['running.xdf'])
+        for name in ('running.xdf', 'held.xdf'):
+            self.assertTrue(files[name]['in_use'], name)
+            self.assertNotIn('streams', files[name])
 
     def test_import_creates_an_lsl_recording_and_moves_the_original(self):
         write(self.incoming, 'rec.xdf', demo_recording(seconds=10))

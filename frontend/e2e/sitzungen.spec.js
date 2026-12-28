@@ -142,6 +142,29 @@ test('start card: the next appointment is filled in, the link leads to the quest
   await expect(page.locator('#start-study')).toHaveValue(DEMO)
 })
 
+test('a person who exists already: "New" takes them into the study and chooses them', async ({ page }) => {
+  const identifier = `DA${Date.now()}`
+  const person = await api(page, 'POST', '/api/subjects/', { identifier, firstname: 'Noah', lastname: 'Fischer' })
+  try {
+    await page.goto(`/sessions/list?study=${demo.id}`)
+    await page.locator('#start-subject').fill(identifier)
+    await expect(page.locator('[data-tour="launcher-subject"]')).toContainText('Mit „Neu“ nehmen Sie eine Person auf')
+    await page.locator('.new-subject').click()
+    const dialog = page.getByRole('dialog')
+    await dialog.locator('#subject-identifier').fill(identifier.toLowerCase())
+    await expect(dialog.getByTestId('known-subject')).toContainText(`${identifier} (Noah Fischer)`)
+    await expect(dialog.locator('#subject-firstname')).toHaveCount(0)
+    await dialog.getByPlaceholder('Proband einer Gruppe zuweisen').click()
+    await dialog.getByRole('option').nth(1).click()
+    await dialog.getByRole('button', { name: 'Speichern' }).click()
+    await expect(page.locator('#start-subject')).toHaveValue(`${identifier} (Noah Fischer)`)
+    await expect(page.locator('[data-tour="launcher-start"]')).toBeEnabled()
+  } finally {
+    for (const { id } of await api(page, 'GET', `/api/event-management/subject-assignments/?subject=${person.id}`)) await api(page, 'DELETE', `/api/event-management/subject-assignments/${id}/`)
+    await api(page, 'DELETE', `/api/subjects/${person.id}/`)
+  }
+})
+
 test('dates: typed, picked by hand or wrong', async ({ page }) => {
   await page.goto('/masterdata/subjects')
   await page.locator('[data-tour="crud-add"]').click()

@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import MetaDataFilterModal from '@/components/domain/forms/MetaDataFilterModal.vue'
 import MetadataValueInput from '@/components/ui/MetadataValueInput.vue'
+import NumberInput from '@/components/ui/NumberInput.vue'
+import api from '@/services/api'
 import { numberIn } from '@/utils/forms/numbers'
 import { formatAnswer, validateValue } from '@/utils/forms/metadataValues'
-import { fakeBrowser, fire, mountPage, pass, restore } from '../mountPage.js'
+import { fakeBrowser, fakeServer, fire, mountPage, pass, restore, t as german } from '../mountPage.js'
 
 const t = (key) => key
 const whole = { id: 1, name: 'Alter', expected_data_type: 'INTEGER' }
@@ -26,6 +29,7 @@ describe('numbers as people type them', () => {
     expect(validateValue(decimal, '7,5 h', true, t)).toBe('errors.invalid_number')
     expect([validateValue(whole, 0, true, t), validateValue(whole, '12', true, t), validateValue(decimal, 7.5, true, t)]).toEqual(['', '', ''])
     expect(validateValue(whole, '', true, t)).toBe('errors.required_field')
+    expect(validateValue({ ...decimal, max_value: 7.5 }, 8, true, (_key, limits) => limits?.max)).toBe('7,5')
   })
 
   it('shows numbers in the language of the page', () => {
@@ -80,6 +84,74 @@ describe('the field for a number', () => {
     expect([field().props.value, page.props.modelValue]).toEqual(['1.000', '1.000'])
     await type('')
     expect(page.props.modelValue).toBe('')
+  })
+
+  it('of a setting marks what it cannot use and never hands it over', async () => {
+    page = await mountPage(NumberInput, { id: 'zahl', min: 0, modelValue: 2.5, 'onUpdate:modelValue': value => { page.props.modelValue = value } })
+    expect(field().props.value).toBe('2,5')
+    field().setCustomValidity = vi.fn()
+    for (const [text, value, problem] of [
+      ['7,5 h', '', german('errors.invalid_number')], ['7,5', 7.5, ''], ['-1', -1, german('views.runner.limit_min', { min: 0 })], ['', '', '']
+    ]) {
+      await type(text)
+      expect([page.props.modelValue, page.text], text).toEqual([value, ''])
+      await fire(field(), 'change')
+      await pass()
+      expect([field().props.value, page.text], text).toEqual([text, problem])
+      expect(field().setCustomValidity, text).toHaveBeenLastCalledWith(problem)
+    }
+  })
+
+  it('reads the text again when the type of the question changes', async () => {
+    page = await mountPage(NumberInput, { id: 'zahl', whole: true, 'onUpdate:modelValue': value => { page.props.modelValue = value } })
+    await type('7,5')
+    expect(page.props.modelValue).toBe('')
+    page.props.whole = false
+    await pass()
+    expect([field().props.value, page.props.modelValue]).toEqual(['7,5', 7.5])
+  })
+
+  it('follows the language of the page and leaves alone what it cannot read', async () => {
+    page = await mountPage(NumberInput, { id: 'zahl', modelValue: 7.5, 'onUpdate:modelValue': value => { page.props.modelValue = value } })
+    await page.speak('en')
+    expect(field().props.value).toBe('7.5')
+    await type('7,5 h')
+    await page.speak('de')
+    expect(field().props.value).toBe('7,5 h')
+  })
+
+  it('waits until the field is left where every change starts a calculation', async () => {
+    page = await mountPage(NumberInput, { id: 'zahl', lazy: true, 'onUpdate:modelValue': value => { page.props.modelValue = value } })
+    await type('0,5')
+    expect(page.props.modelValue).toBeUndefined()
+    await fire(field(), 'change')
+    expect(page.props.modelValue).toBe(0.5)
+  })
+
+  it('in the filter for additional data takes numbers and days as people type them', async () => {
+    const day = { id: 3, name: 'Sehtest', expected_data_type: 'DATE' }
+    fakeServer(api, ({ url }) => (url === 'metadata/groups/'
+      ? [{ id: 1, name: 'Augen', full_definitions: [decimal, day] }] : { group_ids: [1], definition_ids: [decimal.id, day.id] }))
+    const apply = vi.fn()
+    page = await mountPage(MetaDataFilterModal, { contentTypeId: 7, onApply: ({ rules }) => apply(rules.map(rule => rule.value)) })
+    page.props.isOpen = true
+    await pass(10)
+    const enter = async (question, text) => {
+      Object.assign(page.parts('MetaDataFilterModal')[0].setupState.rules[0], { definition: question.id, value: '' })
+      await pass()
+      const value = page.node(node => node.props['aria-label'] === german('metadata_filter.value'))
+      value.value = text
+      await fire(value, 'input')
+      await fire(value, 'change')
+      await pass()
+      await page.click(german('metadata_filter.apply'))
+    }
+    await enter(decimal, '7,5 dpt')
+    expect(page.text).toContain(german('errors.invalid_number'))
+    expect(apply).not.toHaveBeenCalled()
+    await enter(decimal, '7,5')
+    await enter(day, '1.3.2026')
+    expect(apply.mock.calls).toEqual([[[7.5]], [['2026-03-01']]])
   })
 
   it('shows a stored answer and follows a change from outside', async () => {

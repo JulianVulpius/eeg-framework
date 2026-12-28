@@ -3,7 +3,8 @@ from django.test import TestCase
 from django.utils import timezone
 
 from eeg_api.models import (
-    BiosignalStream, MediaAsset, MetaDataDefinition, Modality, PageGroupPage, Playlist, PresentationRun, Session, Stimulus,
+    BiosignalStream, DeviceModel, EventDeviceModel, EventGroupPageGroupDevice, MediaAsset, MetaDataDefinition, Modality,
+    PageGroupPage, Playlist, PresentationRun, Session, Stimulus,
 )
 from eeg_api.services.sessions.session_progress import session_status
 from eeg_api.tests.fixtures import PlanMixin, TempMediaMixin
@@ -103,6 +104,76 @@ class ProgressTests(PlannedSessionFixture, TestCase):
         self.assertEqual(self.client.get(f'{self.url}saved_metadata/').data, {})
         self.answer(5)
         self.assertEqual(self.state(), ('complete', 3))
+
+
+class DevicePlanTests(PlannedSessionFixture, TestCase):
+
+    def setUp(self):
+        super().setUp()
+        self.page('Geräte', self.component('DEVICE_SETUP', 'Geräte einrichten', {'require_all_devices': True}))
+        self.cap, self.watch = [EventDeviceModel.objects.create(event=self.event, device_model=DeviceModel.objects.create(name=name))
+                                for name in ('Kappe', 'Uhr')]
+
+    def plan(self, device):
+        return EventGroupPageGroupDevice.objects.create(phase=self.phase_a_intro, device_from_pool=device)
+
+    def set_up(self, planned):
+        answer = self.client.post('/api/device-instances/', {
+            'session': self.session_id, 'phase_config': planned.id, 'final_channels': {}}, format='json')
+        self.assertEqual(answer.status_code, 201, answer.data)
+
+    def needed(self):
+        return self.client.get(f'{self.url}blueprint/').data['pages'][0]['components'][0]['needed_devices']
+
+    def test_a_later_change_of_the_devices_counts_only_after_a_new_start(self):
+        planned = self.plan(self.cap)
+        self.start()
+        self.assertEqual((self.state(), self.needed()), (('empty', 0), [self.cap.device_model_id]))
+        self.set_up(planned)
+        self.assertEqual(self.state(), ('complete', 1))
+        self.plan(self.watch)
+        self.assertEqual((self.state(), self.needed()), (('complete', 1), [self.cap.device_model_id]))
+        planned.delete()
+        self.assertEqual((self.state(), self.needed()), (('complete', 1), []))
+        self.plan(self.cap)
+        self.assertEqual(self.state(), ('complete', 1))
+        self.post('reset')
+        self.assertEqual((self.state(), len(self.needed())), (('started', 0), 2))
+
+    def test_a_device_that_came_back_does_not_open_a_session_that_ended_without_it(self):
+        cap, watch = self.plan(self.cap), self.plan(self.watch)
+        self.start()
+        self.set_up(cap)
+        self.assertEqual(self.state(), ('started', 0))
+        watch.delete()
+        self.assertEqual(self.state(), ('complete', 1))
+        self.plan(self.watch)
+        self.assertEqual(self.state(), ('complete', 1))
+
+    def test_the_presentation_knows_whether_a_watch_is_planned(self):
+        def watch_planned():
+            return self.client.get(f'{self.url}presentation/').data['watch_planned']
+        DeviceModel.objects.filter(pk=self.watch.device_model_id).update(is_eeg=False)
+        self.plan(self.cap)
+        self.start()
+        self.assertFalse(watch_planned())
+        self.plan(self.watch)
+        self.post('reset')
+        self.assertTrue(watch_planned())
+
+    def test_a_session_from_before_the_list_follows_the_plan_of_today(self):
+        planned = self.plan(self.cap)
+        self.start()
+        self.set_up(planned)
+        session = self.session()
+        del session.snapshot['devices']
+        session.save()
+        self.assertEqual(self.state(), ('complete', 1))
+        planned.delete()
+        self.plan(self.cap)
+        self.assertEqual(self.state(), ('complete', 1), 'the same device planned again is set up already')
+        self.plan(self.watch)
+        self.assertEqual(self.state(), ('started', 0))
 
 
 class ResetTests(PlannedSessionFixture, TestCase):

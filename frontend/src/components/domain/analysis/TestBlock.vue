@@ -16,7 +16,8 @@
                     class="flex-2" :label="$t('builder.test.value')" :columns="numberColumns" testId="builder-test-value" />
       <div v-if="step.kind === 'onesample'" class="form-group">
         <label :for="`t-mu-${step.id}`">{{ $t('builder.test.mu') }}</label>
-        <input :id="`t-mu-${step.id}`" v-model="step.mu" type="number" step="any" class="form-control" data-testid="builder-test-mu" />
+        <NumberInput :id="`t-mu-${step.id}`" v-model="step.mu" keep-text :class="{ 'input-invalid': result.error?.code === 'enter_value' }"
+                     data-testid="builder-test-mu" />
       </div>
       <template v-if="GROUP_TESTS.includes(step.kind)">
         <ColumnSelect :id="`t-group-${step.id}`" class="flex-2" :modelValue="step.group" testId="builder-test-group" :columns="columns"
@@ -40,12 +41,13 @@
 
 <script setup>
 import { computed } from 'vue'
+import NumberInput from '@/components/ui/NumberInput.vue'
 import { useBlock } from '@/composables/analysis/context'
 import { COLUMN_TESTS, GROUP_TESTS, TEST_KINDS, testGroups } from '@/utils/analysis'
 import ColumnChecks from './ColumnChecks.vue'
 import ColumnSelect from './ColumnSelect.vue'
 
-const { step, columns, numberColumns, tableAbove } = useBlock()
+const { step, columns, numberColumns, tableAbove, result } = useBlock()
 const groups = computed(() => {
   const isThere = columns.value.some(column => column.key === step.group)
   return step.value && isThere ? testGroups(tableAbove.value, step) : []

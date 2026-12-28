@@ -141,7 +141,8 @@ offen. Wenn Sie es schließen, endet das Programm.
 *Verwaltung → Konten & Rollen*. Jedes bekommt ein Startpasswort, das bei der ersten Anmeldung geändert werden muss.
 Voreingestellt ist: Nach fünf falschen Passwörtern ist ein Konto fünf Minuten gesperrt. Es zählen auch falsche Eingaben
 im angemeldeten Konto, etwa beim Ändern des Passworts. Nach 30 Minuten ohne Eingabe meldet die App Sie ab, außer während
-Präsentation, Aufnahme und Probandenmodus. Diese Zeiten und die Regeln für Passwörter stellen Sie unter *Verwaltung →
+Präsentation, Aufnahme und Probandenmodus. Ist in einer Sitzung ein Fragebogen offen und jede Pflichtfrage beantwortet,
+speichert die App ihn vorher. Ein unvollständiger Fragebogen geht dabei verloren. Diese Zeiten und die Regeln für Passwörter stellen Sie unter *Verwaltung →
 Einstellungen* ein ([Kapitel 8](#8-administration)). Das **Auge** rechts im Passwortfeld zeigt, was Sie getippt haben.
 
 **Oberfläche.** Links steht das Menü in der Reihenfolge der Arbeit. Es zeigt nur, was Ihre Rolle nutzen darf:
@@ -181,7 +182,10 @@ wenn Einträge von mehr als einem Konto stammen. Ist das Fenster schmaler als 90
 geschlossen. Der Knopf mit den drei Strichen oben links öffnet es über der Seite.
 
 **Löschen.** Vor dem Löschen sagt die App, was sie mitlöscht. Wird ein Eintrag noch gebraucht, nennt sie die
-Stellen und führt mit einem Klick dorthin.
+Stellen und führt mit einem Klick dorthin. Fragen, Formulare, Bausteine zum Hochladen, Playlisten und Markergruppen
+braucht auch jede Sitzung, die noch läuft. Schließen Sie die Sitzung ab, löschen Sie sie oder beginnen Sie sie ohne
+den Eintrag neu, dann lässt er sich löschen. Ein Baustein zum Hochladen wartet auch nach dem Abschließen noch auf
+seine Datei.
 
 **Tastenkürzel.** Strg+K öffnet die Schnellsuche, F1 die Hilfe zu dieser Seite, F11 das Vollbild. Esc schließt Dialoge
 und Rundgänge, mit den Pfeiltasten bewegen Sie sich in Reitern und Listen. Die Taste **?** (nicht beim Tippen in ein
@@ -365,12 +369,13 @@ danach den Aufbau. In welcher Reihenfolge Sie am besten vorgehen, steht im
     * Ein Klick auf den Termin öffnet seinen Aufbau, die Pfeile ändern die Reihenfolge.
     * Hat ein Termin noch keine Seiten, steht das dabei, und **Seiten anlegen** führt direkt zu seinem Aufbau.
     * Bei *Gerät* wählen Sie, womit an diesem Termin gemessen wird. Ein Klick auf das Gerät zeigt Kanäle und
-      Einstellungen.
+      Einstellungen. Ein später geplantes Gerät ist nur in neuen Sitzungen Pflicht.
     * **Neue Gruppe** legt eine weitere Spalte an. Wenn Sie das nicht tun, gibt es nur die Gruppe *Alle Probanden*.
 * **Probanden:** wer mitmacht, in welcher Gruppe und mit welchem Stand.
     * **Probanden hinzufügen** wählt vorhandene aus oder legt neue an, auch viele auf einmal: Aus der ersten
-      Kennung (`S-041`) und der Anzahl (höchstens 200) werden `S-041`, `S-042` und so weiter. Eine Liste aus Excel
-      nehmen Sie dort über *Liste einlesen* auf.
+      Kennung (`S-041`) und der Anzahl (höchstens 200) werden `S-041`, `S-042` und so weiter. Die App schlägt vor,
+      wie es nach der letzten Kennung dieser Studie weitergeht. Eine Liste aus Excel nehmen Sie dort über *Liste
+      einlesen* auf.
     * Wählen Sie dabei eine Gruppe für alle, oder lassen Sie die App zufällig und gleichmäßig verteilen.
       **Randomisieren** verteilt Probanden, die schon in der Studie sind. Alle ohne Gruppe sind dort schon angehakt.
     * In der Liste ändert das Feld *Gruppe* die Zuordnung sofort. Mehrere Probanden haken Sie an und verschieben sie
@@ -655,7 +660,9 @@ rechts im Fenster **Aufnahme**:
   Recorder auf einem anderen Rechner oder mit einem anderen Port, hilft *Ziel ändern*. Die Datei laden Sie danach in
   der Sitzung hoch ([Kapitel 7](#7-auswertung), *Biosignale*).
 * **Puls von der Uhr in die Sitzung:** Die Aufnahme startet und stoppt mit der Präsentation. Dafür muss eine
-  Sitzung gewählt sein. Sendet die Uhr noch nicht, weist die Vorprüfung darauf hin.
+  Sitzung gewählt sein. Ist für den Termin eine Uhr geplant (ein Gerät ohne EEG), setzt die App den Haken selbst,
+  sobald sie sendet. Ändern Sie ihn, merkt sich der Browser Ihre Wahl. Sendet eine angehakte Uhr noch nicht, oder
+  sendet eine Uhr und nichts nimmt sie auf, steht das in der Vorprüfung.
 * **Alle Geräte in eine Datei (LSL):** LabRecorder startet und stoppt mit der Präsentation.
 
 Im Protokoll der Sitzung stehen die Marker immer, auch wenn nichts angehakt ist.
@@ -668,13 +675,15 @@ ausblenden* aus. Die Präsentation bietet dann keine LSL-Aufnahme mehr an.
 ![Die Seite Sitzungen: oben eine neue Sitzung starten, darunter alle Sitzungen mit ihrem Stand](bilder/de/sitzung-starten.png)
 
 1. **Starten:** Wählen Sie unter *Durchführen → Sitzungen* oben Studie und Proband. Einen neuen Probanden legen Sie
-   mit **Neu** daneben an, die nächste freie Kennung steht schon da. Der nächste offene Termin ist eingetragen, Sie
-   können ihn ändern. *Wer füllt aus?* legt fest, wo: *An diesem Computer*, *An diesem Computer, gesperrt*
-   (Probandenmodus), *Mit dem Handy* (im Labornetz) oder *Im eigenen Konto*. *Gesperrt* und *Mit dem Handy* bleiben
-   für die nächsten Probanden gewählt, bis Sie die App schließen. Standort und *Seiten zeigen für* (alle, nur Proband,
-   nur Versuchsleitung) stehen eingeklappt unter *Weitere Angaben*. Bei *gesperrt* ist dort *Nur Proband* gewählt,
-   Seiten für die Versuchsleitung bleiben also weg. Noch schneller geht es über die Liste darunter: Unter *Als
-   Nächstes* steht, wer mit welchem Termin dran ist, mit einem Knopf *Starten*.
+   mit **Neu** daneben an, die nächste freie Kennung steht schon da. Gibt es die Person schon, tippen Sie dort ihre
+   Kennung ein. Die App nennt zur Kontrolle den Namen, und *Speichern* nimmt sie in die Studie auf. Ist es eine
+   andere Person, ändern Sie die Kennung. Der nächste offene Termin ist eingetragen, Sie können ihn ändern. *Wer
+   füllt aus?* legt fest, wo: *An diesem Computer*, *An diesem Computer, gesperrt* (Probandenmodus), *Mit dem Handy*
+   (im Labornetz) oder *Im eigenen Konto*. *Gesperrt* und *Mit dem Handy* bleiben für die nächsten Probanden gewählt,
+   bis Sie die App schließen. Standort und *Seiten zeigen für* (alle, nur Proband, nur Versuchsleitung) stehen
+   eingeklappt unter *Weitere Angaben*. Bei *gesperrt* ist dort *Nur Proband* gewählt, Seiten für die Versuchsleitung
+   bleiben also weg. Noch schneller geht es über die Liste darunter: Unter *Als Nächstes* steht, wer mit welchem
+   Termin dran ist, mit einem Knopf *Starten*.
 2. **Durchführen:** Die Sitzung zeigt eine Seite nach der anderen und oben einen Balken für den Fortschritt. Was nur
    die Versuchsleitung braucht, steht oben rechts unter *Versuchsleitung*: Proband und Gruppe, *Notiz zur Sitzung*,
    *Stimuluspräsentation*, *Geräte & Aufnahme* und *Unterbrechen*. Die App speichert die Antworten bei jedem
@@ -701,6 +710,16 @@ ausblenden* aus. Die Präsentation bietet dann keine LSL-Aufnahme mehr an.
    demselben Bildschirm, kann er mitlesen. Hat jemand anderes die Notiz inzwischen geändert, zeigt die App beim
    Speichern beide Fassungen untereinander.
 
+**Rechner und Bildschirm bleiben an.** Solange eine Präsentation, eine Aufnahme, ein Film, ein Ton oder ein Add-on
+läuft, hält die App Rechner und Bildschirm wach, auch wenn niemand Maus oder Tastatur berührt. Das gilt auch für ein
+Bild, solange *Mindestens anzeigen* läuft, und für eine Galerie, die von selbst weitergeht. Dazu muss ein Fenster der
+App zu sehen sein. Ist sie minimiert oder ganz von einem anderen Programm verdeckt, gilt die Einstellung von Windows.
+Nur eine LSL-Aufnahme hält den Rechner auch dann wach. Fragebögen, der Probandenmodus und eine Aufnahme nur im
+Unicorn Recorder halten nichts wach, auch dort gilt die Einstellung von Windows.
+Klappt jemand den Deckel zu, drückt jemand den Netzschalter oder ist der Akku leer, geht der Rechner trotzdem aus.
+Lassen Sie einen Laptop beim Messen offen und am Netzteil. Tablets und Handys im Labornetz richten sich nach ihrer
+eigenen Einstellung. Stellen Sie die Zeit bis zum Abschalten dort vorher lang genug ein.
+
 **Die Präsentation.** In der Mitte steht die Bühne. Dort laufen die Stimuli. Darunter liegt die Playlist als
 Filmstreifen: Unter jedem Bild stehen Dauer und Markerwert, ein roter Strich zeigt, wo der Durchlauf gerade ist.
 Ganz unten sind **Start** und **Stopp**, die Zeit und ein Satz, was gerade läuft und was danach kommt.
@@ -726,7 +745,8 @@ Ganz unten sind **Start** und **Stopp**, die Zeit und ein Satz, was gerade läuf
 * **Optionen.** Hier stehen die gemischte Reihenfolge, Übergangsmarker, das Warten nach jedem Stimulus (schwarzes
   Bild), das Quadrat für die Fotodiode und die Pause. Hat die Studie den Ablauf festgelegt, sind sie gesperrt. **Für
   diese Sitzung ändern** gibt sie frei, **Wie geplant** stellt den festgelegten Ablauf wieder her. Eine Abweichung
-  zeigt die Vorprüfung, und der Bericht nennt sie.
+  zeigt die Vorprüfung, und der Bericht nennt sie. Der letzte Stimulus bekommt keinen Marker *Übergang Start*, weil
+  keiner mehr folgt.
 * **Probandenfenster.** Der Knopf auf der Bühne öffnet ein zweites Fenster nur für den Probanden. Ziehen Sie es auf
   den zweiten Bildschirm und klicken Sie einmal hinein, dann füllt es den Bildschirm. Der Proband sieht nur die
   Stimuli, ohne Knöpfe und ohne Mauszeiger. Sie behalten die Steuerung und eine kleine Ansicht. Vor dem Start liest
@@ -752,7 +772,8 @@ zeigt das gewählte Signal groß, darunter liegt jedes Signal als Kachel, ganz u
 
 * **Puls.** Links steht der aktuelle Wert groß, darunter der mittlere, niedrigste und höchste Wert. Rechts sehen Sie den
   Verlauf der letzten zwei Minuten. Kommt zehn Sekunden nichts an, steht dort *kein Signal*, und die Linie bekommt
-  eine Lücke.
+  eine Lücke. Senden zwei Uhren gleichzeitig, warnt die App hier und bei der Präsentation. Schalten Sie dann eine aus,
+  denn in der Aufnahme lassen sich ihre Werte nicht mehr trennen.
 * **Aufnahme.** Haken Sie rechts an, was aufgenommen wird: *Puls in die Sitzung*, *Alle Geräte in eine Datei (LSL)*
   oder beides. Für den Puls muss oben eine Sitzung gewählt sein. Unter *Gerät, Quelle und Notizen* ergänzen Sie
   Einzelheiten. Antwortet die Engine nicht und kommt kein Signal an, bleibt *Aufnahme starten* gesperrt. Kommt kein
@@ -787,7 +808,10 @@ LabRecorder und Netzwerk:
 * **Vor jedem Start** prüft die App LabRecorder und die Streams neu. War vorher ein EEG zu sehen und jetzt nicht
   mehr, startet sie erst beim zweiten Klick. Läuft noch die Aufnahme einer anderen Sitzung, stoppen Sie diese
   zuerst.
-* **Während der Aufnahme** warnt die App, wenn LabRecorder nicht mehr antwortet oder die Datei nicht mehr wächst.
+* **Während der Aufnahme** warnt die App, wenn LabRecorder nicht mehr antwortet, die Datei nicht mehr wächst oder
+  LabRecorder den Markerstream nicht aufzeichnet, z. B. kurz nach einem Neustart der Engine. Marker, die deshalb in
+  der Datei fehlen, stehen im Protokoll der Präsentation als „nicht in der LSL-Aufnahme“. Das gilt für Aufnahmen,
+  die Sie in der App gestartet haben.
   Schließen Sie das Fenster, bevor die Datei in der Sitzung ist, fragt sie nach. Die Datei kommt immer in die Sitzung,
   für die sie aufgenommen wurde, auch wenn das Programm zwischendurch neu gestartet wurde.
 * **Mehrere Rechner:** Im Modus *Lokal* nimmt LabRecorder nur die Streams dieses Rechners auf. Im Modus *Labor*
@@ -803,8 +827,11 @@ LabRecorder und Netzwerk:
 **Fragebogen für zu Hause.** Soll der Proband einen Fragebogen schon vor dem Termin ausfüllen, geht das ohne Konto per
 E-Mail: [Kapitel 5a](#5a-fragebogen-fur-zu-hause).
 
-**Probandenmodus.** Das Fenster zeigt nur diese Sitzung. Verlassen lässt es sich nur mit PIN oder Passwort. Nach
-fünf falschen Versuchen ist das Konto fünf Minuten gesperrt (voreingestellt).
+**Probandenmodus.** Das Fenster zeigt nur diese Sitzung. Verlassen lässt es sich mit **Beenden** oben rechts und PIN
+oder Passwort. Nach fünf falschen Versuchen ist das Konto fünf Minuten gesperrt (voreingestellt). Ist in der Sitzung noch
+etwas offen, zum Beispiel eine Präsentation, sind Sie danach gleich auf dieser Seite. Sonst öffnet sich die Liste der
+Sitzungen. Soll der Proband im Probandenmodus weitermachen, wählen Sie *Versuchsleitung → Unterbrechen* und dann
+*Fortsetzen*.
 
 <a id="5a-fragebogen-fur-zu-hause"></a>
 
@@ -898,7 +925,8 @@ eingelesen ist. Sie brauchen das Recht *Sitzungen: Bearbeiten*, auch als Studien
 * **Export** (*Auswerten → Export*): Links wählen Sie die Sitzungen. *Nur abgeschlossene Sitzungen* lässt angefangene
   weg, unter *Fragebögen* haken Sie an, welche in die Datei sollen. Rechts wählen Sie eines von fünf Formaten:
     * **Tabelle je Sitzung (breit):** eine Zeile je Sitzung, eine Spalte je Frage. Damit vergleichen Sie Gruppen.
-      Diese Tabelle können Sie auch korrigieren und wieder einlesen.
+      Diese Tabelle können Sie auch korrigieren und wieder einlesen. Steht dasselbe Formular im Termin und in den
+      Zusatzangaben der Sitzung, bekommen die Zusatzangaben eigene Spalten mit „(2)“.
     * **Tabelle je Proband:** eine Zeile je Proband, die Antworten aller Termine nebeneinander. Die Spalten heißen
       „Termin - Formular - Frage“. SPSS und JASP brauchen sie so, wenn Sie dieselben Personen unter mehreren
       Bedingungen vergleichen. Ist ein Proband in zwei Gruppen, hat er für jede eine Zeile.
@@ -985,8 +1013,31 @@ Wählen Sie unter *Auswerten → Studienauswertung* eine Studie. Die Seite hat d
   Antwort stehen unter *keine Antwort*. Zur Wahl stehen Fragen mit wenigen möglichen Antworten. Wurde die Frage in
   einer Sitzung zweimal gestellt, zählt hier die letzte Antwort.
 * **Biosignale:** Mittelwert eines Signals (z. B. Herzfrequenz) oder EEG-Bandleistung (Delta bis Gamma) je
-  Stimulus, Gruppe und Termin. Wenn Sie bei *Zusammenfassen nach* eine Frage aus den Zusatzformularen der Stimuli
+  Abschnitt, Gruppe und Termin. Ein Abschnitt reicht von einem Marker bis zum nächsten und heißt wie sein Marker,
+  z. B. „Start: Bild 1“. Wenn Sie bei *Zusammenfassen nach* eine Frage aus den Zusatzformularen der Stimuli
   wählen (z. B. „Valenz“), fasst die App alle Stimuli mit derselben Antwort zu einer **Bedingung** zusammen.
+    * **Was für eine Bedingung zählt:** Ein Stimulus zählt von seinem Startmarker bis zu seinem Endmarker. Mit
+      Übergangsmarkern zählt nur der Teil dazwischen. Ist die Übergangszeit so lang wie der Stimulus oder wurde
+      vorzeitig weitergeklickt, bleibt dazwischen nichts übrig. Dann zählt der ganze Stimulus, und die App schreibt es
+      dazu. Eine Pause zählt nicht mit, wenn Pausenmarker eingeschaltet sind. Ein Tastendruck unterbricht den Stimulus
+      nicht. Fehlt der Endmarker, weil die Präsentation abgebrochen wurde, zählt der Stimulus nicht. Auch das steht
+      dann beim Ergebnis. Nach dem letzten Stimulus folgt kein Übergang, er zählt deshalb bis zu seinem Ende.
+    * **Abbruch und Wiederholung:** Haben Sie eine Präsentation abgebrochen und sie in derselben Sitzung auch
+      vollständig gezeigt, zählt nur der vollständige Durchlauf. Gibt es nur den abgebrochenen, zählen die Stimuli, die
+      darin bis zum Ende liefen. Zwei vollständige Durchläufe zählen beide. Beim Ergebnis steht, bei wem das so war.
+      Kennt die App zu einer Datei keine Präsentation, sagt sie nur, dass zwei Dateien dieselben Stimuli enthalten.
+      Beide zählen dann.
+    * **Marker ohne Namen:** So kommen sie an, wenn die Präsentation nicht in dieser Sitzung lief. Dann sucht die App
+      den Markerwert zuerst in der Playlist des Termins, sonst bei allen Stimuli mit einer Antwort auf die gewählte
+      Frage. Ende, Übergang und Pause erkennt sie an der Markergruppe des Bausteins. Steht deren Endmarker nicht in
+      der Datei, gilt ein Marker bis zum nächsten.
+    * **Fehlende Werte:** Hat ein Proband eine Aufnahme, aber für eine Bedingung keinen Wert, steht seine Kennung beim
+      Ergebnis.
+    * **Ältere Auswertungen:** Bis Dezember 2026 zählte nur das Stück vom Startmarker bis zum nächsten Marker, und
+      abgebrochene Durchläufe zählten mit. Rechnen Sie Auswertungen nach Bedingung von damals deshalb neu, wenn die
+      Präsentation Übergangsmarker, Pausen oder Tasten hatte oder wiederholt wurde.
+    * **Wie die App rechnet:** Jeder Stimulus gibt einen Wert. Daraus wird das Mittel der Sitzung und aus den
+      Sitzungen das Ergebnis.
     * **Welche Dateien die App liest:** XDF von LabRecorder, CSV und BDF des Unicorn Recorders und EDF anderer
       Geräte. Laden Sie die Datei in der Sitzung hoch und lassen Sie als Art *EEG-Daten* stehen. Der Bericht zeigt
       dann ihre Kanäle und Marker und unter *Inhalt ansehen* die Kurven.
@@ -994,12 +1045,15 @@ Wählen Sie unter *Auswerten → Studienauswertung* eine Studie. Die Seite hat d
       EEG (Trigger, Batterie, Zähler, Bewegung) zählen nicht mit.
     * Lücken in der Aufnahme rechnet die App nicht mit, ebenso einen Puls von 0 (Uhr ohne Kontakt). Ist eine Datei
       beschädigt, steht das beim Ergebnis.
+    * Ein Brustgurt sendet bei schnellem Puls mehr Werte. Damit schnelle Phasen nicht zu viel zählen, gilt jeder Wert
+      so lange, bis der nächste kommt, höchstens 3 Sekunden.
     * Marker aus der Datei bekommen den Namen des Stimulus, wenn die Präsentation in derselben Sitzung lief.
     * Eine CSV-Datei braucht EEG-Spalten (z. B. *EEG 1* oder *Fz*) und eine Angabe zur Zeit: eine Zeitspalte oder
       den Zähler des Unicorn Recorders. Die hochgeladene Datei bleibt, wie sie ist.
 
 Zahlen stehen in der Sprache der App: auf Deutsch mit Komma, auf Englisch mit Punkt. Auf die Dateien hat das keinen
-Einfluss. Jede Tabelle gibt es als CSV für R, SPSS, JASP oder Python. Diese Seite beschreibt die Daten nur. Tests rechnen Sie
+Einfluss. Jede Tabelle gibt es als CSV für R, SPSS, JASP oder Python. Bei den Biosignalen stehen Datenstrom, Kanal und
+Kennwert über der Tabelle und in der CSV-Datei (Spalten `stream`, `channel` und `measure`). Diese Seite beschreibt die Daten nur. Tests rechnen Sie
 im [Analysebaukasten](#7a-analysebaukasten) oder mit diesen Programmen.
 
 ## 7a. Analysebaukasten
@@ -1027,8 +1081,9 @@ jedem Baustein zeigt eine kleine Tabelle, was der Schritt aus den Daten gemacht 
 * **Daten** holt die Zeilen, mit denen Sie rechnen. Zur Wahl stehen:
     * *Fragebogenantworten:* eine Zeile pro Sitzung, eine Spalte pro Frage.
     * *Herzfrequenz* der Smartwatch und *EEG-Bandleistung* des Unicorn: eine Zeile pro Sitzung und Abschnitt
-      zwischen zwei Markern, meist ein Stimulus. Die Bandleistung ist ein grober Überblick ohne Filter und ohne
-      Bereinigung von Artefakten.
+      zwischen zwei Markern. Liegen in einem Stimulus Übergangsmarker, Pausen oder Tastendrücke, besteht er aus
+      mehreren Abschnitten. Die Bandleistung ist ein grober Überblick ohne Filter und ohne Bereinigung von
+      Artefakten.
     * *Beispielstudie* und *Übungsdaten:* erfundene Zahlen zum Ausprobieren.
     * *Aufnahme mit einem Add-on auswerten:* rechnet mit den Messwerten jeder Aufnahme (siehe *Add-ons für
       Aufnahmen* unten).
@@ -1070,7 +1125,10 @@ jedem Baustein zeigt eine kleine Tabelle, was der Schritt aus den Daten gemacht 
   Puffer davor und danach (1 s, höchstens 30 s). Fehlt das Ende, fällt nur der Puffer weg. Unter dem Baustein
   steht, wie viele Sekunden ausgelassen wurden.
 * Bei Herzfrequenz und EEG können Sie eine **Eigenschaft der Reize** als Spalte „Bedingung“ dazuholen. Das ist eine
-  Frage aus dem Zusatzformular der Stimuli, z. B. das Genre.
+  Frage aus dem Zusatzformular der Stimuli, z. B. das Genre. Die Spalte ist nur bei den Abschnitten ausgefüllt, die
+  für den Stimulus zählen. Welche das sind, steht in [Kapitel 7](#7-auswertung) unter *Biosignale*. Teilt eine Pause
+  oder ein Tastendruck den Stimulus, hat er mehrere solche Zeilen. *Zusammenfassen* zählt jede Zeile gleich, die
+  Auswertung in Kapitel 7 rechnet je Stimulus. Die beiden Mittelwerte können sich dann unterscheiden.
 * Die **Beispielstudie** hat 30 erfundene Personen in drei Gruppen mit einem Fragebogen und einer Messung in Ruhe,
   Aufgabe und Erholung. Die **Übungsdaten** sind 20 erfundene Personen in zwei Gruppen mit einem Fragebogen und einer
   Messung, dazu ein Ruhe-EEG mit offenen und geschlossenen Augen und eine Studie mit bewerteten Liedern.
@@ -1094,15 +1152,24 @@ jedem Baustein zeigt eine kleine Tabelle, was der Schritt aus den Daten gemacht 
 | t-Test, zwei Gruppen | zwei Gruppen verschiedener Personen (nach Welch), bei mehr Gruppen wählen Sie zwei | t, df, p, 95-%-Konfidenzintervall, d |
 | t-Test, dieselben Personen zweimal | zwei Zahlenspalten, z. B. vorher und nachher (gepaart) | t, df, p, 95-%-Konfidenzintervall, d |
 | Einstichproben-t-Test | eine Gruppe gegen einen festen Wert, z. B. gegen 0 | t, df, p, 95-%-Konfidenzintervall, d |
-| Mann-Whitney-U-Test | zwei Gruppen ohne Normalverteilung, z. B. Ränge oder kurze Skalen | U, p, r (rangbiserial) |
+| Mann-Whitney-U-Test | zwei Gruppen verschiedener Personen ohne Normalverteilung, z. B. Ränge oder kurze Skalen | U, p, r (rangbiserial) |
 | Wilcoxon-Test | dieselben Personen zweimal ohne Normalverteilung | W, p, r (rangbiserial) |
 | Einfaktorielle ANOVA | mehr als zwei Gruppen verschiedener Personen | F, df, p, η². Sie sagt, *dass* sich Gruppen unterscheiden, nicht welche |
 | Chi-Quadrat-Test | zwei Merkmale mit Kategorien, z. B. Gruppe und ja oder nein | χ², df, p, Cramérs V, die Kreuztabelle |
 | Cronbachs Alpha | Passen die Fragen einer Skala zusammen? | α, je Frage die Trennschärfe und α ohne diese Frage |
 
 * Das Ergebnis steht als ganzer Satz da. Darunter stehen eine kurze Erklärung und die Zahlen als Tabelle.
+  p hat drei Stellen nach dem Komma, dicht an 0,05 mehr.
 * Alle Tests rechnen zweiseitig und brauchen **eine Zeile pro Person**. Der Baukasten warnt, wenn ein Proband
-  mehrfach vorkommt, bei weniger als zehn Werten und bei mehreren Tests in einer Analyse.
+  mehrfach vorkommt, auch bei der Punktwolke, bei weniger als zehn Werten und bei mehreren Tests in einer Analyse.
+  Jeder Zusammenhang unter einer Punktwolke zählt als ein Test.
+* **Dieselben Personen in mehreren Gruppen:** Welch-Test, Mann-Whitney-U-Test und ANOVA setzen verschiedene Personen
+  voraus. Ist die Spalte mit den Gruppen z. B. die Bedingung oder der Termin, stehen dieselben Probanden in jeder
+  Gruppe, und p stimmt nicht. Der Baukasten weist darauf hin. Nehmen Sie dann erst *Umformen → Breit* und danach den
+  Test *Dieselben Personen zweimal*. Für mehr als zwei Messungen vergleichen Sie je zwei Bedingungen oder rechnen mit
+  der breiten Tabelle als CSV-Datei in JASP, R oder SPSS.
+* **Ohne Paar:** Beim gepaarten t-Test und beim Wilcoxon-Test nennt der Baukasten die Probanden, die nur in einer der
+  beiden Spalten einen Wert haben. Sie zählen nicht mit.
 * d ist Cohens d mit der gemeinsamen Standardabweichung, beim gepaarten Test d_z (mittlere Differenz geteilt durch
   die Streuung der Differenzen). Manche Programme rechnen d beim Welch-Test etwas anders. Bei gleich großen Gruppen
   kommt dasselbe heraus.
@@ -1147,7 +1214,8 @@ neu auswerten müssen.
 ![Der Baustein „Daten“ wertet Aufnahmen mit einem Add-on aus](bilder/de/aufnahme-addon.png)
 
 * Mitgeliefert sind vier: *Reaktion auf Marker* (gemittelte Kurve, z. B. die P300), *Puls pro Abschnitt* (mit
-  RMSSD, wenn das Gerät Schlagabstände sendet), *Signalqualität* und *Reaktion auf Marker (MNE)*.
+  RMSSD, wenn das Gerät Schlagabstände sendet, ein Stimulus zählt wie in [Kapitel 7](#7-auswertung) ohne Übergänge und
+  Pausen), *Signalqualität* und *Reaktion auf Marker (MNE)*.
 * Die **Beispielaufnahme (erfunden)** steht bei *Studie* zur Wahl. Darin stecken eine P300 bei 300 ms an Pz,
   Alpha-Wellen an Oz und Netzbrummen an C4.
 * **Mit KI erstellen:** Wählen Sie im Assistenten *Aufnahmen auswerten*. Weil die Lösung der Beispielaufnahme bekannt
@@ -1171,7 +1239,7 @@ Schritt für Schritt steht es in der Anleitung **Add-ons für Aufnahmen**.
 ## 8. Administration
 
 * **Konten** (*Verwaltung → Konten & Rollen*): anlegen, Startpasswort vergeben, Zugangsblatt mit QR-Code drucken,
-  deaktivieren.
+  deaktivieren. Geben Sie mindestens zwei Personen ein Konto mit der Rolle *Administrator*, falls eine ausfällt.
 * **Rollen** (*Verwaltung → Konten & Rollen → Rollen*): Rechte je Bereich ([Kapitel 2](#2-rollen-im-uberblick)). *Als
   diese Rolle ansehen* zeigt die App mit den Rechten einer Rolle. Studienrollen legen Sie in der Studie an, im Reiter
   *Team*.
@@ -1241,16 +1309,18 @@ Medien), laden eine herunter oder löschen von Hand erstellte.
 **Zurückspielen.** Klicken Sie bei der Sicherung auf *Zurückspielen …*, tippen Sie ihren Namen ein und klicken Sie auf
 *Beim nächsten Start zurückspielen*. Schließen Sie dann die App und starten Sie sie wieder. Bis dahin können Sie die
 Vormerkung aufheben. Was erst nach der Sicherung eingetragen wurde, ist danach nicht mehr in der App. Der bisherige
-Stand bleibt aber im Datenordner erhalten. Alle melden sich neu an, und die Seite meldet, ob es geklappt hat. Sie
-brauchen dafür die Stufe *Löschen* im Bereich *Sicherungen*. Wurde das Zurückspielen unterbrochen, zum Beispiel durch
-einen Stromausfall, räumt der nächste Start auf, und die Seite bittet Sie, die Sicherung noch einmal zurückzuspielen.
-Eine Sicherung aus einer neueren Version nimmt die App nicht an. Aktualisieren Sie dann zuerst das Programm.
+Stand bleibt aber im Datenordner erhalten. Eine Sicherung *nur Datenbank* enthält keine Dateien: Aufnahmen und Medien,
+die seither gelöscht oder ersetzt wurden, kommen damit nicht zurück. Alle melden sich neu an, und die Seite meldet, ob
+es geklappt hat. Sie brauchen dafür die Stufe *Löschen* im Bereich *Sicherungen*. Wurde das Zurückspielen
+unterbrochen, zum Beispiel durch einen Stromausfall, räumt der nächste Start auf, und die Seite bittet Sie, die
+Sicherung noch einmal zurückzuspielen. Eine Sicherung aus einer neueren Version nimmt die App nicht an. Aktualisieren
+Sie dann zuerst das Programm.
 
-**Erinnerung.** Gibt es noch keine Sicherung oder ist die letzte älter als sieben Tage, sehen alle, die Sicherungen
-machen dürfen, auf der Startseite die Karte *Zeit für eine Sicherung*. Sichert die App seltener als alle drei Tage
-automatisch, gilt der doppelte Abstand (bei „alle 14 Tage“ also 28 Tage). *Später* blendet die Karte bis zur nächsten
-Anmeldung aus. Meist erscheint sie, weil die App lange nicht neu gestartet wurde oder weil die automatische Sicherung
-ausgeschaltet ist.
+**Erinnerung.** Sobald es eine Studie gibt, erinnert die App an die Sicherung. Die Übungsstudie zählt nicht. Fehlt die
+Sicherung noch oder ist die letzte älter als sieben Tage, sehen alle, die Sicherungen machen dürfen, auf der Startseite
+die Karte *Zeit für eine Sicherung*. Sichert die App seltener als alle drei Tage automatisch, gilt der doppelte Abstand
+(bei „alle 14 Tage“ also 28 Tage). *Später* blendet die Karte bis zur nächsten Anmeldung aus. Meist erscheint sie, weil
+die App lange nicht neu gestartet wurde oder weil die automatische Sicherung ausgeschaltet ist.
 
 * **Automatisch:** Beim Start sichert das Programm Datenbank, Medien und Aufnahmen in den Ordner `backups` des
   Datenordners, wenn die letzte automatische Sicherung älter ist als eingestellt. Voreingestellt ist eine Sicherung am
@@ -1395,11 +1465,14 @@ genau einen Fragebogen aus.
 | Ich möchte lieber in meinem Browser arbeiten (z. B. Firefox). | Klicken Sie im Programmordner (`%LOCALAPPDATA%\Programs\EEG Framework`) doppelt auf `tools\starten.bat`. Ein schwarzes Fenster startet alles und öffnet die App in Ihrem Browser. |
 | Im Fenster des EEG Frameworks muss ich mich neu anmelden. | Das ist nur einmal nötig. Das Fenster hat sein eigenes Browserprofil und kennt die Anmeldung aus Ihrem Browser nicht. |
 | Mein Handy mit der Authenticator-App ist weg. | Melden Sie sich mit einem Wiederherstellungscode an und wählen Sie unter *Mein Konto* **Neues Handy einrichten**. Ohne Codes setzt ein Administrator den zweiten Faktor unter *Verwaltung → Konten & Rollen* zurück. |
+| Ich habe mein Passwort vergessen. | Ein Administrator vergibt unter *Verwaltung → Konten & Rollen* ein neues. Kommt kein Administrator mehr in das Programm, hilft ein Befehl am Laborrechner: [`INSTALLATION.md`](INSTALLATION.md#wenn-etwas-nicht-klappt). |
 | „Mit Ihrer Rolle können Sie sich nur im Labor anmelden.“ | Die Rolle ist auf das Labornetz oder den Rechner selbst beschränkt, oder das Netz fehlt unter *Verwaltung → Einstellungen → Zugang im Labornetz*. |
 | Beim Start steht „Diese Daten wurden zuletzt mit Version … benutzt“. | Auf dem Rechner wurde eine **ältere** Version über eine neuere installiert. Installieren Sie die genannte oder eine neuere Version. An den Daten wurde nichts verändert. |
 | Wo liegen meine Daten? | Im Datenordner: Startmenü → *Datenordner öffnen* ([Kapitel 1](#1-erste-schritte)). |
 | Ich habe das EEG Framework deinstalliert. Sind die Daten weg? | Nur wenn Sie beim Entfernen „Auch alle lokalen Daten löschen“ angekreuzt und die zweite Rückfrage bestätigt haben. Sonst liegt der Datenordner noch da, und eine neue Installation findet alles wieder. |
 | Der Proband hat sich vertippt. | Wählen Sie unter *Sitzungen* im Menü **⋯** der Zeile *Antworten ansehen oder ändern*. Viele Antworten auf einmal ändern Sie mit einem Import, bei dem Sie unter *Vorhandene Werte* das Überschreiben wählen. Sie brauchen das Recht *Sitzungen: Bearbeiten*. |
+| Sitzung für den falschen Probanden gestartet. | Haben beide Probanden sonst keine Sitzung und dieselbe Gruppe, tauschen Sie unter *Probanden* ihre Kennungen. Beispiel: Gestartet wurde `VP10`, vor Ihnen saß `VP11`. Nennen Sie `VP10` erst `VP10-alt`, dann `VP11` um in `VP10` und zuletzt `VP10-alt` in `VP11`. Tauschen Sie eingetragene Angaben wie Name und Geburtsdatum mit. Antworten, Puls, Marker und Aufnahme gehören dann zum richtigen Probanden, nur der Name der Aufnahmedatei bleibt. |
+| Sitzung für den falschen Probanden gestartet, und einer der beiden hat schon andere Sitzungen oder eine andere Gruppe. | Dann ziehen die Antworten und die Aufnahme einzeln um. 1. Unter *Auswerten → Export* die Studie und den falschen Probanden wählen, Format *Tabelle je Sitzung (breit)*. 2. In der Datei nur die Zeile dieser Sitzung behalten, das Feld `session_id` leeren, unter `subject` die richtige Kennung und unter `group` deren Gruppe eintragen. 3. Die Datei unter *Daten importieren* als *Fragebogenantworten* einlesen, mit Haken bei *Fehlende Sitzungen anlegen*. 4. Unter *Geräte & Aufnahme → Dateien* mit *Dateien wählen* die Aufnahme noch einmal holen, sie liegt im Aufnahmeordner unter `imported`. Im Feld *Sitzung* die neue Sitzung wählen, vorgeschlagen ist die falsche. 5. Den Bericht der neuen Sitzung ansehen und erst danach die falsche löschen. Der Puls in der Sitzung und das Protokoll der Präsentation ziehen nicht mit um. Lief eine Präsentation, bleibt die neue Sitzung *angefangen*, haken Sie im Export deshalb *Nur abgeschlossene Sitzungen* nicht an. |
 | Die App hat die falsche Sprache. | Wechseln Sie sie oben rechts mit *Deutsch* oder *English*, auch auf der Anmeldeseite. Ihr Konto merkt sie sich. Die Anzeige beim Start und neue Konten beginnen in der Sprache, die bei der Installation gewählt wurde. Um sie zu ändern, führen Sie die Setup-Datei noch einmal aus. |
 
 ## Glossar

@@ -96,17 +96,20 @@ class ChangedQuestionTests(PlanMixin, TestCase):
         answer = self.client.post(f'/api/sessions/{session}/save_metadata/', {
             'group_id': self.group, 'component_id': self.form_part.id,
             'values': [{'definition_id': self.often.id, 'value': 'nie'}, {'definition_id': gone, 'value': 'Laufen'}]}, format='json')
-        self.assertEqual(answer.status_code, 200, answer.data)
+        self.assertEqual((answer.status_code, list(answer.data['values'])), (400, [str(gone)]), 'the lost answer has to be named')
         self.assertEqual(self.stored(session), {'Sport': 'nie'})
+        self.assertEqual(self.save_values(session, {self.often.id: 'taeglich', gone: ''}).status_code, 200)
+        shown = self.client.get(f'/api/sessions/{session}/blueprint/').data['pages'][0]['components'][0]['form']['definitions']
+        self.assertEqual([question['id'] for question in shown], [self.often.id])
 
     def test_questions_that_hung_on_a_deleted_one_do_not_stop_the_page_either(self):
         links = MetaDataGroupDefinition.objects.filter(group_id=self.group)
         links.update(is_required=True)
         links.filter(definition=self.which).update(condition={'question': self.often.id, 'values': ['taeglich']})
-        session, gone = self.session(), self.often.id
-        MetaDataDefinition.objects.get(pk=gone).delete()
-        self.assertEqual(self.save_values(session, {gone: 'nie', self.which.id: ''}).status_code, 200)
-        self.assertEqual(self.save_values(session, {gone: 'taeglich', self.which.id: 'Laufen'}).status_code, 200)
+        session = self.session()
+        self.often.delete()
+        self.assertEqual(self.save_values(session, {self.which.id: ''}).status_code, 200)
+        self.assertEqual(self.save_values(session, {self.which.id: 'Laufen'}).status_code, 200)
         self.assertEqual(self.stored(session), {'Sportart': 'Laufen'})
         self.assertEqual(self.client.get('/api/sessions/status/').json()[str(session)]['state'], 'complete')
 

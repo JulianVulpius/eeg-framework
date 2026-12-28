@@ -20,7 +20,7 @@ This guide is for EEG with the g.tec Unicorn and the pulse of a smartwatch. You 
 1. Switch on the Unicorn, connect it in the Unicorn Recorder and check the signal.
 2. Under *Sessions* choose study and subject and start the session.
 3. In the session click **Open presentation**. Session, playlist and markers are then already chosen. If the appointment does not have this component, open *Presentation* in the menu and choose all three at the top. With two screens click **Participant window**, drag the window to the second screen and click into it once.
-4. On the right, in the panel *Recording*, tick **EEG with the Unicorn Recorder** and **Pulse from the watch into the session**. As soon as the watch sends, its value appears there.
+4. On the right, in the panel *Recording*, tick **EEG with the Unicorn Recorder** and **Pulse from the watch into the session**. As soon as the watch sends, its value appears there. If it is planned for the appointment, the app then ticks it by itself.
 5. First start the recording in the Unicorn Recorder, then click **Start** in the presentation. The pre-check shows what is still missing. The pulse is recorded by itself.
 
 The marker log confirms every marker as sent. The Unicorn Recorder shows whether it arrived.

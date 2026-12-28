@@ -187,6 +187,11 @@ setup of a fork downloads the packages of the fork. Change by hand: `SOURCE_URL`
 source code in the app, which the AGPL asks for, with its check in `frontend/tests/unit/safety/project.test.js`), `REPO` in
 `tools/installer_bauen.py`, the download links in the READMEs, `docs/INSTALLATION*.md` and `docs/anleitungen/`, and `CITATION.cff`.
 
+A fork with migrations of its own also needs its own `AppId` and `AppName` (`eeg_framework.iss` and `eeg_framework_web.iss` in
+`tools/installer`) and its own data folder (`EEG Framework\Daten` in `gemeinsam.iss` and `entfernen.iss`, `DATA_DIR` in
+`tools/installer_bauen.py`). Otherwise original and fork replace each other on the same computer and open the same database, and
+the check of the version compares only the number.
+
 ## 7. Maintenance
 
 In `backend`:

@@ -9,7 +9,7 @@ from functools import cached_property
 
 from eeg_api.services.plain_xml import parse_plain_xml
 
-PARSER_VERSION = 2
+PARSER_VERSION = 3
 MAX_MARKERS = 20_000
 MIN_DRIFT_S = 0.0005
 MAX_CHANNEL_LABELS = 128
@@ -124,6 +124,7 @@ class _Stream:
         }
         self.offsets: list[tuple[float, float]] = []
         self.markers: list[tuple[float | None, str]] = []
+        self.has_samples = False
         self.counted = 0
         self.first = None
         self.last = None
@@ -189,6 +190,8 @@ class _Stream:
         info = self.info
         if not info["footer"]:
             info.update(sample_count=self.counted, first_timestamp=self.first, last_timestamp=self.last)
+        elif not self.has_samples and not info["sample_count"]:
+            info.update(first_timestamp=None, last_timestamp=None)
         offset, slope, center = _clock(self.offsets)
         info["clock_offset_mean"] = round(offset, 6)
         if slope:
@@ -294,6 +297,7 @@ class _Reader:
         if stream is None:
             self.warnings.append(f"samples of an unknown stream {stream_id}")
             return
+        stream.has_samples = True
         name = stream.info["name"]
         if not stream.has_markers:
             if stream.info["footer"]:

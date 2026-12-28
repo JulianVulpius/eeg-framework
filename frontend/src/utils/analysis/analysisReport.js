@@ -16,6 +16,7 @@ const REPORT_STYLE = `
   .settings li { margin: 0 0 .15rem; }
   .count, .more, .hints { color: #5b6570; font-size: .88rem; margin: .2rem 0; }
   .hints { padding-left: 1.2rem; }
+  .hints .wrong-p { color: #b45309; }
   .problem { color: #a61b1b; border-left: 3px solid #a61b1b; padding-left: 8px; }
   .sentence { margin: .5rem 0 .2rem; }
   .scroll { overflow-x: auto; }
@@ -43,6 +44,8 @@ export function reportTable (table, { labelOf = (column) => column.label, limit 
 
 const tagged = (tag, name, content) => (content ? `<${tag} class="${name}">${escapeHtml(content)}</${tag}>` : '')
 const listHtml = (name, entries) => (entries?.length ? `<ul class="${name}">${entries.map(entry => `<li>${escapeHtml(entry)}</li>`).join('')}</ul>` : '')
+const hintHtml = ({ text, isWrongP }) => `<li${isWrongP ? ' class="wrong-p"' : ''}>${escapeHtml(text)}</li>`
+const hintsHtml = (hints) => (hints?.length ? `<ul class="hints">${hints.map(hintHtml).join('')}</ul>` : '')
 const figureHtml = ({ src, alt }) => {
   const caption = alt ? `<figcaption>${escapeHtml(alt)}</figcaption>` : ''
   return `<figure><img src="${escapeHtml(src)}" alt="${escapeHtml(alt || '')}">${caption}</figure>`
@@ -59,7 +62,7 @@ ${step.skipped ? `<p class="count">${escapeHtml(texts.skipped || '')}</p>` : ''}
 ${(step.sentences || []).map(text => `<p class="sentence">${escapeHtml(text)}</p>`).join('\n')}
 ${(step.images || []).map(figureHtml).join('\n')}
 ${(step.tables || []).map(table => `${tagged('p', 'count', table.caption)}${table.html}`).join('\n')}
-${listHtml('hints', step.hints)}
+${hintsHtml(step.hints)}
 </section>`
   const resultBlock = result ? `<section class="step"><h2>${escapeHtml(result.title)}</h2>${tagged('p', 'count', result.caption)}${result.html}</section>` : ''
   return `<!DOCTYPE html>

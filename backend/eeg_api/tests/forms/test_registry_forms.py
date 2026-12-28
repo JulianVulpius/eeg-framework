@@ -7,7 +7,7 @@ from eeg_api.models import (
     MetaDataGroupInstance, MetaDataValue, Page, PageComponent, PageGroupPage, Role, Session, Stimulus,
 )
 from eeg_api.services.sessions.session_progress import session_status
-from eeg_api.services.signals.signal_statistics import stimulus_conditions
+from eeg_api.services.signals.stimulus_conditions import StimulusAnswers
 from eeg_api.tests.fixture_files import csv_file
 from eeg_api.tests.fixture_studies import RegistryFixture
 from eeg_api.tests.fixtures import StudyFixtureMixin, login, make_user
@@ -87,10 +87,10 @@ class TableFormTests(RegistryFixture, TestCase):
     def test_biosignal_conditions_from_stimulus_forms(self):
         self.attach(self.face, [(self.valence, 'positiv')])
         self.attach(self.dog, [(self.valence, 'negativ'), (self.tags, '["Tier"]')])
-        by_name, by_code = stimulus_conditions(self.valence.id)
-        self.assertEqual(by_name, {'bild a': 'positiv', 'bild b': 'negativ'})
-        self.assertEqual(by_code, {'11': 'positiv', '12': 'negativ'})
-        self.assertEqual(stimulus_conditions(self.tags.id)[0], {'bild b': 'Tier'})
+        answers = StimulusAnswers(self.valence.id)
+        self.assertEqual(answers.by_name, {'bild a': 'positiv', 'bild b': 'negativ'})
+        self.assertEqual(answers.by_code, {'11': 'positiv', '12': 'negativ'})
+        self.assertEqual(StimulusAnswers(self.tags.id).by_name, {'bild a': None, 'bild b': 'Tier'})
         data = self.client.get('/api/analysis/biosignals/', {'event': self.event.id, 'stream_type': 'HeartRate',
                                                              'condition_question': self.valence.id}).data
         self.assertEqual(data['grouped_by'], {'id': self.valence.id, 'name': 'Valenz'})

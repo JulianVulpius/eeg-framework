@@ -267,6 +267,20 @@ class SmartwatchBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.bridge.handle(twin, {"type": "pong", "t0": base, "t1": base + 63_010}, arrival_ms=base + 20)
         self.assertEqual((seconds_off(twin, 63_000), seconds_off(again, 60_000)), (0, 0), "a second watch of this name has its own clock")
 
+    async def test_stored_values_keep_their_time_for_ten_minutes_and_are_rejected_after_that(self):
+        await self.manager.start("smartwatch")
+        await asyncio.sleep(0.01)
+        base = 1_731_650_000_000.0
+        ages = [660, 601, 600, 180, 121, 0]
+        stored = {"type": "samples", "items": [{"value": 70, "ts": base - age * 1000} for age in ages]}
+        compared, plain = self.bridge.connect("x"), self.bridge.connect("y")
+        compared.clock.add(base, base, base)
+        for conn, times in ((compared, [400.0, 820.0, 879.0, 1000.0]), (plain, [1000.0] * len(ages))):
+            replies, accepted = self.bridge.handle(conn, stored, arrival_ms=base, arrival_lsl=1000.0)
+            self.assertEqual([time for _values, time in accepted], times)
+            self.assertEqual((conn.samples, conn.rejected), (len(times), len(ages) - len(times)))
+            self.assertEqual([reply["code"] for reply in replies], ["TOO_OLD"] if conn is compared else [])
+
     async def test_pairing_code(self):
         await self.manager.start("smartwatch", {"pairing": "code"})
         await asyncio.sleep(0.01)

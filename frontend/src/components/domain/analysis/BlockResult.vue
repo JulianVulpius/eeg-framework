@@ -20,8 +20,8 @@
       <TestResult v-if="result.test" />
       <ChartResult v-else-if="result.chart" />
       <BuilderTable v-else :table="result.table" />
-      <ul v-if="warnings.length" class="hint-text warnings">
-        <li v-for="warning in warnings" :key="warning">{{ warning }}</li>
+      <ul v-if="hints.length" class="hint-text warnings">
+        <li v-for="hint in hints" :key="hint.text" :class="{ 'warning-text': hint.isWrongP }">{{ hint.text }}</li>
       </ul>
     </template>
   </div>
@@ -37,8 +37,6 @@ import { useBlock, useBuilder } from '@/composables/analysis/context'
 import ChartResult from './ChartResult.vue'
 import TestResult from './TestResult.vue'
 
-const MAX_WARNINGS = 5
-
 const builder = useBuilder()
 const { data, texts } = builder
 const { step, index, result } = useBlock()
@@ -53,7 +51,7 @@ const waiting = computed(() => {
 })
 const addonChart = computed(() => builder.addonChartOf(index.value))
 const pictures = computed(() => builder.picturesOf(index.value))
-const warnings = computed(() => builder.warningsOf(index.value).slice(0, MAX_WARNINGS).map(texts.warningText))
+const hints = computed(() => texts.hintsOf(builder.warningsOf(index.value)))
 </script>
 
 <style scoped>

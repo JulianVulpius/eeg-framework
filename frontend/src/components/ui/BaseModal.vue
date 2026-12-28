@@ -119,7 +119,7 @@ const firstField = () => {
   return chosen || field || dialog.value
 }
 
-const onStrayKey = (event) => { if (!props.confirmDiscard && event.target === document.body) onKeydown(event) }
+const onStrayKey = (event) => { if (event.target === document.body) onKeydown(event) }
 
 const onOpen = async () => {
   dirty.value = false

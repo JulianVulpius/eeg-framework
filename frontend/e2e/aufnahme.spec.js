@@ -78,7 +78,11 @@ test('the pulse is recorded with the presentation and lands with the markers in 
   await page.getByTestId('plan-pulse').check()
   await expect(page.locator('[data-check="pulse"]')).toContainText('Noch kein Signal')
   await expect.poll(() => engine.watch !== null).toBe(true)
+  await page.getByTestId('plan-pulse').uncheck()
   engine.watch.send(JSON.stringify({ bpm: 74 }))
+  await expect(page.locator('[data-check="pulse"]')).toContainText('nicht angehakt')
+  await expect(page.getByTestId('pulse-row')).toBeHidden()
+  await page.getByTestId('plan-pulse').check()
   await expect(page.getByTestId('pulse-live')).toContainText('74 bpm')
 
   await choose(page, 1, playlist.name)

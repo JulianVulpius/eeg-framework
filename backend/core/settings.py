@@ -67,10 +67,12 @@ def data_dir_of(environ, marker_file):
         return Path(explicit)
     try:
         marker = json.loads(Path(marker_file).read_text(encoding='utf-8'))
-        folder = os.path.expandvars(str(marker.get('data_dir') or '').strip())
+        written = str(marker.get('data_dir') or '').strip()
     except (OSError, ValueError, AttributeError):
         return None
-    return Path(folder) if folder and '%' not in folder and '$' not in folder else None
+    folder = os.path.expandvars(written)
+    unresolved = folder == written and ('%' in folder or '$' in folder)
+    return Path(folder) if folder and not unresolved else None
 
 
 def _program_version():
@@ -228,7 +230,7 @@ else:
         'OPTIONS': {
             'transaction_mode': 'IMMEDIATE',
             'timeout': 20,
-            'init_command': 'PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;',
+            'init_command': 'PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA secure_delete=ON;',
         },
     }
 DATABASES = {'default': _database}

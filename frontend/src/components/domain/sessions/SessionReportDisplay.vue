@@ -135,7 +135,7 @@
             <tr>
               <td>{{ file.slot || '-' }}</td>
               <td>
-                <span class="badge">{{ file.type }}</span>
+                <span class="badge">{{ $t(`views.runner.upload_type_${FILE_TYPES[file.recording_type]}`) }}</span>
                 <span v-if="file.category" class="file-category">
                   {{ file.category }}
                 </span>
@@ -310,6 +310,7 @@ const analysisFile = ref(null)
 const viewerFile = ref(null)
 const hasValues = (file) => numericStreams(file.lsl?.streams).length > 0
 
+const FILE_TYPES = { EEG: 'eeg', HEART_RATE: 'hr', LSL: 'lsl', GENERIC: 'generic' }
 const PARTS = ['metadata_groups', 'uploaded_files', 'presentation_runs', 'devices', 'biosignals', 'documents']
 const isEmpty = computed(() => !PARTS.some(part => props.report[part]?.length))
 const { t, te, locale } = useI18n()
@@ -318,7 +319,8 @@ const takeHomeText = ({ created_at: created, imported_at: imported, answered_at:
   ? t('views.report.take_home_answered', { date: formatDate(answered || imported) })
   : t('views.report.take_home_waiting', { date: formatDate(created) }))
 const changeText = (change) => t(`presentation_flow.change_${change.name}`, {
-  state: t(change.used === true ? 'presentation_flow.on' : 'presentation_flow.off'), planned: change.planned, used: change.used
+  state: t(change.used === true ? 'presentation_flow.on' : 'presentation_flow.off'), planned: shownNumber(change.planned),
+  used: shownNumber(change.used)
 })
 const channelStatusLabel = (status) => {
   const key = `views.runner.status_${String(status).toLowerCase()}`
@@ -377,4 +379,8 @@ const formatAnswer = (answer) => formatAnswerValue(answer.type, answer.answer, t
   border-radius: var(--radius); padding: 2px 8px; margin: 0 6px 4px 0; }
 .lsl-warning { display: block; color: var(--warning-text); font-size: var(--fs-xs); }
 .lsl-error { color: var(--danger-text); margin: 0; }
+@media print {
+  .report-table .badge { white-space: normal; }
+  .file-name { overflow-wrap: anywhere; }
+}
 </style>

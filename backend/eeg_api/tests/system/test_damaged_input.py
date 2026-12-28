@@ -147,7 +147,7 @@ class FileNameTests(TempMediaMixin, StudyFixtureMixin, TestCase):
                          ['nul_.csv', 'Ruhe_1.xdf', 'file', 'a.b.csv', 'x' * 120 + '.bdf'])
 
     def test_a_study_with_an_odd_or_very_long_name_takes_recordings_and_exports_them(self):
-        for name, folder in (('???', 'study'), ('Con', 'Con_'), ('L' * 150, 'L' * 60)):
+        for name, folder in (('???', 'study'), ('Con', 'Con_'), ('L' * 150, 'L' * 50)):
             with self.subTest(name[:10]):
                 Event.objects.filter(pk=self.event.pk).update(name=name)
                 SubjectProfile.objects.filter(pk=self.subject.pk).update(identifier=f'#{name[:20]}#')
@@ -155,7 +155,8 @@ class FileNameTests(TempMediaMixin, StudyFixtureMixin, TestCase):
                 answer = self.client.post('/api/recordings/', {'session': session.id, 'recording_type': 'EEG',
                                                                'file': SimpleUploadedFile('y' * 200 + '.csv', b'time;Fz\n0;1\n')}, format='multipart')
                 self.assertEqual(answer.status_code, 201, answer.data)
-                self.assertTrue(Recording.objects.get(pk=answer.data['id']).file.name.startswith(f'recordings/eeg/{folder}/yyy'))
+                self.assertTrue(Recording.objects.get(pk=answer.data['id']).file.name.startswith(
+                    f'recordings/eeg/{folder}/{session.id}/yyy'))
                 export = self.client.get(f'/api/export/sessions/?layout=zip&event={self.event.id}')
                 self.assertEqual(export.status_code, 200)
                 b''.join(export.streaming_content)

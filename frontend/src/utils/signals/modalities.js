@@ -20,3 +20,5 @@ export function modalityName (name, t) {
   const key = modalityKey(name)
   return key ? t(key) : String(name ?? '')
 }
+
+export const withModalityName = (text, t) => text.replace(/^[^·]+(?= · )/, name => modalityName(name, t))

@@ -51,9 +51,9 @@
       <button type="button" class="btn-secondary btn-sm" :disabled="loading || whole" @click="resetWindow">{{ $t('lsl.viewer.whole') }}</button>
       <form class="window-form" @submit.prevent="applyInput">
         <label for="xdf-from">{{ $t('lsl.viewer.from') }}</label>
-        <input id="xdf-from" v-model.number="windowInput.start" type="number" step="0.1" class="form-control" />
+        <NumberInput id="xdf-from" v-model="windowInput.start" />
         <label for="xdf-to">{{ $t('lsl.viewer.to') }}</label>
-        <input id="xdf-to" v-model.number="windowInput.end" type="number" step="0.1" class="form-control" />
+        <NumberInput id="xdf-to" v-model="windowInput.end" />
         <button type="submit" class="btn-secondary btn-sm" :disabled="loading">{{ $t('lsl.viewer.show') }}</button>
       </form>
       <span class="hint m-0" aria-live="polite">
@@ -205,6 +205,7 @@ import { Line } from 'vue-chartjs'
 import { Chart as ChartJS, Filler, LinearScale, LineController, LineElement, PointElement, Tooltip } from 'chart.js'
 import api, { apiErrorMessage } from '@/services/api'
 import BaseModal from '@/components/ui/BaseModal.vue'
+import NumberInput from '@/components/ui/NumberInput.vue'
 import { streamLabel } from '@/utils/signals/lsl'
 import { useDownload } from '@/composables/useDownload'
 import { latestOnly } from '@/utils/latest'
@@ -440,7 +441,7 @@ watch(() => [props.isOpen, props.recording?.id], ([open]) => {
 .window-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-3); }
 .window-form { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .window-form label { margin: 0; font-size: var(--fs-sm); font-weight: normal; }
-.window-form input { width: 7.5em; }
+.window-form .number-field { width: 7.5em; }
 .segments-title { font-size: var(--fs-md); margin: var(--space-4) 0 var(--space-1); }
 .table-wrap { max-height: 40vh; overflow: auto; margin-top: var(--space-2); }
 .mono { font-variant-numeric: tabular-nums; white-space: nowrap; }

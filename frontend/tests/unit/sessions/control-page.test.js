@@ -25,6 +25,7 @@ const STIMULI = [
   { id: 4, name: 'Film', type: 'VIDEO', file: '/media/film.mp4', duration: 2 },
   { id: 5, name: 'Bild', type: 'IMAGE', file: '/media/bild.png', duration: 1 }
 ]
+const ONE_FRAME_MS = 17
 const FLOW = { shuffle: false, blackscreen: false, pauseEnabled: true, autoTransition: false, photodiode: false, transitionTimeS: 0.2 }
 
 let server, engine, browser, page, plan, saved
@@ -158,6 +159,30 @@ describe('before the start', () => {
     expect(labelOf('media')).toBe(t('views.session_control.preflight_media', { loaded: 2, total: 2 }))
     expect(startButton().props.disabled).toBe(false)
   })
+
+  it('a time between the stimuli that is no number keeps the start locked, or the run would have no transition markers', async () => {
+    plan.flow = { ...FLOW, autoTransition: true }
+    await open()
+    await page.click(t('desk.options'))
+    await page.click(t('presentation_flow.change'))
+    const time = () => page.node(node => node.props.id === 'transition-time')
+    const type = async (text) => {
+      await fire(time(), 'input', { target: { value: text } })
+      await pass()
+    }
+    for (const text of ['0,2 s', '', '-1']) {
+      await type(text)
+      expect([text, startButton().props.disabled]).toEqual([text, true])
+      expect(labelOf('transition')).toContain(t('views.session_control.transition_time'))
+    }
+    await type('0,5')
+    expect(textOf(page.node('transition-fills'))).toBe(t('views.session_control.transition_fills', { seconds: '1' }))
+    await type('0,3')
+    expect(page.node('transition-fills')).toBeNull()
+    await start()
+    expect(saved.run.settings.transitionTimeS).toBe(0.3)
+    expect(check('transition')).toBeUndefined()
+  })
 })
 
 describe('a film that does not play', () => {
@@ -285,6 +310,37 @@ describe('the markers of a run', () => {
     useLeaveQuestion().discard()
     await pass(10)
     expect([entries(), hasUnsaved()]).toEqual([0, false])
+  })
+
+  it('go out after the second frame of the window with the picture, and the page around it is redrawn later', async () => {
+    const frames = []
+    const paint = async () => { frames.splice(0).forEach(run => run(performance.now())); await pass() }
+    const popup = {
+      document: {
+        documentElement: {}, head: { querySelector: () => null, replaceChildren () {} }, body: { append () {} }, addEventListener () {},
+        removeEventListener () {}
+      },
+      performance, setTimeout: vi.fn((run, ms) => setTimeout(run, ms)), clearTimeout: (id) => clearTimeout(id),
+      requestAnimationFrame: (run) => frames.push(run), cancelAnimationFrame () {}, addEventListener () {}, close () {}
+    }
+    const framesOfTheOtherWindow = vi.fn()
+    const progress = () => page.parts('StimulusStrip')[0].props.progress
+    vi.stubGlobal('open', () => popup)
+    await open()
+    await page.click(page.node('participant-toggle'))
+    vi.stubGlobal('requestAnimationFrame', framesOfTheOtherWindow)
+    await start()
+    expect(markers()).toEqual([])
+    await paint()
+    expect(markers()).toEqual([])
+    await paint()
+    expect(markers()).toEqual(['1 Start: A'])
+    await pass(ONE_FRAME_MS)
+    expect(progress()).toBeNull()
+    await pass(100)
+    expect(progress()).toMatchObject({ index: 0 })
+    expect(popup.setTimeout).toHaveBeenCalledTimes(1)
+    expect(framesOfTheOtherWindow).not.toHaveBeenCalled()
   })
 
   it('go out before anything is written into the log', async () => {

@@ -1,12 +1,13 @@
 from django.contrib.contenttypes.models import ContentType
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
+from django.utils import timezone
 
 from eeg_api.models import (
-    Component, ComponentType, Location, MetaDataGroup, MetaDataGroupInstance, Playlist, PlaylistStimulus, Recording,
-    Session, Stimulus,
+    Component, ComponentType, Location, MetaDataGroup, MetaDataGroupInstance, PageComponent, Playlist, PlaylistStimulus,
+    PresentationRun, Recording, Role, Session, Stimulus, TriggerGroup,
 )
-from eeg_api.tests.fixtures import StudyFixtureMixin, TempMediaMixin, WorkflowFixture, logged_in_client
+from eeg_api.tests.fixtures import PlanMixin, StudyFixtureMixin, TempMediaMixin, WorkflowFixture, logged_in_client, login, make_user
 
 
 def by_model(entries):
@@ -102,3 +103,75 @@ class DeletionLinkTests(WorkflowFixture, TestCase):
         self.assertIn('Test Study', found['examples'][0])
         self.assertTrue(found['links'][0].startswith('/sessions/list?'))
         self.assertEqual(len(found['examples']), len(found['links']))
+
+
+class OpenSessionTests(TempMediaMixin, PlanMixin, TestCase):
+
+    def setUp(self):
+        super().setUp()
+        self.optional = self.question('Notiz', 'STRING')
+        self.form_id = self.form('Alltag', self.optional, required=False).id
+        self.playlist, self.markers = Playlist.objects.create(name='Gesichter'), TriggerGroup.objects.create(name='Codes')
+        self.part = self.component('METADATA_FORM', 'Alltag', {'metadata_group_id': self.form_id})
+        self.upload = self.component('RECORDING_UPLOAD', 'EEG')
+        self.show = self.component('PRESENTATION', 'Gesichter', {'playlist': self.playlist.id, 'trigger_group': self.markers.id})
+        self.page('Seite', self.part, self.upload, self.show)
+        self.session = self.launch(self.group_a, self.intro).json()['id']
+        Component.objects.filter(pk__in=[self.part.pk, self.show.pk]).delete()
+        PageComponent.objects.all().delete()
+        self.kept = [f'/api/metadata/definitions/{self.optional.id}/', f'/api/metadata/groups/{self.form_id}/',
+                     f'/api/components/{self.upload.id}/', f'/api/playlists/{self.playlist.id}/',
+                     f'/api/triggers/groups/{self.markers.id}/']
+
+    def assertKept(self, url):
+        preview = self.client.get(f'{url}delete-preview/').data
+        self.assertEqual((by_model(preview['blocked_by']), preview['waits_for_sessions']), ({'session': 1}, True), url)
+        self.assertIn('S001', preview['blocked_by'][0]['examples'][0])
+        self.assertEqual(self.client.delete(url).status_code, 400, url)
+
+    def assertFree(self, url):
+        preview = self.client.get(f'{url}delete-preview/').data
+        self.assertEqual((preview['can_delete'], preview['waits_for_sessions']), (True, False), url)
+        self.assertEqual(self.client.delete(url).status_code, 204, url)
+
+    def test_what_an_open_session_shows_stays_until_the_session_is_deleted_or_started_over(self):
+        for url in self.kept:
+            self.assertKept(url)
+        self.client.delete(f'/api/sessions/{self.session}/discard/')
+        for url in self.kept:
+            self.assertFree(url)
+
+    def test_who_may_not_see_sessions_learns_how_many_keep_an_entry_but_not_which(self):
+        tidy = login(make_user('ina', roles=[Role.objects.create(name='Formulare', permissions={'metadata': 'delete'})]))
+        kept = tidy.get(f'{self.kept[0]}delete-preview/').data['blocked_by']
+        self.assertEqual([(entry['count'], entry['examples'], entry['links']) for entry in kept], [(1, [], [])])
+
+    def test_a_session_that_was_broken_off_and_finished_waits_only_for_its_file(self):
+        self.client.post(f'/api/sessions/{self.session}/finish/')
+        waiting_for_the_file = self.kept.pop(2)
+        for url in self.kept:
+            self.assertFree(url)
+        self.assertKept(waiting_for_the_file)
+
+    def test_a_finished_session_neither_shows_nor_waits_for_a_form_that_was_deleted_since(self):
+        self.client.post(f'/api/sessions/{self.session}/finish/')
+        self.assertFree(self.kept[1])
+        blocks = self.client.get(f'/api/sessions/{self.session}/blueprint/').data['pages'][0]['components']
+        self.assertEqual([block['type'] for block in blocks], ['RECORDING_UPLOAD', 'PRESENTATION'])
+        self.client.post('/api/recordings/', {'session': self.session, 'component': self.upload.id, 'recording_type': 'EEG',
+                                              'file': SimpleUploadedFile('eeg.csv', b'1')}, format='multipart')
+        PresentationRun.objects.create(session_id=self.session, playlist=self.playlist, component_id=self.show.id,
+                                       status=PresentationRun.Status.COMPLETED, started_at=timezone.now())
+        states = self.client.get('/api/sessions/status/', {'ids': self.session}).data
+        self.assertEqual(states[str(self.session)]['state'], 'complete')
+
+    def test_a_session_with_everything_filled_in_keeps_nothing_back(self):
+        self.client.post(f'/api/sessions/{self.session}/save_metadata/', {
+            'group_id': self.form_id, 'component_id': self.part.id, 'values': []}, format='json')
+        self.client.post('/api/recordings/', {'session': self.session, 'component': self.upload.id, 'recording_type': 'EEG',
+                                              'file': SimpleUploadedFile('eeg.csv', b'1')}, format='multipart')
+        self.assertKept(self.kept[0])
+        PresentationRun.objects.create(session_id=self.session, playlist=self.playlist, component_id=self.show.id,
+                                       status=PresentationRun.Status.COMPLETED, started_at=timezone.now())
+        for url in (self.kept[0], *self.kept[2:]):
+            self.assertFree(url)

@@ -1,5 +1,4 @@
 import http.client
-import io
 import json
 import tempfile
 import threading
@@ -153,8 +152,8 @@ class SymbolTests(unittest.TestCase):
 
     def test_setup_bat_hands_over_to_the_window_and_keeps_the_console_way(self):
         text = (ROOT / 'setup.bat').read_text(encoding='utf-8')
-        self.assertIn('tools\\einrichtfenster.py pruefe-browser', text)
-        self.assertIn('start "" "%PYW%" tools\\einrichtfenster.py', text)
+        self.assertIn('%PY% tools\\einrichtfenster.py fenster-starten >nul 2>nul\nif "%ERRORLEVEL%"=="0" exit /b 0\n', text)
+        self.assertNotIn('for /f', text, 'die Konsole liest einen Pfad mit Umlaut falsch, sie darf ihn nie weiterreichen')
         self.assertIn('%PY% tools\\einrichten.py %*', text, 'mit Wörtern (pruefen, ja) bleibt die Einrichtung in der Konsole')
 
     def test_the_help_package_of_the_project_folder_ends_with_a_dialog_too(self):
@@ -286,11 +285,17 @@ class SetupWindowTests(unittest.TestCase):
         finally:
             window.server.server_close()
 
-    def test_setup_bat_asks_for_pythonw_and_a_browser(self):
-        said = io.StringIO()
-        with mock.patch.object(einrichtfenster.fenster, 'find_browser', lambda: None), mock.patch('sys.stdout', said):
-            self.assertEqual(einrichtfenster.main(['pruefe-browser']), 1)
-        self.assertEqual(said.getvalue(), '', 'ohne Fenster druckt die Probe nichts - setup.bat bleibt in der Konsole')
+    def test_setup_bat_gets_the_window_also_when_the_user_name_has_an_umlaut_and_stays_in_the_console_without_one(self):
+        started = []
+        with tempfile.TemporaryDirectory(prefix='Jörg_Łukasz_') as folder, \
+                mock.patch.object(einrichtfenster.sys, 'executable', str(Path(folder) / 'python.exe')), \
+                mock.patch.object(einrichtfenster.rt, 'WINDOWS', True), \
+                mock.patch.object(fenster.subprocess, 'Popen', lambda command, **k: started.append(command)):
+            pythonw = Path(folder) / 'pythonw.exe'
+            pythonw.write_text('')
+            for browser, code, commands in ((None, 1, []), ('edge', 0, [[str(pythonw), str(ROOT / 'tools' / 'einrichtfenster.py')]])):
+                with mock.patch.object(fenster, 'find_browser', lambda found=browser: found):
+                    self.assertEqual((einrichtfenster.main(['fenster-starten']), started), (code, commands))
 
 
 if __name__ == '__main__':

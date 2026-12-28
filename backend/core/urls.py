@@ -32,6 +32,7 @@ def protected_media(request, path):
         return HttpResponseForbidden('This file is not open to you here.')
     response = wanted_part(request, serve(request, path, document_root=settings.MEDIA_ROOT))
     kind = response.get('Content-Type', '').split(';')[0].strip().lower()
+    response['Cache-Control'] = 'private'
     response._csp_config = MEDIA_SANDBOX if kind in ACTIVE_CONTENT or kind.endswith('+xml') else {}
     return response
 

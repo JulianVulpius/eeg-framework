@@ -28,6 +28,7 @@ Schon eingebaut sind das g.tec Unicorn, Smartwatches und Brustgurte. Für sie br
 * `kind` ist das Kürzel einer Signalart aus *Verwaltung → Laborlisten → Biosignalarten*. Dort stehen Name und Einheit. Fehlt
   die Art, zeigt die Seite das Kürzel und sagt, was Sie anlegen müssen. Ohne `kind` oder mit `{"bpm": 72}` ist es der Puls.
 * `timestamp` ist freiwillig. Es ist die Zeit auf der Uhr des Geräts und wird mitgespeichert.
+* Senden Sie nur mit einem Gerät je Signalart. Bei zweien warnt die Seite, trennen lassen sich die Werte später nicht.
 
 Beispiel in Python (`pip install websockets`):
 
@@ -139,13 +140,17 @@ Quelle *Smartwatch*. Jede Nachricht ist ein JSON-Objekt:
 {"type": "samples", "items": [{"value": 71, "ts": 1731650000000}, {"value": 72, "ts": 1731650001000}]}
 ```
 
-* **`ts`** ist die Messzeit auf dem Gerät in Millisekunden oder Sekunden seit 1970. Sie ist freiwillig, aber empfohlen. Liegt sie
-  mehr als 120 Sekunden zurück, gilt die Ankunftszeit.
+* **`ts`** ist die Messzeit auf dem Gerät in Millisekunden oder Sekunden seit 1970. Sie ist freiwillig, aber empfohlen. Die Engine
+  nutzt sie nur zusammen mit dem Abgleich der Uhren, sonst gilt die Ankunftszeit.
 * **Uhren abgleichen:** Die Engine schickt gleich nach dem Verbinden und dann alle 5 Sekunden `{"type": "ping", "t0": …}`. Antwortet die App sofort mit
   `{"type": "pong", "t0": <t0 zurück>, "t1": <Gerätezeit in ms beim Empfang>}`, rechnet die Engine die Zeiten des Geräts genau auf
   die LSL-Uhr um. Ohne diese Antwort gilt die Ankunftszeit. Stellt sich die Uhr des Geräts während der Messung um, gilt die neue
   Zeit ab dem nächsten Abgleich, also nach höchstens 5 Sekunden. Verbindet sich die App nach einer Unterbrechung neu und sendet
   `hello` mit demselben Gerätenamen, gilt der letzte Abgleich noch 10 Minuten. So behalten auch nachgereichte Werte ihre Zeit.
+* **Nachgereichte Werte** dürfen bis zu 10 Minuten alt sein. Ältere zeichnet die Engine nicht auf, zählt sie auf der Seite als
+  verworfen und antwortet mit `TOO_OLD`. Liegt `ts` mehr als einen Tag zurück oder in der Zukunft, ist es keine brauchbare Uhrzeit,
+  und es gilt die Ankunftszeit. Senden Sie gespeicherte Werte erst, nachdem Ihre App den ersten `ping` beantwortet hat. Ohne
+  Abgleich bekommen sie alle die Ankunftszeit.
 * **Mehrere Werte** (`values`) brauchen dieselbe Zahl von Kanälen, die bei der Quelle eingestellt ist (Feld *Kanäle*). Sonst
   antwortet die Engine mit `{"type": "error", …}`.
 * **Nur bei laufender Quelle:** In den LSL-Stream kommen Werte nur, während die Quelle *Smartwatch* gestartet ist.
@@ -155,6 +160,7 @@ Quelle *Smartwatch*. Jede Nachricht ist ein JSON-Objekt:
   Webseite im Labornetz geht über ihre IP-Adresse, sonst tragen Sie ihre Adresse in `ENGINE_ALLOWED_ORIGINS` ein.
 * **`/ws/heartrate`:** Auch Werte von dieser Adresse kommen in den Stream, solange die Quelle läuft. Nennt ein Wert seine Art
   (`kind`), muss sie zum *LSL-Typ* der Quelle passen: `HR` zu `HeartRate`, `EDA` zu `EDA`. Beim Typ `Other` zählt jede Art.
+  Senden Sie jeden Wert nur an eine der beiden Adressen. Sonst zählt er doppelt, und die Seite warnt wie bei zwei Geräten.
 * **Kopplungscode (freiwillig):** Starten Sie die Quelle mit *Kopplungscode verlangen: Ja*, zeigt die Seite einen sechsstelligen
   Code. Die App sendet ihn als `"code"` in der `hello`-Nachricht. Die Antwort
   `{"type": "welcome", …, "pairing_required": true, "paired": true}` bestätigt das. Ohne Kopplung verwirft die Engine die Werte und

@@ -13,12 +13,11 @@
 
     <div v-if="pulseOffered" class="plan-row" data-plan="pulse">
       <label class="plan-head">
-        <input v-model="pulse" type="checkbox" :disabled="locked || pulseRow?.isRecording" data-testid="plan-pulse"
-               @change="saveFlag(PLAN_KEYS.pulse, pulse)" />
+        <input v-model="pulse" type="checkbox" :disabled="locked || isPulseRunning" data-testid="plan-pulse" />
         <span><strong>{{ $t('plan.pulse.title') }}</strong><small>{{ $t('plan.pulse.desc') }}</small></span>
       </label>
-      <PulseRecordingRow v-if="pulse" ref="pulseRow" v-model:live="live" class="plan-body" :session-id="sessionId" :playlist="task"
-                         :offers-page="auth.offers('/sessions/devices')" />
+      <PulseRecordingRow v-if="pulse || listensOnly" v-show="pulse" ref="pulseRow" v-model:live="live" class="plan-body"
+                         :session-id="sessionId" :playlist="task" :offers-page="auth.offers('/sessions/devices')" />
     </div>
 
     <div v-if="lslOffered" class="plan-row" data-plan="lsl" data-tour="control-lsl">
@@ -48,8 +47,9 @@ import { applyEngineStatus, engineConnection, engineError, engineInfo, lslApi } 
 import { loadFlag, saveFlag } from '@/utils/signals/lsl'
 import { LSL_AUTO_KEY, PLAN_KEYS } from '@/utils/signals/recordingPlan'
 
-defineProps({
+const props = defineProps({
   sessionId: { type: Number, default: null },
+  watchPlanned: { type: Boolean, default: false },
   participant: { type: String, default: '' },
   task: { type: String, default: '' },
   testCode: { type: String, default: '1' },
@@ -66,10 +66,22 @@ const udpOn = computed(() => engineInfo.value.udp?.enabled ?? !!engineInfo.value
 const lslOffered = computed(() => !auth.isHidden('/sessions/lsl') && auth.can('biosignals', 'edit'))
 const pulseOffered = computed(() => !auth.isHidden('/sessions/heartrate') && (auth.can('biosignals', 'edit') || auth.can('sessions', 'edit')))
 
-const pulse = ref(pulseOffered.value && loadFlag(PLAN_KEYS.pulse, false))
 const lsl = ref(lslOffered.value && loadFlag(PLAN_KEYS.lsl, loadFlag(LSL_AUTO_KEY, false)))
 const live = ref(false)
+const wasHeard = ref(false)
 const pulseRow = ref(null)
+const isPulseRunning = computed(() => !!pulseRow.value?.isRecording)
+const pulseChoice = ref(loadFlag(PLAN_KEYS.pulse, null))
+const isPlannedWatch = computed(() => props.watchPlanned && wasHeard.value && !lsl.value)
+const pulse = computed({
+  get: () => pulseOffered.value && (isPulseRunning.value || (pulseChoice.value ?? isPlannedWatch.value)),
+  set: (on) => {
+    pulseChoice.value = on
+    saveFlag(PLAN_KEYS.pulse, on)
+  }
+})
+const listensOnly = computed(() => connected.value && !!props.sessionId && !lsl.value && !props.locked)
+watch(live, (now) => { if (now) wasHeard.value = true })
 const lslCard = ref(null)
 const switching = ref(false)
 const error = ref('')

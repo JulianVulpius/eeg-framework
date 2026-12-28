@@ -1,9 +1,11 @@
 import {
-  ALL_BANDS, ERROR_BARS, FILTERS_WITHOUT_VALUE, GROUPED, JOIN_HOW, PRACTICE_TABLES, RESHAPE_KINDS
+  ALL_BANDS, ERROR_BARS, FILTERS_WITHOUT_VALUE, GROUPED, JOIN_HOW, PRACTICE_TABLES, RESHAPE_KINDS, excludeBuffer
 } from '@/utils/analysis'
+import { shownNumber } from '@/utils/numberText'
 import { isGiven } from '@/utils/values'
 
 const isSignal = (kind) => kind === 'heartrate' || kind === 'eeg'
+const settingText = (value) => (Array.isArray(value) ? value.join(', ') : shownNumber(value))
 const oneOf = (value, allowed) => (allowed.includes(value) ? value : allowed[0])
 
 function wordsOf (say) {
@@ -29,14 +31,14 @@ const studyLines = (source, eventId, { say, line, t }) => {
     isSignal(kind) && line('builder.source.channel', String((Number(source.channel) || 0) + 1)),
     kind === 'eeg' && line('builder.source.band', band),
     kind === 'eeg' && source.relative !== false && t('builder.source.relative'),
-    isSignal(kind) && exclude && line('builder.source.exclude', `${exclude} (± ${source.exclude_buffer ?? 1} s)`)
+    isSignal(kind) && exclude && line('builder.source.exclude', `${exclude} (± ${shownNumber(excludeBuffer(source))} s)`)
   ]
 }
 
 const runLines = ({ version, checksum, count, libraries = [], from }, { line, named }) => [
   line('builder.recording.report_version', [version, checksum, ...libraries].filter(Boolean).join(', ') || '-'),
   line('builder.recording.report_count', String(count)),
-  ...Object.entries(from?.settings || {}).map(([key, value]) => named(key, String(value)))
+  ...Object.entries(from?.settings || {}).map(([key, value]) => named(key, settingText(value)))
 ]
 
 const SOURCES = {
@@ -62,7 +64,7 @@ const sourceLines = (source, eventId, words) => {
 }
 
 const COMPUTE = {
-  reverse: (step, { pair }) => `${pair('builder.compute.low', step.low)} · ${pair('builder.compute.high', step.high)}`,
+  reverse: (step, { pair }) => `${pair('builder.compute.low', shownNumber(step.low))} · ${pair('builder.compute.high', shownNumber(step.high))}`,
   mean: (step, { line }) => isGiven(step.min_valid) && line('builder.compute.min_valid', step.min_valid),
   rank: (step, { line, t }) => line('builder.compute.direction', t(`builder.compute.rank_${oneOf(step.direction, ['desc', 'asc'])}`)),
   baseline (step, { column, pair, t }) {
@@ -91,7 +93,7 @@ const TESTS = {
   chi2: comparedColumns('×'),
   cronbach: (step, { line, columns }) => line('builder.test.items', columns(step.columns)),
   onesample: (step, { pair, column }) => (
-    `${pair('builder.test.value', column(step.value))} · ${pair('builder.test.mu', isGiven(step.mu) ? step.mu : 0)}`)
+    `${pair('builder.test.value', column(step.value))} · ${pair('builder.test.mu', isGiven(step.mu) ? shownNumber(step.mu) : 0)}`)
 }
 
 const chartColumns = (step, { pair, column }) => {
@@ -149,7 +151,7 @@ const BLOCKS = {
   addon: (step, { say, line }) => [
     line('builder.blocks.addon.title', say.addon(step.addon) || '-'),
     ...Object.entries(step.settings || {}).filter(([, value]) => isGiven(value))
-      .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(', ') : value}`)
+      .map(([key, value]) => `${key}: ${settingText(value)}`)
   ]
 }
 

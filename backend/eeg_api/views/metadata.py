@@ -46,11 +46,13 @@ class EntityMetaDataRegistryViewSet(AtomicModelViewSet):
 class MetaDataDefinitionViewSet(AtomicModelViewSet):
     queryset = MetaDataDefinition.objects.select_related('created_by').order_by('id')
     serializer_class = MetaDataDefinitionSerializer
+    kept_for_open_sessions = True
 
 
 class MetaDataGroupViewSet(AtomicModelViewSet):
     queryset = MetaDataGroup.objects.select_related('created_by').distinct().order_by('id')
     serializer_class = MetaDataGroupSerializer
+    kept_for_open_sessions = True
 
     def get_delete_blockers(self, instance):
         components = list(Component.objects.filter(parameter__metadata_group_id=instance.id))

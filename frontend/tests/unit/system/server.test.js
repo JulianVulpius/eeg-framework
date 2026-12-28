@@ -71,10 +71,14 @@ describe('what is recorded with a presentation', () => {
   it('reports a marker that could not be sent', () => {
     expect(markerTestText({ sent: false, acked: false, ok: false, error: 'engine not connected' }, place, t)).toEqual(expect.objectContaining({ ok: false }))
     expect(markerTestText({ sent: true, acked: true, ok: false, error: 'labpc-9: unknown' }, place, t).text).toContain('labpc-9')
+    const unheard = markerTestText({ sent: true, acked: true, ok: false, udp: 'sent', lslTime: 12.5, error: 'LSL: nobody records' }, place, t)
+    expect([unheard.ok, unheard.text]).toEqual([false, `${t('plan.recorder.test_sent', place)} ${t('plan.recorder.test_lsl_failed', place)}`])
   })
 
-  it('a pulse needs a session, a silent watch is only a warning', () => {
+  it('a pulse needs a session, a silent watch is only a warning, and so is one nobody records', () => {
     expect(pulseCheck({ wanted: false }, t)).toBeNull()
+    expect(pulseCheck({ wanted: false, sessionId: 3, live: true }, t))
+      .toEqual(expect.objectContaining({ ok: true, warn: true, label: t('plan.pulse.check_unrecorded') }))
     expect(pulseCheck({ wanted: true, sessionId: null, live: true }, t)).toEqual(expect.objectContaining({ ok: false, todo: true }))
     expect(pulseCheck({ wanted: true, sessionId: 3, live: false }, t)).toEqual(expect.objectContaining({ ok: true, warn: true }))
     expect(pulseCheck({ wanted: true, sessionId: 3, live: true }, t)).toEqual(expect.objectContaining({ ok: true }))

@@ -10,6 +10,6 @@ export { applyStep, lastTable, runSteps } from './run'
 export {
   alphaWord, anovaTest, chiSquare, cronbach, effectSize, effectWord, mannWhitney, oneSampleTest, pairedTest, welchTest, wilcoxonTest
 } from './significance'
-export { answersTable, biosignalTable, formatCell, sourceParams, sourceUrl, tableFrom } from './sources'
+export { answersTable, biosignalTable, excludeBuffer, formatCell, sourceParams, sourceUrl, tableFrom } from './sources'
 export { columnLabel, fail, knownColumn } from './table'
 export { SMALL_SAMPLE, testGroups, testTables } from './testBlock'

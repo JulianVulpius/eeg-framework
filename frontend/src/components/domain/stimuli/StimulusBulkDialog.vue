@@ -23,8 +23,7 @@
             </div>
             <div v-if="hasPictures" class="form-group">
               <label for="bulk-duration">{{ $t('stimulus_bulk.duration') }}</label>
-              <input id="bulk-duration" v-model="common.duration" type="number" min="0" step="0.1" class="form-control narrow"
-                     data-testid="bulk-duration" />
+              <NumberInput id="bulk-duration" v-model="common.duration" :min="0" data-testid="bulk-duration" />
             </div>
           </div>
         </fieldset>
@@ -52,9 +51,8 @@
                          :aria-label="`${$t('views.stimulus.trigger_code')}: ${row.name}`" />
                 </td>
                 <td>
-                  <input v-model="row.duration" type="number" min="0" step="0.001" class="form-control narrow"
-                         :placeholder="row.type === 'IMAGE' ? String(common.duration ?? '') : ''"
-                         :aria-label="`${$t('stimulus_bulk.seconds')}: ${row.name}`" />
+                  <NumberInput v-model="row.duration" :min="0" :placeholder="row.type === 'IMAGE' ? shownNumber(common.duration) : ''"
+                               :aria-label="`${$t('stimulus_bulk.seconds')}: ${row.name}`" />
                 </td>
                 <td>
                   <button type="button" class="btn-icon" :title="$t('stimulus_bulk.remove')"
@@ -103,8 +101,10 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
+import NumberInput from '@/components/ui/NumberInput.vue'
 import api, { apiErrorMessage, reportApiError } from '@/services/api'
 import { useToast } from '@/composables/useToast'
+import { shownNumber } from '@/utils/numberText'
 import { canOpenMedia, mediaTypeOf, readMediaDuration } from '@/utils/files/media'
 
 defineProps({ categories: { type: Array, required: true } })
@@ -263,7 +263,7 @@ onBeforeUnmount(() => {
 .pick.over { border-color: var(--accent); background: var(--accent-subtle); }
 .common { border: none; padding: 0; margin: var(--space-4) 0; }
 .common legend { font-weight: var(--fw-semibold); margin-bottom: var(--space-2); }
-.narrow { width: 110px; }
+.number-field { width: 110px; }
 .code { width: 90px; }
 .thumb { width: 60px; color: var(--text-muted); }
 .thumb img { width: 48px; height: 36px; object-fit: cover; border-radius: var(--radius-sm); background: var(--surface-3); }

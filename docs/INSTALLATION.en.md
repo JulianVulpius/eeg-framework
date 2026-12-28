@@ -18,6 +18,9 @@ one page: [First installation](anleitungen/erste-installation.en.md). If you wor
   All files: <https://github.com/JulianVulpius/eeg-framework/releases/latest>
 
 You need **no** administrator rights. The program is only installed for the Windows account you are logged in with.
+Another Windows account on the same computer sees neither the program nor the data. So everybody should use the same Windows
+account on the lab computer. In the program, every person still has an account of their own. If that is not possible in your
+lab, a shared server helps ([manual, chapter 9b](MANUAL.md#9b-mehrere-laborrechner-mit-einem-server)).
 
 ## Installing
 
@@ -80,6 +83,11 @@ state before stays as a copy in the data folder.
 
 ## Installing a new version (update)
 
+**Is there a new version?** The program does not look for one. New versions are on the
+[page with all files](https://github.com/JulianVulpius/eeg-framework/releases/latest). With a free GitHub account you get
+a message: on the [project page](https://github.com/JulianVulpius/eeg-framework) click “Watch” and “Custom” and tick
+“Releases”.
+
 Close the EEG Framework and run the new setup file, just as at the first installation. The setup replaces the program.
 **Your data stays as it is.** If the EEG Framework is still running, the setup waits until you close it.
 
@@ -136,6 +144,7 @@ View* for that).
 | A virus scanner holds the setup file back. | The file is new and therefore unknown. Ask your IT to release it, or pass it on by USB stick. |
 | The setup says the EEG Framework is still running. | Close the window of the EEG Framework and choose *OK* in the setup. |
 | The program is in the wrong language. | Click *Deutsch* or *English* at the top right, this also works on the login page. To change the language for good, run the setup file once more and choose the other language. Your data stays. |
+| No administrator can get into the program any more, for example because nobody knows the password. | Open the folder `%LOCALAPPDATA%\Programs\EEG Framework\backend` in the Explorer. Click into the address bar at the top, type `cmd` and press Enter. In the black window enter `venv\Scripts\python.exe manage.py create_admin`. The program asks for the *User name* and twice for a new *Password*. Nothing is shown while you type the password. The account you named is then an administrator with the new password and without a second factor. If there is no such name yet, a new account is created. |
 | The program stops at the start with an error message. | The message names the step and a log file in the data folder (`logs`). Close the window and start again. If that does not help, send the message and the file to the person who looks after the program. |
 | “A part is already running or a port is in use.” | An old window is still open, or another program uses port 8000 or 8001. Close old windows or restart the computer. |
 | A black window and the normal browser open instead of the separate window. | Edge and Chrome are missing on the computer. The program still works: it runs in the black window, and the browser shows the app. |

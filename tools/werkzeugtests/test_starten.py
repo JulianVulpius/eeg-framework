@@ -3,6 +3,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from .hilfen import ROOT, free_port
 import starten            # noqa: E402
@@ -86,3 +87,6 @@ class StartTests(unittest.TestCase):
             taken.listen(1)
             parts = [self.web_server('a', taken.getsockname()[1]), self.web_server('b', free_port())]
             self.assertEqual(self.launcher(parts).ports_state(), ('teilweise', [parts[0].port]))
+        with mock.patch.object(socket.socket, 'bind', side_effect=PermissionError(10013, 'WSAEACCES')):
+            self.assertEqual(self.launcher(parts).ports_state(), ('teilweise', [part.port for part in parts]),
+                             'Windows hält beide Ports für andere Programme frei, dort läuft nichts')

@@ -13,6 +13,8 @@ NUMPY_MISSING = ("numpy is not installed "
                  "(folder backend: venv\\Scripts\\python.exe -m pip install -r requirements.txt)")
 FORMAT_CODES = {"float32": "f", "double64": "d", "int8": "b", "int16": "h", "int32": "i", "int64": "q"}
 NUMPY_DTYPES = {"f": "<f4", "d": "<f8", "b": "i1", "h": "<i2", "i": "<i4", "q": "<i8"}
+LONGEST_HOLD_S = 3.0
+SHORTEST_HOLD_S = 1e-9
 MICROVOLTS = {"uv": 1.0, "µv": 1.0, "μv": 1.0, "microvolt": 1.0, "microvolts": 1.0, "mv": 1e3, "millivolt": 1e3,
               "millivolts": 1e3, "v": 1e6, "volt": 1e6, "volts": 1e6, "nv": 1e-3, "nanovolt": 1e-3, "nanovolts": 1e-3}
 
@@ -135,6 +137,37 @@ class _ChunkReader:
         times, raw, self.damaged = _mixed_chunk(content, pos, count, value_size, self.step, self.last, self.first)
         values = np.frombuffer(bytes(raw), dtype=self.dtype).reshape(-1, self.channel_count)
         return np.array(times, dtype=np.float64), values
+
+
+def in_time_order(times, values, srate):
+    if len(times) < 2 or not bool((np.diff(times) < 0).any()):
+        return times, values
+    if srate > 0:
+        return np.maximum.accumulate(times), values
+    order = np.argsort(times, kind="stable")
+    return times[order], values[order]
+
+
+def hold_seconds(times):
+    if len(times) < 2:
+        return np.ones(len(times))
+    order = np.argsort(times, kind="stable")
+    until_next = np.diff(times[order])
+    holds = np.empty(len(times))
+    holds[order] = np.clip(np.append(until_next, until_next[-1]), SHORTEST_HOLD_S, LONGEST_HOLD_S)
+    return holds
+
+
+def weighted_blocks(path, stream, picked=None, report=None):
+    blocks = sample_blocks(path, stream, picked, report)
+    if float(stream.get("nominal_srate") or 0.0) > 0:
+        yield from ((times, values, np.ones(len(times))) for times, values in blocks)
+        return
+    blocks = list(blocks)
+    holds, at = hold_seconds(np.concatenate([times for times, _values in blocks] or [np.zeros(0)])), 0
+    for times, values in blocks:
+        yield times, values, holds[at:at + len(times)]
+        at += len(times)
 
 
 def missing_samples(stream, report):

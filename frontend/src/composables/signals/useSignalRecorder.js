@@ -1,5 +1,6 @@
 import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 import api from '@/services/api'
+import { nowEpochMs } from '@/services/engineApi'
 import { holdAwake, releaseAwake } from '@/composables/useIdleLogout'
 import { holdWindowWhile } from '@/composables/useUnsaved'
 import { isRefused } from '@/utils/apiErrors'
@@ -8,6 +9,7 @@ import { createSampleBuffer, deviceSeconds, MAX_BATCH } from '@/utils/signals/bi
 
 const FLUSH_MS = 5000
 const QUIET = { hideToast: true, silentErrors: true }
+const markerTime = () => new Date(nowEpochMs()).toISOString()
 
 export function useSignalRecorder(awakeKey = 'biosignal') {
   const recording = reactive({ streamId: null, startedAt: null, elapsed: 0, saved: 0, pending: 0, dropped: 0, sendError: false })
@@ -24,7 +26,7 @@ export function useSignalRecorder(awakeKey = 'biosignal') {
 
   const startTimers = () => {
     flushTimer = setInterval(flush, FLUSH_MS)
-    tickTimer = setInterval(() => { recording.elapsed = (Date.now() - recording.startedAt) / 1000 }, 1000)
+    tickTimer = setInterval(() => { recording.elapsed = (nowEpochMs() - recording.startedAt) / 1000 }, 1000)
   }
   const stopTimers = () => {
     clearInterval(flushTimer)
@@ -57,7 +59,7 @@ export function useSignalRecorder(awakeKey = 'biosignal') {
 
   const add = (payload, value) => {
     if (!isRecording.value) return
-    const sample = { timestamp: new Date().toISOString(), value }
+    const sample = { timestamp: markerTime(), value }
     const deviceTime = deviceSeconds(payload)
     if (deviceTime !== null) sample.device_timestamp = deviceTime
     buffer.add(sample)
@@ -69,11 +71,11 @@ export function useSignalRecorder(awakeKey = 'biosignal') {
   const start = async (payload) => {
     busy.value = true
     try {
-      const response = await api.post('biosignal-streams/', { ...payload, started_at: new Date().toISOString() })
+      const response = await api.post('biosignal-streams/', { ...payload, started_at: markerTime() })
       buffer = createSampleBuffer()
       refused = false
       Object.assign(recording, {
-        streamId: response.data.id, startedAt: Date.now(), elapsed: 0, saved: 0, pending: 0, dropped: 0, sendError: false
+        streamId: response.data.id, startedAt: nowEpochMs(), elapsed: 0, saved: 0, pending: 0, dropped: 0, sendError: false
       })
       startTimers()
       return response.data

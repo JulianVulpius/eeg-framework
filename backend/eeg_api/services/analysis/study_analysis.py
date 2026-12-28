@@ -94,7 +94,7 @@ def progress_rows(data):
                 phase = phases[cell['phase_id']]
                 yield [group['name'], subject['identifier'], phase['order'], phase['name'], cell['state'],
                        cell.get('session_id', ''), cell.get('date', ''),
-                       f"{cell['pages_complete']}/{cell['pages_total']}" if 'pages_total' in cell else '',
+                       f"{cell['pages_complete']} of {cell['pages_total']}" if 'pages_total' in cell else '',
                        cell.get('recordings', ''), cell.get('documents_open', ''), cell.get('trigger_check') or '']
 
 

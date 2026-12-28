@@ -104,9 +104,14 @@ def _best_alignment(sent, times_of, origin, tolerance):
     if not found:
         return None, 1.0, []
     most = max(len(pairs) for _offset, _slope, pairs in found)
-    best = [entry for entry in found if len(entry[2]) == most]
+    best = sorted((entry for entry in found if len(entry[2]) == most), key=lambda entry: _missing_of_these_runs(sent, entry[2]))
     offset, slope, _pairs = best[0]
     return offset, slope, [pairs for _offset, _slope, pairs in best]
+
+
+def _missing_of_these_runs(sent, pairs):
+    runs = {sent[index]['run_id'] for index in pairs}
+    return sum(entry['run_id'] in runs for entry in sent) - len(pairs)
 
 
 def _likely_offsets(sent, times_of, origin):

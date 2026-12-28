@@ -8,6 +8,7 @@ const TEXT = 2
 const INTERPOLATION = 5
 const ATTRIBUTE = 6
 const DIRECTIVE = 7
+const FIELDS = ['input', 'select', 'textarea', 'DateInput', 'NumberInput']
 const SKIPPED_INPUT_TYPES = ['hidden', 'submit', 'button', 'reset', 'image']
 
 const attr = (node, name) => node.props.find(p => (p.type === ATTRIBUTE && p.name === name) ||
@@ -20,7 +21,8 @@ const staticValue = (node, name) => {
 const isComponent = (node) => node.tagType === 1 || /[A-Z-]/.test(node.tag)
 const hiddenFromReaders = (node) => staticValue(node, 'aria-hidden') === 'true' || attr(node, 'hidden') ||
   (staticValue(node, 'class') || '').split(/\s+/).includes('hidden')
-const isField = (node) => node.type === ELEMENT && ['input', 'select', 'textarea'].includes(node.tag) &&
+const isNamedByItsUser = (node) => node.props.some(p => p.type === DIRECTIVE && p.name === 'bind' && !p.arg)
+const isField = (node) => node.type === ELEMENT && FIELDS.includes(node.tag) &&
   !SKIPPED_INPUT_TYPES.includes(staticValue(node, 'type')) && !hiddenFromReaders(node)
 
 function fieldsIn (node, found = []) {
@@ -73,7 +75,7 @@ function check (file) {
       const own = attr(node, 'aria-label') || attr(node, 'aria-labelledby') || attr(node, 'title') || attr(node, 'placeholder')
       const idAttr = attr(node, 'id')
       const byFor = idAttr && (idAttr.type === DIRECTIVE || fors.has(idAttr.value?.content))
-      if (!own && !inLabel && !linked.has(node) && !byFor) {
+      if (!own && !inLabel && !linked.has(node) && !byFor && !isNamedByItsUser(node)) {
         problems.push(`${where(node)} <${node.tag}> ohne Beschriftung (<label>, aria-label oder title)`)
       }
     }

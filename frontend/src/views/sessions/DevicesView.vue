@@ -27,6 +27,7 @@
           </button>
         </div>
       </section>
+      <p v-if="mixedKind" class="note note-warning m-0" role="alert" data-testid="hr-mixed">{{ $t('signals.mixed', { name: kindName(mixedKind) }) }}</p>
       <p v-if="unknownKind" class="note note-info m-0" data-testid="hr-unknown-kind">
         {{ $t('views.heartrate.unknown_kind', { kind: chosen.kind }) }}
         <router-link v-if="auth.offers('/masterdata/modalities')" to="/masterdata/modalities">{{ $t('nav.modalities') }}</router-link>
@@ -203,7 +204,7 @@ const raw = ref([])
 const showRaw = ref(false)
 
 const { modalities, loadModalities, modalityOf, kindName, kindUnit } = useSignalKinds()
-const { values, kinds, history, isLive, otherStreams, buffers, ticks, qualities, now, take } = useLiveSignals({
+const { values, kinds, history, isLive, isMixed, otherStreams, buffers, ticks, qualities, now, take } = useLiveSignals({
   withValues: pulseOffered,
   withStreams: lslOffered,
   onValue: (payload, value, kind) => {
@@ -213,6 +214,7 @@ const { values, kinds, history, isLive, otherStreams, buffers, ticks, qualities,
   }
 })
 
+const mixedKind = computed(() => kinds.value.find(isMixed))
 const tilePath = (kind) => pulseLine(history[kind], { now: now.value, isPulse: kind === PULSE_KIND })
 const signals = computed(() => [
   ...kinds.value.map(kind => ({

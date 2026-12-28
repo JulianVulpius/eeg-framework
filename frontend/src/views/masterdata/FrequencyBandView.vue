@@ -23,8 +23,8 @@
       </template>
       <template #cells="{ item }">
         <td><RowName :name="item.name" @open="openItem(item)" /></td>
-        <td><span class="badge badge-neutral">{{ item.low_hz }}</span></td>
-        <td><span class="badge badge-neutral">{{ item.high_hz }}</span></td>
+        <td><span class="badge badge-neutral">{{ shownNumber(item.low_hz) }}</span></td>
+        <td><span class="badge badge-neutral">{{ shownNumber(item.high_hz) }}</span></td>
         <td v-if="list.has('description')">{{ item.description || '-' }}</td>
       </template>
     </RecordTable>
@@ -34,8 +34,7 @@
       <div class="form-group flex-gap-10">
         <div v-for="limit in ['low_hz', 'high_hz']" :key="limit" class="flex-1">
           <label :for="`band-${limit}`">{{ $t(`master_data.${limit}`) }} *</label>
-          <input :id="`band-${limit}`" v-model.number="form[limit]" type="number" step="0.1" min="0" class="form-control"
-                 :class="{ 'input-invalid': crud.fieldErrors.value[limit] }" />
+          <NumberInput :id="`band-${limit}`" v-model="form[limit]" :min="0" :class="{ 'input-invalid': crud.fieldErrors.value[limit] }" />
           <BaseInputError :message="crud.fieldErrors.value[limit]" />
         </div>
       </div>
@@ -48,6 +47,7 @@
 import { computed } from 'vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import CrudHeader from '@/components/ui/CrudHeader.vue'
+import NumberInput from '@/components/ui/NumberInput.vue'
 import RecordDialog from '@/components/ui/RecordDialog.vue'
 import TextField from '@/components/ui/TextField.vue'
 import RecordTable from '@/components/table/RecordTable.vue'
@@ -58,6 +58,7 @@ import SettingSwitch from '@/components/domain/admin/SettingSwitch.vue'
 import { useBands } from '@/composables/signals/useBands'
 import { useRecordForm } from '@/composables/useRecordForm'
 import { useRecords } from '@/composables/useRecords'
+import { shownNumber } from '@/utils/numberText'
 
 const lab = useBands()
 const loadBandsInUse = () => lab.loadBands('frequency-bands/in-use/')

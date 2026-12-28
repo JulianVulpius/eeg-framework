@@ -3,6 +3,7 @@
 ## What you need
 
 - Windows 10 or 11 and about 5 minutes. You need no administrator rights, and the program costs nothing.
+- One Windows account that everybody uses on the lab computer. Another Windows account sees neither the program nor the data. In the program, every person still has an account of their own.
 - **`EEG-Framework-Installer.exe`** (blue icon with a pulse line): [https://github.com/JulianVulpius/eeg-framework/releases/latest/download/EEG-Framework-Installer.exe](https://github.com/JulianVulpius/eeg-framework/releases/latest/download/EEG-Framework-Installer.exe)
 - The computer needs the internet during the installation. Without internet take **`EEG-Framework-Offline-Installer.exe`** (about 50 MB, everything inside) from the page with all files: [https://github.com/JulianVulpius/eeg-framework/releases/latest](https://github.com/JulianVulpius/eeg-framework/releases/latest)
 
@@ -23,6 +24,12 @@ Later you start the program from the Start menu with **EEG Framework**. The setu
 3. The **welcome window** offers the **learning path**. Step by step you build a small study and run its first session. It takes about 40 minutes, and you can stop at any time. *Later* skips it. You can go on through the **?** at the top right.
 
 The **?** at the top right or the key **F1** opens the help. When you close the window, the program ends. Your data stays saved.
+
+## What your lab should settle
+
+- **Who looks after the program in your lab?** Choose a person and tell everybody. Notes in the app and in the guides refer to this person.
+- **A second administrator account:** Under *Administration → Accounts & roles* create a second account with the role *Administrator*. Then somebody can help when the first password is lost.
+- **New versions:** The program does not announce them. Look at the page with all files now and then (above under *What you need*).
 
 ## Starting from scratch (for testing)
 

@@ -6,8 +6,8 @@
 <script type="application/json" id="eeg-analysis">
 {
   "name": "Puls pro Abschnitt",
-  "description": "Mittlerer Puls und Herzratenvariabilität (RMSSD) zwischen zwei Markern.",
-  "version": "1",
+  "description": "Mittlerer Puls und Herzratenvariabilität (RMSSD) zwischen zwei Markern. Ein Stimulus zählt bis zu seinem Ende, ohne Übergänge und Pausen.",
+  "version": "2",
   "kind": "recording",
   "signal": "pulse",
   "settings": [
@@ -28,23 +28,59 @@ eeg.analysis(function (input) {
   var starts = r.markers.length ? r.markers : [{ time: 0, label: 'Ganze Aufnahme' }]
   var warnings = intervals ? [] : ['Das Gerät hat keine Schlagabstände gesendet, deshalb fehlt der RMSSD.']
 
-  var rows = starts.map(function (marker, index) {
-    var from = r.indexAt(marker.time)
-    var to = r.indexAt(index + 1 < starts.length ? starts[index + 1].time : end + 1)
-    var values = Array.from(pulse.subarray(from, to)).filter(function (v) { return v > 20 && v < 250 })
-    var mean = values.reduce(function (a, b) { return a + b }, 0) / values.length
-    var spread = Math.sqrt(values.reduce(function (a, b) { return a + (b - mean) * (b - mean) }, 0) / (values.length - 1))
-    var squares = []
-    if (intervals) {
-      for (var i = from + 1; i < to; i++) {
-        var one = intervals[i - 1]
-        var two = intervals[i]
-        if (one > 250 && two > 250 && Math.abs(two - one) <= limit * one) squares.push((two - one) * (two - one))
-      }
+  function secondsUntilNext(i) {
+    var at = Math.min(i, r.times.length - 2)
+    return r.srate > 0 || at < 0 ? 1 : Math.min(3, Math.max(1e-9, r.times[at + 1] - r.times[at]))
+  }
+  function endOf(index) {
+    var name = starts[index].label
+    for (var i = index + 1; name && i < starts.length && starts[i].label !== name; i++) {
+      if (starts[i].label === 'End: ' + name || starts[i].label === 'End: ' + name + ' (Playlist End)') return i
     }
+    return index + 1
+  }
+  function secondsOf(parts) {
+    return parts.reduce(function (sum, i) { return sum + (i + 1 < starts.length ? starts[i + 1].time : end) - starts[i].time }, 0)
+  }
+  function countedParts(index) {
+    var parts = { entering: [], visible: [], leaving: [] }
+    var now = 'entering'
+    var isPaused = false
+    var stop = endOf(index)
+    for (var i = index; i < stop; i++) {
+      var step = i > index && /^(Trans End|Trans Start Next|Pause Start|Pause End)(?::| \(\w+\)$|$)/.exec(starts[i].label)
+      if (step && step[1] === 'Trans End') now = 'visible'
+      else if (step && step[1] === 'Trans Start Next') now = 'leaving'
+      else if (step) isPaused = step[1] === 'Pause Start'
+      if (!isPaused) parts[now].push(i)
+    }
+    var visible = secondsOf(parts.visible)
+    var isLastHalf = !parts.leaving.length && Math.abs(visible - secondsOf(parts.entering)) < 0.1
+    return visible >= 0.1 && !isLastHalf ? parts.visible : parts.entering.concat(parts.visible, parts.leaving)
+  }
+
+  var rows = starts.map(function (marker, index) {
+    var parts = countedParts(index)
+    var values = []
+    var squares = []
+    var before = -2
+    parts.forEach(function (part) {
+      var to = r.indexAt(part + 1 < starts.length ? starts[part + 1].time : end + 1)
+      for (var k = r.indexAt(starts[part].time); k < to; k++) {
+        if (pulse[k] > 20 && pulse[k] < 250) values.push({ bpm: pulse[k], seconds: secondsUntilNext(k) })
+        var one = intervals && before === k - 1 ? intervals[before] : 0
+        var two = intervals ? intervals[k] : 0
+        if (one > 250 && two > 250 && Math.abs(two - one) <= limit * one) squares.push((two - one) * (two - one))
+        before = k
+      }
+    })
+    var total = values.reduce(function (sum, value) { return sum + value.seconds }, 0)
+    var mean = values.reduce(function (sum, value) { return sum + value.bpm * value.seconds }, 0) / total
+    var square = values.reduce(function (sum, value) { return sum + (value.bpm - mean) * (value.bpm - mean) * value.seconds }, 0) / total
+    var spread = Math.sqrt(square * values.length / (values.length - 1))
     var rmssd = squares.length > 9 ? Math.sqrt(squares.reduce(function (a, b) { return a + b }, 0) / squares.length) : null
     return {
-      section: marker.label || marker.value, seconds: Math.round((index + 1 < starts.length ? starts[index + 1].time : end) - marker.time),
+      section: marker.label || marker.value, seconds: Math.round(secondsOf(parts)),
       mean_bpm: values.length ? Math.round(mean * 10) / 10 : null, sd_bpm: values.length > 1 ? Math.round(spread * 10) / 10 : null,
       rmssd_ms: rmssd === null ? null : Math.round(rmssd * 10) / 10, beats: values.length
     }

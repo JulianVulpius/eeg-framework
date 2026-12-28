@@ -39,6 +39,9 @@ GERMAN = {
     "Every value needs a numeric '{0}'.": "Jeder Wert braucht eine Nummer in „{0}“.",
     "Expected a list of values.": "Erwartet wird eine Liste von Werten.",
     "Unknown questions: {0}.": "Unbekannte Fragen: {0}.",
+    "The question '{0}' no longer exists, its answer cannot be saved. All other answers are saved. Load the page again.":
+        "Die Frage „{0}“ gibt es nicht mehr, ihre Antwort lässt sich nicht speichern. Alle anderen Antworten sind gespeichert. "
+        "Laden Sie die Seite neu.",
     "This question is not part of the form.": "Diese Frage gehört nicht zu dem Formular.",
     "This form is already filled in here.": "Dieses Formular ist hier schon ausgefüllt.",
     "A form needs at least one answer to be saved.":
@@ -55,6 +58,8 @@ GERMAN = {
     "The conditions of the questions refer to each other in a circle.":
         "Die Bedingungen der Fragen verweisen im Kreis aufeinander.",
 
+    "Please choose a category. Your lab requires one for every entry.":
+        "Bitte eine Kategorie wählen. Ihr Labor verlangt sie für jeden Eintrag.",
     "A form with this name already exists.": "Ein Formular mit diesem Namen gibt es schon.",
     "A question can only be used once per form.": "Eine Frage kann in einem Formular nur einmal vorkommen.",
     "A scale has at most {0} points.": "Eine Skala hat höchstens {0} Punkte.",
@@ -266,6 +271,9 @@ GERMAN = {
     "The file is still being written (is LabRecorder still recording?).":
         "Die Datei wird noch geschrieben (nimmt LabRecorder noch auf?).",
     "This recording has been stopped.": "Diese Aufnahme ist beendet.",
+    "Another file arrived here at the same moment and was kept. Look at it, then upload yours again if needed.":
+        "Im selben Augenblick ist hier eine andere Datei angekommen, sie wurde behalten. Sehen Sie sie an und laden Sie Ihre "
+        "bei Bedarf noch einmal hoch.",
     "The previous file '{0}' of this slot could not be replaced (is it open in another program?): {1}":
         "Die bisherige Datei „{0}“ ließ sich nicht ersetzen (ist sie noch in einem anderen Programm geöffnet?): {1}",
     "This recording has no file.": "Zu dieser Aufnahme gibt es keine Datei.",
@@ -308,6 +316,21 @@ GERMAN = {
         "Die Datei ist beschädigt: {0} Werte lassen sich nicht lesen.",
     "{0} values of the file could not be read (damaged file)":
         "{0} Werte der Datei ließen sich nicht lesen (beschädigte Datei).",
+    "“{0}” has no end marker in the recording (presentation stopped?) and does not count for the condition":
+        "In der Aufnahme fehlt der Endmarker von „{0}“ (Präsentation abgebrochen?). Der Stimulus zählt nicht für die Bedingung.",
+    "“{0}” was stopped and also shown completely, stopped runs do not count":
+        "„{0}“ wurde abgebrochen und auch vollständig gezeigt. Abgebrochene Durchläufe zählen nicht mit.",
+    "{0} complete runs of “{1}”": "{0} vollständige Durchläufe von „{1}“",
+    "{0} stopped runs of “{1}”": "{0} abgebrochene Durchläufe von „{1}“",
+    "{0} files of this session hold the same stimuli": "{0} Dateien dieser Sitzung enthalten dieselben Stimuli",
+    "{0}, both count": "{0}, beide zählen.",
+    "{0}, all count": "{0}, alle zählen.",
+    "{0}: no value for “{1}” ({2}, {3})": "{0}: Kein Wert für „{1}“ ({2}, {3}).",
+    "{0} and {1} more": "{0} und {1} weitere",
+    "for some stimuli the transition is as long as the stimulus (or somebody clicked on early), so the whole stimulus "
+    "counts there, from start to end":
+        "Bei einigen Stimuli ist die Übergangszeit so lang wie der Stimulus (oder es wurde vorzeitig weitergeklickt). "
+        "Deshalb zählt dort der ganze Stimulus vom Start bis zum Ende.",
     "only the first {0} markers of the file are used": "Es zählen nur die ersten {0} Marker der Datei.",
     "only the first {0} files were evaluated": "Ausgewertet wurden nur die ersten {0} Dateien.",
     "{0} has no channel {1}": "{0} hat keinen Kanal {1}.",
@@ -347,6 +370,7 @@ GERMAN = {
     "invalid chunk length field ({0}) at byte {1}": "Ungültige Abschnittslänge ({0}) bei Byte {1}.",
     "invalid length field ({0})": "Ungültiges Längenfeld ({0}).",
     "invalid timestamp field ({0})": "Ungültiges Zeitstempelfeld ({0}).",
+    "no streams": "In der Datei sind keine Signale.",
     "truncated length field": "Abgeschnittenes Längenfeld (Datei unvollständig).",
     "truncated samples chunk": "Abgeschnittene Messwerte (Datei unvollständig).",
     "unknown channel format {0}": "Unbekanntes Kanalformat {0}.",

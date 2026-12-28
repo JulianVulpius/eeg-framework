@@ -4,13 +4,14 @@ import json
 import os
 import struct
 import zipfile
+from datetime import timedelta
 
 from django.core.files.base import ContentFile
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 import numpy as np
 
-from eeg_api.models import AuditLogEntry, DeviceInstance, PresentationRun, Recording, TriggerEvent
+from eeg_api.models import AuditLogEntry, DeviceInstance, PresentationRun, Recording, Session, TriggerEvent
 from eeg_api.services.exports import bids_writer as bw
 from eeg_api.services.exports.bids import _units
 from eeg_api.services.signals.signal_writer import SignalWriter
@@ -23,8 +24,10 @@ class BidsExportTests(TempMediaMixin, StudyFixtureMixin, TestCase):
     def setUp(self):
         super().setUp()
         self.subject.gender = 'F'
+        self.subject.birthday = timezone.localdate() - timedelta(days=30 * 366)
         self.subject.save()
         self.first = self.make_session(phase=self.phase_a_intro)
+        Session.objects.filter(pk=self.first.pk).update(start_datetime=self.first.start_datetime - timedelta(days=5 * 366))
         self.second = self.make_session(phase=self.phase_b_intro)
         self.without_xdf = self.make_session(phase=self.phase_a_rec)
         self.rec_first = upload_xdf(self.client, self.first, seconds=30)
@@ -67,7 +70,7 @@ class BidsExportTests(TempMediaMixin, StudyFixtureMixin, TestCase):
 
         description = json.loads(archive.read('dataset_description.json'))
         self.assertEqual((description['Name'], description['BIDSVersion']), ('Test Study', bw.BIDS_VERSION))
-        self.assertEqual(archive.read('participants.tsv').decode(), 'participant_id\tsex\tage\nsub-S001\tF\tn/a\n')
+        self.assertEqual(archive.read('participants.tsv').decode(), 'participant_id\tsex\tage\nsub-S001\tF\t25\n')
 
         sidecar = json.loads(archive.read(f'{base}_eeg.json'))
         self.assertEqual((sidecar['TaskName'], sidecar['SamplingFrequency'], sidecar['PowerLineFrequency']),

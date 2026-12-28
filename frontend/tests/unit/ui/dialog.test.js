@@ -47,18 +47,19 @@ describe('a dialog', () => {
     expect([closed, asks()]).toEqual([0, false])
   })
 
-  it('ESC still works when the pressed button is gone, but only where nothing can be lost', async () => {
+  it('ESC still works when the pressed button is gone, and asks there as well', async () => {
     const press = (target) => document.listeners.keydown({ key: 'Escape', target, stopPropagation: () => {} })
     document.body = {}
     await open()
-    press(document.body)
-    expect(closed).toBe(0)
-    await page.leave()
-    await open({ confirmDiscard: false })
     press({})
     expect(closed).toBe(0)
     press(document.body)
     expect(closed).toBe(1)
+    await page.leave()
+    await open()
+    await type()
+    press(document.body)
+    expect([closed, asks()]).toEqual([0, true])
     await page.leave()
     page = null
     expect(document.listeners.keydown).toBeUndefined()

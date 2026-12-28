@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import api from '@/services/api'
+import { nowEpochMs } from '@/services/engineApi'
 import { usePresentationRun } from '@/composables/presentation/usePresentationRun'
 import { useSignalRecorder } from '@/composables/signals/useSignalRecorder'
 import { isHeldAwake } from '@/composables/useIdleLogout'
@@ -182,6 +183,18 @@ describe('the pulse recording while the server stumbles', () => {
     expect(await recorder.stop()).toEqual({ stopped: true, saved: 4 })
     expect(sent.at(-1)).toBe('stop')
     expect(recorder.isRecording.value).toBe(false)
+  })
+
+  it('gives the values the clock of the markers, also after Windows has set its clock', async () => {
+    vi.setSystemTime(Date.now() + 3600000)
+    beat(61)
+    await recorder.stop()
+    await recorder.start({ session: 1 })
+    await recorder.stop()
+    const started = server.calls.filter(call => call.url === 'biosignal-streams/').at(-1).data.started_at
+    for (const time of [server.of('samples')[0].data[0].timestamp, started]) {
+      expect(Math.abs(Date.parse(time) - nowEpochMs())).toBeLessThan(1000)
+    }
   })
 
   it('goes on when only the end could not be stored', async () => {

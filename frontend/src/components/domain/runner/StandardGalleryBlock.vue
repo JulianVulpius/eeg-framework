@@ -55,6 +55,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import { useFormatters } from '@/composables/useFormatters'
+import { holdAwake, releaseAwake } from '@/composables/useIdleLogout'
 import { createSlideshow } from '@/utils/sessions/runnerMedia'
 
 const props = defineProps({
@@ -87,15 +88,20 @@ const move = (step) => {
   sync()
   restartTimer()
 }
-const restartTimer = () => {
+const awakeKey = `gallery-${Math.random()}`
+const stopTimer = () => {
   clearInterval(timer)
   timer = null
+  releaseAwake(awakeKey)
+}
+const restartTimer = () => {
+  stopTimer()
   const seconds = Number(props.parameters.auto_advance_seconds) || 0
   if (layout.value !== 'slideshow' || !props.active || seconds <= 0) return
+  holdAwake(awakeKey)
   timer = setInterval(() => {
     if (show.atEnd) {
-      clearInterval(timer)
-      timer = null
+      stopTimer()
       return
     }
     show.next()
@@ -103,7 +109,7 @@ const restartTimer = () => {
   }, seconds * 1000)
 }
 watch(() => props.active, restartTimer, { immediate: true })
-onUnmounted(() => clearInterval(timer))
+onUnmounted(stopTimer)
 
 const enlarged = ref(null)
 const lightbox = ref(null)

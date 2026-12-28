@@ -12,15 +12,16 @@ tables relate to the words on the screen: [design notes](ENTWICKLUNG.md#words-of
 | Kind | What | Rule |
 |---|---|---|
 | **Skeleton** | Event (study), EventGroup (group), EventGroupPageGroup (phase), SubjectProfile | Linked with `PROTECT`. Something that sessions point to cannot be deleted; the delete dialog says why. No copies needed. |
-| **Templates (content)** | PageGroup, Page, Component, MetaDataGroup and MetaDataDefinition (forms), DeviceModel, phase device configurations, Location, TriggerGroup, Playlist, Stimulus | Freely editable. Facts copy what they need when they are created (snapshot), afterwards a template can be changed or deleted (`SET_NULL`). |
+| **Templates (content)** | PageGroup, Page, Component, MetaDataGroup and MetaDataDefinition (forms), DeviceModel, phase device configurations, Location, TriggerGroup, Playlist, Stimulus | Freely editable. Facts copy what they need when they are created (snapshot), afterwards a template can be changed or deleted (`SET_NULL`). What a running session still needs to store something stays: question, form, upload component, playlist, marker group. |
 | **Facts (research data)** | Session, answers (MetaDataValue of a session), Recording, DeviceInstance (device setup), PresentationRun and TriggerEvent, DocumentConfirmation, BiosignalStream | Never deleted by accident: deleting them is "high severity" in the delete dialog; a session needs the subject identifier typed in. Recording files go to `media/_trash/`. |
 
 Snapshots:
 
 * `Session.snapshot`: pages, components (with their text), questions (with required flag, limits, options and condition),
   the file of a MEDIA or DOCUMENT component (`media`) or the pictures of a MEDIA component with several (`gallery`: name, type,
-  URL, alt text; the files stay in the media library), names of playlist and marker group, location name. Taken at launch and
-  again on *Reset*. The runner and the report use it, so editing a page later does not change how an existing session looks.
+  URL, alt text; the files stay in the media library), names of playlist and marker group, location name and the planned `devices`
+  (`id` and `name` of the model, `plan_id` of the row in the plan). Taken at launch and again on *Reset*. The runner and the report
+  use it, so editing a page later does not change how an existing session looks. Snapshots without `devices` follow the plan of today.
 * `DeviceInstance.device_snapshot`: device name, manufacturer, channels, expected channels at setup.
 * `PresentationRun.settings` and `playlist_name`: playlist, roles, stimuli and course of a run.
 
@@ -129,6 +130,9 @@ erDiagram
   (checked by the API).
 * A session can have several setups for the same planned device (e.g. re-gelled); every recording points to the setup it was made
   with. A DEVICE_SETUP component sets up the planned devices of the phase without an upload; uploads on later pages reuse these setups.
+* "All devices required" asks for the devices that were planned when the session started and still are (`needed_devices` in the
+  blueprint). A setup counts by its device model. A device planned later is offered in open sessions but not required, so a complete
+  session stays complete when the plan changes.
 * The order of a device model's channels is their position in the device data (1 = first data column); setups show it and their
   snapshot keeps the channels in that order.
 * Renaming an EEG channel also renames it in the planned configurations (`expected_channels`), not in the facts (`final_channels`,
@@ -155,10 +159,13 @@ erDiagram
 * The upload slot is the place of a RECORDING_UPLOAD component: `unique(session, component, repeat)`. Uploading into a used slot
   replaces the old recording; the old file goes to the trash after the commit.
 * A recording, a device setup, a presentation run and a pulse recording stay in their session (`FixedFieldsMixin`). Replacing a recording
-  is an entry in the audit log.
+  is an entry in the audit log. If two uploads reach the same slot at the same moment, the second one gets a 409 and the first stays.
+* New files lie in a folder per session, `recordings/<type>/<study>/<session>/`, so a name that became free never belongs to another
+  subject when a backup without files is restored. Older files stay where they are. The study folder has at most 50 letters: paths on
+  Windows are limited to 260 characters and do not get longer than before.
 * `RESTRICT` on the device setup: a setup with recordings cannot be deleted on its own, but deleting the session removes both.
 * **LSL:** type `LSL` is an XDF file of LabRecorder with several streams (EEG, markers, smartwatch). It comes from the LSL folder or
-  from an upload and lies under `recordings/lsl/<study>/`. `metadata` is filled by the app (`services/signals/xdf.py`): per stream
+  from an upload and lies under `recordings/lsl/<study>/<session>/`. `metadata` is filled by the app (`services/signals/xdf.py`): per stream
   name, type, channels, rate, sample count, first and last timestamp, clock offsets, marker values (at most 20 000 per stream) and
   `trigger_check`, the comparison with the markers of the session (`services/signals/lsl_import.py`).
 * **CSV, BDF and EDF:** an upload of type EEG, HEART_RATE or LSL with one of these endings is translated into an XDF copy in the
@@ -189,8 +196,8 @@ erDiagram
 * Component type `MEDIA`: one file `{media_asset_id, caption, min_seconds, require_complete, autoplay}` or several pictures
   `{media_asset_ids (order), caption, layout grid|slideshow, auto_advance_seconds, require_all_viewed}` (at most 50). Snapshots of
   older sessions may say `GALLERY`; the blueprint sends them as `MEDIA`.
-* A media file that a component uses or a session shows cannot be deleted. Lists of pictures are checked in Python because SQLite has
-  no JSON "contains".
+* A media file that a component uses or any session shows, complete or not, cannot be deleted. Lists of pictures are checked in
+  Python because SQLite has no JSON "contains".
 
 ## Metadata (generic forms)
 
@@ -261,6 +268,9 @@ erDiagram
 * Two or more SCALE questions in a row with the same range and labels are shown as one matrix; the form component's
   `scale_matrix: false` switches this off.
 * A METADATA_FORM component references its form in its JSON parameters; a form used by a component cannot be deleted.
+* A question can be deleted as long as nobody answered it and no running session shows it. A finished session may still hold a
+  deleted question: the runner leaves it out, and an answer from a page that was already open is refused by name while the others are stored.
+  A form that nobody filled in goes the same way: the runner leaves its block out, and the page counts as done without it.
 * Only tables with a screen for forms added by hand are offered in the registry (`MANUAL_METADATA_TABLES`: location, session, event,
   playlist, stimulus, trigger group, manufacturer, frequency band, EEG channel and subject).
 * **Required forms** (`EntityMetaDataRegistry.is_required`): rows of the table without any form of that category are marked with a

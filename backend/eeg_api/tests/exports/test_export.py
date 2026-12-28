@@ -71,7 +71,7 @@ class ExportTests(TempMediaMixin, StudyFixtureMixin, TestCase):
     def test_filters_and_preview(self):
         preview = self.get(event=self.event.id, preview=1).data
         self.assertEqual(preview['sessions'], 1)
-        self.assertEqual(preview['files'], 1)
+        self.assertEqual((preview['files'], preview['files_bytes'], preview['answers']), (1, 12, 2))
         self.assertEqual(self.get(group=self.group_b.id, preview=1).data['sessions'], 0)
         self.assertEqual(self.get(age_min=80, preview=1).data['sessions'], 0)
         self.assertEqual(self.get(age_min=18, age_max=40, preview=1).data['sessions'], 1)

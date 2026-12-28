@@ -109,6 +109,14 @@ class BatchFileTests(unittest.TestCase):
                     problems.append(f'{rel(path)}:{line} nennt "{m.group(1)}", die Datei gibt es nicht')
         self.assertEqual(problems, [], 'Batch-Dateien rufen Dateien auf, die es nicht (mehr) gibt:\n' + listing(problems))
 
+    def test_the_project_folder_may_have_an_ampersand_in_its_name(self):
+        problems = []
+        for path in bat_files():
+            for number, line in enumerate(text_of(path).splitlines(), start=1):
+                problems += [f'{rel(path)}:{number} nennt den Ordner außerhalb der Anführungszeichen'
+                             for place in re.finditer('%~dp0', line) if line[:place.start()].count('"') % 2 == 0]
+        self.assertEqual(problems, [], 'In einem Ordner wie "Forschung & Lehre" zerfällt der Befehl:\n' + listing(problems))
+
     def test_every_start_brings_the_database_up_to_date(self):
         path = ROOT / 'start.bat'
         if not path.is_file():

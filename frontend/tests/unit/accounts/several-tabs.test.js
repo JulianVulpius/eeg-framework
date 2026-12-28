@@ -17,9 +17,9 @@ afterEach(restore)
 
 describe('automatic sign-out with several tabs', () => {
   const openTab = async (minutes = 30) => {
-    const onIdle = vi.fn()
-    const page = await mountPage({ setup: () => { useIdleLogout({ minutes, onIdle }) }, render: () => null })
-    return { onIdle, page, use: browser.listeners.mousemove }
+    const [onIdle, onSoon] = [vi.fn(), vi.fn()]
+    const page = await mountPage({ setup: () => { useIdleLogout({ minutes, onIdle, onSoon }) }, render: () => null })
+    return { onIdle, onSoon, page, use: browser.listeners.mousemove }
   }
 
   it('a tab nobody looks at does not sign out the tab that is used', async () => {
@@ -41,6 +41,16 @@ describe('automatic sign-out with several tabs', () => {
     expect(tabs.map(tab => tab.onIdle.mock.calls.length)).toEqual([0, 0])
     await pass(2 * MINUTE)
     expect(tabs.map(tab => tab.onIdle.mock.calls.length)).toEqual([1, 1])
+    for (const tab of tabs) await tab.page.leave()
+  })
+
+  it('every tab is told a minute before, so that none signs out while another still has to save', async () => {
+    const tabs = [await openTab(), await openTab()]
+    const told = () => tabs.map(tab => [tab.onSoon.mock.calls.length > 0, tab.onIdle.mock.calls.length > 0])
+    await pass(28.5 * MINUTE)
+    expect(told()).toEqual([[false, false], [false, false]])
+    await pass(MINUTE)
+    expect(told()).toEqual([[true, false], [true, false]])
     for (const tab of tabs) await tab.page.leave()
   })
 

@@ -47,7 +47,7 @@
     <div class="form-group mt-10">
       <label for="addon-code">{{ $t('addons.editor.code_label') }} *</label>
       <textarea id="addon-code" v-model="code" class="form-control mono code-area" rows="12" spellcheck="false"
-                :placeholder="$t('addons.editor.code_placeholder')" @input="emitValue"></textarea>
+                :placeholder="$t('addons.editor.code_placeholder')" @input="readCode"></textarea>
       <div class="button-row">
         <label class="btn-secondary btn-sm file-button">
           <AppIcon name="folderOpen" /> {{ $t('addons.editor.load_file') }}
@@ -110,9 +110,8 @@
             </label>
             <input v-else-if="setting.type === 'text'" :id="`addon-setting-${setting.key}`" v-model="settings[setting.key]" type="text"
                    maxlength="500" class="form-control" @input="emitValue" />
-            <input v-else :id="`addon-setting-${setting.key}`" v-model.number="settings[setting.key]" type="number"
-                   :min="setting.min ?? undefined" :max="setting.max ?? undefined" :step="setting.type === 'integer' ? 1 : 'any'"
-                   class="form-control" @input="emitValue" />
+            <NumberInput v-else :id="`addon-setting-${setting.key}`" v-model="settings[setting.key]" :whole="setting.type === 'integer'"
+                         :min="setting.min" :max="setting.max" @update:modelValue="emitValue" />
             <small v-if="setting.help" class="hint">{{ setting.help }}</small>
           </div>
         </div>
@@ -138,7 +137,7 @@
       :isOpen="testOpen"
       :code="check.code"
       :manifest="check.manifest"
-      :settings="settings"
+      :settings="usableSettings"
       :mediaFiles="testMediaFiles"
       @close="testOpen = false"
     />
@@ -151,6 +150,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 import AddonTestModal from '@/components/domain/addons/AddonTestModal.vue'
 import MediaPicker from '@/components/domain/studies/MediaPicker.vue'
+import NumberInput from '@/components/ui/NumberInput.vue'
 import { ADDON_EXAMPLES } from '@/addons/examples/index.js'
 import { ADDON_TASKS } from '@/addons/tasks/index.js'
 import { buildAiTemplate, buildCorrectionPrompt } from '@/addons/aiTemplate'
@@ -195,12 +195,13 @@ const assets = ref([])
 const testMediaFiles = computed(() => mediaIds.value.map(id => assets.value.find(asset => asset.id === id)).filter(Boolean)
   .map(medium => ({ name: medium.original_filename, media_type: medium.media_type, url: medium.file })))
 
+const usableSettings = computed(() => (check.value.ok ? cleanSettings(check.value.manifest.settings, settings.value) : settings.value))
+
 const emitValue = () => {
   const result = check.value
-  if (result.ok) settings.value = cleanSettings(result.manifest.settings, settings.value)
   emit('update:modelValue', {
     html: result.ok ? result.code : code.value,
-    settings: { ...settings.value },
+    settings: { ...usableSettings.value },
     media_asset_ids: [...mediaIds.value],
     require_complete: requireComplete.value
   })
@@ -211,17 +212,20 @@ watch(() => props.modelValue, (value) => {
   const html = value?.html || ''
   if (html === (check.value.ok ? check.value.code : code.value) && code.value) return
   code.value = html
-  settings.value = { ...(value?.settings || {}) }
+  settings.value = value?.settings || {}
+  settings.value = { ...usableSettings.value }
   mediaIds.value = [...(value?.media_asset_ids || [])]
   requireComplete.value = value?.require_complete !== false
-  const result = checkAddon(html)
-  if (result.ok) settings.value = cleanSettings(result.manifest.settings, settings.value)
 }, { immediate: true })
 
+const readCode = () => {
+  settings.value = { ...usableSettings.value }
+  emitValue()
+}
 const setCode = (text) => {
   code.value = text
   settings.value = {}
-  emitValue()
+  readCode()
 }
 
 const copyTemplate = async () => {

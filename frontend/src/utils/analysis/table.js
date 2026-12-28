@@ -29,6 +29,13 @@ export function needColumns (table, keys, options) {
   return null
 }
 
+export function peopleIn (table, rows) {
+  if (!columnOf(table, 'subject')) return []
+  return rows.map(row => row.subject).filter(subject => !isEmpty(subject)).map(String)
+}
+
+export const hasRepeatedPerson = (people) => new Set(people).size < people.length
+
 export const chosenKeys = (keys) => (keys || []).filter(Boolean)
 
 export const cellsOf = (row, columns) => Object.fromEntries(columns.map(column => [column.key, row[column.key]]))

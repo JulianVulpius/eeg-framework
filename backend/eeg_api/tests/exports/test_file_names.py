@@ -47,7 +47,7 @@ class SameNameTests(FileCase):
         kept = files_in(trash_root())
         self.assertEqual(sorted(kept.values()), [b'first', b'second', b'third'])
         for name in kept:
-            self.assertRegex(name, r'^\d{4}-\d\d-\d\d/recordings/eeg/Test_Study/ruhe[^/]*\.csv$')
+            self.assertRegex(name, r'^\d{4}-\d\d-\d\d/recordings/eeg/Test_Study/\d+/ruhe[^/]*\.csv$')
 
     def test_a_file_that_a_second_row_still_names_is_kept(self):
         first = self.recording('ruhe.csv')

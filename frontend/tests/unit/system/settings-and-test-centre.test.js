@@ -1,12 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useAuth } from '@/composables/useAuth'
+import { useGlobalModal } from '@/composables/useGlobalModal'
+import { useToast } from '@/composables/useToast'
 import { helpAnchorFor } from '@/config/helpTopics'
 import { menuStructure } from '@/config/menuConfig'
 import { TOURS } from '@/utils/help/tours'
 import { RANGES, validateSettings } from '@/utils/system/systemSettings'
 import api from '@/services/api'
 import AuditLogView from '@/views/admin/AuditLogView.vue'
-import { fakeBrowser, fakeServer, mountPage, pass, restore } from '../mountPage.js'
+import TestCentreView from '@/views/admin/TestCentreView.vue'
+import { fakeBrowser, fakeServer, mountPage, pass, refused, restore } from '../mountPage.js'
 
 const t = (key, params) => `${key}:${JSON.stringify(params)}`
 
@@ -24,11 +27,45 @@ describe('system settings', () => {
 })
 
 describe('the test centre', () => {
+  afterEach(restore)
+
   it('is in the administration menu, has a help chapter and a tour step', () => {
     const admin = menuStructure.find(area => area.items.some(item => item.route === '/admin/tests'))
     expect(admin).toBeTruthy()
     expect(helpAnchorFor('/admin/tests')).toBe('8a-testzentrum')
     expect(TOURS.find(tour => tour.id === 'admin').steps.some(step => step.route === '/admin/tests')).toBe(true)
+  })
+
+  it('writes sizes in the language of the page', async () => {
+    vi.useFakeTimers()
+    fakeBrowser()
+    useAuth().user.value = { username: 'admin', is_admin: true }
+    fakeServer(api, ({ url }) => (url === 'admin/test-centre/' ? { available: false, runs: [] } : {
+      result: 'ok', checks: [{ key: 'database', state: 'ok', params: { size_mb: 1.4 } }, { key: 'free_space', state: 'ok', params: { gb: 34.2 } }]
+    }))
+    const page = await mountPage(TestCentreView)
+    await pass(50)
+    expect(page.text).toMatch(/\(1,4 MB\).*34,2 GB frei/)
+    await page.speak('en')
+    expect(page.text).toMatch(/1\.4 MB.*34\.2 GB/)
+    await page.leave()
+  })
+
+  it('says once why the demo study could not be made', async () => {
+    vi.useFakeTimers()
+    fakeBrowser()
+    useAuth().user.value = { username: 'admin', is_admin: true }
+    fakeServer(api, ({ method, url }) => {
+      if (method === 'post') throw refused(409, { error_code: 'DEMO_FAILED', detail: 'Diese Namen gibt es schon.' })
+      return url === 'admin/demo-data/' ? { exists: false, name: '' } : {}
+    })
+    const page = await mountPage(TestCentreView)
+    await pass(50)
+    await page.click(page.node('demo-create'))
+    await useGlobalModal().confirm()
+    expect(useToast().toasts.value.map(toast => toast.message)).toEqual(['Diese Namen gibt es schon.'])
+    expect(useGlobalModal().isWarningOpen.value).toBe(false)
+    await page.leave()
   })
 })
 

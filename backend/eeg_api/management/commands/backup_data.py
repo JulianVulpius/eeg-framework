@@ -16,6 +16,7 @@ from django.db import DatabaseError, OperationalError, ProgrammingError, connect
 from eeg_api.models import SystemSettings
 from eeg_api.services.file_kinds import RECORDING_SUFFIXES
 from eeg_api.services.system import portable
+from eeg_api.trash import TRASH_DIR_NAME
 
 
 MANUAL_PREFIX = 'eeg_backup_'
@@ -33,10 +34,19 @@ def database_source():
     return None if portable.is_server() else Path(settings.DATABASES['default']['NAME'])
 
 
-def leave_out_sign_ins(db_copy):
-    with suppress(sqlite3.DatabaseError), closing(sqlite3.connect(db_copy)) as database, database:
-        database.execute('PRAGMA secure_delete = ON')
-        database.execute('DELETE FROM django_session')
+def leave_out_sign_ins_and_deleted_rows(db_copy):
+    with closing(sqlite3.connect(db_copy)) as database:
+        with suppress(sqlite3.DatabaseError), database:
+            database.execute('PRAGMA secure_delete = ON')
+            database.execute('DELETE FROM django_session')
+        with suppress(sqlite3.DatabaseError):
+            database.execute('VACUUM')
+
+
+def media_files(media_root):
+    for path in Path(media_root).rglob('*'):
+        if path.is_file() and path.relative_to(media_root).parts[0] != TRASH_DIR_NAME:
+            yield path
 
 
 def write_backup(target, db_path, media_root=None, lsl_root=None):
@@ -55,7 +65,7 @@ def write_backup(target, db_path, media_root=None, lsl_root=None):
         else:
             is_in_memory = str(db_path).startswith('file:')
             portable.copy_sqlite(':memory:' if is_in_memory else db_path, db_copy)
-        leave_out_sign_ins(db_copy)
+        leave_out_sign_ins_and_deleted_rows(db_copy)
         try:
             file_count, lsl_count = _fill(part, db_copy, media_root, lsl_root)
             os.replace(part, target)
@@ -69,12 +79,9 @@ def _fill(part, db_copy, media_root, lsl_root):
     with zipfile.ZipFile(part, 'w', compression=zipfile.ZIP_DEFLATED, strict_timestamps=False) as archive:
         archive.write(db_copy, 'backend/db.sqlite3')
         if media_root is not None and Path(media_root).is_dir():
-            media_root = Path(media_root)
-            for path in media_root.rglob('*'):
-                if path.is_file():
-                    archive.write(path, Path('media') / path.relative_to(media_root),
-                                  compress_type=zipfile.ZIP_STORED)
-                    file_count += 1
+            for path in media_files(media_root):
+                archive.write(path, Path('media') / path.relative_to(media_root), compress_type=zipfile.ZIP_STORED)
+                file_count += 1
         if lsl_root is not None and Path(lsl_root).is_dir():
             lsl_root = Path(lsl_root)
             for path in lsl_root.rglob('*'):
@@ -129,7 +136,7 @@ def estimated_size(db_path, media_root=None, lsl_root=None):
             except OSError:
                 pass
     if media_root is not None:
-        size += tree_size(media_root)
+        size += tree_size(media_root) - tree_size(Path(media_root) / TRASH_DIR_NAME)
     if lsl_root is not None:
         size += tree_size(lsl_root, RECORDING_SUFFIXES)
     return size

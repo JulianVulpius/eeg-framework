@@ -61,6 +61,7 @@ import ScaleMatrix from '@/components/domain/runner/ScaleMatrix.vue'
 import { groupScaleBlocks, toApiValue, toFormValue, validateValue } from '@/utils/forms/metadataValues'
 import { shownQuestions } from '@/utils/forms/conditions'
 import { plainName } from '@/utils/names'
+import { shownNumber } from '@/utils/numberText'
 import { isGiven } from '@/utils/values'
 
 const props = defineProps({
@@ -107,7 +108,7 @@ const hasRequired = computed(() => shown.value.some(question => isRequired(quest
 
 const limitText = (question) => {
   if (['SCALE', 'CHOICE', 'MULTI_CHOICE', 'RANKING', 'BOOLEAN', 'DATE', 'DATETIME'].includes(question.expected_data_type)) return ''
-  const { min_value: min, max_value: max } = question
+  const [min, max] = [shownNumber(question.min_value), shownNumber(question.max_value)]
   if (isGiven(min) && isGiven(max)) return t('views.runner.limit_between', { min, max })
   if (isGiven(min)) return t('views.runner.limit_min', { min })
   if (isGiven(max)) return t('views.runner.limit_max', { max })
@@ -128,13 +129,17 @@ const answersNow = () => Object.fromEntries(activeDefinitions.value.map(question
 ]))
 const sameAnswer = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
+const formId = () => props.form?.group_id || props.parameters.metadata_group_id
+const readSaved = (config) => api.get(`sessions/${props.sessionId}/saved_metadata/`, {
+  params: { group: formId(), ...(props.componentId ? { component: props.componentId, repeat: props.repeat } : {}) }, ...config
+})
+
 const loadFormDefinition = async () => {
   try {
-    const groupId = props.form?.group_id || props.parameters.metadata_group_id
+    const groupId = formId()
     if (!groupId) return
 
-    const params = props.componentId ? { group: groupId, component: props.componentId, repeat: props.repeat } : { group: groupId }
-    const savedRequest = props.preview ? Promise.resolve({ data: {} }) : api.get(`sessions/${props.sessionId}/saved_metadata/`, { params })
+    const savedRequest = props.preview ? Promise.resolve({ data: {} }) : readSaved()
 
     if (props.form) {
       groupData.value = { name: props.form.group_name, description: props.form.group_description || '' }
@@ -171,39 +176,49 @@ const reload = () => {
   return loadFormDefinition()
 }
 
-const submit = async () => {
-  if (isLoading.value || loadFailed.value) throw new Error('The form is not loaded')
-  let hasErrors = false
+const errorOf = (question) => (shownIds.value.has(question.id) ? validate(question, formValues.value[question.id]) : '')
+const changedQuestions = (answers) => activeDefinitions.value.filter(({ id }) => !sameAnswer(stored[id], answers[id]))
+const isLoaded = () => !isLoading.value && !loadFailed.value
 
-  for (const question of activeDefinitions.value) {
-    const error = shownIds.value.has(question.id) ? validate(question, formValues.value[question.id]) : ''
-    fieldErrors.value[question.id] = error
-    if (error) hasErrors = true
-  }
-
-  if (hasErrors) {
-    throw new Error("Validation failed")
-  }
-
+const send = async (config) => {
   const answers = answersNow()
-  const changed = activeDefinitions.value.filter(({ id }) => !sameAnswer(stored[id], answers[id]))
-  if (isStored && !changed.length) return
+  await api.post(`sessions/${props.sessionId}/save_metadata/`, {
+    group_id: formId(),
+    component_id: props.componentId || null,
+    repeat: props.repeat,
+    values: changedQuestions(answers).map(({ id }) => ({ definition_id: id, value: answers[id] }))
+  }, config)
+  stored = answers
+  isStored = true
+}
+
+const submit = async () => {
+  if (!isLoaded()) throw new Error('The form is not loaded')
+  for (const question of activeDefinitions.value) fieldErrors.value[question.id] = errorOf(question)
+  if (Object.values(fieldErrors.value).some(Boolean)) throw new Error('Validation failed')
+  if (isStored && !changedQuestions(answersNow()).length) return
   try {
-    await api.post(`sessions/${props.sessionId}/save_metadata/`, {
-      group_id: props.form?.group_id || props.parameters.metadata_group_id,
-      component_id: props.componentId || null,
-      repeat: props.repeat,
-      values: changed.map(({ id }) => ({ definition_id: id, value: answers[id] }))
-    })
-    stored = answers
-    isStored = true
+    await send()
   } catch (error) {
     reportApiError(error)
     throw error
   }
 }
 
-defineExpose({ submit })
+const asServerKeeps = (answer) => (typeof answer === 'string' ? answer.trim() : answer)
+const isUntouchedElsewhere = async (questions) => {
+  const { data } = await readSaved({ silentErrors: true })
+  const saved = (question) => toApiValue(question, toFormValue(question, data[question.id]))
+  return questions.every(question => sameAnswer(asServerKeeps(stored[question.id]), saved(question)))
+}
+
+const saveIfComplete = async () => {
+  const changed = isLoaded() ? changedQuestions(answersNow()) : []
+  if (!changed.length || activeDefinitions.value.some(errorOf)) return
+  if (await isUntouchedElsewhere(changed)) await send({ silentErrors: true, hideToast: true })
+}
+
+defineExpose({ submit, saveIfComplete })
 
 onMounted(() => {
   small?.addEventListener?.('change', onSize)

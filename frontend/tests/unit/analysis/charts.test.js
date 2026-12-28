@@ -98,11 +98,21 @@ describe('scatter plot with correlation', () => {
     expect(scatterTable(all.chart).columns.map(column => column.key)).toEqual(['n', 'r', 'r2', 'p', 'slope', 'intercept', 'rho', 'p_rho', 'tau', 'p_tau'])
 
     expect(applyStep(table, { type: 'chart', kind: 'scatter', x: 'am', y: 'mpg', series: '' }).error.code).toBe('not_a_number')
+
+    const cars = (names) => ({ columns: [text('subject'), ...table.columns], rows: table.rows.map((row, i) => ({ ...row, subject: names[i % names.length] })) })
+    const hintsOf = (rows, series = '') => applyStep(rows, { type: 'chart', kind: 'scatter', x: 'wt', y: 'mpg', series }).warnings
+    expect(hintsOf(cars(['P1', 'P2', 'P3']))).toEqual([{ code: 'scatter_repeated', params: {} }])
+    expect(hintsOf(cars(table.rows.map((row, i) => `P${i}`)))).toBeUndefined()
+
+    const twice = { columns: [text('subject'), ...table.columns], rows: [0, 1].flatMap(am => table.rows.map((row, i) => ({ ...row, am, subject: `P${i}` }))) }
+    expect(hintsOf(twice, 'am')).toEqual([{ code: 'scatter_repeated_all', params: {} }])
   })
 
-  it('a p value is never written as "0.00"; r and effect sizes get three digits', () => {
+  it('a p value is never written as "0.00" nor rounded to the limit 0.05; r and effect sizes get three digits', () => {
     expect(formatCell(0.002833, 'number', { format: 'p' })).toBe('0.003')
     expect(formatCell(0.00002, 'number', { format: 'p' })).toBe('< 0.001')
+    expect([0.0494, 0.04951, 0.04996, 0.05, 0.05004, 0.05049, 0.0506].map(p => formatCell(p, 'number', { format: 'p' })))
+      .toEqual(['0.049', '0.0495', '0.04996', '0.050', '0.05004', '0.0505', '0.051'])
     expect(formatCell(-0.5991894, 'number', { digits: 3 })).toBe('-0.599')
     expect(formatCell(12.345, 'number')).toBe('12.35')
     expect(formatCell(10, 'number', { digits: 3 })).toBe('10')

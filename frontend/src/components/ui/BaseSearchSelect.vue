@@ -33,7 +33,7 @@
         <template v-else>{{ opt ? opt.name : (nullLabel || $t('master_data.none')) }}</template>
       </li>
       <li v-if="!entries.some(Boolean)" class="is-empty" role="presentation" @mousedown.prevent>
-        {{ searchQuery.trim() ? $t('search.no_results', { q: searchQuery.trim() }) : $t('common.no_entries') }}
+        {{ emptyText }}
       </li>
     </ul>
 
@@ -64,7 +64,8 @@ const props = defineProps({
   required: { type: Boolean, default: false },
   category: { type: [Boolean, String], default: false },
   creator: { type: Function, default: null },
-  typingClears: { type: Boolean, default: false }
+  typingClears: { type: Boolean, default: false },
+  nothingFound: { type: Function, default: null }
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -105,6 +106,12 @@ const {
     return query && mayCreate.value && !isKnown ? [{ id: '__new__', name: query, isNew: true }] : []
   },
   choose: option => (option?.isNew ? create(option.name) : change(option ? option.id : null))
+})
+
+const emptyText = computed(() => {
+  const q = searchQuery.value.trim()
+  if (!q) return t('common.no_entries')
+  return props.nothingFound ? props.nothingFound(q) : t('search.no_results', { q })
 })
 
 const onType = (event) => {

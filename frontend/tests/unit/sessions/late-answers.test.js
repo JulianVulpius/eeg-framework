@@ -81,6 +81,27 @@ describe('an answer that comes too late', () => {
   })
 })
 
+describe('the result of the biosignals', () => {
+  it('says what was measured, also after somebody has chosen something else', async () => {
+    const result = {
+      available: [{ type: 'EEG', channels: ['Fz', 'Oz'], srate: 250, files: 1 }], stimulus_questions: [], stream_type: 'EEG', measure: 'band', band: 'alpha',
+      relative: true, files: 1, warnings: [], grouped_by: null, rows: [{ channel: 'Oz' }, { channel: 'Oz' }],
+      summary: [{ label: 'Bild', group: 'A', phase_order: 1, phase: 'T1', n: 1, mean: 0.5, sd: null, min: 0.5, max: 0.5 }]
+    }
+    server = fakeServer(api, ({ url }) => {
+      if (url === 'analysis/biosignals/') return result
+      return url === 'events/' ? studies : url === 'analysis/study/' ? { progress: { rows: [], groups: [], totals: {} }, questions: { questions: [] } } : []
+    })
+    page = await mountPage(StudyAnalysisView, {}, { path: '/analysis/study?event=1' })
+    await pass(100)
+    page.parts('BaseTabs')[0].emit('update:modelValue', 'biosignals')
+    await pass(20)
+    await page.click(t('analysis.compute'))
+    await choose('bio-measure', 'mean')
+    expect(page.text).toContain('EEG · Oz · Bandleistung Alpha (8 bis 13 Hz), relativ (Anteil an 1 bis 45 Hz)')
+  })
+})
+
 describe('the questions of a study split by an answer', () => {
   it('go to the server for the page and for the file of the questions, and end with the study', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})

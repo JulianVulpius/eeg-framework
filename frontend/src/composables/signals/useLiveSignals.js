@@ -11,9 +11,22 @@ const FRESH_S = 2
 
 export const isPulseStream = (stream) => stream?.modality === PULSE_KIND && stream.key !== RELAYED_SOURCE
 
+const watchSenders = () => {
+  const heardAt = new Map()
+  let last = null
+  return (sender, at) => {
+    const takesTurns = sender !== last && at - (heardAt.get(sender) ?? -Infinity) < LIVE_MS
+    heardAt.set(sender, at)
+    last = sender
+    return takesTurns
+  }
+}
+
 export function useLiveSignals ({ withValues = true, withStreams = true, onValue = () => {}, onPayload = () => {} } = {}) {
   const values = reactive({})
   const seen = reactive({})
+  const mixed = reactive({})
+  const senders = {}
   const history = {}
   const streams = shallowRef([])
   const buffers = {}
@@ -27,7 +40,9 @@ export function useLiveSignals ({ withValues = true, withStreams = true, onValue
   let closed = false
 
   const kinds = computed(() => Object.keys(values))
-  const isLive = (kind) => now.value - (seen[kind] || 0) < LIVE_MS
+  const isRecent = (time) => now.value - (time || 0) < LIVE_MS
+  const isLive = (kind) => isRecent(seen[kind])
+  const isMixed = (kind) => isRecent(mixed[kind])
   const otherStreams = computed(() => streams.value.filter(stream => stream.modality !== PULSE_KIND))
 
   const take = (payload) => {
@@ -37,6 +52,8 @@ export function useLiveSignals ({ withValues = true, withStreams = true, onValue
     const at = Date.now()
     values[kind] = value
     seen[kind] = at
+    senders[kind] ??= watchSenders()
+    if (senders[kind](payload.sender ?? payload.source, at)) mixed[kind] = at
     if (at > now.value) now.value = at
     history[kind] = addPoint(history[kind] || [], { t: at, v: value })
     onValue(payload, value, kind)
@@ -84,5 +101,5 @@ export function useLiveSignals ({ withValues = true, withStreams = true, onValue
     if (live) live.close()
   })
 
-  return { values, kinds, history, isLive, streams, otherStreams, buffers, ticks, qualities, now, take }
+  return { values, kinds, history, isLive, isMixed, streams, otherStreams, buffers, ticks, qualities, now, take }
 }

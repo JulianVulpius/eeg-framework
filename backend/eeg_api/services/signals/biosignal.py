@@ -1,11 +1,13 @@
 from datetime import timedelta, timezone
 
 from django.db import transaction
-from django.db.models import Avg, Count, Max, Min
+from django.db.models import Count, Max, Min
 
 from eeg_api.models import BiosignalSample, BiosignalStream, TriggerEvent
+from eeg_api.services.signals.xdf_samples import hold_seconds, np
 
 DEFAULT_MAX_POINTS = 2000
+PULSE = 'HR'
 MARKER_MARGIN = timedelta(seconds=5)
 
 
@@ -15,7 +17,7 @@ def _seconds(start, moment):
 
 def stream_summary(stream):
     stats = stream.samples.aggregate(
-        count=Count('id'), min=Min('value'), max=Max('value'), mean=Avg('value'),
+        count=Count('id'), min=Min('value'), max=Max('value'),
         first=Min('timestamp'), last=Max('timestamp'),
     )
     duration = None
@@ -25,9 +27,18 @@ def stream_summary(stream):
         'count': stats['count'],
         'min': stats['min'],
         'max': stats['max'],
-        'mean': round(stats['mean'], 2) if stats['mean'] is not None else None,
+        'mean': _mean_over_time(stream) if stats['count'] else None,
         'duration_s': duration,
     }
+
+
+def _mean_over_time(stream):
+    if np is None:
+        return None
+    moments, values = zip(*stream.samples.order_by('timestamp', 'id').values_list('timestamp', 'value'))
+    holds, values = hold_seconds(np.array([moment.timestamp() for moment in moments])), np.array(values)
+    counts = values > 0 if stream.modality.identifier == PULSE else np.ones(len(values), dtype=bool)
+    return round(float(np.average(values[counts], weights=holds[counts])), 2) if counts.any() else None
 
 
 def stream_window(stream):

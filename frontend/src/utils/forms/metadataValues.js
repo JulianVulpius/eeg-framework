@@ -103,7 +103,7 @@ const outside = (question, number) => {
   if (!isEmpty(question.min_value) && number < question.min_value) return 'min'
   return !isEmpty(question.max_value) && number > question.max_value ? 'max' : ''
 }
-const limitText = (question, side, name, t) => t(`views.runner.${name}_${side}`, { [side]: question[`${side}_value`] })
+const limitText = (question, side, name, t) => t(`views.runner.${name}_${side}`, { [side]: shownNumber(question[`${side}_value`]) })
 
 const checkNumber = (question, value, t) => {
   const isWhole = question.expected_data_type === 'INTEGER'
@@ -140,7 +140,7 @@ export function validateValue(question, value, required, t) {
     if (!ticked) return missing
     return side ? limitText(question, side, 'limit_multi', t) : ''
   }
-  if (isEmpty(value)) return missing
+  if (isEmpty(value) || String(value).trim() === '') return missing
   return CHECKS[type]?.(question, value, t) ?? ''
 }
 

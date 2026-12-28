@@ -49,8 +49,10 @@ def data_dir(env=None, root=ROOT):
     if explicit:
         return Path(explicit)
     marker = installation(root)
-    folder = os.path.expandvars(str((marker or {}).get('data_dir') or '').strip())
-    return Path(folder) if folder and '%' not in folder and '$' not in folder else None
+    written = str((marker or {}).get('data_dir') or '').strip()
+    folder = os.path.expandvars(written)
+    unresolved = folder == written and ('%' in folder or '$' in folder)
+    return Path(folder) if folder and not unresolved else None
 
 
 def data_env(folder):

@@ -5,6 +5,7 @@ import { readAddonResult } from '@/utils/addons/addonResults'
 import { MAX_SOURCE_ROWS } from '@/utils/addons/analysisAddons'
 import { formatCell, sourceParams, sourceUrl, tableFrom } from '@/utils/analysis'
 import { storedTable } from '@/utils/addons/recordingRun'
+import { shownNumber } from '@/utils/numberText'
 
 const WAIT_MS = 250
 
@@ -59,7 +60,7 @@ export function useBuilderSource (source, practice) {
     if (!excluded) return []
     const { seconds, text, buffer_s: buffer } = excluded
     if (!(seconds > 0)) return [t('builder.source.excluded_none', { text })]
-    return [t('builder.source.excluded', { seconds: formatCell(seconds, 'number', { digits: 1 }), text, buffer })]
+    return [t('builder.source.excluded', { seconds: formatCell(seconds, 'number', { digits: 1 }), text, buffer: shownNumber(buffer) })]
   }
 
   let timer = null

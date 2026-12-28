@@ -2,7 +2,7 @@ import logging
 import os
 import uuid
 
-from django.db import models, transaction
+from django.db import IntegrityError, models, transaction
 from rest_framework.exceptions import APIException
 
 from eeg_api.file_names import safe_file, safe_name
@@ -11,25 +11,32 @@ from eeg_api.trash import move_to_trash
 from .base import AuditBaseModel
 
 logger = logging.getLogger(__name__)
+STUDY_FOLDER_LETTERS = 50
 
 
 def recording_directory_path(instance, filename):
-    event_name = safe_name(instance.session.event.name, 'study')
-    filename = safe_file(filename)
+    study = safe_name(instance.session.event.name, 'study', limit=STUDY_FOLDER_LETTERS)
+    place = f'{study}/{instance.session_id}/{safe_file(filename)}'
     if instance.recording_type == Recording.RecordingType.EEG:
-        return f'recordings/eeg/{event_name}/{filename}'
+        return f'recordings/eeg/{place}'
     if instance.recording_type == Recording.RecordingType.HEART_RATE:
-        return f'recordings/heartrate/{event_name}/{filename}'
+        return f'recordings/heartrate/{place}'
     if instance.recording_type == Recording.RecordingType.LSL:
-        return f'recordings/lsl/{event_name}/{filename}'
+        return f'recordings/lsl/{place}'
     cat_name = safe_name(instance.category.name, "Uncategorized") if instance.category_id else "Uncategorized"
-    return f'recordings/custom/{cat_name}/{event_name}/{filename}'
+    return f'recordings/custom/{cat_name}/{place}'
 
 
 class SlotFileLocked(APIException):
     status_code = 409
     default_detail = "The previous file of this slot could not be replaced."
     default_code = 'slot_file_locked'
+
+
+class SlotJustFilled(APIException):
+    status_code = 409
+    default_detail = "Another file arrived here at the same moment and was kept. Look at it, then upload yours again if needed."
+    default_code = 'slot_just_filled'
 
 
 def _file_path(field_file):
@@ -94,13 +101,15 @@ def save_into_slot(instance, save_func, *args, **kwargs):
             save_func(*args, **kwargs)
             if stashed:
                 transaction.on_commit(lambda: _trash_stashed(stashed))
-    except Exception:
+    except Exception as exc:
         if uploading_new_file and getattr(instance.file, '_committed', False) and instance.file.name:
             try:
                 instance.file.storage.delete(instance.file.name)
             except OSError:
                 logger.exception("Could not remove new recording %s after a failed save", instance.file.name)
         _restore_stashed(stashed)
+        if isinstance(exc, IntegrityError) and 'unique' in str(exc).lower():
+            raise SlotJustFilled() from exc
         raise
 
 

@@ -59,7 +59,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 import api, { apiErrorMessage } from '@/services/api'
-import { connectEngineWS, disconnectEngineWS, engineConnection, sendWSTrigger } from '@/services/engineApi'
+import { connectEngineWS, disconnectEngineWS, engineConnection, nowEpochMs, sendWSTrigger } from '@/services/engineApi'
 import AddonFrame from '@/components/domain/addons/AddonFrame.vue'
 import { useAddonMedia } from '@/composables/useAddonMedia'
 import { COMPLETED_KEY, DURATION_KEY, localTimestamp, outputPayload } from '@/utils/addons/addons'
@@ -184,7 +184,7 @@ const newRun = () => ({
 const entry = (current, fields) => {
   current.sequence += 1
   return {
-    sequence: current.sequence, kind: 'event', iso: new Date().toISOString(),
+    sequence: current.sequence, kind: 'event', iso: new Date(nowEpochMs()).toISOString(),
     runElapsedS: Math.round((performance.now() - current.startedAt)) / 1000, status: '', ...fields
   }
 }

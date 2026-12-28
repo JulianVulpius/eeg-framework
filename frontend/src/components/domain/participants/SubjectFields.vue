@@ -2,13 +2,13 @@
   <TextField id="subject-identifier" v-model="form.identifier" :label="$t('master_data.identifier')" :error="errors.identifier" required
              :disabled="fixedIdentifier" :placeholder="$t('master_data.identifier_placeholder')" autocomplete="off" @input="errors.identifier = ''" />
   <slot></slot>
-  <div v-if="showPersonal" class="form-row">
+  <div v-if="showPersonal && !onlyIdentifier" class="form-row">
     <TextField id="subject-firstname" v-model="form.firstname" class="flex-1" :label="$t('master_data.firstname')" :error="errors.firstname"
                :disabled="!editPersonal" />
     <TextField id="subject-lastname" v-model="form.lastname" class="flex-1" :label="$t('master_data.lastname')" :error="errors.lastname"
                :disabled="!editPersonal" />
   </div>
-  <div class="form-row">
+  <div v-if="!onlyIdentifier" class="form-row">
     <div v-if="showPersonal" class="form-group flex-1">
       <label for="subject-birthday">{{ $t('master_data.birthday') }}</label>
       <DateInput id="subject-birthday" v-model="form.birthday" :max="localDay()" :disabled="!editPersonal || !canEdit"
@@ -38,7 +38,8 @@ import { GENDERS } from '@/utils/participants/subjects'
 defineProps({
   showPersonal: { type: Boolean, required: true },
   canEdit: { type: Boolean, default: true },
-  fixedIdentifier: { type: Boolean, default: false }
+  fixedIdentifier: { type: Boolean, default: false },
+  onlyIdentifier: { type: Boolean, default: false }
 })
 const form = defineModel({ type: Object, required: true })
 const errors = defineModel('errors', { type: Object, required: true })

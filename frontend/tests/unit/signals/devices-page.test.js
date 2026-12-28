@@ -16,12 +16,12 @@ vi.mock('@/components/domain/signals/LslRecordingCard.vue', () => ({
   }
 }))
 
-let page, engine
+let page, engine, live
 beforeEach(async () => {
   vi.useFakeTimers()
   const browser = fakeBrowser()
   browser.stored.set('eeg.devices.pulse', '0').set('eeg.devices.lsl', '1')
-  fakeEngine()
+  live = fakeEngine()
   recorder.startChecked = vi.fn(async () => true)
   useAuth().user.value = { id: 1, is_admin: true }
   engine = fakeServer(engineApi, () => ({ sources: [] }))
@@ -62,6 +62,18 @@ it('nothing can be recorded while the engine does not answer and nothing arrives
   expect(page.text).toContain(t('lsl.card.engine_unreachable'))
   expect(page.text).not.toContain(t('signals.empty_text'))
   expect(startButton().props.disabled).toBe(true)
+})
+
+it('says that two devices mix: a watch and a chest strap over Bluetooth', async () => {
+  const strap = { key: 'ble_heartrate', name: 'Gurt', modality: 'HR', channels: [] }
+  live.say('/ws/live', { meta: [strap], streams: {} })
+  live.say('/ws/heartrate', { bpm: 61, sender: 1 })
+  live.say('/ws/live', { streams: { ble_heartrate: { t: [1], min: [[90]], max: [[90]] } } })
+  await pass()
+  expect(page.node('hr-mixed')).toBe(null)
+  live.say('/ws/heartrate', { bpm: 62, sender: 1 })
+  await pass()
+  expect(page.node('hr-mixed')).not.toBe(null)
 })
 
 it('asks the engine again after the language was changed: names of devices come from there', async () => {

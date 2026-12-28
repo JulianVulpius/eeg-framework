@@ -140,6 +140,9 @@ export const apiErrorMessage = (error, fallback = '') => {
   return parts.join(' ') || fallback
 }
 
+export const failureText = (error, fallback = '') =>
+  problemText(error, error.response?.data?.error_code) || apiErrorMessage(error, fallback)
+
 export const reportApiError = (error) => {
   console.error(error)
   const response = error?.response

@@ -12,6 +12,7 @@ class StimulusViewSet(BaseModelViewSet):
 class PlaylistViewSet(AtomicModelViewSet):
     queryset = Playlist.objects.select_related('created_by').order_by('id')
     serializer_class = PlaylistSerializer
+    kept_for_open_sessions = True
 
     def get_delete_blockers(self, instance):
         return [(Component, list(Component.objects.filter(component_type__identifier='PRESENTATION',

@@ -16,13 +16,16 @@ from eeg_api.tests.fixture_studies import ImportFixture
 class StudyAnalysisTests(ImportFixture, TestCase):
 
     def test_progress_questions_and_status(self):
+        planned = self.client.get('/api/analysis/study/', {'event': self.event.id, 'download': 'progress'})
+        self.assertIn(';0 of 1;', planned.content.decode('utf-8-sig'))
         self.post('answers', f'session_id;Fragebogen - Alter;Fragebogen - Stimmung\n{self.session.id};30;gut\n',
                   dry_run=0)
         data = self.client.get('/api/analysis/study/', {'event': self.event.id}).data
         placebo = next(g for g in data['progress']['groups'] if g['name'] == 'Placebo')
         cells = placebo['subjects'][0]['cells']
         self.assertEqual([c['state'] for c in cells], ['complete', 'missing'])
-        self.assertEqual(data['progress']['totals']['missing'], 3)
+        self.assertEqual(data['progress']['totals'], {'complete': 1, 'missing': 3, 'empty': 0, 'started': 0, 'planned': 4})
+        self.assertEqual((placebo['phases'][0]['counts'], data['questions']['sessions']), ({'complete': 1}, 1))
         age = next(q for q in data['questions']['questions'] if q['question'] == 'Alter')
         self.assertEqual((age['cells'][0]['group'], age['cells'][0]['mean']), ('Placebo', 30.0))
         mood = next(q for q in data['questions']['questions'] if q['question'] == 'Stimmung')

@@ -75,9 +75,9 @@ def placed_markers(stream: dict | None, events=()) -> list[dict]:
 
 
 def label_markers(markers: list[dict], events) -> None:
-    logged = sorted((event["lsl_time"], str(event.get("trigger_value", "")), event.get("message") or "")
+    logged = sorted((event["lsl_time"], str(event.get("trigger_value", "")), event.get("message") or "", event.get("run_id"))
                     for event in events if event.get("lsl_time") is not None)
-    times = [t for t, _, _ in logged]
+    times = [entry[0] for entry in logged]
     for marker in markers:
         t = marker.get("t")
         if t is None:
@@ -85,7 +85,7 @@ def label_markers(markers: list[dict], events) -> None:
         i = bisect.bisect_left(times, t - LABEL_TOLERANCE_S)
         while i < len(logged) and logged[i][0] <= t + LABEL_TOLERANCE_S:
             if logged[i][1] == str(marker.get("value")):
-                marker["label"] = logged[i][2]
+                marker["label"], marker["run"] = logged[i][2:]
                 break
             i += 1
 

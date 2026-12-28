@@ -30,7 +30,7 @@ def counts(root=ROOT):
     clicks = sorted((root / 'frontend' / 'e2e').glob('*.spec.js'))
     engine = sorted((root / 'engine' / 'tests').glob('test_*.py'))
     tools = [root / 'tools' / 'project_checks.py', *sorted((root / 'tools' / 'werkzeugtests').glob('test_*.py'))]
-    python_test = r'^\s+def test_\w+\('
+    python_test = r'^\s+(?:async )?def test_\w+\('
     js_test = r'^\s*(?:it|test)\(\s*[\'"`]'
     return {
         'backend_dateien': len(backend),

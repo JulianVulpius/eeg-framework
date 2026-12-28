@@ -31,7 +31,7 @@ const toLogin = () => {
   if (staysBecauseOfInput('auth.signed_out_unsaved')) return
   auth.forget()
   const current = router.currentRoute.value
-  if (current.name !== 'login') router.push({ name: 'login', query: { next: current.fullPath, expired: '1' } })
+  if (!current.meta.public) router.push({ name: 'login', query: { next: current.fullPath, expired: '1' } })
 }
 setAuthHandlers({
   onUnauthenticated: toLogin,

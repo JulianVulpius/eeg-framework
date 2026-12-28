@@ -30,7 +30,7 @@ from eeg_api.services.sessions.session_progress import BEFORE_RESET, counted_run
 from eeg_api.services.sessions.session_report import generate_report
 from eeg_api.services.sessions.session_service import ensure_snapshot, form_instance
 from eeg_api.services.sessions.snapshots import (
-    build_session_snapshot, places_in, snapshot_component, snapshot_document_components, snapshot_form_components,
+    build_session_snapshot, places_in, snapshot_component, snapshot_document_components, snapshot_form_components, still_asked,
 )
 from eeg_api.services.studies.deletion import is_untouched
 from eeg_api.views.base import AtomicModelViewSet
@@ -64,17 +64,19 @@ def _questions_of_form(request, session, group_id, place):
 
 def _without_deleted(questions, values):
     asked = {question['id'] for question in questions}
-    gone = {str(question_id) for question_id in asked.difference(
-        MetaDataDefinition.objects.filter(id__in=asked).values_list('id', flat=True))}
-    if gone and isinstance(values, list):
-        values = [entry for entry in values if not (isinstance(entry, dict) and str(entry.get('definition_id')) in gone)]
-    left = [{**question, 'is_required': question.get('is_required', True) and not _depends_on(question, gone)}
-            for question in questions if str(question['id']) not in gone]
-    return left, values
+    existing = set(MetaDataDefinition.objects.filter(id__in=asked).values_list('id', flat=True))
+    names = {str(question['id']): question['name'] for question in questions if question['id'] not in existing}
+    if not names or not isinstance(values, list):
+        return questions, values, {}
+    given = {str(entry.get('definition_id')): entry.get('value') for entry in values if isinstance(entry, dict)}
+    lost = {number: _lost_answer(name) for number, name in names.items() if not _is_blank(given.get(number))}
+    kept = [entry for entry in values if not (isinstance(entry, dict) and str(entry.get('definition_id')) in names)]
+    return still_asked(questions, existing), kept, lost
 
 
-def _depends_on(question, others):
-    return str((question.get('condition') or {}).get('question')) in others
+def _lost_answer(name):
+    return (f"The question '{name}' no longer exists, its answer cannot be saved. "
+            "All other answers are saved. Load the page again.")
 
 
 def _complete_answers(questions, values, stored):
@@ -213,10 +215,10 @@ class SessionViewSet(AtomicModelViewSet):
     def save_metadata(self, request: Request, pk: int | None = None) -> Response:
         session = self.get_object()
         group = get_object_or_404(MetaDataGroup, id=body_id(request.data, 'group_id', required=True))
-        values, place, frozen = request.data.get('values', []), (None, 0), None
+        values, place, frozen, lost = request.data.get('values', []), (None, 0), None, {}
         if request.data.get('component_id') not in (None, ''):
             place = _place(request.data)
-            questions, values = _without_deleted(_questions_of_form(request, session, group.id, place), values)
+            questions, values, lost = _without_deleted(_questions_of_form(request, session, group.id, place), values)
             frozen = {question['id']: question for question in questions}
             instance = form_instance(session, group, *place)
             stored = {str(entry.definition_id): entry.value for entry in instance.values.all()} if instance else {}
@@ -231,6 +233,8 @@ class SessionViewSet(AtomicModelViewSet):
             changed = upsert_metadata_values(instance, values, definition_key='definition_id', frozen=frozen)
             if session.finished_at or instance.created_by_id != request.user.pk:
                 log_changed_answers(request, instance, changed)
+        if lost:
+            raise ValidationError({"values": lost})
 
         return Response({"status": "success", "updated": existed})
 

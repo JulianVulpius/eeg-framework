@@ -3,15 +3,17 @@ import { localDay } from '@/utils/dates'
 
 const NO_TIME = '-'
 
-function timesOf (startS, durationS, transitionS, { blackscreen, formatDuration, labels }) {
+function timesOf (startS, durationS, transitionS, { announcesNext, formatDuration, labels }) {
   const startStr = formatDuration(startS)
   const transEndStr = transitionS > 0 ? formatDuration(startS + transitionS) : NO_TIME
   if (durationS <= 0) {
-    return { startStr, transEndStr, transStartStr: blackscreen ? NO_TIME : labels.afterClick(0), endStr: labels.afterClick(transitionS) }
+    return {
+      startStr, transEndStr, transStartStr: announcesNext ? labels.afterClick(0) : NO_TIME,
+      endStr: labels.afterClick(announcesNext ? transitionS : 0)
+    }
   }
   return {
-    startStr, transEndStr,
-    transStartStr: transitionS > 0 ? formatDuration(startS + durationS - transitionS) : NO_TIME,
+    startStr, transEndStr, transStartStr: announcesNext ? formatDuration(startS + durationS - transitionS) : NO_TIME,
     endStr: formatDuration(startS + durationS)
   }
 }
@@ -19,16 +21,18 @@ function timesOf (startS, durationS, transitionS, { blackscreen, formatDuration,
 export function buildPlaylistSchedule(items, { autoTransition, blackscreen, transitionTime }, formatDuration, labels) {
   const wantedTransitionS = autoTransition && !blackscreen ? Number(transitionTime) || 0 : 0
   const anyTime = labels.dependsOnClick
-  const unknownTimes = { startStr: anyTime, transEndStr: anyTime, transStartStr: anyTime, endStr: anyTime }
   let elapsedS = 0
   let waitsForClick = false
 
-  const scheduled = items.map((item) => {
+  const scheduled = items.map((item, index) => {
     const durationS = Number(item.duration) || 0
     const isUntimed = durationS <= 0
     const isTooShort = !isUntimed && !waitsForClick && durationS / 2 < wantedTransitionS
     const transitionS = isTooShort ? durationS / 2 : wantedTransitionS
-    const times = waitsForClick ? unknownTimes : timesOf(elapsedS, durationS, transitionS, { blackscreen, formatDuration, labels })
+    const announcesNext = transitionS > 0 && index < items.length - 1
+    const times = waitsForClick
+      ? { startStr: anyTime, transEndStr: anyTime, transStartStr: announcesNext ? anyTime : NO_TIME, endStr: anyTime }
+      : timesOf(elapsedS, durationS, transitionS, { announcesNext, formatDuration, labels })
     waitsForClick = waitsForClick || isUntimed
     elapsedS += durationS
     return { ...item, ...times, isUntimed, hasOverlapWarning: isTooShort, effectiveTransS: transitionS }
@@ -37,6 +41,8 @@ export function buildPlaylistSchedule(items, { autoTransition, blackscreen, tran
   const total = formatDuration(elapsedS)
   return { items: scheduled, totalExpected: waitsForClick ? `${total}+ (${labels.manual})` : total }
 }
+
+export const shortestDuration = (items) => Math.min(...items.map(item => Number(item.duration)).filter(seconds => seconds > 0))
 
 const pad = (n, len = 2) => String(n).padStart(len, '0')
 
@@ -87,7 +93,8 @@ export function toTriggerEventPayload(entry) {
 export function triggerStatus(result) {
   if (result?.ok) return 'confirmed'
   if (!result?.sent) return 'not_sent'
-  return result.acked ? 'udp_failed' : 'unconfirmed'
+  if (!result.acked) return 'unconfirmed'
+  return ['sent', 'off'].includes(result.udp) ? 'lsl_failed' : 'udp_failed'
 }
 
 export function triggerStatusText(log, t) {
@@ -96,12 +103,13 @@ export function triggerStatusText(log, t) {
   if (log.status === 'not_sent') return t('views.session_control.trigger_not_sent')
   if (log.status === 'unconfirmed') return t('views.session_control.trigger_unconfirmed')
   if (log.status === 'udp_failed') return `UDP: ${log.error}`
+  if (log.status === 'lsl_failed') return t('views.session_control.trigger_lsl_failed')
   return ''
 }
 
 export function triggerStatusIcon(log) {
   return { confirmed: { name: 'check', tone: 'ok' }, not_sent: { name: 'x', tone: 'error' }, unconfirmed: { name: 'alert', tone: 'warn' },
-    udp_failed: { name: 'x', tone: 'error' } }[log.status] || null
+    udp_failed: { name: 'x', tone: 'error' }, lsl_failed: { name: 'x', tone: 'error' } }[log.status] || null
 }
 
 export function stimulusStartCode(item, fallbackCode) {

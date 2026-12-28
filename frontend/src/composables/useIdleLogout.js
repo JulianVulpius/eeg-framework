@@ -1,14 +1,16 @@
 import { onMounted, onUnmounted, reactive } from 'vue'
 
-const locks = reactive(new Set())
+const locks = reactive(new Map())
 
-export const holdAwake = (key) => { locks.add(key) }
+export const holdAwake = (key, { screen = true } = {}) => { locks.set(key, screen) }
 export const releaseAwake = (key) => { locks.delete(key) }
 export const isHeldAwake = () => locks.size > 0
+export const needsScreen = () => [...locks.values()].includes(true)
 
 const EVENTS = ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart', 'scroll']
 const LAST_USE = 'eeg-last-use'
 const SHARE_MS = 5000
+const SOON_MS = 60 * 1000
 
 const share = (time) => { try { localStorage.setItem(LAST_USE, String(time)) } catch {} }
 const lastUseInAnyTab = (here) => {
@@ -18,7 +20,7 @@ const lastUseInAnyTab = (here) => {
   } catch { return here }
 }
 
-export function useIdleLogout({ minutes = 30, onIdle, isEnabled = () => true }) {
+export function useIdleLogout({ minutes = 30, onSoon = () => {}, onIdle, isEnabled = () => true }) {
   const limit = () => {
     const value = Number(typeof minutes === 'function' ? minutes() : minutes)
     return Number.isFinite(value) && value > 0 ? value : 30
@@ -38,10 +40,11 @@ export function useIdleLogout({ minutes = 30, onIdle, isEnabled = () => true }) 
       touch()
       return
     }
-    if (Date.now() - lastUseInAnyTab(last) >= limit() * 60 * 1000) {
+    const left = lastUseInAnyTab(last) + limit() * 60 * 1000 - Date.now()
+    if (left <= 0) {
       last = Date.now()
       onIdle()
-    }
+    } else if (left <= SOON_MS) onSoon()
   }
 
   onMounted(() => {

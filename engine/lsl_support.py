@@ -324,6 +324,11 @@ class MarkerOutlet:
     def active(self) -> bool:
         return self.outlet is not None
 
+    @property
+    def heard(self) -> bool:
+        outlet = self.outlet
+        return outlet is not None and outlet.have_consumers()
+
     def open(self, name: str) -> bool:
         with self._lock:
             self.outlet = None
@@ -362,7 +367,7 @@ class MarkerOutlet:
             return None
 
     def status(self) -> dict:
-        return {"active": self.active, "name": self.name, "source_id": self.source_id,
+        return {"active": self.active, "heard": self.heard, "name": self.name, "source_id": self.source_id,
                 "pushed": self.pushed, "error": self.error}
 
 

@@ -80,13 +80,68 @@ describe('a form that was not saved', () => {
     expect(page.text).not.toContain(TOO_EARLY)
   })
 
-  it('a new subject whose identifier exists: the message leads to the subject and does not ask for another name', async () => {
-    fakeServer(api, () => { throw refused(400, { identifier: ['subject with this identifier already exists.'] }) })
-    page = await mountPage(LauncherSubjectModal, { isOpen: true, eventId: 1 })
-    await type(field('subject-identifier'), 'P-009')
-    await fire(page.nodes(node => node.type === 'form')[0], 'submit')
-    await pass()
-    expect(page.text).toContain(t('views.launcher.subject_exists'))
+  describe('a new subject whose identifier exists', () => {
+    const noah = { id: 9, identifier: 'P-009', firstname: 'Noah', lastname: 'Fischer' }
+    const note = (kind) => t(`views.launcher.${kind}`, { person: 'P-009 (Noah Fischer)' })
+    const save = async () => {
+      await fire(page.nodes(node => node.type === 'form')[0], 'submit')
+      await pass()
+    }
+    let saved, posts
+    const open = async (props, seen = [], joined = []) => {
+      saved = vi.fn()
+      const server = fakeServer(api, ({ method, url }) => {
+        if (method === 'get') return url === 'subjects/' ? seen : joined
+        if (url === 'subjects/') throw refused(400, { identifier: ['subject with this identifier already exists.'] })
+        return {}
+      })
+      posts = () => server.of('post').map(call => [call.url, call.data.subject])
+      page = await mountPage(LauncherSubjectModal, { isOpen: true, eventId: 1, onSaved: saved, ...props })
+      await type(field('subject-identifier'), ' p-009')
+    }
+
+    it('is named and taken into the study', async () => {
+      await open({ people: [noah] })
+      expect(page.text).toContain(note('subject_known'))
+      expect(field('subject-gender')).toBeNull()
+      await save()
+      expect(posts()).toEqual([['event-management/subject-assignments/', 9]])
+      expect(saved).toHaveBeenCalledWith(noah)
+    })
+
+    it('is only chosen when already in the study', async () => {
+      await open({ people: [noah], members: [9] })
+      expect(page.text).toContain(note('subject_is_member'))
+      await save()
+      expect([posts(), saved.mock.calls]).toEqual([[], [[noah]]])
+    })
+
+    it('is asked about first when somebody else created it meanwhile', async () => {
+      await open({}, [noah])
+      await save()
+      expect([page.text.includes(note('subject_known')), saved.mock.calls.length]).toEqual([true, 0])
+      await save()
+      expect(saved).toHaveBeenCalledWith(noah)
+    })
+
+    it('stays in the one group somebody else has put them into meanwhile', async () => {
+      await open({ people: [noah] }, [], [{ subject: 9, group: 4 }])
+      await save()
+      expect([posts(), saved.mock.calls]).toEqual([[], [[noah]]])
+      await page.leave()
+      await open({}, [noah], [{ subject: 9, group: 4 }])
+      await save()
+      expect(page.text).toContain(note('subject_is_member'))
+      await save()
+      expect([posts().filter(([url]) => url !== 'subjects/'), saved.mock.calls]).toEqual([[], [[noah]]])
+    })
+
+    it('does not lead to a person this account may not see', async () => {
+      await open({})
+      await save()
+      expect(page.text).toContain(t('views.launcher.subject_exists'))
+      expect(saved).not.toHaveBeenCalled()
+    })
   })
 
   it('a study role without a name: the message goes while the name is typed', async () => {

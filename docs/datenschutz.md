@@ -84,7 +84,8 @@ Arbeiten mehrere Laborrechner zusammen, liegen Datenbank und Dateien auf einem S
 * **Forschungsdaten** (Sitzungen, Antworten, Aufnahmen, Lesebestätigungen) löscht das Programm **nie von selbst**. Von
   Hand löschen Sie sie einzeln. Der Dialog zeigt vorher, was alles mitgelöscht wird, und verlangt bei einer Sitzung die
   Kennung des Probanden. Dateien gelöschter Aufnahmen und der Mediathek liegen zunächst in `media\_trash\`. Endgültig
-  entfernt sie `manage.py cleanup_orphans --empty-trash`.
+  entfernt sie `manage.py cleanup_orphans --empty-trash`. Gelöschte und geleerte Angaben überschreibt das Programm in seiner
+  Datenbankdatei sofort. Bei PostgreSQL verschwinden sie, sobald der Datenbankserver den Platz neu benutzt.
 * **Probanden** lassen sich nur löschen, wenn sie keine Sitzungen mehr haben. Das schützt die Forschungsdaten. Sollen
   Name und Geburtsdatum verschwinden, leeren Sie stattdessen diese beiden Felder. Die Kennung bleibt.
 * **Konten** werden deaktiviert statt gelöscht. So bleibt lesbar, wer etwas angelegt hat.
@@ -92,7 +93,8 @@ Arbeiten mehrere Laborrechner zusammen, liegen Datenbank und Dateien auf einem S
   ab. Von den automatischen Sicherungen behält das Programm nur die eingestellte Anzahl (*Verwaltung → Sicherungen*). Von
   Hand angelegte Sicherungen löschen Sie selbst, wenn die Aufbewahrungsfrist der Studie vorbei ist. Gelöschte Daten
   stecken in älteren Sicherungen, bis diese wegfallen. Nennen Sie bei Löschanfragen (Art. 17 DSGVO) deshalb diese Frist
-  oder löschen Sie die betroffenen Sicherungen.
+  oder löschen Sie die betroffenen Sicherungen. In neuen Sicherungen fehlen gelöschte Daten und der Ordner `_trash`. In
+  Sicherungen von vor Januar 2027 können noch Reste gelöschter Angaben stehen.
 * **Nach dem Zurückspielen** bleibt der Stand davor als `db_before_restore_*` und `media_before_restore_*` liegen, bei
   einem Server als `eeg_backup_vor_einspielen_*.zip` im Ordner `backups` und als Kopie neben dem gemeinsamen Ordner. Er
   enthält alle Daten. Löschen Sie ihn, wenn Sie das Ergebnis geprüft haben. Nach einem Stromausfall beim Zurückspielen kann

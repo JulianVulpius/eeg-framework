@@ -6,11 +6,11 @@
     <form class="settings" @submit.prevent="load">
       <div class="form-group">
         <label for="ta-rate">{{ $t('views.trigger_analysis.sampling_rate') }}</label>
-        <input id="ta-rate" v-model.number="samplingRate" type="number" min="1" step="any" class="form-control" />
+        <NumberInput id="ta-rate" v-model="samplingRate" :min="1" />
       </div>
       <div class="form-group">
         <label for="ta-tolerance">{{ $t('views.trigger_analysis.tolerance') }}</label>
-        <input id="ta-tolerance" v-model.number="toleranceMs" type="number" min="1" max="5000" class="form-control" />
+        <NumberInput id="ta-tolerance" v-model="toleranceMs" :min="1" :max="5000" />
       </div>
       <button type="submit" class="btn-secondary" :disabled="isLoading">{{ $t('views.trigger_analysis.recalculate') }}</button>
     </form>
@@ -98,6 +98,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
 import BaseModal from '@/components/ui/BaseModal.vue'
+import NumberInput from '@/components/ui/NumberInput.vue'
 import { useFormatters } from '@/composables/useFormatters'
 import { formatFileTime, verdict, visibleRows } from '@/utils/analysis/triggerAnalysis'
 import { useDownload } from '@/composables/useDownload'

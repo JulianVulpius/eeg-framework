@@ -82,10 +82,14 @@ class StreamOutlet:
     def __init__(self, info, chunk_size=0, max_buffered=360):
         self.info_obj = info
         self.samples = []
+        self.inlets = 0
         NETWORK.append(self)
 
     def push_sample(self, x, timestamp=0.0, pushthrough=True):
         self.samples.append((list(x), timestamp))
+
+    def have_consumers(self):
+        return self.inlets > 0
 
     def __del__(self):
         try:
@@ -98,6 +102,7 @@ class StreamInlet:
     def __init__(self, info, max_buflen=360, max_chunklen=0, recover=True, processing_flags=0):
         self.outlet = next(o for o in NETWORK if o.info_obj is info)
         self.position = len(self.outlet.samples)
+        self.outlet.inlets += 1
 
     def info(self, timeout=32000000.0):
         return self.outlet.info_obj

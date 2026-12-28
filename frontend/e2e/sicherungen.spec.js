@@ -30,6 +30,7 @@ test('a backup is made, its restore ordered and taken back, and it is deleted ag
   await test.step('the restore needs the typed name', async () => {
     await row().getByRole('button', { name: 'Zurückspielen …' }).click()
     const dialog = page.getByRole('dialog', { name: 'Sicherung zurückspielen' })
+    await expect(dialog).toContainText('Diese Sicherung enthält keine Dateien')
     const order = dialog.getByTestId('backup-order-restore')
     await expect(order).toBeDisabled()
     await dialog.getByLabel('Zur Bestätigung den Namen der Sicherung eintippen').fill(name.slice(0, -1))

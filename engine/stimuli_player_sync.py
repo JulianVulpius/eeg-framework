@@ -11,6 +11,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 import access
 import lsl_support
+from labrecorder import recorder
 from sockets import answer, next_text
 from udp_markers import udp_markers
 
@@ -59,12 +60,14 @@ def open_udp_markers() -> bool:
     return ok
 
 
-def marker_result(udp_ok: bool, udp_error: str | None, lsl_time: float | None) -> tuple[bool, str | None]:
+def marker_result(udp_ok: bool, udp_error: str | None, lsl_time: float | None, unheard: bool = False) -> tuple[bool, str | None]:
     problems = []
     if udp_markers.enabled and not udp_ok:
         problems.append(udp_error or "UDP: not sent")
     if lsl_support.markers.active and lsl_time is None:
         problems.append(f"LSL: {lsl_support.markers.error or 'not sent'}")
+    elif unheard:
+        problems.append("LSL: nobody records the marker stream")
     return not problems, " · ".join(problems) or None
 
 
@@ -124,8 +127,9 @@ def _send_marker(message: dict) -> dict:
     wall_ns, mono_ns = time.time_ns(), time.perf_counter_ns()
     udp_ok, udp_error = udp_markers.send(value)
     udp_send_us = (time.perf_counter_ns() - mono_ns) / 1000
+    unheard = recorder.recording and lsl_support.markers.active and not lsl_support.markers.heard
     lsl_time = lsl_support.markers.push(value)
-    ok, error = marker_result(udp_ok, udp_error, lsl_time)
+    ok, error = marker_result(udp_ok, udp_error, lsl_time, unheard)
     log_error = _log_marker(message, {
         "engine_time_iso": datetime.fromtimestamp(wall_ns / 1e9).isoformat(timespec="microseconds"),
         "engine_wall_ns": wall_ns,

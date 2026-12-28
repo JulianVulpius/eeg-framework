@@ -146,7 +146,8 @@ it, the program ends.
 created under *Administration → Accounts & roles*. Each gets a start password that has to be changed at the first
 login. By default an account is locked for five minutes after five wrong passwords. Wrong entries while you are logged in
 count too, for example when you change your password. After 30 minutes without input the app logs you out, except during a
-presentation, a recording or subject mode. You set these times and the rules for passwords under *Administration →
+presentation, a recording or subject mode. If a questionnaire is open in a session and every required question is answered,
+the app saves it first. An incomplete questionnaire is lost. You set these times and the rules for passwords under *Administration →
 Settings* ([chapter 8](#8-administration)). The **eye** at the right of a password field shows what you have typed.
 
 **Interface.** The menu on the left follows the order of the work. It shows only what your role may use:
@@ -185,7 +186,9 @@ entries come from more than one account. If the window is narrower than 900 pixe
 button with the three lines at the top left opens it over the page.
 
 **Deleting.** Before deleting, the app says what it deletes along with the entry. If the entry is still needed, the
-app names the places, and one click takes you there.
+app names the places, and one click takes you there. Every session that is still running also needs its questions,
+forms, upload components, playlists and marker groups. Finish the session, delete it or start it over without the
+entry, then the entry can be deleted. An upload component keeps waiting for its file after the session is finished.
 
 **Keyboard shortcuts.** Ctrl+K opens the quick search, F1 the help for this page, F11 full screen. Esc closes dialogs
 and tours, with the arrow keys you move through tabs and lists. The key **?** (not while typing into a field) opens
@@ -363,12 +366,12 @@ same works for the staff of a study. The eye in the row of an account shows all 
     * A click on the appointment opens it, the arrows change the order.
     * If an appointment has no pages yet, it says so, and **Add pages** takes you straight to its design.
     * At *Device* you choose what you measure with at this appointment. A click on the device shows channels and
-      settings.
+      settings. A device planned later is required in new sessions only.
     * **New group** adds another column. Without it there is only the group *All subjects*.
 * **Subjects:** who takes part, in which group and how far they are.
     * **Add subjects** picks existing ones or creates new ones, also many at once: from the first identifier (`S-041`)
-      and the number (200 at most) the app makes `S-041`, `S-042` and so on. You add a list from Excel there with
-      *Read in a list*.
+      and the number (200 at most) the app makes `S-041`, `S-042` and so on. The app suggests how it goes on after
+      the last identifier of this study. You add a list from Excel there with *Read in a list*.
     * Choose one group for all of them, or let the app distribute them randomly and evenly. **Randomise** distributes
       subjects who are already in the study. Everyone without a group is already ticked there.
     * In the list, the field *Group* changes the assignment at once. Tick several subjects to move them into a group
@@ -642,7 +645,9 @@ panel **Recording** on the right:
   another computer or with another port, use *Change target*. Afterwards you upload the file in the session ([chapter
   7](#7-auswertung), *Biosignals*).
 * **Pulse from the watch into the session:** The recording starts and stops with the presentation. A session has to
-  be chosen for it. If the watch does not send yet, the pre-check points it out.
+  be chosen for it. If a watch is planned for the appointment (a device without EEG), the app ticks it by itself as
+  soon as it sends. If you change it, the browser remembers your choice. The pre-check says so when a ticked watch does
+  not send yet, or when a watch sends and nothing records it.
 * **All devices into one file (LSL):** LabRecorder starts and stops with the presentation.
 
 The markers are always in the log of the session, even if nothing is ticked.
@@ -655,12 +660,14 @@ presentation then no longer offers an LSL recording.
 ![The page Sessions: start a new session at the top, all sessions with their state below](bilder/en/sitzung-starten.png)
 
 1. **Start:** Under *Run → Sessions* choose study and subject at the top. **New** next to it creates a new subject,
-   the next free identifier is already there. The next open appointment is filled in, you can change it. *Who fills
-   in?* decides where: *On this computer*, *On this computer, locked* (subject mode), *With a phone* (in the lab
-   network) or *In their own account*. *Locked* and *With a phone* stay chosen for the next subjects until you close
-   the app. Location and *Show pages for* (everybody, subject only, experimenter only) are folded under *More
-   details*. With *locked*, *Subject only* is chosen there, so pages for the experimenter are left out. The list below
-   is even quicker: *Up next* shows who is due with which appointment, with a button *Start*.
+   the next free identifier is already there. If the person exists already, type their identifier there. The app
+   shows the name as a check, and *Save* adds them to the study. If it is another person, change the identifier. The
+   next open appointment is filled in, you can change it. *Who fills in?* decides where: *On this computer*, *On this
+   computer, locked* (subject mode), *With a phone* (in the lab network) or *In their own account*. *Locked* and
+   *With a phone* stay chosen for the next subjects until you close the app. Location and *Show pages for*
+   (everybody, subject only, experimenter only) are folded under *More details*. With *locked*, *Subject only* is
+   chosen there, so pages for the experimenter are left out. The list below is even quicker: *Up next* shows who is
+   due with which appointment, with a button *Start*.
 2. **Run:** The session shows one page after the other and a bar for the progress at the top. What only the
    experimenter needs is at the top right under *Experimenter*: subject and group, *Note on the session*, *Stimulus
    presentation*, *Devices & recording* and *Pause*. The app saves the answers at every change of page. An interrupted
@@ -684,6 +691,16 @@ presentation then no longer offers an LSL recording.
 6. **Notes:** Write down incidents and deviations right in the running session (*Experimenter → Note on the
    session*), later under *Sessions* (*Edit notes*) or in the report. A subject in front of the same screen can read
    along. If somebody else has changed the note meanwhile, the app shows both versions one below the other when you save.
+
+**Computer and screen stay on.** As long as a presentation, a recording, a film, a sound or an add-on is running, the
+app keeps the computer and the screen awake, even if nobody touches the mouse or the keyboard. This also applies to a
+picture while *Show at least* is running, and to a gallery that advances automatically. For this a window of the app
+has to be visible. If the app is minimised or completely covered by another program, the setting of Windows applies.
+Only an LSL recording keeps the computer awake even then. Questionnaires, subject mode and a recording in the Unicorn
+Recorder alone keep nothing awake, there the setting of Windows applies as well. If somebody
+closes the lid or presses the power button, or if the battery is empty, the computer still goes off. Keep a laptop
+open and plugged in while you measure. Tablets and phones in the lab network follow their own setting. Set the time
+until the screen goes off long enough there beforehand.
 
 **The presentation.** The stage in the middle shows the stimuli. Below it is the playlist as a film strip: every
 picture shows its duration and marker value, and a red line shows where the run is. At the bottom are **Start** and
@@ -710,6 +727,7 @@ picture shows its duration and marker value, and a red line shows where the run 
 * **Options.** Here are the mixed order, transition markers, the wait after each stimulus (black screen), the square
   for the photodiode and the pause. If the study has fixed the course, they are locked. **Change for this session**
   unlocks them, **As planned** restores the fixed course. The pre-check shows a difference, and the report names it.
+  The last stimulus gets no marker *Transition start*, because no other one follows.
 * **Participant window.** The button on the stage opens a second window only for the subject. Drag it to the second
   screen and click into it once, then it fills the screen. The subject sees only the stimuli, without buttons and
   without a mouse pointer. You keep the controls and a small view. Before the start the subject reads “We will start
@@ -734,7 +752,8 @@ shows the chosen signal large, below it every signal has a tile, and at the bott
 
 * **Pulse.** On the left is the current value in large digits, below it the mean, lowest and highest value. On the
   right is the curve of the last two minutes. If nothing arrives for ten seconds, it says *no signal*, and the line
-  gets a gap.
+  gets a gap. If two watches send at the same time, the app warns you here and at the presentation. Switch one of them
+  off, because their values cannot be separated in the recording.
 * **Recording.** Tick on the right what to record: *Pulse into the session*, *All devices into one file (LSL)* or
   both. For the pulse, a session has to be chosen at the top. You add details under *Device, source and notes*. While
   the engine does not answer and no signal arrives, *Start recording* stays locked. If no pulse arrives while another
@@ -768,9 +787,11 @@ LabRecorder and network:
   takes over and ends it when it is done.
 * **Before every start** the app checks LabRecorder and the streams again. If an EEG was visible before and is gone
   now, it only starts at the second click. If the recording of another session is still running, stop that one first.
-* **During the recording** the app warns you when LabRecorder no longer answers or the file no longer grows. If you
-  close the window before the file is in the session, it asks first. The file always goes into the session it was
-  recorded for, even if the program was restarted in between.
+* **During the recording** the app warns you when LabRecorder no longer answers, the file no longer grows or
+  LabRecorder does not record the marker stream, e.g. shortly after a restart of the engine. Markers that are missing
+  from the file for this reason are shown in the log of the presentation as “not in the LSL recording”. This applies
+  to recordings you started in the app. If you close the window before the file is in the session, it asks first. The
+  file always goes into the session it was recorded for, even if the program was restarted in between.
 * **Several computers:** In the mode *Local*, LabRecorder only records the streams of this computer. In the mode
   *Lab*, streams of other computers go into the file too. The check names them before the start.
 * **Free space:** The check shows the free space of the recording folder. Below 1 GB there is a warning with the
@@ -784,8 +805,10 @@ LabRecorder and network:
 **Questionnaire for at home.** If the subject should fill in a questionnaire before the appointment, this works by
 e-mail without an account: [chapter 5a](#5a-fragebogen-fur-zu-hause).
 
-**Subject mode.** The window shows only this session. It can only be left with the PIN or the password. After five
-wrong attempts the account is locked for five minutes (default).
+**Subject mode.** The window shows only this session. It is left with **Exit** at the top right and the PIN or the
+password. After five wrong attempts the account is locked for five minutes (default). If something is still open in the
+session, for example a presentation, you are on that page right afterwards. Otherwise the list of sessions opens. If the
+subject should go on in subject mode, choose *Experimenter → Pause* and then *Resume*.
 
 <a id="5a-fragebogen-fur-zu-hause"></a>
 
@@ -881,7 +904,8 @@ You need the right *Sessions: Edit*, also as a study role.
 * **Export** (*Evaluate → Export*): On the left you choose the sessions. *Completed sessions only* leaves out those in
   progress, under *Questionnaires* you tick which ones go into the file. On the right you choose one of five formats:
     * **Table per session (wide):** one row per session, one column per question. This is for comparing groups. You
-      can also correct this table and read it in again.
+      can also correct this table and read it in again. If the same form is part of the appointment and of the
+      additional data of the session, the additional data gets columns of its own with “(2)”.
     * **Table per subject:** one row per subject, the answers of all appointments side by side. The columns are named
       “Appointment - Form - Question”. SPSS and JASP need them like this if you compare the same people under several
       conditions. A subject in two groups has a row for each.
@@ -967,9 +991,30 @@ Choose a study under *Evaluate → Study evaluation*. The page has three tabs:
   “condition A/B”). The app then combines the groups, appointments stay separate. Sessions without an answer are under
   *no answer*. You can choose questions with few possible answers. If a question was asked twice in a session, the
   last answer counts here.
-* **Biosignals:** Mean of a signal (e.g. heart rate) or EEG band power (delta to gamma) per stimulus, group and
-  appointment. If you choose a question from the additional forms of the stimuli (e.g. “valence”) at *Summarise
-  by*, the app combines all stimuli with the same answer into one **condition**.
+* **Biosignals:** Mean of a signal (e.g. heart rate) or EEG band power (delta to gamma) per section, group and
+  appointment. A section goes from one marker to the next and has the name of its marker, e.g. “Start: Picture 1”. If
+  you choose a question from the additional forms of the stimuli (e.g. “valence”) at *Summarise by*, the app
+  combines all stimuli with the same answer into one **condition**.
+    * **What counts for a condition:** A stimulus counts from its start marker to its end marker. With transition
+      markers, only the part between them counts. If the transition is as long as the stimulus, or somebody clicked on
+      early, nothing is left between them. Then the whole stimulus counts, and the app says so. A pause does not count
+      if pause markers are switched on. A key press does not interrupt the stimulus. If the end marker is missing
+      because the presentation was stopped, the stimulus does not count. The result says that as well. No transition
+      follows the last stimulus, so it counts up to its end.
+    * **Stopping and repeating:** If you stopped a presentation and also showed it completely in the same session, only
+      the complete run counts. If there is only the stopped one, the stimuli that ran to their end in it count. Two
+      complete runs both count. The result says for whom it was like that. If the app knows of no presentation for a
+      file, it only says that two files hold the same stimuli. Both count then.
+    * **Markers without a name:** They arrive like this if the presentation did not run in this session. Then the app
+      looks for the marker value in the playlist of the appointment first, otherwise among all stimuli with an answer
+      to the chosen question. It recognises end, transition and pause by the marker group of the component. If its
+      end marker is not in the file, a marker counts up to the next one.
+    * **Missing values:** If a subject has a recording but no value for a condition, the result names the identifier.
+    * **Older evaluations:** Until December 2026 only the piece from the start marker to the next marker counted, and
+      stopped runs counted too. So calculate evaluations by condition from that time again if the presentation had
+      transition markers, pauses or key presses or was repeated.
+    * **How the app calculates:** Every stimulus gives one value. They become the mean of the session, and the
+      sessions become the result.
     * **Which files the app reads:** XDF from LabRecorder, CSV and BDF from the Unicorn Recorder and EDF from other
       devices. Upload the file in the session and leave *EEG data* as its kind. The report then shows its channels
       and markers and the curves under *View content*.
@@ -977,12 +1022,15 @@ Choose a study under *Evaluate → Study evaluation*. The page has three tabs:
       (trigger, battery, counter, movement) do not count.
     * Gaps in the recording are left out of the calculation, and so is a pulse of 0 (watch without contact). If a
       file is damaged, the result says so.
+    * A chest strap sends more values when the pulse is fast. So that fast phases do not count too much, every value
+      holds until the next one arrives, for at most 3 seconds.
     * Markers from the file get the name of the stimulus if the presentation ran in the same session.
     * A CSV file needs EEG columns (e.g. *EEG 1* or *Fz*) and an indication of time: a time column or the counter of
       the Unicorn Recorder. The uploaded file stays as it is.
 
 Numbers follow the language of the app: a point in English, a comma in German. That does not change the files. Every
-table is available as CSV for R, SPSS, JASP or Python. This page only describes the data. You calculate tests in the
+table is available as CSV for R, SPSS, JASP or Python. For the biosignals, data stream, channel and measure stand above
+the table and in the CSV file (columns `stream`, `channel` and `measure`). This page only describes the data. You calculate tests in the
 [analysis builder](#7a-analysebaukasten) or with these programs.
 
 <a id="7a-analysebaukasten"></a>
@@ -1011,7 +1059,8 @@ a small table shows what the step did to the data.
 * **Data** gets the rows you calculate with. You can choose:
     * *Questionnaire answers:* one row per session, one column per question.
     * *Heart rate* of the smartwatch and *EEG band power* of the Unicorn: one row per session and section between two
-      markers, usually a stimulus. The band power is a rough overview without a filter and without removing artefacts.
+      markers. If transition markers, pauses or key presses lie within a stimulus, it consists of several sections.
+      The band power is a rough overview without a filter and without removing artefacts.
     * *Example study* and *practice data:* invented numbers to try things out.
     * *Evaluate recordings with an add-on:* calculates with the values of every recording (see *Add-ons for
       recordings* below).
@@ -1052,7 +1101,10 @@ a small table shows what the step did to the data.
   after it (1 s, at most 30 s). If the end is missing, only the buffer is left out. Below the block you see how
   many seconds were left out.
 * For heart rate and EEG you can add a **property of the stimuli** as the column “Condition”. This is a question
-  from the additional form of the stimuli, e.g. the genre.
+  from the additional form of the stimuli, e.g. the genre. The column is filled only for the sections that count for
+  the stimulus. [Chapter 7](#7-auswertung) says which ones under *Biosignals*. If a pause or a key press splits the
+  stimulus, it has several such rows. *Summarise* counts every row equally, the evaluation in chapter 7 calculates
+  per stimulus. The two means can differ then.
 * The **example study** has 30 invented people in three groups with a questionnaire and a measurement at rest, during
   a task and in recovery. The **practice data** is 20 invented people in two groups with a questionnaire and a
   measurement, plus a resting EEG with eyes open and closed and a study with rated songs.
@@ -1076,15 +1128,24 @@ a small table shows what the step did to the data.
 | t test, two groups | two groups of different people (Welch), with more groups you choose two | t, df, p, 95 % confidence interval, d |
 | t test, the same people twice | two number columns, e.g. before and after (paired) | t, df, p, 95 % confidence interval, d |
 | One-sample t test | one group against a fixed value, e.g. against 0 | t, df, p, 95 % confidence interval, d |
-| Mann-Whitney U test | two groups without a normal distribution, e.g. ranks or short scales | U, p, r (rank-biserial) |
+| Mann-Whitney U test | two groups of different people without a normal distribution, e.g. ranks or short scales | U, p, r (rank-biserial) |
 | Wilcoxon test | the same people twice without a normal distribution | W, p, r (rank-biserial) |
 | One-way ANOVA | more than two groups of different people | F, df, p, η². It says *that* groups differ, not which ones |
 | Chi-squared test | two variables with categories, e.g. group and yes or no | χ², df, p, Cramér's V, the cross table |
 | Cronbach's alpha | Do the questions of a scale fit together? | α, per question the item-total r and α without that question |
 
 * The result is written as a whole sentence. Below it are a short explanation and the numbers as a table.
+  p has three decimals, close to 0.05 more.
 * All tests are two-sided and need **one row per person**. The builder warns you when a subject appears several
-  times, when there are fewer than ten values and when one analysis has several tests.
+  times, also in the scatter plot, when there are fewer than ten values and when one analysis has several tests.
+  Every relationship below a scatter plot counts as one test.
+* **The same people in several groups:** the Welch test, the Mann-Whitney U test and the ANOVA assume different
+  people. If the column with the groups is e.g. the condition or the appointment, the same subjects are in every group,
+  and p is not right. The builder points this out. Then use *Reshape → Wide* first and the test *The same people twice*
+  after it. For more than two measurements compare two conditions at a time, or use the wide table as a CSV file in
+  JASP, R or SPSS.
+* **Without a pair:** For the paired t test and the Wilcoxon test the builder names the subjects with a value in only
+  one of the two columns. They do not count.
 * d is Cohen's d with the pooled standard deviation, for the paired test d_z (mean difference divided by the spread
   of the differences). Some programs calculate d differently for the Welch test. With groups of the same size the
   result is the same.
@@ -1126,8 +1187,8 @@ the analysis. If you change the selection afterwards, the block says that you ha
 ![The block “Data” evaluates recordings with an add-on](bilder/en/aufnahme-addon.png)
 
 * Four come with the app: *Reaktion auf Marker* (averaged curve, e.g. the P300), *Puls pro Abschnitt* (heart rate,
-  with RMSSD if the device sends beat intervals), *Signalqualität* (signal quality) and *Reaktion auf Marker
-  (MNE)*.
+  with RMSSD if the device sends beat intervals; a stimulus counts as in [chapter 7](#7-auswertung) without transitions
+  and pauses), *Signalqualität* (signal quality) and *Reaktion auf Marker (MNE)*.
 * You can choose the **example recording (invented)** under *Study*. It contains a P300 at 300 ms at Pz, alpha
   waves at Oz and mains hum at C4.
 * **Create with AI:** Choose *Evaluate recordings* in the assistant. Because the solution of the example recording is
@@ -1153,7 +1214,8 @@ The guide **Add-ons for recordings** shows it step by step.
 ## 8. Administration
 
 * **Accounts** (*Administration → Accounts & roles*): create accounts, hand out start passwords, print an access sheet
-  with a QR code, deactivate accounts.
+  with a QR code, deactivate accounts. Give at least two people an account with the role *Administrator*, in case one is
+  away.
 * **Roles** (*Administration → Accounts & roles → Roles*): rights per area ([chapter 2](#2-rollen-im-uberblick)).
   *View as this role* shows the app with the rights of a role. You create study roles in the study, in the tab *Team*.
 * **Settings:** automatic logout, lock after failed attempts, access and appearance for everybody. Otherwise a login
@@ -1220,15 +1282,17 @@ download one or delete those made by hand.
 
 **Restoring.** Click *Restore …* at the backup, type its name and click *Restore at the next start*. Then close the
 app and start it again. Until then you can cancel the restore. What was entered after the backup is then no longer in
-the app, but the previous state is kept in the data folder. Everybody has to log in again, and the page reports whether it
-worked. You need the level *Delete* in the area *Backups*. If the restore was interrupted, for example by a power cut, the
-next start tidies up, and the page asks you to restore the backup once more. The app does not accept a backup from a newer
-version. Update the program first.
+the app, but the previous state is kept in the data folder. A backup marked *database only* holds no files: recordings
+and media that were deleted or replaced since then do not come back with it. Everybody has to log in again, and the
+page reports whether it worked. You need the level *Delete* in the area *Backups*. If the restore was interrupted, for
+example by a power cut, the next start tidies up, and the page asks you to restore the backup once more. The app does
+not accept a backup from a newer version. Update the program first.
 
-**Reminder.** If there is no backup yet, or the last one is older than seven days, everyone who may make backups sees
-the card *Time for a backup* on the start page. If the automatic backup runs less often than every three days, the
-limit is twice its interval (28 days for “every 14 days”). *Later* hides the card until the next login. It usually
-appears because the app has not been restarted for a long time or because the automatic backup is switched off.
+**Reminder.** As soon as there is a study, the app reminds you of the backup. The practice study does not count. If there
+is no backup yet, or the last one is older than seven days, everyone who may make backups sees the card *Time for a
+backup* on the start page. If the automatic backup runs less often than every three days, the limit is twice its
+interval (28 days for “every 14 days”). *Later* hides the card until the next login. It usually appears because the app
+has not been restarted for a long time or because the automatic backup is switched off.
 
 * **Automatic:** When it starts, the program backs up database, media and recordings into the folder `backups` of the
   data folder if the last automatic backup is older than set. The default is one backup a day. The newest 14 are kept,
@@ -1373,11 +1437,14 @@ in exactly one questionnaire.
 | I would rather work in my browser (e.g. Firefox). | In the program folder (`%LOCALAPPDATA%\Programs\EEG Framework`) double-click `tools\starten.bat`. A black window starts everything and opens the app in your browser. |
 | In the window of the EEG Framework I have to log in again. | This happens only once. The window has its own browser profile and does not know the login from your browser. |
 | My phone with the authenticator app is gone. | Log in with a recovery code and choose **Set up a new phone** under *My account*. Without codes an administrator resets the second factor under *Administration → Accounts & roles*. |
+| I forgot my password. | An administrator sets a new one under *Administration → Accounts & roles*. If no administrator can get into the program any more, a command on the lab computer helps: [`INSTALLATION.en.md`](INSTALLATION.en.md#when-something-does-not-work). |
 | “Your role may only log in from the lab.” | The role is limited to the lab network or the computer itself, or the network is missing under *Administration → Settings → Access in the lab network*. |
 | At the start it says “This data was last used by version …”. | An **older** version was installed over a newer one on this computer. Install the version named or a newer one. Nothing was changed in the data. |
 | Where is my data? | In the data folder: Start menu → *Open the data folder* ([chapter 1](#1-erste-schritte)). |
 | I uninstalled the EEG Framework. Is the data gone? | Only if you ticked “Also delete all local data” while removing and confirmed the second question. Otherwise the data folder is still there, and a new installation finds everything again. |
 | The subject made a typing mistake. | Under *Sessions* choose *View or change answers* in the menu **⋯** of the row. You change many answers at once with an import in which you choose overwriting under *Existing values*. You need the right *Sessions: Edit*. |
+| Session started for the wrong subject. | If both subjects have no other session and the same group, swap their identifiers under *Subjects*. Example: `VP10` was started, `VP11` sat in front of you. First rename `VP10` to `VP10-old`, then `VP11` to `VP10` and finally `VP10-old` to `VP11`. Swap details like name and date of birth as well if they are filled in. Answers, pulse, markers and recording then belong to the right subject, only the name of the recording file stays. |
+| Session started for the wrong subject, and one of the two already has other sessions or another group. | Then the answers and the recording move one by one. 1. Under *Evaluate → Export* choose the study and the wrong subject, format *Table per session (wide)*. 2. In the file keep only the row of this session, empty the field `session_id`, enter the right identifier under `subject` and its group under `group`. 3. Read the file under *Import data* as *Questionnaire answers*, with a tick at *Create missing sessions*. 4. Under *Devices & recording → Files* get the recording again with *Choose files*, it lies in the recording folder under `imported`. Choose the new session in the field *Session*, the wrong one is suggested. 5. Look at the report of the new session and only then delete the wrong one. The pulse in the session and the log of the presentation do not move along. If there was a presentation, the new session stays *started*, so do not tick *Completed sessions only* in the export. |
 | The app is in the wrong language. | Change it at the top right with *Deutsch* or *English*, also on the login page. Your account remembers it. The start window and new accounts begin in the language chosen during the installation. To change it, run the setup file once more. |
 
 <a id="glossar"></a>

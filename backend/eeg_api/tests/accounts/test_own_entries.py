@@ -126,7 +126,7 @@ class RecordingFileTests(TwoPeopleFixture, TestCase):
         pictures = make_user('ina', roles=[Role.objects.create(name='Stimuli', permissions={'stimuli': 'view'})])
         self.assertEqual(set(self.codes(pictures, self.eva).values()), {403})
         allowed = login(self.eva).get(self.own['recording'].file.url), login(self.otto).get(self.addresses[0])
-        self.assertEqual([answer.status_code for answer in allowed], [200, 200])
+        self.assertEqual([(answer.status_code, answer['Cache-Control']) for answer in allowed], [(200, 'private')] * 2)
         self.assertTrue(all(b''.join(answer.streaming_content) for answer in allowed))
 
     def test_nobody_opens_the_trash_or_a_folder_above(self):

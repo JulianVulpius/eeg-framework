@@ -70,6 +70,7 @@ describe('Add-on frame', () => {
     expect(triggerStatus({ ok: true, sent: true, acked: true })).toBe('confirmed')
     expect(triggerStatus({ ok: false, sent: false })).toBe('not_sent')
     expect(triggerStatus({ ok: false, sent: true, acked: true })).toBe('udp_failed')
+    expect(['failed', 'sent', 'off'].map(udp => triggerStatus({ ok: false, sent: true, acked: true, udp }))).toEqual(['udp_failed', 'lsl_failed', 'lsl_failed'])
     expect(triggerStatus({ ok: false, sent: true, acked: false })).toBe('unconfirmed')
     expect(localTimestamp(new Date(2026, 10, 15, 9, 5, 7))).toBe('2026-11-15 09:05:07')
   })

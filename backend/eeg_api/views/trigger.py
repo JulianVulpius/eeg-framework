@@ -14,6 +14,7 @@ class TriggerDefinitionViewSet(AtomicModelViewSet):
 class TriggerGroupViewSet(AtomicModelViewSet):
     queryset = TriggerGroup.objects.select_related('created_by').order_by('id')
     serializer_class = TriggerGroupSerializer
+    kept_for_open_sessions = True
 
     def get_delete_blockers(self, instance):
         return [(Component, list(Component.objects.filter(component_type__identifier='PRESENTATION',

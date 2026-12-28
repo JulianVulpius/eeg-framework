@@ -55,6 +55,35 @@ describe('add-ons for recordings', () => {
     expect(heart.table.rows.map(row => [row.section, row.beats])).toEqual([['Ruhe', 130], ['Aufgabe', 179]])
   })
 
+  const heartRows = async (beats, labels) => {
+    const recording = {
+      ...sampleRecording('pulse'), channels: ['heart_rate'], samples: beats.length, times: Float64Array.from(beats, beat => beat[0]),
+      values: Float32Array.from(beats, beat => beat[1]), markers: labels.map(([time, label]) => ({ time, value: '1', label }))
+    }
+    return (await inWorker(example('recording_heart').code, {
+      recording: decodeRecording(encodeRecording(recording)), settings: { aenderung: 20 }, language: 'de' })).payload.rows
+  }
+
+  it('the mean pulse goes over the time, and a stimulus lasts until its end marker', async () => {
+    const beats = [...Array.from({ length: 60 }, (unused, i) => [i, 60]), ...Array.from({ length: 120 }, (unused, i) => [60 + i / 2, 120])]
+    const rows = await heartRows(beats, [
+      [0, 'Bild 1'], [30, 'Manual: Husten'], [120, 'End: Bild 1 (Playlist End)'], [130, 'Bild 1'], [131, 'Bild 10'], [132, 'End: Bild 10']])
+    expect(rows.map(row => [row.section, row.seconds]).slice(0, 4)).toEqual([['Bild 1', 120], ['Manual: Husten', 90], ['End: Bild 1 (Playlist End)', 10], ['Bild 1', 1]])
+    expect([rows[0].mean_bpm, rows[0].beats]).toEqual([90, 180])
+  })
+
+  it('a whole stimulus counts by the rule of the study evaluation: without pauses, and only between its transitions if there is time', async () => {
+    const pulse = (...parts) => parts.flatMap(([count, value]) => Array(count).fill(value)).map((value, second) => [second, value])
+    const [between] = await heartRows(pulse([4, 70], [3, 80], [1, 100], [3, 200], [2, 90], [3, 70]), [
+      [2, 'Lied'], [4, 'Trans End: Lied'], [7, 'Manual: Husten'], [8, 'Pause Start'], [11, 'Pause End'], [13, 'Trans Start Next (Manual)'], [15, 'End: Lied']])
+    expect([between.mean_bpm, between.seconds, between.beats]).toEqual([86.7, 6, 6])
+    const [whole] = await heartRows(pulse([2, 70], [3, 80], [1, 90], [3, 200], [1, 95], [2, 70]), [
+      [2, 'Film'], [4, 'Trans End: Film'], [4.01, 'Trans Start Next'], [6, 'Pause Start'], [9, 'Pause End'], [10, 'End: Film']])
+    expect([whole.mean_bpm, whole.seconds]).toEqual([85, 5])
+    const [last] = await heartRows(pulse([2, 70], [4, 80], [4, 90], [2, 70]), [[2, 'Film'], [6, 'Trans End: Film'], [9.98, 'End: Film (Playlist End)']])
+    expect([last.mean_bpm, last.seconds]).toEqual([85, 8])
+  })
+
   it('the English example recording has the same solution', async () => {
     const response = await evaluate('recording_response', 'en', { ziel: 'Target' })
     expect(checkAgainstSample(recordingTemplate('response'), response.table, 'en').ok).toBe(true)

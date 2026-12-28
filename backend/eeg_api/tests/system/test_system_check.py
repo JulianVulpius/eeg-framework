@@ -70,6 +70,13 @@ class SystemCheckPartsTests(TestCase):
         self.assertEqual(system_check.check_database()['state'], 'ok')
         self.assertEqual(system_check.check_migrations(), {'key': 'migrations', 'state': 'ok', 'params': {'open': 0}})
 
+    def test_a_deleted_value_is_overwritten_in_the_database_file(self):
+        if connection.vendor != 'sqlite':
+            self.skipTest('The server cleans up by itself.')
+        with connection.cursor() as cursor:
+            cursor.execute('PRAGMA secure_delete')
+            self.assertEqual(cursor.fetchone(), (1,))
+
     def test_a_row_without_its_parent_is_an_error_of_the_database(self):
         if connection.vendor != 'sqlite':
             self.skipTest('The server refuses such rows by itself.')

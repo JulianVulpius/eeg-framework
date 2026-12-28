@@ -12,7 +12,10 @@
     </label>
     <div v-if="autoTransition" class="form-group transition-time">
       <label for="transition-time">{{ $t('views.session_control.transition_time') }}</label>
-      <input id="transition-time" type="number" v-model.number="transitionTime" min="0" step="0.001" class="form-control" :disabled="locked" />
+      <NumberInput id="transition-time" v-model="transitionTime" :min="0" :disabled="locked" />
+      <small v-if="fillsShortest" class="hint-text" data-testid="transition-fills">
+        {{ $t('views.session_control.transition_fills', { seconds: shownNumber(shortest) }) }}
+      </small>
     </div>
     <label class="option">
       <input type="checkbox" v-model="blackscreen" :disabled="locked" />
@@ -33,10 +36,13 @@
 
 <script setup>
 import { computed } from 'vue'
+import NumberInput from '@/components/ui/NumberInput.vue'
+import { shownNumber } from '@/utils/numberText'
 
 const props = defineProps({
   modelValue: { type: Object, required: true },
-  locked: { type: Boolean, default: false }
+  locked: { type: Boolean, default: false },
+  shortest: { type: Number, default: Infinity }
 })
 const emit = defineEmits(['update:modelValue'])
 
@@ -50,6 +56,7 @@ const blackscreen = field('blackscreen')
 const photodiode = field('photodiode')
 const pauseEnabled = field('pauseEnabled')
 const mixed = field('shuffle')
+const fillsShortest = computed(() => !blackscreen.value && Number(transitionTime.value) >= props.shortest / 2)
 </script>
 
 <style scoped>

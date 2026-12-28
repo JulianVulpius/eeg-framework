@@ -3,16 +3,16 @@ import {
   alphaWord, anovaTest, applyStep, chi2Upper, chiSquare, COLUMN_TESTS, cronbach, effectSize, effectWord, fUpper,
   GROUP_TESTS, kendall, mannWhitney, newStep, normalTwoSided, oneSampleTest, PAIR_STATS, pairedTest, pearson, runSteps,
   scatterData, scatterTable, SMALL_SAMPLE, spearman, tCritical, TEST_KINDS, testGroups, testTables, tTwoSided, welchTest,
-  wilcoxonTest
+  wilcoxonTest, WRONG_P
 } from '@/utils/analysis'
 
 const near = (value, wanted, digits = 6) => Math.abs(value - wanted) < 0.5 * 10 ** -digits
 const SLEEP_1 = [0.7, -1.6, -0.2, -1.2, -0.1, 3.4, 3.7, 0.8, 0.0, 2.0]
 const SLEEP_2 = [1.9, 0.8, 1.1, 0.1, -0.1, 4.4, 5.5, 1.6, 4.6, 3.4]
-const sleepTable = () => ({
+const sleepTable = (firstOfB = 11) => ({
   columns: [{ key: 'subject', label: 'subject', labelKey: 'builder.columns.subject', type: 'text' }, { key: 'medicine', label: 'Mittel', type: 'text' },
     { key: 'extra', label: 'Mehr Schlaf (h)', type: 'number' }],
-  rows: [...SLEEP_1.map((extra, i) => ({ subject: `P${i + 1}`, medicine: 'A', extra })), ...SLEEP_2.map((extra, i) => ({ subject: `P${i + 1}`, medicine: 'B', extra }))]
+  rows: [...SLEEP_1.map((extra, i) => ({ subject: `P${i + 1}`, medicine: 'A', extra })), ...SLEEP_2.map((extra, i) => ({ subject: `P${i + firstOfB}`, medicine: 'B', extra }))]
 })
 const wideTable = () => ({
   columns: [{ key: 'subject', label: 'subject', labelKey: 'builder.columns.subject', type: 'text' }, { key: 'before', label: 'vorher', type: 'number' },
@@ -102,7 +102,7 @@ describe('t tests - the numbers a statistics program gives', () => {
 
   it('the block: three groups ask which two; a group that is gone is named', () => {
     const table = sleepTable()
-    table.rows.push({ subject: 'P11', medicine: 'C', extra: 1 }, { subject: 'P12', medicine: 'C', extra: 2 })
+    table.rows.push({ subject: 'P21', medicine: 'C', extra: 1 }, { subject: 'P22', medicine: 'C', extra: 2 })
     const step = { ...newStep('test'), value: 'extra', group: 'medicine' }
     expect(applyStep(table, step).error).toEqual({ code: 'test_choose_groups', params: { n: 3 } })
     expect(applyStep(table, { ...step, a: 'A', b: 'A' }).error.code).toBe('test_choose_groups')
@@ -118,6 +118,24 @@ describe('t tests - the numbers a statistics program gives', () => {
     table.rows.push({ subject: 'P1', medicine: 'A', extra: 0.5 })
     const result = applyStep(table, { ...newStep('test'), value: 'extra', group: 'medicine' })
     expect(result.warnings.map(warning => warning.code)).toEqual(['test_repeated'])
+    expect(WRONG_P).toContain('test_repeated')
+  })
+
+  it('the block: the same people in several groups are named, also after averaging per person and group', () => {
+    const table = sleepTable(1)
+    const step = { ...newStep('test'), value: 'extra', group: 'medicine' }
+    const sameIn = (rows, more) => applyStep(rows, { ...step, ...more }).warnings.filter(({ code }) => code.startsWith('test_same_people'))
+    for (const kind of GROUP_TESTS) expect(sameIn(table, { kind }), kind).toEqual([{ code: 'test_same_people', params: { n: 10 } }])
+    const averaged = applyStep(table, { ...newStep('summarize'), by: ['subject', 'medicine'], value: 'extra' }).table
+    expect(sameIn(averaged, { value: 'mean' })).toEqual([{ code: 'test_same_people', params: { n: 10 } }])
+
+    table.rows.push(...['P1', 'P2', '', ''].map((subject, i) => ({ subject, medicine: 'C', extra: i })))
+    expect(sameIn(table, { kind: 'anova' })).toEqual([{ code: 'test_same_people_anova', params: { n: 10 } }])
+    expect(sameIn(table, { a: 'A', b: 'C' })).toEqual([{ code: 'test_same_people', params: { n: 2 } }])
+    const wrongIn = (step) => applyStep(table, { ...newStep('test'), ...step }).warnings.map(({ code }) => code).filter(code => WRONG_P.includes(code))
+    expect(wrongIn({ kind: 'chi2', first: 'medicine', second: 'extra' })).toEqual(['chi2_repeated'])
+    expect(wrongIn({ ...step, kind: 'anova' })).toEqual(['test_same_people_anova'])
+    expect(wrongIn({ ...step, a: 'A', b: 'B' })).toEqual(['test_same_people'])
   })
 
   it('the block: before and after - two columns of the same people', () => {
@@ -135,12 +153,19 @@ describe('t tests - the numbers a statistics program gives', () => {
       .toEqual(['difference', 'ci_low', 'ci_high', 't', 'df', 'p', 'd'])
   })
 
-  it('several tests in one analysis are named at every test', () => {
+  it('several tests in one analysis are named at every test, the relationships of a scatter plot count', () => {
     const one = { ...newStep('test'), value: 'extra', group: 'medicine' }
     const results = runSteps(sleepTable(), [newStep('source'), one, { ...one, id: 'second' }])
     expect(results[1].warnings).toEqual([{ code: 'test_many', params: { n: 2 } }])
     expect(results[2].warnings).toEqual([{ code: 'test_many', params: { n: 2 } }])
     expect(runSteps(sleepTable(), [newStep('source'), one])[1].warnings).toEqual([])
+    const table = { ...LONG, rows: LONG.rows.map((row, i) => ({ ...row, subject: `P${i}` })) }
+    const cloud = { ...newStep('chart'), kind: 'scatter', x: 'place', y: 'value' }
+    const counted = (chart) => runSteps(table, [newStep('source'), chart])[1].warnings
+    expect(counted(cloud)).toBeUndefined()
+    table.rows.forEach((row, i) => { row.half = i % 2 ? 'a' : 'b' })
+    table.columns = [...table.columns, text('half')]
+    expect(counted({ ...cloud, series: 'half' })).toEqual([{ code: 'test_many', params: { n: 3 } }])
   })
 
   it('effect sizes in words follow Cohen', () => {
@@ -363,6 +388,15 @@ describe('the "Test" block with the new tests', () => {
     expect(result.test.keys).toEqual(['one', 'two'])
     expect(result.warnings).toEqual([{ code: 'test_ties', params: {} }, { code: 'test_zero_differences', params: { n: 1 } }])
     expect(keys(testTables(result.test).result)).toEqual(['w', 'n_used', 'p', 'rb'])
+  })
+
+  it('the paired tests name the people with a value in one column only', () => {
+    const people = [...SLEEP_1.map((one, i) => ({ subject: `P${i}`, one, two: SLEEP_2[i] })), { subject: 'V0', one: 1 }, { subject: 'V9' }]
+    const table = { columns: [text('subject'), number('one', 'A'), number('two', 'B')], rows: people }
+    const warned = (kind) => applyStep(table, { ...newStep('test'), kind, first: 'one', second: 'two' }).warnings[0]
+    expect(['paired', 'wilcoxon'].map(warned)).toEqual(Array(2).fill({ code: 'test_without_pair', params: { names: 'V0' } }))
+    for (let i = 1; i < 8; i++) people.push({ subject: `V${i}`, two: i })
+    expect(warned('paired')).toEqual({ code: 'test_without_pair_more', params: { names: 'V0, V1, V2, V3, V4', n: 3 } })
   })
 
   it('one group against a value: the default is 0; an empty field counts as 0', () => {

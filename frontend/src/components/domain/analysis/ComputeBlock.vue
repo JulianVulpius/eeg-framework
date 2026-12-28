@@ -31,11 +31,11 @@
       <template v-if="step.kind === 'reverse'">
         <div class="form-group">
           <label :for="`c-low-${step.id}`">{{ $t('builder.compute.low') }}</label>
-          <input :id="`c-low-${step.id}`" v-model.number="step.low" type="number" class="form-control" />
+          <NumberInput :id="`c-low-${step.id}`" v-model="step.low" />
         </div>
         <div class="form-group">
           <label :for="`c-high-${step.id}`">{{ $t('builder.compute.high') }}</label>
-          <input :id="`c-high-${step.id}`" v-model.number="step.high" type="number" class="form-control" />
+          <NumberInput :id="`c-high-${step.id}`" v-model="step.high" />
         </div>
       </template>
       <div v-if="step.kind === 'rank'" class="form-group flex-2">
@@ -85,6 +85,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import NumberInput from '@/components/ui/NumberInput.vue'
 import { useBlock } from '@/composables/analysis/context'
 import { COMPUTE_KINDS, GROUPED } from '@/utils/analysis'
 import ColumnChecks from './ColumnChecks.vue'

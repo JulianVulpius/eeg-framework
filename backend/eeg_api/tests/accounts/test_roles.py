@@ -70,6 +70,8 @@ class StudyRoleTests(StudyFixtureMixin, TestCase):
                 client.post(f'{url}stop/'), client.delete(url))]
         self.assertEqual(codes, {'here': [201, 201, 200, 200, 204], 'there': [403] * 5})
         self.assertEqual(BiosignalStream.objects.filter(session__phase=elsewhere).count(), 1)
+        for part_of_the_page in ('sessions', 'event-management/groups', 'event-management/subject-assignments'):
+            self.assertEqual(client.get(f'/api/{part_of_the_page}/').status_code, 200, part_of_the_page)
 
     def test_the_same_task_twice_is_refused_in_plain_words(self):
         body = {'user': make_user('ina').id, 'role': self.lead_role.id, 'event_group': self.group_a.id}

@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from unittest import mock
 
 from django.conf import settings
 from django.core.management import call_command
@@ -343,6 +344,17 @@ class SecuritySettingTests(SimpleTestCase):
                                           'core/settings.py prüfen.')
         self.assertNotIn('*', values['hosts'])
         self.assertIn('PBKDF2', values['passwords'], 'Das schnelle Passwortverfahren ist nur für Tests da (core/settings.py).')
+
+    def test_a_command_ends_well_when_its_output_file_cannot_hold_a_name(self):
+        spec = importlib.util.spec_from_file_location('eeg_manage_script', BACKEND / 'manage.py')
+        manage = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(manage)
+        output = io.TextIOWrapper(io.BytesIO(), encoding='cp1252')
+        with mock.patch('django.core.management.execute_from_command_line', lambda _argv: print('C:/Jörg/Łukasz')), \
+                mock.patch('sys.stdout', output):
+            manage.main()
+        output.flush()
+        self.assertEqual(output.buffer.getvalue().decode('cp1252').strip(), 'C:/Jörg/?ukasz')
 
 
 def frontend_pages():

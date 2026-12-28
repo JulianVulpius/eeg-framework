@@ -17,7 +17,7 @@ from eeg_api.services.exports.export_columns import LONG_COLUMNS
 from eeg_api.services.forms.answer_values import frozen_definition
 from eeg_api.services.forms.form_columns import OPTION_TYPES, QuestionNames, as_entry, option_values
 from eeg_api.services.participants.take_home_answers import answer_mark, home_answers
-from eeg_api.services.sessions.session_service import device_label, ensure_snapshot
+from eeg_api.services.sessions.session_service import device_label, ensure_snapshot, form_names
 from eeg_api.services.sessions.snapshots import form_labels, place_key
 from eeg_api.services.signals.xdf import summary_text
 
@@ -64,10 +64,10 @@ class ExportRows:
 
     def _answers(self, session, loaded, base):
         labels, from_home = form_labels(ensure_snapshot(session)), home_answers(session)
-        cells, used_labels = {}, set()
+        names, cells = form_names(loaded.instances[session.id], session.snapshot, unplaced_as_today=True), {}
         for instance in loaded.instances[session.id]:
-            label, component, form = labels.get((instance.component_id, instance.repeat), (instance.group.name, '', None))
-            label = _unused(label, used_labels)
+            _label, component, form = labels.get((instance.component_id, instance.repeat), ('', '', None))
+            label = names[instance.id]
             self.forms.setdefault(instance.group_id, instance.group.name)
             if self.only_forms and instance.group_id not in self.only_forms:
                 continue
@@ -218,14 +218,6 @@ def _local_minutes(value):
     if timezone.is_naive(parsed):
         parsed = timezone.make_aware(parsed)
     return timezone.localtime(parsed).strftime(MINUTES)
-
-
-def _unused(label, used):
-    unique, number = label, 2
-    while unique in used:
-        unique, number = f'{label} ({number})', number + 1
-    used.add(unique)
-    return unique
 
 
 def _as_asked(answers, definitions):

@@ -34,7 +34,7 @@ Zum Üben gibt es den Rundgang **Eigene Analyse bauen** (**?** oben rechts → *
 
 **Einen Zusammenhang zeigen.** Nehmen Sie den Baustein *Diagramm* mit der Art *Punktwolke* und wählen Sie zwei Spalten mit Zahlen. Darunter steht die Korrelation r. Nahe 0 gibt es keinen geradlinigen Zusammenhang, nahe 1 oder −1 einen starken. Was die Ursache ist, sagt sie nicht.
 
-**Zwei Gruppen vergleichen.** Wählen Sie im Baustein *Test* den Wert und die Spalte mit den Gruppen. Der Test braucht eine Zeile pro Person. Bei mehreren Zeilen pro Person kommt vorher *Zusammenfassen*. Das Ergebnis steht als ganzer Satz da, mit p und der Effektstärke d.
+**Zwei Gruppen vergleichen.** Wählen Sie im Baustein *Test* den Wert und die Spalte mit den Gruppen. Der Test braucht verschiedene Personen in beiden Gruppen und eine Zeile pro Person. Bei mehreren Zeilen pro Person kommt vorher *Zusammenfassen*. Das Ergebnis steht als ganzer Satz da, mit p und der Effektstärke d.
 
 **Dieselben Personen in zwei Bedingungen vergleichen.** Erst *Zusammenfassen* pro Person und Bedingung, dann *Umformen → Breit* (eine Spalte je Bedingung), dann *Test → Dieselben Personen zweimal*. So rechnet auch die Vorlage *Alpha bei geschlossenen Augen*.
 
@@ -45,15 +45,16 @@ Zum Üben gibt es den Rundgang **Eigene Analyse bauen** (**?** oben rechts → *
 | Die Frage | Test |
 | --- | --- |
 | Zwei Gruppen verschiedener Personen, Messwerte | Welch-t-Test |
-| Zwei Gruppen, aber Ränge, kurze Skalen oder schiefe Werte | Mann-Whitney-U-Test |
+| Zwei Gruppen verschiedener Personen, aber Ränge, kurze Skalen oder schiefe Werte | Mann-Whitney-U-Test |
 | Dieselben Personen zweimal, Messwerte | gepaarter t-Test |
 | Dieselben Personen zweimal, Ränge oder schiefe Werte | Wilcoxon-Test |
-| Mehr als zwei Gruppen | einfaktorielle ANOVA. Sie sagt, *dass* sich Gruppen unterscheiden, nicht welche |
+| Mehr als zwei Gruppen verschiedener Personen | einfaktorielle ANOVA. Sie sagt, *dass* sich Gruppen unterscheiden, nicht welche |
+| Dieselben Personen mehr als zweimal | je zwei Bedingungen vergleichen oder mit der CSV-Datei in JASP, R oder SPSS (Messwiederholung) |
 | Eine Gruppe gegen einen festen Wert, z. B. gegen 0 | Einstichproben-t-Test |
 | Zwei Merkmale mit Kategorien, z. B. Gruppe und ja/nein | Chi-Quadrat-Test |
 | Passen die Fragen einer Skala zusammen? | Cronbachs Alpha |
 
-Jeder Test braucht **eine Zeile pro Person**. Mehrere Tests in einer Analyse erhöhen die Gefahr eines Zufallstreffers. Der Baukasten weist Sie darauf hin.
+Jeder Test braucht **eine Zeile pro Person**. Mehrere Tests in einer Analyse erhöhen die Gefahr eines Zufallstreffers. Der Baukasten weist Sie auf beides hin, und auch darauf, wenn dieselben Personen in mehreren Gruppen stehen.
 
 ## Wenn etwas nicht klappt
 

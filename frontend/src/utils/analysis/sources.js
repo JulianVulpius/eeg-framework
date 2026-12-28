@@ -1,4 +1,4 @@
-import { ALL_BANDS, BANDS, MAX_EXCLUDE_BUFFER } from './blocks'
+import { ALL_BANDS, BANDS, MAX_EXCLUDE_BUFFER, SIGNIFICANT } from './blocks'
 import { toNumber } from './numbers'
 import { knownColumn } from './table'
 import { fixedNumber, shownNumber } from '@/utils/numberText'
@@ -8,6 +8,7 @@ const BIOSIGNAL_COLUMNS = {
   subject: 'text', group: 'text', phase_order: 'number', phase: 'text', label: 'text', condition: 'text', value: 'number',
   segment: 'number', start_s: 'number', end_s: 'number', session_id: 'number', file: 'text'
 }
+const P_DIGITS = [3, 4, 5, 6]
 const BAND_KEY = /^[a-z0-9_]{1,40}$/
 
 export function answersTable (data) {
@@ -47,7 +48,7 @@ export function sourceParams (step) {
   const exclude = String(step.exclude ?? '').trim().slice(0, 60)
   if (exclude) {
     params.exclude = exclude
-    params.exclude_buffer = Math.min(MAX_EXCLUDE_BUFFER, Math.max(0, toNumber(step.exclude_buffer) ?? 1))
+    params.exclude_buffer = excludeBuffer(step)
   }
   return params
 }
@@ -57,16 +58,23 @@ function streamType (step) {
   return step.stream_type && step.stream_type !== 'HeartRate' ? step.stream_type : 'EEG'
 }
 
+export const excludeBuffer = (step) => Math.min(MAX_EXCLUDE_BUFFER, Math.max(0, toNumber(step.exclude_buffer) ?? 1))
+
 function bandParams (step) {
   const relative = step.relative === false ? 0 : 1
   if (step.band === ALL_BANDS) return { measure: 'bands', relative }
   return { measure: 'band', band: BAND_KEY.test(String(step.band || '')) ? step.band : 'alpha', relative }
 }
 
+function shownP (p) {
+  if (p < 0.001) return `< ${shownNumber(0.001)}`
+  return fixedNumber(p, P_DIGITS.find(digits => Number(p.toFixed(digits)) !== SIGNIFICANT) ?? P_DIGITS[0])
+}
+
 export function formatCell (value, type, column = null) {
   if (!isGiven(value)) return '-'
   if (type !== 'number' || typeof value !== 'number') return String(value)
-  if (column?.format === 'p') return value < 0.001 ? `< ${shownNumber(0.001)}` : fixedNumber(value, 3)
+  if (column?.format === 'p') return shownP(value)
   if (Number.isInteger(value)) return String(value)
   return fixedNumber(value, column?.digits ?? (Math.abs(value) >= 100 ? 1 : 2))
 }

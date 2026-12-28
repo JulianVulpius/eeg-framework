@@ -12,7 +12,7 @@ from eeg_api.management.commands.backup_data import (
     AUTO_PREFIX, MANUAL_PREFIX, PART_SUFFIX, RESTORE_PREFIX, SERVER_PREFIX, UPDATE_PREFIX, WRITE_ERRORS, backup_folder,
     database_source, estimated_size, free_space, list_backups, recordings_folder, space_problem, write_backup,
 )
-from eeg_api.models import SystemSettings
+from eeg_api.models import Event, SystemSettings
 from eeg_api.services.coded_error import CodedError
 from eeg_api.services.file_kinds import ZIP_PROBLEMS
 
@@ -77,6 +77,7 @@ def overview():
         'last_restore': read_json(folder / LAST),
         'media_size': estimated_size(database_source(), Path(settings.MEDIA_ROOT), recordings_folder()),
         'reminder_days': reminder_days(),
+        'has_studies': Event.objects.filter(is_practice=False).exists(),
         'shared': database_source() is None,
     }
 

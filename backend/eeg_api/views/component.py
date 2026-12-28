@@ -23,6 +23,7 @@ def _require_addon_right(request, component_type, level):
 class ComponentViewSet(AtomicModelViewSet):
     queryset = Component.objects.select_related('created_by').order_by('-created_at')
     serializer_class = ComponentSerializer
+    kept_for_open_sessions = True
 
     def perform_create(self, serializer):
         _require_addon_right(self.request, serializer.validated_data.get('component_type'), 'edit')

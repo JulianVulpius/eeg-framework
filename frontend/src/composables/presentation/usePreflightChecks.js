@@ -1,8 +1,11 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { engineConnection, engineInfo } from '@/services/engineApi'
+import { validateValue } from '@/utils/forms/metadataValues'
 import { preflightState } from '@/utils/sessions/preflight'
 import { pulseCheck } from '@/utils/signals/recordingPlan'
+
+const TRANSITION_TIME = { expected_data_type: 'FLOAT', min_value: 0 }
 
 export function usePreflightChecks ({ session, playlist, group, planned, presentationFlow, markerRoles, media, pulsePlan, isAlone }) {
   const { t } = useI18n()
@@ -25,6 +28,11 @@ export function usePreflightChecks ({ session, playlist, group, planned, present
   const checkFlow = () => presentationFlow.plannedFlow.value && {
     key: 'flow', go: 'options', ok: true, warn: presentationFlow.differs.value,
     label: t(`presentation_flow.check${presentationFlow.differs.value ? '_differs' : ''}`)
+  }
+  const transitionProblem = computed(() => (presentationFlow.hasTransitions.value
+    ? validateValue(TRANSITION_TIME, presentationFlow.flow.value.transitionTimeS, true, t) : ''))
+  const checkTransition = () => transitionProblem.value && {
+    key: 'transition', go: 'options', ok: false, label: `${say('transition_time')}: ${transitionProblem.value}`
   }
   const checkGroup = () => ({
     key: 'group', go: '#control-group', ok: !!group.value, todo: true, warn: !!planned.otherGroup.value,
@@ -84,11 +92,13 @@ export function usePreflightChecks ({ session, playlist, group, planned, present
   }
 
   const checks = computed(() => [
-    checkPlaylist(), checkFlow(), checkGroup(), checkRoles(), checkMedia(), checkEngine(), checkPulse(), checkCodes(), checkSession(), checkView()
+    checkPlaylist(), checkFlow(), checkTransition(), checkGroup(), checkRoles(), checkMedia(), checkEngine(), checkPulse(), checkCodes(),
+    checkSession(), checkView()
   ].filter(Boolean))
   const openCount = computed(() => checks.value.filter(check => !['ok', 'warn'].includes(preflightState(check))).length)
   const isReady = computed(() => Boolean(
-    isDecided.value && playlist.value && group.value && markerRoles.areAssigned.value && isConnected.value && pulse.value?.ok !== false
+    isDecided.value && playlist.value && group.value && markerRoles.areAssigned.value && !transitionProblem.value
+    && isConnected.value && pulse.value?.ok !== false
     && planned.state.value === 'ready' && !media.failed.value.length && media.isDone.value))
 
   return { checks, openCount, isReady }

@@ -36,6 +36,9 @@ class DataFolderTests(SimpleTestCase):
             marker.write_text(json.dumps({'version': '1.0.0', 'data_dir': str(Path(folder) / 'Daten')}), encoding='utf-8')
             self.assertEqual(data_dir_of({}, marker), Path(folder) / 'Daten')
             self.assertEqual(data_dir_of({'EEG_DATA_DIR': ' D:/Studie '}, marker), Path('D:/Studie'))
+            marker.write_text(json.dumps({'data_dir': '$EEG_PROFIL/Daten'}), encoding='utf-8')
+            with mock.patch.dict(os.environ, {'EEG_PROFIL': f'{folder}/labor$ 50%'}):
+                self.assertEqual(data_dir_of({}, marker), Path(folder) / 'labor$ 50%' / 'Daten')
             marker.write_text(json.dumps({'data_dir': '%EEG_GIBT_ES_NICHT%\\Daten'}), encoding='utf-8')
             self.assertIsNone(data_dir_of({}, marker))
             for broken in ('', 'kein json', '[]', '{"data_dir": ""}', '{"data_dir": null}'):

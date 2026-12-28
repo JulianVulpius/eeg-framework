@@ -55,7 +55,8 @@ const BLOCKS = {
       presentation, shown: !!wasShown, required: parameters?.required !== false, mayOpen: props.mayOpen, onOpen: () => emit('open')
     }
   }),
-  DEVICE_SETUP: ({ parameters }, { sessionId }, study) => ({ is: StandardDeviceSetup, props: { parameters, sessionId, ...study } })
+  DEVICE_SETUP: ({ parameters, needed_devices: needed }, { sessionId }, study) =>
+    ({ is: StandardDeviceSetup, props: { parameters, needed: needed || [], sessionId, ...study } })
 }
 
 const block = computed(() => {
@@ -67,7 +68,7 @@ const block = computed(() => {
 })
 
 const shown = ref(null)
-defineExpose({ submit: () => shown.value?.submit?.() })
+defineExpose({ submit: () => shown.value?.submit?.(), saveIfComplete: () => shown.value?.saveIfComplete?.() })
 </script>
 
 <style scoped>

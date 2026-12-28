@@ -8,7 +8,7 @@
     <div v-else-if="!planned.length" class="text-muted">{{ $t('views.runner.device_setup_none_planned') }}</div>
 
     <div v-else class="setup-list">
-      <div v-for="entry in planned" :key="entry.id" class="setup-row" :class="{ 'is-missing': problem && !setupsFor(entry).length }">
+      <div v-for="entry in planned" :key="entry.id" class="setup-row" :class="{ 'is-missing': problem && isMissing(entry) }">
         <div class="setup-main">
           <strong>{{ entry.device_name }}</strong>
           <span class="text-muted setup-meta">
@@ -46,6 +46,7 @@ import { useFormatters } from '@/composables/useFormatters'
 
 const props = defineProps({
   parameters: { type: Object, default: () => ({}) },
+  needed: { type: Array, default: () => [] },
   sessionId: { type: [String, Number], required: true },
   eventId: { type: [String, Number], default: null },
   pageGroupId: { type: [String, Number], default: null },
@@ -56,6 +57,7 @@ const { t, te } = useI18n()
 const { formatTime } = useFormatters()
 const { planned, loading, setupsFor, load, addSetup } = useAppointmentDevices(props)
 
+const isMissing = (entry) => props.needed.includes(entry.device_model_id) && !setupsFor(entry).length
 const device = ref(null)
 const setupOpen = ref(false)
 const problem = ref('')
@@ -82,7 +84,7 @@ const onSaved = (setup) => {
 const submit = async () => {
   problem.value = ''
   if (!props.parameters?.require_all_devices) return
-  const missing = planned.value.filter(entry => !setupsFor(entry).length)
+  const missing = planned.value.filter(isMissing)
   if (!missing.length) return
   problem.value = t('views.runner.device_setup_required', { devices: missing.map(entry => entry.device_name).join(', ') })
   throw new Error('device setup missing')

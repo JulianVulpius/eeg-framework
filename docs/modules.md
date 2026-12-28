@@ -222,8 +222,9 @@ their own, because the page sends its language (Accept-Language). Ours are trans
   * The German texts of Django REST Framework say "du". _POLITE turns their phrases into "Sie".
 
 A new message needs its entry in GERMAN. tests/system/test_server_messages.py finds a missing one for raised errors and
-Response(...). It does not see single words, texts that only go through translate() (the codebook of the export) and the files in
-its list CODE_TRANSLATED. The English text is what an account in English reads, so it uses the words of the app: study, group,
+Response(...), also when a variable of the same file holds the text; it refuses .format and %, because it can only read f-strings. It
+does not see single words, texts another function returns, texts that only go through translate() (the codebook of the export) and the
+files in its list CODE_TRANSLATED. The English text is what an account in English reads, so it uses the words of the app: study, group,
 appointment, form, component, never the names of tables (event, phase, page group, metadata).
 ```
 
@@ -250,7 +251,7 @@ afterwards, and the browser would be free again. So a request that changed nothi
 
 ```text
 Files of deleted or replaced recordings and media move to MEDIA_ROOT/_trash/<date>/<original path>. After a wrong delete or a
-wrong upload the file can be fetched back by hand and uploaded again. Emptied only on purpose:
+wrong upload the file can be fetched back by hand and uploaded again. The trash is not part of a backup. Emptied only on purpose:
 python manage.py cleanup_orphans --empty-trash. No model imports here: models and signals use this file.
 ```
 
@@ -268,7 +269,8 @@ Results in analysis/results/, CSV with ';':
     streams.csv        every stream of every file: type, channels, rate, samples, duration
     markers.csv        every marker: seconds from the start of the file, value, and the text of the stimulus when the
                        export contains markers.csv (presentation log)
-    segment_means.csv  mean of every channel of every numeric stream between the markers (segment 0 = before the first)
+    segment_means.csv  mean of every channel of every numeric stream between the markers (segment 0 = before the first),
+                       without a fixed rate over the time (hold_seconds, the same rule as services/signals/xdf_samples.py)
     <file>_<stream>_raw.fif   (--fif) EEG as MNE Raw, markers as annotations
 
 pyxdf puts all streams on one time axis (clock offsets of LabRecorder).
@@ -295,7 +297,8 @@ fails, the command ends with an error, --auto too; the start shows the step as n
 zip unpacked: packing an EEG saves about a tenth and takes more than ten times as long.
 
 The sign-ins of the moment (django_session) are left out: whoever may only make backups could otherwise take the key of an
-administrator from the file. After a restore everybody logs in again.
+administrator from the file. After a restore everybody logs in again. The copy is written anew (VACUUM), because SQLite keeps the bytes of
+deleted rows in the file, and media/_trash is left out: what was deleted does not travel on.
 ```
 
 ### `backend/eeg_api/management/commands/cleanup_logs.py`
@@ -513,7 +516,7 @@ ignored; EEG_ANALYSIS_CACHE_DIR=off switches it off. No Django here.
 Recordings for add-ons of the analysis builder: the list of signals in the sessions of a study and the values of one signal as a
 binary block (header, float64 times, float32 values per channel). JSON would be ten times as large. The header carries
 signal, rate, unit, channels and markers, never whose recording it is. Times are seconds since the start of the file, with the
-clock offsets of LSL. Extra channels of the Unicorn (movement, battery, counter) are left out of an EEG.
+clock offsets of LSL, and never go back (in_time_order). Extra channels of the Unicorn (movement, battery, counter) are left out of an EEG.
 Pulse can lie in two places: in the XDF file and in the database (live recording of the app). A session counts once: the file wins,
 because it has beat intervals and the exact clock.
 The name of a marker is the text of the presentation log without the part in brackets and "Start:".
@@ -919,15 +922,28 @@ counts while transition markers are on in both.
 
 ```text
 What a session consists of and how far it is:
-  session_service.py    freezes the questions of a session at its first start (ensure_snapshot), the values of one form
+  session_service.py    freezes the questions of a session at its first start (ensure_snapshot), the values of one form, and the names
+                        of the filled-in forms for report and export (form_names): places first, additional data gets "(2)";
+                        answers without a place keep the form name of today in the export, as older exports had it
   session_blueprint.py  the pages with their blocks and questions as the runner needs them. `turn` is the number of this session
                         among those of its appointment (1, 2, 3 ...). Add-ons get it as eeg.session and rotate the order of
                         their stimuli with it. The id of the session would not do: appointments share the numbers
   session_progress.py   SessionProgress counts pages, forms, recordings and markers for many sessions with few queries. A question
-                        deleted since the snapshot is not asked for any more (existing_questions), or the page could never end.
+                        deleted since the snapshot is not asked for any more (still_asked in snapshots.py), or the page could never
+                        end. A form deleted since (only a finished session lets go of it) is neither shown nor waited for
+                        (has_lost_its_form): the runner could not load it and stayed on its page. needed_devices: planned at the start and still in the plan by the same row
                         earlier_runs: presentations from before a restart do not count as progress, but the session cannot be
                         discarded any more, so the list has to offer "delete"
   session_report.py     the answers, documents, devices and runs for the report
+```
+
+### `backend/eeg_api/services/sessions/open_sessions.py`
+
+```text
+open_sessions_needing(template): the sessions that are neither complete nor finished and whose snapshot needs this question, form,
+playlist or marker group (needed_templates in snapshots.py). An upload component is needed until its file is there, even after the
+session was finished. views/base.py blocks the delete with it. Sessions of one appointment share
+their snapshot except for its time, so every version is read only once: about 0.3 s with 2400 sessions in SQLite, 0.5 s in PostgreSQL.
 ```
 
 ### `backend/eeg_api/services/sessions/snapshots.py`
@@ -949,7 +965,7 @@ placed_pages(snapshot) gives the same page by page. phase_snapshot(phase) shows 
 Live values (pulse and other slow signals) recorded during a session without LSL. Time base is the lab laptop: the browser stamps
 every sample when it arrives, the presentation stamps every marker (TriggerEvent.client_time) with the same clock, so both fit on one
 axis of seconds since the stream started. Precision is that of the device link (Bluetooth, WebSocket: typically 10 to 100 ms), good
-enough for the mean pulse per stimulus block, not for EEG.
+enough for the mean pulse per stimulus block, not for EEG. The mean of a recording goes over the time (hold_seconds).
 
 biosignal-streams/<id>/samples/ takes the values in batches, stop/ ends the recording, data/ returns signal and markers on one axis.
 
@@ -975,22 +991,41 @@ overlap by half; each window loses its mean, is weighted with a Hann window and 
 spectra of the windows are averaged. Band power = area under the spectrum between the band edges (absolute, in
 the squared unit of the signal, µV² for the Unicorn); relative = share of the power between 1 and 45 Hz (the
 five bands together). Windows with a missing value (NaN, signal lost) are left out; a segment shorter than one window has no value.
+The values keep the order of the file even when the time stamps tremble (in_time_order): sorting them by time would mix two blocks and
+turn mains hum into beta and gamma.
 
 A description for the overview: no filter besides the mean removal, no rejection of artefacts (blinks, movement). Published analyses
 use the script of the export (MNE-Python). No Django here; without numpy it raises BandPowerError('NUMPY_MISSING').
 ```
 
-### `backend/eeg_api/services/signals/frequency_bands.py`, `backend/eeg_api/services/signals/signal_markers.py`, `backend/eeg_api/services/signals/signal_statistics.py`, `backend/eeg_api/services/signals/xdf_samples.py`
+### `backend/eeg_api/services/signals/frequency_bands.py`, `backend/eeg_api/services/signals/shown_stimuli.py`, `backend/eeg_api/services/signals/signal_markers.py`, `backend/eeg_api/services/signals/signal_statistics.py`, `backend/eeg_api/services/signals/stimulus_conditions.py`, `backend/eeg_api/services/signals/xdf_samples.py`
 
 ```text
 From the file to the numbers of the study evaluation:
-  xdf_samples.py        samples of an XDF stream in blocks, missing samples and gaps, factor to microvolts
+  xdf_samples.py        samples of an XDF stream in blocks, missing samples and gaps, factor to microvolts. in_time_order: with a
+                        fixed rate the order of the file stays and the time never falls, only without a rate the values are
+                        sorted. hold_seconds: without a rate a value counts for the time until the next one (at most 3 s, the
+                        last one as long as the one before it). A belt sends a value per beat, so a plain mean would be too high
   signal_markers.py     markers of a stream with their names, disturbances and what they exclude
   frequency_bands.py    the bands in use: the classic ones or those of the lab (at most 12)
-  signal_statistics.py  segments of all sessions as rows (biosignal_segments) and their summary per stimulus x group x appointment.
-                        A stimulus shown several times in one session counts once, with the mean of its segments. With
+  shown_stimuli.py      follows a stimulus through the names of its markers, from "Start: name" to "End: name", and says which
+                        segments count: from "Trans End" to "Trans Start Next" if there is time between them, else all, never a pause
+  signal_statistics.py  segments of all sessions as rows (biosignal_segments) and their summary per marker x group x appointment.
+                        A marker that occurs several times in one session counts once, with the mean of its segments. With
                         condition_question the answer to a question of the stimulus' form (e.g. "Valenz") takes the place of the
-                        stimulus; names or codes that are not unique get none
+                        marker. Then the parts of one stimulus become one value, weighted by their samples (without a fixed rate
+                        by their time), and `segments` counts stimuli. Whoever has a recording but no value for a condition that
+                        others of the same group and appointment have is named (note_missing_people)
+  stimulus_conditions.py  which segments count for which condition. The name of a stimulus decides, without a name the code: first
+                        in the playlist of the appointment (there a stimulus without an answer makes a code ambiguous, and one
+                        without a code of its own counts under the start marker of the group), then among all stimuli with an
+                        answer. A file without any name gets "Start", "End", "Trans End" ... from the marker
+                        group of the component (labels_from_codes) if the end marker of the group occurs in it. A stimulus without
+                        its end marker was stopped and is left out with a warning. A transition as long as the stimulus (the app
+                        cuts it to half the duration) leaves no time in between: the whole stimulus counts, with a warning. A
+                        marker with the bare name of a stimulus gives the condition to the one segment it begins.
+                        settle_repeated_runs: a marker knows its run (label_markers for XDF, _name_markers for tables). If a
+                        complete run of a component (without a component: of a playlist) has values, its stopped runs do not count
 eeg_bands.py calculates the power, services/analysis/analysis_cache.py keeps the results per file.
 ```
 
@@ -1006,6 +1041,9 @@ signals is refused and stays where it is. If the appointment has exactly one fre
 * metadata: stream list etc. from xdf.py, plus a synchronisation check: every marker of the session that the engine also pushed over
   LSL (TriggerEvent.lsl_time) must be in the file with the same value and the same time (within 1 ms). If the file holds the
   marker streams of several lab computers, the one with the most matches counts.
+* in_use: changed in the last 3 s, or another program holds the file open. Windows may write down the time of the change only when the
+  file is closed, so the time alone would call a running recording finished. Renaming a file to its own name changes nothing and is
+  refused there (error 32) as long as somebody has it open, also when the app itself is just reading it for another page.
 ```
 
 ### `backend/eeg_api/services/signals/marker_alignment.py`
@@ -1014,6 +1052,7 @@ signals is refused and stays where it is. If the appointment has exactly one fre
 align(): finds the shift between the markers in a file and those the app sent, even when some are missing on one side, and says
 which belong together (the steps: trigger_analysis.py). MATCH_WINDOWS_S: the first round may be 0.5 s off to find the shift, the
 next two only 0.1 s, otherwise one missing marker in a series every 0.5 s bends the line.
+If the file fits two runs equally well (a stopped run is the beginning of the complete one), the run counts whose markers are all in it.
 ```
 
 ### `backend/eeg_api/services/signals/recording_match.py`
@@ -1069,7 +1108,7 @@ missing (recording interrupted). A damaged file is read up to the damage and say
 two clocks is a line through all measured offsets (clock_slope, clock_center), so a clock that runs a little faster stays
 in step for hours: common_time(stream, moment). PARSER_VERSION goes up when the stored metadata change; they are read again
 on the next look. A header can claim anything: impossible numbers of channels or rates count as 0, since a file with -1
-channels never came to an end. Format: https://github.com/sccn/xdf/wiki/Specifications
+channels never came to an end. The footer of a stream without values holds 0 or -1 as its times: they are ignored. Format: https://github.com/sccn/xdf/wiki/Specifications
 
 File layout: "XDF:" then chunks [NumLengthBytes (1|4|8)][Length][Tag uint16][Content (Length-2 bytes)]
   1 FileHeader (XML)            2 StreamHeader (uint32 StreamID + XML)
@@ -1089,7 +1128,8 @@ microvolts when the stream names its unit (microvolt_factors). Gaps are found by
 evaluations get everything.
 
 Segment means: the mean of every shown channel from the start of the stream to the first marker, then from marker to marker, the last
-one up to the end. With `start` / `end` only that part of the stream is drawn (zoom); the segment means always cover the whole
+one up to the end. In a stream without a fixed rate a value counts for the time until the next one (weighted_blocks reads such a
+stream as a whole, since late values can stand further down in the file); `weight` is that time, otherwise the number of samples. With `start` / `end` only that part of the stream is drawn (zoom); the segment means always cover the whole
 stream, so the table does not change while zooming.
 
 All times are seconds on the common time axis of the file (0 = first sample of any stream), like "rel" of the markers in the
@@ -1129,6 +1169,7 @@ Name of a copy: "<name> (Kopie)", "<name> (Kopie 2)" ..., the first that is free
 Delete preview: GET /<resource>/<id>/delete-preview/ says what goes with the row, which links are only cut, what blocks the delete
 (PROTECT / RESTRICT, or an extra rule of the view), how many files are affected, whether research data is (`severity: high`), and for
 sessions the phrase to type. Django's own deletion Collector computes the cascade, so the preview always matches a real delete.
+Single values and marker entries have no name that says anything, so they are only counted (ONLY_COUNTED).
 is_untouched(session): nothing hangs on the session and nobody wrote or released anything, so discarding it loses nothing.
 ```
 
@@ -1195,7 +1236,8 @@ Everything is read in a fixed number of queries, however many sessions the study
 The two devices of a new installation, Unicorn and Smartwatch, so nobody has to enter eight channel names in the right order (it is
 the order of the columns in a recording) before the first study. Added with the first administrator (views/auth.py: SetupView), not
 by a migration: that would also put them into every test database and into databases of labs that have their devices under names of
-their own. Only a database without any device model gets them; afterwards they are ordinary entries.
+their own. The demo study brings them as well when it comes first. Only a database without any device model gets them; afterwards
+they are ordinary entries.
 ```
 
 ### `backend/eeg_api/services/studies/templates.py`
@@ -1312,7 +1354,7 @@ Study evaluation, right "reports: view". Filters as in the export, event is requ
         &measure=band&band=alpha&relative=1|0 -> band power of one band instead of the mean (EEG)
         &measure=bands -> the same and every band as a column of its own (band_<key>)
         &condition_question=<question id> -> summary per answer to that question of the stimuli's forms instead of per
-        stimulus; the answer lists the questions (stimulus_questions)
+        marker (services/signals/signal_statistics.py); the answer lists the questions (stimulus_questions)
         &exclude=<text>&exclude_buffer=<seconds> -> leaves out disturbances (services/signals/xdf_data.py), buffer 1 s
         available lists the stream types that occur, with channels, files and highest rate
     GET /api/analysis/bands/ -> the frequency bands in use
@@ -1503,7 +1545,8 @@ sessions/                            CRUD; sessions/status/ gives state, pages, 
 sessions/<id>/blueprint/             the pages for the runner (?scope=ALL|ADMIN|SUBJECT)
 sessions/<id>/saved_metadata/, save_metadata/   the answers of one form: {group_id, component_id, repeat, values}. A part of the
                                      answers is enough: what is not sent stays, and a required question counts as answered when its
-                                     answer is already stored
+                                     answer is already stored. An answer to a question deleted meanwhile: the others are stored, then
+                                     400 names the question
 sessions/<id>/confirm-document/      {component_id, repeat} "I have read it"
 sessions/<id>/addon-events/          {component_id, repeat, run_id?, events, finish?} markers of an add-on; the first call creates the
                                      run. An event with the same sequence replaces itself, so sending twice does no harm
@@ -1631,7 +1674,17 @@ are. tests/test_german.py finds a text without a German version and a German ver
 ```text
 The relay behind /ws/heartrate: every message of one client is passed on to all others (page "Geräte & Aufnahme") and to the smartwatch
 bridge, which records it as an LSL stream while it runs. With a pairing code nothing is passed on. New watch apps use
-/ws/biomarker.
+/ws/biomarker. Every message gets the number of its connection as "sender", over both addresses, so that the page notices two
+devices with the same signal. A watch that connects again gets a new number. A field "sender" of the app itself is replaced.
+```
+
+### `engine/awake.py`
+
+```text
+stay_awake() keeps Windows and its screen awake (SetThreadExecutionState) until the event it returns is set. Windows ties the wish to
+the thread that said it, so a thread of its own waits as long as the recording runs, and takes the wish back at the end. When the
+engine is killed the thread is gone, and so is the wish. Closing the lid and the power button still work. Nothing happens on other
+systems. RecordingController calls it whenever a recording is known, also one found again after a restart.
 ```
 
 ### `engine/labrecorder.py`
@@ -1648,8 +1701,9 @@ XDF file with a common time base. With "EnableRCS" ticked it listens on TCP port
 RCS has no status query, so the engine remembers what it started itself and checks that the file
 appears (start) and is complete (stop). The running recording is also written down in recording.json next to
 lsl_settings.json, so an engine that was restarted still knows it. When the engine starts, forget_if_over() drops a recording that
-cannot run any more: LabRecorder is not there, or the computer was off since. Otherwise the app would take it for running, and the
-next presentation would not be recorded at all. Everything here is blocking; the API calls it in a thread.
+cannot run any more: LabRecorder is not there, the computer was off since, or, on Windows, no program holds the file open (after
+a shutdown with fast startup the time since switching on goes on as if the computer had never been off). Otherwise the app would take
+it for running, and the next presentation would not be recorded at all. Everything here is blocking; the API calls it in a thread.
 
 space_check(): a full drive stops LabRecorder in the middle of a session. Below 1 GB the check before a recording warns, below
 100 MB it blocks the start.
@@ -1752,6 +1806,10 @@ Marker relay: browser (SessionControlView) --WebSocket /ws--> this engine --UDP-
   * timestamped by the engine (wall clock + monotonic clock, nanoseconds),
   * written to a CSV log (engine/logs/triggers_YYYY-MM-DD.csv),
   * acknowledged back to the browser, so the UI knows the marker really left the engine.
+While a recording started by the engine runs, a marker without a listener on the LSL stream is not ok (asked right before it is
+sent): LabRecorder needs a second or two to find the stream again after the engine was restarted. Any listener counts, so the check can
+miss a loss but never invents one. The page calls such a marker lsl_failed and not udp_failed, because the comparison with a CSV or BDF
+file leaves out what did not go out over UDP.
 
 Browser -> engine:
   {"type": "trigger", "id": "<client id>", "trigger_value": "1", "description": "Start: Song A",
@@ -1854,9 +1912,10 @@ and still reaches the page. A value without "kind" is always taken, and so is ev
 Time base: with ping/pong the device time of each value is converted to engine time (NTP-style offset, of the last eight measurements
 the one with the shortest round trip wins) and then to the LSL clock. The engine time never jumps when the laptop's clock is set
 (now_ms); a watch whose clock was set is noticed with the next pong (_clock_jumped). Without pong, without a device time, or with
-one more than 120 s old, the arrival time at the engine is used (minus half the round trip if known). A device that connects again
-starts with the last comparison of its address and name (last_clocks, 10 minutes), so values it sends late keep their time. It is a
-copy: two watches of the same name behind one address never share a clock.
+one that is no time of today (in the future, more than a day old), the arrival time at the engine is used (minus half the round trip
+if known). A device that connects again starts with the last comparison of its address and name (last_clocks, KEEP_CLOCK_S), so values
+it sends late keep their time. Values older than KEEP_CLOCK_S are rejected (TOO_OLD): many old values on the moment of their arrival
+would count for the wrong section. The last comparison is a copy: two watches of the same name behind one address never share a clock.
 
 A new pairing code unblocks addresses with too many wrong ones; devices that were paired stay paired.
 ```
@@ -2007,7 +2066,11 @@ component "Präsentation", where the study fixes them.
 ```text
 The panel "Aufnahme" of the presentation: three ways to record as three ticks (MarkerTargetRow, PulseRecordingRow, LslRecordingCard)
 that can be combined. The first is a setting of the engine (it applies to this computer), the other two are remembered in the
-browser. The panel stays mounted when it is closed (PanelDock "keep"), because start() and stop() run through it. Order at the start:
+browser. While the pulse is not ticked, its row listens unseen until the start (listensOnly), so the check can say that a watch
+sends and nothing records it. If the appointment plans a device without EEG (watch_planned of sessions/<id>/presentation/) and
+nobody decided about the pulse yet, a watch that is heard ticks it. The plan alone does not: the device could be a camera, and
+every session would get an empty recording. The tick stays while a recording runs, or its last values would be lost with the
+row. The panel stays mounted when it is closed (PanelDock "keep"), because start() and stop() run through it. Order at the start:
 LSL first (it fails more often), then the pulse; if one of them does not start, the presentation does not start either.
 ```
 
@@ -2032,8 +2095,10 @@ stimulus runs.
 
 ```text
 Parts of views/sessions/SessionRunnerView.vue. RunnerBlock.vue shows one component of a page: its table BLOCKS says which
-file belongs to which type, and submit() asks that file to save. A new type of component needs one line there and
-one in PreviewPage.vue, which shows a placeholder for what needs a session.
+file belongs to which type, and submit() asks that file to save. saveIfComplete() is only known to questionnaires: it saves before the
+automatic logout, without a message and without marking anything as missing. It reads the stored answers first and leaves them alone
+if another window has changed one of these questions since. A new type of component needs one line there and one in PreviewPage.vue,
+which shows a placeholder for what needs a session.
 RunnerFinished.vue is the last page of a session: what is still open, back, leave, and for the team the next session.
 ```
 
@@ -2100,6 +2165,10 @@ other. The choice stays for the next person until the app is closed (useKept), s
 pages of the subject only, unless somebody changed that. Typing another person drops the one chosen before (typing-clears): the
 field showed P-007 while the button started P-001. startRow() starts a row of the list "Als Nächstes" with the way chosen here.
 Con: a study with several groups per person needs one more click for the group.
+"Neu" (runner/LauncherSubjectModal.vue) creates a person or takes an existing one into the study. personWith() compares identifiers
+as the server does (same_text.py: without case, double spaces and invisible characters). If the server refuses the identifier,
+the dialog reads the people once more: somebody else may have created the person since the page was opened. It also reads who is in
+the study before it adds a person, because a second place would put them into two groups.
 ```
 
 ### `frontend/src/components/domain/signals/PulseStage.vue`
@@ -2218,9 +2287,9 @@ BaseModal.vue  every dialog. It asks before typed input is thrown away. It notic
                so a dialog with input needs one, and a control that changes its value with a click sends such an event itself
                (utils/ui/tellChange.js). Input in a dialog that was opened from this one belongs to that dialog alone. `sent` lets a
                dialog go on to another page right after saving; for closing the window it does not count, because the server may have
-               refused or a required field may be empty. confirmDiscard=false is for dialogs where nothing can be lost; only there
-               Escape also works when the pressed button is gone and nothing has the focus. It opens at its first field (of tiles at
-               the chosen one), and a form that was refused goes to its first field with an error (utils/ui/firstInvalid.js).
+               refused or a required field may be empty. confirmDiscard=false is for dialogs where nothing can be lost. Escape also
+               works when the pressed button is gone and nothing has the focus. It opens at its first field (of tiles at the chosen
+               one), and a form that was refused goes to its first field with an error (utils/ui/firstInvalid.js).
 App.vue        the page first, then the messages and questions for all pages. In this order a message lies above an open dialog. The
                other way round it would stand behind it, and a refused change would look like a dead button.
 ```
@@ -2275,6 +2344,17 @@ chain of v-if and v-else-if, one branch per question type, the last one (JSON) i
 branches: an element with a v-if of its own starts a second chain, and a text question then shows two fields.
 ```
 
+### `frontend/src/components/ui/NumberInput.vue`
+
+```text
+Text field for a number, with comma or point (utils/forms/numbers.js), shown in the language of the app and following it. v-model is a
+number, or empty while the text cannot be read; the text stays in the field and is marked when the field is left. The page must not
+write another number back while somebody types (AddonComponentEditor.vue hands on the corrected settings and keeps the typed ones).
+whole refuses decimals, min and max are named in the message, lazy hands the value over only when the field is left (where every
+change starts a calculation). keep-text hands the text over as it is, for a page that checks it itself (MetadataValueInput.vue,
+TestBlock.vue: empty means 0 there, so an unreadable number has to stay different from an empty field).
+```
+
 ### `frontend/src/components/ui/PanelDock.vue`
 
 ```text
@@ -2313,10 +2393,27 @@ send data or show the reason in another place.
 Several tabs and windows share one sign-in, and the app opens them itself (presentation and devices from a running session).
 useIdleLogout.js   signs out after a time without input. The time of the last input is shared through localStorage (every
                    5 s), and a running measurement counts as input, so a resting tab never ends a session somebody works in.
-                   Without input every tab signs out by itself, also one with unsaved input.
+                   Without input every tab signs out by itself, also one with unsaved input. onSoon runs in the last minute
+                   before: whichever tab signs out first ends the login of all, so every tab saves before that
+                   (saveCompleteAnswers in useUnsaved.js). After the computer slept there is no last minute, so
+                   MainLayout.vue saves once more right before the logout, for at most 5 s.
+                   holdAwake(key) is the one place that knows when nothing may fall asleep. { screen: false } keeps only the sign-in
+                   (subject mode: a computer left in it would shine all night), everything else keeps the screen on as well.
 useOtherTabs.js    after signing in or out, and when the subject mode starts or ends, the other tabs ask the server again. They
                    leave their page when nobody or somebody else is signed in, so no names stay on the screen and nobody works
                    with the rights of another account. A tab with unsaved input or a measurement is left alone.
+```
+
+### `frontend/src/composables/useScreenOn.js`
+
+```text
+Holds the wake lock of the browser as long as needsScreen() in useIdleLogout.js says so: without input Windows switches the screen
+off after a few minutes, also in the middle of a series of pictures. MainLayout.vue holds it for the main window, useStageWindow.js
+for the window of the participant. Both are needed: the browser drops the lock of a window that is covered or minimised, and the
+lock is asked for again when the window can be seen again. Over http in the lab network the function does not exist, then nothing happens.
+When the main window is reloaded or closed (pagehide), the lock of the participant window is given back: that window stays open, and
+its lock would keep the screen on until somebody closes it.
+The engine does the same for a recording in LabRecorder (engine/awake.py), also when the page is closed.
 ```
 
 ### `frontend/src/composables/useList.js`
@@ -2420,10 +2517,12 @@ The presentation in parts. The view only connects them.
   useMarkerRoles.js          which code stands for start, end, transition and pause, and double use of a code
   usePlannedPresentation.js, usePresentationFlow.js   what the appointment planned: playlist, marker group, course
   useMediaPreload.js         loads every file before the start is free
-  usePreflightChecks.js      one function per line of the check before the start
+  usePreflightChecks.js      one function per line of the check before the start. Without a readable transition time no transition
+                             marker would go out, so it locks the start like a missing playlist
   useDeskState.js            the sentence and the state in the bar. After "Stopp" it says so until the next start or another choice
   useParticipantStage.js, useFullscreen.js, useFreeKeys.js, useRunClock.js, useRunLog.js, useDeskLists.js   the rest of the desk
-Changes in useStimulusRun.js need tests/unit/sessions/control-page.test.js: it compares every marker of whole runs.
+Changes in useStimulusRun.js need tests/unit/sessions/control-page.test.js: it compares every marker of whole runs and in which
+frame a marker goes out.
 ```
 
 ### `frontend/src/composables/presentation/usePresentationRun.js`
@@ -2473,6 +2572,8 @@ Ranges are written with words ("8 bis 13 Hz", bandRange), so no language needs a
 All signals that arrive at the engine, for every place that shows or records them. Two connections: /ws/heartrate (single
 values, sent by watch apps) and /ws/live (streams of the sources). A chest strap over Bluetooth only comes over the second
 one. A watch that goes through the source "smartwatch" comes over both, so its stream is left out (isPulseStream).
+isMixed(kind) is true while two devices take turns with the same signal: a sender comes back within 10 s after another one was
+heard. A watch that lost its connection comes back with a new number, never with the old one, and therefore does not count.
 ```
 
 ### `frontend/src/composables/signals/useSignalRecorder.js`
@@ -2481,6 +2582,8 @@ one. A watch that goes through the source "smartwatch" comes over both, so its s
 Records values of a watch into a session: buffer, sending every 5 seconds, retry while the server does not answer. Shared
 by "Geräte & Aufnahme" and the presentation, so both behave the same. Leaving the page sends the rest and closes the
 recording, and goes on trying until the server has it or refuses it. Until then the window is held (useUnsaved.js).
+Values and markers lie on one axis in the report, so all of them take nowEpochMs (engineApi.js), also the markers of add-ons: Date
+follows every correction of the Windows clock, performance.now() does not.
 ```
 
 ### `frontend/src/config/helpTopics.js`
@@ -2508,7 +2611,9 @@ many addresses (the fifteen lists of categories).
 ```text
 Every request to the backend. After a success it shows a message (hideToast: true leaves it out), after an error a dialog.
 Exception: a 400 shows nothing, because it usually belongs to the fields of a form. The page has to show it, with
-reportApiError(error) or, in a form, with useCrud. silentErrors: true leaves out every dialog. The same POST sent twice
+reportApiError(error) or, in a form, with useCrud. silentErrors: true leaves out every dialog and also the way to the login; it
+is for requests that repeat themselves or whose error stands on the page. failureText(error) is the text the dialog would
+have had, for such a place. The same POST sent twice
 while the first one is running goes out once, and both calls get its answer (sendOnce). A 401 leads to the login, except for logging
 out itself (isLogout): another tab may have been faster, and the page is about to go anyway.
 ```
@@ -2673,6 +2778,13 @@ A step that cannot run returns { error: { code, params } }; the steps below it a
 (locale builder.errors.<code>). The statistics hold what a thesis meets most often; models, post-hoc tests and
 corrections belong in JASP, R or SPSS, the last table goes there as CSV.
 
+One person, one row: peopleIn (table.js) reads the column 'subject'. testBlock.js looks inside each group (test_repeated) and across the
+groups (test_same_people: Welch, Mann-Whitney and ANOVA assume different people), because averaging per person and condition cures only
+the first. The scatter plot asks the same (scatter_repeated). run.js counts one test per test block and one per relationship below a
+scatter plot (r, rho and tau together are one). shownP (sources.js) adds digits while a p would be rounded to 0.050: the verdict uses
+the exact value, and "p = 0.050" beside "p < 0.05" contradicts itself. The hints of WRONG_P (blocks.js) say that the p is not right: they
+have the colour of a warning, on the page and in the saved report, all other hints stay grey.
+
 Names of classes and bars: a class is written as ">= 18, < 30" with the mathematical signs, a bar of the histogram as
 "0 … 2". An empty cell shows "-". None of them uses a long dash, texts of the app have none.
 
@@ -2746,20 +2858,26 @@ BOOLEAN and RANKING start without an answer, so an untouched question is not sto
 
 ```text
 Names and symbols of the question types (MetaDataDefinition.DataType). A new type has to be known in all these places. The tests report
-a missing migration, text, check, explanation or field and a type fragebogen.html does not name, but not every other forgotten place:
+a missing migration, text, check, explanation or field, a type fragebogen.html does not name and one that is compared or summed up as
+plain text without a decision, but not every other forgotten place:
   backend   models/metadata.py with a migration, serializers/metadata.py (which limits and options it has),
-            services/forms/answer_values.py (_NORMALIZERS, _check_limits), services/forms/conditions.py (NUMBER_TYPES, CHOICE_TYPES),
+            services/forms/answer_values.py (_NORMALIZERS, _check_limits), services/dates.py (days and times),
+            services/forms/conditions.py (NUMBER_TYPES, CHOICE_TYPES),
             services/forms/answer_search.py (how it is compared), services/forms/form_columns.py and
             services/imports/import_values.py (one column or one per option),
             services/analysis/stats.py (summarize), services/analysis/study_analysis.py (CONDITION_TYPES),
             services/exports/session_export.py (TYPED_IN_NUMBERS, _typed), services/exports/export_codebook.py (TYPES, _values) with the
-            German word in server_messages.py
-  at home   resources/fragebogen.html: validate, apiValue, restore, usable, fulfilled, limitText, inputOf, questionBox
+            German word in server_messages.py, services/addons/addons.py and utils/addons/addons.js in the web app (OUTPUT_TYPES, only if
+            add-ons may return it)
+  at home   resources/fragebogen.html: validate, apiValue, restore, usable, fulfilled, limitText, inputOf, questionBox and TEXTS (both
+            languages are in the file)
   web app   utils/forms/questionTypes.js, metadataValues.js (FORM_VALUES, CHECKS, FORMATS, toApiValue), conditions.js, numbers.js;
             components/ui/MetadataValueInput.vue; components/domain/forms/QuestionDialog.vue and MetaDataFilterModal.vue;
-            components/domain/runner/StandardMetadataForm.vue (limitText); locales/de.json and en.json (views.metadata.type_...)
+            components/domain/runner/StandardMetadataForm.vue (limitText); components/domain/analysis/StudyQuestionsTab.vue (a new kind of
+            summary); locales/de.json and en.json (views.metadata.type_..., analysis.type_... for a new kind of summary)
+  manual    HANDBUCH.md and MANUAL.md, chapter 4: the table of the question types
 The lists of numbers differ on purpose: conditions and statistics count a scale as a number (NUMBER_TYPES, NUMERIC_TYPES, isNumeric), the
-field, its limits and the CSV only mean what somebody types in (TYPED_IN_NUMBERS, isNumber, isNumericType).
+field, its limits and the CSV only mean what somebody types in (TYPED_IN_NUMBERS, isNumericType).
 ```
 
 ### `frontend/src/utils/help/docImages.js`
@@ -2933,8 +3051,9 @@ With ?templates=1 in the address the dialog opens by itself: the start page of a
 
 ```text
 Reminder on the start page for whoever may see the backups: the newest one of any kind is too old (reminder_days of
-services/system/backups.py) or there is none. The automatic backup runs when the app starts, so a computer that runs for
-weeks without a restart would otherwise go unnoticed.
+services/system/backups.py) or there is none. The server says whether there is a study at all (has_studies), because an account that
+manages backups may not see the studies. The practice study does not count: the tours create it by themselves. The automatic
+backup runs when the app starts, so a computer that runs for weeks without a restart would otherwise go unnoticed.
 ```
 
 ### `frontend/src/utils/system/errorReport.js`
@@ -3135,8 +3254,9 @@ desktop icon of the project folder (fenster.py opens this window first).
     setup.bat                                   finds Python, then hands over to this window. Without Edge or Chrome, and with
                                                 words such as "pruefen" or "ja", the setup stays in the console
     pythonw.exe tools\einrichtfenster.py danach-starten   from the desktop icon: starts the app when all is set up
-    python tools\einrichtfenster.py pruefe-browser   setup.bat asks: prints pythonw.exe beside this Python and ends
-                                                with 0 if the window can open here, else 1 and prints nothing
+    python tools\einrichtfenster.py fenster-starten   from setup.bat: starts the window with the pythonw.exe beside this Python and
+                                                ends with 0, or with 1 if no window can open here. The path never goes through
+                                                the console: it reads the umlaut of a user name with another code page
 
 Closing the window while the setup runs stops it: what is set up stays, and the next start goes on from there.
 
@@ -3342,6 +3462,10 @@ is for the lab network mode, the start probe and computers without a Chromium-ba
 
 What the parts print goes to logs\backend.log, engine.log and frontend.log (overwritten at every start), what
 happens before the start to logs\start.log.
+
+A port counts as taken when something answers there, or when Windows keeps it for others (Hyper-V, WSL): then nothing answers, but
+bind() is refused with error 10013. An installed copy whose data folder is unknown does not start: its data would lie in the
+program folder, which the next update deletes. A `$` or `%` in the user name is fine, only a variable that was not filled in counts.
 
 With a server (paket.server_active: server.json or EEG_DB_HOST) the check of the connection comes first and stops the
 start when it fails. The note of the version in the data folder belongs to the database file and is left alone then;

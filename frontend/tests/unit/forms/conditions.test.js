@@ -1,10 +1,13 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import i18n from '@/i18n'
 import de from '@/locales/de.json'
 import {
   answersOf, conditionText, isBelow, isUsable, keptCondition, possibleSources, shownOf, shownQuestions
 } from '@/utils/forms/conditions'
 import { BACKEND, read } from '../support.js'
+
+i18n.global.locale.value = 'de'
 
 const { cases } = JSON.parse(read(path.join(BACKEND, 'eeg_api', 'tests', 'golden', 'conditions.json')))
 const page = read(path.join(BACKEND, 'eeg_api', 'resources', 'fragebogen.html'))
@@ -77,6 +80,7 @@ describe('questions that depend on an earlier answer', () => {
     expect(possibleSources(QUESTIONS, QUESTIONS[0])).toEqual([])
     expect(conditionText(QUESTIONS[1], QUESTIONS, german)).toBe('Nur bei „Rauchen Sie?“: Ja')
     expect(conditionText(QUESTIONS[2], QUESTIONS, german)).toBe('Nur bei „Wie viele?“: ab 10')
+    expect(conditionText({ condition: { question: 2, min: 2.5, max: 7.25 } }, QUESTIONS, german)).toBe('Nur bei „Wie viele?“: 2,5 bis 7,25')
     expect(conditionText(QUESTIONS[4], QUESTIONS, german)).toBe('Nur bei „Getränke“: Tee, Kaffee')
     expect(isUsable({ question: 3, values: ['x'] }, QUESTIONS[2])).toBe(false)
   })

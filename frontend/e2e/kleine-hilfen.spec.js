@@ -82,7 +82,7 @@ test('the eye shows the typed password and hides it again', async ({ page }) => 
 test('the start page reminds administrators of an old backup - "Später" hides it', async ({ page }) => {
   const old = new Date(Date.now() - 12 * 24 * 60 * 60 * 1000).toISOString()
   await page.route('**/api/admin/backups/', route => route.fulfill({
-    json: { folder: 'x', free_space: 1, total_size: 1, backups: [{ name: 'a.zip', size: 1, created_at: old, kind: 'manual' }] }
+    json: { folder: 'x', free_space: 1, total_size: 1, has_studies: true, backups: [{ name: 'a.zip', size: 1, created_at: old, kind: 'manual' }] }
   }))
   await page.goto('/')
   await page.evaluate(() => sessionStorage.removeItem('eeg-backup-reminder-later'))

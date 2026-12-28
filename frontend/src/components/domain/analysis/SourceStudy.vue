@@ -55,13 +55,14 @@
     </div>
     <div v-if="step.exclude" class="form-group">
       <label :for="`src-buf-${step.id}`">{{ $t('builder.source.exclude_buffer') }}</label>
-      <input :id="`src-buf-${step.id}`" v-model.lazy.number="step.exclude_buffer" type="number" min="0" :max="MAX_EXCLUDE_BUFFER" step="0.5"
-             class="form-control" data-testid="builder-exclude-buffer" />
+      <NumberInput :id="`src-buf-${step.id}`" v-model="step.exclude_buffer" lazy :min="0" :max="MAX_EXCLUDE_BUFFER"
+                   data-testid="builder-exclude-buffer" />
     </div>
   </template>
 </template>
 
 <script setup>
+import NumberInput from '@/components/ui/NumberInput.vue'
 import { useBlock, useBuilder } from '@/composables/analysis/context'
 import { ALL_BANDS, MAX_EXCLUDE_BUFFER } from '@/utils/analysis'
 import StudySelect from './StudySelect.vue'

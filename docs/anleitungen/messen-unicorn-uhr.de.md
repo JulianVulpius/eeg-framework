@@ -20,7 +20,7 @@ Diese Anleitung gilt für EEG mit dem g.tec Unicorn und den Puls einer Smartwatc
 1. Schalten Sie das Unicorn ein, verbinden Sie es im Unicorn Recorder und prüfen Sie das Signal.
 2. Wählen Sie unter *Sitzungen* Studie und Proband und starten Sie die Sitzung.
 3. Klicken Sie in der Sitzung auf **Präsentation öffnen**. Sitzung, Playlist und Marker sind dann schon gewählt. Hat der Termin diesen Baustein nicht, öffnen Sie *Präsentation* im Menü und wählen oben alle drei. Bei zwei Bildschirmen klicken Sie auf **Probandenfenster**, ziehen das Fenster auf den zweiten Bildschirm und klicken einmal hinein.
-4. Kreuzen Sie rechts im Fenster *Aufnahme* **EEG mit dem Unicorn Recorder** und **Puls von der Uhr in die Sitzung** an. Sobald die Uhr sendet, steht dort ihr Wert.
+4. Kreuzen Sie rechts im Fenster *Aufnahme* **EEG mit dem Unicorn Recorder** und **Puls von der Uhr in die Sitzung** an. Sobald die Uhr sendet, steht dort ihr Wert. Ist sie für den Termin geplant, setzt die App ihren Haken dann selbst.
 5. Starten Sie zuerst die Aufnahme im Unicorn Recorder und klicken Sie dann in der Präsentation auf **Start**. Die Vorprüfung zeigt, was noch fehlt. Der Puls wird von selbst mit aufgezeichnet.
 
 Das Markerprotokoll bestätigt jeden Marker als gesendet. Ob er angekommen ist, sehen Sie im Unicorn Recorder.

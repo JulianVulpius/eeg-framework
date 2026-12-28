@@ -2,6 +2,7 @@ import ast
 import gettext
 import json
 import re
+from collections import defaultdict
 from pathlib import Path
 
 import django
@@ -23,6 +24,7 @@ CODE_TRANSLATED = {
     'import_result.py': ('data_import',), 'import_sessions.py': ('data_import',), 'import_subjects.py': ('data_import',),
     'import_templates.py': ('data_import',), 'table_forms.py': ('data_import',),
 }
+ONLY_READABLE_AS_F_STRING = 'bitte als f-String schreiben, damit diese Prüfung den Text lesen kann:'
 EXPLAINED_BY_THE_WEB_APP = ('PERMISSION_DENIED', 'KIOSK_ACTIVE', 'PASSWORD_CHANGE_REQUIRED')
 
 
@@ -46,17 +48,44 @@ def _template(node):
     return None
 
 
-def _texts(node):
+def _is_filled_in_later(node):
+    uses_percent = isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mod)
+    return uses_percent or isinstance(node, ast.Call) and ast.unparse(node.func).endswith('.format')
+
+
+def _parts(node, given):
+    if isinstance(node, ast.Dict):
+        return [value for key, value in zip(node.keys, node.values)
+                if not (isinstance(key, ast.Constant) and key.value in server_messages.NOT_TEXT)]
+    if isinstance(node, (ast.List, ast.Tuple)):
+        return node.elts
+    if isinstance(node, ast.IfExp):
+        return [node.body, node.orelse]
+    if isinstance(node, ast.BoolOp):
+        return node.values
+    return [node.value] if isinstance(node, ast.Subscript) else given.get(ast.unparse(node), [])
+
+
+def _texts(node, given):
     found = _template(node)
     if found is not None:
         yield found[0]
-    elif isinstance(node, ast.Dict):
-        for key, value in zip(node.keys, node.values):
-            if not (isinstance(key, ast.Constant) and key.value in server_messages.NOT_TEXT):
-                yield from _texts(value)
-    elif isinstance(node, (ast.List, ast.Tuple)):
-        for item in node.elts:
-            yield from _texts(item)
+    elif _is_filled_in_later(node):
+        yield f'{ONLY_READABLE_AS_F_STRING} {ast.unparse(node)}'
+    else:
+        for part in _parts(node, given):
+            yield from _texts(part, {**given, ast.unparse(node): []})
+
+
+def _given_to_names(tree):
+    given = defaultdict(list)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                given[ast.unparse(target).split('[')[0]].append(node.value)
+        elif isinstance(node, ast.Call) and ast.unparse(node.func).endswith('.append'):
+            given[ast.unparse(node.func).removesuffix('.append')] += node.args
+    return given
 
 
 def _reaches_the_reader(node, name):
@@ -67,17 +96,20 @@ def _reaches_the_reader(node, name):
 
 def server_messages_in_sources():
     found = {}
-    for path in sorted(SOURCES.rglob('*.py')):
+    trees = {path: ast.parse(path.read_text(encoding='utf-8')) for path in sorted(SOURCES.rglob('*.py'))}
+    constants = {name: values for tree in trees.values() for name, values in _given_to_names(tree).items() if name.isupper()}
+    for path, tree in trees.items():
         rel = path.relative_to(SOURCES)
+        given = {**constants, **_given_to_names(tree)}
         if rel.parts[0] in ('tests', 'migrations', 'management') or (rel.parts[0] == 'services' and rel.name in CODE_TRANSLATED):
             continue
-        for node in ast.walk(ast.parse(path.read_text(encoding='utf-8'))):
+        for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
                 continue
             name = ast.unparse(node.func).split('.')[-1]
             if _reaches_the_reader(node, name):
                 for argument in (node.args[:1] if name == 'Response' else node.args):
-                    for text in _texts(argument):
+                    for text in _texts(argument, given):
                         if len(text) > 3 and ' ' in text:
                             found.setdefault(text, f'eeg_api/{rel.as_posix()}:{node.lineno}')
     return found

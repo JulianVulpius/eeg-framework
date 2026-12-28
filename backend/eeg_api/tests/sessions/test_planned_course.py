@@ -224,7 +224,7 @@ class PresentationComponentTests(WorkflowFixture, TestCase):
 
     def test_without_a_component_the_last_run_of_the_appointment_is_proposed(self):
         earlier, now = self.make_session(), self.make_session(phase=self.phase_b_intro)
-        self.assertEqual(self.client.get(f'/api/sessions/{now.id}/presentation/').data, {'planned': [], 'last': None})
+        self.assertEqual(self.client.get(f'/api/sessions/{now.id}/presentation/').data, {'planned': [], 'last': None, 'watch_planned': False})
         PresentationRun.objects.create(session=earlier, playlist=self.playlist, trigger_group=self.markers, started_at=timezone.now(), status='COMPLETED')
         self.assertEqual(self.client.get(f'/api/sessions/{now.id}/presentation/').data['last'],
                          {'playlist': self.playlist.id, 'trigger_group': self.markers.id})

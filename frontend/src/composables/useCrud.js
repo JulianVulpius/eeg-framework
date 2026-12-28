@@ -5,7 +5,6 @@ import { reportApiError } from '@/services/api'
 import { focusFirstInvalid } from '@/utils/ui/firstInvalid'
 import { recordOfPage } from '@/utils/ui/recordNames'
 
-const CATEGORY_REQUIRED = /category is required/i
 const DUPLICATE = /unique|already exists|eindeutig|existiert bereits/i
 
 export const forgetErrorsOnEdit = (errors, form, errorNames = {}) => watch(() => ({ ...toValue(form) }), (now, before) => {
@@ -41,11 +40,10 @@ export function useCrud () {
   const openEditDialog = (id, fillForm) => openDialog(id, fillForm)
   const closeDialog = () => { isDialogOpen.value = false }
 
-  const messageFor = (field, answer) => {
+  const messageFor = (answer) => {
     const message = Array.isArray(answer) ? answer[0] : answer
     if (typeof message !== 'string') return message
     if (DUPLICATE.test(message)) return t('errors.duplicate_entry')
-    if (field === 'category' && CATEGORY_REQUIRED.test(message)) return t('errors.category_required')
     return message
   }
 
@@ -57,7 +55,7 @@ export function useCrud () {
       return
     }
     if (typeof answer !== 'object') return
-    for (const [field, value] of Object.entries(answer)) fieldErrors.value[field] = messageFor(field, value)
+    for (const [field, value] of Object.entries(answer)) fieldErrors.value[field] = messageFor(value)
     focusFirstInvalid()
   }
 

@@ -16,14 +16,18 @@
               <strong>{{ entry.count }} {{ modelName(entry) }}</strong>
               <ul v-if="entry.examples.length" class="preview-links">
                 <li v-for="(example, index) in entry.examples" :key="index">
-                  <router-link v-if="mayFollow(entry.links?.[index])" :to="entry.links[index]" @click="$emit('cancel')">{{ example }}</router-link>
-                  <span v-else>{{ example }}</span>
+                  <router-link v-if="mayFollow(entry.links?.[index])" :to="entry.links[index]" @click="$emit('cancel')">{{ shown(entry, example) }}</router-link>
+                  <span v-else>{{ shown(entry, example) }}</span>
                 </li>
                 <li v-if="entry.count > entry.examples.length">{{ $t('delete_preview.more', { n: entry.count - entry.examples.length }) }}</li>
               </ul>
             </li>
           </ul>
-          <p class="preview-hint">{{ $t('delete_preview.blocked_hint') }}</p>
+          <p class="preview-hint">
+            {{ $t('delete_preview.blocked_hint') }}
+            {{ preview.waits_for_sessions ? $t('delete_preview.session_hint') : '' }}
+            {{ preview.blocked_by.some(entry => !entry.examples.length) ? $t('delete_preview.hidden_hint') : '' }}
+          </p>
         </div>
       </div>
 
@@ -101,6 +105,7 @@ import api from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import BaseModal from './BaseModal.vue'
 import { formatBytes } from '@/utils/files/files'
+import { withModalityName } from '@/utils/signals/modalities'
 
 const props = defineProps({
   isOpen: Boolean,
@@ -148,9 +153,11 @@ const modelName = (entry) => {
   return te(key) ? t(key, entry.count) : entry.model_label
 }
 
+const shown = (entry, example) => (entry.model === 'biosignalstream' ? withModalityName(example, t) : example)
+
 const exampleText = (entry) => {
   const more = entry.count > entry.examples.length ? ` … (+${entry.count - entry.examples.length})` : ''
-  return `: ${entry.examples.join(', ')}${more}`
+  return `: ${entry.examples.map(example => shown(entry, example)).join(', ')}${more}`
 }
 
 const onConfirm = () => {

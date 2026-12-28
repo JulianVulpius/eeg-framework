@@ -53,6 +53,16 @@ class BiosignalTests(StudyFixtureMixin, TestCase):
         listed = self.client.get('/api/biosignal-streams/', {'session': self.session.id}).data
         self.assertEqual(len(listed), 1)
 
+    def test_the_mean_pulse_goes_over_the_time(self):
+        stream_id = self.start_stream().data['id']
+        address = f'/api/biosignal-streams/{stream_id}/'
+        self.client.post(f'{address}samples/', self.samples(20), format='json')
+        self.assertEqual(self.client.get(address).data['summary']['mean'], 64.5)
+        beats = [(20 + i / 2, 120.0) for i in range(40)] + [(40, 0.0)]
+        self.client.post(f'{address}samples/', [{'timestamp': (self.start + timedelta(seconds=at)).isoformat(), 'value': value}
+                                                for at, value in beats], format='json')
+        self.assertEqual(self.client.get(address).data['summary']['mean'], 92.25)
+
     def test_invalid_samples_are_rejected(self):
         stream_id = self.start_stream().data['id']
         bad = self.client.post(f'/api/biosignal-streams/{stream_id}/samples/',
@@ -97,7 +107,8 @@ class BiosignalTests(StudyFixtureMixin, TestCase):
         stream_id = self.start_stream().data['id']
         self.client.post(f'/api/biosignal-streams/{stream_id}/samples/', self.samples(3), format='json')
         preview = self.client.get(f'/api/sessions/{self.session.id}/delete-preview/')
-        self.assertEqual(preview.status_code, 200)
+        said = {entry['model']: (entry['count'], len(entry['examples'])) for entry in preview.data['will_delete']}
+        self.assertEqual(said, {'biosignalsample': (3, 0), 'biosignalstream': (1, 1)}, 'single values have no name')
         stream_preview = self.client.get(f'/api/biosignal-streams/{stream_id}/delete-preview/')
         self.assertEqual(stream_preview.data['severity'], 'high')
         self.session.delete()

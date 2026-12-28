@@ -8,6 +8,8 @@ from unittest import mock
 import engine_test_env  # noqa: F401
 import lsl_support
 import stimuli_player_sync
+from fake_pylsl import StreamInlet
+from labrecorder import recorder
 from test_udp_markers import FakeSocket
 from udp_markers import udp_markers
 
@@ -87,6 +89,22 @@ class MarkerLogTests(unittest.TestCase):
         line, = self.rows()
         self.assertEqual((line["udp_ok"], line["lsl_time"]), ("True", ""))
         self.assertIn("LSL", line["error"])
+
+    def test_a_marker_nobody_records_is_reported_only_while_a_recording_runs(self):
+        self.assertTrue(lsl_support.markers.open("Test-Marker"))
+        self.assertTrue(send(START)[0]["ok"])
+        self.assertIs(lsl_support.status()["markers"]["heard"], False)
+        with mock.patch.object(recorder, "state", {"filename": "P1.xdf"}):
+            unheard, = send(START)
+            inlet = StreamInlet(lsl_support.markers.outlet.info_obj)
+            heard, = send(END)
+            lsl_support.markers.close()
+            without_lsl, = send(END)
+        self.assertEqual((unheard["ok"], unheard["udp"], unheard["error"]), (False, "sent", "LSL: nobody records the marker stream"))
+        self.assertIsNotNone(unheard["lsl_time"])
+        self.assertEqual((heard["ok"], heard["error"], inlet.pull_chunk()[0]), (True, None, [["12"]]))
+        self.assertTrue(without_lsl["ok"])
+        self.assertEqual([line["error"] for line in self.rows()], ["", "LSL: nobody records the marker stream", "", ""])
 
     def test_a_file_with_an_older_header_stays_as_it_is(self):
         old = stimuli_player_sync._log_path()

@@ -85,7 +85,8 @@
 
     <PanelDock ref="dock" name="presentation" :panels="panels" :defaults="['record']">
       <template #record>
-        <RecordingPlanCard ref="planCard" :session-id="session" :participant="subject" :task="playlistName"
+        <RecordingPlanCard ref="planCard" :session-id="session" :watch-planned="!!planned.plan.value?.watch_planned"
+                           :participant="subject" :task="playlistName"
                            :test-code="roles.start ? markerRoles.charOf(roles.start) : '1'" :locked="locked"
                            :log-busy="storing.finishing.value || storing.unsyncedCount.value > 0"
                            @pulse="pulsePlan = $event" @problem="log.add($event, true)" />
@@ -105,7 +106,7 @@
       <template #options>
         <PlannedFlowNote v-if="plannedFlow" :differs="presentationFlow.differs.value" :isOpen="isFlowOpen" :locked="locked"
                          @change="isFlowOpen = true" @back="presentationFlow.takePlanned" />
-        <PresentationOptions v-model="flow" :locked="locked || (!!plannedFlow && !isFlowOpen)" />
+        <PresentationOptions v-model="flow" :locked="locked || (!!plannedFlow && !isFlowOpen)" :shortest="shortestDuration(items)" />
       </template>
       <template #schedule>
         <PlaylistPreviewCard v-if="items.length" :schedule="schedule" :show-transitions="hasTransitions" />
@@ -163,8 +164,9 @@ import { askBeforeLeaving, useUnsaved } from '@/composables/useUnsaved'
 import { connectEngineWS, disconnectEngineWS, engineConnection, engineInfo } from '@/services/engineApi'
 import { formatElapsed } from '@/utils/signals/biosignal'
 import { loadChoice, saveChoice } from '@/utils/sessions/desk'
-import { buildPlaylistSchedule } from '@/utils/sessions/presentation'
+import { buildPlaylistSchedule, shortestDuration } from '@/utils/sessions/presentation'
 import { flowOf, mixedOrder } from '@/utils/sessions/presentationFlow'
+import { shownNumber } from '@/utils/numberText'
 import { randomInt } from '@/utils/random'
 
 const { t } = useI18n()
@@ -209,7 +211,7 @@ const schedule = computed(() => buildPlaylistSchedule(
   items.value,
   { autoTransition: flow.value.autoTransition, blackscreen: flow.value.blackscreen, transitionTime: flow.value.transitionTimeS },
   formatDuration,
-  { dependsOnClick: text('depends_on_click'), afterClick: (seconds) => text('after_click', { seconds }), manual: text('manual') }
+  { dependsOnClick: text('depends_on_click'), afterClick: (seconds) => text('after_click', { seconds: shownNumber(seconds) }), manual: text('manual') }
 ))
 const totalTime = computed(() => {
   if (!items.value.length) return ''

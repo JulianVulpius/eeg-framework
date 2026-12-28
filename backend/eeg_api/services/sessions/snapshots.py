@@ -3,8 +3,8 @@ from collections import Counter
 from django.utils import timezone
 
 from eeg_api.models import (
-    DeviceModelEEGChannel, MediaAsset, MetaDataGroup, MetaDataGroupDefinition, PageComponent, PageGroupPage, Playlist, Session,
-    TriggerGroup,
+    Component, DeviceModelEEGChannel, EventGroupPageGroupDevice, MediaAsset, MetaDataDefinition, MetaDataGroup,
+    MetaDataGroupDefinition, PageComponent, PageGroupPage, Playlist, Session, TriggerGroup,
 )
 
 SESSION_SNAPSHOT_VERSION = 1
@@ -92,6 +92,12 @@ def _pages_of(page_group):
     return [_page_snapshot(link.page) for link in links]
 
 
+def _planned_devices(phase):
+    plan = EventGroupPageGroupDevice.objects.filter(phase=phase).select_related('device_from_pool__device_model').order_by('id')
+    return [{"id": entry.device_from_pool.device_model.pk, "name": entry.device_from_pool.device_model.name, "plan_id": entry.pk}
+            for entry in plan]
+
+
 def preview_pages(component=None, page=None, page_group=None):
     if component is not None:
         return [{"id": 0, "name": component.name, "scope": "ALL", "components": [_component_snapshot(component)]}]
@@ -112,6 +118,7 @@ def build_session_snapshot(session):
         "phase": {"id": phase.pk, "order": phase.order, "page_group_id": page_group.pk,
                   "page_group_name": page_group.name},
         "location": {"id": location.pk, "name": location.name} if location else None,
+        "devices": _planned_devices(phase),
         "pages": _pages_of(page_group),
     }
 
@@ -146,6 +153,13 @@ def snapshot_forms(snapshot):
     return forms
 
 
+def still_asked(questions, existing):
+    gone = {question["id"] for question in questions} - existing
+    return [{**question, "is_required": question.get("is_required", True)
+             and (question.get("condition") or {}).get("question") not in gone}
+            for question in questions if question["id"] not in gone]
+
+
 def placed_pages(snapshot):
     seen = Counter()
     for page in (snapshot or {}).get("pages", []):
@@ -160,6 +174,19 @@ def places(snapshot):
     for page, placed in placed_pages(snapshot):
         for comp, repeat in placed:
             yield page, comp, repeat
+
+
+def needed_templates(snapshot):
+    for _page, component, _repeat in places(snapshot):
+        settings, form = component.get("parameters") or {}, component.get("form") or {}
+        if component.get("type") == "RECORDING_UPLOAD":
+            yield Component, component.get("id")
+        elif component.get("type") == "PRESENTATION":
+            yield Playlist, settings.get("playlist")
+            yield TriggerGroup, settings.get("trigger_group")
+        yield MetaDataGroup, form.get("group_id")
+        for question in form.get("definitions", []):
+            yield MetaDataDefinition, question["id"]
 
 
 def is_for_team(page):

@@ -14,8 +14,8 @@ import lsl_support
 from .base import BiomarkerSource, SourceError, StreamSpec
 
 PING_INTERVAL_S = 5.0
-MAX_AGE_S = 120.0
-KEEP_CLOCK_MS = 600_000.0
+KEEP_CLOCK_S = 600.0
+NO_CLOCK_S = 86_400.0
 MAX_ROUND_TRIP_MS = 10000
 SECONDS_BELOW = 1e11
 MAX_WRONG_CODES = 5
@@ -111,11 +111,13 @@ def parse_items(msg: dict) -> list[tuple[list, float | None]]:
     return result
 
 
+connection_numbers = itertools.count(1)
+
+
 class WatchConnection:
-    _ids = itertools.count(1)
 
     def __init__(self, address: str = "", legacy: bool = False):
-        self.id = next(self._ids)
+        self.id = next(connection_numbers)
         self.address = address
         self.legacy = legacy
         self.device = ""
@@ -127,13 +129,15 @@ class WatchConnection:
         self.timing = "arrival"
         self.paired = False
 
-    def lsl_time(self, device_ms: float | None, arrival_ms: float, arrival_lsl: float) -> float:
+    def lsl_time(self, device_ms: float | None, arrival_ms: float, arrival_lsl: float) -> float | None:
         if device_ms is not None and self.clock.synced:
             engine_ms = self.clock.to_engine_ms(device_ms)
             age_s = (arrival_ms - engine_ms) / 1000.0
-            if -0.5 <= age_s <= MAX_AGE_S:
+            if -0.5 <= age_s <= KEEP_CLOCK_S:
                 self.timing = "device"
                 return arrival_lsl - max(age_s, 0.0)
+            if KEEP_CLOCK_S < age_s < NO_CLOCK_S:
+                return None
         self.timing = "arrival"
         delay = (self.clock.rtt_ms or 0.0) / 2000.0
         return arrival_lsl - delay
@@ -203,13 +207,17 @@ class WatchBridge:
 
     def _start_with_last_clock(self, conn: WatchConnection, arrival_ms: float) -> None:
         measured_ms, measurement = self.last_clocks.get((conn.address, conn.device), (-math.inf, None))
-        if not conn.clock.synced and arrival_ms - measured_ms < KEEP_CLOCK_MS:
+        if not conn.clock.synced and arrival_ms - measured_ms < KEEP_CLOCK_S * 1000:
             conn.clock.measurements.append(measurement)
 
     def _pong(self, conn: WatchConnection, msg: dict, arrival_ms: float) -> None:
         sent, answered = msg.get("t0"), to_ms(msg.get("t1"))
         if isinstance(sent, (int, float)) and answered is not None and conn.clock.add(float(sent), answered, arrival_ms):
             self.last_clocks[conn.address, conn.device] = arrival_ms, conn.clock.best()
+
+    def _refuse_old(self, conn: WatchConnection, count: int) -> list[dict]:
+        conn.rejected += count
+        return [_problem(f"{count} value(s) older than {KEEP_CLOCK_S / 60:.0f} minutes", "TOO_OLD")] if count else []
 
     def _take(self, conn: WatchConnection, accepted: list[tuple[list, float]]) -> list[dict]:
         count = self.source.accept(accepted)
@@ -243,8 +251,9 @@ class WatchBridge:
             return [_problem(PAIRING_TEXT, "PAIRING_REQUIRED")], []
         if not self.active:
             return [], []
-        accepted = [(values, conn.lsl_time(device_ms, arrival_ms, arrival_lsl)) for values, device_ms in items]
-        return self._take(conn, accepted), accepted
+        timed = [(values, conn.lsl_time(device_ms, arrival_ms, arrival_lsl)) for values, device_ms in items]
+        accepted = [(values, moment) for values, moment in timed if moment is not None]
+        return self._refuse_old(conn, len(timed) - len(accepted)) + self._take(conn, accepted), accepted
 
     def handle_legacy(self, address: str, msg: dict) -> list[tuple[list, float]]:
         if not isinstance(msg, dict) or msg.get("action") or msg.get("source") == "bridge":

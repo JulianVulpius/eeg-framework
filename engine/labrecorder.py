@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import socket
@@ -10,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 import access
+import awake
 import lsl_support
 
 DEFAULT_PORT = 22345
@@ -158,6 +160,16 @@ def wait_until_complete(path: Path, timeout: float = 15.0, interval: float = 0.5
         return None
 
 
+def closed_in_windows(path: str) -> bool:
+    if not awake.WINDOWS:
+        return False
+    try:
+        os.rename(path, path)
+    except OSError:
+        return False
+    return True
+
+
 class RecordingController:
 
     def __init__(self, note: Path | None = None):
@@ -165,6 +177,8 @@ class RecordingController:
         self.state: dict | None = self._noted()
         self.last: dict | None = None
         self._lock = threading.Lock()
+        self._may_sleep = threading.Event()
+        self._stay_awake_while_recording()
 
     def _noted(self) -> dict | None:
         if self.note is None:
@@ -182,12 +196,13 @@ class RecordingController:
         if self.state is None or not self.state["local"]:
             return
         started_before_this_boot = self.state["started_mono"] < 0
-        if started_before_this_boot or not client.reachable()[0]:
+        if started_before_this_boot or not client.reachable()[0] or closed_in_windows(self.state["path"]):
             print(f"[LABRECORDER] the recording {self.state['filename']} is over, its file stays in the folder")
             self.forget()
 
     def _set(self, state: dict | None) -> None:
         self.state = state
+        self._stay_awake_while_recording()
         if self.note is None:
             return
         try:
@@ -197,6 +212,11 @@ class RecordingController:
                 self.note.write_text(json.dumps(self.public(state)), encoding="utf-8")
         except OSError as exc:
             print(f"[LABRECORDER] note of the running recording not written: {exc}")
+
+    def _stay_awake_while_recording(self) -> None:
+        self._may_sleep.set()
+        if self.recording:
+            self._may_sleep = awake.stay_awake()
 
     @property
     def recording(self) -> bool:

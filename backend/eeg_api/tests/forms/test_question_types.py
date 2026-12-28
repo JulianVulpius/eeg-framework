@@ -17,7 +17,7 @@ from eeg_api.services.forms.answer_values import _NORMALIZERS, normalize_metadat
 from eeg_api.services.forms.form_columns import option_values
 from eeg_api.services.imports import import_csv as ic
 from eeg_api.services.participants.take_home import _question
-from eeg_api.services.signals.signal_statistics import condition_of
+from eeg_api.services.signals.stimulus_conditions import condition_of
 from eeg_api.services.studies import templates
 from eeg_api.tests.fixtures import StudyFixtureMixin, TempMediaMixin, logged_in_client, login, make_user
 
@@ -28,6 +28,14 @@ class QuestionTypeTests(TestCase):
         types = set(MetaDataDefinition.DataType.values)
         self.assertEqual(set(_NORMALIZERS), types - {'STRING'})
         self.assertEqual(set(export_codebook.TYPES), types)
+
+    def test_only_these_types_are_compared_and_summed_up_as_text(self):
+        same_in_other_words = (('7.0', '7'), ('2026-11-15', '15.11.2026'), ('["7"]', '7'))
+        types = MetaDataDefinition.DataType.values
+        compared = {kind for kind in types if not any(value_matches(stored, 'exact', wanted, kind) for stored, wanted in same_in_other_words)}
+        summed_up = {kind for kind in types if stats.summarize(kind, ['7'], [])['kind'] == 'text'}
+        self.assertEqual(compared, {'STRING', 'JSON', 'BOOLEAN', 'CHOICE', 'RANKING'}, 'answer_search.py: value_matches')
+        self.assertEqual(summed_up, {'STRING', 'JSON'}, 'stats.py: summarize')
 
     def test_every_explanation_of_the_export_has_a_german_text(self):
         explained = [text for table in export_codebook.TABLES.values() for column in table.values() for text in column]

@@ -108,6 +108,26 @@ test('settings: networks of the lab and the entrance for participants', async ({
   await api(page, 'PATCH', '/api/admin/settings/', { lab_networks: [], participant_entrance: false })
 })
 
+test('a phone nobody uses any more waits for the next code, not for the login of the team', async ({ page, browser }) => {
+  await page.goto('/')
+  const session = (await api(page, 'GET', '/api/sessions/')).at(-1)
+  await api(page, 'POST', `/api/sessions/${session.id}/reset/`, {})
+  const { code } = await api(page, 'POST', `/api/sessions/${session.id}/invitation/`, { days: 1 })
+  const context = await newcomer(browser)
+  const phone = await context.newPage()
+  await phone.clock.install()
+  await phone.goto(`/join/${code}`)
+  await phone.getByTestId('join-start').click()
+  await expect(phone.getByRole('progressbar')).toBeVisible()
+  const refused = phone.waitForResponse(response => response.status() === 401)
+  await phone.clock.fastForward('31:00')
+  await refused
+  await phone.waitForLoadState('networkidle')
+  await expect(phone.getByLabel('Einladungscode')).toBeVisible()
+  await expect(phone).toHaveURL(/\/join$/)
+  await context.close()
+})
+
 test('a phone opens a questionnaire with the invitation code and nothing else', async ({ page, browser }) => {
   await page.goto('/')
   const session = (await api(page, 'GET', '/api/sessions/')).at(-1)

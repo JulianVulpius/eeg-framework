@@ -55,7 +55,8 @@
       </div>
       <p v-for="(warning, i) in state.result.warnings" :key="i" class="note note-warning">{{ warning }}</p>
       <p v-if="!state.result.summary.length" class="hint">{{ $t('analysis.bio_empty') }}</p>
-      <table v-else class="report-table">
+      <p v-else class="hint" data-testid="bio-measured">{{ measuredText }}</p>
+      <table v-if="state.result.summary.length" class="report-table">
         <thead>
           <tr>
             <th>{{ state.result.grouped_by ? state.result.grouped_by.name : $t('analysis.stimulus') }}</th>
@@ -84,6 +85,8 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { formatNumber, phaseLabel } from '@/utils/analysis/studyAnalysis'
 import { bandRange, formatMeasure } from '@/utils/signals/eegBands'
@@ -91,6 +94,17 @@ import { bandRange, formatMeasure } from '@/utils/signals/eegBands'
 const props = defineProps({ signals: { type: Object, required: true } })
 const { state, lab, channelNames, bandsPossible, startWithStream, compute, saveCsv } = props.signals
 const { bands } = lab
+const { t } = useI18n()
+
+const measureText = ({ measure, band: key, relative }) => {
+  if (measure !== 'band') return t('analysis.measure_mean')
+  const band = bands.value.find(entry => entry.key === key)
+  return `${t('analysis.measure_band', { band: lab.label(band), range: bandRange(band, t) })}, ${t(relative ? 'analysis.scale_relative' : 'analysis.scale_absolute')}`
+}
+const measuredText = computed(() => {
+  const { result } = state
+  return [result.stream_type, [...new Set(result.rows.map(row => row.channel))].join(', '), measureText(result)].join(' · ')
+})
 </script>
 
 <style scoped>

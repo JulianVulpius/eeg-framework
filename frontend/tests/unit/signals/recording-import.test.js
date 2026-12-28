@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import api from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
+import { useGlobalModal } from '@/composables/useGlobalModal'
 import { foreignName } from '@/utils/files/recordingMatch'
 import LslIncomingPanel from '@/components/domain/signals/LslIncomingPanel.vue'
 import StandardRecordingUpload from '@/components/domain/runner/StandardRecordingUpload.vue'
@@ -22,7 +23,7 @@ beforeEach(() => {
     if (url === 'lsl/incoming/') return { folder: 'C:/lsl', files: folder }
     if (url === 'lsl/match/') return { files: data.files.map(entry => ({ name: entry.name, session: 5, named: ['VP05'] })) }
     const name = data.get ? data.get('upload').name : data.file
-    if (name === 'kaputt.csv') throw refused(400, { error_code: 'NOT_SIGNAL', detail: 'Nicht lesbar.' })
+    if (name === 'offen.csv') throw refused(409, { error_code: 'FILE_IN_USE', detail: 'Wird noch geschrieben.' })
     imported.push([name, Number(data.get ? data.get('session') : data.session)])
     folder = folder.filter(entry => entry.name !== name)
     return { recording: { metadata: {} } }
@@ -31,6 +32,7 @@ beforeEach(() => {
 afterEach(async () => {
   if (page) await page.leave()
   page = null
+  useGlobalModal().closeWarning()
   restore()
 })
 
@@ -82,17 +84,18 @@ describe('recordings of many sessions', () => {
     expect(buttonIn(rowOf('VP08_x.csv')).props.disabled).toBeFalsy()
   })
 
-  it('takes files of another folder and goes on after one that cannot be read', async () => {
+  it('takes files of another folder and goes on after one that cannot be taken, which is said once', async () => {
     await open()
-    const picked = ['kaputt.csv', 'VP05.bdf'].map(name => new File(['x'], name, { lastModified: Date.parse('2026-03-02T09:00:00Z') }))
+    const picked = ['offen.csv', 'VP05.bdf'].map(name => new File(['x'], name, { lastModified: Date.parse('2026-03-02T09:00:00Z') }))
     await fire(page.node(node => node.props.id === 'incoming-files'), 'change', { target: { files: picked } })
     await pass(10)
-    expect(server.of('lsl/match/')[0].data.files).toEqual([{ name: 'kaputt.csv', day: '2026-03-02' }, { name: 'VP05.bdf', day: '2026-03-02' }])
+    expect(server.of('lsl/match/')[0].data.files).toEqual([{ name: 'offen.csv', day: '2026-03-02' }, { name: 'VP05.bdf', day: '2026-03-02' }])
     await page.click(page.node('incoming-all'))
     await pass(50)
     expect(imported).toEqual([['VP05.bdf', 5], ['VP08_Musik.csv', 8]])
-    expect(textOf(page.node('incoming-results'))).toContain('kaputt.csv: Nicht lesbar.')
-    expect(rowOf('kaputt.csv')).toBeTruthy()
+    expect(textOf(page.node('incoming-results'))).toContain('offen.csv: Wird noch geschrieben.')
+    expect(rowOf('offen.csv')).toBeTruthy()
+    expect(useGlobalModal().isWarningOpen.value).toBe(false)
   })
 
   it('warns in the session too, and only as long as the wrong file is chosen', async () => {

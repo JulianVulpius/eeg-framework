@@ -1,4 +1,5 @@
 import os
+from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
@@ -111,6 +112,25 @@ class RecordingSlotTests(TempMediaMixin, StudyFixtureMixin, TestCase):
             self.assertEqual(handle.read(), b'old')
         leftovers = [f for f in os.listdir(os.path.dirname(old_path)) if f != 'subject01.csv']
         self.assertEqual(leftovers, [])
+
+    def test_two_uploads_at_the_same_moment_keep_the_first_and_say_so(self):
+        self.assertEqual(self.upload('eeg.csv', b'first').status_code, 201)
+        with mock.patch('eeg_api.models.recordings._vacate_slot', return_value=[]):
+            late = self.upload('eeg.csv', b'second')
+        self.assertEqual((late.status_code, late.data['detail'].code), (409, 'slot_just_filled'))
+        kept = Recording.objects.get().file.path
+        with open(kept, 'rb') as handle:
+            self.assertEqual((handle.read(), os.listdir(os.path.dirname(kept))), (b'first', ['eeg.csv']))
+
+    def test_a_name_that_became_free_never_belongs_to_somebody_else(self):
+        self.upload('eeg.csv')
+        first = Recording.objects.get().file.name
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.delete(f'/api/sessions/{self.session.id}/?confirm=S001')
+        self.assertEqual(trashed_files(), ['eeg.csv'])
+        self.session = Session.objects.get(id=self.launch(self.group_b, self.intro).data['id'])
+        self.upload('eeg.csv')
+        self.assertNotEqual(Recording.objects.get().file.name, first)
 
     def test_deleting_a_recording_moves_its_file_to_the_trash(self):
         self.upload('delete_me.csv')

@@ -13,7 +13,7 @@
         @click="openPicker" @input.stop="onPick"
       />
     </span>
-    <small v-if="unreadable && hint" class="date-problem">{{ problem }}</small>
+    <small v-if="unreadable && hint" class="date-problem" role="alert">{{ problem }}</small>
   </span>
 </template>
 

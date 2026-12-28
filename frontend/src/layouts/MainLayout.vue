@@ -113,8 +113,13 @@ import { sidebarStartsOpen } from '@/utils/ui/layout'
 import { useAuth } from '@/composables/useAuth'
 import { useHelpDrawer } from '@/composables/help/useHelpDrawer'
 import { useIdleLogout } from '@/composables/useIdleLogout'
+import { useScreenOn } from '@/composables/useScreenOn'
 import { useTour } from '@/composables/help/useTour'
+import { saveCompleteAnswers } from '@/composables/useUnsaved'
 import { isDialogOpen } from '@/utils/ui/openDialogs'
+import { wait } from '@/utils/values'
+
+const LONGEST_SAVE_MS = 5000
 
 const auth = useAuth()
 const router = useRouter()
@@ -136,10 +141,13 @@ const endViewAs = async () => {
 }
 const visibleMenu = computed(() => menuFor(auth.offers))
 
+useScreenOn()
 useIdleLogout({
   minutes: () => auth.appSettings.value.idle_logout_minutes,
   isEnabled: () => auth.isLoggedIn.value && !auth.kioskSession.value,
+  onSoon: saveCompleteAnswers,
   onIdle: async () => {
+    await Promise.race([saveCompleteAnswers(), wait(LONGEST_SAVE_MS)])
     const invited = auth.isInvited.value
     await auth.logout()
     router.push(invited ? { name: 'join' } : { name: 'login', query: { expired: '1' } })

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import i18n from '@/i18n'
 import { ALL_BANDS, BLOCK_TYPES, newStep } from '@/utils/analysis'
 import { buildReportHtml, REPORT_PREVIEW_ROWS, reportTable } from '@/utils/analysis/analysisReport'
 import { stepSettings } from '@/utils/analysis/reportSettings'
 import { formatAnswer } from '@/utils/forms/metadataValues'
+
+i18n.global.locale.value = 'de'
 
 describe('Long add-on data in reports', () => {
   it('summarises long JSON answers and keeps short ones', () => {
@@ -24,8 +27,8 @@ describe('a whole analysis as one report file', () => {
     expect(html).toContain('… 4 weitere Zeilen')
     expect(html).toContain('Name &lt;b&gt;')
     expect(html).toContain('Zeile 1 &amp; mehr')
-    expect(html).toContain('&lt; 0.001')
-    expect(html).toContain('<td class="num">0.042</td>')
+    expect(html).toContain('&lt; 0,001')
+    expect(html).toContain('<td class="num">0,042</td>')
     expect(reportTable({ ...table, rows: [] }, { texts: { empty: 'Keine Zeilen.' } })).toContain('Keine Zeilen.')
     expect(reportTable(table, { limit: 300 })).not.toContain('class="more"')
   })
@@ -54,7 +57,7 @@ describe('a whole analysis as one report file', () => {
     const html = buildReportHtml({
       title: 'Schlaf <script>alert(1)</script>', description: 'Zeile 1\nZeile 2', language: 'de', meta: 'Erstellt am 24. November 2026', intro: 'Hinweis',
       steps: [
-        { number: 1, title: 'Daten', settings: ['Studie: Schlaf & Traum'], tables: [{ caption: '12 Zeilen', html: reportTable(table) }], hints: ['Hinweis <i>'] },
+        { number: 1, title: 'Daten', settings: ['Studie: Schlaf & Traum'], tables: [{ caption: '12 Zeilen', html: reportTable(table) }], hints: [{ text: 'Hinweis <i>' }, { text: 'p stimmt nicht', isWrongP: true }] },
         { number: 2, title: 'Diagramm', settings: [], images: [{ src: 'data:image/png;base64,AAAA', alt: 'Boxplot: a / b' }], tables: [] },
         { number: 3, title: 'Test', settings: [], sentences: ['t(9) = -4.06, p = 0.003'], tables: [] },
         { number: 4, title: 'Filter', settings: [], error: 'Bitte eine Spalte wählen.' },
@@ -64,6 +67,7 @@ describe('a whole analysis as one report file', () => {
       footer: 'EEG Framework · Version 0.52.0', texts: { skipped: 'Wartet auf den Baustein darüber.' }
     })
     expect(html.startsWith('<!DOCTYPE html>')).toBe(true)
+    expect(html).toContain('<li>Hinweis &lt;i&gt;</li><li class="wrong-p">p stimmt nicht</li>')
     expect(html).toContain('<html lang="de">')
     expect(html).not.toContain('<script')
     expect(html).toContain('Schlaf &lt;script&gt;alert(1)&lt;/script&gt;')
@@ -106,10 +110,12 @@ describe('the new parts are known everywhere', () => {
     expect(stepSettings({ type: 'test', kind: 'cronbach', columns: ['q1', 'q2'] }, say)[1]).toBe('builder.test.items: Frage 1, Frage 2')
     expect(stepSettings({ type: 'test', kind: 'chi2', first: 'label', second: 'subject' }, say)[1]).toBe('Stimulus × Proband')
     expect(stepSettings({ type: 'test', kind: 'onesample', value: 'value', mu: '' }, say)[1]).toBe('builder.test.value: Alpha · builder.test.mu: 0')
+    expect(stepSettings({ type: 'compute', kind: 'reverse', columns: ['q1'], low: 0.5, high: 5 }, say)).toContain('builder.compute.low: 0,5 · builder.compute.high: 5')
+    expect(stepSettings({ type: 'addon', settings: { faktor: 1.5, namen: ['A', 'B'], leer: '' } }, say).slice(1)).toEqual(['faktor: 1,5', 'namen: A, B'])
     expect(stepSettings({ type: 'test', kind: 'wilcoxon', first: 'q1', second: 'q2' }, say)[1]).toBe('Frage 1 − Frage 2')
-    expect(stepSettings({ type: 'source', kind: 'eeg', event: '3', channel: 0, band: ALL_BANDS, relative: false, exclude: ' Störung ', exclude_buffer: 2 }, say))
+    expect(stepSettings({ type: 'source', kind: 'eeg', event: '3', channel: 0, band: ALL_BANDS, relative: false, exclude: ' Störung ', exclude_buffer: 2.5 }, say))
       .toEqual(['builder.source.kind: builder.source.kinds.eeg', 'analysis.study: -', 'builder.source.channel: 1', 'builder.source.band: builder.source.all_bands',
-        'builder.source.exclude: Störung (± 2 s)'])
+        'builder.source.exclude: Störung (± 2,5 s)'])
     for (const type of [...BLOCK_TYPES, 'source', 'addon']) expect(stepSettings(newStep(type), say).length > 0, type).toBe(true)
   })
 })

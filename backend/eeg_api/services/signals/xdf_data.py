@@ -6,7 +6,7 @@ import re
 from eeg_api.services.exports.csv_output import csv_text
 from eeg_api.services.signals.signal_markers import Segments
 from eeg_api.services.signals.xdf import XdfError, common_time
-from eeg_api.services.signals.xdf_samples import FORMAT_CODES, missing_samples, need_numpy, np, sample_blocks
+from eeg_api.services.signals.xdf_samples import FORMAT_CODES, SHORTEST_HOLD_S, missing_samples, need_numpy, np, weighted_blocks
 
 MAX_CHANNELS = 8
 DEFAULT_BUCKETS = 600
@@ -94,14 +94,14 @@ class _TimeAxis:
 
     def __init__(self, meta: dict, stream: dict, start, end, buckets):
         first, last = stream.get("first_timestamp"), stream.get("last_timestamp")
-        if first is None or last is None or last <= first:
-            first = first or 0.0
-            last = first + 1.0
         self.stream = stream
         self.origin = meta.get("start_timestamp")
         if self.origin is None:
-            self.origin = common_time(stream, first)
-        self.full = (self.place(first), self.place(last))
+            self.origin = common_time(stream, first or 0.0)
+        if first is None:
+            self.full = (0.0, meta.get("duration_s") or 1.0)
+        else:
+            self.full = (self.place(first), self.place(last if last is not None and last > first else first + 1.0))
         self.start, self.end = clamp_window(*self.full, start, end)
         self.zoomed = (self.start, self.end) != self.full
         self.buckets = self._fitting(_bucket_count(buckets)) if self.zoomed else _bucket_count(buckets)
@@ -136,19 +136,20 @@ class _Curves:
         shape, in_segments = (channel_count, axis.buckets), (channel_count, len(segments))
         self.low, self.high = np.full(shape, np.inf), np.full(shape, -np.inf)
         self.sums, self.counts = np.zeros(shape), np.zeros(shape, dtype=np.int64)
-        self.segment_sums, self.segment_counts = np.zeros(in_segments), np.zeros(in_segments, dtype=np.int64)
+        self.segment_sums, self.segment_weights = np.zeros(in_segments), np.zeros(in_segments)
+        self.segment_counts = np.zeros(in_segments, dtype=np.int64)
         self.segment_starts = np.array(segments.starts, dtype=float)
         self.out_starts = np.array([low for low, _high in segments.left_out], dtype=float)
         self.out_ends = np.array([high for _low, high in segments.left_out], dtype=float)
 
-    def add(self, times, values) -> None:
+    def add(self, times, values, weights) -> None:
         rel = self.axis.place(times)
         segment = np.searchsorted(self.segment_starts, rel, side="right")
         counts, shown, bucket = self._undisturbed(rel), self.axis.shows(rel), self.axis.bucket_of(rel)
         for j in range(len(self.sums)):
             column = values[:, j].astype(np.float64)
             finite = np.isfinite(column)
-            self._add_to_segments(j, segment, column, finite & counts & (column > self.floors[j]))
+            self._add_to_segments(j, segment, column, weights, finite & counts & (column > self.floors[j]))
             self._add_to_buckets(j, bucket, column, finite & shown)
 
     def series(self, j: int) -> dict:
@@ -157,8 +158,8 @@ class _Curves:
                 "mean": _rounded(self.sums[j] / np.maximum(counts, 1), counts)}
 
     def segment_means(self) -> list[list]:
-        return [_rounded(sums / np.maximum(counts, 1), counts)
-                for sums, counts in zip(self.segment_sums, self.segment_counts)]
+        return [_rounded(sums / np.maximum(weights, SHORTEST_HOLD_S), counts)
+                for sums, weights, counts in zip(self.segment_sums, self.segment_weights, self.segment_counts)]
 
     def _undisturbed(self, rel):
         if not len(self.out_starts):
@@ -166,10 +167,11 @@ class _Curves:
         window = np.searchsorted(self.out_starts, rel, side="right") - 1
         return (window < 0) | (rel > self.out_ends[window])
 
-    def _add_to_segments(self, j: int, segment, column, use) -> None:
-        size = self.segment_sums.shape[1]
-        self.segment_sums[j] += np.bincount(segment[use], weights=column[use], minlength=size)
-        self.segment_counts[j] += np.bincount(segment[use], minlength=size)
+    def _add_to_segments(self, j: int, segment, column, weights, use) -> None:
+        size, at, weights = self.segment_sums.shape[1], segment[use], weights[use]
+        self.segment_sums[j] += np.bincount(at, weights=column[use] * weights, minlength=size)
+        self.segment_weights[j] += np.bincount(at, weights=weights, minlength=size)
+        self.segment_counts[j] += np.bincount(at, minlength=size)
 
     def _add_to_buckets(self, j: int, bucket, column, use) -> None:
         at, values = bucket[use], column[use]
@@ -212,8 +214,8 @@ def stream_overview(path: str, meta: dict, stream_id, channels=None, buckets=DEF
     pulse = _pulse_channels(stream)
     floors = [0.0 if channel in pulse else -np.inf for channel in picked]
     curves, report = _Curves(axis, segments, len(picked), floors), {}
-    for times, values in sample_blocks(path, stream, picked, report):
-        curves.add(times, values)
+    for times, values, weights in weighted_blocks(path, stream, picked, report):
+        curves.add(times, values, weights)
 
     names, means = channel_names(stream), curves.segment_means()
     left_out = {} if not exclude else {
@@ -238,6 +240,7 @@ def stream_overview(path: str, meta: dict, stream_id, channels=None, buckets=DEF
                     for marker in segments.all_markers],
         **left_out,
         "segments": segments.rows(*axis.full, lambda i: {"samples": int(curves.segment_counts[:, i].max()),
+                                                         "weight": float(curves.segment_weights[:, i].max()),
                                                          "mean": [mean[i] for mean in means]}),
         "segments_truncated": False,
         "missing_samples": missing_samples(stream, report),

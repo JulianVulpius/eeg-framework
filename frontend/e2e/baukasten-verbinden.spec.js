@@ -54,7 +54,7 @@ test('builder: scatter plot with correlation, a t test with the numbers of R, pi
   await expect(result.locator('.test-sentence')).toContainText('A im Mittel 0,75 (n = 10), B im Mittel 2,33 (n = 10)')
   await expect(result.locator('.test-verdict')).toContainText('nicht statistisch signifikant')
   await expect(result.locator('.test-verdict')).toContainText('groß')
-  await expect(page.getByTestId('builder-step-2').locator('.warnings')).toHaveCount(0)
+  await expect(page.getByTestId('builder-step-2').locator('.warnings li')).toHaveText([/enthält 2 Tests/])
 
   const box = page.getByTestId('builder-step-3')
   await expect(box.getByTestId('builder-boxplot')).toBeVisible()
@@ -72,8 +72,8 @@ test('builder: scatter plot with correlation, a t test with the numbers of R, pi
   await second.getByTestId('builder-test-first').selectOption({ label: 'Alter' })
   await second.getByTestId('builder-test-second').selectOption({ label: 'Mehr Schlaf' })
   await expect(second.getByTestId('builder-test-result')).toContainText('Paare')
-  await expect(second.locator('.warnings')).toContainText('enthält 2 Tests')
-  await expect(page.getByTestId('builder-step-2').locator('.warnings')).toContainText('enthält 2 Tests')
+  await expect(second.locator('.warnings')).toContainText('enthält 3 Tests')
+  await expect(page.getByTestId('builder-step-2').locator('.warnings')).toContainText('enthält 3 Tests')
   await expect(page.getByTestId('builder-save-state')).toHaveText(/Gespeichert/)
 
   const [report] = await Promise.all([page.waitForEvent('download'), page.getByTestId('builder-report').click()])

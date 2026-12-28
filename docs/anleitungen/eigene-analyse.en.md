@@ -34,7 +34,7 @@ For practice there is the tour **Build your own analysis** (**?** at the top rig
 
 **Showing a relationship.** Take the block *Chart* with the kind *Scatter plot* and choose two columns with numbers. Below it is the correlation r. Near 0 there is no straight-line relationship, near 1 or −1 a strong one. It does not say what the cause is.
 
-**Comparing two groups.** In the block *Test* choose the value and the column with the groups. The test needs one row per person. With several rows per person use *Summarise* first. The result is written as a whole sentence, with p and the effect size d.
+**Comparing two groups.** In the block *Test* choose the value and the column with the groups. The test needs different people in both groups and one row per person. With several rows per person use *Summarise* first. The result is written as a whole sentence, with p and the effect size d.
 
 **Comparing the same people in two conditions.** First *Summarise* per person and condition, then *Reshape → Wide* (one column per condition), then *Test → The same people twice*. The template *Alpha with eyes closed* calculates this way too.
 
@@ -45,15 +45,16 @@ For practice there is the tour **Build your own analysis** (**?** at the top rig
 | The question | Test |
 | --- | --- |
 | Two groups of different people, measured values | Welch t test |
-| Two groups, but ranks, short scales or skewed values | Mann-Whitney U test |
+| Two groups of different people, but ranks, short scales or skewed values | Mann-Whitney U test |
 | The same people twice, measured values | paired t test |
 | The same people twice, ranks or skewed values | Wilcoxon test |
-| More than two groups | one-way ANOVA. It says *that* groups differ, not which ones |
+| More than two groups of different people | one-way ANOVA. It says *that* groups differ, not which ones |
+| The same people more than twice | compare two conditions at a time, or use the CSV file in JASP, R or SPSS (repeated measures) |
 | One group against a fixed value, e.g. against 0 | one-sample t test |
 | Two variables with categories, e.g. group and yes/no | chi-squared test |
 | Do the questions of a scale fit together? | Cronbach's alpha |
 
-Every test needs **one row per person**. Several tests in one analysis increase the risk of a chance finding. The builder points this out to you.
+Every test needs **one row per person**. Several tests in one analysis increase the risk of a chance finding. The builder points both out to you, and also when the same people are in several groups.
 
 ## When something does not work
 

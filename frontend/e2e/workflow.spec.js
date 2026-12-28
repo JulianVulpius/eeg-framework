@@ -38,6 +38,12 @@ test('the combined and the phase report show the demo sessions', async ({ page }
 test('a printed report is complete, on white paper and without the menu, even with the help open', async ({ page }) => {
   const sheet = { width: 718, height: 1047 }
   await page.emulateMedia({ colorScheme: 'dark' })
+  await page.route('**/api/sessions/*/report/', async (route) => {
+    const answer = await route.fetch()
+    const report = await answer.json()
+    const recorded = { recording_type: 'LSL', name: 'sub-P001_ses-S001_task-Default_run-001_eeg.xdf', url: '/media/e.xdf' }
+    await route.fulfill({ response: answer, json: { ...report, uploaded_files: [...report.uploaded_files, recorded] } })
+  })
   await page.goto(`/sessions/reports/page-groups?eventId=${demo.event}&pageGroupId=${demo.pageGroup}`)
   await expect(page.locator('.report-content')).toBeVisible()
   await page.keyboard.press('F1')
@@ -49,6 +55,7 @@ test('a printed report is complete, on white paper and without the menu, even wi
   await page.emulateMedia({ media: 'print', colorScheme: 'dark' })
   const report = await page.evaluate(() => document.querySelector('#main-content').scrollHeight)
   expect(report).toBeGreaterThan(sheet.height)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth), 'nothing is wider than the sheet').toBeLessThanOrEqual(sheet.width)
   expect(sheets * sheet.height).toBeGreaterThanOrEqual(report)
   expect((sheets - 1) * sheet.height, 'no empty sheet at the end').toBeLessThan(report)
   await expect(page.locator('.sidebar')).toBeHidden()

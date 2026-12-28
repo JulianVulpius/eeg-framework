@@ -16,6 +16,8 @@ except ImportError:                     # pragma: no cover
 HERE = Path(__file__).resolve().parent
 EXPORT_ROOT = HERE.parent
 LABEL_TOLERANCE_S = 0.005
+LONGEST_HOLD_S = 3.0
+SHORTEST_HOLD_S = 1e-9
 MICROVOLTS = {"v": 1e6, "volt": 1e6, "volts": 1e6, "mv": 1e3, "millivolt": 1e3, "millivolts": 1e3, "nv": 1e-3, "nanovolt": 1e-3,
               "nanovolts": 1e-3}
 PULSE_LABEL = re.compile(r"heart|herz|puls|(?<![a-z])(?:hr|bpm|rr)(?![a-z])", re.I)
@@ -134,21 +136,36 @@ def values_of(stream: dict):
     return values
 
 
-def segment_means(timestamps, values, marker_times) -> list[dict]:
+def hold_seconds(stamps):
+    if len(stamps) < 2:
+        return np.ones(len(stamps))
+    until_next = np.diff(stamps)
+    return np.clip(np.append(until_next, until_next[-1]), SHORTEST_HOLD_S, LONGEST_HOLD_S)
+
+
+def segment_means(timestamps, values, marker_times, srate=0.0) -> list[dict]:
     if not len(timestamps):
         return []
     stamps, samples = np.asarray(timestamps, dtype=float), np.asarray(values, dtype=float)
     samples = samples.reshape(len(stamps), -1)
+    weights = np.ones(len(stamps))
+    if srate <= 0:
+        order = np.argsort(stamps, kind="stable")
+        stamps, samples = stamps[order], samples[order]
+        weights = hold_seconds(stamps)
     marker_times = sorted(float(moment) for moment in marker_times)
     bounds = [float(stamps[0]), *marker_times, float(stamps[-1])]
     edges = [0, *(int(place) for place in np.searchsorted(stamps, marker_times, side="left")), len(stamps)]
     segments = []
     for index, (begin, end) in enumerate(zip(edges[:-1], edges[1:])):
-        part = samples[begin:end]
-        columns = [column[~np.isnan(column)] for column in part.T]
         segments.append({"index": index, "start_s": bounds[index], "end_s": bounds[index + 1], "samples": end - begin,
-                         "mean": [float(column.mean()) if len(column) else None for column in columns]})
+                         "mean": [_weighted_mean(column, weights[begin:end]) for column in samples[begin:end].T]})
     return segments
+
+
+def _weighted_mean(column, weights):
+    given = ~np.isnan(column)
+    return float(np.average(column[given], weights=weights[given])) if given.any() else None
 
 
 def _fmt(value) -> str:
@@ -214,7 +231,8 @@ class Tables:
                              len(stamps), _time(duration)])
         if info["channel_format"] == "string" or not len(stamps):
             return
-        for segment in segment_means(stamps, values_of(stream), [moment for moment, _value, _name in markers]):
+        for segment in segment_means(stamps, values_of(stream), [moment for moment, _value, _name in markers],
+                                     info["nominal_srate"]):
             value = label = ""
             if segment["index"]:
                 moment, value, _name = markers[segment["index"] - 1]

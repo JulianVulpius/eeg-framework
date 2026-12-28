@@ -8,8 +8,8 @@ from django.db.models import FileField, ProtectedError, QuerySet, RestrictedErro
 from django.db.models.deletion import Collector
 
 from eeg_api.audit import get_current_user
-from eeg_api.models import MetaDataGroupInstance, MetaDataValue
-from eeg_api.permissions import own_row_allowed
+from eeg_api.models import MetaDataGroupInstance, MetaDataValue, Session
+from eeg_api.permissions import hidden_form_tables, own_row_allowed
 
 MAX_EXAMPLES = 5
 
@@ -18,6 +18,7 @@ RESEARCH_DATA_MODELS = {
     'biosignalstream', 'biosignalsample', 'documentconfirmation', 'registration',
 }
 RESEARCH_METADATA_PARENTS = {'session', 'deviceinstance'}
+ONLY_COUNTED = {'biosignalsample', 'triggerevent'}
 
 
 def _found(path, name):
@@ -99,7 +100,14 @@ def _hidden(obj):
     if user is None or not user.is_authenticated:
         return False
     owner = {'metadatavalue': 'instance', 'eventsubjectassignment': 'subject'}.get(obj._meta.model_name)
-    return not own_row_allowed(user, getattr(obj, owner) if owner else obj, 'view')
+    row = getattr(obj, owner) if owner else obj
+    return _private_table(row) in hidden_form_tables(user) or not own_row_allowed(user, row, 'view')
+
+
+def _private_table(row):
+    if isinstance(row, MetaDataGroupInstance):
+        return row.content_type.model
+    return 'session' if isinstance(getattr(row, 'session', row), Session) else None
 
 
 def _describe(obj):
@@ -119,7 +127,7 @@ class _Bucket:
         self.links = []
 
     def _example(self, obj):
-        if len(self.examples) < MAX_EXAMPLES and not _hidden(obj):
+        if len(self.examples) < MAX_EXAMPLES and obj._meta.model_name not in ONLY_COUNTED and not _hidden(obj):
             text, path = _describe(obj)
             self.examples.append(text)
             self.links.append(path)

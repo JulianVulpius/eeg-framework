@@ -102,7 +102,8 @@ export function useBuilderAddons (source, keepPictures) {
     if (found) source.value.addon = String(found.id)
   }
   const recordingExamples = computed(() => (auth.can('recording_addons', 'edit') ? ANALYSIS_ADDON_EXAMPLES : [])
-    .filter(example => example.recording).map(({ key }) => ({ key, name: exampleName(key) })))
+    .filter(example => example.recording).map(({ key }) => ({ key, name: exampleName(key) }))
+    .filter(example => !addons.value.some(addon => addon.name === example.name)))
 
   return {
     addons, addonOf, runStep, forget: () => results.clear(), sources: ofKind('source'), steps: ofKind('step'), recordings: ofKind('recording'),

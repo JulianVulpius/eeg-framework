@@ -1,4 +1,5 @@
 import { computed, onUnmounted, ref, shallowRef } from 'vue'
+import { useScreenOn } from '@/composables/useScreenOn'
 
 const WINDOW_NAME = 'eeg-participant'
 
@@ -21,6 +22,7 @@ export function useStageWindow ({
   const hidden = ref(false)
   const blocked = ref(false)
   const isOpen = computed(() => popup.value !== null)
+  useScreenOn(() => popup.value)
   const jobs = new Map()
   let lastId = 0
   let offset = 0

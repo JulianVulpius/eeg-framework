@@ -15,9 +15,9 @@ from django.db.models import ProtectedError
 from django.utils import timezone
 
 from eeg_api.models import (
-    Component, ComponentCategory, ComponentType, DeviceInstance, DeviceModel, DeviceModelEEGChannel, EEGChannel,
+    Component, ComponentCategory, ComponentType, DeviceInstance, DeviceModel, DeviceModelEEGChannel,
     Event, EventCategory, EventDeviceModel, EventGroup, EventGroupPageGroup, EventGroupPageGroupDevice,
-    EventPageGroup, EventSubjectAssignment, Location, Manufacturer, MetaDataCategory, MetaDataDefinition,
+    EventPageGroup, EventSubjectAssignment, Location, MetaDataCategory, MetaDataDefinition,
     MetaDataGroup, MetaDataGroupCategory, MetaDataGroupDefinition, MetaDataGroupInstance, Page, PageCategory,
     PageComponent, PageGroup, PageGroupCategory, PageGroupPage, Playlist, PlaylistCategory, PlaylistStimulus,
     PresentationRun, Recording, Session, Stimulus, StimulusCategory, SubjectProfile, SubjectProfileInfo,
@@ -30,8 +30,6 @@ from eeg_api.services.studies import starter
 
 EVENT_NAME = "Emotionsstudie 2026"
 LOCATION_NAME = "EEG-Labor 1"
-UNICORN_NAME = starter.UNICORN
-UNICORN_CHANNELS = list(starter.UNICORN_CHANNELS)
 UDP_TARGET = "127.0.0.1:1000"
 
 GROUP_A = "Gruppe A"
@@ -370,17 +368,12 @@ class Command(BaseCommand):
             defaults={'description': "Abgedunkelter Messraum mit Monitor, Laborlaptop und Unicorn-Headset."},
         )
 
-        self.unicorn = DeviceModel.objects.filter(name=UNICORN_NAME).first()
-        if self.unicorn is None:
-            gtec, _ = Manufacturer.objects.get_or_create(name=starter.UNICORN_MAKER)
-            self.unicorn = DeviceModel.objects.create(name=UNICORN_NAME, manufacturer=gtec, is_eeg=True)
-            for position, channel_name in enumerate(UNICORN_CHANNELS, start=1):
-                channel, _ = EEGChannel.objects.get_or_create(name=channel_name)
-                DeviceModelEEGChannel.objects.create(device_model=self.unicorn, eeg_channel=channel, position=position)
+        starter.add_starter_devices()
+        self.unicorn = DeviceModel.objects.filter(name=starter.UNICORN).first() or starter.add_unicorn()
         self.channels = list(
             DeviceModelEEGChannel.objects.filter(device_model=self.unicorn)
             .values_list('eeg_channel__name', flat=True)
-        ) or UNICORN_CHANNELS
+        ) or list(starter.UNICORN_CHANNELS)
 
     def _create_questionnaire(self):
         input_cat = self._category(MetaDataCategory, ["Probandenangabe", "Subject Input"])

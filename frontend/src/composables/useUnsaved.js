@@ -15,6 +15,8 @@ const warnOnClose = (event) => {
   event.returnValue = ''
 }
 
+export const saveCompleteAnswers = () => Promise.allSettled([...holders].map(holder => holder.saveComplete?.()))
+
 export function holdUnsaved (holder) {
   if (!holders.size && typeof window !== 'undefined') window.addEventListener('beforeunload', warnOnClose)
   holders.add(holder)

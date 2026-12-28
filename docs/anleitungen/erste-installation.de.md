@@ -3,6 +3,7 @@
 ## Was Sie brauchen
 
 - Windows 10 oder 11 und etwa 5 Minuten. Administratorrechte sind nicht nötig, und das Programm kostet nichts.
+- Ein Windows-Konto, das am Laborrechner alle benutzen. Ein anderes Windows-Konto sieht weder das Programm noch die Daten. Im Programm hat trotzdem jede Person ihr eigenes Konto.
 - **`EEG-Framework-Installer.exe`** (blaues Symbol mit Pulslinie): [https://github.com/JulianVulpius/eeg-framework/releases/latest/download/EEG-Framework-Installer.exe](https://github.com/JulianVulpius/eeg-framework/releases/latest/download/EEG-Framework-Installer.exe)
 - Der Rechner braucht bei der Installation Internet. Ohne Internet nehmen Sie **`EEG-Framework-Offline-Installer.exe`** (etwa 50 MB, enthält alles Nötige) von der Seite mit allen Dateien: [https://github.com/JulianVulpius/eeg-framework/releases/latest](https://github.com/JulianVulpius/eeg-framework/releases/latest)
 
@@ -23,6 +24,12 @@ Später starten Sie das Programm im Startmenü mit **EEG Framework**. Das Setup 
 3. Das **Willkommensfenster** bietet den **Lernpfad** an. Darin bauen Sie Schritt für Schritt eine kleine Studie auf und führen die erste Sitzung durch. Das dauert etwa 40 Minuten, und Sie können jederzeit unterbrechen. Mit *Später* überspringen Sie ihn. Weitermachen können Sie über das **?** oben rechts.
 
 Hilfe öffnet das **?** oben rechts oder die Taste **F1**. Wenn Sie das Fenster schließen, endet das Programm. Ihre Daten bleiben gespeichert.
+
+## Was Ihr Labor festlegen sollte
+
+- **Wer betreut das Programm bei Ihnen?** Bestimmen Sie eine Person und sagen Sie es allen. Hinweise in der App und in den Anleitungen verweisen auf sie.
+- **Ein zweites Administratorkonto:** Legen Sie unter *Verwaltung → Konten & Rollen* ein zweites Konto mit der Rolle *Administrator* an. Dann hilft jemand weiter, wenn das erste Passwort verloren geht.
+- **Neue Versionen:** Das Programm meldet sie nicht. Sehen Sie ab und zu auf der Seite mit allen Dateien nach (oben unter *Was Sie brauchen*).
 
 ## Ganz von vorne anfangen (zum Testen)
 

@@ -28,7 +28,8 @@ from eeg_api.services.signals import signal_writer, xdf_data
 from eeg_api.services.signals.eeg_bands import band_power
 from eeg_api.services.signals.lsl_import import current_metadata
 from eeg_api.services.signals.marker_alignment import align
-from eeg_api.services.signals.signal_statistics import biosignal_segments, condition_of, stimulus_conditions
+from eeg_api.services.signals.signal_statistics import biosignal_segments
+from eeg_api.services.signals.stimulus_conditions import StimulusAnswers, condition_of
 from eeg_api.services.signals.xdf import common_time, read_xdf
 from eeg_api.services.signals.xdf_writer import XdfWriter
 from eeg_api.tests.fixtures import PlanMixin, StudyFixtureMixin, TempMediaMixin
@@ -129,6 +130,29 @@ class ReadingTests(FileCase):
         stream = read_xdf(self.path_of(writer))['streams'][0]
         self.assertNotIn('clock_slope', stream)
         self.assertAlmostEqual(stream['clock_offset_mean'], 2.00005)
+
+    def test_the_mean_of_an_irregular_stream_goes_over_the_time(self):
+        def segments(beats, markers=(), rate=0.0):
+            writer = XdfWriter()
+            writer.stream(1, 'Belt', 'HeartRate', ['heart_rate'], rate)
+            writer.stream(2, 'Codes', 'Markers', ['code'], 0.0, 'string')
+            for block in beats:
+                writer.samples(1, [[value] for _moment, value in block], [moment for moment, _value in block])
+            writer.samples(2, [['1']] * len(markers), list(markers))
+            for stream_id in (1, 2):
+                writer.footer(stream_id)
+            path = self.path_of(writer)
+            return [(part['samples'], part['mean'][0]) for part in xdf_data.stream_overview(path, read_xdf(path), 1)['segments']]
+
+        slow, fast = [(float(i), 60.0) for i in range(60)], [(60 + i / 2, 120.0) for i in range(120)]
+        self.assertEqual(segments([slow, fast], [30.0]), [(30, 60.0), (150, 100.0)])
+        self.assertEqual(segments([slow[:20], fast, slow[20:]]), [(180, 90.0)])
+        self.assertEqual(segments([[(0.0, 60.0), (1.0, 60.0), (100.0, 90.0), (101.0, 0.0), (102.0, 100.0)]]), [(4, 71.6667)])
+        self.assertEqual(segments([[(5.0, 60.0), (5.0, 80.0)]]), [(2, 70.0)])
+        steady = [(i * 1.5, 60.0 + i % 7) for i in range(40)]
+        plain = [sum(value for _moment, value in part) / len(part) for part in (steady[:14], steady[14:])]
+        self.assertEqual(segments([steady], [20.0]), [(14, round(plain[0], 4)), (26, round(plain[1], 4))])
+        self.assertEqual(segments([slow, fast], rate=2.0), [(180, 100.0)])
 
     def test_band_power_leaves_out_windows_with_a_gap(self):
         rate = 250.0
@@ -311,8 +335,10 @@ class ConvertedFileTests(TempMediaMixin, StudyFixtureMixin, TestCase):
             if mood:
                 instance = MetaDataGroupInstance.objects.create(group=form, content_type=kind, object_id=stimulus.id)
                 MetaDataValue.objects.create(instance=instance, definition=question, value=mood)
-        by_name, by_code = stimulus_conditions(question.id)
-        self.assertEqual(by_code, {'2': 'froh'})
+        answers = StimulusAnswers(question.id)
+        by_name, by_code = answers.by_name, answers.by_code
+        self.assertEqual(by_code, {'2': 'froh', '3': 'froh'})
+        self.assertIsNone(condition_of('Start: Lied D', '3', by_name, by_code))
         self.assertEqual(condition_of('Start: Lied B', '1', by_name, by_code), 'traurig')
         self.assertIsNone(condition_of('', '1', by_name, by_code))
 
@@ -418,7 +444,8 @@ class ExportAndBackTests(TempMediaMixin, PlanMixin, TestCase):
         form, component = self.place(code, age)
         session_id = self.launch(self.group_a, self.intro).data['id']
         self.answer(session_id, form, component, [(code, '007'), (age, 30)])
-        table = answers_table([Session.objects.get(pk=session_id)])
+        self.answer(self.launch(self.group_b, self.intro).data['id'], form, component, [(code, '12')])
+        table = answers_table(Session.objects.order_by('pk'))
         by_label = {column['label']: (column['type'], table['rows'][0][column['key']]) for column in table['columns']}
         self.assertEqual((by_label['Code'], by_label['Alter']), (('text', '007'), ('number', 30.0)))
 

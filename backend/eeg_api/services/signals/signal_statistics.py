@@ -1,59 +1,25 @@
-import re
-from collections import defaultdict
+from collections import defaultdict, namedtuple
 
 from django.conf import settings
-from django.contrib.contenttypes.models import ContentType
 
-from eeg_api.models import MetaDataDefinition, MetaDataValue, Stimulus
+from eeg_api.models import MetaDataDefinition, PresentationRun
 from eeg_api.server_messages import translate
 from eeg_api.services.analysis import stats
 from eeg_api.services.analysis.analysis_cache import cached
-from eeg_api.services.analysis.study_analysis import answer_text
 from eeg_api.services.signals.eeg_bands import cached_band_power, events_key, meta_key
 from eeg_api.services.signals.frequency_bands import BAND_KEYS
 from eeg_api.services.signals.lsl_import import current_metadata, lsl_events
 from eeg_api.services.signals.signal_files import has_signal, signal_path
+from eeg_api.services.signals.signal_markers import Segments
+from eeg_api.services.signals.stimulus_conditions import (
+    CountedStimuli, StimulusAnswers, settle_repeated_runs, stimulus_questions,
+)
 from eeg_api.services.signals.xdf import MAX_MARKERS, XdfError
-from eeg_api.services.signals.xdf_data import stream_overview
+from eeg_api.services.signals.xdf_data import channel_names, stream_overview
 
 MAX_FILES = 300
-SEGMENTS_VERSION = 3
-_STIMULUS_START = re.compile(r'(?:^|\]\s*)Start:\s*(.+?)\s*$')
-
-
-def stimulus_questions():
-    stimulus_ct = ContentType.objects.get_for_model(Stimulus)
-    ids = set(MetaDataValue.objects.filter(instance__content_type=stimulus_ct).values_list('definition_id', flat=True))
-    return [{'id': definition.id, 'name': definition.name, 'data_type': definition.expected_data_type}
-            for definition in MetaDataDefinition.objects.filter(id__in=ids).order_by('name', 'id')]
-
-
-def stimulus_conditions(definition_id):
-    stimulus_ct = ContentType.objects.get_for_model(Stimulus)
-    given = MetaDataValue.objects.filter(instance__content_type=stimulus_ct, definition_id=definition_id)
-    answers = {stimulus_id: answer_text(value) for stimulus_id, value in given.order_by(
-        'instance__created_at', 'instance_id').values_list('instance__object_id', 'value')}
-    by_name, by_code = defaultdict(set), defaultdict(set)
-    for stimulus in Stimulus.objects.values('id', 'name', 'trigger_code'):
-        answer = answers.get(stimulus['id'])
-        by_name[stimulus['name'].casefold()].add(answer)
-        if stimulus['trigger_code']:
-            by_code[str(stimulus['trigger_code']).strip()].add(answer)
-    return _unambiguous(by_name), _unambiguous(by_code)
-
-
-def _unambiguous(answers_of):
-    return {key: next(iter(answers)) for key, answers in answers_of.items() if len(answers) == 1 and None not in answers}
-
-
-def condition_of(label, marker, by_name, by_code):
-    text = str(label or '').strip()
-    start = _STIMULUS_START.search(text)
-    names = [start.group(1), text] if start else [text]
-    found = next((by_name[name.casefold()] for name in names if name and name.casefold() in by_name), None)
-    if found is None and marker is not None:
-        found = by_code.get(str(marker).strip())
-    return found
+MAX_NAMES = 5
+SEGMENTS_VERSION = 4
 
 
 class _Measure:
@@ -105,29 +71,42 @@ def _cache_dir():
     return settings.ANALYSIS_CACHE_DIR
 
 
+_File = namedtuple('_File', 'recording stream found counted')
+
+
 class _SignalStudy:
 
-    def __init__(self, stream_type, channel, measure, conditions, exclude):
+    def __init__(self, stream_type, channel, measure, exclude, answers, runs):
         self.stream_type = stream_type
         self.channel = channel
         self.measure = measure
-        self.conditions = conditions
         self.exclude = exclude
+        self.answers = answers
+        self.runs = runs
+        self.recorded_at = defaultdict(dict)
         self.available = {}
         self.rows = []
+        self.parts_of_stimulus = defaultdict(list)
         self.warnings = []
         self.files = 0
         self.excluded_s = 0.0
 
     def add(self, session):
+        files = []
         for recording in filter(has_signal, session.recordings.all()):
+            if self.files < MAX_FILES:
+                self.recorded_at[_place(session)][session.subject.identifier] = True
             meta = current_metadata(recording)
             streams = [stream for stream in meta.get('streams') or []
                        if stream.get('channel_format') != 'string' and stream.get('id') is not None]
             self._note_available(streams)
             stream = self._stream_to_use(session, streams) if self.stream_type else None
             if stream is not None:
-                self._evaluate(session, recording, meta, stream)
+                files += self._evaluated(session, recording, meta, stream)
+        if self.answers:
+            self._settle(session, [file.counted for file in files])
+        for file in files:
+            self._keep(session, file)
 
     def _warn(self, session, text):
         self.warnings.append(f'{session.subject.identifier}: {translate(text)}')
@@ -157,44 +136,102 @@ class _SignalStudy:
             return None
         return stream
 
-    def _evaluate(self, session, recording, meta, stream):
+    def _evaluated(self, session, recording, meta, stream):
         self.files += 1
+        events = lsl_events(session.id)
         if any(other.get('markers_truncated') for other in meta['streams']):
             self._warn(session, f'only the first {MAX_MARKERS} markers of the file are used')
         try:
-            found, missing = self.measure.values(recording, meta, stream, self.channel, lsl_events(session.id), self.exclude)
+            found, missing = self.measure.values(recording, meta, stream, self.channel, events, self.exclude)
         except (XdfError, OSError, ValueError) as exc:
             if getattr(exc, 'code', '') == 'NUMPY_MISSING':
                 raise
             self._warn(session, str(exc))
-            return
+            return []
         if missing:
             self._warn(session, f'{missing} values of the file could not be read (damaged file)')
-        for segment, value, band_columns in found:
-            self.excluded_s += segment.get('excluded_s') or 0.0
-            self.rows.append(self._row(session, recording, stream, segment, value, band_columns))
+        return [_File(recording, stream, found, self._counted(session, meta, events, found) if self.answers else None)]
 
-    def _row(self, session, recording, stream, segment, value, band_columns):
-        phase, marker = session.phase, segment['marker']
-        condition = condition_of(segment['label'], marker, *self.conditions) if self.conditions else None
+    def _counted(self, session, meta, events, found):
+        runs = [None, *(marker.get('run') for marker in Segments(meta, None, events, self.exclude).markers)]
+        return CountedStimuli([segment for segment, _value, _columns in found], runs, self.answers.in_plan_of(session))
+
+    def _settle(self, session, files):
+        for note in settle_repeated_runs(files, self.runs):
+            self._warn(session, note)
+        for file in files:
+            for name in file.unfinished():
+                self._warn(session, f'“{name}” has no end marker in the recording (presentation stopped?) and does not count '
+                                    'for the condition')
+            if file.has_only_transitions():
+                self.warnings.append(translate('for some stimuli the transition is as long as the stimulus (or somebody clicked '
+                                               'on early), so the whole stimulus counts there, from start to end'))
+
+    def _keep(self, session, file):
+        for at, (segment, value, band_columns) in enumerate(file.found):
+            self.excluded_s += segment.get('excluded_s') or 0.0
+            condition, start = file.counted.condition_and_start(at) if file.counted else (None, at)
+            row = self._row(session, file, segment, value, band_columns, condition)
+            self.rows.append(row)
+            self.parts_of_stimulus[(file.recording.id, start)].append((row, segment.get('weight', segment['samples'])))
+
+    def note_missing_people(self):
+        given = defaultdict(lambda: defaultdict(set))
+        for row in self.rows:
+            if row['condition'] and row['value'] is not None:
+                given[(row['group'], row['phase_order'], row['phase'])][row['condition']].add(row['subject'])
+        for place, people_with in sorted(given.items()):
+            people_without = defaultdict(list)
+            for name in self.recorded_at[place]:
+                missing = ', '.join(condition for condition in sorted(people_with) if name not in people_with[condition])
+                people_without[missing].append(name)
+            for missing in sorted(filter(None, people_without)):
+                names = _shortened(people_without[missing])
+                self.warnings.append(translate(f'{names}: no value for “{missing}” ({place[2]}, {place[0]})'))
+
+    def summary(self):
+        if self.answers is None:
+            return _summary([(row['label'], row, row['value']) for row in self.rows if row['value'] is not None])
+        return _summary(_stimulus_values(self.parts_of_stimulus.values()))
+
+    def _row(self, session, file, segment, value, band_columns, condition):
+        (group, order, phase), marker = _place(session), segment['marker']
         return {
             'condition': condition if condition is not None else '',
-            'session_id': session.id, 'subject': session.subject.identifier, 'group': phase.event_group.name,
-            'phase_order': phase.order, 'phase': phase.page_group.name,
-            'file': recording.file.name.rsplit('/', 1)[-1], 'stream': stream.get('name') or '',
+            'session_id': session.id, 'subject': session.subject.identifier, 'group': group, 'phase_order': order, 'phase': phase,
+            'file': file.recording.file.name.rsplit('/', 1)[-1], 'stream': file.stream.get('name') or '',
             'segment': segment['index'], 'marker': marker,
             'label': segment['label'] or (f'Marker {marker}' if marker is not None else ''),
             'start_s': segment['start_s'], 'end_s': segment['end_s'], 'samples': segment['samples'],
             'measure': self.measure.name, 'value': value, **band_columns,
+            'channel': channel_names(file.stream)[self.channel],
         }
 
 
-def _summary(rows, by):
+def _place(session):
+    phase = session.phase
+    return phase.event_group.name, phase.order, phase.page_group.name
+
+
+def _shortened(names):
+    shown = ', '.join(names[:MAX_NAMES])
+    return f'{shown} and {len(names) - MAX_NAMES} more' if len(names) > MAX_NAMES else shown
+
+
+def _stimulus_values(stimuli):
+    for parts in stimuli:
+        counted = [(row, weight) for row, weight in parts if row['condition'] and row['value'] is not None]
+        if counted:
+            first = counted[0][0]
+            weights = sum(weight for _row, weight in counted)
+            yield first['condition'], first, sum(row['value'] * weight for row, weight in counted) / weights
+
+
+def _summary(named_values):
     values_of_session = defaultdict(list)
-    for row in rows:
-        if row['value'] is not None and (by == 'label' or row['condition']):
-            place = (row[by], row['group'], row['phase_order'], row['phase'])
-            values_of_session[(place, row['session_id'])].append(row['value'])
+    for name, row, value in named_values:
+        place = (name, row['group'], row['phase_order'], row['phase'])
+        values_of_session[(place, row['session_id'])].append(value)
     means, segments = defaultdict(list), defaultdict(int)
     for (place, _session_id), values in values_of_session.items():
         means[place].append(sum(values) / len(values))
@@ -206,14 +243,20 @@ def _summary(rows, by):
                                               entry['phase_order']))
 
 
+def _runs_of(sessions):
+    fields = ('id', 'status', 'component_id', 'repeat', 'playlist_id', 'playlist_name')
+    return {run.id: run for run in PresentationRun.objects.filter(session__in=sessions).only(*fields)}
+
+
 def biosignal_segments(sessions, stream_type, channel=0, measure='mean', band='alpha', relative=True,
                        condition_question=None, bands=None, exclude=None):
     stream_type = str(stream_type or '').strip()
     measure = _Measure(measure, band, relative, bands)
-    conditions = stimulus_conditions(condition_question) if condition_question else None
-    study = _SignalStudy(stream_type, channel, measure, conditions, exclude)
+    answers = StimulusAnswers(condition_question) if condition_question else None
+    study = _SignalStudy(stream_type, channel, measure, exclude, answers, _runs_of(sessions) if condition_question else {})
     for session in sessions:
         study.add(session)
+    study.note_missing_people()
     question = MetaDataDefinition.objects.filter(pk=condition_question) if condition_question else None
     return {
         'stream_type': stream_type, 'channel': channel, 'measure': measure.kind, 'band': measure.band,
@@ -224,7 +267,7 @@ def biosignal_segments(sessions, stream_type, channel=0, measure='mean', band='a
         'band_columns': measure.columns,
         'excluded': None if not exclude else {'text': exclude['text'], 'buffer_s': exclude['buffer'],
                                               'seconds': round(study.excluded_s, 2)},
-        'rows': study.rows, 'summary': _summary(study.rows, 'condition' if conditions is not None else 'label'),
+        'rows': study.rows, 'summary': study.summary(),
         'files': study.files, 'warnings': list(dict.fromkeys(study.warnings)),
     }
 
@@ -234,7 +277,7 @@ BIOSIGNAL_HEADER = ['session_id', 'subject', 'group', 'phase_order', 'phase', 'f
 
 
 def biosignal_header(data):
-    return BIOSIGNAL_HEADER + list(data.get('band_columns') or [])
+    return [*BIOSIGNAL_HEADER, *(data.get('band_columns') or []), 'channel']
 
 
 def biosignal_rows(data):

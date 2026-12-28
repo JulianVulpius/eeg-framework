@@ -4,7 +4,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 import access
 from sockets import next_text
-from sources.smartwatch import bridge
+from sources.smartwatch import bridge, connection_numbers
 
 router = APIRouter()
 
@@ -40,19 +40,32 @@ class ConnectionManager:
 manager = ConnectionManager()
 
 
+def _parsed(data: str):
+    try:
+        return json.loads(data)
+    except ValueError:
+        return None
+
+
+def _with_sender(message, data: str, number: int) -> str:
+    return json.dumps({**message, "sender": number}) if isinstance(message, dict) else data
+
+
 @router.websocket("/ws/heartrate")
 async def websocket_endpoint(websocket: WebSocket):
     if access.is_foreign_page(websocket.headers.get("origin")):
         await websocket.close(code=1008)
         return
     await manager.connect(websocket)
+    number = next(connection_numbers)
     try:
         while True:
             data = await next_text(websocket)
+            message = _parsed(data)
             if not bridge.pairing_required:
-                await manager.broadcast(data, sender=websocket)
+                await manager.broadcast(_with_sender(message, data, number), sender=websocket)
             try:
-                bridge.handle_legacy(access.client_host(websocket) or "", json.loads(data))
+                bridge.handle_legacy(access.client_host(websocket) or "", message)
             except (ValueError, TypeError, AttributeError):
                 pass
     except WebSocketDisconnect:

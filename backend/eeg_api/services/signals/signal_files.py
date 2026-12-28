@@ -155,11 +155,11 @@ def _name_markers(meta, session):
     rate = next((entry['nominal_srate'] for entry in meta['streams'] if entry.get('nominal_srate')), DEFAULT_SAMPLING_RATE)
     samples = [(int(round(marker['rel'] * rate)), normalize_value(marker['value'])) for marker in stream['markers']]
     rows, summary = align(samples, log, rate)
-    names = {(row['trigger_value'], row['file_sample']): row['message'] for row in rows
+    names = {(row['file_sample'], row['trigger_value']): (row['message'], row['run_id']) for row in rows
              if row['result'] == 'ok' and row['message']}
-    for marker, (sample, value) in zip(stream['markers'], samples):
-        if (value, sample) in names:
-            marker['label'] = names[(value, sample)]
+    for marker, place in zip(stream['markers'], samples):
+        if place in names:
+            marker['label'], marker['run'] = names[place]
     return {'marker_stream': stream.get('name'), 'markers': stream.get('marker_count', 0), 'triggers_total': len(log),
             'matched': summary['matched'], 'max_deviation_ms': summary['deviation_max_ms'], 'names_unclear': summary['unclear'],
             'markers_truncated': bool(stream.get('markers_truncated'))}

@@ -6,7 +6,7 @@ export function useAppointmentDevices ({ sessionId, eventId, eventGroupId, pageG
   const setups = ref([])
   const loading = ref(true)
 
-  const setupsFor = (device) => setups.value.filter(setup => setup.phase_config === device?.id)
+  const setupsFor = (device) => setups.value.filter(setup => setup.device_model === device?.device_model_id)
 
   const load = async () => {
     const phase = eventGroupId ? { phase__event_group: eventGroupId } : { phase__event_group__event: eventId }

@@ -16,7 +16,7 @@ from eeg_api.services.addons.analysis_addons import check_analysis_addon
 from eeg_api.services.analysis.analysis_recordings import (
     RecordingDataError, list_recordings, load_recording, marker_name, pack_recording, signal_of,
 )
-from eeg_api.services.signals.xdf_writer import demo_recording
+from eeg_api.services.signals.xdf_writer import XdfWriter, demo_recording
 from eeg_api.tests.fixtures import StudyFixtureMixin, TempMediaMixin, logged_in_client, login, make_user
 
 ROOT = Path(settings.BASE_DIR).parent
@@ -117,6 +117,19 @@ class RecordingsForAddonsTests(TempMediaMixin, StudyFixtureMixin, TestCase):
         self.assertLess(float(np.abs(values[1] - expected).max()), 1e-3)
         self.assertEqual([(m['time'], m['value']) for m in head['markers']], [(5.0, '1'), (15.0, '2'), (25.0, '3')])
         self.assertNotIn(self.session.subject.identifier, json.dumps(head))
+
+    def test_shaky_blocks_of_an_eeg_keep_their_order_and_late_values_of_a_watch_move_to_their_time(self):
+        for rate, stamps, expected in ((4.0, [0.0, 0.5], ([0, 0.25, 0.5, 0.75, 0.75, 0.75, 1, 1.25], list(range(8)))),
+                                       (0.0, [0.0, 5.0, 3.0], ([0, 3, 5], [0, 2, 1]))):
+            size, writer = 4 if rate else 1, XdfWriter()
+            writer.stream(1, 'Cap', 'EEG' if rate else 'HeartRate', ['a'], rate)
+            for block, stamp in enumerate(stamps):
+                writer.samples(1, [[block * size + i] for i in range(size)], [stamp] + [None] * (size - 1))
+            writer.footer(1)
+            upload = SimpleUploadedFile('rec.xdf', writer.bytes(), content_type='application/octet-stream')
+            made = self.client.post('/api/recordings/', {'session': self.session.id, 'file': upload, 'recording_type': 'LSL'}, format='multipart')
+            _head, times, values = unpack(self.client.get(f"/api/analysis/recordings/x{made.data['id']}-1/").content)
+            self.assertEqual((times.round(6).tolist(), values[0].tolist()), expected)
 
     def test_pulse_of_the_database_is_used_only_without_a_recorded_file(self):
         stream = self.add_pulse()

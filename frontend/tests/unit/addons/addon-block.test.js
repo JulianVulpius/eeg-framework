@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import api from '@/services/api'
 import { isHeldAwake } from '@/composables/useIdleLogout'
+import { nowEpochMs } from '@/services/engineApi'
 import StandardAddonBlock from '@/components/domain/runner/StandardAddonBlock.vue'
 import { fakeBrowser, fakeEngine, fakeServer, mountPage, offline, pass, refused, restore, t } from '../mountPage.js'
 
@@ -79,8 +80,11 @@ const problemOf = async (name) => {
 describe('tasks in the session', () => {
   it('two in a row both send their markers, and the second keeps the connection', async () => {
     await open(['Oddball', 'Go'])
+    vi.setSystemTime(Date.now() + 3600000)
     task('Oddball').emit('trigger', { id: 1, code: '11', label: 'tone' })
     await pass(20)
+    const [{ client_time: time }] = server.of('addon-events')[0].data.events
+    expect(Math.abs(Date.parse(time) - nowEpochMs()), 'the clock of the presentation markers').toBeLessThan(1000)
     done('Oddball', 5)
     expect(await problemOf('Oddball')).toBe('')
     page.props.now = 1

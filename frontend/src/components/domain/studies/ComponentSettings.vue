@@ -54,7 +54,7 @@
         </small>
       </div>
       <Teleport to="body">
-        <FlowDialog v-if="flowOpen" :flow="modelValue.flow" @close="flowOpen = false" @save="saveFlow" />
+        <FlowDialog v-if="flowOpen" :flow="modelValue.flow" :shortest="shortestDuration(shownStimuli)" @close="flowOpen = false" @save="saveFlow" />
       </Teleport>
       <label class="config-check">
         <input type="checkbox" :checked="modelValue.required" @change="set({ required: $event.target.checked })" />
@@ -84,8 +84,8 @@
           </div>
           <div v-if="modelValue.layout === 'slideshow'" class="form-group flex-1">
             <label for="component-advance">{{ $t('views.components.gallery_auto_advance') }}</label>
-            <input id="component-advance" type="number" min="0" max="120" step="1" class="form-control" :value="modelValue.auto_advance_seconds"
-                   @input="set({ auto_advance_seconds: Number($event.target.value) || 0 })" />
+            <NumberInput id="component-advance" whole :min="0" :max="120" :modelValue="modelValue.auto_advance_seconds"
+                         @update:modelValue="set({ auto_advance_seconds: $event })" />
           </div>
         </div>
         <label v-if="modelValue.layout === 'slideshow'" class="config-check">
@@ -95,8 +95,9 @@
       </template>
       <div v-else-if="mediaType === 'IMAGE'" class="form-group">
         <label for="component-seconds">{{ $t('views.components.media_min_seconds') }}</label>
-        <input id="component-seconds" type="number" min="0" step="1" :value="modelValue.min_seconds" class="form-control narrow"
-               @input="set({ min_seconds: Number($event.target.value) || 0 })" />
+        <div class="narrow">
+          <NumberInput id="component-seconds" whole :min="0" :modelValue="modelValue.min_seconds" @update:modelValue="set({ min_seconds: $event })" />
+        </div>
       </div>
       <template v-else-if="mediaType">
         <label class="config-check">
@@ -161,11 +162,13 @@ import StandardTextBlock from '@/components/domain/runner/StandardTextBlock.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
+import NumberInput from '@/components/ui/NumberInput.vue'
 import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { firstWords } from '@/utils/studies/componentKinds'
 import { toQuill2Html } from '@/utils/ui/editorHtml'
 import { tellChange } from '@/utils/ui/tellChange'
+import { shortestDuration } from '@/utils/sessions/presentation'
 import { flowSummary } from '@/utils/sessions/presentationFlow'
 
 const props = defineProps({
@@ -180,6 +183,7 @@ const { t } = useI18n()
 const auth = useAuth()
 const forms = ref([])
 const playlists = ref([])
+const stimuli = ref([])
 const triggerGroups = ref([])
 const assets = ref([])
 const loaded = ref(false)
@@ -193,6 +197,11 @@ const saveFlow = (flow) => {
   set({ flow })
   tellChange(flowButton.value)
 }
+
+const shownStimuli = computed(() => {
+  const listed = playlists.value.find(list => list.id === props.modelValue.playlist)?.stimuli || []
+  return stimuli.value.filter(stimulus => listed.includes(stimulus.id))
+})
 
 const set = (part) => emit('update:modelValue', { ...props.modelValue, ...part })
 const suggest = (name) => emit('suggest', name || '')
@@ -210,8 +219,9 @@ const createForm = async (name) => {
 const LOADS = {
   METADATA_FORM: async () => { forms.value = (await api.get('metadata/groups/')).data },
   PRESENTATION: async () => {
-    const [lists, groups] = await Promise.all([api.get('playlists/'), api.get('triggers/groups/')])
+    const [lists, groups, all] = await Promise.all([api.get('playlists/'), api.get('triggers/groups/'), api.get('stimuli/')])
     playlists.value = lists.data
+    stimuli.value = all.data
     triggerGroups.value = groups.data
     if (!props.modelValue.playlist && groups.data.length === 1) set({ trigger_group: groups.data[0].id })
   }

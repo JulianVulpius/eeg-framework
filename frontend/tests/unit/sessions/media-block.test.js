@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import StandardDeviceSetup from '@/components/domain/runner/StandardDeviceSetup.vue'
 import StandardDocumentBlock from '@/components/domain/runner/StandardDocumentBlock.vue'
+import StandardGalleryBlock from '@/components/domain/runner/StandardGalleryBlock.vue'
 import StandardMediaBlock from '@/components/domain/runner/StandardMediaBlock.vue'
+import { needsScreen } from '@/composables/useIdleLogout'
 import api from '@/services/api'
 import { fakeBrowser, fakeServer, fire, mountPage, offline, pass, restore, t } from '../mountPage.js'
 
@@ -52,6 +54,18 @@ it('leaving the page while a film is playing shows no error: the browser reports
   await expect(windTo(film, 30)).resolves.toBe(8.2)
 })
 
+const cross = { media_type: 'IMAGE', url: '/media/kreuz.png', name: 'Kreuz' }
+it.each([
+  ['a picture with a minimum time', StandardMediaBlock, { parameters: { min_seconds: 2 }, media: cross }],
+  ['a gallery that turns its pages itself', StandardGalleryBlock, { parameters: { layout: 'slideshow', auto_advance_seconds: 1 }, gallery: [cross, cross] }]
+])('%s keeps the screen on until the time is over', async (_name, block, props) => {
+  page = await mountPage(block, props)
+  await pass(1500)
+  expect(needsScreen()).toBe(true)
+  await pass(500)
+  expect(needsScreen()).toBe(false)
+})
+
 it('any other film can be wound to every place', async () => {
   const film = await open({})
   expect(film.props.controlslist).toBeFalsy()
@@ -74,11 +88,15 @@ describe('the page does not go on', () => {
   })
 
   it('while a device has no setup', async () => {
-    fakeServer(api, ({ url }) => (url.includes('phase-device-configs') ? [{ id: 7, device_name: 'Kappe' }] : []))
-    page = await mountPage(StandardDeviceSetup, { parameters: { require_all_devices: true }, sessionId: 12, eventId: 5, pageGroupId: 10 })
+    const planned = [{ id: 7, device_model_id: 1, device_name: 'Kappe' }, { id: 8, device_model_id: 2, device_name: 'Uhr' },
+      { id: 9, device_model_id: 3, device_name: 'Gurt' }]
+    const setups = [{ id: 1, phase_config: null, device_model: 3, final_channels: {} }]
+    fakeServer(api, ({ url }) => (url.includes('phase-device-configs') ? planned : setups))
+    page = await mountPage(StandardDeviceSetup, { parameters: { require_all_devices: true }, needed: [1, 3], sessionId: 12, eventId: 5, pageGroupId: 10 })
     await pass(10)
     await expect(page.use.submit()).rejects.toThrow('device setup missing')
     await pass()
     expect(page.text).toContain(t('views.runner.device_setup_required', { devices: 'Kappe' }))
+    expect(page.text).not.toContain('Kappe, ')
   })
 })

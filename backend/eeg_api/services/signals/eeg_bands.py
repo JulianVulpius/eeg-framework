@@ -8,12 +8,14 @@ from eeg_api.services.signals.frequency_bands import BAND_KEYS, BANDS, band_tupl
 from eeg_api.services.signals.signal_markers import Segments, marker_streams
 from eeg_api.services.signals.xdf import XdfError, common_time
 from eeg_api.services.signals.xdf_data import MAX_CHANNELS, channel_names, chosen_stream, picked_channels
-from eeg_api.services.signals.xdf_samples import FORMAT_CODES, NUMPY_MISSING, find_gaps, missing_samples, np, sample_blocks
+from eeg_api.services.signals.xdf_samples import (
+    FORMAT_CODES, NUMPY_MISSING, find_gaps, in_time_order, missing_samples, np, sample_blocks,
+)
 
 WINDOWS_S = (1.0, 2.0, 4.0)
 DEFAULT_WINDOW_S = 2.0
 MAX_SAMPLES = 3_000_000
-VERSION = 3
+VERSION = 4
 
 
 class BandPowerError(CodedError, XdfError):
@@ -113,30 +115,24 @@ class _Signal:
         first, last = _ends(stream, times)
         origin = meta.get("start_timestamp")
         if origin is None:
-            origin = common_time(stream, first)
+            origin = common_time(stream, first or 0.0)
         self.srate = float(stream["nominal_srate"])
-        self.start_s = common_time(stream, first) - origin
-        self.end_s = common_time(stream, last) - origin
-        self.t, self.values = _in_order(common_time(stream, times) - origin, values)
+        if first is None:
+            self.start_s, self.end_s = 0.0, meta.get("duration_s") or 0.0
+        else:
+            self.start_s, self.end_s = common_time(stream, first) - origin, common_time(stream, last) - origin
+        self.t, self.values = in_time_order(common_time(stream, times) - origin, values, self.srate)
 
     def index_of(self, moments, side: str = "left") -> list[int]:
         return [int(index) for index in np.searchsorted(self.t, moments, side=side)]
 
 
-def _ends(stream: dict, times) -> tuple[float, float]:
+def _ends(stream: dict, times) -> tuple[float | None, float | None]:
     first, last = stream.get("first_timestamp"), stream.get("last_timestamp")
     if len(times):
         first = float(times[0]) if first is None else first
         last = float(times[-1]) if last is None or last <= first else last
-    first = first or 0.0
-    return first, last if last is not None and last > first else first
-
-
-def _in_order(t, values):
-    if len(t) < 2 or not bool(np.any(np.diff(t) < 0)):
-        return t, values
-    order = np.argsort(t, kind="stable")
-    return t[order], values[order]
+    return first, last if None not in (first, last) and last > first else first
 
 
 class _Spectra:

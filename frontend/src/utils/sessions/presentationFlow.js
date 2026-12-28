@@ -1,3 +1,4 @@
+import { shownNumber } from '@/utils/numberText'
 import { seededRandomInt, shuffle } from '@/utils/random'
 
 const FLOW_SWITCHES = ['autoTransition', 'blackscreen', 'photodiode', 'pauseEnabled', 'shuffle']
@@ -21,7 +22,7 @@ export function isSameFlow (first, second) {
 export function flowSummary (flow, t) {
   const known = flowOf(flow)
   return FLOW_SWITCHES.filter(name => known[name])
-    .map(name => t(`presentation_flow.short.${name}`, { seconds: known.transitionTimeS })).join(', ') || t('presentation_flow.short.plain')
+    .map(name => t(`presentation_flow.short.${name}`, { seconds: shownNumber(known.transitionTimeS) })).join(', ') || t('presentation_flow.short.plain')
 }
 
 export const mixedOrder = (items, seed) => shuffle(items, seededRandomInt(seed))

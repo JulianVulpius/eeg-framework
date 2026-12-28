@@ -108,6 +108,10 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(data, Path(folder) / 'Daten', 'eine installierte Fassung legt ihre Daten in den Datenordner')
             self.assertNotIn(root, [data, *data.parents], 'der Datenordner darf nicht im Programmordner liegen')
             self.assertEqual(run_tests.data_dir({'EEG_DATA_DIR': str(root.parent / 'woanders')}, root), root.parent / 'woanders')
+            for account in ('labor$', '50%Stelle'):
+                (root / run_tests.MARKER).write_text(json.dumps({'data_dir': '$EEG_PROFIL/Daten'}), encoding='utf-8')
+                with mock.patch.dict(os.environ, {'EEG_PROFIL': f'{folder}/{account}'}):
+                    self.assertEqual(run_tests.data_dir({}, root), Path(folder) / account / 'Daten')
             (root / run_tests.MARKER).write_text(json.dumps({'data_dir': '%GIBT_ES_NICHT_XYZ%\\Daten'}), encoding='utf-8')
             self.assertIsNone(run_tests.data_dir({}, root))
             (root / run_tests.MARKER).write_text('kaputt', encoding='utf-8')
@@ -141,6 +145,18 @@ class InstallerTests(unittest.TestCase):
         with mock.patch.object(run_tests, 'installation', lambda root=None: None):
             self.assertEqual(starten.default_mode(), 'lokal')
             self.assertIn('setup.bat', starten.not_set_up_text()[0])
+
+    def test_an_installed_copy_without_a_data_folder_does_not_start_and_says_why(self):
+        said = []
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, {'EEG_DATA_DIR': ''}), \
+                mock.patch.multiple(run_tests, installation=lambda root=None: {'data_dir': '%GIBT_ES_NICHT_XYZ%\\Daten'},
+                                    BACKEND_PY=Path(__file__), ENGINE_PY=Path(__file__), FRONTEND=Path(folder)), \
+                mock.patch.multiple(paket, repair=mock.DEFAULT, hold_running_mark=mock.DEFAULT, language=lambda *a, **k: 'en'), \
+                mock.patch.object(starten, 'speaker', lambda: said.append):
+            make_files(Path(folder), ['dist/index.html'])
+            self.assertFalse(starten.is_set_up())
+            self.assertEqual((starten.main([]), fenster.run(notify=lambda text, kind: said.append(text))), (1, 1))
+        self.assertEqual(sum('cannot find its data folder' in line for line in said), 2)
 
     def test_the_packages_follow_the_copy_wherever_it_is_installed(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -496,6 +512,9 @@ class ReleaseTests(unittest.TestCase):
             self.assertIn(package, text)
         self.assertIn('pull --ff-only', text)
         self.assertIn("'danach-starten'", text)
+        asked = text.index('print(sys.executable)')
+        for utf8 in ("$env:PYTHONIOENCODING = 'utf-8'", '[Console]::OutputEncoding = [Text.Encoding]::UTF8'):
+            self.assertLess(-1, text.find(utf8, 0, asked), 'sonst wird aus Jörg im Pfad von Python J÷rg')
         self.assertIn('WindowsApps', text, 'der Python-Platzhalter des Microsoft Store zählt nicht')
 
     def test_the_workflow_builds_a_release_for_a_tag_of_the_version(self):

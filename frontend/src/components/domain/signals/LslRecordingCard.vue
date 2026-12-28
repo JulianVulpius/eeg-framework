@@ -28,7 +28,7 @@
 
       <div v-if="phase === 'recording' && current" class="rec-state">
         <span class="rec-dot" aria-hidden="true"></span>
-        <span>
+        <span class="rec-file">
           <strong>{{ $t('lsl.card.recording') }}</strong> {{ current.filename }}
           <small class="d-block text-muted">
             {{ formatElapsed(current.elapsed_s || 0) }} · {{ formatBytes(current.size) }}
@@ -89,7 +89,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
-import api, { apiErrorMessage } from '@/services/api'
+import api, { failureText } from '@/services/api'
 import { engineError, lslApi } from '@/services/engineApi'
 import { formatElapsed } from '@/utils/signals/biosignal'
 import { formatBytes } from '@/utils/files/files'
@@ -136,8 +136,10 @@ let stopping = null
 let hadEeg = false
 let eegConfirmed = false
 let grown = { size: -1, at: 0 }
+let wasUnheard = false
 const lost = ref(false)
 const stuck = ref(false)
+const unheard = ref(false)
 const otherSession = computed(() => phase.value === 'recording' && !!current.value && !!props.sessionId && !!current.value.session_id
   && Number(current.value.session_id) !== props.sessionId)
 const problem = computed(() => {
@@ -145,6 +147,7 @@ const problem = computed(() => {
   if (lost.value) return 'recorder_lost'
   if (current.value?.file_seen === false && !current.value.size) return 'file_not_seen'
   if (stuck.value) return 'file_stuck'
+  if (unheard.value) return 'markers_unheard'
   return otherSession.value && !props.locked ? 'other_session' : ''
 })
 watch(problem, (key) => { if (key) emit('problem', t(`lsl.card.${key}`)) })
@@ -174,10 +177,13 @@ const loadStatus = async () => {
   try {
     status.value = await lslApi.status()
     statusError.value = ''
-    const { recording } = status.value
+    const { recording, markers } = status.value
     if (recording?.recording) {
       current.value = recording.current
       lost.value = status.value.labrecorder?.reachable === false
+      const isUnheard = Boolean(markers?.active && markers.heard === false)
+      unheard.value = isUnheard && wasUnheard
+      wasUnheard = isUnheard
       watchSize(recording.current)
       if (phase.value === 'idle') phase.value = 'recording'
     } else if (phase.value === 'recording') {
@@ -207,7 +213,7 @@ const runChecks = async () => {
 const startRecording = async () => {
   error.value = ''
   phase.value = 'starting'
-  lost.value = stuck.value = false
+  lost.value = stuck.value = unheard.value = wasUnheard = false
   grown = { size: -1, at: Date.now() }
   try {
     current.value = await lslApi.startRecording({ session_id: props.sessionId, participant: props.participant, task: props.task })
@@ -231,7 +237,7 @@ const waitForLog = async () => {
 const sendImport = async (session, file) => {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await api.post('lsl/import/', { session, file }, { hideToast: true, timeout: 0 })
+      return await api.post('lsl/import/', { session, file }, { hideToast: true, silentErrors: true, timeout: 0 })
     } catch (failure) {
       if (failure.response?.data?.error_code !== 'FILE_IN_USE' || attempt === IN_USE_TRIES) throw failure
       await wait(IN_USE_WAIT_MS)
@@ -251,7 +257,7 @@ const importFile = async (name) => {
     importInfo.value = { moved_to: response.data.moved_to, move_error: response.data.move_error }
     emit('imported', response.data.recording)
   } catch (failure) {
-    importError.value = apiErrorMessage(failure, t('lsl.card.import_failed'))
+    importError.value = failureText(failure, t('lsl.card.import_failed'))
   } finally {
     phase.value = 'idle'
   }
@@ -356,8 +362,10 @@ onBeforeUnmount(() => {
 .lv-warn .lv-icon { background: var(--warning); }
 .lv-error { background: var(--danger-subtle); border-color: var(--danger-border); color: var(--danger-text); }
 .lv-error .lv-icon { background: var(--danger); }
-.rec-state { display: flex; gap: var(--space-3); align-items: center; padding: 8px 10px; border-radius: var(--radius);
+.rec-state { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; padding: 8px 10px; border-radius: var(--radius);
   background: var(--danger-subtle); margin-bottom: var(--space-3); font-size: var(--fs-sm); }
+.rec-file { flex: 1 1 140px; }
+.rec-file, .lsl-checks li { overflow-wrap: anywhere; }
 .rec-stop { margin-left: auto; }
 .rec-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--danger); animation: blink 1.2s infinite; flex-shrink: 0; }
 @keyframes blink { 50% { opacity: 0.3; } }

@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import api from '@/services/api'
-import engineApi from '@/services/engineApi'
+import engineApi, { connectEngineWS, disconnectEngineWS } from '@/services/engineApi'
 import { useAuth } from '@/composables/useAuth'
+import { useGlobalModal } from '@/composables/useGlobalModal'
 import LslRecordingCard from '@/components/domain/signals/LslRecordingCard.vue'
 import PulseRecordingRow from '@/components/domain/presentation/PulseRecordingRow.vue'
-import { fakeBrowser, fakeEngine, fakeServer, mountPage, offline, pass, refused, restore, t } from '../mountPage.js'
+import RecordingPlanCard from '@/components/domain/presentation/RecordingPlanCard.vue'
+import { fakeBrowser, fakeEngine, fakeServer, fire, mountPage, offline, pass, refused, restore, t } from '../mountPage.js'
 
 let server, page, browser
 
@@ -15,6 +17,7 @@ beforeEach(() => {
 afterEach(async () => {
   if (page) await page.leave()
   page = null
+  useGlobalModal().closeWarning()
   restore()
 })
 
@@ -22,7 +25,7 @@ describe('the recording in a file by LabRecorder', () => {
   let lab, story, problems, imports
 
   beforeEach(() => {
-    lab = { running: null, reachable: true, eeg: true, ready: true, grows: true, seen: true, size: 0, number: 0 }
+    lab = { running: null, reachable: true, heard: true, eeg: true, ready: true, grows: true, seen: true, size: 0, number: 0 }
     story = []
     problems = []
     imports = []
@@ -30,7 +33,8 @@ describe('the recording in a file by LabRecorder', () => {
       if (url === 'lsl/status') {
         if (lab.running && lab.grows) lab.size += 1000
         const current = lab.running && { ...lab.running, size: lab.size, elapsed_s: 5, local: true }
-        return { available: true, labrecorder: { reachable: lab.reachable }, recording: { recording: !!lab.running, current } }
+        const markers = { active: true, heard: !!lab.running && lab.heard }
+        return { available: true, markers, labrecorder: { reachable: lab.reachable }, recording: { recording: !!lab.running, current } }
       }
       if (url === 'lsl/preflight') {
         story.push('check')
@@ -188,6 +192,23 @@ describe('the recording in a file by LabRecorder', () => {
     expect(page.text).toContain(say('file_stuck'))
   })
 
+  it('a recording without the markers is told before the presentation starts, and only while it is so', async () => {
+    await open()
+    await page.use.startChecked()
+    await pass(9000)
+    expect(page.node('lsl-problem')).toBeNull()
+    lab.heard = false
+    await pass(3000)
+    expect(page.node('lsl-problem')).toBeNull()
+    expect(await page.use.startChecked()).toBe(true)
+    await pass()
+    expect(page.text).toContain(say('markers_unheard'))
+    expect(problems).toEqual([say('markers_unheard')])
+    lab.heard = true
+    await pass(3000)
+    expect(page.node('lsl-problem')).toBeNull()
+  })
+
   it('everything is checked again before each start', async () => {
     await open()
     await pass(40 * 60000)
@@ -222,11 +243,11 @@ describe('the recording in a file by LabRecorder', () => {
     expect(await page.use.startChecked()).toBe(true)
   })
 
-  it('a file still in use is imported a little later, another refusal is shown at once', async () => {
+  it('a file still in use is imported a little later without a word, another refusal is shown at once and only in the card', async () => {
     let busy = 4
     server.answer = ({ data }) => {
       imports.push(data)
-      if (busy-- > 0) throw refused(400, { error_code: 'FILE_IN_USE', detail: 'The file is still being written.' })
+      if (busy-- > 0) throw refused(409, { error_code: 'FILE_IN_USE', detail: 'The file is still being written.' })
       return { recording: { id: 1, metadata: { streams: [] } } }
     }
     await open()
@@ -240,13 +261,14 @@ describe('the recording in a file by LabRecorder', () => {
 
     server.answer = ({ data }) => {
       imports.push(data)
-      throw refused(400, { error_code: 'NO_XDF', detail: 'Das ist keine XDF-Datei.' })
+      throw refused(404, { error_code: 'FILE_NOT_FOUND', detail: 'Die Datei ist nicht mehr da.' })
     }
     await page.use.startChecked()
     page.use.stopSoon()
     await pass(20000)
     expect(imports.length).toBe(6)
-    expect(page.text).toContain('Das ist keine XDF-Datei.')
+    expect(page.text).toContain('Die Datei ist nicht mehr da.')
+    expect(useGlobalModal().isWarningOpen.value).toBe(false)
     server.answer = () => ({ recording: { id: 2, metadata: { streams: [] } } })
     await page.click(say('import_again'))
     await pass(10)
@@ -278,8 +300,8 @@ describe('the recording of the pulse', () => {
     page = await mountPage(PulseRecordingRow, { sessionId: 1, playlist: 'Wörter' })
     await pass(10)
   })
-  const beat = async (bpm) => {
-    engine.say('/ws/heartrate', { bpm })
+  const beat = async (bpm, sender = 1) => {
+    engine.say('/ws/heartrate', { bpm, sender })
     await pass(1000)
   }
 
@@ -316,6 +338,22 @@ describe('the recording of the pulse', () => {
     expect(page.node('pulse-saved').props.class).toContain('note-success')
   })
 
+  it('warns while two watches send at the same time, but not when one of them only connects again', async () => {
+    const warns = () => page.text.includes(t('signals.mixed', { name: t('signals.pulse') }))
+    await beat(61, 1)
+    await beat(62, 1)
+    await beat(63, 2)
+    await beat(64, 2)
+    expect(warns(), 'the same watch with a new connection').toBe(false)
+    await beat(118, 3)
+    await beat(65, 2)
+    expect(warns()).toBe(true)
+    for (let i = 0; i < 9; i++) await beat(66, 2)
+    expect(warns()).toBe(true)
+    await beat(66, 2)
+    expect(warns(), 'the second watch is off').toBe(false)
+  })
+
   it('a recording without a single value is no success', async () => {
     await page.use.start()
     page.use.stop()
@@ -323,5 +361,80 @@ describe('the recording of the pulse', () => {
     expect(streams[0].stopped).toBe(true)
     expect(page.node('pulse-saved').props.class).toContain('note-warning')
     expect(page.text).toContain(t('views.biosignal.nothing_saved'))
+  })
+})
+
+describe('the choice of what is recorded with a presentation', () => {
+  let engine, pulse
+
+  beforeEach(async () => {
+    engine = fakeEngine()
+    server = fakeServer(api, ({ url }) => {
+      if (url === 'auth/state/') return { user: { is_admin: true } }
+      return url === 'modalities/' ? [{ id: 4, identifier: 'HR' }] : { id: 1 }
+    })
+    fakeServer(engineApi, () => ({ available: false }))
+    await useAuth().refresh()
+    connectEngineWS()
+  })
+  afterEach(disconnectEngineWS)
+
+  const open = async (props) => {
+    if (page) await page.leave()
+    page = await mountPage(RecordingPlanCard, { sessionId: 1, onPulse: (now) => { pulse = now }, ...props })
+    await pass(10)
+  }
+  const beat = async (bpm = 70) => {
+    engine.say('/ws/heartrate', { bpm })
+    await pass(10)
+  }
+  const tick = async (name, checked) => {
+    await fire(Object.assign(page.node(`plan-${name}`), { checked }), 'change')
+    await pass(10)
+  }
+
+  it('a planned watch is ticked as soon as it sends and stays so, until somebody decides', async () => {
+    await open({ watchPlanned: true })
+    expect(pulse.wanted, 'a planned device can be something else than a watch').toBe(false)
+    await beat()
+    expect(pulse).toEqual({ wanted: true, live: true })
+    await pass(20000)
+    expect(pulse).toEqual({ wanted: true, live: false })
+    await tick('lsl', true)
+    expect(pulse.wanted, 'the file of LabRecorder holds the watch as well').toBe(false)
+    await tick('lsl', false)
+    await tick('pulse', false)
+    await beat()
+    expect(pulse).toEqual({ wanted: false, live: true })
+    await open({ watchPlanned: false })
+    await tick('pulse', true)
+    await open({ watchPlanned: false })
+    expect(pulse.wanted).toBe(true)
+  })
+
+  it('a recording that began by itself keeps its last values, even when the next session is chosen meanwhile', async () => {
+    await open({ watchPlanned: true })
+    await beat()
+    expect(await page.use.start()).toEqual({ ok: true })
+    page.use.stop()
+    Object.assign(page.props, { watchPlanned: false, locked: true })
+    await pass()
+    await beat(71)
+    await pass(3000)
+    expect(server.of('/samples/').flatMap(call => call.data.map(sample => sample.value))).toContain(71)
+    expect([server.of('/stop/').length, pulse.wanted]).toEqual([1, false])
+  })
+
+  it('a watch that sends without being recorded is noticed, but only before the start and not without a session', async () => {
+    for (const props of [{ locked: true }, { sessionId: null }]) {
+      await open(props)
+      await beat()
+      expect(pulse.live).toBe(false)
+    }
+    await open()
+    await beat()
+    expect(pulse).toEqual({ wanted: false, live: true })
+    await tick('lsl', true)
+    expect(pulse).toEqual({ wanted: false, live: false })
   })
 })

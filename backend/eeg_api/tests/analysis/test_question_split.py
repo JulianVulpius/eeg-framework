@@ -1,3 +1,6 @@
+import csv
+import io
+import json
 from unittest.mock import patch
 
 from django.contrib.contenttypes.models import ContentType
@@ -126,6 +129,24 @@ class QuestionConditionApiTests(ConditionFixture, TestCase):
         self.assertEqual(data['grouped_by']['source'], 'subject')
         csv_text = self.get(condition_question=self.hand.id, condition_from='subject', download='questions')
         self.assertIn(';rechts\r\n', csv_text.content.decode('utf-8-sig'))
+
+    def test_every_number_of_the_table_counts_the_answers(self):
+        questions = {name: MetaDataDefinition.objects.create(name=name, expected_data_type=kind, choices=choices)
+                     for name, kind, choices in (('Farben', 'RANKING', ['Rot', 'Blau']), ('Notiz', 'STRING', []),
+                                                 ('Ruhig', 'SCALE', []), ('Seite', 'CHOICE', ['links', 'rechts']))}
+        first_red, first_blue = json.dumps(['Rot', 'Blau']), json.dumps(['Blau', 'Rot'])
+        given = {'Farben': (first_red, first_red, first_blue, ''), 'Notiz': ('müde', '', '', ''),
+                 'Ruhig': ('4', '1', '4', '3'), 'Seite': ('links', '', 'links', '')}
+        state = form('Zustand', *questions.values())
+        for place, session in enumerate(self.sessions):
+            answer(session, state, values={question: given[name][place] for name, question in questions.items()})
+        table = csv.reader(io.StringIO(self.get(download='questions').content.decode('utf-8-sig')), delimiter=';')
+        self.assertEqual(next(table), QUESTION_HEADER)
+        self.assertEqual([row[1:3] + row[6:13] for row in table if row[0] == 'Zustand' and row[3] == '(all)'], [
+            ['Farben', 'RANKING', '3', '', '', '', '', '', 'Rot=1.3333; Blau=1.6667'],
+            ['Notiz', 'STRING', '1', '', '', '', '', '', ''],
+            ['Ruhig', 'SCALE', '4', '3,0', '1,4142', '3,5', '1,0', '4,0', ''],
+            ['Seite', 'CHOICE', '2', '', '', '', '', '', 'links=2; rechts=0']])
 
     def test_nonsense_is_refused_politely(self):
         self.assertEqual(self.get(condition_question='abc').status_code, 400)

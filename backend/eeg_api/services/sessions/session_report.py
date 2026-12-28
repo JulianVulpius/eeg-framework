@@ -11,7 +11,7 @@ from eeg_api.server_messages import translate
 from eeg_api.services.accounts.accounts import display_name
 from eeg_api.services.participants.take_home import public_state
 from eeg_api.services.sessions.presentation_flow import flow_changes
-from eeg_api.services.sessions.session_service import device_label, ensure_snapshot
+from eeg_api.services.sessions.session_service import device_label, ensure_snapshot, form_names
 from eeg_api.services.sessions.snapshots import (
     place_name, places, snapshot_document_components, snapshot_form_components, snapshot_forms,
 )
@@ -54,15 +54,15 @@ def generate_report(session: Session) -> dict[str, Any]:
 def _forms(session, snapshot):
     components, older_forms = snapshot_form_components(snapshot), snapshot_forms(snapshot)
     subject_user_id = session.subject.user_id
-    instances = MetaDataGroupInstance.objects.filter(
-        content_type=ContentType.objects.get_for_model(Session), object_id=session.id)
-    forms = []
-    for instance in instances.select_related('group', 'created_by').order_by('created_at'):
+    instances = list(MetaDataGroupInstance.objects.filter(
+        content_type=ContentType.objects.get_for_model(Session), object_id=session.id
+    ).select_related('group', 'created_by').order_by('created_at', 'id'))
+    names, forms = form_names(instances, snapshot), []
+    for instance in instances:
         component = components.get((instance.component_id, instance.repeat))
         form = component['form'] if component else older_forms.get(instance.group_id)
-        older_name = older_forms.get(instance.group_id, {}).get('group_name') or instance.group.name
         forms.append({
-            "group_name": component['label'] if component else older_name,
+            "group_name": names[instance.id],
             "component_id": instance.component_id,
             "position": component['position'] if component else None,
             "manual": instance.creation_source == MetaDataGroupInstance.CreationSource.MANUAL,

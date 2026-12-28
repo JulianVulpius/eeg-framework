@@ -71,6 +71,40 @@ describe('a questionnaire whose stored answers do not load', () => {
     expect(sent()[2]).toEqual([{ definition_id: 2, value: '' }])
   })
 
+  it('before the automatic sign-out it is stored when complete, without a word when not', async () => {
+    const server = fakeServer(api, () => ({}))
+    const sent = () => server.of('save_metadata/').filter(call => call.method === 'post').map(call => call.data.values)
+    const strict = { ...form, definitions: form.definitions.map(question => ({ ...question, is_required: true })) }
+    page = await mountPage(StandardMetadataForm, { parameters: {}, sessionId: 1, componentId: 9, form: strict })
+    const type = (id, value) => fire(page.node(node => node.props.id === `q-9-${id}`), 'input', { target: { value } })
+    await type(1, '8')
+    await page.use.saveIfComplete()
+    expect([sent(), page.text.includes(t('errors.required_field'))]).toEqual([[], false])
+    await type(2, 'gut')
+    await page.use.saveIfComplete()
+    await page.use.saveIfComplete()
+    expect(sent()).toEqual([[{ definition_id: 1, value: 8 }, { definition_id: 2, value: 'gut' }]])
+  })
+
+  it('before the automatic sign-out it does not take the place of answers another window has stored meanwhile', async () => {
+    const answers = { 2: 'gut' }
+    const server = fakeServer(api, ({ url }) => (url.endsWith('/saved_metadata/') ? { ...answers } : {}))
+    const sent = () => server.of('save_metadata/').filter(call => call.method === 'post').map(call => call.data.values)
+    page = await mountPage(StandardMetadataForm, { parameters: {}, sessionId: 1, componentId: 9, form })
+    const type = (id, value) => fire(page.node(node => node.props.id === `q-9-${id}`), 'input', { target: { value } })
+    await type(2, 'sehr gut ')
+    await page.use.saveIfComplete()
+    answers[2] = 'sehr gut'
+    await type(1, '3')
+    answers[1] = '8'
+    await page.use.saveIfComplete()
+    expect(sent()).toEqual([[{ definition_id: 2, value: 'sehr gut ' }]])
+    delete answers[1]
+    await type(2, 'schlecht')
+    await page.use.saveIfComplete()
+    expect(sent()[1]).toEqual([{ definition_id: 1, value: 3 }, { definition_id: 2, value: 'schlecht' }])
+  })
+
   it('leaves alone what another window has stored since it was opened, and still counts as done', async () => {
     const answers = {}
     const server = fakeServer(api, ({ url, data }) => {

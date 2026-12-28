@@ -11,6 +11,7 @@ from eeg_api.models import (
     PageGroup, PageGroupPage, Recording, Session, SubjectProfile,
 )
 from eeg_api.services.exports.bids import BidsExport
+from eeg_api.services.exports.session_export import SessionExport
 from eeg_api.services.exports.xlsx_output import column_letters, xlsx_file
 from eeg_api.services.imports.xlsx_reader import read_xlsx
 from eeg_api.services.signals.xdf_writer import demo_recording
@@ -180,6 +181,10 @@ class ExplanationTests(FormatCase):
             self.assertIn('name="Erklärung der Spalten"', archive.read('xl/workbook.xml').decode())
         row, = self.table(file_type='xlsx')
         self.assertEqual((row['Fragen - Ruhig'], row['Fragen - Hand'], row['start']), ('4', '2', '2026-03-04 10:00'))
+        (wide, sessions), (long, answers) = (SessionExport([self.session]).table(layout, typed=True) for layout in ('wide', 'long'))
+        numbers = dict(zip(wide, next(sessions)))
+        scales = [row[long.index('value')] for row in answers if row[long.index('data_type')] == 'SCALE']
+        self.assertEqual((numbers['Fragen - Ruhig'], numbers['Fragen - Hand'], scales), (4, 2, [4]))
         before = list(MetaDataValue.objects.order_by('pk').values_list('pk', 'value'))
         for mode in ('fill', 'overwrite'):
             result = self.client.post('/api/import/answers/', {

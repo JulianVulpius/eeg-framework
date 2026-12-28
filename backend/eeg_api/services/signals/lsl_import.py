@@ -27,6 +27,7 @@ from eeg_api.services.signals.xdf import PARSER_VERSION, XdfError, read_xdf
 logger = logging.getLogger(__name__)
 
 IN_USE_SECONDS = 3.0
+SHARING_VIOLATION = 32
 MATCH_TOLERANCE_S = 0.001
 HEART = {'ECG', 'HR', 'PULSE', 'BPM', 'PPG'}
 
@@ -43,8 +44,16 @@ def incoming_dir() -> Path:
     return Path(settings.EEG_LSL_INCOMING_DIR)
 
 
-def _in_use(stat) -> bool:
-    return time.time() - stat.st_mtime < IN_USE_SECONDS
+def _held_open(path: Path) -> bool:
+    try:
+        os.rename(path, path)
+    except OSError as exc:
+        return getattr(exc, 'winerror', None) == SHARING_VIOLATION
+    return False
+
+
+def _in_use(path: Path) -> bool:
+    return time.time() - path.stat().st_mtime < IN_USE_SECONDS or _held_open(path)
 
 
 def list_incoming(matcher=None) -> list[dict]:
@@ -58,7 +67,7 @@ def list_incoming(matcher=None) -> list[dict]:
         stat = path.stat()
         kind = path.suffix.lower()
         item = {
-            'name': path.name, 'size': stat.st_size, 'in_use': _in_use(stat),
+            'name': path.name, 'size': stat.st_size, 'in_use': _in_use(path),
             'modified': datetime.fromtimestamp(stat.st_mtime, tz=dt_timezone.utc).isoformat(timespec='seconds'),
         }
         if kind != '.xdf':
@@ -140,7 +149,7 @@ def read_metadata(path: str, session) -> dict:
 
 def lsl_events(session_id) -> list[dict]:
     return list(TriggerEvent.objects.filter(run__session_id=session_id, lsl_time__isnull=False)
-                .values('lsl_time', 'trigger_value', 'message'))
+                .values('lsl_time', 'trigger_value', 'message', 'run_id'))
 
 
 def refresh_metadata(recording: Recording) -> dict:
@@ -245,7 +254,7 @@ def import_upload(session, upload, description: str = '', device_instance=None) 
 
 def import_file(session, name: str, description: str = '', device_instance=None) -> tuple[Recording, dict]:
     path = resolve_incoming(name)
-    if _in_use(path.stat()):
+    if _in_use(path):
         raise LslImportError('FILE_IN_USE', 'The file is still being written (is LabRecorder still recording?).', 409)
     recording = _save(session, path, path.name, description, device_instance)
     info = {'moved_to': None, 'move_error': None}

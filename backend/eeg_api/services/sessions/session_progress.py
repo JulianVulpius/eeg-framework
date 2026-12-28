@@ -4,26 +4,28 @@ from typing import Any
 from django.contrib.contenttypes.models import ContentType
 
 from eeg_api.models import (
-    BiosignalStream, DeviceInstance, DocumentConfirmation, EventGroupPageGroupDevice, MetaDataDefinition,
+    BiosignalStream, DeviceInstance, DocumentConfirmation, EventGroupPageGroupDevice, MetaDataDefinition, MetaDataGroup,
     MetaDataGroupInstance, MetaDataValue, PresentationRun, Recording, Session,
 )
 from eeg_api.services.batches import batches
 from eeg_api.services.forms.conditions import shown_questions
 from eeg_api.services.sessions.session_service import ensure_snapshot
-from eeg_api.services.sessions.snapshots import places
+from eeg_api.services.sessions.snapshots import places, still_asked
 
 BEFORE_RESET = 'before_reset'
 
 
 class SessionProgress:
 
-    def __init__(self, planned_devices=(), existing_questions=frozenset()):
+    def __init__(self, needed_devices=frozenset(), existing_questions=frozenset(), existing_forms=None):
         self.existing_questions = existing_questions
+        self.existing_forms = existing_forms
         self.answers = {}
         self.answers_without_place = {}
+        self.any_recording = False
         self.uploaded = set()
         self.confirmed = set()
-        self.planned_devices = set(planned_devices)
+        self.needed_devices = needed_devices
         self.devices_set_up = set()
         self.any_run = False
         self.any_stream = False
@@ -38,6 +40,10 @@ class SessionProgress:
         here = {(component.get('id'), repeat, playlist), (component.get('id'), repeat, None)}
         return bool(here & self.shown) or playlist in self.shown_playlists or bool(name) and name in self.shown_names
 
+    def has_lost_its_form(self, component):
+        is_form = component.get('type') == 'METADATA_FORM' and bool(component.get('form'))
+        return is_form and self.existing_forms is not None and component['form'].get('group_id') not in self.existing_forms
+
     def answers_of(self, component, repeat):
         answers = self.answers.get((component.get('id'), repeat))
         if answers is None and component['type'] == 'METADATA_FORM' and not repeat:
@@ -49,19 +55,22 @@ def load_progress_data(sessions) -> dict[int, SessionProgress]:
     sessions = list(sessions)
     planned = _planned_devices({session.phase_id for session in sessions})
     existing = set(MetaDataDefinition.objects.values_list('id', flat=True)) if sessions else set()
-    progress_of = {session.id: SessionProgress(planned[session.phase_id], existing) for session in sessions}
+    forms = set(MetaDataGroup.objects.values_list('id', flat=True)) if sessions else set()
+    progress_of = {session.id: SessionProgress(_needed_devices(session, planned[session.phase_id]), existing, forms)
+                   for session in sessions}
     for ids in batches(progress_of):
         _load_answers(ids, progress_of)
         _load_runs(ids, progress_of)
         _load_streams_and_earlier_runs(ids, progress_of)
-        for session_id, *place in Recording.objects.filter(session_id__in=ids, component__isnull=False).values_list(
+        for session_id, *place in Recording.objects.filter(session_id__in=ids).values_list(
                 'session_id', 'component_id', 'repeat'):
+            progress_of[session_id].any_recording = True
             progress_of[session_id].uploaded.add(tuple(place))
         for session_id, *place in DocumentConfirmation.objects.filter(session_id__in=ids).values_list(
                 'session_id', 'component_id', 'repeat'):
             progress_of[session_id].confirmed.add(tuple(place))
-        for session_id, device_id in DeviceInstance.objects.filter(session_id__in=ids).exclude(phase_config=None).values_list(
-                'session_id', 'phase_config_id'):
+        for session_id, device_id in DeviceInstance.objects.filter(session_id__in=ids).values_list(
+                'session_id', 'device_model_id'):
             progress_of[session_id].devices_set_up.add(device_id)
     return progress_of
 
@@ -69,9 +78,17 @@ def load_progress_data(sessions) -> dict[int, SessionProgress]:
 def _planned_devices(phase_ids):
     planned = defaultdict(set)
     for ids in batches(phase_ids):
-        for phase_id, device_id in EventGroupPageGroupDevice.objects.filter(phase_id__in=ids).values_list('phase_id', 'id'):
-            planned[phase_id].add(device_id)
+        for phase_id, *entry in EventGroupPageGroupDevice.objects.filter(phase_id__in=ids).values_list(
+                'phase_id', 'id', 'device_from_pool__device_model_id'):
+            planned[phase_id].add(tuple(entry))
     return planned
+
+
+def _needed_devices(session, planned_now):
+    at_start = (session.snapshot or {}).get('devices')
+    if at_start is not None:
+        planned_now = planned_now & {(device['plan_id'], device['id']) for device in at_start}
+    return {device_id for _plan_id, device_id in planned_now}
 
 
 def _load_answers(ids, progress_of):
@@ -140,6 +157,8 @@ def page_progress(session: Session, pages, progress=None):
 def _component_state(component, repeat, progress):
     kind, settings = component.get('type'), component.get('parameters') or {}
     place = (component.get('id'), repeat)
+    if progress.has_lost_its_form(component):
+        return True, False
     if kind in ('METADATA_FORM', 'ADDON') and component.get('form'):
         return _form_state(component, repeat, progress)
     if kind == 'RECORDING_UPLOAD':
@@ -151,8 +170,8 @@ def _component_state(component, repeat, progress):
         shown = progress.was_shown(component, repeat)
         return shown or not settings.get('required', True), shown
     if kind == 'DEVICE_SETUP':
-        missing = progress.planned_devices - progress.devices_set_up
-        return not (settings.get('require_all_devices') and missing), bool(progress.planned_devices & progress.devices_set_up)
+        missing = progress.needed_devices - progress.devices_set_up
+        return not (settings.get('require_all_devices') and missing), bool(progress.devices_set_up)
     return True, False
 
 
@@ -164,9 +183,9 @@ def _form_state(component, repeat, progress):
     if component['type'] == 'ADDON':
         finished_at = (settings.get('outputs_map') or {}).get('_completed_at')
         return not settings.get('require_complete', True) or _is_given(answers, finished_at), True
+    questions = still_asked(questions, progress.existing_questions)
     asked = shown_questions(questions, answers)
-    required = [question['id'] for question in questions if question['id'] in asked & progress.existing_questions
-                and question.get('is_required', True)]
+    required = [question['id'] for question in questions if question['id'] in asked and question['is_required']]
     return all(_is_given(answers, question_id) for question_id in required), True
 
 
@@ -218,12 +237,10 @@ def session_status(session: Session, progress=None) -> dict[str, Any]:
     pages = page_progress(session, snapshot.get('pages') or [], progress)
     recordings = list(session.recordings.all())
     setups = list(session.device_instances.all())
-    has_data = (any(page['has_data'] for page in pages) or bool(recordings) or progress.any_run or progress.any_stream
-                or session.finished_at is not None)
     return {
         'pages_total': len(pages),
         'pages_complete': sum(page['complete'] for page in pages),
-        'state': _state(all(page['complete'] for page in pages) and (has_data or not pages), has_data),
+        'state': _state(session, pages, progress),
         'recordings': len(recordings),
         'xdf': sum(bool(recording.file) and recording.file.name.lower().endswith('.xdf') for recording in recordings),
         'trigger_check': trigger_state(recordings),
@@ -235,8 +252,15 @@ def session_status(session: Session, progress=None) -> dict[str, Any]:
     }
 
 
-def _state(is_complete, has_data):
-    if is_complete:
+def is_complete(session, progress):
+    pages = page_progress(session, ensure_snapshot(session).get('pages') or [], progress)
+    return _state(session, pages, progress) == 'complete'
+
+
+def _state(session, pages, progress):
+    has_data = (any(page['has_data'] for page in pages) or progress.any_recording or progress.any_run or progress.any_stream
+                or session.finished_at is not None)
+    if all(page['complete'] for page in pages) and (has_data or not pages):
         return 'complete'
     return 'started' if has_data else 'empty'
 

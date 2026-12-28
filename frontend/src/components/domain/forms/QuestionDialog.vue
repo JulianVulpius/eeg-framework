@@ -4,7 +4,7 @@
       <div class="form-group">
         <label for="question-name">{{ $t('views.metadata.question') }} *</label>
         <textarea id="question-name" v-model="form.name" rows="2" maxlength="500" class="form-control" :class="{ 'input-invalid': errors.name }"
-                  :placeholder="$t('views.metadata.question_placeholder')" @keydown.enter.prevent="save"></textarea>
+                  :placeholder="$t('views.metadata.question_placeholder')" @keydown.enter.prevent="$event.target.form.requestSubmit()"></textarea>
         <BaseInputError :message="errors.name" />
       </div>
       <div class="form-group">
@@ -18,12 +18,12 @@
       <div v-if="isNumericType" class="form-row">
         <div class="form-group flex-1">
           <label>{{ $t('views.metadata.min_value') }}</label>
-          <input type="number" step="any" v-model="form.min_value" class="form-control" :class="{ 'input-invalid': errors.min_value }" />
+          <NumberInput v-model="form.min_value" :whole="form.expected_data_type === 'INTEGER'" :class="{ 'input-invalid': errors.min_value }" />
           <BaseInputError :message="errors.min_value" />
         </div>
         <div class="form-group flex-1">
           <label>{{ $t('views.metadata.max_value') }}</label>
-          <input type="number" step="any" v-model="form.max_value" class="form-control" :class="{ 'input-invalid': errors.max_value }" />
+          <NumberInput v-model="form.max_value" :whole="form.expected_data_type === 'INTEGER'" :class="{ 'input-invalid': errors.max_value }" />
           <BaseInputError :message="errors.max_value" />
         </div>
       </div>
@@ -130,6 +130,7 @@ import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import MetadataValueInput from '@/components/ui/MetadataValueInput.vue'
+import NumberInput from '@/components/ui/NumberInput.vue'
 import api from '@/services/api'
 import { useCategories } from '@/composables/useCategories'
 import { useCrud } from '@/composables/useCrud'

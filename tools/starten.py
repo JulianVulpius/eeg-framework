@@ -146,6 +146,15 @@ def port_open(port, host='localhost', timeout=0.25):
         return False
 
 
+def port_reserved(port):
+    try:
+        with socket.socket() as probe:
+            probe.bind(('127.0.0.1', port))
+    except OSError as exc:
+        return isinstance(exc, PermissionError)
+    return False
+
+
 def http_status(url, timeout=5):
     try:
         with LOCAL.open(url, timeout=timeout) as response:
@@ -245,10 +254,12 @@ class Launcher:
             self.on_step(title, state, [line for line in lines if line.strip()], str(log) if log else '')
 
     def ports_state(self):
-        busy = [part.port for part in self.parts if port_open(part.port)]
-        if not busy:
-            return 'frei', busy
-        return ('laeuft' if len(busy) == len(self.parts) else 'teilweise'), busy
+        ports = [part.port for part in self.parts]
+        answering = [port for port in ports if port_open(port)]
+        if answering and answering == ports:
+            return 'laeuft', ports
+        busy = [port for port in ports if port in answering or port_reserved(port)]
+        return ('teilweise' if busy else 'frei'), busy
 
     def version_check(self):
         folder, program = rt.data_dir(self.env), paket.program_version()
@@ -442,13 +453,26 @@ def on_console_close(callback):
         pass
 
 
+def data_folder_missing():
+    return rt.installation() is not None and rt.data_dir() is None
+
+
 def is_set_up():
+    if data_folder_missing():
+        return False
     if rt.installation():
         return rt.BACKEND_PY.exists() and rt.ENGINE_PY.exists() and (rt.FRONTEND / 'dist' / 'index.html').is_file()
     return rt.BACKEND_PY.exists() and rt.ENGINE_PY.exists() and rt.NODE_MODULES.is_dir()
 
 
 def not_set_up_text():
+    if data_folder_missing():
+        return ('Das EEG Framework startet nicht, weil es seinen Datenordner nicht findet. Neue Daten lägen sonst im '
+                'Programmordner, und das nächste Update würde sie löschen.\n\n'
+                'Bitte das Setup-Programm noch einmal ausführen (vorhandene Daten bleiben erhalten).',
+                'The EEG Framework does not start because it cannot find its data folder. New data would otherwise be in the '
+                'program folder, and the next update would delete it.\n\n'
+                'Please run the setup program again (existing data is kept).')
     if rt.installation():
         return ('Die Installation des EEG Frameworks ist unvollständig.\n\n'
                 'Bitte das Setup-Programm noch einmal ausführen (die Daten bleiben erhalten).',

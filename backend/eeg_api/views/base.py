@@ -6,17 +6,22 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
-from eeg_api.models import SystemSettings
+from eeg_api.models import Session, SystemSettings
 from eeg_api.permissions import check_written
 from eeg_api.query_params import parse_id
 from eeg_api.services.accounts.audit_log import log_action, log_changed_fields, research_values, target_label
+from eeg_api.services.sessions.open_sessions import open_sessions_needing
 from eeg_api.services.studies.deletion import build_delete_preview
 
 
 class DeletePreviewMixin:
+    kept_for_open_sessions = False
 
     def get_delete_blockers(self, instance):
         return []
+
+    def _open_sessions(self, instance):
+        return open_sessions_needing(instance) if self.kept_for_open_sessions else []
 
     def get_also_deleted(self, instance):
         return []
@@ -24,11 +29,14 @@ class DeletePreviewMixin:
     @action(detail=True, methods=['get'], url_path='delete-preview')
     def delete_preview(self, request, *args, **kwargs):
         instance = self.get_object()
-        return Response(build_delete_preview(instance, extra_blockers=self.get_delete_blockers(instance),
-                                             also_deleted=self.get_also_deleted(instance)))
+        waiting = self._open_sessions(instance)
+        preview = build_delete_preview(instance, extra_blockers=[*self.get_delete_blockers(instance), (Session, waiting)],
+                                       also_deleted=self.get_also_deleted(instance))
+        return Response({**preview, 'waits_for_sessions': bool(waiting)})
 
     def perform_destroy(self, instance):
-        blockers = [(model, objs) for model, objs in self.get_delete_blockers(instance) if objs]
+        found = [*self.get_delete_blockers(instance), (Session, self._open_sessions(instance))]
+        blockers = [(model, objs) for model, objs in found if objs]
         if blockers:
             raise ProtectedError(
                 f"Cannot delete {instance}: still referenced.",
@@ -71,7 +79,7 @@ class AtomicWriteMixin:
             return super().destroy(request, *args, **kwargs)
 
 
-CATEGORY_REQUIRED_MESSAGE = 'A category is required (Administration -> Settings).'
+CATEGORY_REQUIRED_MESSAGE = 'Please choose a category. Your lab requires one for every entry.'
 
 
 class CategoryRequiredMixin:

@@ -12,6 +12,7 @@
         <BaseSearchSelect
           v-model="subjectId" input-id="start-subject" :options="subjectOptions" :label="$t('views.history.subject')"
           :placeholder="$t('views.launcher.search_subject')" :disabled="!study" typing-clears
+          :nothing-found="query => $t('views.sessions.not_in_study', { q: query })"
         />
         <button type="button" class="btn-secondary new-subject" :disabled="!study" :title="$t('views.launcher.create_subject')"
                 @click="newSubjectOpen = true">
@@ -76,7 +77,7 @@
 
     <LauncherSubjectModal
       :isOpen="newSubjectOpen" :eventId="study" :eventName="studyName" :eventGroups="groups.filter(g => g.event === study)"
-      :identifiers="subjects.map(person => person.identifier)"
+      :people="subjects" :members="inStudy.map(entry => entry.subject)"
       @saved="onSubjectCreated" @close="newSubjectOpen = false"
     />
     <InvitationDialog :session-id="invitedSessionId" :study="studyName" create-now @close="closeInvitation" />

@@ -27,9 +27,9 @@
                 :data-setting="setting.key" @change="set(setting, $event.target.value)">
           <option v-for="option in setting.options" :key="option" :value="option">{{ option }}</option>
         </select>
-        <input v-else-if="setting.type === 'integer' || setting.type === 'number'" :id="`${idPrefix}-${setting.key}`" type="number"
-               class="form-control" :value="value(setting)" :min="setting.min ?? undefined" :max="setting.max ?? undefined"
-               :step="setting.type === 'integer' ? 1 : 'any'" :data-setting="setting.key" @change="set(setting, $event.target.value)" />
+        <NumberInput v-else-if="setting.type === 'integer' || setting.type === 'number'" :id="`${idPrefix}-${setting.key}`" lazy
+                     :modelValue="value(setting)" :whole="setting.type === 'integer'" :min="setting.min" :max="setting.max"
+                     :data-setting="setting.key" @update:modelValue="set(setting, $event)" />
         <input v-else :id="`${idPrefix}-${setting.key}`" class="form-control" :value="value(setting)" maxlength="500"
                :data-setting="setting.key" @change="set(setting, $event.target.value)" />
       </template>
@@ -41,6 +41,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import NumberInput from '@/components/ui/NumberInput.vue'
 import { columnLabel } from '@/utils/analysis'
 
 const props = defineProps({
@@ -65,11 +66,7 @@ const offered = (setting) => {
   const chosen = value(setting)
   return names.length && chosen && !names.includes(chosen) ? [chosen, ...names] : names
 }
-const set = (setting, raw) => {
-  let next = raw
-  if (setting.type === 'integer' || setting.type === 'number') next = raw === '' ? '' : Number(String(raw).replace(',', '.'))
-  emit('update:modelValue', { ...(props.modelValue || {}), [setting.key]: next })
-}
+const set = (setting, next) => emit('update:modelValue', { ...(props.modelValue || {}), [setting.key]: next })
 </script>
 
 <style scoped>

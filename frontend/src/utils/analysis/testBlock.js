@@ -1,10 +1,11 @@
-import { GROUP_TESTS, RANK_TESTS, SIGNIFICANT, TEST_KINDS } from './blocks'
+import { COLUMN_TESTS, GROUP_TESTS, RANK_TESTS, SIGNIFICANT, TEST_KINDS } from './blocks'
 import { isEmpty, sumOf, toNumber } from './numbers'
 import { anovaTest, chiSquare, cronbach, mannWhitney, oneSampleTest, pairedTest, welchTest, wilcoxonTest } from './significance'
-import { chosenKeys, columnOf, fail, needColumn, needColumns, statColumn } from './table'
+import { chosenKeys, columnOf, fail, hasRepeatedPerson, needColumn, needColumns, peopleIn, statColumn } from './table'
 
 export const SMALL_SAMPLE = 10
 const MIN_EXPECTED = 5
+const MAX_NAMES = 5
 
 export function runTest (table, step) {
   if (!TEST_KINDS.includes(step.kind)) return fail('choose_option')
@@ -12,8 +13,9 @@ export function runTest (table, step) {
   if (task.error) return task
   const result = task.run()
   if (result.error) return result
-  const test = { ...result.test, names: task.names, keys: task.keys, repeated: task.sides.some(rows => hasRepeatedPerson(table, rows)) }
-  return { table, test, warnings: warningsOf(step.kind, test) }
+  const test = { ...result.test, names: task.names, keys: task.keys }
+  const people = task.sides.map(rows => peopleIn(table, rows))
+  return { table, test, warnings: [...peopleWarnings(step.kind, people), ...withoutPair(table, task.halves || []), ...warningsOf(step.kind, test)] }
 }
 
 function columnTask (table, step) {
@@ -28,6 +30,7 @@ function columnTask (table, step) {
 
   const isFilled = (cell) => (step.kind === 'chi2' ? !isEmpty(cell) : toNumber(cell) !== null)
   const rows = table.rows.filter(row => keys.every(key => isFilled(row[key])))
+  const halves = COLUMN_TESTS.includes(step.kind) ? table.rows.filter(row => isFilled(row[keys[0]]) !== isFilled(row[keys[1]])) : []
   const values = keys.map(key => rows.map(row => row[key]))
   const names = keys.map(key => columnOf(table, key).label)
   const run = {
@@ -37,7 +40,7 @@ function columnTask (table, step) {
     onesample: () => oneSampleTest(values[0], mu),
     cronbach: () => cronbach(names.map((name, index) => ({ name, values: values[index] })))
   }[step.kind]
-  return { run, names, keys, sides: [rows] }
+  return { run, names, keys, sides: [rows], halves }
 }
 
 function keysOf (step) {
@@ -81,16 +84,32 @@ function twoGroups (table, step) {
   return gone === undefined ? pair : fail('test_group_gone', { value: gone })
 }
 
-function hasRepeatedPerson (table, rows) {
-  if (!columnOf(table, 'subject')) return false
-  const people = rows.map(row => row.subject).filter(subject => !isEmpty(subject)).map(String)
-  return new Set(people).size < people.length
+function countInSeveralGroups (groups) {
+  const groupsOfPerson = new Map()
+  for (const person of groups.flatMap(people => [...new Set(people)])) groupsOfPerson.set(person, (groupsOfPerson.get(person) || 0) + 1)
+  return [...groupsOfPerson.values()].filter(count => count > 1).length
+}
+
+function peopleWarnings (kind, groups) {
+  const n = countInSeveralGroups(groups)
+  const found = []
+  if (n) found.push({ code: groups.length > 2 ? 'test_same_people_anova' : 'test_same_people', params: { n } })
+  if (groups.some(hasRepeatedPerson)) found.push({ code: kind === 'chi2' ? 'chi2_repeated' : 'test_repeated', params: {} })
+  return found
+}
+
+function withoutPair (table, rows) {
+  const names = [...new Set(peopleIn(table, rows))]
+  if (!names.length) return []
+  const shown = names.slice(0, MAX_NAMES).join(', ')
+  return names.length > MAX_NAMES
+    ? [{ code: 'test_without_pair_more', params: { names: shown, n: names.length - MAX_NAMES } }]
+    : [{ code: 'test_without_pair', params: { names: shown } }]
 }
 
 function warningsOf (kind, test) {
   const smallest = Math.min(test.n1, test.n2 ?? test.n1)
   const found = [
-    [test.repeated, 'test_repeated', {}],
     [smallest < SMALL_SAMPLE, 'test_small', { n: smallest }],
     [RANK_TESTS.includes(kind) && !test.exact, 'test_ties', {}],
     [kind === 'wilcoxon' && test.used < test.n1, 'test_zero_differences', { n: test.n1 - test.used }],

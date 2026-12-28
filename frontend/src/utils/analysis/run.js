@@ -4,6 +4,7 @@ import { runReshape } from './reshape'
 import { runColumns, runFilter, runSort, runSummarize } from './rows'
 import { fail } from './table'
 import { runTest } from './testBlock'
+import { isGiven } from '@/utils/values'
 
 const RUNNERS = {
   filter: runFilter, columns: runColumns, compute: runCompute, reshape: runReshape, summarize: runSummarize, sort: runSort,
@@ -18,6 +19,11 @@ export function applyStep (table, step, context = {}) {
   } catch (error) {
     return fail('unexpected', { message: String(error?.message || error) })
   }
+}
+
+function countTests ({ test, chart }) {
+  if (test) return 1
+  return [...(chart?.fits || []), chart?.all].filter(fit => isGiven(fit?.p)).length
 }
 
 export function runSteps (source, steps, runners = null) {
@@ -35,9 +41,9 @@ export function runSteps (source, steps, runners = null) {
     table = result.error || result.pending ? null : result.table
     return result
   })
-  const tests = results.filter(result => result.test)
-  if (tests.length > 1) {
-    for (const result of tests) result.warnings = [...(result.warnings || []), { code: 'test_many', params: { n: tests.length } }]
+  const n = results.reduce((sum, result) => sum + countTests(result), 0)
+  if (n > 1) {
+    for (const result of results.filter(countTests)) result.warnings = [...(result.warnings || []), { code: 'test_many', params: { n } }]
   }
   return results
 }

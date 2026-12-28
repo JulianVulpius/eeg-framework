@@ -12,11 +12,11 @@
       <div v-else-if="numeric" class="form-row">
         <div class="form-group flex-1">
           <label for="condition-min">{{ $t('conditions.min') }}</label>
-          <input id="condition-min" v-model="min" type="number" step="any" class="form-control" />
+          <NumberInput id="condition-min" v-model="min" />
         </div>
         <div class="form-group flex-1">
           <label for="condition-max">{{ $t('conditions.max') }}</label>
-          <input id="condition-max" v-model="max" type="number" step="any" class="form-control" />
+          <NumberInput id="condition-max" v-model="max" />
         </div>
       </div>
       <fieldset v-else class="answers">
@@ -43,6 +43,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
+import NumberInput from '@/components/ui/NumberInput.vue'
 import { isNumeric, isUsable, optionText, optionsOf } from '@/utils/forms/conditions'
 
 const props = defineProps({

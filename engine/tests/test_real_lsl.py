@@ -17,6 +17,7 @@ import pylsl
 source_id = "engine-test-" + uuid.uuid4().hex[:8]
 info = pylsl.StreamInfo("EngineSmokeTest", "Markers", 1, 0.0, "string", source_id)
 outlet = pylsl.StreamOutlet(info)
+unheard = outlet.have_consumers()
 found = pylsl.resolve_byprop("source_id", source_id, 1, 5.0)
 result = {"found": len(found), "version": getattr(pylsl, "__version__", "?")}
 if found:
@@ -26,7 +27,7 @@ if found:
     stamp = pylsl.local_clock()
     outlet.push_sample(["42"], stamp)
     sample, ts = inlet.pull_sample(timeout=5.0)
-    result.update(sample=sample, delta=None if ts is None else ts - stamp)
+    result.update(sample=sample, heard=[unheard, outlet.have_consumers()], delta=None if ts is None else ts - stamp)
 print(json.dumps(result))
 '''
 
@@ -51,6 +52,7 @@ class RealLslTests(unittest.TestCase):
         result = json.loads(done.stdout.strip().splitlines()[-1])
         self.assertEqual(result["found"], 1, "the outlet was not found on this computer (firewall?)")
         self.assertEqual(result["sample"], ["42"])
+        self.assertEqual(result["heard"], [False, True], "the marker stream knows whether somebody records it")
         self.assertAlmostEqual(result["delta"], 0.0, places=3)
 
 

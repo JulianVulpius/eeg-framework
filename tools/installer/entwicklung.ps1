@@ -44,6 +44,8 @@ function Find-Python {
         if ((Split-Path $candidate -Leaf) -ieq 'py.exe') { $arguments = @('-3') }
         & $candidate @arguments -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)' 2>&1 | Out-Null
         if ($LASTEXITCODE -eq 0) {
+            $env:PYTHONIOENCODING = 'utf-8'
+            [Console]::OutputEncoding = [Text.Encoding]::UTF8
             $real = & $candidate @arguments -c 'import sys; print(sys.executable)'
             return $real.Trim()
         }

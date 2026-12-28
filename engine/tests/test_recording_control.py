@@ -1,5 +1,6 @@
 import asyncio
 import json
+import queue
 import tempfile
 import threading
 import time
@@ -9,6 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 import engine_test_env  # noqa: F401
+import awake
 import labrecorder
 import lsl_api
 from labrecorder import LabRecorderClient, LabRecorderError, RecordingController, wait_until_complete
@@ -110,11 +112,17 @@ class RecordingControlTests(unittest.TestCase):
         lab, now = LabRecorder(self.root), time.monotonic()
         started = RecordingController(Path(self.root) / "recording.json").start(lab, self.root, "S001", 7, file_timeout=0)
         long_ago = (datetime.now() - timedelta(hours=20)).isoformat(timespec="seconds")
-        for name, there, uptime, change, kept in (
-                ("only the engine was gone", True, now, {}, True), ("LabRecorder is closed", False, now, {}, False),
-                ("the computer was off", True, 60.0, {"started_at": long_ago}, False),
-                ("LabRecorder on another computer", False, 60.0, {"started_at": long_ago, "local": False}, True)):
-            with self.subTest(name), mock.patch.object(lab, "reachable", return_value=(there, None)):
+        held, days = mock.Mock(side_effect=PermissionError), 3 * 86400.0
+        for name, there, uptime, change, rename, kept in (
+                ("only the engine was gone", True, now, {}, None, True),
+                ("LabRecorder is closed", False, now, {}, None, False),
+                ("the computer was off", True, 60.0, {"started_at": long_ago}, None, False),
+                ("LabRecorder on another computer", False, 60.0, {"started_at": long_ago, "local": False}, None, True),
+                ("Windows with fast startup was off", True, days, {"started_at": long_ago}, mock.Mock(), False),
+                ("Windows, only the engine was gone", True, days, {"started_at": long_ago}, held, True)):
+            with self.subTest(name), mock.patch.object(lab, "reachable", return_value=(there, None)), \
+                    mock.patch.object(awake, "WINDOWS", rename is not None), mock.patch.object(labrecorder.os, "rename", rename), \
+                    mock.patch.object(awake, "tell_windows"):
                 note = Path(self.root) / "again.json"
                 note.write_text(json.dumps({**started, **change}), encoding="utf-8")
                 with mock.patch.object(labrecorder.time, "monotonic", return_value=uptime):
@@ -132,6 +140,32 @@ class RecordingControlTests(unittest.TestCase):
             self.controller.stop(lab, complete_timeout=0)
         self.assertEqual(self.controller.status()["current"]["filename"], started["filename"])
         self.assertIs(self.controller.stop(lab, complete_timeout=0)["known"], True)
+
+    def test_the_computer_stays_awake_as_long_as_a_recording_runs_also_after_a_restart(self):
+        told, lab, note = queue.Queue(), LabRecorder(self.root), Path(self.root) / "recording.json"
+        hold, free = 0x80000003, 0x80000000
+        with mock.patch.object(awake, "tell_windows", lambda state: told.put((state, threading.get_ident()))):
+            first = RecordingController(note)
+            first.start(lab, self.root, "S001", 7, file_timeout=0)
+            state, thread = told.get(timeout=5)
+            self.assertEqual(state, hold)
+            with mock.patch.object(lab, "send", side_effect=LabRecorderError("away")), self.assertRaises(LabRecorderError):
+                first.stop(lab, complete_timeout=0)
+            restarted = RecordingController(note)
+            self.assertEqual(told.get(timeout=5)[0], hold)
+            restarted.forget()
+            self.assertEqual(told.get(timeout=5)[0], free)
+            self.assertTrue(told.empty(), "a recording that could not be stopped still keeps the computer awake")
+            first.stop(lab, complete_timeout=0)
+            self.assertEqual(told.get(timeout=5), (free, thread), "Windows takes the wish back only from the same thread")
+
+    def test_only_windows_is_told_to_stay_awake(self):
+        with mock.patch.object(awake.ctypes, "windll", create=True) as windll:
+            for windows, wishes in ((False, []), (True, [0x80000003])):
+                with mock.patch.object(awake, "WINDOWS", windows):
+                    awake.tell_windows(0x80000003)
+                calls = windll.kernel32.SetThreadExecutionState.call_args_list
+                self.assertEqual([call.args[0].value for call in calls], wishes)
 
     def test_two_starts_at_the_same_time_make_one_recording(self):
         lab = LabRecorder(self.root, meet=2)

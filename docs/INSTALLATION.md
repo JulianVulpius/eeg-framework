@@ -18,7 +18,9 @@ arbeitet, liest [`DEVELOPER.md`](DEVELOPER.md). English version: [`INSTALLATION.
   Alle Dateien: <https://github.com/JulianVulpius/eeg-framework/releases/latest>
 
 Administratorrechte brauchen Sie **nicht**. Installiert wird nur für das Windows-Konto, mit dem Sie gerade angemeldet
-sind.
+sind. Ein anderes Windows-Konto am selben Rechner sieht weder das Programm noch die Daten. Am Laborrechner sollten
+deshalb alle dasselbe Windows-Konto benutzen. Im Programm hat trotzdem jede Person ihr eigenes Konto. Geht das bei Ihnen
+nicht, hilft ein gemeinsamer Server ([Handbuch, Kapitel 9b](HANDBUCH.md#9b-mehrere-laborrechner-mit-einem-server)).
 
 ## Installieren
 
@@ -83,6 +85,11 @@ Programmordner `restore.bat <Name aus der Liste>` ein. Der Stand davor bleibt al
 
 ## Eine neue Version installieren (Update)
 
+**Gibt es eine neue Version?** Das Programm sucht nicht selbst danach. Neue Versionen stehen auf der
+[Seite mit allen Dateien](https://github.com/JulianVulpius/eeg-framework/releases/latest). Mit einem kostenlosen Konto bei
+GitHub bekommen Sie eine Nachricht: Klicken Sie auf der [Projektseite](https://github.com/JulianVulpius/eeg-framework) auf
+„Watch“ und „Custom“ und haken Sie „Releases“ an.
+
 Schließen Sie das EEG Framework und führen Sie die neue Setup-Datei aus, genau wie bei der ersten Installation. Das Setup
 ersetzt das Programm. **Ihre Daten bleiben, wie sie sind.** Läuft das EEG Framework noch, wartet das Setup, bis Sie es
 schließen.
@@ -143,6 +150,7 @@ laufenden App gibt es das Paket unter *Verwaltung → Testzentrum → Hilfe und 
 | Ein Virenschutz hält die Setup-Datei zurück. | Die Datei ist neu und deshalb unbekannt. Bitten Sie die IT, sie freizugeben, oder geben Sie sie per USB-Stick weiter. |
 | Das Setup sagt, das EEG Framework laufe noch. | Schließen Sie das Fenster des EEG Frameworks und wählen Sie im Setup *OK*. |
 | Das Programm erscheint in der falschen Sprache. | Klicken Sie oben rechts auf *Deutsch* oder *English*, das geht auch auf der Anmeldeseite. Dauerhaft ändern Sie die Sprache, indem Sie die Setup-Datei noch einmal ausführen und die andere Sprache wählen. Ihre Daten bleiben dabei erhalten. |
+| Kein Administrator kommt mehr in das Programm, zum Beispiel weil niemand das Passwort kennt. | Öffnen Sie im Explorer den Ordner `%LOCALAPPDATA%\Programs\EEG Framework\backend`. Klicken Sie oben in die Adresszeile, tippen Sie `cmd` und drücken Sie Enter. Geben Sie in dem schwarzen Fenster `venv\Scripts\python.exe manage.py create_admin` ein. Das Programm fragt nach dem Benutzernamen (*User name*) und zweimal nach einem neuen Passwort (*Password*). Beim Tippen des Passworts ist nichts zu sehen. Das genannte Konto ist danach Administrator mit dem neuen Passwort und ohne zweiten Faktor. Gibt es den Namen noch nicht, entsteht ein neues Konto. |
 | Das Programm bleibt beim Start mit einer Fehlermeldung stehen. | Die Meldung nennt den Schritt und eine Protokolldatei im Datenordner (`logs`). Schließen Sie das Fenster und starten Sie noch einmal. Hilft das nicht, schicken Sie Meldung und Datei an die Person, die das Programm betreut. |
 | „Ein Teil läuft schon oder ein Port ist belegt.“ | Ein altes Fenster ist noch offen, oder ein anderes Programm benutzt Port 8000 oder 8001. Schließen Sie alte Fenster oder starten Sie den Rechner neu. |
 | Es öffnen sich ein schwarzes Fenster und der normale Browser statt des eigenen Fensters. | Auf dem Rechner fehlen Edge und Chrome. Das Programm arbeitet trotzdem: Es läuft im schwarzen Fenster, und der Browser zeigt die App. |

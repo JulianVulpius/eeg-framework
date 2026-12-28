@@ -135,7 +135,7 @@ class BiosignalApiTests(ImportFixture, TestCase):
         self.assertEqual(single['band_columns'], [])
         self.assertNotIn('band_alpha', single['rows'][0])
         header = self.get(download=1).content.decode('utf-8-sig').splitlines()[0]
-        self.assertTrue(header.endswith(';measure;value;band_delta;band_theta;band_alpha;band_beta;band_gamma'), header)
+        self.assertTrue(header.endswith(';measure;value;band_delta;band_theta;band_alpha;band_beta;band_gamma;channel'), header)
         self.assertEqual(self.get(measure='alle').status_code, 400)
 
     def test_disturbances_are_left_out(self):

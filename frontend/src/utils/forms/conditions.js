@@ -1,4 +1,5 @@
 import { choicesOf, toApiValue } from '@/utils/forms/metadataValues'
+import { shownNumber } from '@/utils/numberText'
 import { isGiven, numberOrNull } from '@/utils/values'
 
 const NUMBERS = ['SCALE', 'INTEGER', 'FLOAT']
@@ -78,7 +79,7 @@ export function conditionText (question, definitions, t) {
   if (!isUsable(condition, source)) return t('conditions.void')
   if (isNumeric(source)) {
     const [min, max] = [numberOrNull(condition.min), numberOrNull(condition.max)]
-    return t(`conditions.text_${rangeKind(min, max)}`, { name: source.name, min, max })
+    return t(`conditions.text_${rangeKind(min, max)}`, { name: source.name, min: shownNumber(min), max: shownNumber(max) })
   }
   const answers = optionsOf(source).filter(option => condition.values.map(String).includes(option)).map(option => optionText(option, source, t))
   return t('conditions.text_values', { name: source.name, answers: answers.join(', ') })

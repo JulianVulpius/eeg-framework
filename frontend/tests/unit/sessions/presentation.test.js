@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { useFormatters } from '@/composables/useFormatters'
+import i18n from '@/i18n'
 import de from '@/locales/de.json'
 import { csvCell } from '@/utils/files/csv'
 import { preflightIcon, preflightState } from '@/utils/sessions/preflight'
@@ -10,6 +11,7 @@ import {
 import { choosePlanned, emptyFlow, flowOf, flowSummary, isSameFlow, mixedOrder } from '@/utils/sessions/presentationFlow'
 import { COMPONENT_KINDS, parameterOf, parameterReady } from '@/utils/studies/componentKinds'
 
+i18n.global.locale.value = 'de'
 const { formatDuration } = useFormatters()
 const labels = { dependsOnClick: 'click', afterClick: (seconds) => `after ${seconds}s`, manual: 'manual' }
 const t = (key) => key
@@ -36,6 +38,15 @@ describe('buildPlaylistSchedule', () => {
     expect(s[0].hasOverlapWarning).toBe(false)
   })
 
+  it('announces no transition start for the last stimulus, because none is sent', () => {
+    const transitionStarts = (list) => buildPlaylistSchedule(
+      list, { autoTransition: true, blackscreen: false, transitionTime: 3 }, formatDuration, labels).items.map(i => [i.transStartStr, i.endStr])
+    const task = { name: 'Task', duration: null }
+    expect(transitionStarts(items)).toEqual([['00:00:07', '00:00:10'], ['00:00:12', '00:00:14'], ['-', '00:00:34']])
+    expect(transitionStarts([task, items[0]])).toEqual([['after 0s', 'after 3s'], ['-', 'click']])
+    expect(transitionStarts([task])).toEqual([['-', 'after 0s']])
+  })
+
   it('ignores transitions in blackscreen mode', () => {
     const { items: s } = buildPlaylistSchedule(items, { autoTransition: true, blackscreen: true, transitionTime: 3 }, formatDuration, labels)
     expect(s.every(i => i.effectiveTransS === 0)).toBe(true)
@@ -45,7 +56,7 @@ describe('buildPlaylistSchedule', () => {
     const withManual = [items[0], { name: 'Task', duration: null }, items[1]]
     const { items: s, totalExpected } = buildPlaylistSchedule(withManual, { autoTransition: false, blackscreen: false, transitionTime: 0 }, formatDuration, labels)
     expect(s[1].isUntimed).toBe(true)
-    expect([s[1].transStartStr, s[1].endStr]).toEqual(['after 0s', 'after 0s'])
+    expect(s[1].endStr).toBe('after 0s')
     expect(s[2].startStr).toBe('click')
     expect(totalExpected).toBe('00:00:14+ (manual)')
   })
@@ -97,6 +108,7 @@ describe('log export', () => {
     expect(triggerStatusText({ status: 'confirmed', roundTripMs: 1.26 }, t)).toBe('OK 1.3 ms')
     expect(triggerStatusText({ status: 'pending' }, t)).toBe('…')
     expect(triggerStatusText({ status: 'not_sent' }, t)).toContain('trigger_not_sent')
+    expect(triggerStatusText({ status: 'lsl_failed', error: 'LSL: nobody records the marker stream' }, t)).toContain('trigger_lsl_failed')
   })
 
   it('formats clock times with milliseconds', () => {
@@ -139,11 +151,11 @@ const german = (key, params = {}) => key.split('.').reduce((at, part) => at[part
 
 describe('the course of a presentation', () => {
   it('is compared and put into words', () => {
-    const flow = { ...emptyFlow(), autoTransition: true, transitionTimeS: 2, shuffle: true }
+    const flow = { ...emptyFlow(), autoTransition: true, transitionTimeS: 2.5, shuffle: true }
     expect(isSameFlow(flow, { ...flow })).toBe(true)
     expect(isSameFlow(flow, { ...flow, transitionTimeS: 3 })).toBe(false)
     expect(isSameFlow(emptyFlow(), { ...emptyFlow(), transitionTimeS: 3 })).toBe(true)
-    expect(flowSummary(flow, german)).toBe('Übergangsmarker 2 s, gemischte Reihenfolge')
+    expect(flowSummary(flow, german)).toBe('Übergangsmarker 2,5 s, gemischte Reihenfolge')
     expect(flowSummary(emptyFlow(), german)).toBe(de.presentation_flow.short.plain)
     expect(flowOf(null)).toEqual(emptyFlow())
   })

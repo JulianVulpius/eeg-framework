@@ -36,6 +36,7 @@ describe('metadata values', () => {
   it('validates like the API', () => {
     expect(validateValue(scale, '', true, t)).toBe('errors.required_field')
     expect(validateValue(scale, '', false, t)).toBe('')
+    expect(validateValue({ expected_data_type: 'STRING' }, '  ', true, t)).toBe('errors.required_field')
     for (const [def, missing] of [[{ expected_data_type: 'BOOLEAN' }, 'errors.required_field'], [ranking, 'views.runner.rank_missing']]) {
       expect(validateValue(def, '', true, t)).toBe(missing)
       expect(validateValue(def, '', false, t)).toBe('')
@@ -71,7 +72,7 @@ describe('metadata values', () => {
   it('keeps to the limits of a question and accepts the limit itself', () => {
     const whole = { expected_data_type: 'INTEGER', min_value: 18, max_value: 99 }
     expect([17, 18, 99, 100].map(value => validateValue(whole, value, true, t)))
-      .toEqual(['views.runner.limit_min:{"min":18}', '', '', 'views.runner.limit_max:{"max":99}'])
+      .toEqual(['views.runner.limit_min:{"min":"18"}', '', '', 'views.runner.limit_max:{"max":"99"}'])
     const between = 'views.runner.limit_between:{"min":1,"max":7}'
     expect([0, 1, 7, 8, 3.5].map(value => validateValue(scale, value, true, t))).toEqual([between, '', '', between, between])
     const text = { expected_data_type: 'STRING', max_length: 5 }

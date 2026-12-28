@@ -104,6 +104,7 @@
           <li>{{ $t('backups.restore_point_start') }}</li>
           <li>{{ $t('backups.restore_point_kept') }}</li>
           <li>{{ $t('backups.restore_point_lost') }}</li>
+          <li v-if="!restoring.with_media">{{ $t('backups.restore_point_files') }}</li>
         </ul>
         <div class="form-group">
           <label for="backup-confirm">{{ $t('backups.confirm_label') }}</label>

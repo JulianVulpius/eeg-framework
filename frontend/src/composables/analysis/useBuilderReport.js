@@ -86,7 +86,7 @@ export function useBuilderReport (builder) {
 
   const blockOf = async (step, index) => ({
     number: index + 1, title: builder.titleOf(step), settings: stepSettings(step, wordsFor(index)), sentences: [], images: [], tables: [],
-    hints: builder.warningsOf(index).slice(0, 5).map(texts.warningText), ...await contentsOf(results.value[index] || {}, index, step)
+    hints: texts.hintsOf(builder.warningsOf(index)), ...await contentsOf(results.value[index] || {}, index, step)
   })
 
   const downloadReport = async () => {

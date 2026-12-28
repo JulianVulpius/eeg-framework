@@ -11,7 +11,7 @@ Sie wählen eine Studie und ein Add-on. Die App geht dann alle Aufnahmen nachein
 ## Ein fertiges Add-on benutzen
 
 1. Öffnen Sie im Menü den **Analysebaukasten**, klicken Sie auf **Neue Analyse** und wählen Sie die Vorlage *Aufnahmen mit einem Add-on*.
-2. Gibt es noch kein Add-on für Aufnahmen, bietet der erste Baustein vier fertige an. Klicken Sie eines an, z. B. *Reaktion auf Marker*.
+2. Solange kein Add-on gewählt ist, bietet der erste Baustein die fertigen an, die noch fehlen. Klicken Sie eines an, z. B. *Reaktion auf Marker*.
 3. Bei **Studie** steht zuerst die *Beispielaufnahme (erfunden)*. Für *Reaktion auf Marker* gehört dazu der Marker *Ziel*. Klicken Sie auf **Auswerten** und sehen Sie sich an, was herauskommt.
 4. Wählen Sie danach Ihre Studie. Darunter steht, wie viele Aufnahmen gefunden wurden. Den **Marker** wählen Sie aus einer Liste. Sie enthält nur Marker, die in den Aufnahmen vorkommen.
 5. Klicken Sie auf **Neu auswerten**. Tabelle und Bilder werden mit der Analyse gespeichert.
@@ -19,7 +19,7 @@ Sie wählen eine Studie und ein Add-on. Die App geht dann alle Aufnahmen nachein
 | Fertiges Add-on | Was es ausrechnet | Braucht |
 | --- | --- | --- |
 | Reaktion auf Marker | die gemittelte Kurve nach einem Marker, dazu Zeitpunkt und Höhe des höchsten Ausschlags je Kanal | EEG mit Markern |
-| Puls pro Abschnitt | mittlerer Puls und RMSSD zwischen zwei Markern | Pulsaufnahme |
+| Puls pro Abschnitt | mittlerer Puls und RMSSD zwischen zwei Markern, bei einem Stimulus bis zu seinem Ende, ohne Übergänge und Pausen | Pulsaufnahme |
 | Signalqualität | Netzbrummen, Schwankung und Lücken je Kanal | EEG |
 | Reaktion auf Marker (MNE) | wie oben, gefiltert und gezeichnet mit MNE | EEG, Python-Paket |
 

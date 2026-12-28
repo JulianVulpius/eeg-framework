@@ -71,6 +71,42 @@ test('subject mode starts and ends without a warning, and open answers are not l
   expect(Object.values(saved)).toEqual(['6', '6'])
 })
 
+test('when subject mode ends before a presentation, the team is on the page that starts it', async ({ page }) => {
+  const playlist = (await api(page, 'GET', '/api/playlists/'))[0]
+  const { event } = await studyWith(page, [['Text', 'TEXT_BLOCK', { text: '<p>Hallo</p>' }], ['Bilder', 'PRESENTATION', { playlist: playlist.id, required: true }]])
+  await page.goto(`/sessions/list?study=${event.id}`)
+  await page.getByTestId('start-mode-locked').check({ force: true })
+  await page.getByTestId('sessions-planned').getByTestId('session-start').click()
+  await page.getByRole('button', { name: 'Weiter' }).click()
+  await expect(page.getByText('startet die Versuchsleitung')).toBeVisible()
+  await expect(page.getByTestId('presentation-open')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Beenden' }).click()
+  await page.locator('#kiosk-secret').fill(ADMIN.password)
+  await page.getByRole('dialog').getByRole('button', { name: 'Beenden' }).click()
+  await expect(page).toHaveURL(/\/sessions\/runner\?sessionId=\d+&scope=ALL&page=2$/)
+  await expect(page.getByTestId('presentation-open')).toBeVisible()
+})
+
+test('the automatic sign-out keeps a page that was filled in completely', async ({ page, browser }) => {
+  const questions = await form(page, ['Wach', 'Ruhig'])
+  const study = await studyWith(page, [['Befinden', 'METADATA_FORM', { metadata_group_id: questions.id, scale_matrix: true }]])
+  const session = await startSession(page, study)
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+  try {
+    const left = await context.newPage()
+    await loginAs(left, ADMIN.username, ADMIN.password)
+    await left.clock.install()
+    await left.goto(`/sessions/runner?sessionId=${session.id}&scope=ALL`)
+    await expect(left.locator('.matrix-row')).toHaveCount(2)
+    for (const row of await left.locator('.matrix-row').all()) await row.getByRole('radio', { name: /: 4$/ }).check()
+    await left.clock.fastForward('31:00')
+    await expect(left).toHaveURL(/\/login\?expired=1/)
+  } finally { await context.close() }
+  const saved = await api(page, 'GET', `/api/sessions/${session.id}/saved_metadata/?group=${questions.id}`)
+  expect(Object.values(saved)).toEqual(['4', '4'])
+})
+
 test('a presentation that was not shown is asked about, and the end names what is open', async ({ page }) => {
   const playlist = (await api(page, 'GET', '/api/playlists/'))[0]
   const study = await studyWith(page, [['Text', 'TEXT_BLOCK', { text: '<p>Hallo</p>' }], ['Bilder', 'PRESENTATION', { playlist: playlist.id, required: true }]])

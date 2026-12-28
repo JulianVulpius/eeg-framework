@@ -234,8 +234,8 @@ def events_files(events: list[dict]) -> tuple[bytes, bytes]:
     sidecar = json_bytes({
         "onset": {"Description": "Position of the marker in the EEG file in seconds (sample / SamplingFrequency).",
                   "Units": "s"},
-        "duration": {"Description": "Not recorded (markers are points in time); the time until the next "
-                                    "marker is the stimulus duration in a presentation."},
+        "duration": {"Description": "Not recorded (markers are points in time). In a presentation a stimulus lasts "
+                                    "from 'Start: name' to 'End: name', other markers can lie in between."},
         "trial_type": {"Description": "Text of the presentation log for this marker (e.g. the stimulus), "
                                       "otherwise 'marker <value>'."},
         "value": {"Description": "Marker value as sent to LSL (trigger code)."},

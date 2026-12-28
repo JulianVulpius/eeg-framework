@@ -92,6 +92,22 @@ class XdfReaderTests(SimpleTestCase):
         path = write(self.folder, 'e.xdf', b'XDF:' + chunk(2, struct.pack('<I', 1) + root.encode()))
         self.assertEqual(read_xdf(path)['streams'][0]['name'], '')
 
+    def test_a_stream_without_values_does_not_move_the_beginning_of_the_file(self):
+        for first, last in ((0, 0), (-1, -1)):
+            writer = XdfWriter()
+            for stream_id, name, kind, form in ((1, 'Cap', 'EEG', 'float32'), (2, 'Codes', 'Markers', 'string'), (3, 'Watch', 'HeartRate', 'float32')):
+                writer.stream(stream_id, name, kind, ['a'], 0.0 if stream_id > 1 else 100.0, form)
+                writer.streams[stream_id].update(first=first, last=last)
+            writer.streams[1].update(first=None)
+            writer.samples(1, [[1.0]] * 500, [431000.0] + [None] * 499)
+            for stream_id in (1, 2, 3):
+                writer.footer(stream_id)
+            path = write(self.folder, 'f.xdf', writer.bytes())
+            meta = read_xdf(path)
+            with self.subTest(first):
+                self.assertEqual((meta['duration_s'], meta['streams'][0]['starts_at_s'], meta['streams'][1]['duration_s']), (4.99, 0.0, None))
+                self.assertEqual([stream_overview(path, meta, stream_id)['start_s'] for stream_id in (1, 3)], [0.0, 0.0])
+
     def test_not_an_xdf_file(self):
         with self.assertRaises(XdfError):
             read_xdf(write(self.folder, 'd.xdf', b'Hello, this is CSV'))
@@ -192,6 +208,10 @@ class XdfViewerTests(TempMediaMixin, StudyFixtureMixin, TestCase):
         segments = script.segment_means([0.0, 1.0, 2.0, 3.0, 4.0], [[1.0], [3.0], [10.0], [float('nan')], [20.0]],
                                         [2.0])
         self.assertEqual([(s['samples'], s['mean']) for s in segments], [(2, [2.0]), (3, [15.0])])
+        late = script.segment_means([0.0, 1.0, 2.0, 2.5, 3.0, 1.5], [[60.0], [60.0], [120.0], [120.0], [120.0], [90.0]], [2.0])
+        self.assertEqual([(s['samples'], s['mean']) for s in late], [(3, [67.5]), (3, [120.0])])
+        regular = script.segment_means([0.0, 0.1, 0.4], [[1.0], [2.0], [6.0]], [], 5.0)
+        self.assertEqual(regular[0]['mean'], [3.0])
         with redirect_stdout(StringIO()):
             self.assertEqual(script.main(['--out', tempfile.gettempdir(), str(ANALYSIS_DIR / 'missing')]), 1)
 

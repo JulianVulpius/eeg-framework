@@ -49,6 +49,7 @@ class PageNode {
     }
   }
   focus () {}
+  setCustomValidity () {}
   scrollTo () {}
   decode () { return Promise.resolve() }
   play () { this.paused = false; return Promise.resolve() }

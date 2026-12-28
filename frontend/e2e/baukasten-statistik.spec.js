@@ -107,7 +107,7 @@ test('builder: from long to wide by clicking, then Wilcoxon; a reference per per
   await test2.getByTestId('builder-test-kind').selectOption('wilcoxon')
   await test2.getByTestId('builder-test-first').selectOption({ label: 'A' })
   await test2.getByTestId('builder-test-second').selectOption({ label: 'B' })
-  await expect(test2.getByTestId('builder-test-result').locator('.test-sentence')).toContainText('W = 0; p = 0,009; r = -1')
+  await expect(test2.getByTestId('builder-test-result').locator('.test-sentence')).toContainText('W = 0; p = 0,009; r (rangbiserial) = -1')
   await expect(test2.locator('.warnings')).toContainText('Paare mit der Differenz 0: 1.')
   await expect(test2.locator('.warnings')).toContainText('genähert')
 
@@ -236,6 +236,8 @@ test('the example "Reize vergleichen" - all points look like a relationship, the
   const scatter = page.locator('.builder-step[data-type="chart"]')
   await expect(scatter.locator('.chart-table')).toContainText('0,313')
   await expect(scatter.locator('.chart-table')).toContainText('0,027')
+  await expect(scatter.locator('.warnings li')).toHaveCount(2)
+  await expect(scatter.locator('.warnings .warning-text')).toHaveText([/^Derselbe Proband steht in mehreren Zeilen/])
   const sentence = page.getByTestId('builder-test-result').locator('.test-sentence')
   await expect(sentence).toContainText('Mittelwert 0,38 (n = 10), verglichen mit 0')
   await expect(sentence).toContainText('t(9) = 1,86; p = 0,096')

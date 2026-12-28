@@ -114,8 +114,9 @@ import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
+import { shownNumber } from '@/utils/numberText'
 
-const { t, te } = useI18n()
+const { t, te, locale } = useI18n()
 const auth = useAuth()
 const mayTest = computed(() => auth.can('test_centre', 'view'))
 const mayOpen = computed(() => auth.can('test_centre', 'edit'))
@@ -143,7 +144,8 @@ const runCheck = async () => {
   }
 }
 const checkText = (item) => {
-  const params = { ...item.params }
+  const { gb, size_mb: mb } = item.params
+  const params = { ...item.params, gb: shownNumber(gb, locale.value), size_mb: shownNumber(mb, locale.value) }
   if (item.key === 'program') params.kind = t(params.installed ? 'test_centre.check.installed' : 'test_centre.check.development')
   const key = `test_centre.check.items.${item.key}.${item.state}`
   return te(key) ? t(key, params) : ''

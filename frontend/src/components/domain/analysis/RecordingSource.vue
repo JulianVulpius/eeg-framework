@@ -37,8 +37,10 @@
       </template>
     </div>
 
-    <div v-if="!addons.length" class="no-addon" data-testid="recording-no-addon">
-      <p class="hint-text m-0">{{ $t('builder.recording.none') }}</p>
+    <div v-if="!addon" class="no-addon" data-testid="recording-no-addon">
+      <p v-if="!addons.length || examples.length" class="hint-text m-0">
+        {{ $t(addons.length ? 'builder.recording.more' : 'builder.recording.none') }}
+      </p>
       <button v-for="example in examples" :key="example.key" type="button" class="btn-secondary btn-sm" :data-example="example.key"
               @click="$emit('install', example.key)"><AppIcon name="plus" :size="14" /> {{ example.name }}</button>
       <router-link to="/sessions/analysis/builder#addons">{{ $t('builder.addons.manage') }}</router-link>

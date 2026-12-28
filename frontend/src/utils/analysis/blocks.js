@@ -12,6 +12,7 @@ export const GROUP_TESTS = ['welch', 'mannwhitney', 'anova']
 export const COLUMN_TESTS = ['paired', 'wilcoxon']
 export const RANK_TESTS = ['mannwhitney', 'wilcoxon']
 export const SIGNIFICANT = 0.05
+export const WRONG_P = ['test_same_people', 'test_same_people_anova', 'test_repeated', 'chi2_repeated', 'scatter_repeated', 'scatter_repeated_all']
 export const FILTER_OPS = ['eq', 'ne', 'gt', 'ge', 'lt', 'le', 'contains', 'empty', 'filled', 'inlier']
 export const FILTERS_WITHOUT_VALUE = ['empty', 'filled', 'inlier']
 export const COMPUTE_KINDS = [

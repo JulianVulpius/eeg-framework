@@ -16,7 +16,7 @@ from rest_framework.test import APIClient
 
 from eeg_api.management.commands import backup_data, restore_backup
 from eeg_api.management.commands.backup_data import write_backup
-from eeg_api.models import SystemSettings
+from eeg_api.models import Event, SystemSettings
 from eeg_api.services.system.backups import reminder_days
 from eeg_api.tests.fixtures import TempMediaMixin, logged_in_client, login, make_user
 
@@ -88,17 +88,19 @@ class BackupAndRestoreTests(SimpleTestCase):
         self.assertEqual((live / 'lsl' / 'old.xdf').read_bytes(), b'original')
         self.assertEqual((result['media_files'], result['xdf_files']), (1, 1))
 
-    def test_a_backup_holds_no_key_of_a_running_sign_in(self):
+    def test_a_backup_holds_no_key_of_a_running_sign_in_and_nothing_deleted(self):
         source, target, key = self.folder / 'db.sqlite3', self.folder / 'backup.zip', 'schluessel-der-anmeldung'
         with closing(sqlite3.connect(source)) as live, live:
             live.execute('PRAGMA journal_mode = WAL')
             live.execute('CREATE TABLE django_session (session_key text, session_data text)')
             live.execute('CREATE TABLE t (v text)')
             live.executemany('INSERT INTO django_session VALUES (?, ?)', [(key, 'x' * 100)] * 50)
-            live.execute("INSERT INTO t VALUES ('bleibt')")
+            live.executemany('INSERT INTO t VALUES (?)', [('Name einer geleerten Person',), ('bleibt',)])
+            live.execute("DELETE FROM t WHERE v != 'bleibt'")
         write_backup(target, source)
         with zipfile.ZipFile(target) as archive:
-            self.assertNotIn(key.encode(), archive.read('backend/db.sqlite3'))
+            for gone in (key, 'geleerten Person'):
+                self.assertNotIn(gone.encode(), archive.read('backend/db.sqlite3'))
             archive.extract('backend/db.sqlite3', self.folder)
         for path, rows in ((self.folder / 'backend' / 'db.sqlite3', 0), (source, 50)):
             with closing(sqlite3.connect(path)) as database:
@@ -157,6 +159,8 @@ class DiskSpaceTests(SimpleTestCase):
         media = self.folder / 'media' / 'stimuli'
         media.mkdir(parents=True)
         (media / 'film.mp4').write_bytes(b'x' * 3000)
+        (self.folder / 'media' / '_trash').mkdir()
+        (self.folder / 'media' / '_trash' / 'alt.csv').write_bytes(b'x' * 77)
         lsl = self.folder / 'lsl'
         lsl.mkdir()
         (lsl / 'aufnahme.xdf').write_bytes(b'x' * 500)
@@ -223,6 +227,8 @@ class BackupAndLanguageTests(TestCase):
         media = folder / 'media'
         (media / 'assets').mkdir(parents=True)
         (media / 'assets' / 'a.png').write_bytes(b'png')
+        (media / '_trash' / '2026-12-27').mkdir(parents=True)
+        (media / '_trash' / '2026-12-27' / 'geloescht.csv').write_bytes(b'eeg')
         lsl = folder / 'lsl'
         (lsl / 'imported').mkdir(parents=True)
         (lsl / 'new.xdf').write_bytes(b'XDF:')
@@ -266,6 +272,11 @@ class BackupReminderDaysTests(TestCase):
 
     def test_the_backup_page_says_it(self):
         self.set(auto_backup=True, auto_backup_days=10)
-        answer = login(make_user('chefin', role_keys=['admin'])).get('/api/admin/backups/')
+        client = login(make_user('chefin', role_keys=['admin']))
+        answer = client.get('/api/admin/backups/')
         self.assertEqual(answer.status_code, 200)
-        self.assertEqual(answer.data['reminder_days'], 20)
+        self.assertEqual((answer.data['reminder_days'], answer.data['has_studies']), (20, False))
+        Event.objects.create(name='Übung', is_practice=True)
+        self.assertFalse(client.get('/api/admin/backups/').data['has_studies'], 'a tour creates the practice study by itself')
+        Event.objects.create(name='Erste Studie')
+        self.assertTrue(client.get('/api/admin/backups/').data['has_studies'], 'from now on there is something to lose')

@@ -3,7 +3,7 @@ from typing import Any
 from django.contrib.contenttypes.models import ContentType
 
 from eeg_api.models import MetaDataGroupInstance, Session
-from eeg_api.services.sessions.snapshots import build_session_snapshot
+from eeg_api.services.sessions.snapshots import build_session_snapshot, form_labels, snapshot_forms
 
 
 def ensure_snapshot(session: Session) -> dict[str, Any]:
@@ -28,6 +28,30 @@ def form_instance(session: Session, group, component_id, repeat=0, create=False)
     if instance is None and create:
         instance, _created = MetaDataGroupInstance.objects.get_or_create(**form, **place, defaults={'creation_source': source})
     return instance
+
+
+def form_names(instances, snapshot, unplaced_as_today=False) -> dict[int, str]:
+    label_of = {place: label for place, (label, _component, _form) in form_labels(snapshot).items()}
+    kept_forms, names = snapshot_forms(snapshot), {}
+
+    def is_additional(instance):
+        is_manual = instance.creation_source == MetaDataGroupInstance.CreationSource.MANUAL
+        return (instance.component_id, instance.repeat) not in label_of and (is_manual or instance.component_id is not None)
+
+    for instance in sorted(instances, key=is_additional):
+        of_today = unplaced_as_today and not is_additional(instance)
+        kept_name = None if of_today else kept_forms.get(instance.group_id, {}).get('group_name')
+        name = label_of.get((instance.component_id, instance.repeat), kept_name or instance.group.name)
+        reserved = label_of.values() if is_additional(instance) else ()
+        names[instance.id] = _unused(name, {*names.values(), *reserved})
+    return names
+
+
+def _unused(name, taken):
+    unique, number = name, 2
+    while unique in taken:
+        unique, number = f'{name} ({number})', number + 1
+    return unique
 
 
 def device_label(instance) -> str:

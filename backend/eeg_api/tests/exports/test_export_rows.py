@@ -10,8 +10,8 @@ from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 
 from eeg_api.models import (
-    BiosignalSample, BiosignalStream, DeviceInstance, DocumentConfirmation, MetaDataGroupInstance, MetaDataValue,
-    Modality, PresentationRun, Recording, Session, SubjectProfile, TriggerEvent,
+    BiosignalSample, BiosignalStream, DeviceInstance, DocumentConfirmation, EventSubjectAssignment, MetaDataGroupInstance,
+    MetaDataValue, Modality, PresentationRun, Recording, Session, SubjectProfile, TriggerEvent,
 )
 from eeg_api.services.exports.csv_output import csv_text, unguarded
 from eeg_api.services.exports.session_export import SessionExport
@@ -193,6 +193,68 @@ class FilterTests(ExportCase):
         export = SessionExport(sessions)
         self.assertEqual([row[('Zusatz', 'Code')] for row in export.rows.wide], [f'c{session.pk}' for session in sessions])
         self.assertEqual({row['recordings'] for row in export.rows.wide}, {1})
+
+
+class SameFormTwiceTests(ExportCase):
+
+    def setUp(self):
+        super().setUp()
+        self.stress = self.question('Stress')
+        self.asked = self.place('Befinden', self.stress)
+
+    def next_subject(self, identifier):
+        self.subject = SubjectProfile.objects.create(identifier=identifier)
+        EventSubjectAssignment.objects.create(event=self.event, subject=self.subject, group=self.group_a)
+
+    def add_data(self, session, value):
+        extra = MetaDataGroupInstance.objects.create(
+            group=self.asked[0], content_type=ContentType.objects.get_for_model(Session), object_id=session.pk)
+        MetaDataValue.objects.create(instance=extra, definition=self.stress, value=value)
+
+    def test_additional_data_never_takes_the_column_of_the_page(self):
+        first = self.started(self.intro, local(2026, 3, 5, 10, 0))
+        self.answer(first, self.asked, (self.stress, '1'))
+        self.add_data(first, '100')
+        self.asked[0].name = 'Laune'
+        self.asked[0].save()
+        self.next_subject('S002')
+        second = self.started(self.intro, local(2026, 3, 6, 10, 0))
+        self.add_data(second, '200')
+        self.answer(second, self.asked, (self.stress, '2'))
+        self.next_subject('S003')
+        self.add_data(self.started(self.intro, local(2026, 3, 7, 10, 0)), '300')
+        content = self.client.get('/api/export/sessions/', {'event': self.event.id}).content
+        header, *rows = lines_of(content)
+        self.assertEqual([{name: cell for name, cell in zip(header[len(BASE):], row[len(BASE):]) if cell} for row in rows],
+                         [{'Befinden - Stress': '1', 'Befinden (2) - Stress': '100'}, {'Laune - Stress': '2', 'Laune (2) - Stress': '200'},
+                          {'Laune (2) - Stress': '300'}])
+        data = self.client.get('/api/analysis/study/', {'event': self.event.id}).data['questions']['questions']
+        self.assertEqual({entry['form']: entry['total']['mean'] for entry in data},
+                         {'Befinden': 1, 'Befinden (2)': 100, 'Laune': 2, 'Laune (2)': 250})
+        report = self.client.get(f'/api/sessions/{second.pk}/report/').data['metadata_groups']
+        self.assertEqual([(form['group_name'], form['answers'][0]['answer']) for form in report], [('Laune', '2'), ('Laune (2)', '200')])
+        back = self.client.post('/api/import/answers/', {
+            'file': SimpleUploadedFile('export.csv', content), 'dry_run': '0', 'mode': 'overwrite'}, format='multipart').data
+        self.assertEqual((back['summary']['unchanged'], back['summary']['changes']), (3, 0))
+
+    def test_an_answer_of_the_first_release_keeps_the_column_of_its_page(self):
+        session = self.started(self.intro, local(2026, 3, 5, 10, 0))
+        self.add_data(session, '100')
+        self.answer(session, self.asked, (self.stress, '1'))
+        MetaDataGroupInstance.objects.exclude(component=None).update(component=None)
+        header, row = lines_of(self.client.get('/api/export/sessions/', {'event': self.event.id}).content)
+        self.assertEqual({name: row[header.index(name)] for name in header[len(BASE):]},
+                         {'Befinden - Stress': '1', 'Befinden (2) - Stress': '100'})
+
+    def test_an_answer_without_a_place_keeps_the_column_of_older_exports_after_its_form_was_renamed(self):
+        session = self.started(self.intro, local(2026, 3, 5, 10, 0))
+        self.answer(session, self.asked, (self.stress, '1'))
+        MetaDataGroupInstance.objects.update(component=None)
+        self.asked[0].name = 'Laune'
+        self.asked[0].save()
+        header = lines_of(self.client.get('/api/export/sessions/', {'event': self.event.id}).content)[0]
+        report = self.client.get(f'/api/sessions/{session.pk}/report/').data['metadata_groups']
+        self.assertEqual((header[len(BASE):], report[0]['group_name']), (['Laune - Stress'], 'Befinden'))
 
 
 class TextInCellsTests(SimpleTestCase):

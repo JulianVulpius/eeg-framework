@@ -17,6 +17,7 @@
       </select>
     </label>
     <p v-if="!sessionId" class="hint warn-text">{{ $t('plan.pulse.needs_session') }}</p>
+    <p v-if="isMixed(kind)" class="note note-warning" role="alert">{{ $t('signals.mixed', { name: kindName(kind) }) }}</p>
     <p v-if="recorder.isRecording.value && !isLive" class="note note-warning">{{ $t('views.biosignal.no_live_data') }}</p>
     <p v-if="recording.sendError" class="note note-warning">{{ $t('views.biosignal.send_error') }}</p>
     <p v-if="error" class="note note-danger">{{ error }}</p>
@@ -59,7 +60,7 @@ let stopping = null
 
 const auth = useAuth()
 const { modalities, loadModalities, modalityOf, kindName, kindUnit } = useSignalKinds()
-const { values, kinds, isLive: kindLive } = useLiveSignals({
+const { values, kinds, isLive: kindLive, isMixed } = useLiveSignals({
   withStreams: !auth.isHidden('/sessions/lsl') && auth.can('biosignals', 'view'),
   onValue: (payload, value, k) => {
     if (kinds.value.length === 1 && !recorder.isRecording.value) kind.value = k

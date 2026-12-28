@@ -158,8 +158,8 @@ class SignalFileTests(TempMediaMixin, StudyFixtureMixin, TestCase):
 
     def test_the_marker_check_reads_bdf_too(self):
         recording = self.upload('u.bdf', bdf())
-        answer = self.client.get(f'/api/recordings/{recording.id}/trigger-analysis/')
-        self.assertEqual((answer.status_code, answer.data['summary']['file_triggers']), (200, 2))
+        answer = self.client.get(f'/api/recordings/{recording.id}/trigger-analysis/', {'sampling_rate': 100})
+        self.assertEqual((answer.status_code, answer.data['summary']['file_triggers'], answer.data['summary']['sampling_rate']), (200, 2, 250.0))
 
     def test_files_from_before_are_read_when_they_are_needed(self):
         recording = self.upload('u.csv', unicorn_csv())

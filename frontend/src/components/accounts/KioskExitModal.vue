@@ -22,9 +22,9 @@ import { useRouter } from 'vue-router'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInputError from '@/components/ui/BaseInputError.vue'
 import { useAuth } from '@/composables/useAuth'
-import { apiErrorMessage } from '@/services/api'
+import api, { apiErrorMessage } from '@/services/api'
 
-const props = defineProps({ isOpen: { type: Boolean, default: false } })
+const props = defineProps({ isOpen: { type: Boolean, default: false }, sessionId: { type: [String, Number], default: null } })
 defineEmits(['close'])
 const { t } = useI18n()
 const auth = useAuth()
@@ -35,13 +35,22 @@ const busy = ref(false)
 
 watch(() => props.isOpen, (open) => { if (open) { secret.value = ''; error.value = '' } })
 
+const nextPlace = async () => {
+  try {
+    const { data } = await api.get(`sessions/${props.sessionId}/blueprint/?scope=ALL`, { silentErrors: true })
+    const open = data.pages.findIndex(page => !page.complete)
+    if (open >= 0) return { path: '/sessions/runner', query: { sessionId: props.sessionId, scope: 'ALL', page: open + 1 } }
+  } catch (failure) { console.warn('The open pages of the session are not known:', failure) }
+  return '/sessions/list'
+}
+
 const submit = async () => {
   busy.value = true
   error.value = ''
   try {
-    await auth.exitKiosk(secret.value, () => {
+    await auth.exitKiosk(secret.value, async () => {
       if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {})
-      return router.push('/sessions/list')
+      return router.push(await nextPlace())
     })
   } catch (failure) {
     const known = { WRONG_SECRET: 'kiosk.wrong_secret', ACCOUNT_LOCKED: 'auth.locked' }[failure.response?.data?.error_code]

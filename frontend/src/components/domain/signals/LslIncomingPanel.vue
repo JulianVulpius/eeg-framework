@@ -62,7 +62,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseSearchSelect from '@/components/ui/BaseSearchSelect.vue'
 import FileField from '@/components/ui/FileField.vue'
 import { useI18n } from 'vue-i18n'
-import api, { apiErrorMessage, reportApiError } from '@/services/api'
+import api, { failureText, reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useFormatters } from '@/composables/useFormatters'
 import { formatElapsed } from '@/utils/signals/biosignal'
@@ -78,6 +78,7 @@ const props = defineProps({
   recordingFile: { type: String, default: '' }
 })
 const emit = defineEmits(['imported'])
+const QUIET = { hideToast: true, silentErrors: true, timeout: 0 }
 const { t } = useI18n()
 const auth = useAuth()
 const { formatDate, formatDay } = useFormatters()
@@ -141,11 +142,11 @@ const addFiles = async (event) => {
 }
 
 const send = (file, session) => {
-  if (!file.upload) return api.post('lsl/import/', { session, file: file.name }, { hideToast: true, timeout: 0 })
+  if (!file.upload) return api.post('lsl/import/', { session, file: file.name }, QUIET)
   const data = new FormData()
   data.append('session', session)
   data.append('upload', file.upload, file.name)
-  return api.post('lsl/import/', data, { hideToast: true, timeout: 0, headers: { 'Content-Type': 'multipart/form-data' } })
+  return api.post('lsl/import/', data, { ...QUIET, headers: { 'Content-Type': 'multipart/form-data' } })
 }
 
 const importedText = (file, place) => {
@@ -172,7 +173,7 @@ const take = async (file) => {
     fromHere.value = fromHere.value.filter(entry => entry !== file)
     delete chosen[file.key]
   } catch (error) {
-    results.value.push({ tone: 'note-danger', text: `${file.name}: ${apiErrorMessage(error, t('lsl.card.import_failed'))}` })
+    results.value.push({ tone: 'note-danger', text: `${file.name}: ${failureText(error, t('lsl.card.import_failed'))}` })
   }
 }
 

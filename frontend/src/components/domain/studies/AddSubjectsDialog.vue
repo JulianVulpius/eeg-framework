@@ -123,7 +123,8 @@ const toggleAll = (on) => {
   chosen.value = on ? [...new Set([...chosen.value, ...ids])] : chosen.value.filter(id => !ids.includes(id))
 }
 
-const first = ref(nextIdentifier(props.subjects.map(person => person.identifier)))
+const identifiers = new Map(props.subjects.map(person => [person.id, person.identifier]))
+const first = ref(nextIdentifier([...identifiers.values()], props.assignments.map(entry => identifiers.get(entry.subject))))
 const count = ref(10)
 const series = computed(() => identifierSeries(first.value, Math.min(MAX, count.value)))
 const taken = computed(() =>

@@ -55,6 +55,8 @@ describe('adding subjects as a series', () => {
     expect(nextIdentifier(['P-001', 'P-009', 'TEST-1'])).toBe('P-010')
     expect(nextIdentifier(['P-099', 'P-100'])).toBe('P-101')
     expect(nextIdentifier([])).toBe('P-001')
+    expect(nextIdentifier(['P-001', 'P-002', 'VP07', 'VP08'], ['P-001', 'VP07', 'Anna']), 'the study decides how, everybody counts').toBe('VP09')
+    expect(nextIdentifier(['P-001', 'P-002', 'Anna'], ['Anna'])).toBe('P-003')
     expect(identifierSeries('P-098', 4)).toEqual(['P-098', 'P-099', 'P-100', 'P-101'])
     expect(identifierSeries('Anna', 3)).toEqual([])
     expect(identifierSeries('Anna', 1)).toEqual(['Anna'])

@@ -190,14 +190,21 @@ def open_window(url, browser):
     return fenster.Window(fenster.browser_command(browser, url, profile, not profile.exists()), profile)
 
 
+def start_from_setup_bat():
+    pythonw = Path(sys.executable).with_name('pythonw.exe')
+    if not (rt.WINDOWS and pythonw.is_file() and fenster.find_browser()):
+        return 1
+    try:
+        fenster.start_setup_window(pythonw)
+    except OSError:
+        return 1
+    return 0
+
+
 def main(argv):
     words = [word.lower().lstrip('-') for word in argv]
-    if 'pruefe-browser' in words:
-        pythonw = Path(sys.executable).with_name('pythonw.exe')
-        if not (rt.WINDOWS and pythonw.is_file() and fenster.find_browser()):
-            return 1
-        print(pythonw)
-        return 0
+    if 'fenster-starten' in words:
+        return start_from_setup_bat()
     if starten.without_console() and starten.hand_over_to_hidden_console(Path(__file__).resolve(), argv):
         return 0
     browser = fenster.find_browser()

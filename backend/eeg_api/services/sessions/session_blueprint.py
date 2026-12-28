@@ -1,9 +1,9 @@
 from typing import Any
 
-from eeg_api.models import PresentationRun, Session
+from eeg_api.models import DeviceModel, PresentationRun, Session
 from eeg_api.services.sessions.session_progress import load_progress_data, page_progress, resume_page_index
 from eeg_api.services.sessions.session_service import ensure_snapshot
-from eeg_api.services.sessions.snapshots import is_in_scope, place_name, placed_pages, places
+from eeg_api.services.sessions.snapshots import is_in_scope, place_name, placed_pages, places, still_asked
 
 RUNNER_KEYS = ("id", "name", "type", "parameters", "form", "media", "gallery", "addon_media", "presentation")
 
@@ -41,7 +41,8 @@ def _pages(session, snapshot, scope, progress):
     pages = []
     for page, placed in placed_pages(snapshot):
         if is_in_scope(page, scope):
-            components = [_runner_component(component, repeat, confirmed_at, progress) for component, repeat in placed]
+            components = [_runner_component(component, repeat, confirmed_at, progress) for component, repeat in placed
+                          if not progress.has_lost_its_form(component)]
             pages.append({"id": page["id"], "name": page["name"], "components": components})
     return pages
 
@@ -49,12 +50,17 @@ def _pages(session, snapshot, scope, progress):
 def _runner_component(component, repeat, confirmed_at, progress):
     entry = {key: component[key] for key in RUNNER_KEYS if key in component}
     entry['repeat'] = repeat
+    if entry.get('form'):
+        questions = still_asked(entry['form'].get('definitions', []), progress.existing_questions)
+        entry['form'] = {**entry['form'], 'definitions': questions}
     if component.get('type') == 'GALLERY':
         entry['type'] = 'MEDIA'
     elif component.get('type') == 'DOCUMENT':
         entry['confirmed_at'] = confirmed_at.get((component.get('id'), repeat))
     elif component.get('type') == 'PRESENTATION':
         entry['shown'] = progress.was_shown(component, repeat)
+    elif component.get('type') == 'DEVICE_SETUP':
+        entry['needed_devices'] = sorted(progress.needed_devices)
     return entry
 
 
@@ -73,4 +79,5 @@ def session_presentation(session) -> dict[str, Any]:
     last = None if planned else (
         PresentationRun.objects.filter(session__phase__page_group_id=session.page_group_id, playlist__isnull=False)
         .order_by('-started_at').values('playlist', 'trigger_group').first())
-    return {'planned': planned, 'last': last}
+    watch_planned = DeviceModel.objects.filter(pk__in=progress.needed_devices, is_eeg=False).exists()
+    return {'planned': planned, 'last': last, 'watch_planned': watch_planned}

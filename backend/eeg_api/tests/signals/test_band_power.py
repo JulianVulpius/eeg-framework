@@ -12,7 +12,8 @@ from django.utils import timezone
 from eeg_api.models import FrequencyBand, PresentationRun, SystemSettings, TriggerEvent
 from eeg_api.services.signals import eeg_bands, frequency_bands
 from eeg_api.services.signals.xdf import read_xdf
-from eeg_api.services.signals.xdf_writer import demo_recording
+from eeg_api.services.signals.xdf_writer import XdfWriter, demo_recording
+from eeg_api.tests.fixture_files import write
 from eeg_api.tests.fixture_studies import ImportFixture
 
 
@@ -54,6 +55,18 @@ class BandPowerTests(SimpleTestCase):
         _, with_gap = eeg_bands.welch(signal, 250.0, 500)
         self.assertEqual((complete, with_gap), (29, 27))
         self.assertEqual(eeg_bands.welch(signal[:400], 250.0, 500), (None, 0))
+
+    def test_blocks_with_shaky_time_stamps_keep_the_order_of_the_file(self):
+        shaky = [0.004 * step for step in (0, 2, -1, 1, -2)]
+        rows = [[50 * math.sin(2 * math.pi * 50 * i / 250) + 10 * math.sin(2 * math.pi * 10 * i / 250)] for i in range(5000)]
+        writer = XdfWriter()
+        writer.stream(1, 'Cap', 'EEG', ['Cz'], 250.0)
+        for begin in range(0, 5000, 8):
+            writer.samples(1, rows[begin:begin + 8], [100.0 + begin / 250 + shaky[begin // 8 % 5]] + [None] * 7)
+        writer.footer(1)
+        path = write(self.folder, 'shaky.xdf', writer.bytes())
+        result = eeg_bands.band_power(path, read_xdf(path), 1)
+        self.assertEqual((result['whole']['samples'], result['whole']['relative'][0][2]), (5000, 1.0))
 
     def test_segments_between_the_markers(self):
         events = [{'lsl_time': 1005.0, 'trigger_value': '1', 'message': 'Bild A'}]

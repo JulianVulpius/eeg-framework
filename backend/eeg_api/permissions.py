@@ -217,7 +217,8 @@ def effective_permissions(user):
     for area in list(readable):
         readable.update(IMPLIED_READ.get(area, []))
     if 'studies' in readable:
-        readable.update(part for part in STUDY_PARTS_READ if any(perms.get(part) != 'none' for perms in role_perms))
+        readable.update(part for part in STUDY_PARTS_READ
+                        if not role_perms or any(perms.get(part) != 'none' for perms in role_perms))
     own = [area for area in OWN_AREAS if LEVEL_RANK[levels[area]] > LEVEL_RANK[full[area]]]
     return {'levels': levels, 'role_levels': role_levels, 'full_levels': full, 'own': own,
             'readable': sorted(readable), 'is_admin': False}

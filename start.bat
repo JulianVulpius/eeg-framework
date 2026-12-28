@@ -36,9 +36,9 @@ if defined EEG_LAN (
     echo private networks.
 )
 
-start "Backend (Django :8000)" cmd /k "cd /d "%~dp0backend" && venv\Scripts\python.exe manage.py migrate --no-input & venv\Scripts\python.exe manage.py cleanup_logs & venv\Scripts\python.exe manage.py runserver"
-start "Engine (FastAPI :8001)" cmd /k "cd /d "%~dp0engine" && venv\Scripts\python.exe main.py"
-start "Frontend (Vue :5173)" cmd /k "cd /d "%~dp0frontend" && npm run dev"
+start "Backend (Django :8000)" /d "%~dp0backend" cmd /k "venv\Scripts\python.exe manage.py migrate --no-input & venv\Scripts\python.exe manage.py cleanup_logs & venv\Scripts\python.exe manage.py runserver"
+start "Engine (FastAPI :8001)" /d "%~dp0engine" cmd /k "venv\Scripts\python.exe main.py"
+start "Frontend (Vue :5173)" /d "%~dp0frontend" cmd /k "npm run dev"
 
 timeout /t 6 /nobreak >nul
 set "EEG_APP_PORT=5173"
@@ -57,8 +57,8 @@ if errorlevel 1 (
     exit /b 1
 )
 popd
-start "EEG Framework (:8000)" cmd /k "cd /d "%~dp0backend" && venv\Scripts\python.exe manage.py migrate --no-input & venv\Scripts\python.exe manage.py cleanup_logs & venv\Scripts\python.exe serve.py"
-start "Engine (FastAPI :8001)" cmd /k "cd /d "%~dp0engine" && venv\Scripts\python.exe main.py"
+start "EEG Framework (:8000)" /d "%~dp0backend" cmd /k "venv\Scripts\python.exe manage.py migrate --no-input & venv\Scripts\python.exe manage.py cleanup_logs & venv\Scripts\python.exe serve.py"
+start "Engine (FastAPI :8001)" /d "%~dp0engine" cmd /k "venv\Scripts\python.exe main.py"
 timeout /t 4 /nobreak >nul
 set "EEG_APP_PORT=8000"
 

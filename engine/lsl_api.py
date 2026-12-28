@@ -284,7 +284,7 @@ async def _ping_loop(websocket: WebSocket) -> None:
         await asyncio.sleep(PING_INTERVAL_S)
 
 
-async def _relay_to_heartrate_page(msg: dict) -> None:
+async def _relay_to_heartrate_page(msg: dict, sender: int) -> None:
     from heartrate_relay import manager as heartrate_hub
     if not heartrate_hub.active_connections:
         return
@@ -293,7 +293,7 @@ async def _relay_to_heartrate_page(msg: dict) -> None:
         if len(values) != 1:
             continue
         payload = {"bpm": values[0]} if signal == PULSE else {"kind": signal, "value": values[0]}
-        payload["source"] = "bridge"
+        payload |= {"source": "bridge", "sender": sender}
         if device_ms is not None:
             payload["timestamp"] = device_ms / 1000.0
         await heartrate_hub.broadcast(json.dumps(payload))
@@ -324,7 +324,7 @@ async def biomarker_socket(websocket: WebSocket):
             for reply in replies:
                 await answer(websocket, reply)
             if msg.get("type") in ("sample", "samples", None) and (conn.paired or not bridge.pairing_required):
-                await _relay_to_heartrate_page(msg)
+                await _relay_to_heartrate_page(msg, conn.id)
     except WebSocketDisconnect:
         pass
     finally:

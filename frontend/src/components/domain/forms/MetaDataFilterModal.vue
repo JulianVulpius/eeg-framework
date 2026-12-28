@@ -1,5 +1,5 @@
 <template>
-  <BaseModal :isOpen="isOpen" :title="$t('metadata_filter.title')" @close="$emit('close')">
+  <BaseModal :isOpen="isOpen" :title="$t('metadata_filter.title')" customClass="large-modal" @close="$emit('close')">
     <div v-if="loading" class="loading-state">{{ $t('common.loading') }}</div>
     <template v-else>
       <div class="match">
@@ -16,15 +16,20 @@
             <option v-for="question in form.questions" :key="question.id" :value="question.id">{{ question.name }}</option>
           </optgroup>
         </select>
-        <select v-model="rule.operator" class="form-control flex-1" :aria-label="$t('metadata_filter.operator')"
+        <select v-model="rule.operator" class="form-control operator" :aria-label="$t('metadata_filter.operator')"
                 :disabled="!rule.definition || typeOf(rule) === 'BOOLEAN'">
           <option v-for="[operator, label] in operatorsOf(rule)" :key="operator" :value="operator">{{ label }}</option>
         </select>
-        <select v-if="choicesOf(rule)" v-model="rule.value" class="form-control flex-2" :aria-label="$t('metadata_filter.value')">
-          <option v-for="[value, label] in choicesOf(rule)" :key="value" :value="value">{{ label }}</option>
-        </select>
-        <input v-else v-model="rule.value" :type="INPUTS[typeOf(rule)] || 'text'" class="form-control flex-2" :disabled="!rule.definition"
-               :aria-label="$t('metadata_filter.value')" :placeholder="rule.definition ? $t('metadata_filter.value') : ''" />
+        <div :key="rule.definition" class="flex-2">
+          <select v-if="choicesOf(rule)" v-model="rule.value" class="form-control" :aria-label="$t('metadata_filter.value')">
+            <option v-for="[value, label] in choicesOf(rule)" :key="value" :value="value">{{ label }}</option>
+          </select>
+          <DateInput v-else-if="DATES[typeOf(rule)]" v-model="rule.value" :kind="DATES[typeOf(rule)]" :aria-label="$t('metadata_filter.value')" />
+          <NumberInput v-else-if="NUMBERS.includes(typeOf(rule))" v-model="rule.value" :whole="typeOf(rule) !== 'FLOAT'"
+                       :aria-label="$t('metadata_filter.value')" :placeholder="$t('metadata_filter.value')" />
+          <input v-else v-model="rule.value" type="text" class="form-control" :disabled="!rule.definition" :aria-label="$t('metadata_filter.value')"
+                 :placeholder="rule.definition ? $t('metadata_filter.value') : ''" />
+        </div>
         <button type="button" class="btn-icon text-danger" :title="$t('common.remove')" :aria-label="$t('common.remove')" @click="removeRule(index)">
           <AppIcon name="trash" />
         </button>
@@ -45,10 +50,13 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
+import DateInput from '@/components/ui/DateInput.vue'
+import NumberInput from '@/components/ui/NumberInput.vue'
 import api from '@/services/api'
 import { isGiven } from '@/utils/values'
 
-const INPUTS = { INTEGER: 'number', FLOAT: 'number', SCALE: 'number', DATE: 'date', DATETIME: 'datetime-local' }
+const NUMBERS = ['INTEGER', 'FLOAT', 'SCALE']
+const DATES = { DATE: 'date', DATETIME: 'datetime' }
 const NUMBER_OPERATORS = [['gt', '>', 'op_gt'], ['gte', '>=', 'op_gte'], ['lt', '<', 'op_lt'], ['lte', '<=', 'op_lte']]
 const DATE_OPERATORS = [['gt', 'op_after'], ['gte', 'op_from'], ['lt', 'op_before'], ['lte', 'op_until']]
 const WITH_CONTAINS = ['STRING', 'RANKING', 'CHOICE', 'MULTI_CHOICE']
@@ -79,8 +87,8 @@ const operatorsOf = (rule) => {
   const type = typeOf(rule)
   const operators = [['exact', type === 'MULTI_CHOICE' ? text('op_includes') : `== (${text('op_exact')})`]]
   if (WITH_CONTAINS.includes(type)) operators.push(['contains', text('op_contains')])
-  if (INPUTS[type] === 'number') operators.push(...NUMBER_OPERATORS.map(([operator, sign, key]) => [operator, `${sign} (${text(key)})`]))
-  if (['DATE', 'DATETIME'].includes(type)) operators.push(...DATE_OPERATORS.map(([operator, key]) => [operator, text(key)]))
+  if (NUMBERS.includes(type)) operators.push(...NUMBER_OPERATORS.map(([operator, sign, key]) => [operator, `${sign} (${text(key)})`]))
+  if (DATES[type]) operators.push(...DATE_OPERATORS.map(([operator, key]) => [operator, text(key)]))
   return operators
 }
 const choicesOf = (rule) => {
@@ -129,5 +137,8 @@ const clear = () => {
 
 <style scoped>
 .match { display: flex; gap: 1.5rem; margin-bottom: 1rem; }
-.rule { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+.rule { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.5rem; }
+.rule .flex-2 { min-width: 10rem; }
+.rule .operator { flex: none; width: auto; }
+.rule .btn-icon { height: var(--control-height); }
 </style>

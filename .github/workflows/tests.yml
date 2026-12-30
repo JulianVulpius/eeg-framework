@@ -1,0 +1,86 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Everything on Windows
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Set up the project (environments, packages, database, test browser)
+        shell: pwsh
+        run: python tools/einrichten.py ja ohne-symbole
+
+      - name: Run all tests
+        shell: pwsh
+        run: backend/venv/Scripts/python.exe tools/run_tests.py alles
+
+      - name: Keep the logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs-windows
+          path: |
+            test-results/
+            frontend/e2e/report/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  postgres:
+    name: Server tests on PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: eeg
+          POSTGRES_PASSWORD: eeg
+          POSTGRES_DB: eeg
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U eeg"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Install the packages of the server
+        run: python -m pip install -r backend/requirements.txt
+
+      - name: Run the server tests
+        working-directory: backend
+        env:
+          EEG_DB_HOST: 127.0.0.1
+          EEG_DB_PORT: '5432'
+          EEG_DB_NAME: eeg
+          EEG_DB_USER: eeg
+          EEG_DB_PASSWORD: eeg
+        run: python manage.py test --no-input eeg_api.tests

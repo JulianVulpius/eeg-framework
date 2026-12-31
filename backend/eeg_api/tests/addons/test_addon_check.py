@@ -1,3 +1,5 @@
+import json
+import re
 from pathlib import Path
 
 from django.conf import settings
@@ -74,7 +76,8 @@ class AddonComponentTests(StudyFixtureMixin, TestCase):
 
     def create(self, html=ADDON, name='Reaktionstest', **params):
         return self.client.post('/api/components/', {'name': name, 'component_type': self.addon_type.id,
-                                                    'parameter': {'html': html, **params}}, format='json')
+                                                    'parameter': {'html': html, **params}}, format='json',
+                                HTTP_ACCEPT_LANGUAGE='de')
 
     def test_saving_creates_the_results_form(self):
         response = self.create(settings={'trials': 99})
@@ -111,6 +114,20 @@ class AddonComponentTests(StudyFixtureMixin, TestCase):
                      .order_by('order').values_list('definition__name', flat=True))
         self.assertEqual(names, ['Mittlere Reaktionszeit (ms)', 'Verpasste Reize', 'Abgeschlossen um', 'Dauer (s)',
                                  'Treffer', 'Verpasste Reize'])
+
+    def test_the_two_automatic_columns_keep_the_language_the_addon_was_added_in(self):
+        for language, names in (('de', ['Abgeschlossen um', 'Dauer (s)']), ('en', ['Completed at', 'Duration (s)'])):
+            with self.subTest(language):
+                made = self.client.post('/api/components/', {
+                    'name': f'Test {language}', 'component_type': self.addon_type.id, 'parameter': {'html': ADDON},
+                }, format='json', HTTP_ACCEPT_LANGUAGE=language).data
+                for later in ('de', 'en'):
+                    saved = self.client.patch(f"/api/components/{made['id']}/", {'parameter': made['parameter']}, format='json',
+                                              HTTP_ACCEPT_LANGUAGE=later)
+                    self.assertEqual(saved.status_code, 200, saved.data)
+                    kept = MetaDataGroupDefinition.objects.filter(
+                        group_id=made['parameter']['metadata_group_id']).order_by('order').values_list('definition__name', flat=True)
+                    self.assertEqual(list(kept)[2:], names)
 
     def launch_with_addon(self):
         component = self.create().data
@@ -188,7 +205,31 @@ class AddonLoopHintTests(SimpleTestCase):
         self.assertNotIn('busy_wait', self.notes('while (i < 10) { i++; }'))
 
 
-EXAMPLES = Path(settings.BASE_DIR).parent / 'frontend' / 'src' / 'addons' / 'analysis'
+ADDONS = Path(settings.BASE_DIR).parent / 'frontend' / 'src' / 'addons'
+EXAMPLES = ADDONS / 'analysis'
+
+
+class ReadyAddonsInEnglishTests(SimpleTestCase):
+
+    def test_the_server_takes_the_english_texts_whole(self):
+        words = json.loads((ADDONS / 'english.json').read_text(encoding='utf-8'))
+        files = sorted(ADDONS.glob('*/*.html'))
+        self.assertEqual(len(files), 16)
+        for path in files:
+            with self.subTest(path.name):
+                code = path.read_text(encoding='utf-8')
+                english = re.sub(r'"([^"\n]*)"', lambda text: f'"{words.get(text[1], text[1])}"', code)
+                is_analysis = path.parent == EXAMPLES
+                checked = (check_analysis_addon if is_analysis else addons.check_addon)(english)
+                head = addons.parse_manifest(english, 'eeg-analysis' if is_analysis else 'eeg-addon')
+                self.assertEqual(checked['notes'], [])
+                self.assertIn(head['name'], words.values())
+                for field in ('name', 'description'):
+                    self.assertEqual(checked['manifest'][field], head[field])
+                for part in ('outputs', 'settings', 'triggers'):
+                    for entry, given in zip(checked['manifest'].get(part, []), head.get(part, []), strict=True):
+                        taken_whole = {field: entry[field] for field in ('label', 'help', 'options') if field in given}
+                        self.assertEqual(taken_whole, {field: given[field] for field in taken_whole})
 
 
 class AnalysisAddonCheckTests(TestCase):

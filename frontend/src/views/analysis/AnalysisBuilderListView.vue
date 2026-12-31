@@ -151,7 +151,7 @@ import { withIds } from '@/utils/analysis'
 import { DEMO_LABELS, TEMPLATE_GROUPS, TEMPLATES, templateSteps } from '@/utils/analysis/analysisExamples'
 import { analysisAddonText } from '@/utils/addons/addons'
 import { checkAnalysisAddon } from '@/utils/addons/analysisAddons'
-import { ANALYSIS_ADDON_EXAMPLES } from '@/addons/analysis/index.js'
+import { ANALYSIS_ADDON_EXAMPLES, exampleVersion } from '@/addons/analysis/index.js'
 import { buildAnalysisTemplate } from '@/addons/analysisTemplate'
 import { copyText } from '@/utils/files/clipboard'
 import { downloadText, fileStem } from '@/utils/files/files'
@@ -188,14 +188,11 @@ const assistantSaved = (addon) => {
 }
 const uploadError = ref('')
 const uploadNotes = ref([])
-const versionOf = (manifest) => String(manifest?.version || '')
 const withState = (example) => {
-  const { manifest } = checkAnalysisAddon(example.code)
-  const name = manifest?.name || example.key
-  const found = addons.value.find(addon => addon.name === name)
-  const outdated = Boolean(found?.mine) && versionOf(found.manifest) !== versionOf(manifest)
-  const icon = found ? 'check' : 'plus'
-  return { ...example, name, installed: Boolean(found), outdated, icon: outdated ? 'refresh' : icon, id: found?.id }
+  const { code, name, version, addon } = exampleVersion(example, locale.value, addons.value)
+  const outdated = Boolean(addon?.mine) && String(addon.manifest?.version || '') !== version
+  const icon = addon ? 'check' : 'plus'
+  return { ...example, code, name, installed: Boolean(addon), outdated, icon: outdated ? 'refresh' : icon, id: addon?.id }
 }
 const examples = computed(() => ANALYSIS_ADDON_EXAMPLES.filter(example => !example.recording || canRecordings.value).map(withState))
 const send = async (html) => {
@@ -223,7 +220,7 @@ const upload = async (event) => {
 const addExample = (example) => send(example.code)
 const updateExample = async (example) => {
   try {
-    const response = await api.patch(`analysis/addons/${example.id}/`, { html: checkAnalysisAddon(example.code).code }, { hideToast: true })
+    const response = await api.patch(`analysis/addons/${example.id}/`, { html: example.code }, { hideToast: true })
     addons.value = addons.value.map(addon => (addon.id === response.data.id ? response.data : addon))
     showToast(t('builder.addons.example_updated', { name: response.data.name }), 'success')
   } catch (error) {

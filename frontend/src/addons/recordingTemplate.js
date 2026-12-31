@@ -1,4 +1,5 @@
 import { PERCENT_OF_MAX_EXAMPLE, RECORDING_EXAMPLE, RECORDING_EXAMPLE_PYTHON } from './analysis/index.js'
+import { addonIn } from './inLanguage'
 import { sampleWords } from '@/utils/addons/sampleRecording'
 
 const NUMBER = (key, de, en) => ({ key, de, en, type: 'number' })
@@ -216,8 +217,8 @@ const RULES = {
 7. Turn numbers with a decimal comma ("2,5") into a point before calculating. Skip empty values, do not count them as 0.
 8. Simple, readable code with short comments.`,
     heads: ['## 1. What the add-on should do', '## 2. Rules: please follow ALL of them', '## 3. Template: build it exactly like this',
-      '## 4. Complete example ("Reaktion auf Marker", texts in German)'],
-    headOther: '## 4. Example in JavaScript, only for the structure of the file ("Prozent vom Maximum", texts in German)',
+      '## 4. Complete example ("Response to markers")'],
+    headOther: '## 4. Example in JavaScript, only for the structure of the file ("Percent of the maximum")',
     columns: 'Return exactly these columns (more may follow), so that the app can check the result:',
     end: 'Now answer only with the complete HTML file for the add-on of section 1.',
     wish: '<<< DESCRIBE HERE IN PLAIN WORDS: What should be calculated from every recording? Which markers matter? Which columns should the result table have? >>>'
@@ -249,8 +250,8 @@ export function buildRecordingTemplate (wish = '', { language = 'de', python = f
     words.start, '',
     words.heads[0], ...taskOf(wish, chosen, words, isEnglishText), '',
     words.heads[1], ...rules, isRecording ? words.result(python) : words.resultOther(), '',
-    words.heads[2], python ? pythonSkeleton(kind) : JS_SKELETON, '',
-    isRecording ? words.heads[3] : words.headOther, exampleFor(isRecording, python).trim(), '',
+    words.heads[2], addonIn(python ? pythonSkeleton(kind) : JS_SKELETON, language), '',
+    isRecording ? words.heads[3] : words.headOther, addonIn(exampleFor(isRecording, python), language).trim(), '',
     words.end
   ].join('\n')
 }

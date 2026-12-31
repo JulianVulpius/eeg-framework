@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
+import READY_ADDONS from '@/addons/english.json'
 import { ROOT as root, SRC, read } from '../support.js'
 import exceptions from './doc-labels.exceptions.json'
 
@@ -55,8 +56,8 @@ function labels (file) {
 }
 
 describe('the documents name buttons and menus as the app does', () => {
-  for (const [language, locale] of [['de', de], ['en', en]]) {
-    const values = localeValues(locale)
+  for (const [language, locale, addons] of [['de', de, Object.keys(READY_ADDONS)], ['en', en, Object.values(READY_ADDONS)]]) {
+    const values = localeValues([locale, addons])
     const allowed = new Set(exceptions[language])
     const used = new Set()
     const unknown = []

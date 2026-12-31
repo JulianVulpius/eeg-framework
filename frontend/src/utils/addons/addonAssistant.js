@@ -1,14 +1,15 @@
 const WISH_MIN = 15
 export const SAMPLE_MAX = 3000
 
-export const SAMPLE_TABLE = Object.freeze({
-  columns: [
-    { key: 'proband', label: 'Proband', type: 'text' },
-    { key: 'gruppe', label: 'Gruppe', type: 'text' },
-    { key: 'wert_a', label: 'Wert A', type: 'number' },
-    { key: 'wert_b', label: 'Wert B', type: 'number' }
-  ],
-  rows: [
+export const sampleTable = (language = 'de') => {
+  const english = String(language).toLowerCase().startsWith('en')
+  const columns = [
+    { key: 'proband', label: english ? 'Subject' : 'Proband', type: 'text' },
+    { key: 'gruppe', label: english ? 'Group' : 'Gruppe', type: 'text' },
+    { key: 'wert_a', label: english ? 'Value A' : 'Wert A', type: 'number' },
+    { key: 'wert_b', label: english ? 'Value B' : 'Wert B', type: 'number' }
+  ]
+  const rows = [
     { proband: 'P-001', gruppe: 'A', wert_a: 12, wert_b: 3.5 },
     { proband: 'P-002', gruppe: 'A', wert_a: 18, wert_b: 4 },
     { proband: 'P-003', gruppe: 'B', wert_a: 9, wert_b: null },
@@ -16,7 +17,8 @@ export const SAMPLE_TABLE = Object.freeze({
     { proband: 'P-005', gruppe: 'A', wert_a: 15, wert_b: 5 },
     { proband: 'P-006', gruppe: 'B', wert_a: 21, wert_b: 2.75 }
   ]
-})
+  return { columns, rows }
+}
 
 export const wishReady = (form) => String(form?.wish || '').trim().length >= WISH_MIN
 

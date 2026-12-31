@@ -71,14 +71,16 @@ var TEXT = english ? {
   plan: '{n} sections of {s} seconds each, starting with: {first}.',
   open: 'Eyes open', closed: 'Eyes closed', closeNow: 'Please close your eyes', openNow: 'Please open your eyes',
   keepClosed: 'Keep your eyes closed until you hear a tone or the experimenter tells you.', lookAt: 'Look at the cross.', ready: 'It starts in {n} …',
-  end: 'End of the resting measurement', thanks: 'Thank you!', done: 'The resting measurement is finished. Go on with the button at the bottom right.'
+  end: 'End of the resting measurement', thanks: 'Thank you!', done: 'The resting measurement is finished. Go on with the button at the bottom right.',
+  noTone: 'Sound not possible: '
 } : {
   title: 'Ruhemessung',
   intro: 'Bitte sitzen Sie entspannt und bewegen Sie sich möglichst wenig. Bei offenen Augen schauen Sie auf das Kreuz in der Mitte. Sind die Augen geschlossen, lassen Sie sie zu, bis ein Ton kommt oder die Versuchsleitung Bescheid sagt.',
   plan: '{n} Abschnitte von je {s} Sekunden, Beginn mit: {first}.',
   open: 'Augen auf', closed: 'Augen zu', closeNow: 'Bitte die Augen schließen', openNow: 'Bitte die Augen öffnen',
   keepClosed: 'Augen geschlossen halten, bis ein Ton kommt oder die Versuchsleitung Bescheid sagt.', lookAt: 'Auf das Kreuz schauen.', ready: 'Es beginnt in {n} …',
-  end: 'Ruhe-EEG Ende', thanks: 'Danke!', done: 'Die Ruhemessung ist beendet. Weiter geht es mit dem Knopf unten rechts.'
+  end: 'Ruhe-EEG Ende', thanks: 'Danke!', done: 'Die Ruhemessung ist beendet. Weiter geht es mit dem Knopf unten rechts.',
+  noTone: 'Ton nicht möglich: '
 };
 function fill(text, values) { return text.replace(/\{(\w+)\}/g, function (all, key) { return values[key]; }); }
 function byId(id) { return document.getElementById(id); }
@@ -88,7 +90,7 @@ function show(id) {
 
 var seconds = Math.max(1, Number(eeg.settings.seconds) || 60);
 var repeats = Math.max(1, Number(eeg.settings.repeats) || 2);
-var closedFirst = eeg.settings.first === 'Augen zu';
+var closedFirst = /^(Augen zu|Eyes closed)$/.test(eeg.settings.first);
 var withTone = eeg.settings.tone !== false;
 var countdown = Math.max(0, Number(eeg.settings.countdown) || 0);
 
@@ -115,7 +117,7 @@ function tone(frequency, ms) {
     gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + ms / 1000);
     oscillator.connect(gain); gain.connect(audio.destination);
     oscillator.start(); oscillator.stop(audio.currentTime + ms / 1000 + 0.05);
-  } catch (error) { eeg.log('Ton nicht möglich: ' + error.message); }
+  } catch (error) { eeg.log(TEXT.noTone + error.message); }
 }
 
 function runSection(index) {

@@ -1,4 +1,5 @@
 import { PERCENT_OF_MAX_EXAMPLE } from './analysis/index.js'
+import { addonIn } from './inLanguage'
 
 const ANALYSIS_WISH_PLACEHOLDER = '<<< HIER IN NORMALEN WORTEN BESCHREIBEN: Was soll das Add-on rechnen? ' +
   'Liest es Dateien ein (welche, wie sehen sie aus?) oder bekommt es die Tabelle des Bausteins darüber? ' +
@@ -98,10 +99,10 @@ export function buildAnalysisTemplate (wish = '', language = 'de') {
     english ? RULES_EN : RULES,
     '',
     english ? '## 3. Template: build it exactly like this' : '## 3. Vorlage: genau so aufbauen',
-    ANALYSIS_SKELETON,
+    addonIn(ANALYSIS_SKELETON, language),
     '',
-    english ? '## 4. Complete example ("Prozent vom Maximum", texts in German)' : '## 4. Vollständiges Beispiel („Prozent vom Maximum“)',
-    PERCENT_OF_MAX_EXAMPLE.trim(),
+    english ? '## 4. Complete example ("Percent of the maximum")' : '## 4. Vollständiges Beispiel („Prozent vom Maximum“)',
+    addonIn(PERCENT_OF_MAX_EXAMPLE, language).trim(),
     '',
     english ? 'Now answer only with the complete HTML file for the add-on of section 1.'
       : 'Antworte jetzt nur mit der vollständigen HTML-Datei für das Add-on aus Abschnitt 1.'

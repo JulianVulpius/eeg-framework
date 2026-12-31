@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import api, { reportApiError } from '@/services/api'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
+import { addonIn } from '@/addons/inLanguage'
 import { ADDON_TASKS } from '@/addons/tasks/index.js'
 import { checkAddon } from '@/utils/addons/addons'
 import { taskAdded, taskComponentName } from '@/utils/studies/templates'
@@ -84,7 +85,7 @@ export function useTemplates () {
       const name = taskComponentName(task.title, language())
       const response = await api.post('components/', {
         name, component_type: addonType.value.id, description: t(`templates.tasks.${task.key}.text`).slice(0, 500),
-        parameter: { html: task.code, settings: {}, media_asset_ids: [], require_complete: true }
+        parameter: { html: addonIn(task.code, language()), settings: {}, media_asset_ids: [], require_complete: true }
       }, { hideToast: true })
       components.value = [...components.value, response.data]
       showToast(t(task.media ? 'templates.task_done_media' : 'templates.task_done', { name }), 'success')
@@ -103,7 +104,7 @@ export function useTemplates () {
       const lang = language()
       const taskCodes = Object.fromEntries((experiment.tasks || []).map(key => {
         const task = ADDON_TASKS.find(item => item.key === key)
-        return [key, { name: taskComponentName(taskTitle(key, lang), lang), html: task.code }]
+        return [key, { name: taskComponentName(taskTitle(key, lang), lang), html: addonIn(task.code, lang) }]
       }))
       const response = await api.post('templates/experiments/', { experiment: experiment.id, tasks: taskCodes }, { hideToast: true })
       experiments.value = response.data.templates

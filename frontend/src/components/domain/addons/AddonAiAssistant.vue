@@ -94,7 +94,7 @@
       <section v-else class="assistant-body">
         <template v-if="check?.manifest.kind === 'step'">
           <p class="hint">{{ $t('builder.assistant.try_step') }}</p>
-          <AddonSettingsForm :manifest="check.manifest" :modelValue="settings" :columns="SAMPLE_TABLE.columns" idPrefix="assistant-set"
+          <AddonSettingsForm :manifest="check.manifest" :modelValue="settings" :columns="table.columns" idPrefix="assistant-set"
                              @update:modelValue="value => { settings = value; tryOut() }" />
         </template>
         <template v-else-if="check?.manifest.kind === 'recording'">
@@ -166,12 +166,13 @@ import BuilderChart from '@/components/domain/analysis/BuilderChart.vue'
 import BuilderTable from '@/components/domain/analysis/BuilderTable.vue'
 import { ANALYSIS_ADDON_EXAMPLES, PRACTICE_ANSWER } from '@/addons/analysis/index.js'
 import { buildAnalysisTemplate } from '@/addons/analysisTemplate'
+import { addonIn } from '@/addons/inLanguage'
 import { RECORDING_TEMPLATES, buildRecordingTemplate, checkAgainstSample, recordingTemplate } from '@/addons/recordingTemplate'
 import { useAuth } from '@/composables/useAuth'
 import { formatCell } from '@/utils/analysis'
 import { RECORDING_COLUMNS, runRecordings } from '@/utils/addons/recordingRun'
 import { encodeRecording, fittingSettings, rareMarkersFirst, sampleEntry } from '@/utils/addons/sampleRecording'
-import { SAMPLE_MAX, SAMPLE_TABLE, problemForAi, wishReady, wishText } from '@/utils/addons/addonAssistant'
+import { SAMPLE_MAX, problemForAi, sampleTable, wishReady, wishText } from '@/utils/addons/addonAssistant'
 import { readAddonResult } from '@/utils/addons/addonResults'
 import { analysisAddonText } from '@/utils/addons/addons'
 import { MAX_SOURCE_ROWS, addonSettings, checkAnalysisAddon, settingsMissing } from '@/utils/addons/analysisAddons'
@@ -194,6 +195,7 @@ const running = ref(false)
 const saving = ref(false)
 const copied = ref('')
 const copyFailed = ref(false)
+const table = computed(() => sampleTable(locale.value))
 
 const order = computed(() => {
   if (form.kind === 'recording')
@@ -202,10 +204,10 @@ const order = computed(() => {
   return buildAnalysisTemplate(wishText(form, locale.value), locale.value)
 })
 const practiceAnswer = () => {
-  if (form.kind !== 'recording') return PRACTICE_ANSWER
+  if (form.kind !== 'recording') return addonIn(PRACTICE_ANSWER, locale.value)
   const forTemplate = ['heart', 'quality'].includes(form.template) ? `recording_${form.template}` : 'recording_response'
   const key = form.python ? 'recording_response_mne' : forTemplate
-  return ANALYSIS_ADDON_EXAMPLES.find(example => example.key === key).code
+  return addonIn(ANALYSIS_ADDON_EXAMPLES.find(example => example.key === key).code, locale.value)
 }
 const templateWish = (id) => (id && id !== 'free' ? t(`builder.assistant.recording.${id}.wish`) : '')
 const chooseTemplate = (id) => {
@@ -247,7 +249,7 @@ const prefill = () => {
   const values = {}
   for (const setting of check.value?.manifest.settings || []) {
     if (setting.type !== 'column' || setting.optional) continue
-    const column = SAMPLE_TABLE.columns.find(entry => !used.has(entry.key) && (!setting.numbers || entry.type === 'number'))
+    const column = table.value.columns.find(entry => !used.has(entry.key) && (!setting.numbers || entry.type === 'number'))
     if (column) {
       values[setting.key] = column.key
       used.add(column.key)
@@ -312,12 +314,12 @@ const run = (input, maxRows) => attempt(async () => {
 })
 const tryOut = () => {
   if (!check.value?.ok || check.value.manifest.kind !== 'step') return
-  const { settings: clean, missing } = addonSettings(check.value.manifest, settings.value, SAMPLE_TABLE)
+  const { settings: clean, missing } = addonSettings(check.value.manifest, settings.value, table.value)
   if (missing.length) {
     trial.value = settingsMissing(missing)
     return
   }
-  run({ table: SAMPLE_TABLE, settings: clean, files: [] })
+  run({ table: table.value, settings: clean, files: [] })
 }
 const tryFiles = async (event) => {
   const chosen = [...(event.target.files || [])]

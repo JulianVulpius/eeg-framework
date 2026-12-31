@@ -517,8 +517,8 @@ als Liste („Einzelwerte“). Der Analysebaukasten macht daraus mit *Umformen �
 | Paarvergleich | immer zwei Reize gegeneinander: Welcher gefällt besser? Ergebnis: eine Rangliste und wie widerspruchsfrei jemand urteilt | 85, 86 |
 
 * Dauer, Anzahl und Texte ändern Sie im Baustein. Mit **Testlauf** probieren Sie die Aufgabe aus, ohne etwas zu
-  speichern. Die Probanden sehen sie in der Sprache der App. Die Einstellungen im Baustein sind deutsch
-  beschriftet.
+  speichern. Die Probanden sehen sie in der Sprache der App. Ihre Einstellungen und Ergebnisse behalten die Sprache,
+  die die App beim Hinzufügen hatte.
 * „Reize bewerten und ordnen“ und „Paarvergleich“ brauchen Bilder oder Töne. Laden Sie sie im Baustein unter
   *Bilder und Töne für das Add-on* hoch. Die Reihenfolge der Reize ist zufällig, wie zugeordnet oder **reihum**:
   Jede Sitzung beginnt einen Reiz später. Das gleicht die Position der Reize aus. Ein vollständig ausbalancierter
@@ -1219,7 +1219,8 @@ mit einem Klick hinzu:
   die Dateien. Die Tabelle wird mit der Analyse gespeichert, die Datei nicht.
 * **Prozent vom Maximum** rechnet eine Spalte in Prozent ihres Maximums um (% MVC).
 
-Steht hinter einem Beispiel *neue Fassung*, bringt ein Klick es auf den neuen Stand.
+Steht hinter einem Beispiel *neue Fassung*, bringt ein Klick es auf den neuen Stand. Die Beispiele kommen in der Sprache
+der App. Einmal hinzugefügt, behalten sie diese, auch wenn jemand die Sprache umstellt.
 
 **Add-on mit KI erstellen.** Der Assistent führt in vier Schritten zum eigenen Baustein, ohne dass Sie programmieren:
 beschreiben, eine KI fragen, die Antwort einfügen, ausprobieren. Forschungsdaten und Namen gehören nicht in die KI.

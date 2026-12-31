@@ -138,7 +138,8 @@ var TEXT = english ? {
   rest: 'Rest', restText: 'Please sit still and look at the cross.', pause: 'Pause', listening: 'Please listen.', next: 'Next',
   rankHelp: 'Drag an entry by the handle (three lines) or use the arrows. The triangle plays a sound again.', confirm: 'Confirm the order',
   restEntry: 'Rest (nothing shown)', up: 'up', down: 'down', play: 'play', handle: 'move', stimulus: 'Stimulus {n}',
-  rated: 'Rating', ranking: 'Ranking', end: 'Stimuli end', thanks: 'Thank you!', done: 'Finished. Go on with the button at the bottom right.'
+  rated: 'Rating', ranking: 'Ranking', end: 'Stimuli end', thanks: 'Thank you!', done: 'Finished. Go on with the button at the bottom right.',
+  noPicture: 'The picture cannot be shown: ', noSound: 'The sound cannot be played: ', noStart: 'The sound does not start: '
 } : {
   title: 'Ansehen, anhören und bewerten',
   intro: 'Sie sehen gleich nacheinander Bilder oder hören Töne. Bitte sitzen Sie entspannt und schauen Sie auf den Bildschirm.',
@@ -147,21 +148,23 @@ var TEXT = english ? {
   rest: 'Ruhe', restText: 'Bitte ruhig sitzen und auf das Kreuz schauen.', pause: 'Pause', listening: 'Bitte zuhören.', next: 'Weiter',
   rankHelp: 'Ziehen Sie einen Eintrag am Griff (drei Striche) oder benutzen Sie die Pfeile. Das Dreieck spielt einen Ton noch einmal ab.', confirm: 'Reihenfolge bestätigen',
   restEntry: 'Ruhe (ohne Reiz)', up: 'nach oben', down: 'nach unten', play: 'abspielen', handle: 'verschieben', stimulus: 'Reiz {n}',
-  rated: 'Bewertung', ranking: 'Rangliste', end: 'Reize Ende', thanks: 'Danke!', done: 'Fertig. Weiter geht es mit dem Knopf unten rechts.'
+  rated: 'Bewertung', ranking: 'Rangliste', end: 'Reize Ende', thanks: 'Danke!', done: 'Fertig. Weiter geht es mit dem Knopf unten rechts.',
+  noPicture: 'Bild lässt sich nicht zeigen: ', noSound: 'Ton lässt sich nicht spielen: ', noStart: 'Ton startet nicht: '
 };
 function byId(id) { return document.getElementById(id); }
 function show(id) {
   ['intro', 'show', 'rating', 'rank', 'done'].forEach(function (name) { byId(name).classList.toggle('hidden', name !== id); });
 }
 function number(key, fallback) { var value = Number(eeg.settings[key]); return isFinite(value) && value >= 0 ? value : fallback; }
-var ENGLISH_FOR = {
-  'Wie hat Ihnen das gefallen?': 'How did you like it?', 'gar nicht': 'not at all', 'sehr': 'very much',
-  'Bitte ordnen Sie: Ganz oben steht, was Ihnen am besten gefallen hat.': 'Please sort: what you liked best goes to the top.',
-  'Bitte ordnen Sie: oben, was Ihnen am besten gefallen hat.': 'Please sort: what you liked best goes to the top.'
-};
+var DEFAULT_TEXTS = [
+  ['Wie hat Ihnen das gefallen?', 'How did you like it?'], ['gar nicht', 'not at all'], ['sehr', 'very much'],
+  ['Bitte ordnen Sie: Ganz oben steht, was Ihnen am besten gefallen hat.', 'Please sort: what you liked best goes to the top.'],
+  ['Bitte ordnen Sie: oben, was Ihnen am besten gefallen hat.', 'Please sort: what you liked best goes to the top.']
+];
 function text(key) {
   var value = String(eeg.settings[key] == null ? '' : eeg.settings[key]).trim();
-  return english && ENGLISH_FOR[value] ? ENGLISH_FOR[value] : value;
+  var known = DEFAULT_TEXTS.filter(function (pair) { return pair.indexOf(value) >= 0; })[0];
+  return known ? known[english ? 1 : 0] : value;
 }
 function shuffle(list) {
   for (var i = list.length - 1; i > 0; i--) {
@@ -186,15 +189,15 @@ var withRanking = eeg.settings.ranking !== false;
 var rankRest = eeg.settings.rank_rest === true && restMs > 0;
 var showNames = eeg.settings.show_names === true;
 var points = Math.min(11, Math.max(2, Math.round(number('points', 10))));
-var questions = [text('question') || (english ? 'How did you like it?' : 'Wie hat Ihnen das gefallen?')]
+var questions = [text('question') || DEFAULT_TEXTS[0][english ? 1 : 0]]
   .concat([text('extra_1'), text('extra_2'), text('extra_3')].filter(function (question) { return question; }));
 
 var stimuli = eeg.media.filter(function (file) { return file.type === 'image' || file.type === 'audio'; }).slice();
 var orderMode = text('order');
-if (orderMode.indexOf('reihum') === 0 && stimuli.length) {
+if (/^(reihum|taking turns)/.test(orderMode) && stimuli.length) {
   var offset = (Math.max(0, Math.round(Number(eeg.session) || 0))) % stimuli.length;
   stimuli = stimuli.slice(offset).concat(stimuli.slice(0, offset));
-} else if (orderMode !== 'wie zugeordnet') {
+} else if (!/^(wie zugeordnet|as assigned)$/.test(orderMode)) {
   shuffle(stimuli);
 }
 
@@ -247,7 +250,7 @@ function present() {
         endTimer = setTimeout(endStimulus, imageMs);
       });
     };
-    picture.onerror = function () { eeg.log('Bild lässt sich nicht zeigen: ' + item.name); endStimulus(); };
+    picture.onerror = function () { eeg.log(TEXT.noPicture + item.name); endStimulus(); };
     picture.src = item.url;
     return;
   }
@@ -255,14 +258,14 @@ function present() {
   byId('status').textContent = TEXT.listening;
   player = new Audio(item.url);
   player.onended = endStimulus;
-  player.onerror = function () { eeg.log('Ton lässt sich nicht spielen: ' + item.name); endStimulus(); };
+  player.onerror = function () { eeg.log(TEXT.noSound + item.name); endStimulus(); };
   player.onplaying = function () {
     player.onplaying = null;
     eeg.trigger('81', item.name);
     if (audioMaxMs > 0) { endTimer = setTimeout(endStimulus, audioMaxMs); }
   };
   var started = player.play();
-  if (started && started.catch) { started.catch(function (error) { eeg.log('Ton startet nicht: ' + error.message); endStimulus(); }); }
+  if (started && started.catch) { started.catch(function (error) { eeg.log(TEXT.noStart + error.message); endStimulus(); }); }
 }
 
 function endStimulus() {

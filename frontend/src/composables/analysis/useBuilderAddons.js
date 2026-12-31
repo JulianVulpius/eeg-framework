@@ -1,11 +1,11 @@
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ANALYSIS_ADDON_EXAMPLES, LABCHART_SAMPLE } from '@/addons/analysis/index.js'
+import { ANALYSIS_ADDON_EXAMPLES, exampleVersion, LABCHART_SAMPLE } from '@/addons/analysis/index.js'
 import { useAuth } from '@/composables/useAuth'
 import api, { reportApiError } from '@/services/api'
 import { fingerprint } from '@/utils/addons/addonRunner'
 import { chosenTable, readAddonResult } from '@/utils/addons/addonResults'
-import { MAX_SOURCE_ROWS, addonSettings, checkAnalysisAddon, settingsMissing } from '@/utils/addons/analysisAddons'
+import { MAX_SOURCE_ROWS, addonSettings, settingsMissing } from '@/utils/addons/analysisAddons'
 import { runAnalysisAddon } from '@/utils/addons/analysisRun'
 import { fail } from '@/utils/analysis'
 import { isSame } from '@/utils/values'
@@ -14,7 +14,6 @@ const MAX_KEPT_RESULTS = 60
 const FROM_ADDONS = ['addon', 'recording']
 
 const exampleOf = (key) => ANALYSIS_ADDON_EXAMPLES.find(example => example.key === key) || null
-const exampleName = (key) => checkAnalysisAddon(exampleOf(key)?.code || '').manifest?.name || key
 
 export function useBuilderAddons (source, keepPictures) {
   const { locale } = useI18n()
@@ -22,6 +21,7 @@ export function useBuilderAddons (source, keepPictures) {
   const addons = ref([])
   const ofKind = (kind) => computed(() => addons.value.filter(addon => addon.kind === kind))
   const addonOf = (step) => addons.value.find(addon => isSame(addon.id, step.addon || '')) || null
+  const versionOf = (key, installed) => exampleVersion(exampleOf(key), locale.value, installed)
 
   const results = reactive(new Map())
   const running = new Set()
@@ -82,12 +82,13 @@ export function useBuilderAddons (source, keepPictures) {
   const readSample = (step) => readFiles(step, [
     { name: LABCHART_SAMPLE.name, size: LABCHART_SAMPLE.text.length, text: async () => LABCHART_SAMPLE.text }
   ])
-  const isLabchart = (step) => addonOf(step)?.name === exampleName('labchart_text')
+  const isLabchart = (step) => Boolean(addonOf(step) && versionOf('labchart_text', [addonOf(step)]).addon)
 
   const missingExample = (step) => (exampleOf(step.example) ? step.example : 'labchart_text')
+  const exampleName = (key) => versionOf(key).name
   const install = async (key) => {
     try {
-      const { data } = await api.post('analysis/addons/', { html: exampleOf(key).code })
+      const { data } = await api.post('analysis/addons/', { html: versionOf(key).code })
       addons.value = [...addons.value, data]
       if (FROM_ADDONS.includes(source.value.kind) && !source.value.addon) source.value.addon = String(data.id)
     } catch (error) {
@@ -96,14 +97,14 @@ export function useBuilderAddons (source, keepPictures) {
   }
   const chooseExample = () => {
     const { kind, addon, example } = source.value
-    if (!FROM_ADDONS.includes(kind) || addon || !example) return
+    if (!FROM_ADDONS.includes(kind) || addon || !exampleOf(example)) return
     const wanted = kind === 'recording' ? 'recording' : 'source'
-    const found = addons.value.find(entry => entry.kind === wanted && entry.name === exampleName(example))
+    const found = versionOf(example, addons.value.filter(entry => entry.kind === wanted)).addon
     if (found) source.value.addon = String(found.id)
   }
   const recordingExamples = computed(() => (auth.can('recording_addons', 'edit') ? ANALYSIS_ADDON_EXAMPLES : [])
-    .filter(example => example.recording).map(({ key }) => ({ key, name: exampleName(key) }))
-    .filter(example => !addons.value.some(addon => addon.name === example.name)))
+    .filter(example => example.recording && !versionOf(example.key, addons.value).addon)
+    .map(({ key }) => ({ key, name: exampleName(key) })))
 
   return {
     addons, addonOf, runStep, forget: () => results.clear(), sources: ofKind('source'), steps: ofKind('step'), recordings: ofKind('recording'),

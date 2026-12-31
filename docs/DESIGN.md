@@ -237,6 +237,7 @@ or the field, never the value, so the old value is only in a backup.
 | Participant window as an option, off by default, in the same browser process | no second program, no second login, the run survives when it is closed | both windows share one thread: the marker comes about 7 ms later and less evenly |
 | Add-ons in sealed frames | studies can bring their own tasks and analyses safely | add-ons talk to the app only through messages |
 | Add-ons may read recordings, one after the other, without a name | the questions of a thesis (ERP, HRV, quality) need the values, an export alone cannot answer them in the app | values of an EEG can identify a person: a right of its own, a visible badge |
+| The ready-made add-ons exist once, in German; `addons/english.json` holds their English texts, and the English version is made when somebody adds one | one program per add-on, so a fix reaches both languages, and the format others write for stays one file in one language | the keys of settings and results stay German; a new text needs its pair (a test names it) |
 | Libraries only as Python (Pyodide), as an optional package with fixed versions | one way for everything research uses (MNE, SciPy); works offline and sealed off; results can be repeated | 69 MB once per computer, 10 to 20 s for the first run |
 | No Python directly on the computer and no internet for add-ons | code from an AI must not reach files or send data | what needs the disk or a GPU stays outside the app |
 | No upload of own libraries for now | checking version, licence and safety costs more than it brings | a missing library needs a new package (`tools/python_bundle.py`) |
@@ -523,7 +524,8 @@ do not ask. What is protected and what may go: [datamodel.md](datamodel.md#the-t
   disturbances are left out in the data source of the builder only (not in a join, not on the page *Study evaluation*). **Ready-made tasks**: their markers are made in the browser (screen and sound delay are not measured, which is
   fine for sections but not for ERPs to the millisecond); the keys for disturbances work in the stimulus
   presentation, not while an add-on runs; "taking turns" is a rotation by the session number, not a Williams
-  design; the settings of the tasks are labelled in German only.
+  design. **Ready-made add-ons** keep the language they were added in. The other version is offered again after the add-on or
+  the component was deleted.
 * **Multi-modal synchronisation**: see [`docs/biomarker-sync-design.md`](biomarker-sync-design.md).
 * **Tours** explain the app on the pages themselves; they need the elements they point at. When a page changes, a
   step is shown in the middle with a note instead of failing. The practice study is personal (other accounts do not

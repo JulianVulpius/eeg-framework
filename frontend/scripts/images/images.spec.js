@@ -121,11 +121,13 @@ for (const language of ['de', 'en']) {
     ids.recipe = Number(page.url().split('/').pop())
     const forms = await api(page, 'GET', '/api/metadata/groups/')
     ids.form = [...forms].sort((a, b) => (b.assigned_definitions || []).length - (a.assigned_definitions || []).length)[0].id
-    const html = fs.readFileSync(path.resolve('src', 'addons', 'analysis', 'recording-response.html'), 'utf8')
-    const addon = await api(page, 'POST', '/api/analysis/addons/', { html })
+    await page.goto('/sessions/analysis/builder')
+    const [added] = await Promise.all([page.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith('/api/analysis/addons/')),
+      page.locator('[data-example="recording_response"]').click()])
+    const addon = await added.json()
     ids.recording = (await api(page, 'POST', '/api/analysis/recipes/', {
       name: language === 'de' ? 'Reaktion auf den Zielreiz' : 'Response to the target',
-      steps: [{ id: 'recording', type: 'source', kind: 'recording', addon: String(addon.id), sample: true, settings: language === 'de' ? {} : { ziel: 'Target' } }]
+      steps: [{ id: 'recording', type: 'source', kind: 'recording', addon: String(addon.id), sample: true, settings: {} }]
     })).id
     await api(page, 'PATCH', '/api/auth/me/preferences/', { animations: 'off' }).catch(() => null)
     const folder = path.join(target, language)

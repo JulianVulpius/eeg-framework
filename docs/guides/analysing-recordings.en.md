@@ -11,17 +11,17 @@ You choose a study and an add-on. The app then goes through all recordings one a
 ## Using a ready-made add-on
 
 1. Open **Analysis builder** in the menu, click **New analysis** and choose the template *Recordings with an add-on*.
-2. As long as no add-on is chosen, the first block offers the ready-made ones that are not there yet. Click one, e.g. *Reaktion auf Marker* (response to markers). Their texts are in German.
-3. **Study** first shows the *Example recording (invented)*. For *Reaktion auf Marker*, the marker *Target* belongs to it. Click **Evaluate** and look at the result.
+2. As long as no add-on is chosen, the first block offers the ready-made ones that are not there yet. Click one, e.g. *Response to markers*.
+3. **Study** first shows the *Example recording (invented)*. For *Response to markers*, the marker *Target* belongs to it. Click **Evaluate** and look at the result.
 4. Then choose your study. Below it says how many recordings were found. You choose the **marker** from a list. It holds only markers that occur in the recordings.
 5. Click **Evaluate again**. Table and pictures are saved with the analysis.
 
 | Ready-made add-on | What it calculates | Needs |
 | --- | --- | --- |
-| Reaktion auf Marker | the averaged curve after a marker, plus the time and height of the highest peak per channel | EEG with markers |
-| Puls pro Abschnitt | mean heart rate and RMSSD between two markers, for a stimulus up to its end, without transitions and pauses | heart rate recording |
-| Signalqualität | mains hum, spread and gaps per channel | EEG |
-| Reaktion auf Marker (MNE) | as above, filtered and drawn with MNE | EEG, Python package |
+| Response to markers | the averaged curve after a marker, plus the time and height of the highest peak per channel | EEG with markers |
+| Heart rate per section | mean heart rate and RMSSD between two markers, for a stimulus up to its end, without transitions and pauses | heart rate recording |
+| Signal quality | mains hum, spread and gaps per channel | EEG |
+| Response to markers (MNE) | as above, filtered and drawn with MNE | EEG, Python package |
 
 The RMSSD is only available if the device sends the intervals between the beats. Most chest straps do, many watches do not.
 

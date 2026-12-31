@@ -4,6 +4,8 @@ import hashlib
 import json
 import re
 
+from django.utils import translation
+
 from eeg_api.models import MediaAsset, MetaDataDefinition, MetaDataGroup, MetaDataGroupDefinition
 from eeg_api.query_params import parse_id
 from eeg_api.services.addons.addon_manifest import (
@@ -21,8 +23,8 @@ MIN_HEIGHT, MAX_HEIGHT, DEFAULT_HEIGHT = 200, 1600, 480
 OUTPUT_TYPES = {'number': 'FLOAT', 'integer': 'INTEGER', 'text': 'STRING', 'boolean': 'BOOLEAN', 'json': 'JSON'}
 OUTPUT_TYPE_ALIASES = {**VALUE_TYPE_ALIASES, 'object': 'json', 'array': 'json', 'list': 'json', 'liste': 'json'}
 AUTO_OUTPUTS = (
-    {'key': '_completed_at', 'label': 'Abgeschlossen um', 'type': 'text'},
-    {'key': '_duration_s', 'label': 'Dauer (s)', 'type': 'number'},
+    {'key': '_completed_at', 'de': 'Abgeschlossen um', 'en': 'Completed at', 'type': 'text'},
+    {'key': '_duration_s', 'de': 'Dauer (s)', 'en': 'Duration (s)', 'type': 'number'},
 )
 GROUP_DESCRIPTION = ('Automatically kept for an add-on component (results of the add-on). Please do not change '
                      'the questions by hand. Edit the add-on instead.')
@@ -228,8 +230,16 @@ def sync_output_form(component_name, cleaned):
     return cleaned
 
 
+def _label_of(output, question):
+    if 'label' in output:
+        return output['label'][:150]
+    if question is not None:
+        return question.name
+    return output['de' if (translation.get_language() or '').lower().startswith('de') else 'en']
+
+
 def _question_for(output, question, component_name):
-    data_type, name = OUTPUT_TYPES[output['type']], output['label'][:150]
+    data_type, name = OUTPUT_TYPES[output['type']], _label_of(output, question)
     if question is None or question.expected_data_type != data_type:
         return MetaDataDefinition.objects.create(
             name=name, expected_data_type=data_type, description=f"Add-on '{component_name}', output '{output['key']}'",

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { addonIn } from '@/addons/inLanguage'
 import { MAX_CHART_POINTS, MAX_CHART_SERIES, readAddonChart, readAddonResult } from '@/utils/addons/addonResults'
 import { fingerprint } from '@/utils/addons/addonRunner'
 import { analysisAddonText } from '@/utils/addons/addons'
@@ -99,8 +100,8 @@ describe('the example add-ons really run', () => {
   })
 })
 
-function runAddon (file, input) {
-  const code = read(`frontend/src/addons/analysis/${file}`)
+function runAddon (file, input, language = 'de') {
+  const code = addonIn(read(`frontend/src/addons/analysis/${file}`), language)
   const scripts = [...code.matchAll(/<script(?![^>]*application\/json)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n')
   let handler = null
   new Function('eeg', scripts)({ analysis (fn) { handler = fn }, log () {} })
@@ -158,6 +159,28 @@ describe('an add-on with its own chart', () => {
     expect(peak.chart.labels.length).toBe(1000)
     expect(Math.min(...peak.chart.datasets[0].data)).toBe(-9)
     expect(peak.chart.datasets[0].label).toBe('EMG (mV)')
+  })
+
+  it('in English: the same rows for every choice, English names of the columns', () => {
+    const files = [{ name: 'a.txt', text: read('frontend/src/addons/analysis/labchart-example.txt') }]
+    const choicesIn = (language) => checkAnalysisAddon(addonIn(LABCHART, language)).manifest.settings.filter(setting => setting.type === 'choice')
+    const [english, german] = ['en', 'de'].map(choicesIn)
+    for (const [place, { key, options }] of german.entries()) {
+      for (const [index, option] of options.entries()) {
+        const inGerman = runAddon('labchart-text.html', { files, settings: { [key]: option } })
+        const inEnglish = runAddon('labchart-text.html', { files, settings: { [key]: english[place].options[index] } }, 'en')
+        expect(inEnglish.rows, option).toEqual(inGerman.rows)
+        expect(inEnglish.chart?.series, option).toEqual(inGerman.chart?.series)
+      }
+    }
+    const { columns, chart } = runAddon('labchart-text.html', { files, settings: {} }, 'en')
+    expect(columns.map(column => column.label)).toEqual(['File', 'Block', 'Section', 'Comment', 'from (s)', 'to (s)', 'Duration (s)', 'Channel', 'Unit', 'Values', 'Mean',
+      'RMS', 'Maximum', 'Minimum'])
+    expect(chart.xLabel).toBe('Time (s)')
+    const table = { columns: [{ key: 'v', label: 'v', type: 'number' }], rows: [{ v: 50 }, { v: 200 }] }
+    const percent = runAddon('percent-of-max.html', { table, settings: { value: 'v' } }, 'en')
+    expect([percent.columns.at(-1).label, percent.rows.map(row => row.pct_max)]).toEqual(['% of the maximum', [25, 100]])
+    expect(() => runAddon('percent-of-max.html', { table, settings: {} }, 'en')).toThrow('Please choose a column at “Which column?”.')
   })
 })
 

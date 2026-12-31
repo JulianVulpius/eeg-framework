@@ -153,6 +153,7 @@ import MediaPicker from '@/components/domain/studies/MediaPicker.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import { ADDON_EXAMPLES } from '@/addons/examples/index.js'
 import { ADDON_TASKS } from '@/addons/tasks/index.js'
+import { addonIn } from '@/addons/inLanguage'
 import { buildAiTemplate, buildCorrectionPrompt } from '@/addons/aiTemplate'
 import { addonText, checkAddon, cleanSettings } from '@/utils/addons/addons'
 import { wishReady } from '@/utils/addons/addonAssistant'
@@ -246,13 +247,14 @@ const loadExample = (event) => {
   const example = [...ADDON_EXAMPLES, ...ADDON_TASKS].find(e => e.key === event.target.value)
   event.target.value = ''
   if (!example) return
+  const html = addonIn(example.code, locale.value)
   if (code.value.trim()) {
-    requireConfirmation(() => setCode(example.code), {
+    requireConfirmation(() => setCode(html), {
       title: t('addons.editor.example_replace_title'), message: t('addons.editor.example_replace'),
       confirmLabel: t('addons.editor.example_replace_confirm')
     })
   }
-  else setCode(example.code)
+  else setCode(html)
 }
 
 const loadFile = async (event) => {

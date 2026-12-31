@@ -3,6 +3,7 @@ import path from 'node:path'
 import vm from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { ANALYSIS_ADDON_EXAMPLES } from '@/addons/analysis/index.js'
+import { addonIn } from '@/addons/inLanguage'
 import { checkAgainstSample, recordingTemplate } from '@/addons/recordingTemplate'
 import { compactLevels, completeLevels, roleLevel } from '@/utils/accounts/permissions'
 import { chosenTable, MAX_TABLES, readAddonPictures, readAddonResult } from '@/utils/addons/addonResults'
@@ -14,7 +15,7 @@ import {
 import { TEMPLATES } from '@/utils/analysis/analysisExamples'
 
 const bridge = fs.readFileSync(path.resolve('src', 'addons', 'worker', 'js-bridge.js'), 'utf8')
-const example = (key) => checkAnalysisAddon(ANALYSIS_ADDON_EXAMPLES.find(entry => entry.key === key).code)
+const example = (key, language = 'de') => checkAnalysisAddon(addonIn(ANALYSIS_ADDON_EXAMPLES.find(entry => entry.key === key).code, language))
 const python = (body, extra = '') => `<!DOCTYPE html><html><head><script type="application/json" id="eeg-analysis">{"name": "P", "kind": "recording"${extra}}</script></head>
 <body><script type="text/python">\n${body}\n</script></body></html>`
 function inWorker (code, input) {
@@ -33,8 +34,8 @@ function inWorker (code, input) {
     context.__load(addonScripts(code))
   })
 }
-const evaluate = async (key, language = 'de', values = {}) => {
-  const checked = example(key)
+const evaluate = async (key, language = 'de', values = {}, addonLanguage = language) => {
+  const checked = example(key, addonLanguage)
   const { settings, missing } = addonSettings(checked.manifest, values, null)
   expect(missing).toEqual([])
   const answer = await inWorker(checked.code, { recording: decodeRecording(encodeRecording(sampleRecording(checked.manifest.signal, language))), settings, language })
@@ -84,9 +85,36 @@ describe('add-ons for recordings', () => {
     expect([last.mean_bpm, last.seconds]).toEqual([85, 8])
   })
 
-  it('the English example recording has the same solution', async () => {
-    const response = await evaluate('recording_response', 'en', { ziel: 'Target' })
+  it('the English example recording has the same solution, also for an add-on taken over in German', async () => {
+    const response = await evaluate('recording_response', 'en', { ziel: 'Target' }, 'de')
     expect(checkAgainstSample(recordingTemplate('response'), response.table, 'en').ok).toBe(true)
+  })
+
+  it('the English version finds the same numbers and names everything in English', async () => {
+    const numbers = ({ table }) => table.rows.map(row => Object.values(row).filter(value => typeof value === 'number'))
+    const labels = ({ table }) => table.columns.map(column => column.label)
+    for (const key of ['recording_response', 'recording_quality', 'recording_heart']) {
+      expect(numbers(await evaluate(key, 'en')), key).toEqual(numbers(await evaluate(key, 'de')))
+    }
+    const response = await evaluate('recording_response', 'en')
+    expect(labels(response)).toEqual(['Marker', 'Channel', 'Highest peak after (ms)', 'Amplitude (µV)', 'Averaged markers'])
+    expect([response.chart.title, response.chart.xTitle, response.chart.datasets.map(entry => entry.label)])
+      .toEqual(['Mean response at Pz', 'Time after the marker (ms)', ['Target (n = 18)', 'Standard (n = 54)']])
+    const quality = await evaluate('recording_quality', 'en')
+    expect([labels(quality), [...new Set(quality.table.rows.map(row => row.rating))]])
+      .toEqual([['Channel', 'Rating', 'Mains hum (µV)', 'Spread (µV)', 'Gaps (s)'], ['good', 'mains hum']])
+    const heart = await evaluate('recording_heart', 'en')
+    expect([labels(heart), heart.table.rows.map(row => row.section)])
+      .toEqual([['Section', 'Duration (s)', 'Heart rate (mean)', 'Heart rate (spread)', 'RMSSD (ms)', 'Values'], ['Rest', 'Task']])
+  })
+
+  it('the columns of the English versions have the names the AI is asked for', () => {
+    for (const [template, key] of [['heart', 'recording_heart'], ['response', 'recording_response'], ['quality', 'recording_quality']]) {
+      for (const language of ['de', 'en']) {
+        const wanted = recordingTemplate(template).columns.map(column => column[language])
+        expect(wanted.filter(label => !example(key, language).code.includes(`'${label}'`)), `${key}, ${language}`).toEqual([])
+      }
+    }
   })
 
   it('missing values neither count as a good channel nor stop the average', async () => {

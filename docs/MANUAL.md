@@ -509,7 +509,8 @@ The analysis builder turns this list into rows with *Reshape → Unpack a list*.
 | Paired comparison | always two stimuli against each other: Which one do you like better? Result: a ranking and how consistently someone judges | 85, 86 |
 
 * You change durations, counts and texts in the component. With **Test run** you try the task without saving anything.
-  Subjects see it in the language of the app. The settings in the component are labelled in German.
+  Subjects see it in the language of the app. Its settings and results keep the language the app had when you added
+  the task.
 * “Rate and rank stimuli” and “Paired comparison” need pictures or sounds. Upload them in the component under *Images
   and sounds for the add-on*. The order of the stimuli is random, as assigned or **taking turns**: every session
   starts one stimulus later. That balances the position of the stimuli, but it is not a fully counterbalanced design.
@@ -1189,12 +1190,13 @@ Under *New analysis* there are three practice templates with invented data: *Joi
 **Add-ons.** At the bottom of the page are extra blocks. Each is an HTML file and runs sealed off in the browser,
 without internet. It can also supply the data for a chart that the app draws. You add two examples with one click:
 
-* **LabChart-Text einlesen** reads text exports of LabChart Lightning and calculates mean, RMS, maximum and minimum
+* **Read LabChart text** reads text exports of LabChart Lightning and calculates mean, RMS, maximum and minimum
   per section and channel. For this, choose the kind *Read a file with an add-on* in the block **Data** and then the
   files. The table is saved with the analysis, the file is not.
-* **Prozent vom Maximum** converts a column into percent of its maximum (% MVC).
+* **Percent of the maximum** converts a column into percent of its maximum (% MVC).
 
-If an example says *new version*, one click brings it up to date.
+If an example says *new version*, one click brings it up to date. The examples come in the language of the app. Once
+added, they keep it, also when somebody changes the language.
 
 **Create an add-on with AI.** The assistant leads to a block of your own in four steps, without programming: describe
 it, ask an AI, paste the answer, try it out. Research data and names do not belong in the AI. The guide **Creating
@@ -1208,9 +1210,9 @@ the analysis. If you change the selection afterwards, the block says that you ha
 
 ![The block “Data” evaluates recordings with an add-on](images/en/recording-addon.png)
 
-* Four come with the app: *Reaktion auf Marker* (averaged curve, e.g. the P300), *Puls pro Abschnitt* (heart rate,
-  with RMSSD if the device sends beat intervals; a stimulus counts as in [chapter 7](#7-auswertung) without transitions
-  and pauses), *Signalqualität* (signal quality) and *Reaktion auf Marker (MNE)*.
+* Four come with the app: *Response to markers* (averaged curve, e.g. the P300), *Heart rate per section* (with RMSSD
+  if the device sends beat intervals; a stimulus counts as in [chapter 7](#7-auswertung) without transitions and
+  pauses), *Signal quality* and *Response to markers (MNE)*.
 * You can choose the **example recording (invented)** under *Study*. It contains a P300 at 300 ms at Pz, alpha
   waves at Oz and mains hum at C4.
 * **Create with AI:** Choose *Evaluate recordings* in the assistant. Because the solution of the example recording is

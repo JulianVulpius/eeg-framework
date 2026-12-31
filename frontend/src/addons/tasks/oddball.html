@@ -108,14 +108,14 @@ var TEXT = english ? {
   introCount: 'You will hear many tones: a frequent one and, now and then, a different rare one. Silently count the RARE tones. Please look at the cross and sit still.',
   frequent: 'frequent tone', rare: 'rare tone', task: 'Rare tone: space bar', taskCount: 'Count the rare tones', press: 'Rare tone',
   count: 'How many rare tones did you count?', thanks: 'Thank you!', done: 'Finished. Go on with the button at the bottom right.',
-  standard: 'Frequent tone', target: 'Rare tone', response: 'Response'
+  standard: 'Frequent tone', target: 'Rare tone', response: 'Response', noTone: 'Sound not possible: '
 } : {
   title: 'Töne hören',
   introPress: 'Sie hören gleich viele Töne: einen häufigen und ab und zu einen anderen, seltenen. Drücken Sie so schnell wie möglich die Leertaste (oder den Knopf), sobald Sie den SELTENEN Ton hören. Bitte schauen Sie auf das Kreuz und sitzen Sie ruhig.',
   introCount: 'Sie hören gleich viele Töne: einen häufigen und ab und zu einen anderen, seltenen. Zählen Sie still die SELTENEN Töne. Bitte schauen Sie auf das Kreuz und sitzen Sie ruhig.',
   frequent: 'häufiger Ton', rare: 'seltener Ton', task: 'Seltener Ton: Leertaste', taskCount: 'Seltene Töne mitzählen', press: 'Seltener Ton',
   count: 'Wie viele seltene Töne haben Sie gezählt?', thanks: 'Danke!', done: 'Fertig. Weiter geht es mit dem Knopf unten rechts.',
-  standard: 'Häufiger Ton', target: 'Seltener Ton', response: 'Reaktion'
+  standard: 'Häufiger Ton', target: 'Seltener Ton', response: 'Reaktion', noTone: 'Kein Ton möglich: '
 };
 function byId(id) { return document.getElementById(id); }
 function show(id) {
@@ -176,7 +176,7 @@ function play(kind) {
   oscillator.start(now); oscillator.stop(now + toneMs / 1000 + 0.02);
 }
 function openAudio() {
-  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (error) { eeg.log('Kein Ton möglich: ' + error.message); } }
+  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (error) { eeg.log(TEXT.noTone + error.message); } }
 }
 byId('hear-standard').addEventListener('click', function () { openAudio(); play('standard'); });
 byId('hear-target').addEventListener('click', function () { openAudio(); play('target'); });

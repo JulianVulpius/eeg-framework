@@ -41,12 +41,12 @@ Before the first measurement:
 
 1. Under *Prepare → Appointments* open the appointment of the experiment and click the component **Template: Rate and rank stimuli**.
 2. Go down in the window to **Images and sounds for the add-on** and upload your files there. At least five make sense. Files from *Prepare → Stimuli* belong to presentations and are not offered here.
-3. Check the settings: order (random, as assigned or taking turns), the question, further questions and the length of the resting measurement. They are labelled in German. The subjects see the task in the language of the app.
+3. Check the settings: order (random, as assigned or taking turns), the question, further questions and the length of the resting measurement. The subjects see the task in the language of the app.
 4. Try everything with **Test run** and then click **Save**.
 
 The template **Comparing stimuli** of the builder works like this:
 
-1. **Reshape** unpacks the column **Reize: Einzelwerte** (the single values of the task). The list becomes one row per person and stimulus.
+1. **Reshape** unpacks the column **Stimuli: single values**. The list becomes one row per person and stimulus.
 2. **Join** adds the share of alpha of the stimulus from the same session.
 3. **Change from rest** subtracts the rest of the same person from the alpha.
 4. **Summarise** works out for every person how well rating and alpha fit together (ρ).

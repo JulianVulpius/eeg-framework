@@ -48,12 +48,12 @@ themselves report larger numbers.
 | Part | Files | Tests |
 |---|---|---|
 | Project checks and tool tests | <!--n:project_files-->11<!--/n--> | <!--n:project_tests-->142<!--/n--> |
-| Backend | <!--n:backend_files-->93<!--/n--> | <!--n:backend_tests-->1135<!--/n--> |
-| Frontend: logic | <!--n:logic_files-->111<!--/n--> | <!--n:logic_tests-->806<!--/n--> |
+| Backend | <!--n:backend_files-->93<!--/n--> | <!--n:backend_tests-->1137<!--/n--> |
+| Frontend: logic | <!--n:logic_files-->113<!--/n--> | <!--n:logic_tests-->824<!--/n--> |
 | Frontend: safety net | <!--n:safety_files-->18<!--/n--> | <!--n:safety_tests-->124<!--/n--> |
 | Click tests | <!--n:click_files-->42<!--/n--> | <!--n:click_tests-->194<!--/n--> |
 | Engine | <!--n:engine_files-->16<!--/n--> | <!--n:engine_tests-->142<!--/n--> |
-| Self-test | 1 | <!--n:probes-->538<!--/n--> probes |
+| Self-test | 1 | <!--n:probes-->540<!--/n--> probes |
 
 ---
 

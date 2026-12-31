@@ -1,4 +1,5 @@
 import { REACTION_TIME_EXAMPLE } from './examples/index.js'
+import { addonIn } from './inLanguage'
 
 export const AI_WISH_PLACEHOLDER = '<<< HIER IN NORMALEN WORTEN BESCHREIBEN: Was sieht die Person? Was soll sie tun? ' +
   'Was soll gespeichert werden? Welche EEG-Marker sollen wann gesendet werden? >>>'
@@ -191,8 +192,8 @@ export function buildAiTemplate (wish = '', language = 'de') {
       '## 3. Template: build it exactly like this and only change the marked places',
       ADDON_SKELETON_EN,
       '',
-      '## 4. Complete example (reaction test, texts in German), for orientation only',
-      REACTION_TIME_EXAMPLE.trim(),
+      '## 4. Complete example (reaction time test), for orientation only',
+      addonIn(REACTION_TIME_EXAMPLE, language).trim(),
       '',
       'Now answer only with the complete HTML file for the component of section 1.'
     ].join('\n')

@@ -473,8 +473,9 @@ sealed off in the session (frontend/src/utils/addons/addonFrame.js). What the fi
 mirrors the checks below for the editor, the backend has the final word.
 
 Outputs are stored like answers: every add-on component gets its own form ("Add-on: <name>") with one question per output plus
-"Abgeschlossen um" and "Dauer (s)", so results appear in report, export, import and evaluation without extra code. A changed
-output type gets a new question, the old answers stay untouched.
+"Completed at" and "Duration (s)", so results appear in report, export, import and evaluation without extra code. These two get their
+name in the language of the app when the component is made ("Abgeschlossen um", "Dauer (s)" in German) and keep it. A changed output
+type gets a new question, the old answers stay untouched.
 
 Component parameters (after clean_addon_parameters + sync_output_form):
     html (at most 300 KB), checksum (first 12 hex digits of sha256), manifest (normalized), settings (chosen values),
@@ -2015,6 +2016,20 @@ complete example to copy from.
                         return, so checkAgainstSample can compare them with the example recording ("about 300 ms, the add-on
                         says 312 ms"). Without fixed columns the app could not know which number is the answer; a result
                         with other columns is not judged
+```
+
+### `frontend/src/addons/inLanguage.js`
+
+```text
+The ready-made add-ons (analysis/, examples/, tasks/) and the skeletons for the AI are written in German. addonIn(code, language) makes
+the English version when somebody adds one: every whole text (in quotes, between tags, a comment line) that stands in english.json is
+replaced, nothing else. Keys, marker codes and numbers stay, so both versions calculate the same and saved settings go on fitting.
+A task asks for eeg.language and speaks both languages to the subject, whoever added it. Of such a file only the <head> is
+translated (labels of settings, results and markers); its program understands the choices and default questions of both versions.
+A new text needs a pair in english.json, also when it is the same in both languages. tests/unit/addons/english-addons.test.js names a
+missing pair and one nobody uses.
+exampleVersion (analysis/index.js) finds an evaluation the lab has already under its German or its English name. An update keeps the
+language it was added in: the choices of a setting are texts, and saved analyses hold them.
 ```
 
 ### `frontend/src/addons/tasks/index.js`

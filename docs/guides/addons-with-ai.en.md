@@ -19,7 +19,7 @@ There are three kinds:
 ## Adding a finished add-on
 
 1. Open **Analysis builder** in the menu and go down to **Add-ons**.
-2. At **Examples** click an add-on, e.g. *Prozent vom Maximum* (percent of the maximum). If somebody has given you an add-on file, use **Upload an add-on file**. After that the add-on is in the list.
+2. At **Examples** click an add-on, e.g. *Percent of the maximum*. If somebody has given you an add-on file, use **Upload an add-on file**. After that the add-on is in the list.
 3. Open an analysis and click **+ Add a block**. The add-ons are at the very bottom of the choice and have a dashed border.
 4. Click the add-on and set it up, e.g. which column it should use. The result appears below.
 

@@ -329,9 +329,10 @@ erDiagram
 ## Add-ons and the analysis builder
 
 * Component type `ADDON`: one HTML file with its parameters (`services/addons/addons.py`). Its results form is an ordinary
-  `MetaDataGroup` "Add-on: <name>" with one question per output plus "Abgeschlossen um" (`_completed_at`) and "Dauer (s)"
-  (`_duration_s`); the page counts as complete once `_completed_at` is set (with `require_complete`). The snapshot contains the
-  whole parameters, so a session keeps the code it ran with. Its markers are a `PresentationRun` "Add-on: <name>".
+  `MetaDataGroup` "Add-on: <name>" with one question per output plus "Completed at" (`_completed_at`) and "Duration (s)"
+  (`_duration_s`), in German "Abgeschlossen um" and "Dauer (s)"; the page counts as complete once `_completed_at` is set
+  (with `require_complete`). The snapshot contains the whole parameters, so a session keeps the code it ran with. Its markers
+  are a `PresentationRun` "Add-on: <name>".
 * `AnalysisRecipe.steps` is a saved analysis, the table of an evaluation with an add-on included (`data.tables`, `run`: when, add-on,
   version, checksum, libraries, failed recordings). `pictures` holds pictures and charts per block
   (`{step id: [{label, name, src | chart}]}`, at most 300 and 12 MB); lists leave the field out.

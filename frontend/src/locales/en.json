@@ -3684,7 +3684,7 @@
         },
         "addons": {
           "title": "Add-ons",
-          "body": "Here you add your own blocks. Each one is a single HTML file, e.g. written by an AI (“Create an add-on with AI”). The example “LabChart-Text einlesen” reads the text exports of LabChart Lightning."
+          "body": "Here you add your own blocks. Each one is a single HTML file, e.g. written by an AI (“Create an add-on with AI”). The example “Read LabChart text” reads the text exports of LabChart Lightning."
         }
       }
     },

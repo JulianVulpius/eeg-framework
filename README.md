@@ -117,4 +117,4 @@ to it. There is no warranty. The software it uses keeps its own licences: [third
 If you use the EEG Framework in research, please cite it. GitHub also shows the reference under *Cite this repository*
 (from [CITATION.cff](CITATION.cff)):
 
-> Vulpius, J. (2026). *EEG Framework* (Version 1.0.0) [Computer software]. https://github.com/JulianVulpius/eeg-framework
+> Vulpius, J. (2026). *EEG Framework* (Version 1.1.0) [Computer software]. https://github.com/JulianVulpius/eeg-framework

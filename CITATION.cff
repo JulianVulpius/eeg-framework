@@ -9,8 +9,8 @@ abstract: >-
 authors:
   - given-names: Julian
     family-names: Vulpius
-version: "1.0.0"
-date-released: "2026-12-13"
+version: "1.1.0"
+date-released: "2026-12-31"
 license: AGPL-3.0-or-later
 repository-code: "https://github.com/JulianVulpius/eeg-framework"
 keywords:

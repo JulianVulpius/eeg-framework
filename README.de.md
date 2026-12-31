@@ -123,4 +123,4 @@ Software gelten deren eigene Lizenzen: [Hinweise zu Drittsoftware](THIRD-PARTY-N
 Wenn Sie das EEG Framework in der Forschung verwenden, zitieren Sie es bitte. Die Angabe steht auf GitHub auch unter
 *Cite this repository* (aus [CITATION.cff](CITATION.cff)):
 
-> Vulpius, J. (2026). *EEG Framework* (Version 1.0.0) [Computer software]. https://github.com/JulianVulpius/eeg-framework
+> Vulpius, J. (2026). *EEG Framework* (Version 1.1.0) [Computer software]. https://github.com/JulianVulpius/eeg-framework

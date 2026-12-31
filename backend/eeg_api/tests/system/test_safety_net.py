@@ -50,13 +50,13 @@ DEFAULT_ROLES = {
         'triggers': 'view', 'metadata': 'view', 'masterdata': 'view', 'categories': 'view', 'analyses': 'edit',
         'addons': 'view'}},
 }
-PIP_HINT = ('Im Ordner backend ausführen:  venv\\Scripts\\python.exe -m pip install -r requirements.txt  '
-            '(oder setup.bat erneut starten).')
+PIP_HINT = ('In the folder backend run:  venv\\Scripts\\python.exe -m pip install -r requirements.txt  '
+            '(or start setup.bat again).')
 
 
 def listing(problems):
     shown = '\n'.join(f'  - {p}' for p in problems[:MAX_LISTED])
-    more = f'\n  ... und {len(problems) - MAX_LISTED} weitere' if len(problems) > MAX_LISTED else ''
+    more = f'\n  ... and {len(problems) - MAX_LISTED} more' if len(problems) > MAX_LISTED else ''
     return shown + more
 
 
@@ -109,31 +109,30 @@ class CodeHealthTests(TestCase):
             spec.loader.exec_module(importlib.util.module_from_spec(spec))
         except Exception as exc:
             problems.append(f'serve.py: {type(exc).__name__}: {exc}')
-        self.assertEqual(problems, [], 'Diese Python-Dateien lassen sich nicht laden (Tippfehler, fehlender Import?):\n'
-                         + listing(problems) + '\nDie genannte Datei und Zeile prüfen; fehlt ein Paket: ' + PIP_HINT)
+        self.assertEqual(problems, [], 'These Python files cannot be loaded (typing error, missing import?):\n'
+                         + listing(problems) + '\nCheck the named file and line; if a package is missing: ' + PIP_HINT)
 
     def test_system_check_has_no_errors(self):
         out = io.StringIO()
         try:
             call_command('check', stdout=out, stderr=out)
         except Exception as exc:
-            self.fail(f'Der Django-Systemcheck meldet Fehler:\n{exc}\n{out.getvalue()}')
+            self.fail(f'The system check of Django reports errors:\n{exc}\n{out.getvalue()}')
 
     def test_no_model_change_without_migration(self):
         out = io.StringIO()
         try:
             call_command('makemigrations', '--check', '--dry-run', stdout=out, stderr=out, verbosity=1)
         except SystemExit:
-            self.fail('Ein Modell (eeg_api/models) wurde geändert, aber es gibt keine passende Migration:\n'
-                      f'{out.getvalue()}\nIm Ordner backend:  venv\\Scripts\\python.exe manage.py makemigrations  '
-                      'ausführen und die neue Datei in eeg_api/migrations mit abgeben - oder die Änderung am Modell '
-                      'rückgängig machen.')
+            self.fail(f'A model (eeg_api/models) was changed, but there is no migration for it:\n{out.getvalue()}\nIn the '
+                      'folder backend run  venv\\Scripts\\python.exe manage.py makemigrations  and hand in the new file in '
+                      'eeg_api/migrations, too - or take back the change of the model.')
 
     def test_migrations_form_one_line(self):
         loader = MigrationLoader(connection, ignore_no_migrations=True)
         conflicts = loader.detect_conflicts()
-        self.assertEqual(conflicts, {}, f'Migrationen mit gleichem Vorgänger (Konflikt): {conflicts}. Eine davon '
-                                        'umbenennen/anpassen oder  manage.py makemigrations --merge  verwenden.')
+        self.assertEqual(conflicts, {}, f'Migrations with the same predecessor (conflict): {conflicts}. Rename/adapt one of '
+                                        'them or use  manage.py makemigrations --merge .')
         numbers = [name[:4] for app, name in loader.disk_migrations if app == 'eeg_api']
         doubled = sorted({n for n in numbers if numbers.count(n) > 1})
         self.assertEqual(doubled, [], f'Migrationsnummern doppelt vergeben: {doubled}')
@@ -149,7 +148,7 @@ class AccessRuleTests(TestCase):
     def test_addresses_are_found(self):
         names = {route.name for route in self.routes}
         for expected in ('SessionViewSet', 'UserViewSet', 'LoginView', 'SessionExportView', 'TutorialView'):
-            self.assertIn(expected, names, 'Die Adressliste der Tests ist unvollständig (api_routes.py prüfen).')
+            self.assertIn(expected, names, 'The address list of the tests is incomplete (check api_routes.py).')
         self.assertGreater(len(self.routes), 100)
 
     def test_only_the_login_addresses_work_without_login(self):
@@ -157,54 +156,55 @@ class AccessRuleTests(TestCase):
             return method in PUBLIC_VIEWS.get(route.name, set())
         found = violations(APIClient(), self.routes,
                            lambda r: r.status_code == 401 and error_code(r) == 'NOT_AUTHENTICATED', skip=allowed)
-        self.assertEqual(found, [], 'Diese Adressen antworten OHNE Anmeldung (erwartet: 401):\n' + listing(found)
-                         + '\nJede Adresse der API braucht eine Anmeldung. Nur Anmeldestatus, erster Administrator, '
-                           'Anmeldung und Einladung sind offen (PUBLIC_VIEWS in test_safety_net.py).')
+        self.assertEqual(found, [], 'These addresses answer WITHOUT a login (expected: 401):\n' + listing(found)
+                         + '\nEvery address of the API needs a login. Only the login state, the first administrator, the '
+                           'login and the invitation are open (PUBLIC_VIEWS in test_safety_net.py).')
 
     def test_list_of_public_views_is_unchanged(self):
         public = {route.name for route in self.routes if route.flag('public')}
         self.assertEqual(public, set(PUBLIC_VIEWS),
-                         'Die Liste der Adressen ohne Anmeldung hat sich geändert. Neu offen: '
-                         f'{sorted(public - set(PUBLIC_VIEWS))}, nicht mehr offen: {sorted(set(PUBLIC_VIEWS) - public)}. '
-                         'Ist das wirklich gewollt, PUBLIC_VIEWS in test_safety_net.py anpassen und den Grund in '
-                         'docs/datenschutz.md festhalten.')
+                         'The list of addresses without a login has changed. Newly open: '
+                         f'{sorted(public - set(PUBLIC_VIEWS))}, no longer open: {sorted(set(PUBLIC_VIEWS) - public)}. If '
+                         'this is really wanted, adapt PUBLIC_VIEWS in test_safety_net.py and write the reason into '
+                         'docs/privacy.md.')
 
     def test_every_view_checks_login_and_rights(self):
         problems = []
         for route in self.routes:
             cls = route.cls
             if cls is None:
-                problems.append(f'{route.path}: keine DRF-Ansicht (Anmeldung und Rechte werden nicht geprüft)')
+                problems.append(f'{route.path}: no DRF view (login and rights are not checked)')
                 continue
             if check.AreaPermission not in list(cls.permission_classes):
                 problems.append(f'{route.path} [{cls.__name__}]: permission_classes = {cls.permission_classes}')
             if route.name not in PUBLIC_VIEWS and SessionAuthentication not in list(cls.authentication_classes):
-                problems.append(f'{route.path} [{cls.__name__}]: authentication_classes ohne SessionAuthentication')
+                problems.append(f'{route.path} [{cls.__name__}]: authentication_classes without SessionAuthentication')
             for hook in ('get_permissions', 'check_permissions', 'initial'):
                 if getattr(cls, hook) is not getattr(APIView, hook) and hook in _own_methods(cls):
-                    problems.append(f'{route.path} [{cls.__name__}]: überschreibt {hook}() - bitte prüfen')
-        self.assertEqual(problems, [], 'Diese Ansichten umgehen die Rechteprüfung (AreaPermission):\n'
-                         + listing(problems) + '\nDie Zeile permission_classes / authentication_classes entfernen; '
-                           'Rechte werden über permission_area bzw. BASENAME_AREAS (eeg_api/permission_check.py) vergeben.')
+                    problems.append(f'{route.path} [{cls.__name__}]: overrides {hook}() - please check')
+        self.assertEqual(problems, [], 'These views go around the rights check (AreaPermission):\n'
+                         + listing(problems) + '\nRemove the line permission_classes / authentication_classes; rights are '
+                                               'given through permission_area or BASENAME_AREAS '
+                                               '(eeg_api/permission_check.py).')
 
     def test_every_router_address_has_an_area(self):
         from eeg_api.urls import router
         registered = {basename for _prefix, _viewset, basename in router.registry}
         missing = sorted(b for _p, viewset, b in router.registry
                          if b not in check.BASENAME_AREAS and not isinstance(getattr(viewset, 'permission_area', None), str))
-        self.assertEqual(missing, [], f'Diese Routeradressen haben keinen Bereich in BASENAME_AREAS: {missing}. '
-                                      'Eintrag in eeg_api/permission_check.py ergänzen (z. B. {"area": "studies"}).')
+        self.assertEqual(missing, [], f'These router addresses have no area in BASENAME_AREAS: {missing}. Add an entry in '
+                                      f'eeg_api/permission_check.py (for example {{"area": "studies"}}).')
         stale = sorted(set(check.BASENAME_AREAS) - registered)
-        self.assertEqual(stale, [], f'BASENAME_AREAS nennt Adressen, die es nicht (mehr) gibt: {stale} '
-                                    '(umbenannt? Dann auch in eeg_api/permission_check.py umbenennen).')
+        self.assertEqual(stale, [], f'BASENAME_AREAS names addresses that do not exist (any more): {stale} (renamed? Then '
+                                    'rename them in eeg_api/permission_check.py, too).')
         for name, values in (('KIOSK_READ_BASENAMES', check.KIOSK_READ_BASENAMES),
                              ('KIOSK_WRITE_BASENAMES', check.KIOSK_WRITE_BASENAMES)):
             self.assertEqual(sorted(set(values) - registered), [],
-                             f'{name} nennt unbekannte Adressen - Probandenmodus/Probandenkonten wären kaputt.')
+                             f'{name} names unknown addresses - subject mode/subject accounts would be broken.')
 
     def test_permission_tables_only_name_known_areas(self):
         areas = set(perm.ALL_AREAS)
-        self.assertEqual(set(perm.IMPLIED_READ), areas, 'IMPLIED_READ braucht genau einen Eintrag je Bereich.')
+        self.assertEqual(set(perm.IMPLIED_READ), areas, 'IMPLIED_READ needs exactly one entry per area.')
         problems = [f'IMPLIED_READ[{a}]: {v}' for a, values in perm.IMPLIED_READ.items() for v in values if v not in areas]
         problems += [f'BASENAME_AREAS[{b}]: {c}' for b, c in check.BASENAME_AREAS.items()
                      if c['area'] not in areas or any(o not in areas for o in c.get('create_also', []))]
@@ -222,8 +222,8 @@ class AccessRuleTests(TestCase):
             return (method not in WRITE_METHODS or route.action(method) in check.READ_ACTIONS
                     or own_account_or_public(route, method))
         found = violations(client, self.routes, lambda r: r.status_code == 403, skip=reading)
-        self.assertEqual(found, [], 'Die Rolle "Nur Auswertung" darf hier etwas ändern (erwartet: 403):\n'
-                         + listing(found) + '\nBereich der Adresse in eeg_api/permission_check.py prüfen.')
+        self.assertEqual(found, [], 'The role for analysis only (analyst) may change something here (expected: 403):\n'
+                         + listing(found) + '\nCheck the area of the address in eeg_api/permission_check.py.')
 
     def test_experimenter_deletes_nothing_except_an_empty_session(self):
         client = login(make_user('safety-experimenter', ['experimenter']))
@@ -231,7 +231,7 @@ class AccessRuleTests(TestCase):
         def allowed(route, method):
             return method != 'delete' or route.action(method) == 'discard' or own_account_or_public(route, method)
         found = violations(client, self.routes, lambda r: r.status_code == 403, skip=allowed)
-        self.assertEqual(found, [], 'Die Rolle "Versuchsleitung" darf hier löschen (erwartet: 403):\n' + listing(found))
+        self.assertEqual(found, [], 'The role experimenter may delete here (expected: 403):\n' + listing(found))
 
     def test_administration_only_for_administrators(self):
         admin_routes = [route for route in self.routes if static_area(route) in ADMIN_AREAS]
@@ -239,7 +239,7 @@ class AccessRuleTests(TestCase):
         for key in ('study_lead', 'experimenter', 'analyst'):
             client = login(make_user(f'safety-{key}', [key]))
             found = violations(client, admin_routes, lambda r: r.status_code == 403)
-            self.assertEqual(found, [], f'Die Rolle {key} erreicht die Verwaltung (erwartet: 403):\n' + listing(found))
+            self.assertEqual(found, [], f'The role {key} reaches the administration (expected: 403):\n' + listing(found))
 
     def test_subject_account_reaches_only_its_own_data(self):
         user = make_user('safety-subject')
@@ -249,14 +249,14 @@ class AccessRuleTests(TestCase):
         def own(route, method):
             return own_account_or_public(route, method) or route.flag('subject_endpoint')
         found = violations(client, self.routes, lambda r: r.status_code == 403, skip=own)
-        self.assertEqual(found, [], 'Ein Probandenkonto erreicht diese Adressen (erwartet: 403):\n' + listing(found))
+        self.assertEqual(found, [], 'A subject account reaches these addresses (expected: 403):\n' + listing(found))
 
     def test_start_password_must_be_changed_first(self):
         client = login(make_user('safety-new', ['study_lead'], must_change=True))
         found = violations(client, self.routes,
                            lambda r: r.status_code == 403 and error_code(r) == 'PASSWORD_CHANGE_REQUIRED',
                            skip=lambda route, method: route.flag('public') or route.flag('auth_endpoint'))
-        self.assertEqual(found, [], 'Mit Startpasswort sind diese Adressen erreichbar (erwartet: 403):\n' + listing(found))
+        self.assertEqual(found, [], 'With a start password these addresses can be reached (expected: 403):\n' + listing(found))
 
     def test_subject_mode_locks_the_browser_to_the_runner(self):
         client = login(make_user('safety-kiosk', ['study_lead']))
@@ -268,7 +268,7 @@ class AccessRuleTests(TestCase):
                            lambda r: r.status_code == 403 and error_code(r) == 'KIOSK_ACTIVE',
                            skip=lambda route, method: (route.flag('public') or route.flag('auth_endpoint')
                                                        or route.basename in runner))
-        self.assertEqual(found, [], 'Im Probandenmodus sind diese Adressen erreichbar (erwartet: 403):\n' + listing(found))
+        self.assertEqual(found, [], 'In subject mode these addresses can be reached (expected: 403):\n' + listing(found))
 
 
 def _own_methods(cls):
@@ -285,9 +285,9 @@ class DefaultRoleTests(TestCase):
         actual = {role.key: {'is_admin': role.is_admin, 'permissions': role.permissions}
                   for role in Role.objects.filter(key__in=DEFAULT_ROLES)}
         self.assertEqual(actual, DEFAULT_ROLES,
-                         'Die Standardrollen einer neuen Installation haben andere Rechte als dokumentiert '
-                         '(docs/ENTWICKLUNG.md, Abschnitt "3. Rights"). War das Absicht, DEFAULT_ROLES in '
-                         'test_safety_net.py und die Dokumentation anpassen.')
+                         'The standard roles of a new installation have other rights than documented (docs/DESIGN.md, '
+                         'section "3. Rights"). If this was on purpose, adapt DEFAULT_ROLES in test_safety_net.py and the '
+                         'documentation.')
 
 
 class SecuritySettingTests(SimpleTestCase):
@@ -295,7 +295,7 @@ class SecuritySettingTests(SimpleTestCase):
     def test_api_needs_login_and_rights_by_default(self):
         rest = settings.REST_FRAMEWORK
         self.assertEqual(rest.get('DEFAULT_PERMISSION_CLASSES'), ['eeg_api.permission_check.AreaPermission'],
-                         'REST_FRAMEWORK["DEFAULT_PERMISSION_CLASSES"] in core/settings.py wurde verändert.')
+                         'REST_FRAMEWORK["DEFAULT_PERMISSION_CLASSES"] in core/settings.py was changed.')
         self.assertEqual(rest.get('DEFAULT_AUTHENTICATION_CLASSES'),
                          ['rest_framework.authentication.SessionAuthentication'])
 
@@ -305,22 +305,22 @@ class SecuritySettingTests(SimpleTestCase):
                      'django.middleware.csrf.CsrfViewMiddleware',
                      'django.contrib.auth.middleware.AuthenticationMiddleware',
                      'django.middleware.clickjacking.XFrameOptionsMiddleware'):
-            self.assertIn(name, settings.MIDDLEWARE, f'{name} fehlt in MIDDLEWARE (core/settings.py): ohne sie fehlt '
-                                                     'ein Schutz (Anmeldung, CSRF, Einbetten in fremde Seiten).')
+            self.assertIn(name, settings.MIDDLEWARE, f'{name} is missing in MIDDLEWARE (core/settings.py): without it a '
+                                                     'protection is missing (login, CSRF, embedding in foreign pages).')
 
     def test_no_open_cross_site_access_and_strong_passwords(self):
         self.assertFalse(getattr(settings, 'CORS_ALLOW_ALL_ORIGINS', False) or getattr(settings, 'CORS_ORIGIN_ALLOW_ALL', False),
-                         'CORS_ALLOW_ALL_ORIGINS erlaubt jeder Webseite Zugriff mit der Anmeldung - nicht einschalten.')
+                         'CORS_ALLOW_ALL_ORIGINS gives every website access with the login - do not switch it on.')
         self.assertNotIn('*', settings.CSRF_TRUSTED_ORIGINS)
         self.assertTrue(settings.SESSION_COOKIE_HTTPONLY)
         validators = {v['NAME'].rsplit('.', 1)[-1] for v in settings.AUTH_PASSWORD_VALIDATORS}
         self.assertTrue({'PolicyPasswordValidator', 'CommonPasswordValidator', 'NumericPasswordValidator'} <= validators,
-                        'Die Passwortregeln (AUTH_PASSWORD_VALIDATORS) wurden abgeschwächt.')
+                        'The password rules (AUTH_PASSWORD_VALIDATORS) were weakened.')
         from eeg_api.password_policy import LIMITS
-        self.assertGreaterEqual(LIMITS['password_min_length'][0], 6, 'Passwörter unter 6 Zeichen dürfen nie erlaubt sein.')
+        self.assertGreaterEqual(LIMITS['password_min_length'][0], 6, 'Passwords under 6 characters may never be allowed.')
         self.assertGreaterEqual(len(settings.SECRET_KEY), 40)
         self.assertFalse(settings.SECRET_KEY.startswith('django-insecure'),
-                         'Der feste Beispielschlüssel ist wieder in core/settings.py (siehe _secret_key, Iteration 14).')
+                         'The fixed example key is in core/settings.py again (see _secret_key, iteration 14).')
 
     def test_stable_server_runs_without_debug_pages(self):
         spec = importlib.util.spec_from_file_location('eeg_serve_script', BACKEND / 'serve.py')
@@ -340,10 +340,10 @@ class SecuritySettingTests(SimpleTestCase):
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
         values = json.loads(result.stdout.strip().splitlines()[-1])
         self.assertTrue(values['serve'])
-        self.assertFalse(values['debug'], 'Im Labornetzmodus (serve.py) sind die Debug-Seiten an: DEBUG in '
-                                          'core/settings.py prüfen.')
+        self.assertFalse(values['debug'], 'In lab network mode (serve.py) the debug pages are on: check DEBUG in '
+                                          'core/settings.py.')
         self.assertNotIn('*', values['hosts'])
-        self.assertIn('PBKDF2', values['passwords'], 'Das schnelle Passwortverfahren ist nur für Tests da (core/settings.py).')
+        self.assertIn('PBKDF2', values['passwords'], 'The fast password method is for tests only (core/settings.py).')
 
     def test_a_command_ends_well_when_its_output_file_cannot_hold_a_name(self):
         spec = importlib.util.spec_from_file_location('eeg_manage_script', BACKEND / 'manage.py')
@@ -373,7 +373,7 @@ class StableServerRoutingTests(SimpleTestCase):
 
     def test_every_page_of_the_app_opens_the_app(self):
         pages = frontend_pages()
-        self.assertGreater(len(pages), 20, 'Die Seiten in frontend/src/router/index.js wurden nicht gefunden.')
+        self.assertGreater(len(pages), 20, 'The pages in frontend/src/router/index.js were not found.')
         server = {'/api/auth/state/': 'server', '/media/probe.png': 'server', '/static/admin/css/base.css': 'server',
                   '/django-admin/': 'django-admin'}
         environ = {}
@@ -394,7 +394,7 @@ class StableServerRoutingTests(SimpleTestCase):
             '    try:',
             '        match = resolve(address)',
             '    except Resolver404:',
-            '        result[address] = "nicht gefunden"',
+            '        result[address] = "not found"',
             '        continue',
             '    if match.func is urls.frontend:',
             '        result[address] = "app"',
@@ -409,15 +409,18 @@ class StableServerRoutingTests(SimpleTestCase):
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
         answered = json.loads(result.stdout.strip().splitlines()[-1])
         wrong = [f'{page} -> {answered.get(page)}' for page in pages if answered.get(page) != 'app']
-        self.assertEqual(wrong, [], 'Diese Seiten der App zeigen im Labornetzmodus (start.bat lan) nach dem '
-                         'Neuladen etwas anderes als die App:\n' + listing(wrong) + '\nIhre Adresse beginnt wie eine '
-                         'Adresse des Servers (SERVER_PREFIXES in backend/core/urls.py: api/, media/, static/, '
-                         'django-admin/). Die Seite in frontend/src/router/index.js anders nennen oder die Adresse '
-                         'des Servers in backend/core/urls.py ändern.')
+        self.assertEqual(wrong, [], 'In lab network mode (start.bat lan) these pages of the app show something else than '
+                                    'the app after a reload:\n' + listing(wrong) + '\nTheir address starts like an address '
+                                                                                    'of the server (SERVER_PREFIXES in '
+                                                                                    'backend/core/urls.py: api/, media/, '
+                                                                                    'static/, django-admin/). Name the page '
+                                                                                    'in frontend/src/router/index.js '
+                                                                                    'differently or change the address of '
+                                                                                    'the server in backend/core/urls.py.')
         mixed = [f'{address} -> {answered.get(address)} (erwartet: {kind})' for address, kind in server.items()
                  if answered.get(address) != kind]
-        self.assertEqual(mixed, [], 'Adressen des Servers landen im Labornetzmodus bei der falschen Stelle:\n'
-                         + listing(mixed) + '\nReihenfolge und Muster in backend/core/urls.py prüfen.')
+        self.assertEqual(mixed, [], 'In lab network mode addresses of the server end up at the wrong place:\n'
+                         + listing(mixed) + '\nCheck the order and the patterns in backend/core/urls.py.')
 
 
 class RequirementTests(SimpleTestCase):
@@ -435,11 +438,11 @@ class RequirementTests(SimpleTestCase):
             try:
                 installed = importlib.metadata.version(name)
             except importlib.metadata.PackageNotFoundError:
-                problems.append(f'{name} {wanted}: nicht installiert')
+                problems.append(f'{name} {wanted}: not installed')
                 continue
             if installed != wanted:
                 problems.append(f'{name}: installiert {installed}, verlangt {wanted}')
-        self.assertEqual(problems, [], 'Die Pakete der Python-Umgebung passen nicht zu backend/requirements.txt:\n'
+        self.assertEqual(problems, [], 'The packages of the Python environment do not match backend/requirements.txt:\n'
                          + listing(problems) + '\n' + PIP_HINT)
 
 
@@ -469,13 +472,13 @@ class GoldenFileTests(SimpleTestCase):
                     continue
                 gone = [c for c in expected if c not in columns]
                 new = [c for c in columns if c not in expected]
-                detail = ', '.join(filter(None, [f'entfernt/umbenannt: {gone}' if gone else '',
-                                                 f'neu: {new}' if new else '',
-                                                 'Reihenfolge geändert' if not gone and not new else '']))
+                detail = ', '.join(filter(None, [f'removed/renamed: {gone}' if gone else '',
+                                                 f'new: {new}' if new else '',
+                                                 'the order has changed' if not gone and not new else '']))
                 problems.append(f'{dotted}: {detail}')
-        self.assertEqual(problems, [], 'Spalten exportierter Dateien haben sich geändert:\n' + listing(problems)
-                         + '\nAuswertungsskripte und Excel-Tabellen verlassen sich auf diese Namen. Versehen? Änderung '
-                           'rückgängig machen. Absicht? test.bat golden ausführen und die Änderung dokumentieren.')
+        self.assertEqual(problems, [], 'Columns of exported files have changed:\n' + listing(problems)
+                         + '\nAnalysis scripts and Excel tables rely on these names. By mistake? Take the change back. On '
+                           'purpose? Run test.bat golden and document the change.')
 
 
 class MailTemplateTests(SimpleTestCase):
@@ -489,7 +492,7 @@ class MailTemplateTests(SimpleTestCase):
                 get_template(name)
             except Exception as exc:
                 problems.append(f'{name}: {exc}')
-        self.assertEqual(problems, [], 'Diese E-Mail-Vorlagen haben einen Fehler ({% %} / {{ }} prüfen):\n'
+        self.assertEqual(problems, [], 'These e-mail templates have an error (check {% %} / {{ }}):\n'
                          + listing(problems))
         languages = {}
         for name in names:
@@ -497,7 +500,7 @@ class MailTemplateTests(SimpleTestCase):
             if match:
                 languages.setdefault(match.group(1), set()).add(match.group(2))
         self.assertEqual(languages.get('de'), languages.get('en'),
-                         'Deutsche und englische E-Mail-Vorlagen passen nicht zusammen (eine Datei fehlt).')
+                         'German and English e-mail templates do not match (a file is missing).')
 
 
 class BackupRoundtripTests(SimpleTestCase):
@@ -531,7 +534,7 @@ class BackupRoundtripTests(SimpleTestCase):
         self.assertEqual((media / 'stimuli' / 'bild.png').read_bytes(), b'png-data')
         self.assertEqual((lsl / 'aufnahme.xdf').read_bytes(), b'xdf-data')
         self.assertEqual((result['media_files'], result['xdf_files']), (1, 1))
-        self.assertTrue((folder / 'db_before_restore_T.sqlite3').is_file(), 'Der alte Stand muss aufgehoben werden.')
+        self.assertTrue((folder / 'db_before_restore_T.sqlite3').is_file(), 'The old state has to be kept.')
         self.assertTrue((folder / 'media_before_restore_T' / 'neu.txt').is_file())
 
     @staticmethod

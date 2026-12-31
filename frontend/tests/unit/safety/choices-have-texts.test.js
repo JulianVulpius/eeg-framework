@@ -49,7 +49,7 @@ describe('every choice of a list has its text in both languages', () => {
       const texts = locale(language)
       return keys.filter(key => typeof lookup(texts, key) !== 'string').map(key => `${language}: ${key}`)
     })
-    expect(missing, report(missing, 'Diese Texte fehlen:', 'In de.json und en.json ergänzen.')).toEqual([])
+    expect(missing, report(missing, 'These texts are missing:', 'Add them in de.json and en.json.')).toEqual([])
   })
 
   it('the second table of a join names its kinds', () => {

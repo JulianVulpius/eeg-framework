@@ -1,481 +1,471 @@
-# Tests des EEG Frameworks
+# Tests of the EEG Framework
 
-Welche automatischen Tests es gibt, was sie prüfen und was Sie tun, wenn einer rot wird. Für alle, die etwas am Programm ändern.
-Programmieren müssen Sie dafür nicht können.
-
----
-
-## Das Wichtigste zuerst
-
-1. Öffnen Sie in der App *Verwaltung → Testzentrum* und klicken Sie auf **Testseite öffnen**. Läuft die App nicht,
-   starten Sie `tools\testen.bat`.
-2. Kreuzen Sie die Tests an und klicken Sie auf *Ausgewählte Tests starten*. Nach jeder Änderung reicht der **Schnelltest**, vor einer
-   Weitergabe und vor einer neuen Studie nehmen Sie **Alles**.
-
-* **Grün** heißt, dass Sie weiterarbeiten können.
-* **Rot** heißt, dass etwas nicht mehr stimmt. Was Sie dann tun, steht unter
-  [Wenn ein Test rot ist](#wenn-ein-test-rot-ist).
-* **Übersprungen** heißt, dass eine Voraussetzung fehlt, z. B. der Testbrowser. Die Meldung nennt den Befehl, der
-  sie installiert.
-
-Die Testseite hat ein eigenes Fenster und bleibt offen, wenn Sie die App schließen. `test.bat` startet dieselben Tests in der
-Kommandozeile. Die Protokolle sind immer auf Deutsch.
-
-Die Tests verändern **nie** die echten Daten. Sie arbeiten mit einer eigenen Datenbank, eigenen Ordnern und beim
-Selbsttest mit einer Kopie des Projekts.
+Which automatic tests there are, what they check and what to do when one turns red. For everybody who changes something in the program.
+You do not have to be able to program for this.
 
 ---
 
-## Warum so genau getestet wird
+## The most important first
 
-* **Forschungsdaten lassen sich nicht wiederholen.** Ein Fehler, der Antworten nicht speichert oder eine Sicherung
-  unbrauchbar macht, kostet echte Messungen, und niemand überwacht den Laborrechner.
-* **Datenschutz ist Pflicht.** Eine vergessene Rechteprüfung genügt, und im Labornetz kann jeder Namen oder Antworten
-  lesen. Deshalb fragen die Tests jede Adresse des Servers mit jeder Rolle ab.
-* **Die häufigsten Fehler sind winzig.** Ein fehlendes Komma in `de.json` oder eine Batchdatei mit falschen
-  Zeilenenden sieht man nicht, aber die App startet nicht mehr.
-* **Auswertungen hängen an Spaltennamen.** Eine umbenannte Exportspalte erzeugt keine Fehlermeldung, nur falsche
-  Ergebnisse. Deshalb stehen die Spaltennamen in einer [Golden-Datei](#golden-dateien).
+1. In the app open *Administration → Test centre* and click **Open the test page**. If the app is not running, start
+   `tools\test_runner_window.bat`.
+2. Tick the tests and click *Start the chosen tests*. After every change the **quick test** is enough, before you pass the program on
+   and before a new study take **Everything**.
+
+* **Green** means that you can go on working.
+* **Red** means that something is no longer right. What to do then is explained under
+  [When a test is red](#when-a-test-is-red).
+* **Skipped** means that something the test needs is missing, for example the test browser. The message names the command
+  that installs it.
+
+The test page has a window of its own and stays open when you close the app. `test.bat` starts the same tests on the
+command line. The logs are always in English.
+
+The tests **never** change the real data. They work with their own database, their own folders and, in the
+self-test, with a copy of the project.
 
 ---
 
-## Die Tests in Zahlen
+## Why the tests are so thorough
 
-`python tools\testzahlen.py --schreiben` zählt die Testfunktionen im Code und trägt die Zahlen hier ein. Die Projektprüfungen
-melden, wenn eine Zahl veraltet ist. Ein Test, der für jede Seite, Rolle oder Sprache läuft, zählt nur einmal. Die Testläufe
-selbst melden deshalb größere Zahlen.
+* **Research data cannot be repeated.** An error that does not save answers or makes a backup useless costs real
+  measurements, and nobody watches the lab computer.
+* **Data protection is a duty.** One forgotten rights check is enough, and everybody in the lab network can read names or
+  answers. That is why the tests ask every address of the server with every role.
+* **The most common errors are tiny.** A missing comma in `de.json` or a batch file with the wrong line ends cannot be
+  seen, but the app no longer starts.
+* **Analyses depend on column names.** A renamed export column causes no error message, only wrong results. That is why
+  the column names are in a [golden file](#golden-files).
 
-| Teil | Dateien | Tests |
+---
+
+## The tests in numbers
+
+`python tools\count_tests.py --write` counts the test functions in the code and writes the numbers here. The project checks
+report a number that is outdated. A test that runs for every page, role or language counts only once, so the test runs
+themselves report larger numbers.
+
+| Part | Files | Tests |
 |---|---|---|
-| Projektprüfungen und Werkzeugtests | <!--n:projekt_dateien-->11<!--/n--> | <!--n:projekt_tests-->138<!--/n--> |
-| Backend | <!--n:backend_dateien-->93<!--/n--> | <!--n:backend_tests-->1135<!--/n--> |
-| Frontend: Logik | <!--n:logik_dateien-->111<!--/n--> | <!--n:logik_tests-->806<!--/n--> |
-| Frontend: Sicherheitsnetz | <!--n:sicherheit_dateien-->18<!--/n--> | <!--n:sicherheit_tests-->124<!--/n--> |
-| Klicktests | <!--n:klick_dateien-->42<!--/n--> | <!--n:klick_tests-->194<!--/n--> |
-| Engine | <!--n:engine_dateien-->16<!--/n--> | <!--n:engine_tests-->142<!--/n--> |
-| Selbsttest | 1 | <!--n:proben-->538<!--/n--> Proben |
+| Project checks and tool tests | <!--n:project_files-->11<!--/n--> | <!--n:project_tests-->139<!--/n--> |
+| Backend | <!--n:backend_files-->93<!--/n--> | <!--n:backend_tests-->1135<!--/n--> |
+| Frontend: logic | <!--n:logic_files-->111<!--/n--> | <!--n:logic_tests-->806<!--/n--> |
+| Frontend: safety net | <!--n:safety_files-->18<!--/n--> | <!--n:safety_tests-->124<!--/n--> |
+| Click tests | <!--n:click_files-->42<!--/n--> | <!--n:click_tests-->194<!--/n--> |
+| Engine | <!--n:engine_files-->16<!--/n--> | <!--n:engine_tests-->142<!--/n--> |
+| Self-test | 1 | <!--n:probes-->538<!--/n--> probes |
 
 ---
 
-## Welche Tests es gibt
+## Which tests there are
 
-`test.bat` ohne Angabe zeigt ein Menü. Mit Angabe läuft ein Test direkt, z. B. `test.bat schnell`.
+`test.bat` alone shows a menu. With a name it starts one test directly, for example `test.bat quick`.
 
-| Nr. | Name (`test.bat …`) | Dauer | Was wird geprüft | Wann |
+| No. | Name (`test.bat …`) | Time | What is checked | When |
 |---|---|---|---|---|
-| 1 | **Schnelltest** (`schnell`) | 1 bis 2 Min. | Projektprüfungen, Sicherheitsnetz des Backends, alle Logik- und Sicherheitstests des Frontends | nach jeder Änderung |
-| 2 | **Backend** (`backend`) | 1 bis 2 Min. | Projektprüfungen und alle Backend-Tests | nach Änderungen am Server |
-| 3 | **Frontend** (`frontend`) | 2 bis 3 Min. | Projektprüfungen, alle Frontend-Tests, Build und Code-Stil (ESLint) | nach Änderungen an Oberfläche oder Texten |
-| 4 | **Klicktests** (`klick`) | 5 bis 10 Min. | ein echter Browser: jede Seite in beiden Sprachen, dunkel und auf dem Tablet, jede Rolle, ganze Abläufe | nach größeren Änderungen |
-| 5 | **Engine** (`engine`) | 1 Min. | Marker, LSL, simulierte Geräte, Pakete | nach Änderungen an der Engine |
-| 6 | **Alles** (`alles`) | 10 bis 15 Min. | 1 bis 5 zusammen | vor einer Weitergabe |
-| 7 | **Selbsttest** (`selbsttest`) | etwa 30 Min. | eingebaute Fehler müssen auffallen | nach Änderungen an Tests |
-| 8 | **Abdeckung** (`abdeckung`) | 5 Min. | welchen Code die Tests ausführen (Bericht im Browser) | vor neuen Tests |
-| 9 | **Golden-Dateien aktualisieren** (`golden`) | Sekunden | schreibt die aktuellen Exportspalten in die Golden-Datei | nur nach einer gewollten Änderung |
+| 1 | **Quick test** (`quick`) | 1 to 2 min | project checks, safety net of the backend, all logic and safety tests of the frontend | after every change |
+| 2 | **Backend** (`backend`) | 1 to 2 min | project checks and all backend tests | after changes of the server |
+| 3 | **Frontend** (`frontend`) | 2 to 3 min | project checks, all frontend tests, build and code style (ESLint) | after changes of the web app or its texts |
+| 4 | **Click tests** (`clicks`) | 5 to 10 min | a real browser: every page in both languages, dark and on the tablet, every role, whole workflows | after larger changes |
+| 5 | **Engine** (`engine`) | 1 min | markers, LSL, simulated devices, packages | after changes of the engine |
+| 6 | **Everything** (`all`) | 10 to 15 min | 1 to 5 together | before you pass the program on |
+| 7 | **Self-test** (`self-test`) | about 30 min | errors built in on purpose have to be found | after changes of tests |
+| 8 | **Coverage** (`coverage`) | 5 min | which code the tests run (report in the browser) | before new tests |
+| 9 | **Update the golden files** (`golden`) | seconds | writes the present export columns into the golden file | only after a change that is wanted |
 
-Die Testseite bietet die Tests 1 bis 8 an, dazu zwei weitere:
+The test page offers the tests 1 to 8 and two more:
 
-| Name (`test.bat …`) | Dauer | Was wird geprüft |
+| Name (`test.bat …`) | Time | What is checked |
 |---|---|---|
-| **Einrichtung prüfen** (`einrichtung`) | etwa 10 s | Python, Node.js, Pakete, Datenbank, Testbrowser und Desktop-Symbol. Ändert nichts |
-| **Startprobe** (`startprobe`) | etwa 1 Min. | Startet alle Teile im schwarzen Fenster und im eigenen Fenster, fragt sie ab und beendet sie wieder. Danach darf nichts mehr laufen. Die App muss dafür geschlossen sein |
+| **Check the setup** (`setup`) | about 10 s | Python, Node.js, packages, database, test browser and desktop icon. Changes nothing |
+| **Start probe** (`start-probe`) | about 1 min | Starts all parts in the black window and in the own window, asks them and stops them again. After that nothing may be running. The app has to be closed for it |
 
-Zwei Tests für das Setup-Programm stehen nicht im Menü, weil sie etwas bauen. Auch dafür muss die App geschlossen
-sein:
+Two tests for the setup program are not in the menu because they build something. The app has to be closed for them,
+too:
 
-| Name (`test.bat …`) | Dauer | Was wird geprüft |
+| Name (`test.bat …`) | Time | What is checked |
 |---|---|---|
-| **Paketprobe** (`paket`) | 1 bis 2 Min. | Packt den Ordner, den das Setup installiert, und startet ihn allein: ohne Node.js, mit eigenem Python und leerem Datenordner. Nichts darf im Programmordner landen. Geprüft werden außerdem das Hilfepaket, die Sicherung vor einem Update und der Schutz vor einer älteren Version |
-| **Setup-Programm bauen** (`installer`) | 3 bis 10 Min. | Paketprobe, dann baut Inno Setup die Setup-Datei. Ein zweites Setup mit eigenem Namen wird installiert, gestartet, aktualisiert und wieder entfernt |
+| **Package probe** (`package`) | 1 to 2 min | Packs the folder that the setup installs and starts it on its own: without Node.js, with its own Python and an empty data folder. Nothing may end up in the program folder. The help package, the backup before an update and the protection against an older version are checked, too |
+| **Build the setup program** (`installer`) | 3 to 10 min | Package probe, then Inno Setup builds the setup file. A second setup with a name of its own is installed, started, updated and removed again |
 
-`test.bat installer-werkzeug` lädt dafür einmal das kostenlose Inno Setup (13,7 MB) und prüft seine Prüfsumme und
-Signatur.
+`test.bat installer-tool` downloads the free Inno Setup for this once (13.7 MB) and checks its checksum and
+signature.
 
-**Weitere Befehle:**
+**More commands:**
 
-| Befehl | Was er macht |
+| Command | What it does |
 |---|---|
-| `test.bat backend eeg_api.tests.forms` | startet nur die Backend-Tests eines Themas, mit `eeg_api.tests.forms.test_conditions` nur eine Datei |
-| `test.bat hook` und `test.bat hook-aus` | schaltet den [Git-Hook](#git-hook) ein und aus |
-| `test.bat audit` | sucht bekannte Sicherheitslücken in den Frontend-Paketen (braucht Internet) |
-| `test.bat audit-fix` | installiert die Updates, die `package.json` erlaubt, und startet Frontend-Tests und Build. Starten Sie danach `test.bat alles` |
+| `test.bat backend eeg_api.tests.forms` | starts only the backend tests of one topic, with `eeg_api.tests.forms.test_conditions` only one file |
+| `test.bat hook` and `test.bat hook-off` | switches the [git hook](#git-hook) on and off |
+| `test.bat audit` | looks for known weaknesses in the frontend packages (needs the internet) |
+| `test.bat audit-fix` | installs the updates that `package.json` allows, then starts the frontend tests and the build. Start `test.bat all` afterwards |
 
-**Ergebnisse.** Jeder Lauf legt den Ordner `test-results\<Datum_Uhrzeit>_<Name>\` an, mit einem Protokoll je
-Schritt und `zusammenfassung.txt`. `test-results\letzter-lauf.txt` enthält immer die letzte Zusammenfassung. Die
-neuesten 20 Läufe bleiben erhalten. Der Rückgabewert von `test.bat` ist 0 (alles grün), 1 (Fehler) oder 2 (etwas
-übersprungen).
+**Results.** Every run creates the folder `test-results\<date_time>_<name>\` with one log per step and `summary.txt`.
+`test-results\last-run.txt` always holds the last summary. The newest 20 runs are kept. The return value of `test.bat` is
+0 (all green), 1 (errors) or 2 (something was skipped).
 
-**Voraussetzungen.** `test.bat` prüft sie selbst: die Python-Umgebungen (`setup.bat`), die Frontend-Pakete
-(`npm install`), für Klicktests den Testbrowser (`npx playwright install chromium` im Ordner `frontend`) und für
-die Abdeckung `backend\requirements-test.txt`.
+**What the tests need.** `test.bat` checks it by itself: the Python environments (`setup.bat`), the frontend packages
+(`npm install`), the test browser for the click tests (`npx playwright install chromium` in the folder `frontend`) and
+`backend\requirements-test.txt` for the coverage.
 
-Ohne `test.bat` starten Sie die Tests einzeln im jeweiligen Ordner:
+Without `test.bat` you start the tests one by one in their folder:
 
 ```bat
 cd backend
-venv\Scripts\python.exe manage.py test eeg_api                      :: alle Backend-Tests
-venv\Scripts\python.exe manage.py test eeg_api.tests.system.test_safety_net :: nur das Sicherheitsnetz
+venv\Scripts\python.exe manage.py test eeg_api                      :: all backend tests
+venv\Scripts\python.exe manage.py test eeg_api.tests.system.test_safety_net :: only the safety net
 cd ..\frontend
-npm test                                 :: alle Frontend-Tests
-npm run test:safety                      :: nur das Sicherheitsnetz des Frontends
-npm run test:e2e                         :: Klicktests (Bericht: npm run test:e2e:report)
+npm test                                 :: all frontend tests
+npm run test:safety                      :: only the safety net of the frontend
+npm run test:e2e                         :: click tests (report: npm run test:e2e:report)
 cd ..\engine
 venv\Scripts\python.exe -m unittest discover -s tests
-venv\Scripts\python.exe -m unittest discover -s tests -p test_live_and_sources.py :: nur eine Datei
+venv\Scripts\python.exe -m unittest discover -s tests -p test_live_and_sources.py :: only one file
 cd ..
-python tools\project_checks.py           :: Projektprüfungen
+python tools\project_checks.py           :: project checks
 ```
 
 ---
 
-## Was die Tests prüfen
+## What the tests check
 
-### 1. Projektprüfungen: `tools/project_checks.py`
+### 1. Project checks: `tools/project_checks.py`
 
-Sie prüfen Dateien, die von Hand bearbeitet werden, dauern etwa 30 Sekunden und brauchen keine Pakete:
+They check files that are edited by hand, take about 30 seconds and need no packages:
 
-| Prüfung | Findet z. B. |
+| Check | Finds for example |
 |---|---|
-| Batchdateien haben Windows-Zeilenenden, keine BOM und keine Umlaute | eine `.bat`, die mit einem Unix-Editor gespeichert wurde |
-| Alle Sprungmarken und genannten Dateien sind vorhanden | eine umbenannte Marke in `start.bat` |
-| Jeder Start in `start.bat` aktualisiert vorher die Datenbank | Serverfehler nach einem Update |
-| Python und JSON sind gültig, alle Texte sind UTF-8 | ein fehlendes Komma in `de.json` |
-| Keine Konfliktmarken und keine vergessenen Haltepunkte | `<<<<<<<`, `debugger`, `breakpoint()` |
-| Anforderungsdateien sind gültig und passen zusammen | `waitress=3.0.2` mit nur einem `=` |
-| Deutsch und Englisch haben dieselben Texte | einen Text in nur einer Sprache |
-| Links und Befehle in den Anleitungen stimmen, und kein Befehl ruft die `pip.exe` des venv direkt auf | eine umbenannte Anleitung |
-| Die Lizenzliste `THIRD-PARTY-NOTICES.md` nennt jedes Paket mit seiner Version | eine neue Version ohne Eintrag |
-| Kein Commit nimmt mit, was ein Testlauf, ein Bau oder die App erzeugt hat | eine Setup-Datei im Projekt |
-| `.gitignore` schützt Datenbank, Medien, Sicherungen und Passwörter | Studiendaten im nächsten Commit |
-| Kein Teil greift nach oben: ein Dienst nicht auf eine Ansicht, ein Helfer nicht auf eine Komponente | einen Umbau, nach dem niemand mehr weiß, was woran hängt |
-| Zeilen und Funktionen in Python bleiben kurz (130 Zeichen, 90 Zeilen, 20 Verzweigungen) | eine Funktion, die alles auf einmal macht |
-| Der Git-Hook behält seine Unix-Zeilenenden | einen Hook, den git nicht starten kann |
+| Batch files have Windows line ends, no BOM and no umlauts | a `.bat` saved with a Unix editor |
+| All jump labels and named files exist | a renamed label in `start.bat` |
+| Every start in `start.bat` updates the database first | server errors after an update |
+| Python and JSON are valid, all texts are UTF-8 | a missing comma in `de.json` |
+| No conflict marks and no forgotten breakpoints | `<<<<<<<`, `debugger`, `breakpoint()` |
+| Requirements files are valid and fit together | `waitress=3.0.2` with only one `=` |
+| German and English have the same texts | a text in only one language |
+| Links and commands in the guides are right, and no command calls the `pip.exe` of the venv directly | a renamed guide |
+| The licence list `THIRD-PARTY-NOTICES.md` names every package with its version | a new version without an entry |
+| No commit takes along what a test run, a build or the app has made | a setup file in the project |
+| `.gitignore` protects database, media, backups and passwords | study data in the next commit |
+| No part reaches upwards: a service not into a view, a helper not into a component | a rebuild after which nobody knows what depends on what |
+| Lines and functions in Python stay short (130 characters, 90 lines, 20 branches) | a function that does everything at once |
+| The git hook keeps its Unix line ends | a hook that git cannot start |
+| File and folder names are English | a new file with a German name |
 
-Dazu gehören die **Werkzeugtests** in `tools/werkzeugtests/` für Einrichten, Starten, Testseite, eigenes Fenster,
-Setup-Programm, Updateschutz, Hilfepaket, Sprache und die Server der Klicktests. Sie installieren nichts und fassen
-das echte Projekt nicht an. Einzeln starten Sie sie z. B. mit `python tools\werkzeugtests installer fenster`.
+The **tool tests** in `tools/tool_tests/` belong to them: setup, start, test page, own window, setup program,
+protection of updates, help package, language and the servers of the click tests. They install nothing and do not touch
+the real project. Start single ones for example with `python tools\tool_tests installer app_window`.
 
-### 2. Sicherheitsnetz des Backends: `system/test_safety_net.py`
+### 2. Safety net of the backend: `system/test_safety_net.py`
 
-Es liest alle Adressen des Servers selbst aus. Eine neue Adresse wird also von Anfang an mitgeprüft.
+It reads all addresses of the server by itself, so a new address is checked from the start.
 
-* **Code:** Jedes Modul lässt sich laden, kein Modell ist ohne Migration, Migrationen haben keine Konflikte.
-* **Anmeldung:** Ohne Anmeldung antwortet jede Adresse mit 401, außer den wenigen, die als öffentlich eingetragen
-  sind.
-* **Rechte:** Jede Ansicht prüft Rechte. „Nur Auswertung“ kann nichts ändern, „Versuchsleitung“ nichts löschen, ein
-  Probandenkonto erreicht nur „Meine Daten“, und im Probandenmodus ist nur die eine Sitzung erreichbar.
-* **Standardrollen:** Eine neue Installation hat genau die beschriebenen Rechte.
-* **Sicherheit:** Schutz vor fremden Seiten, Passwortregeln, zufälliger Schlüssel, keine Debug-Seiten im Labornetz.
-* **Labornetz:** Jede Seite der App lässt sich dort neu laden.
-* **Weiteres:** Pakete passen zu `requirements.txt`, Exportspalten sind unverändert, alle Mailvorlagen sind
-  vollständig, und eine Sicherung lässt sich zurückspielen.
+* **Code:** every module can be loaded, no model is without a migration, migrations have no conflicts.
+* **Login:** without a login every address answers with 401, except for the few that are listed as public.
+* **Rights:** every view checks rights. The role for analysis only can change nothing, the experimenter can delete
+  nothing, a subject account only reaches "My data", and in subject mode only the one session can be reached.
+* **Standard roles:** a new installation has exactly the rights that are described.
+* **Security:** protection against foreign pages, password rules, a random key, no debug pages in the lab network.
+* **Lab network:** every page of the app can be loaded again there.
+* **More:** packages match `requirements.txt`, export columns are unchanged, all mail templates are complete, and a
+  backup can be restored.
 
-### 3. Rauchtest mit Demodaten: `system/test_smoke_api.py`
+### 3. Smoke test with demo data: `system/test_smoke_api.py`
 
-Der Test legt die Demostudie an und öffnet jede lesbare Adresse:
+The test creates the demo study and opens every address that can be read:
 
-* Als Administrator gibt es **nirgends einen Serverfehler**.
-* Als „Nur Auswertung“ taucht **nirgends ein Name oder Geburtsdatum** auf.
-* Unsinn in der Adresse oder im Inhalt einer Anfrage (`undefined`, `-1`, eine 20-stellige Zahl) führt zu einer
-  Meldung und nie zu einem Serverfehler. Die Felder liest der Test selbst aus dem Code. Geprüft werden Eingaben
-  zentral in `eeg_api/query_params.py`.
-* `demo_data.bat --delete` entfernt die Demo wieder, ohne fremde Probanden zu löschen.
+* As administrator there is **no server error anywhere**.
+* For the role for analysis only **no name and no date of birth** shows up anywhere.
+* Nonsense in the address or in the content of a request (`undefined`, `-1`, a number of 20 digits) leads to a message
+  and never to a server error. The test reads the fields from the code by itself. Input is checked in one place,
+  `eeg_api/query_params.py`.
+* `scripts\demo_data.bat --delete` removes the demo again without deleting other subjects.
 
-`system/test_speed.py` prüft mit denselben Daten die Geschwindigkeit: Mit zwölf weiteren Sitzungen samt Aufnahme darf eine
-Adresse höchstens vier Datenbankabfragen mehr brauchen.
+`system/test_speed.py` checks the speed with the same data: with twelve more sessions including a recording an address may
+need at most four more database queries.
 
-### 4. Übrige Backend-Tests
+### 4. The other backend tests
 
-Sie prüfen einzelne Funktionen mit Beispielen: Sitzungen, Gruppen, Fragetypen, Aufnahmen, Marker, Geräte, Exporte,
-Importe, Auswertung, Add-ons, Mails, Konten, Rechte, Sicherungen, Vorlagen, Selbstanmeldung und den Betrieb mit
-einem Server. Sie liegen nach Themen in Ordnern, zum Beispiel
-`tests/forms/` für Fragebögen. Eine Übersicht gibt die [Abdeckungskarte](#abdeckungskarte).
+They check single functions with examples: sessions, groups, kinds of questions, recordings, markers, devices, exports,
+imports, analysis, add-ons, mails, accounts, rights, backups, templates, registration and the work with a server. They are
+in folders by topic, for example `tests/forms/` for questionnaires. The [coverage map](#coverage-map) gives an
+overview.
 
-Drei Gruppen halten die Regeln fest, an denen Forschungsdaten hängen:
+Three groups hold the rules that research data depends on:
 
-* **Nur eigene Einträge:** `test_own_entries`, `test_subject_mode` und `test_foreign_accounts_and_forms` legen
-  zwei Personen mit eigenen Daten an und rufen jede Adresse als eine der beiden auf. Nirgends dürfen Daten der anderen
-  auftauchen. `test_own_studies` macht dasselbe mit zwei Studien und einem Konto, das nur in einer davon eine
-  Studienrolle hat.
-* **Zeit:** `test_time_axis` vergleicht Aufnahmen mit einer von Hand gerechneten Zeitachse, auch bei zwei Uhren,
-  Lücken und Drift.
-* **Hin und zurück:** `test_export_rows` und `test_import_rules` prüfen Werte statt Spaltennamen. Ein eigener Export
-  darf beim Einlesen nichts ändern.
+* **Own entries only:** `test_own_entries`, `test_subject_mode` and `test_foreign_accounts_and_forms` create two people
+  with data of their own and call every address as one of the two. Data of the other one must not show up anywhere.
+  `test_own_studies` does the same with two studies and an account that has a study role in only one of them.
+* **Time:** `test_time_axis` compares recordings with a time axis calculated by hand, also with two clocks, gaps and
+  drift.
+* **There and back:** `test_export_rows` and `test_import_rules` check values instead of column names. Reading the own
+  export again must not change anything.
 
-### 5. Sicherheitsnetz des Frontends: `tests/unit/safety/`
+### 5. Safety net of the frontend: `tests/unit/safety/`
 
-Diese Tests lesen die Dateien direkt. Sie prüfen Regeln, die für alle Seiten gelten, und Stellen, die zusammenpassen
-müssen:
+These tests read the files directly. They check rules that apply to all pages and places that have to fit together:
 
-| Datei | Prüft |
+| File | Checks |
 |---|---|
-| `i18n` | Beide Sprachen haben dieselben Texte und Platzhalter, jeder Text lässt sich anzeigen, und jeder verlangte Text ist da |
-| `components` | Alle Komponenten lassen sich übersetzen und benutzen im Template nur Namen, die es gibt. Datumsfelder, Reiter und Diagramme kommen immer aus demselben Baustein |
-| `same-as-server` | Oberfläche und Server meinen dasselbe: Einstellungen, Grenzen, Bausteine, Vorlagen |
-| `choices-have-texts` | Jede Auswahl einer Liste hat ihren Text in beiden Sprachen |
-| `symbols` | Symbole sind gezeichnet, kein Schriftzeichen steht an ihrer Stelle |
-| `project` | Lizenz, Name und Testseite stimmen, und der Code enthält keine Kommentare |
-| `navigation` | Jeder Menüpunkt öffnet eine Seite und hat einen Rechtebereich, jeder Rundgang findet seine Elemente |
-| `api-paths` | Jede Adresse, die das Frontend aufruft, gibt es im Backend oder in der Engine |
-| `accessibility` | Knöpfe, Links, Felder und Bilder haben einen Namen für Bildschirmleser, Reiter sind echte Reiter |
-| `editor` | Alte Textbausteine behalten ihre Listen |
-| `unsaved-input` | Eingaben gehen nicht versehentlich verloren, auch nicht durch die Hilfe |
-| `help-topics` | F1 und jeder Verweis führen zu einem Kapitel, das es gibt. Beide Handbücher haben dieselben Kapitel mit gleich vielen Absätzen, Listenpunkten und Tabellenzeilen |
-| `doc-labels` | Die Anleitungen nennen Knöpfe und Menüs genau so wie die App. Namen von Windows, Browser oder Setup stehen in `doc-labels.exceptions.json` |
-| `doc-pictures` | Deutsch und Englisch haben dieselben Bilder, und kein Bild liegt ungenutzt herum |
-| `wording` | Einfache Wörter, durchgehend „Sie“, lesbare Farben im hellen und dunklen Design |
-| `appearance` | Alle Seiten sehen einheitlich aus: Datum, Seitenkopf, Listen |
-| `lists` | Listen und Dialoge nennen, was sie enthalten, die Spalte „Ersteller“ erscheint nur bei mehreren |
-| `take-home-file` | Der Fragebogen für zu Hause hält seine Regeln ein |
+| `i18n` | both languages have the same texts and placeholders, every text can be shown, and every text that is asked for exists |
+| `components` | all components can be compiled and use only names in the template that exist. Date fields, tabs and charts always come from the same part |
+| `same-as-server` | web app and server mean the same: settings, limits, components, templates |
+| `choices-have-texts` | every choice of a list has its text in both languages |
+| `symbols` | symbols are drawn, no character stands in their place |
+| `project` | licence, name and test page are right, and the code has no comments |
+| `navigation` | every menu entry opens a page and has an area of rights, every tour finds its elements |
+| `api-paths` | every address the frontend calls exists in the backend or in the engine |
+| `accessibility` | buttons, links, fields and pictures have a name for screen readers, tabs are real tabs |
+| `editor` | old text blocks keep their lists |
+| `unsaved-input` | input does not get lost by mistake, not even through the help |
+| `help-topics` | F1 and every link lead to a chapter that exists. Both manuals have the same chapters with the same number of paragraphs, list items and table rows |
+| `doc-labels` | the guides name buttons and menus exactly like the app. Names of Windows, browser or setup are in `doc-labels.exceptions.json` |
+| `doc-pictures` | German and English have the same pictures, and no picture lies around unused |
+| `wording` | plain words, always "Sie" in German, readable colours in the light and the dark design |
+| `appearance` | all pages look the same: date, page head, lists |
+| `lists` | lists and dialogs name what they contain, the column "Creator" only appears when there are several |
+| `take-home-file` | the take-home questionnaire keeps its rules |
 
-### 6. Logik und Seiten des Frontends: `tests/unit/`
+### 6. Logic and pages of the frontend: `tests/unit/`
 
-Sie liegen nach denselben Themen in Ordnern wie die Backend-Tests und laufen ohne Browser, in Sekunden. Es gibt zwei
-Arten:
+They are in folders by the same topics as the backend tests and run without a browser, in seconds. There are two
+kinds:
 
-* **Rechenlogik:** Zeitplan der Präsentation, Randomisierung, Fragebogenwerte, Signalqualität, Filter, Statistik
-  (stimmt mit SciPy überein), Rundgänge, Schnellsuche und Fehlermeldungen.
-* **Ganze Seiten:** Der Test baut die Seite auf, tippt und klickt, zum Beispiel `sessions/control-page` (Präsentation),
-  `signals/recording-cards` (Aufnahmen), `accounts/rights-on-pages` (welche Knöpfe ein Recht zeigt) und `ui/dialog`
-  (Rückfrage vor verworfenen Eingaben). Das Hilfsmittel dafür ist `mountPage.js`. Nur Server, Engine und Browser sind
-  durch Attrappen ersetzt.
+* **Calculations:** schedule of the presentation, randomisation, questionnaire values, signal quality, filters, statistics
+  (match SciPy), tours, quick search and error messages.
+* **Whole pages:** the test builds the page, types and clicks, for example `sessions/control-page` (presentation),
+  `signals/recording-cards` (recordings), `accounts/rights-on-pages` (which buttons a right shows) and `ui/dialog`
+  (question before input is thrown away). The helper for it is `mountPage.js`. Only server, engine and browser are
+  replaced by dummies.
 
-`conditions.json` im Golden-Ordner des Backends beschreibt die Bedingungen der Folgefragen. Backend, App und der
-Fragebogen für zu Hause rechnen dieselben Fälle und müssen dasselbe Ergebnis liefern.
+`conditions.json` in the golden folder of the backend describes the conditions of follow-up questions. Backend, app and the
+take-home questionnaire calculate the same cases and have to come to the same result.
 
-### 7. Build und Code-Stil
+### 7. Build and code style
 
-Der Build ist derselbe wie bei `start.bat lan` und landet in einem Testordner. ESLint liest die App, die Tests und
-die Skripte und muss ohne Meldung durchlaufen. Meist steckt hinter einer Meldung eine unbenutzte Variable oder ein Tippfehler im
-Template. In `src/` gelten außerdem die Grenzen für kurzen Code (`frontend/eslint.config.js`, Abschnitt `app/readable`).
+The build is the same as for `start.bat lan` and ends up in a test folder. ESLint reads the app, the tests and the
+scripts and has to pass without a message. Usually a message means an unused variable or a typing error in the template.
+In `src/` the limits for short code apply, too (`frontend/eslint.config.js`, section `app/readable`).
 
 ### 8. Engine: `engine/tests/`
 
-Sie prüfen Live-Ansicht, Signalqualität, simulierte Quellen (Testsignal, Uhr, Unicorn, Brustgurt), Marker über LSL,
-die Steuerung von LabRecorder, das Markerprotokoll und **wer was darf**: Ein Tablet im Labornetz sieht den Stand,
-kann aber keine Marker senden und nichts steuern.
+They check the live view, signal quality, simulated sources (test signal, watch, Unicorn, chest strap), markers over LSL,
+the control of LabRecorder, the marker log and **who may do what**: a tablet in the lab network sees the state but can
+send no markers and control nothing.
 
-### 9. Klicktests: `frontend/e2e/`
+### 9. Click tests: `frontend/e2e/`
 
-Ein echter Browser (Chromium) klickt durch die App. Dafür laufen zwei Testserver: einer mit der Demostudie und
-einer mit einer Datenbank wie nach einer neuen Installation.
+A real browser (Chromium) clicks through the app. Two test servers run for this: one with the demo study and one with a
+database as after a new installation.
 
-| Datei | Prüft |
+| File | Checks |
 |---|---|
-| `pages` | jede Seite auf Deutsch und Englisch, dunkel und auf dem Tablet, ohne Fehler |
-| `roles`, `rechte`, `einzelrechte`, `bereiche`, `anmeldung`, `zugang` | jede Rolle, einzelne Rechte, jeder Bereich allein mit allen Seiten, ausgeblendete Bereiche, Anmeldung und zweiter Faktor, Einladungen und Selbstanmeldung |
-| `erststart` | eine neue Installation nur durch Klicken: erstes Konto, Fragebogen, Studie, Proband, Sitzung, Bericht |
-| `aufbau`, `sitzungen`, `workflow` | Termine und Studien aufbauen, Sitzungen starten, unterbrechen und fortsetzen, Berichte, Export |
-| `regie`, `aufnahme`, `ablauf`, `marker` | Präsentation, Probandenfenster, Geräte und Aufnahme, Verlassen und Fortsetzen, jeder Marker vom Stimulus bis zum Bericht |
-| `planung` | geplante Präsentationen, derselbe Fragebogen vorher und nachher, Folgefragen, Medien |
-| `fragebogen`, `viele-auf-einmal` | der ganze Weg des Fragebogens für zu Hause, Entwürfe und Links für viele, Aufnahmen mehrerer Sitzungen |
-| `export`, `import-hilfen`, `zusatzangaben` | Export und BIDS, Import mit Zuordnung und Rücknahme, Zusatzangaben |
-| `baukasten`, `baukasten-verbinden`, `baukasten-statistik`, `aufnahmen-addons` | Analysebaukasten, fertige Aufgaben und Experimente, Add-ons, Anleitungen des Labors |
-| `tours`, `einsteiger`, `notizen`, `wegweiser`, `hilfe`, `anleitungen` | Rundgänge, Lernpfad, Wegweiser, Hilfe neben der Seite, Anleitungen |
-| `sicherungen`, `server`, `labornetz` | Sicherungen in der App, *Server & Rechner*, Labornetz, Hilfepaket |
-| `safeguards`, `editor`, `fragetypen`, `kleine-hilfen` | Schnellsuche, Rückfrage vor verworfenen Eingaben, Kopien, Editor, Fragetypen, Formulare |
-| `aufgeraeumt`, `einheitlich`, `version`, `testseite` | Menü, einheitliche Listen und Seitenköpfe, Version, Testseite |
+| `pages` | every page in German and English, dark and on the tablet, without errors |
+| `roles`, `permissions`, `single-rights`, `hidden-areas`, `registration`, `access` | every role, single rights, every area alone with all pages, hidden areas, login and second factor, invitations and registration |
+| `first-start` | a new installation only by clicking: first account, questionnaire, study, subject, session, report |
+| `appointment-design`, `sessions`, `workflow` | build appointments and studies, start, interrupt and continue sessions, reports, export |
+| `control-desk`, `pulse-recording`, `day-in-the-lab`, `marker` | presentation, window for the subject, devices and recording, leaving and continuing, every marker from the stimulus to the report |
+| `study-planning` | planned presentations, the same questionnaire before and after, follow-up questions, media |
+| `take-home-questionnaire`, `many-at-once` | the whole way of the take-home questionnaire, drafts and links for many, recordings of several sessions |
+| `export`, `import-mapping`, `extra-details` | export and BIDS, import with assignment and taking back, extra details |
+| `analysis-builder`, `analysis-builder-joins`, `analysis-builder-statistics`, `recording-addons` | analysis builder, ready-made tasks and experiments, add-ons, guides of the lab |
+| `tours`, `beginner-tours`, `welcome-and-notes`, `signpost`, `help-drawer`, `guides` | tours, learning path, signpost, help beside the page, guides |
+| `backups`, `server`, `lab-network` | backups in the app, *Server & computers*, lab network, help package |
+| `safeguards`, `editor`, `question-types`, `small-helps` | quick search, question before input is thrown away, copies, editor, kinds of questions, forms |
+| `tidy-pages`, `consistent-look`, `version`, `test-page` | menu, the same look of lists and page heads, version, test page |
 
-Auf jeder geöffneten Seite prüfen die Klicktests außerdem:
+On every page they open the click tests also check:
 
-* **Barrierefreiheit:** Namen für Knöpfe, Felder und Bilder, keine doppelten `id`.
-* **Lesbarkeit:** Kontrast jedes Textes mindestens 4,5 : 1, bei großer Schrift 3 : 1.
-* **Platz:** Kein Feld und kein Knopf ist abgeschnitten oder schmaler als 44 Pixel, keine Seite breiter als das
-  Fenster.
+* **Accessibility:** names for buttons, fields and pictures, no double `id`.
+* **Readability:** contrast of every text at least 4.5 : 1, with large type 3 : 1.
+* **Space:** no field and no button is cut off or narrower than 44 pixels, no page is wider than the window.
 
-Jede Seite muss innerhalb von 15 Sekunden erscheinen. Sonst meldet der Test sie und prüft die nächste. Bei Fehlern gibt es
-Bildschirmfotos und eine Aufzeichnung: `npm run test:e2e:report` im Ordner `frontend`.
+Every page has to appear within 15 seconds. Otherwise the test reports it and checks the next one. For errors there are
+screenshots and a recording: `npm run test:e2e:report` in the folder `frontend`.
 
-### 10. Selbsttest: `tools/sabotage.py`
+### 10. Self-test: `tools/sabotage.py`
 
-Ein Test, der nie fehlschlägt, ist wertlos. Deshalb baut der Selbsttest nacheinander typische Fehler in eine Kopie
-des Projekts ein, und der passende Test muss jeden davon melden.
+A test that never fails is worthless. That is why the self-test builds typical errors into a copy of the project one after
+the other, and the matching test has to report each of them.
 
-| Bereich | Beispiele für eingebaute Fehler |
+| Area | Examples of built-in errors |
 |---|---|
-| Texte | ein gelöschter Text, ein vergessenes Komma, ein übersetzter Platzhalter, ein Text, der duzt |
-| Oberfläche | ein offenes HTML-Tag, eine umbenannte Variable, ein Knopf nur mit Symbol, eine zu blasse Farbe |
-| Rechte und Datenschutz | eine Adresse ohne Anmeldung, eine abgeschaltete Rechteprüfung, ein sichtbarer Vorname, ein Import in eine fremde Sitzung |
-| Daten | eine umbenannte Exportspalte, eine Kopie mit Probanden, ein Formular, das eine Kategorie verliert |
-| Messung | ein Marker mit falscher Zeit, ein verlorener Block des Protokolls, eine Aufnahme, die nicht wächst |
-| Sicherungen und Updates | ein Update ohne Sicherung, eine Wiederherstellung ohne Bestätigung, ein älteres Programm auf neuen Daten |
-| Start und Setup | ein Start ohne `migrate`, ein Setup mit den Daten dieses Rechners, ein Fenster, das Programme zurücklässt |
-| Hilfe | ein umbenanntes Kapitel, eine Zeile in nur einem Handbuch |
+| Texts | a deleted text, a forgotten comma, a translated placeholder, a German text that is too informal |
+| Web app | an open HTML tag, a renamed variable, a button with only an icon, a colour that is too pale |
+| Rights and data protection | an address without a login, a rights check that is switched off, a visible first name, an import into a foreign session |
+| Data | a renamed export column, a copy with subjects, a form that loses a category |
+| Measurement | a marker with the wrong time, a lost block of the log, a recording that does not grow |
+| Backups and updates | an update without a backup, a restore without a confirmation, an older program on new data |
+| Start and setup | a start without `migrate`, a setup with the data of this computer, a window that leaves programs behind |
+| Help | a renamed chapter, a line in only one manual |
 
-Die Proben stehen in `tools/sabotage.py` und, wenn nur ein Text ausgetauscht wird, in `tools/sabotage_proben.json`.
-Jede endet mit einem von vier Ergebnissen: **erkannt**, **NICHT erkannt** (hier fehlt ein Test), **nicht anwendbar**
-(die Stelle im Code gibt es nicht mehr, die Probe muss angepasst werden) oder **übersprungen** (eine Voraussetzung
-fehlt).
+The probes are in `tools/sabotage.py` and, where only a text is exchanged, in `tools/sabotage_probes.json`. Each ends
+with one of four results: **found**, **NOT found** (a test is missing here), **not applicable** (this place in the code no
+longer exists, the probe has to be adapted) or **skipped** (something it needs is missing).
 
-### 11. Abdeckung
+### 11. Coverage
 
-Der Bericht zeigt, welche Zeilen die Tests ausführen. Rote Stellen zeigen, wo neue Tests am meisten bringen. Auch
-100 % heißt nicht, dass alles richtig geprüft ist.
+The report shows which lines the tests run. Red places show where new tests help most. Even 100 % does not mean that
+everything is checked properly.
 
 ---
 
-## Nachgerechnet mit anderen Programmen
+## Checked against other programs
 
-Die Berechnungen stimmen mit fremden Bibliotheken überein (Zufallsdaten, Stand 26.12.2026). Dieser Vergleich läuft nicht mit den
-Tests, weil er große Pakete braucht. Wiederholen Sie ihn, wenn Sie eine Formel ändern.
+The calculations match foreign libraries (random data, as of 2026-12-26). This comparison does not run with the tests because
+it needs large packages. Repeat it when you change a formula.
 
-| Berechnung | Fälle | größte Abweichung | verglichen mit |
+| Calculation | Cases | largest difference | compared with |
 |---|---|---|---|
-| t-Tests (Welch, gepaart, gegen einen Wert) | je 1500 | unter 1e-6 | SciPy, pingouin |
-| Mann-Whitney, Wilcoxon | je 2000 | 4e-14 | SciPy, pingouin |
-| ANOVA, Chi-Quadrat mit Cramérs V, Cronbachs Alpha | je 1500 | unter 1e-6 | SciPy, pingouin |
-| Pearson, Spearman, Kendall | je 1500 | unter 1e-7 | SciPy |
-| Mittelwert, SD, Median, Quantile, Ränge | 2500 | 0 | NumPy, pandas |
-| Bandleistung im EEG | 150 Aufnahmen | 6e-6 | `scipy.signal.welch` |
-| Werte aus XDF, BDF und EDF | 280 Dateien | Rundung | pyxdf, MNE, pyedflib |
-| Zeitachse mit abweichender Uhr | 200 Dateien | 0,5 ms | pyxdf |
-| Puls und RMSSD pro Abschnitt | 200 | 0 | neurokit2 |
-| BIDS-Export | 7 Aufnahmen | 1e-10 | MNE, BIDS-Validator |
+| t tests (Welch, paired, against a value) | 1500 each | below 1e-6 | SciPy, pingouin |
+| Mann-Whitney, Wilcoxon | 2000 each | 4e-14 | SciPy, pingouin |
+| ANOVA, chi-square with Cramér's V, Cronbach's alpha | 1500 each | below 1e-6 | SciPy, pingouin |
+| Pearson, Spearman, Kendall | 1500 each | below 1e-7 | SciPy |
+| Mean, SD, median, quantiles, ranks | 2500 | 0 | NumPy, pandas |
+| Band power in the EEG | 150 recordings | 6e-6 | `scipy.signal.welch` |
+| Values from XDF, BDF and EDF | 280 files | rounding | pyxdf, MNE, pyedflib |
+| Time axis with a clock that differs | 200 files | 0.5 ms | pyxdf |
+| Pulse and RMSSD per section | 200 | 0 | neurokit2 |
+| BIDS export | 7 recordings | 1e-10 | MNE, BIDS validator |
 
-Eine Abweichung ist bekannt: Springt die Uhr eines Geräts bei einzelnen Messungen grob, weicht die Zeitachse bis zu 34 ms von
-pyxdf ab. Von der wahren Zeit ist die App dann höchstens 102 ms entfernt, pyxdf 115 ms.
+One difference is known: when the clock of a device jumps far for single measurements, the time axis differs from pyxdf by up to
+34 ms. The app is then at most 102 ms away from the true time, pyxdf 115 ms.
 
-### Weitere Prüfungen von Hand
+### More checks by hand
 
-Auch sie gehören nicht zu den Testläufen (zuletzt gemacht am 26.12.2026). Sie lohnen sich vor einer größeren Studie oder einem neuen
-Release.
+They are not part of the test runs either (last done on 2026-12-26). They are worth it before a larger study or a new
+release.
 
-| Prüfung | So geht sie | Worauf Sie achten |
+| Check | How it is done | What to look at |
 |---|---|---|
-| Andere Tage | Tests mit verstellter Uhr: 29. Februar, Zeitumstellung, Silvester, 2031, dazu andere Zeitzonen | kein Wert doppelt oder verloren, wenn die Uhr eine Stunde zurückspringt |
-| Kleine Fehler im Code | ein Programm vertauscht Rechenzeichen und Vergleiche, und die Tests müssen es merken | jede unbemerkte Änderung ist eine Lücke in den Tests |
-| Dauerlauf der Engine | drei Stunden EEG, Uhr und Marker, dazu Verbindungen, die abreißen, und eine nachgestellte Rechneruhr | kein verlorener EEG-Wert, der Speicher bleibt bei etwa 80 MB |
-| Wackliges Netz | Antworten verzögern, Fehler einstreuen, Verbindung trennen, Zufallsklicks | der Probandenmodus bleibt gesperrt |
-| Bedienung ohne Maus und mit Bildschirmleser | jede Seite mit axe-core | nichts außer Kleinigkeiten bei der Reihenfolge der Überschriften |
-| Update | Daten von Version 1.0.0 mit dem neuen Programm öffnen und wiederherstellen | gleiche Exporte bis auf gewollte Änderungen |
+| Other days | tests with a changed clock: 29 February, change of the clocks, New Year's Eve, 2031, and other time zones | no value twice or lost when the clock jumps back an hour |
+| Small errors in the code | a program swaps arithmetic signs and comparisons, and the tests have to notice | every change that goes unnoticed is a gap in the tests |
+| Long run of the engine | three hours of EEG, watch and markers, with connections that break off and a computer clock that is set | no lost EEG value, memory stays at about 80 MB |
+| Shaky network | delay answers, mix in errors, cut the connection, random clicks | subject mode stays locked |
+| Use without a mouse and with a screen reader | every page with axe-core | nothing but small things about the order of headings |
+| Update | open and restore data of version 1.0.0 with the new program | the same exports except for changes that are wanted |
 
 ---
 
-## Was die Tests nicht prüfen
+## What the tests do not check
 
-* **Echte Geräte** wie Unicorn, Uhr, Brustgurt, LabRecorder und das echte Labornetz. Machen Sie vor einer Studie
-  immer eine Probemessung.
-* **Genaue Zeiten** der Marker auf echter Hardware. Die misst die Markeranalyse einer echten Aufnahme.
-* **Verständlichkeit** von Texten und Anleitungen. Das zeigt nur ein Versuch mit jemandem, der die App nicht kennt.
-* **Bedienung mit einem echten Bildschirmleser** und nur mit der Tastatur.
-* **Andere Browser** als Chromium und sehr große Datenmengen.
-* **Mailversand** über einen echten Mailserver.
-* **Die Setup-Datei auf einem fremden Rechner** ohne Python, mit dem Virenschutz der Hochschule und dem blauen
-  Hinweis von SmartScreen.
+* **Real devices** such as Unicorn, watch, chest strap, LabRecorder and the real lab network. Always make a trial
+  measurement before a study.
+* **Exact times** of the markers on real hardware. The marker analysis of a real recording measures them.
+* **Whether texts and guides are understood.** Only a trial with somebody who does not know the app shows that.
+* **Use with a real screen reader** and with the keyboard only.
+* **Browsers other** than Chromium and very large amounts of data.
+* **Sending mails** through a real mail server.
+* **The setup file on a foreign computer** without Python, with the virus scanner of the university and the blue note of
+  SmartScreen.
 
 ---
 
-## Git-Hook
+## Git hook
 
-Der Hook startet die Projektprüfungen vor jedem Commit. Sind sie rot, bricht der Commit mit den Meldungen ab.
+The hook starts the project checks before every commit. When they are red, the commit stops with the messages.
 
 ```bat
-test.bat hook          :: einschalten
-test.bat hook-aus      :: ausschalten
-git commit --no-verify :: nur dieses eine Mal ohne Prüfung
+test.bat hook          :: switch it on
+test.bat hook-off      :: switch it off
+git commit --no-verify :: without the check, only this once
 ```
 
-Er dauert etwa 30 Sekunden. Die übrigen Tests gehören nicht dazu, weil sie jeden Commit lange aufhalten würden.
+It takes about 30 seconds. The other tests are not part of it because they would hold up every commit for long.
 
 ---
 
-## Tests auf GitHub
+## Tests on GitHub
 
-`.github/workflows/tests.yml` startet bei jedem Push auf `main` oder `dev` und bei jedem Pull Request zwei Läufe:
-`test.bat alles` auf einem frischen Windows und die Servertests auf PostgreSQL. Das Ergebnis steht auf GitHub unter „Actions“
-und als Haken oder Kreuz neben dem Commit. Ist ein Lauf rot, liegen die Protokolle und der Bericht der Klicktests dort 14 Tage
-als „logs-windows“ zum Herunterladen.
+`.github/workflows/tests.yml` starts two runs with every push to `main` or `dev` and with every pull request: `test.bat all`
+on a fresh Windows and the server tests on PostgreSQL. The result is on GitHub under "Actions" and as a tick or a cross next to
+the commit. When a run is red, the logs and the report of the click tests can be downloaded there for 14 days as
+"logs-windows".
 
 ---
 
-## Wenn ein Test rot ist
+## When a test is red
 
-1. **Lesen Sie die Zusammenfassung** am Ende des Laufs. Sie nennt den roten Schritt, die Ursache mit Datei und
-   Zeile und was zu tun ist. Ein zweiter Versuch hilft selten, denn die Tests hängen nicht vom Zufall ab.
-2. **Öffnen Sie bei Bedarf das Protokoll** `test-results\<Lauf>\<Nr>_<Schritt>.log` und suchen Sie nach „FAIL“,
-   „ERROR“ oder „FEHLER“.
-3. **Prüfen Sie Ihre letzte Änderung.** Meist ist sie die Ursache. `git diff` zeigt sie, `git checkout -- <Datei>`
-   nimmt sie zurück.
-4. **Kommen Sie nicht weiter,** schicken Sie `zusammenfassung.txt` und das Protokoll an die Person, die das
-   Programm betreut, oder an eine KI.
-5. **Löschen Sie nie einen Test, nur damit er grün wird.** Ändert sich eine Regel wirklich, passen Sie den Test
-   bewusst an und schreiben den Grund auf.
+1. **Read the summary** at the end of the run. It names the red step, the reason with file and line and what to do. A
+   second attempt rarely helps because the tests do not depend on chance.
+2. **If needed, open the log** `test-results\<run>\<no>_<step>.log` and search for "FAIL", "ERROR" or "FAILED".
+3. **Check your last change.** Usually it is the reason. `git diff` shows it, `git checkout -- <file>` takes it back.
+4. **If you are stuck,** send `summary.txt` and the log to the person who looks after the program, or to an AI.
+5. **Never delete a test only to make it green.** When a rule really changes, adapt the test on purpose and write down
+   the reason.
 
-**Typische Meldungen:**
+**Typical messages:**
 
-| Meldung | Ursache | Was hilft |
+| Message | Reason | What helps |
 |---|---|---|
-| „Die Pakete … passen nicht zu requirements.txt“ | Paket fehlt oder hat die falsche Version | im Ordner `backend` oder `engine`: `venv\Scripts\python.exe -m pip install -r requirements.txt` |
-| „Fatal error in launcher“ | der Projektordner wurde umbenannt | immer `venv\Scripts\python.exe -m pip …` benutzen |
-| „Eine Textdatei ist kein gültiges JSON“ | Komma oder Anführungszeichen in `de.json` oder `en.json` | die genannte Zeile und die davor prüfen |
-| „Diese Texte kann die App nicht anzeigen“ | `{`, `}` oder `@` im Text | als `{'{'}`, `{'}'}` oder `{'@'}` schreiben |
-| „Das Programm verlangt Texte, die es nicht gibt“ | Text fehlt oder Schlüssel ist vertippt | Text in beiden Sprachen ergänzen |
-| „Diese Namen stehen im template …“ | Variable umbenannt oder gelöscht | Namen im Template anpassen |
-| „Das Frontend ruft Adressen auf, die das Backend nicht kennt“ | Adresse nur auf einer Seite umbenannt | beide Seiten gleich benennen |
-| „… ohne Anmeldung“ oder „… darf hier etwas ändern“ | Rechte einer Ansicht verändert | die Ansicht, `eeg_api/permissions.py` und `permission_check.py` prüfen, hier geht es um Datenschutz |
-| „Höchstens 90 Zeilen und 20 Verzweigungen je Funktion“ oder „complexity“ (ESLint) | eine Funktion ist zu groß geworden | in kleine Funktionen mit sprechenden Namen aufteilen |
-| „… keine passende Migration“ | Modell geändert | `venv\Scripts\python.exe manage.py makemigrations` |
-| „Spalten exportierter Dateien haben sich geändert“ | Exportspalte umbenannt | zurücknehmen, oder wenn gewollt `test.bat golden` |
-| „Personenbezogene Daten für eine Rolle ohne …“ | Namen ohne Recht sichtbar | `serializers/subject.py` prüfen, hier geht es um Datenschutz |
-| „Diese Seiten der App zeigen im Labornetzmodus … etwas anderes“ | eine Seite heißt wie eine Adresse des Servers | Seite umbenennen oder `SERVER_PREFIXES` in `backend/core/urls.py` anpassen |
-| „Unsinn in der Adresse bringt den Server zum Absturz“ | ein Wert geht ungeprüft an die Datenbank | mit `id_param` oder `filter_by_ids` aus `eeg_api/query_params.py` lesen |
-| Klicktest: „nach 15 s ist von der App nichts zu sehen“ | Seite hängt oder Server antwortet nicht | Bildschirmfoto im Bericht ansehen |
-| Klicktests: „übersprungen: Testbrowser“ | Chromium für Playwright fehlt | `npx playwright install chromium` im Ordner `frontend` |
-| Klicktests: „Port 8010 ist belegt“ | ein alter Testserver läuft noch | Fenster schließen oder Rechner neu starten |
+| "The packages … do not match requirements.txt" | a package is missing or has the wrong version | in the folder `backend` or `engine`: `venv\Scripts\python.exe -m pip install -r requirements.txt` |
+| "Fatal error in launcher" | the project folder was renamed | always use `venv\Scripts\python.exe -m pip …` |
+| "A text file is no valid JSON" | comma or quotation mark in `de.json` or `en.json` | check the named line and the one before it |
+| "These texts cannot be shown by the app" | `{`, `}` or `@` in the text | write `{'{'}`, `{'}'}` or `{'@'}` |
+| "The program asks for texts that do not exist" | a text is missing or its key is mistyped | add the text in both languages |
+| "These names are in the template …" | a variable was renamed or deleted | adapt the name in the template |
+| "The frontend calls addresses that the backend does not know" | an address was renamed on one side only | use the same name on both sides |
+| "… WITHOUT a login" or "… may change something here" | the rights of a view have changed | check the view, `eeg_api/permissions.py` and `permission_check.py`, this is about data protection |
+| "At most 90 lines and 20 branches per function" or "complexity" (ESLint) | a function has become too large | split it into small functions with speaking names |
+| "… there is no migration for it" | a model was changed | `venv\Scripts\python.exe manage.py makemigrations` |
+| "Columns of exported files have changed" | an export column was renamed | take it back or, if it is wanted, `test.bat golden` |
+| "Personal data for a role without …" | names are visible without the right | check `serializers/subject.py`, this is about data protection |
+| "In lab network mode … these pages of the app show something else" | a page is called like an address of the server | rename the page or adapt `SERVER_PREFIXES` in `backend/core/urls.py` |
+| "Nonsense in the address crashes the server" | a value reaches the database unchecked | read it with `id_param` or `filter_by_ids` from `eeg_api/query_params.py` |
+| Click test: "after 15 s nothing of the app can be seen" | the page hangs or the server does not answer | look at the screenshot in the report |
+| Click tests: "skipped: The test browser …" | Chromium for Playwright is missing | `npx playwright install chromium` in the folder `frontend` |
+| Click tests: "Port 8010 is in use" | an old test server is still running | close its window or restart the computer |
 
 ---
 
-## Golden-Dateien
+## Golden files
 
-`backend/eeg_api/tests/golden/export_columns.json` enthält die Spaltennamen aller Exporte und Importvorlagen. Haben
-Sie eine Spalte **absichtlich** geändert:
+`backend/eeg_api/tests/golden/export_columns.json` holds the column names of all exports and import templates. If you have
+changed a column **on purpose**:
 
-1. Sagen Sie allen Bescheid, die mit den Daten arbeiten.
-2. Starten Sie `test.bat golden`. Die Datei bekommt die neuen Namen.
-3. Nennen Sie die Änderung in der Dokumentation.
-
----
-
-## Tests ergänzen
-
-* **Gefundener Fehler:** Er bekommt einen Test, der ohne die Korrektur rot wäre. Ist er allen Tests durchgerutscht,
-  kommt eine Probe in `tools/sabotage_proben.json` dazu: Datei, alter Text, neuer Text und der Test, der rot werden
-  muss.
-* **Neue Funktion:** Schreiben Sie Tests in `backend/eeg_api/tests/` oder `frontend/tests/unit/`. Jede
-  Datei liegt im Ordner ihres Themas und heißt nach dem, was sie prüft. Hilfen im Backend sind `fixtures.py` (Konten,
-  Studie), `fixture_files.py` (Dateien) und `api_routes.py`, im Frontend `support.js` und für ganze Seiten
-  `mountPage.js`. Prüfen Sie, was eine Seite tut, und nicht, wie ihr Quelltext aussieht. Schreiben Sie danach die
-  [Zahlen](#die-tests-in-zahlen) neu.
-* **Neue Adresse im Backend:** Setzen Sie den Bereich in `BASENAME_AREAS` oder `permission_area`. Öffentliche
-  Adressen brauchen einen Eintrag in `PUBLIC_VIEWS` und eine Begründung in [datenschutz.md](datenschutz.md).
-* **Neue Seite:** Sie braucht Texte in beiden Sprachen und einen Menüeintrag mit Rechtebereich. Die Klicktests
-  öffnen sie von selbst. Ihre Adresse darf nicht mit `api/`, `media/`, `static/` oder `django-admin/` beginnen.
-  Nummern aus der Adresse liest `queryId()` aus `src/utils/ui/routeQuery.js`.
-* **Neuer Filter im Backend:** Lesen Sie Nummern mit `id_param` oder `filter_by_ids`. Der Rauchtest ruft ihn von
-  selbst mit Unsinn auf.
-* **Neuer Sicherheitstest im Frontend:** Lesen Sie Dateien über `support.js`, damit der Selbsttest ihn auf seine
-  Kopie richten kann.
+1. Tell everybody who works with the data.
+2. Start `test.bat golden`. The file gets the new names.
+3. Name the change in the documentation.
 
 ---
 
-## Abdeckungskarte
+## Adding tests
 
-Backend-Tests (`backend/eeg_api/tests/`) und Frontend-Tests (`frontend/tests/unit/`) haben dieselben Ordner. Wer etwas
-an einem Thema ändert, startet dessen Ordner und die Klicktests daneben.
+* **An error was found:** it gets a test that would be red without the correction. If it slipped through all tests, a probe in
+  `tools/sabotage_probes.json` is added: file, old text, new text and the test that has to turn red.
+* **A new function:** write tests in `backend/eeg_api/tests/` or `frontend/tests/unit/`. Every file is in the folder of
+  its topic and is named after what it checks. Helpers in the backend are `fixtures.py` (accounts, study),
+  `fixture_files.py` (files) and `api_routes.py`, in the frontend `support.js` and for whole pages `mountPage.js`. Check
+  what a page does and not what its source looks like. Write the [numbers](#the-tests-in-numbers) anew afterwards.
+* **A new address in the backend:** set the area in `BASENAME_AREAS` or `permission_area`. Public addresses need an entry
+  in `PUBLIC_VIEWS` and a reason in [privacy.md](privacy.md).
+* **A new page:** it needs texts in both languages and a menu entry with an area of rights. The click tests open it by
+  themselves. Its address must not start with `api/`, `media/`, `static/` or `django-admin/`. `queryId()` from
+  `src/utils/ui/routeQuery.js` reads numbers from the address.
+* **A new filter in the backend:** read numbers with `id_param` or `filter_by_ids`. The smoke test calls it with nonsense by
+  itself.
+* **A new safety test in the frontend:** read files through `support.js` so that the self-test can point it at its
+  copy.
 
-| Ordner | Was er prüft | Klicktests und Sonstiges |
+---
+
+## Coverage map
+
+Backend tests (`backend/eeg_api/tests/`) and frontend tests (`frontend/tests/unit/`) have the same folders. Whoever changes a topic
+starts its folder and the click tests next to it.
+
+| Folder | What it checks | Click tests and more |
 |---|---|---|
-| `accounts` | Anmeldung, zweiter Faktor, Rollen und Rechte, nur eigene Einträge, Probandenkonten, Mails, erster Start | roles, rechte, einzelrechte, bereiche, anmeldung, zugang, erststart |
-| `studies` | Studien, Termine, Geräte einer Studie, Stimuli, Marker, Vorlagen, Kopien, Löschen, Lernpfad, Wegweiser | aufbau, planung, safeguards, notizen, wegweiser |
-| `participants` | Fragebogen für zu Hause, Links für viele, Selbstanmeldung, Zufallsgruppen | fragebogen, viele-auf-einmal, zugang |
-| `sessions` | Sitzungen starten, unterbrechen und beenden, Präsentation und ihr Ablauf, Berichte | sitzungen, workflow, ablauf, regie, marker |
-| `forms` | Fragetypen, Folgefragen, Pflichtformulare, Zusatzangaben, Formulare als Datei | fragetypen, planung, kleine-hilfen, zusatzangaben |
-| `signals` | Aufnahmen, XDF, LSL, Zeitachse, Frequenzbänder, Störungen, Live-Ansicht | aufnahme, planung, Engine-Tests |
-| `analysis` | Studienauswertung, Analysebaukasten, Statistik, Markeranalyse | baukasten, baukasten-verbinden, baukasten-statistik |
-| `addons` | Add-ons für Präsentation und Auswertung, Python-Paket | aufnahmen-addons, baukasten |
-| `exports`, `imports` (im Frontend `files`) | Tabellen, BIDS und Excel, Import mit Vorschau und Rücknahme | export, import-hilfen, workflow, Golden-Datei |
-| `system` | Sicherung, Update, Server und Labornetz, Systemprüfung, Hilfepaket, Aufbewahrung, Protokoll, Geschwindigkeit | sicherungen, server, labornetz, testseite, Startprobe, Paketprobe |
-| `help` (nur Frontend) | Handbuch, Anleitungen, Rundgänge, Hilfe neben der Seite, Schnellsuche | hilfe, anleitungen, tours, einsteiger |
-| `ui` (nur Frontend) | Dialoge, Listen, Menü, Datum, Meldungen, Adressen der App | pages, einheitlich, aufgeraeumt |
+| `accounts` | login, second factor, roles and rights, own entries only, subject accounts, mails, first start | roles, permissions, single-rights, hidden-areas, registration, access, first-start |
+| `studies` | studies, appointments, devices of a study, stimuli, markers, templates, copies, deleting, learning path, signpost | appointment-design, study-planning, safeguards, welcome-and-notes, signpost |
+| `participants` | take-home questionnaire, links for many, registration, random groups | take-home-questionnaire, many-at-once, access |
+| `sessions` | start, interrupt and finish sessions, presentation and its course, reports | sessions, workflow, day-in-the-lab, control-desk, marker |
+| `forms` | kinds of questions, follow-up questions, required forms, extra details, forms as a file | question-types, study-planning, small-helps, extra-details |
+| `signals` | recordings, XDF, LSL, time axis, frequency bands, disturbances, live view | pulse-recording, study-planning, engine tests |
+| `analysis` | study evaluation, analysis builder, statistics, marker analysis | analysis-builder, analysis-builder-joins, analysis-builder-statistics |
+| `addons` | add-ons for presentation and analysis, Python package | recording-addons, analysis-builder |
+| `exports`, `imports` (in the frontend `files`) | tables, BIDS and Excel, import with preview and taking back | export, import-mapping, workflow, golden file |
+| `system` | backup, update, server and lab network, system check, help package, retention, log, speed | backups, server, lab-network, test-page, start probe, package probe |
+| `help` (frontend only) | manual, guides, tours, help beside the page, quick search | help-drawer, guides, tours, beginner-tours |
+| `ui` (frontend only) | dialogs, lists, menu, date, messages, addresses of the app | pages, consistent-look, tidy-pages |
 
-Einrichten, Starten, eigenes Fenster und Setup-Programme prüfen die Werkzeugtests.
+Setup, start, own window and setup programs are checked by the tool tests.

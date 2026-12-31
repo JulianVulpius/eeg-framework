@@ -1,5 +1,5 @@
 export const DEMO_ACTIONS = ['create', 'reset', 'delete']
-export const HELP_PACKAGE_FALLBACK = 'EEG-Framework-Hilfepaket.zip'
+export const HELP_PACKAGE_FALLBACK = 'EEG-Framework-Help-Package.zip'
 
 export function labNetworkLinks(user) {
   const network = user && user.lab_network
@@ -16,5 +16,5 @@ export function helpPackageFileName(header) {
   const quoted = /filename="([^"]+)"/i.exec(text)
   const plain = /filename=([^;\s]+)/i.exec(text)
   const name = (quoted && quoted[1]) || (plain && plain[1]) || ''
-  return /^EEG-Framework-Hilfepaket[\w.-]*\.zip$/.test(name) ? name : HELP_PACKAGE_FALLBACK
+  return /^EEG-Framework-Help-Package[\w.-]*\.zip$/.test(name) ? name : HELP_PACKAGE_FALLBACK
 }

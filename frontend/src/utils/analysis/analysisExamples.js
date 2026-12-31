@@ -154,35 +154,35 @@ export const DEMO_TEMPLATES = [
     id: 'demo_scale', group: 'demo', icon: 'form',
     build: (names) => {
       const { groups, label } = demoNames(names)
-      const items = ['q1', 'q2', 'calc_umpolen', 'q4', 'q5']
+      const items = ['q1', 'q2', 'calc_reversed', 'q4', 'q5']
       return [{ type: 'source', kind: 'practice', practice: 'demo' },
-        { id: 'umpolen', type: 'compute', kind: 'reverse', columns: ['q3'], low: 1, high: 5, name: label('reversed') },
-        { id: 'wert', type: 'compute', kind: 'mean', columns: items, min_valid: 4, name: label('score') },
+        { id: 'reversed', type: 'compute', kind: 'reverse', columns: ['q3'], low: 1, high: 5, name: label('reversed') },
+        { id: 'score', type: 'compute', kind: 'mean', columns: items, min_valid: 4, name: label('score') },
         { type: 'test', kind: 'cronbach', columns: items },
-        { type: 'chart', kind: 'means', x: 'group', y: 'calc_wert', series: '', error: 'ci' },
-        { type: 'test', kind: 'anova', value: 'calc_wert', group: 'group' },
-        { type: 'test', kind: 'welch', value: 'calc_wert', group: 'group', a: groups[0], b: groups[2] },
-        { id: 'fragen', type: 'reshape', kind: 'long', columns: ['q1', 'q2', 'q3', 'q4', 'q5'] },
-        { type: 'chart', kind: 'box', x: 'l_fragen_name', y: 'l_fragen_value', series: '' }]
+        { type: 'chart', kind: 'means', x: 'group', y: 'calc_score', series: '', error: 'ci' },
+        { type: 'test', kind: 'anova', value: 'calc_score', group: 'group' },
+        { type: 'test', kind: 'welch', value: 'calc_score', group: 'group', a: groups[0], b: groups[2] },
+        { id: 'questions', type: 'reshape', kind: 'long', columns: ['q1', 'q2', 'q3', 'q4', 'q5'] },
+        { type: 'chart', kind: 'box', x: 'l_questions_name', y: 'l_questions_value', series: '' }]
     }
   },
   {
     id: 'demo_repeated', group: 'demo', icon: 'heart',
     build: (names) => {
       const { conditions, label } = demoNames(names)
-      const rest = wideKey('breit', conditions[0])
-      const task = wideKey('breit', conditions[1])
+      const rest = wideKey('wide', conditions[0])
+      const task = wideKey('wide', conditions[1])
       return [{ type: 'source', kind: 'practice', practice: 'demo_long' },
         { type: 'chart', kind: 'means', x: 'condition', y: 'heart_rate', series: '', error: 'se' },
-        { id: 'bezug', type: 'compute', kind: 'baseline', columns: ['heart_rate'], by: ['subject'], condition: 'condition', reference: conditions[0],
+        { id: 'reference', type: 'compute', kind: 'baseline', columns: ['heart_rate'], by: ['subject'], condition: 'condition', reference: conditions[0],
           mode: 'percent', name: label('change') },
-        { type: 'chart', kind: 'line', x: 'condition', y: 'calc_bezug', series: '' },
-        { id: 'breit', type: 'reshape', kind: 'wide', by: ['subject'], names: 'condition', value: 'heart_rate' },
+        { type: 'chart', kind: 'line', x: 'condition', y: 'calc_reference', series: '' },
+        { id: 'wide', type: 'reshape', kind: 'wide', by: ['subject'], names: 'condition', value: 'heart_rate' },
         { type: 'test', kind: 'paired', first: task, second: rest },
         { type: 'test', kind: 'wilcoxon', first: task, second: rest },
-        { id: 'anstieg', type: 'compute', kind: 'difference', columns: [task, rest], name: label('rise') },
-        { id: 'verhaeltnis', type: 'compute', kind: 'ratio', columns: [task, rest], name: label('ratio') },
-        { type: 'test', kind: 'onesample', value: 'calc_verhaeltnis', mu: 1 }]
+        { id: 'rise', type: 'compute', kind: 'difference', columns: [task, rest], name: label('rise') },
+        { id: 'ratio', type: 'compute', kind: 'ratio', columns: [task, rest], name: label('ratio') },
+        { type: 'test', kind: 'onesample', value: 'calc_ratio', mu: 1 }]
     }
   },
   {
@@ -190,13 +190,13 @@ export const DEMO_TEMPLATES = [
     build: (names) => {
       const { label } = demoNames(names)
       return [{ type: 'source', kind: 'practice', practice: 'demo' },
-        { id: 'summe', type: 'compute', kind: 'sum', columns: ['q1', 'q2', 'q4', 'q5'], name: label('sum') },
-        { type: 'chart', kind: 'scatter', x: 'sleep', y: 'calc_summe', series: '' },
+        { id: 'sum', type: 'compute', kind: 'sum', columns: ['q1', 'q2', 'q4', 'q5'], name: label('sum') },
+        { type: 'chart', kind: 'scatter', x: 'sleep', y: 'calc_sum', series: '' },
         { id: 'z', type: 'compute', kind: 'zscore', columns: ['sleep'], name: label('z') },
-        { id: 'platz', type: 'compute', kind: 'rank', columns: ['calc_summe'], direction: 'desc', name: '' },
-        { type: 'sort', column: 'calc_platz', direction: 'asc' },
-        { type: 'columns', keep: ['subject', 'group', 'sleep', 'calc_summe', 'calc_z', 'calc_platz'], rename: { calc_platz: label('place') } },
-        { type: 'summarize', by: ['group'], value: 'sleep', with: 'calc_summe' }]
+        { id: 'rank', type: 'compute', kind: 'rank', columns: ['calc_sum'], direction: 'desc', name: '' },
+        { type: 'sort', column: 'calc_rank', direction: 'asc' },
+        { type: 'columns', keep: ['subject', 'group', 'sleep', 'calc_sum', 'calc_z', 'calc_rank'], rename: { calc_rank: label('place') } },
+        { type: 'summarize', by: ['group'], value: 'sleep', with: 'calc_sum' }]
     }
   },
   {
@@ -206,7 +206,7 @@ export const DEMO_TEMPLATES = [
       return [{ type: 'source', kind: 'practice', practice: 'demo_long' },
         { type: 'filter', column: 'condition', op: 'eq', value: conditions[1] },
         { type: 'chart', kind: 'hist', x: '', y: 'rt', series: '', bins: '' },
-        { id: 'ausreisser', type: 'compute', kind: 'outlier', columns: ['rt'] },
+        { id: 'outliers', type: 'compute', kind: 'outlier', columns: ['rt'] },
         { type: 'filter', column: 'rt', op: 'inlier', value: '' },
         {
           id: 'person', type: 'join', kind: 'practice', practice: 'demo', on: [{ left: 'subject', right: 'subject' }],
@@ -221,12 +221,12 @@ export const DEMO_TEMPLATES = [
     build: (names) => {
       const { yesNo, label } = demoNames(names)
       return [{ type: 'source', kind: 'practice', practice: 'demo' },
-        { id: 'alter', type: 'compute', kind: 'bins', columns: ['age'], cuts: '23 28', name: label('age_class') },
-        { id: 'kaffee', type: 'compute', kind: 'recode', columns: ['coffee'], map: `${yesNo[0]} = 1; ${yesNo[1]} = 0`, name: label('coffee01') },
+        { id: 'age', type: 'compute', kind: 'bins', columns: ['age'], cuts: '23 28', name: label('age_class') },
+        { id: 'coffee', type: 'compute', kind: 'recode', columns: ['coffee'], map: `${yesNo[0]} = 1; ${yesNo[1]} = 0`, name: label('coffee01') },
         { type: 'test', kind: 'chi2', first: 'sex', second: 'coffee' },
-        { type: 'chart', kind: 'bar', x: 'group', y: 'calc_kaffee', series: '' },
-        { type: 'summarize', by: ['calc_alter'], value: '', count: true, with: '' },
-        { type: 'chart', kind: 'bar', x: 'calc_alter', y: 'n', series: '' }]
+        { type: 'chart', kind: 'bar', x: 'group', y: 'calc_coffee', series: '' },
+        { type: 'summarize', by: ['calc_age'], value: '', count: true, with: '' },
+        { type: 'chart', kind: 'bar', x: 'calc_age', y: 'n', series: '' }]
     }
   }
 ]
@@ -261,9 +261,9 @@ export const TEMPLATES = [
   {
     id: 'practice_join', group: 'practice', icon: 'cap',
     steps: [{ type: 'source', kind: 'practice', practice: 'answers' },
-      { id: 'uebung', type: 'join', kind: 'practice', practice: 'pulse', on: [{ left: 'subject', right: 'subject' }], how: 'left' },
-      { type: 'chart', kind: 'scatter', x: 'stress_after', y: 'j_uebung_pulse_task', series: '' },
-      { type: 'chart', kind: 'box', x: 'group', y: 'j_uebung_pulse_task', series: '' },
+      { id: 'practice', type: 'join', kind: 'practice', practice: 'pulse', on: [{ left: 'subject', right: 'subject' }], how: 'left' },
+      { type: 'chart', kind: 'scatter', x: 'stress_after', y: 'j_practice_pulse_task', series: '' },
+      { type: 'chart', kind: 'box', x: 'group', y: 'j_practice_pulse_task', series: '' },
       { type: 'test', kind: 'welch', value: '', group: 'group' }]
   },
   {
@@ -278,23 +278,23 @@ export const TEMPLATES = [
   {
     id: 'practice_stimuli', group: 'practice', icon: 'cap',
     build: (names) => [{ type: 'source', kind: 'practice', practice: 'stimuli' },
-      { id: 'bezug', type: 'compute', kind: 'baseline', columns: ['alpha'], by: ['subject'], condition: 'stimulus', reference: names.rest || 'Ruhe',
+      { id: 'reference', type: 'compute', kind: 'baseline', columns: ['alpha'], by: ['subject'], condition: 'stimulus', reference: names.rest || 'Ruhe',
         mode: 'difference', name: names.delta || '' },
       { type: 'filter', column: 'stimulus', op: 'ne', value: names.rest || 'Ruhe' },
-      { type: 'chart', kind: 'scatter', x: 'rating', y: 'calc_bezug', series: '' },
-      { id: 'person', type: 'summarize', by: ['subject'], value: 'rating', with: 'calc_bezug' },
+      { type: 'chart', kind: 'scatter', x: 'rating', y: 'calc_reference', series: '' },
+      { id: 'person', type: 'summarize', by: ['subject'], value: 'rating', with: 'calc_reference' },
       { type: 'test', kind: 'onesample', value: '', mu: 0 }]
   },
   {
     id: 'stimuli_compare', group: 'study', icon: 'music',
     build: (names) => [{ type: 'source', kind: 'answers' },
-      { id: 'werte', type: 'reshape', kind: 'unpack', value: '' },
+      { id: 'values', type: 'reshape', kind: 'unpack', value: '' },
       { id: 'eeg', type: 'join', kind: 'eeg', stream_type: 'EEG', band: 'alpha', relative: true, how: 'left', take: ['value'],
-        on: [{ left: 'session_id', right: 'session_id' }, { left: 'u_werte_stimulus', right: 'label' }] },
-      { id: 'bezug', type: 'compute', kind: 'baseline', columns: ['j_eeg_value'], by: ['subject'], condition: 'u_werte_stimulus',
+        on: [{ left: 'session_id', right: 'session_id' }, { left: 'u_values_stimulus', right: 'label' }] },
+      { id: 'reference', type: 'compute', kind: 'baseline', columns: ['j_eeg_value'], by: ['subject'], condition: 'u_values_stimulus',
         reference: names.rest || 'Ruhe', mode: 'difference', name: names.delta || '' },
-      { type: 'filter', column: 'u_werte_kind', op: 'ne', value: 'rest' },
-      { id: 'person', type: 'summarize', by: ['subject'], value: 'u_werte_rating', with: 'calc_bezug' },
+      { type: 'filter', column: 'u_values_kind', op: 'ne', value: 'rest' },
+      { id: 'person', type: 'summarize', by: ['subject'], value: 'u_values_rating', with: 'calc_reference' },
       { type: 'test', kind: 'onesample', value: 'rho', mu: 0 }]
   },
   ...DEMO_TEMPLATES
@@ -305,8 +305,8 @@ function alphaSteps (names, chosen) {
   return [
     { id: 'person', type: 'summarize', by: ['subject', 'label'], value: 'value' },
     { type: 'chart', kind: 'means', x: 'label', y: 'mean', series: '', error: 'ci' },
-    { id: 'breit', type: 'reshape', kind: 'wide', by: ['subject'], names: 'label', value: 'mean' },
-    { type: 'test', kind: 'paired', first: chosen ? wideKey('breit', eyes[0]) : '', second: chosen ? wideKey('breit', eyes[1]) : '' }
+    { id: 'wide', type: 'reshape', kind: 'wide', by: ['subject'], names: 'label', value: 'mean' },
+    { type: 'test', kind: 'paired', first: chosen ? wideKey('wide', eyes[0]) : '', second: chosen ? wideKey('wide', eyes[1]) : '' }
   ]
 }
 

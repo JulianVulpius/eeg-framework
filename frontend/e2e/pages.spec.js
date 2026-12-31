@@ -39,7 +39,7 @@ test.describe('every page opens without errors', () => {
     test.setTimeout(TEST_TIME)
     const { failures, tab } = await checkAll(page, 'en')
     await expect(tab.locator('html')).toHaveAttribute('lang', 'en')
-    expect(failures, `Diese Seiten haben Probleme (Englisch):\n  ${failures.join('\n  ')}`).toEqual([])
+    expect(failures, `These pages have problems (English):\n  ${failures.join('\n  ')}`).toEqual([])
   })
   test.describe('in the dark theme', () => {
     test.use({ colorScheme: 'dark' })
@@ -48,7 +48,7 @@ test.describe('every page opens without errors', () => {
       test.setTimeout(TEST_TIME)
       const { failures, tab } = await checkAll(page, 'de')
       await expect(tab.locator('html')).toHaveAttribute('data-theme', 'dark')
-      expect(failures, `Diese Seiten haben Probleme (dunkles Farbschema):\n  ${failures.join('\n  ')}`).toEqual([])
+      expect(failures, `These pages have problems (dark theme):\n  ${failures.join('\n  ')}`).toEqual([])
     })
   })
 
@@ -58,7 +58,7 @@ test.describe('every page opens without errors', () => {
     test('every page fits', async ({ page }) => {
       test.setTimeout(TEST_TIME)
       const { failures } = await checkAll(page, 'de')
-      expect(failures, `Diese Seiten haben Probleme (Tablet hochkant, 768 × 1024):\n  ${failures.join('\n  ')}`).toEqual([])
+      expect(failures, `These pages have problems (tablet held upright, 768 × 1024):\n  ${failures.join('\n  ')}`).toEqual([])
     })
   })
 })

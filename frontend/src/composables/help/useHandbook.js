@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { renderMarkdown } from '@/utils/help/markdown'
 import { docImage } from '@/utils/help/docImages'
 import { safeHtml } from '@/utils/ui/safeHtml'
-import german from '../../../../docs/HANDBUCH.md?raw'
+import german from '../../../../docs/MANUAL.de.md?raw'
 import english from '../../../../docs/MANUAL.md?raw'
 
 const manualSource = (locale) => (locale === 'de' ? german : english)

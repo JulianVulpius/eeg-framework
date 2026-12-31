@@ -65,7 +65,7 @@ set "EEG_APP_PORT=8000"
 :open
 if defined OPEN_LSL call :labrecorder
 if defined OPEN_KIOSK (
-    call "%~dp0kiosk.bat"
+    call "%~dp0scripts\kiosk.bat"
     exit /b 0
 )
 start "" http://localhost:%EEG_APP_PORT%

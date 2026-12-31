@@ -96,7 +96,7 @@ test('after a lost login a page without open input leads to the login and claims
 test('a building block is copied from its row', async ({ page }) => {
   const types = await api(page, 'GET', '/api/component-types/')
   const textType = types.find(type => type.identifier === 'TEXT_BLOCK')
-  expect(textType, 'Komponententyp TEXT_BLOCK fehlt').toBeTruthy()
+  expect(textType, 'the component type TEXT_BLOCK is missing').toBeTruthy()
   const name = `E2E Baustein ${Date.now()}`
   const original = await api(page, 'POST', '/api/components/', {
     name, component_type: textType.id, category: null, description: '', parameter: { text: '<p>Hallo</p>' }
@@ -123,7 +123,7 @@ test('a building block is copied from its row', async ({ page }) => {
 test('the design of a study is copied without its subjects', async ({ page }) => {
   const studies = await api(page, 'GET', '/api/events/')
   const original = studies.find(study => study.name === 'Emotionsstudie 2026')
-  expect(original, 'Demostudie fehlt').toBeTruthy()
+  expect(original, 'the demo study is missing').toBeTruthy()
   const name = `E2E Kopie ${Date.now()}`
   let copyId = null
   try {

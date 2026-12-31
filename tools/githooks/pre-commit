@@ -4,18 +4,18 @@ PY="$ROOT/backend/venv/Scripts/python.exe"
 [ -x "$PY" ] || PY="$ROOT/backend/venv/bin/python"
 [ -x "$PY" ] || PY="$(command -v python3 || command -v python || command -v py)"
 if [ -z "$PY" ]; then
-  echo "pre-commit: Python nicht gefunden - Projektpruefungen uebersprungen (setup.bat ausfuehren)."
+  echo "pre-commit: Python not found - project checks skipped (run setup.bat)."
   exit 0
 fi
-echo "pre-commit: Projektpruefungen laufen ..."
+echo "pre-commit: project checks are running ..."
 output="$("$PY" "$ROOT/tools/project_checks.py" 2>&1)"
 status=$?
 if [ $status -ne 0 ]; then
   printf '%s\n' "$output"
   echo ""
-  echo "Commit abgebrochen: die Projektpruefungen sind rot (Meldungen oben). Beheben und erneut committen."
-  echo "Nur in Ausnahmefaellen ohne Pruefung: git commit --no-verify"
+  echo "Commit stopped: the project checks are red (messages above). Fix them and commit again."
+  echo "Only in exceptional cases without the check: git commit --no-verify"
 else
-  echo "pre-commit: Projektpruefungen gruen."
+  echo "pre-commit: project checks are green."
 fi
 exit $status

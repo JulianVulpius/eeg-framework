@@ -24,7 +24,7 @@ CODE_TRANSLATED = {
     'import_result.py': ('data_import',), 'import_sessions.py': ('data_import',), 'import_subjects.py': ('data_import',),
     'import_templates.py': ('data_import',), 'table_forms.py': ('data_import',),
 }
-ONLY_READABLE_AS_F_STRING = 'bitte als f-String schreiben, damit diese Prüfung den Text lesen kann:'
+ONLY_READABLE_AS_F_STRING = 'please write it as an f-string so that this check can read the text:'
 EXPLAINED_BY_THE_WEB_APP = ('PERMISSION_DENIED', 'KIOSK_ACTIVE', 'PASSWORD_CHANGE_REQUIRED')
 
 
@@ -144,13 +144,13 @@ class ServerMessageTests(TestCase):
 
     def test_a_code_the_web_app_has_no_text_for_has_a_german_message(self):
         if not WEB_TEXTS.is_file():
-            self.skipTest('ohne Projektordner (installierte Fassung) gibt es die Texte der Oberfläche nicht')
+            self.skipTest('without the project folder (installed copy) the texts of the web app do not exist')
         texts, found = json.loads(WEB_TEXTS.read_text(encoding='utf-8')), list(coded_messages())
         self.assertGreater(len(found), 80)
         missing = [f'{name}: {code} ({message})' for name, code, message in found
                    if message not in server_messages.GERMAN
                    and code not in {known for group in CODE_TRANSLATED[name] for known in _names_below(texts[group])}]
-        self.assertEqual(missing, [], 'Weder in de.json noch in server_messages.py gibt es einen deutschen Text für:\n'
+        self.assertEqual(missing, [], 'Neither de.json nor server_messages.py has a German text for:\n'
                                       + '\n'.join(missing))
 
     def test_every_message_of_the_server_has_a_german_text(self):
@@ -158,7 +158,7 @@ class ServerMessageTests(TestCase):
         self.assertGreater(len(found), 150)
         missing = [f'{where}: {text}' for text, where in sorted(found.items(), key=lambda item: item[1])
                    if text not in server_messages.GERMAN]
-        self.assertEqual(missing, [], 'Meldungen des Servers ohne deutschen Text (eeg_api/server_messages.py GERMAN):\n'
+        self.assertEqual(missing, [], 'Messages of the server without a German text (eeg_api/server_messages.py GERMAN):\n'
                          + '\n'.join(missing[:40]))
 
     def test_the_german_texts_keep_the_parts_that_change(self):
@@ -168,7 +168,7 @@ class ServerMessageTests(TestCase):
             if placeholders(english) != placeholders(german):
                 problems.append(f'{english} -> {german}')
             if german.strip() == english.strip():
-                problems.append(f'nicht übersetzt: {english}')
+                problems.append(f'not translated: {english}')
             if re.search(r'\b(du|dich|dir|dein\w*)\b', german, re.IGNORECASE):
                 problems.append(f'„du“ statt „Sie“: {german}')
         self.assertEqual(problems, [])

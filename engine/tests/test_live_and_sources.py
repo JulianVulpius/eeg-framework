@@ -123,10 +123,10 @@ class ManagerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(listed["status"]["state"], "error")
         self.assertIn("device unplugged", listed["status"]["error"])
         self.assertEqual(self.hub.meta(), [])
-        with mock.patch.object(FailingSource, "problem", SourceError("COM3 nicht gefunden")):
+        with mock.patch.object(FailingSource, "problem", SourceError("COM3 not found")):
             await self.manager.start("fail")
             await asyncio.sleep(0.05)
-        self.assertEqual(self.manager.describe_running("fail")["error"], "COM3 nicht gefunden")
+        self.assertEqual(self.manager.describe_running("fail")["error"], "COM3 not found")
 
     async def test_test_signal_delivers_at_its_rate(self):
         await self.manager.start("test_signal", {"rate": 200, "channels": 2})

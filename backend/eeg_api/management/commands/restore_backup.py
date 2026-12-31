@@ -245,7 +245,7 @@ def _swap_data(archive, media, db_path, media_root, stamp, log, forced, last_che
 
 
 def _unfinished(target):
-    return target.with_name(f'{target.name}.teil')
+    return target.with_name(f'{target.name}{backup_data.PART_SUFFIX}')
 
 
 def _add_recordings(recordings, folder, log):
@@ -296,14 +296,14 @@ class Command(BaseCommand):
         for entry in found:
             self.stdout.write(f"  {entry['name']}   ({entry['size'] / 1e6:.1f} MB)")
         if not found:
-            self.stdout.write('  (none yet, backup.bat makes one)')
-        self.stdout.write('\nRestore one of them:  restore.bat <name of the backup>')
+            self.stdout.write('  (none yet, scripts\\backup.bat makes one)')
+        self.stdout.write('\nRestore one of them:  scripts\\restore.bat <name of the backup>')
 
     def _restore(self, archive, forced, ask):
         self._check(archive, forced)
         if ask:
             answer = input(f'Restore {archive.name}? The current state is kept as a copy. [y/N] ')
-            if answer.strip().lower() not in ('y', 'yes', 'j', 'ja'):
+            if answer.strip().lower() not in ('y', 'yes'):
                 self.stdout.write('Nothing changed.')
                 return
         take_back_unfinished(log=self.stdout.write)

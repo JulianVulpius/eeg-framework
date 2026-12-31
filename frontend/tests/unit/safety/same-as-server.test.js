@@ -41,12 +41,12 @@ describe('the web app and the server mean the same', () => {
     const [, listed] = read('backend/eeg_api/models/metadata.py').match(/class DataType\(.*\n([\s\S]*?)\n\n/)
     const types = [...listed.matchAll(/^ {8}([A-Z_]+) = '\1',/gm)].map(match => match[1])
     expect(sorted(QUESTION_TYPES.map(type => type.id))).toEqual(sorted(types))
-    const atHome = read('backend/eeg_api/resources/fragebogen.html')
+    const atHome = read('backend/eeg_api/resources/questionnaire.html')
     expect(types.filter(type => !atHome.includes(`'${type}'`))).toEqual([])
   })
 
   it('from how many points on a scale is a slider, also in the questionnaire for at home', () => {
-    expect(read('backend/eeg_api/resources/fragebogen.html')).toContain(`var SLIDER_FROM_POINTS = ${SLIDER_FROM_POINTS}`)
+    expect(read('backend/eeg_api/resources/questionnaire.html')).toContain(`var SLIDER_FROM_POINTS = ${SLIDER_FROM_POINTS}`)
   })
 
   it('every kind of template has its place', () => {
@@ -76,7 +76,7 @@ describe('the web app and the server mean the same', () => {
     for (const [identifier, name] of Object.entries(STANDARD_TYPE_NAMES)) {
       const listed = new RegExp(`\\('${identifier}', '${name}',`).test(sources)
       const single = new RegExp(`name, n = '${name}', 2[\\s\\S]{0,300}identifier='${identifier}'`).test(sources)
-      expect(listed || single, `${identifier} heißt in keiner Migration „${name}“`).toBe(true)
+      expect(listed || single, `${identifier} is not called “${name}” in any migration`).toBe(true)
     }
   })
 
@@ -112,7 +112,7 @@ describe('the web app and the server mean the same', () => {
   })
 })
 
-describe('"Lernpfad aufräumen"', () => {
+describe('tidying up the learning path', () => {
   it('removes the names the tours suggest', () => {
     const [german, english] = serverValue('services/studies/learning.py', 'PREFIXES')
     const steps = (language, tour) => locale(language).tour[tour].steps.fill.body.toLowerCase()

@@ -76,7 +76,7 @@ class TwoFactorTests(TestCase):
 
         second, _answer = sign_in('anna')
         again = second.post(CODE, {'code': code_for(secret)}, format='json')
-        self.assertEqual(again.data['error_code'], 'CODE_WRONG', 'Ein Code darf nur einmal gelten.')
+        self.assertEqual(again.data['error_code'], 'CODE_WRONG', 'A code may be valid only once.')
 
     def test_recovery_code_works_once(self):
         _secret, codes = set_up(login(self.user))
@@ -116,7 +116,7 @@ class TwoFactorTests(TestCase):
         self.assertIn('code', without.data)
         self.assertEqual(client.post(SETUP, {'action': 'start', 'password': PASSWORD, 'code': codes[0]},
                                      format='json').status_code, 200)
-        self.assertEqual(get_profile(self.user).totp_secret, secret, 'Bis zur Bestätigung gilt das alte Gerät.')
+        self.assertEqual(get_profile(self.user).totp_secret, secret, 'The old device is valid until the confirmation.')
         off = client.post(SETUP, {'action': 'off', 'password': PASSWORD, 'code': code_for(secret)}, format='json')
         self.assertEqual(off.status_code, 200, off.data)
         self.assertEqual(get_profile(self.user).totp_secret, '')
@@ -233,7 +233,7 @@ class PlaceTests(TestCase):
     def test_team_is_unknown_at_the_entrance_for_participants(self):
         client, answer = sign_in('anna', SERVER_PORT='8002')
         self.assertEqual((answer.status_code, answer.data['error_code']), (403, 'LOGIN_FAILED'))
-        self.assertEqual(get_profile(self.user).failed_logins, 0, 'Aus dem Gästenetz lässt sich kein Teamkonto sperren.')
+        self.assertEqual(get_profile(self.user).failed_logins, 0, 'No team account can be locked from the guest network.')
         inside = login(self.user)
         for url in ('/api/events/', '/api/auth/me/', '/media/x.png', '/django-admin/'):
             refused = inside.get(url, SERVER_PORT='8002')
@@ -362,7 +362,7 @@ class InvitationTests(SubjectAccountFixture, TestCase):
             self.assertEqual(base(), 'http://192.168.10.5:8002')
         SystemSettings.objects.update_or_create(pk=1, defaults={'participant_entrance': True,
                                                                 'entrance_address': 'http://192.168.10.2:8002'})
-        self.assertEqual(base(), 'http://192.168.10.5:8000', 'Ohne Server zählt nur der eigene Rechner.')
+        self.assertEqual(base(), 'http://192.168.10.5:8000', 'Without a server only the own computer counts.')
         with override_settings(EEG_SERVER={'host': 'EEG-SERVER'}, EEG_LAN_ADDRESSES=[]):
             self.assertEqual(base(), 'http://192.168.10.2:8002')
             SystemSettings.objects.update(participant_entrance=False)
@@ -423,5 +423,6 @@ class InvitationTests(SubjectAccountFixture, TestCase):
         self.event.save()
         phone, _me = self.join(self.invite()['code'])
         self.assertEqual(phone.get('/media/fremd/bild.png').status_code, 403)
-        self.assertEqual(phone.get('/media/logos/studie%20eins.png').status_code, 404, 'erlaubt, nur ohne Datei auf der Platte')
+        self.assertEqual(phone.get('/media/logos/studie%20eins.png').status_code, 404, 'allowed, only without a file on the '
+                                                                                       'disk')
         self.assertEqual(login(make_user('chef', ['admin'])).get('/media/fremd/bild.png').status_code, 404)

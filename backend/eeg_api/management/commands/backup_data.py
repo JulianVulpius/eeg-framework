@@ -21,10 +21,13 @@ from eeg_api.trash import TRASH_DIR_NAME
 
 MANUAL_PREFIX = 'eeg_backup_'
 AUTO_PREFIX = 'eeg_backup_auto_'
-UPDATE_PREFIX = 'eeg_backup_vor_update_'
-RESTORE_PREFIX = 'eeg_backup_vor_einspielen_'
-SERVER_PREFIX = 'eeg_backup_serverwechsel_'
-PART_SUFFIX = '.teil'
+UPDATE_PREFIX = 'eeg_backup_before_update_'
+RESTORE_PREFIX = 'eeg_backup_before_restore_'
+SERVER_PREFIX = 'eeg_backup_server_change_'
+PREFIXES_OF_VERSION_1_0 = {'eeg_backup_vor_update_': 'update', 'eeg_backup_vor_einspielen_': 'restore',
+                           'eeg_backup_serverwechsel_': 'server'}
+PART_SUFFIX = '.part'
+PART_SUFFIX_OF_VERSION_1_0 = '.teil'
 KEEP_PARTS_SECONDS = 6 * 3600
 RESERVE_BYTES = 500 * 1024 ** 2
 WRITE_ERRORS = (OSError, sqlite3.Error, DatabaseError, portable.PortableError)
@@ -49,10 +52,14 @@ def media_files(media_root):
             yield path
 
 
+def _unfinished_backups(folder):
+    return [path for suffix in (PART_SUFFIX, PART_SUFFIX_OF_VERSION_1_0) for path in folder.glob(f'{MANUAL_PREFIX}*{suffix}')]
+
+
 def write_backup(target, db_path, media_root=None, lsl_root=None):
     target = Path(target)
     part = target.with_name(target.name + PART_SUFFIX)
-    for left_over in target.parent.glob(f'{MANUAL_PREFIX}*{PART_SUFFIX}'):
+    for left_over in _unfinished_backups(target.parent):
         try:
             if left_over.stat().st_mtime < time.time() - KEEP_PARTS_SECONDS:
                 left_over.unlink()
@@ -93,8 +100,8 @@ def _fill(part, db_copy, media_root, lsl_root):
 
 
 def update_prefix(version):
-    safe = ''.join(char for char in str(version) if char.isalnum() or char in '.-')[:20] or 'unbekannt'
-    return f'{UPDATE_PREFIX}von_{safe}_'
+    safe = ''.join(char for char in str(version) if char.isalnum() or char in '.-')[:20] or 'unknown'
+    return f'{UPDATE_PREFIX}from_{safe}_'
 
 
 def format_size(size):
@@ -159,7 +166,7 @@ def space_problem(folder, needed, reserve=RESERVE_BYTES):
     return (f"Not enough free disk space for the backup: about {format_size(needed)} are needed plus "
             f"{format_size(reserve)} reserve, but only {format_size(free)} are free on the drive of {folder}. "
             f"Delete old backups there, switch off 'Include media and recordings' "
-            f"(Administration -> Backups) or choose another folder (backup.bat --output <folder>).")
+            f"(Administration -> Backups) or choose another folder (scripts\\backup.bat --output <folder>).")
 
 
 def backup_folder():

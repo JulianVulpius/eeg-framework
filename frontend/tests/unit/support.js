@@ -62,14 +62,14 @@ export const sourceFiles = () => walk(SRC, ['.vue', '.js'])
 export function report (problems, title, help = '') {
   if (!problems.length) return ''
   const shown = problems.slice(0, 40).map(p => `  - ${p}`).join('\n')
-  const more = problems.length > 40 ? `\n  ... und ${problems.length - 40} weitere` : ''
+  const more = problems.length > 40 ? `\n  ... and ${problems.length - 40} more` : ''
   return `\n${title}\n${shown}${more}${help ? `\n${help}` : ''}\n`
 }
 
 export function serverValue (file, name) {
   const source = read(`backend/eeg_api/${file}`)
   const start = new RegExp(`^${name} = `, 'm').exec(source)
-  if (!start) throw new Error(`${name} fehlt in ${file}`)
+  if (!start) throw new Error(`${name} is missing in ${file}`)
   const text = source.slice(start.index + start[0].length)
   let depth = 0
   const end = [...text].findIndex((sign) => {

@@ -11,8 +11,8 @@ test.beforeEach(async ({ page }) => {
   await api(page, 'PATCH', '/api/tutorial/', QUIET_TUTORIAL)
 })
 
-test('Hilfemenü und Testzentrum nennen die Version dieser Installation', async ({ page }) => {
-  expect(VERSION, 'Die Datei VERSION nennt drei Zahlen wie 0.24.0').toMatch(/^\d+\.\d+\.\d+$/)
+test('the help menu and the test centre name the version of this installation', async ({ page }) => {
+  expect(VERSION, 'the file VERSION names three numbers like 0.24.0').toMatch(/^\d+\.\d+\.\d+$/)
   await page.goto('/')
   await page.locator('[data-tour="help-button"] .help-button').click()
   await expect(page.getByTestId('app-version')).toHaveText(`EEG Framework · Version ${VERSION}`)
@@ -22,5 +22,5 @@ test('Hilfemenü und Testzentrum nennen die Version dieser Installation', async 
   await expect(card.getByTestId('installation-version')).toHaveText(VERSION)
   await expect(card).toContainText('Projektordner (für die Entwicklung)')
   await expect(card).toContainText('im Projektordner (Datenbank:')
-  await expect(card).toContainText('hilfepaket.bat')
+  await expect(card).toContainText('support_package.bat')
 })

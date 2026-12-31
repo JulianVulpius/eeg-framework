@@ -27,7 +27,7 @@ export function slugify(text) {
   const slug = String(text || '').toLowerCase().replace(/ß/g, 'ss')
     .normalize('NFKD').replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
-  return slug || 'abschnitt'
+  return slug || 'section'
 }
 
 function link(label, target, options) {
@@ -41,7 +41,7 @@ function link(label, target, options) {
   return `<span class="md-file" title="${escapeHtml(title)}">${label}</span>`
 }
 
-const IMAGE = /^(?:\.\.\/)?bilder\/(de|en)\/([a-z0-9-]+)\.png$/
+const IMAGE = /^(?:\.\.\/)?images\/(de|en)\/([a-z0-9-]+)\.png$/
 
 function image(alt, target, options) {
   const match = IMAGE.exec(target.trim())

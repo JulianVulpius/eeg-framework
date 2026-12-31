@@ -24,4 +24,4 @@ export const RECORDING_EXAMPLE_PYTHON = recordingResponseMne
 
 export const PRACTICE_ANSWER = practiceDouble
 
-export const LABCHART_SAMPLE = { name: 'labchart-beispiel.txt', text: labchartSample }
+export const LABCHART_SAMPLE = { name: 'labchart-example.txt', text: labchartSample }

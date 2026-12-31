@@ -6,10 +6,10 @@ import { renderInline, renderMarkdown } from '@/utils/help/markdown'
 import { guideFiles } from '../../../scripts/guide-files.mjs'
 import { ROOT as root } from '../support.js'
 
-const pictures = path.join(root, 'docs', 'bilder')
+const pictures = path.join(root, 'docs', 'images')
 const names = language => fs.readdirSync(path.join(pictures, language)).filter(name => name.endsWith('.png')).sort()
 const documents = () => {
-  const guides = fs.readdirSync(path.join(root, 'docs', 'anleitungen')).map(name => `docs/anleitungen/${name}`)
+  const guides = fs.readdirSync(path.join(root, 'docs', 'guides')).map(name => `docs/guides/${name}`)
   return ['README.md', 'README.de.md', ...fs.readdirSync(path.join(root, 'docs')).filter(name => name.endsWith('.md'))
     .map(name => `docs/${name}`), ...guides]
 }
@@ -29,41 +29,41 @@ describe('pictures in the documents', () => {
     }
   })
 
-  it('every picture of a document lies in docs/bilder, in the language of the document, and every picture is used', () => {
+  it('every picture of a document lies in docs/images, in the language of the document, and every picture is used', () => {
     const seen = new Set()
     for (const { file, target } of used()) {
       const german = /(\.de\.md|HANDBUCH\.md|FUNKTIONEN\.md|INSTALLATION\.md)$/.test(file)
-      const match = /^(?:docs\/|\.\.\/)?bilder\/(de|en)\/([a-z0-9-]+\.png)$/.exec(target)
-      expect(match, `${file}: ${target} - pictures come from docs/bilder only`).not.toBeNull()
+      const match = /^(?:docs\/|\.\.\/)?images\/(de|en)\/([a-z0-9-]+\.png)$/.exec(target)
+      expect(match, `${file}: ${target} - pictures come from docs/images only`).not.toBeNull()
       expect(match[1], `${file}: ${target} - picture of the other language`).toBe(german ? 'de' : 'en')
       expect(fs.existsSync(path.join(pictures, match[1], match[2])), `${file}: ${target} is missing`).toBe(true)
       seen.add(`${match[1]}/${match[2]}`)
     }
     const all = ['de', 'en'].flatMap(language => names(language).map(name => `${language}/${name}`))
-    expect(all.filter(name => !seen.has(name)), 'pictures no document shows - remove them from docs/bilder and from ' +
-      'frontend/scripts/bilder/bilder.spec.js').toEqual([])
+    expect(all.filter(name => !seen.has(name)), 'pictures no document shows - remove them from docs/images and from ' +
+      'frontend/scripts/images/images.spec.js').toEqual([])
   })
 
-  it('the app shows a picture only from docs/bilder - everything else stays text', () => {
+  it('the app shows a picture only from docs/images - everything else stays text', () => {
     const image = name => `/assets/${name}`
-    expect(renderInline('![Die Startseite](bilder/de/startseite.png)', { image }))
-      .toBe('<img class="md-image" src="/assets/de/startseite.png" alt="Die Startseite" width="1280" height="800" loading="lazy">')
-    expect(renderInline('![Start](../bilder/en/startseite.png)', { image })).toContain('src="/assets/en/startseite.png"')
-    for (const target of ['https://example.org/x.png', 'bilder/de/../../x.png', 'javascript:alert', 'bilder/fr/x.png',
+    expect(renderInline('![Die Startseite](images/de/start-page.png)', { image }))
+      .toBe('<img class="md-image" src="/assets/de/start-page.png" alt="Die Startseite" width="1280" height="800" loading="lazy">')
+    expect(renderInline('![Start](../images/en/start-page.png)', { image })).toContain('src="/assets/en/start-page.png"')
+    for (const target of ['https://example.org/x.png', 'images/de/../../x.png', 'javascript:alert', 'images/fr/x.png',
       'data:image/png;base64,AAAA', '/etc/passwd']) {
       const html = renderInline(`![Bild](${target})`, { image })
       expect(html, target).toBe('<span class="md-image-missing">Bild</span>')
     }
-    expect(renderInline('![A "quoted" <alt>](bilder/de/startseite.png)', { image })).toContain('alt="A &quot;quoted&quot; &lt;alt&gt;"')
-    expect(renderInline('![Bild](bilder/de/startseite.png)')).toBe('<span class="md-image-missing">Bild</span>')
-    expect(renderMarkdown('## Titel\n\n![Bild](bilder/de/startseite.png)\n', { image })[0].html).toContain('<p><img class="md-image"')
+    expect(renderInline('![A "quoted" <alt>](images/de/start-page.png)', { image })).toContain('alt="A &quot;quoted&quot; &lt;alt&gt;"')
+    expect(renderInline('![Bild](images/de/start-page.png)')).toBe('<span class="md-image-missing">Bild</span>')
+    expect(renderMarkdown('## Titel\n\n![Bild](images/de/start-page.png)\n', { image })[0].html).toContain('<p><img class="md-image"')
   })
 
   it('the app knows every picture the manuals and guides use', () => {
-    expect(docImage('de/startseite.png')).toBeTruthy()
-    expect(docImage('de/gibt-es-nicht.png')).toBe('')
-    for (const { file, target } of used().filter(entry => /HANDBUCH|MANUAL|anleitungen/.test(entry.file))) {
-      expect(docImage(target.replace(/^(?:\.\.\/)?bilder\//, '')), `${file}: ${target}`).toBeTruthy()
+    expect(docImage('de/start-page.png')).toBeTruthy()
+    expect(docImage('de/does-not-exist.png')).toBe('')
+    for (const { file, target } of used().filter(entry => /MANUAL|guides/.test(entry.file))) {
+      expect(docImage(target.replace(/^(?:\.\.\/)?images\//, '')), `${file}: ${target}`).toBeTruthy()
     }
   })
 
@@ -77,7 +77,7 @@ describe('pictures in the documents', () => {
   })
 
   it('the guide file next to the setup carries its pictures inside the file', async () => {
-    for (const { language, html } of await guideFiles('erste-studie')) {
+    for (const { language, html } of await guideFiles('first-study')) {
       expect(html, language).toContain('<img class="md-image" src="data:image/png;base64,')
       expect(html, language).not.toMatch(/src="(?!data:)/)
     }

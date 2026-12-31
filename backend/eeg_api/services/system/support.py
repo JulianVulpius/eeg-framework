@@ -23,16 +23,16 @@ def tools_dir():
 
 def _help_package_tool():
     folder = tools_dir()
-    if not (folder / 'hilfepaket.py').is_file():
-        raise SupportError('NO_TOOL', 'tools/hilfepaket.py is missing in this copy.')
+    if not (folder / 'support_package.py').is_file():
+        raise SupportError('NO_TOOL', 'tools/support_package.py is missing in this copy.')
     if str(folder) not in sys.path:
         sys.path.insert(0, str(folder))
-    import hilfepaket
-    return hilfepaket
+    import support_package
+    return support_package
 
 
 def build_help_package(target=None):
-    folder = Path(target) if target else Path(tempfile.mkdtemp(prefix='eeg-hilfepaket-'))
+    folder = Path(target) if target else Path(tempfile.mkdtemp(prefix='eeg-help-package-'))
     return _help_package_tool().build(target=folder, out=lambda text: None)
 
 

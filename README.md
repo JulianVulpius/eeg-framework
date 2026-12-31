@@ -9,7 +9,7 @@ share their data. The EEG Framework is free software under the [AGPL](LICENSE).
 
 Deutsche Fassung: [README.de.md](README.de.md)
 
-![The start page shows what is done and what comes next](docs/bilder/en/startseite.png)
+![The start page shows what is done and what comes next](docs/images/en/start-page.png)
 
 ## Download
 
@@ -58,19 +58,19 @@ This takes about 5 minutes.
 
 From now on you start the program from the Start menu with **EEG Framework**. When you close the window, it ends. Your
 data stays saved. Updating, moving to another computer and uninstalling:
-[installation in detail](docs/INSTALLATION.en.md).
+[installation in detail](docs/INSTALLATION.md).
 
 ## Help
 
 In the program, **F1** opens the matching chapter of the manual beside the page. Under **?** at the top right you find
 tours and short guides. You can also read everything here:
 
-- [Short guides](docs/anleitungen/), each one or two pages long
+- [Short guides](docs/guides/), each one or two pages long
 - [Manual](docs/MANUAL.md)
-- [Data protection](docs/datenschutz.en.md): which data the program stores, where it is and who sees it
+- [Data protection](docs/privacy.md): which data the program stores, where it is and who sees it
 
 If something does not work, the table in the
-[installation guide](docs/INSTALLATION.en.md#when-something-does-not-work) usually helps. Otherwise choose **Create a help
+[installation guide](docs/INSTALLATION.md#when-something-does-not-work) usually helps. Otherwise choose **Create a help
 package** in the Start menu and send the file that appears on the desktop to the person who looks after the program. It
 contains no answers and no passwords, but it can name identifiers of subjects.
 
@@ -86,7 +86,7 @@ a free GitHub account for that. The page is public: write nothing about subjects
 | [`backend/`](backend/) | stores the data, checks rights, makes reports and exports |
 | [`engine/`](engine/) | the measurement: EEG, watch, markers, LSL and LabRecorder |
 | [`tools/`](tools/) | helper programs: start, setup, tests, building the setup files |
-| `*.bat` | start files for developers, explained in the [developer guide](docs/DEVELOPER.md) |
+| [`scripts/`](scripts/), `*.bat` | start files for developers, explained in the [developer guide](docs/DEVELOPER.md) |
 
 ## For developers
 

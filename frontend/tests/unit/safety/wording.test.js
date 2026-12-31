@@ -42,10 +42,10 @@ describe('the words of the pages', () => {
   it('German addresses everybody formally - no "du" anywhere, also not in the mails of the server', () => {
     const informal = /\b(du|dich|dir|dein\w*|euch|euer\w*)\b/i
     const found = texts('de').filter(([, text]) => informal.test(text))
-    expect(found, report(lines(found), 'Anrede: überall „Sie“ (frontend/src/locales/de.json):')).toEqual([])
+    expect(found, report(lines(found), 'Form of address: “Sie” everywhere (frontend/src/locales/de.json):')).toEqual([])
     const mails = path.join(BACKEND, 'eeg_api', 'templates', 'eeg_api', 'mail', 'de')
     const wrong = walk(mails, ['.txt']).filter(file => informal.test(read(file))).map(rel)
-    expect(wrong, report(wrong, 'E-Mail-Vorlagen mit „du“ statt „Sie“:')).toEqual([])
+    expect(wrong, report(wrong, 'E-mail templates with “du” instead of “Sie”:')).toEqual([])
   })
 
   it('names the main things the same way everywhere in the menu', () => {
@@ -66,12 +66,12 @@ describe('the words of the pages', () => {
       for (const section of menuStructure) {
         const title = t(section.titleKey)
         const labels = section.items.map(item => t(item.labelKey))
-        if (title === section.titleKey) problems.push(`${lang}: der Text ${section.titleKey} fehlt`)
-        if (labels.includes(title)) problems.push(`${lang}: der Bereich „${title}“ heißt wie eine seiner Seiten`)
-        if (new Set(labels).size !== labels.length) problems.push(`${lang}: zwei Seiten im Bereich „${title}“ heißen gleich`)
+        if (title === section.titleKey) problems.push(`${lang}: the text ${section.titleKey} is missing`)
+        if (labels.includes(title)) problems.push(`${lang}: the area “${title}” is called like one of its pages`)
+        if (new Set(labels).size !== labels.length) problems.push(`${lang}: two pages in the area “${title}” have the same name`)
       }
     }
-    expect(problems, report(problems, 'Menü (config/menuConfig.js und die Texte nav.*):')).toEqual([])
+    expect(problems, report(problems, 'Menu (config/menuConfig.js and the texts nav.*):')).toEqual([])
   })
 
   it('search fields speak the language of the account, not a built-in "Search..."', () => {
@@ -97,7 +97,7 @@ describe('the words of the pages', () => {
         }
       }
     }
-    expect(found, report(found, 'Spaltenköpfe mit fest eingebautem Namen:', ":title=\"$t('...')\" verwenden.")).toEqual([])
+    expect(found, report(found, 'Column heads with a hard-coded name:', ":title=\"$t('...')\" verwenden.")).toEqual([])
   })
 })
 
@@ -116,7 +116,7 @@ describe('the colours keep every text readable', () => {
     return (light + 0.05) / (dark + 0.05)
   }
   const weak = (theme, pairs) => pairs.map(([text, back]) => [text, back, contrast(themes[theme][text] || '#000000', themes[theme][back] || '#000000')])
-    .filter(([, , value]) => value < 4.5).map(([text, back, value]) => `${theme === 'light' ? 'hell' : 'dunkel'}: --${text} auf --${back} = ${value.toFixed(2)} : 1`)
+    .filter(([, , value]) => value < 4.5).map(([text, back, value]) => `${theme === 'light' ? 'light' : 'dark'}: --${text} on --${back} = ${value.toFixed(2)} : 1`)
   const HELP = 'In frontend/src/assets/styles/base/variables.css: mindestens 4,5 : 1 (WCAG AA).'
 
   it('measures as WCAG does', () => {
@@ -133,19 +133,19 @@ describe('the colours keep every text readable', () => {
     const pairs = colours.flatMap(text => ['surface', 'surface-2', 'bg'].map(back => [text, back]))
     const banners = ['accent', 'success', 'warning', 'danger'].flatMap(name => [[`${name}-text`, `${name}-subtle`], ['text-muted', `${name}-subtle`]])
     const found = [...weak('light', pairs), ...weak('dark', pairs), ...weak('light', banners)]
-    expect(found, report(found, 'Textfarben mit zu wenig Kontrast:', HELP)).toEqual([])
+    expect(found, report(found, 'Text colours with too little contrast:', HELP)).toEqual([])
   })
 
   it('white text on a filled button stays readable, hovered too', () => {
     const fills = ['accent', 'success', 'warning', 'danger'].flatMap(name => [['on-accent', name], ['on-accent', `${name}-hover`]])
     const found = [...weak('light', fills), ...weak('dark', fills)]
-    expect(found, report(found, 'Füllfarben, auf denen der weiße Text zu schwach ist:', HELP)).toEqual([])
+    expect(found, report(found, 'Fill colours on which the white text is too weak:', HELP)).toEqual([])
   })
 
   it('the log boxes, dark in both themes, are readable as well', () => {
     const pairs = [['terminal-text', 'terminal-bg'], ['terminal-muted', 'terminal-bg']]
     const found = [...weak('light', pairs), ...weak('dark', pairs)]
-    expect(found, report(found, 'Protokollkästen:', HELP)).toEqual([])
+    expect(found, report(found, 'Log boxes:', HELP)).toEqual([])
   })
 
   it('status texts use the colours made for text', () => {
@@ -155,7 +155,7 @@ describe('the colours keep every text readable', () => {
         if (/(^|[\s;{])color:\s*var\(--(success|warning|danger)\s*[,)]/.test(line)) found.push(`${rel(file)}:${index + 1}`)
       })
     }
-    expect(found, report(found, 'color: var(--success | --warning | --danger) als Textfarbe:', 'Für Text --success-text usw. verwenden.')).toEqual([])
+    expect(found, report(found, 'color: var(--success | --warning | --danger) as a text colour:', 'Use --success-text and so on for text.')).toEqual([])
     expect(fs.existsSync(path.join(SRC, 'views', 'analysis', 'StudyAnalysisView.vue'))).toBe(true)
   })
 })

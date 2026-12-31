@@ -22,7 +22,7 @@ const tourNames = (selector) => [...String(selector).matchAll(/\[data-tour="([^"
 describe('pages and menu', () => {
   it('the router has its pages', () => {
     for (const page of ['/', '/sessions/list', '/sessions/launcher', '/sessions/history', '/admin/users', '/login']) {
-      expect(routeExists(page, routes), `Seite ${page} fehlt in src/router/index.js`).toBe(true)
+      expect(routeExists(page, routes), `page ${page} is missing in src/router/index.js`).toBe(true)
     }
   })
 
@@ -30,23 +30,23 @@ describe('pages and menu', () => {
     const source = read(path.join(SRC, 'router', 'index.js'))
     const missing = [...source.matchAll(/['"]@\/((?:views|layouts)\/[^'"]+\.vue)['"]/g)]
       .map(m => m[1]).filter(file => !isFile(path.join(SRC, file)))
-    expect(missing, report(missing, 'Der Router verweist auf Seitendateien, die es nicht gibt:')).toEqual([])
+    expect(missing, report(missing, 'The router points to page files that do not exist:')).toEqual([])
   })
 
   it('every menu entry opens a page and has a name in both languages', () => {
     const problems = []
     for (const group of menuStructure) {
       for (const key of [group.titleKey, group.descKey].filter(Boolean)) {
-        if (!(key in de) || !(key in en)) problems.push(`Menügruppe ${group.id}: Text ${key} fehlt`)
+        if (!(key in de) || !(key in en)) problems.push(`menu group ${group.id}: text ${key} is missing`)
       }
       const pagesOf = (item) => [item, ...(item.pages || []).flatMap(pagesOf)]
       for (const item of group.items.flatMap(pagesOf)) {
-        if (!routeExists(item.route, routes)) problems.push(`${item.route}: keine Seite im Router (Tippfehler?)`)
-        if (!permissions.areaForPath(item.route)) problems.push(`${item.route}: kein Rechtebereich (PATH_AREAS in utils/accounts/permissions.js)`)
-        if (!(item.labelKey in de) || !(item.labelKey in en)) problems.push(`${item.route}: Text ${item.labelKey} fehlt`)
+        if (!routeExists(item.route, routes)) problems.push(`${item.route}: no page in the router (typing error?)`)
+        if (!permissions.areaForPath(item.route)) problems.push(`${item.route}: no area of rights (PATH_AREAS in utils/accounts/permissions.js)`)
+        if (!(item.labelKey in de) || !(item.labelKey in en)) problems.push(`${item.route}: text ${item.labelKey} is missing`)
       }
     }
-    expect(problems, report(problems, 'Menü (src/config/menuConfig.js) und Seiten passen nicht zusammen:')).toEqual([])
+    expect(problems, report(problems, 'The menu (src/config/menuConfig.js) and the pages do not match:')).toEqual([])
   })
 })
 
@@ -60,23 +60,23 @@ describe('rights areas', () => {
       }
     }
     const tabs = permissions.STUDY_TABS.map(tab => `studies.${tab}`)
-    if (JSON.stringify(permissions.STUDY_AREAS) !== JSON.stringify(['studies', 'sessions', ...tabs])) problems.push('STUDY_AREAS: studies, sessions und die Reiter')
-    expect(problems, report(problems, 'Die Rechtelisten von Frontend (utils/accounts/permissions.js) und Backend ' +
-      '(eeg_api/permissions.py) unterscheiden sich:', 'Beide Listen müssen gleich sein (gleiche Namen, gleiche Reihenfolge).')).toEqual([])
+    if (JSON.stringify(permissions.STUDY_AREAS) !== JSON.stringify(['studies', 'sessions', ...tabs])) problems.push('STUDY_AREAS: studies, sessions and the tabs')
+    expect(problems, report(problems, 'The lists of rights of frontend (utils/accounts/permissions.js) and backend ' +
+      '(eeg_api/permissions.py) unterscheiden sich:', 'Both lists have to be the same (same names, same order).')).toEqual([])
   })
 
   it('every page area points at existing pages and known areas', () => {
     const source = read(path.join(SRC, 'utils', 'accounts', 'permissions.js'))
     const block = (/const PATH_AREAS = \[([\s\S]*?)\n\]/.exec(source) || [])[1] || ''
     const entries = [...block.matchAll(/\['(\/[^']*)',\s*'(\w+)'\]/g)].map(m => [m[1], m[2]])
-    expect(entries.length, 'PATH_AREAS in utils/accounts/permissions.js nicht gefunden').toBeGreaterThan(5)
+    expect(entries.length, 'PATH_AREAS not found in utils/accounts/permissions.js').toBeGreaterThan(5)
     const problems = []
     for (const [prefix, area] of entries) {
       if (!permissions.AREAS.includes(area)) problems.push(`${prefix}: unbekannter Bereich "${area}"`)
       const opens = routes.some(r => r === prefix || r.startsWith(`${prefix}/`))
-      if (!opens) problems.push(`${prefix}: keine Seite beginnt so (umbenannt?)`)
+      if (!opens) problems.push(`${prefix}: no page starts like this (renamed?)`)
     }
-    expect(problems, report(problems, 'Rechte je Seite (PATH_AREAS) passen nicht zu den Seiten:')).toEqual([])
+    expect(problems, report(problems, 'Rights per page (PATH_AREAS) do not match the pages:')).toEqual([])
   })
 })
 
@@ -84,7 +84,7 @@ describe('tours (help menu ?)', () => {
   it('every step finds its page and its element', () => {
     const problems = []
     for (const tour of TOURS) {
-      if (tour.needs && !routeExists(tour.needs, routes)) problems.push(`${tour.id}: needs ${tour.needs} ist keine Seite`)
+      if (tour.needs && !routeExists(tour.needs, routes)) problems.push(`${tour.id}: needs ${tour.needs} is no page`)
       for (const step of tour.steps) {
         const label = `${tour.id}.${step.key}`
         let route = step.route
@@ -95,10 +95,10 @@ describe('tours (help menu ?)', () => {
             route = ''
           }
         }
-        if (route && !routeExists(route, routes)) problems.push(`${label}: Seite ${route} gibt es nicht`)
+        if (route && !routeExists(route, routes)) problems.push(`${label}: the page ${route} does not exist`)
         const target = step.target
         if (target && !/^[.#[]/.test(target) && !/[\s>:]/.test(target) && !dataTours.has(target)) {
-          problems.push(`${label}: kein Element mit data-tour="${target}" in den Komponenten`)
+          problems.push(`${label}: no element with data-tour="${target}" in the components`)
         }
         if (target && target.startsWith('.')) {
           const name = target.slice(1).split(/[\s.:[>]/)[0]
@@ -106,15 +106,15 @@ describe('tours (help menu ?)', () => {
         }
         const waits = typeof step.waitFor === 'string' ? [step.waitFor] : step.waitFor?.gone ? [step.waitFor.gone] : []
         for (const name of waits.flatMap(tourNames)) {
-          if (!dataTours.has(name)) problems.push(`${label}: wartet auf data-tour="${name}", das es nicht gibt`)
+          if (!dataTours.has(name)) problems.push(`${label}: waits for data-tour="${name}", which does not exist`)
         }
         if (step.waitFor?.route && !routeExists(step.waitFor.route, routes)) {
-          problems.push(`${label}: wartet auf die Seite ${step.waitFor.route}, die es nicht gibt`)
+          problems.push(`${label}: waits for the page ${step.waitFor.route}, which does not exist`)
         }
       }
     }
     expect(problems, report(problems, 'Touren zeigen ins Leere (src/utils/help/tours.js):',
-      'Ein Element hat sein data-tour="..." verloren oder eine Seite wurde umbenannt. Die Markierung wieder anbringen ' +
-      'oder die Tour anpassen.')).toEqual([])
+      'An element has lost its data-tour="..." or a page was renamed. Put the mark back ' +
+      'or adapt the tour.')).toEqual([])
   })
 })

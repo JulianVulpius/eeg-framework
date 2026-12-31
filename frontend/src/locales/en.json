@@ -1834,7 +1834,7 @@
     },
     "mode_desc": {
       "local": "The app searches for streams on this computer only. This works without a network and in networks that block multicast (e.g. university Wi-Fi). The right choice when Unicorn LSL, engine and LabRecorder run on one laptop.",
-      "lab": "The app also asks other computers directly for their streams (list below). Needed when, for example, LabRecorder or a device runs on a second computer. firewall_lsl.bat opens the ports in the firewall."
+      "lab": "The app also asks other computers directly for their streams (list below). Needed when, for example, LabRecorder or a device runs on a second computer. scripts\\firewall_lsl.bat opens the ports in the firewall."
     },
     "status": {
       "title": "State",
@@ -2194,7 +2194,7 @@
     "installation_data": "Data",
     "installation_data_project": "in the project folder (database: {database})",
     "installation_update_hint": "Install a new version over the old one. Before the app adapts the database at the first start, it makes a backup. If something does not work, create the help package. It collects the logs for the person who looks after the program, without the database and without answers. You find it below under “Help and practice” or in the Start menu under “Create a help package”.",
-    "installation_help_project": "If something does not work, create the help package. It collects the logs for the person who looks after the program, without the database and without answers. You find it below under “Help and practice” or as tools\\hilfepaket.bat.",
+    "installation_help_project": "If something does not work, create the help package. It collects the logs for the person who looks after the program, without the database and without answers. You find it below under “Help and practice” or as tools\\support_package.bat.",
     "security_title": "Security: passwords and user names",
     "security_hint": "Applies to every new password and every new user name. Existing passwords stay valid until they are changed.",
     "password_min_length": "Minimum length of a password",
@@ -5352,32 +5352,54 @@
     "start_title": "Start tests",
     "start_text": "The test page opens in a window of its own. Tick what should be checked there, click start and watch every step turn green or red.",
     "suites": {
-      "schnell": "Quick test",
-      "alles": "Everything",
-      "selbsttest": "Self-test",
+      "quick": "Quick test",
+      "all": "Everything",
+      "self-test": "Self-test",
       "backend": "Server",
       "frontend": "Interface",
       "engine": "Engine",
-      "klick": "Click tests",
-      "einrichtung": "Setup check",
-      "startprobe": "Start probe",
-      "abdeckung": "Coverage",
+      "clicks": "Click tests",
+      "setup": "Setup check",
+      "start-probe": "Start probe",
+      "coverage": "Coverage",
       "installer": "Build the setup program",
-      "paket": "Package probe",
-      "installer-werkzeug": "Fetch Inno Setup",
+      "package": "Package probe",
+      "installer-tool": "Fetch Inno Setup",
       "installer-labrecorder": "Fetch LabRecorder",
       "golden": "Reference values"
     },
     "suite_help": {
-      "schnell": "the most important checks, 1 to 2 minutes. After every small change.",
-      "alles": "all tests including click tests in the browser, 10 to 15 minutes. Before handing the program on.",
-      "selbsttest": "builds in errors on purpose and checks whether the tests find them, about 30 minutes."
+      "quick": "the most important checks, 1 to 2 minutes. After every small change.",
+      "all": "all tests including click tests in the browser, 10 to 15 minutes. Before handing the program on.",
+      "self-test": "builds in errors on purpose and checks whether the tests find them, about 30 minutes."
+    },
+    "step_names": {
+      "project_checks": "Project checks",
+      "backend_safety_net": "Safety net of the server",
+      "backend_all_tests": "Server: all tests",
+      "frontend_logic_and_safety_tests": "Interface: logic and safety tests",
+      "frontend_build": "Interface: build",
+      "frontend_code_style": "Interface: code style",
+      "engine_markers_lsl_sources": "Engine: markers, LSL, sources",
+      "click_tests_in_the_browser": "Click tests in the browser",
+      "coverage_of_the_backend_tests_with_measurement": "Coverage of the server: tests with measurement",
+      "coverage_of_the_backend_report": "Coverage of the server: report",
+      "coverage_of_the_backend_overview": "Coverage of the server: overview",
+      "coverage_of_the_frontend": "Coverage of the interface",
+      "check_the_setup": "Check the setup",
+      "start_probe": "Start probe",
+      "window_probe": "Window probe",
+      "package_probe": "Package probe",
+      "setup_program": "Setup program",
+      "fetch_inno_setup": "Fetch Inno Setup",
+      "fetch_labrecorder": "Fetch LabRecorder",
+      "write_the_golden_files_again": "Write the reference values again"
     },
     "open_page": "Open the test page",
     "show_page": "Show the test page (already running)",
     "remote": "The tests can only be started at the computer the EEG Framework runs on, not over the network.",
     "opened": "The test page is open:",
-    "closed_app": "For two checks the app has to be closed: for the “start probe” and for building the setup program. Open the test page first, then close the app. The window of the tests stays open. The setup program is built with installer_bauen.bat.",
+    "closed_app": "For two checks the app has to be closed: for the “start probe” and for building the setup program. Open the test page first, then close the app. The window of the tests stays open. The setup program is built with scripts\\build_installer.bat.",
     "runs_title": "Last runs",
     "no_runs": "No test run on this computer yet.",
     "when": "When",
@@ -5490,27 +5512,27 @@
     "manual_hint": "More details on every page are in the manual:",
     "file_footer": "EEG Framework · version {version} · This guide is also in the app: help menu → Short guides",
     "items": {
-      "erste_installation": {
+      "first_installation": {
         "text": "Install the program and start it for the first time. It takes about five minutes and needs no administrator rights.",
         "for": "everybody who puts the program on a computer"
       },
-      "erste_studie": {
+      "first_study": {
         "text": "The shortest way from the empty app to the first evaluated session, with the most important words.",
         "for": "study leads and experimenters"
       },
-      "eigene_analyse": {
+      "own_analysis": {
         "text": "Put an evaluation together from blocks in the analysis builder, from the data to the chart.",
         "for": "everybody who evaluates data"
       },
-      "addons_mit_ki": {
+      "addons_with_ai": {
         "text": "Create your own block for the analysis builder without programming: describe it, ask an AI, paste the answer.",
         "for": "everybody who needs something the builder cannot do yet"
       },
-      "fertige_experimente": {
+      "ready_made_experiments": {
         "text": "Two whole experiments from the appointment to the analysis: “Alpha with eyes closed” and “Comparing stimuli”.",
         "for": "everybody who runs a first experiment of their own or needs one for teaching"
       },
-      "messen_unicorn_uhr": {
+      "measuring_unicorn_watch": {
         "text": "Record the EEG with the Unicorn Recorder, send the markers there and store the pulse of a watch in the session. LSL is not needed for this.",
         "for": "experimenters at the measuring station"
       },
@@ -5518,7 +5540,7 @@
         "text": "Several lab computers with shared data: prepare a server laptop, move and connect further computers.",
         "for": "everybody who looks after more than one measuring station"
       },
-      "aufnahmen_auswerten": {
+      "analysing_recordings": {
         "text": "Calculate with the measured values themselves: use a ready-made add-on for EEG or heart rate or have an AI write your own, also with MNE.",
         "for": "everybody who wants more from recordings than mean values"
       }
@@ -5586,7 +5608,7 @@
     "help_package_busy": "Making the help package …",
     "help_package_done": "The help package has been downloaded. Have a look inside (README.txt), then send it to the person who looks after the program.",
     "help_package_failed": "The help package could not be made.",
-    "help_package_fallback": "If the app does not start at all, make the help package with “Create a help package” in the Start menu (installed copy) or with tools\\hilfepaket.bat in the project folder.",
+    "help_package_fallback": "If the app does not start at all, make the help package with “Create a help package” in the Start menu (installed copy) or with tools\\support_package.bat in the project folder.",
     "demo_title": "Demo study",
     "demo_text": "The demo study “{name}” contains groups, a questionnaire, stimuli, subjects and finished sessions for trying things out and for demonstrations. Ideally use a practice computer for it, because the invented subjects appear among your own data.",
     "demo_exists": "The demo study “{name}” exists.",

@@ -9,7 +9,7 @@ mehrere Laborrechner auf dieselben Daten zu. Das EEG Framework ist freie Softwar
 
 English version: [README.md](README.md)
 
-![Die Startseite zeigt, was erledigt ist und was als Nächstes kommt](docs/bilder/de/startseite.png)
+![Die Startseite zeigt, was erledigt ist und was als Nächstes kommt](docs/images/de/start-page.png)
 
 ## Herunterladen
 
@@ -39,7 +39,7 @@ nicht.
   fest, wer was sieht. Ein Protokoll hält Exporte, Löschungen und Änderungen an Forschungsdaten fest, und Sicherungen
   laufen von selbst.
 
-Ausführlicher, mit Bildern und den Grenzen: [Was das Programm kann](docs/FUNKTIONEN.md).
+Ausführlicher, mit Bildern und den Grenzen: [Was das Programm kann](docs/FEATURES.de.md).
 
 ## Installieren in sechs Schritten
 
@@ -62,19 +62,19 @@ Das dauert etwa 5 Minuten.
 
 Ab jetzt starten Sie das Programm im Startmenü mit **EEG Framework**. Wenn Sie das Fenster schließen, endet es. Ihre
 Daten bleiben gespeichert. Update, Umzug auf einen anderen Rechner und Deinstallieren:
-[Installation im Detail](docs/INSTALLATION.md).
+[Installation im Detail](docs/INSTALLATION.de.md).
 
 ## Hilfe
 
 Im Programm öffnet **F1** das passende Kapitel des Handbuchs neben der Seite. Unter **?** oben rechts finden Sie
 Rundgänge und kurze Anleitungen. Alles lässt sich auch hier lesen:
 
-- [Kurzanleitungen](docs/anleitungen/), jede ein bis zwei Seiten lang
-- [Handbuch](docs/HANDBUCH.md)
-- [Datenschutz](docs/datenschutz.md): welche Daten das Programm speichert, wo sie liegen und wer sie sieht
+- [Kurzanleitungen](docs/guides/), jede ein bis zwei Seiten lang
+- [Handbuch](docs/MANUAL.de.md)
+- [Datenschutz](docs/privacy.de.md): welche Daten das Programm speichert, wo sie liegen und wer sie sieht
 
 Klappt etwas nicht, hilft meist die Tabelle in der
-[Installationsanleitung](docs/INSTALLATION.md#wenn-etwas-nicht-klappt). Sonst wählen Sie im Startmenü **Hilfepaket
+[Installationsanleitung](docs/INSTALLATION.de.md#wenn-etwas-nicht-klappt). Sonst wählen Sie im Startmenü **Hilfepaket
 erstellen** und schicken die Datei, die auf dem Desktop entsteht, an die Person, die das Programm betreut. Sie enthält
 keine Antworten und keine Passwörter, kann aber Kennungen von Probanden nennen.
 
@@ -91,7 +91,7 @@ hängen Sie kein Hilfepaket an.
 | [`backend/`](backend/) | speichert die Daten, prüft Rechte, erstellt Berichte und Exporte |
 | [`engine/`](engine/) | die Messung: EEG, Uhr, Marker, LSL und LabRecorder |
 | [`tools/`](tools/) | Hilfsprogramme: Start, Einrichtung, Tests, Bau der Setup-Dateien |
-| `*.bat` | Startdateien für Entwickler, erklärt im [Entwicklerhandbuch](docs/DEVELOPER.md) |
+| [`scripts/`](scripts/), `*.bat` | Startdateien für Entwickler, erklärt im [Entwicklerhandbuch](docs/DEVELOPER.md) |
 
 ## Für Entwickler
 

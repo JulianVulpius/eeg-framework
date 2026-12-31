@@ -41,7 +41,7 @@
         <h2>{{ $t('test_centre.start_title') }}</h2>
         <p>{{ $t('test_centre.start_text') }}</p>
         <ul class="suite-list">
-          <li v-for="key in ['schnell', 'alles', 'selbsttest']" :key="key">
+          <li v-for="key in ['quick', 'all', 'self-test']" :key="key">
             <strong>{{ $t(`test_centre.suites.${key}`) }}</strong>: {{ $t(`test_centre.suite_help.${key}`) }}
           </li>
         </ul>
@@ -83,7 +83,7 @@
                     <ul class="step-list">
                       <li v-for="step in run.steps" :key="step.title">
                         <AppIcon v-bind="STATE_ICONS[step.state] || STATE_ICONS.skipped" :size="14" />
-                        {{ step.title }} ({{ step.seconds }} s)
+                        {{ stepName(step.title) }} ({{ step.seconds }} s)
                       </li>
                     </ul>
                   </details>
@@ -183,6 +183,10 @@ const open = async () => {
 }
 
 const suiteName = (key) => (te(`test_centre.suites.${key}`) ? t(`test_centre.suites.${key}`) : key)
+const stepName = (title) => {
+  const key = `test_centre.step_names.${title.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`
+  return te(key) ? t(key) : title
+}
 const { formatDate: formatWhen } = useFormatters()
 
 onMounted(() => {

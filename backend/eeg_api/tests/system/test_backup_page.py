@@ -79,13 +79,23 @@ class BackupPageTests(BackupFolderMixin, TestCase):
     def test_the_page_lists_the_backups_newest_first_with_their_kind(self):
         self.backup_file('eeg_backup_2026-11-01_08-00-00.zip')
         self.backup_file('eeg_backup_auto_2026-11-02_08-00-00.zip', media=True)
+        self.backup_file('eeg_backup_before_update_from_0.26.0_2026-11-03_08-00-00.zip')
+        self.backup_file('eeg_backup_before_restore_2026-11-04_08-00-00.zip')
+        self.backup_file('eeg_backup_server_change_2026-11-05_08-00-00.zip')
         self.backup_file('eeg_backup_vor_update_von_0.26.0_2026-11-03_08-00-00.zip')
+        self.backup_file('eeg_backup_vor_einspielen_2026-11-04_08-00-00.zip')
+        self.backup_file('eeg_backup_serverwechsel_2026-11-05_08-00-00.zip')
         (self.folder / 'notizen.zip').write_bytes(b'x')
         data = self.client.get(self.URL).data
         self.assertEqual({entry['name']: (entry['kind'], entry['with_media']) for entry in data['backups']},
                          {'eeg_backup_2026-11-01_08-00-00.zip': ('manual', False),
                           'eeg_backup_auto_2026-11-02_08-00-00.zip': ('auto', True),
-                          'eeg_backup_vor_update_von_0.26.0_2026-11-03_08-00-00.zip': ('update', False)})
+                          'eeg_backup_before_update_from_0.26.0_2026-11-03_08-00-00.zip': ('update', False),
+                          'eeg_backup_before_restore_2026-11-04_08-00-00.zip': ('restore', False),
+                          'eeg_backup_server_change_2026-11-05_08-00-00.zip': ('server', False),
+                          'eeg_backup_vor_update_von_0.26.0_2026-11-03_08-00-00.zip': ('update', False),
+                          'eeg_backup_vor_einspielen_2026-11-04_08-00-00.zip': ('restore', False),
+                          'eeg_backup_serverwechsel_2026-11-05_08-00-00.zip': ('server', False)})
         (self.root / 'lsl').mkdir()
         (self.root / 'lsl' / 'lauf.xdf').write_bytes(b'x' * 5000)
         with override_settings(EEG_LSL_INCOMING_DIR=str(self.root / 'lsl')):
@@ -129,9 +139,9 @@ class BackupPageTests(BackupFolderMixin, TestCase):
         self.assertFalse((self.folder / 'eeg_backup_2026-11-01_08-00-00.zip').exists())
 
     def test_automatic_backups_and_those_before_an_update_are_not_deleted_here(self):
-        self.backup_file('eeg_backup_auto_2026-11-02_08-00-00.zip')
-        self.backup_file('eeg_backup_vor_update_von_0.26.0_2026-11-03_08-00-00.zip')
-        for name in ('eeg_backup_auto_2026-11-02_08-00-00.zip', 'eeg_backup_vor_update_von_0.26.0_2026-11-03_08-00-00.zip'):
+        for name in ('eeg_backup_auto_2026-11-02_08-00-00.zip', 'eeg_backup_vor_update_von_0.26.0_2026-11-03_08-00-00.zip',
+                     'eeg_backup_before_update_from_0.26.0_2026-11-03_08-00-00.zip'):
+            self.backup_file(name)
             response = self.client.delete(f'{self.URL}{name}/')
             self.assertEqual((response.status_code, response.data['code']), (400, 'not_manual'))
             self.assertTrue((self.folder / name).exists())
@@ -279,5 +289,5 @@ class PendingRestoreTests(BackupFolderMixin, SimpleTestCase):
         start = (root / 'start.bat').read_text(encoding='utf-8')
         self.assertLess(start.index('restore_backup --pending'), start.index('backup_data --auto'))
         self.assertLess(start.index('restore_backup --pending'), start.index('migrate --no-input'))
-        starten = (root / 'tools' / 'starten.py').read_text(encoding='utf-8')
+        starten = (root / 'tools' / 'launch.py').read_text(encoding='utf-8')
         self.assertLess(starten.index("'restore_backup', '--pending'"), starten.index("'backup_data', '--auto'"))

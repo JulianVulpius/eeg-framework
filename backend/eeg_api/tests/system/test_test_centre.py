@@ -7,16 +7,16 @@ from django.test import TestCase
 from eeg_api.services.system import test_centre
 from eeg_api.tests.fixtures import login, make_user
 
-OK_RUN = ''' Ergebnis: Schnelltest   (22.11.2026 12:01)
- OK             Projektprüfungen                                        58 s
- OK             Backend-Sicherheitsnetz                                 15 s
+OK_RUN = ''' Result: Quick test   (2026-11-22 12:01)
+ OK             Project checks                                          58 s
+ OK             Backend safety net                                      15 s
 ------------------------------------------------------------------------------
- Alles in Ordnung.
+ Everything is fine.
 '''
-FAILED_RUN = ''' OK             Projektprüfungen                                        58 s
- FEHLER         Backend: alle Tests                                    275 s
+FAILED_RUN = ''' OK             Project checks                                          58 s
+ FAILED         Backend: all tests                                     275 s
 ------------------------------------------------------------------------------
- 1 von 2 Prüfungen sind FEHLGESCHLAGEN. Wichtigste Meldungen:
+ 1 of 2 checks FAILED. The most important messages:
 '''
 
 
@@ -24,24 +24,24 @@ class TestCentreTests(TestCase):
     def test_runs_are_read_from_their_folders(self):
         with tempfile.TemporaryDirectory() as folder:
             results = Path(folder) / 'test-results'
-            for name, text in (('2026-11-22_12-01-00_schnell', OK_RUN), ('2026-11-24_11-51-22_alles', FAILED_RUN),
-                               ('2026-11-24_12-05-08_selbsttest', ' 113 von 113 eingebauten Fehlern wurden von den Tests gefunden.\n'),
-                               ('2026-11-24_13-00-00_klick', None), ('installer', OK_RUN)):
+            for name, text in (('2026-11-22_12-01-00_quick', OK_RUN), ('2026-11-24_11-51-22_all', FAILED_RUN),
+                               ('2026-11-24_12-05-08_self-test', ' 113 of 113 built-in errors were found by the tests.\n'),
+                               ('2026-11-24_13-00-00_clicks', None), ('installer', OK_RUN)):
                 (results / name).mkdir(parents=True)
                 if text is not None:
-                    (results / name / 'zusammenfassung.txt').write_text(text, encoding='utf-8')
+                    (results / name / 'summary.txt').write_text(text, encoding='utf-8')
             runs = test_centre.recent_runs(base=folder)
         self.assertEqual([(run['suite'], run['state']) for run in runs],
-                         [('klick', 'unfinished'), ('selbsttest', 'ok'), ('alles', 'failed'), ('schnell', 'ok')])
+                         [('clicks', 'unfinished'), ('self-test', 'ok'), ('all', 'failed'), ('quick', 'ok')])
         self.assertEqual(runs[1]['probes'], {'found': 113, 'total': 113})
-        self.assertEqual(runs[3]['steps'][0], {'state': 'ok', 'title': 'Projektprüfungen', 'seconds': 58})
+        self.assertEqual(runs[3]['steps'][0], {'state': 'ok', 'title': 'Project checks', 'seconds': 58})
         self.assertEqual(runs[3]['started'], '2026-11-22T12:01:00')
 
     def test_an_installed_copy_has_no_tests(self):
         with tempfile.TemporaryDirectory() as folder:
             self.assertEqual(test_centre.availability(folder), (False, 'missing'))
             (Path(folder) / 'tools').mkdir()
-            for name in ('testfenster.py', 'run_tests.py'):
+            for name in ('test_runner_window.py', 'run_tests.py'):
                 (Path(folder) / 'tools' / name).write_text('', encoding='utf-8')
             self.assertEqual(test_centre.availability(folder), (True, ''))
             (Path(folder) / 'installation.json').write_text('{}', encoding='utf-8')
@@ -72,5 +72,5 @@ class TestCentreTests(TestCase):
             url = test_centre.open_page(popen=lambda command, **options: calls.append((command, options)))
         self.assertEqual(url, ('http://127.0.0.1:8021/', False))
         command, options = calls[0]
-        self.assertEqual([Path(command[1]).name, command[2]], ['testfenster.py', 'ohne-browser'])
+        self.assertEqual([Path(command[1]).name, command[2]], ['test_runner_window.py', 'no-browser'])
         self.assertEqual(len(command), 3)

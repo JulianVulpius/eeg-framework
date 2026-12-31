@@ -2,13 +2,13 @@ import { escapeHtml } from '@/utils/help/markdown'
 import { arrowsAsIcons } from '@/utils/ui/iconText'
 
 export const GUIDES = [
-  { id: 'erste-installation', minutes: 5 },
-  { id: 'erste-studie', minutes: 5, route: '/events' },
-  { id: 'messen-unicorn-uhr', minutes: 5, route: '/sessions/control' },
-  { id: 'eigene-analyse', minutes: 5, route: '/sessions/analysis/builder' },
-  { id: 'addons-mit-ki', minutes: 10, route: '/sessions/analysis/builder#addons' },
-  { id: 'aufnahmen-auswerten', minutes: 10, route: '/sessions/analysis/builder#addons' },
-  { id: 'fertige-experimente', minutes: 10, route: '/events/page-groups' },
+  { id: 'first-installation', minutes: 5 },
+  { id: 'first-study', minutes: 5, route: '/events' },
+  { id: 'measuring-unicorn-watch', minutes: 5, route: '/sessions/control' },
+  { id: 'own-analysis', minutes: 5, route: '/sessions/analysis/builder' },
+  { id: 'addons-with-ai', minutes: 10, route: '/sessions/analysis/builder#addons' },
+  { id: 'analysing-recordings', minutes: 10, route: '/sessions/analysis/builder#addons' },
+  { id: 'ready-made-experiments', minutes: 10, route: '/events/page-groups' },
   { id: 'server-laptop', minutes: 10, route: '/admin/server' }
 ]
 

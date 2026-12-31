@@ -11,11 +11,11 @@ from django.conf import settings
 from eeg_api.network import WITHOUT_PROXY, is_this_computer
 
 PORTS = range(8020, 8030)
-APP_NAME = 'eeg-testfenster'
+APP_NAME = 'eeg-test-window'
 RUN_NAME = re.compile(r'^(\d{4}-\d{2}-\d{2})_(\d{2})-(\d{2})-(\d{2})_([a-z][a-z-]*)$')
-STEP_LINE = re.compile(r'^ (OK|FEHLER|HINWEIS|übersprungen)\s{2,}(.+?)\s+(\d+) s$')
-PROBES = re.compile(r'(\d+) von (\d+) eingebauten Fehlern')
-STEP_STATES = {'OK': 'ok', 'FEHLER': 'failed', 'HINWEIS': 'note', 'übersprungen': 'skipped'}
+STEP_LINE = re.compile(r'^ (OK|FAILED|NOTE|SKIPPED)\s{2,}(.+?)\s+(\d+) s$')
+PROBES = re.compile(r'(\d+) of (\d+) built-in errors')
+STEP_STATES = {'OK': 'ok', 'FAILED': 'failed', 'NOTE': 'note', 'SKIPPED': 'skipped'}
 BREAKAWAY = 0x01000000
 
 
@@ -27,7 +27,7 @@ def availability(base=None):
     base = Path(base) if base else root()
     if (base / 'installation.json').is_file():
         return False, 'installed'
-    if not (base / 'tools' / 'testfenster.py').is_file() or not (base / 'tools' / 'run_tests.py').is_file():
+    if not (base / 'tools' / 'test_runner_window.py').is_file() or not (base / 'tools' / 'run_tests.py').is_file():
         return False, 'missing'
     return True, ''
 
@@ -39,7 +39,7 @@ def read_run(folder):
     day, hour, minute, second, suite = match.groups()
     run = {'name': folder.name, 'suite': suite, 'started': f'{day}T{hour}:{minute}:{second}', 'state': 'unfinished',
            'steps': [], 'probes': None}
-    summary = folder / 'zusammenfassung.txt'
+    summary = folder / 'summary.txt'
     if not summary.is_file():
         return run
     text = summary.read_text(encoding='utf-8', errors='replace')
@@ -53,11 +53,11 @@ def read_run(folder):
         found, total = int(probes.group(1)), int(probes.group(2))
         run['probes'] = {'found': found, 'total': total}
         run['state'] = 'ok' if found == total else 'failed'
-    elif 'FEHLGESCHLAGEN' in text or any(step['state'] == 'failed' for step in run['steps']):
+    elif any(step['state'] == 'failed' for step in run['steps']):
         run['state'] = 'failed'
-    elif 'Alles in Ordnung.' in text:
+    elif 'Everything is fine.' in text:
         run['state'] = 'ok'
-    elif 'übersprungen' in text:
+    elif 'skipped' in text:
         run['state'] = 'skipped'
     return run
 
@@ -100,7 +100,7 @@ def _open_window(command, popen, options):
 
 def open_page(wait=25.0, popen=subprocess.Popen):
     base = root()
-    script = str(base / 'tools' / 'testfenster.py')
+    script = str(base / 'tools' / 'test_runner_window.py')
     options = {'cwd': str(base), 'stdin': subprocess.DEVNULL, 'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL}
     pythonw = window_python()
     url = page_url()
@@ -111,7 +111,7 @@ def open_page(wait=25.0, popen=subprocess.Popen):
         return url, False
     else:
         flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
-        popen([sys.executable, script, 'ohne-browser'], creationflags=flags, **options)
+        popen([sys.executable, script, 'no-browser'], creationflags=flags, **options)
     end = time.time() + wait
     while not url and time.time() < end:
         time.sleep(0.4)

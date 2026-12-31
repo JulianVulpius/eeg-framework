@@ -56,7 +56,7 @@ test('every marker carries its value, in order, also with pause, key and transit
   await page.keyboard.press('m')
   await button(page, 'Pause').click()
   await page.waitForTimeout(600)
-  expect(engine.sent.at(-1)[1], 'in der Pause geht nichts weiter').toBe('Pause Start')
+  expect(engine.sent.at(-1)[1], 'nothing goes on during the pause').toBe('Pause Start')
   await button(page, 'Weiter').click()
   await expect(page.locator('.complete-message')).toBeVisible({ timeout: 15_000 })
   expect(engine.sent.map(([value, text]) => `${value} ${text.replace(/: .*/, match => match.replace(/ \d{13}/, ''))}`)).toEqual([

@@ -4,7 +4,7 @@ import { EXPLICIT_ID, plainText, renderInline, renderMarkdown, slugify } from '@
 import { read } from '../support.js'
 
 describe('the manual inside the app', () => {
-  const handbook = read('docs/HANDBUCH.md')
+  const handbook = read('docs/MANUAL.de.md')
 
   it('escapes every piece of HTML in the text', () => {
     const html = renderInline('<script>alert(1)</script> <img src=x onerror=alert(1)> & "quotes"')
@@ -53,7 +53,7 @@ describe('the manual inside the app', () => {
     expect(chapter.html).toMatch(/<li><p>zwei<\/p>\s*<ul><li>innen<\/li><\/ul><\/li>/)
   })
 
-  it('gives every chapter of docs/HANDBUCH.md its own anchor and leaves no Markdown behind', () => {
+  it('gives every chapter of docs/MANUAL.de.md its own anchor and leaves no Markdown behind', () => {
     const sections = renderMarkdown(handbook)
     const chapters = handbook.split('\n').filter(line => line.startsWith('## ')).map(line => line.slice(3).trim())
     expect(sections.filter(s => s.title).map(s => s.title)).toEqual(chapters.map(plainText))
@@ -88,7 +88,7 @@ describe('a heading may name its anchor', () => {
   })
 
   it('the English manual renders under the anchors of the German one, without Markdown left behind', () => {
-    const german = renderMarkdown(doc('HANDBUCH.md')).filter(section => section.title)
+    const german = renderMarkdown(doc('MANUAL.de.md')).filter(section => section.title)
     const english = renderMarkdown(doc('MANUAL.md')).filter(section => section.title)
     expect(english.map(section => section.id)).toEqual(german.map(section => section.id))
     expect(english.length).toBeGreaterThan(15)
@@ -102,8 +102,8 @@ describe('a heading may name its anchor', () => {
     expect(slugify(byId(german, 'glossar').title)).toBe('glossar')
   })
 
-  it('every chapter "Hilfe zu dieser Seite" can open exists in both manuals', () => {
-    for (const name of ['HANDBUCH.md', 'MANUAL.md']) {
+  it('every chapter that the help for a page can open exists in both manuals', () => {
+    for (const name of ['MANUAL.de.md', 'MANUAL.md']) {
       const ids = new Set(renderMarkdown(doc(name)).map(section => section.id))
       for (const [start, anchor] of helpTopics) expect(ids.has(anchor), `${name}: ${start} -> #${anchor}`).toBe(true)
     }

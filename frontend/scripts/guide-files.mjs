@@ -30,7 +30,7 @@ async function loadAppModules (names) {
 }
 
 const picture = (name) => {
-  const file = join(FRONTEND, '..', 'docs', 'bilder', name)
+  const file = join(FRONTEND, '..', 'docs', 'images', name)
   return existsSync(file) ? `data:image/png;base64,${readFileSync(file).toString('base64')}` : ''
 }
 
@@ -40,7 +40,7 @@ export async function guideFiles (id, version = '') {
   const [markdown, guides] = await loadAppModules(['help/markdown', 'help/guides'])
   if (!guides.GUIDES.some(guide => guide.id === id)) throw new Error(`Unknown guide "${id}", known: ${guides.GUIDES.map(guide => guide.id).join(', ')}`)
   return LANGUAGES.map(language => {
-    const source = readFileSync(join(FRONTEND, '..', 'docs', 'anleitungen', guides.guideFile(id, language)), 'utf8')
+    const source = readFileSync(join(FRONTEND, '..', 'docs', 'guides', guides.guideFile(id, language)), 'utf8')
     const words = JSON.parse(readFileSync(join(FRONTEND, 'src', 'locales', `${language}.json`), 'utf8'))
     const title = guides.guideTitle(source) || id
     const sections = markdown.renderMarkdown(source, { fileTitle: (file) => String(text(words, 'handbook.file_hint') || '{file}').replace('{file}', file), image: picture })

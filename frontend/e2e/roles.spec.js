@@ -10,7 +10,7 @@ async function loginWithRole (page, roleKey) {
   await loginAs(page, ADMIN.username, ADMIN.password)
   const roles = await api(page, 'GET', '/api/roles/')
   const role = roles.find(r => r.key === roleKey)
-  expect(role, `Standardrolle ${roleKey} fehlt`).toBeTruthy()
+  expect(role, `the standard role ${roleKey} is missing`).toBeTruthy()
   const username = `e2e-${roleKey}`
   const existing = (await api(page, 'GET', '/api/users/')).find(u => u.username === username)
   const created = existing
@@ -36,21 +36,21 @@ for (const roleKey of ['study_lead', 'experimenter', 'analyst']) {
     const deadline = Date.now() + 240_000 - 60_000
     await loginWithRole(page, roleKey)
     const links = await menuLinks(page)
-    expect(links.length, 'Das Menü der Rolle ist leer').toBeGreaterThan(2)
-    expect(links.filter(href => href.startsWith('/admin')), 'Verwaltung im Menü einer Rolle ohne Verwaltungsrecht').toEqual([])
+    expect(links.length, 'the menu of the role is empty').toBeGreaterThan(2)
+    expect(links.filter(href => href.startsWith('/admin')), 'administration in the menu of a role without the right for it').toEqual([])
     const { results, page: tab } = await checkPages(page, links, { deadline })
     for (const result of results) {
       const refused = result.notes.filter(note => note.startsWith('403'))
       if (refused.length) test.info().annotations.push({ type: 'Hinweis', description: `${result.url}: ${refused.join(', ')}` })
     }
     const failures = failureLines(results)
-    expect(failures, `Seiten im Menü der Rolle ${roleKey} haben Probleme:\n  ${failures.join('\n  ')}`).toEqual([])
+    expect(failures, `Pages in the menu of the role ${roleKey} have problems:\n  ${failures.join('\n  ')}`).toEqual([])
     for (const url of ADMIN_PAGES) {
       await tab.goto(url)
-      await expect(tab, `${url} muss für ${roleKey} gesperrt sein`).toHaveURL(/\/forbidden/)
+      await expect(tab, `${url} has to be locked for ${roleKey}`).toHaveURL(/\/forbidden/)
     }
     const response = await tab.request.get('/api/users/')
-    expect(response.status(), 'Die Benutzerliste der API muss gesperrt sein').toBe(403)
+    expect(response.status(), 'the user list of the API has to be locked').toBe(403)
   })
 }
 
@@ -59,7 +59,7 @@ test('role analyst: no "new" buttons, no saving', async ({ page }) => {
   for (const url of ['/stimuli/items', '/masterdata/locations', '/metadata/definitions']) {
     await page.goto(url)
     await expect(page.locator('.table-container')).toBeVisible()
-    await expect(page.locator('[data-tour="crud-add"]'), `${url}: "Neu" für Nur Auswertung`).toHaveCount(0)
+    await expect(page.locator('[data-tour="crud-add"]'), `${url}: a "new" button for the role for analysis only`).toHaveCount(0)
   }
   const cookies = await page.context().cookies()
   const token = cookies.find(c => c.name === 'csrftoken')?.value || ''

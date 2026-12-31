@@ -202,7 +202,7 @@ describe('Import: texts of problems', () => {
 })
 
 describe('Import page rights', () => {
-  it('opens with the right "Daten importieren"', () => {
+  it('opens with the right to import data', () => {
     expect(anyAreasForPath('/sessions/import')).toBe(null)
     expect(areaForPath('/sessions/import')).toBe('import')
     expect(anyAreasForPath('/sessions/list')).toEqual({ areas: ['sessions', 'reports'], level: 'view' })

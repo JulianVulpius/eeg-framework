@@ -26,7 +26,7 @@ const follow = (address) => {
 
 describe('the addresses of the app', () => {
   it('every page of the menu and every page a guide leads to exists', () => {
-    const wanted = [...menuRoutes, ...GUIDES.map(guide => guide.route).filter(Boolean), '/guides', '/guides/erste-studie', '/help']
+    const wanted = [...menuRoutes, ...GUIDES.map(guide => guide.route).filter(Boolean), '/guides', '/guides/first-study', '/help']
     expect(wanted.filter(address => follow(address).name === 'not-found' || !follow(address).matched.length)).toEqual([])
   })
 

@@ -28,15 +28,15 @@ describe('the example "join" and its practice data', () => {
   it('the blocks give the numbers a statistics program gives (SciPy: r = 0.7053, Welch t = -2.5994, df = 17.489, p = 0.01841)', () => {
     const steps = templateSteps('practice_join')
     expect(steps.map(step => step.type)).toEqual(['source', 'join', 'chart', 'chart', 'test'])
-    expect(steps[1].id).toBe('uebung')
+    expect(steps[1].id).toBe('practice')
     const results = runSteps(practiceTable('answers'), steps, { join: (step, table) => joinTables(table, practiceTable(step.practice), step) })
     expect(results[1].warnings).toEqual([{ code: 'join_matched', params: { matched: 20, total: 20 } }])
-    expect(results[1].table.columns.map(column => column.key)).toEqual(['subject', 'group', 'stress_before', 'stress_after', 'tired', 'j_uebung_pulse_rest',
-      'j_uebung_pulse_task'])
+    expect(results[1].table.columns.map(column => column.key)).toEqual(['subject', 'group', 'stress_before', 'stress_after', 'tired', 'j_practice_pulse_rest',
+      'j_practice_pulse_task'])
     expect(near(results[2].chart.fits[0].r, 0.7052919)).toBe(true)
     expect(results[3].chart.boxes.map(box => box.x)).toEqual(['Entspannung', 'Kontrolle'])
     expect(results[4].error.code).toBe('choose_column')
-    const tested = applyStep(results[3].table, { ...steps[4], value: 'j_uebung_pulse_task' })
+    const tested = applyStep(results[3].table, { ...steps[4], value: 'j_practice_pulse_task' })
     expect(near(tested.test.t, -2.5994395)).toBe(true)
     expect(near(tested.test.df, 17.4894131)).toBe(true)
     expect(near(tested.test.p, 0.0184083)).toBe(true)

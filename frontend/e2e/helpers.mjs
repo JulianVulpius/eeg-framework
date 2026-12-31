@@ -97,12 +97,12 @@ function watchPage (page) {
   const onError = (error) => problems.push(`JavaScript-Fehler: ${error.message}`)
   const onCrash = () => {
     state.crashed = true
-    problems.push('der Browser-Tab ist abgestürzt (Page crashed)')
+    problems.push('the browser tab crashed (Page crashed)')
   }
   const onConsole = (message) => {
     const text = message.text()
     if (message.type() === 'error' && !EXPECTED_NOISE.test(text) && !EXPECTED_NOISE.test(message.location()?.url || '')) {
-      problems.push(`Fehlermeldung in der Konsole: ${text}`)
+      problems.push(`error message in the console: ${text}`)
     }
   }
   const onResponse = (response) => {
@@ -160,7 +160,7 @@ export function accessibilityProblems (page) {
     const controls = 'button, a[href], [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="switch"]'
     for (const el of document.querySelectorAll(controls)) {
       if (visible(el) && !nameOf(el)) {
-        problems.push(`Knopf/Link ohne Namen: ${describe(el)} - Text, aria-label oder title ergänzen`)
+        problems.push(`button/link without a name: ${describe(el)} - add text, aria-label or title`)
       }
     }
     const fields = 'input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]), select, textarea'
@@ -169,15 +169,15 @@ export function accessibilityProblems (page) {
       const labelled = el.getAttribute('aria-label')?.trim() || byIds(el.getAttribute('aria-labelledby')) ||
         [...(el.labels || [])].some(label => text(label)) || el.getAttribute('title')?.trim() ||
         el.getAttribute('placeholder')?.trim()
-      if (!labelled) problems.push(`Eingabefeld ohne Beschriftung: ${describe(el)} - <label for>, aria-label oder title`)
+      if (!labelled) problems.push(`input field without a label: ${describe(el)} - <label for>, aria-label or title`)
     }
     for (const img of document.querySelectorAll('img')) {
-      if (visible(img) && !img.hasAttribute('alt')) problems.push(`Bild ohne alt: ${describe(img)} - alt="" für reine Zierde`)
+      if (visible(img) && !img.hasAttribute('alt')) problems.push(`picture without alt: ${describe(img)} - alt="" for pure decoration`)
     }
     const counts = new Map()
     for (const el of document.querySelectorAll('[id]')) if (el.id) counts.set(el.id, (counts.get(el.id) || 0) + 1)
     for (const [id, count] of counts) {
-      if (count > 1) problems.push(`id "${id}" gibt es ${count}-mal - eine Beschriftung (for) trifft dann das falsche Feld`)
+      if (count > 1) problems.push(`id "${id}" exists ${count} times - a label (for) then hits the wrong field`)
     }
     return problems
   })
@@ -268,9 +268,9 @@ function layoutProblems (page) {
   return page.evaluate(() => {
     const problems = []
     const root = document.documentElement
-    if (root.scrollWidth - root.clientWidth > 2) problems.push(`die Seite ist ${root.scrollWidth - root.clientWidth} px breiter als das Fenster`)
+    if (root.scrollWidth - root.clientWidth > 2) problems.push(`the page is ${root.scrollWidth - root.clientWidth} px wider than the window`)
     const tooHigh = document.querySelector('.layout-wrapper') ? root.scrollHeight - root.clientHeight : 0
-    if (tooHigh > 2) problems.push(`Kopfzeile und Menü rutschen beim Rollen ${tooHigh} px aus dem Fenster`)
+    if (tooHigh > 2) problems.push(`head line and menu slip ${tooHigh} px out of the window when scrolling`)
     const describe = (el) => `<${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${[...el.classList].slice(0, 2).map(name => `.${name}`).join('')}>`
     const seen = new Set()
     const note = (el, text) => {
@@ -284,9 +284,9 @@ function layoutProblems (page) {
       if (!box.width || !box.height || el.closest('[aria-hidden="true"], [hidden], .sr-only, .skip-link')) continue
       const style = getComputedStyle(el)
       if (style.visibility === 'hidden' || style.display === 'none' || style.position === 'fixed') continue
-      if (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && box.width < 44) note(el, `ist nur ${Math.round(box.width)} px breit`)
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && box.width < 44) note(el, `is only ${Math.round(box.width)} px wide`)
       if (/^(BUTTON|A)$/.test(el.tagName) && el.scrollWidth - el.clientWidth > 2) {
-        note(el, `"${el.textContent.trim().slice(0, 40)}": der Text ist ${el.scrollWidth - el.clientWidth} px breiter als der Knopf`)
+        note(el, `"${el.textContent.trim().slice(0, 40)}": the text is ${el.scrollWidth - el.clientWidth} px wider than the button`)
       }
       const frame = el.closest('.card, .tour-card, .modal-content, .help-panel')
       let inScroller = false
@@ -296,7 +296,7 @@ function layoutProblems (page) {
       if (frame && frame !== el && !inScroller) {
         const edge = frame.getBoundingClientRect()
         const out = Math.max(box.right - edge.right, edge.left - box.left)
-        if (out > 2) note(el, `"${el.textContent.trim().slice(0, 40)}" steht ${Math.round(out)} px über ${describe(frame)} hinaus`)
+        if (out > 2) note(el, `"${el.textContent.trim().slice(0, 40)}" stands ${Math.round(out)} px beyond ${describe(frame)}`)
       }
       let scrolls = false
       for (let parent = el.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
@@ -305,11 +305,11 @@ function layoutProblems (page) {
         if (/(hidden|clip)/.test(overflow)) {
           const frame = parent.getBoundingClientRect()
           const out = Math.max(box.right - frame.right, frame.left - box.left)
-          if (out > 2) note(el, `ragt ${Math.round(out)} px aus ${describe(parent)} heraus und ist dort abgeschnitten`)
+          if (out > 2) note(el, `sticks ${Math.round(out)} px out of ${describe(parent)} and is cut off there`)
           break
         }
       }
-      if (!scrolls && box.right > window.innerWidth + 2) note(el, `liegt ${Math.round(box.right - window.innerWidth)} px rechts außerhalb des Fensters`)
+      if (!scrolls && box.right > window.innerWidth + 2) note(el, `is ${Math.round(box.right - window.innerWidth)} px outside the window on the right`)
     }
     return problems
   })
@@ -317,7 +317,7 @@ function layoutProblems (page) {
 
 function firstOf (found, max, topic, things) {
   const lines = found.slice(0, max).map(problem => `${topic}: ${problem}`)
-  return found.length > max ? [...lines, `${topic}: ... und ${found.length - max} weitere ${things}`] : lines
+  return found.length > max ? [...lines, `${topic}: ... and ${found.length - max} more ${things}`] : lines
 }
 
 export async function checkPage (page, url, { allowForbidden = false, timeout = PAGE_TIMEOUT } = {}) {
@@ -330,9 +330,9 @@ export async function checkPage (page, url, { allowForbidden = false, timeout = 
       const title = await page.title().catch(() => '')
       const where = (() => { try { return new URL(page.url()).pathname } catch { return page.url() } })()
       watch.problems.push(/django/i.test(title)
-        ? `zeigt eine Seite von Django ("${title}", ${where}) statt der App - die Adresse kollidiert mit einer ` +
-          'Adresse des Servers (backend/core/urls.py, SERVER_PREFIXES)'
-        : `nach ${timeout / 1000} s ist von der App nichts zu sehen (Seitentitel "${title}", Adresse ${where})`)
+        ? `shows a page of Django ("${title}", ${where}) instead of the app - the address collides with an ` +
+          'address of the server (backend/core/urls.py, SERVER_PREFIXES)'
+        : `after ${timeout / 1000} s nothing of the app can be seen (page title "${title}", address ${where})`)
       watch.unreachable = true
       return watch
     }
@@ -340,19 +340,19 @@ export async function checkPage (page, url, { allowForbidden = false, timeout = 
     await page.waitForTimeout(250)
     const pathname = new URL(page.url()).pathname
     if (!allowForbidden && pathname.startsWith('/forbidden')) watch.problems.push('landet auf "Kein Zugriff" (/forbidden)')
-    if (pathname.startsWith('/login')) watch.problems.push('landet auf der Anmeldung (abgemeldet?)')
-    if (await page.locator('.not-found').count()) watch.problems.push('zeigt "Diese Seite existiert nicht" (404)')
+    if (pathname.startsWith('/login')) watch.problems.push('ends up on the login page (signed out?)')
+    if (await page.locator('.not-found').count()) watch.problems.push('shows the page for unknown addresses (404)')
     const text = await page.locator('body').innerText()
     const raw = [...new Set(text.match(/[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+/g) || [])].filter(t => TEXT_KEYS.has(t))
-    if (raw.length) watch.problems.push(`rohe Textschlüssel statt Text: ${raw.slice(0, 8).join(', ')}`)
+    if (raw.length) watch.problems.push(`raw text keys instead of text: ${raw.slice(0, 8).join(', ')}`)
     const a11y = await accessibilityProblems(page).catch(() => [])
-    watch.problems.push(...firstOf(a11y, A11Y_MAX, 'Barrierefreiheit', 'Stellen'))
+    watch.problems.push(...firstOf(a11y, A11Y_MAX, 'accessibility', 'places'))
     const faint = await contrastProblems(page).catch(() => [])
-    watch.problems.push(...firstOf(faint, CONTRAST_MAX, 'Lesbarkeit', 'Farbpaare'))
+    watch.problems.push(...firstOf(faint, CONTRAST_MAX, 'readability', 'pairs of colours'))
     const layout = await layoutProblems(page).catch(() => [])
-    watch.problems.push(...firstOf(layout, LAYOUT_MAX, 'Platz', 'Stellen'))
+    watch.problems.push(...firstOf(layout, LAYOUT_MAX, 'space', 'places'))
   } catch (error) {
-    watch.problems.push(`lässt sich nicht öffnen: ${String(error?.message || error).split('\n')[0]}`)
+    watch.problems.push(`cannot be opened: ${String(error?.message || error).split('\n')[0]}`)
     watch.unreachable = true
   } finally {
     watch.stop()
@@ -378,7 +378,7 @@ export async function checkPages (page, urls, { deadline = Infinity, ...options 
   for (const [index, url] of urls.entries()) {
     if (Date.now() > deadline) {
       results.push({ url: '(Zeit abgelaufen)', notes: [],
-        problems: [`${urls.length - index} Seite(n) nicht mehr geprüft: ${urls.slice(index).join(', ')}`] })
+        problems: [`pages no longer checked: ${urls.length - index}, ${urls.slice(index).join(', ')}`] })
       break
     }
     if (!(await usable())) use(await current.context().newPage())
@@ -387,8 +387,8 @@ export async function checkPages (page, urls, { deadline = Infinity, ...options 
     unreachableInARow = result.unreachable ? unreachableInARow + 1 : 0
     if (unreachableInARow >= 3 && index < urls.length - 1) {
       results.push({ url: '(Abbruch)', notes: [],
-        problems: [`${unreachableInARow} Seiten nacheinander ließen sich nicht öffnen - läuft der Testserver noch? ` +
-          `Nicht geprüft: ${urls.slice(index + 1).join(', ')}`] })
+        problems: [`${unreachableInARow} pages in a row could not be opened - is the test server still running? ` +
+          `Not checked: ${urls.slice(index + 1).join(', ')}`] })
       break
     }
   }

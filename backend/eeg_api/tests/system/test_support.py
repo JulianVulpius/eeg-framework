@@ -22,20 +22,20 @@ class SupportInfoTests(TestCase):
         out = io.StringIO()
         call_command('support_info', stdout=out)
         text = out.getvalue()
-        self.assertIn(f'Version des Programms: {settings.EEG_VERSION}', text)
-        self.assertIn('Migrationen:', text)
-        self.assertIn(', 0 offen', text, 'in den Tests sind alle Migrationen angewendet')
-        self.assertIn('quick_check' if connection.vendor == 'sqlite' else 'Version des Datenbankservers', text)
+        self.assertIn(f'Version of the program: {settings.EEG_VERSION}', text)
+        self.assertIn('Migrations:', text)
+        self.assertIn(', 0 open', text, 'in the tests all migrations are applied')
+        self.assertIn('quick_check' if connection.vendor == 'sqlite' else 'Version of the database server', text)
         self.assertIn('eeg_api.SubjectProfile: 1', text)
         for secret in ('Geheimnis', 'Traeger', 'P-GEHEIM-007', settings.SECRET_KEY):
-            self.assertNotIn(secret, text, 'das Hilfepaket nennt Zahlen, nie Inhalte')
+            self.assertNotIn(secret, text, 'the help package names numbers, never contents')
 
     def test_a_folder_that_cannot_be_reached_does_not_stop_the_report(self):
         out = io.StringIO()
         with override_settings(MEDIA_ROOT='x' * 300):
             call_command('support_info', stdout=out)
-        self.assertIn('Medien: nicht vorhanden', out.getvalue())
-        self.assertIn('Migrationen:', out.getvalue())
+        self.assertIn('Media: does not exist', out.getvalue())
+        self.assertIn('Migrations:', out.getvalue())
 
 
 class LabNetworkTests(TestCase):
@@ -61,12 +61,12 @@ class HelpPackageTests(TestCase):
         client = login(make_user('admin1', role_keys=['admin']))
         response = client.get('/api/admin/help-package/')
         self.assertEqual(response.status_code, 200)
-        self.assertIn('attachment; filename="EEG-Framework-Hilfepaket_', response['Content-Disposition'])
+        self.assertIn('attachment; filename="EEG-Framework-Help-Package_', response['Content-Disposition'])
         body = b''.join(response.streaming_content)
         close(response)
         with zipfile.ZipFile(io.BytesIO(body)) as archive:
             names = archive.namelist()
-        self.assertTrue({'uebersicht.txt'} <= set(names), names)
+        self.assertTrue({'overview.txt'} <= set(names), names)
         self.assertTrue(any(name.startswith(('LIESMICH', 'README')) for name in names), names)
         for name in names:
             self.assertFalse(name.endswith(('.sqlite3', '.env', '.xdf', '.zip')), name)

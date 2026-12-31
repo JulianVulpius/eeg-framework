@@ -2,7 +2,7 @@
 
 What the files do and why they are built this way. The code carries no comments, so the reasons, traps, protocols and file
 formats are here. Search for the path of a file to find its section. Many files have none, then names and code say everything.
-Change a section together with its file. The overview is in the [design notes](ENTWICKLUNG.md).
+Change a section together with its file. The overview is in the [design notes](DESIGN.md).
 
 Commands with `manage.py` run in `backend`, there `python` stands for `venv\Scripts\python.exe`.
 
@@ -135,7 +135,7 @@ study role counts only for rows of its own study.
 ### `backend/eeg_api/permissions.py`
 
 ```text
-The rules of docs/ENTWICKLUNG.md, section 3, as functions. AREAS lists every area, IMPLIED_READ what may be read along, FOLLOWS
+The rules of docs/DESIGN.md, section 3, as functions. AREAS lists every area, IMPLIED_READ what may be read along, FOLLOWS
 which area takes the level of another one as long as a role says nothing of its own.
 
 * The Django flag is_superuser counts like the administrator role.
@@ -294,11 +294,14 @@ Writes a backup: database, media folder and the recordings of the LSL folder (XD
                                                  # keeps the newest N (eeg_backup_auto_*.zip)
     python manage.py backup_data --before-update <version>   # by the start before an update, database only, kept for good
 
+The backups an installed version 1.0.0 made carry other names (PREFIXES_OF_VERSION_1_0): they keep their kind in the list and are never
+deleted by themselves either.
+
 The database is copied with SQLite's backup function, so the copy is consistent while the backend runs. With a PostgreSQL server
 the zip holds a SQLite file as well (services/system/portable.py), so every backup fits every setup.
 
 Before writing, the estimated size plus a reserve of 500 MB (database, logs, Windows) is compared with the free space. The file is
-called .teil until it is complete, so an interrupted backup is never taken for a finished one. When there is no room or writing
+called .part until it is complete, so an interrupted backup is never taken for a finished one. When there is no room or writing
 fails, the command ends with an error, --auto too; the start shows the step as not done and goes on. Media and recordings lie in the
 zip unpacked: packing an EEG saves about a tenth and takes more than ten times as long.
 
@@ -392,14 +395,14 @@ is no token.
 
 With a PostgreSQL server the database of the zip is brought up to date in a temporary copy, checked for values the
 server would refuse, and then copied in one transaction; before that the current state is written as
-eeg_backup_vor_einspielen_<time>.zip. The media folders change places right before this transaction ends, so a shared
+eeg_backup_before_restore_<time>.zip. The media folders change places right before this transaction ends, so a shared
 folder that cannot be renamed takes the database back as well. It is refused while other computers are connected.
 ```
 
 ### `backend/eeg_api/management/commands/server_check.py`
 
 ```text
-First step of a start in server mode (tools/starten.py, start.bat): connection, shared folder and version. A problem is
+First step of a start in server mode (tools/launch.py, start.bat): connection, shared folder and version. A problem is
 told in both languages and stops the start, because working on without the server would split the data. Before an update
 it writes the backup. --pending carries out a change scheduled in the app, --local goes back to the database file when
 the server is lost.
@@ -408,7 +411,7 @@ the server is lost.
 ### `backend/eeg_api/management/commands/support_info.py`
 
 ```text
-Technical state of the installation for the help package (tools/hilfepaket.py): versions, the state of the database, rows per
+Technical state of the installation for the help package (tools/support_package.py): versions, the state of the database, rows per
 table. Numbers and names of tables only, never a row, a name of a person, an answer or the value of a setting.
 ```
 
@@ -498,7 +501,7 @@ of 30 KB filled 2 GB of memory. Neither format uses one.
 
 ```text
 The optional Python for add-ons: which files belong to it (resources/python_pack.json: address, size, SHA-256, written by
-tools/python_paket.py), fetching them on a click, taking them from a file, handing them to the browser. Every file is
+tools/python_bundle.py), fetching them on a click, taking them from a file, handing them to the browser. Every file is
 compared with its checksum before it gets its name, whatever way it came; an interrupted download goes on with what
 is missing. The files lie in EEG_PYTHON_DIR/paket-<number>; a new number replaces the old folder. The server never runs any of it.
 Why from the official addresses and not from a release of this project: nothing to host, nothing to forget.
@@ -531,7 +534,7 @@ The name of a marker is the text of the presentation log without the part in bra
 ### `backend/eeg_api/services/analysis/analysis_table.py`
 
 ```text
-The data source "Fragebogen" of the analysis builder: one row per session, one column per question, the wide table of the export
+The data source "Questionnaire" of the analysis builder: one row per session, one column per question, the wide table of the export
 (services/exports/export_rows.py) as JSON. At most 5000 sessions, `truncated` says when there are more.
 
 A column is "number" when every answer given in it is a number (scales, numbers, the 0/1 columns of a multiple
@@ -550,7 +553,7 @@ outside; every table is offered as CSV.
 ### `backend/eeg_api/services/analysis/study_analysis.py`
 
 ```text
-The page "Studienauswertung" for the answers of many sessions (GET /api/analysis/study/, parameters: views/analysis.py):
+The page "Study evaluation" for the answers of many sessions (GET /api/analysis/study/, parameters: views/analysis.py):
 
   progress    per group: subjects x appointments, each cell missing / empty (session created, nothing saved) / started /
               complete. Always over all sessions of the chosen groups and appointments: the date filter must not hide
@@ -558,7 +561,7 @@ The page "Studienauswertung" for the answers of many sessions (GET /api/analysis
   questions   per question (forms of the session and added by hand): a summary per group x appointment (stats.py)
 
 condition_question splits the questions by the answer to one question of the subject's or the session's additional forms (e.g.
-"Händigkeit") instead of by group. Groups are pooled then, appointments stay apart; sessions without an answer form their own column.
+"Handedness") instead of by group. Groups are pooled then, appointments stay apart; sessions without an answer form their own column.
 Appointments are compared by their place in the design of today, so a moved appointment stays one column. The export keeps
 the place on the day of the session.
 ```
@@ -715,7 +718,7 @@ shown if its condition is fulfilled AND the question it depends on is shown itse
 An unusable condition (question gone, option renamed, type changed) counts as none: asking too much loses nothing, asking too
 little loses data. clean_condition and check_circles guard what a form may store. When an option gets a new name,
 follow_renamed_options changes the conditions that ask for it (same number of options, only the words differ).
-The same rules live in frontend/src/utils/forms/conditions.js and backend/eeg_api/resources/fragebogen.html (EEGLogik.shown);
+The same rules live in frontend/src/utils/forms/conditions.js and backend/eeg_api/resources/questionnaire.html (EEGLogic.shown);
 the tests run all three on the cases of tests/golden/conditions.json.
 ```
 
@@ -918,10 +921,10 @@ What Session.take_home stores, and why the key is kept there: docs/datamodel.md.
 reach the file as HTML: text_nodes (rich_text.py) turns them into a tree of the few allowed elements, and the file builds its page
 from that tree.
 
-resources/fragebogen.html: the object TEXTS holds German and English. A key may appear only once per language: a second one with
-the same name silently replaces the first. The file has two scripts: "logik" (EEGLogik) holds the rules without a page, the second
+resources/questionnaire.html: the object TEXTS holds German and English. A key may appear only once per language: a second one with
+the same name silently replaces the first. The file has two scripts: "logic" (EEGLogic) holds the rules without a page, the second
 one draws. It starts after BROWSER_STORAGE_READY_MS, because the storage of a page opened as a file is not reliable before that
-(ENTWICKLUNG.md, section 6). What the second one uses as L.<name> has to be listed in the return at the end of EEGLogik.
+(DESIGN.md, section 6). What the second one uses as L.<name> has to be listed in the return at the end of EEGLogic.
 ```
 
 ### `backend/eeg_api/services/sessions/presentation_flow.py`
@@ -1177,8 +1180,8 @@ stream, so the table does not change while zooming.
 All times are seconds on the common time axis of the file (0 = first sample of any stream), like "rel" of the markers in the
 recording metadata (xdf.py).
 
-Disturbances: with `exclude` = {'text', 'buffer'} the markers whose text contains `text` (e.g. "Störung", the keys of the template
-"Störungsmarker") start no segment. The time from such a marker to the next one that says "Ende", "end" or "stop", and `buffer`
+Disturbances: with `exclude` = {'text', 'buffer'} the markers whose text contains `text` (e.g. "Disturbance", the keys of the template
+"Disturbance markers") start no segment. The time from such a marker to the next one that says "Ende", "end" or "stop", and `buffer`
 seconds before and after, is left out of the segment it lies in. Without an end only the buffer around the marker is left out.
 ```
 
@@ -1218,8 +1221,8 @@ is_untouched(session): nothing hangs on the session and nobody wrote or released
 ### `backend/eeg_api/services/studies/learning.py`
 
 ```text
-"Lernpfad aufräumen": removes what the hands-on tours made (frontend utils/help/tours.js, LEARNING_PATH and ADMIN_PATH). The user
-builds real entries there; the tours suggest names that start with "Lernpfad" / "Learning path" and identifiers that start with "LP-".
+"Clean up the learning path": removes what the hands-on tours made (frontend utils/help/tours.js, LEARNING_PATH and ADMIN_PATH). The user
+builds real entries there; the tours suggest names that start with "Learning path" / "Learning path" and identifiers that start with "LP-".
 
   * Only entries this account created itself and only with the prefix: an entry the user named otherwise stays as a real entry.
   * Roles, form categories and locations have no creator: they need the prefix, the right to edit that area (roles: administrator) and
@@ -1246,7 +1249,7 @@ the list is there at once however large the studies are.
 The practice study of the tours, one per account, so several people can practise at the same time.
 
 Everything it creates carries the account name ("Übung: Fragebogen (anna)", identifiers "UEB-anna-1") and is remembered in
-UserProfile.tutorial['practice'], so "Übungsstudie löschen" removes exactly these rows again, with the sessions done while
+UserProfile.tutorial['practice'], so "Delete practice study" removes exactly these rows again, with the sessions done while
 practising. Shared things it may create once (component types, the categories "Fragebogen" / "Probandenangabe") are kept.
 The texts come in the language of the account (TEXTS): an English account gets "Practice: Questionnaire (anna)" with English
 questions. Deleting knows both prefixes, so a practice study made before a change of language goes as well.
@@ -1287,7 +1290,7 @@ they are ordinary entries.
 ### `backend/eeg_api/services/studies/templates.py`
 
 ```text
-Ready content a lab adds with one click ("Aus Vorlage"). Each pack is a set of ordinary entries afterwards. Rules:
+Ready content a lab adds with one click ("From a template"). Each pack is a set of ordinary entries afterwards. Rules:
   * nothing is added twice: a pack whose main entry exists (same name, German or English) counts as added, and adding again
     never changes what a lab made of a template;
   * the names come in the language of the account that adds them;
@@ -1360,7 +1363,7 @@ Errors carry a code, the texts are in the web app (locales, server.problem) and 
 ### `backend/eeg_api/services/system/support.py`
 
 ```text
-Two tools of the console as buttons in the app: the help package (tools/hilfepaket.py) and the demo study (manage.py demo_data).
+Two tools of the console as buttons in the app: the help package (tools/support_package.py) and the demo study (manage.py demo_data).
 Nothing of the request reaches them: the help package is the fixed tool, the demo study one of three fixed calls.
 ```
 
@@ -1376,11 +1379,11 @@ says ok, warn, error, note or skipped and the numbers it found, the page words t
 
 ```text
 The tests of the project, reachable from the app: the last runs (the folders tools/run_tests.py writes to test-results/, read from
-their zusammenfassung.txt) and a button that opens the test page (tools/testfenster.py). On Windows it opens as a window of its own
+their summary.txt) and a button that opens the test page (tools/test_runner_window.py). On Windows it opens as a window of its own
 that stays open when the app is closed, so the start probe, which needs a closed app, runs from it too. Elsewhere it opens in a tab.
 
 The server starts a program here, so:
-  * only the fixed command "pythonw tools/testfenster.py" (no parameter comes from the request),
+  * only the fixed command "pythonw tools/test_runner_window.py" (no parameter comes from the request),
   * only with the right "test_centre: edit" and only for requests from this computer (the view checks both),
   * only in the project folder: an installed copy brings no tests (installation.json marks it).
 ```
@@ -1416,7 +1419,7 @@ Analysis builder:
                                      "analyses: delete" changes or deletes one (403 OWN_RECIPES_ONLY)
                                      addons: POST/PATCH {html}; the server takes name, kind and settings from the file. An
                                      add-on for recordings needs "recording_addons: edit"
-GET /api/analysis/table/?event=<id>  the source "Fragebogen" (services/analysis/analysis_table.py), "reports: view"
+GET /api/analysis/table/?event=<id>  the source "Questionnaire" (services/analysis/analysis_table.py), "reports: view"
 GET /api/analysis/recordings/, recordings/<key>/   the recordings of a study and the values of one
                                      (services/analysis/analysis_recordings.py), "recording_addons: view"
 GET /api/analysis/python/, python/needs/, python/files/<name>, python/export/   the optional Python package, "analyses: view"
@@ -1436,7 +1439,7 @@ auth/state/            GET     login state + "no account yet" (first start); set
 auth/setup/            POST    create the first administrator (only while there is no account)
 auth/login/            POST    {username, password}; after 5 failed attempts locked for 5 minutes (both can be set)
 auth/login/code/       POST    {code} second step with the second factor; DELETE goes back to the first
-auth/sso/              GET     login with the account the web server in front names (docs/hochschul-login.en.md)
+auth/sso/              GET     login with the account the web server in front names (docs/university-login.en.md)
 auth/join/             POST    {code} opens an invitation
 auth/enrol/, auth/enrol/status/   POST   self-registration and its state on the phone
 
@@ -1539,7 +1542,7 @@ mail-log/<id>/eml/      GET   the recorded mail as .eml file, also when mail is 
 ### `backend/eeg_api/views/my_data.py`
 
 ```text
-"Meine Daten": what a subject account may see of itself.
+"My data": what a subject account may see of itself.
 
 my/data/                    GET  own profile, studies, sessions (open/done for self entry), forms attached to the subject
 my/sessions/<id>/answers/   GET  own answers of one session (subject pages only)
@@ -1613,7 +1616,7 @@ sessions/<id>/report/                everything for the report of one session
 ```text
 Area "settings" (services/system/support.py): view = help package, edit = demo study.
 
-    GET  admin/help-package/   the help package as a download (EEG-Framework-Hilfepaket_<date>.zip)
+    GET  admin/help-package/   the help package as a download (EEG-Framework-Help-Package_<date>.zip)
     GET  admin/demo-data/      is the demo study there?
     POST admin/demo-data/      {"action": "create" | "reset" | "delete"}
 ```
@@ -1698,7 +1701,7 @@ Who may use which part of the engine. Two levels:
            private network address, when the page comes from the app on this computer (an allowed Origin that is not
            "localhost"). Read only: pairing codes of the smartwatch bridge are left out (lsl_api.py).
 Devices (/ws/biomarker, /ws/heartrate) are not affected: they have their own pairing code. The environment variables:
-docs/ENTWICKLUNG.md, section 7.
+docs/DESIGN.md, section 7.
 
 Websites that are open in the browser of the lab computer reach the engine too, so they are kept out:
   is_foreign_page  a page with a public address or a foreign name may not send values to the two device addresses. Apps without an
@@ -1721,7 +1724,7 @@ are. tests/test_german.py finds a text without a German version and a German ver
 ### `engine/heartrate_relay.py`
 
 ```text
-The relay behind /ws/heartrate: every message of one client is passed on to all others (page "Geräte & Aufnahme") and to the smartwatch
+The relay behind /ws/heartrate: every message of one client is passed on to all others (page "Devices & recording") and to the smartwatch
 bridge, which records it as an LSL stream while it runs. With a pairing code nothing is passed on. New watch apps use
 /ws/biomarker. Every message gets the number of its connection as "sender", over both addresses, so that the page notices two
 devices with the same signal. A watch that connects again gets a new number. A field "sender" of the app itself is replaced.
@@ -1822,7 +1825,7 @@ Lab Streaming Layer (LSL) support of the engine.
 
 * pylsl is optional. Without it (or without its bundled liblsl) the engine runs with LSL_AVAILABLE = False, and GET /lsl/status
   says why.
-* Network mode (engine/lsl_settings.json, page "Geräte & Aufnahme"):
+* Network mode (engine/lsl_settings.json, page "Devices & recording"):
     local  ResolveScope = machine: only streams of this computer. Works without any network and in
            networks that block multicast (KnownPeers 127.0.0.1 asks this computer directly).
     lab    default scope plus KnownPeers: the listed computers are asked directly (unicast), so their
@@ -1913,7 +1916,7 @@ live view; LabRecorder records the device's own stream.
 ### `engine/sources/ble_heartrate.py`
 
 ```text
-Heart rate over the standard Bluetooth profile "Heart Rate": Garmin ("Herzfrequenz senden"), Polar ("HF mit anderen Geräten teilen"),
+Heart rate over the standard Bluetooth profile "Heart Rate": Garmin ("Herzfrequenz senden"), Polar ("Share HR with other devices"),
 Coros, Suunto, many Amazfit and Huawei watches, chest straps (Polar H10, Garmin HRM, Wahoo ...). Apple Watch and Wear OS need an app
 (docs/biomarker-adapter.md, section 5).
 
@@ -1937,7 +1940,7 @@ match (which streams to suggest) and default_labels (if the stream has no channe
 ### `engine/sources/lsl_stream.py`
 
 ```text
-"Live ansehen" beside a visible stream: shows any LSL stream in the live view, several at once (several = True). It is not
+"Watch live" beside a visible stream: shows any LSL stream in the live view, several at once (several = True). It is not
 offered as a device of its own; the list of sources holds it only while it runs, with the key "lsl:<uid of the stream>".
 The modality follows the type of the stream; a stream that says HeartRate can be recorded into the session as pulse. If a
 special source knows the stream (Unicorn), its channel names are used.
@@ -1988,12 +1991,12 @@ and Unicorn LSL with LabRecorder are therefore alternatives per session.
 
 ## Web app
 
-### `frontend/scripts/bilder/bilder.spec.js` (`npm run bilder`)
+### `frontend/scripts/images/images.spec.js` (`npm run images`)
 
 ```text
-Makes the pictures of docs/bilder: Playwright starts the server of the click tests with the demo study on a port of its own
-(playwright.bilder.config.js, data folder e2e/.data/bilder), opens each page in German and in English at 1280 x 800 and saves
-docs/bilder/<language>/<name>.png. The engine does not run; signals() plays its answers, so the pages with a presentation and a pulse
+Makes the pictures of docs/images: Playwright starts the server of the click tests with the demo study on a port of its own
+(playwright.images.config.js, data folder e2e/.data/images), opens each page in German and in English at 1280 x 800 and saves
+docs/images/<language>/<name>.png. The engine does not run; signals() plays its answers, so the pages with a presentation and a pulse
 look as in the lab. It is no test and not part of test.bat: pictures change with every pixel of the app.
 Which pictures exist is decided by the list PICTURES, EEG_PICTURES=<name>,<name> makes only some of them.
 tests/unit/safety/doc-pictures.test.js fails when a document uses a missing picture, when a picture is used by no document, or
@@ -2067,13 +2070,13 @@ the table.
 
 ```text
 One matrix area x level for global roles and study roles. The tabs of a study page can be set one by one (otherwise they follow
-"Studien"); sessions and subjects can be limited to own entries. Levels above the editor's own rights are disabled.
+"Studies"); sessions and subjects can be limited to own entries. Levels above the editor's own rights are disabled.
 ```
 
 ### `frontend/src/components/domain/analysis/BuilderBoxplot.vue`
 
 ```text
-Box plot of a "Diagramm" block, drawn as SVG by the app: chart.js has none, and an extra package would be a download. Box = the middle
+Box plot of a "Chart" block, drawn as SVG by the app: chart.js has none, and an extra package would be a download. Box = the middle
 half of the values, line = median, whiskers = the last values within 1.5 box lengths (Tukey), dots = outliers (boxData in
 utils/analysis/charts.js). With chart.kind 'means' (meansData) a dot at the mean and a bar of one standard error or of the 95 %
 interval to each side.
@@ -2100,7 +2103,7 @@ other lab lists have fields of their own and stay separate.
 ```text
 The check before the start (states: utils/sessions/preflight.js). It stands on the stage as long as nothing runs, in the middle while
 something is missing, small in the corner when everything is fine. It lists only what is still open, with the wording of a task
-("Playlist wählen"), and folds what is fine. A line with "go" is a button: "#control-playlist" puts the cursor into that
+("Choose a playlist"), and folds what is fine. A line with "go" is a button: "#control-playlist" puts the cursor into that
 field, a name such as "markers" opens that panel. The check of the media only exists once a playlist is chosen, the one of
 the roles once a marker group is chosen. A missing engine is said here and in the bar, not in the recording card.
 ```
@@ -2108,14 +2111,14 @@ the roles once a marker group is chosen. A missing engine is said here and in th
 ### `frontend/src/components/domain/presentation/PresentationOptions.vue`
 
 ```text
-The switches of a run as one object (v-model). Used twice: in the panel "Optionen" of the presentation and in FlowDialog.vue of the
-component "Präsentation", where the study fixes them.
+The switches of a run as one object (v-model). Used twice: in the panel "Options" of the presentation and in FlowDialog.vue of the
+component "Presentation", where the study fixes them.
 ```
 
 ### `frontend/src/components/domain/presentation/RecordingPlanCard.vue`
 
 ```text
-The panel "Aufnahme" of the presentation: three ways to record as three ticks (MarkerTargetRow, PulseRecordingRow, LslRecordingCard)
+The panel "Recording" of the presentation: three ways to record as three ticks (MarkerTargetRow, PulseRecordingRow, LslRecordingCard)
 that can be combined. The first is a setting of the engine (it applies to this computer), the other two are remembered in the
 browser. While the pulse is not ticked, its row listens unseen until the start (listensOnly), so the check can say that a watch
 sends and nothing records it. If the appointment plans a device without EEG (watch_planned of sessions/<id>/presentation/) and
@@ -2193,7 +2196,7 @@ StandardDocumentBlock.vue    leaves 350 px of the window to header, note, link, 
 ### `frontend/src/components/domain/runner/StandardPresentation.vue`
 
 ```text
-The component "Präsentation" in a session: opens the presentation with session, playlist and marker group and shows afterwards
+The component "Presentation" in a session: opens the presentation with session, playlist and marker group and shows afterwards
 whether everything was played (GET sessions/<id>/presentation/). The snapshot keeps names and ids; when the playlist was deleted
 since, the component says so. In subject mode it names neither playlist nor markers, because their names give away the condition;
 it says that the study team starts it.
@@ -2214,9 +2217,9 @@ Starts a session: study, subject, appointment and who fills in. The next appoint
 four ways (here, here and locked, by phone, in the own account) are one choice, because separate ticks could contradict each
 other. The choice stays for the next person until the app is closed (useKept), so nobody forgets the lock. "Locked" chooses the
 pages of the subject only, unless somebody changed that. Typing another person drops the one chosen before (typing-clears): the
-field showed P-007 while the button started P-001. startRow() starts a row of the list "Als Nächstes" with the way chosen here.
+field showed P-007 while the button started P-001. startRow() starts a row of the list "Up next" with the way chosen here.
 Con: a study with several groups per person needs one more click for the group.
-"Neu" (runner/LauncherSubjectModal.vue) creates a person or takes an existing one into the study. personWith() compares identifiers
+"New" (runner/LauncherSubjectModal.vue) creates a person or takes an existing one into the study. personWith() compares identifiers
 as the server does (same_text.py: without case, double spaces and invisible characters). If the server refuses the identifier,
 the dialog reads the people once more: somebody else may have created the person since the page was opened. It also reads who is in
 the study before it adds a person, because a second place would put them into two groups.
@@ -2233,7 +2236,7 @@ stroke that nobody measured.
 ### `frontend/src/components/domain/studies/AddSubjectsDialog.vue`
 
 ```text
-"Probanden hinzufügen": pick existing subjects or create a series. utils/participants/subjectSeries.js continues the most used
+"Add subjects": pick existing subjects or create a series. utils/participants/subjectSeries.js continues the most used
 pattern of the identifiers (S-040 -> S-041, S-042 ...) and refuses identifiers that exist. The group is fixed, drawn
 at random in equal parts, or left open. The subjects are created one after the other; when one fails, the dialog says
 how many are already in and continues with the rest at the next click. Who sees only some subjects (study role, "own only") cannot know
@@ -2270,8 +2273,8 @@ builder of the form with ?from=, which leads back.
 ### `frontend/src/components/domain/studies/StudyDesign.vue`
 
 ```text
-The tab "Aufbau": every column is a group with its appointments from top to bottom, devices at the appointment. A study without a
-group shows the column "Alle Probanden" that does not exist yet; the first appointment creates it. An appointment added to a group is
+The tab "Design": every column is a group with its appointments from top to bottom, devices at the appointment. A study without a
+group shows the column "All subjects" that does not exist yet; the first appointment creates it. An appointment added to a group is
 added to the study (EventPageGroup) and a device to the pool by itself, so nobody has to know these two tables.
 Every change reads its list again first (saveList), so two people can work on one study at the same time.
 Appointments of the study that belong to no group are listed below with a way to take them out.
@@ -2280,8 +2283,8 @@ Appointments of the study that belong to no group are listed below with a way to
 ### `frontend/src/components/help/TourList.vue`
 
 ```text
-The learning path as a page (tab "Rundgänge" of "Anleitungen"): one numbered list in the order of LEARNING_PATH, a second one for the
-administration, the practice study, "Lernpfad aufräumen" and "Fortschritt zurücksetzen". The list counts itself, so a title carries no
+The learning path as a page (tab "Tours" of "Guides"): one numbered list in the order of LEARNING_PATH, a second one for the
+administration, the practice study, "Clean up the learning path" and "Reset progress". The list counts itself, so a title carries no
 number and a tour can leave the path without renaming the others.
 ```
 
@@ -2298,7 +2301,7 @@ license stay here because the AGPL asks for a visible notice.
 ```text
 First login: one card for the learning path and, for accounts that may administrate, one for the administration; a click starts the
 next open tour of that path. A subject account gets the card of its own tour. Not more, because before knowing the app nobody can
-choose. Esc, the cross and a click beside the dialog mean "Später".
+choose. Esc, the cross and a click beside the dialog mean "Later".
 ```
 
 ### `frontend/src/components/home/RoadmapCard.vue`
@@ -2360,7 +2363,7 @@ of the one opened now. Who may only read gets no way to change them (initialMode
 ```text
 Tabs as a screen reader knows them (WAI-ARIA "tabs" pattern): only the chosen tab is in the tab order, arrow keys move and open, Home
 and End jump. The page shows its content in one element with role="tabpanel" and :aria-labelledby="tabId(active)" (utils/ui/tabs.js).
-A tab with `more: true` stays behind the button "Mehr" until it is opened or chosen; the button stands beside the tablist, not in it,
+A tab with `more: true` stays behind the button "More" until it is opened or chosen; the button stands beside the tablist, not in it,
 so the tablist holds only tabs.
 ```
 
@@ -2376,7 +2379,7 @@ instead of storing nothing. v-model is always YYYY-MM-DD, HH:MM or YYYY-MM-DDTHH
 ### `frontend/src/components/ui/FileField.vue`
 
 ```text
-A button "Datei wählen" and the name of the chosen file, in the language of the app. The file field of the browser is labelled in the
+A button "Choose file" and the name of the chosen file, in the language of the app. The file field of the browser is labelled in the
 language of Windows. The real field stays in the page (hidden for the eye, reachable by keyboard and by the click tests through
 input-id); the page gets its change event and empties the field with clear().
 ```
@@ -2384,7 +2387,7 @@ input-id); the page gets its change event and empties the field with clear().
 ### `frontend/src/components/ui/IconText.vue`
 
 ```text
-Arrows in a text ("Verwaltung → Einstellungen", "↑ ↓ wählen") are drawn as symbols of the app, because the characters look different on
+Arrows in a text ("Verwaltung → Einstellungen", "↑ ↓ choose") are drawn as symbols of the app, because the characters look different on
 every system. The texts keep the plain arrow, so they stay readable in the manual, in exports and for translators, and the arrow
 stays the label of its symbol for screen readers. The split is in utils/ui/iconText.js.
 ```
@@ -2411,7 +2414,7 @@ TestBlock.vue: empty means 0 there, so an unreadable number has to stay differen
 ### `frontend/src/components/ui/PanelDock.vue`
 
 ```text
-The panels at the right of a desk page with one button each and "Alles öffnen" / "Alles zu". Which are open is kept per
+The panels at the right of a desk page with one button each and "Open all" / "Alles zu". Which are open is kept per
 browser and page (utils/sessions/desk.js, key eeg.desk.<name>). A closed panel is not built at all, so it costs nothing while a
 presentation runs; "keep" is for the one panel whose parts are needed all the time. With more than two open there are two
 columns: a panel keeps its column, and a ResizeObserver tells the grid its height, so there are no holes.
@@ -2555,7 +2558,7 @@ A new block needs an entry in blocks.js, its calculation in utils/analysis/ and 
 ### `frontend/src/composables/help/useHandbook.js`
 
 ```text
-The manual inside the app, for the manual page and the help beside the page (components/help/HelpDrawer.vue): docs/HANDBUCH.md for German,
+The manual inside the app, for the manual page and the help beside the page (components/help/HelpDrawer.vue): docs/MANUAL.de.md for German,
 docs/MANUAL.md for everything else. Both carry the same anchors (the English manual names them in front of each heading, see namedHeadings in
 utils/help/markdown.js), so F1, the signpost and the links between chapters need one list for both. The help opens in a drawer and not
 as a page, because somebody who presses F1 in the middle of a form must not lose what was typed.
@@ -2572,7 +2575,7 @@ The presentation in parts. The view only connects them.
   useMediaPreload.js         loads every file before the start is free
   usePreflightChecks.js      one function per line of the check before the start. Without a readable transition time no transition
                              marker would go out, so it locks the start like a missing playlist
-  useDeskState.js            the sentence and the state in the bar. After "Stopp" it says so until the next start or another choice
+  useDeskState.js            the sentence and the state in the bar. After "Stop" it says so until the next start or another choice
   useParticipantStage.js, useFullscreen.js, useFreeKeys.js, useRunClock.js, useRunLog.js, useDeskLists.js   the rest of the desk
 Changes in useStimulusRun.js need tests/unit/sessions/control-page.test.js: it compares every marker of whole runs and in which
 frame a marker goes out.
@@ -2606,7 +2609,7 @@ second player, no messages between windows, no login.
 - The style sheets are copied as links, so the Content-Security-Policy stays as it is.
 - With two screens and the permission of the browser (Window Management, only on localhost or https) the window moves to the
   second screen by itself. Without it the experimenter drags it there. A click into it fills the screen.
-- For tests: Playwright does not load pictures in the second window while page.route() is in use. e2e/regie.spec.js only
+- For tests: Playwright does not load pictures in the second window while page.route() is in use. e2e/control-desk.spec.js only
   uses routeWebSocket().
 ```
 
@@ -2633,7 +2636,7 @@ heard. A watch that lost its connection comes back with a new number, never with
 
 ```text
 Records values of a watch into a session: buffer, sending every 5 seconds, retry while the server does not answer. Shared
-by "Geräte & Aufnahme" and the presentation, so both behave the same. Leaving the page sends the rest and closes the
+by "Devices & recording" and the presentation, so both behave the same. Leaving the page sends the rest and closes the
 recording, and goes on trying until the server has it or refuses it. Until then the window is held (useUnsaved.js).
 A refusal (400, 403, 404: the recording was stopped or deleted elsewhere, or the right is gone) ends the recording here as well:
 stop() answers with refused, the number of values the server did not take, and both pages say so. Without that the stop never came
@@ -2645,7 +2648,7 @@ follows every correction of the Windows clock, performance.now() does not.
 ### `frontend/src/config/helpTopics.js`
 
 ```text
-Which chapter of the manual explains a page (F1, "Hilfe zu dieser Seite"): [start of the route, anchor of the chapter]. The longest
+Which chapter of the manual explains a page (F1, "Help for this page"): [start of the route, anchor of the chapter]. The longest
 matching start wins, '/' also answers for pages without a line of their own. The anchor is the German "## " heading as
 utils/help/markdown.js turns it into an id (slugify). tests/unit/safety/help-topics.test.js names the entries that point nowhere. It
 reads this file as text, so every anchor stands here as a plain text in quotes.
@@ -2851,7 +2854,7 @@ One file per block, index.js names what the rest of the app uses:
   charts.js testBlock.js                                     what the chart and the test block return
   distributions.js significance.js correlation.js            the statistics. isFlat (numbers.js) finds values that only differ by
                                                              rounding: three times 0.1 has no spread, so there is no test
-  analysisExamples.js                                        the invented practice tables and the ready analyses of "Neue Analyse"
+  analysisExamples.js                                        the invented practice tables and the ready analyses of "New analysis"
 ```
 
 ### `frontend/src/utils/analysis/analysisReport.js`
@@ -2865,7 +2868,7 @@ browser; the page brings the texts in the language of the app and the pictures o
 ### `frontend/src/utils/files/chartImage.js`
 
 ```text
-"Als Bild speichern" under every chart of the analysis builder. Bars, lines and points are drawn on a canvas (chart.js), the box plot is
+"Save as picture" under every chart of the analysis builder. Bars, lines and points are drawn on a canvas (chart.js), the box plot is
 an SVG of the app; both become a PNG, twice as sharp as the screen. A picture is always LIGHT, whatever the theme of the screen,
 because it goes onto paper or a slide. The chart components draw themselves light for the moment of the copy
 (utils/ui/chartTheme.js) and tell this file how (registerPicture), so the report of an analysis gets the same pictures.
@@ -2915,7 +2918,7 @@ BOOLEAN and RANKING start without an answer, so an untouched question is not sto
 
 ```text
 Names and symbols of the question types (MetaDataDefinition.DataType). A new type has to be known in all these places. The tests report
-a missing migration, text, check, explanation or field, a type fragebogen.html does not name and one that is compared or summed up as
+a missing migration, text, check, explanation or field, a type questionnaire.html does not name and one that is compared or summed up as
 plain text without a decision, but not every other forgotten place:
   backend   models/metadata.py with a migration, serializers/metadata.py (which limits and options it has),
             services/forms/answer_values.py (_NORMALIZERS, _check_limits), services/dates.py (days and times),
@@ -2926,13 +2929,13 @@ plain text without a decision, but not every other forgotten place:
             services/exports/session_export.py (TYPED_IN_NUMBERS, _typed), services/exports/export_codebook.py (TYPES, _values) with the
             German word in server_messages.py, services/addons/addons.py and utils/addons/addons.js in the web app (OUTPUT_TYPES, only if
             add-ons may return it)
-  at home   resources/fragebogen.html: validate, apiValue, restore, usable, fulfilled, limitText, inputOf, questionBox and TEXTS (both
+  at home   resources/questionnaire.html: validate, apiValue, restore, usable, fulfilled, limitText, inputOf, questionBox and TEXTS (both
             languages are in the file)
   web app   utils/forms/questionTypes.js, metadataValues.js (FORM_VALUES, CHECKS, FORMATS, toApiValue), conditions.js, numbers.js;
             components/ui/MetadataValueInput.vue; components/domain/forms/QuestionDialog.vue and MetaDataFilterModal.vue;
             components/domain/runner/StandardMetadataForm.vue (limitText); components/domain/analysis/StudyQuestionsTab.vue (a new kind of
             summary); locales/de.json and en.json (views.metadata.type_..., analysis.type_... for a new kind of summary)
-  manual    HANDBUCH.md and MANUAL.md, chapter 4: the table of the question types
+  manual    MANUAL.de.md and MANUAL.md, chapter 4: the table of the question types
 The lists of numbers differ on purpose: conditions and statistics count a scale as a number (NUMBER_TYPES, NUMERIC_TYPES, isNumeric), the
 field, its limits and the CSV only mean what somebody types in (TYPED_IN_NUMBERS, isNumericType).
 ```
@@ -2940,7 +2943,7 @@ field, its limits and the CSV only mean what somebody types in (TYPED_IN_NUMBERS
 ### `frontend/src/utils/help/docImages.js`
 
 ```text
-The pictures of docs/bilder as the app knows them. Vite bundles every PNG of that folder; docImage('de/startseite.png') gives its
+The pictures of docs/images as the app knows them. Vite bundles every PNG of that folder; docImage('de/start-page.png') gives its
 address. inlineImages(html) replaces the addresses by the picture itself (data:), because a downloaded guide is one file that must
 work on another computer. The guide file next to the setup (scripts/guide-files.mjs) reads the PNGs from the folder instead, because
 it is built without Vite.
@@ -2949,7 +2952,7 @@ it is built without Vite.
 ### `frontend/src/utils/help/guides.js`
 
 ```text
-The short guides (docs/anleitungen/<id>.de.md and <id>.en.md), shown on the page "Anleitungen" with the renderer of the manual and
+The short guides (docs/guides/<id>.de.md and <id>.en.md), shown on the page "Guides" with the renderer of the manual and
 handed on as ONE HTML file that opens on every computer. composables/help/useGuides.js reads the files: Vite puts them into the page
 that shows them, so they are loaded only there and work without internet. Beside them the guides of the lab (/api/lab-guides/).
 The page (views/GuidesView.vue) keeps its tabs in the address (?tab=tours, ?tab=keys), so the help menu and the key "?" can link to them.
@@ -2962,7 +2965,7 @@ Small, safe Markdown renderer for the manual and the guides. It knows what they 
 rules, **bold**, *italic*, `code`, links) and escapes everything else, so no HTML written in the text can reach the page. The page
 passes the result through DOMPurify as a second line of defence.
 
-A picture becomes an image only when its target is a PNG directly in docs/bilder/de or docs/bilder/en and the caller passes
+A picture becomes an image only when its target is a PNG directly in docs/images/de or docs/images/en and the caller passes
 `options.image`, a function from the name to an address. Every other target (a web address, another folder, data:) is shown as its text.
 Why so narrow: guides can also be written in the app by the lab, and a text typed there must not make the page load a picture from the
 internet.
@@ -2975,8 +2978,8 @@ while the page is gliding to a chapter pushes that chapter away, and a click on 
 
 ```text
 Quick search (Ctrl+K): pages of the app, studies, subjects and device models. An entry: { kind, label, context, route, also }
-  label    what is searched and shown ("Probanden", "Emotionsstudie 2026", "P-004")
-  context  where it belongs, searched as well but weaker ("Laborlisten")
+  label    what is searched and shown ("Subjects", "Emotionsstudie 2026", "P-004")
+  context  where it belongs, searched as well but weaker ("Lab lists")
   also     further names of a page that are never shown, searched like the context
 A search finds entries in which every typed word appears (case and accents do not matter: "muller" finds "Müller"). Best first: the
 label starts with the search, a word of the label starts with it, the label contains it, only the context matches. Equal entries
@@ -3004,12 +3007,12 @@ Step fields:
   route      page to open first: a path, or (ctx) => path; ctx = { practice } (see useTour)
   target     data-tour value ('launcher-event') or a CSS selector ('.table-container'); none = centred
   waitFor    the step ends when this is true: CSS selector that must exist, { route: '/path' }, { routeMatch: pattern } or
-             { gone: selector }; without waitFor the user clicks "Weiter"
+             { gone: selector }; without waitFor the user clicks "Next"
   optional   skip the step when its target does not exist (e.g. a button the role does not have)
   params     (ctx) => values for the text ({study}, {subject})
   keepFocus  the card does not take the keyboard focus (steps in which the user types into a dialog)
 Tour fields:
-  pages      starts of addresses the tour explains. "Diese Seite erklären" takes the tour with the longest matching start
+  pages      starts of addresses the tour explains. "Explain this page" takes the tour with the longest matching start
              (pageTour); '/' fits the start page only. It begins at the step of the page that is open (pageStep)
   practice   works in the practice study of the account, so nothing real is changed; always begins at its first step
   needs      a page the account must be able to open
@@ -3087,7 +3090,7 @@ with one account it would carry the same name in every row and push the row butt
 ### `frontend/src/utils/studies/studies.js`
 
 ```text
-onlyStudy(): the study a page may choose by itself, the only one that is not a practice study. "Sitzung starten" and "Studienauswertung"
+onlyStudy(): the study a page may choose by itself, the only one that is not a practice study. "Sitzung starten" and "Study evaluation"
 use it, and only while no tour runs: a tour asks for the practice study and would otherwise find its step already done with
 the wrong study. The export keeps "all studies", there the study is a filter and not a choice.
 ```
@@ -3095,7 +3098,7 @@ the wrong study. The export keeps "all studies", there the study is a filter and
 ### `frontend/src/utils/studies/templates.js`
 
 ```text
-Where each piece of ready content is offered: always on the page that needs it, behind "Aus Vorlage" (TemplatePicker.vue,
+Where each piece of ready content is offered: always on the page that needs it, behind "From a template" (TemplatePicker.vue,
 useTemplates.js; backend services/studies/templates.py).
   Formulare       the ready questionnaires
   Bausteine       welcome texts, consent, the ready tasks
@@ -3163,7 +3166,7 @@ forms (components/domain/runner/StandardTextBlock.vue).
 
 ```text
 The first field with an error gets the focus: in the dialog on top, or in the part of the page that is passed on. In a long dialog
-the message stood above the visible part, and "Speichern" looked like a dead button.
+the message stood above the visible part, and "Save" looked like a dead button.
 ```
 
 ### `frontend/src/utils/ui/icons.js`
@@ -3243,7 +3246,7 @@ the other (useSaveQueue), so an older version never arrives last. When saving fa
 ### `frontend/src/views/sessions/DevicesView.vue`
 
 ```text
-"Geräte & Aufnahme": connect, look, record in one place. There are two ways to record (values into the database, or one XDF file over
+"Devices & recording": connect, look, record in one place. There are two ways to record (values into the database, or one XDF file over
 LSL), and which one is right depends on how a device sends, which nobody knows beforehand. They are two ticks; one button starts what is
 ticked, LSL first as in the presentation. The page opens with the right to view sessions or biosignals (PATH_ANY_AREAS in
 utils/accounts/permissions.js); each half shows itself only with its own right and when its area is not hidden (utils/accounts/modules.js).
@@ -3261,11 +3264,11 @@ The presentation. Stage, film strip and bar, everything else in panels (PanelDoc
 decode the picture, wait two frames, send the marker, and only then update the rest of the page (progress, 60 ms later).
 A picture that cannot be shown is written into the log. With the black screen between the stimuli a stimulus without a duration has a
 button to go on, too.
-The planned course of the study (flow of the component) is taken over and locked; "Für diese Sitzung ändern" unlocks it, the
+The planned course of the study (flow of the component) is taken over and locked; "Change for this session" unlocks it, the
 report names the difference. The mixed order comes from session, component and repeat (mixedOrder in
 utils/sessions/presentationFlow.js), so it is the same after a reload and different for every session. choosePlanned finds the
 place when a playlist is shown twice.
-Typing in the field of the session drops the session chosen before, and the start waits until a session or "Keine Sitzung (Testlauf)"
+Typing in the field of the session drops the session chosen before, and the start waits until a session or "No session (test run)"
 is chosen: a run and its markers cannot be moved to another session afterwards. For the same reason the sentence after a run names the
 session of the run (shownTo), not the one chosen since.
 Leaving is asked about from the click on "Start" on, not only once the first stimulus is shown: the recordings may take seconds to
@@ -3275,7 +3278,7 @@ start. A run that was created after the page was left is closed as stopped at on
 ### `frontend/src/views/sessions/SessionRunnerView.vue`
 
 ```text
-A running session, page by page. "Weiter" calls submit() of every block (savePage) and then opens the next page; after the last one it
+A running session, page by page. "Next" calls submit() of every block (savePage) and then opens the next page; after the last one it
 sends sessions/<id>/finish/. Without an answer, with a 5xx or with 401, 408, 409 or 429 it stays on the last page. Any other
 refusal (4xx, isRefused in utils/apiErrors.js) does not hold it there, because trying again would not help: the session shows its end,
 and a 400 shows no message (services/api.js). A new reason to refuse the end has to be handled in nextPage.
@@ -3294,76 +3297,76 @@ browser-code.js asks for it and adds nothing else: there is no DOM. The group is
 
 ## Tools
 
-### `tools/einrichten.py`
+### `tools/project_setup.py`
 
 ```text
 Complete setup of a project folder; setup.bat finds Python and calls this.
 
     setup.bat                  everything that is missing or out of date: Python environments, packages of backend,
                                engine and web app, database, test browser, one icon on the desktop
-    setup.bat pruefen          only looks: what is set up, what is missing? Changes nothing (test.bat einrichtung)
-    setup.bat ohne-symbole     no icon on the desktop           setup.bat ohne-testbrowser
-    setup.bat ja               no questions (answers "no" to "install Node.js now?" and "start now?")
+    setup.bat check            only looks: what is set up, what is missing? Changes nothing (test.bat setup)
+    setup.bat no-icons         no icon on the desktop           setup.bat no-test-browser
+    setup.bat yes              no questions (answers "no" to "install Node.js now?" and "start now?")
 
 Safe to run again after every update: what is already there is found and skipped. Whether the packages match
 requirements.txt / package.json is remembered in a small stamp file, so a second run takes seconds.
-Log: test-results\einrichtung.log.
+Log: test-results\setup.log.
 ```
 
-### `tools/einrichtfenster.py`
+### `tools/setup_window.py`
 
 ```text
-The steps of tools/einrichten.py on a page instead of a console window, behind setup.bat and, when something is missing, behind the
-desktop icon of the project folder (fenster.py opens this window first).
+The steps of tools/project_setup.py on a page instead of a console window, behind setup.bat and, when something is missing, behind the
+desktop icon of the project folder (app_window.py opens this window first).
 
     setup.bat                                   finds Python, then hands over to this window. Without Edge or Chrome, and with
-                                                words such as "pruefen" or "ja", the setup stays in the console
-    pythonw.exe tools\einrichtfenster.py danach-starten   from the desktop icon: starts the app when all is set up
-    python tools\einrichtfenster.py fenster-starten   from setup.bat: starts the window with the pythonw.exe beside this Python and
+                                                words such as "check" or "yes", the setup stays in the console
+    pythonw.exe tools\setup_window.py start-after   from the desktop icon: starts the app when all is set up
+    python tools\setup_window.py open-window   from setup.bat: starts the window with the pythonw.exe beside this Python and
                                                 ends with 0, or with 1 if no window can open here. The path never goes through
                                                 the console: it reads the umlaut of a user name with another code page
 
 Closing the window while the setup runs stops it: what is set up stays, and the next start goes on from there.
 
 How it runs without black windows: pythonw.exe has no console, so this file starts itself once more with python.exe
-and a console nobody sees (starten.hand_over_to_hidden_console); pip, npm, PowerShell and winget share that console.
-A Windows job ends them when this program ends. Who may talk to the page: tools/lokalseite.py. It runs nothing but the setup.
+and a console nobody sees (launch.hand_over_to_hidden_console); pip, npm, PowerShell and winget share that console.
+A Windows job ends them when this program ends. Who may talk to the page: tools/local_page.py. It runs nothing but the setup.
 ```
 
-### `tools/fenster.py`
+### `tools/app_window.py`
 
 ```text
 The EEG Framework in a window of its own, behind the desktop icon of an installed copy and of the project folder.
 
-    tools\fenster.bat           a window without address bar and tabs shows a start page (what is being started, or what
+    tools\app_window.bat        a window without address bar and tabs shows a start page (what is being started, or what
                                 failed and where the log is), then the app. Closing it stops backend, engine and web app
-    tools\fenster.bat probe     the window probe (test.bat startprobe): start, open the real window, ask every
+    tools\app_window.bat probe  the window probe (test.bat start-probe): start, open the real window, ask every
                                 part, close the window, check that everything has stopped
 
 The window is the "app mode" of a Chromium-based browser that is already on the computer, with a browser profile of its own. This
 program starts the browser, and when the browser ends, it stops the parts. Without such a browser the console start with
-the default browser takes over (tools\starten.bat).
+the default browser takes over (tools\launch.bat).
 
 The icon starts this file with pythonw.exe: there is no console, so every message is a small dialog or stands
 on the start page, the children are started without windows, and a Windows "job" ends them should this program
-die. What happens is written to logs\fenster.log.
+die. What happens is written to logs\window.log.
 ```
 
-### `tools/hilfepaket.py`
+### `tools/support_package.py`
 
 ```text
 Help package: one file for the person who looks after the EEG Framework when something does not work.
 
-    tools\hilfepaket.bat            (project folder)          Start menu -> "Hilfepaket erstellen" (installed copy)
-    python tools\hilfepaket.py [still] [nach=<folder>]
+    tools\support_package.bat            (project folder)          Start menu -> "Create a help package" (installed copy)
+    python tools\support_package.py [quiet] [to=<folder>]
 
-It writes EEG-Framework-Hilfepaket_<date>.zip to the desktop (or into the folder named with nach=) and shows it in
+It writes EEG-Framework-Help-Package_<date>.zip to the desktop (or into the folder named with to=) and shows it in
 the Explorer. Inside:
 
-    LIESMICH.txt        what is in the package and what is not
-    uebersicht.txt      version, folders, Windows, free space, which ports answer, names in the data folder
-    datenbank.txt       state of the database: migrations, a check, how many rows every table has (numbers only)
-    pakete_*.txt        versions of the Python packages of backend and engine
+    README.txt          what is in the package and what is not
+    overview.txt        version, folders, Windows, free space, which ports answer, names in the data folder
+    database.txt        state of the database: migrations, a check, how many rows every table has (numbers only)
+    packages_*.txt      versions of the Python packages of backend and engine
     logs\...            the logs of the last starts (the end of each), the last test run and the last setup build
 
 What is NEVER inside, because the package is made to be sent by e-mail to someone outside the lab:
@@ -3371,27 +3374,27 @@ What is NEVER inside, because the package is made to be sent by e-mail to someon
     the database, media, recordings, backups, the outbox with e-mails, the key of the installation, the values of
     settings (.env: only the names), passwords. E-mail addresses in logs are replaced by <E-Mail>, long keys and
     the rows PostgreSQL names in an error (DETAIL) by <...>. Logs can still contain account names and identifiers of
-    subjects, LIESMICH.txt says so.
+    subjects, README.txt says so (LIESMICH.txt in a German installation).
 
 Why a tool of its own and not only the button in the app (it calls build of this file): the package is needed most when the app
 does not start.
 ```
 
-### `tools/installer_bauen.py`
+### `tools/build_installer.py`
 
 ```text
 Builds the setup program: one file that installs the framework without Python, Node.js or administrator rights.
 
-    installer_bauen.bat                   package -> package probe -> setup file -> installation probe
-    ... paket                             only the package folder and its probe (needs no Inno Setup)
-    ... werkzeug                          fetches Inno Setup once
+    scripts\build_installer.bat           package -> package probe -> setup file -> installation probe
+    ... package                           only the package folder and its probe (needs no Inno Setup)
+    ... tool                              fetches Inno Setup once
     ... labrecorder                       fetches LabRecorder once
-    ... ohne-probe                        package and setup file, no installation probe
+    ... no-probe                          package and setup file, no installation probe
     ... release                           everything, then the files of a release in build\release (docs/DEVELOPER.md, section 6)
 
 What happens:
   1. The web app is built (frontend/dist), if it is not up to date.
-  2. The package folder build\paket is filled: the program (backend, engine, tools of the start, built web app),
+  2. The package folder build\package is filled: the program (backend, engine, tools of the start, built web app),
      the packages of both venv folders, and a copy of the Python this computer runs the framework with.
      LICENSE, THIRD-PARTY-NOTICES.md and the license texts of the web app (frontend/dist/licenses.md, written by Vite) belong to it.
      Never part of it: database, media, backups, logs, keys, settings files, recordings, tests, node_modules.
@@ -3400,7 +3403,7 @@ What happens:
      empty data folder. Every part answers, everything stops again.
   4. Inno Setup (free, https://jrsoftware.org/isinfo.php) packs the folder into build\setup\EEG-Framework-Setup-<version>.exe;
      a copy lies in the project folder as EEG-Framework-Offline-Installer.exe. LabRecorder is part of it when
-     tools\LabRecorder\ holds it or "labrecorder" fetched it. Next to both lies the guide "Erste Installation" as one HTML
+     tools\LabRecorder\ holds it or "labrecorder" fetched it. Next to both lies the guide "First installation" as one HTML
      file per language, made by frontend\scripts\guide-files.mjs; without Node.js it is left out with a hint.
   5. Installation probe: a second setup file with its own identity is installed without questions into a folder
      below build\ (with a blank and an umlaut in its name), started there the way the start menu entry starts it,
@@ -3408,10 +3411,10 @@ What happens:
      other files has to be refused.
 
 Both downloads (addresses and SHA-256 in INNO and LABRECORDER) are checked before they are used. The web setup downloads from the
-repository named by EEG_REPO, else REPO in this file. Results: test-results\installer\bericht.txt.
+repository named by EEG_REPO, else REPO in this file. Results: test-results\installer\report.txt.
 ```
 
-### `tools/installer/entfernen.iss`
+### `tools/installer/uninstall.iss`
 
 ```text
 Part of both setups: the window that asks about the data when the program is removed. The [Dirs] entry keeps
@@ -3420,7 +3423,16 @@ It asks in InitializeUninstallProgressForm, before the first file goes and befor
 A silent removal (/SILENT, /VERYSILENT) never deletes data.
 ```
 
-### `tools/installer/ordner.iss`
+### `tools/installer/common.iss`
+
+```text
+What both setups share: texts, data folder, start menu, desktop icon, and what an update empties first ([InstallDelete], also the .bat
+files that version 1.0.0 had in the program folder). Icons of version 1.0.0 start tools\fenster.py. StartsVersionOne finds that path in
+the .lnk file; such an icon on the desktop or in the taskbar gets the new program even when the tick for the desktop icon is not set,
+otherwise it would do nothing. Icons of a project folder name another path and stay as they are.
+```
+
+### `tools/installer/folders.iss`
 
 ```text
 Part of all setups: which folder they take. An update empties backend, docs, tools ... in the chosen folder and removing the
@@ -3430,10 +3442,10 @@ twice: on the page with the folder, and in PrepareToInstall, because the page is
 PowerShell is started with its full path: Windows looks into the current folder first, which is the download folder here.
 ```
 
-### `tools/lokalseite.py`
+### `tools/local_page.py`
 
 ```text
-The web server of the two local pages, the test page (testfenster.py) and the setup window (einrichtfenster.py). A small web server that
+The web server of the two local pages, the test page (test_runner_window.py) and the setup window (setup_window.py). A small web server that
 starts programs must not be reachable for others, and a rule about that must not exist twice.
 
     Handler     answers "/" with the page of the window, "/api/ping" with its name (so a second start finds the first) and
@@ -3445,10 +3457,10 @@ starts programs must not be reachable for others, and a rule about that must not
     open_server the first free port of a list, or an error with the text of the window
     running_page the address of a window of the same name that already runs
 
-Part of the installed program, because fenster.py takes open_server for the start page. The two windows are not.
+Part of the installed program, because app_window.py takes open_server for the start page. The two windows are not.
 ```
 
-### `tools/paket.py`
+### `tools/installed_app.py`
 
 ```text
 What an installed copy needs when it starts. An installed copy is the folder the setup program writes: the program with
@@ -3460,10 +3472,10 @@ installation.json, which names its data folder.
   * While the framework runs it holds a named mark (a Windows mutex). The setup program looks for that mark and
     asks to close the framework before it replaces the program.
 
-    python\python.exe tools\paket.py        repairs and says what it did (the setup program calls this)
+    python\python.exe tools\installed_app.py        repairs and says what it did (the setup program calls this)
 
 The data folder notes in version.json which version of the program used it last. The start compares (Launcher.prepare_all in
-tools/starten.py):
+tools/launch.py):
   * the program is NEWER than the data: the database is backed up before it is changed
   * the program is OLDER than the data: the start refuses. A newer version may have changed the database in a
     way the older program does not know; starting anyway could damage data. Nothing is touched.
@@ -3478,15 +3490,15 @@ checks: docs/TESTS.md.
     python tools\project_checks.py                       (test.bat runs it in every suite)
     set EEG_CHECK_ROOT=<folder>&& python tools\project_checks.py    (the self-test checks a sabotaged copy)
 
-The messages are German because the people who run test.bat read them. EEG_SKIP_TOOL_TESTS=1 leaves out tools/werkzeugtests.
-ImportDirectionTests keeps the layers apart (docs/ENTWICKLUNG.md, "Where a file lives"); imports inside functions count as well.
+EEG_SKIP_TOOL_TESTS=1 leaves out tools/tool_tests.
+ImportDirectionTests keeps the layers apart (docs/DESIGN.md, "Where a file lives"); imports inside functions count as well.
 ```
 
-### `tools/python_paket.py`
+### `tools/python_bundle.py`
 
 ```text
 Writes backend/eeg_api/resources/python_pack.json anew, for a newer Pyodide or another library: unpack the full archive of a
-Pyodide release, `python tools/python_paket.py <folder> --nummer <old + 1>`. Libraries Pyodide does not carry (MNE,
+Pyodide release, `python tools/python_bundle.py <folder> --number <old + 1>`. Libraries Pyodide does not carry (MNE,
 NeuroKit2) come from PyPI, pure Python only. The versions named in the guides, THIRD-PARTY-NOTICES.md and the click test
 have to follow.
 ```
@@ -3496,34 +3508,34 @@ have to follow.
 ```text
 Test runner behind test.bat and the test page. The suites, their commands and their results: docs/TESTS.md. A missing prerequisite
 (packages, test browser) is named with the command that installs it; in the menu the runner offers to do it.
-The test centre of the app reads zusammenfassung.txt (services/system/test_centre.py): whoever changes its wording changes both.
+The test centre of the app reads summary.txt (services/system/test_centre.py): whoever changes its wording changes both.
 ```
 
 ### `tools/sabotage.py`
 
 ```text
-Self-test of the safety net (test.bat selbsttest). A copy of the project is made (test-results\<run>\selbsttest-kopie, without data, venv
+Self-test of the safety net (test.bat self-test). A copy of the project is made (test-results\<run>\self-test-copy, without data, venv
 and node_modules). For every probe one typical mistake is built into the COPY, and only the test that has to find it runs against
-it. "erkannt" means that this test fails and names the problem. A probe whose spot in the code no longer exists is "nicht anwendbar":
+it. "found" means that this test fails and names the problem. A probe whose spot in the code no longer exists is "not applicable":
 adjust it here.
 
-Probes that only exchange a text stand in tools/sabotage_proben.json (file, old, new, test, expect); the others, which
-rename files or change JSON, are written here. Layers: projekt, frontend (tests/unit/safety reads the copy over
+Probes that only exchange a text stand in tools/sabotage_probes.json (file, old, new, test, expect); the others, which
+rename files or change JSON, are written here. Layers: project, frontend (tests/unit/safety reads the copy over
 EEG_CHECK_ROOT, vitest.config.js points the import path @ to the copy as well, otherwise an import would test the real
-project), backend, engine, and seiten: vitest runs INSIDE the copy, whose node_modules is a link (a junction on
+project), backend, engine, and pages: vitest runs INSIDE the copy, whose node_modules is a link (a junction on
 Windows) to the real one. The link is taken away before the copy is deleted.
 ```
 
-### `tools/starten.py`
+### `tools/launch.py`
 
 ```text
-Starts all parts in one console window. The desktop icon uses the Launcher of this file through tools\fenster.py; this console start
+Starts all parts in one console window. The desktop icon uses the Launcher of this file through tools\app_window.py; this console start
 is for the lab network mode, the start probe and computers without a Chromium-based browser.
 
-    tools\starten.bat           this computer. The browser opens as soon as all three answer. Closing the window (or
+    tools\launch.bat            this computer. The browser opens as soon as all three answer. Closing the window (or
                                 Ctrl+C) stops everything
-    tools\starten.bat netz      lab network mode (like start.bat lan): the stable server on port 8000 for tablets
-    tools\starten.bat probe     start, check that every part answers, stop again (test.bat startprobe)
+    tools\launch.bat lan        lab network mode (like start.bat lan): the stable server on port 8000 for tablets
+    tools\launch.bat probe      start, check that every part answers, stop again (test.bat start-probe)
 
 What the parts print goes to logs\backend.log, engine.log and frontend.log (overwritten at every start), what
 happens before the start to logs\start.log.
@@ -3532,33 +3544,33 @@ A port counts as taken when something answers there, or when Windows keeps it fo
 bind() is refused with error 10013. An installed copy whose data folder is unknown does not start: its data would lie in the
 program folder, which the next update deletes. A `$` or `%` in the user name is fine, only a variable that was not filled in counts.
 
-With a server (paket.server_active: server.json or EEG_DB_HOST) the check of the connection comes first and stops the
+With a server (installed_app.server_active: server.json or EEG_DB_HOST) the check of the connection comes first and stops the
 start when it fails. The note of the version in the data folder belongs to the database file and is left alone then;
 the server keeps its own. A scheduled change (server_pending.json) runs before everything else and may take hours,
-and so may a restore or a backup with many recordings (STEP_TIMEOUT). A step that is not required and fails is shown as "nicht
-geklappt", and the start goes on. A step that runs when the window is closed is not cut off, it ends by itself.
+and so may a restore or a backup with many recordings (STEP_TIMEOUT). A step that is not required and fails is shown as "did not
+work", and the start goes on. A step that runs when the window is closed is not cut off, it ends by itself.
 ```
 
-### `tools/testfenster.py`
+### `tools/test_runner_window.py`
 
 ```text
-The test page: tick the suites, press start, watch every step turn green or red. It speaks the language of Windows (paket.german), the
-steps and logs of tools/run_tests.py stay German.
+The test page: tick the suites, press start, watch every step turn green or red. It speaks the language of Windows (installed_app.german); the
+output and the logs of tools/run_tests.py are English, shown_text() translates the steps for the page.
 
-    tools\testen.bat                    opens http://127.0.0.1:8020; closing the black window ends the page and a running test
-    pythonw.exe tools\testfenster.py    the test centre of the app: a window of its own (Edge or Chrome); closing it ends
-                                        the page and a running test. The tests run in a console nobody sees
+    tools\test_runner_window.bat                    opens http://127.0.0.1:8020; closing the black window ends the page and a running test
+    pythonw.exe tools\test_runner_window.py         the test centre of the app: a window of its own (Edge or Chrome); closing it ends
+                                                    the page and a running test. The tests run in a console nobody sees
 
-Who may talk to the page: tools/lokalseite.py. It runs nothing but the suites listed in OFFERED, through tools\run_tests.py.
+Who may talk to the page: tools/local_page.py. It runs nothing but the suites listed in OFFERED, through tools\run_tests.py.
 ```
 
-### `tools/testzahlen.py`
+### `tools/count_tests.py`
 
 ```text
 The numbers of tests in docs/TESTS.md, counted from the sources. They stand between markers, <!--n:backend_tests-->429<!--/n-->:
 
-    python tools\testzahlen.py               shows the numbers and whether docs/TESTS.md is up to date
-    python tools\testzahlen.py --schreiben   writes them into docs/TESTS.md
+    python tools\count_tests.py               shows the numbers and whether docs/TESTS.md is up to date
+    python tools\count_tests.py --write       writes them into docs/TESTS.md
 
 The project checks fail when a number is out of date. Counted are test functions in the source code, not runs.
 ```

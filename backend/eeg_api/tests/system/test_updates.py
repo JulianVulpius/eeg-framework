@@ -61,7 +61,7 @@ class DataFolderTests(SimpleTestCase):
             places = json.loads(done.stdout.strip().splitlines()[-1])
             data = Path(folder).resolve()
             for name in ('db', 'media', 'backups', 'outbox', 'lsl', 'cache', 'log'):
-                self.assertIn(data, Path(places[name]).resolve().parents, f'{name} liegt nicht im Datenordner: {places[name]}')
+                self.assertIn(data, Path(places[name]).resolve().parents, f'{name} is not in the data folder: {places[name]}')
             self.assertEqual(Path(places['db']).name, 'db.sqlite3')
             self.assertGreaterEqual(places['key'], 40)
             self.assertTrue((Path(folder) / '.secret_key').is_file())
@@ -84,9 +84,9 @@ class RestoreFromTheDataFolderTests(SimpleTestCase):
                 os.utime(path, (1_790_000_000 + age, 1_790_000_000 + age))
             (backups / 'notiz.txt').write_text('keine Sicherung', encoding='utf-8')
             self.assertEqual([entry['name'] for entry in backup_data.list_backups(backups)], [new.name, old.name],
-                             'die neueste Sicherung steht oben')
+                             'the newest backup is at the top')
             self.assertEqual(backup_data.list_backups(Path(folder) / 'fehlt'), [])
-            self.assertEqual(restore_backup.find_archive(new.name, backups), new, 'der Name aus der Liste genügt')
+            self.assertEqual(restore_backup.find_archive(new.name, backups), new, 'the name from the list is enough')
             self.assertEqual(restore_backup.find_archive(str(old), backups), old)
             self.assertEqual(restore_backup.find_archive('unterordner/' + new.name, backups), Path('unterordner') / new.name)
             self.assertEqual(restore_backup.find_archive('gibt_es_nicht.zip', backups), Path('gibt_es_nicht.zip'))
@@ -94,7 +94,7 @@ class RestoreFromTheDataFolderTests(SimpleTestCase):
             with override_settings(EEG_BACKUP_DIR=str(backups)):
                 call_command('restore_backup', stdout=out)
             text = out.getvalue()
-            self.assertIn(str(backups), text, 'die Liste nennt den Ordner der Sicherungen')
+            self.assertIn(str(backups), text, 'the list names the folder of the backups')
             self.assertLess(text.index(new.name), text.index(old.name))
             self.assertNotIn('notiz.txt', text)
             out = io.StringIO()
@@ -103,8 +103,8 @@ class RestoreFromTheDataFolderTests(SimpleTestCase):
             self.assertIn('none yet', out.getvalue())
 
     def test_restore_bat_asks_the_command_instead_of_looking_into_the_program_folder(self):
-        text = (BACKEND.parent / 'restore.bat').read_text(encoding='utf-8')
-        self.assertNotIn('dir /b', text, 'restore.bat sucht die Sicherungen wieder im Programmordner')
+        text = (BACKEND.parent / 'scripts' / 'restore.bat').read_text(encoding='utf-8')
+        self.assertNotIn('dir /b', text, 'restore.bat looks for the backups in the program folder again')
         self.assertIn('manage.py restore_backup\n', text.replace('\r\n', '\n'))
 
 
@@ -112,12 +112,12 @@ class VersionTests(TestCase):
 
     def test_everybody_sees_the_version_and_only_administrators_see_the_folders(self):
         version = (Path(settings.BASE_DIR).parent / 'VERSION').read_text(encoding='utf-8').strip()
-        self.assertRegex(version, r'^\d+\.\d+\.\d+$', 'VERSION: drei Zahlen wie 0.24.0')
+        self.assertRegex(version, r'^\d+\.\d+\.\d+$', 'VERSION: three numbers like 0.24.0')
         self.assertEqual(settings.EEG_VERSION, version)
         self.assertEqual(APIClient().get('/api/auth/state/').data['version'], version)
         installation = logged_in_client().get('/api/admin/settings/').data['installation']
         self.assertEqual(installation['version'], version)
-        self.assertFalse(installation['installed'], 'die Tests laufen in einem Projektordner')
+        self.assertFalse(installation['installed'], 'the tests run in a project folder')
         self.assertEqual(installation['program_folder'], str(Path(settings.BASE_DIR).parent))
         self.assertEqual(installation['data_folder'], '')
         self.assertIn('database', installation)
@@ -151,13 +151,13 @@ class BackupBeforeUpdateTests(SimpleTestCase):
                 call_command('backup_data', '--before-update', '0.23.0', stdout=out)
                 entries = backup_data.list_backups(backups)
                 self.assertEqual(len(entries), 1, out.getvalue())
-                self.assertRegex(entries[0]['name'], r'^eeg_backup_vor_update_von_0\.23\.0_\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d\.zip$')
-                self.assertFalse(entries[0]['auto'], 'eine Sicherung vor einem Update wird nie automatisch gelöscht')
+                self.assertRegex(entries[0]['name'], r'^eeg_backup_before_update_from_0\.23\.0_\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d\.zip$')
+                self.assertFalse(entries[0]['auto'], 'a backup before an update is never deleted automatically')
                 with zipfile.ZipFile(backups / entries[0]['name']) as archive:
                     names = archive.namelist()
                     self.assertIn('backend/db.sqlite3', names)
                     self.assertFalse([name for name in names if 'gross.mp4' in name],
-                                     'der Start darf nicht auf Gigabytes von Medien warten')
+                                     'the start must not wait for gigabytes of media')
                     restored = Path(folder) / 'zurueck.sqlite3'
                     restored.write_bytes(archive.read('backend/db.sqlite3'))
                 with sqlite3.connect(restored) as link:
@@ -167,15 +167,15 @@ class BackupBeforeUpdateTests(SimpleTestCase):
                 self.assertTrue(backup_data.auto_backup_due(backups, 1))
                 database.unlink()
                 out = io.StringIO()
-                call_command('backup_data', '--before-update', 'unbekannt', stdout=out)
-                self.assertFalse(database.exists(), 'eine Sicherung legt keine leere Datenbank an')
+                call_command('backup_data', '--before-update', 'unknown', stdout=out)
+                self.assertFalse(database.exists(), 'a backup creates no empty database')
                 self.assertEqual(len(backup_data.list_backups(backups)), 1)
                 self.assertIn('nothing to back up', out.getvalue())
 
     def test_the_version_in_the_file_name_cannot_leave_the_backup_folder(self):
-        self.assertEqual(backup_data.update_prefix('0.23.0'), 'eeg_backup_vor_update_von_0.23.0_')
-        self.assertEqual(backup_data.update_prefix('../../Windows\\x'), 'eeg_backup_vor_update_von_....Windowsx_')
-        self.assertEqual(backup_data.update_prefix(''), 'eeg_backup_vor_update_von_unbekannt_')
-        self.assertLessEqual(len(backup_data.update_prefix('9' * 200)), 50)
+        self.assertEqual(backup_data.update_prefix('0.23.0'), 'eeg_backup_before_update_from_0.23.0_')
+        self.assertEqual(backup_data.update_prefix('../../Windows\\x'), 'eeg_backup_before_update_from_....Windowsx_')
+        self.assertEqual(backup_data.update_prefix(''), 'eeg_backup_before_update_from_unknown_')
+        self.assertLessEqual(len(backup_data.update_prefix('9' * 200)), 51)
         for version in ('0.23.0', '../../x', 'a b/c'):
             self.assertNotRegex(backup_data.update_prefix(version), r'[\\/ ]')

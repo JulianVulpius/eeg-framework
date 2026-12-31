@@ -569,10 +569,12 @@ class BackupFileTests(SimpleTestCase):
             backup_data.write_backup(target, self.db)
         self.assertEqual(list(self.root.glob('eeg_backup_auto_*')), [])
         self.assertTrue(backup_data.auto_backup_due(self.root, 1))
-        old, running = (self.root / f'eeg_backup_{name}.zip{backup_data.PART_SUFFIX}' for name in ('alt', 'laeuft'))
-        for part in (old, running):
+        old, running, version_one = (self.root / f'eeg_backup_{name}' for name in (
+            f'old.zip{backup_data.PART_SUFFIX}', f'running.zip{backup_data.PART_SUFFIX}', 'old.zip.teil'))
+        for part in (old, running, version_one):
             part.write_bytes(b'')
-        os.utime(old, (0, 0))
+        for part in (old, version_one):
+            os.utime(part, (0, 0))
         backup_data.write_backup(target, self.db)
         self.assertFalse(backup_data.auto_backup_due(self.root, 1))
-        self.assertEqual((old.exists(), running.exists()), (False, True))
+        self.assertEqual((old.exists(), running.exists(), version_one.exists()), (False, True, False))

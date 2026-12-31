@@ -7,5 +7,5 @@ Unicorn EEG, the pulse of smartwatches and the live view. The engine is a progra
 stay on time while an export runs. To use the program you do nothing here.
 
 **For developers:** `sources/` holds one source per device, `tests/` the tests. How to set it up:
-[developer guide](../docs/DEVELOPER.md). How to connect a device: [biomarker-adapter.md](../docs/biomarker-adapter.md)
-(German). What the files do: [modules.md](../docs/modules.md).
+[developer guide](../docs/DEVELOPER.md). How to connect a device: [biomarker-adapter.md](../docs/biomarker-adapter.md).
+What the files do: [modules.md](../docs/modules.md).

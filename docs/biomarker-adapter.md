@@ -1,36 +1,36 @@
-# Ein neues Gerät anbinden
+# Connecting a new device
 
-Diese Anleitung gilt für jedes Gerät, das Werte über die Zeit liefert: Hautleitwert, Atmung, Eye-Tracking, Pulsoximeter,
-fNIRS, Bewegung und andere. Am Ende erscheint das Gerät auf der Seite **Geräte & Aufnahme**, zeigt seine Werte live und
-landet mit EEG und Markern **in derselben Datei**, mit gemeinsamer Zeit.
+This guide is for every device that delivers values over time: skin conductance, breathing, eye tracking, pulse oximeter, fNIRS,
+movement and others. At the end the device appears on the page **Devices & recording**, shows its values live and lands **in the
+same file** as EEG and markers, with one common time.
 
-Schon eingebaut sind das g.tec Unicorn, Smartwatches und Brustgurte. Für sie brauchen Sie diese Anleitung nicht.
+The g.tec Unicorn, smartwatches and chest straps are already built in. You do not need this guide for them.
 
-**Ihr Gerät sendet schon über LSL?** Dann brauchen Sie sie auch nicht. Öffnen Sie *Geräte & Aufnahme*, dort das Fenster
-*Geräte*. Unter *Sichtbare Streams* zeigt **Live ansehen** das Signal, und LabRecorder nimmt es ohne weitere Schritte auf.
+**Your device already sends over LSL?** Then you do not need it either. Open *Devices & recording* and there the window *Devices*.
+Under *Visible streams* **Watch live** shows the signal, and LabRecorder records it without any further steps.
 
-## 0. Brauchen Sie LSL überhaupt?
+## 0. Do you need LSL at all?
 
-* **Ohne LSL (einfach).** Der Unicorn Recorder nimmt das EEG auf, und die *Präsentation* schickt die Marker direkt dorthin.
-  Jedes langsame Signal (Puls, Hautleitwert, Atmung, Temperatur) nehmen Sie auf der Seite **Geräte & Aufnahme** auf. Jeder
-  Wert bekommt dort die Uhrzeit des Laptops. Auch die Marker richten sich nach dieser Uhr, deshalb zeigt der Bericht beides
-  auf einer Zeitachse. Die Genauigkeit ist so gut wie die Übertragung, bei Bluetooth also einige zehn Millisekunden.
-* **Mit LSL (alles in einer Datei).** Das ist nötig, wenn zwei Geräte auf Millisekunden zusammenpassen müssen oder wenn ein
-  schnelles Signal mit dem EEG in eine XDF-Datei soll. Darum geht es ab Abschnitt 1.
+* **Without LSL (simple).** The Unicorn Recorder records the EEG, and the *presentation* sends the markers straight to it. You record
+  every slow signal (pulse, skin conductance, breathing, temperature) on the page **Devices & recording**. Every value gets the time
+  of the laptop there. The markers follow this clock, too, so the report shows both on one time axis. It is as exact as the
+  transmission, with Bluetooth that means some tens of milliseconds.
+* **With LSL (everything in one file).** You need this when two devices have to match to the millisecond or when a fast signal should
+  go into one XDF file with the EEG. The sections from 1 on are about this.
 
-**Ein Signal ohne LSL senden.** Dafür müssen Sie am Programm nichts ändern. Das Gerät, ein Handy oder ein kleines Programm
-öffnet `ws://<Laptop>:8001/ws/heartrate` und schickt für jeden Wert eine Zeile JSON:
+**Sending a signal without LSL.** You do not have to change the program for this. The device, a phone or a small program opens
+`ws://<laptop>:8001/ws/heartrate` and sends one line of JSON for every value:
 
 ```json
 {"kind": "EDA", "value": 3.21, "timestamp": 1765000000.25}
 ```
 
-* `kind` ist das Kürzel einer Signalart aus *Verwaltung → Laborlisten → Biosignalarten*. Dort stehen Name und Einheit. Fehlt
-  die Art, zeigt die Seite das Kürzel und sagt, was Sie anlegen müssen. Ohne `kind` oder mit `{"bpm": 72}` ist es der Puls.
-* `timestamp` ist freiwillig. Es ist die Zeit auf der Uhr des Geräts und wird mitgespeichert.
-* Senden Sie nur mit einem Gerät je Signalart. Bei zweien warnt die Seite, trennen lassen sich die Werte später nicht.
+* `kind` is the short form of a type from *Administration → Lab lists → Biosignal types*. Name and unit are there. If the type is
+  missing, the page shows the short form and says what you have to create. Without `kind` or with `{"bpm": 72}` it is the pulse.
+* `timestamp` is voluntary. It is the time on the clock of the device and is saved along.
+* Send with only one device per type. With two the page warns, and the values cannot be separated later.
 
-Beispiel in Python (`pip install websockets`):
+Example in Python (`pip install websockets`):
 
 ```python
 import asyncio, json, time, websockets
@@ -38,51 +38,50 @@ import asyncio, json, time, websockets
 async def main():
     async with websockets.connect("ws://localhost:8001/ws/heartrate") as hub:
         while True:
-            await hub.send(json.dumps({"kind": "EDA", "value": lies_sensor(), "timestamp": time.time()}))
+            await hub.send(json.dumps({"kind": "EDA", "value": read_sensor(), "timestamp": time.time()}))
             await asyncio.sleep(0.25)
 
 asyncio.run(main())
 ```
 
-Das Signal erscheint dann auf der Seite. Aufgezeichnet wird immer das Signal, das Sie dort gewählt haben. Die Quelle *Smartwatch*
-darf daneben laufen. In ihren eigenen Stream nimmt sie nur Werte auf, deren `kind` zu ihrem *LSL-Typ* passt.
+The signal then appears on the page. The signal you chose there is the one that is recorded. The source *Smartwatch* may run next to
+it. It takes only values into its own stream whose `kind` matches its *LSL type*.
 
-**Warum nicht als Add-on?** Add-ons laufen abgeschottet und bekommen mit Absicht keinen Zugriff auf Bluetooth, USB oder das
-Netzwerk. Der Zugriff ginge nur in manchen Browsern, bräuchte jedes Mal eine Freigabe und würde die Abschottung aufheben. Sendet
-ein Gerät nicht von selbst, schreiben Sie ein kleines Programm wie oben oder eine Quelle für die Engine (Fall C).
+**Why not as an add-on?** Add-ons run sealed off and on purpose get no access to Bluetooth, USB or the network. Such access would
+work in some browsers only, would need a permission every time and would lift the seal. If a device does not send by itself, write a
+small program as above or a source for the engine (case C).
 
-## 1. Welcher Fall liegt vor?
+## 1. Which case is it?
 
-| Fall | Beispiel | Was zu tun ist |
+| Case | Example | What to do |
 |---|---|---|
-| **A: Das Gerät hat eine eigene LSL-App** | Unicorn LSL, viele Eye-Tracker, OpenBCI GUI, Muse (BlueMuse) | Nichts. LabRecorder und **Live ansehen** sehen den Stream sofort. Nur wenn er seine Kanäle nicht benennt, lohnen sich ein paar Zeilen (Abschnitt 3). |
-| **B: Das Gerät oder seine App sendet über das Netzwerk** | App auf Smartwatch oder Handy | Die App schickt JSON an `ws://<Laptop>:8001/ws/biomarker` (Abschnitt 5). An der Engine müssen Sie nichts ändern. |
-| **C: Die Engine liest das Gerät selbst** | Sensor am COM-Port, Bluetooth, SDK des Herstellers | Kopieren Sie `engine/sources/_template.py` und füllen Sie es aus (Abschnitt 4). Ein fertiges Beispiel ist `ble_heartrate.py`. |
+| **A: the device has an LSL app of its own** | Unicorn LSL, many eye trackers, OpenBCI GUI, Muse (BlueMuse) | Nothing. LabRecorder and **Watch live** see the stream at once. Only if it does not name its channels a few lines are worth it (section 3). |
+| **B: the device or its app sends over the network** | app on a smartwatch or phone | The app sends JSON to `ws://<laptop>:8001/ws/biomarker` (section 5). You do not have to change the engine. |
+| **C: the engine reads the device itself** | sensor on a COM port, Bluetooth, SDK of the manufacturer | Copy `engine/sources/_template.py` and fill it in (section 4). A finished example is `ble_heartrate.py`. |
 
-Nehmen Sie im Zweifel A vor B und B vor C. Die LSL-App des Herstellers ist fast immer genauer als eine eigene Lösung.
+If in doubt, take A before B and B before C. The LSL app of the manufacturer is almost always more exact than a solution of your own.
 
-## 2. Drei Begriffe
+## 2. Three terms
 
-* **Stream:** eine Datenquelle mit Name, Typ (`EEG`, `HeartRate`, `EDA`, `Markers` …), Kanälen und Rate in Hz. Die Rate `0`
-  heißt unregelmäßig, z. B. ein Wert pro Herzschlag.
-* **Zeitstempel:** Jeder Wert trägt die LSL-Zeit (`lsl_support.local_clock()`) des Augenblicks, in dem er *gemessen*
-  wurde, nicht die Zeit seiner Ankunft. Hat das Gerät eine eigene Uhr, rechnen Sie deren Zeit in die LSL-Zeit um. So
-  macht es die Smartwatch-Brücke.
-* **source_id:** die feste Kennung des Streams. Bleibt sie gleich, verbindet sich LabRecorder nach einem Neustart der Quelle
-  von selbst wieder.
+* **Stream:** a source of data with name, type (`EEG`, `HeartRate`, `EDA`, `Markers` …), channels and rate in Hz. The rate `0` means
+  irregular, for example one value per heartbeat.
+* **Time stamp:** every value carries the LSL time (`lsl_support.local_clock()`) of the moment it was *measured*, not the time of its
+  arrival. If the device has a clock of its own, convert its time into the LSL time. The smartwatch bridge does it like this.
+* **source_id:** the fixed name of the stream. If it stays the same, LabRecorder connects again by itself after a restart of the
+  source.
 
-## 3. Fall A: Kanalnamen für ein Gerät mit eigener LSL-App
+## 3. Case A: channel names for a device with its own LSL app
 
-Nennt der Stream seine Kanäle nicht, zeigt die Live-Ansicht `ch1`, `ch2` und so weiter. Eine Datei wie
-`engine/sources/mein_eyetracker.py` ergänzt die Namen:
+If the stream does not name its channels, the live view shows `ch1`, `ch2` and so on. A file like `engine/sources/my_eyetracker.py`
+adds the names:
 
 ```python
 from .lsl_inlet import LslInletSource
 
 
-class MeinEyetrackerSource(LslInletSource):
-    kind = "mein_eyetracker"
-    label = "Eye-Tracker (über seine LSL-App)"
+class MyEyetrackerSource(LslInletSource):
+    kind = "my_eyetracker"
+    label = "Eye tracker (through its LSL app)"
     modality = "EYE"
 
     @classmethod
@@ -91,47 +90,44 @@ class MeinEyetrackerSource(LslInletSource):
 
     @classmethod
     def default_labels(cls, count):
-        return ["x", "y", "pupille"] if count == 3 else super().default_labels(count)
+        return ["x", "y", "pupil"] if count == 3 else super().default_labels(count)
 ```
 
-`match` sagt, für welche Streams die Namen gelten. Starten Sie danach die Engine neu. Ein vollständiges Beispiel ist
-`unicorn.py`.
+`match` says for which streams the names apply. Restart the engine afterwards. A complete example is `unicorn.py`.
 
-## 4. Fall C: eine eigene Quelle
+## 4. Case C: a source of your own
 
-1. Kopieren Sie `engine/sources/_template.py`, z. B. nach `engine/sources/eda_sensor.py`. Dateien mit `_` am Anfang übergeht
-   die Engine.
-2. Füllen Sie die Vorlage aus:
-   * `kind` (eindeutig und klein geschrieben), `label`, `modality` (Kürzel aus *Verwaltung → Laborlisten → Biosignalarten*) und
+1. Copy `engine/sources/_template.py`, for example to `engine/sources/eda_sensor.py`. The engine skips files that start with `_`.
+2. Fill in the template:
+   * `kind` (unique and in lower case), `label`, `modality` (short form from *Administration → Lab lists → Biosignal types*) and
      `description`
-   * `config_fields`: Einstellungen, die vor dem Start abgefragt werden. Möglich sind `text`, `number`, `select`, `stream` und
-     `device`, also eine Auswahl aus den Geräten, die `discover()` oder `discover_async()` findet
-     (`{uid, name, rssi, suggested}`)
-   * `requirement_error()`: ein Text, wenn auf diesem Rechner etwas fehlt, z. B. ein Paket. Die Quelle steht dann als „nicht
-     verfügbar“ mit diesem Hinweis in der App
-   * `stream_spec()`: Name, LSL-Typ, Kanäle mit Einheit, Rate und `source_id`
-   * `run(emit)`: Hier öffnen Sie das Gerät, lesen in einer Schleife und rufen `emit([[wert1, wert2]], [zeitstempel])` auf.
-     Aufrufe, die blockieren, gehören in einen Thread: `await asyncio.to_thread(geraet.read)`. Fehler, die die
-     Versuchsleitung beheben kann, melden Sie mit `raise SourceError("COM3 not found")`
-   * Texte: Schreiben Sie sie englisch und tragen Sie die deutsche Fassung in `engine/german.py` ein. Ein Text ohne Eintrag
-     erscheint in beiden Sprachen so, wie er dasteht.
-   * `close()`: schließt die Verbindung
-3. Starten Sie die Engine neu. Die Quelle steht dann unter **Geräte & Aufnahme** im Fenster *Geräte*. Lässt sich die Datei nicht
-   laden, steht der Fehler dort, und die Engine läuft trotzdem weiter.
-4. Schreiben Sie einen Test nach dem Vorbild von `engine/tests/test_live_and_sources.py` (Klasse `ManagerTests`). Führen Sie ihn
-   im Ordner `engine` aus: `venv\Scripts\python.exe -m unittest discover -s tests -v`.
+   * `config_fields`: settings that are asked for before the start. Possible are `text`, `number`, `select`, `stream` and `device`,
+     a choice of the devices that `discover()` or `discover_async()` finds (`{uid, name, rssi, suggested}`)
+   * `requirement_error()`: a text when something is missing on this computer, for example a package. The source is then "not
+     available" in the app, with this hint
+   * `stream_spec()`: name, LSL type, channels with unit, rate and `source_id`
+   * `run(emit)`: open the device here, read in a loop and call `emit([[value1, value2]], [time_stamp])`. Calls that block belong into
+     a thread: `await asyncio.to_thread(device.read)`. Report errors that the team can fix with
+     `raise SourceError("COM3 not found")`
+   * texts: write them in English and add the German version in `engine/german.py`. A text without an entry appears in both languages
+     as it is
+   * `close()`: closes the connection
+3. Restart the engine. The source is then under **Devices & recording** in the window *Devices*. If the file cannot be loaded, the
+   error is shown there, and the engine keeps running.
+4. Write a test after the model of `engine/tests/test_live_and_sources.py` (class `ManagerTests`). Run it in the folder `engine`:
+   `venv\Scripts\python.exe -m unittest discover -s tests -v`.
 
-**Das übernimmt die Engine für Sie:** den LSL-Stream mit Kanalnamen und Einheiten, das Aussortieren von Werten mit falscher
-Kanalzahl, das Messen der Rate, die Live-Ansicht, den Stand in der App und das Aufräumen beim Stoppen oder bei einem Fehler.
+**The engine does this for you:** the LSL stream with channel names and units, sorting out values with the wrong number of channels,
+measuring the rate, the live view, the state in the app and tidying up at the stop or after an error.
 
-**Ein Beispiel** ist `engine/sources/ble_heartrate.py`. Es sucht Bluetooth-Geräte mit dem üblichen Herzfrequenzprofil, liest Puls
-und Abstände der Schläge, schätzt den Zeitpunkt jedes Schlags und verbindet sich nach einem Abbruch selbst neu. Fehlt das Paket
-`bleak`, nennt `requirement_error()` den Befehl zum Installieren.
+**One example** is `engine/sources/ble_heartrate.py`. It looks for Bluetooth devices with the usual heart rate profile, reads pulse and
+the intervals of the beats, estimates the moment of every beat and connects again by itself after a break. If the package `bleak` is
+missing, `requirement_error()` names the command that installs it.
 
-## 5. Fall B: was eine App sendet
+## 5. Case B: what an app sends
 
-Die App verbindet sich mit `ws://<IP des Laptops>:8001/ws/biomarker`. Die Adresse steht auf der Seite *Geräte & Aufnahme* bei der
-Quelle *Smartwatch*. Jede Nachricht ist ein JSON-Objekt:
+The app connects to `ws://<IP of the laptop>:8001/ws/biomarker`. The address is on the page *Devices & recording* at the source
+*Smartwatch*. Every message is a JSON object:
 
 ```json
 {"type": "hello", "device": "Galaxy Watch 6", "code": "482913"}
@@ -140,49 +136,48 @@ Quelle *Smartwatch*. Jede Nachricht ist ein JSON-Objekt:
 {"type": "samples", "items": [{"value": 71, "ts": 1731650000000}, {"value": 72, "ts": 1731650001000}]}
 ```
 
-* **`ts`** ist die Messzeit auf dem Gerät in Millisekunden oder Sekunden seit 1970. Sie ist freiwillig, aber empfohlen. Die Engine
-  nutzt sie nur zusammen mit dem Abgleich der Uhren, sonst gilt die Ankunftszeit.
-* **Uhren abgleichen:** Die Engine schickt gleich nach dem Verbinden und dann alle 5 Sekunden `{"type": "ping", "t0": …}`. Antwortet die App sofort mit
-  `{"type": "pong", "t0": <t0 zurück>, "t1": <Gerätezeit in ms beim Empfang>}`, rechnet die Engine die Zeiten des Geräts genau auf
-  die LSL-Uhr um. Ohne diese Antwort gilt die Ankunftszeit. Stellt sich die Uhr des Geräts während der Messung um, gilt die neue
-  Zeit ab dem nächsten Abgleich, also nach höchstens 5 Sekunden. Verbindet sich die App nach einer Unterbrechung neu und sendet
-  `hello` mit demselben Gerätenamen, gilt der letzte Abgleich noch 10 Minuten. So behalten auch nachgereichte Werte ihre Zeit.
-* **Nachgereichte Werte** dürfen bis zu 10 Minuten alt sein. Ältere zeichnet die Engine nicht auf, zählt sie auf der Seite als
-  verworfen und antwortet mit `TOO_OLD`. Liegt `ts` mehr als einen Tag zurück oder in der Zukunft, ist es keine brauchbare Uhrzeit,
-  und es gilt die Ankunftszeit. Senden Sie gespeicherte Werte erst, nachdem Ihre App den ersten `ping` beantwortet hat. Ohne
-  Abgleich bekommen sie alle die Ankunftszeit.
-* **Mehrere Werte** (`values`) brauchen dieselbe Zahl von Kanälen, die bei der Quelle eingestellt ist (Feld *Kanäle*). Sonst
-  antwortet die Engine mit `{"type": "error", …}`.
-* **Nur bei laufender Quelle:** In den LSL-Stream kommen Werte nur, während die Quelle *Smartwatch* gestartet ist.
-* **Höchstens 1 MB je Nachricht:** Bei einer größeren Nachricht trennt die Engine die Verbindung, weil sie sonst die Marker
-  aufhält. Teilen Sie gespeicherte Werte auf mehrere Nachrichten auf.
-* **Webseiten:** Eine Seite aus dem Internet darf keine Werte senden, eine als Datei geöffnete Seite auch nicht. Eine eigene
-  Webseite im Labornetz geht über ihre IP-Adresse, sonst tragen Sie ihre Adresse in `ENGINE_ALLOWED_ORIGINS` ein.
-* **`/ws/heartrate`:** Auch Werte von dieser Adresse kommen in den Stream, solange die Quelle läuft. Nennt ein Wert seine Art
-  (`kind`), muss sie zum *LSL-Typ* der Quelle passen: `HR` zu `HeartRate`, `EDA` zu `EDA`. Beim Typ `Other` zählt jede Art.
-  Senden Sie jeden Wert nur an eine der beiden Adressen. Sonst zählt er doppelt, und die Seite warnt wie bei zwei Geräten.
-* **Kopplungscode (freiwillig):** Starten Sie die Quelle mit *Kopplungscode verlangen: Ja*, zeigt die Seite einen sechsstelligen
-  Code. Die App sendet ihn als `"code"` in der `hello`-Nachricht. Die Antwort
-  `{"type": "welcome", …, "pairing_required": true, "paired": true}` bestätigt das. Ohne Kopplung verwirft die Engine die Werte und
-  antwortet mit `PAIRING_REQUIRED`, ein falscher Code ergibt `WRONG_CODE`. Nach 5 falschen Codes von einer Adresse folgt
-  `TOO_MANY_ATTEMPTS`, bis jemand auf der Seite *Neuer Code* klickt. Gekoppelte Geräte bleiben gekoppelt. Über `/ws/heartrate` ist
-  keine Kopplung möglich, deshalb zeichnet die Engine dort bei verlangtem Code nichts auf.
+* **`ts`** is the time of the measurement on the device in milliseconds or seconds since 1970. It is voluntary but recommended. The
+  engine uses it only together with the comparison of the clocks, otherwise the time of arrival counts.
+* **Comparing the clocks:** the engine sends `{"type": "ping", "t0": …}` right after the connection and then every 5 seconds. If the app
+  answers at once with `{"type": "pong", "t0": <t0 back>, "t1": <device time in ms on receipt>}`, the engine converts the times of the
+  device exactly to the LSL clock. Without this answer the time of arrival counts. If the clock of the device is set during the
+  measurement, the new time counts from the next comparison on, so after at most 5 seconds. If the app connects again after a break and
+  sends `hello` with the same device name, the last comparison stays valid for 10 minutes. That way values delivered later keep their
+  time, too.
+* **Values delivered later** may be up to 10 minutes old. The engine does not record older ones, counts them as dropped on the page and
+  answers with `TOO_OLD`. If `ts` is more than a day back or in the future, it is no usable time, and the time of arrival counts. Send
+  stored values only after your app has answered the first `ping`. Without a comparison they all get the time of arrival.
+* **Several values** (`values`) need the same number of channels that is set at the source (field *Channels*). Otherwise the engine
+  answers with `{"type": "error", …}`.
+* **Only with a running source:** values get into the LSL stream only while the source *Smartwatch* is started.
+* **At most 1 MB per message:** with a larger message the engine cuts the connection because it would hold up the markers. Split stored
+  values into several messages.
+* **Web pages:** a page from the internet may not send values, nor may a page opened as a file. A web page of your own in the lab
+  network works through its IP address, otherwise add its address to `ENGINE_ALLOWED_ORIGINS`.
+* **`/ws/heartrate`:** values from this address also get into the stream while the source is running. If a value names its type
+  (`kind`), it has to match the *LSL type* of the source: `HR` for `HeartRate`, `EDA` for `EDA`. With the type `Other` every type
+  counts. Send every value to only one of the two addresses. Otherwise it counts twice, and the page warns as for two devices.
+* **Pairing code (voluntary):** if you start the source with *Require a pairing code: Yes*, the page shows a code of six digits. The app
+  sends it as `"code"` in the message `hello`. The answer `{"type": "welcome", …, "pairing_required": true, "paired": true}` confirms
+  it. Without pairing the engine drops the values and answers with `PAIRING_REQUIRED`, a wrong code gives `WRONG_CODE`. After 5 wrong
+  codes from one address `TOO_MANY_ATTEMPTS` follows until somebody clicks *New code* on the page. Paired devices stay paired. Pairing
+  is not possible over `/ws/heartrate`, so the engine records nothing there when a code is required.
 
-## 6. Prüfen, ob alles stimmt
+## 6. Check that everything is right
 
-1. Unter *Geräte & Aufnahme → Sichtbare Streams* steht der neue Stream und ist nicht als „doppelt“ markiert.
-2. Die Live-Ansicht zeigt glaubhafte Werte. Bei EEG mit fester Rate kommt die Signalqualität je Elektrode von selbst
-   dazu. Kanäle wie `AccX`, `Battery` oder `Counter` werden dabei übergangen.
-3. Machen Sie mit LabRecorder eine kurze Testaufnahme und importieren Sie die Datei. Im Bericht stehen Stream, Zahl der Werte und
-   Dauer. Die tatsächliche Rate sollte nahe an der eingestellten liegen.
-4. Prüfen Sie die Zeit: Senden Sie einen Marker, während am Gerät etwas Eindeutiges passiert, z. B. ein Klatschen. Vergleichen Sie
-   beides in der XDF-Datei, z. B. mit `pyxdf` oder MNE-Python.
+1. Under *Devices & recording → Visible streams* the new stream is listed and not marked as "duplicate".
+2. The live view shows believable values. For EEG with a fixed rate the signal quality per electrode is added by itself. Channels like
+   `AccX`, `Battery` or `Counter` are left out of it.
+3. Make a short test recording with LabRecorder and import the file. The report shows stream, number of values and duration. The real
+   rate should be close to the one that is set.
+4. Check the time: send a marker while something clear happens at the device, for example a clap. Compare both in the XDF file, for
+   example with `pyxdf` or MNE-Python.
 
-## 7. Grenzen
+## 7. Limits
 
-* Eine eigene Quelle läuft nur einmal. Für zwei gleiche Geräte legen Sie eine zweite Klasse mit anderem `kind` an. Fertige
-  LSL-Streams können Sie beliebig viele zugleich live ansehen.
-* Die Engine wertet nichts aus. Der Bericht zeigt unter *Inhalt ansehen* eine Übersicht und die Mittelwerte zwischen den Markern.
-  Genaue Analysen machen Sie außerhalb, z. B. mit dem Analyseskript im Export, MNE-Python oder EEGLAB.
-* Ohne Kopplungscode nimmt die Smartwatch-Brücke Werte von jedem Gerät im Netz an. Der Code schützt vor fremden Geräten,
-  verschlüsselt aber nichts.
+* A source of your own runs only once. For two equal devices create a second class with another `kind`. You can watch any number of
+  finished LSL streams live at the same time.
+* The engine evaluates nothing. The report shows an overview and the means between the markers under *View content*. Do exact analyses
+  outside, for example with the analysis script in the export, MNE-Python or EEGLAB.
+* Without a pairing code the smartwatch bridge accepts values from every device in the network. The code protects against foreign
+  devices but encrypts nothing.

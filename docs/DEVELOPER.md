@@ -1,18 +1,18 @@
 # Developer guide
 
 How to get the project folder running, test it, change it and publish a release. If you only want to use the program, take the
-installer instead ([INSTALLATION.en.md](INSTALLATION.en.md)).
+installer instead ([INSTALLATION.md](INSTALLATION.md)).
 
 | You want to | Start here |
 |---|---|
-| find the code of a topic | [ENTWICKLUNG.md, "Where a file lives"](ENTWICKLUNG.md#where-a-file-lives) and the [words of the code](ENTWICKLUNG.md#words-of-the-code-and-words-of-the-app) |
-| know why something is built the way it is | [ENTWICKLUNG.md](ENTWICKLUNG.md), for a single file its section in [modules.md](modules.md) |
+| find the code of a topic | [DESIGN.md, "Where a file lives"](DESIGN.md#where-a-file-lives) and the [words of the code](DESIGN.md#words-of-the-code-and-words-of-the-app) |
+| know why something is built the way it is | [DESIGN.md](DESIGN.md), for a single file its section in [modules.md](modules.md) |
 | change a table | [datamodel.md](datamodel.md), section *Migrations* |
 | fix a bug | [section 8](#8-project-rules), "Fixing a bug" |
 | add a question type | [modules.md](modules.md), section `questionTypes.js`: every place that has to know it |
 | add a kind of component | [modules.md](modules.md), sections `RunnerBlock.vue` and `componentKinds.js` |
-| connect a device | [biomarker-adapter.md](biomarker-adapter.md) (German) |
-| write an add-on | [addons.md](addons.md) (German) |
+| connect a device | [biomarker-adapter.md](biomarker-adapter.md) |
+| write an add-on | [addons.md](addons.md) |
 | build a release | [section 6](#6-release) |
 
 ## 1. The parts
@@ -33,7 +33,7 @@ You need Windows 10 or 11, Python 3.12 or newer and Node.js 20.19+ or 22.12+. Gi
 **Without a project folder:** run `EEG-Framework-Dev-Installer.exe` from the
 [release page](https://github.com/JulianVulpius/eeg-framework/releases/latest). It installs Git, Python and Node.js
 with winget where they are missing, clones the repository and opens the setup window. Its log:
-`%LOCALAPPDATA%\EEG Framework Entwicklung\einrichtung.log`.
+`%LOCALAPPDATA%\EEG Framework Development\setup.log`.
 
 **With a project folder:** double-click `setup.bat`. A window shows every step with its state:
 
@@ -43,11 +43,11 @@ with winget where they are missing, clones the repository and opens the setup wi
 4. installs the packages of the web app,
 5. installs the test browser of the click tests (about 150 MB, the app works without it),
 6. puts the icon **EEG Framework** on the desktop. If an installed copy already owns that name, the icon is
-   called **EEG Framework (Projektordner)**.
+   called **EEG Framework (project folder)**.
 
 Steps that are already done are skipped, so a second run takes seconds. Run `setup.bat` again after every
-`git pull`. `setup.bat pruefen` only checks and changes nothing. `setup.bat ohne-symbole` leaves out the desktop
-icon. The log of the last run: `test-results\einrichtung.log`.
+`git pull`. `setup.bat check` only checks and changes nothing. `setup.bat no-icons` leaves out the desktop
+icon. The log of the last run: `test-results\setup.log`.
 
 By hand, in cmd (not PowerShell):
 
@@ -75,8 +75,8 @@ folder is moved or renamed.
 | `start.bat lan` | Lab network mode for tablets: builds the web app when its files changed and serves it on port 8000. The window shows the address for other devices. Only in a trusted network (plain HTTP). |
 | `start.bat lan dev` | Lab network mode with the development servers (address `:5173`). |
 | `start.bat lsl` | Like `start.bat`, and starts LabRecorder. |
-| `start.bat kiosk` or `kiosk.bat` | Opens the app full screen for the subject. Close with Alt+F4. |
-| `tools\starten.bat` | One console window starts everything and opens the default browser. Used when neither Edge nor Chrome is installed. |
+| `start.bat kiosk` or `scripts\kiosk.bat` | Opens the app full screen for the subject. Close with Alt+F4. |
+| `tools\launch.bat` | One console window starts everything and opens the default browser. Used when neither Edge nor Chrome is installed. |
 
 Check the engine: http://localhost:8001/health shows `"status": "ok"`.
 
@@ -85,7 +85,7 @@ The first start asks for the first administrator. Locked out: in `backend` run
 
 **Settings** are environment variables with defaults for one laptop. The backend also reads `backend\.env`
 (template: `backend\.env.example`), the web app `frontend\.env` (template: `frontend\.env.example`). All variables:
-[ENTWICKLUNG.md, section 7](ENTWICKLUNG.md#7-configuration). The most used:
+[DESIGN.md, section 7](DESIGN.md#7-configuration). The most used:
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -97,7 +97,7 @@ The first start asks for the first administrator. Locked out: in `backend` run
 **Database:** one computer uses SQLite (`backend\db.sqlite3`), several computers share a PostgreSQL server. Users switch
 in the app (*Administration → Server & computers*); the choice is stored in `server.json` next to the database file. The
 variables above override it. `EEG_DB_PATH` always means SQLite. Why both exist:
-[ENTWICKLUNG.md, section 6](ENTWICKLUNG.md#6-decisions).
+[DESIGN.md, section 6](DESIGN.md#6-decisions).
 
 ## 4. Recording
 
@@ -114,12 +114,12 @@ log line is lost.
 3. Unicorn LSL is part of the g.tec Unicorn Suite. Only one program can use the Unicorn at a time: Unicorn LSL or
    the Unicorn Recorder.
 4. Heart rate over Bluetooth needs `bleak`: in `engine` run `venv\Scripts\python.exe -m pip install bleak`.
-5. Devices on other computers: run `firewall_lsl.bat` as administrator on each one and set the network to
+5. Devices on other computers: run `scripts\firewall_lsl.bat` as administrator on each one and set the network to
    *Private* in Windows.
 
-Without hardware: start the source *Testsignal* on the page *Devices & recording*, or make a synthetic file with
+Without hardware: start the source *Test signal* on the page *Devices & recording*, or make a synthetic file with
 `venv\Scripts\python.exe manage.py make_test_xdf` in `backend`. What a watch app has to send:
-[biomarker-adapter.md, section 5](biomarker-adapter.md#5-fall-b-was-eine-app-sendet) (German).
+[biomarker-adapter.md, section 5](biomarker-adapter.md#5-case-b-what-an-app-sends).
 
 ## 5. Tests
 
@@ -127,19 +127,19 @@ Double-click `test.bat` and choose a suite, or open the test page in the app: *A
 
 | Command | Checks | Takes |
 |---|---|---|
-| `test.bat schnell` | project checks, safety net of backend and web app | 1 to 2 min |
+| `test.bat quick` | project checks, safety net of backend and web app | 1 to 2 min |
 | `test.bat backend` | all server tests | 1 to 2 min |
 | `test.bat frontend` | logic, texts, components, build, code style | 2 to 3 min |
-| `test.bat klick` | a real browser clicks through the app | 5 to 10 min |
+| `test.bat clicks` | a real browser clicks through the app | 5 to 10 min |
 | `test.bat engine` | markers, LSL, sources (simulated) | 1 min |
-| `test.bat alles` | all of the above | 10 to 15 min |
-| `test.bat selbsttest` | builds typical errors into a copy and checks that the tests find them | 30 min |
+| `test.bat all` | all of the above | 10 to 15 min |
+| `test.bat self-test` | builds typical errors into a copy and checks that the tests find them | 30 min |
 
 Run the quick test after every change and everything before a release. Red means: read the summary, it names
 file, line and what to do. Logs: `test-results\`. `test.bat hook` runs the project checks before every commit.
 On GitHub, `.github/workflows/tests.yml` runs everything on Windows and the server tests on PostgreSQL after every push to
 `main` or `dev` and for every pull request.
-What each suite checks: [TESTS.md](TESTS.md) (German).
+What each suite checks: [TESTS.md](TESTS.md).
 
 The tests use databases and folders of their own. Your data is not touched.
 
@@ -157,15 +157,15 @@ venv\Scripts\python.exe manage.py test --no-input
 
 1. Raise the number in `VERSION` (three numbers, e.g. `1.0.1`), and number and date in `CITATION.cff`. An update backs up the
    database only when this number is higher, and an older program refuses the data of a newer one.
-2. Run `test.bat alles`.
+2. Run `test.bat all`.
 3. Push a tag `v<version>`, e.g. `v1.0.1`. GitHub Actions (`.github/workflows/release.yml`) refuses a tag that differs from
    `VERSION`, builds the setup files on a Windows runner and puts them on the release page.
 
-Locally, `installer_bauen.bat release` builds the same files into `build\release` (once before:
-`tools\installer_bauen.bat werkzeug` downloads Inno Setup, `tools\installer_bauen.bat labrecorder` LabRecorder).
+Locally, `scripts\build_installer.bat release` builds the same files into `build\release` (once before:
+`scripts\build_installer.bat tool` downloads Inno Setup, `scripts\build_installer.bat labrecorder` LabRecorder).
 The app must be closed. The build installs, starts, updates and removes a trial copy before it hands out the files.
 While it does, keep its windows visible: a window hidden behind a full-screen program fails the window check.
-Report: `test-results\installer\bericht.txt`.
+Report: `test-results\installer\report.txt`.
 
 | File | For |
 |---|---|
@@ -178,8 +178,8 @@ Report: `test-results\installer\bericht.txt`.
 Never mark a release as pre-release: the download links of the README point to the latest normal release. The
 installer and its zip must come from the same build.
 
-The pictures in `docs\bilder` (German and English, 1280 × 800) are made from the demo study: `cd frontend`, then
-`npm run bilder` (`frontend\scripts\bilder\bilder.spec.js`). Run it again when a pictured page changes. The manual,
+The pictures in `docs\images` (German and English, 1280 × 800) are made from the demo study: `cd frontend`, then
+`npm run images` (`frontend\scripts\images\images.spec.js`). Run it again when a pictured page changes. The manual,
 the guides and the guide file show pictures from this folder only.
 
 ### Your own copy of the project
@@ -187,11 +187,11 @@ the guides and the guide file show pictures from this folder only.
 Another university can develop a fork of its own. The build takes the address from the repository it runs in (`EEG_REPO`), so the small
 setup of a fork downloads the packages of the fork. Change by hand: `SOURCE_URL` in `frontend/src/config/project.js` (the link to the
 source code in the app, which the AGPL asks for, with its check in `frontend/tests/unit/safety/project.test.js`), `REPO` in
-`tools/installer_bauen.py`, the download links in the READMEs, `docs/INSTALLATION*.md` and `docs/anleitungen/`, and `CITATION.cff`.
+`tools/build_installer.py`, the download links in the READMEs, `docs/INSTALLATION*.md` and `docs/guides/`, and `CITATION.cff`.
 
 A fork with migrations of its own also needs its own `AppId` and `AppName` (`eeg_framework.iss` and `eeg_framework_web.iss` in
-`tools/installer`) and its own data folder (`EEG Framework\Daten` in `gemeinsam.iss` and `entfernen.iss`, `DATA_DIR` in
-`tools/installer_bauen.py`). Otherwise original and fork replace each other on the same computer and open the same database, and
+`tools/installer`) and its own data folder (`EEG Framework\Daten` in `common.iss` and `uninstall.iss`, `DATA_DIR` in
+`tools/build_installer.py`). Otherwise original and fork replace each other on the same computer and open the same database, and
 the check of the version compares only the number.
 
 ## 7. Maintenance
@@ -206,11 +206,11 @@ venv\Scripts\python.exe manage.py cleanup_logs --dry-run    :: what the retentio
 venv\Scripts\python.exe manage.py create_admin              :: new administrator or new password
 ```
 
-**Backup:** `backup.bat` writes `backups\eeg_backup_<date>.zip` with database, media and recordings
+**Backup:** `scripts\backup.bat` writes `backups\eeg_backup_<date>.zip` with database, media and recordings
 (`--no-media`: database only). `start.bat` makes an automatic backup when the last one is older than set.
-`restore.bat` lists the backups, `restore.bat <zip>` restores one and keeps the replaced data as
-`backend\db_before_restore_<time>.sqlite3` and `media_before_restore_<time>`. In the app: *Verwaltung →
-Sicherungen*.
+`scripts\restore.bat` lists the backups, `scripts\restore.bat <zip>` restores one and keeps the replaced data as
+`backend\db_before_restore_<time>.sqlite3` and `media_before_restore_<time>`. In the app: *Administration →
+Backups*.
 
 **Server mode:** `venv\Scripts\python.exe manage.py server_check` checks connection, shared folder and version,
 `--pending` carries out a change scheduled in the app, `--local` goes back to the database file when the server is lost.
@@ -220,18 +220,21 @@ install <package>` in `frontend`, then the same numbers in `THIRD-PARTY-NOTICES.
 and run all tests. `setup.bat` installs them. Known security holes: `npm audit --omit=dev`, for Python `pip-audit -r
 requirements.txt` (a free tool, not part of the project).
 
-**Help package:** `tools\hilfepaket.bat` writes one file with logs and technical details to the desktop, without
+**Help package:** `tools\support_package.bat` writes one file with logs and technical details to the desktop, without
 database, answers or passwords.
 
 ## 8. Project rules
 
-- **Fixing a bug:** write a test in the folder of the topic that is red because of the bug, then fix it, then run `test.bat schnell`.
+- **Fixing a bug:** write a test in the folder of the topic that is red because of the bug, then fix it, then run `test.bat quick`.
   The log of the server (`backend\logs\backend.log`) also holds the errors of the browser.
 - **No comments in code.** The reason goes into the section of the file in [modules.md](modules.md), a
-  decision for the whole program into [ENTWICKLUNG.md](ENTWICKLUNG.md).
+  decision for the whole program into [DESIGN.md](DESIGN.md).
 - **Short pieces with speaking names.** The tests refuse lines over 130 characters (Python) or 150 (web app), functions
   over 90 lines (Python) or with more than 20 branches, files over 550 lines (web app) and nested `? :` expressions. Split them into
   small functions whose names say what they do.
+- **English is the language of the project:** names of files, commands and code, titles of tests, messages of scripts, logs and the
+  documents for developers. German are only the texts of the German app, the German guides (ending `.de`) and example data. A project
+  check finds German file names.
 - **Every text in two languages:** `frontend/src/locales/de.json` and `en.json` carry the same keys.
 - **Plain words for users.** No database words in the German interface (Metadaten, Event, Session). One word per
   thing, the same in app, guides and manual. German addresses the reader with *Sie*. Compounds are one word
@@ -267,13 +270,13 @@ database, answers or passwords.
 | "no such column" or "no such table" | The database is not migrated: `venv\Scripts\python.exe manage.py migrate` in `backend`. `start.bat` does this at every start. |
 | "Fatal error in launcher" when installing packages | The project folder was moved after the environment was created. Use `venv\Scripts\python.exe -m pip install -r requirements.txt`. |
 | The desktop icon is missing or starts an old folder | Run `setup.bat` again: it recreates the icon for this folder. |
-| The app shows "Der Server ist nicht erreichbar" | The backend window is closed or crashed. Its output and `backend\logs\backend.log` say why. |
-| "In der App ist ein unerwarteter Fehler aufgetreten" | Reload the page. The line `Browser error` in `backend\logs\backend.log` names page and error. |
+| The app shows "The server cannot be reached" | The backend window is closed or crashed. Its output and `backend\logs\backend.log` say why. |
+| "An unexpected error occurred in the app" | Reload the page. The line `Browser error` in `backend\logs\backend.log` names page and error. |
 | Login does not stick | Open http://localhost:5173 (not 127.0.0.1) and leave `VITE_API_URL` unset. |
 | Markers are confirmed in the app but missing in the recording | The recording software does not listen on the UDP port (default 1000). |
 | A tablet cannot open the app | Start with `start.bat lan`, use the address from the server window, and allow Python for private networks in the Windows firewall. |
 | "Bad Request (400)" from another device | Lab network mode is off, or the IP of the computer changed: close all windows and run `start.bat lan` again. |
 | A watch cannot reach the engine | Watch and laptop must be in the same network. Allow Python on port 8001 in the Windows firewall. |
-| `test.bat`: a step is "ÜBERSPRUNGEN" | A prerequisite is missing. The line below names the command that installs it. |
-| `test.bat`: "FEHLGESCHLAGEN" | Read the summary. Typical causes: [TESTS.md](TESTS.md), section "Wenn ein Test rot ist". |
-| `restore.bat`: "The backend still seems to run" | Close the backend window first. |
+| `test.bat`: a step is "SKIPPED" | A prerequisite is missing. The line below names the command that installs it. |
+| `test.bat`: "FAILED" | Read the summary. Typical causes: [TESTS.md](TESTS.md), section "When a test is red". |
+| `scripts\restore.bat`: "The backend still seems to run" | Close the backend window first. |

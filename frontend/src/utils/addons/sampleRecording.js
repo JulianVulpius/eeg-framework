@@ -103,7 +103,7 @@ export function sampleEntry (signal, language) {
     group: '-',
     phase_order: 1,
     phase: words.phase,
-    file: signal === 'pulse' ? 'beispiel-puls' : 'beispiel-eeg',
+    file: signal === 'pulse' ? 'example-pulse' : 'example-eeg',
     signal: recording.signal,
     type: recording.type,
     channels: recording.channels,

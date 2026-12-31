@@ -2,14 +2,14 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { BACKEND, read } from '../support.js'
 
-const FILE = path.join(BACKEND, 'eeg_api', 'resources', 'fragebogen.html')
+const FILE = path.join(BACKEND, 'eeg_api', 'resources', 'questionnaire.html')
 const html = () => read(FILE)
 const scripts = () => [...html().matchAll(/<script(?: id="(\w+)")?(?: type="[^"]+")?>([\s\S]*?)<\/script>/g)]
   .map(found => ({ id: found[1] || '', code: found[2] }))
 const logic = () => {
-  const found = scripts().find(script => script.id === 'logik')
-  if (!found) throw new Error('takeHomeFile: das Skript "logik" fehlt in fragebogen.html')
-  return new Function(`${found.code}\nreturn EEGLogik`)()
+  const found = scripts().find(script => script.id === 'logic')
+  if (!found) throw new Error('takeHomeFile: the script "logic" is missing in questionnaire.html')
+  return new Function(`${found.code}\nreturn EEGLogic`)()
 }
 const texts = () => {
   const page = scripts().find(script => script.id === '' && script.code.includes('var TEXTS = '))
@@ -26,45 +26,45 @@ const key = (result) => (result ? result.key : null)
 describe('the questionnaire for at home works on its own', () => {
   it('takeHomeFile: one place for the data, nothing loaded from the internet, no HTML from the data', () => {
     const text = html()
-    expect(text.split('/*EEG-DATEN*/').length - 1, 'takeHomeFile: der Platz für die Daten (/*EEG-DATEN*/) muss genau einmal vorkommen').toBe(1)
-    expect(text, 'takeHomeFile: die Datei muss das Laden aus dem Internet verbieten (Content-Security-Policy)').toContain("default-src 'none'")
-    expect(text, 'takeHomeFile: nichts darf aus dem Internet geladen werden').not.toMatch(/(src|href)\s*=\s*["']https?:/)
+    expect(text.split('/*EEG-DATA*/').length - 1, 'takeHomeFile: the place for the data (/*EEG-DATA*/) has to appear exactly once').toBe(1)
+    expect(text, 'takeHomeFile: the file has to forbid loading from the internet (Content-Security-Policy)').toContain("default-src 'none'")
+    expect(text, 'takeHomeFile: nothing may be loaded from the internet').not.toMatch(/(src|href)\s*=\s*["']https?:/)
     for (const forbidden of ['innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write', 'eval(']) {
-      expect(text, `takeHomeFile: "${forbidden}" würde Text der Studie als Programm in die Seite setzen`).not.toContain(forbidden)
+      expect(text, `takeHomeFile: "${forbidden}" would put text of the study into the page as a program`).not.toContain(forbidden)
     }
   })
 
   it('takeHomeFile: written for old browsers too (no arrow functions, let/const, template strings)', () => {
-    for (const script of scripts().filter(entry => entry.id !== 'daten')) {
+    for (const script of scripts().filter(entry => entry.id !== 'data')) {
       const code = script.code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1')
-      expect(code, 'takeHomeFile: Pfeilfunktion (=>) - alte Browser der Probanden kennen sie nicht').not.toMatch(/=>/)
-      expect(code, 'takeHomeFile: let/const - alte Browser der Probanden kennen sie nicht').not.toMatch(/(^|[\s;{(])(let|const)\s/m)
-      expect(code, 'takeHomeFile: Template-String (`) - alte Browser der Probanden kennen ihn nicht').not.toContain('`')
+      expect(code, 'takeHomeFile: arrow function (=>) - old browsers of the subjects do not know it').not.toMatch(/=>/)
+      expect(code, 'takeHomeFile: let/const - old browsers of the subjects do not know it').not.toMatch(/(^|[\s;{(])(let|const)\s/m)
+      expect(code, 'takeHomeFile: template string (`) - old browsers of the subjects do not know it').not.toContain('`')
     }
   })
 
   it('takeHomeFile: the page reaches every rule it uses', () => {
-    const page = scripts().find(script => script.id === '' && script.code.includes('var L = EEGLogik')).code
+    const page = scripts().find(script => script.id === '' && script.code.includes('var L = EEGLogic')).code
     const named = (code) => [...code.matchAll(/function (\w+) \(/g)].map(found => found[1])
     const own = named(page)
-    const rules = named(scripts().find(script => script.id === 'logik').code).filter(name => !own.includes(name))
+    const rules = named(scripts().find(script => script.id === 'logic').code).filter(name => !own.includes(name))
     expect(rules.filter(name => new RegExp(`(?<![.\\w])${name}\\s*\\(`).test(page))).toEqual([])
     expect([...page.matchAll(/\bL\.(\w+)/g)].map(found => found[1]).filter(name => !(name in logic()))).toEqual([])
   })
 
   it('takeHomeFile: the page waits a moment before it touches the storage of the browser', () => {
-    const page = scripts().find(script => script.id === '' && script.code.includes('var L = EEGLogik')).code
+    const page = scripts().find(script => script.id === '' && script.code.includes('var L = EEGLogic')).code
     const waits = []
     const browser = { setTimeout: (start, wait) => waits.push(wait) }
     try {
       new Function('window', 'document', page)(browser, { getElementById: () => null })
     } catch { waits.push('started at once') }
-    expect(waits, 'takeHomeFile: direkt nach dem Öffnen gibt der Browser für Dateien manchmal einen leeren Speicher heraus').toHaveLength(1)
+    expect(waits, 'takeHomeFile: right after opening the browser sometimes hands out an empty storage for files').toHaveLength(1)
     expect(waits[0]).toBeGreaterThanOrEqual(100)
   })
 
   it('takeHomeFile: a draft belongs to one file only, and without the storage the browser asks before it closes', () => {
-    const page = scripts().find(script => script.id === '' && script.code.includes('var L = EEGLogik')).code
+    const page = scripts().find(script => script.id === '' && script.code.includes('var L = EEGLogic')).code
     const part = page.slice(page.indexOf('  var storageKey = '), page.indexOf('\n  function T ()'))
     const open = (draft, localStorage) => {
       const file = new Function('window', 'navigator', 'data', 'L', 'TEXTS',
@@ -88,7 +88,7 @@ describe('the questionnaire for at home works on its own', () => {
   })
 
   it('takeHomeFile: a draft is shown even when the storage of the browser is full', () => {
-    const page = scripts().find(script => script.id === '' && script.code.includes('var L = EEGLogik')).code
+    const page = scripts().find(script => script.id === '' && script.code.includes('var L = EEGLogic')).code
     const part = page.slice(page.indexOf('var storageKey ='), page.indexOf('var lang ='))
     const localStorage = { getItem: () => '{"touched":true}', setItem: () => { throw new Error('full') } }
     expect(new Function('window', 'data', `${part}; return [draft, storageWorks]`)({ localStorage }, {})).toEqual([{ touched: true }, false])
@@ -98,25 +98,25 @@ describe('the questionnaire for at home works on its own', () => {
     const all = texts()
     const keys = (object, prefix = '') => Object.entries(object).flatMap(([name, value]) =>
       (value && typeof value === 'object' && !Array.isArray(value)) ? keys(value, `${prefix}${name}.`) : [`${prefix}${name}`])
-    expect(keys(all.en).sort(), 'takeHomeFile: Texte fehlen in einer Sprache').toEqual(keys(all.de).sort())
+    expect(keys(all.en).sort(), 'takeHomeFile: texts are missing in one language').toEqual(keys(all.de).sort())
     expect(all.en.how.length).toBe(all.de.how.length)
     for (const language of ['de', 'en']) {
       for (const name of keys(all[language])) {
         const value = name.split('.').reduce((object, part) => object[part], all[language])
-        expect(Array.isArray(value) ? value.join('') : value, `takeHomeFile: Text "${language}.${name}" ist leer`).not.toBe('')
+        expect(Array.isArray(value) ? value.join('') : value, `takeHomeFile: text "${language}.${name}" is empty`).not.toBe('')
       }
     }
   })
 })
 
 describe('the rules of the questionnaire', () => {
-  it('takeHomeFile: a required question cannot be skipped (Pflichtfrage ohne Antwort)', () => {
+  it('takeHomeFile: a required question cannot be skipped (required question without an answer)', () => {
     const L = logic()
     for (const [type, empty, extra] of [['STRING', '', {}], ['STRING', '   ', {}], ['INTEGER', '', {}], ['FLOAT', '', {}],
       ['SCALE', '', {}], ['CHOICE', '', { choices: ['a', 'b'] }], ['MULTI_CHOICE', [], { choices: ['a', 'b'] }],
       ['DATE', '', {}], ['DATETIME', '', {}], ['JSON', '', {}]]) {
-      expect(key(L.validate(question(type, extra), empty)), `takeHomeFile: Pflichtfrage (${type}) ohne Antwort wird durchgelassen`).toBe('required')
-      expect(L.validate(question(type, { ...extra, required: false }), empty), `takeHomeFile: freiwillige Frage (${type}) darf leer bleiben`).toBeNull()
+      expect(key(L.validate(question(type, extra), empty)), `takeHomeFile: a required question (${type}) without an answer is let through`).toBe('required')
+      expect(L.validate(question(type, { ...extra, required: false }), empty), `takeHomeFile: a voluntary question (${type}) may stay empty`).toBeNull()
     }
     expect(L.validate(question('BOOLEAN'), false)).toBeNull()
     expect(L.validate(question('RANKING', { choices: ['a', 'b'] }), ['a', 'b'])).toBeNull()
@@ -133,7 +133,7 @@ describe('the rules of the questionnaire', () => {
     expect(key(L.validate(whole, '100'))).toBe('max')
     for (const text of ['20,5', '1.000', '1,000', '20.0']) expect(key(L.validate(whole, text)), text).toBe('integer')
     for (const bad of ['zwölf', '12a', '1.2.3', '0x10', '1e3', '1.000,5', '--3', 'NaN', 'Infinity']) {
-      expect(key(L.validate(whole, bad)), `takeHomeFile: "${bad}" gilt als Zahl`).toBe('number')
+      expect(key(L.validate(whole, bad)), `takeHomeFile: "${bad}" counts as a number`).toBe('number')
     }
     const decimal = question('FLOAT', { min: 1, max: 2.5 })
     expect(['1,82', '1.82', '2,5', '1', '.5'].map(value => key(L.validate(decimal, value)))).toEqual([null, null, null, null, 'min'])
@@ -194,7 +194,7 @@ describe('the rules of the questionnaire', () => {
     const code = L.code({ ...answer, study: 'Schlaf – Grüße 😀' })
     const lines = code.split('\n')
     expect([lines[0], lines[lines.length - 1]]).toEqual(['EEG-ANTWORT:', ':ENDE'])
-    expect(lines.slice(1, -1).every(line => /^[A-Za-z0-9_-]{1,64}$/.test(line)), 'takeHomeFile: der Antwortcode enthält Zeichen, die E-Mails verändern').toBe(true)
+    expect(lines.slice(1, -1).every(line => /^[A-Za-z0-9_-]{1,64}$/.test(line)), 'takeHomeFile: the answer code holds characters that e-mails change').toBe(true)
     const decoded = JSON.parse(Buffer.from(lines.slice(1, -1).join('').replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'))
     expect(decoded).toEqual({ ...answer, study: 'Schlaf – Grüße 😀' })
   })

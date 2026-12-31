@@ -279,7 +279,7 @@ class RealServerTests(PortableAlias, StudyFixtureMixin, TransactionTestCase):
         SystemSettings.load()
         done = restore(self.folder / 'backups' / archive, None, self.folder / 'media', None, log=lambda text: None)
         self.assertEqual(Event.objects.get(pk=self.event.pk).name, name)
-        self.assertIn('eeg_backup_vor_einspielen_', done['db_backup'])
+        self.assertIn('eeg_backup_before_restore_', done['db_backup'])
         created = Event.objects.create(name='Neu nach dem Einspielen')
         self.assertGreater(created.pk, self.event.pk, 'the counters go on after the restored rows')
 

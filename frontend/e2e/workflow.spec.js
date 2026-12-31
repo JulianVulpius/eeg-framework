@@ -6,7 +6,7 @@ let demo = { event: null, session: null, subject: null, pageGroup: null }
 test.beforeEach(async ({ page }) => {
   await api(page, 'PATCH', '/api/tutorial/', QUIET_TUTORIAL)
   demo = await demoIds(page)
-  test.skip(!demo.event, 'Die Demostudie fehlt (manage.py demo_data ist beim Start fehlgeschlagen - siehe Server-Ausgabe).')
+  test.skip(!demo.event, 'The demo study is missing (manage.py demo_data failed at the start - see the output of the server).')
 })
 
 test('history lists the sessions of the demo study', async ({ page }) => {
@@ -18,14 +18,14 @@ test('history lists the sessions of the demo study', async ({ page }) => {
 })
 
 test('the report of a demo session shows its answers', async ({ page }) => {
-  expect(demo.session, 'Die Demostudie hat keine Sitzung').toBeTruthy()
+  expect(demo.session, 'the demo study has no session').toBeTruthy()
   const result = await checkPage(page, `/sessions/reports/single?sessionId=${demo.session}`)
   expect(result.problems).toEqual([])
   await expect(page.locator('.report-content')).toBeVisible()
 })
 
 test('the combined and the phase report show the demo sessions', async ({ page }) => {
-  expect(demo.subject && demo.pageGroup, 'Die Demositzung hat keinen Probanden / keinen Termin').toBeTruthy()
+  expect(demo.subject && demo.pageGroup, 'the demo session has no subject / no appointment').toBeTruthy()
   let result = await checkPage(page, `/sessions/reports/combined?eventId=${demo.event}&subjectId=${demo.subject}`)
   expect(result.problems).toEqual([])
   await expect(page.locator('.report-content')).toBeVisible()
@@ -85,7 +85,7 @@ test('the export has the documented columns and pseudonyms only', async ({ page 
   const header = text.split(/\r?\n/)[0].split(';')
   expect(header.slice(0, 6)).toEqual(['session_id', 'study', 'group', 'phase_order', 'page_group', 'subject'])
   expect(text).toContain('P-001')
-  expect(text, 'Namen der Probanden gehören nicht in den Export').not.toContain('Becker')
+  expect(text, 'names of the subjects do not belong into the export').not.toContain('Becker')
   const long = await page.request.get(`/api/export/sessions/?layout=long&event=${demo.event}`)
   const longHeader = (await long.text()).replace(/^\uFEFF/, '').split(/\r?\n/)[0].split(';')
   expect(longHeader).toEqual(['session_id', 'study', 'group', 'phase_order', 'page_group', 'subject', 'start',

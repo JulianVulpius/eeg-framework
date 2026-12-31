@@ -7,28 +7,28 @@ Das Programm zeigt die Kurzanleitungen und das Handbuch auch selbst: **?** oben 
 
 | Sie möchten | Lesen Sie |
 | --- | --- |
-| sehen, was das Programm kann | [FUNKTIONEN.md](FUNKTIONEN.md) |
-| das Programm installieren | [Erste Installation](anleitungen/erste-installation.de.md), ausführlich [INSTALLATION.md](INSTALLATION.md) |
-| eine erste Studie aufbauen | [Die erste Studie](anleitungen/erste-studie.de.md) |
-| mit dem Unicorn und einer Uhr messen | [Messen mit Unicorn und Uhr](anleitungen/messen-unicorn-uhr.de.md) |
-| die fertigen Experimente nutzen | [Zwei fertige Experimente](anleitungen/fertige-experimente.de.md) |
-| Daten selbst auswerten | [Eigene Analyse bauen](anleitungen/eigene-analyse.de.md), [Add-ons mit KI erstellen](anleitungen/addons-mit-ki.de.md), [Add-ons für Aufnahmen](anleitungen/aufnahmen-auswerten.de.md) |
-| mehrere Laborrechner mit gemeinsamen Daten nutzen | [Mehrere Laborrechner mit einem Server](anleitungen/server-laptop.de.md) |
-| eine Seite des Programms nachschlagen | [HANDBUCH.md](HANDBUCH.md) |
-| das Hochschulkonto zum Anmelden nutzen (für die IT) | [hochschul-login.de.md](hochschul-login.de.md) |
-| wissen, was wo gespeichert wird | [datenschutz.md](datenschutz.md) |
+| sehen, was das Programm kann | [FEATURES.de.md](FEATURES.de.md) |
+| das Programm installieren | [Erste Installation](guides/first-installation.de.md), ausführlich [INSTALLATION.de.md](INSTALLATION.de.md) |
+| eine erste Studie aufbauen | [Die erste Studie](guides/first-study.de.md) |
+| mit dem Unicorn und einer Uhr messen | [Messen mit Unicorn und Uhr](guides/measuring-unicorn-watch.de.md) |
+| die fertigen Experimente nutzen | [Zwei fertige Experimente](guides/ready-made-experiments.de.md) |
+| Daten selbst auswerten | [Eigene Analyse bauen](guides/own-analysis.de.md), [Add-ons mit KI erstellen](guides/addons-with-ai.de.md), [Add-ons für Aufnahmen](guides/analysing-recordings.de.md) |
+| mehrere Laborrechner mit gemeinsamen Daten nutzen | [Mehrere Laborrechner mit einem Server](guides/server-laptop.de.md) |
+| eine Seite des Programms nachschlagen | [MANUAL.de.md](MANUAL.de.md) |
+| das Hochschulkonto zum Anmelden nutzen (für die IT) | [university-login.de.md](university-login.de.md) |
+| wissen, was wo gespeichert wird | [privacy.de.md](privacy.de.md) |
 
 ## Für Entwickler
 
 | Dokument | Inhalt |
 | --- | --- |
 | [DEVELOPER.md](DEVELOPER.md) (Englisch) | Einrichten, Starten, Tests, Release, Projektregeln |
-| [ENTWICKLUNG.md](ENTWICKLUNG.md) (Englisch) | wie das Programm gebaut ist und warum |
-| [TESTS.md](TESTS.md) | was jeder Test prüft und was zu tun ist, wenn einer fehlschlägt |
-| [addons.md](addons.md) | das Format der Add-ons und was sie können |
-| [biomarker-adapter.md](biomarker-adapter.md) | wie man ein neues Gerät anbindet |
+| [DESIGN.md](DESIGN.md) (Englisch) | wie das Programm gebaut ist und warum |
+| [TESTS.md](TESTS.md) (Englisch) | was jeder Test prüft und was zu tun ist, wenn einer fehlschlägt |
+| [addons.de.md](addons.de.md) | das Format der Add-ons und was sie können |
+| [biomarker-adapter.md](biomarker-adapter.md) (Englisch) | wie man ein neues Gerät anbindet |
 | [biomarker-sync-design.md](biomarker-sync-design.md) (Englisch) | wie mehrere Geräte eine gemeinsame Zeit bekommen |
 | [modules.md](modules.md) (Englisch) | was die Dateien tun und warum, zum Nachschlagen nach Pfad |
 | [datamodel.md](datamodel.md) (Englisch) | jede Tabelle der Datenbank und was beim Löschen passiert |
 
-Die Bilder der Anleitungen liegen in [`bilder/`](bilder/).
+Die Bilder der Anleitungen liegen in [`images/`](images/).

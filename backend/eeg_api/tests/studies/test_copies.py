@@ -52,7 +52,7 @@ class CopyTests(StudyFixtureMixin, TestCase):
         first, second = original.data['parameter'], response.data['parameter']
         self.assertEqual(second['checksum'], first['checksum'])
         self.assertNotEqual(second['metadata_group_id'], first['metadata_group_id'],
-                            'Die Kopie eines Add-ons braucht ein eigenes Ergebnisformular.')
+                            'The copy of an add-on needs its own result form.')
         self.assertFalse(set(second['outputs_map'].values()) & set(first['outputs_map'].values()))
 
     def test_page_copy_shares_the_building_blocks_in_order(self):
@@ -62,7 +62,7 @@ class CopyTests(StudyFixtureMixin, TestCase):
         self.assertEqual((copy.name, copy.scope, copy.description), ('Start (Kopie)', 'SUBJECT', 'erste Seite'))
         self.assertEqual(list(PageComponent.objects.filter(page=copy).values_list('component_id', 'order')),
                          [(self.other.id, 1), (self.text.id, 2)])
-        self.assertEqual(Component.objects.count(), 2, 'Bausteine werden geteilt, nicht mitkopiert.')
+        self.assertEqual(Component.objects.count(), 2, 'Components are shared, not copied along.')
 
     def test_page_group_copy_shares_the_pages(self):
         response = self.client.post(f'/api/page-groups/{self.intro.id}/copy/')

@@ -232,8 +232,8 @@ class DemoDataCase(TestCase):
         try:
             call_command('demo_data', stdout=out, stderr=out)
         except Exception as exc:
-            raise AssertionError(f'Die Demodaten (demo_data.bat / manage.py demo_data) lassen sich nicht mehr '
-                                 f'anlegen: {type(exc).__name__}: {exc}\n{out.getvalue()[-2000:]}') from exc
+            raise AssertionError('The demo data (scripts\\demo_data.bat / manage.py demo_data) can no longer be created: '
+                                 f'{type(exc).__name__}: {exc}\n{out.getvalue()[-2000:]}') from exc
         cls.event = Event.objects.get(name='Emotionsstudie 2026')
         phase = EventGroupPageGroup.objects.filter(event_group__event=cls.event).order_by('event_group__name', 'order').first()
         secret = SubjectProfile.objects.create(identifier='P-SAFE', firstname=SECRET_FIRSTNAME,

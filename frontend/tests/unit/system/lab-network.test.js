@@ -27,10 +27,10 @@ describe('lab network in the app', () => {
 
 describe('help package and demo study', () => {
   it('keeps the name of the server and nothing else', () => {
-    expect(helpPackageFileName('attachment; filename="EEG-Framework-Hilfepaket_2026-11-25_15-00.zip"'))
-      .toBe('EEG-Framework-Hilfepaket_2026-11-25_15-00.zip')
-    expect(helpPackageFileName('attachment; filename=EEG-Framework-Hilfepaket_2026-11-25_15-00.zip'))
-      .toBe('EEG-Framework-Hilfepaket_2026-11-25_15-00.zip')
+    expect(helpPackageFileName('attachment; filename="EEG-Framework-Help-Package_2026-11-25_15-00.zip"'))
+      .toBe('EEG-Framework-Help-Package_2026-11-25_15-00.zip')
+    expect(helpPackageFileName('attachment; filename=EEG-Framework-Help-Package_2026-11-25_15-00.zip'))
+      .toBe('EEG-Framework-Help-Package_2026-11-25_15-00.zip')
     expect(helpPackageFileName('attachment; filename="../../evil.exe"')).toBe(HELP_PACKAGE_FALLBACK)
     expect(helpPackageFileName(undefined)).toBe(HELP_PACKAGE_FALLBACK)
   })

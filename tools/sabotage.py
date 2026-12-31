@@ -123,70 +123,70 @@ EN = 'frontend/src/locales/en.json'
 PIP_EXE = 'venv' + '\\Scripts\\' + 'pip install -r requirements.txt'
 
 PROBES = [
-    Probe('Ein Text wird in en.json gelöscht', 'frontend', (EN,),
+    Probe('A text is deleted in en.json', 'frontend', (EN,),
           remove_json_key(EN, 'settings.auto_backup'), 'settings.auto_backup'),
-    Probe('In de.json fehlt ein Komma', 'projekt', (DE,),
+    Probe('A comma is missing in de.json', 'project', (DE,),
           replace_regex(DE, r'",\r?\n', '"\n'), 'de.json'),
-    Probe('Ein HTML-Tag wird nicht geschlossen', 'frontend', ('frontend/src/views/NotFoundView.vue',),
+    Probe('An HTML tag is not closed', 'frontend', ('frontend/src/views/NotFoundView.vue',),
           remove_last('frontend/src/views/NotFoundView.vue', '</div>'), 'NotFoundView.vue'),
-    Probe('Eine Komponente wird umbenannt', 'frontend',
-          ('frontend/src/components/ui/BaseInputError.vue', 'frontend/src/components/ui/BaseInputFehler.vue'),
-          rename('frontend/src/components/ui/BaseInputError.vue', 'BaseInputFehler.vue'), 'BaseInputError'),
-    Probe('In Python-Code fehlt ein Doppelpunkt', 'projekt', ('backend/eeg_api/services/analysis/stats.py',),
-          append('backend/eeg_api/services/analysis/stats.py', '\n\ndef kaputt()\n    return 1\n'), 'stats.py'),
-    Probe('Eine Zeile Python wird unlesbar lang', 'projekt', ('backend/eeg_api/services/analysis/stats.py',),
-          append('backend/eeg_api/services/analysis/stats.py', '\n\nLANGE_LISTE = [' + '1, ' * 60 + ']\n'),
+    Probe('A component is renamed', 'frontend',
+          ('frontend/src/components/ui/BaseInputError.vue', 'frontend/src/components/ui/BaseInputProblem.vue'),
+          rename('frontend/src/components/ui/BaseInputError.vue', 'BaseInputProblem.vue'), 'BaseInputError'),
+    Probe('A colon is missing in Python code', 'project', ('backend/eeg_api/services/analysis/stats.py',),
+          append('backend/eeg_api/services/analysis/stats.py', '\n\ndef broken()\n    return 1\n'), 'stats.py'),
+    Probe('A line of Python becomes too long to read', 'project', ('backend/eeg_api/services/analysis/stats.py',),
+          append('backend/eeg_api/services/analysis/stats.py', '\n\nLONG_LIST = [' + '1, ' * 60 + ']\n'),
           'test_lines_stay_short'),
-    Probe('Eine Funktion bekommt 30 Verzweigungen', 'projekt', ('backend/eeg_api/services/analysis/stats.py',),
+    Probe('A function gets 30 branches', 'project', ('backend/eeg_api/services/analysis/stats.py',),
           append('backend/eeg_api/services/analysis/stats.py',
-                 '\n\ndef alles_auf_einmal(value):\n' + '    if value:\n        value -= 1\n' * 30 + '    return value\n'),
+                 '\n\ndef everything_at_once(value):\n' + '    if value:\n        value -= 1\n' * 30 + '    return value\n'),
           'test_functions_stay_small'),
-    Probe('Eine Anleitung nutzt die pip.exe des venv', 'projekt', ('README.md',),
+    Probe('A guide uses the pip.exe of the venv', 'project', ('README.md',),
           append('README.md', f'\n{PIP_EXE}\n'), 'README.md'),
-    Probe('start.bat wird mit Unix-Zeilenenden gespeichert', 'projekt', ('start.bat',),
+    Probe('start.bat is saved with Unix line ends', 'project', ('start.bat',),
           unix_line_ends('start.bat'), 'start.bat'),
-    Probe('Eine Sprungmarke in start.bat wird umbenannt', 'projekt', ('start.bat',),
+    Probe('A jump label in start.bat is renamed', 'project', ('start.bat',),
           replace_regex('start.bat', r'^:serve\b', ':server'), ':serve'),
-    Probe('Die Berichte der Klicktests sind nicht mehr von git ausgenommen', 'projekt', ('.gitignore',),
+    Probe('The reports of the click tests are no longer kept out of git', 'project', ('.gitignore',),
           replace_regex('.gitignore', r'^frontend/e2e/report/\n', ''), 'frontend/e2e/report/'),
-    Probe('Eine verlinkte Anleitung wird umbenannt', 'projekt', ('docs/addons.md', 'docs/addon.md'),
+    Probe('A linked guide is renamed', 'project', ('docs/addons.md', 'docs/addon.md'),
           rename('docs/addons.md', 'addon.md'), 'addons.md'),
-    Probe('Eine Adresse wird ohne Anmeldung geöffnet (public = True)', 'backend', ('backend/eeg_api/views/stimulus.py',),
+    Probe('An address opens without a login (public = True)', 'backend', ('backend/eeg_api/views/stimulus.py',),
           into_class('backend/eeg_api/views/stimulus.py', 'StimulusViewSet', '    public = True\n'), 'StimulusViewSet',
           (f'{SAFETY}.AccessRuleTests.test_only_the_login_addresses_work_without_login',
            f'{SAFETY}.AccessRuleTests.test_list_of_public_views_is_unchanged')),
-    Probe('Die Rechteprüfung einer Ansicht wird abgeschaltet', 'backend', ('backend/eeg_api/views/masterdata.py',),
+    Probe('The rights check of a view is switched off', 'backend', ('backend/eeg_api/views/masterdata.py',),
           into_class('backend/eeg_api/views/masterdata.py', 'LocationViewSet', '    permission_classes = []\n'),
           'LocationViewSet', (f'{SAFETY}.AccessRuleTests.test_every_view_checks_login_and_rights',)),
-    Probe('Die Rolle "Nur Auswertung" bekommt ein Löschrecht', 'backend',
+    Probe('The role for analysis only gets a right to delete', 'backend',
           ('backend/eeg_api/migrations/0002_standard_data.py',),
           replace('backend/eeg_api/migrations/0002_standard_data.py',
                   "'studies': 'view', 'reports': 'view', 'export': 'view', 'subjects': 'view',",
                   "'studies': 'delete', 'reports': 'view', 'export': 'view', 'subjects': 'view',"), 'analyst',
           (f'{SAFETY}.DefaultRoleTests', f'{SAFETY}.AccessRuleTests.test_read_only_role_changes_nothing')),
-    Probe('Ein Modell bekommt ein Feld, aber keine Migration', 'backend', ('backend/eeg_api/models/masterdata.py',),
+    Probe('A model gets a field but no migration', 'backend', ('backend/eeg_api/models/masterdata.py',),
           into_class('backend/eeg_api/models/masterdata.py', 'Location',
                      "    probe_note = models.TextField(blank=True, default='')\n"),
           'makemigrations', (f'{SAFETY}.CodeHealthTests.test_no_model_change_without_migration',)),
-    Probe('In einer E-Mail-Vorlage fehlt {% endif %}', 'backend',
+    Probe('An e-mail template misses {% endif %}', 'backend',
           ('backend/eeg_api/templates/eeg_api/mail/de/test.body.txt',),
-          append('backend/eeg_api/templates/eeg_api/mail/de/test.body.txt', '\n{% if empfaenger %}Hallo\n'),
+          append('backend/eeg_api/templates/eeg_api/mail/de/test.body.txt', '\n{% if recipient %}Hello\n'),
           'test.body.txt', (f'{SAFETY}.MailTemplateTests',)),
-    Probe('Eine Ansicht stürzt mit echten Daten ab', 'backend', ('backend/eeg_api/views/masterdata.py',),
+    Probe('A view crashes with real data', 'backend', ('backend/eeg_api/views/masterdata.py',),
           into_class('backend/eeg_api/views/masterdata.py', 'LocationViewSet',
-                     "    def list(self, request, *args, **kwargs):\n        raise RuntimeError('Absturz zum Test')\n"),
+                     "    def list(self, request, *args, **kwargs):\n        raise RuntimeError('crash for the test')\n"),
           'locations', (f'{SMOKE}.test_no_address_answers_with_a_server_error',)),
-    Probe('Der Server der neuen Installation bekommt doch die Demostudie', 'projekt',
-          ('frontend/playwright.config.js', 'tools/werkzeugtests/test_klicktests.py'),
+    Probe('The server of the new installation gets the demo study after all', 'project',
+          ('frontend/playwright.config.js', 'tools/tool_tests/test_click_tests.py'),
           replace('frontend/playwright.config.js', "EEG_E2E_DEMO: '0', ", ''),
           'test_config_helpers_and_runner_name_the_same_ports'),
-    Probe('Eine Zahl in docs/TESTS.md wird von Hand geändert', 'projekt', ('docs/TESTS.md',),
-          replace_regex('docs/TESTS.md', r'<!--n:klick_tests-->\d+<!--/n-->', '<!--n:klick_tests-->999<!--/n-->'),
+    Probe('A number in docs/TESTS.md is changed by hand', 'project', ('docs/TESTS.md',),
+          replace_regex('docs/TESTS.md', r'<!--n:click_tests-->\d+<!--/n-->', '<!--n:click_tests-->999<!--/n-->'),
           'test_numbers_in_tests_md_are_current'),
-    Probe('Das Hilfepaket bekommt jedes angemeldete Konto', 'backend', ('backend/eeg_api/views/support.py',),
+    Probe('Every signed-in account gets the help package', 'backend', ('backend/eeg_api/views/support.py',),
           into_class('backend/eeg_api/views/support.py', 'HelpPackageView', '    auth_endpoint = True\n'),
           'test_a_role_without_the_administration_gets_no_package', ('eeg_api.tests.system.test_support.HelpPackageTests',)),
-    Probe('Die Karte eines Rundgangs darf wieder außerhalb des Fensters stehen', 'seiten',
+    Probe('The card of a tour may stand outside the window again', 'pages',
           ('frontend/src/utils/help/tours.js',),
           lambda root: (replace('frontend/src/utils/help/tours.js',
                                 '    bottom: box.bottom + gap + pop.height <= view.height - margin && box.bottom + gap >= '
@@ -198,11 +198,11 @@ PROBES = [
                                     '  const clampTop = (y) => y\n')(root)),
           'the card stays where its buttons can be clicked', ('tests/unit/help/tours.test.js',)),
 ]
-LAYERS = ('projekt', 'frontend', 'backend', 'engine', 'seiten')
+LAYERS = ('project', 'frontend', 'backend', 'engine', 'pages')
 
 
 def more_probes():
-    entries = json.loads((ROOT / 'tools' / 'sabotage_proben.json').read_text(encoding='utf-8'))
+    entries = json.loads((ROOT / 'tools' / 'sabotage_probes.json').read_text(encoding='utf-8'))
     return [Probe(entry['title'], entry['layer'], (entry['file'],), replace(entry['file'], entry['old'], entry['new']),
                   entry['expect'], (entry['test'],) if 'test' in entry else ()) for entry in entries]
 
@@ -255,14 +255,14 @@ def restore(copy, files):
 
 
 def command_for(probe, copy, runner):
-    if probe.layer == 'projekt':
+    if probe.layer == 'project':
         tools = not probe.files or any(name.startswith('tools/') for name in probe.files)
         return ([sys.executable, str(ROOT / 'tools' / 'project_checks.py')], ROOT,
                 {'EEG_CHECK_ROOT': copy, 'EEG_SKIP_TOOL_TESTS': '0' if tools else '1'})
     if probe.layer == 'frontend':
         return ([runner.NODE or 'node', runner.node_script('vitest', 'vitest.mjs'), 'run', 'tests/unit/safety'],
                 runner.FRONTEND, {'EEG_CHECK_ROOT': copy})
-    if probe.layer == 'seiten':
+    if probe.layer == 'pages':
         return ([runner.NODE or 'node', runner.node_script('vitest', 'vitest.mjs'), 'run', *probe.labels], copy / 'frontend', {})
     if probe.layer == 'engine':
         return ([str(runner.ENGINE_PY), '-m', 'unittest', *probe.labels], copy / 'engine',
@@ -271,7 +271,7 @@ def command_for(probe, copy, runner):
 
 
 def available(layer, runner):
-    if layer in ('frontend', 'seiten'):
+    if layer in ('frontend', 'pages'):
         return runner.need_frontend()
     if layer == 'backend':
         return runner.need_backend()
@@ -290,15 +290,15 @@ def run_tests_in_copy(probe, heading, copy, runner, log):
 def baseline_of(layer, copy, runner, log):
     ok, why, fix = available(layer, runner)
     if not ok:
-        return f'übersprungen: {why} {runner.fix_hint(fix)}'.strip(), set()
+        return f'skipped: {why} {runner.fix_hint(fix)}'.strip(), set()
     labels = sorted({label for probe in PROBES if probe.layer == layer for label in probe.labels})
-    print(f'\nAusgangslage {layer}: läuft ...')
-    untouched = Probe('Ausgangslage', layer, (), None, '', tuple(labels))
-    code, lines = run_tests_in_copy(untouched, f'Ausgangslage {layer}', copy, runner, log)
+    print(f'\nStarting point {layer}: running ...')
+    untouched = Probe('Starting point', layer, (), None, '', tuple(labels))
+    code, lines = run_tests_in_copy(untouched, f'Starting point {layer}', copy, runner, log)
     if code == 0:
-        print('  -> grün')
+        print('  -> green')
         return '', set()
-    state = 'rot (schon ohne eingebauten Fehler, erst die normalen Tests reparieren)'
+    state = 'red (even without a built-in error, repair the normal tests first)'
     print(f'  -> {state}')
     if layer != 'backend':
         return state, set()
@@ -307,11 +307,11 @@ def baseline_of(layer, copy, runner, log):
 
 
 def reason_to_skip(probe, state, red_tests):
-    if state.startswith('übersprungen'):
+    if state.startswith('skipped'):
         return state
     is_red = any(label.startswith(red) or red.startswith(label) for label in probe.labels for red in red_tests)
     if is_red or (probe.layer == 'backend' and state and not red_tests):
-        return 'dieser Test ist schon ohne eingebauten Fehler rot'
+        return 'this test is red even without a built-in error'
     return ''
 
 
@@ -321,29 +321,29 @@ def try_probe(number, probe, copy, runner, log):
     except (OSError, ValueError) as exc:
         applied, probe.detail = False, str(exc)
     if not applied:
-        probe.status = 'nicht anwendbar'
-        probe.detail = probe.detail or 'die Stelle im Code gibt es nicht mehr, tools/sabotage.py anpassen'
+        probe.status = 'not applicable'
+        probe.detail = probe.detail or 'this place in the code no longer exists, adapt tools/sabotage.py'
         return probe.status
     started = time.time()
     code, lines = run_tests_in_copy(probe, f'Probe {number}: {probe.title}', copy, runner, log)
     probe.seconds = time.time() - started
     if code == 0:
-        probe.status = 'NICHT erkannt'
-        probe.detail = 'der Test blieb grün: diese Art Fehler würde niemand bemerken'
+        probe.status = 'NOT found'
+        probe.detail = 'the test stayed green: nobody would notice this kind of error'
     elif probe.expect in '\n'.join(lines):
-        probe.status = 'erkannt'
+        probe.status = 'found'
     else:
-        probe.status = 'rot, anderer Grund'
-        probe.detail = f'Test schlug fehl, nennt aber "{probe.expect}" nicht, Protokoll prüfen'
+        probe.status = 'red, other reason'
+        probe.detail = f'The test failed but does not name "{probe.expect}", check the log'
     return f'{probe.status} ({probe.seconds:.0f} s)'
 
 
 def run(run_dir, runner):
-    log = run_dir / 'selbsttest.log'
-    copy = run_dir / 'selbsttest-kopie'
-    print('\nSelbsttest: In eine KOPIE des Projekts werden nacheinander typische Fehler eingebaut. Nach jedem Fehler')
-    print('läuft nur der Test, der ihn finden muss. Das echte Projekt wird nicht verändert.\n')
-    print(f'Kopie anlegen: {copy}')
+    log = run_dir / 'self-test.log'
+    copy = run_dir / 'self-test-copy'
+    print('\nSelf-test: typical errors are built into a COPY of the project one after the other. After each error')
+    print('only the test runs that has to find it. The real project is not changed.\n')
+    print(f'Making the copy: {copy}')
     make_copy(copy)
     link_packages(copy, runner.FRONTEND)
 
@@ -356,7 +356,7 @@ def run(run_dir, runner):
         print(f'\n[{number}/{len(PROBES)}] {probe.title} ...', end=' ', flush=True)
         probe.detail = reason_to_skip(probe, baseline.get(probe.layer, ''), red_tests)
         if probe.detail:
-            probe.status = 'übersprungen'
+            probe.status = 'skipped'
             print(probe.status)
             continue
         restore(copy, probe.files)
@@ -369,24 +369,24 @@ def run(run_dir, runner):
 
 def report(run_dir, baseline, runner):
     width = 78
-    caught = [probe for probe in PROBES if probe.status == 'erkannt']
-    blind = [probe for probe in PROBES if probe.status == 'NICHT erkannt']
-    other = [probe for probe in PROBES if probe.status not in ('erkannt', 'NICHT erkannt')]
-    out = ['', '=' * width, ' Ergebnis: Selbsttest (absichtlich eingebaute Fehler)', '=' * width]
+    caught = [probe for probe in PROBES if probe.status == 'found']
+    blind = [probe for probe in PROBES if probe.status == 'NOT found']
+    other = [probe for probe in PROBES if probe.status not in ('found', 'NOT found')]
+    out = ['', '=' * width, ' Result: Self-test (errors built in on purpose)', '=' * width]
     for probe in PROBES:
         out.append(f' {probe.status:<20} {probe.layer:<9} {probe.title[:46]}')
-        if probe.detail and probe.status != 'erkannt':
+        if probe.detail and probe.status != 'found':
             out.append(f'{"":31}{probe.detail}')
     out.append('-' * width)
-    out.append(f' {len(caught)} von {len(PROBES)} eingebauten Fehlern wurden von den Tests gefunden.')
+    out.append(f' {len(caught)} of {len(PROBES)} built-in errors were found by the tests.')
     if blind:
-        out.append(f' {len(blind)} Fehler blieben UNBEMERKT: Dort ist das Sicherheitsnetz blind. Bitte einen Test ergänzen.')
+        out.append(f' {len(blind)} errors stayed UNNOTICED: the safety net is blind there. Please add a test.')
     if other:
-        out.append(f' {len(other)} Probe(n) ohne Aussage (übersprungen / nicht anwendbar / anderer Grund), siehe oben.')
+        out.append(f' Probes without a statement: {len(other)} (skipped / not applicable / other reason), see above.')
     for layer, state in baseline.items():
         if state:
-            out.append(f' Ausgangslage {layer}: {state}')
-    out.append(f' Protokoll: {run_dir / "selbsttest.log"}')
+            out.append(f' Starting point {layer}: {state}')
+    out.append(f' Log: {run_dir / "self-test.log"}')
     out.append('=' * width)
     runner.show_and_keep(run_dir, out)
     if blind:

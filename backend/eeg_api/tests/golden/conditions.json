@@ -1,5 +1,5 @@
 {
-  "about": "Shared cases for conditions of questions. The server (services/forms/conditions.py), the app (src/utils/forms/conditions.js) and the questionnaire for home (resources/fragebogen.html) must give the same result for each. answers: question id -> answer. shown: ids of the questions that are asked.",
+  "about": "Shared cases for conditions of questions. The server (services/forms/conditions.py), the app (src/utils/forms/conditions.js) and the questionnaire for home (resources/questionnaire.html) must give the same result for each. answers: question id -> answer. shown: ids of the questions that are asked.",
   "cases": [
     {
       "name": "a question without a condition is always asked",

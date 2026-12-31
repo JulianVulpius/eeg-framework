@@ -49,7 +49,7 @@ class QueryBudgetTests(DemoDataCase):
         before = self.count_queries()
         self.grow()
         after = self.count_queries()
-        self.assertGreater(len(before), 100, 'Es wurden kaum Adressen gefunden - der Test prüft nichts.')
+        self.assertGreater(len(before), 100, 'Hardly any addresses were found - the test checks nothing.')
         problems = []
         for label, count in sorted(after.items()):
             if 'delete-preview' in label or 'delete_preview' in label:
@@ -58,10 +58,10 @@ class QueryBudgetTests(DemoDataCase):
             if growth > ALLOWED_GROWTH:
                 problems.append(f'{label}: {before[label]} -> {count} Abfragen (+{growth})')
         self.assertFalse(problems, (
-            f'Diese Adressen fragen die Datenbank öfter, wenn die Studie {ADDED_SESSIONS} Sitzungen mehr hat - bei '
-            'einigen hundert Sitzungen wird die Seite langsam:\n  ' + '\n  '.join(problems) +
-            '\nUrsache ist fast immer eine Abfrage in einer Schleife über die Sitzungen. Die Daten vorher für alle '
-            'Sitzungen zusammen laden (Beispiel: services/sessions/session_progress.load_progress_data).'))
+            f'These addresses ask the database more often when the study has {ADDED_SESSIONS} sessions more - with a few '
+            'hundred sessions the page becomes slow:\n  ' + '\n  '.join(problems) +
+            '\nThe reason is almost always a query in a loop over the sessions. Load the data for all sessions together '
+            'before (example: services/sessions/session_progress.load_progress_data).'))
 
 
 class SessionStatusBulkTests(StudyFixtureMixin, TestCase):

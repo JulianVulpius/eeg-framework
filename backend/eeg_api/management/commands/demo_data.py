@@ -12,7 +12,7 @@ from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.db.models import ProtectedError
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from eeg_api.models import (
     Component, ComponentCategory, ComponentType, DeviceInstance, DeviceModel, DeviceModelEEGChannel,
@@ -173,17 +173,17 @@ class _RunLog:
 
 
 class Command(BaseCommand):
-    help = "Legt die Demostudie 'Emotionsstudie 2026' mit Probanden, Terminen und Beispieldaten an."
+    help = "Creates the demo study 'Emotionsstudie 2026' with subjects, appointments and example data."
 
     def add_arguments(self, parser):
         parser.add_argument('--reset', action='store_true',
-                            help="Vorhandene Demodaten löschen und neu anlegen.")
+                            help="Delete the demo data that is there and create it again.")
         parser.add_argument('--delete', action='store_true',
-                            help="Nur die Demodaten löschen.")
+                            help="Only delete the demo data.")
 
     def handle(self, *args, **options):
         if options['reset'] and options['delete']:
-            raise CommandError("Bitte entweder --reset oder --delete angeben, nicht beides.")
+            raise CommandError("Please give either --reset or --delete, not both.")
 
         self.tz = timezone.get_current_timezone()
         self.rng = random.Random(2026)
@@ -193,24 +193,24 @@ class Command(BaseCommand):
         if options['delete'] or options['reset']:
             with transaction.atomic():
                 self._delete_demo()
-            self.stdout.write(self.style.SUCCESS("Demodaten gelöscht.") if exists
-                              else f"Keine Beispielstudie '{EVENT_NAME}' gefunden (Reste wurden entfernt).")
+            self.stdout.write(self.style.SUCCESS("Demo data deleted.") if exists
+                              else f"No demo study '{EVENT_NAME}' found (leftovers were removed).")
             if options['delete']:
                 return
         elif exists:
             self.stdout.write(self.style.WARNING(
-                f"Die Beispielstudie '{EVENT_NAME}' gibt es schon. Es wurde nichts geändert.\n"
-                "Neu anlegen mit:  python manage.py demo_data --reset"
+                f"The demo study '{EVENT_NAME}' exists already. Nothing was changed.\n"
+                "Create it again with:  python manage.py demo_data --reset"
             ))
             return
 
         collisions = self._collisions()
         if collisions:
             raise CommandError(
-                "Diese Namen gibt es in der Datenbank schon, sie gehören aber nicht zur Beispielstudie:\n  "
+                "These names are already in the database, but they do not belong to the demo study:\n  "
                 + "\n  ".join(collisions)
-                + "\nDie Beispielstudie wurde nicht angelegt, damit keine eigenen Daten übernommen oder später "
-                  "mitgelöscht werden. Bitte benennen Sie diese Einträge um und versuchen Sie es noch einmal."
+                + "\nThe demo study was not created, so that no data of yours is taken over or deleted with it "
+                  "later. Please rename these entries and try again."
             )
 
         self.written_files = []
@@ -228,23 +228,24 @@ class Command(BaseCommand):
 
     def _collisions(self):
         checks = [
-            (Stimulus, 'name', [STIM_FIXATION, STIM_SOUND] + [face[0] for face in FACES], "Stimulus"),
-            (Playlist, 'name', list(PLAYLISTS), "Playlist"),
-            (TriggerGroup, 'name', [TRIGGER_GROUP], "Markergruppe"),
-            (TriggerPair, 'name', [pair[0] for pair in TRIGGER_PAIRS], "Markerpaar"),
-            (TriggerDefinition, 'name', [trigger[1] for trigger in TRIGGERS], "Marker"),
-            (SubjectProfile, 'identifier', [subject[0] for subject in SUBJECTS], "Proband"),
-            (MetaDataGroup, 'name', [MD_GROUP], "Formular"),
-            (MetaDataDefinition, 'name', [definition[0] for definition in MD_DEFINITIONS], "Frage"),
-            (PageGroup, 'name', [PHASE_EMOTION, PHASE_NEUTRAL], "Termin"),
-            (Page, 'name', [PAGE_WELCOME, PAGE_QUESTIONNAIRE, PAGE_UPLOAD], "Seite"),
-            (Component, 'name', [COMP_WELCOME, COMP_QUESTIONNAIRE, COMP_STAFF_NOTE, COMP_UPLOAD], "Baustein"),
-            (Location, 'name', [LOCATION_NAME], "Standort"),
+            (Stimulus, 'name', [STIM_FIXATION, STIM_SOUND] + [face[0] for face in FACES], ("Stimulus", "Stimulus")),
+            (Playlist, 'name', list(PLAYLISTS), ("Playlist", "Playlist")),
+            (TriggerGroup, 'name', [TRIGGER_GROUP], ("Markergruppe", "Marker group")),
+            (TriggerPair, 'name', [pair[0] for pair in TRIGGER_PAIRS], ("Markerpaar", "Marker pair")),
+            (TriggerDefinition, 'name', [trigger[1] for trigger in TRIGGERS], ("Marker", "Marker")),
+            (SubjectProfile, 'identifier', [subject[0] for subject in SUBJECTS], ("Proband", "Subject")),
+            (MetaDataGroup, 'name', [MD_GROUP], ("Formular", "Form")),
+            (MetaDataDefinition, 'name', [definition[0] for definition in MD_DEFINITIONS], ("Frage", "Question")),
+            (PageGroup, 'name', [PHASE_EMOTION, PHASE_NEUTRAL], ("Termin", "Appointment")),
+            (Page, 'name', [PAGE_WELCOME, PAGE_QUESTIONNAIRE, PAGE_UPLOAD], ("Seite", "Page")),
+            (Component, 'name', [COMP_WELCOME, COMP_QUESTIONNAIRE, COMP_STAFF_NOTE, COMP_UPLOAD], ("Baustein", "Component")),
+            (Location, 'name', [LOCATION_NAME], ("Standort", "Location")),
         ]
         found = []
-        for model, field, names, label in checks:
+        german = (translation.get_language() or '').startswith('de')
+        for model, field, names, (german_kind, english_kind) in checks:
             for value in model.objects.filter(**{f"{field}__in": names}).values_list(field, flat=True):
-                found.append(f"{label}: {value}")
+                found.append(f"{german_kind if german else english_kind}: {value}")
         return found
 
     def _remember_file(self, obj):
@@ -272,7 +273,7 @@ class Command(BaseCommand):
                 obj.delete()
             return True
         except ProtectedError:
-            self.stdout.write(self.style.WARNING(f"  Behalten (wird noch verwendet): {label} '{obj}'"))
+            self.stdout.write(self.style.WARNING(f"  Kept (still in use): {label} '{obj}'"))
             return False
 
     def _delete_demo(self):
@@ -281,9 +282,9 @@ class Command(BaseCommand):
         self._delete_forms()
         self._delete_stimuli()
         self._delete_markers()
-        self._delete_unused(SubjectProfile.objects.filter(identifier__in=[subject[0] for subject in SUBJECTS]), "Proband",
+        self._delete_unused(SubjectProfile.objects.filter(identifier__in=[subject[0] for subject in SUBJECTS]), "subject",
                             lambda subject: subject.event_assignments.exists() or subject.sessions.exists())
-        self._delete_unused(Location.objects.filter(name=LOCATION_NAME), "Standort",
+        self._delete_unused(Location.objects.filter(name=LOCATION_NAME), "location",
                             lambda location: location.events.exists() or location.sessions.exists())
         self._delete_categories()
 
@@ -305,34 +306,34 @@ class Command(BaseCommand):
         for page_group in PageGroup.objects.filter(name__in=[PHASE_EMOTION, PHASE_NEUTRAL]):
             if not page_group.events.exists():
                 pages.update(page_group.pages.filter(name__in=PAGE_NAMES))
-                self._try_delete(page_group, "Termin")
+                self._try_delete(page_group, "appointment")
         pages.update(Page.objects.filter(name__in=PAGE_NAMES, page_groups__isnull=True))
         components.update(Component.objects.filter(name__in=COMPONENT_NAMES, pages__isnull=True))
         for page in pages:
             if not page.page_groups.exists():
                 components.update(page.components.filter(name__in=COMPONENT_NAMES))
-                self._try_delete(page, "Seite")
-        self._delete_unused(components, "Baustein", lambda component: component.pages.exists())
+                self._try_delete(page, "page")
+        self._delete_unused(components, "component", lambda component: component.pages.exists())
 
     def _delete_forms(self):
         for form in MetaDataGroup.objects.filter(name=MD_GROUP):
             questions = list(form.definitions.filter(name__in=[definition[0] for definition in MD_DEFINITIONS]))
-            if self._try_delete(form, "Formular"):
-                self._delete_unused(questions, "Frage", lambda question: question.groups.exists())
+            if self._try_delete(form, "form"):
+                self._delete_unused(questions, "question", lambda question: question.groups.exists())
 
     def _delete_stimuli(self):
         Playlist.objects.filter(name__in=list(PLAYLISTS)).delete()
         for stimulus in Stimulus.objects.filter(name__in=[STIM_FIXATION, STIM_SOUND, *(face[0] for face in FACES)]):
             if stimulus.playlists.exists():
-                self.stdout.write(self.style.WARNING(f"  Behalten (in einer eigenen Playlist): Stimulus '{stimulus}'"))
+                self.stdout.write(self.style.WARNING(f"  Kept (in a playlist of its own): stimulus '{stimulus}'"))
             else:
-                self._try_delete(stimulus, "Stimulus")
+                self._try_delete(stimulus, "stimulus")
 
     def _delete_markers(self):
-        self._delete_unused(TriggerGroup.objects.filter(name=TRIGGER_GROUP), "Markergruppe", lambda group: False)
+        self._delete_unused(TriggerGroup.objects.filter(name=TRIGGER_GROUP), "marker group", lambda group: False)
         TriggerPair.objects.filter(name__in=[pair[0] for pair in TRIGGER_PAIRS]).delete()
         for _key, name, character in TRIGGERS:
-            self._delete_unused(TriggerDefinition.objects.filter(name=name, trigger_character=character), "Marker",
+            self._delete_unused(TriggerDefinition.objects.filter(name=name, trigger_character=character), "marker",
                                 lambda marker: marker.trigger_groups.exists())
 
     @staticmethod
@@ -659,20 +660,20 @@ class Command(BaseCommand):
 
     def _print_summary(self):
         ok = self.style.SUCCESS
-        self.stdout.write(ok(f"\nBeispielstudie '{EVENT_NAME}' angelegt."))
-        self.stdout.write(f"  Gruppen:      {GROUP_A} (erst Emotion), {GROUP_B} (erst Neutral)")
-        self.stdout.write(f"  Termine:      {PHASE_EMOTION}, {PHASE_NEUTRAL} (je 3 Seiten, Fragebogen mit 4 Fragen)")
-        self.stdout.write(f"  Probanden:    {len(SUBJECTS)} (P-007 und P-008 noch ohne Gruppe -> Randomisierung)")
+        self.stdout.write(ok(f"\nDemo study '{EVENT_NAME}' created."))
+        self.stdout.write(f"  Groups:       {GROUP_A} (emotion first), {GROUP_B} (neutral first)")
+        self.stdout.write(f"  Appointments: {PHASE_EMOTION}, {PHASE_NEUTRAL} (3 pages each, questionnaire with 4 questions)")
+        self.stdout.write(f"  Subjects:     {len(SUBJECTS)} (P-007 and P-008 without a group yet -> randomisation)")
         self.stdout.write(f"  Stimuli:      {len(self.stimuli)}, Playlists: {', '.join(PLAYLISTS)}")
-        self.stdout.write(f"  Marker:       Gruppe '{TRIGGER_GROUP}', Taste M = Manuelle Markierung")
-        self.stdout.write(f"  Übergang:     automatisch, {TRANSITION_S} s vor Ende / nach Start (Marker 3 und 4)")
-        self.stdout.write("  Sitzungen:")
+        self.stdout.write(f"  Markers:      group '{TRIGGER_GROUP}', key M = manual marker")
+        self.stdout.write(f"  Transition:   automatic, {TRANSITION_S} s before the end / after the start (markers 3 and 4)")
+        self.stdout.write("  Sessions:")
         for identifier, phase_name, measured in self.created_sessions:
-            state = "mit Präsentation und EEG-Datei" if measured else "nur Fragebogen (Messung offen)"
+            state = "with presentation and EEG file" if measured else "questionnaire only (measurement open)"
             self.stdout.write(f"    {identifier}  {phase_name:<15} {state}")
         self.stdout.write(ok(
-            f"\nFür die Live-Demo offen: P-003 Max Weber, {GROUP_B}, {PHASE_EMOTION}.\n"
-            f"Playlist dafür: '{PLAYLIST_EMOTION}' (ca. 25 Sekunden)."
+            f"\nOpen for the live demo: P-003 Max Weber, {GROUP_B}, {PHASE_EMOTION}.\n"
+            f"Playlist for it: '{PLAYLIST_EMOTION}' (about 25 seconds)."
         ))
 
 

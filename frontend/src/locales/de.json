@@ -1834,7 +1834,7 @@
     },
     "mode_desc": {
       "local": "Streams werden nur auf diesem Rechner gesucht. Das geht ohne Netzwerk und in Netzen, die Multicast sperren (z. B. WLAN der Hochschule). Richtig, wenn Unicorn LSL, Engine und LabRecorder auf einem Laptop laufen.",
-      "lab": "Streams anderer Rechner werden zusätzlich direkt angefragt (Liste unten). Nötig, wenn zum Beispiel LabRecorder oder ein Gerät an einem zweiten Rechner läuft. Die Ports der Firewall gibt firewall_lsl.bat frei."
+      "lab": "Streams anderer Rechner werden zusätzlich direkt angefragt (Liste unten). Nötig, wenn zum Beispiel LabRecorder oder ein Gerät an einem zweiten Rechner läuft. Die Ports der Firewall gibt scripts\\firewall_lsl.bat frei."
     },
     "status": {
       "title": "Zustand",
@@ -2194,7 +2194,7 @@
     "installation_data": "Daten",
     "installation_data_project": "im Projektordner (Datenbank: {database})",
     "installation_update_hint": "Eine neue Version installieren Sie über die alte. Bevor die App beim ersten Start die Datenbank anpasst, legt sie eine Sicherung an. Wenn etwas nicht klappt, erstellen Sie das Hilfepaket. Es sammelt die Protokolle für die Person, die das Programm betreut, ohne Datenbank und ohne Antworten. Sie finden es unten unter „Hilfe und Übung“ oder im Startmenü unter „Hilfepaket erstellen“.",
-    "installation_help_project": "Wenn etwas nicht klappt, erstellen Sie das Hilfepaket. Es sammelt die Protokolle für die Person, die das Programm betreut, ohne Datenbank und ohne Antworten. Sie finden es unten unter „Hilfe und Übung“ oder als tools\\hilfepaket.bat.",
+    "installation_help_project": "Wenn etwas nicht klappt, erstellen Sie das Hilfepaket. Es sammelt die Protokolle für die Person, die das Programm betreut, ohne Datenbank und ohne Antworten. Sie finden es unten unter „Hilfe und Übung“ oder als tools\\support_package.bat.",
     "security_title": "Sicherheit: Passwörter und Benutzernamen",
     "security_hint": "Gilt für jedes neue Passwort und jeden neuen Benutzernamen. Bestehende Passwörter bleiben gültig, bis sie geändert werden.",
     "password_min_length": "Mindestlänge des Passworts",
@@ -3793,7 +3793,7 @@
   },
   "handbook": {
     "title": "Handbuch",
-    "hint": "So arbeiten Sie mit der App, geordnet nach den Rollen im Labor. Dieselbe Datei liegt im Projektordner unter docs/HANDBUCH.md.",
+    "hint": "So arbeiten Sie mit der App, geordnet nach den Rollen im Labor. Dieselbe Datei liegt im Projektordner unter docs/MANUAL.de.md.",
     "search": "Im Handbuch suchen",
     "contents": "Inhalt",
     "hits": "Abschnitte mit allen Suchwörtern: {n}",
@@ -5352,32 +5352,54 @@
     "start_title": "Tests starten",
     "start_text": "Die Testseite öffnet sich in einem eigenen Fenster. Dort haken Sie an, was geprüft werden soll, klicken auf Start und sehen jeden Schritt grün oder rot werden.",
     "suites": {
-      "schnell": "Schnelltest",
-      "alles": "Alles",
-      "selbsttest": "Selbsttest",
+      "quick": "Schnelltest",
+      "all": "Alles",
+      "self-test": "Selbsttest",
       "backend": "Server",
       "frontend": "Oberfläche",
       "engine": "Engine",
-      "klick": "Klicktests",
-      "einrichtung": "Einrichtung",
-      "startprobe": "Startprobe",
-      "abdeckung": "Abdeckung",
+      "clicks": "Klicktests",
+      "setup": "Einrichtung",
+      "start-probe": "Startprobe",
+      "coverage": "Abdeckung",
       "installer": "Setup-Programm bauen",
-      "paket": "Paketprobe",
-      "installer-werkzeug": "Inno Setup holen",
+      "package": "Paketprobe",
+      "installer-tool": "Inno Setup holen",
       "installer-labrecorder": "LabRecorder holen",
       "golden": "Vergleichswerte"
     },
     "suite_help": {
-      "schnell": "die wichtigsten Prüfungen, 1 bis 2 Minuten. Nach jeder kleinen Änderung.",
-      "alles": "alle Tests samt Klicktests im Browser, 10 bis 15 Minuten. Vor jeder Weitergabe.",
-      "selbsttest": "baut absichtlich Fehler ein und prüft, ob die Tests sie finden, etwa 30 Minuten."
+      "quick": "die wichtigsten Prüfungen, 1 bis 2 Minuten. Nach jeder kleinen Änderung.",
+      "all": "alle Tests samt Klicktests im Browser, 10 bis 15 Minuten. Vor jeder Weitergabe.",
+      "self-test": "baut absichtlich Fehler ein und prüft, ob die Tests sie finden, etwa 30 Minuten."
+    },
+    "step_names": {
+      "project_checks": "Projektprüfungen",
+      "backend_safety_net": "Sicherheitsnetz des Servers",
+      "backend_all_tests": "Server: alle Tests",
+      "frontend_logic_and_safety_tests": "Oberfläche: Logik und Sicherheitstests",
+      "frontend_build": "Oberfläche: Bau",
+      "frontend_code_style": "Oberfläche: Codestil",
+      "engine_markers_lsl_sources": "Engine: Marker, LSL, Quellen",
+      "click_tests_in_the_browser": "Klicktests im Browser",
+      "coverage_of_the_backend_tests_with_measurement": "Abdeckung des Servers: Tests mit Messung",
+      "coverage_of_the_backend_report": "Abdeckung des Servers: Bericht",
+      "coverage_of_the_backend_overview": "Abdeckung des Servers: Übersicht",
+      "coverage_of_the_frontend": "Abdeckung der Oberfläche",
+      "check_the_setup": "Einrichtung prüfen",
+      "start_probe": "Startprobe",
+      "window_probe": "Fensterprobe",
+      "package_probe": "Paketprobe",
+      "setup_program": "Setup-Programm",
+      "fetch_inno_setup": "Inno Setup holen",
+      "fetch_labrecorder": "LabRecorder holen",
+      "write_the_golden_files_again": "Vergleichswerte neu schreiben"
     },
     "open_page": "Testseite öffnen",
     "show_page": "Testseite zeigen (läuft schon)",
     "remote": "Die Tests lassen sich nur an dem Rechner starten, auf dem das EEG Framework läuft, nicht über das Netz.",
     "opened": "Die Testseite ist geöffnet:",
-    "closed_app": "Für zwei Prüfungen muss die App geschlossen sein: für die „Startprobe“ und den Bau des Setup-Programms. Öffnen Sie dafür zuerst die Testseite und schließen Sie dann die App. Das Fenster der Tests bleibt offen. Das Setup-Programm bauen Sie mit installer_bauen.bat.",
+    "closed_app": "Für zwei Prüfungen muss die App geschlossen sein: für die „Startprobe“ und den Bau des Setup-Programms. Öffnen Sie dafür zuerst die Testseite und schließen Sie dann die App. Das Fenster der Tests bleibt offen. Das Setup-Programm bauen Sie mit scripts\\build_installer.bat.",
     "runs_title": "Letzte Läufe",
     "no_runs": "Noch kein Testlauf auf diesem Rechner.",
     "when": "Wann",
@@ -5490,27 +5512,27 @@
     "manual_hint": "Mehr Einzelheiten zu jeder Seite stehen im Handbuch:",
     "file_footer": "EEG Framework · Version {version} · Diese Anleitung steht auch in der App: Hilfemenü → Kurze Anleitungen",
     "items": {
-      "erste_installation": {
+      "first_installation": {
         "text": "Das Programm installieren und zum ersten Mal starten. Das dauert etwa fünf Minuten und geht ohne Administratorrechte.",
         "for": "alle, die das Programm auf einen Rechner bringen"
       },
-      "erste_studie": {
+      "first_study": {
         "text": "Der kürzeste Weg von der leeren App zur ersten ausgewerteten Sitzung, mit den wichtigsten Wörtern.",
         "for": "Studienleitung und Versuchsleitung"
       },
-      "eigene_analyse": {
+      "own_analysis": {
         "text": "Im Analysebaukasten eine Auswertung aus Bausteinen zusammensetzen, von den Daten bis zum Diagramm.",
         "for": "alle, die Daten auswerten"
       },
-      "addons_mit_ki": {
+      "addons_with_ai": {
         "text": "Einen eigenen Baustein für den Analysebaukasten erstellen, ohne zu programmieren: beschreiben, eine KI fragen, Antwort einfügen.",
         "for": "alle, die etwas brauchen, das der Baukasten noch nicht kann"
       },
-      "fertige_experimente": {
+      "ready_made_experiments": {
         "text": "Zwei ganze Experimente vom Termin bis zur Auswertung: „Alpha bei geschlossenen Augen“ und „Reize vergleichen“.",
         "for": "alle, die ein erstes eigenes Experiment durchführen oder eines für die Lehre brauchen"
       },
-      "messen_unicorn_uhr": {
+      "measuring_unicorn_watch": {
         "text": "EEG mit dem Unicorn Recorder aufnehmen, Marker dorthin senden und den Puls einer Uhr in der Sitzung speichern. LSL ist dafür nicht nötig.",
         "for": "Versuchsleitung am Messplatz"
       },
@@ -5518,7 +5540,7 @@
         "text": "Mehrere Laborrechner mit gemeinsamen Daten: einen Server-Laptop vorbereiten, umziehen und weitere Rechner verbinden.",
         "for": "alle, die mehr als einen Messplatz betreuen"
       },
-      "aufnahmen_auswerten": {
+      "analysing_recordings": {
         "text": "Mit den Messwerten selbst rechnen: ein fertiges Add-on für EEG oder Puls benutzen oder ein eigenes von einer KI schreiben lassen, auch mit MNE.",
         "for": "alle, die aus Aufnahmen mehr herausholen wollen als Mittelwerte"
       }
@@ -5586,7 +5608,7 @@
     "help_package_busy": "Hilfepaket wird erstellt …",
     "help_package_done": "Das Hilfepaket ist heruntergeladen. Sehen Sie einmal hinein (LIESMICH.txt) und schicken Sie es dann der Person, die das Programm betreut.",
     "help_package_failed": "Das Hilfepaket ließ sich nicht erstellen.",
-    "help_package_fallback": "Startet die App gar nicht, erstellen Sie das Hilfepaket im Startmenü mit „Hilfepaket erstellen“ (installierte Fassung) oder im Projektordner mit tools\\hilfepaket.bat.",
+    "help_package_fallback": "Startet die App gar nicht, erstellen Sie das Hilfepaket im Startmenü mit „Hilfepaket erstellen“ (installierte Fassung) oder im Projektordner mit tools\\support_package.bat.",
     "demo_title": "Beispielstudie",
     "demo_text": "Die Beispielstudie „{name}“ enthält Gruppen, einen Fragebogen, Stimuli, Probanden und fertige Sitzungen zum Ausprobieren und Vorführen. Am besten nutzen Sie dafür einen Übungsrechner, denn die erfundenen Probanden stehen zwischen Ihren eigenen Daten.",
     "demo_exists": "Die Beispielstudie „{name}“ ist angelegt.",

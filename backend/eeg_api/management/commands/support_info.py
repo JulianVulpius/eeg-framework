@@ -12,7 +12,7 @@ from eeg_api.management.commands.backup_data import tree_size
 
 def size_text(path):
     if not os.path.exists(path):
-        return 'nicht vorhanden'
+        return 'does not exist'
     size = os.path.getsize(path) if os.path.isfile(path) else tree_size(path)
     return f'{size / 1e6:.1f} MB'
 
@@ -28,25 +28,25 @@ class Command(BaseCommand):
             self._migrations()
             self._rows()
         except Exception as exc:
-            self.stdout.write(f'Die Datenbank konnte nicht gelesen werden: {type(exc).__name__}: {exc}')
+            self.stdout.write(f'The database could not be read: {type(exc).__name__}: {exc}')
 
     def _program(self):
         out = self.stdout.write
         database = settings.DATABASES['default']
-        out(f'Version des Programms: {settings.EEG_VERSION or "?"}')
-        out(f'Installierte Fassung: {"ja" if settings.EEG_INSTALLED else "nein (Projektordner)"}')
-        out(f'Datenordner: {settings.DATA_DIR or "(keiner, alles liegt im Projektordner)"}')
+        out(f'Version of the program: {settings.EEG_VERSION or "?"}')
+        out(f'Installed copy: {"yes" if settings.EEG_INSTALLED else "no (project folder)"}')
+        out(f'Data folder: {settings.DATA_DIR or "(none, everything is in the project folder)"}')
         out(f'Python {sys.version.split()[0]}, Django {django.get_version()}')
         if connection.vendor == 'sqlite':
-            out(f'Datenbank: {database["NAME"]} ({size_text(database["NAME"])})')
+            out(f'Database: {database["NAME"]} ({size_text(database["NAME"])})')
         else:
             encryption = database['OPTIONS'].get('sslmode')
-            out(f'Datenbank: PostgreSQL-Server (Port {database["PORT"]}, verschlüsselte Verbindung: {encryption})')
-        out(f'Medien: {size_text(settings.MEDIA_ROOT)}')
-        out(f'Sicherungen: {size_text(settings.EEG_BACKUP_DIR)}')
-        out(f'LSL-Aufnahmen: {size_text(settings.EEG_LSL_INCOMING_DIR)}')
-        out(f'E-Mail-Versand: {settings.EEG_EMAIL_MODE}')
-        out(f'Labornetz (EEG_LAN): {"an" if settings.EEG_LAN else "aus"}')
+            out(f'Database: PostgreSQL server (port {database["PORT"]}, encrypted connection: {encryption})')
+        out(f'Media: {size_text(settings.MEDIA_ROOT)}')
+        out(f'Backups: {size_text(settings.EEG_BACKUP_DIR)}')
+        out(f'LSL recordings: {size_text(settings.EEG_LSL_INCOMING_DIR)}')
+        out(f'E-mail delivery: {settings.EEG_EMAIL_MODE}')
+        out(f'Lab network (EEG_LAN): {"on" if settings.EEG_LAN else "off"}')
 
     def _database(self):
         with connection.cursor() as cursor:
@@ -55,24 +55,24 @@ class Command(BaseCommand):
                 check = ', '.join(str(row[0]) for row in cursor.fetchall()[:5])
                 cursor.execute('PRAGMA journal_mode')
                 journal = cursor.fetchone()[0]
-                self.stdout.write(f'Prüfung der Datenbank (quick_check): {check}   Journal: {journal}')
+                self.stdout.write(f'Check of the database (quick_check): {check}   journal: {journal}')
             else:
                 cursor.execute('SHOW server_version')
-                self.stdout.write(f'Version des Datenbankservers: {cursor.fetchone()[0]}')
+                self.stdout.write(f'Version of the database server: {cursor.fetchone()[0]}')
 
     def _migrations(self):
         executor = MigrationExecutor(connection)
         pending = executor.migration_plan(executor.loader.graph.leaf_nodes())
-        self.stdout.write(f'Migrationen: {len(executor.loader.applied_migrations)} angewendet, {len(pending)} offen')
+        self.stdout.write(f'Migrations: {len(executor.loader.applied_migrations)} applied, {len(pending)} open')
         for migration, _backwards in pending[:30]:
-            self.stdout.write(f'  offen: {migration.app_label}.{migration.name}')
+            self.stdout.write(f'  open: {migration.app_label}.{migration.name}')
 
     def _rows(self):
         self.stdout.write('')
-        self.stdout.write('Zeilen je Tabelle (nur Anzahlen):')
+        self.stdout.write('Rows per table (numbers only):')
         for model in sorted(apps.get_models(), key=lambda entry: entry._meta.label):
             try:
                 count = model._default_manager.count()
             except Exception as exc:
-                count = f'Fehler: {type(exc).__name__}'
+                count = f'error: {type(exc).__name__}'
             self.stdout.write(f'  {model._meta.label}: {count}')

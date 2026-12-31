@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 test('an old text block keeps its lists in the editor and when it is saved', async ({ page }) => {
   const types = await api(page, 'GET', '/api/component-types/')
   const textType = types.find(type => type.identifier === 'TEXT_BLOCK')
-  expect(textType, 'Komponententyp TEXT_BLOCK fehlt').toBeTruthy()
+  expect(textType, 'the component type TEXT_BLOCK is missing').toBeTruthy()
   const name = `E2E Textbaustein ${Date.now()}`
   const created = await api(page, 'POST', '/api/components/', {
     name, component_type: textType.id, category: null, description: '', parameter: { text: OLD_TEXT }
@@ -22,11 +22,11 @@ test('an old text block keeps its lists in the editor and when it is saved', asy
     await page.goto('/events/components')
     await page.locator('tbody tr', { hasText: name }).getByRole('button', { name: 'Bearbeiten' }).click()
     const editor = page.getByRole('dialog').locator('.ql-editor')
-    await expect(editor.locator('li[data-list="bullet"]'), 'Aufzählung im Editor').toHaveCount(2)
-    await expect(editor.locator('li[data-list="ordered"]'), 'Nummerierung im Editor').toHaveCount(2)
+    await expect(editor.locator('li[data-list="bullet"]'), 'bullet list in the editor').toHaveCount(2)
+    await expect(editor.locator('li[data-list="ordered"]'), 'numbered list in the editor').toHaveCount(2)
     await expect(editor.locator('li.ql-indent-1')).toContainText('Punkt zwei')
     const shown = page.getByRole('dialog').locator('.text-block-card').getByText('Mehr dazu')
-    await expect(shown, 'ein Link öffnet sich neben der Sitzung').toHaveAttribute('target', '_blank')
+    await expect(shown, 'a link opens beside the session').toHaveAttribute('target', '_blank')
 
     const saved = page.waitForResponse(response => response.request().method() === 'PUT' &&
       response.url().includes(`/api/components/${created.id}/`))

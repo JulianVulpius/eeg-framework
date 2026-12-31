@@ -68,7 +68,7 @@ def refused_parameters(response, candidates):
 
 def listing(problems):
     shown = '\n'.join(f'  - {p}' for p in problems[:MAX_LISTED])
-    return shown + (f'\n  ... und {len(problems) - MAX_LISTED} weitere' if len(problems) > MAX_LISTED else '')
+    return shown + (f'\n  ... and {len(problems) - MAX_LISTED} more' if len(problems) > MAX_LISTED else '')
 
 
 def body_text(response):
@@ -94,9 +94,9 @@ class DemoDataSmokeTests(PortableAlias, DemoDataCase):
                 continue
             if response.status_code >= 500:
                 problems.append(f'{path}  ({label}) -> HTTP {response.status_code}')
-        self.assertEqual(problems, [], 'Diese Adressen stürzen mit den Demodaten ab (Serverfehler):\n'
-                         + listing(problems) + '\nDie Seite dazu würde in der App einen Fehler zeigen. Ansicht/Serializer '
-                           'der genannten Adresse prüfen (letzte Änderung rückgängig machen?).')
+        self.assertEqual(problems, [], 'These addresses crash with the demo data (server error):\n'
+                         + listing(problems) + '\nThe page for it would show an error in the app. Check the view/serializer '
+                                               'of the named address (take back the last change?).')
 
     def test_analysts_never_see_names_or_birthdays(self):
         client = login(make_user('smoke-analyst', ['analyst']))
@@ -114,10 +114,10 @@ class DemoDataSmokeTests(PortableAlias, DemoDataCase):
             text = body_text(response)
             found = sorted({s for s in secrets if s in text})
             if found:
-                leaks.append(f'{path}  ({label}) enthält {found}')
-        self.assertEqual(leaks, [], 'Personenbezogene Daten für eine Rolle ohne das Recht "personal_data":\n'
-                         + listing(leaks) + '\nNamen und Geburtsdatum dürfen nur mit diesem Recht erscheinen '
-                           '(serializers/subject.py: PERSONAL_FIELDS; docs/datenschutz.md).')
+                leaks.append(f'{path}  ({label}) holds {found}')
+        self.assertEqual(leaks, [], 'Personal data for a role without the right "personal_data":\n'
+                         + listing(leaks) + '\nNames and date of birth may only appear with this right '
+                                            '(serializers/subject.py: PERSONAL_FIELDS; docs/privacy.md).')
 
     def _crash(self, client, path):
         try:
@@ -132,7 +132,7 @@ class DemoDataSmokeTests(PortableAlias, DemoDataCase):
         client = logged_in_client()
         names = address_parameters()
         self.assertTrue({'event', 'subject', 'session', 'content_type'} <= set(names),
-                        f'Die Filter der Ansichten wurden nicht gefunden: {names}')
+                        f'The filters of the views were not found: {names}')
         problems = []
         for label, path in self.reads():
             base, _, query = path.partition('?')
@@ -148,7 +148,7 @@ class DemoDataSmokeTests(PortableAlias, DemoDataCase):
                     if crash:
                         culprits = [name for name in free if self._crash(client, address({name: value}))[1]]
                         cause = ', '.join(f'{name}={value}' for name in culprits) or f'mehreren Angaben = {value}'
-                        problems.append(f'{base}  [{label}] -> {crash}  - ausgelöst von {cause}')
+                        problems.append(f'{base}  [{label}] -> {crash}  - caused by {cause}')
                         break
                     if response.status_code != 400:
                         break
@@ -158,7 +158,7 @@ class DemoDataSmokeTests(PortableAlias, DemoDataCase):
                             for name in free:
                                 crash = self._crash(client, address({name: value}))[1]
                                 if crash:
-                                    problems.append(f'{base}  [{label}] -> {crash}  - ausgelöst von {name}={value}')
+                                    problems.append(f'{base}  [{label}] -> {crash}  - caused by {name}={value}')
                         break
                     free = [name for name in free if name not in refused]
         for route in self.routes:
@@ -167,10 +167,11 @@ class DemoDataSmokeTests(PortableAlias, DemoDataCase):
                     crash = self._crash(client, route.url(pk=value))[1]
                     if crash:
                         problems.append(f'{route.url(pk=value)}  [{route.label("get")}] -> {crash}')
-        self.assertEqual(problems, [], 'Unsinn in der Adresse bringt den Server zum Absturz (statt einer Meldung):\n'
-                         + listing(problems) + '\nSo eine Adresse entsteht, wenn eine Seite ohne ihre Angaben geöffnet '
-                           'wird (z. B. ?event=undefined). Zahlen aus der Adresse mit eeg_api/query_params.py prüfen '
-                           '(id_param / filter_by_ids): dann antwortet der Server mit 400 und einer Meldung.')
+        self.assertEqual(problems, [], 'Nonsense in the address crashes the server (instead of a message):\n'
+                         + listing(problems) + '\nSuch an address appears when a page is opened without its details (for '
+                                               'example ?event=undefined). Check numbers from the address with '
+                                               'eeg_api/query_params.py (id_param / filter_by_ids): then the server answers '
+                                               'with 400 and a message.')
 
     def first_ids(self, client):
         first = {}
@@ -234,12 +235,14 @@ class DemoDataSmokeTests(PortableAlias, DemoDataCase):
                                 break
                         if crash:
                             break
-        self.assertGreater(checked, 200, 'Die Felder der Schreibanfragen wurden nicht gefunden (BODY_PATTERNS)')
-        self.assertEqual(problems, [], 'Unsinn im Inhalt einer Schreibanfrage bringt den Server zum Absturz (statt '
-                         'einer Meldung):\n' + listing(problems) + '\nSo ein Inhalt entsteht, wenn eine Seite etwas '
-                         'Falsches schickt (z. B. "undefined" statt einer Zahl). Zahlen aus dem Inhalt mit '
-                         'eeg_api/query_params.py prüfen (body_id / body_ids), Texte mit str(...): dann antwortet der '
-                         'Server mit 400 und einer Meldung.')
+        self.assertGreater(checked, 200, 'The fields of the write requests were not found (BODY_PATTERNS)')
+        self.assertEqual(problems, [], 'Nonsense in the content of a write request crashes the server (instead of a '
+                                       'message):\n' + listing(problems) + '\nSuch a content appears when a page sends something '
+                                                                   'wrong (for example "undefined" instead of a number). '
+                                                                   'Check numbers from the content with '
+                                                                   'eeg_api/query_params.py (body_id / body_ids), texts '
+                                                                   'with str(...): then the server answers with 400 and a '
+                                                                   'message.')
 
     def test_demo_data_can_be_deleted_again(self):
         out = io.StringIO()
@@ -247,4 +250,4 @@ class DemoDataSmokeTests(PortableAlias, DemoDataCase):
         self.assertFalse(Event.objects.filter(name='Emotionsstudie 2026').exists(), out.getvalue())
         self.assertFalse(SubjectProfile.objects.filter(identifier__in=['P-001', 'P-008']).exists())
         self.assertTrue(SubjectProfile.objects.filter(identifier='P-SAFE').exists(),
-                        'demo_data --delete hat einen Probanden gelöscht, der nicht zur Demo gehört!')
+                        'demo_data --delete deleted a subject that does not belong to the demo!')

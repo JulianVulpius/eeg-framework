@@ -21,7 +21,7 @@ E2E_PORT = 8010
 E2E_EMPTY_PORT = 8011
 NO_WINDOW = 0x08000000
 
-OK, FAILED, SKIPPED, NOTE = 'OK', 'FEHLER', 'ÜBERSPRUNGEN', 'HINWEIS'
+OK, FAILED, SKIPPED, NOTE = 'OK', 'FAILED', 'SKIPPED', 'NOTE'
 
 
 def venv_python(folder):
@@ -102,23 +102,23 @@ def last_lines(lines, count=12):
 
 def need_backend():
     if not BACKEND_PY.exists():
-        return False, 'Die Python-Umgebung des Backends fehlt (backend\\venv). Zuerst setup.bat ausführen.', None
+        return False, 'The Python environment of the backend is missing (backend\\venv). Run setup.bat first.', None
     if not quiet([str(BACKEND_PY), '-c', 'import django, rest_framework, corsheaders']):
-        return False, 'Django-Pakete fehlen in backend\\venv.', pip_command('requirements.txt')
+        return False, 'The Django packages are missing in backend\\venv.', pip_command('requirements.txt')
     return True, '', None
 
 
 def need_engine():
     if not ENGINE_PY.exists():
-        return False, 'Die Python-Umgebung der Engine fehlt (engine\\venv). Zuerst setup.bat ausführen.', None
+        return False, 'The Python environment of the engine is missing (engine\\venv). Run setup.bat first.', None
     return True, '', None
 
 
 def need_frontend():
     if not NODE:
-        return False, 'Node.js ist nicht installiert (siehe docs\\DEVELOPER.md, Abschnitt 2).', None
+        return False, 'Node.js is not installed (see docs\\DEVELOPER.md, section 2).', None
     if not (NODE_MODULES / 'vitest').exists():
-        return False, 'Die Pakete des Frontends fehlen (frontend\\node_modules).', (FRONTEND, npm('install'))
+        return False, 'The packages of the frontend are missing (frontend\\node_modules).', (FRONTEND, npm('install'))
     return True, '', None
 
 
@@ -145,16 +145,16 @@ def need_click_tests():
         if not ok:
             return ok, why, fix
     if not quiet([str(BACKEND_PY), '-c', 'import waitress']):
-        return False, 'Das Paket waitress fehlt im Backend (Server der Klicktests und von start.bat lan).', \
+        return False, 'The backend misses the package waitress (the server of the click tests and of start.bat lan).', \
             pip_command('requirements.txt')
     if not (NODE_MODULES / '@playwright' / 'test').exists():
-        return False, 'Playwright fehlt in frontend\\node_modules.', (FRONTEND, npm('install'))
+        return False, 'Playwright is missing in frontend\\node_modules.', (FRONTEND, npm('install'))
     if not chromium_installed():
-        return False, 'Der Testbrowser von Playwright ist nicht installiert (einmalig, kostenlos, ca. 150 MB).', \
+        return False, 'The test browser of Playwright is not installed (once, free, about 150 MB).', \
             (FRONTEND, npx('playwright', 'install', 'chromium'))
     for port in (E2E_PORT, E2E_EMPTY_PORT):
         if not port_free(port):
-            return False, f'Port {port} ist belegt (läuft noch ein Klicktest-Server?). Bitte dessen Fenster schließen.', None
+            return False, f'Port {port} is in use (is a server of the click tests still running?). Please close its window.', None
     return True, '', None
 
 
@@ -163,7 +163,7 @@ def need_coverage():
     if not ok:
         return ok, why, fix
     if not quiet([str(BACKEND_PY), '-c', 'import coverage']):
-        return False, 'Das Paket coverage fehlt (nur für den Abdeckungsbericht, kostenlos).', \
+        return False, 'The package coverage is missing (only for the coverage report, free).', \
             pip_command('requirements-test.txt')
     return True, '', None
 
@@ -181,7 +181,7 @@ def need_frontend_coverage():
         return ok, why, fix
     if not (NODE_MODULES / '@vitest' / 'coverage-v8').exists():
         version = vitest_version() or 'latest'
-        return False, 'Das Paket @vitest/coverage-v8 fehlt (nur für den Abdeckungsbericht, kostenlos).', \
+        return False, 'The package @vitest/coverage-v8 is missing (only for the coverage report, free).', \
             (FRONTEND, npm('install', '--no-save', f'@vitest/coverage-v8@{version}'))
     return True, '', None
 
@@ -199,100 +199,100 @@ def node_script(*parts):
 
 
 def step_project():
-    return Step('Projektprüfungen (Batch-Dateien, Texte, Anleitungen, Syntax)',
+    return Step('Project checks (batch files, texts, guides, syntax)',
                 [sys.executable, str(ROOT / 'tools' / 'project_checks.py')], ROOT, timeout=300)
 
 
 def step_backend_safety():
-    return Step('Backend-Sicherheitsnetz (Anmeldung, Rechte, Migrationen, Pakete, Exportspalten)',
+    return Step('Backend safety net (login, rights, migrations, packages, export columns)',
                 [str(BACKEND_PY), 'manage.py', 'test', 'eeg_api.tests.system.test_safety_net', '--noinput'], BACKEND,
                 need=need_backend)
 
 
 def step_backend_all(labels=()):
-    return Step('Backend: alle Tests' if not labels else f'Backend: {" ".join(labels)}',
+    return Step('Backend: all tests' if not labels else f'Backend: {" ".join(labels)}',
                 [str(BACKEND_PY), 'manage.py', 'test', *(labels or ['eeg_api']), '--noinput'], BACKEND, need=need_backend)
 
 
 def step_frontend_unit():
-    return Step('Frontend: Logik- und Sicherheitstests (Texte, Komponenten, Menü, Touren, API-Adressen)',
+    return Step('Frontend: logic and safety tests (texts, components, menu, tours, API addresses)',
                 [NODE or 'node', node_script('vitest', 'vitest.mjs'), 'run'], FRONTEND, need=need_frontend)
 
 
 def step_frontend_build(run_dir):
     out = run_dir / 'build-check'
-    return Step('Frontend: Build (wie start.bat lan, in einen Testordner)',
+    return Step('Frontend: build (like start.bat lan, into a test folder)',
                 [NODE or 'node', node_script('vite', 'bin', 'vite.js'), 'build', '--outDir', str(out), '--emptyOutDir',
                  '--logLevel', 'warn'], FRONTEND, need=need_frontend, timeout=900,
                 after=lambda: shutil.rmtree(out, ignore_errors=True))
 
 
 def step_frontend_style():
-    return Step('Frontend: Code-Stil (ESLint)',
+    return Step('Frontend: code style (ESLint)',
                 [NODE or 'node', node_script('eslint', 'bin', 'eslint.js'), '.'], FRONTEND, need=need_frontend,
                 timeout=600)
 
 
 def step_engine():
-    return Step('Engine: Marker, LSL, Quellen (simuliert)',
+    return Step('Engine: markers, LSL, sources (simulated)',
                 [str(ENGINE_PY), '-m', 'unittest', 'discover', '-s', 'tests'], ENGINE, need=need_engine, timeout=600)
 
 
 def step_click():
-    return Step('Klicktests im Browser (eigener Testserver, eigene Testdatenbank)',
+    return Step('Click tests in the browser (own test server, own test database)',
                 [NODE or 'node', node_script('@playwright', 'test', 'cli.js'), 'test'], FRONTEND, need=need_click_tests,
                 timeout=3600)
 
 
 def steps_coverage(run_dir):
-    backend_html = run_dir / 'abdeckung-backend'
-    frontend_dir = run_dir / 'abdeckung-frontend'
+    backend_html = run_dir / 'coverage-backend'
+    frontend_dir = run_dir / 'coverage-frontend'
     data = run_dir / '.coverage'
     env = {'COVERAGE_FILE': data}
     return [
-        Step('Abdeckung Backend: Tests mit Messung', [str(BACKEND_PY), '-m', 'coverage', 'run', '--source=eeg_api,core',
-             '--omit=*/tests/*,*/migrations/*', 'manage.py', 'test', 'eeg_api', '--noinput'], BACKEND, need=need_coverage,
-             env=env),
-        Step('Abdeckung Backend: Bericht', [str(BACKEND_PY), '-m', 'coverage', 'html', '-d', str(backend_html)], BACKEND,
+        Step('Coverage of the backend: tests with measurement', [str(BACKEND_PY), '-m', 'coverage', 'run',
+             '--source=eeg_api,core', '--omit=*/tests/*,*/migrations/*', 'manage.py', 'test', 'eeg_api', '--noinput'],
+             BACKEND, need=need_coverage, env=env),
+        Step('Coverage of the backend: report', [str(BACKEND_PY), '-m', 'coverage', 'html', '-d', str(backend_html)], BACKEND,
              need=need_coverage, env=env),
-        Step('Abdeckung Backend: Übersicht', [str(BACKEND_PY), '-m', 'coverage', 'report', '--skip-covered',
+        Step('Coverage of the backend: overview', [str(BACKEND_PY), '-m', 'coverage', 'report', '--skip-covered',
              '--sort=cover'], BACKEND, need=need_coverage, env=env),
-        Step('Abdeckung Frontend', [NODE or 'node', node_script('vitest', 'vitest.mjs'), 'run', '--coverage.enabled',
+        Step('Coverage of the frontend', [NODE or 'node', node_script('vitest', 'vitest.mjs'), 'run', '--coverage.enabled',
              '--coverage.provider=v8', f'--coverage.reportsDirectory={frontend_dir}', '--coverage.reporter=html',
              '--coverage.reporter=text-summary', '--coverage.include=src/**'], FRONTEND, need=need_frontend_coverage),
     ]
 
 
 def step_npm_audit():
-    return Step('Frontend: gemeldete Schwachstellen der Pakete (npm audit, nur Hinweis, braucht Internet)',
+    return Step('Frontend: reported weaknesses of the packages (npm audit, a note only, needs the internet)',
                 npm('audit', '--json'), FRONTEND, need=need_frontend, informational=True, timeout=300)
 
 
 def step_npm_audit_fix():
-    return Step('Frontend: gemeldete Schwachstellen beheben, soweit ohne Versionssprung möglich (npm audit fix, '
-                'braucht Internet; was übrig bleibt, braucht eine neue Hauptversion)',
+    return Step('Frontend: fix reported weaknesses where no new major version is needed (npm audit fix, '
+                'needs the internet; what is left needs a new major version)',
                 npm('audit', 'fix'), FRONTEND, need=need_frontend, informational=True, timeout=900)
 
 
 def need_git():
     if not shutil.which('git'):
-        return False, 'git ist nicht installiert (kostenlos: https://git-scm.com).', None
+        return False, 'git is not installed (free: https://git-scm.com).', None
     if not (ROOT / '.git').exists():
-        return False, 'Der Projektordner ist kein git-Repository (es gibt keinen Ordner .git).', None
+        return False, 'The project folder is no git repository (there is no folder .git).', None
     return True, '', None
 
 
 def step_hook(on=True):
     if on:
-        return Step('Git-Hook einschalten (vor jedem Commit laufen die Projektprüfungen, tools/githooks)',
+        return Step('Switch the git hook on (the project checks run before every commit, tools/githooks)',
                     ['git', 'config', 'core.hooksPath', 'tools/githooks'], ROOT, need=need_git, timeout=60)
-    return Step('Git-Hook ausschalten (git config --unset core.hooksPath)',
+    return Step('Switch the git hook off (git config --unset core.hooksPath)',
                 ['git', 'config', '--unset', 'core.hooksPath'], ROOT, need=need_git, informational=True, timeout=60)
 
 
 def step_setup_check():
-    return Step('Einrichtung prüfen (Python, Node.js, Pakete, Datenbank, Testbrowser, Symbole)',
-                [sys.executable, str(ROOT / 'tools' / 'einrichten.py'), 'pruefen'], ROOT, timeout=600)
+    return Step('Check the setup (Python, Node.js, packages, database, test browser, icons)',
+                [sys.executable, str(ROOT / 'tools' / 'project_setup.py'), 'check'], ROOT, timeout=600)
 
 
 def need_start_probe():
@@ -300,108 +300,108 @@ def need_start_probe():
         ok, why, fix = check()
         if not ok:
             return ok, why, fix
-    import starten
-    busy = [str(part.port) for part in starten.services() if starten.port_open(part.port)]
+    import launch
+    busy = [str(part.port) for part in launch.services() if launch.port_open(part.port)]
     if busy:
-        return False, (f'Port {", ".join(busy)} ist belegt. Läuft das EEG Framework gerade? Die Startprobe startet '
-                       'es selbst: bitte erst beenden.'), None
+        return False, (f'Port {", ".join(busy)} is in use. Is the EEG Framework running? The start probe starts '
+                       'it itself: please close it first.'), None
     return True, '', None
 
 
 def step_start_probe():
-    return Step('Startprobe (Backend, Engine und Oberfläche starten, antworten lassen, beenden)',
-                [str(BACKEND_PY), str(ROOT / 'tools' / 'starten.py'), 'probe'], ROOT, need=need_start_probe,
+    return Step('Start probe (start backend, engine and web app, let them answer, stop them)',
+                [str(BACKEND_PY), str(ROOT / 'tools' / 'launch.py'), 'probe'], ROOT, need=need_start_probe,
                 timeout=600)
 
 
 def step_window_probe():
-    return Step('Fensterprobe (eigenes Fenster öffnen, App zeigen, Fenster schließen beendet alles)',
-                [str(BACKEND_PY), str(ROOT / 'tools' / 'fenster.py'), 'probe'], ROOT, need=need_start_probe,
+    return Step('Window probe (open the own window, show the app, closing the window stops everything)',
+                [str(BACKEND_PY), str(ROOT / 'tools' / 'app_window.py'), 'probe'], ROOT, need=need_start_probe,
                 timeout=600)
 
 
 def step_installer(title, *words):
-    return Step(title, [str(BACKEND_PY), str(ROOT / 'tools' / 'installer_bauen.py'), *words], ROOT, need=need_backend,
+    return Step(title, [str(BACKEND_PY), str(ROOT / 'tools' / 'build_installer.py'), *words], ROOT, need=need_backend,
                 timeout=5400)
 
 
 def step_golden():
-    return Step('Golden-Dateien neu schreiben (Exportspalten)',
+    return Step('Write the golden files again (export columns)',
                 [str(BACKEND_PY), 'manage.py', 'test', 'eeg_api.tests.system.test_safety_net.GoldenFileTests', '--noinput'],
                 BACKEND, need=need_backend, env={'EEG_UPDATE_GOLDEN': '1'})
 
 
 SUITES = {
-    'schnell': ('Schnelltest', 'ca. 1-2 Min.', 'Das Wichtigste nach jeder kleinen Änderung',
-                lambda run, labels: [step_project(), step_backend_safety(), step_frontend_unit()]),
-    'backend': ('Backend', 'ca. 1-2 Min.', 'Alle Server-Tests: Daten, Rechte, Export, Sicherung ...',
+    'quick': ('Quick test', 'about 1-2 min', 'The most important after every small change',
+              lambda run, labels: [step_project(), step_backend_safety(), step_frontend_unit()]),
+    'backend': ('Backend', 'about 1-2 min', 'All server tests: data, rights, export, backup ...',
                 lambda run, labels: [step_project(), step_backend_all(labels)]),
-    'frontend': ('Frontend', 'ca. 2-3 Min.', 'Oberfläche: Logik, Texte, Komponenten, Build',
+    'frontend': ('Frontend', 'about 2-3 min', 'Web app: logic, texts, components, build',
                  lambda run, labels: [step_project(), step_frontend_unit(), step_frontend_build(run), step_frontend_style()]),
-    'klick': ('Klicktests', 'ca. 5-10 Min.', 'Ein echter Browser klickt durch die App (alle Seiten, alle Rollen)',
-              lambda run, labels: [step_click()]),
-    'engine': ('Engine', 'ca. 1 Min.', 'Marker, LSL, Smartwatch-Quellen (simuliert)',
+    'clicks': ('Click tests', 'about 5-10 min', 'A real browser clicks through the app (all pages, all roles)',
+               lambda run, labels: [step_click()]),
+    'engine': ('Engine', 'about 1 min', 'Markers, LSL, smartwatch sources (simulated)',
                lambda run, labels: [step_engine()]),
-    'alles': ('Alles', 'ca. 10-15 Min.', 'Alle Bereiche zusammen, vor einem Update im Labor',
-              lambda run, labels: [step_project(), step_backend_all(), step_frontend_unit(), step_frontend_build(run),
-                                   step_frontend_style(), step_engine(), step_click()]),
-    'selbsttest': ('Selbsttest', 'ca. 30 Min.', 'Prüft die Tests: absichtlich eingebaute Fehler müssen auffallen',
-                   None),
-    'abdeckung': ('Abdeckung', 'ca. 5 Min.', 'Wie viel Programmcode die Tests ausführen (Bericht im Browser)',
-                  lambda run, labels: steps_coverage(run)),
-    'golden': ('Golden-Dateien aktualisieren', '', 'Nur nach einer GEWOLLTEN Änderung an Exportspalten',
+    'all': ('Everything', 'about 10-15 min', 'All parts together, before an update in the lab',
+            lambda run, labels: [step_project(), step_backend_all(), step_frontend_unit(), step_frontend_build(run),
+                                 step_frontend_style(), step_engine(), step_click()]),
+    'self-test': ('Self-test', 'about 30 min', 'Checks the tests: errors built in on purpose have to be found',
+                  None),
+    'coverage': ('Coverage', 'about 5 min', 'How much program code the tests run (report in the browser)',
+                 lambda run, labels: steps_coverage(run)),
+    'golden': ('Update the golden files', '', 'Only after a change of the export columns that is WANTED',
                lambda run, labels: [step_golden()]),
-    'audit': ('Schwachstellenbericht', 'ca. 10 s', 'npm audit der Frontend-Pakete (braucht Internet)',
+    'audit': ('Report of weaknesses', 'about 10 s', 'npm audit of the frontend packages (needs the internet)',
               lambda run, labels: [step_npm_audit()]),
-    'audit-fix': ('Schwachstellen beheben', 'ca. 1-3 Min.', 'npm audit fix: kostenlose Updates ohne Versionssprung, '
-                  'danach Frontend-Tests und Build; zum Schluss test.bat alles',
+    'audit-fix': ('Fix weaknesses', 'about 1-3 min', 'npm audit fix: free updates without a new major version, '
+                  'then the frontend tests and the build; finally run test.bat all',
                   lambda run, labels: [step_npm_audit_fix(), step_frontend_unit(), step_frontend_build(run)]),
-    'hook': ('Git-Hook einschalten', 'ca. 1 s', 'Vor jedem Commit laufen die Projektprüfungen',
+    'hook': ('Switch the git hook on', 'about 1 s', 'The project checks run before every commit',
              lambda run, labels: [step_hook(True)]),
-    'hook-aus': ('Git-Hook ausschalten', 'ca. 1 s', 'Commits wieder ohne Prüfung',
+    'hook-off': ('Switch the git hook off', 'about 1 s', 'Commits without a check again',
                  lambda run, labels: [step_hook(False)]),
-    'einrichtung': ('Einrichtung prüfen', 'ca. 10 s', 'Ist alles eingerichtet? Python, Node.js, Pakete, Datenbank, '
-                    'Testbrowser, Symbole (ändert nichts)',
-                    lambda run, labels: [step_setup_check()]),
-    'startprobe': ('Startprobe', 'ca. 1 Min.', 'Startet das EEG Framework wie das Symbol auf dem Desktop, einmal im '
-                   'Konsolenfenster und einmal im eigenen Fenster, prüft jede Antwort und beendet es wieder',
-                   lambda run, labels: [step_start_probe(), step_window_probe()]),
-    'paket': ('Paketprobe', 'ca. 2 Min.', 'Schnürt das Paket einer Installation (eigenes Python, gebaute Oberfläche) '
-              'und startet es für sich allein',
-              lambda run, labels: [step_installer('Paketprobe (Paket schnüren, allein starten, beenden)', 'paket')]),
-    'installer': ('Setup-Programm bauen', 'ca. 5-10 Min.', 'Paket, Paketprobe, Setup-Datei und Installationsprobe '
-                  '(installieren, starten, deinstallieren)',
-                  lambda run, labels: [step_installer('Setup-Programm (Paket, Setup-Datei, Installationsprobe)')]),
-    'installer-werkzeug': ('Inno Setup holen', 'ca. 1 Min.', 'Lädt Inno Setup einmal aus dem Internet (13,7 MB), prüft '
-                           'es und legt es nach build\\werkzeug',
-                           lambda run, labels: [step_installer('Inno Setup holen (einmaliger Download)', 'werkzeug')]),
-    'installer-labrecorder': ('LabRecorder holen', 'ca. 1 Min.', 'Lädt LabRecorder einmal aus dem Internet (12 MB, '
-                              'MIT-Lizenz), prüft die Prüfsumme und legt ihn nach build\\werkzeug. Der nächste Bau '
-                              'des Setup-Programms nimmt ihn mit',
-                              lambda run, labels: [step_installer('LabRecorder holen (einmaliger Download)', 'labrecorder')]),
+    'setup': ('Check the setup', 'about 10 s', 'Is everything set up? Python, Node.js, packages, database, '
+              'test browser, icon (changes nothing)',
+              lambda run, labels: [step_setup_check()]),
+    'start-probe': ('Start probe', 'about 1 min', 'Starts the EEG Framework like the icon on the desktop, in the console '
+                    'window and in its own window, checks every answer and stops it again',
+                    lambda run, labels: [step_start_probe(), step_window_probe()]),
+    'package': ('Package probe', 'about 2 min', 'Packs the package of an installation (own Python, built web app) '
+                'and starts it on its own',
+                lambda run, labels: [step_installer('Package probe (pack it, start it on its own, stop it)', 'package')]),
+    'installer': ('Build the setup program', 'about 5-10 min', 'Package, package probe, setup file and installation probe '
+                  '(install, start, uninstall)',
+                  lambda run, labels: [step_installer('Setup program (package, setup file, installation probe)')]),
+    'installer-tool': ('Fetch Inno Setup', 'about 1 min', 'Downloads Inno Setup once from the internet (13.7 MB), checks '
+                       'it and puts it into build\\toolbox',
+                       lambda run, labels: [step_installer('Fetch Inno Setup (download once)', 'tool')]),
+    'installer-labrecorder': ('Fetch LabRecorder', 'about 1 min', 'Downloads LabRecorder once from the internet (12 MB, '
+                              'MIT licence), checks its checksum and puts it into build\\toolbox. The next build '
+                              'of the setup program takes it along',
+                              lambda run, labels: [step_installer('Fetch LabRecorder (download once)', 'labrecorder')]),
 }
-MENU = ['schnell', 'backend', 'frontend', 'klick', 'engine', 'alles', 'selbsttest', 'abdeckung', 'golden']
+MENU = ['quick', 'backend', 'frontend', 'clicks', 'engine', 'all', 'self-test', 'coverage', 'golden']
 
 
 HIGHLIGHT = re.compile(r'^(FAIL|ERROR):|AssertionError|^\s{2}- |^\s*(FAIL|×|✗)\s|Error: '
-                       r'|^(Diese|Das|Die|Ein|Eine|Im|Mit|Spalten|Personen)\b'
+                       r'|^(These|This|The|An?|In|With|Columns|People)\b'
                        r'|^\s*\d+\) |^\s+\d+ failed|Tests? +\d+ failed')
 
 
 def slug(text):
-    return re.sub(r'[^a-z0-9]+', '_', text.lower().replace('ä', 'ae').replace('ö', 'oe').replace('ü', 'ue'))[:40].strip('_')
+    return re.sub(r'[^a-z0-9]+', '_', text.lower())[:40].strip('_')
 
 
 def run_command(command, cwd, env, log_path, timeout, echo=True, popen=None):
     lines = []
     with open(log_path, 'a', encoding='utf-8', errors='replace') as log:
-        log.write(f'$ {" ".join(map(str, command))}\n  (Ordner: {cwd}, Start: {datetime.now():%H:%M:%S})\n\n')
+        log.write(f'$ {" ".join(map(str, command))}\n  (folder: {cwd}, start: {datetime.now():%H:%M:%S})\n\n')
         try:
             process = subprocess.Popen([str(part) for part in command], cwd=cwd, env=env, stdout=subprocess.PIPE,
                                        stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, **(popen or {}))
         except OSError as exc:
-            log.write(f'Konnte nicht gestartet werden: {exc}\n')
-            return 127, [f'Konnte nicht gestartet werden: {exc}']
+            log.write(f'Could not be started: {exc}\n')
+            return 127, [f'Could not be started: {exc}']
         timed_out = threading.Event()
 
         def stop():
@@ -423,10 +423,10 @@ def run_command(command, cwd, env, log_path, timeout, echo=True, popen=None):
             timer.cancel()
             process.stdout.close()
         if timed_out.is_set():
-            message = f'Abgebrochen: Zeitlimit von {timeout // 60} Minuten überschritten (hängt etwas?).'
+            message = f'Stopped: the time limit of {timeout // 60} minutes was exceeded (does something hang?).'
             lines.append(message)
             log.write(f'\n{message}\n')
-        log.write(f'\nExit-Code: {process.returncode}\n')
+        log.write(f'\nExit code: {process.returncode}\n')
     return process.returncode, lines
 
 
@@ -441,14 +441,14 @@ def shown_command(fix):
 def offer_fix(fix, interactive):
     if not fix or not interactive:
         return False
-    answer = input(f'    Jetzt installieren?  (im Ordner {Path(fix[0]).name}: {shown_command(fix)})  [j/N] ').strip().lower()
-    if answer not in ('j', 'ja', 'y', 'yes'):
+    answer = input(f'    Install now?  (in the folder {Path(fix[0]).name}: {shown_command(fix)})  [y/N] ').strip().lower()
+    if answer not in ('y', 'yes'):
         return False
     return subprocess.run(fix[1], cwd=fix[0]).returncode == 0
 
 
 def fix_hint(fix):
-    return f'Abhilfe: cd {Path(fix[0]).name}  und dann  {shown_command(fix)}' if fix else ''
+    return f'To fix it: cd {Path(fix[0]).name}  and then  {shown_command(fix)}' if fix else ''
 
 
 def run_steps(steps, run_dir, interactive):
@@ -460,7 +460,7 @@ def run_steps(steps, run_dir, interactive):
                 ok, why, fix = step.need()
             if not ok:
                 step.status, step.why = SKIPPED, f'{why} {fix_hint(fix)}'.strip()
-                print(f'    -> übersprungen: {step.why}')
+                print(f'    -> skipped: {step.why}')
                 continue
         step.log = run_dir / f'{number:02d}_{slug(step.title)}.log'
         started = time.time()
@@ -480,16 +480,16 @@ def run_steps(steps, run_dir, interactive):
 def show_and_keep(run_dir, lines):
     text = '\n'.join(lines)
     print(text)
-    (run_dir / 'zusammenfassung.txt').write_text(text + '\n', encoding='utf-8')
+    (run_dir / 'summary.txt').write_text(text + '\n', encoding='utf-8')
     try:
-        (run_dir.parent / 'letzter-lauf.txt').write_text(text + '\n', encoding='utf-8')
+        (run_dir.parent / 'last-run.txt').write_text(text + '\n', encoding='utf-8')
     except OSError:
         pass
 
 
 def summary(title, steps, run_dir, extra=''):
     width = 78
-    out = ['', '=' * width, f' Ergebnis: {title}   ({datetime.now():%d.%m.%Y %H:%M})', '=' * width]
+    out = ['', '=' * width, f' Result: {title}   ({datetime.now():%Y-%m-%d %H:%M})', '=' * width]
     for step in steps:
         status = step.status or SKIPPED
         out.append(f' {status:<14} {step.short[:52]:<52} {step.seconds:>5.0f} s')
@@ -499,19 +499,19 @@ def summary(title, steps, run_dir, extra=''):
     failed = [step for step in steps if step.status == FAILED]
     skipped = [step for step in steps if step.status in (SKIPPED, None)]
     if failed:
-        out.append(f' {len(failed)} von {len(steps)} Prüfungen sind FEHLGESCHLAGEN. Wichtigste Meldungen:')
+        out.append(f' {len(failed)} of {len(steps)} checks FAILED. The most important messages:')
         for step in failed:
-            out.append(f'  [{step.short}]  Protokoll: {step.log.name}')
+            out.append(f'  [{step.short}]  log: {step.log.name}')
             out += [f'    {line.strip()[:150]}' for line in step.highlights]
-        out.append(' Was tun? docs\\TESTS.md, Abschnitt "Wenn ein Test rot ist".')
-        out.append(' Ein roter Test heißt, dass etwas nicht mehr so funktioniert wie geprüft.')
+        out.append(' What to do? docs\\TESTS.md, section "When a test is red".')
+        out.append(' A red test means that something no longer works as checked.')
     elif skipped:
-        out.append(f' Keine Fehler, aber {len(skipped)} Prüfung(en) übersprungen (Voraussetzung fehlt, siehe oben).')
+        out.append(f' No failures, but skipped: {len(skipped)} (something they need is missing, see above).')
     else:
-        out.append(' Alles in Ordnung.')
+        out.append(' Everything is fine.')
     if extra:
         out.append(extra)
-    out.append(f' Protokolle: {run_dir}')
+    out.append(f' Logs: {run_dir}')
     out.append('=' * width)
     show_and_keep(run_dir, out)
     if failed:
@@ -533,35 +533,35 @@ def run_suite(key, labels=(), interactive=False):
     title, duration, description, factory = SUITES[key]
     run_dir = new_run_dir(key)
     print(f'\n=== {title}: {description} ===')
-    print(f'Protokolle: {run_dir}')
+    print(f'Logs: {run_dir}')
     if key == 'golden':
-        print('\nDie Golden-Datei backend\\eeg_api\\tests\\golden\\export_columns.json wird mit den JETZIGEN Spalten')
-        print('überschrieben. Nur tun, wenn die Änderung der Spalten gewollt ist (und dokumentiert wird).')
-        if interactive and input('Wirklich überschreiben? [j/N] ').strip().lower() not in ('j', 'ja'):
-            print('Nichts geändert.')
+        print('\nThe golden file backend\\eeg_api\\tests\\golden\\export_columns.json is overwritten with the columns of NOW.')
+        print('Only do this when the change of the columns is wanted (and gets documented).')
+        if interactive and input('Really overwrite it? [y/N] ').strip().lower() not in ('y', 'yes'):
+            print('Nothing changed.')
             return 0
-    if key == 'selbsttest':
+    if key == 'self-test':
         import sabotage
         return sabotage.run(run_dir, runner=sys.modules[__name__])
     steps = run_steps(factory(run_dir, labels), run_dir, interactive)
     extra = ''
-    if key == 'abdeckung':
-        extra = (f' Berichte zum Öffnen im Browser:\n   {run_dir / "abdeckung-backend" / "index.html"}\n'
-                 f'   {run_dir / "abdeckung-frontend" / "index.html"}')
-    if key in ('klick', 'alles') and any(step.status == FAILED and 'Klick' in step.title for step in steps):
-        extra = ' Bericht der Klicktests mit Bildschirmfotos:  cd frontend   dann   npx playwright show-report e2e/report'
+    if key == 'coverage':
+        extra = (f' Reports to open in the browser:\n   {run_dir / "coverage-backend" / "index.html"}\n'
+                 f'   {run_dir / "coverage-frontend" / "index.html"}')
+    if key in ('clicks', 'all') and any(step.status == FAILED and 'Click' in step.title for step in steps):
+        extra = ' Report of the click tests with screenshots:  cd frontend   then   npx playwright show-report e2e/report'
     return summary(title, steps, run_dir, extra)
 
 
 def menu():
     print('\n EEG Framework - Tests')
     print(' =====================')
-    print(' Was soll geprüft werden?  (Erklärung aller Tests: docs\\TESTS.md)\n')
+    print(' What should be checked?  (All tests explained: docs\\TESTS.md)\n')
     for number, key in enumerate(MENU, start=1):
         title, duration, description, _ = SUITES[key]
         print(f'  {number}  {title:<30} {duration:<14} {description}')
-    print('  0  Beenden\n')
-    choice = input(' Auswahl: ').strip()
+    print('  0  Quit\n')
+    choice = input(' Choice: ').strip()
     if not choice.isdigit() or not 0 < int(choice) <= len(MENU):
         return None
     return MENU[int(choice) - 1]
@@ -577,11 +577,8 @@ def main(argv):
             return 0
         return run_suite(key, interactive=True)
     key = argv[0].lower()
-    aliases = {'quick': 'schnell', 'all': 'alles', 'e2e': 'klick', 'click': 'klick', 'coverage': 'abdeckung',
-               'selftest': 'selbsttest', 'self-test': 'selbsttest'}
-    key = aliases.get(key, key)
     if key not in SUITES:
-        print(f'Unbekannte Auswahl "{argv[0]}". Möglich: {", ".join(MENU)}')
+        print(f'Unknown choice "{argv[0]}". Possible: {", ".join(MENU)}')
         return 2
     return run_suite(key, labels=tuple(argv[1:]), interactive=False)
 

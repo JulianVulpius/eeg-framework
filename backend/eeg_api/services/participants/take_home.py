@@ -22,8 +22,8 @@ from eeg_api.services.studies.templates import plain_name
 
 FILE_FORMAT = 'eeg-framework-fragebogen'
 VERSION = 1
-PLACEHOLDER = '/*EEG-DATEN*/'
-TEMPLATE = Path(__file__).resolve().parents[2] / 'resources' / 'fragebogen.html'
+PLACEHOLDER = '/*EEG-DATA*/'
+TEMPLATE = Path(__file__).resolve().parents[2] / 'resources' / 'questionnaire.html'
 MAX_FILES = 200
 MAX_NOTE, MAX_REPLY = 600, 254
 
@@ -144,7 +144,7 @@ def script_json(data):
 def template_text():
     text = TEMPLATE.read_text(encoding='utf-8')
     if text.count(PLACEHOLDER) != 1:
-        raise RuntimeError('resources/fragebogen.html must contain the data placeholder exactly once.')
+        raise RuntimeError('resources/questionnaire.html must contain the data placeholder exactly once.')
     return text
 
 

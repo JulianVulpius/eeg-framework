@@ -1,7 +1,7 @@
 # How devices share one time
 
 Every device stamps its values with its own clock. Without a common reference, an EEG file, the export of a watch and the log of
-the markers have to be aligned by hand. How to connect a device: [biomarker-adapter.md](biomarker-adapter.md) (German).
+the markers have to be aligned by hand. How to connect a device: [biomarker-adapter.md](biomarker-adapter.md).
 
 ## Two ways
 

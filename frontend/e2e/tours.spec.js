@@ -116,7 +116,7 @@ for (const [title, desc, route] of [
   ['Präsentation & Marker', 'Stimuli zeigen und Marker', '/sessions/control'],
   ['Mein Konto & Darstellung', 'Darstellung, Profil, Passwort', '/account']
 ]) {
-  test(`"Diese Seite erklären" on ${route}: the tour "${title}" finds every element and runs to its end`, async ({ page }) => {
+  test(`explaining the page ${route}: the tour "${title}" finds every element and runs to its end`, async ({ page }) => {
     await page.goto(route)
     await page.locator('[data-tour="help-button"] .help-button').click()
     await expect(page.getByTestId('page-tour')).toContainText(desc)

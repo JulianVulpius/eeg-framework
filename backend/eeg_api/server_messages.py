@@ -503,9 +503,14 @@ GERMAN = {
     "This copy contains no tests. They belong to the project folder.":
         "Diese Fassung enthält keine Tests. Sie gehören zum Projektordner.",
     "The test page did not start.": "Die Testseite ließ sich nicht starten.",
-    "tools/hilfepaket.py is missing in this copy.": "In dieser Fassung fehlt tools/hilfepaket.py.",
+    "tools/support_package.py is missing in this copy.": "In dieser Fassung fehlt tools/support_package.py.",
     "action must be create, reset or delete.": "action muss create, reset oder delete sein.",
     "The demo study exists already.": "Die Beispielstudie gibt es schon.",
+    "These names are already in the database, but they do not belong to the demo study:\n  {0}\nThe demo study was not created, "
+    "so that no data of yours is taken over or deleted with it later. Please rename these entries and try again.":
+        "Diese Namen gibt es in der Datenbank schon, sie gehören aber nicht zur Beispielstudie:\n  {0}\nDie Beispielstudie "
+        "wurde nicht angelegt, damit keine eigenen Daten übernommen oder später mitgelöscht werden. Bitte benennen Sie diese "
+        "Einträge um und versuchen Sie es noch einmal.",
     "Column": "Spalte",
     "Meaning": "Bedeutung",
     "Form": "Formular",

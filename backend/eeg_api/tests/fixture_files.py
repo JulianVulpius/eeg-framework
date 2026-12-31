@@ -41,7 +41,7 @@ ADDON = '''<!DOCTYPE html>
 
 
 def file_data(html):
-    match = re.search(r'<script id="daten" type="application/json">(.*?)</script>', html, re.DOTALL)
+    match = re.search(r'<script id="data" type="application/json">(.*?)</script>', html, re.DOTALL)
     return json.loads(match.group(1))
 
 

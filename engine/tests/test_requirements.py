@@ -4,8 +4,8 @@ import unittest
 from pathlib import Path
 
 ENGINE = Path(__file__).resolve().parent.parent
-PIP_HINT = ('Im Ordner engine ausführen:  venv\\Scripts\\python.exe -m pip install -r requirements.txt  '
-            '(oder setup.bat erneut starten).')
+PIP_HINT = ('In the folder engine run:  venv\\Scripts\\python.exe -m pip install -r requirements.txt  '
+            '(or start setup.bat again).')
 
 
 class RequirementTests(unittest.TestCase):
@@ -21,11 +21,11 @@ class RequirementTests(unittest.TestCase):
             try:
                 installed = importlib.metadata.version(name)
             except importlib.metadata.PackageNotFoundError:
-                problems.append(f'{name} {wanted}: nicht installiert')
+                problems.append(f'{name} {wanted}: not installed')
                 continue
             if installed != wanted:
                 problems.append(f'{name}: installiert {installed}, verlangt {wanted}')
-        self.assertEqual(problems, [], 'Die Pakete der Engine passen nicht zu engine/requirements.txt:\n'
+        self.assertEqual(problems, [], 'The packages of the engine do not match engine/requirements.txt:\n'
                          + '\n'.join(f'  - {p}' for p in problems) + '\n' + PIP_HINT)
 
 

@@ -50,7 +50,7 @@ describe('no comments in the code', () => {
   const templateComments = (node) => (node.type === 3 ? 1 : 0) +
     [...(node.children || []), ...(node.branches || [])].reduce((sum, child) => sum + templateComments(child), 0)
 
-  it('the web app carries no comments - the reasons are in docs/ENTWICKLUNG.md and docs/modules.md', () => {
+  it('the web app carries no comments - the reasons are in docs/DESIGN.md and docs/modules.md', () => {
     const found = []
     for (const file of filesIn('frontend/src', ['.vue', '.js', '.css'])) {
       const text = read(file)
@@ -66,6 +66,6 @@ describe('no comments in the code', () => {
       if (count) found.push(`${file}: ${count}`)
     }
     expect(found).toEqual([])
-    expect(read('docs/ENTWICKLUNG.md')).toContain('## 3. Rights')
+    expect(read('docs/DESIGN.md')).toContain('## 3. Rights')
   })
 })

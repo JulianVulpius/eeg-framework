@@ -79,7 +79,7 @@ class GermanTextTests(unittest.TestCase):
         texts = {*raised_texts(), *source_texts(), *returned_texts()}
         self.assertGreater(len(texts), 50)
         self.assertEqual(sorted(texts - set(GERMAN) - NEVER_SHOWN - SAME_IN_BOTH), [])
-        self.assertEqual(sorted(set(GERMAN) - texts), [], "Diese deutschen Texte gehören zu keinem mehr")
+        self.assertEqual(sorted(set(GERMAN) - texts), [], 'These German texts belong to none any more')
 
     def test_both_languages_name_the_same_places(self):
         for english, german in GERMAN.items():

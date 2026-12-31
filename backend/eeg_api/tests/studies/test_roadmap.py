@@ -64,7 +64,7 @@ class RoadmapTests(TestCase):
         data = self.get()
         self.assertEqual((data['next'], numbers(data, 'design')), ('subjects', {'groups': 2, 'phases': 4, 'empty_phases': 1,
                                                                                'empty_groups': 0}))
-        self.assertEqual(states(data)['design'], 'open', 'ein Termin ohne Seiten ist noch nicht erledigt')
+        self.assertEqual(states(data)['design'], 'open', 'an appointment without pages is not done yet')
         EventGroupPageGroup.objects.filter(page_group=empty).delete()
         self.assertEqual(states(self.get())['design'], 'done')
         spare = EventGroup.objects.create(event=self.event, name='C')
@@ -80,7 +80,7 @@ class RoadmapTests(TestCase):
         self.assertEqual(numbers(data, 'subjects'), {'assigned': 3, 'ungrouped': 1})
         self.assertEqual(numbers(data, 'sessions'), {'expected': 4, 'complete': 0, 'started': 0})
         self.assertEqual(states(data), {'design': 'done', 'subjects': 'open', 'devices': 'optional', 'sessions': 'next',
-                                        'evaluate': 'open'}, 'jemand ohne Gruppe: noch offen, aber die Sitzungen gehen weiter')
+                                        'evaluate': 'open'}, 'somebody without a group: still open, but the sessions go on')
         EventSubjectAssignment.objects.filter(subject=subjects[2]).delete()
         self.assertEqual(states(self.get())['subjects'], 'done')
 
@@ -95,7 +95,7 @@ class RoadmapTests(TestCase):
             data = self.get()
         self.assertEqual(numbers(data, 'sessions'), {'expected': 4, 'complete': 1, 'started': 1})
         self.assertEqual((data['next'], states(data)['evaluate']), ('sessions', 'ready'),
-                         'ab der ersten fertigen Sitzung lässt sich auswerten, die Sitzungen bleiben der nächste Schritt')
+                         'from the first finished session on the evaluation works, the sessions stay the next step')
 
         rest = [Session.objects.create(subject=subject, phase=phase, start_datetime=when)
                 for subject, phase in ((subjects[0], a2), (subjects[1], a2))]
@@ -121,9 +121,9 @@ class RoadmapTests(TestCase):
 
     def test_the_signpost_follows_the_rights_of_the_study(self):
         path = f'/api/events/{self.event.id}/roadmap/'
-        self.assertEqual(self.client_class().get(path).status_code, 401, 'ohne Anmeldung')
+        self.assertEqual(self.client_class().get(path).status_code, 401, 'without a login')
         self.assertEqual(login(make_user('exp', role_keys=['experimenter'])).get(path).status_code, 200)
-        self.assertEqual(self.client.post(path, {}, format='json').status_code, 405, 'der Wegweiser ändert nichts')
+        self.assertEqual(self.client.post(path, {}, format='json').status_code, 405, 'the signpost changes nothing')
         self.assertEqual(self.client.get('/api/events/999999/roadmap/').status_code, 404)
         owner = make_user('owner', role_keys=['study_lead'])
         practice = Event.objects.create(name='Übung', is_practice=True, created_by=owner)
@@ -148,6 +148,6 @@ class RoadmapDemoTests(DemoDataCase):
         expected = sum(phases_of[row.group_id] for row in assigned.exclude(group__isnull=True))
         sessions = numbers(data, 'sessions')
         self.assertEqual(sessions['expected'], expected)
-        self.assertGreaterEqual(sessions['complete'], 1, 'die Demostudie hat fertige Sitzungen')
+        self.assertGreaterEqual(sessions['complete'], 1, 'the demo study has finished sessions')
         self.assertLess(sessions['complete'], expected)
         self.assertEqual(states(data)['evaluate'], 'ready')

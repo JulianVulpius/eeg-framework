@@ -78,12 +78,12 @@ describe('two whole experiments', () => {
     const steps = templateSteps('practice_alpha', NAMES)
     expect(steps.map(step => step.type)).toEqual(['source', 'summarize', 'chart', 'reshape', 'test'])
     expect([steps[4].first, steps[4].second]).toEqual(['', ''])
-    steps[4].first = wideKey('breit', 'Augen auf')
-    steps[4].second = wideKey('breit', 'Augen zu')
+    steps[4].first = wideKey('wide', 'Augen auf')
+    steps[4].second = wideKey('wide', 'Augen zu')
     const results = runSteps(practiceTable('rest', NAMES), steps)
     expect(results[1].table.rows.length).toBe(24)
     expect(results[2].chart.boxes.map(box => [box.x, box.n, Math.round(box.mean * 100) / 100])).toEqual([['Augen auf', 12, 0.19], ['Augen zu', 12, 0.26]])
-    expect(keys(results[3].table)).toEqual(['subject', 'w_breit_augen_auf', 'w_breit_augen_zu'])
+    expect(keys(results[3].table)).toEqual(['subject', 'w_wide_augen_auf', 'w_wide_augen_zu'])
     const test = results[4].test
     expect(near(test.t, -5.5202522) && test.df === 11 && near(test.p, 0.0001806, 7)).toBe(true)
     expect(near(test.d, -1.5935596)).toBe(true)
@@ -110,7 +110,7 @@ describe('two whole experiments', () => {
     const alpha = templateSteps('alpha_eyes', { ...NAMES, eyes: ['Eyes open', 'Eyes closed'], eyesWord: 'Eyes' })
     expect(alpha.map(step => step.type)).toEqual(['source', 'filter', 'summarize', 'chart', 'reshape', 'test'])
     expect([alpha[0].kind, alpha[0].band, alpha[1].value]).toEqual(['eeg', 'alpha', 'Eyes'])
-    expect([alpha[5].first, alpha[5].second]).toEqual(['w_breit_eyes_open', 'w_breit_eyes_closed'])
+    expect([alpha[5].first, alpha[5].second]).toEqual(['w_wide_eyes_open', 'w_wide_eyes_closed'])
     const rows = practiceTable('rest', { eyes: ['Eyes open', 'Eyes closed'] }).rows
     const measured = { columns: practiceTable('rest').columns, rows: [...rows, { subject: 'P01', label: 'End of the resting measurement', segment: 5, value: 0.2 },
       { subject: 'P01', label: '', segment: 0, value: 0.2 }] }
@@ -120,7 +120,7 @@ describe('two whole experiments', () => {
     const compare = templateSteps('stimuli_compare', NAMES)
     expect(compare.map(step => step.type)).toEqual(['source', 'reshape', 'join', 'compute', 'filter', 'summarize', 'test'])
     expect([compare[1].kind, compare[1].value]).toEqual(['unpack', ''])
-    expect(compare[2].on).toEqual([{ left: 'session_id', right: 'session_id' }, { left: 'u_werte_stimulus', right: 'label' }])
+    expect(compare[2].on).toEqual([{ left: 'session_id', right: 'session_id' }, { left: 'u_values_stimulus', right: 'label' }])
     const entries = (alphas) => JSON.stringify([{ stimulus: 'Ruhe', kind: 'rest', position: 0, rating: null, rank: null },
       ...alphas.map((unused, i) => ({ stimulus: `Lied ${i}`, kind: 'audio', position: i + 1, rating: [2, 5, 6, 9][i], rank: 4 - i }))])
     const answers = { columns: [text('subject'), number('session_id'), text('a7', 'Reize: Einzelwerte')],

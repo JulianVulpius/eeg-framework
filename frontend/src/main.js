@@ -71,6 +71,6 @@ const mount = () => {
 }
 
 loadLocaleMessages(initialLocale, !!chosen).then(mount).catch(error => {
-  console.error("Kritischer Fehler beim Laden der Initialsprache:", error)
+  console.error("The start language could not be loaded:", error)
   mount()
 })

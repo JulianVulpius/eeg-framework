@@ -9,11 +9,11 @@ const converts = (source) => /\btoQuill2Html\(/.test(source)
 describe('text blocks keep their lists (editor Quill 2)', () => {
   it('every editor and the runner text block convert saved text first', () => {
     const editors = walk(SRC, ['.vue']).filter(file => read(file).includes('<QuillEditor'))
-    expect(editors.length, 'kein Editor (<QuillEditor>) gefunden - Regel prüfen').toBeGreaterThan(0)
+    expect(editors.length, 'no editor (<QuillEditor>) found - check the rule').toBeGreaterThan(0)
     const problems = [...editors, RUNNER_BLOCK].filter(file => !converts(read(file)))
-      .map(file => `${rel(file)}: gespeicherter Text ohne toQuill2Html(...)`)
-    expect(problems, report(problems, 'Hier gehen die Listen alter Textbausteine verloren:',
-      'Text aus der Datenbank vor dem Editor bzw. der Anzeige mit toQuill2Html() umwandeln (utils/ui/editorHtml.js).'))
+      .map(file => `${rel(file)}: saved text without toQuill2Html(...)`)
+    expect(problems, report(problems, 'Here the lists of old text blocks get lost:',
+      'Convert text from the database with toQuill2Html() before the editor or the display (utils/ui/editorHtml.js).'))
       .toEqual([])
   })
 

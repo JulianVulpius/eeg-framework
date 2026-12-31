@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process'
 const root = fileURLToPath(new URL('..', import.meta.url))
 const built = join(root, 'dist', 'index.html')
 const sources = ['src', 'public', 'index.html', 'package.json', 'vite.config.js', '.env', '.env.production',
-  '../docs/HANDBUCH.md', '../docs/MANUAL.md', '../docs/anleitungen', '../docs/bilder']
+  '../docs/MANUAL.de.md', '../docs/MANUAL.md', '../docs/guides', '../docs/images']
 
 function newest (path) {
   if (!existsSync(path)) return 0

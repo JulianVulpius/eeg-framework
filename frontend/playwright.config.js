@@ -40,7 +40,7 @@ export default defineConfig({
       timeout: 420_000,
       stdout: 'pipe',
       stderr: 'pipe',
-      env: { EEG_E2E_PORT: String(EMPTY_PORT), EEG_E2E_DATA: 'leer', EEG_E2E_DEMO: '0', EEG_E2E_AFTER: `http://127.0.0.1:${PORT}${STATE}` }
+      env: { EEG_E2E_PORT: String(EMPTY_PORT), EEG_E2E_DATA: 'empty', EEG_E2E_DEMO: '0', EEG_E2E_AFTER: `http://127.0.0.1:${PORT}${STATE}` }
     }
   ]
 })

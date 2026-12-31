@@ -31,11 +31,11 @@ jobs:
 
       - name: Set up the project (environments, packages, database, test browser)
         shell: pwsh
-        run: python tools/einrichten.py ja ohne-symbole
+        run: python tools/project_setup.py yes no-icons
 
       - name: Run all tests
         shell: pwsh
-        run: backend/venv/Scripts/python.exe tools/run_tests.py alles
+        run: backend/venv/Scripts/python.exe tools/run_tests.py all
 
       - name: Keep the logs
         if: ${{ !cancelled() }}

@@ -54,8 +54,8 @@ describe('components (.vue)', () => {
         for (const error of result.errors) problems.push(`${rel(file)} <style>: ${error.message}`)
       }
     }
-    expect(problems, report(problems, 'Diese Komponenten lassen sich nicht übersetzen:',
-      'Meist ist ein Tag nicht geschlossen (<div> ohne </div>), ein Anführungszeichen fehlt oder {{ }} ist unvollständig.')).toEqual([])
+    expect(problems, report(problems, 'These components cannot be compiled:',
+      'Usually a tag is not closed (<div> without </div>), a quotation mark is missing or {{ }} is incomplete.')).toEqual([])
   })
 
   it('templates only use names the component defines', () => {
@@ -77,9 +77,9 @@ describe('components (.vue)', () => {
         problems.push(`${rel(file)}${line ? `:${line}` : ''} "${name}"`)
       }
     }
-    expect(problems, report(problems, 'Diese Namen stehen im <template>, gibt es im <script setup> aber nicht:',
-      'Wahrscheinlich wurde eine Variable/Funktion umbenannt oder gelöscht - die Seite würde beim Öffnen einen Fehler zeigen. ' +
-      'Den Namen im Template anpassen oder im Script wieder anlegen.')).toEqual([])
+    expect(problems, report(problems, 'These names are in the <template>, but do not exist in the <script setup>:',
+      'Probably a variable/function was renamed or deleted - the page would show an error when it opens. ' +
+      'Adapt the name in the template or create it in the script again.')).toEqual([])
   })
 })
 
@@ -99,8 +99,8 @@ describe('imports between the files of the app', () => {
         }
       }
     }
-    expect(problems, report(problems, 'Diese Dateien werden importiert, existieren aber nicht (umbenannt, verschoben, gelöscht?):',
-      'Datei wiederherstellen oder den Pfad in der genannten Zeile anpassen.')).toEqual([])
+    expect(problems, report(problems, 'These files are imported but do not exist (renamed, moved, deleted?):',
+      'Restore the file or adapt the path in the named line.')).toEqual([])
   })
 
   it('yes/no attributes are not bound to a text that starts empty', () => {
@@ -114,8 +114,8 @@ describe('imports between the files of the app', () => {
         if (texts.has(match[2])) problems.push(`${rel(file)}:${lineOf(source, match.index)} :${match[1]}="${match[2]}…"`)
       }
     }
-    expect(problems, report(problems, 'Diese Attribute hängen an einem Text, der leer beginnt. Vue setzt sie dann (leerer Text = an):',
-      'In der genannten Zeile !!name schreiben (oder den Ref mit false/null beginnen lassen).')).toEqual([])
+    expect(problems, report(problems, 'These attributes depend on a text that starts empty. Vue sets them then (empty text = on):',
+      'Write !!name in the named line (or let the ref start with false/null).')).toEqual([])
   })
 })
 

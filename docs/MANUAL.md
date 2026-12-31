@@ -1,9 +1,9 @@
 # EEG Framework manual
 
 This manual explains every page of the app, ordered by the tasks in a lab. Installation:
-[`INSTALLATION.en.md`](INSTALLATION.en.md). Data protection: [`datenschutz.en.md`](datenschutz.en.md). Your own
-components (German): [`addons.md`](addons.md). For developers: [`DEVELOPER.md`](DEVELOPER.md). Deutsch:
-[`HANDBUCH.md`](HANDBUCH.md).
+[`INSTALLATION.md`](INSTALLATION.md). Data protection: [`privacy.md`](privacy.md). Your own
+components: [`addons.md`](addons.md). For developers: [`DEVELOPER.md`](DEVELOPER.md). Deutsch:
+[`MANUAL.de.md`](MANUAL.de.md).
 
 ---
 
@@ -13,7 +13,7 @@ components (German): [`addons.md`](addons.md). For developers: [`DEVELOPER.md`](
 
 The [glossary](#glossar) at the end explains unknown words.
 
-![The start page with the signpost: it shows the steps of a study and the next step](bilder/en/startseite.png)
+![The start page with the signpost: it shows the steps of a study and the next step](images/en/start-page.png)
 
 **Four helpers:**
 
@@ -27,7 +27,7 @@ The [glossary](#glossar) at the end explains unknown words.
 **The way in eight steps:**
 
 1. **Start the app.** Choose **EEG Framework** in the Start menu (or the icon on the desktop) and log in. If the entry
-   is missing, the program is not installed yet: [`INSTALLATION.en.md`](INSTALLATION.en.md).
+   is missing, the program is not installed yet: [`INSTALLATION.md`](INSTALLATION.md).
 2. **Practise first.** At the first login the app offers the **learning path**. It takes about 40 minutes, and you can
    do it in stages.
 3. **Define the procedure.** First plan on paper what happens one after another at an appointment (welcome, consent,
@@ -361,7 +361,7 @@ same works for the staff of a study. The eye in the row of an account shows all 
 
 **Terms.**
 
-![A study, tab “Design”: every column is a group with its appointments from top to bottom](bilder/en/studie.png)
+![A study, tab “Design”: every column is a group with its appointments from top to bottom](images/en/study.png)
 
 * **Study:** your project with period, location, groups, appointments, subjects and team.
 * **Group:** part of the subjects who go through the same appointments, e.g. “control” or “intervention”. Every group
@@ -394,13 +394,13 @@ same works for the staff of a study. The eye in the row of an account shows all 
 * **Team:** staff with study roles that only apply in this study.
 * **Details & media:** name, period, location, description, logo, poster and media gallery.
 
-![Add subjects: twenty new ones at once, distributed randomly across two groups](bilder/en/probanden-hinzufuegen.png)
+![Add subjects: twenty new ones at once, distributed randomly across two groups](images/en/add-subjects.png)
 
 **Building an appointment.** Click an appointment in the design of the study or under *Prepare → Appointments*. It
 opens on its own page. On the left are the pages in their order with their components, on the right is the chosen page
 as it appears in the session.
 
-![An appointment with its pages and the view of the subjects](bilder/en/termin-aufbauen.png)
+![An appointment with its pages and the view of the subjects](images/en/appointment-design.png)
 
 * **New page** at the bottom creates a page, the search field next to it inserts an existing one.
 * **New component** asks what to show: text, questionnaire, presentation, pictures, document … You upload pictures
@@ -460,7 +460,7 @@ subject. If you leave it open, the experimenter sets the course before every sta
 gets its own order. It stays the same even if you open the presentation again, and the report lists it.
 
 **Add-ons.** An add-on is a task of your own (e.g. a reaction time test) in one HTML file. The app gives you a
-template with which an AI can write the add-on. Check it in the test window before you use it. Details (German):
+template with which an AI can write the add-on. Check it in the test window before you use it. Details:
 [`addons.md`](addons.md).
 
 <a id="3b-fertige-inhalte-fragebogen-texte-marker-aufgaben-und-experimente"></a>
@@ -572,7 +572,7 @@ data (metadata)** on an entry, for example the handedness of a subject.
 **Building a form.** Click **New form** under *Prepare → Questionnaires* and enter a name. The form opens on its own
 page. The questions are on the left, on the right you see at once what the subjects see.
 
-![A form with its questions and the view of the subjects](bilder/en/fragebogen-bauen.png)
+![A form with its questions and the view of the subjects](images/en/questionnaire-editor.png)
 
 * **New question** first asks for the type and then only for what this type needs. The search field next to it adds an
   existing question. That keeps answers comparable across forms.
@@ -672,7 +672,7 @@ presentation then no longer offers an LSL recording.
 
 **The procedure.**
 
-![The page Sessions: start a new session at the top, all sessions with their state below](bilder/en/sitzung-starten.png)
+![The page Sessions: start a new session at the top, all sessions with their state below](images/en/start-session.png)
 
 1. **Start:** Under *Run → Sessions* choose study and subject at the top. **New** next to it creates a new subject,
    the next free identifier is already there. If the person exists already, type their identifier there. The app
@@ -722,7 +722,7 @@ until the screen goes off long enough there beforehand.
 picture shows its duration and marker value, and a red line shows where the run is. At the bottom are **Start** and
 **Stop**, the time and a sentence that says what is running and what comes next.
 
-![Presentation: stage, film strip and panels](bilder/en/praesentation.png)
+![Presentation: stage, film strip and panels](images/en/presentation.png)
 
 * **Three choices at the top.** There you choose session, playlist and marker group. While you type, the fields also
   search by study, subject and category. Without a session it is a test run. If you type something new after choosing
@@ -764,7 +764,7 @@ picture shows its duration and marker value, and a red line shows where the run 
 **Devices & recording.** Here you connect watch and EEG, see their signals live and record without stimuli. The stage
 shows the chosen signal large, below it every signal has a tile, and at the bottom is the button *Start recording*.
 
-![Devices & recording: the pulse of the last minutes](bilder/en/puls-live.png)
+![Devices & recording: the pulse of the last minutes](images/en/live-heart-rate.png)
 
 * **Pulse.** On the left is the current value in large digits, below it the mean, lowest and highest value. On the
   right is the curve of the last two minutes. If nothing arrives for ten seconds, it says *no signal*, and the line
@@ -834,7 +834,7 @@ Subjects can fill in the questionnaire of an appointment **at home**, without an
 without the internet. You only send a file by e-mail. Everything about it is on the page *Run → Questionnaire for at
 home*.
 
-![Questionnaire for at home: make the file, send it, read in the answer](bilder/en/fragebogen-zu-hause.png)
+![Questionnaire for at home: make the file, send it, read in the answer](images/en/questionnaire-at-home.png)
 
 **How it works:**
 
@@ -933,7 +933,7 @@ You need the right *Sessions: Edit*, also as a study role.
       publishing. It contains recordings and markers, no answers. The original files are included under the
       identifier. Their headers can contain names. *Leave out the original files* keeps them out.
 
-![The export: sessions and questionnaires on the left, format and file type on the right](bilder/en/export.png)
+![The export: sessions and questionnaires on the left, format and file type on the right](images/en/export.png)
 
 * **What the columns mean:** **Download the explanation of the columns** gives you a list of every column with its
   question and the possible values, for scales with the direction (e.g. “1 = not at all, 5 = very”). In an Excel file it
@@ -982,7 +982,7 @@ You need the right *Sessions: Edit*, also as a study role.
       download the template. It contains every assigned subject with every appointment and every question. The import
       skips rows without answers.
 
-![Reading in a survey: the app asks what the unknown columns contain and proposes questions with the same wording](bilder/en/import-zuordnen.png)
+![Reading in a survey: the app asks what the unknown columns contain and proposes questions with the same wording](images/en/import-mapping.png)
 
 You read in surveys from other programs as *Questionnaire answers*. Ask for the identifier in the survey, otherwise the
 app does not know whom a row belongs to.
@@ -995,7 +995,7 @@ app does not know whom a row belongs to.
 
 The names of the menus come from the instructions of these programs (as of December 2026) and may change.
 
-![The report of a session with the answers of the subject](bilder/en/bericht.png)
+![The report of a session with the answers of the subject](images/en/report.png)
 
 <a id="7-auswertung"></a>
 
@@ -1003,7 +1003,7 @@ The names of the menus come from the instructions of these programs (as of Decem
 
 Choose a study under *Evaluate → Study evaluation*. The page has three tabs:
 
-![The study evaluation, tab “Progress”: state of every subject per appointment](bilder/en/auswertung.png)
+![The study evaluation, tab “Progress”: state of every subject per appointment](images/en/analysis.png)
 
 * **Progress:** For every subject and appointment you see whether the session is missing, created (still empty), in
   progress or completed. Planned appointments are included.
@@ -1061,7 +1061,7 @@ the table and in the CSV file (columns `stream`, `channel` and `measure`). This 
 Under *Evaluate → Analysis builder* you build analyses yourself, block by block from top to bottom. Under every block
 a small table shows what the step did to the data.
 
-![An analysis in the builder: blocks from top to bottom, the result under each](bilder/en/analyse-baukasten.png)
+![An analysis in the builder: blocks from top to bottom, the result under each](images/en/analysis-builder.png)
 
 1. Click **New analysis** and choose a template. If you enter no name, the analysis is named after the template. The
    templates are in three groups: *For your data* (empty, questionnaire, heart rate, alpha power, LabChart file,
@@ -1197,7 +1197,7 @@ If an example says *new version*, one click brings it up to date.
 
 **Create an add-on with AI.** The assistant leads to a block of your own in four steps, without programming: describe
 it, ask an AI, paste the answer, try it out. Research data and names do not belong in the AI. The guide **Creating
-add-ons with AI** shows it step by step, the format is in [`addons.md`](addons.md) (German).
+add-ons with AI** shows it step by step, the format is in [`addons.md`](addons.md).
 
 **Add-ons for recordings** calculate with the measured values themselves, so with every channel of an EEG or every
 heartbeat. In the block **Data** choose the kind *Evaluate recordings with an add-on*, then add-on and study, and
@@ -1205,7 +1205,7 @@ click **Evaluate**. The app gives the add-on one recording after the other and s
 at any time. If a recording cannot be read, the app goes on with the next one. Table and pictures are saved with
 the analysis. If you change the selection afterwards, the block says that you have to evaluate again.
 
-![The block “Data” evaluates recordings with an add-on](bilder/en/aufnahme-addon.png)
+![The block “Data” evaluates recordings with an add-on](images/en/recording-addon.png)
 
 * Four come with the app: *Reaktion auf Marker* (averaged curve, e.g. the P300), *Puls pro Abschnitt* (heart rate,
   with RMSSD if the device sends beat intervals; a stimulus counts as in [chapter 7](#7-auswertung) without transitions
@@ -1253,7 +1253,7 @@ The guide **Add-ons for recordings** shows it step by step.
   the phone is missing. If they are gone too, an administrator resets the second factor under *Administration →
   Accounts & roles*. If a code is rejected, the time on the phone or on the lab computer is usually wrong.
 * **Signing in with the university account** (Shibboleth): For this, the IT department has to put a web server in
-  front of the EEG Framework. Guide: [`hochschul-login.en.md`](hochschul-login.en.md).
+  front of the EEG Framework. Guide: [`university-login.en.md`](university-login.en.md).
 * **Show and hide areas** (*Administration → Settings → Show and hide areas*): Hide what your lab does not use:
   stimuli & presentation, markers, EEG & biosignals (with devices, manufacturers, channels, frequency bands and
   biosignal types), pulse from the watch, questionnaire for at home, analysis builder or import data. Hidden areas are
@@ -1276,7 +1276,7 @@ The guide **Add-ons for recordings** shows it step by step.
   password reset. By default every e-mail becomes a file in the folder `outbox` of the data folder. You enter a mail
   server in the file `.env` in the data folder. The template is `backend\.env.example` in the program folder.
 
-![Roles: rights per area](bilder/en/rollen.png)
+![Roles: rights per area](images/en/roles.png)
 
 <a id="8a-testzentrum"></a>
 
@@ -1325,11 +1325,11 @@ has not been restarted for a long time or because the automatic backup is switch
   the app deletes older automatic ones. You set both on the page *Backups*.
 * **By hand:** *Administration → Backups* → **Create backup**. The app never deletes these backups by itself.
 * **Restoring without the app:** Close all windows of the app. In the program folder (`%LOCALAPPDATA%\Programs\EEG
-  Framework`), `restore.bat` shows the backups and their folder. `restore.bat <name from the list>` in a command
+  Framework`), `scripts\restore.bat` shows the backups and their folder. `scripts\restore.bat <name from the list>` in a command
   prompt restores one.
-* **In the project folder** (developers): `backup.bat` and `restore.bat backups\<file>.zip`, see
+* **In the project folder** (developers): `scripts\backup.bat` and `scripts\restore.bat backups\<file>.zip`, see
   [`DEVELOPER.md`](DEVELOPER.md), section 7.
-* **Before an update** the program backs up the database by itself (`eeg_backup_vor_update_von_<version>_…zip`,
+* **Before an update** the program backs up the database by itself (`eeg_backup_before_update_from_<version>_…zip`,
   without media, because an update does not change them). The app never deletes these backups.
 * **Second place:** Copy backups regularly to another, encrypted drive.
 * **Disk space:** The page *Backups* shows the size of all backups and the free space of the drive and warns you when
@@ -1344,7 +1344,7 @@ has not been restarted for a long time or because the automatic backup is switch
 This chapter is only for people who work on the program itself in the project folder. After every change, click **Open
 the test page** under *Administration → Test centre*, tick **Quick test**, or **Everything** before you hand the
 program on, and click *Start the chosen tests*. If a step turns red, the message names file, line and what to do. The
-tests change no real data. More about it: [`TESTS.md`](TESTS.md) (German) and [`DEVELOPER.md`](DEVELOPER.md).
+tests change no real data. More about it: [`TESTS.md`](TESTS.md) and [`DEVELOPER.md`](DEVELOPER.md).
 
 <a id="9b-mehrere-laborrechner-mit-einem-server"></a>
 
@@ -1460,10 +1460,10 @@ in exactly one questionnaire.
 | At the start “A part is already running or a port is in use” appears. | An old window of the program is still open. Close all windows and start again. If that does not help, restart the computer. |
 | “The server cannot be reached.” | The program window at the lab computer was closed, or the device is not in the same network. Start the program or check the network and try again. In a session, the answers are then still on the page. As soon as the server is back, tap *Continue* again. |
 | “An unexpected error occurred in the app.” | Reload the page (F5). If it happens again, the line “Browser error” in the file `backend.log` (folder `logs`) names page and error. |
-| I would rather work in my browser (e.g. Firefox). | In the program folder (`%LOCALAPPDATA%\Programs\EEG Framework`) double-click `tools\starten.bat`. A black window starts everything and opens the app in your browser. |
+| I would rather work in my browser (e.g. Firefox). | In the program folder (`%LOCALAPPDATA%\Programs\EEG Framework`) double-click `tools\launch.bat`. A black window starts everything and opens the app in your browser. |
 | In the window of the EEG Framework I have to log in again. | This happens only once. The window has its own browser profile and does not know the login from your browser. |
 | My phone with the authenticator app is gone. | Log in with a recovery code and choose **Set up a new phone** under *My account*. Without codes an administrator resets the second factor under *Administration → Accounts & roles*. |
-| I forgot my password. | An administrator sets a new one under *Administration → Accounts & roles*. If no administrator can get into the program any more, a command on the lab computer helps: [`INSTALLATION.en.md`](INSTALLATION.en.md#when-something-does-not-work). |
+| I forgot my password. | An administrator sets a new one under *Administration → Accounts & roles*. If no administrator can get into the program any more, a command on the lab computer helps: [`INSTALLATION.md`](INSTALLATION.md#when-something-does-not-work). |
 | “Your role may only log in from the lab.” | The role is limited to the lab network or the computer itself, or the network is missing under *Administration → Settings → Access in the lab network*. |
 | At the start it says “This data was last used by version …”. | An **older** version was installed over a newer one on this computer. Install the version named or a newer one. Nothing was changed in the data. |
 | Where is my data? | In the data folder: Start menu → *Open the data folder* ([chapter 1](#1-erste-schritte)). |

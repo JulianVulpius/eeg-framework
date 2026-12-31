@@ -1,5 +1,5 @@
-const files = import.meta.glob('../../../../docs/bilder/*/*.png', { eager: true, query: '?url', import: 'default' })
-const byName = Object.fromEntries(Object.entries(files).map(([file, url]) => [file.split('/bilder/')[1], url]))
+const files = import.meta.glob('../../../../docs/images/*/*.png', { eager: true, query: '?url', import: 'default' })
+const byName = Object.fromEntries(Object.entries(files).map(([file, url]) => [file.split('/images/')[1], url]))
 
 export const docImage = (name) => byName[name] || ''
 

@@ -82,22 +82,22 @@ describe('addresses of the backend API', () => {
   const used = calls('api')
 
   it('the addresses of both sides are found', () => {
-    expect(routes.length, 'eeg_api/urls.py konnte nicht gelesen werden').toBeGreaterThan(80)
-    expect(used.length, 'keine API-Aufrufe im Frontend gefunden').toBeGreaterThan(100)
+    expect(routes.length, 'eeg_api/urls.py could not be read').toBeGreaterThan(80)
+    expect(used.length, 'no API calls found in the frontend').toBeGreaterThan(100)
   })
 
   it('every address the frontend calls exists in the backend', () => {
     const problems = used.filter(call => !routes.some(route => matches(segments(call.address), route)))
       .map(call => `${call.where} ${call.method.toUpperCase()} '${call.raw}'`)
-    expect(problems, report(problems, 'Das Frontend ruft Adressen auf, die das Backend nicht kennt (404 beim Klicken):',
-      'Tippfehler im Pfad? Oder wurde die Adresse im Backend (eeg_api/urls.py, @action url_path) umbenannt? ' +
-      'Beide Seiten müssen gleich heißen.')).toEqual([])
+    expect(problems, report(problems, 'The frontend calls addresses that the backend does not know (404 on a click):',
+      'Typing error in the path? Or was the address renamed in the backend (eeg_api/urls.py, @action url_path)? ' +
+      'Both sides have to use the same name.')).toEqual([])
   })
 
   it('every address ends with a slash', () => {
     const problems = used.filter(call => !call.address.endsWith('/')).map(call => `${call.where} '${call.raw}'`)
-    expect(problems, report(problems, 'Diese API-Aufrufe enden nicht mit "/":',
-      'Django erwartet den Schrägstrich am Ende; ohne ihn schlagen Speichern/Löschen fehl.')).toEqual([])
+    expect(problems, report(problems, 'These API calls do not end with "/":',
+      'Django expects the slash at the end; without it saving/deleting fails.')).toEqual([])
   })
 })
 
@@ -109,8 +109,8 @@ describe('addresses of the engine', () => {
     expect(used.length).toBeGreaterThan(5)
     const problems = used.filter(call => !routes.some(route => route.method === call.method &&
       matches(segments(call.address), route.segments))).map(call => `${call.where} ${call.method.toUpperCase()} '${call.raw}'`)
-    expect(problems, report(problems, 'Das Frontend ruft Engine-Adressen auf, die es so nicht gibt:',
-      'Die Engine-Routen stehen in engine/*.py (@router.get/post ...).')).toEqual([])
+    expect(problems, report(problems, 'The frontend calls engine addresses that do not exist like this:',
+      'The routes of the engine are in engine/*.py (@router.get/post ...).')).toEqual([])
   })
 
   it('every live connection (WebSocket) of the frontend exists in the engine', () => {
@@ -123,6 +123,6 @@ describe('addresses of the engine', () => {
       }
     }
     expect(sockets.length).toBeGreaterThan(2)
-    expect(problems, report(problems, 'Live-Verbindungen zu Adressen, die die Engine nicht anbietet:')).toEqual([])
+    expect(problems, report(problems, 'Live connections to addresses that the engine does not offer:')).toEqual([])
   })
 })

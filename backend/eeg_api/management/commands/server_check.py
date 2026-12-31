@@ -71,5 +71,5 @@ class Command(BaseCommand):
             raise SystemExit(1)
         if state == 'update':
             self.stdout.write(f'Update of the shared database: {stored} -> {settings.EEG_VERSION}')
-            call_command('backup_data', before_update=stored or 'unbekannt', stdout=self.stdout, stderr=self.stderr)
+            call_command('backup_data', before_update=stored or 'unknown', stdout=self.stdout, stderr=self.stderr)
         self.stdout.write(f"Server {settings.EEG_SERVER['host']}: OK")

@@ -90,7 +90,7 @@ describe('the example add-ons really run', () => {
     expect(empty.warnings.length).toBe(1)
   })
 
-  it('Prozent vom Maximum: per group, empty stays empty', async () => {
+  it('percent of the maximum: per group, empty stays empty', async () => {
     const table = { columns: [{ key: 'who', label: 'who', type: 'text' }, { key: 'v', label: 'v', type: 'number' }],
       rows: [{ who: 'A', v: 50 }, { who: 'A', v: 100 }, { who: 'B', v: 20 }, { who: 'B', v: null }] }
     const result = await runFile(PERCENT, { table, settings: { value: 'v', per: 'who', name: '% MVC' } })

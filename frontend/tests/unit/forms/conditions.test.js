@@ -10,8 +10,8 @@ import { BACKEND, read } from '../support.js'
 i18n.global.locale.value = 'de'
 
 const { cases } = JSON.parse(read(path.join(BACKEND, 'eeg_api', 'tests', 'golden', 'conditions.json')))
-const page = read(path.join(BACKEND, 'eeg_api', 'resources', 'fragebogen.html'))
-const home = new Function(`${page.match(/<script id="logik">([\s\S]*?)<\/script>/)[1]}; return EEGLogik`)()
+const page = read(path.join(BACKEND, 'eeg_api', 'resources', 'questionnaire.html'))
+const home = new Function(`${page.match(/<script id="logic">([\s\S]*?)<\/script>/)[1]}; return EEGLogic`)()
 const forHome = (questions) => questions.map(({ expected_data_type: type, ...rest }) => ({ type, required: true, ...rest }))
 
 describe('the same questions are asked by the server, in the session and at home', () => {
@@ -22,7 +22,7 @@ describe('the same questions are asked by the server, in the session and at home
   it.each(cases.map(entry => [entry.name, entry]))('%s', (_name, { questions, answers, shown }) => {
     expect(shownOf(questions, answers).map(question => question.id), 'src/utils/forms/conditions.js').toEqual(shown)
     const atHome = home.shown(forHome(questions), answers)
-    expect(questions.map(question => question.id).filter(id => atHome[id]), 'resources/fragebogen.html').toEqual(shown)
+    expect(questions.map(question => question.id).filter(id => atHome[id]), 'resources/questionnaire.html').toEqual(shown)
     const kept = answersOf(questions, answers).filter(answer => ![null, ''].includes(answer.value) && !shown.includes(answer.definition))
     expect(kept, 'an answer to a hidden question is stored').toEqual([])
   })

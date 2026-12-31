@@ -7,7 +7,7 @@ import { GUIDES, buildGuideHtml, guideFile, guideKey, guideTitle, isLabGuide, la
 import { safeHtml } from '@/utils/ui/safeHtml'
 import { listOf } from '@/utils/values'
 
-const FILES = import.meta.glob('../../../../docs/anleitungen/*.md', { query: '?raw', import: 'default', eager: true })
+const FILES = import.meta.glob('../../../../docs/guides/*.md', { query: '?raw', import: 'default', eager: true })
 const SOURCES = Object.fromEntries(Object.entries(FILES).map(([path, text]) => [path.split('/').pop(), text]))
 
 const guideSource = (id, locale) => SOURCES[guideFile(id, locale)] || SOURCES[guideFile(id, 'de')] || ''

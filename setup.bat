@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title EEG Framework - Einrichten
+title EEG Framework - Setup
 
 set "PY="
 python -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)" >nul 2>nul
@@ -13,34 +13,34 @@ if not defined PY goto :no_python
 
 :run
 if not "%~1"=="" goto :console
-%PY% tools\einrichtfenster.py fenster-starten >nul 2>nul
+%PY% tools\setup_window.py open-window >nul 2>nul
 if "%ERRORLEVEL%"=="0" exit /b 0
 
 :console
-%PY% tools\einrichten.py %*
+%PY% tools\project_setup.py %*
 set "RESULT=%ERRORLEVEL%"
 if "%~1"=="" pause
 exit /b %RESULT%
 
 :no_python
 echo.
-echo  Python 3.12 oder neuer wurde auf diesem Rechner nicht gefunden. Python ist kostenlos.
+echo  Python 3.12 or newer was not found on this computer. Python is free.
 echo.
 where winget >nul 2>nul
 if errorlevel 1 goto :python_by_hand
-choice /c JN /n /m " Python jetzt automatisch installieren (winget, braucht Internet)? [J/N] "
+choice /c YN /n /m " Install Python automatically now (winget, needs the internet)? [Y/N] "
 if errorlevel 2 goto :python_by_hand
 winget install -e --id Python.Python.3.13 --accept-package-agreements --accept-source-agreements
 if errorlevel 1 goto :python_by_hand
 echo.
-echo  Python ist installiert. Windows findet es erst in einem neuen Fenster:
-echo  Bitte dieses Fenster schliessen und setup.bat noch einmal doppelklicken.
+echo  Python is installed. Windows finds it only in a new window:
+echo  Please close this window and double-click setup.bat again.
 pause
 exit /b 3
 
 :python_by_hand
-echo  Bitte Python von https://www.python.org/downloads/ installieren und dabei
-echo  "Add python.exe to PATH" ankreuzen. Danach setup.bat noch einmal doppelklicken.
-echo  Hilfe: docs\DEVELOPER.md, Abschnitt 2.
+echo  Please install Python from https://www.python.org/downloads/ and tick
+echo  "Add python.exe to PATH". Then double-click setup.bat again.
+echo  Help: docs\DEVELOPER.md, section 2.
 pause
 exit /b 1

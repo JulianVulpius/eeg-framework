@@ -70,20 +70,20 @@ function check (file) {
     }
     const loop = inLoop || Boolean(directive(node, 'for'))
     const id = staticValue(node, 'id')
-    if (id && loop) problems.push(`${where(node)} id="${id}" in einer Schleife (v-for): jede Zeile bekommt dieselbe id`)
+    if (id && loop) problems.push(`${where(node)} id="${id}" in a loop (v-for): every row gets the same id`)
     if (isField(node)) {
       const own = attr(node, 'aria-label') || attr(node, 'aria-labelledby') || attr(node, 'title') || attr(node, 'placeholder')
       const idAttr = attr(node, 'id')
       const byFor = idAttr && (idAttr.type === DIRECTIVE || fors.has(idAttr.value?.content))
       if (!own && !inLabel && !linked.has(node) && !byFor && !isNamedByItsUser(node)) {
-        problems.push(`${where(node)} <${node.tag}> ohne Beschriftung (<label>, aria-label oder title)`)
+        problems.push(`${where(node)} <${node.tag}> without a label (<label>, aria-label or title)`)
       }
     }
     const control = node.tag === 'button' || (node.tag === 'a' && attr(node, 'href')) || ['router-link', 'RouterLink'].includes(node.tag)
     if (control && !hiddenFromReaders(node) && !names(node) && !attr(node, 'value')) {
-      problems.push(`${where(node)} <${node.tag}> ohne Namen: nur ein Symbol? aria-label oder title ergänzen`)
+      problems.push(`${where(node)} <${node.tag}> without a name: only an icon? Add aria-label or title`)
     }
-    if (node.tag === 'img' && !attr(node, 'alt')) problems.push(`${where(node)} <img> ohne alt (alt="" für reine Zierde)`)
+    if (node.tag === 'img' && !attr(node, 'alt')) problems.push(`${where(node)} <img> without alt (alt="" for pure decoration)`)
     for (const child of node.children || []) visit(child, loop, inLabel || node.tag === 'label')
   })(descriptor.template.ast, false, false)
   return problems
@@ -98,8 +98,8 @@ describe('accessibility of the templates', () => {
 
   it('buttons, links, fields and images have names for screen readers', () => {
     const problems = components.flatMap(check)
-    expect(problems, report(problems, 'Diese Stellen sind ohne Bildschirm nicht bedienbar (Screenreader):',
-      'Knöpfe mit nur einem Symbol brauchen aria-label oder title, Felder eine <label>, Bilder ein alt. ' +
+    expect(problems, report(problems, 'These places cannot be used without a screen (screen readers):',
+      'Buttons with only an icon need aria-label or title, fields a <label>, pictures an alt. ' +
       'Beispiel: <button :aria-label="$t(\'actions.close\')">✕</button>')).toEqual([])
   })
 
@@ -108,11 +108,11 @@ describe('accessibility of the templates', () => {
     for (const file of components) {
       if (file.endsWith(`${path.sep}BaseTabs.vue`)) continue
       const template = (read(file).match(/<template>([\s\S]*)<\/template>/) || [])[1] || ''
-      if (/class="[^"]*\btab-btn\b|'tab-btn'/.test(template)) problems.push(`${rel(file)}: Reiter als einfacher Knopf (tab-btn) - <BaseTabs> verwenden`)
+      if (/class="[^"]*\btab-btn\b|'tab-btn'/.test(template)) problems.push(`${rel(file)}: tab as a simple button (tab-btn) - use <BaseTabs>`)
       for (const match of template.matchAll(/<[a-z][\w-]*\b[^>]*\brole="tab"[^>]*>/g)) {
-        if (!/aria-selected/.test(match[0])) problems.push(`${rel(file)}: role="tab" ohne aria-selected`)
+        if (!/aria-selected/.test(match[0])) problems.push(`${rel(file)}: role="tab" without aria-selected`)
       }
     }
-    expect(problems, report(problems, 'Reiter ohne Rolle für Bildschirmleser:', 'components/ui/BaseTabs.vue verwenden.')).toEqual([])
+    expect(problems, report(problems, 'Tabs without a role for screen readers:', 'components/ui/BaseTabs.vue verwenden.')).toEqual([])
   })
 })

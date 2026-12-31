@@ -21,7 +21,7 @@
 #endif
 #define AppName "EEG Framework"
 #define AppId "{{C2A3F3B4-0F1E-4D6C-8B57-6A9D2E4F1B23}"
-#include "gemeinsam.iss"
+#include "common.iss"
 
 [Setup]
 AppId={#AppId}
@@ -37,8 +37,8 @@ DisableReadyPage=no
 PrivilegesRequired=lowest
 OutputDir={#OutputDir}
 OutputBaseFilename={#OutputName}
-SetupIconFile=..\symbole\installer.ico
-UninstallDisplayIcon={app}\tools\symbole\app.ico
+SetupIconFile=..\icons\installer.ico
+UninstallDisplayIcon={app}\tools\icons\app.ico
 UninstallDisplayName={#AppName}
 Compression=lzma2/max
 SolidCompression=yes
@@ -71,10 +71,10 @@ Name: "labrecorder"; Description: "{cm:LabRecorderTask}"; GroupDescription: "{cm
 #endif
 
 [Files]
-Source: "entpacken.ps1"; Flags: dontcopy
+Source: "unpack.ps1"; Flags: dontcopy
 
 [Run]
-Filename: "{app}\python\pythonw.exe"; Parameters: "-E -s ""{app}\tools\fenster.py"""; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\python\pythonw.exe"; Parameters: "-E -s ""{app}\tools\app_window.py"""; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 
 [Code]
 var
@@ -96,7 +96,7 @@ begin
   if CurPageID <> wpReady then
     Exit;
   DownloadPage.Clear;
-  DownloadPage.Add('{#PackageUrl}', 'paket.zip', '{#PackageSha256}');
+  DownloadPage.Add('{#PackageUrl}', 'package.zip', '{#PackageSha256}');
   DownloadPage.Show;
   try
     try
@@ -119,9 +119,9 @@ begin
   if CurStep <> ssPostInstall then
     Exit;
   WizardForm.StatusLabel.Caption := CustomMessage('Unpacking');
-  ExtractTemporaryFile('entpacken.ps1');
-  Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + ExpandConstant('{tmp}\entpacken.ps1') +
-            '" -Archive "' + ExpandConstant('{tmp}\paket.zip') + '" -Target "' + ExpandConstant('{app}') + '"';
+  ExtractTemporaryFile('unpack.ps1');
+  Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + ExpandConstant('{tmp}\unpack.ps1') +
+            '" -Archive "' + ExpandConstant('{tmp}\package.zip') + '" -Target "' + ExpandConstant('{app}') + '"';
 #ifdef WithLabRecorder
   if not WizardIsTaskSelected('labrecorder') then
     Params := Params + ' -WithoutLabRecorder';
@@ -134,8 +134,8 @@ begin
     Exit;
   end;
   WizardForm.StatusLabel.Caption := CustomMessage('Preparing');
-  Exec(ExpandConstant('{app}\python\python.exe'), '-E -s "' + ExpandConstant('{app}\tools\paket.py') + '"',
+  Exec(ExpandConstant('{app}\python\python.exe'), '-E -s "' + ExpandConstant('{app}\tools\installed_app.py') + '"',
        ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code);
 end;
 
-#include "entfernen.iss"
+#include "uninstall.iss"

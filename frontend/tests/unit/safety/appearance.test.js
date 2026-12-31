@@ -40,7 +40,7 @@ describe('dates look the same everywhere', () => {
         if (match[1] !== undefined || /\(\s*\)$/.test(match[0])) problems.push(`${rel(file)}: ${match[0]}`)
       }
     }
-    expect(problems, report(problems, 'Datum im Format des Browsers statt der App-Sprache:', 'useFormatters() verwenden: formatDate, formatDay, formatTime.')).toEqual([])
+    expect(problems, report(problems, 'Date in the format of the browser instead of the language of the app:', 'useFormatters() verwenden: formatDate, formatDay, formatTime.')).toEqual([])
   })
 })
 
@@ -76,13 +76,13 @@ describe('every page starts the same way', () => {
         if (/<p\b[^>]*class="(view-hint|hint|lead)[" ]/.test(line)) problems.push(`${rel(file)}: ${line.trim().slice(0, 80)}`)
       }
     }
-    expect(problems, report(problems, 'Einleitung einer Seite ohne den gemeinsamen Stil:', 'class="page-lead" verwenden.')).toEqual([])
+    expect(problems, report(problems, 'Introduction of a page without the common style:', 'class="page-lead" verwenden.')).toEqual([])
   })
 
   it('no page centres itself: the title starts at the same place on every page', () => {
     const allowed = new Set(['NotFoundView.vue', 'SessionRunnerView.vue', 'LoginView.vue', 'ChangePasswordView.vue', 'ForbiddenView.vue'])
     const problems = views.filter(file => !allowed.has(path.basename(file)) && /margin:\s*0 auto/.test(styleOf(file))).map(rel)
-    expect(problems, report(problems, 'Seite mit zentriertem Inhalt:')).toEqual([])
+    expect(problems, report(problems, 'Page with centred content:')).toEqual([])
   })
 
   it('a list page has one first-level heading like every other page', () => {
@@ -104,7 +104,7 @@ describe('lists and forms', () => {
         if (!/class="[^"]*\b(sr-only|hidden)\b/.test(match[0])) problems.push(`${rel(file)}: ${match[0].slice(0, 90)}`)
       }
     }
-    expect(problems, report(problems, 'Sichtbares Dateifeld des Browsers (zeigt die Sprache von Windows):', 'components/ui/FileField.vue verwenden.')).toEqual([])
+    expect(problems, report(problems, 'Visible file field of the browser (shows the language of Windows):', 'components/ui/FileField.vue verwenden.')).toEqual([])
   })
 
   it('spacing classes used in a page exist', () => {
@@ -122,7 +122,7 @@ describe('lists and forms', () => {
         }
       }
     }
-    expect([...new Set(problems)], report([...new Set(problems)], 'Abstandsklasse ohne Stil:', 'In assets/styles/utilities.css ergänzen oder eine vorhandene Klasse nehmen.')).toEqual([])
+    expect([...new Set(problems)], report([...new Set(problems)], 'Spacing class without a style:', 'Add it in assets/styles/utilities.css or take an existing class.')).toEqual([])
   })
 
   it('one filled colour for the main action: no violet button', () => {

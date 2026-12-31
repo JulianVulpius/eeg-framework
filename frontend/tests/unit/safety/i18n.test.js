@@ -7,8 +7,8 @@ const LANGS = ['de', 'en']
 const locales = Object.fromEntries(LANGS.map(lang => [lang, parseLocale(lang)]))
 const texts = Object.fromEntries(LANGS.map(lang => [lang, locales[lang].data ? flatten(locales[lang].data) : {}]))
 const PLACEHOLDER = /\{\s*([A-Za-z_][\w]*)\s*\}/g
-const SPECIAL_HELP = 'Geschweifte Klammern { } und das @ haben in Texten eine Sonderbedeutung (Platzhalter, Verweise). ' +
-  "Als normales Zeichen so schreiben: {'{'}  {'}'}  {'@'}  - z. B. info{'@'}labor.de"
+const SPECIAL_HELP = 'Curly brackets { } and the @ have a special meaning in texts (placeholders, links). ' +
+  "Write them as normal characters like this: {'{'}  {'}'}  {'@'}  - for example info{'@'}lab.example"
 
 let compiler = null
 try {
@@ -32,11 +32,11 @@ function messageProblems (message) {
   for (const part of message.replace(/\{'[^']*'\}/g, '').split('')) {
     if (part === '{') depth++
     if (part === '}') depth--
-    if (depth < 0 || depth > 1) errors.push('Klammer { } nicht passend')
+    if (depth < 0 || depth > 1) errors.push('bracket { } does not match')
   }
-  if (depth !== 0) errors.push('Klammer { } nicht geschlossen')
+  if (depth !== 0) errors.push('bracket { } is not closed')
   if (/\{\s*\}/.test(message.replace(/\{'[^']*'\}/g, ''))) errors.push('leerer Platzhalter {}')
-  if (/@(?![.:])/.test(message.replace(/\{'@'\}/g, ''))) errors.push("@ ohne {'@'}")
+  if (/@(?![.:])/.test(message.replace(/\{'@'\}/g, ''))) errors.push("@ without {'@'}")
   return [...new Set(errors)]
 }
 
@@ -47,31 +47,31 @@ describe('texts of the app (de.json / en.json)', () => {
       const { error, text, file } = locales[lang]
       if (!error) continue
       const position = Number((/position (\d+)/.exec(error.message) || [])[1])
-      const where = Number.isFinite(position) ? ` (Zeile ${lineOf(text, position)})` : ''
+      const where = Number.isFinite(position) ? ` (line ${lineOf(text, position)})` : ''
       problems.push(`${rel(file)}${where}: ${error.message}`)
     }
-    expect(problems, report(problems, 'Eine Textdatei ist kein gültiges JSON - die App startet so nicht:',
-      'Meist fehlt ein Komma am Zeilenende, ein Anführungszeichen ist nicht geschlossen oder nach dem letzten Eintrag ' +
-      'steht ein Komma zu viel. Die genannte Zeile und die Zeile davor prüfen.')).toEqual([])
+    expect(problems, report(problems, 'A text file is no valid JSON - the app does not start like this:',
+      'Usually a comma is missing at the end of a line, a quotation mark is not closed or after the last entry ' +
+      'there is a comma too many. Check the named line and the line before it.')).toEqual([])
   })
 
   it('both languages contain the same texts', () => {
     const onlyDe = Object.keys(texts.de).filter(key => !(key in texts.en))
     const onlyEn = Object.keys(texts.en).filter(key => !(key in texts.de))
-    const problems = [...onlyDe.map(key => `fehlt in en.json: ${key}`), ...onlyEn.map(key => `fehlt in de.json: ${key}`)]
-    expect(problems, report(problems, 'Deutsch und Englisch haben nicht dieselben Texte:',
-      'Jeder Text braucht beide Sprachen, sonst erscheint auf Englisch/Deutsch der rohe Schlüssel.')).toEqual([])
+    const problems = [...onlyDe.map(key => `missing in en.json: ${key}`), ...onlyEn.map(key => `missing in de.json: ${key}`)]
+    expect(problems, report(problems, 'German and English do not have the same texts:',
+      'Every text needs both languages, otherwise English/German shows the raw key.')).toEqual([])
   })
 
   it('no text is empty and every entry is a text', () => {
     const problems = []
     for (const lang of LANGS) {
       for (const [key, value] of Object.entries(texts[lang])) {
-        if (typeof value !== 'string') problems.push(`${lang}: ${key} ist kein Text (${JSON.stringify(value)})`)
-        else if (!value.trim()) problems.push(`${lang}: ${key} ist leer`)
+        if (typeof value !== 'string') problems.push(`${lang}: ${key} is no text (${JSON.stringify(value)})`)
+        else if (!value.trim()) problems.push(`${lang}: ${key} is empty`)
       }
     }
-    expect(problems, report(problems, 'Leere oder ungültige Texte:')).toEqual([])
+    expect(problems, report(problems, 'Empty or invalid texts:')).toEqual([])
   })
 
   it('placeholders are the same in both languages', () => {
@@ -82,9 +82,9 @@ describe('texts of the app (de.json / en.json)', () => {
       const names = (text) => [...new Set([...text.matchAll(PLACEHOLDER)].map(m => m[1]))].sort().join(', ')
       if (names(de) !== names(en)) problems.push(`${key}: de {${names(de)}} - en {${names(en)}}`)
     }
-    expect(problems, report(problems, 'Platzhalter wie {count} unterscheiden sich zwischen Deutsch und Englisch:',
-      'Der Name in { } muss in beiden Sprachen gleich bleiben (er wird vom Programm eingesetzt), nur der Text drumherum ' +
-      'wird übersetzt.')).toEqual([])
+    expect(problems, report(problems, 'Placeholders like {count} differ between German and English:',
+      'The name in { } has to stay the same in both languages (the program fills it in), only the text around it ' +
+      'is translated.')).toEqual([])
   })
 
   it('every text can be shown by vue-i18n', () => {
@@ -96,7 +96,7 @@ describe('texts of the app (de.json / en.json)', () => {
         if (errors.length) problems.push(`${lang}: ${key} = ${JSON.stringify(value).slice(0, 90)} -> ${errors.join('; ')}`)
       }
     }
-    expect(problems, report(problems, 'Diese Texte kann die App nicht anzeigen:', SPECIAL_HELP)).toEqual([])
+    expect(problems, report(problems, 'These texts cannot be shown by the app:', SPECIAL_HELP)).toEqual([])
   })
 
   it('every text the program asks for exists', () => {
@@ -114,13 +114,13 @@ describe('texts of the app (de.json / en.json)', () => {
           if (!key.includes('.')) continue
           for (const lang of LANGS) {
             const known = key in texts[lang] || Object.keys(texts[lang]).some(k => k.startsWith(`${key}.`))
-            if (!known) problems.push(`${rel(file)}:${lineOf(source, match.index)} ${key} (fehlt in ${lang}.json)`)
+            if (!known) problems.push(`${rel(file)}:${lineOf(source, match.index)} ${key} (missing in ${lang}.json)`)
           }
         }
       }
     }
-    expect(problems, report(problems, 'Das Programm verlangt Texte, die es nicht gibt (die Seite zeigt den rohen Schlüssel):',
-      'Den Text in de.json und en.json ergänzen - oder den Schlüssel im Programm korrigieren (Tippfehler?).')).toEqual([])
+    expect(problems, report(problems, 'The program asks for texts that do not exist (the page shows the raw key):',
+      'Add the text in de.json and en.json - or correct the key in the program (typing error?).')).toEqual([])
   })
 
   it('every tour, area and level has its texts', () => {
@@ -133,8 +133,8 @@ describe('texts of the app (de.json / en.json)', () => {
     for (const level of LEVELS) needed.push(`auth.levels.${level}`)
     const problems = []
     for (const key of needed) {
-      for (const lang of LANGS) if (typeof texts[lang][key] !== 'string') problems.push(`${key} (fehlt in ${lang}.json)`)
+      for (const lang of LANGS) if (typeof texts[lang][key] !== 'string') problems.push(`${key} (missing in ${lang}.json)`)
     }
-    expect(problems, report(problems, 'Texte für Touren (Hilfe ?) oder Rechtebereiche fehlen:')).toEqual([])
+    expect(problems, report(problems, 'Texts for tours (help ?) or areas of rights are missing:')).toEqual([])
   })
 })

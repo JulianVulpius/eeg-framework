@@ -6,12 +6,12 @@ import exceptions from './doc-labels.exceptions.json'
 
 const de = JSON.parse(read(path.join(SRC, 'locales', 'de.json')))
 const en = JSON.parse(read(path.join(SRC, 'locales', 'en.json')))
-const guides = fs.readdirSync(path.join(root, 'docs', 'anleitungen'))
+const guides = fs.readdirSync(path.join(root, 'docs', 'guides'))
 const documents = {
-  de: ['README.de.md', 'docs/HANDBUCH.md', 'docs/INSTALLATION.md', 'docs/FUNKTIONEN.md', 'docs/datenschutz.md',
-    ...guides.filter(name => name.endsWith('.de.md')).map(name => `docs/anleitungen/${name}`)],
-  en: ['README.md', 'docs/MANUAL.md', 'docs/INSTALLATION.en.md', 'docs/FEATURES.md', 'docs/datenschutz.en.md',
-    ...guides.filter(name => name.endsWith('.en.md')).map(name => `docs/anleitungen/${name}`)],
+  de: ['README.de.md', 'docs/MANUAL.de.md', 'docs/INSTALLATION.de.md', 'docs/FEATURES.de.md', 'docs/privacy.de.md',
+    ...guides.filter(name => name.endsWith('.de.md')).map(name => `docs/guides/${name}`)],
+  en: ['README.md', 'docs/MANUAL.md', 'docs/INSTALLATION.md', 'docs/FEATURES.md', 'docs/privacy.md',
+    ...guides.filter(name => name.endsWith('.en.md')).map(name => `docs/guides/${name}`)],
 }
 
 function normalise (text) {
@@ -69,15 +69,15 @@ describe('the documents name buttons and menus as the app does', () => {
     }
 
     it(`${language}: every bold name and every menu path is a text of the app or a listed exception`, () => {
-      expect(unknown, 'Diese Namen stehen fett oder als Menüpfad in einem Dokument, aber nicht in ' +
-        `frontend/src/locales/${language}.json. Entweder heißt der Knopf anders (Dokument anpassen), oder der ` +
-        'Name gehört nicht zur App (Windows, Browser, Setup, Betonung): dann in ' +
-        'frontend/tests/unit/safety/doc-labels.exceptions.json eintragen.').toEqual([])
+      expect(unknown, 'These names are bold or a menu path in a document, but not in ' +
+        `frontend/src/locales/${language}.json. Either the button has another name (adapt the document), or the ` +
+        'name does not belong to the app (Windows, browser, setup, emphasis): then add it in ' +
+        'frontend/tests/unit/safety/doc-labels.exceptions.json.').toEqual([])
     })
 
     it(`${language}: the list of exceptions holds nothing that is no longer needed`, () => {
-      expect([...allowed].filter(label => !used.has(label)), 'Diese Ausnahmen kommen in keinem Dokument mehr vor ' +
-        'oder stehen inzwischen in der Sprachdatei: aus doc-labels.exceptions.json entfernen.').toEqual([])
+      expect([...allowed].filter(label => !used.has(label)), 'These exceptions are in no document any more ' +
+        'or are in the language file by now: remove them from doc-labels.exceptions.json.').toEqual([])
     })
   }
 

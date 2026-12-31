@@ -9,8 +9,9 @@ from django.utils import timezone
 
 from core.server_mode import read_json, write_json
 from eeg_api.management.commands.backup_data import (
-    AUTO_PREFIX, MANUAL_PREFIX, PART_SUFFIX, RESTORE_PREFIX, SERVER_PREFIX, UPDATE_PREFIX, WRITE_ERRORS, backup_folder,
-    database_source, estimated_size, free_space, list_backups, recordings_folder, space_problem, write_backup,
+    AUTO_PREFIX, MANUAL_PREFIX, PART_SUFFIX, PREFIXES_OF_VERSION_1_0, RESTORE_PREFIX, SERVER_PREFIX, UPDATE_PREFIX,
+    WRITE_ERRORS, backup_folder, database_source, estimated_size, free_space, list_backups, recordings_folder,
+    space_problem, write_backup,
 )
 from eeg_api.models import Event, SystemSettings
 from eeg_api.services.coded_error import CodedError
@@ -24,16 +25,12 @@ class BackupError(CodedError):
     pass
 
 
+KINDS = {AUTO_PREFIX: 'auto', UPDATE_PREFIX: 'update', RESTORE_PREFIX: 'restore', SERVER_PREFIX: 'server',
+         **PREFIXES_OF_VERSION_1_0}
+
+
 def kind_of(name):
-    if name.startswith(AUTO_PREFIX):
-        return 'auto'
-    if name.startswith(UPDATE_PREFIX):
-        return 'update'
-    if name.startswith(RESTORE_PREFIX):
-        return 'restore'
-    if name.startswith(SERVER_PREFIX):
-        return 'server'
-    return 'manual'
+    return next((kind for prefix, kind in KINDS.items() if name.startswith(prefix)), 'manual')
 
 
 def _iso(mtime):

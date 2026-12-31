@@ -15,10 +15,10 @@ export default defineConfig({
     host: lan ? true : 'localhost',
     allowedHosts: lan ? true : undefined,
     fs: {
-      allow: [searchForWorkspaceRoot(process.cwd()), fileURLToPath(new URL('../docs/HANDBUCH.md', import.meta.url)),
+      allow: [searchForWorkspaceRoot(process.cwd()), fileURLToPath(new URL('../docs/MANUAL.de.md', import.meta.url)),
         fileURLToPath(new URL('../docs/MANUAL.md', import.meta.url)),
-        fileURLToPath(new URL('../docs/anleitungen', import.meta.url)),
-        fileURLToPath(new URL('../docs/bilder', import.meta.url))],
+        fileURLToPath(new URL('../docs/guides', import.meta.url)),
+        fileURLToPath(new URL('../docs/images', import.meta.url))],
     },
     proxy: {
       '/api': { target: 'http://localhost:8000', changeOrigin: false },

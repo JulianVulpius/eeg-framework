@@ -7,7 +7,7 @@ let demo
 test.beforeEach(async ({ page }) => {
   await api(page, 'PATCH', '/api/tutorial/', QUIET_TUTORIAL)
   demo = await demoIds(page)
-  test.skip(!demo.event, 'Die Demostudie fehlt (manage.py demo_data).')
+  test.skip(!demo.event, 'The demo study is missing (manage.py demo_data).')
 })
 
 const saved = async (page, button) => {

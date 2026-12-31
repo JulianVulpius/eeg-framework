@@ -9,11 +9,11 @@ import {
 import { renderMarkdown } from '@/utils/help/markdown'
 import { read, ROOT } from '../support.js'
 
-const guide = (id, language) => read(`docs/anleitungen/${guideFile(id, language)}`)
+const guide = (id, language) => read(`docs/guides/${guideFile(id, language)}`)
 
 describe('short guides inside the app', () => {
   it('every guide exists in German and English with a title, and no file is left over', () => {
-    const files = fs.readdirSync(path.join(ROOT, 'docs', 'anleitungen')).sort()
+    const files = fs.readdirSync(path.join(ROOT, 'docs', 'guides')).sort()
     expect(files).toEqual(GUIDES.flatMap(g => [guideFile(g.id, 'de'), guideFile(g.id, 'en')]).sort())
     for (const g of GUIDES) {
       for (const language of ['de', 'en']) {
@@ -28,7 +28,7 @@ describe('short guides inside the app', () => {
   })
 
   it('a guide becomes one self-contained file: nothing is loaded, no script, text of the guide escaped', () => {
-    const source = guide('erste-installation', 'de')
+    const source = guide('first-installation', 'de')
     const html = buildGuideHtml({ title: guideTitle(source), sections: renderMarkdown(source), language: 'de-DE', footer: 'Version 0.41.0 <b>' })
     expect(html.startsWith('<!DOCTYPE html>')).toBe(true)
     expect(html).toContain('<html lang="de">')
@@ -57,8 +57,8 @@ describe('guides the lab writes itself', () => {
     expect(labGuideId(12)).toBe('labor-12')
     expect(isLabGuide('labor-12')).toBe(true)
     expect(labGuideNumber('labor-12')).toBe(12)
-    for (const id of ['labor-', 'labor-x', 'erste-studie', LAB_GUIDE_NEW, '', null]) expect(isLabGuide(id), String(id)).toBe(false)
-    expect(labGuideNumber('erste-studie')).toBe(null)
+    for (const id of ['labor-', 'labor-x', 'first-study', LAB_GUIDE_NEW, '', null]) expect(isLabGuide(id), String(id)).toBe(false)
+    expect(labGuideNumber('first-study')).toBe(null)
     for (const guide of GUIDES) expect(isLabGuide(guide.id) || guide.id === LAB_GUIDE_NEW, guide.id).toBe(false)
   })
 

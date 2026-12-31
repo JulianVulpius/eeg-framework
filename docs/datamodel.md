@@ -5,7 +5,7 @@ migrations or queries. The addresses of the API are in [modules.md](modules.md).
 
 The backend app `eeg_api` keeps everything in one database, SQLite on a single computer or PostgreSQL on a shared
 server. The diagrams are Mermaid. GitHub draws them, and so does VS Code with a Mermaid extension. How the names of the
-tables relate to the words on the screen: [design notes](ENTWICKLUNG.md#words-of-the-code-and-words-of-the-app).
+tables relate to the words on the screen: [design notes](DESIGN.md#words-of-the-code-and-words-of-the-app).
 
 ## The three kinds of data
 
@@ -279,7 +279,7 @@ erDiagram
 * **Required forms** (`EntityMetaDataRegistry.is_required`): rows of the table without any form of that category are marked with a
   warning triangle and can be filtered.
 * **Forms of subjects** are only readable with the right *subjects*, answers and device setups of sessions only with *sessions*
-  (`PRIVATE_FORM_TABLES` in `permissions.py`). Forms of subjects are changed with *subjects: edit*; the subject account sees them read only in *Meine Daten*.
+  (`PRIVATE_FORM_TABLES` in `permissions.py`). Forms of subjects are changed with *subjects: edit*; the subject account sees them read only in *My data*.
 
 ## Markers and presentation
 
@@ -456,7 +456,7 @@ erDiagram
 ```
 
 * Django's `User` keeps user name, password, active flag and last login; `UserProfile` the app data. The areas and rules of the rights:
-  [design notes, section 3](ENTWICKLUNG.md#3-rights).
+  [design notes, section 3](DESIGN.md#3-rights).
 * Study roles: `EventRole.permissions` gives levels for one study; every account in `EventStaffAssignment` gets them for objects of
   that study, or of one group when `event_group` is set. `scope_of()` in `permissions.py` finds the study and group of an object.
 * `created_by` / `changed_by` of every `AuditBaseModel` are filled from the logged-in user of the request (`eeg_api/audit.py`).

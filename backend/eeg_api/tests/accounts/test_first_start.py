@@ -78,25 +78,25 @@ class FreshInstallationTests(TestCase):
 
     def test_a_new_database_has_every_standard_component_type_once(self):
         found = list(ComponentType.objects.values_list('identifier', flat=True))
-        self.assertEqual(sorted(found), sorted(self.STANDARD), 'Bausteintypen einer neuen Datenbank')
+        self.assertEqual(sorted(found), sorted(self.STANDARD), 'kinds of components in a new database')
         names = list(ComponentType.objects.values_list('name', flat=True))
         self.assertEqual(len(names), len(set(names)))
 
     def test_every_type_the_component_page_knows_comes_with_the_database(self):
         page = Path(settings.BASE_DIR).parent / 'frontend' / 'src' / 'utils' / 'studies' / 'componentKinds.js'
         if not page.is_file():
-            self.skipTest('ohne Projektordner (installierte Fassung) gibt es die Quelle der Seite nicht')
+            self.skipTest('without the project folder (installed copy) the source of the page does not exist')
         known = set(re.findall(r"id: '([A-Z_]+)'", page.read_text(encoding='utf-8')))
-        self.assertGreaterEqual(len(known), 5, 'Schreibweise in componentKinds.js geändert?')
+        self.assertGreaterEqual(len(known), 5, 'spelling changed in componentKinds.js?')
         missing = sorted(known - set(ComponentType.objects.values_list('identifier', flat=True)))
-        self.assertEqual(missing, [], 'Bausteintypen, die die Seite "Bausteine" kennt, die eine neue Datenbank aber nicht hat '
-                                      '(eine Migration wie 0002_standard_data ergänzen)')
+        self.assertEqual(missing, [], 'Kinds of components that the page "Components" knows but a new database does not '
+                                      'have (add a migration like 0002_standard_data)')
 
     def test_the_practice_study_uses_the_types_that_are_there(self):
         before = ComponentType.objects.count()
         created = logged_in_client().post('/api/tutorial/practice/', {}, format='json')
         self.assertEqual(created.status_code, 201, created.data)
-        self.assertEqual(ComponentType.objects.count(), before, 'die Übungsstudie legt keine zweiten Typen an')
+        self.assertEqual(ComponentType.objects.count(), before, 'the practice study creates no second kinds')
 
 
 def first_administrator():
@@ -145,7 +145,7 @@ class StarterDeviceTests(TestCase):
         self.assertEqual(Manufacturer.objects.count(), 1)
         self.assertEqual(Manufacturer.objects.get().description, 'aus der alten Liste')
         self.assertEqual(EEGChannel.objects.count(), 8)
-        self.assertEqual(starter.add_starter_devices(), [], 'ein zweiter Aufruf legt nichts mehr an')
+        self.assertEqual(starter.add_starter_devices(), [], 'a second call creates nothing more')
         self.assertEqual(DeviceModel.objects.count(), 2)
 
     def test_accounts_created_without_the_first_page_get_no_devices(self):

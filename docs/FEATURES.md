@@ -1,6 +1,6 @@
 # What the EEG Framework can do
 
-Deutsch: [FUNKTIONEN.md](FUNKTIONEN.md)
+Deutsch: [FEATURES.de.md](FEATURES.de.md)
 
 This page shows what you can do with the EEG Framework, ordered by task. The line in italics below each heading is the
 way in the menu. The [manual](MANUAL.md) explains the steps one by one. What the program cannot do is [at the
@@ -15,7 +15,7 @@ order. So two groups can go through the same parts in a different order. You cre
 you like, the program distributes them randomly and evenly over the groups. A study can be copied without its subjects
 and sessions, e.g. for a pilot or a follow-up study.
 
-![The design of a study: every column is a group](bilder/en/studie.png)
+![The design of a study: every column is a group](images/en/study.png)
 
 ## Build an appointment from ready-made parts
 
@@ -29,7 +29,7 @@ ready-made questionnaires, texts, markers and two complete experiments with **Fr
 You can use the same questionnaire before and after a measurement, for example. The program stores both sets of
 answers separately. A question can be set to appear only after a certain answer to another question.
 
-![An appointment with its pages and the view of the subjects](bilder/en/termin-aufbauen.png)
+![An appointment with its pages and the view of the subjects](images/en/appointment-design.png)
 
 ## Run a session
 
@@ -40,7 +40,7 @@ session page by page, without a menu and with a progress bar. It saves the answe
 interrupted session continues at the same place with *Resume*. You write notes without leaving the page, and at the end a
 button leads to the next subject. In subject mode, the window can only be left with the PIN or the password.
 
-![The page Sessions](bilder/en/sitzung-starten.png)
+![The page Sessions](images/en/start-session.png)
 
 ## Show stimuli and set markers
 
@@ -53,7 +53,7 @@ window that shows only the stimuli.
 You fix the course once while planning, e.g. pauses, transition markers or an order that is mixed anew for every
 session. It is then locked in the presentation. If a session differs from it after all, the report says so.
 
-![Presentation with stage, film strip and panels](bilder/en/praesentation.png)
+![Presentation with stage, film strip and panels](images/en/presentation.png)
 
 ## Record EEG and pulse
 
@@ -70,7 +70,7 @@ You choose in the presentation what is recorded. Several at once are possible:
 The program itself reads recordings of the Unicorn Recorder (CSV and BDF) and EDF files of other devices after the
 upload. With one click you see the signals of any device that sends over LSL live.
 
-![Devices & recording with the pulse of the last minutes](bilder/en/puls-live.png)
+![Devices & recording with the pulse of the last minutes](images/en/live-heart-rate.png)
 
 ## Let subjects answer on their phone or at home
 
@@ -85,7 +85,7 @@ reads the answer into the session. The file holds only the identifier of the sub
 subjects it adds finished e-mail drafts. In the lab network or under a public address, you can also get a table with
 one link per subject instead of the files.
 
-![Questionnaire for at home](bilder/en/fragebogen-zu-hause.png)
+![Questionnaire for at home](images/en/questionnaire-at-home.png)
 
 ## Look at every session
 
@@ -96,7 +96,7 @@ are filled in, which recordings there are and whether there were problems. From 
 a session, a subject or an appointment. If a session ran under the wrong identifier, you assign it with all its data to the
 right subject.
 
-![The report of a session](bilder/en/bericht.png)
+![The report of a session](images/en/report.png)
 
 ## See how the study is going
 
@@ -106,7 +106,7 @@ Here you see the progress per subject and appointment. For every question, the p
 spread and distribution per group and appointment, for the measurements the mean pulse or the EEG band power per
 stimulus. Every table can be saved as a CSV file.
 
-![Study evaluation: progress](bilder/en/auswertung.png)
+![Study evaluation: progress](images/en/analysis.png)
 
 ## Build your own analysis
 
@@ -119,9 +119,9 @@ CSV file in JASP, R or SPSS. **Save as report** writes the whole analysis into o
 
 Add-ons do what the builder cannot do. An AI can write them for you. Add-ons calculate with a table, with files of
 other programs or with the recordings themselves, e.g. for the P300 or heart rate variability. If you like, they use
-Python with MNE, SciPy and NeuroKit2 ([Add-ons for recordings](anleitungen/aufnahmen-auswerten.en.md)).
+Python with MNE, SciPy and NeuroKit2 ([Add-ons for recordings](guides/analysing-recordings.en.md)).
 
-![An analysis in the builder](bilder/en/analyse-baukasten.png)
+![An analysis in the builder](images/en/analysis-builder.png)
 
 ## Export and import data
 
@@ -147,7 +147,7 @@ For every role you can require a second factor at login, which is a code from a 
 login to the lab network. Signing in with the university account (Shibboleth) is prepared, the IT department has to
 set it up.
 
-![Roles and their rights](bilder/en/rollen.png)
+![Roles and their rights](images/en/roles.png)
 
 ## Keep the data safe
 
@@ -170,7 +170,7 @@ The start page shows which steps of a study are done and which one is next. In t
 that point at the real buttons, short guides of one or two pages, and the manual. **F1** opens the help for the
 current page. The program, the short guides and the manual are available in English and German.
 
-![The start page with the signpost](bilder/en/startseite.png)
+![The start page with the signpost](images/en/start-page.png)
 
 ## What it cannot do
 

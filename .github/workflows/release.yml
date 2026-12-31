@@ -32,24 +32,24 @@ jobs:
 
       - name: Set up the project (environments, packages, database)
         shell: pwsh
-        run: python tools/einrichten.py ja ohne-symbole ohne-testbrowser
+        run: python tools/project_setup.py yes no-icons no-test-browser
 
       - name: Fetch Inno Setup and LabRecorder (checked by their SHA-256)
         shell: pwsh
         run: |
-          python tools/installer_bauen.py werkzeug
-          python tools/installer_bauen.py labrecorder
+          python tools/build_installer.py tool
+          python tools/build_installer.py labrecorder
 
       - name: Build the release
         shell: pwsh
         env:
           EEG_REPO: ${{ github.repository }}
-        run: backend/venv/Scripts/python.exe tools/installer_bauen.py release
+        run: backend/venv/Scripts/python.exe tools/build_installer.py release
 
       - name: Report
         if: always()
         shell: pwsh
-        run: Get-Content test-results/installer/bericht.txt -ErrorAction SilentlyContinue
+        run: Get-Content test-results/installer/report.txt -ErrorAction SilentlyContinue
 
       - name: Put the files on the release page
         if: startsWith(github.ref, 'refs/tags/')

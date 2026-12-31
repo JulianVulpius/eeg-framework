@@ -262,7 +262,8 @@ need an EEG device for them.
 You create **real entries**. The tours suggest names that start with “Learning path” (subjects: “LP-001”). **?** →
 *Tours* → *Clean up the learning path* removes exactly these entries of your account again. First the app says what it
 will remove. Entries with other names stay. The app only offers tours whose entries your account may create.
-Administrators have four of their own: *Create a role*, *Create an account*, *Set up security* and *Make a backup*.
+Administrators have five of their own: *Create a role*, *Create an account*, *Set up security*, *Make a backup* and
+*Administration*.
 
 **Practice study.** **?** → *Tours* → *Create practice study* (or automatically the first hands-on tour) creates a
 small study only for your account: “Practice: Study (your name)” with one group, one appointment, two practice subjects
@@ -402,7 +403,7 @@ as it appears in the session.
 
 ![An appointment with its pages and the view of the subjects](images/en/appointment-design.png)
 
-* **New page** at the bottom creates a page, the search field next to it inserts an existing one.
+* Type a name at the bottom and click **New page**. The search field below it inserts an existing page.
 * **New component** asks what to show: text, questionnaire, presentation, pictures, document … You upload pictures
   and documents in the same dialog. The app suggests the name.
 * The component **Pictures, sound or video** holds one file or several pictures. With several pictures you choose
@@ -601,7 +602,7 @@ The app saves at once. In an appointment the form appears through the component 
 | Ranking | move options up/down or *This order is right* | list in ranked order, otherwise empty | - |
 | **Date** | date field | `YYYY-MM-DD` | - |
 | **Date and time** | date and time | `YYYY-MM-DDTHH:MM` | - |
-| JSON | text field | JSON (e.g. results of an add-on) | - |
+| JSON | text field. Only an add-on creates this type, *New question* does not offer it | JSON (e.g. results of an add-on) | - |
 
 **Slider.** It only counts as answered once someone has moved or clicked it. So nobody gives an answer in the middle
 by accident. If several scales with the same points and labels follow each other, the session shows them as a table.
@@ -751,7 +752,7 @@ picture shows its duration and marker value, and a red line shows where the run 
     * If someone closes the window in the middle of a run, the stimuli continue in your window. A film goes on at
       the same place. The log notes it.
     * If the window is covered, the app warns you. The run goes on, but the subject sees nothing.
-    * The experimenter clicks *Next stimulus*. If the subject should click on themselves, use *Full screen* without the
+    * The experimenter clicks *Next stimulus*. If the subject should move on themselves, use *Full screen* without the
       participant window.
     * With the participant window markers arrive some milliseconds later, and the delay varies a little more. If every
       millisecond counts, use *Full screen* or check with the photodiode.
@@ -866,10 +867,10 @@ and send it. The app never asks for the addresses of your subjects and stores no
 with Thunderbird (there: *Edit As New Message*). The new Outlook and mail pages in the browser do not open such drafts
 reliably. In that case, attach the files yourself.
 
-**Reminding of missing answers.** Below the list, **Write a reminder** opens a text for everyone whose answer is still
-missing and names their identifiers. Anyone who has already answered every question in the lab is not included (*completed
-in the lab*). You do not need a new file for this, the old one stays valid. The *since* in the list counts from the first
-file, even if you make a new one later.
+**Reminding subjects of missing answers.** Below the list, **Write a reminder** opens a text for everyone whose answer is
+still missing and names their identifiers. Anyone who has already answered every question in the lab is not included
+(*completed in the lab*). You do not need a new file for this, the old one stays valid. The *since* in the list counts
+from the first file, even if you make a new one later.
 
 **Links instead of files.** If the app runs in the lab network or under a public address, the button **Links instead of
 files** is next to *Make the file*. Every chosen subject gets their own link with a code and fills in the questionnaire on
@@ -1005,8 +1006,8 @@ Choose a study under *Evaluate → Study evaluation*. The page has three tabs:
 
 ![The study evaluation, tab “Progress”: state of every subject per appointment](images/en/analysis.png)
 
-* **Progress:** For every subject and appointment you see whether the session is missing, created (still empty), in
-  progress or completed. Planned appointments are included.
+* **Progress:** For every subject and appointment you see whether the session is missing, created (still empty),
+  in progress or complete. Planned appointments are included.
 * **Questionnaires:** For every question, group and appointment you see n, mean, SD, median and range for numbers and
   scales, the distribution for a choice (for multiple choice the share of those who answered), the mean rank for
   rankings, and the earliest and latest value for a date. With *Split by* you separate the answers by the answer to
@@ -1019,7 +1020,7 @@ Choose a study under *Evaluate → Study evaluation*. The page has three tabs:
   you choose a question from the additional forms of the stimuli (e.g. “valence”) at *Summarise by*, the app
   combines all stimuli with the same answer into one **condition**.
     * **What counts for a condition:** A stimulus counts from its start marker to its end marker. With transition
-      markers, only the part between them counts. If the transition is as long as the stimulus, or somebody clicked on
+      markers, only the part between them counts. If the transition is as long as the stimulus, or somebody moved on
       early, nothing is left between them. Then the whole stimulus counts, and the app says so. A pause does not count
       if pause markers are switched on. A key press does not interrupt the stimulus. If the end marker is missing
       because the presentation was stopped, the stimulus does not count. The result says that as well. No transition

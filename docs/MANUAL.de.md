@@ -261,8 +261,8 @@ EEG-Gerät brauchen Sie dafür nicht.
 Sie legen dabei **echte Einträge** an. Die Rundgänge schlagen Namen vor, die mit „Lernpfad“ beginnen (Probanden:
 „LP-001“). **?** → *Rundgänge* → *Lernpfad aufräumen* entfernt genau diese Einträge Ihres Kontos wieder. Vorher sagt
 die App, was sie entfernt. Einträge mit anderen Namen bleiben. Die App bietet nur Rundgänge an, deren Einträge Ihr
-Konto auch anlegen darf. Für Administratoren gibt es vier eigene: *Rolle anlegen*, *Konto anlegen*, *Sicherheit
-einstellen* und *Sicherung erstellen*.
+Konto auch anlegen darf. Für Administratoren gibt es fünf eigene: *Rolle anlegen*, *Konto anlegen*, *Sicherheit
+einstellen*, *Sicherung erstellen* und *Administration*.
 
 **Übungsstudie.** **?** → *Rundgänge* → *Übungsstudie anlegen* (oder von selbst der erste Rundgang zum Mitmachen) legt
 eine kleine Studie nur für Ihr Konto an: „Übung: Studie (Ihr Name)“ mit einer Gruppe, einem Termin, zwei
@@ -405,7 +405,8 @@ gewählte Seite so, wie sie in der Sitzung erscheint.
 
 ![Ein Termin mit seinen Seiten und der Ansicht der Probanden](images/de/appointment-design.png)
 
-* **Neue Seite** unten legt eine Seite an, das Suchfeld daneben fügt eine vorhandene ein.
+* Tippen Sie unten einen Namen ein und klicken Sie auf **Neue Seite**. Das Suchfeld darunter fügt eine vorhandene
+  Seite ein.
 * **Neuer Baustein** fragt, was gezeigt werden soll: Text, Fragebogen, Präsentation, Bilder, Dokument … Bilder und
   Dokumente laden Sie im selben Dialog hoch. Den Namen schlägt die App vor.
 * Der Baustein **Bilder, Ton oder Video** enthält eine Datei oder mehrere Bilder. Bei mehreren Bildern wählen Sie, ob
@@ -612,7 +613,7 @@ Die App speichert sofort. In einem Termin erscheint das Formular über den Baust
 | Rangfolge | Optionen nach oben/unten schieben oder *Die Reihenfolge stimmt so* | Liste in Rangfolge, sonst leer | - |
 | **Datum** | Datumsfeld | `JJJJ-MM-TT` | - |
 | **Datum und Uhrzeit** | Datum und Uhrzeit | `JJJJ-MM-TTTHH:MM` | - |
-| JSON | Textfeld | JSON (z. B. Ergebnisse eines Add-ons) | - |
+| JSON | Textfeld. Diesen Typ legt nur ein Add-on an, unter *Neue Frage* steht er nicht | JSON (z. B. Ergebnisse eines Add-ons) | - |
 
 **Schieberegler.** Beantwortet ist er erst, wenn ihn jemand bewegt oder angeklickt hat. So entsteht keine Antwort aus
 Versehen in der Mitte. Stehen mehrere Skalen mit denselben Punkten und Beschriftungen hintereinander, zeigt die

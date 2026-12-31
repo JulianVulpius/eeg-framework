@@ -24,7 +24,8 @@ Studie lässt sich ohne Probanden und Sitzungen kopieren, z. B. für einen Pilot
 Ein Termin ist die Folge von Seiten, die ein Proband an einem Stück durchläuft. Eine Seite besteht aus Bausteinen:
 Text, Fragebogen, Präsentation, Bilder, Ton oder Video, Dokument mit Lesebestätigung, Geräte-Setup, Upload einer
 Aufnahme oder eine eigene Aufgabe. Während Sie bauen, sehen Sie rechts sofort, was der Proband sieht. Fertige
-Fragebögen, Texte, Marker und zwei vollständige Experimente übernehmen Sie mit **Aus Vorlage …**.
+Fragebögen, Texte, Marker, acht Aufgaben wie Oddball oder Stroop und zwei vollständige Experimente übernehmen Sie mit
+**Aus Vorlage …**.
 
 Denselben Fragebogen können Sie z. B. vor und nach einer Messung einsetzen. Das Programm speichert beide Antworten
 getrennt. Eine Frage lässt sich so einstellen, dass sie nur nach einer bestimmten Antwort auf eine andere Frage
@@ -144,8 +145,8 @@ Import lässt sich zurücknehmen.
 
 *Verwaltung → Konten & Rollen*
 
-Jedes Konto hat eine Rolle, und jede Rolle hat Rechte je Bereich. Eine Studienrolle gilt nur für eine Studie. Auch
-Probanden können ein Konto bekommen. Es zeigt nur ihre eigenen Termine und Daten.
+Ein Konto hat eine oder mehrere Rollen, und jede Rolle hat Rechte je Bereich. Eine Studienrolle gilt nur für eine
+Studie. Auch Probanden können ein Konto bekommen. Es zeigt nur ihre eigenen Termine und Daten.
 
 Für jede Rolle können Sie beim Anmelden einen zweiten Faktor verlangen, also einen Code aus einer kostenlosen App auf dem
 Handy, oder die Anmeldung auf das Labornetz beschränken. Die Anmeldung mit dem Hochschulkonto (Shibboleth) ist

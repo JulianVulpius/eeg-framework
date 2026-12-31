@@ -29,7 +29,7 @@ Den RMSSD gibt es nur, wenn das Gerät die Abstände zwischen den Schlägen send
 
 Klicken Sie unten auf der Seite *Analysebaukasten* bei **Add-ons** auf **Add-on mit KI erstellen**.
 
-1. Wählen Sie **Aufnahmen auswerten** und dann ein Thema: *Puls und HRV*, *Frequenzbänder*, *Reaktion auf Marker*, *Signalqualität* oder *Etwas anderes*. Die Beschreibung füllt sich von selbst. Ändern Sie sie, bis sie passt.
+1. Wählen Sie **Aufnahmen auswerten** und dann ein Thema: *Puls und HRV*, *Frequenzbänder*, *Reaktion auf Marker (P300)*, *Signalqualität* oder *Etwas anderes*. Die Beschreibung füllt sich von selbst. Ändern Sie sie, bis sie passt.
 2. Klicken Sie auf **Auftrag für die KI kopieren**, fügen Sie den Auftrag in eine KI Ihrer Wahl ein und senden Sie ihn ab.
 3. Kopieren Sie die ganze Antwort zurück in die App.
 4. Die App probiert das Add-on an der Beispielaufnahme aus. Weil dort die Lösung bekannt ist, sehen Sie sofort, ob richtig gerechnet wurde: *Richtig gerechnet: … etwa 300 ms, das Add-on sagt 312 ms.*

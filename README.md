@@ -30,8 +30,9 @@ The other files and folders on this project page are the source code. You do not
   the answers at every change of page.
 - **Involve subjects:** They answer in the lab, on their own phone or at home. With a QR code a whole group can
   register for a study.
-- **Measure:** EEG with the g.tec Unicorn and pulse with a smartwatch, if you like together in one file on the same time axis.
-  Markers record when a stimulus began.
+- **Measure:** EEG with the g.tec Unicorn and pulse with a smartwatch, if you like together in one file on the same
+  time axis. Markers record when a stimulus began. Other EEG devices only work if they send over LSL (Lab Streaming
+  Layer).
 - **Analyse and export:** reports per session, an analysis builder for statistics and charts, add-ons for everything
   else, export for Excel, JASP, SPSS and R.
 - **Protect data:** There is no cloud, the data stays on your computer or your server. Roles decide who sees what. An

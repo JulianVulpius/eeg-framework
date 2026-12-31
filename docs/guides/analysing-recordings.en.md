@@ -29,7 +29,7 @@ The RMSSD is only available if the device sends the intervals between the beats.
 
 At the bottom of the page *Analysis builder* under **Add-ons** click **Create an add-on with AI**.
 
-1. Choose **Evaluate recordings** and then a topic: *Heart rate and HRV*, *Frequency bands*, *Response to markers*, *Signal quality* or *Something else*. The description fills in by itself. Change it until it fits.
+1. Choose **Evaluate recordings** and then a topic: *Heart rate and HRV*, *Frequency bands*, *Response to markers (P300)*, *Signal quality* or *Something else*. The description fills in by itself. Change it until it fits.
 2. Click **Copy the prompt for the AI**, paste it into an AI of your choice and send it.
 3. Copy the whole answer back into the app.
 4. The app tries the add-on on the example recording. Because its solution is known, you see at once whether the calculation is correct: *Calculated correctly: … about 300 ms, the add-on says 312 ms.*

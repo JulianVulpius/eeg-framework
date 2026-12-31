@@ -295,7 +295,7 @@
       "state": "State",
       "data": "Data",
       "state_complete": "complete",
-      "state_started": "started",
+      "state_started": "in progress",
       "state_empty": "still empty",
       "data_with_recordings": "with recording",
       "data_without_recordings": "without recording",
@@ -2447,7 +2447,7 @@
     "tab_biosignals": "Biosignals",
     "planned": "{n} planned appointment | {n} planned appointments",
     "state_complete": "complete",
-    "state_started": "started",
+    "state_started": "in progress",
     "state_empty": "created",
     "state_missing": "missing",
     "no_groups": "This study has no groups with appointments.",
@@ -2493,7 +2493,7 @@
     "scale_relative": "relative (share of 1 to 45 Hz)",
     "scale_absolute": "absolute (µV²)",
     "bio_band_hint": "Band power per segment by Welch's method (windows of 2 s), no filter and no artefact rejection. “Relative” is the share of the band in the power between 1 and 45 Hz. Segments shorter than 2 s do not count.",
-    "progress_bar": "Progress: {complete} complete, {started} started, {empty} created, {missing} missing",
+    "progress_bar": "Progress: {complete} complete, {started} in progress, {empty} created, {missing} missing",
     "date_span": "Range (from the earliest to the latest)",
     "distribution_multi": "Distribution (multiple choice: share of respondents)",
     "group_by": "Summarise by",
@@ -3823,7 +3823,7 @@
     "kind_study": "Study",
     "kind_subject": "Subject",
     "kind_device": "Device",
-    "home": "Home"
+    "home": "Start page"
   },
   "roadmap": {
     "title": "Signpost",
@@ -3869,7 +3869,7 @@
       "title": "Run the sessions",
       "text": "One session per subject and appointment: start it, go through it page by page, finish it. Rehearse once with yourself or someone from the team first.",
       "detail": "Completed: {complete} of {expected}",
-      "started": "Started: {n}",
+      "started": "In progress: {n}",
       "none": "As soon as subjects are assigned to a group, this shows how many sessions are due."
     },
     "evaluate": {

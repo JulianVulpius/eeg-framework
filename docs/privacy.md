@@ -29,7 +29,7 @@ for developers it is spread over the main folder and the folders `backend` and `
 | `db_before_restore_*`, `media_before_restore_*` | the state before a backup was restored, until you delete it by hand |
 | `recording.json` | only during a recording with LabRecorder: file name and identifier of the subject, so that a restart finds the recording again |
 | `outbox\` | e-mails as `.eml` files if the program does not send them itself |
-| `logs\` | error logs and marker logs: times, addresses and marker values, no answers and no names |
+| `logs\` | error logs and marker logs: times, addresses and marker values, no answers. They can name accounts, studies and identifiers of subjects, for example in a file name |
 | `cache\` | intermediate results of the evaluations: calculated numbers, the texts of the markers and converted copies of uploaded CSV, BDF and EDF files, no identifiers. When a recording is deleted, its copy disappears at once. The program deletes what was not used for 90 days |
 | `python-paket\` | the optional Python package for add-ons, no data |
 | `.secret_key` | the key of this installation for logins. Do not pass it on |

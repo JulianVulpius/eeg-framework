@@ -32,7 +32,8 @@ nicht.
 - **Probanden einbeziehen:** Sie antworten im Labor, am eigenen Handy oder zu Hause. Über einen QR-Code kann sich eine
   ganze Gruppe für eine Studie anmelden.
 - **Messen:** EEG mit dem g.tec Unicorn und Puls mit einer Smartwatch, auf Wunsch zusammen in einer Datei auf derselben
-  Zeitachse. Marker halten fest, wann ein Stimulus begann.
+  Zeitachse. Marker halten fest, wann ein Stimulus begann. Andere EEG-Geräte funktionieren nur, wenn sie über LSL
+  (Lab Streaming Layer) senden.
 - **Auswerten und exportieren:** Berichte je Sitzung, ein Analysebaukasten für Statistik und Diagramme, Add-ons für
   alles Weitere, Export für Excel, JASP, SPSS und R.
 - **Daten schützen:** Eine Cloud gibt es nicht, die Daten bleiben auf Ihrem Rechner oder Ihrem Server. Rollen legen

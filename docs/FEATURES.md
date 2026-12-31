@@ -24,7 +24,8 @@ and sessions, e.g. for a pilot or a follow-up study.
 An appointment is the sequence of pages a subject goes through in one sitting. A page is made of components: text,
 questionnaire, presentation, pictures, sound or video, document with reading confirmation, device setup, upload of a
 recording or a task of your own. While you build, you see on the right at once what the subject sees. You add
-ready-made questionnaires, texts, markers and two complete experiments with **From a template …**.
+ready-made questionnaires, texts, markers, eight tasks such as oddball or Stroop and two complete experiments with
+**From a template …**.
 
 You can use the same questionnaire before and after a measurement, for example. The program stores both sets of
 answers separately. A question can be set to appear only after a certain answer to another question.
@@ -140,8 +141,8 @@ An import can be undone.
 
 *Administration → Accounts & roles*
 
-Every account has a role, and every role has rights per area. A study role applies to one study only. Subjects can get
-an account too. It shows only their own appointments and data.
+An account has one or more roles, and every role has rights per area. A study role applies to one study only. Subjects
+can get an account too. It shows only their own appointments and data.
 
 For every role you can require a second factor at login, which is a code from a free app on the phone, or limit the
 login to the lab network. Signing in with the university account (Shibboleth) is prepared, the IT department has to

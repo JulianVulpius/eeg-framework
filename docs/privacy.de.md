@@ -30,7 +30,7 @@ Entwickler verteilen sie sich auf den Hauptordner und die Ordner `backend` und `
 | `db_before_restore_*`, `media_before_restore_*` | der Stand vor dem Zurückspielen einer Sicherung, bis Sie ihn von Hand löschen |
 | `recording.json` | nur während einer Aufnahme mit LabRecorder: Dateiname und Kennung des Probanden, damit ein Neustart sie wiederfindet |
 | `outbox\` | E-Mails als `.eml`-Dateien, wenn das Programm sie nicht selbst verschickt |
-| `logs\` | Fehlerprotokolle und Markerprotokolle: Zeitpunkte, Adressen und Markerwerte, keine Antworten und keine Namen |
+| `logs\` | Fehlerprotokolle und Markerprotokolle: Zeitpunkte, Adressen und Markerwerte, keine Antworten. Sie können Kontonamen, Studien und Kennungen von Probanden nennen, zum Beispiel in einem Dateinamen |
 | `cache\` | Zwischenergebnisse der Auswertungen: berechnete Zahlen, die Texte der Marker und umgewandelte Kopien hochgeladener CSV-, BDF- und EDF-Dateien, keine Kennungen. Wird eine Aufnahme gelöscht, verschwindet ihre Kopie sofort. Was 90 Tage nicht gebraucht wurde, löscht das Programm |
 | `python-paket\` | das freiwillige Python-Paket für Add-ons, keine Daten |
 | `.secret_key` | der Schlüssel dieser Installation für Anmeldungen. Geben Sie ihn nicht weiter |

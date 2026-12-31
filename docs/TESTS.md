@@ -85,8 +85,8 @@ too:
 
 | Name (`test.bat …`) | Time | What is checked |
 |---|---|---|
-| **Package probe** (`package`) | 1 to 2 min | Packs the folder that the setup installs and starts it on its own: without Node.js, with its own Python and an empty data folder. Nothing may end up in the program folder. The help package, the backup before an update and the protection against an older version are checked, too |
-| **Build the setup program** (`installer`) | 3 to 10 min | Package probe, then Inno Setup builds the setup file. A second setup with a name of its own is installed, started, updated and removed again |
+| **Package probe** (`package`) | about 2 min | Packs the folder that the setup installs and starts it on its own: without Node.js, with its own Python and an empty data folder. Nothing may end up in the program folder. The help package, the backup before an update and the protection against an older version are checked, too |
+| **Build the setup program** (`installer`) | 5 to 10 min | Package probe, then Inno Setup builds the setup file. A second setup with a name of its own is installed, started, updated and removed again |
 
 `test.bat installer-tool` downloads the free Inno Setup for this once (13.7 MB) and checks its checksum and
 signature.

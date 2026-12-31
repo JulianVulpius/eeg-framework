@@ -5393,7 +5393,11 @@
       "setup_program": "Setup program",
       "fetch_inno_setup": "Fetch Inno Setup",
       "fetch_labrecorder": "Fetch LabRecorder",
-      "write_the_golden_files_again": "Write the reference values again"
+      "write_the_golden_files_again": "Write the reference values again",
+      "frontend_reported_weaknesses_of_the_packages": "Interface: reported weaknesses of the packages",
+      "frontend_fix_reported_weaknesses_where_no_new_major": "Interface: fix weaknesses without a new major version",
+      "switch_the_git_hook_on": "Switch the git hook on",
+      "switch_the_git_hook_off": "Switch the git hook off"
     },
     "open_page": "Open the test page",
     "show_page": "Show the test page (already running)",

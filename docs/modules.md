@@ -1439,7 +1439,7 @@ auth/state/            GET     login state + "no account yet" (first start); set
 auth/setup/            POST    create the first administrator (only while there is no account)
 auth/login/            POST    {username, password}; after 5 failed attempts locked for 5 minutes (both can be set)
 auth/login/code/       POST    {code} second step with the second factor; DELETE goes back to the first
-auth/sso/              GET     login with the account the web server in front names (docs/university-login.en.md)
+auth/sso/              GET     login with the account the web server in front names (docs/university-login.md)
 auth/join/             POST    {code} opens an invitation
 auth/enrol/, auth/enrol/status/   POST   self-registration and its state on the phone
 

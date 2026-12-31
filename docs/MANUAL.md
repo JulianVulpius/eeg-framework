@@ -1253,7 +1253,7 @@ The guide **Add-ons for recordings** shows it step by step.
   the phone is missing. If they are gone too, an administrator resets the second factor under *Administration →
   Accounts & roles*. If a code is rejected, the time on the phone or on the lab computer is usually wrong.
 * **Signing in with the university account** (Shibboleth): For this, the IT department has to put a web server in
-  front of the EEG Framework. Guide: [`university-login.en.md`](university-login.en.md).
+  front of the EEG Framework. Guide: [`university-login.md`](university-login.md).
 * **Show and hide areas** (*Administration → Settings → Show and hide areas*): Hide what your lab does not use:
   stimuli & presentation, markers, EEG & biosignals (with devices, manufacturers, channels, frequency bands and
   biosignal types), pulse from the watch, questionnaire for at home, analysis builder or import data. Hidden areas are

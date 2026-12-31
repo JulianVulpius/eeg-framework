@@ -362,7 +362,7 @@ environment variable wins over both files. The default folders below lie in the 
 | `EEG_PARTICIPANT_PORT` | `serve.py` | `8002` | Port of the entrance for participants (switched on under *Administration → Settings*) |
 | `EEG_PUBLIC_URL` | backend | - | Address of a web server with https in front; used for invitations, e-mails, CSRF |
 | `EEG_PROXY_ADDRESSES` | backend | - | Addresses or networks of that web server; forwarded headers count only from there |
-| `EEG_SSO_HEADER`, `EEG_SSO_LABEL`, `EEG_SSO_SECOND_FACTOR` | backend | - / - / `0` | Sign-in with the university account, see [university-login.en.md](university-login.en.md) |
+| `EEG_SSO_HEADER`, `EEG_SSO_LABEL`, `EEG_SSO_SECOND_FACTOR` | backend | - / - / `0` | Sign-in with the university account, see [university-login.md](university-login.md) |
 
 ## 8. Trigger timing
 
@@ -539,7 +539,7 @@ do not ask. What is protected and what may go: [datamodel.md](datamodel.md#the-t
   entered meanwhile is replaced.
 * **Stable server**: plain HTTP like the development servers; one server process (waitress, 12 threads, 4 more for the
   entrance of participants) is plenty for a lab, but not meant for the internet. From outside only behind a web server
-  with https ([university-login.en.md](university-login.en.md)).
+  with https ([university-login.md](university-login.md)).
 * **Access**: the TOTP secret of the second factor lies readable in the database, as with every TOTP server: it has
   to be calculated with. A backup therefore holds it too. A phone whose clock is off by more than 30 seconds gets
   no valid code. The lab network is told apart by addresses only; whoever is in the lab network counts as being in

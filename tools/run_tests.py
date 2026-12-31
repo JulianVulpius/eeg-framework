@@ -122,7 +122,16 @@ def need_frontend():
     return True, '', None
 
 
+def browser_revision():
+    try:
+        browsers = json.loads((NODE_MODULES / 'playwright-core' / 'browsers.json').read_text(encoding='utf-8'))['browsers']
+        return next(browser['revision'] for browser in browsers if browser['name'] == 'chromium')
+    except (OSError, ValueError, KeyError, StopIteration):
+        return ''
+
+
 def chromium_installed():
+    ending = f'-{browser_revision()}'.rstrip('-')
     folders = []
     if os.environ.get('PLAYWRIGHT_BROWSERS_PATH'):
         folders.append(Path(os.environ['PLAYWRIGHT_BROWSERS_PATH']))
@@ -130,7 +139,8 @@ def chromium_installed():
         folders.append(Path(os.environ.get('LOCALAPPDATA', Path.home() / 'AppData' / 'Local')) / 'ms-playwright')
     else:
         folders += [Path.home() / '.cache' / 'ms-playwright', Path.home() / 'Library' / 'Caches' / 'ms-playwright']
-    return any(entry.name.startswith('chromium') for folder in folders if folder.is_dir() for entry in folder.iterdir())
+    return any(entry.name.startswith('chromium') and entry.name.endswith(ending)
+               for folder in folders if folder.is_dir() for entry in folder.iterdir())
 
 
 def port_free(port):
@@ -383,9 +393,15 @@ SUITES = {
 MENU = ['quick', 'backend', 'frontend', 'clicks', 'engine', 'all', 'self-test', 'coverage', 'golden']
 
 
-HIGHLIGHT = re.compile(r'^(FAIL|ERROR):|AssertionError|^\s{2}- |^\s*(FAIL|×|✗)\s|Error: '
-                       r'|^(These|This|The|An?|In|With|Columns|People)\b'
-                       r'|^\s*\d+\) |^\s+\d+ failed|Tests? +\d+ failed')
+FAILED_TEST = re.compile(r'^(FAIL|ERROR):|^\s*(FAIL|×|✗)\s|^\s*\d+\) |^\s+\d+ failed|Tests? +\d+ failed')
+DETAIL = re.compile(r'AssertionError|^\s{2}- |(?<![a-z])[A-Z]\w*Error: |\bError: |^(These|This|The|An?|In|With|Columns|People)\b')
+MESSAGES_SHOWN = 25
+
+
+def most_important(lines):
+    named = [number for number, line in enumerate(lines) if FAILED_TEST.search(line)]
+    details = [line for line in lines[named[0] if named else 0:] if DETAIL.search(line)]
+    return list(dict.fromkeys([lines[number] for number in named] + details))[:MESSAGES_SHOWN]
 
 
 def slug(text):
@@ -472,7 +488,7 @@ def run_steps(steps, run_dir, interactive):
             step.status = OK
         else:
             step.status = NOTE if step.informational else FAILED
-            step.highlights = [line for line in lines if HIGHLIGHT.search(line)][:25]
+            step.highlights = most_important(lines)
         print(f'    -> {step.status} ({step.seconds:.0f} s)')
     return steps
 

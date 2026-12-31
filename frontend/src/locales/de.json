@@ -5393,7 +5393,11 @@
       "setup_program": "Setup-Programm",
       "fetch_inno_setup": "Inno Setup holen",
       "fetch_labrecorder": "LabRecorder holen",
-      "write_the_golden_files_again": "Vergleichswerte neu schreiben"
+      "write_the_golden_files_again": "Vergleichswerte neu schreiben",
+      "frontend_reported_weaknesses_of_the_packages": "Oberfläche: gemeldete Schwachstellen der Pakete",
+      "frontend_fix_reported_weaknesses_where_no_new_major": "Oberfläche: Schwachstellen ohne neue Hauptversion beheben",
+      "switch_the_git_hook_on": "Git-Hook einschalten",
+      "switch_the_git_hook_off": "Git-Hook ausschalten"
     },
     "open_page": "Testseite öffnen",
     "show_page": "Testseite zeigen (läuft schon)",

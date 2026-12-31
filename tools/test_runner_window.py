@@ -85,6 +85,7 @@ GERMAN_LINES = (
     ('is in use. Is the EEG Framework running? The start probe starts it itself: please close it first.',
      'ist belegt. Läuft das EEG Framework gerade? Die Startprobe startet es selbst: bitte erst beenden.'),
     ('To fix it: cd', 'Abhilfe: cd'),
+    ('A test is already running.', 'Es läuft schon ein Test.'),
     ('  and then  ', '  und dann  '),
 )
 COVERS = {'all': ['quick', 'backend', 'frontend', 'engine', 'clicks']}
@@ -260,7 +261,7 @@ class Handler(local_page.Handler):
                 return self.refuse(400, 'Unknown choice.')
             ordered = [key for key in allowed if key in keys]
             if not self.app.runs.start(ordered):
-                return self.refuse(409, 'A test is already running.')
+                return self.refuse(409, shown_text('A test is already running.'))
             return self.send_json(200, {'started': ordered})
         if path == '/api/cancel':
             return self.send_json(200, {'cancelled': self.app.runs.cancel()})

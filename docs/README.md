@@ -14,7 +14,7 @@ The program shows the short guides and the manual itself: **?** at the top right
 | analyse data yourself | [Building your own analysis](guides/own-analysis.en.md), [Creating add-ons with AI](guides/addons-with-ai.en.md), [Add-ons for recordings](guides/analysing-recordings.en.md) |
 | use several lab computers with shared data | [Several lab computers with one server](guides/server-laptop.en.md) |
 | look up a page of the program | [MANUAL.md](MANUAL.md) |
-| sign in with the university account (for the IT) | [university-login.en.md](university-login.en.md) |
+| sign in with the university account (for the IT) | [university-login.md](university-login.md) |
 | know what is stored where | [privacy.md](privacy.md) |
 
 ## For developers

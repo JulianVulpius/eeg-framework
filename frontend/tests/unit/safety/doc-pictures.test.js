@@ -32,7 +32,7 @@ describe('pictures in the documents', () => {
   it('every picture of a document lies in docs/images, in the language of the document, and every picture is used', () => {
     const seen = new Set()
     for (const { file, target } of used()) {
-      const german = /(\.de\.md|HANDBUCH\.md|FUNKTIONEN\.md|INSTALLATION\.md)$/.test(file)
+      const german = file.endsWith('.de.md')
       const match = /^(?:docs\/|\.\.\/)?images\/(de|en)\/([a-z0-9-]+\.png)$/.exec(target)
       expect(match, `${file}: ${target} - pictures come from docs/images only`).not.toBeNull()
       expect(match[1], `${file}: ${target} - picture of the other language`).toBe(german ? 'de' : 'en')

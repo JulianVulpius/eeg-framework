@@ -8,7 +8,7 @@ export const SRC = path.join(FRONTEND, 'src')
 export const BACKEND = path.join(ROOT, 'backend')
 export const ENGINE = path.join(ROOT, 'engine')
 
-export const read = (file) => fs.readFileSync(path.resolve(ROOT, file), 'utf8')
+export const read = (file) => fs.readFileSync(path.resolve(ROOT, file), 'utf8').replace(/\r\n/g, '\n')
 export const exists = (file) => fs.existsSync(file)
 export const isFile = (file) => {
   try {

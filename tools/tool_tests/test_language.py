@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import sys
@@ -223,6 +224,13 @@ class ToolLanguageTests(unittest.TestCase):
         setup_page = (ROOT / 'tools' / 'setup_window.html').read_text(encoding='utf-8')
         for word in ("page: 'EEG Framework: Einrichten'", "page: 'EEG Framework: Setup'"):
             self.assertIn(word, setup_page)
+
+    def test_every_step_of_a_run_has_its_name_in_the_test_centre(self):
+        shorts = [step.short for *_, steps in launch.rt.SUITES.values() if steps for step in steps(ROOT, ())]
+        keys = {re.sub('[^a-z0-9]+', '_', short[:52].strip().lower()) for short in shorts}
+        for language in ('de', 'en'):
+            texts = json.loads((ROOT / 'frontend' / 'src' / 'locales' / f'{language}.json').read_text(encoding='utf-8'))
+            self.assertEqual(sorted(keys - set(texts['test_centre']['step_names'])), [], f'test_centre.step_names in {language}.json')
 
 
 if __name__ == '__main__':

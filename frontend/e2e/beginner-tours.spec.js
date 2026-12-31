@@ -38,6 +38,13 @@ async function walk (page, actions = {}) {
 
 const modal = (page) => page.locator('.modal-content')
 
+const reopenDialog = (page) => page.evaluate(async () => {
+  const dialog = document.querySelector('.modal-content')
+  document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  while (dialog.isConnected) await null
+  document.querySelector('[data-tour="crud-add"]').click()
+})
+
 
 test('open a report - a click on the subject opens the report', async ({ page }) => {
   await startTour(page, 'Bericht öffnen')
@@ -69,9 +76,7 @@ test('create a stimulus and a playlist - a stimulus without a file, then a playl
   await walk(page, {
     'Neuer Stimulus': () => page.locator('[data-tour="crud-add"]').click(),
     Ausfüllen: async () => {
-      await page.keyboard.press('Escape')
-      await expect(modal(page)).toBeHidden()
-      await page.locator('[data-tour="crud-add"]').click()
+      await reopenDialog(page)
       await expectCardBeside(page, modal(page))
       await modal(page).locator('input.form-control').first().fill(name)
       await modal(page).locator('select:has(option[value="CUSTOM"])').selectOption('CUSTOM')

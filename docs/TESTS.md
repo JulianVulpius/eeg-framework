@@ -47,7 +47,7 @@ themselves report larger numbers.
 
 | Part | Files | Tests |
 |---|---|---|
-| Project checks and tool tests | <!--n:project_files-->11<!--/n--> | <!--n:project_tests-->139<!--/n--> |
+| Project checks and tool tests | <!--n:project_files-->11<!--/n--> | <!--n:project_tests-->142<!--/n--> |
 | Backend | <!--n:backend_files-->93<!--/n--> | <!--n:backend_tests-->1135<!--/n--> |
 | Frontend: logic | <!--n:logic_files-->111<!--/n--> | <!--n:logic_tests-->806<!--/n--> |
 | Frontend: safety net | <!--n:safety_files-->18<!--/n--> | <!--n:safety_tests-->124<!--/n--> |
@@ -376,10 +376,17 @@ It takes about 30 seconds. The other tests are not part of it because they would
 
 ## Tests on GitHub
 
-`.github/workflows/tests.yml` starts two runs with every push to `main` or `dev` and with every pull request: `test.bat all`
-on a fresh Windows and the server tests on PostgreSQL. The result is on GitHub under "Actions" and as a tick or a cross next to
-the commit. When a run is red, the logs and the report of the click tests can be downloaded there for 14 days as
-"logs-windows".
+Work goes to `dev`, and `main` only changes through a pull request. Every pull request to `main` starts two runs
+(`.github/workflows/tests.yml`): "Everything on Windows" (`test.bat all` on a fresh Windows) and "Server tests on PostgreSQL".
+A push to `dev` starts nothing. Only while a pull request from `dev` is open, every push starts both runs again. To test without
+a pull request, open "Actions", "Tests" and choose "Run workflow".
+
+Once the rule below is set, GitHub merges only when both runs are green. When a run is red, its logs and the report of the click
+tests can be downloaded on the page of the run for 14 days as "logs-windows".
+
+The rule has to be set once per repository: "Settings", "Rules", "Rulesets", "New branch ruleset". Set it to active, choose the
+default branch as the target and switch on "Require a pull request before merging" (0 approvals when you work alone) and "Require
+status checks to pass" with the two names above.
 
 ---
 

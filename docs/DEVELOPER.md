@@ -137,9 +137,9 @@ Double-click `test.bat` and choose a suite, or open the test page in the app: *A
 
 Run the quick test after every change and everything before a release. Red means: read the summary, it names
 file, line and what to do. Logs: `test-results\`. `test.bat hook` runs the project checks before every commit.
-On GitHub, `.github/workflows/tests.yml` runs everything on Windows and the server tests on PostgreSQL after every push to
-`main` or `dev` and for every pull request.
-What each suite checks: [TESTS.md](TESTS.md).
+On GitHub, every pull request to `main`, and every push while it is open, runs everything on Windows and the server tests on
+PostgreSQL. A push to `dev` alone runs nothing. What each suite checks and how `main` is locked until both runs are green:
+[TESTS.md](TESTS.md).
 
 The tests use databases and folders of their own. Your data is not touched.
 
@@ -155,8 +155,9 @@ venv\Scripts\python.exe manage.py test --no-input
 
 ## 6. Release
 
-1. Raise the number in `VERSION` (three numbers, e.g. `1.0.1`), and number and date in `CITATION.cff`. An update backs up the
-   database only when this number is higher, and an older program refuses the data of a newer one.
+1. Raise the number in `VERSION` (three numbers, e.g. `1.0.1`), number and date in `CITATION.cff`, and the number in the
+   reference at the end of `README.md` and `README.de.md`. An update backs up the database only when the number in `VERSION`
+   is higher, and an older program refuses the data of a newer one.
 2. Run `test.bat all`.
 3. Push a tag `v<version>`, e.g. `v1.0.1`. GitHub Actions (`.github/workflows/release.yml`) refuses a tag that differs from
    `VERSION`, builds the setup files on a Windows runner and puts them on the release page.
@@ -255,8 +256,8 @@ database, answers or passwords.
 - **A page that loads data for a choice** checks with `latestOnly()` (`frontend/src/utils/latest.js`) whether an answer
   still belongs to the current choice.
 - **Symbols are drawn** (`frontend/src/utils/ui/icons.js`), no emoji and no characters as symbols in code.
-- **Files:** batch, PowerShell and Inno Setup files use CRLF, the git hook LF (`.gitattributes`). Everything is UTF-8 without BOM, only
-  PowerShell and Inno Setup files need the BOM: they read umlauts only then.
+- **Files:** batch, PowerShell and Inno Setup files use CRLF, all others LF, on every computer (`.gitattributes`). Everything
+  is UTF-8 without BOM, only PowerShell and Inno Setup files need the BOM: they read umlauts only then.
 - **No en or em dashes in texts.** Use a full stop, a comma or a colon, and write ranges with words ("1 to 10").
 - **Guides and manuals come in pairs.** German and English files have the same headings in the same order. The
   headings of the manuals are jump targets of F1 (`frontend/src/config/helpTopics.js`).

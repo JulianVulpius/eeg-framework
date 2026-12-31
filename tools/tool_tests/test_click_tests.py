@@ -1,8 +1,10 @@
+import json
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from .helpers import ROOT
+from .helpers import ROOT, make_files
 import run_tests          # noqa: E402
 
 
@@ -28,6 +30,17 @@ class ClickTestServerTests(unittest.TestCase):
             self.assertIn(str(run_tests.E2E_EMPTY_PORT), why)
             busy.clear()
             self.assertEqual(run_tests.need_click_tests()[0], True)
+
+    def test_a_browser_of_another_playwright_version_does_not_count(self):
+        with tempfile.TemporaryDirectory() as folder:
+            make_files(folder, ['browsers/chromium-1243/chrome'])
+            places = dict.fromkeys(('PLAYWRIGHT_BROWSERS_PATH', 'LOCALAPPDATA', 'HOME', 'USERPROFILE'), str(Path(folder, 'browsers')))
+            with mock.patch.dict(run_tests.os.environ, places), mock.patch.object(run_tests, 'NODE_MODULES', Path(folder)):
+                self.assertTrue(run_tests.chromium_installed(), 'without the packages every version counts')
+                for revision, expected in (('1255', False), ('1243', True)):
+                    make_files(folder, ['playwright-core/browsers.json'],
+                               json.dumps({'browsers': [{'name': 'chromium', 'revision': revision}]}))
+                    self.assertEqual(run_tests.chromium_installed(), expected, revision)
 
     def test_config_helpers_and_runner_name_the_same_ports(self):
         config = self.read('playwright.config.js')

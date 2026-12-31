@@ -46,7 +46,7 @@ test('subject mode starts and ends without a warning, and open answers are not l
   const refused = []
   page.on('response', response => { if (response.status() >= 400) refused.push(`${response.status()} ${response.url()}`) })
   await page.goto(`/sessions/list?study=${event.id}`)
-  await page.getByTestId('start-mode-locked').check({ force: true })
+  await page.getByTestId('start-mode-locked').check()
   await page.getByTestId('sessions-planned').getByTestId('session-start').click()
   await expect(page.getByRole('button', { name: 'Beenden' })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -75,7 +75,7 @@ test('when subject mode ends before a presentation, the team is on the page that
   const playlist = (await api(page, 'GET', '/api/playlists/'))[0]
   const { event } = await studyWith(page, [['Text', 'TEXT_BLOCK', { text: '<p>Hallo</p>' }], ['Bilder', 'PRESENTATION', { playlist: playlist.id, required: true }]])
   await page.goto(`/sessions/list?study=${event.id}`)
-  await page.getByTestId('start-mode-locked').check({ force: true })
+  await page.getByTestId('start-mode-locked').check()
   await page.getByTestId('sessions-planned').getByTestId('session-start').click()
   await page.getByRole('button', { name: 'Weiter' }).click()
   await expect(page.getByText('startet die Versuchsleitung')).toBeVisible()
@@ -136,7 +136,7 @@ test('answers survive a server that is gone for a moment, in both directions', a
   const session = await startSession(page, study)
   const down = (route) => route.fulfill({ status: 503, body: '' })
   await page.goto(`/sessions/runner?sessionId=${session.id}&scope=ALL`)
-  await page.getByRole('radio', { name: '5', exact: true }).check({ force: true })
+  await page.getByRole('radio', { name: '5', exact: true }).check()
   await page.route('**/save_metadata/', down)
   await page.getByRole('button', { name: 'Weiter' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'OK' }).click()

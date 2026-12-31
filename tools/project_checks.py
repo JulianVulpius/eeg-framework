@@ -156,13 +156,11 @@ class GitHookTests(unittest.TestCase):
                 problems.append(f'{rel(path)}: the first line has to be #!/bin/sh')
         self.assertEqual(problems, [], 'The git hook does not run like this:\n' + listing(problems))
 
-    def test_hook_keeps_its_line_ends_in_git(self):
-        if not (ROOT / 'tools' / 'githooks').exists():
-            self.skipTest('no git hook')
+    def test_line_ends_are_the_same_on_every_computer(self):
         attributes = ROOT / '.gitattributes'
-        text = attributes.read_text(encoding='utf-8') if attributes.exists() else ''
-        self.assertIn('tools/githooks/* text eol=lf', text, '.gitattributes has to contain "tools/githooks/* text eol=lf". '
-                      'Otherwise git on Windows turns it into CRLF at checkout and the hook does not start.')
+        lines = attributes.read_text(encoding='utf-8').splitlines() if attributes.exists() else []
+        self.assertEqual(lines[:1], ['* text=auto eol=lf'], '.gitattributes has to start with "* text=auto eol=lf". '
+                         'Otherwise git on Windows turns every file into CRLF at checkout and the git hook does not start.')
 
 
 class InstructionTests(unittest.TestCase):

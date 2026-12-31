@@ -116,7 +116,9 @@ class TestPageTests(unittest.TestCase):
         self.assertEqual(self.ask('POST', '/api/run', {'suites': ['coverage', 'clicks']})[0], 200)
         self.assertTrue(wait_until(lambda: any(step['title'] == 'Second step' for result in
                                                self.ask('GET', '/api/state')[1]['results'] for step in result['steps'])))
-        self.assertEqual(self.ask('POST', '/api/run', {'suites': ['quick']})[0], 409, 'never two runs at the same time')
+        with mock.patch.object(test_runner_window.installed_app, 'german', lambda: True):
+            self.assertEqual(self.ask('POST', '/api/run', {'suites': ['quick']}), (409, {'error': 'Es läuft schon ein Test.'}),
+                             'never two runs at the same time')
         began = time.time()
         self.assertEqual(self.ask('POST', '/api/cancel', {})[1], {'cancelled': True})
         state = self.finished()
@@ -171,3 +173,10 @@ class TestPageTests(unittest.TestCase):
         self.assertEqual([(step['title'], step['status'], step['seconds'], step['why']) for step in result['steps']],
                          [('A component is renamed', 'ok', 4, ''),
                           ('A menu entry gets a typing error', 'failed', 2, 'NOT found')])
+
+    def test_the_summary_names_the_failed_test_before_the_details(self):
+        lines = ['AxiosError: Network Error', '  isAxiosError: true,', ' FAIL  tests/unit/a.test.js > adds up',
+                 'TypeError: object null is not iterable', 'TypeError: object null is not iterable', ' Tests  1 failed | 7 passed (8)']
+        self.assertEqual(run_tests.most_important(lines),
+                         [lines[2], lines[5], 'TypeError: object null is not iterable'])
+        self.assertEqual(run_tests.most_important(['ValueError: no such study']), ['ValueError: no such study'])
